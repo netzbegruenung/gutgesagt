@@ -79,11 +79,11 @@
     text-align: center;
 }
 
-/* Deins: eine Kachel, am Desktop so breit wie eine Spalte der Typen darunter */
+/* Deins: je Reiter eine Kachel, am Desktop drei nebeneinander wie die Kette oben */
 @media (min-width: 900px) {
     .deins-abschnitt .typ-liste {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 

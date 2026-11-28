@@ -99,6 +99,33 @@ describe('KopiertErfolgComponent: nächster Schritt und ins Bild', () => {
     expect(scrollen).toHaveBeenCalledTimes(2);
   });
 
+  it('holt den Kasten nach „Ja, gepostet“ noch einmal ins Bild, mit dem nächsten Schritt (UX-Check 28.11.)', () => {
+    fixture.componentRef.setInput('sichtbar', true);
+    fixture.componentRef.setInput('kopierLauf', 1);
+    fixture.componentRef.setInput('gepostet', 'frage');
+    fixture.detectChanges();
+    expect(scrollen).toHaveBeenCalledTimes(1);
+
+    fixture.componentRef.setInput('gepostet', 'sendet');
+    fixture.detectChanges();
+    expect(scrollen).withContext('beim Senden noch nicht').toHaveBeenCalledTimes(1);
+
+    fixture.componentRef.setInput('gepostet', 'gemeldet');
+    fixture.detectChanges();
+    expect(scrollen).toHaveBeenCalledTimes(2);
+    expect(scrollen.calls.mostRecent().args[0]).toEqual({ block: 'nearest', behavior: 'smooth' });
+
+    // Ein weiterer Durchlauf ohne neuen Stand scrollt nicht noch einmal
+    fixture.detectChanges();
+    expect(scrollen).toHaveBeenCalledTimes(2);
+  });
+
+  it('scrollt nach „Ja, gepostet“ nicht, solange der Kasten zu ist', () => {
+    fixture.componentRef.setInput('gepostet', 'gemeldet');
+    fixture.detectChanges();
+    expect(scrollen).not.toHaveBeenCalled();
+  });
+
   it('mit „Bewegung reduzieren“ ohne Animation', () => {
     ruhig = true;
     fixture.componentRef.setInput('sichtbar', true);

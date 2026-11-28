@@ -48,7 +48,7 @@
           <app-team-motiv [motiv]="motiv" [name]="motivName ? 'Motiv ' + motivName : null" [zierde]="!motivName" [groesse]="36"></app-team-motiv>
         </span>
         <span class="team-ticket-text">
-          <span class="team-zeile">{{ zeile }}</span>
+          <span *ngIf="zeile" class="team-zeile">{{ zeile }}</span>
           <span class="team-name">Team {{ name }}</span>
           <span class="team-nummer"><span class="team-zeile">{{ nummerText }}</span> Nr. {{ nummer }}</span>
         </span>
@@ -134,7 +134,7 @@
         <ng-container *ngIf="beitritt.neu">Neu in deiner Sammlung: Team {{ beitritt.name }}, Nr. {{ beitritt.nummer }}</ng-container>
         <ng-container *ngIf="!beitritt.neu">Du bist schon dabei (Nr. {{ beitritt.nummer }})</ng-container>
       </h2>
-      <ng-container *ngTemplateOutlet="ticket; context: { zeile: beitritt.neu ? 'Neu in deiner Sammlung' : 'Du bist schon dabei', name: beitritt.name, nummer: beitritt.nummer, nummerText: 'Deine Nummer' }"></ng-container>
+      <ng-container *ngTemplateOutlet="ticket; context: { zeile: beitritt.neu ? null : 'Du bist schon dabei', name: beitritt.name, nummer: beitritt.nummer, nummerText: 'Deine Nummer' }"></ng-container>
       <!-- Ein Ort für Teams in allen Hinweisen: „Meine Beiträge“ → „Meine Teams“ (Rundgang 2, V9) -->
       <p *ngIf="beitritt.neu">Deine Teams stehen unter „Meine Beiträge“ → „Meine Teams“. Nur du siehst sie.</p>
       <p *ngIf="!beitritt.neu">Dieser Link zählt für dich nicht noch einmal. Gib ihn gern weiter.</p>

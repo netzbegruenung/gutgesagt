@@ -28,6 +28,8 @@
         Art.-9-Einwilligung; „Weiter“ geht mit dem ersten allein. Texte: einwilligung-texte.ts.
       -->
       <ng-container *ngIf="nbNoetig && stand.nutzungsbedingungen as nb; else nurEinwilligung">
+        <!-- Nach dem Anmelden hierher umgeleitet (Teamlink, erstes Mal): sagen, dass danach nichts mehr kommt (UX-Check 28.11.) -->
+        <p *ngIf="letzterSchritt" class="letzter-schritt" data-testid="letzter-schritt">Letzter Schritt, dann bist du drin.</p>
         <p>{{ texte.einleitung }}</p>
         <div class="block">
           <mat-checkbox #nbHaekchen name="nbAngehakt" [(ngModel)]="nbAngehakt" (change)="nbGeaendert()"
@@ -62,7 +64,8 @@
           Verantwortlich ist {{ verein }}. Mehr dazu in der
           <a routerLink="/datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a>.
         </p>
-        <div class="knoepfe">
+        <!-- Am Handy und Tablet klebt „Weiter“ über der unteren Leiste, statt unter ihr zu liegen (UX-Check 28.11.) -->
+        <div class="knoepfe knoepfe-klebend" data-testid="nb-knoepfe">
           <button mat-raised-button color="primary" type="submit" [disabled]="zustand === 'sendet'">
             {{ texte.weiter }}
           </button>
