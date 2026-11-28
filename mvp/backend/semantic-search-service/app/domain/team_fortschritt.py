@@ -4,7 +4,8 @@ Team-Fortschritt und Team-Quests (GLOSSARY.md "Team-Fortschritt", "Team-Quest",
 sehen. Hier steht nur die Rechnung; wer zaehlt und wann, entscheidet
 services/team_fortschritt_service.py.
 
-Die Regeln stehen so in der Einwilligung ``team-2026-11-26`` und im DSFA-Nachtrag;
+Die Regeln stehen so in der Einwilligung ``team-2026-11-26`` (der Kurzwortlaut
+``team-2026-11-28`` verweist dafuer auf die Datenschutzerklaerung) und im DSFA-Nachtrag;
 wer eine aendert, aendert auch die Texte dort:
 
 - Gezaehlt werden nur Beitraege (jeder Beitragstyp, Kommentare eingeschlossen),
@@ -30,8 +31,9 @@ from zoneinfo import ZoneInfo
 
 # Kennungen der Team-Einwilligung, die die Summe des Teams decken. team-2026-11-25
 # nannte nur Beitraege und Bewertungen; wer ihr zugestimmt hat, zaehlt nicht mit und
-# zaehlt nicht zur Schwelle.
-SUMME_GEDECKT = frozenset({"team-2026-11-26"})
+# zaehlt nicht zur Schwelle. team-2026-11-28 (Kurzwortlaut) nennt die Teamsumme ("Du
+# zaehlst zur Teamsumme"); was in sie eingeht, steht in der Datenschutzerklaerung.
+SUMME_GEDECKT = frozenset({"team-2026-11-26", "team-2026-11-28"})
 
 # Erst ab so vielen Mitgliedern mit deckender Einwilligung wird gezaehlt und gezeigt.
 MINDESTMITGLIEDER = 5

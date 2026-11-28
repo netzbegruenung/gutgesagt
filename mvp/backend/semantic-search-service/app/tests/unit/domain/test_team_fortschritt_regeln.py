@@ -61,18 +61,26 @@ class TestSchwelle:
 
     def test_gedeckt_nur_vom_wortlaut_mit_summe_aller_arten(self):
         # team-2026-11-25 nannte "Ja, gepostet" und Kommentare nicht
-        assert SUMME_GEDECKT == {"team-2026-11-26"}
+        assert SUMME_GEDECKT == {"team-2026-11-26", "team-2026-11-28"}
         assert EINWILLIGUNG_KENNUNG in SUMME_GEDECKT
+        assert "team-2026-11-25" not in SUMME_GEDECKT
+        # Jede deckende Kennung nennt die Summe
         for kennung in SUMME_GEDECKT:
-            text = EINWILLIGUNG_WORTLAUTE[kennung]
-            for wort in (
-                "Beiträge",
-                "Bewertungen",
-                "Kommentare",
-                "Ja, gepostet",
-                "Summe",
-            ):
-                assert wort in text
+            assert "summe" in EINWILLIGUNG_WORTLAUTE[kennung].lower()
+        text = EINWILLIGUNG_WORTLAUTE["team-2026-11-26"]
+        for wort in (
+            "Beiträge",
+            "Bewertungen",
+            "Kommentare",
+            "Ja, gepostet",
+            "Summe",
+        ):
+            assert wort in text
+
+    def test_kurzwortlaut_nennt_die_teamsumme(self):
+        # Der Kurzwortlaut vom 28.11.2026 nennt die Summe kurz; was in sie eingeht,
+        # steht in der Datenschutzerklaerung, Abschnitt "Teams" (juristische Pruefung).
+        assert "Du zählst zur Teamsumme." in EINWILLIGUNG_WORTLAUTE["team-2026-11-28"]
 
 
 class TestQuestZiel:
