@@ -6,6 +6,7 @@ import { CONSENT_HINWEIS_SATZ, mitCc0Wortlaut } from '../shared/consent-hinweis'
 import { environment } from '../../environments/environment';
 import { LoggingService } from './logging.service';
 import { Thema } from './dtos/themenDtos';
+import { stillerKontext } from '../shared/selbst-nachladen';
 
 /** Spiegelt EinwurfWeg im Backend. Ohne Angabe zaehlt der Einwurf als 'web'. */
 export type EinwurfWeg = 'web' | 'share';
@@ -223,7 +224,11 @@ export class EinwurfService {
    * leer, wenn der Beitrag nicht aus dem Fangkorb kommt. Nur angemeldet (sonst 401).
    */
   zuBeitrag(contentId: string): Observable<Einwurf[]> {
-    return this.http.get<Einwurf[]>(`${this.baseApiUrl}/zuBeitrag/${encodeURIComponent(contentId)}`);
+    // Still: Die Kette ist eine Beigabe der öffentlichen Beitragsseite; eine abgelaufene
+    // Sitzung (401) soll nicht auf /login umleiten.
+    return this.http.get<Einwurf[]>(`${this.baseApiUrl}/zuBeitrag/${encodeURIComponent(contentId)}`, {
+      context: stillerKontext(),
+    });
   }
 
   /** Ein Einwurf mit allen Saetzen und dem eigenen als own_draft. */

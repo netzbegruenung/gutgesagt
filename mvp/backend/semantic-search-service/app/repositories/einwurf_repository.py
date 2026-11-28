@@ -12,7 +12,7 @@ import logging
 import re
 import uuid
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Sequence
 
 from sqlalchemy import case, delete, desc, exists, func, or_, select
@@ -57,6 +57,32 @@ _THEMEN_RANG = {thema.schluessel: rang for rang, thema in enumerate(THEMEN)}
 def _themen_sortiert(schluessel: Sequence[str]) -> List[str]:
     """Nach der Themenliste; was dort nicht (mehr) steht, hinten."""
     return sorted(schluessel, key=lambda s: _THEMEN_RANG.get(s, len(_THEMEN_RANG)))
+
+
+# So lange nach dem Anlegen gilt eine Verknuepfung der Autorin als die, aus der der
+# Beitrag entstanden ist (Ausformulieren speichert den Beitrag und verknuepft gleich).
+NEU_VERKNUEPFT_FRIST = timedelta(hours=1)
+
+
+def beim_anlegen_verknuepft(
+    verknuepft_von: Optional[str],
+    verknuepft_um: Optional[datetime],
+    autor: Optional[str],
+    angelegt_um: Optional[datetime],
+) -> bool:
+    """
+    Ob eine Verknuepfung die ist, aus der der Beitrag entstand: von seiner Autorin,
+    hoechstens NEU_VERKNUEPFT_FRIST nach dem Anlegen. Ohne Autor und Zeitpunkt jede.
+    """
+    if autor is None or angelegt_um is None:
+        return True
+    if verknuepft_von != autor or verknuepft_um is None:
+        return False
+
+    def utc(zeit: datetime) -> datetime:
+        return zeit if zeit.tzinfo else zeit.replace(tzinfo=timezone.utc)
+
+    return utc(verknuepft_um) - utc(angelegt_um) <= NEU_VERKNUEPFT_FRIST
 
 
 class EinwurfRepository:
@@ -258,22 +284,43 @@ class EinwurfRepository:
             raise
 
     def zu_beitrag(
-        self, content_id: uuid.UUID, current_user: Optional[str] = None
+        self,
+        content_id: uuid.UUID,
+        current_user: Optional[str] = None,
+        autor: Optional[str] = None,
+        angelegt_um: Optional[datetime] = None,
     ) -> List[Dict[str, Any]]:
         """
-        Die Einwuerfe, die in diesem Beitrag ausformuliert sind, aelteste Verknuepfung
+        Die Einwuerfe, aus denen dieser Beitrag entstanden ist, aelteste Verknuepfung
         zuerst, mit allen Saetzen und Ausformuliert-in-Eintraegen. Fuer die Kette an der
         Beitragsseite; leer, wenn der Beitrag nicht aus dem Fangkorb kommt.
+
+        Mit ``autor`` und ``angelegt_um`` zaehlen nur Verknuepfungen, die die Autorin
+        selbst binnen NEU_VERKNUEPFT_FRIST nach dem Anlegen gesetzt hat: Wer einen
+        vorhandenen Beitrag als Dublette mit einem Einwurf verknuepft, macht Finderin und
+        Satz-Autorin nicht zu dessen Vorarbeit (Review #889).
         """
         try:
             with self.db.get_session() as session:
                 verknuepft = (
-                    session.query(AusformuliertIn.raw_input_id)
+                    session.query(
+                        AusformuliertIn.raw_input_id,
+                        AusformuliertIn.created_by,
+                        AusformuliertIn.created_at,
+                    )
                     .filter(AusformuliertIn.content_id == content_id)
                     .order_by(AusformuliertIn.created_at)
                     .all()
                 )
-                ids = list(dict.fromkeys(eintrag[0] for eintrag in verknuepft))
+                ids = list(
+                    dict.fromkeys(
+                        eintrag[0]
+                        for eintrag in verknuepft
+                        if beim_anlegen_verknuepft(
+                            eintrag[1], eintrag[2], autor, angelegt_um
+                        )
+                    )
+                )
                 if not ids:
                     return []
                 rows = session.query(Einwurf).filter(Einwurf.id.in_(ids)).all()

@@ -381,6 +381,25 @@ class TestWirkungsEcho:
 
         assert antwort.json()["neu_oeffentlich_gepostet"] == 0
 
+    def test_danke_fehler_kostet_das_echo_nicht(
+        self, client, inhalte, gesehen, wirkung_ohne_datenbank
+    ):
+        inhalte.getByAuthor = AsyncMock(
+            return_value=[SimpleNamespace(id="11111111-1111-4111-8111-111111111111")]
+        )
+        wirkung_ohne_datenbank.je_beitrag.return_value = {
+            "11111111-1111-4111-8111-111111111111": (2, 1)
+        }
+        gesehen.neues_danke_seit_letztem_besuch = Mock(side_effect=RuntimeError("weg"))
+        client.app.dependency_overrides[get_settings] = lambda: Settings(
+            wirkungs_echo_aktiv=True,
+        )
+
+        antwort = client.post(URL, headers={"X-User": "kim-1"})
+
+        assert antwort.json()["neu_oeffentlich_gepostet"] == 2
+        assert antwort.json()["neu_danke"] == 0
+
     def test_fehler_kostet_nur_die_summe(self, client, inhalte):
         inhalte.getByAuthor = AsyncMock(side_effect=RuntimeError("weg"))
         client.app.dependency_overrides[get_settings] = lambda: Settings(

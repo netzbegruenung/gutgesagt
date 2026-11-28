@@ -248,6 +248,10 @@ export class AntwortAufComponent implements OnInit, OnChanges {
   }
 
   private gewaehltSetzen(aussage: AntwortAuf | null, neu = false): void {
+    // Eine andere Aussage gewählt: Der Hinweis auf Antworten galt der aus der Adresse.
+    if (aussage && this.adressText && !gleicheAussage(aussage.text, this.adressText)) {
+      this.schonAntworten = null;
+    }
     this.gewaehlt = aussage;
     this.gewaehltNeu = !!aussage && neu;
     // Einmal je Wahl bauen: ein neues Objekt je Change Detection setzte die Karte zurueck.

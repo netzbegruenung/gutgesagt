@@ -1,4 +1,6 @@
-import { Inject, Injectable, signal } from '@angular/core';
+import { DestroyRef, Inject, Injectable, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { distinctUntilChanged, filter, map } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
 import { ZULETZT_GENUTZT_MERKER } from './geraetespeicher-schalter';
@@ -31,6 +33,25 @@ export class ZuletztGenutztService {
 
   private get angemeldet(): boolean {
     return !!this.authService.getUserInfo()?.isAuthenticated;
+  }
+
+  /**
+   * Einmal beim App-Start (AppComponent): sobald jemand angemeldet ist, Abgelaufenes
+   * verwerfen, auch wenn „Meine Beiträge“ nicht geöffnet wird. So bleibt nichts über
+   * 14 Tage liegen, nur weil die Liste niemand liest.
+   */
+  aufraeumen(destroyRef: DestroyRef): void {
+    if (!this.aktiv) {
+      return;
+    }
+    this.authService.userInfo$
+      .pipe(
+        map((info) => !!info?.isAuthenticated),
+        distinctUntilChanged(),
+        filter(Boolean),
+        takeUntilDestroyed(destroyRef),
+      )
+      .subscribe(() => this.laden());
   }
 
   /** Neu lesen (beim Öffnen von „Meine Beiträge“); Abgelaufenes wird dabei verworfen. */

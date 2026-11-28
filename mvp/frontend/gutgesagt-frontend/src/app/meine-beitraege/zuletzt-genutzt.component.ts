@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -15,6 +15,7 @@ export const ZULETZT_TEXTE = {
   titel: 'Zuletzt von dir genutzt',
   hinweis: 'Nur in diesem Browser, nicht bei uns gespeichert.',
   leeren: 'Liste leeren',
+  geleert: 'Liste geleert.',
 } as const;
 
 /** „heute“, „gestern“ oder „am 26.11.“, aus dem gemerkten Tag. */
@@ -59,7 +60,11 @@ function titelVon(titel: string | null | undefined, text: string | null | undefi
   standalone: true,
   imports: [CommonModule, RouterLink, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Nach „Liste leeren“ verschwindet der Abschnitt samt Knopf: Der Fokus geht dann auf
+  // diese Stelle, statt auf die Seite zu fallen, und die Meldung sagt, was geschah.
+  host: { tabindex: '-1', class: 'zuletzt-genutzt-host' },
   template: `
+    <p class="cdk-visually-hidden" aria-live="polite">{{ meldung() }}</p>
     <section *ngIf="zeilen().length" class="zuletzt-genutzt" aria-labelledby="zuletzt-genutzt-titel" data-testid="zuletzt-genutzt">
       <h2 id="zuletzt-genutzt-titel" class="zuletzt-titel">{{ texte.titel }}</h2>
       <ul class="zuletzt-liste">
@@ -76,6 +81,8 @@ function titelVon(titel: string | null | undefined, text: string | null | undefi
   `,
   styles: [
     `
+      :host { display: block; }
+      :host:focus { outline: none; }
       .zuletzt-genutzt {
         margin: 24px 0;
         padding: 12px 16px;
@@ -120,6 +127,9 @@ export class ZuletztGenutztComponent implements OnInit {
   readonly texte = ZULETZT_TEXTE;
   private readonly dienst = inject(ZuletztGenutztService);
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** Meldung für Screenreader nach „Liste leeren“. */
+  readonly meldung = signal('');
   private readonly destroyRef = inject(DestroyRef);
   /** Titel je geladener Antwort; null: nicht mehr da oder nicht ladbar. */
   private readonly titel = signal(new Map<string, string | null>());
@@ -169,5 +179,7 @@ export class ZuletztGenutztComponent implements OnInit {
 
   leeren(): void {
     this.dienst.leeren();
+    this.meldung.set(ZULETZT_TEXTE.geleert);
+    this.host.nativeElement.focus();
   }
 }

@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, Input, OnChanges } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, Input, OnChanges, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, of } from 'rxjs';
+import { catchError, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
 import { Einwurf, EinwurfService } from '../services/einwurf.service';
@@ -42,7 +42,9 @@ export function ketteAnsage(zeilen: FundZeile[]): string {
  * Auf der Beitragsseite unter der Karte, klein: wer den Einwurf gefunden, wer ihn auf den
  * Punkt gebracht und wer ihn ausformuliert hat. Nur fuer Angemeldete: Die Namen kommen
  * aus der Einwurf-Antwort mit ihren Saetzen, die nur Angemeldete bekommen (#385). Ohne
- * Anmeldung fragt die Seite gar nicht erst und zeigt keine Kette.
+ * Anmeldung fragt die Seite gar nicht erst und zeigt keine Kette. Der Stand der Anmeldung
+ * kommt aus `userInfo$`: Kommt er nach dem Beitrag (direkter Link), erscheint die Kette
+ * dann; nach dem Abmelden verschwindet sie.
  */
 @Component({
   selector: 'app-beitrag-kette',
@@ -50,7 +52,8 @@ export function ketteAnsage(zeilen: FundZeile[]): string {
   imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p *ngIf="zeilen as kette" class="beitrag-kette" data-testid="beitrag-kette" [attr.aria-label]="ansage(kette)">
+    <p *ngIf="zeilen as kette" class="beitrag-kette" data-testid="beitrag-kette">
+      <span class="cdk-visually-hidden">{{ ansage(kette) }}</span>
       <ng-container *ngFor="let zeile of kette; let letzte = last">
         <span class="kette-glied" aria-hidden="true"><span class="kette-icon">{{ zeile.icon }}</span> {{ zeile.wer }} <span class="kette-name">{{ zeile.name }}</span></span><span *ngIf="!letzte" class="kette-trenner" aria-hidden="true"> · </span>
       </ng-container>
@@ -82,7 +85,7 @@ export function ketteAnsage(zeilen: FundZeile[]): string {
     `,
   ],
 })
-export class BeitragKetteComponent implements OnChanges {
+export class BeitragKetteComponent implements OnInit, OnChanges {
   @Input({ required: true }) beitragId!: string;
   @Input() autorEigen: boolean | null | undefined = null;
   @Input() autorName: string | null | undefined = null;
@@ -90,7 +93,7 @@ export class BeitragKetteComponent implements OnChanges {
   zeilen: FundZeile[] | null = null;
   readonly ansage = ketteAnsage;
 
-  private abfrage?: Subscription;
+  private readonly eingaben = new BehaviorSubject<string | null>(null);
 
   constructor(
     private einwurfService: EinwurfService,
@@ -99,23 +102,31 @@ export class BeitragKetteComponent implements OnChanges {
     private destroyRef: DestroyRef,
   ) {}
 
-  ngOnChanges(): void {
-    this.abfrage?.unsubscribe();
-    this.zeilen = null;
-    if (!this.authService.getUserInfo()?.isAuthenticated || !this.beitragId) {
-      return;
-    }
-    const beitragId = this.beitragId;
-    this.abfrage = this.einwurfService
-      .zuBeitrag(beitragId)
-      // Die Kette ist eine Beigabe: Ohne Antwort bleibt die Seite, wie sie ist.
+  ngOnInit(): void {
+    const angemeldet$ = this.authService.userInfo$.pipe(
+      map((info) => !!info?.isAuthenticated),
+      distinctUntilChanged(),
+    );
+    combineLatest([this.eingaben, angemeldet$])
       .pipe(
-        catchError(() => of([] as Einwurf[])),
+        switchMap(([beitragId, angemeldet]) =>
+          !angemeldet || !beitragId
+            ? of(null)
+            : this.einwurfService.zuBeitrag(beitragId).pipe(
+                map((einwuerfe) => beitragsKette(einwuerfe, beitragId, this.autorEigen, this.autorName)),
+                // Die Kette ist eine Beigabe: Ohne Antwort bleibt die Seite, wie sie ist.
+                catchError(() => of(null)),
+              ),
+        ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((einwuerfe) => {
-        this.zeilen = beitragsKette(einwuerfe, beitragId, this.autorEigen, this.autorName);
+      .subscribe((zeilen) => {
+        this.zeilen = zeilen;
         this.cdr.markForCheck();
       });
+  }
+
+  ngOnChanges(): void {
+    this.eingaben.next(this.beitragId || null);
   }
 }

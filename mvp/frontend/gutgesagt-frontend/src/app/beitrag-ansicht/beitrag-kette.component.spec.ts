@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { Einwurf, EinwurfService } from '../services/einwurf.service';
@@ -70,14 +70,17 @@ describe('BeitragKetteComponent', () => {
   let fixture: ComponentFixture<BeitragKetteComponent>;
   let einwurfService: jasmine.SpyObj<EinwurfService>;
 
-  async function zeigen(angemeldet: boolean, antwort = of([einwurf()])): Promise<HTMLElement> {
+  let userInfo: BehaviorSubject<{ isAuthenticated: boolean } | null>;
+
+  async function zeigen(angemeldet: boolean | null, antwort = of([einwurf()])): Promise<HTMLElement> {
     einwurfService = jasmine.createSpyObj('EinwurfService', ['zuBeitrag']);
     einwurfService.zuBeitrag.and.returnValue(antwort);
+    userInfo = new BehaviorSubject(angemeldet === null ? null : { isAuthenticated: angemeldet });
     await TestBed.configureTestingModule({
       imports: [BeitragKetteComponent],
       providers: [
         { provide: EinwurfService, useValue: einwurfService },
-        { provide: AuthService, useValue: { getUserInfo: () => ({ isAuthenticated: angemeldet }) } },
+        { provide: AuthService, useValue: { userInfo$: userInfo.asObservable() } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(BeitragKetteComponent);
@@ -91,13 +94,18 @@ describe('BeitragKetteComponent', () => {
   it('zeigt Angemeldeten die Kette klein in einer Zeile, mit einem Satz fuer Screenreader', async () => {
     const element = await zeigen(true);
 
-    const kette = element.querySelector('[data-testid="beitrag-kette"]');
-    expect(kette?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      '📥 gefunden von Anna A. · ⚗️ auf den Punkt gebracht von Yara Y. · 🖋️ ausformuliert von Bert B.',
-    );
-    expect(kette?.getAttribute('aria-label')).toBe(
+    const kette = element.querySelector('[data-testid="beitrag-kette"]')!;
+    const sichtbar = Array.from(kette.querySelectorAll('[aria-hidden="true"]'))
+      .map((e) => e.textContent)
+      .join('')
+      .replace(/\s+/g, ' ')
+      .trim();
+    expect(sichtbar).toBe('📥 gefunden von Anna A. · ⚗️ auf den Punkt gebracht von Yara Y. · 🖋️ ausformuliert von Bert B.');
+    // Vorgelesen wird ein Satz in einem versteckten Text, kein aria-label am Absatz
+    expect(kette.querySelector('.cdk-visually-hidden')!.textContent).toBe(
       'Gefunden von Anna A., auf den Punkt gebracht von Yara Y., ausformuliert von Bert B.',
     );
+    expect(kette.hasAttribute('aria-label')).toBeFalse();
     expect(einwurfService.zuBeitrag).toHaveBeenCalledOnceWith('b-1');
   });
 
@@ -105,6 +113,19 @@ describe('BeitragKetteComponent', () => {
     const element = await zeigen(false);
 
     expect(einwurfService.zuBeitrag).not.toHaveBeenCalled();
+    expect(element.querySelector('[data-testid="beitrag-kette"]')).toBeNull();
+  });
+
+  it('fragt, sobald die Anmeldung nach dem Beitrag feststeht, und raeumt beim Abmelden ab', async () => {
+    const element = await zeigen(null);
+    expect(einwurfService.zuBeitrag).not.toHaveBeenCalled();
+
+    userInfo.next({ isAuthenticated: true });
+    fixture.detectChanges();
+    expect(element.querySelector('[data-testid="beitrag-kette"]')).not.toBeNull();
+
+    userInfo.next({ isAuthenticated: false });
+    fixture.detectChanges();
     expect(element.querySelector('[data-testid="beitrag-kette"]')).toBeNull();
   });
 

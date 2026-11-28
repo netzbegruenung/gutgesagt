@@ -112,7 +112,9 @@ die die App selbst einholt, nicht Keycloak (Entscheidung Maintainer, 05.11.2026,
   Transaktion löscht der Widerruf alle Stimmen und die Merkliste der Person (#758, `Art9EinwilligungService.widerrufen`,
   Art. 17 Abs. 1 lit. b DSGVO, juristische Vorprüfung vom 12.11.2026); scheitert das, gilt auch
   der Widerruf nicht, die Antwort ist 500, und die Person kann über die Seite erneut widerrufen.
-  Das Abzeichen nimmt der Endpunkt vorher und unabhängig davon zurück. In derselben Transaktion
+  Das Abzeichen nimmt der Endpunkt vorher und unabhängig davon zurück. Im Browser löscht die App
+  beim Widerruf den Merker der Meilensteine, den Kommentar-Entwurf und die Liste „Zuletzt von dir
+  genutzt“ (`gutgesagt-zuletzt-genutzt`). In derselben Transaktion
   legt der Widerruf auch einen **Löschauftrag** an, wenn er eine geltende Einwilligung trifft
   (Frist sieben Tage, je Person höchstens ein offener): Ein Admin führt unter „Moderation“, „Löschaufträge“ den Löschablauf aus, danach
   zeigen ihre Beiträge „ehemalige Person“, ihre Einwürfe sind gelöscht und ihre Sätze an fremden

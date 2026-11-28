@@ -33,6 +33,7 @@ import { RundgangService } from './rundgang/rundgang.service';
 import { KampagnenwortService } from './shared/kampagnenwort.service';
 import { NEU_HINWEIS } from './rundgang/rundgang-daten';
 
+import { ZuletztGenutztService } from './shared/zuletzt-genutzt.service';
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -88,6 +89,7 @@ export class AppComponent implements OnInit, OnDestroy {
   protected readonly rundgang = inject(RundgangService);
   private readonly kampagnenwort = inject(KampagnenwortService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly zuletztGenutzt = inject(ZuletztGenutztService);
 
   constructor(
     private router: Router,
@@ -154,6 +156,9 @@ export class AppComponent implements OnInit, OnDestroy {
 
     // Nach dem Anmelden ohne Art.-9-Einwilligung auf /einwilligung (#489)
     this.art9Einwilligung.starten();
+
+    // „Zuletzt von dir genutzt“: Einträge über 14 Tage verwerfen, auch ohne die Liste zu öffnen
+    this.zuletztGenutzt.aufraeumen(this.destroyRef);
 
     // Try to fetch initial user info but don't redirect on failure
     this.authService.fetchUserInfo()

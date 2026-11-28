@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
 import { AuthService } from './auth.service';
@@ -66,14 +66,18 @@ describe('AuthService', () => {
       expect(localStorage.getItem(ZULETZT_GENUTZT_SCHLUESSEL)).toBeNull();
     });
 
-    it('loescht „Zuletzt von dir genutzt“ auch bei einer neuen Direktanmeldung (Jura 28.11.)', () => {
+    it('loescht „Zuletzt von dir genutzt“ auch bei einer neuen Direktanmeldung (Jura 28.11.)', fakeAsync(() => {
       localStorage.setItem(ZULETZT_GENUTZT_SCHLUESSEL, '[{"id":"b-1","tag":"2026-11-28"}]');
 
       service.loginWithManagedAuth('kim@example.com', 'x').subscribe();
       httpMock.expectOne((r) => r.url.endsWith('/api/auth/login/managed')).flush({});
 
       expect(localStorage.getItem(ZULETZT_GENUTZT_SCHLUESSEL)).toBeNull();
-    });
+      // Der Dienst holt danach verzoegert die Angaben zur Person: hier abschliessen, sonst
+      // liefe die Anfrage nach dem Ende dieses Tests in einen zerstoerten Injector.
+      tick(100);
+      httpMock.expectOne((r) => r.url.endsWith('/api/user-info')).flush({ isAuthenticated: false });
+    }));
 
     it('navigiert zur Startseite, wenn der Logout-Request fehlschlaegt', () => {
       spyOn(console, 'error');

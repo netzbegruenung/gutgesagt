@@ -97,6 +97,9 @@ describe('ZuletztGenutztComponent', () => {
 
     expect(seite.querySelector('[data-testid="zuletzt-genutzt"]')).toBeNull();
     expect(localStorage.getItem(ZULETZT_GENUTZT_SCHLUESSEL)).toBeNull();
+    // Fokus bleibt an dieser Stelle, die Meldung sagt es an
+    expect(document.activeElement).toBe(seite);
+    expect(seite.querySelector('[aria-live="polite"]')!.textContent).toBe('Liste geleert.');
   });
 
   it('ohne Eintraege leer und ohne Anfrage', async () => {

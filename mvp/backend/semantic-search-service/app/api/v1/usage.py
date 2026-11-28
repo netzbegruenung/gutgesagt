@@ -1051,16 +1051,26 @@ async def _neues_echo(
         )
         ids = [uuid.UUID(str(beitrag.id)) for beitrag in eigene]
         gepostet, danke = await asyncio.to_thread(get_wirkung_service().summen, ids)
-        echo = await asyncio.to_thread(
-            gesehen.neues_echo_seit_letztem_besuch, person, gepostet
-        )
-        neues_danke = await asyncio.to_thread(
-            gesehen.neues_danke_seit_letztem_besuch, person, danke
-        )
-        return echo, neues_danke
     except Exception as e:
         logger.warning(f"Wirkungs-Echo nicht gezaehlt: {type(e).__name__}")
         return 0, 0
+    # Je Stand ein eigener Versuch: Scheitert das Danke, nachdem das Echo seinen Stand
+    # schon fortgeschrieben hat, ginge der Echo-Zuwachs sonst verloren.
+    try:
+        echo = await asyncio.to_thread(
+            gesehen.neues_echo_seit_letztem_besuch, person, gepostet
+        )
+    except Exception as e:
+        logger.warning(f"Wirkungs-Echo nicht gezaehlt: {type(e).__name__}")
+        echo = 0
+    try:
+        neues_danke = await asyncio.to_thread(
+            gesehen.neues_danke_seit_letztem_besuch, person, danke
+        )
+    except Exception as e:
+        logger.warning(f"Danke nicht gezaehlt: {type(e).__name__}")
+        neues_danke = 0
+    return echo, neues_danke
 
 
 async def _keine_wirkung() -> Tuple[int, int]:

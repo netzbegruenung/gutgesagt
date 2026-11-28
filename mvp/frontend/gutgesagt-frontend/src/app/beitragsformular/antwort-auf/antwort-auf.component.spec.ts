@@ -298,6 +298,24 @@ describe('AntwortAufComponent', () => {
       expect(seite().firstElementChild!.firstElementChild).toBe(hinweis);
     }));
 
+    it('nimmt den Hinweis weg, wenn eine andere Aussage gewaehlt wird', fakeAsync(() => {
+      statementService.aussageVorschlaege.and.returnValue(
+        of([
+          { id: 's-1', text: SPRUCH, replysuggestions_count: 2, score: 0.99 },
+          { id: 's-2', text: 'Handwerk braucht Transporter', replysuggestions_count: 0, score: 0.7 },
+        ]),
+      );
+      adresse({ id: '', text: SPRUCH });
+      tick(VORSCHLAG_VERZOEGERUNG_MS);
+      fixture.detectChanges();
+      expect(component.schonAntworten).not.toBeNull();
+
+      component.waehlen({ id: 's-2', text: 'Handwerk braucht Transporter' });
+      fixture.detectChanges();
+
+      expect(seite().querySelector('[data-testid="schon-antworten"]')).toBeNull();
+    }));
+
     it('sagt „1 Antwort“ in der Einzahl', () => {
       expect(schonAntwortenZu(SPRUCH, [{ id: 's', text: SPRUCH, replysuggestions_count: 1, score: 1 }])?.anzahl).toBe(1);
     });
