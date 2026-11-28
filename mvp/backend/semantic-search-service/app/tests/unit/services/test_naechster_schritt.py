@@ -95,6 +95,33 @@ def test_ohne_aussage_ohne_antwort_und_alles_getan_keine_vorschlaege():
     assert _arten(_stand(brachflaeche=None)) == []
 
 
+def test_regel_6_fangkorb_mit_der_zahl_vor_der_letzten_aussage():
+    liste = vorschlaege(_stand(fangkorb_offen=4), 3)
+
+    assert [v.art for v in liste] == [Art.FANGKORB, Art.BRACHFLAECHE]
+    assert liste[0].anzahl == 4
+
+
+def test_regel_6_fangkorb_nach_kurzfassung_und_nach_den_ersten_schritten():
+    assert _arten(_stand(kommentar_ohne_kurzfassung=KOMMENTAR, fangkorb_offen=1)) == [
+        Art.KURZFASSUNG,
+        Art.FANGKORB,
+        Art.BRACHFLAECHE,
+    ]
+    assert _arten(_stand(einwuerfe=0, stimmen=0, beitraege=0, fangkorb_offen=2)) == [
+        Art.SUCHEN,
+        Art.EINWERFEN,
+        Art.BEWERTEN,
+        Art.BRACHFLAECHE,
+        Art.FANGKORB,
+    ]
+
+
+def test_regel_6_ohne_wartende_funde_oder_ohne_quelle_kein_fangkorb():
+    assert Art.FANGKORB not in _arten(_stand(fangkorb_offen=0))
+    assert Art.FANGKORB not in _arten(_stand(fangkorb_offen=None))
+
+
 def test_ausgefallene_quelle_laesst_nur_ihre_regeln_aus():
     stand = _stand(einwuerfe=None, stimmen=0, beitraege=None, frische_antworten=None)
 

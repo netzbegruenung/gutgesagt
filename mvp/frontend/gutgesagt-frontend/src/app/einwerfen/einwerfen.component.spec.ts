@@ -505,6 +505,31 @@ describe('EinwerfenComponent', () => {
       expect(karte()?.textContent).toContain('Dein erster Einwurf');
     });
 
+    it('übergibt: andere können weitermachen, „Selbst destillieren“ führt zum eigenen Fund (B2)', async () => {
+      await erstellen();
+      eingeben('', 'eins');
+
+      component.einwerfen();
+
+      expect(karte()?.querySelector('.erfolg-uebergabe')?.textContent).toContain('Ab jetzt können andere ihn weiterbringen.');
+      const link = karte()!.querySelector<HTMLAnchorElement>('a.selbst-destillieren')!;
+      expect(link.textContent).toContain('Selbst destillieren');
+      expect(link.getAttribute('href')).toBe('/destillieren/neue-id');
+      // Kein Team-Versprechen: Fangkorb-Arbeit zaehlt nicht fuers Team
+      expect(karte()?.textContent).not.toMatch(/Team|Punkte/);
+    });
+
+    it('ohne Kennung in der Antwort kein „Selbst destillieren“', async () => {
+      await erstellen();
+      einwurfService.einwerfen.and.returnValue(of({} as { id: string }));
+      eingeben('', 'eins');
+
+      component.einwerfen();
+
+      expect(karte()?.textContent).toContain('Drin.');
+      expect(karte()?.querySelector('a.selbst-destillieren')).toBeNull();
+    });
+
     it('hat im role="status" nur den Text, nicht die Knöpfe', async () => {
       await erstellen();
       eingeben('', 'eins');

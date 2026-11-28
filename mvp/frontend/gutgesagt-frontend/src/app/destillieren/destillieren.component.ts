@@ -49,6 +49,7 @@ import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinwe
 import { entwurfSichern } from '../einwilligung/entwurf-vor-einwilligung';
 import { einwilligungFehlt } from '../services/art9-einwilligung.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
+import { KettenBandComponent } from '../shared/ketten-band/ketten-band.component';
 
 /** Wie lange nach dem letzten Tastendruck der Satz gespeichert wird. */
 export const AUTOSAVE_VERZOEGERUNG_MS = 1000;
@@ -90,6 +91,7 @@ export const TYPEN: ReadonlyArray<{ wert: Beitragstyp; name: string; erlaeuterun
     Cc0HinweisComponent,
     EinwilligungHinweisComponent,
     EinwurfThemenComponent,
+    KettenBandComponent,
   ],
   templateUrl: './destillieren.component.html',
   styleUrls: ['./destillieren.component.css'],

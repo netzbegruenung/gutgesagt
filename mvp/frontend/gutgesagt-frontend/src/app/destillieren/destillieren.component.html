@@ -11,11 +11,7 @@
                 <strong>Destilliert.</strong> „{{ momentSatz }}“
             </p>
             <p class="destillier-moment-satz">Der Kern steht. Jetzt kann jemand daraus einen Beitrag machen, auch du.</p>
-            <ol class="destillier-moment-kette" aria-label="Fund und Satz sind fertig, der Beitrag fehlt noch">
-                <li class="kette-stufe fertig"><span aria-hidden="true">{{ kettenIcons.einwerfen }}</span> Fund</li>
-                <li class="kette-stufe fertig"><span aria-hidden="true">{{ kettenIcons.destillieren }}</span> Satz</li>
-                <li class="kette-stufe offen"><span aria-hidden="true">{{ kettenIcons.verfassen }}</span> Beitrag</li>
-            </ol>
+            <app-ketten-band class="destillier-moment-kette" [erreicht]="2"></app-ketten-band>
         </div>
     </div>
 

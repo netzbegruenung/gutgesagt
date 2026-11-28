@@ -94,6 +94,10 @@
     color: var(--text-leise);
 }
 
+.erfolg-uebergabe {
+    margin-top: 4px;
+}
+
 .erfolg-meilenstein {
     display: flex;
     flex-wrap: wrap;
