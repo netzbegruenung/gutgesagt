@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, ActivatedRoute } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,9 +12,30 @@ import {
 } from '../shared/fangkorb-texte';
 import { FANGKORB_TAB_PARAM, FangkorbTab } from '../fangkorb/fangkorb-filter';
 import { FORMULAR_PFAD, FormularTyp, SUCHTEXT_PARAM, aussageParameter, istFormularTyp } from '../shared/formular-adresse';
+import { MEINE_TAB_PARAM } from '../services/navigation.service';
+import { UsageTrackingService } from '../services/usage-tracking.service';
+import type { MeineTab } from '../meine-beitraege/meine-beitraege.component';
 
 /** Untertitel der Kachel „Meine Beiträge“ im Abschnitt „Deins“ (Rundgang 28.11.). */
 export const MEINE_BEITRAEGE_SATZ = 'Was du schon beigetragen hast und wie oft es genutzt wurde';
+
+/**
+ * Die Kacheln im Abschnitt „Deins“: je ein Reiter von „Meine Beiträge“ (Sebastian 28.11.).
+ * „Meine Aussagen“ nur, solange es den Reiter gibt (Besuch beim App-Start, wie dort).
+ */
+export interface DeinsKachel {
+  tab: Exclude<MeineTab, 'gemerkt'>;
+  icon: string;
+  titel: string;
+  satz: string;
+  klasse: string;
+}
+
+export const DEINS_KACHELN: ReadonlyArray<DeinsKachel> = [
+  { tab: 'beitraege', icon: '📦', titel: 'Meine Beiträge', satz: MEINE_BEITRAEGE_SATZ, klasse: 'meine-beitraege-kachel beitraege-block' },
+  { tab: 'einwuerfe', icon: KETTEN_ICONS.einwerfen, titel: 'Meine Einwürfe', satz: 'Was du eingeworfen hast und was daraus wurde', klasse: 'meine-einwuerfe-kachel' },
+  { tab: 'aussagen', icon: '🗨️', titel: 'Meine Aussagen', satz: 'Was andere auf deine Aussagen geantwortet haben', klasse: 'meine-aussagen-kachel' },
+];
 
 /**
  * Die Beitragen-Seite: nur Uebersicht, auf Desktop und Handy gleich - erst die Kette in drei
@@ -41,8 +62,16 @@ export class ContributeViewComponent implements OnInit {
   readonly einwerfenTitel = EINWERFEN_TITEL;
   /** Die Route verlangt eine Anmeldung, der Satz braucht deshalb keine eigene Pruefung. */
   readonly erstnutzerSatz = ERSTNUTZER_SATZ;
-  readonly meineBeitraegeSatz = MEINE_BEITRAEGE_SATZ;
   private destroyRef = inject(DestroyRef);
+  private cdr = inject(ChangeDetectorRef);
+  private usageTracking = inject(UsageTrackingService);
+  /** Den Reiter „Meine Aussagen“ gibt es (wie in meine-beitraege.component). */
+  private aussagenAn = false;
+
+  /** Die Kacheln in „Deins“; „Meine Aussagen“ nur mit Reiter. */
+  get deinsKacheln(): ReadonlyArray<DeinsKachel> {
+    return DEINS_KACHELN.filter((kachel) => kachel.tab !== 'aussagen' || this.aussagenAn);
+  }
 
   constructor(
     private router: Router,
@@ -55,6 +84,11 @@ export class ContributeViewComponent implements OnInit {
    * replaceUrl, damit das Zurueck nicht wieder hier landet und weiterleitet.
    */
   ngOnInit(): void {
+    // Kein eigener Abruf: der Besuch beim App-Start sagt, ob es „Meine Aussagen“ gibt.
+    this.usageTracking.besuchStand$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((stand) => {
+      this.aussagenAn = typeof stand?.antworten_auf_eigene_aussagen === 'number';
+      this.cdr.markForCheck();
+    });
     // Reaktiv: auch ein spaeterer Aufruf von /contribute?form=... auf der schon
     // offenen Seite wird weitergeleitet, nicht nur der erste.
     this.route.queryParamMap
@@ -86,9 +120,16 @@ export class ContributeViewComponent implements OnInit {
     this.router.navigate(['/fangkorb'], { queryParams: { [FANGKORB_TAB_PARAM]: tab } });
   }
 
-  /** Kein Kettenschritt: die eigene Sammlung - frueher das Ordner-Icon in der Kopfzeile. */
-  navigateToMeineBeitraege(): void {
-    this.router.navigate(['/contributions']);
+  /**
+   * Kein Kettenschritt: die eigene Sammlung - frueher das Ordner-Icon in der Kopfzeile. Die
+   * anderen Reiter ueber ?tab= (MEINE_TAB_PARAM); „Meine Beiträge“ liest ihn und nimmt ihn heraus.
+   */
+  meineOeffnen(tab: DeinsKachel['tab']): void {
+    if (tab === 'beitraege') {
+      this.router.navigate(['/contributions']);
+    } else {
+      this.router.navigate(['/contributions'], { queryParams: { [MEINE_TAB_PARAM]: tab } });
+    }
   }
 
   formularOeffnen(typ: FormularTyp): void {

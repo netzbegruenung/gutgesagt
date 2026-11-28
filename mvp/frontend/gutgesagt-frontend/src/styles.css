@@ -939,6 +939,11 @@ main:has(app-album .suche) {
     overflow: clip;
 }
 
+/* Dasselbe für „Weiter“ auf der Einwilligungsseite, das am Handy über der unteren Leiste klebt (UX-Check 28.11.) */
+main:has(app-einwilligung .knoepfe-klebend) {
+    overflow: clip;
+}
+
 /*
  * Klebender Kopf am Handy: Hoehe 56 px plus Rand unten plus Statusleiste. Darunter kleben
  * die Suche im Album, und was per Tastatur in den Blick scrollt, bleibt sichtbar (WCAG 2.4.11).

@@ -369,6 +369,11 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
     if ((changes['sichtbar'] || changes['kopierLauf']) && this.sichtbar) {
       this.insBild = true;
     }
+    // Nach „Ja, gepostet“ wächst der Kasten um den nächsten Schritt („Spruch suchen“,
+    // „Einladung einlösen“); am Handy läge der sonst hinter der unteren Leiste (UX-Check 28.11.).
+    if (changes['gepostet']?.currentValue === 'gemeldet' && this.sichtbar) {
+      this.insBild = true;
+    }
     if (changes['kopierLauf']) {
       this.kopiertUm = Date.now();
       this.rueckkehrGezeigt = false;

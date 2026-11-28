@@ -132,6 +132,14 @@ export class EinwilligungComponent implements OnInit {
     return nutzungsbedingungenFehlen(this.stand);
   }
 
+  /**
+   * Die App hat hierher umgeleitet (returnUrl, etwa nach dem Teamlink) und fragt die
+   * Nutzungsbedingungen zum ersten Mal: Danach geht es gleich weiter (UX-Check 28.11.).
+   */
+  get letzterSchritt(): boolean {
+    return this.nbNoetig && !!this.sicheresZiel();
+  }
+
   /** Beim Einwilligen kam 400: Der Wortlaut hat sich seit dem Laden geaendert. */
   wortlautGeaendert = false;
 
@@ -314,9 +322,7 @@ export class EinwilligungComponent implements OnInit {
 
   /** Zurueck, woher die Person kam; nur Pfade innerhalb der App. */
   private weiter(ohneHilfe = false): void {
-    const ziel = this.route.snapshot.queryParamMap.get('returnUrl');
-    const sicher = ziel && ziel.startsWith('/') && !ziel.startsWith('//') && !ziel.startsWith(EINWILLIGUNG_PFAD);
-    let url = sicher ? ziel : ROUTES.SEARCH;
+    let url = this.sicheresZiel() ?? ROUTES.SEARCH;
     const baum = this.router.parseUrl(url);
     if (ohneHilfe && HILFE_PARAM in baum.queryParams) {
       const { [HILFE_PARAM]: _weg, ...rest } = baum.queryParams;
@@ -324,5 +330,11 @@ export class EinwilligungComponent implements OnInit {
       url = this.router.serializeUrl(baum);
     }
     this.router.navigateByUrl(url);
+  }
+
+  /** Das Ziel aus returnUrl, nur ein Pfad innerhalb der App und nicht diese Seite selbst. */
+  private sicheresZiel(): string | null {
+    const ziel = this.route.snapshot.queryParamMap.get('returnUrl');
+    return ziel && ziel.startsWith('/') && !ziel.startsWith('//') && !ziel.startsWith(EINWILLIGUNG_PFAD) ? ziel : null;
   }
 }

@@ -517,6 +517,11 @@ describe('EinladungComponent mit Team', () => {
       const titel = el().querySelector('[data-testid="team-ergebnis"]')!;
       expect(titel.textContent?.trim()).toBe('Neu in deiner Sammlung: Team BDK 26 Berlin, Nr. 37');
       expect(document.activeElement).toBe(titel);
+      // „Neu in deiner Sammlung“ nur einmal, in der Überschrift; das Ticket nennt Team und Nummer (UX-Check 28.11.)
+      expect(el().textContent!.match(/Neu in deiner Sammlung/g)?.length).toBe(1);
+      const ticket = el().querySelector('.team-ticket-text')!;
+      expect(Array.from(ticket.children).map((teil) => teil.textContent?.replace(/\s+/g, ' ').trim()))
+        .toEqual(['Team BDK 26 Berlin', 'Deine Nummer Nr. 37']);
       expect(el().querySelector('img')?.getAttribute('alt')).toBe('Motiv Vogel');
       expect(el().textContent).toContain('Zu meinen Teams');
     });
