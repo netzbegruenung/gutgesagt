@@ -21,7 +21,7 @@ import {
   REIHE_PARAM,
   TAB_PARAM,
 } from './destillier-uebergabe.service';
-import { EINWURF_PARAM } from './einwurf-adresse';
+import { EINWURF_PARAM, SATZ_PARAM } from './einwurf-adresse';
 import { DESTILLIER_MOMENT_MS, DestillierMomentService } from './destillier-moment.service';
 import { KETTEN_ICONS } from '../shared/fangkorb-texte';
 import {
@@ -117,6 +117,11 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   });
   einwurf: Einwurf | null = null;
   schritt: 'satz' | 'typwahl' = 'satz';
+  /**
+   * Der fremde Satz, mit dem ausformuliert wird ("Mit diesem Satz ausformulieren",
+   * Entscheidung 28.11.2026); null mit dem eigenen. Steht als ?satz=<id> in der Adresse.
+   */
+  gewaehlterSatz: Satz | null = null;
   typ: Beitragstyp = 'commentary';
   laedt = true;
   arbeitet = false;
@@ -199,7 +204,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
    * Zwischengespeichert, solange Einwurf und Satz gleich bleiben.
    */
   get einwurfKopf(): KartenDaten | null {
-    return this.kopfband(this.satz.value.trim());
+    return this.kopfband(this.gewaehlterSatz?.sentence ?? this.satz.value.trim());
   }
 
   private kopfband(satz: string): KartenDaten | null {
@@ -301,9 +306,10 @@ export class DestillierenComponent implements OnInit, OnDestroy {
    */
   private schrittSetzen(schritt: 'satz' | 'typwahl'): void {
     this.schritt = schritt;
+    const satzId = schritt === 'typwahl' ? (this.gewaehlterSatz?.id ?? null) : null;
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { [SCHRITT_PARAM]: schritt === 'typwahl' ? 'typwahl' : null },
+      queryParams: { [SCHRITT_PARAM]: schritt === 'typwahl' ? 'typwahl' : null, [SATZ_PARAM]: satzId },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
@@ -367,12 +373,35 @@ export class DestillierenComponent implements OnInit, OnDestroy {
     if (!this.einwurf) {
       return;
     }
+    const satzId = this.gewaehlterSatz?.id;
     this.router.navigate([FORMULAR_PFAD[this.typ]], {
-      queryParams: { [EINWURF_PARAM]: this.einwurf.id },
+      queryParams: { [EINWURF_PARAM]: this.einwurf.id, ...(satzId ? { [SATZ_PARAM]: satzId } : {}) },
+    });
+  }
+
+  /**
+   * "Mit diesem Satz ausformulieren" an einem fremden Satz: weiter zur Typwahl wie mit dem
+   * eigenen, der fremde Satz wird Vorlage fuer den Titel (Entscheidung 28.11.2026). Ein
+   * eigener Satz im Feld wird vorher gespeichert, er geht nicht verloren.
+   */
+  mitSatzAusformulieren(satz: Satz): void {
+    if (this.arbeitet || this.satz.value.trim().length > SATZ_LIMIT) {
+      return;
+    }
+    this.arbeitet = true;
+    this.fehler = null;
+    this.speichernWennGeaendert().subscribe({
+      next: () => {
+        this.arbeitet = false;
+        this.gewaehlterSatz = satz;
+        this.schrittSetzen('typwahl');
+      },
+      error: (error) => this.speicherfehler(error),
     });
   }
 
   zurueckZumSatz(): void {
+    this.gewaehlterSatz = null;
     this.schrittSetzen('satz');
   }
 
@@ -416,6 +445,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   private laden(id: string | null): void {
     this.einwurf = null;
     this.schritt = 'satz';
+    this.gewaehlterSatz = null;
     this.typ = 'commentary';
     this.arbeitet = false;
     this.leer = null;
@@ -433,6 +463,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
     const moment = this.destillierMoment.abholen();
 
     const gewuenschterSchritt = this.route.snapshot?.queryParamMap?.get(SCHRITT_PARAM) ?? null;
+    const gewaehlteSatzId = this.route.snapshot?.queryParamMap?.get(SATZ_PARAM) ?? null;
 
     this.einwurfService.einwurfLaden(id).subscribe({
       next: (einwurf) => {
@@ -442,7 +473,11 @@ export class DestillierenComponent implements OnInit, OnDestroy {
         // Aus dem Fangkorb kommt "Ausformulieren" direkt in die Typwahl - aber nur
         // mit eigenem Satz. Ohne ihn gibt es nichts auszuformulieren, dann steht
         // wie sonst das Satzfeld da.
-        if (gewuenschterSchritt === 'typwahl' && this.zuletztGespeichert.trim()) {
+        // Mit ?satz= ein fremder Satz (Neustart in der Typwahl); gibt es ihn nicht mehr,
+        // gilt wie sonst der eigene.
+        this.gewaehlterSatz =
+          (gewaehlteSatzId && this.fremdeSaetze.find((satz) => satz.id === gewaehlteSatzId)) || null;
+        if (gewuenschterSchritt === 'typwahl' && (this.gewaehlterSatz || this.zuletztGespeichert.trim())) {
           this.schritt = 'typwahl';
         }
         this.laedt = false;

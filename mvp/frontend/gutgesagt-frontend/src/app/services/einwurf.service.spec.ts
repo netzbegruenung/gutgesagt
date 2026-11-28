@@ -144,6 +144,22 @@ describe('EinwurfService', () => {
       anfrage.flush(einwurf({ status: 'processed' }));
     });
 
+    it('schickt den gewaehlten Satz als draft_id mit, ohne ihn keinen (Entscheidung 28.11.2026)', () => {
+      service.updateStatus('id-1', 'processed', 'beitrag-1', 'commentary', 's-fremd').subscribe();
+      service.updateStatus('id-1', 'processed', 'beitrag-1', 'commentary', null).subscribe();
+
+      const [mit, ohne] = httpMock.match(`${basis}/id-1/status`);
+      expect(mit.request.body).toEqual({
+        status: 'processed',
+        content_id: 'beitrag-1',
+        content_type: 'commentary',
+        draft_id: 's-fremd',
+      });
+      expect(ohne.request.body).not.toEqual(jasmine.objectContaining({ draft_id: jasmine.anything() }));
+      mit.flush(einwurf({ status: 'processed' }));
+      ohne.flush(einwurf({ status: 'processed' }));
+    });
+
     it('laesst den Typ weg, wenn keiner bekannt ist', () => {
       service.updateStatus('id-1', 'processed', 'beitrag-1').subscribe();
 

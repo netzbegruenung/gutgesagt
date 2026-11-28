@@ -193,16 +193,13 @@ class SuchenOhneTrefferResponse(BaseModel):
     suchanfragen: List[SucheOhneTrefferEintrag]
 
 
-async def _zuwachs(content_repository, settings: Settings) -> Optional[ZuwachsResponse]:
+async def _zuwachs(content_repository) -> Optional[ZuwachsResponse]:
     """
-    Zuwachs zur Bestandszahl (domain/bestandszahl.py), nur mit dem Schalter
-    bestandszahl_zuwachs. Ein Fehler laesst nur den Zuwachs weg, nie die Zaehler.
+    Zuwachs zur Bestandszahl (domain/bestandszahl.py). Basisfunktion seit dem
+    Schalter-Umbau (27.11.2026): immer an, ohne Schalter und ohne Not-Aus. Ein Fehler
+    laesst nur den Zuwachs weg, nie die Zaehler.
     """
     try:
-        if not await asyncio.to_thread(
-            schalter_wirksam, "bestandszahl_zuwachs", settings
-        ):
-            return None
         neu, zeitpunkte = await content_repository.angelegt_seit(
             zeitraum_beginn(datetime.now(timezone.utc)),
             (ContentType.COMMENTARY.value,),
@@ -274,7 +271,7 @@ async def get_metrics(
                 statement_count=statement_count,
                 commentary_count=await commentary_service.count(),
                 reference_count=await reference_service.count(),
-                zuwachs=await _zuwachs(content_repository, settings),
+                zuwachs=await _zuwachs(content_repository),
             )
 
             _metrics_cache = (time.monotonic(), metrics)

@@ -151,7 +151,7 @@ describe('AddCommentaryWorkflowComponent im Destillier-Ablauf', () => {
     const formular = fixture.debugElement.query(By.directive(AddCommentaryComponent))
       .componentInstance as AddCommentaryComponent;
 
-    expect(uebergabe.vorbefuellungLaden).toHaveBeenCalledWith('id-1');
+    expect(uebergabe.vorbefuellungLaden).toHaveBeenCalledWith('id-1', null);
     expect(formular.commentaryForm.value.title).toBe('Waermepumpe lohnt sich auch im Altbau');
     expect(formular.showReferences).toBeTrue();
   });
@@ -161,7 +161,7 @@ describe('AddCommentaryWorkflowComponent im Destillier-Ablauf', () => {
 
     component.onSuccess({ id: 'beitrag-1', aussage: { id: 'a-1', text: 'Aussage' }, verknuepft: true });
 
-    expect(uebergabe.mitBeitragVerknuepfen).toHaveBeenCalledWith('id-1', 'beitrag-1', 'commentary');
+    expect(uebergabe.mitBeitragVerknuepfen).toHaveBeenCalledWith('id-1', 'beitrag-1', 'commentary', null);
     expect(navigieren).toHaveBeenCalledOnceWith(['/workflow/add-commentary', 'gespeichert', 'beitrag-1'], {
       queryParams: { einwurf: 'id-1' },
       state: { aussage: { id: 'a-1', text: 'Aussage' }, verknuepft: true, einwurfVerknuepft: true },
@@ -177,7 +177,7 @@ describe('AddCommentaryWorkflowComponent im Destillier-Ablauf', () => {
 
     component.onVorhandenGewaehlt('k-alt');
 
-    expect(uebergabe.mitBeitragVerknuepfen).toHaveBeenCalledOnceWith('id-1', 'k-alt', 'commentary');
+    expect(uebergabe.mitBeitragVerknuepfen).toHaveBeenCalledOnceWith('id-1', 'k-alt', 'commentary', null);
     expect(uebergabe.zumNaechstenAusformulieren).toHaveBeenCalledOnceWith('id-1');
     expect(meldung).toHaveBeenCalledOnceWith(EINWURF_MIT_VORHANDENEM_VERKNUEPFT);
     // Keine Ergebnisseite: gespeichert wurde nichts.
@@ -207,7 +207,7 @@ describe('AddCommentaryWorkflowComponent im Destillier-Ablauf', () => {
 
     component.onSuccess({ id: 'k-neu', aussage: { id: '', text: '' }, verknuepft: true });
 
-    expect(uebergabe.mitBeitragVerknuepfen).toHaveBeenCalledOnceWith('id-1', 'k-neu', 'commentary');
+    expect(uebergabe.mitBeitragVerknuepfen).toHaveBeenCalledOnceWith('id-1', 'k-neu', 'commentary', null);
   });
 });
 

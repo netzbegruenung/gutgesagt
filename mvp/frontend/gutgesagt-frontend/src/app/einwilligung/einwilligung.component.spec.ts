@@ -131,6 +131,46 @@ describe('EinwilligungComponent', () => {
       expect(el().textContent).not.toContain('Ohne Einwilligung weiter');
     });
 
+    // UX-Check 28.11.: nach dem Teamlink umgeleitet; sagen, dass es der letzte Schritt ist
+    it('sagt nach dem Umleiten „Letzter Schritt, dann bist du drin.“ über der Einleitung', () => {
+      starten('/einladung');
+      standLiefern(stand({ nutzungsbedingungen: NB_FEHLT }));
+
+      const satz = el().querySelector('[data-testid=letzter-schritt]')!;
+      expect(satz.textContent!.trim()).toBe('Letzter Schritt, dann bist du drin.');
+      expect(satz.nextElementSibling!.textContent).toContain('stimm bitte den Nutzungsbedingungen zu');
+    });
+
+    for (const [fall, ziel] of [['ohne returnUrl', null], ['mit fremdem Ziel', '//example.com'], ['mit dieser Seite als Ziel', '/einwilligung']] as const) {
+      it(`zeigt den Satz ${fall} nicht`, () => {
+        starten(ziel);
+        standLiefern(stand({ nutzungsbedingungen: NB_FEHLT }));
+        expect(el().querySelector('[data-testid=letzter-schritt]')).toBeNull();
+      });
+    }
+
+    it('zeigt den Satz nicht bei einem neuen Stand der Nutzungsbedingungen (früher schon zugestimmt)', () => {
+      starten('/search');
+      standLiefern(stand({ nutzungsbedingungen: { ...NB_FEHLT, stand: '2026-11-01', zugestimmt_am: '2026-11-02T10:00:00Z' } }));
+      expect(el().querySelector('[data-testid=nb-haekchen]')).not.toBeNull();
+      expect(el().querySelector('[data-testid=letzter-schritt]')).toBeNull();
+    });
+
+    it('zeigt den Satz nicht, wenn nur die Einwilligung fehlt (Nutzungsbedingungen schon zugestimmt)', () => {
+      starten('/einladung');
+      standLiefern(stand({ nutzungsbedingungen: { ...NB_FEHLT, zugestimmt: true, stand: '2026-11-19' } }));
+      expect(el().querySelector('[data-testid=letzter-schritt]')).toBeNull();
+      expect(el().textContent).toContain('Einwilligen und weiter');
+    });
+
+    it('lässt „Weiter“ am Handy über der unteren Leiste kleben (UX-Check 28.11.)', () => {
+      starten('/einladung');
+      standLiefern(stand({ nutzungsbedingungen: NB_FEHLT }));
+      const knoepfe = el().querySelector('[data-testid=nb-knoepfe]')!;
+      expect(knoepfe.classList).toContain('knoepfe-klebend');
+      expect(knoepfe.contains(knopf('Weiter'))).toBeTrue();
+    });
+
     it('ohne Haekchen der Nutzungsbedingungen: Fehlermeldung am Haekchen, Fokus dorthin, nichts gesendet', async () => {
       starten();
       standLiefern(stand({ nutzungsbedingungen: NB_FEHLT }));

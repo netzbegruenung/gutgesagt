@@ -57,7 +57,7 @@ Die Person, die als Erste einen Satz zu einem Einwurf gespeichert hat.
 _Avoid_: Bearbeiter, Verarbeiter
 
 **Ausformulieren**:
-Der letzte Schritt der Kette: aus einem Satz zu einem Einwurf einen fertigen Beitrag machen (Typ wählen, Text schreiben, Herkunft angeben) und den Einwurf damit verknüpfen. Ist der neue Beitrag eine Dublette, kann die Person den Einwurf stattdessen mit dem vorhandenen verknüpfen; auch das ist Ausformulieren, aber keine Umwandlung, weil nichts Neues entsteht.
+Der letzte Schritt der Kette: aus einem Satz zu einem Einwurf einen fertigen Beitrag machen (Typ wählen, Text schreiben, Herkunft angeben) und den Einwurf damit verknüpfen. Der Satz kann der eigene sein oder der einer anderen Person zum selben Einwurf („Mit diesem Satz ausformulieren“); der fremde Satz wird dabei nur Vorlage für den Titel und bleibt selbst unverändert. Ist der neue Beitrag eine Dublette, kann die Person den Einwurf stattdessen mit dem vorhandenen verknüpfen; auch das ist Ausformulieren, aber keine Umwandlung, weil nichts Neues entsteht.
 _Avoid_: Verfassen, Verarbeiten, Fertigstellen
 
 **Verfassen**:
@@ -73,7 +73,7 @@ Einen Einwurf als nicht verwertbar markieren. Er bleibt sichtbar, damit niemand 
 _Avoid_: Löschen, Ablehnen
 
 **Ausformuliert in**:
-Die Verknüpfung eines Einwurfs mit einem Beitrag, die beim Ausformulieren entsteht; festgehalten wird auch, wer verknüpft hat. Ein Einwurf kann in mehreren Beiträgen ausformuliert sein und ein Beitrag mehrere Einwürfe ausformulieren.
+Die Verknüpfung eines Einwurfs mit einem Beitrag, die beim Ausformulieren entsteht; festgehalten wird auch, wer verknüpft hat und aus welchem Satz (dem eigenen oder einem fremden zum selben Einwurf). Ein Einwurf kann in mehreren Beiträgen ausformuliert sein und ein Beitrag mehrere Einwürfe ausformulieren.
 _Avoid_: Markierung, Verarbeitung, Verknüpfung (Oberbegriff)
 
 **Verknüpfung**:

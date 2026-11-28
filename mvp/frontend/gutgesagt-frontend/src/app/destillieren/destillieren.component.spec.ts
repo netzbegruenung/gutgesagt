@@ -879,6 +879,77 @@ describe('DestillierenComponent', () => {
       expect(component.satz.value).toBe('Mein Satz');
     });
 
+    describe('Mit diesem Satz ausformulieren (Entscheidung 28.11.2026)', () => {
+      function knopfAmFremden(): HTMLButtonElement {
+        return fixture.nativeElement.querySelector('.fremder-satz button.mit-satz-ausformulieren');
+      }
+
+      it('fuehrt mit dem fremden Satz zur Typwahl und speichert vorher den eigenen', async () => {
+        await erstellen('id-1', einwurf({ status: 'in_progress', drafts: [saetze[0]] }));
+        component.satz.setValue('Mein neuer Satz', { emitEvent: false });
+
+        expect(knopfAmFremden().textContent!.trim()).toBe('Mit diesem Satz ausformulieren');
+        knopfAmFremden().click();
+        fixture.detectChanges();
+
+        expect(einwurfService.satzSpeichern).toHaveBeenCalledWith('id-1', 'Mein neuer Satz');
+        expect(component.schritt).toBe('typwahl');
+        expect(component.gewaehlterSatz?.id).toBe('s-1');
+        expect(router.navigate).toHaveBeenCalledWith([], jasmine.objectContaining({
+          queryParams: { schritt: 'typwahl', satz: 's-1' },
+        }));
+        // Der Kopf der Typwahl zeigt den fremden Satz
+        expect(component.einwurfKopf!.einwurfAngaben!.kopfSatz).toBe('Satz von Bob');
+      });
+
+      it('geht auch ohne eigenen Satz und oeffnet das Formular mit der Satz-ID', async () => {
+        await erstellen('id-1', einwurf({ status: 'in_progress', drafts: [saetze[0]] }));
+
+        knopfAmFremden().click();
+        component.formularOeffnen();
+
+        expect(einwurfService.satzSpeichern).not.toHaveBeenCalled();
+        expect(router.navigate).toHaveBeenCalledWith(['/workflow/add-commentary'], {
+          queryParams: { einwurf: 'id-1', satz: 's-1' },
+        });
+      });
+
+      it('vergisst den fremden Satz mit "Zurück"', async () => {
+        await erstellen('id-1', einwurf({ status: 'in_progress', drafts: [saetze[0]] }));
+        knopfAmFremden().click();
+
+        component.zurueckZumSatz();
+        component.formularOeffnen();
+
+        expect(component.gewaehlterSatz).toBeNull();
+        expect(router.navigate).toHaveBeenCalledWith(['/workflow/add-commentary'], { queryParams: { einwurf: 'id-1' } });
+      });
+
+      it('oeffnet mit ?schritt=typwahl&satz= die Typwahl mit dem fremden Satz, auch ohne eigenen', async () => {
+        queryParams = convertToParamMap({ schritt: 'typwahl', satz: 's-1' });
+        await erstellen('id-1', einwurf({ status: 'in_progress', drafts: [saetze[0]] }));
+
+        expect(component.schritt).toBe('typwahl');
+        expect(component.gewaehlterSatz?.sentence).toBe('Satz von Bob');
+      });
+
+      it('bleibt beim Satzfeld, wenn es den gewaehlten Satz nicht mehr gibt', async () => {
+        queryParams = convertToParamMap({ schritt: 'typwahl', satz: 's-weg' });
+        await erstellen('id-1', einwurf({ status: 'in_progress', drafts: [saetze[0]] }));
+
+        expect(component.schritt).toBe('satz');
+        expect(component.gewaehlterSatz).toBeNull();
+      });
+
+      it('nimmt nie den eigenen Satz als fremden', async () => {
+        queryParams = convertToParamMap({ schritt: 'typwahl', satz: 's-2' });
+        await erstellen('id-1', einwurf({ status: 'in_progress', drafts: saetze }));
+
+        expect(component.gewaehlterSatz).toBeNull();
+        expect(fixture.nativeElement.querySelectorAll('button.mit-satz-ausformulieren').length).toBe(1);
+      });
+    });
+
     it('nennt einen Satz ohne Anzeigenamen "Mitglied"', async () => {
       const ohneName = { ...saetze[0], user_name: null };
       await erstellen('id-1', einwurf({ status: 'in_progress', drafts: [ohneName] }));

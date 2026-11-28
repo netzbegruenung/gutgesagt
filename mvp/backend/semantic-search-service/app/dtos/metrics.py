@@ -19,5 +19,5 @@ class GetMetricsResponse(BaseModel):
     statement_count: int
     commentary_count: int
     reference_count: int
-    # Zuwachs zur Bestandszahl; null bei Schalter bestandszahl_zuwachs aus oder Fehler
+    # Zuwachs zur Bestandszahl; Basisfunktion ohne Schalter; null nur bei einem Fehler
     zuwachs: Optional[ZuwachsResponse] = None

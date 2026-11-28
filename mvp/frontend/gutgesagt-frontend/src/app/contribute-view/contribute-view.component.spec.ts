@@ -7,6 +7,7 @@ import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { RUNDGAENGE } from '../rundgang/rundgang-daten';
+import { BesuchResponse, UsageTrackingService } from '../services/usage-tracking.service';
 
 describe('ContributeViewComponent', () => {
   let fixture: ComponentFixture<ContributeViewComponent>;
@@ -49,9 +50,9 @@ describe('ContributeViewComponent', () => {
     beforeEach(() => erstellen());
 
     // Sebastian 20.11.: oben die Kette in drei Schritten, darunter die vier Typen
-    it('zeigt zuerst die drei Schritte der Kette, dann die vier Typen, zuletzt Meine Beiträge', () => {
+    it('zeigt zuerst die drei Schritte der Kette, dann die vier Typen, zuletzt Meine Beiträge und Meine Einwürfe', () => {
       expect(zeilen().map((zeile) => zeile.querySelector('.typ-titel')!.textContent!.trim()))
-        .toEqual(['Schnell einwerfen', 'Einwürfe destillieren', 'Sätze ausformulieren', 'Kommentar', 'Hintergrundinfo', 'Bild', 'Post', 'Meine Beiträge']);
+        .toEqual(['Schnell einwerfen', 'Einwürfe destillieren', 'Sätze ausformulieren', 'Kommentar', 'Hintergrundinfo', 'Bild', 'Post', 'Meine Beiträge', 'Meine Einwürfe']);
     });
 
     it('ordnet die Schritte als Liste, mit Pfeilen nur zwischen den Kacheln und ohne Pfeile auf ihnen', () => {
@@ -98,6 +99,49 @@ describe('ContributeViewComponent', () => {
 
       kachel.click();
       expect(router.navigate).toHaveBeenCalledWith(['/contributions']);
+    });
+
+    // Sebastian 28.11.: je Reiter von „Meine Beiträge“ eine Kachel, die ihn direkt öffnet
+    function deins(): HTMLButtonElement[] {
+      return Array.from(fixture.nativeElement.querySelectorAll('.deins-abschnitt button.typ-zeile'));
+    }
+
+    function besuch(teil: Partial<BesuchResponse> | null): void {
+      TestBed.inject(UsageTrackingService).besuchStand$.next(teil as BesuchResponse | null);
+      fixture.detectChanges();
+    }
+
+    it('zeigt in „Deins“ Meine Einwürfe neben Meine Beiträge, im selben Kachelstil, und öffnet den Reiter', () => {
+      const [beitraege, einwuerfe] = deins();
+      expect(deins().length).toBe(2);
+      expect(einwuerfe.classList).toContain('meine-einwuerfe-kachel');
+      for (const kachel of deins()) {
+        expect(kachel.querySelector('.typ-icon')!.getAttribute('aria-hidden')).toBe('true');
+        expect(kachel.querySelector('.typ-satz')!.textContent!.trim()).not.toBe('');
+      }
+      expect(einwuerfe.querySelector('.typ-icon')!.textContent!.trim()).toBe('📥');
+      expect(einwuerfe.querySelector('.typ-satz')!.textContent!.trim()).toBe('Was du eingeworfen hast und was daraus wurde');
+
+      einwuerfe.click();
+      expect(router.navigate).toHaveBeenCalledWith(['/contributions'], { queryParams: { tab: 'einwuerfe' } });
+      beitraege.click();
+      expect(router.navigate).toHaveBeenCalledWith(['/contributions']);
+    });
+
+    it('zeigt Meine Aussagen erst, wenn es den Reiter gibt (Besuch beim App-Start), und öffnet ihn', () => {
+      expect(fixture.nativeElement.querySelector('.meine-aussagen-kachel')).toBeNull();
+
+      besuch({ antworten_auf_eigene_aussagen: 0 });
+      expect(deins().map((k) => k.querySelector('.typ-titel')!.textContent!.trim()))
+        .toEqual(['Meine Beiträge', 'Meine Einwürfe', 'Meine Aussagen']);
+      const aussagen: HTMLButtonElement = fixture.nativeElement.querySelector('.meine-aussagen-kachel');
+      expect(aussagen.querySelector('.typ-satz')!.textContent!.trim()).toBe('Was andere auf deine Aussagen geantwortet haben');
+      aussagen.click();
+      expect(router.navigate).toHaveBeenCalledWith(['/contributions'], { queryParams: { tab: 'aussagen' } });
+
+      // Scheitert der Besuch, ist der Reiter weg und mit ihm die Kachel
+      besuch(null);
+      expect(fixture.nativeElement.querySelector('.meine-aussagen-kachel')).toBeNull();
     });
 
     it('traegt jedes Ziel des Rundgangs Selbst beitragen, das auf dieser Seite spielt', () => {

@@ -139,6 +139,11 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    inzwischen geleert, einen eigenen, ohne Zeile in `users` — kein Codepfad zeigt einen
    Namen zu `destilled_by`. Verknüpfungen auf
    den Satz (`raw_input_content_links.draft_id`) bleiben gültig, weil die Zeile bleibt.
+   Das gilt gleich, ob die Person selbst oder jemand anderes mit ihrem Satz ausformuliert
+   hat (Ausformulieren mit fremdem Satz, seit 28.11.2026): Die Verknüpfung zeigt weiter auf
+   die Zeile, angezeigt wird „ehemalige Person“. Wird ein Satz geleert oder geht er mit
+   seinem Einwurf, setzt `ON DELETE SET NULL` die `draft_id` der Verknüpfung auf `NULL`,
+   auch hier unabhängig davon, wer ausformuliert hat.
    Platzhalter, deren Satz nicht mehr existiert (Sätze früher Gelöschter an den eben
    gelöschten Einwürfen der Person), räumt das Kommando aus `users` ab.
 3. **Qdrant.** Beiträge werden **anonymisiert, nicht gelöscht.** `original_author`,
