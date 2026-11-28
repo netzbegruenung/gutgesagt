@@ -10,18 +10,19 @@ Woher die drei Stufen kommen:
 - Wirkung: die entdoppelte Nutzung der sichtbaren Beitraege (usage_tracking,
   services/entdoppelung.py) und die Zustimmung anderer zu ihnen. Eigene Stimmen und
   die von Startkonten zaehlen nicht; Ablehnung zieht nichts ab.
-- Tun: je sichtbarem Beitrag, der mindestens BEITRAG_WARTEZEIT alt ist, und je
-  Einwurf der Person, der ebenso lange in einem nicht gesperrten Beitrag
-  ausformuliert ist; je Tag gedeckelt. Dazu je eigener Stimme zu einem fremden
-  Beitrag ein kleiner Punkt, mit eigenem Tagesdeckel (Entscheidung Maintainer
+- Tun: je sichtbarem Beitrag und je Einwurf der Person, der in einem nicht
+  gesperrten Beitrag ausformuliert ist, ab dem Speichern; je Tag gedeckelt. Eine
+  Wartezeit gibt es seit dem 28.11.2026 nicht mehr (ADR 0004, Ergaenzung 28.11.2026):
+  Vor Punkte-Spam schuetzen der Tagesdeckel und die Sperre, die die Punkte sofort
+  wieder nimmt, weil ein gesperrter Beitrag nicht mehr unter den sichtbaren steht.
+  Dazu je eigener Stimme zu einem fremden Beitrag ein kleiner Punkt, mit eigenem Tagesdeckel (Entscheidung Maintainer
   20.11.2026): Stimmen zu den eigenen sichtbaren Beitraegen zaehlen nicht, sonst liesse
   sich der Deckel am eigenen Bestand erklicken. Gezaehlt wird der Tag, an dem die
   Stimme zuletzt gesetzt wurde; eine zurueckgenommene Stimme faellt weg.
 - Quests: Team-Quests (#792, services/team_fortschritt_service.py quest_tage): je
   erreichter Quest eines eigenen Teams mit deckender Einwilligung, wenn die Person in
-  der Woche einen Beitrag gespeichert hat, der heute sichtbar und mindestens
-  BEITRAG_WARTEZEIT alt ist; gezaehlt am Montag nach der Woche, je Tag gedeckelt. Nur
-  mit Schalter team_quests, sonst bleibt die Stufe 0. Nur mit Schalter
+  der Woche einen Beitrag gespeichert hat, der heute sichtbar ist; gezaehlt am
+  Montag nach der Woche, je Tag gedeckelt. Nur mit Schalter team_quests, sonst bleibt die Stufe 0. Nur mit Schalter
   spielgefuehl_buehne und der Einwilligung zum Spielgefuehl-Wortlaut mit Quest-Punkten
   (spielgefuehl-2026-11-28, juristische Vorgabe vom 27.11.), und es zaehlen nur
   Beitraege ab dieser Einwilligung: keine rueckwirkende
@@ -65,13 +66,6 @@ from domain.punkte import Punktegewichte, Punktestand, Wirkungsdaten, punkte_ber
 from services import spielgefuehl_service
 
 logger = get_logger(__name__)
-
-BEITRAG_WARTEZEIT = timedelta(days=3)
-"""
-Ein Beitrag bringt Punkte fuers Tun erst, wenn er so lange steht (ADR 0004).
-ANNAHME (#352): "drei Tage ohne Sperre" heisst: heute sichtbar und mindestens drei
-Tage alt. Eine Sperre, die vorher schon wieder aufgehoben wurde, zaehlt nicht.
-"""
 
 KEINE_PUNKTE = Punktestand(tun=0, quests=0, wirkung=0, sammelt=False)
 """Startkonto oder keine geltende Einwilligung: kein Punktestand, nicht nur 0."""
@@ -161,9 +155,7 @@ class PunkteService:
         settings: Settings,
         jetzt: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
         eingewilligt: Optional[Callable[[str], bool]] = None,
-        quest_tage: Optional[
-            Callable[[str, List[datetime], datetime], Dict[date, int]]
-        ] = None,
+        quest_tage: Optional[Callable[[str, List[datetime]], Dict[date, int]]] = None,
         quest_einwilligung_seit: Optional[Callable[[str], Optional[datetime]]] = None,
         quests_wirksam: Callable[[], bool] = lambda: True,
     ):
@@ -189,7 +181,7 @@ class PunkteService:
         # Schalter team_quests: aus, wird auch die Einwilligung nicht gelesen
         self._quests_wirksam = quests_wirksam
 
-    async def _quests(self, user_id, beitraege, grenze) -> Tuple[Dict[date, int], bool]:
+    async def _quests(self, user_id, beitraege) -> Tuple[Dict[date, int], bool]:
         """
         Quest-Punkte der Team-Quests und ob sie gelesen wurden. Scheitert das, fehlen
         nur sie (Fehler im Log), und der Stand gilt als unvollstaendig. Nur mit der
@@ -209,7 +201,7 @@ class PunkteService:
                 b.created for b in beitraege if b.created.astimezone(timezone.utc) >= ab
             ]
             return (
-                await asyncio.to_thread(self._quest_tage, user_id, erstellt, grenze),
+                await asyncio.to_thread(self._quest_tage, user_id, erstellt),
                 True,
             )
         except Exception as e:
@@ -253,22 +245,18 @@ class PunkteService:
             zustimmungen = await asyncio.to_thread(
                 self._stimmen_und_einwuerfe.zustimmungen, ids, ausgenommen, zeitraum
             )
-        grenze = self._jetzt() - BEITRAG_WARTEZEIT
         einwuerfe = await asyncio.to_thread(
             self._stimmen_und_einwuerfe.einwuerfe_ausformuliert_je_tag,
             user_id,
-            bis=grenze,
+            bis=self._jetzt(),
         )
         bewertungen = await asyncio.to_thread(
             self._stimmen_und_einwuerfe.bewertungen_je_tag, user_id, ids
         )
-        stehende = [
-            b.created.astimezone(timezone.utc).date()
-            for b in beitraege
-            if b.created.astimezone(timezone.utc) <= grenze
-        ]
-        beitraege_je_tag = _je_tag(stehende)
-        quests, vollstaendig = await self._quests(user_id, beitraege, grenze)
+        beitraege_je_tag = _je_tag(
+            b.created.astimezone(timezone.utc).date() for b in beitraege
+        )
+        quests, vollstaendig = await self._quests(user_id, beitraege)
         if zeitraum is not None:
             beitraege_je_tag = _im_zeitraum(beitraege_je_tag, zeitraum)
             einwuerfe = _im_zeitraum(einwuerfe, zeitraum)

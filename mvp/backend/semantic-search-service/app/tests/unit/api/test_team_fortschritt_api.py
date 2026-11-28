@@ -198,17 +198,16 @@ class TestQuestPunkte:
     def test_erreichte_quest_bringt_quest_punkte(self):
         gefragt = []
 
-        def quest_tage(konto, beitraege, grenze):
-            gefragt.append((konto, beitraege, grenze))
+        def quest_tage(konto, beitraege):
+            gefragt.append((konto, beitraege))
             return {LAUFENDE: 1}
 
         stand = self._punkte(quest_tage)
 
         assert stand.quests == 4
-        konto, beitraege, grenze = gefragt[0]
+        konto, beitraege = gefragt[0]
         assert konto == "konto"
         assert beitraege == [datetime(2026, 11, 17, 12, tzinfo=timezone.utc)]
-        assert grenze == datetime(2026, 11, 22, 12, tzinfo=timezone.utc)
 
     def test_ohne_punkte_einwilligung_keine(self):
         quest_tage = Mock(return_value={LAUFENDE: 1})
@@ -253,7 +252,7 @@ class TestQuestPunkte:
     def test_einwilligung_kurz_vor_dem_beitrag_zaehlt(self):
         gefragt = []
 
-        def quest_tage(konto, beitraege, grenze):
+        def quest_tage(konto, beitraege):
             gefragt.append(beitraege)
             return {LAUFENDE: 1}
 

@@ -62,7 +62,7 @@ def test_unterstuetzungsarbeit_ab_eins_und_ab_zehn():
 
 def test_wegmarken_ab_eins_zaehlen_nicht_fuers_abzeichen():
     daten = Meilensteindaten(
-        einwuerfe=1, beitraege_gehalten=1, kommentare_zu_aussagen=1
+        einwuerfe=1, beitraege_sichtbar=1, kommentare_zu_aussagen=1
     )
     meilensteine = [m for m in meilensteine_berechnen(daten) if m.erreicht]
 

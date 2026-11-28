@@ -16,8 +16,8 @@ Woher die Zahlen kommen:
   eigene Einwuerfe, die andere ausformuliert haben, je mit nicht gesperrtem Beitrag
   und ohne Startkonten auf der anderen Seite.
 - Wegmarken (eigenes Tun, zaehlen nicht fuers Abzeichen): eigene Einwuerfe, die nicht
-  verworfen sind; sichtbare Beitraege, die mindestens BEITRAG_WARTEZEIT alt sind
-  (dieselbe Regel wie fuer die Punkte); sichtbare Kommentare, die eine sichtbare
+  verworfen sind; sichtbare Beitraege ab dem Speichern (dieselbe Regel wie fuer die
+  Punkte, ohne Wartezeit seit dem 28.11.2026); sichtbare Kommentare, die eine sichtbare
   Aussage als Antwort fuehrt; eigene Stimmen zu fremden Beitraegen (dieselbe Zaehlung
   wie fuer die Punkte, ohne Tagesdeckel).
 
@@ -32,18 +32,13 @@ sofort wirkt.
 """
 
 import asyncio
-from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Protocol, Set
 
 from core.config import Settings
 from domain.meilensteine import Meilenstein, Meilensteindaten, meilensteine_berechnen
 from services import spielgefuehl_service
 from domain.models.content_type import ContentType
-from services.punkte_service import (
-    BEITRAG_WARTEZEIT,
-    NutzungsQuelle,
-    SichtbareBeitraege,
-)
+from services.punkte_service import NutzungsQuelle, SichtbareBeitraege
 
 BeantwortetEiner = Callable[[List[Any]], Awaitable[bool]]
 """Ob eine sichtbare Aussage einen dieser Beitraege als Antwort fuehrt."""
@@ -74,14 +69,12 @@ class MeilensteineService:
         settings: Settings,
         beantwortet_einer: BeantwortetEiner,
         eingewilligt: Optional[Callable[[str], bool]] = None,
-        jetzt: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
     ):
         self._sichtbare_beitraege = sichtbare_beitraege
         self._nutzung = nutzung
         self._stimmen_und_einwuerfe = stimmen_und_einwuerfe
         self._settings = settings
         self._beantwortet_einer = beantwortet_einer
-        self._jetzt = jetzt
         # Spaet geholt wie in PunkteService, damit Tests das Repository ersetzen koennen.
         self._eingewilligt = eingewilligt or (
             lambda user_id: spielgefuehl_service.punkte_eingewilligt(user_id)
@@ -119,7 +112,7 @@ class MeilensteineService:
         eingeworfen = await asyncio.to_thread(
             quelle.eigene_einwuerfe_von_anderen_ausformuliert, user_id, startkonten
         )
-        einwuerfe = gehalten = zu_aussagen = bewertungen = 0
+        einwuerfe = sichtbare = zu_aussagen = bewertungen = 0
         if mit_wegmarken:
             einwuerfe = await asyncio.to_thread(quelle.eigene_einwuerfe, user_id)
             bewertungen = sum(
@@ -127,10 +120,7 @@ class MeilensteineService:
                     await asyncio.to_thread(quelle.bewertungen_je_tag, user_id, ids)
                 ).values()
             )
-            grenze = self._jetzt() - BEITRAG_WARTEZEIT
-            gehalten = sum(
-                1 for b in beitraege if b.created.astimezone(timezone.utc) <= grenze
-            )
+            sichtbare = len(beitraege)
             # Die Wegmarke hat Schwelle 1: Ein Treffer genuegt, gezaehlt wird nicht.
             kommentare = [b.id for b in beitraege if _ist_kommentar(b)]
             if kommentare and await self._beantwortet_einer(kommentare):
@@ -142,7 +132,7 @@ class MeilensteineService:
                 einwuerfe_ausformuliert=ausformuliert,
                 eigene_einwuerfe_von_anderen_ausformuliert=eingeworfen,
                 einwuerfe=einwuerfe,
-                beitraege_gehalten=gehalten,
+                beitraege_sichtbar=sichtbare,
                 kommentare_zu_aussagen=zu_aussagen,
                 bewertungen=bewertungen,
             )
