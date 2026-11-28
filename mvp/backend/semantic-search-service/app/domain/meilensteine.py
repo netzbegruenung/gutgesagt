@@ -122,8 +122,8 @@ MEILENSTEINE: Tuple[Meilensteinart, ...] = (
         name="Erster Beitrag",
         untertitel="Der Anfang ist gemacht",
         beschreibung=(
-            "Dein erster Beitrag steht und ist für alle da. Ab jetzt kann er "
-            "anderen die passenden Worte geben."
+            "Dein erster Beitrag steht. Ab jetzt kann er anderen die "
+            "passenden Worte geben."
         ),
         bild=_bild("setzling.svg"),
         art=WEG,

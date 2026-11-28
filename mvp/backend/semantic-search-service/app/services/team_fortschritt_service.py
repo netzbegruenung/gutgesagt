@@ -46,8 +46,8 @@ also alles, was er zaehlt. Waehrend der Woche zeigt "Meine Teams" nur das Ziel, 
 Wochenende nur, ob es geschafft ist; ein verfehltes Ziel erwaehnt nichts. Nie Team
 gegen Team. Quest-Punkte (``quest_tage``, ADR 0004 Stufe 2) bekommt, wer zum Team
 gehoert, mit deckender Einwilligung, und in der Woche einen Beitrag gespeichert hat,
-der heute sichtbar ist (ab dem Speichern, ADR 0004 Ergaenzung 28.11.2026); ob die Einwilligung "Punkte und
-Meilensteine" gilt und seit wann die zum Spielgefuehl-Wortlaut mit Quest-Punkten
+der heute sichtbar ist (ab dem Speichern, ADR 0004 Ergaenzung 28.11.2026); ob die
+Einwilligung "Punkte und Meilensteine" gilt und seit wann die zum Spielgefuehl-Wortlaut mit Quest-Punkten
 (spielgefuehl-2026-11-28, nur mit wirksamem Schalter spielgefuehl_buehne), prueft services/punkte_service.py davor und reicht nur
 Beitraege ab dieser Einwilligung herein.
 

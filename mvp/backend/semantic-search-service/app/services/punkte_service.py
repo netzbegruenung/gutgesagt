@@ -14,15 +14,15 @@ Woher die drei Stufen kommen:
   gesperrten Beitrag ausformuliert ist, ab dem Speichern; je Tag gedeckelt. Eine
   Wartezeit gibt es seit dem 28.11.2026 nicht mehr (ADR 0004, Ergaenzung 28.11.2026):
   Vor Punkte-Spam schuetzen der Tagesdeckel und die Sperre, die die Punkte sofort
-  wieder nimmt, weil ein gesperrter Beitrag nicht mehr unter den sichtbaren steht. Dazu je eigener Stimme zu einem fremden
-  Beitrag ein kleiner Punkt, mit eigenem Tagesdeckel (Entscheidung Maintainer
+  wieder nimmt, weil ein gesperrter Beitrag nicht mehr unter den sichtbaren steht.
+  Dazu je eigener Stimme zu einem fremden Beitrag ein kleiner Punkt, mit eigenem Tagesdeckel (Entscheidung Maintainer
   20.11.2026): Stimmen zu den eigenen sichtbaren Beitraegen zaehlen nicht, sonst liesse
   sich der Deckel am eigenen Bestand erklicken. Gezaehlt wird der Tag, an dem die
   Stimme zuletzt gesetzt wurde; eine zurueckgenommene Stimme faellt weg.
 - Quests: Team-Quests (#792, services/team_fortschritt_service.py quest_tage): je
   erreichter Quest eines eigenen Teams mit deckender Einwilligung, wenn die Person in
-  der Woche einen Beitrag gespeichert hat, der heute sichtbar ist; gezaehlt am Montag nach der Woche, je Tag gedeckelt. Nur
-  mit Schalter team_quests, sonst bleibt die Stufe 0. Nur mit Schalter
+  der Woche einen Beitrag gespeichert hat, der heute sichtbar ist; gezaehlt am
+  Montag nach der Woche, je Tag gedeckelt. Nur mit Schalter team_quests, sonst bleibt die Stufe 0. Nur mit Schalter
   spielgefuehl_buehne und der Einwilligung zum Spielgefuehl-Wortlaut mit Quest-Punkten
   (spielgefuehl-2026-11-28, juristische Vorgabe vom 27.11.), und es zaehlen nur
   Beitraege ab dieser Einwilligung: keine rueckwirkende
