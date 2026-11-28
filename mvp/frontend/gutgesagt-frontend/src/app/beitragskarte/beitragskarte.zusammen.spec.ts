@@ -140,7 +140,9 @@ describe('Beitragskarte: Zusammen-Paket', () => {
       const personen = Array.from(el.querySelectorAll('.einwurf-satz .satz-person')).map((p) =>
         p.textContent!.replace(/\s+/g, ' ').trim(),
       );
-      expect(personen).toEqual(['Satz von – Jonas K.', 'Satz von – du']);
+      expect(personen).toEqual(['– Jonas K., Satz von Jonas K.', '– du, dein Satz']);
+      // Der Strich wird nicht vorgelesen
+      expect(el.querySelector('.satz-person [aria-hidden="true"]')!.textContent!.trim()).toBe('– Jonas K.');
     });
 
     it('ordnet bei drei Saetzen jedem seine Person zu (Zwei-Konten-Rundgang, Befund 4)', () => {
@@ -161,9 +163,9 @@ describe('Beitragskarte: Zusammen-Paket', () => {
         li.querySelector('.satz-person')!.textContent!.replace(/\s+/g, ' ').trim(),
       ]);
       expect(zeilen).toEqual([
-        ['Erster.', 'Satz von – Jonas K.'],
-        ['Zweiter.', 'Satz von – Mira S.'],
-        ['Dritter.', 'Satz von – du'],
+        ['Erster.', '– Jonas K., Satz von Jonas K.'],
+        ['Zweiter.', '– Mira S., Satz von Mira S.'],
+        ['Dritter.', '– du, dein Satz'],
       ]);
     });
 
@@ -179,7 +181,7 @@ describe('Beitragskarte: Zusammen-Paket', () => {
 
       const fremd = zeigen(mitKopf('Fremder Satz.'), { variante: 'kopf' });
       expect(fremd.querySelector('.einwurf-kopfsatz')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-        '„Fremder Satz.“, Satz von – Jonas K.',
+        '„Fremder Satz.“– Jonas K., Satz von Jonas K.',
       );
 
       const eigen = zeigen(mitKopf('Eigener Satz.'), { variante: 'kopf' });

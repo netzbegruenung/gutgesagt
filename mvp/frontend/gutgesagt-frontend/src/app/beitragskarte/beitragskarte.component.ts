@@ -525,7 +525,9 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
   /**
    * Das Band Fund · Satz · Beitrag (Zusammen-Review C1): wie viele Stufen erreicht sind.
    * Verworfenes zeigt keins. Ist kein Beitrag mehr sichtbar, ist die dritte Stufe nicht
-   * erreicht - der Kopf sagt dann "Beitrag geloescht" oder "gesperrt".
+   * erreicht - der Kopf sagt dann "Beitrag geloescht" oder "gesperrt". Ein sichtbarer
+   * Beitrag gilt als ganze Kette, auch bei Verknuepfungen ohne Satz aus der Zeit vor
+   * Fangkorb v2: Der Beitrag ist da, ein offenes "Satz" davor waere irrefuehrend.
    */
   get kettenStand(): KettenStand | null {
     const angaben = this.einwurfAngaben;

@@ -150,7 +150,7 @@
             </a>
 
             <!-- Im Kopf nur der eine Satz, aus dem der Beitrag entsteht -->
-            <p class="einwurf-kopfsatz" *ngIf="istKopf && angaben.kopfSatz">„{{ angaben.kopfSatz }}“<span *ngIf="kopfSatzPerson as person" class="satz-person kopfsatz-person"><span class="visually-hidden">, Satz von </span>– {{ person }}</span></p>
+            <p class="einwurf-kopfsatz" *ngIf="istKopf && angaben.kopfSatz">„{{ angaben.kopfSatz }}“<span *ngIf="kopfSatzPerson as person" class="satz-person kopfsatz-person"><span aria-hidden="true">– {{ person }}</span><span class="visually-hidden">, Satz von {{ person }}</span></span></p>
 
             <!-- Die Saetze am gruenen Balken, je Satz rechts der Stand -->
             <ul class="einwurf-saetze" *ngIf="!istKopf && sichtbareSaetze.length">
@@ -158,7 +158,7 @@
                     <!-- Wer den Satz gespeichert hat, wie in der Destillier-Ansicht (Zusammen-Review C1) -->
                     <span class="satz-inhalt">
                         <span class="satz-text">{{ satz.text }}</span>
-                        <span class="satz-person" *ngIf="satz.person"><span class="visually-hidden">Satz von </span>– {{ satz.person }}</span>
+                        <span class="satz-person" *ngIf="satz.person"><span aria-hidden="true">– {{ satz.person }}</span><span class="visually-hidden">{{ satz.person === 'du' ? ', dein Satz' : ', Satz von ' + satz.person }}</span></span>
                     </span>
                     <span class="satz-status" [class.satz-status--fertig]="satz.beitraege > 0"
                           role="img" [attr.aria-label]="satzBeschriftung(satz)">{{ satzStatus(satz) }}</span>

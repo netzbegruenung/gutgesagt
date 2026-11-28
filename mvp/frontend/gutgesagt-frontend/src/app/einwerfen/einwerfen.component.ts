@@ -102,6 +102,13 @@ export function hinweisVorschlag(geteilt: GeteilteFelder): string | null {
   return zeilen.length ? zeilen.join('\n').slice(0, HINWEIS_LIMIT) : null;
 }
 
+/** Die Erfolgskarte nach dem Einwerfen; ``einwurfId`` fuer „Selbst destillieren“ (B2). */
+interface Erfolg {
+  erster: boolean | null;
+  meilensteine: Meilenstein[];
+  einwurfId: string | null;
+}
+
 /**
  * Einwerfen: zwei Felder, Link und Hinweis fuer andere. Eines davon genuegt.
  *
@@ -116,13 +123,6 @@ export function hinweisVorschlag(geteilt: GeteilteFelder): string | null {
  * der Stufe des vorhandenen Einwurfs und, falls ausformuliert, seinem Beitrag
  * (#263). Sie haelt nicht auf: Einwerfen geht trotzdem.
  */
-/** Die Erfolgskarte nach dem Einwerfen; ``einwurfId`` fuer „Selbst destillieren“ (B2). */
-interface Erfolg {
-  erster: boolean | null;
-  meilensteine: Meilenstein[];
-  einwurfId: string | null;
-}
-
 @Component({
   selector: 'app-einwerfen',
   standalone: true,
