@@ -1,5 +1,10 @@
 <section class="antwort-auf">
     <p *ngIf="hinweis" class="aussage-hinweis" role="status">{{ hinweis }}</p>
+    <p *ngIf="schonAntworten as schon" class="schon-antworten" role="status" data-testid="schon-antworten">
+        <mat-icon aria-hidden="true">forum</mat-icon>
+        <span>Dazu gibt es schon {{ schon.anzahl }} {{ schon.anzahl === 1 ? 'Antwort' : 'Antworten' }}.
+            <a [routerLink]="ergebnisse" [queryParams]="schon.suche">ansehen</a></span>
+    </p>
 
     <ng-container *ngIf="kopf as karte; else eingabe">
         <p class="gewaehlt-label">Antwort auf<span *ngIf="gewaehltNeu" class="neu-marke">neu</span></p>

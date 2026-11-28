@@ -3,6 +3,26 @@
     flex-direction: column;
 }
 
+.schon-antworten {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--mulde);
+    color: var(--text);
+}
+
+.schon-antworten mat-icon {
+    flex: none;
+    color: var(--text-leise);
+}
+
+.schon-antworten a {
+    font-weight: 600;
+}
+
 .antwort-feld {
     width: 100%;
 }

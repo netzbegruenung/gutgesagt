@@ -13,6 +13,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { TextFieldModule } from '@angular/cdk/text-field';
 import { ReplaySubject, merge, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
@@ -22,6 +23,8 @@ import { BeitragskarteComponent } from '../../beitragskarte/beitragskarte.compon
 import { KartenDaten, ausAussage } from '../../beitragskarte/karten-daten';
 import { AUSSAGE_MAX_ZEICHEN, StatementService } from '../../services/statement.service';
 import { StatementSearchResult } from '../../services/dtos/statementDtos';
+import { ROUTES } from '../../shared/constants/app.constants';
+import { SUCHTEXT_PARAM } from '../../shared/formular-adresse';
 import { LoggingService } from '../../services/logging.service';
 import { SprachhinweisComponent } from '../../shared/components/sprachhinweis/sprachhinweis.component';
 
@@ -72,6 +75,7 @@ export { AUSSAGE_MAX_ZEICHEN } from '../../services/statement.service';
     CommonModule,
     ReactiveFormsModule,
     TextFieldModule,
+    RouterLink,
     BeitragskarteComponent,
     SprachhinweisComponent,
   ],
@@ -99,6 +103,15 @@ export class AntwortAufComponent implements OnInit, OnChanges {
   gesuchtFuer: string | null = null;
   /** Text aus der Adresse, ohne ID; er setzt das Feld ohne Ereignis, gesucht wird trotzdem. */
   private readonly ausAdresse$ = new ReplaySubject<string>(1);
+  /** Der Text aus der Adresse (ohne ID), etwa der Saal-Spruch; null ohne. */
+  private adressText: string | null = null;
+  /**
+   * Gibt es die Aussage aus der Adresse schon mit Antworten, oben der Hinweis darauf
+   * (Rundgang 28.11., Fund 5): Wer vom Saal-Spruch kommt, sieht, dass schon jemand
+   * geantwortet hat, statt leicht eine doppelte Antwort zu schreiben.
+   */
+  schonAntworten: SchonAntworten | null = null;
+  readonly ergebnisse = ROUTES.RESULT;
 
   constructor(
     private statementService: StatementService,
@@ -134,6 +147,9 @@ export class AntwortAufComponent implements OnInit, OnChanges {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(({ text, vorschlaege }) => {
+        if (text && this.adressText && gleicheAussage(text, this.adressText)) {
+          this.schonAntworten = schonAntwortenZu(this.adressText, vorschlaege);
+        }
         this.vorschlaege = this.gewaehlt ? [] : vorschlaege;
         this.gesuchtFuer = this.gewaehlt ? null : text;
         this.cdr.markForCheck();
@@ -149,6 +165,8 @@ export class AntwortAufComponent implements OnInit, OnChanges {
         this.gewaehltSetzen(null);
         this.feld.setValue(text ?? '', { emitEvent: false });
         this.vorschlaege = [];
+        this.adressText = text?.trim() || null;
+        this.schonAntworten = null;
         this.ausAdresse$.next(text ?? '');
       }
     }
@@ -241,4 +259,37 @@ export class AntwortAufComponent implements OnInit, OnChanges {
 export function zuKurz(text: string): boolean {
   const laenge = text.trim().length;
   return laenge > 0 && laenge < AUSSAGE_MIN_ZEICHEN;
+}
+
+/** Hinweis „Dazu gibt es schon N Antworten“ mit dem Weg zu ihnen. */
+export interface SchonAntworten {
+  anzahl: number;
+  /** Die Suche nach der Aussage, wie „Antworten ansehen“ am Saal-Spruch. */
+  suche: Record<string, string>;
+}
+
+/** Gross/klein, Anfuehrungszeichen, Satzzeichen am Ende und doppelte Leerzeichen zaehlen nicht. */
+function vergleichsform(text: string): string {
+  return text
+    .toLocaleLowerCase('de-DE')
+    .replace(/[„“”"‚‘’'»«]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.!?…]+$/, '')
+    .trim();
+}
+
+export function gleicheAussage(a: string, b: string): boolean {
+  return vergleichsform(a) === vergleichsform(b);
+}
+
+/**
+ * Unter den Vorschlaegen die Aussage mit demselben Text wie in der Adresse; hat sie
+ * Antworten, der Hinweis darauf. Nur dieselbe Aussage zaehlt, keine aehnliche: Die Zahl
+ * soll die Antworten genau auf diesen Text nennen.
+ */
+export function schonAntwortenZu(text: string, vorschlaege: StatementSearchResult[]): SchonAntworten | null {
+  const gleiche = vorschlaege.find((vorschlag) => gleicheAussage(vorschlag.text, text));
+  const anzahl = gleiche?.replysuggestions_count ?? 0;
+  return anzahl > 0 ? { anzahl, suche: { [SUCHTEXT_PARAM]: text } } : null;
 }
