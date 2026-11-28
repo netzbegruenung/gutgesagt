@@ -12,6 +12,7 @@ import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component
 import { KartenDaten, ausEinzelansicht } from '../beitragskarte/karten-daten';
 import { AussageKurz, ContentService, WeitereAntwort } from '../services/content.service';
 import { BeitragKontextComponent } from './beitrag-kontext.component';
+import { BeitragKetteComponent } from './beitrag-kette.component';
 import { LoggingService } from '../services/logging.service';
 import { ROUTES } from '../shared/constants/app.constants';
 
@@ -40,7 +41,9 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
  * "Teilen" an der Karte selbst (B7, vorher "Link kopieren" unter ihr): so teilt sie die
  * angezeigte Fassung, zaehlt sie mit und zeigt die neue Nutzung. Unter der Karte die Aussage, auf die der
  * Beitrag antwortet, und weitere Antworten zu ihr (#603, app-beitrag-kontext); der
- * Endpunkt liefert Aussage und Antworten mit.
+ * Endpunkt liefert Aussage und Antworten mit. Kommt der Beitrag aus dem Fangkorb, steht
+ * fuer Angemeldete klein die Kette darunter (app-beitrag-kette): Der Titel ist dann oft
+ * der Satz einer anderen Person als der Autorin.
  */
 @Component({
   selector: 'app-beitrag-ansicht',
@@ -52,6 +55,7 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
     MatProgressSpinnerModule,
     BeitragskarteComponent,
     BeitragKontextComponent,
+    BeitragKetteComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -62,6 +66,9 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
 
       <app-beitragskarte *ngIf="karte as karte" [daten]="karte" variante="voll"
                          [ansichtVerlinkt]="false" [teilbar]="true"></app-beitragskarte>
+      <!-- Aus dem Fangkorb: wer gefunden, auf den Punkt gebracht und ausformuliert hat (nur angemeldet) -->
+      <app-beitrag-kette *ngIf="karte as karte" [beitragId]="karte.id"
+                         [autorEigen]="karte.eigen" [autorName]="karte.autorName"></app-beitrag-kette>
       <app-beitrag-kontext *ngIf="karte" [aussage]="kontext.aussage"
                            [weitere]="kontext.weitere"></app-beitrag-kontext>
 

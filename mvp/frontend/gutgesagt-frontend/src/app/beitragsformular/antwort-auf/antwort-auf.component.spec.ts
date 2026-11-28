@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { SimpleChange } from '@angular/core';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import {
@@ -8,6 +9,8 @@ import {
   AntwortAufComponent,
   VORSCHLAG_AB_ZEICHEN,
   VORSCHLAG_VERZOEGERUNG_MS,
+  gleicheAussage,
+  schonAntwortenZu,
 } from './antwort-auf.component';
 import { AuthService } from '../../auth/auth.service';
 import { StatementService } from '../../services/statement.service';
@@ -36,6 +39,7 @@ describe('AntwortAufComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AntwortAufComponent, NoopAnimationsModule],
       providers: [
+        provideRouter([]),
         { provide: StatementService, useValue: statementService },
         { provide: SprachhinweisService, useValue: { fremdsprache: () => of({ sprache: null }) } },
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['warn', 'error', 'debug']) },
@@ -273,5 +277,63 @@ describe('AntwortAufComponent', () => {
     fixture.detectChanges();
 
     expect(seite().querySelector('.aussage-hinweis')!.textContent).toContain('nicht mehr verfügbar');
+  });
+
+  describe('Hinweis auf vorhandene Antworten (Saal-Spruch, Fund 5)', () => {
+    const SPRUCH = 'Mit Lastenrädern kommt doch kein Handwerker zur Baustelle.';
+
+    it('nennt oben die Zahl der Antworten und verlinkt sie, wenn es die Aussage aus der Adresse schon gibt', fakeAsync(() => {
+      statementService.aussageVorschlaege.and.returnValue(
+        of([{ id: 's-1', text: '„Mit Lastenrädern kommt doch kein Handwerker zur Baustelle“', replysuggestions_count: 2, score: 0.99 }]),
+      );
+
+      adresse({ id: '', text: SPRUCH });
+      tick(VORSCHLAG_VERZOEGERUNG_MS);
+      fixture.detectChanges();
+
+      const hinweis = seite().querySelector('[data-testid="schon-antworten"]')!;
+      expect(hinweis.querySelector('span')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Dazu gibt es schon 2 Antworten. ansehen');
+      const link = hinweis.querySelector('a')!;
+      expect(link.getAttribute('href')).toContain('/result?searchQuery=');
+      expect(seite().firstElementChild!.firstElementChild).toBe(hinweis);
+    }));
+
+    it('nimmt den Hinweis weg, wenn eine andere Aussage gewaehlt wird', fakeAsync(() => {
+      statementService.aussageVorschlaege.and.returnValue(
+        of([
+          { id: 's-1', text: SPRUCH, replysuggestions_count: 2, score: 0.99 },
+          { id: 's-2', text: 'Handwerk braucht Transporter', replysuggestions_count: 0, score: 0.7 },
+        ]),
+      );
+      adresse({ id: '', text: SPRUCH });
+      tick(VORSCHLAG_VERZOEGERUNG_MS);
+      fixture.detectChanges();
+      expect(component.schonAntworten).not.toBeNull();
+
+      component.waehlen({ id: 's-2', text: 'Handwerk braucht Transporter' });
+      fixture.detectChanges();
+
+      expect(seite().querySelector('[data-testid="schon-antworten"]')).toBeNull();
+    }));
+
+    it('sagt „1 Antwort“ in der Einzahl', () => {
+      expect(schonAntwortenZu(SPRUCH, [{ id: 's', text: SPRUCH, replysuggestions_count: 1, score: 1 }])?.anzahl).toBe(1);
+    });
+
+    it('schweigt ohne Antworten, bei nur aehnlichen Aussagen und ohne Text aus der Adresse', fakeAsync(() => {
+      expect(schonAntwortenZu(SPRUCH, [{ id: 's', text: SPRUCH, replysuggestions_count: 0, score: 1 }])).toBeNull();
+      expect(schonAntwortenZu(SPRUCH, [{ id: 's', text: 'Lastenräder taugen nichts', replysuggestions_count: 4, score: 0.7 }])).toBeNull();
+
+      statementService.aussageVorschlaege.and.returnValue(of([{ id: 's', text: SPRUCH, replysuggestions_count: 3, score: 1 }]));
+      tippen(SPRUCH);
+      tick(VORSCHLAG_VERZOEGERUNG_MS);
+      fixture.detectChanges();
+      expect(seite().querySelector('[data-testid="schon-antworten"]')).toBeNull();
+    }));
+
+    it('vergleicht ohne Gross/klein, Anfuehrungszeichen und Punkt am Ende', () => {
+      expect(gleicheAussage('„Lastenräder sind toll.“', 'lastenräder  sind toll')).toBeTrue();
+      expect(gleicheAussage('Lastenräder sind toll', 'Lastenräder sind teuer')).toBeFalse();
+    });
   });
 });

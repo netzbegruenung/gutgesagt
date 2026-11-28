@@ -42,6 +42,7 @@ import { KOPIERT_MIT_LUECKE, hatLuecke } from '../../shared/vorlagen-luecke';
 import { platzhalterDialogOeffnen } from './platzhalter-dialog.component';
 import { GEPOSTET_NICHT_GEZAEHLT, GEPOSTET_OHNE_KONTO_DANK, gepostetDank } from './gepostet-texte';
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
+import { ZuletztGenutztService } from '../../shared/zuletzt-genutzt.service';
 import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
 import { STIMM_DANK_MS, stimmDank } from './stimm-dank-texte';
 import { DankeKnopfComponent } from './danke-knopf.component';
@@ -202,6 +203,8 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   isLiked = false;
   isDisliked = false;
   private injector = inject(Injector);
+  /** „Zuletzt von dir genutzt“: nur im Gerät, nur angemeldet und mit Not-Aus (Jura 28.11.). */
+  private zuletztGenutzt = inject(ZuletztGenutztService);
   isVoting = false;
   copyAnimationActive = false;
 
@@ -338,6 +341,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     if (this.inhaltId) {
       this.usageTrackingService.trackContentUsage(this.inhaltId, this.fassung ?? undefined);
       this.kopiert.emit();
+      this.zuletztGenutzt.merken(this.inhaltId);
       this.dankeAngeboten = true;
     }
     this.cdr.markForCheck();
@@ -524,6 +528,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     if (hatGeteilt(ergebnis)) {
       this.usageTrackingService.trackContentUsage(this.inhaltId, this.fassung ?? undefined);
       this.kopiert.emit();
+      this.zuletztGenutzt.merken(this.inhaltId);
     }
     this.cdr.markForCheck();
   }

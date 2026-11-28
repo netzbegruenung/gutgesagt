@@ -35,6 +35,7 @@ import {
  * Seit dem Abgleich gegen den Ausgangszustand kommen die Folgen Like/Dislike/Like
  * hinzu, bei denen frueher eine Stimme verloren ging.
  */
+import { ZuletztGenutztService } from '../../shared/zuletzt-genutzt.service';
 describe('KartenAktionenComponent - Abstimmen', () => {
   const INHALT_ID = '123e4567-e89b-12d3-a456-426614174000';
 
@@ -99,6 +100,39 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     component.typ = 'commentary';
     component.kopierText = 'Test text';
     component.ngOnInit();
+  });
+
+  describe('Zuletzt von dir genutzt (Jura 28.11.)', () => {
+    let merken: jasmine.Spy;
+
+    beforeEach(() => {
+      merken = spyOn(TestBed.inject(ZuletztGenutztService), 'merken');
+    });
+
+    it('merkt die Antwort nach dem Kopieren', fakeAsync(() => {
+      component.kopieren();
+      tick(600);
+
+      expect(merken).toHaveBeenCalledOnceWith(INHALT_ID);
+    }));
+
+    it('merkt die Antwort nach dem Teilen, nicht nach einem Abbruch', async () => {
+      nav.share = jasmine.createSpy('share').and.rejectWith(new DOMException('abgebrochen', 'AbortError'));
+      await component.teilen();
+      expect(merken).not.toHaveBeenCalled();
+
+      nav.share = jasmine.createSpy('share').and.resolveTo(undefined);
+      await component.teilen();
+      expect(merken).toHaveBeenCalledOnceWith(INHALT_ID);
+    });
+
+    it('merkt nichts in der Vorschau', fakeAsync(() => {
+      component.vorschau = true;
+      component.kopieren();
+      tick(600);
+
+      expect(merken).not.toHaveBeenCalled();
+    }));
   });
 
   describe('Sofort-Dank (20.11.2026)', () => {
@@ -1450,4 +1484,5 @@ describe('KartenAktionenComponent - Als Bild teilen', () => {
     component.alsBildTeilen();
     expect(dialog.open).not.toHaveBeenCalled();
   });
+
 });

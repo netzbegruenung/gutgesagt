@@ -23,7 +23,7 @@ import hmac
 import threading
 import uuid
 from datetime import date, datetime, timezone
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from repositories.wirkung_repository import WirkungRepository
 from services.entdoppelung import danke_pruefwert
@@ -125,7 +125,12 @@ class WirkungService:
 
     def gepostet_summe(self, content_ids: List[uuid.UUID]) -> int:
         """Wie oft die Beitraege zusammen als oeffentlich gepostet gemeldet wurden."""
-        return sum(g for g, _ in self._repository.je_beitrag(content_ids).values())
+        return self.summen(content_ids)[0]
+
+    def summen(self, content_ids: List[uuid.UUID]) -> Tuple[int, int]:
+        """Beide Summen ueber die Beitraege zusammen: oeffentlich gepostet und Danke."""
+        werte = self._repository.je_beitrag(content_ids).values()
+        return sum(g for g, _ in werte), sum(d for _, d in werte)
 
 
 _service: Optional[WirkungService] = None

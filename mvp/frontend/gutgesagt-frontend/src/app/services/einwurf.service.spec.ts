@@ -20,6 +20,7 @@ function einwurf(overrides: Partial<Einwurf> = {}): Einwurf {
   };
 }
 
+import { STILLE_ABFRAGE } from '../shared/selbst-nachladen';
 describe('EinwurfService', () => {
   let service: EinwurfService;
   let httpMock: HttpTestingController;
@@ -84,6 +85,15 @@ describe('EinwurfService', () => {
     expect(anfrage.request.params.get('page')).toBe('2');
     expect(anfrage.request.params.get('page_size')).toBe('24');
     anfrage.flush({ results_count: 0, results: [], total_records_count: 0 });
+  });
+
+  it('fragt die Kette am Beitrag still ab: kein Sprung auf /login bei abgelaufener Sitzung', () => {
+    service.zuBeitrag('b-1').subscribe();
+
+    const anfrage = httpMock.expectOne(`${basis}/zuBeitrag/b-1`);
+    expect(anfrage.request.method).toBe('GET');
+    expect(anfrage.request.context.get(STILLE_ABFRAGE)).toBeTrue();
+    anfrage.flush([]);
   });
 
   describe('Destillieren', () => {

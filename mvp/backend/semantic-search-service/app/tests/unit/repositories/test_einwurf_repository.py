@@ -7,7 +7,7 @@ funktioniert.
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -22,7 +22,11 @@ from domain.models.einwurf import (
     SatzNichtGefunden,
     UebergangNichtErlaubt,
 )
-from repositories.einwurf_repository import GLEICHER_LINK_SEITE, EinwurfRepository
+from repositories.einwurf_repository import (
+    GLEICHER_LINK_SEITE,
+    EinwurfRepository,
+    beim_anlegen_verknuepft,
+)
 
 AM = datetime(2026, 9, 13, 18, 0, tzinfo=timezone.utc)
 
@@ -417,6 +421,89 @@ class TestGetById:
 
         assert ergebnis == {"id": "x"}
         assert anhaengen.call_args.args[1:] == ([zeile], "alice")
+
+
+@pytest.mark.unit
+class TestZuBeitrag:
+    def _abfragen(self, session, verknuepft, zeilen):
+        links = MagicMock()
+        links.filter.return_value = links
+        links.order_by.return_value = links
+        links.all.return_value = verknuepft
+        einwuerfe = MagicMock()
+        einwuerfe.filter.return_value = einwuerfe
+        einwuerfe.all.return_value = zeilen
+        session.query.side_effect = [links, einwuerfe]
+        return einwuerfe
+
+    def test_ohne_verknuepfung_leer_ohne_zweite_abfrage(self, repository, session):
+        self._abfragen(session, [], [])
+
+        assert repository.zu_beitrag(uuid.uuid4(), "alice") == []
+        assert session.query.call_count == 1
+
+    def test_einwuerfe_in_reihenfolge_der_verknuepfung(self, repository, session):
+        erster, zweiter = _zeile(), _zeile()
+        # Die Datenbank liefert die Einwuerfe in beliebiger Reihenfolge.
+        self._abfragen(
+            session,
+            [(erster.id, "b", AM), (zweiter.id, "b", AM), (erster.id, "b", AM)],
+            [zweiter, erster],
+        )
+        with patch.object(
+            EinwurfRepository,
+            "_mit_saetzen_und_ausformuliert_in",
+            return_value=[{"id": "a"}, {"id": "b"}],
+        ) as anhaengen:
+            ergebnis = repository.zu_beitrag(uuid.uuid4(), "alice")
+
+        assert ergebnis == [{"id": "a"}, {"id": "b"}]
+        assert anhaengen.call_args.args[1:] == ([erster, zweiter], "alice")
+
+    def test_spaetere_dublette_zaehlt_nicht(self, repository, session):
+        beim_anlegen, dublette = _zeile(), _zeile()
+        einwuerfe = self._abfragen(
+            session,
+            [(beim_anlegen.id, "bert", AM), (dublette.id, "dora", AM)],
+            [beim_anlegen],
+        )
+        with patch.object(
+            EinwurfRepository, "_mit_saetzen_und_ausformuliert_in", return_value=[]
+        ):
+            repository.zu_beitrag(uuid.uuid4(), "alice", "bert", AM)
+
+        # Gelesen wird nur der Einwurf, den die Autorin beim Anlegen verknuepft hat
+        bedingung = _sql(einwuerfe.filter.call_args.args[0])
+        assert "IN" in bedingung
+        parameter = einwuerfe.filter.call_args.args[0].right.value
+        assert list(parameter) == [beim_anlegen.id]
+
+    def test_nur_alle_verknuepfungen_der_autorin_lehnt_fremde_ab(
+        self, repository, session
+    ):
+        self._abfragen(session, [(uuid.uuid4(), "dora", AM)], [])
+
+        assert repository.zu_beitrag(uuid.uuid4(), "alice", "bert", AM) == []
+        assert session.query.call_count == 1
+
+
+@pytest.mark.unit
+class TestBeimAnlegenVerknuepft:
+    def test_autorin_binnen_einer_stunde(self):
+        assert beim_anlegen_verknuepft("bert", AM + timedelta(minutes=5), "bert", AM)
+
+    def test_fremde_person_ist_dublette(self):
+        assert not beim_anlegen_verknuepft("dora", AM, "bert", AM)
+
+    def test_autorin_spaeter_ist_dublette(self):
+        assert not beim_anlegen_verknuepft("bert", AM + timedelta(hours=2), "bert", AM)
+
+    def test_ohne_zeitzone_als_utc(self):
+        naiv = (AM + timedelta(minutes=1)).replace(tzinfo=None)
+        assert beim_anlegen_verknuepft("bert", naiv, "bert", AM)
+
+    def test_ohne_autor_jede(self):
+        assert beim_anlegen_verknuepft("dora", AM, None, None)
 
 
 @pytest.mark.unit

@@ -1,5 +1,6 @@
 import { environment } from '../../environments/environment';
 import { rueckkehrzielMerken } from './rueckkehrziel';
+import { zuletztGenutztEntfernen } from '../shared/zuletzt-genutzt-merker';
 import { wegmarkenGeraetEntfernen } from '../shared/wegmarken-geraet/wegmarken-geraet';
 
 /**
@@ -23,6 +24,8 @@ export function keycloakAnmelden(
   weg: KeycloakWeg | null = null,
 ): void {
   rueckkehrzielMerken(ziel);
+  // Vor der neuen Anmeldung: „Zuletzt von dir genutzt“ einer früheren gilt nicht (Jura 28.11.).
+  zuletztGenutztEntfernen();
   // Beim Anmelden: Die Wegmarken auf dem Gerät erbt kein anderes Konto (Jura 28.11.).
   wegmarkenGeraetEntfernen();
   const wegParameter = weg ? `weg=${weg}&` : '';

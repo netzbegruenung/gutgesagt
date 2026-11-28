@@ -59,6 +59,7 @@ def gesehen():
     repo = Mock()
     repo.neue_einwuerfe_seit_letztem_besuch = Mock(return_value=3)
     repo.neues_echo_seit_letztem_besuch = Mock(side_effect=lambda _p, jetzt: jetzt)
+    repo.neues_danke_seit_letztem_besuch = Mock(side_effect=lambda _p, jetzt: jetzt)
     repo.schon_besucht = Mock(return_value=True)
     return repo
 
@@ -113,6 +114,7 @@ class TestSeitLetztemBesuch:
             "antworten_auf_eigene_aussagen": 0,
             # Wirkungs-Echo aus (Standard, #790): keine Summe
             "neu_oeffentlich_gepostet": None,
+            "neu_danke": None,
             # Schon einmal da gewesen
             "erster_besuch": False,
         }
@@ -220,6 +222,7 @@ class TestSeitDeinemLetztenBesuch:
             "antworten_auf_eigene_aussagen": 0,
             # Wirkungs-Echo aus (Standard, #790): keine Summe
             "neu_oeffentlich_gepostet": None,
+            "neu_danke": None,
             "erster_besuch": False,
         }
         assert "kim-1" not in caplog.text
@@ -362,6 +365,9 @@ class TestWirkungsEcho:
         # Die Summe 5 geht als Stand an gesehene_nutzung, gezeigt wird der Zuwachs
         gesehen.neues_echo_seit_letztem_besuch.assert_called_once_with("kim-1", 5)
         assert antwort.json()["neu_oeffentlich_gepostet"] == 5
+        # Danke wie das Echo (Fund 8): Summe 1 als Stand, gezeigt der Zuwachs
+        gesehen.neues_danke_seit_letztem_besuch.assert_called_once_with("kim-1", 1)
+        assert antwort.json()["neu_danke"] == 1
         assert inhalte.getByAuthor.await_args.kwargs["user_id"] == "kim-1"
 
     def test_ohne_neues_echo_keine_zahl(self, client, inhalte, gesehen):
@@ -375,6 +381,25 @@ class TestWirkungsEcho:
 
         assert antwort.json()["neu_oeffentlich_gepostet"] == 0
 
+    def test_danke_fehler_kostet_das_echo_nicht(
+        self, client, inhalte, gesehen, wirkung_ohne_datenbank
+    ):
+        inhalte.getByAuthor = AsyncMock(
+            return_value=[SimpleNamespace(id="11111111-1111-4111-8111-111111111111")]
+        )
+        wirkung_ohne_datenbank.je_beitrag.return_value = {
+            "11111111-1111-4111-8111-111111111111": (2, 1)
+        }
+        gesehen.neues_danke_seit_letztem_besuch = Mock(side_effect=RuntimeError("weg"))
+        client.app.dependency_overrides[get_settings] = lambda: Settings(
+            wirkungs_echo_aktiv=True,
+        )
+
+        antwort = client.post(URL, headers={"X-User": "kim-1"})
+
+        assert antwort.json()["neu_oeffentlich_gepostet"] == 2
+        assert antwort.json()["neu_danke"] == 0
+
     def test_fehler_kostet_nur_die_summe(self, client, inhalte):
         inhalte.getByAuthor = AsyncMock(side_effect=RuntimeError("weg"))
         client.app.dependency_overrides[get_settings] = lambda: Settings(
@@ -385,4 +410,5 @@ class TestWirkungsEcho:
 
         assert antwort.status_code == 200
         assert antwort.json()["neu_oeffentlich_gepostet"] == 0
+        assert antwort.json()["neu_danke"] == 0
         assert antwort.json()["nutzung_seit_letztem_besuch"] == 4

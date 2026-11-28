@@ -995,6 +995,10 @@ class GeseheneNutzung(Base):
     # letzten Besuch; die Startseite nennt nur den Zuwachs. NULL: noch nie gezeigt (0).
     # Migration: postgres-app/migrations/2026-11-25-790-gesehenes-echo.sql.
     echo = Column(Integer, nullable=True)
+    # Danke (#791, Rundgang 28.11. Fund 8): die Summe "Danke" der eigenen Beitraege beim
+    # letzten Besuch, wie ``echo``; die Startseite nennt nur den Zuwachs. NULL: 0.
+    # Migration: postgres-app/migrations/2026-11-28-gesehenes-danke.sql.
+    danke = Column(Integer, nullable=True)
 
 
 class Art9EinwilligungZeile(Base):

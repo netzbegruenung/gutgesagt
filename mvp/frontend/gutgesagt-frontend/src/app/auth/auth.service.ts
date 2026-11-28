@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { merkerEntfernen } from '../meine-beitraege/meilenstein-merker';
+import { zuletztGenutztEntfernen } from '../shared/zuletzt-genutzt-merker';
 import { wegmarkenGeraetEntfernen } from '../shared/wegmarken-geraet/wegmarken-geraet';
 import { kommentarEntwurfLoeschen } from '../beitragsformular/kommentar-entwurf';
 import { weggeklicktEntfernen } from '../naechster-schritt/naechster-schritt';
@@ -55,6 +56,8 @@ export class AuthService {
       withCredentials: true // Ensure cookies are sent/received
     }).pipe(
       tap((response) => {
+        // Neue Anmeldung: „Zuletzt von dir genutzt“ einer früheren gilt nicht (Jura 28.11.).
+        zuletztGenutztEntfernen();
         // Use the response data if available, then fetch full user info
         if (response?.userId) {
           // Set temporary user info from login response
@@ -88,6 +91,8 @@ export class AuthService {
     kommentarEntwurfLoeschen();
     // Was auf der Karte „Dein nächster Schritt“ weggeklickt ist, gehört zu dieser Anmeldung (#789).
     weggeklicktEntfernen();
+    // „Zuletzt von dir genutzt“ gehört zu dieser Anmeldung (Jura 28.11.).
+    zuletztGenutztEntfernen();
     // Use the API logout endpoint which properly handles both Keycloak and managed users
     this.http.post(`${environment.baseUrl}/api/auth/logout`, {}, {
       withCredentials: true

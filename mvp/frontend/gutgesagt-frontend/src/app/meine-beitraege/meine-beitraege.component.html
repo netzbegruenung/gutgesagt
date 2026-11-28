@@ -62,6 +62,10 @@
             </app-album>
         </div>
 
+        <!-- Zuletzt kopierte oder geteilte Antworten, nur aus diesem Browser (Jura 28.11.);
+             mit Not-Aus, ohne Anmeldung und ohne Einträge leer. Auch ohne eigene Beiträge. -->
+        <app-zuletzt-genutzt></app-zuletzt-genutzt>
+
         <!-- Spielgefuehl als eine Einstellung in drei Stufen; ohne Schalter spielgefuehl_buehne leer.
              Offene Frage oben unter dem Deckel, beantwortet hier unten (spielgefuehlOben). -->
         <ng-container *ngIf="spielgefuehlBereit && (!spielgefuehlOben || ladefehler)" [ngTemplateOutlet]="spielgefuehlKarte"></ng-container>

@@ -19,6 +19,7 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import ValidationError
 
 from dependencies import (
+    get_beitrag_laden,
     require_art9_einwilligung,
     require_nutzungsbedingungen,
     get_aufrufer,
@@ -28,6 +29,7 @@ from dependencies import (
     get_post_service,
 )
 from domain.models.content_status import zustand_am_einwurf
+from services.beitrag_laden import BeitragLader
 from domain.link_vergleich import links_im_text_ohne_tracking, ohne_tracking
 from domain.models.content_type import ContentType
 from domain.models.einwurf import (
@@ -293,6 +295,43 @@ async def eigene_einwuerfe_laden(
         raise HTTPException(
             status_code=500, detail="Deine Einwürfe konnten nicht geladen werden."
         )
+
+
+@router.get("/zuBeitrag/{content_id}", response_model=List[EinwurfResponse])
+async def einwuerfe_zu_beitrag(
+    content_id: uuid.UUID,
+    aufrufer: Aufrufer = Depends(get_aufrufer),
+    repository: EinwurfRepository = Depends(get_einwurf_repository),
+    laden: BeitragLader = Depends(get_beitrag_laden),
+) -> List[EinwurfResponse]:
+    """
+    Die Einwuerfe, die in einem Beitrag ausformuliert sind, aelteste Verknuepfung zuerst.
+
+    Daraus zeigt die Beitragsseite die Kette „gefunden von · auf den Punkt gebracht
+    von · ausformuliert von“. Dieselben Angaben wie ``GET /{id}`` (Anzeigenamen und
+    Kennzeichen, Kennungen nur fuer Admins), nur ueber den Beitrag gefunden; ohne
+    Anmeldung nichts (401), wie der ganze Fangkorb.
+
+    Nur Einwuerfe, aus denen der Beitrag entstand: verknuepft von seiner Autorin beim
+    Anlegen, nicht spaeter als Dublette (``beim_anlegen_verknuepft``). Ist der Beitrag
+    nicht (mehr) da, eine leere Liste.
+    """
+    person = _angemeldete_person(aufrufer.kennung)
+    try:
+        beitrag = await laden(content_id)
+        if beitrag is None:
+            return []
+        rows = repository.zu_beitrag(
+            content_id, person, beitrag.original_author, beitrag.created
+        )
+    except Exception as e:
+        logger.error(
+            f"Fehler in GET /rawinput/zuBeitrag: {type(e).__name__}", exc_info=True
+        )
+        raise HTTPException(
+            status_code=500, detail="Die Herkunft konnte nicht geladen werden."
+        )
+    return await _einwuerfe_fuer_aufrufer(rows, aufrufer)
 
 
 @router.get("/{einwurf_id}", response_model=EinwurfResponse)

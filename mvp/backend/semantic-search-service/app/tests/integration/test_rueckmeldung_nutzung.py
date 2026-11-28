@@ -323,6 +323,44 @@ class TestAusformulierteEinwuerfe:
         assert repo.count_ausformuliert_von_anderen("niemand", seit) == 0
 
 
+class TestNeuesDankeSeitLetztemBesuch:
+    """
+    Danke (#791, Rundgang 28.11. Fund 8) auf der Startseite: ein Zaehlerstand der Summe
+    "Danke" wie beim Echo; ohne Stand ist nichts neu, die Kachel nennt nur den Zuwachs.
+    """
+
+    def test_erster_besuch_setzt_den_stand_ohne_neues(self, datenbank):  # noqa: F811
+        repo = GeseheneNutzungRepository(datenbank)
+
+        assert repo.neues_danke_seit_letztem_besuch(AUTORIN, 3) == 0
+        with datenbank.get_session() as s:
+            assert s.get(GeseheneNutzung, AUTORIN).danke == 3
+
+    def test_zuwachs_und_stand_sinkt_nie(self, datenbank):  # noqa: F811
+        repo = GeseheneNutzungRepository(datenbank)
+        repo.neues_danke_seit_letztem_besuch(AUTORIN, 5)
+
+        assert repo.neues_danke_seit_letztem_besuch(AUTORIN, 7) == 2
+        assert repo.neues_danke_seit_letztem_besuch(AUTORIN, 7) == 0
+        assert repo.neues_danke_seit_letztem_besuch(AUTORIN, 4) == 0
+        assert repo.neues_danke_seit_letztem_besuch(AUTORIN, 8) == 1
+
+    def test_laesst_die_anderen_staende_stehen(self, datenbank):  # noqa: F811
+        with datenbank.get_session() as s:
+            s.add(GeseheneNutzung(user_id=AUTORIN, nutzung=5, einwuerfe=2, echo=4))
+        repo = GeseheneNutzungRepository(datenbank)
+
+        repo.neues_danke_seit_letztem_besuch(AUTORIN, 1)
+        with datenbank.get_session() as s:
+            zeile = s.get(GeseheneNutzung, AUTORIN)
+            assert (zeile.nutzung, zeile.einwuerfe, zeile.echo, zeile.danke) == (
+                5,
+                2,
+                4,
+                1,
+            )
+
+
 class TestNeuesEchoSeitLetztemBesuch:
     """
     Wirkungs-Echo (#790) auf der Startseite: ein Zaehlerstand der Summe "oeffentlich

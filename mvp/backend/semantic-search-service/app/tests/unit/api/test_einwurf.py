@@ -19,6 +19,7 @@ from pydantic import BaseModel, ValidationError
 
 from api.v1.einwurf import router as einwurf_router
 from dependencies import (
+    get_beitrag_laden,
     get_commentary_service,
     get_generic_text_service,
     get_post_service,
@@ -578,6 +579,94 @@ class TestEinzelabruf:
         assert antwort.status_code == 200
         repository.get_all.assert_called_once()
         repository.get_by_id.assert_not_called()
+
+
+@pytest.mark.unit
+@pytest.mark.api
+class TestZuBeitrag:
+    """Die Kette an der Beitragsseite: Einwuerfe, die in einem Beitrag ausformuliert sind."""
+
+    BEITRAG_ID = uuid.UUID("99999999-8888-7777-6666-555555555555")
+    URL = f"/api/v1/rawinput/zuBeitrag/{BEITRAG_ID}"
+    ANGELEGT = datetime(2026, 11, 28, 10, 0, tzinfo=timezone.utc)
+
+    @pytest.fixture(autouse=True)
+    def beitrag(self):
+        """Der Beitrag, von Bert angelegt; ``laden.return_value = None``: nicht da."""
+        laden = AsyncMock(
+            return_value=MagicMock(original_author="bert", created=self.ANGELEGT)
+        )
+        app.dependency_overrides[get_beitrag_laden] = lambda: laden
+        yield laden
+
+    def test_ohne_anmeldung_gibt_es_keine_kette(self, client, repository):
+        for kopf in ({}, {"X-User": "anonymous"}):
+            antwort = client.get(self.URL, headers=kopf)
+
+            assert antwort.status_code == 401
+        repository.zu_beitrag.assert_not_called()
+
+    def test_liefert_einwuerfe_mit_namen_ohne_kennungen(
+        self, client, repository, anzeigenamen_ohne_datenbank
+    ):
+        repository.zu_beitrag.return_value = [
+            _gespeicherter_einwurf(
+                id=str(EINWURF_ID),
+                submitted_by="anna",
+                drafts=[
+                    {
+                        "id": str(uuid.uuid4()),
+                        "user_id": "yasmin",
+                        "sentence": "Der Punkt.",
+                        "updated_at": "2026-11-28T10:00:00Z",
+                    }
+                ],
+            )
+        ]
+
+        anzeigenamen_ohne_datenbank.anzeigenamen.return_value = {
+            "anna": "Anna B.",
+            "yasmin": "Yasmin K.",
+        }
+
+        antwort = client.get(self.URL, headers={"X-User": "bert"})
+
+        assert antwort.status_code == 200
+        einwurf = antwort.json()[0]
+        assert einwurf["submitted_by"] is None
+        assert einwurf["submitted_by_name"] == "Anna B."
+        assert einwurf["ist_eigener_einwurf"] is False
+        assert einwurf["drafts"][0]["user_id"] is None
+        assert einwurf["drafts"][0]["user_name"] == "Yasmin K."
+        # Nur Verknuepfungen der Autorin beim Anlegen (keine spaetere Dublette)
+        repository.zu_beitrag.assert_called_once_with(
+            self.BEITRAG_ID, "bert", "bert", self.ANGELEGT
+        )
+
+    def test_ohne_einwurf_leere_liste(self, client, repository):
+        repository.zu_beitrag.return_value = []
+
+        antwort = client.get(self.URL, headers={"X-User": "bert"})
+
+        assert antwort.status_code == 200
+        assert antwort.json() == []
+
+    def test_beitrag_nicht_da_leere_liste(self, client, repository, beitrag):
+        beitrag.return_value = None
+
+        antwort = client.get(self.URL, headers={"X-User": "bert"})
+
+        assert antwort.status_code == 200
+        assert antwort.json() == []
+        repository.zu_beitrag.assert_not_called()
+
+    def test_ungueltige_id_ist_422(self, client, repository):
+        antwort = client.get(
+            "/api/v1/rawinput/zuBeitrag/keine-uuid", headers={"X-User": "a"}
+        )
+
+        assert antwort.status_code == 422
+        repository.zu_beitrag.assert_not_called()
 
 
 @pytest.mark.unit

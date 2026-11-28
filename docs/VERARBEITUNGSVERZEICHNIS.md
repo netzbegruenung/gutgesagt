@@ -479,8 +479,9 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Art.-9-Einwilligung; Personen, die „Ja, gepostet“ melden (T6).
 - **Daten:** je Beitrag zwei Summen ohne Kennung und Zeitpunkt (`wirkung_je_beitrag`). Für das
   Danke ein Tages-Prüfwert in `nutzung_heute`, gelöscht mit dem Tageswechsel; beim Echo nur im
-  Arbeitsspeicher. Je Konto ein Zählerstand „Echo beim letzten Besuch“ (`gesehene_nutzung`,
-  Spalte `echo`).
+  Arbeitsspeicher. Je Konto zwei Zählerstände „Echo beim letzten Besuch“ und „Danke beim letzten
+  Besuch“ (`gesehene_nutzung`, Spalten `echo` und `danke`, Rundgang 28.11. Fund 8); die
+  Startseite nennt nur den Zuwachs, ohne Uhrzeit und ohne Aufschlüsselung je Beitrag.
 - **Empfänger:** die schreibende Person sieht nur Summen, nie, wer gedankt oder gepostet hat.
   Admins nur in der Datenbank.
 - **Fristen:** LK „Fristen“: Summen ohne Frist, ohne Personenbezug; Tages-Prüfwerte bis zum

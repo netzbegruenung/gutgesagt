@@ -696,6 +696,15 @@ Empfänger und Ort“.
   ohne deren Abfragen. Ob ein Einwurf der erste ist, liest die Karte nach dem
   Einwurf aus der Zahl der eigenen Einwürfe (`getOwnRawInputs`, vorhanden).
   Die Erklärung nennt die neue Liste unter „Punkte“.
+- **„Zuletzt von dir genutzt“ (Rundgang 28.11.2026, gebaut, an):** Nach dem Kopieren oder
+  Teilen merkt sich der Browser im localStorage (`gutgesagt-zuletzt-genutzt`) nur die Nummern der
+  Antworten und den Tag, höchstens zehn, nur angemeldet; keine Kennung, kein Prüfwert, nichts
+  geht an den Server. Gelöscht bei jedem Anmelden, beim Abmelden, beim Widerruf der
+  Art.-9-Einwilligung und mit „Liste leeren“; Einträge über 14 Tage verwirft die App beim Start
+  und beim Lesen, eine Antwort, die nicht mehr da ist (404), fällt heraus. Für die Titel ruft die
+  Liste die Antworten ab wie beim normalen Lesen (Zugriffsprotokoll mit Adresse und Pfad wie bei
+  jedem Aufruf einer Beitragsseite). Jura 28.11.2026, § 25 Abs. 2 Nr. 2 TDDDG; Schalter
+  `ZULETZT_GENUTZT_MERKER_AKTIV` im Frontend (an).
 - **Punkte fürs Bewerten und Wegmarke „Erste 10 Bewertungen“ (Entscheidung Maintainer
   20.11.2026, gebaut, ausgeschaltet):** Je eigener Stimme zu einem fremden Beitrag ein Punkt
   fürs Tun, je Tag höchstens drei (`punkte_bewertung`, `punkte_deckel_bewertungen_je_tag`), und

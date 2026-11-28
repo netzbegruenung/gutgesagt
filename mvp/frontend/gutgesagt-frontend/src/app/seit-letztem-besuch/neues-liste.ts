@@ -11,14 +11,14 @@ import { MENUE_ICONS } from '../shared/fangkorb-texte';
  */
 
 /** Ein Link, der nach dem Klick fuer diesen App-Start verschwindet. */
-export type NeuesArt = 'antworten' | 'nutzung' | 'echo' | 'ausformuliert' | 'einwuerfe' | 'aussagen' | 'beitraege';
+export type NeuesArt = 'antworten' | 'nutzung' | 'echo' | 'danke' | 'ausformuliert' | 'einwuerfe' | 'aussagen' | 'beitraege';
 
 /**
  * Kacheln mit Neuem über die eigenen Beiträge, Aussagen und Einwürfe. Nur sie gehen
  * „Dein nächster Schritt“ vor; die übrigen (neue Einwürfe anderer, wartende Aussagen,
  * neue Beiträge) treten hinter dessen einen Vorschlag zurück (Review Spielgefühl 25.11.).
  */
-export const EIGENES_NEUES: ReadonlySet<NeuesArt> = new Set<NeuesArt>(['antworten', 'nutzung', 'echo', 'ausformuliert']);
+export const EIGENES_NEUES: ReadonlySet<NeuesArt> = new Set<NeuesArt>(['antworten', 'nutzung', 'echo', 'danke', 'ausformuliert']);
 
 /** Hoechstens so viele Kacheln nebeneinander (Entscheidung 20.11.). */
 export const MAX_KACHELN = 4;
@@ -119,6 +119,23 @@ export function neuesListe(stand: NeuesStand): NeuesEintrag[] {
       wort,
       satz: `${echo} ${wort}`,
       zeile: 'mal wurden deine Beiträge öffentlich gepostet.',
+      knopf: PAGE_TITLES.MEINE_BEITRAEGE,
+    });
+  }
+
+  // Danke (#791, Rundgang 28.11. Fund 8): wie das Echo nur der Zuwachs seit dem letzten
+  // Besuch, ohne Aufschluesselung je Beitrag. Nur mit Schalter wirkungs_echo.
+  const danke = positiv(stand.neu_danke);
+  if (danke) {
+    const wort = 'Danke für deine Beiträge';
+    liste.push({
+      art: 'danke',
+      ziel: ROUTES.MEINE_BEITRAEGE,
+      icon: 'favorite',
+      zahl: `${danke}`,
+      wort,
+      satz: `${danke} ${wort}`,
+      zeile: 'Danke für deine Beiträge.',
       knopf: PAGE_TITLES.MEINE_BEITRAEGE,
     });
   }

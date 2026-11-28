@@ -40,6 +40,24 @@ export const HOME_HINWEIS_MERKER = new InjectionToken<boolean>('HOME_HINWEIS_MER
 });
 
 /**
+ * Liste „Zuletzt von dir genutzt“ in „Meine Beiträge“ (Rundgang 28.11., zuletzt-genutzt.ts):
+ * die Nummern der zuletzt kopierten oder geteilten Antworten, höchstens zehn, mit dem
+ * Tag, im localStorage, nur angemeldet.
+ * Prüfvermerk: Jura 28.11.2026, § 25 Abs. 2 Nr. 2 TDDDG, Löschzeitpunkte siehe oben:
+ * beim Abmelden, beim nächsten Anmelden, beim Widerruf der Art.-9-Einwilligung und mit
+ * „Liste leeren“; Einträge über 14 Tage verwirft das Lesen. Ohne Schalter „Zuletzt
+ * genutzte merken“ (Entscheidung @BanSe 28.11.2026). Auf false: kein Lesen und Schreiben
+ * dafür, keine Liste und kein Absatz in der Datenschutzerklärung; das Entfernen beim An-
+ * und Abmelden und beim Widerruf läuft auch dann, als Aufräumen (nur removeItem).
+ */
+export const ZULETZT_GENUTZT_MERKER_AKTIV = true;
+
+export const ZULETZT_GENUTZT_MERKER = new InjectionToken<boolean>('ZULETZT_GENUTZT_MERKER', {
+  providedIn: 'root',
+  factory: () => ZULETZT_GENUTZT_MERKER_AKTIV,
+});
+
+/**
  * Wegmarken auf dem Gerät (28.11.2026): „Erste Antwort gepostet“ und „Neugier befriedigt“
  * merkt sich nur der Browser, unter dem festen Schlüssel „gutgesagt-wegmarken-geraet“
  * (shared/wegmarken-geraet/wegmarken-geraet.ts), ohne Kennung und ohne Prüfwert. Geschrieben

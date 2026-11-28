@@ -73,6 +73,18 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
       expect(neuesListe({ nutzung_seit_letztem_besuch: 0, neu_oeffentlich_gepostet: 0 })).toEqual([]);
     });
 
+    it('Danke (Fund 8): Zuwachs seit dem letzten Besuch nach dem Echo, ohne Aufschluesselung je Beitrag', () => {
+      const liste = neuesListe({ nutzung_seit_letztem_besuch: 0, neu_oeffentlich_gepostet: 1, neu_danke: 2, ausformulierte_einwuerfe: 1 });
+      expect(liste.map((e) => e.art)).toEqual(['echo', 'danke', 'ausformuliert']);
+      const danke = liste[1];
+      expect([danke.zahl, danke.wort, danke.zeitraum, danke.ziel, danke.queryParams]).toEqual(['2', 'Danke für deine Beiträge', undefined, '/contributions', undefined]);
+      expect(danke.satz).toBe('2 Danke für deine Beiträge');
+      expect(danke.zeile).toBe('Danke für deine Beiträge.');
+      // Ohne Schalter (null) und ohne Zuwachs (0) keine Kachel
+      expect(neuesListe({ nutzung_seit_letztem_besuch: 0, neu_danke: null })).toEqual([]);
+      expect(neuesListe({ nutzung_seit_letztem_besuch: 0, neu_danke: 0 })).toEqual([]);
+    });
+
     it('zeigt ohne Schalter (null) und ohne neue Antworten keine Kachel dafuer (#760)', () => {
       expect(neuesListe({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: null })).toEqual([]);
       expect(neuesListe({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 0 })).toEqual([]);
@@ -370,11 +382,11 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
       expect(startKacheln(stand, keins, startVorrang(stand, keins, false)).length).toBe(1);
     });
 
-    it('zählt nur Antworten, Nutzung, Echo und Ausformuliertes als eigenes Neues', () => {
+    it('zählt nur Antworten, Nutzung, Echo, Danke und Ausformuliertes als eigenes Neues', () => {
       const allgemein = { nutzung_seit_letztem_besuch: 0, neue_einwuerfe: 2, unbeantwortete_aussagen: 4, neue_beitraege: 5 };
       expect(eigenesNeuesSichtbar(allgemein, keins)).toBeFalse();
       expect(startVorrang(allgemein, keins, true)).toBe('karte');
-      for (const feld of ['nutzung_seit_letztem_besuch', 'antworten_auf_eigene_aussagen', 'neu_oeffentlich_gepostet', 'ausformulierte_einwuerfe']) {
+      for (const feld of ['nutzung_seit_letztem_besuch', 'antworten_auf_eigene_aussagen', 'neu_oeffentlich_gepostet', 'neu_danke', 'ausformulierte_einwuerfe']) {
         expect(eigenesNeuesSichtbar({ ...allgemein, [feld]: 1 }, keins)).withContext(feld).toBeTrue();
         expect(startVorrang({ ...allgemein, [feld]: 1 }, keins, true)).withContext(feld).toBe('block');
       }
