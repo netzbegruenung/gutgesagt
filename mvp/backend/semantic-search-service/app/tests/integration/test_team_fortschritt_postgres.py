@@ -162,7 +162,7 @@ def test_schalter_aus_nichts_gezaehlt_nichts_gezeigt(datenbank):  # noqa: F811
 
     assert _zeilen(datenbank, "team_wochen") == []
     assert asyncio.run(dienst.staende("konto-0")) == {}
-    assert dienst.quest_tage("konto-0", [], datetime.now(timezone.utc)) == {}
+    assert dienst.quest_tage("konto-0", []) == {}
     assert _zeilen(datenbank, "team_quests") == []
 
 
@@ -183,11 +183,10 @@ def test_quest_und_quest_punkte(datenbank):  # noqa: F811
     assert stand.vorige_thema == "klima"
     assert stand.laufende.woche == LAUFENDE
 
-    grenze = datetime(2026, 11, 22, 12, tzinfo=timezone.utc)
     mit_beitrag = [datetime(2026, 11, 18, 9, tzinfo=timezone.utc)]
-    assert danach.quest_tage("konto-0", mit_beitrag, grenze) == {LAUFENDE: 1}
-    assert danach.quest_tage("konto-5", [], grenze) == {}
-    assert danach.quest_tage("fremd", mit_beitrag, grenze) == {}
+    assert danach.quest_tage("konto-0", mit_beitrag) == {LAUFENDE: 1}
+    assert danach.quest_tage("konto-5", []) == {}
+    assert danach.quest_tage("fremd", mit_beitrag) == {}
 
 
 def test_verfehlte_quest_ohne_hinweis_und_ohne_punkte(datenbank):  # noqa: F811
@@ -204,7 +203,6 @@ def test_verfehlte_quest_ohne_hinweis_und_ohne_punkte(datenbank):  # noqa: F811
         danach.quest_tage(
             "konto-0",
             [datetime(2026, 11, 18, tzinfo=timezone.utc)],
-            datetime(2026, 11, 22, tzinfo=timezone.utc),
         )
         == {}
     )
