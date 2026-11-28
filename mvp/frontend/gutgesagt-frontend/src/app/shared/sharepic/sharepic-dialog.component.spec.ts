@@ -118,8 +118,12 @@ describe('SharepicDialogComponent (#756)', () => {
     expect(gruppe.textContent).toContain('Tanne');
     expect(component.datei?.name).toBe('gut-gesagt-quadrat.png');
 
+    // Über die Oberfläche: der Knopf „Tanne“ in der Gruppe Stil
     const vorher = component.datei;
-    component.stilWaehlen('tanne');
+    const tanneKnopf = Array.from(gruppe.querySelectorAll('button')).find((b) => b.textContent?.includes('Tanne'))!;
+    tanneKnopf.click();
+    fixture.detectChanges();
+    expect(component.stil).toBe('tanne');
     await warten(() => !!component.datei && component.datei !== vorher);
     expect(component.datei?.name).toBe('gut-gesagt-tanne-quadrat.png');
     expect(component.bildBeschreibung).toContain('Tanne');

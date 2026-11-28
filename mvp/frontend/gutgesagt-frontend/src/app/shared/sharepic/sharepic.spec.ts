@@ -202,6 +202,27 @@ describe('Sharepic (#756)', () => {
       }
     });
 
+    it('haelt bei langem Titel, langer Aussage und Thema den Text ueber dem Fuss', async () => {
+      const voll: SharepicDaten = {
+        ...DATEN,
+        titel: 'Ein sehr langer Titel '.repeat(6),
+        aussage: 'Eine lange Aussage, die mehr als zwei Zeilen braucht. '.repeat(4),
+        text: 'Wort '.repeat(200),
+      };
+      const canvas = await sharepicMalen(voll, 'quadrat', testLader(), 3000, 'tanne');
+      const fussY = 1080 - 72 - 104;
+      for (let y = fussY - 30; y < fussY - 4; y += 2) {
+        expect(pixelInZeile(canvas, y, SHAREPIC_TANNE_FARBEN.grund)).withContext(`Zeile ${y}`).toBe(1080);
+      }
+    });
+
+    it('laesst in der Story oben und unten breitere leere Raender', async () => {
+      const canvas = await sharepicMalen(DATEN, 'story', testLader(), 3000, 'tanne');
+      for (const y of [4, 60, 120, 1920 - 120, 1920 - 60, 1915]) {
+        expect(pixelInZeile(canvas, y, SHAREPIC_TANNE_FARBEN.grund)).withContext(`Zeile ${y}`).toBe(1080);
+      }
+    });
+
     it('bricht auch ohne Titel, Thema und Aussage nicht', async () => {
       const kurz: SharepicDaten = { titel: null, text: 'Kurz.', aussage: null, thema: null, link: DATEN.link };
       const canvas = await sharepicMalen(kurz, 'story', testLader(), 3000, 'tanne');

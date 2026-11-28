@@ -1,8 +1,8 @@
 /**
  * Teilen als Bild (#756, Glossar „Teilen als Bild“): Die Beitragskarte als Bild im Stil der App,
  * gemalt im Browser auf ein Canvas. Kein Server, keine fremden Bilder: Schrift, Logo und
- * Motiv kommen von der eigenen Adresse. Das Bild ist immer hell, unabhängig vom
- * Dunkelmodus der App (es landet in fremden Apps).
+ * Motiv kommen von der eigenen Adresse. Das Bild folgt nie dem Dunkelmodus der App (es landet
+ * in fremden Apps): Hell ist gelb mit weißer Karte, Tanne tannengrün.
  *
  * Zwei Stile (SharepicStil): „karte“ (Hell, Standard) und „tanne“.
  *
@@ -161,11 +161,13 @@ export function kartenText(
   max = 60,
   min = 30,
   zeilenfaktor = 1.3,
+  /** Abstand zwischen Titel und Text in Textgrößen. */
+  abstand = 1,
 ): { titel: Block | null; text: Block } {
   for (let groesse = max; groesse >= min; groesse -= 2) {
     const titelBlock = titel ? block(titel, breite, groesse * 1.15, true, messenIn, zeilenfaktor) : null;
     const textBlock = block(text, breite, groesse, false, messenIn, zeilenfaktor);
-    if (hoeheVon(titelBlock, textBlock) <= hoehe) {
+    if (hoeheVon(titelBlock, textBlock, abstand) <= hoehe) {
       return { titel: titelBlock, text: textBlock };
     }
   }
@@ -174,7 +176,7 @@ export function kartenText(
     titelBlock.zeilen = kuerzen(titelBlock.zeilen, 3, breite, messenIn(titelBlock.groesse, true));
   }
   const textBlock = block(text, breite, min, false, messenIn, zeilenfaktor);
-  const frei = hoehe - (titelBlock ? titelBlock.zeilen.length * titelBlock.zeilenhoehe + min : 0);
+  const frei = hoehe - (titelBlock ? titelBlock.zeilen.length * titelBlock.zeilenhoehe + Math.round(min * abstand) : 0);
   const passen = Math.max(1, Math.floor(frei / textBlock.zeilenhoehe));
   textBlock.zeilen = kuerzen(textBlock.zeilen, passen, breite, messenIn(min, false));
   return { titel: titelBlock, text: textBlock };
@@ -192,8 +194,8 @@ function block(
   return { zeilen: umbrechen(text, breite, messenIn(g, fett)), groesse: g, zeilenhoehe: Math.round(g * zeilenfaktor) };
 }
 
-function hoeheVon(titel: Block | null, text: Block): number {
-  const titelHoehe = titel ? titel.zeilen.length * titel.zeilenhoehe + text.groesse : 0;
+function hoeheVon(titel: Block | null, text: Block, abstand: number): number {
+  const titelHoehe = titel ? titel.zeilen.length * titel.zeilenhoehe + Math.round(text.groesse * abstand) : 0;
   return titelHoehe + text.zeilen.length * text.zeilenhoehe;
 }
 
@@ -502,6 +504,9 @@ function karteMalen(
   }
 }
 
+/** Abstand zwischen Titel und Text im Stil „tanne“, in Textgrößen (der Titel ist dort farbig abgesetzt). */
+const TANNE_ABSTAND = 0.5;
+
 /** Stil „tanne“: Tannengrün wie das Werbematerial (Stand-Sharepic), ohne weiße Karte. */
 function tanneMalen(
   ctx: CanvasRenderingContext2D,
@@ -600,9 +605,10 @@ function tanneMalen(
     story ? 120 : 96,
     story ? 40 : 32,
     1.18,
+    TANNE_ABSTAND,
   );
   const inhaltHoehe =
-    (inhalt.titel ? inhalt.titel.zeilen.length * inhalt.titel.zeilenhoehe + inhalt.text.groesse * 0.5 : 0) +
+    (inhalt.titel ? inhalt.titel.zeilen.length * inhalt.titel.zeilenhoehe + Math.round(inhalt.text.groesse * TANNE_ABSTAND) : 0) +
     inhalt.text.zeilen.length * inhalt.text.zeilenhoehe;
   // Kurze Texte stehen im oberen Drittel des freien Raums, nicht unten am Fuß
   let ty = oben + Math.max(0, (frei - inhaltHoehe) / 3);
@@ -613,7 +619,7 @@ function tanneMalen(
       ctx.fillText(zeile, RAND, ty);
       ty += inhalt.titel.zeilenhoehe;
     }
-    ty += inhalt.text.groesse * 0.5;
+    ty += Math.round(inhalt.text.groesse * TANNE_ABSTAND);
   }
   ctx.fillStyle = farben.text;
   ctx.font = schriftMarke(inhalt.text.groesse);

@@ -68,7 +68,7 @@ export const SHAREPIC_TEXTE = {
     <h2 mat-dialog-title id="sharepic-titel">{{ texte.titel }}</h2>
     <mat-dialog-content class="sharepic-inhalt">
       <div class="sharepic-wahl">
-        <mat-button-toggle-group class="sharepic-format" [attr.aria-label]="texte.format"
+        <mat-button-toggle-group class="sharepic-gruppe sharepic-format" [attr.aria-label]="texte.format"
                                  [value]="format" [hideSingleSelectionIndicator]="true"
                                  (change)="formatWaehlen($event.value)">
           <mat-button-toggle *ngFor="let f of formate" [value]="f">
@@ -76,7 +76,7 @@ export const SHAREPIC_TEXTE = {
             <span>{{ label[f] }}</span>
           </mat-button-toggle>
         </mat-button-toggle-group>
-        <mat-button-toggle-group class="sharepic-format sharepic-stil" [attr.aria-label]="texte.stil"
+        <mat-button-toggle-group class="sharepic-gruppe sharepic-stil" [attr.aria-label]="texte.stil"
                                  [value]="stil" [hideSingleSelectionIndicator]="true"
                                  (change)="stilWaehlen($event.value)">
           <mat-button-toggle *ngFor="let s of stile" [value]="s">
@@ -116,10 +116,10 @@ export const SHAREPIC_TEXTE = {
       /* 44 px Tippziel: die Hoehe des eigentlichen Knopfs kommt aus dem Token */
       /* Format und Stil nebeneinander, auf dem Handy untereinander; nie gestaucht, auch neben der hohen Story-Vorschau */
       .sharepic-wahl { display: flex; flex-wrap: wrap; gap: 8px 12px; flex-shrink: 0; }
-      .sharepic-format { flex-shrink: 0; --mat-button-toggle-height: 44px; }
-      .sharepic-format mat-icon { margin-right: 6px; vertical-align: middle; }
+      .sharepic-gruppe { flex-shrink: 0; --mat-button-toggle-height: 44px; }
+      .sharepic-gruppe mat-icon { margin-right: 6px; vertical-align: middle; }
       /* Gewaehlt deutlich, auch im Dunkelmodus: Markenfarbe mit weisser Schrift wie der Hauptknopf */
-      .sharepic-format .mat-button-toggle-checked { background-color: var(--primaer); color: white; font-weight: 700; }
+      .sharepic-gruppe .mat-button-toggle-checked { background-color: var(--primaer); color: white; font-weight: 700; }
       .sharepic-vorschau {
         display: flex; align-items: center; justify-content: center;
         aspect-ratio: 1 / 1; max-height: 50vh; margin: 0 auto; width: 100%;
