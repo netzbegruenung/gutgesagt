@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 
 import { KETTEN_ICONS } from '../shared/fangkorb-texte';
+import { KettenBandComponent } from '../shared/ketten-band/ketten-band.component';
 
 /**
  * Die Statuszeile des Destillier-Moments (V2, Entscheidung 28.11.2026): der eben
@@ -12,6 +13,7 @@ import { KETTEN_ICONS } from '../shared/fangkorb-texte';
 @Component({
   selector: 'app-destillier-moment',
   standalone: true,
+  imports: [KettenBandComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="destillier-moment">
@@ -20,11 +22,7 @@ import { KETTEN_ICONS } from '../shared/fangkorb-texte';
         <strong>Destilliert.</strong> „{{ satz }}“
       </p>
       <p class="destillier-moment-satz">Der Kern steht. Jetzt kann jemand daraus einen Beitrag machen, auch du.</p>
-      <ol class="destillier-moment-kette" aria-label="Fund und Satz sind fertig, der Beitrag fehlt noch">
-        <li class="kette-stufe fertig"><span aria-hidden="true">{{ kettenIcons.einwerfen }}</span> Fund</li>
-        <li class="kette-stufe fertig"><span aria-hidden="true">{{ kettenIcons.destillieren }}</span> Satz</li>
-        <li class="kette-stufe offen"><span aria-hidden="true">{{ kettenIcons.verfassen }}</span> Beitrag</li>
-      </ol>
+      <app-ketten-band class="destillier-moment-kette" [erreicht]="2"></app-ketten-band>
     </div>
   `,
   styleUrls: ['./destillier-moment.component.css'],

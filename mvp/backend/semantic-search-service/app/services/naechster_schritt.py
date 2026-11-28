@@ -26,7 +26,10 @@ Wegklicken den naechsten):
    dafuer genuegte die Art.-9-Einwilligung (Pruefung 25.11.2026).
 5. Ein eigener Kommentar mit Nutzung, aber ohne Kurzfassung -> Kurzfassung ergaenzen
    (der meistgenutzte).
-6. Sonst die Aussage aus Regel 4 (ein Wochenziel je Team gibt es noch nicht).
+6. Im Fangkorb warten offene oder destillierte Einwuerfe anderer -> Fangkorb
+   ("N Funde warten aufs Weiterbringen", Zusammen-Review B1, 28.11.2026). Gezaehlt wird
+   nur die Summe ueber alle anderen, ohne Namen, ohne Kennung, ohne Einwurf.
+7. Sonst die Aussage aus Regel 4 (ein Wochenziel je Team gibt es noch nicht).
 
 Eine Quelle, die nicht antwortet, laesst nur ihre Regeln aus (Wert ``None``): Die
 Karte ist Beiwerk und soll nicht ganz ausfallen.
@@ -46,6 +49,7 @@ class Art(str, Enum):
     BEWERTEN = "bewerten"
     BRACHFLAECHE = "brachflaeche"
     KURZFASSUNG = "kurzfassung"
+    FANGKORB = "fangkorb"
 
 
 @dataclass(frozen=True)
@@ -74,12 +78,15 @@ class EigenerStand:
     kommentar_ohne_kurzfassung: Optional[KommentarOhneKurzfassung]
     frische_antworten: Optional[int]
     brachflaeche: Optional[Brachflaeche]
+    # Offene und destillierte Einwuerfe anderer, nur die Summe (Regel 6)
+    fangkorb_offen: Optional[int] = None
 
 
 @dataclass(frozen=True)
 class Vorschlag:
     art: Art
-    # Bei "bewerten": wie viele Stimmen der Satz nennt
+    # Bei "bewerten": wie viele Stimmen der Satz nennt; bei "fangkorb": wie viele
+    # Funde warten
     anzahl: Optional[int] = None
     brachflaeche: Optional[Brachflaeche] = None
     kommentar: Optional[KommentarOhneKurzfassung] = None
@@ -109,6 +116,8 @@ def vorschlaege(stand: EigenerStand, stimmen_mindestens: int) -> List[Vorschlag]
         liste.append(
             Vorschlag(Art.KURZFASSUNG, kommentar=stand.kommentar_ohne_kurzfassung)
         )
+    if stand.fangkorb_offen:
+        liste.append(Vorschlag(Art.FANGKORB, anzahl=stand.fangkorb_offen))
     if brache and stand.beitraege != 0:
         liste.append(brache)
     return liste
