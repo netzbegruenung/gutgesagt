@@ -49,6 +49,7 @@ def zaehler():
     """Die Suche findet zwei Treffer, bis ein Test es anders setzt; Cache je Test leer."""
     modul._treffer_cache.clear()
     modul._laufend.clear()
+    modul._nachzaehlen.clear()
     with patch.object(modul, "_treffer_zaehlen", AsyncMock(return_value=2)) as attrappe:
         yield attrappe
     modul._treffer_cache.clear()
@@ -265,6 +266,52 @@ class TestAntwortGespeichert:
 
         assert asyncio.run(ablauf()) == 1
         assert zaehler.await_count == 2
+
+    def test_viele_antworten_waehrend_einer_zaehlung_nur_eine_nachzaehlung(
+        self, zaehler
+    ):
+        """Bleibt die Zahl 0, startet nicht je Antwort eine eigene Suche (Review #888)."""
+        freigabe = None
+
+        async def langsam(_text):
+            await freigabe.wait()
+            return 0
+
+        zaehler.side_effect = langsam
+
+        async def ablauf():
+            nonlocal freigabe
+            freigabe = asyncio.Event()
+            await modul.treffer("Spruch")
+            for _ in range(10):
+                modul.antwort_gespeichert("Spruch", None)
+            freigabe.set()
+            await self._warten()
+
+        asyncio.run(ablauf())
+        assert zaehler.await_count == 2
+
+    def test_abgebrochene_zaehlung_startet_nichts_neues(self, zaehler):
+        async def haengt(_text):
+            await asyncio.sleep(5)
+            return 0
+
+        zaehler.side_effect = haengt
+        # Abgelaufen mit 0 Treffern: ohne die Abbruch-Pruefung zaehlte der Callback neu
+        modul._treffer_cache["Spruch"] = (0, time.monotonic() - 1000)
+
+        async def ablauf():
+            await modul.treffer("Spruch")
+            modul.antwort_gespeichert("Spruch", None)
+            for aufgabe in list(modul._laufend.values()):
+                aufgabe.cancel()
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
+            return list(modul._laufend)
+
+        # Keine neue Zaehlung nach dem Abbruch
+        assert asyncio.run(ablauf()) == []
+        assert zaehler.await_count <= 1
 
     def test_wirft_nie(self, zaehler, monkeypatch):
         modul._treffer_cache["Spruch"] = (0, time.monotonic())

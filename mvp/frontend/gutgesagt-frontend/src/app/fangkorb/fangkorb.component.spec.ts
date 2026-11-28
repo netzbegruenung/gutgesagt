@@ -749,6 +749,22 @@ describe('FangkorbComponent', () => {
       fixture.destroy();
     }));
 
+    it('verwirft den Moment nach einem Ladefehler, statt ihn spaeter nachzureichen', () => {
+      TestBed.inject(DestillierMomentService).merken('Ein Satz.');
+      const antworten = new Subject<EinwurfSeite>();
+      einwurfService.fangkorbLaden.and.returnValues(throwError(() => new Error('kaputt')), antworten);
+      fixture = TestBed.createComponent(FangkorbComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+
+      component.erneutVersuchen();
+      antworten.next(antwort(jeTab()));
+      fixture.detectChanges();
+
+      expect(component.ladefehler).toBeFalse();
+      expect(moment()).toBeNull();
+    });
+
     it('verschwindet beim Tabwechsel', () => {
       TestBed.inject(DestillierMomentService).merken('Ein Satz.');
       erstellen(jeTab());

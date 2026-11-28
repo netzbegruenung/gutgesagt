@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { KopiertErfolgComponent } from './kopiert-erfolg.component';
+import { FRAGE_INS_BILD_MS, KopiertErfolgComponent } from './kopiert-erfolg.component';
 import { GEPOSTET_OHNE_KONTO_DANK } from './gepostet-texte';
 
 /**
@@ -117,6 +117,20 @@ describe('KopiertErfolgComponent: nächster Schritt und ins Bild', () => {
     fixture.componentRef.setInput('gepostet', 'frage');
     fixture.detectChanges();
     expect(scrollen).toHaveBeenCalledTimes(2);
+  });
+
+  it('zieht nicht zurück, wenn die Frage erst lange nach dem Kopieren kommt', () => {
+    let jetzt = 1_000_000;
+    spyOn(Date, 'now').and.callFake(() => jetzt);
+    fixture.componentRef.setInput('sichtbar', true);
+    fixture.componentRef.setInput('kopierLauf', 1);
+    fixture.detectChanges();
+    expect(scrollen).toHaveBeenCalledTimes(1);
+
+    jetzt += FRAGE_INS_BILD_MS;
+    fixture.componentRef.setInput('gepostet', 'frage');
+    fixture.detectChanges();
+    expect(scrollen).toHaveBeenCalledTimes(1);
   });
 
   it('scrollt nicht, wenn die Frage bei zugeklapptem Kasten kommt', () => {

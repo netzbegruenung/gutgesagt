@@ -23,7 +23,7 @@ Haengt eine neue Antwort an einem Spruch mit gemerkten 0 Treffern, zaehlt er sof
 import asyncio
 import time
 from datetime import date
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
@@ -57,6 +57,8 @@ ZAEHLEN_TIMEOUT_SEKUNDEN = 10.0
 _treffer_cache: Dict[str, Tuple[Optional[int], float]] = {}
 # Laufende Zaehlungen je Text: hoechstens eine (Single-Flight)
 _laufend: Dict[str, "asyncio.Task[Optional[int]]"] = {}
+# Texte, die nach der laufenden Zaehlung noch einmal gezaehlt werden: je Text hoechstens einmal
+_nachzaehlen: Set[str] = set()
 
 
 async def _treffer_zaehlen(text: str) -> int:
@@ -123,14 +125,24 @@ def _neu_zaehlen_wenn_ohne(text: str) -> None:
     """
     laufend = _laufend.get(text)
     if laufend is not None:
-        # Laeuft nach dem Callback aus _im_hintergrund_zaehlen, der _laufend raeumt
-        # (Callbacks in der Reihenfolge des Anhaengens)
-        laufend.add_done_callback(lambda _a: _neu_zaehlen_wenn_ohne(text))
+        # Mehrere Antworten waehrend einer Zaehlung: nur eine Nachzaehlung (Review #888)
+        if text not in _nachzaehlen:
+            _nachzaehlen.add(text)
+            # Laeuft nach dem Callback aus _im_hintergrund_zaehlen, der _laufend raeumt
+            # (Callbacks in der Reihenfolge des Anhaengens)
+            laufend.add_done_callback(lambda a: _nach_der_zaehlung(text, a))
         return
     eintrag = _treffer_cache.get(text)
     if eintrag is None or eintrag[0] != 0:
         return
     _im_hintergrund_zaehlen(text)
+
+
+def _nach_der_zaehlung(text: str, aufgabe: "asyncio.Task[Optional[int]]") -> None:
+    _nachzaehlen.discard(text)
+    # Abgebrochen (Herunterfahren): nichts Neues starten
+    if not aufgabe.cancelled():
+        _neu_zaehlen_wenn_ohne(text)
 
 
 def antwort_gespeichert(*aussage_texte: Optional[str]) -> None:

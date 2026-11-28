@@ -198,6 +198,8 @@ export class FangkorbComponent implements OnInit, OnDestroy {
         },
         error: (error) => {
           this.logger.error('Fangkorb konnte nicht geladen werden', error);
+          // Kein Destillier-Moment, der Minuten spaeter mit einem Wiederholversuch auftaucht
+          this.momentWartet = null;
           if (!this.ladefehler) {
             this.ansage = 'Der Fangkorb konnte gerade nicht geladen werden.';
           }
