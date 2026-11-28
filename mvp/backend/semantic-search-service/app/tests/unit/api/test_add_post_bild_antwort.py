@@ -13,6 +13,8 @@ from unittest.mock import AsyncMock, MagicMock
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from api.v1 import image as bild_modul
+from api.v1 import post as post_modul
 from api.v1.image import BILD_RELEVANZ, router as image_router
 from api.v1.post import POST_RELEVANZ, router as post_router
 from dependencies import (
@@ -174,6 +176,28 @@ class TestAntwortAuf:
             statement_id, ["energie-heizen"]
         )
         assert [t["schluessel"] for t in resp.json()["themen"]] == ["energie-heizen"]
+
+    def test_antwort_meldet_sich_beim_saal_spruch(
+        self, dienste, monkeypatch, url, anfrage, status, typ, relevanz
+    ):
+        """Fund 1 (28.11.2026): Die Startseite zaehlt den Saal-Spruch sofort neu."""
+        _, statement_service, _ = dienste
+        gemeldet = MagicMock()
+        modul = post_modul if typ == ContentType.POST else bild_modul
+        monkeypatch.setattr(modul, "antwort_gespeichert", gemeldet)
+        statement_service.beitrag_als_antwort_verknuepfen.return_value = (
+            uuid.uuid4(),
+            "Solar lohnt sich doch nicht!",
+            False,
+        )
+
+        TestClient(app).post(
+            url, json=anfrage(statement_text="Solar lohnt sich nicht"), headers=HEADERS
+        )
+
+        gemeldet.assert_called_once_with(
+            "Solar lohnt sich nicht", "Solar lohnt sich doch nicht!"
+        )
 
     def test_aussagetext_unter_10_zeichen_wird_abgelehnt(
         self, dienste, url, anfrage, status, typ, relevanz

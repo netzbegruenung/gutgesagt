@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, MagicMock
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from api.v1 import commentary as commentary_modul
 from api.v1.commentary import KOMMENTAR_RELEVANZ, router as commentary_router
 from dependencies import (
     get_aussage_themen_service,
@@ -173,6 +174,41 @@ class TestAddCommentaryAntwort:
         aufruf = statement_service.beitrag_als_antwort_verknuepfen.call_args.kwargs
         assert aufruf["statement_text"] == "Waermepumpen sind zu teuer"
         assert aufruf["statement_id"] is None
+
+    def test_antwort_meldet_sich_beim_saal_spruch(self, dienste, monkeypatch):
+        """Fund 1 (28.11.2026): Die Startseite zaehlt den Saal-Spruch sofort neu."""
+        _, statement_service = dienste
+        gemeldet = MagicMock()
+        monkeypatch.setattr(commentary_modul, "antwort_gespeichert", gemeldet)
+        statement_service.beitrag_als_antwort_verknuepfen.return_value = (
+            uuid.uuid4(),
+            "Waermepumpen sind viel zu teuer!",
+            False,
+        )
+
+        TestClient(app).post(
+            ADD_URL,
+            json=_anfrage(statement_text="Waermepumpen sind zu teuer"),
+            headers=HEADERS,
+        )
+
+        gemeldet.assert_called_once_with(
+            "Waermepumpen sind zu teuer", "Waermepumpen sind viel zu teuer!"
+        )
+
+    def test_gescheiterte_verknuepfung_meldet_nichts(self, dienste, monkeypatch):
+        _, statement_service = dienste
+        gemeldet = MagicMock()
+        monkeypatch.setattr(commentary_modul, "antwort_gespeichert", gemeldet)
+        statement_service.beitrag_als_antwort_verknuepfen.side_effect = RuntimeError()
+
+        TestClient(app).post(
+            ADD_URL,
+            json=_anfrage(statement_text="Waermepumpen sind zu teuer"),
+            headers=HEADERS,
+        )
+
+        gemeldet.assert_not_called()
 
     def test_neu_angelegte_aussage_meldet_aussage_neu(self, dienste):
         _, statement_service = dienste
