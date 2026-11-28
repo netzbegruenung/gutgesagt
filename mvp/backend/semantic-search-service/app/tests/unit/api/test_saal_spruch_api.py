@@ -190,6 +190,92 @@ class TestTrefferImHintergrund:
         assert asyncio.run(modul.treffer("Spruch", frisch=True)) is None
 
 
+class TestAntwortGespeichert:
+    """
+    antwort_gespeichert(): Eine neue Antwort auf den Saal-Spruch macht "noch keine Antwort"
+    sofort ungueltig (Zwei-Konten-Rundgang 28.11.2026, Fund 1), ohne Suche fuer anderes.
+    """
+
+    async def _warten(self):
+        while modul._laufend:
+            await asyncio.gather(*list(modul._laufend.values()))
+            await asyncio.sleep(0)
+
+    def test_null_treffer_zaehlt_sofort_neu(self, zaehler):
+        modul._treffer_cache["Das bringt doch nichts"] = (0, time.monotonic())
+        zaehler.return_value = 1
+
+        async def ablauf():
+            # Text wie aus dem Formular, mit anderem Leerraum und Grossschreibung
+            modul.antwort_gespeichert("das bringt  doch nichts ", None)
+            await self._warten()
+            return await modul.treffer("Das bringt doch nichts")
+
+        assert asyncio.run(ablauf()) == 1
+        assert zaehler.await_count == 1
+
+    def test_verknuepfte_aehnliche_aussage_zaehlt(self, zaehler):
+        modul._treffer_cache["Das bringt doch nichts"] = (0, time.monotonic())
+
+        async def ablauf():
+            modul.antwort_gespeichert("Das bringt nichts", "Das bringt doch nichts")
+            await self._warten()
+
+        asyncio.run(ablauf())
+        assert zaehler.await_count == 1
+
+    def test_keine_last_ohne_grund(self, zaehler):
+        """Andere Aussage, Spruch schon mit Treffern, nichts gemerkt, kein Text: keine Suche."""
+        modul._treffer_cache["Das bringt doch nichts"] = (0, time.monotonic())
+        modul._treffer_cache["Mit Treffern"] = (3, time.monotonic())
+        modul._treffer_cache["Gescheitert"] = (None, time.monotonic())
+
+        async def ablauf():
+            modul.antwort_gespeichert("Ganz etwas anderes", "Ganz etwas anderes")
+            modul.antwort_gespeichert("Mit Treffern", None)
+            modul.antwort_gespeichert("Gescheitert", None)
+            modul.antwort_gespeichert("Nie gezaehlt", None)
+            modul.antwort_gespeichert(None, "  ")
+            await self._warten()
+
+        asyncio.run(ablauf())
+        assert zaehler.await_count == 0
+
+    def test_laufende_zaehlung_dann_noch_einmal(self, zaehler):
+        """Eine Zaehlung von vor dem Speichern sah die Antwort nicht: danach neu, einzeln."""
+        freigabe = None
+        ergebnisse = [0, 1]
+
+        async def langsam(_text):
+            await freigabe.wait()
+            return ergebnisse.pop(0)
+
+        zaehler.side_effect = langsam
+
+        async def ablauf():
+            nonlocal freigabe
+            freigabe = asyncio.Event()
+            await modul.treffer("Spruch")  # startet die alte Zaehlung
+            modul.antwort_gespeichert("Spruch", None)
+            modul.antwort_gespeichert("Spruch", None)
+            assert len(modul._laufend) == 1
+            freigabe.set()
+            await self._warten()
+            return await modul.treffer("Spruch")
+
+        assert asyncio.run(ablauf()) == 1
+        assert zaehler.await_count == 2
+
+    def test_wirft_nie(self, zaehler, monkeypatch):
+        modul._treffer_cache["Spruch"] = (0, time.monotonic())
+
+        def kaputt(_text):
+            raise RuntimeError("kein Loop")
+
+        monkeypatch.setattr(modul, "_im_hintergrund_zaehlen", kaputt)
+        modul.antwort_gespeichert("Spruch", None)
+
+
 def test_schalter_an_ohne_spruch_200_leer(speicher):
     speicher[date(2026, 12, 5)] = "erst morgen"
     schalter, client = _client(True)

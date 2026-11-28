@@ -374,6 +374,13 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
     if (changes['gepostet']?.currentValue === 'gemeldet' && this.sichtbar) {
       this.insBild = true;
     }
+    // Ist beim Kopieren noch unbekannt, ob „Ja, gepostet“ angeboten wird, kommt der Knopf
+    // erst mit der Antwort des Servers dazu, nachdem der Kasten schon ins Bild geholt war; am
+    // Handy läge er dann hinter der unteren Leiste (Zwei-Konten-Rundgang 28.11., Fund 9).
+    const angeboten = changes['gepostet'];
+    if (angeboten && (angeboten.previousValue ?? 'aus') === 'aus' && angeboten.currentValue === 'frage' && this.sichtbar) {
+      this.insBild = true;
+    }
     if (changes['kopierLauf']) {
       this.kopiertUm = Date.now();
       this.rueckkehrGezeigt = false;

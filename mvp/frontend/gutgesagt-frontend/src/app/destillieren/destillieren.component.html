@@ -2,21 +2,12 @@
     <!--
         Destillier-Moment (V2, Entscheidung 28.11.2026): Nach "Naechster Einwurf" mit Satz
         sagt diese Zeile ueber dem naechsten Einwurf, dass der vorige jetzt eine Stufe weiter
-        ist. Die Live-Region steht schon vorher, damit Screenreader den Satz ansagen.
+        ist; gibt es keinen naechsten, ueber "Leer gefischt". Die Live-Region steht schon
+        vorher, damit Screenreader den Satz ansagen.
     -->
     <div class="destillier-moment-region" role="status">
-        <div *ngIf="momentSatz && einwurf && !laedt" class="destillier-moment">
-            <p class="destillier-moment-titel">
-                <span class="destillier-moment-icon" aria-hidden="true">{{ kettenIcons.destillieren }}</span>
-                <strong>Destilliert.</strong> „{{ momentSatz }}“
-            </p>
-            <p class="destillier-moment-satz">Der Kern steht. Jetzt kann jemand daraus einen Beitrag machen, auch du.</p>
-            <ol class="destillier-moment-kette" aria-label="Fund und Satz sind fertig, der Beitrag fehlt noch">
-                <li class="kette-stufe fertig"><span aria-hidden="true">{{ kettenIcons.einwerfen }}</span> Fund</li>
-                <li class="kette-stufe fertig"><span aria-hidden="true">{{ kettenIcons.destillieren }}</span> Satz</li>
-                <li class="kette-stufe offen"><span aria-hidden="true">{{ kettenIcons.verfassen }}</span> Beitrag</li>
-            </ol>
-        </div>
+        <app-destillier-moment *ngIf="momentSatz && (einwurf || leer) && !laedt" [satz]="momentSatz">
+        </app-destillier-moment>
     </div>
 
     <div *ngIf="laedt" class="zustand">

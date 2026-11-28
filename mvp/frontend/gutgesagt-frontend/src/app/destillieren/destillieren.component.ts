@@ -23,7 +23,7 @@ import {
 } from './destillier-uebergabe.service';
 import { EINWURF_PARAM, SATZ_PARAM } from './einwurf-adresse';
 import { DESTILLIER_MOMENT_MS, DestillierMomentService } from './destillier-moment.service';
-import { KETTEN_ICONS } from '../shared/fangkorb-texte';
+import { DestillierMomentComponent } from './destillier-moment.component';
 import {
   FangkorbTab,
   LEER_GEFISCHT,
@@ -90,6 +90,7 @@ export const TYPEN: ReadonlyArray<{ wert: Beitragstyp; name: string; erlaeuterun
     Cc0HinweisComponent,
     EinwilligungHinweisComponent,
     EinwurfThemenComponent,
+    DestillierMomentComponent,
   ],
   templateUrl: './destillieren.component.html',
   styleUrls: ['./destillieren.component.css'],
@@ -97,7 +98,6 @@ export const TYPEN: ReadonlyArray<{ wert: Beitragstyp; name: string; erlaeuterun
 export class DestillierenComponent implements OnInit, OnDestroy {
   private readonly einwilligungZustand = inject(Art9EinwilligungZustand);
   private readonly destillierMoment = inject(DestillierMomentService);
-  readonly kettenIcons = KETTEN_ICONS;
   /**
    * Der Destillier-Moment (V2, Entscheidung 28.11.2026): der eben destillierte Satz des
    * vorigen Einwurfs, als Statuszeile ueber diesem. Steht DESTILLIER_MOMENT_MS lang oder
@@ -554,8 +554,8 @@ export class DestillierenComponent implements OnInit, OnDestroy {
         // der History stehen, und das System-Zurueck liefe von hier aus wieder in
         // dieselbe Weiterleitung.
         if (nach) {
-          // Kein naechster Einwurf, also auch keine Statuszeile ueber ihm.
-          this.destillierMoment.verwerfen();
+          // Kein naechster Einwurf: Der Destillier-Moment bleibt liegen, der Fangkorb
+          // zeigt ihn (Zwei-Konten-Rundgang 28.11.2026, Fund 10).
           this.einwurfService.rundeBeginnen();
           tabMerken(tab ?? 'ausformulieren');
           this.router.navigate(['/fangkorb'], { replaceUrl: true });
@@ -616,6 +616,8 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   private leerGefischt(tab: FangkorbTab): void {
     this.laedt = false;
     this.leer = tab;
+    // Kam ein Satz mit, steht der Destillier-Moment ueber "Leer gefischt" (Fund 10)
+    this.momentEinblenden(this.destillierMoment.abholen());
     this.anderenZaehlen();
   }
 

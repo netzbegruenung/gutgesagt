@@ -89,7 +89,7 @@ describe('KopiertErfolgComponent: nächster Schritt und ins Bild', () => {
     expect(scrollen.calls.mostRecent().args[0]).toEqual({ block: 'nearest', behavior: 'smooth' });
 
     // Ein weiterer Durchlauf ohne neues Kopieren scrollt nicht noch einmal
-    fixture.componentRef.setInput('gepostet', 'frage');
+    fixture.componentRef.setInput('nutzung', 3);
     fixture.detectChanges();
     expect(scrollen).toHaveBeenCalledTimes(1);
 
@@ -97,6 +97,32 @@ describe('KopiertErfolgComponent: nächster Schritt und ins Bild', () => {
     fixture.componentRef.setInput('kopierLauf', 2);
     fixture.detectChanges();
     expect(scrollen).toHaveBeenCalledTimes(2);
+  });
+
+  it('holt den Kasten noch einmal ins Bild, wenn „Ja, gepostet“ erst nach dem Kopieren dazukommt (Zwei-Konten-Rundgang 28.11., Fund 9)', () => {
+    fixture.componentRef.setInput('sichtbar', true);
+    fixture.componentRef.setInput('kopierLauf', 1);
+    fixture.detectChanges();
+    expect(scrollen).toHaveBeenCalledTimes(1);
+
+    // Der Server bietet die Frage an: Der Kasten wächst um den Knopf
+    fixture.componentRef.setInput('gepostet', 'frage');
+    fixture.detectChanges();
+    expect(scrollen).toHaveBeenCalledTimes(2);
+    expect(scrollen.calls.mostRecent().args[0]).toEqual({ block: 'nearest', behavior: 'smooth' });
+
+    // Nach einem gescheiterten Melden (sendet -> frage) nicht noch einmal
+    fixture.componentRef.setInput('gepostet', 'sendet');
+    fixture.detectChanges();
+    fixture.componentRef.setInput('gepostet', 'frage');
+    fixture.detectChanges();
+    expect(scrollen).toHaveBeenCalledTimes(2);
+  });
+
+  it('scrollt nicht, wenn die Frage bei zugeklapptem Kasten kommt', () => {
+    fixture.componentRef.setInput('gepostet', 'frage');
+    fixture.detectChanges();
+    expect(scrollen).not.toHaveBeenCalled();
   });
 
   it('holt den Kasten nach „Ja, gepostet“ noch einmal ins Bild, mit dem nächsten Schritt (UX-Check 28.11.)', () => {
