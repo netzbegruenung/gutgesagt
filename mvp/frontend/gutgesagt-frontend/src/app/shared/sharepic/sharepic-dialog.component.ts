@@ -41,7 +41,7 @@ export type SharepicErgebnis = 'geteilt' | 'heruntergeladen';
 export const SHAREPIC_TEXTE = {
   titel: 'Als Bild teilen',
   format: 'Format',
-  stil: 'Stil',
+  stil: 'Aussehen',
   teilen: 'Bild teilen',
   herunterladen: 'Bild herunterladen',
   schliessen: 'Schließen',
@@ -53,8 +53,8 @@ export const SHAREPIC_TEXTE = {
 } as const;
 
 /**
- * Teilen als Bild (#756): Vorschau im gewählten Format (Quadrat oder Story) und Stil (Hell
- * oder Tanne), darunter
+ * Teilen als Bild (#756): Vorschau im gewählten Format (Quadrat oder Story) und Aussehen
+ * (Gelb oder Tanne), darunter
  * „Bild teilen“ über das Teilen-Menü des Geräts, wo es Dateien teilen kann, sonst nur
  * „Bild herunterladen“. Das Bild wird schon beim Öffnen und bei jedem Wechsel gemalt:
  * Teilen muss im Tipp selbst starten, sonst lassen manche Browser es nicht zu.
@@ -114,7 +114,7 @@ export const SHAREPIC_TEXTE = {
     `
       .sharepic-inhalt { display: flex; flex-direction: column; gap: 12px; }
       /* 44 px Tippziel: die Hoehe des eigentlichen Knopfs kommt aus dem Token */
-      /* Format und Stil nebeneinander, auf dem Handy untereinander; nie gestaucht, auch neben der hohen Story-Vorschau */
+      /* Format und Aussehen nebeneinander, auf dem Handy untereinander; nie gestaucht, auch neben der hohen Story-Vorschau */
       .sharepic-wahl { display: flex; flex-wrap: wrap; gap: 8px 12px; flex-shrink: 0; }
       .sharepic-gruppe { flex-shrink: 0; --mat-button-toggle-height: 44px; }
       .sharepic-gruppe mat-icon { margin-right: 6px; vertical-align: middle; }

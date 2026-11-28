@@ -2,9 +2,10 @@
  * Teilen als Bild (#756, Glossar „Teilen als Bild“): Die Beitragskarte als Bild im Stil der App,
  * gemalt im Browser auf ein Canvas. Kein Server, keine fremden Bilder: Schrift, Logo und
  * Motiv kommen von der eigenen Adresse. Das Bild folgt nie dem Dunkelmodus der App (es landet
- * in fremden Apps): Hell ist gelb mit weißer Karte, Tanne tannengrün.
+ * in fremden Apps): Gelb mit weißer Karte oder Tanne.
  *
- * Zwei Stile (SharepicStil): „karte“ (Hell, Standard) und „tanne“.
+ * Zwei Stile (SharepicStil): „karte“ (Aussehen „Gelb“, Standard) und „tanne“
+ * (Aussehen „Tanne“, Sebastian 28.11.).
  *
  * Karte, von oben: Thema mit Motiv (falls bekannt), „Antwort auf“ mit der Aussage (falls
  * bekannt), die weiße Karte mit Titel und dem Text der gewählten Fassung, unten die Marke
@@ -29,11 +30,14 @@ export const SHAREPIC_FORMAT_LABEL: Record<SharepicFormat, string> = {
   story: 'Story',
 };
 
-/** Der Stil des Bildes: hell mit weißer Karte (Standard) oder Tannengrün wie das Werbematerial. */
+/**
+ * Das Aussehen des Bildes (in der Oberfläche „Aussehen“, Glossar „Teilen als Bild“): Gelb mit weißer
+ * Karte (Standard) oder Tannengrün wie das Werbematerial. Im Code „Stil“, nicht der Stil eines Kommentars.
+ */
 export type SharepicStil = 'karte' | 'tanne';
 
 export const SHAREPIC_STIL_LABEL: Record<SharepicStil, string> = {
-  karte: 'Hell',
+  karte: 'Gelb',
   tanne: 'Tanne',
 };
 

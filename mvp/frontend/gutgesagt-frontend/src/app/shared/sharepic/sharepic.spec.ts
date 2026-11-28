@@ -150,7 +150,7 @@ describe('Sharepic (#756)', () => {
     expect(kontrast(leise, f.grund)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('nennt die Datei nach Stil und Format; Hell behaelt den bisherigen Namen', () => {
+  it('nennt die Datei nach Stil und Format; Gelb behaelt den bisherigen Namen', () => {
     expect(sharepicDateiname('quadrat')).toBe('gut-gesagt-quadrat.png');
     expect(sharepicDateiname('story', 'karte')).toBe('gut-gesagt-story.png');
     expect(sharepicDateiname('quadrat', 'tanne')).toBe('gut-gesagt-tanne-quadrat.png');
