@@ -50,6 +50,24 @@ export class ZuletztGenutztService {
     this.schreiben(liste);
   }
 
+  /**
+   * Einträge entfernen, deren Antwort nicht mehr da ist (404: gesperrt oder gelöscht):
+   * Sonst fragte jedes Öffnen von „Meine Beiträge“ sie erneut ab, je Eintrag eine 404, und
+   * viele 404 sperren am Gateway einen ganzen Anschluss (Saal-WLAN).
+   */
+  entfernen(ids: string[]): void {
+    if (!this.aktiv || !ids.length) {
+      return;
+    }
+    const weg = new Set(ids);
+    const liste = this.lesen().filter((e) => !weg.has(e.id));
+    if (liste.length) {
+      this.schreiben(liste);
+    } else {
+      this.leeren();
+    }
+  }
+
   /** „Liste leeren“. */
   leeren(): void {
     zuletztGenutztEntfernen();

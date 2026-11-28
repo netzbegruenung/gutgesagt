@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit, compu
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { from, of } from 'rxjs';
 import { catchError, map, mergeMap, toArray } from 'rxjs/operators';
@@ -50,7 +51,8 @@ function titelVon(titel: string | null | undefined, text: string | null | undefi
  * oder geteilten Antworten aus diesem Browser, mit Link auf ihre Seite und dem Tag. Die
  * Liste selbst liegt nur im Gerät (ZuletztGenutztService); für die Titel lädt die Seite
  * jede Antwort über ihre öffentliche Adresse wie „Gemerkt“. Was dort nicht mehr da ist
- * (gesperrt, gelöscht), fehlt. Ohne Einträge, ohne Anmeldung oder mit Not-Aus leer.
+ * (gesperrt, gelöscht: 404), fällt aus der Liste im Gerät; bei anderen Fehlern fehlt es
+ * nur diesmal. Ohne Einträge, ohne Anmeldung oder mit Not-Aus leer.
  */
 @Component({
   selector: 'app-zuletzt-genutzt',
@@ -146,16 +148,23 @@ export class ZuletztGenutztComponent implements OnInit {
         mergeMap(
           (e) =>
             content.beitragLaden(e.id).pipe(
-              map((b) => [e.id, titelVon(b.title, b.text)] as const),
-              // Gesperrt, gelöscht oder gerade nicht ladbar: ausblenden
-              catchError(() => of([e.id, null] as const)),
+              map((b) => [e.id, titelVon(b.title, b.text), false] as const),
+              // Gesperrt, gelöscht oder gerade nicht ladbar: ausblenden. Nicht mehr da (404,
+              // auch eine ID, die keine ist: 422) fällt ganz aus der Liste, damit nicht
+              // jedes Öffnen erneut eine 404 je Eintrag erzeugt.
+              catchError((fehler: HttpErrorResponse) =>
+                of([e.id, null, fehler?.status === 404 || fehler?.status === 422] as const),
+              ),
             ),
           4,
         ),
         toArray(),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((paare) => this.titel.set(new Map(paare)));
+      .subscribe((ergebnisse) => {
+        this.titel.set(new Map(ergebnisse.map(([id, titel]) => [id, titel] as const)));
+        this.dienst.entfernen(ergebnisse.filter(([, , weg]) => weg).map(([id]) => id));
+      });
   }
 
   leeren(): void {

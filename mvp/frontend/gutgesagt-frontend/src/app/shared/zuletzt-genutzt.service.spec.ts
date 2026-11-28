@@ -103,6 +103,17 @@ describe('ZuletztGenutztService', () => {
     expect(d.eintraege()).toEqual([]);
   });
 
+  it('entfernt einzelne Eintraege, den letzten samt Schluessel', () => {
+    const d = dienst();
+    d.merken('b-1');
+    d.merken('b-2');
+    d.entfernen(['b-1']);
+    expect(gespeichert()).toEqual([{ id: 'b-2', tag: '2026-11-28' }]);
+    d.entfernen(['b-2']);
+    expect(gespeichert()).toBeNull();
+    expect(d.eintraege()).toEqual([]);
+  });
+
   it('uebersteht kaputte Eintraege', () => {
     localStorage.setItem(ZULETZT_GENUTZT_SCHLUESSEL, '{kaputt');
     expect(dienst().laden()).toEqual([]);
