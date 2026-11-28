@@ -7,6 +7,7 @@ import { BehaviorSubject, Subject } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { MEILENSTEINE_GESEHEN_SCHLUESSEL } from '../meine-beitraege/meilenstein-merker';
+import { ZULETZT_GENUTZT_SCHLUESSEL } from '../shared/zuletzt-genutzt-merker';
 import { KOMMENTAR_ENTWURF_SCHLUESSEL } from '../beitragsformular/kommentar-entwurf';
 import {
   Art9EinwilligungService,
@@ -201,6 +202,19 @@ describe('Art9EinwilligungService', () => {
     http.expectOne({ method: 'DELETE', url: ADRESSE }).flush(null);
 
     expect(localStorage.getItem(MEILENSTEINE_GESEHEN_SCHLUESSEL)).toBeNull();
+  });
+
+  it('entfernt beim Widerruf „Zuletzt von dir genutzt“, nicht beim Start ohne Einwilligung (Jura 28.11.)', () => {
+    localStorage.setItem(ZULETZT_GENUTZT_SCHLUESSEL, '[]');
+    service.starten();
+    anmeldung.next(angemeldet('kim'));
+    http.expectOne(ADRESSE).flush(stand(false));
+    expect(localStorage.getItem(ZULETZT_GENUTZT_SCHLUESSEL)).toBe('[]');
+
+    service.widerrufen().subscribe();
+    http.expectOne({ method: 'DELETE', url: ADRESSE }).flush(null);
+
+    expect(localStorage.getItem(ZULETZT_GENUTZT_SCHLUESSEL)).toBeNull();
   });
 
   it('entfernt beim Widerruf den Kommentar-Entwurf des Tabs (E1)', () => {

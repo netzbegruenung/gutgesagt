@@ -83,20 +83,22 @@ function titelVon(titel: string | null | undefined, text: string | null | undefi
         color: var(--text);
       }
       .zuletzt-titel { margin: 0 0 8px; font-size: 1.05rem; }
-      .zuletzt-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+      .zuletzt-liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
       .zuletzt-liste li {
         display: flex;
         align-items: baseline;
         justify-content: space-between;
         gap: 12px;
+        min-width: 0;
         min-height: 32px;
       }
       .zuletzt-link {
+        flex: 1 1 auto;
+        display: block;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        color: var(--link, inherit);
       }
       .zuletzt-wann { flex: none; color: var(--text-leise); font-size: 0.875rem; }
       .zuletzt-fuss {

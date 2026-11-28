@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { AuthService } from './auth.service';
 import { environment } from '../../environments/environment';
 import { MEILENSTEINE_GESEHEN_SCHLUESSEL } from '../meine-beitraege/meilenstein-merker';
+import { ZULETZT_GENUTZT_SCHLUESSEL } from '../shared/zuletzt-genutzt-merker';
 import { KOMMENTAR_ENTWURF_SCHLUESSEL } from '../beitragsformular/kommentar-entwurf';
 
 describe('AuthService', () => {
@@ -53,6 +54,25 @@ describe('AuthService', () => {
       httpMock.expectOne(logoutUrl).flush(null, { status: 500, statusText: 'Server Error' });
 
       expect(localStorage.getItem(MEILENSTEINE_GESEHEN_SCHLUESSEL)).toBeNull();
+    });
+
+    it('entfernt „Zuletzt von dir genutzt“ (Jura 28.11.)', () => {
+      spyOn(console, 'error');
+      localStorage.setItem(ZULETZT_GENUTZT_SCHLUESSEL, '[{"id":"b-1","tag":"2026-11-28"}]');
+
+      service.logout();
+      httpMock.expectOne(logoutUrl).flush(null, { status: 500, statusText: 'Server Error' });
+
+      expect(localStorage.getItem(ZULETZT_GENUTZT_SCHLUESSEL)).toBeNull();
+    });
+
+    it('loescht „Zuletzt von dir genutzt“ auch bei einer neuen Direktanmeldung (Jura 28.11.)', () => {
+      localStorage.setItem(ZULETZT_GENUTZT_SCHLUESSEL, '[{"id":"b-1","tag":"2026-11-28"}]');
+
+      service.loginWithManagedAuth('kim@example.com', 'x').subscribe();
+      httpMock.expectOne((r) => r.url.endsWith('/api/auth/login/managed')).flush({});
+
+      expect(localStorage.getItem(ZULETZT_GENUTZT_SCHLUESSEL)).toBeNull();
     });
 
     it('navigiert zur Startseite, wenn der Logout-Request fehlschlaegt', () => {
