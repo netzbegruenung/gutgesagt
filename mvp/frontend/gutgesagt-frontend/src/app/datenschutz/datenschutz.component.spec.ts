@@ -1135,19 +1135,31 @@ describe('DatenschutzComponent', () => {
  */
 describe('DatenschutzComponent: Spielgefühl', () => {
   const ALLE = ['spielgefuehl_buehne'];
-  function seiteMit(an: boolean | string[]): HTMLElement {
+  function seiteMit(an: boolean | string[], wegmarkenGeraet = true): HTMLElement {
     const namen = an === true ? ALLE : an === false ? [] : an;
     TestBed.configureTestingModule({
       imports: [DatenschutzComponent],
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
         { provide: FunktionenService, useValue: { an: (name: string) => signal(namen.includes(name)) } },
+        { provide: WEGMARKEN_GERAET, useValue: wegmarkenGeraet },
       ],
     });
     const fixture = TestBed.createComponent(DatenschutzComponent);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
+
+  it('Spielgefühl an, Not-Aus Gerätespeicher aus: Abzeichen-Satz ohne die beiden auf dem Gerät', () => {
+    const punkte = abschnittIn(seiteMit(true, false), 'Punkte');
+
+    expect(punkte).toContain(
+      'deine Abzeichen zeigen wir nur in der Rangliste, wenn du mitspielst, als Zahl aller deiner erreichten Meilensteine, ' +
+        'auch der für dein eigenes Tun.',
+    );
+    expect(punkte).not.toContain('ohne die beiden auf deinem Gerät');
+    expect(punkte).not.toContain('Dazu kommen');
+  });
 
   it('Schalter aus: bisherige Einwilligungen, kein Absatz „Spielgefühl“', () => {
     const seite = seiteMit(false);
