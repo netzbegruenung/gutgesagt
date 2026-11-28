@@ -511,13 +511,13 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   - Redeeming: `POST /api/v1/einladungen/pruefen` returns `team` with the greeting, the next
     number, `art` (with `gruppe` the greeting shows the sentence that the team is named after the
     group with its consent; `zustimmung_am` is never sent here) and the consent wording
-    `team-2026-11-26` plus both button texts. For a logged-in
+    `team-2026-11-28` (short wording, shown in full above the buttons) plus both button texts. For a logged-in
     member it returns `team` with `eigene_nummer` even when the invitation is no longer
     redeemable ("schon dabei"); everyone else gets no team then.
     `POST /api/v1/einladungen/einloesen` stores a Mitgliedschaft only with
     `team_einwilligung: true` plus `team_einwilligung_kennung` (the wording id shown; unknown, earlier
     or missing: 422) and only when Keycloak creates a new account. New consents accept only the
-    ids in `EINWILLIGUNG_GELTEND` (the current one); earlier ids stay in `EINWILLIGUNG_WORTLAUTE`
+    ids in `EINWILLIGUNG_GELTEND` (the current one and `team-2026-11-26`, which covers the same); earlier ids stay in `EINWILLIGUNG_WORTLAUTE`
     for existing memberships, which keep them.
   - Joining while logged in: `POST /api/v1/einladungen/beitreten` `{code, einwilligung: true,
     einwilligung_kennung, oeffentlich?, oeffentlich_kennung?}` counts against the invitation's

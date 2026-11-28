@@ -82,7 +82,7 @@ TEAMNAME_HINWEIS = (
 
 # --- Einwilligung zur Mitgliedschaft -------------------------------------------
 
-EINWILLIGUNG_KENNUNG = "team-2026-11-26"
+EINWILLIGUNG_KENNUNG = "team-2026-11-28"
 
 # {team} steht fuer den Namen des Teams. Fruehere Wortlaute bleiben stehen, damit
 # vorhandene Nachweise (Kennung an der Mitgliedschaft) lesbar bleiben; fuer neue
@@ -107,12 +107,23 @@ EINWILLIGUNG_WORTLAUTE: Dict[str, str] = {
         "„Meine Teams“ mit „Team verlassen“ widerrufen; dann wird der Eintrag "
         "sofort gelöscht."
     ),
+    # Kurzwortlaut (juristische Prüfung 28.11.2026, Freigabe Sebastian 28.11.): steht
+    # sichtbar vor den Knöpfen. Im Aufklapper darunter stehen TEAM_WORTLAUT_AUFKLAPPER
+    # (frontend shared/team-texte.ts), darunter der Verweis auf die Datenschutzerklärung.
+    "team-2026-11-28": (
+        "Gut gesagt speichert auf Wunsch an deinem Konto: Team {team}, Nummer, "
+        "Beitrittstag. Weil wir grüne Argumente sammeln, lässt das auf deine politische "
+        "Haltung und deinen Ort schließen. Du zählst zur Teamsumme. Widerruf jederzeit: "
+        "„Meine Teams“ → „Team verlassen“, wir löschen sofort."
+    ),
 }
 
 # Kennungen, die neue Einwilligungen tragen duerfen. Eine fruehere Kennung wird bei
 # neuen Anfragen abgelehnt wie eine unbekannte; bestehende Mitgliedschaften mit ihr
-# bleiben unangetastet.
-EINWILLIGUNG_GELTEND = frozenset({EINWILLIGUNG_KENNUNG})
+# bleiben unangetastet. team-2026-11-26 deckt dasselbe wie der Kurzwortlaut und bleibt
+# geltend: Wer die Seite vor dem Wechsel geladen hat (offener Tab, Merker beim
+# Anmelden), tritt mit dem Text bei, den er gesehen hat, ohne neue Rueckfrage.
+EINWILLIGUNG_GELTEND = frozenset({"team-2026-11-26", EINWILLIGUNG_KENNUNG})
 
 # Die Knoepfe tragen die Erklaerung, gleichwertig nebeneinander.
 KNOPF_JA = "Ja, speichert, dass ich im Team {team} bin"
