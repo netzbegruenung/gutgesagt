@@ -993,13 +993,15 @@ class TestTeamlink:
 
     URL = f"/api/v1/teams/meine/{MID}/teamlink"
 
-    def test_mitglied_bekommt_nur_code_und_restplaetze(self, einladung_repo, team_repo):
+    def test_mitglied_bekommt_nur_code_und_stufe(self, einladung_repo, team_repo):
         einladung_repo.offener_teamlink.return_value = (CODE, 12)
 
         antwort = _client(einladung_repo, team_repo).get(self.URL, headers=PERSON)
 
         assert antwort.status_code == 200
-        assert antwort.json() == {"code": CODE, "restplaetze": 12}
+        # Nie die Zahl: Sie waere ein Live-Zaehler der Beitritte (Jura 28.11.2026)
+        assert antwort.json() == {"code": CODE, "plaetze": "viele"}
+        assert "12" not in antwort.text
         # Gesucht wird nach Name und Saison der eigenen Mitgliedschaft
         name, saison, _heute = einladung_repo.offener_teamlink.call_args.args
         assert (name, saison) == ("BDK 26 Berlin", "2026")
@@ -1024,15 +1026,56 @@ class TestTeamlink:
         antwort = _client(einladung_repo, team_repo).get(self.URL, headers=PERSON)
 
         assert antwort.status_code == 200
-        assert antwort.json() == {"code": None, "restplaetze": None}
+        assert antwort.json() == {"code": None, "plaetze": None}
+
+    @pytest.mark.parametrize(
+        "rest, stufe",
+        [(1, "wenige"), (9, "wenige"), (10, "viele"), (11, "viele"), (999, "viele")],
+    )
+    def test_stufe_mit_grenze_bei_10(self, einladung_repo, team_repo, rest, stufe):
+        einladung_repo.offener_teamlink.return_value = (CODE, rest)
+
+        body = _client(einladung_repo, team_repo).get(self.URL, headers=PERSON).json()
+
+        assert body == {"code": CODE, "plaetze": stufe}
 
     def test_ohne_schalter_kein_link(self, einladung_repo, team_repo):
         einladung_repo.offener_teamlink.return_value = (CODE, 12)
 
         antwort = _client(einladung_repo, team_repo, AUS).get(self.URL, headers=PERSON)
 
-        assert antwort.json() == {"code": None, "restplaetze": None}
+        assert antwort.json() == {"code": None, "plaetze": None}
         einladung_repo.offener_teamlink.assert_not_called()
+
+    def test_vergangene_saison_kein_link(self, einladung_repo, team_repo):
+        # Abzeichen vergangener Saisons laden niemanden ein, auch nicht per Direktaufruf
+        team_repo.meine.return_value = [_mitgliedschaft("2025", 3)]
+        einladung_repo.offener_teamlink.return_value = (CODE, 12)
+
+        antwort = _client(einladung_repo, team_repo).get(self.URL, headers=PERSON)
+
+        assert antwort.json() == {"code": None, "plaetze": None}
+        einladung_repo.offener_teamlink.assert_not_called()
+
+    def test_naechste_geplante_saison_hat_einen_link(self, einladung_repo, team_repo):
+        # Teamlink vor dem Saisonbeginn: das Team steht unter "Meine Teams" nicht als vergangen
+        team_repo.meine.return_value = [_mitgliedschaft("Winter 26/27", 1)]
+        einladung_repo.offener_teamlink.return_value = (CODE, 12)
+
+        body = (
+            _client(einladung_repo, team_repo, vorschlag="Winter 26/27")
+            .get(self.URL, headers=PERSON)
+            .json()
+        )
+
+        assert body == {"code": CODE, "plaetze": "viele"}
+
+    def test_ungueltige_kennung_422(self, einladung_repo, team_repo):
+        antwort = _client(einladung_repo, team_repo).get(
+            "/api/v1/teams/meine/keine-uuid/teamlink", headers=PERSON
+        )
+
+        assert antwort.status_code == 422
 
     def test_ohne_anmeldung_401(self, einladung_repo, team_repo):
         assert _client(einladung_repo, team_repo).get(self.URL).status_code == 401

@@ -13,7 +13,8 @@
         </p>
 
         <ul *ngIf="aktuelle.length" class="team-liste" role="list" aria-label="Teams der aktuellen Saison">
-            <li *ngFor="let team of aktuelle" class="team" data-testid="team">
+            <!-- trackBy: Das Nachladen alle 30 s baut die Einträge nicht neu, der Fokus im offenen „Leute einladen“ bleibt -->
+            <li *ngFor="let team of aktuelle; trackBy: teamId" class="team" data-testid="team">
                 <ng-container *ngTemplateOutlet="eintrag; context: { $implicit: team }"></ng-container>
             </li>
         </ul>
@@ -21,7 +22,7 @@
         <ng-container *ngIf="vergangene.length">
             <h3 class="meine-teams-unter">Vergangene Saisons</h3>
             <ul class="team-liste" role="list" aria-label="Abzeichen vergangener Saisons">
-                <li *ngFor="let team of vergangene" class="team vergangen" data-testid="team-vergangen">
+                <li *ngFor="let team of vergangene; trackBy: teamId" class="team vergangen" data-testid="team-vergangen">
                     <ng-container *ngTemplateOutlet="eintrag; context: { $implicit: team }"></ng-container>
                 </li>
             </ul>
@@ -42,13 +43,15 @@
                 [attr.aria-label]="verlassenText + ': ' + team.team_name + ', Saison ' + team.saison"
                 (click)="verlassen(team)">{{ verlassenText }}</button>
 
-        <!-- Leute einladen: ein offener Teamlink genau dieses Teams, nur Adresse und Restplätze -->
+        <!-- Leute einladen: ein offener Teamlink genau dieses Teams, nur Adresse und Stufe der Plätze, nie die Zahl -->
         <ng-container *ngIf="kannEinladen(team)">
             <button mat-stroked-button type="button" class="team-einladen-knopf" data-testid="einladen"
-                    [attr.aria-expanded]="einladen.has(team.id)" [attr.aria-controls]="'einladen-' + team.id"
+                    [attr.aria-expanded]="einladen.has(team.id)"
+                    [attr.aria-controls]="einladen.has(team.id) ? 'einladen-' + team.id : null"
                     [attr.aria-label]="einladenText + ': ' + team.team_name"
                     (click)="einladenUmschalten(team)">{{ einladenText }}</button>
-            <div *ngIf="einladen.get(team.id) as e" class="team-einladen" [id]="'einladen-' + team.id" data-testid="einladen-feld">
+            <!-- aria-live: Link, Hinweis oder Fehler werden angesagt, sobald sie da sind (WCAG 4.1.3) -->
+            <div *ngIf="einladen.get(team.id) as e" class="team-einladen" [id]="'einladen-' + team.id" aria-live="polite" data-testid="einladen-feld">
                 <p *ngIf="e.art === 'laedt'" class="team-einladen-satz">Einen Moment …</p>
                 <p *ngIf="e.art === 'keiner'" class="team-einladen-satz" data-testid="einladen-keiner">{{ einladenKeinLink }}</p>
                 <p *ngIf="e.art === 'fehler'" class="team-einladen-satz meine-teams-fehler" data-testid="einladen-fehler">Der Link ließ sich gerade nicht laden. Bitte versuch es noch einmal.</p>
@@ -62,6 +65,7 @@
                         <button *ngIf="kannTeilen" mat-stroked-button type="button" data-testid="einladen-teilen"
                                 (click)="einladenTeilen(team)">Teilen</button>
                     </div>
+                    <p *ngIf="e.kopiert === false && e.kopierenFehler" class="team-einladen-satz meine-teams-fehler" data-testid="einladen-kopieren-fehler">{{ kopierenFehler }}</p>
                 </ng-container>
             </div>
         </ng-container>

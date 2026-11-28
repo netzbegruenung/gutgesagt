@@ -73,12 +73,29 @@ class KeinEigenesTeam(Exception):
     """Die Mitgliedschaft gibt es nicht oder sie gehoert nicht der aufrufenden Person."""
 
 
+# Ab so vielen freien Plaetzen heisst ein Teamlink fuer Mitglieder "viele", darunter
+# "wenige". Mitglieder sehen nie die genaue Zahl (Jura-Kurzpruefung 28.11.2026, PR #884):
+# Sie waere ein Live-Zaehler der Beitritte, und wer den Link einer bestimmten Person
+# gibt, saehe an "7 -> 6", dass sie beigetreten ist (Art. 9 DSGVO, "Das siehst nur du").
+WENIGE_PLAETZE_UNTER = 10
+PLAETZE_VIELE = "viele"
+PLAETZE_WENIGE = "wenige"
+
+
+def plaetze_stufe(restplaetze: int) -> str:
+    """Nur die Stufe nach aussen: "viele" ab WENIGE_PLAETZE_UNTER, sonst "wenige"."""
+    return PLAETZE_VIELE if restplaetze >= WENIGE_PLAETZE_UNTER else PLAETZE_WENIGE
+
+
 @dataclass(frozen=True)
 class OffenerTeamlink:
-    """Was ein Mitglied von einem Teamlink seines Teams sieht: nur Code und Restplaetze."""
+    """
+    Was ein Mitglied von einem Teamlink seines Teams sieht: nur Code und die Stufe der
+    freien Plaetze ("viele" oder "wenige"), nie die Zahl.
+    """
 
     code: str
-    restplaetze: int
+    plaetze: str
 
 
 class EinladungOhneTeam(Exception):
@@ -268,9 +285,10 @@ class EinladungService:
     ) -> Optional[OffenerTeamlink]:
         """
         "Leute einladen" unter "Meine Teams": ein aktiver Teamlink des eigenen Teams
-        (gleicher Name, gleiche Saison) mit seinen Restplaetzen, damit Mitglieder ihn
-        weitergeben. Die Mitgliedschaft sagt nicht, ueber welchen Link sie entstand;
-        deshalb der Link mit den meisten Restplaetzen. KeinEigenesTeam, wenn die
+        (gleicher Name, gleiche Saison) mit der Stufe seiner freien Plaetze, damit
+        Mitglieder ihn weitergeben. Die Mitgliedschaft sagt nicht, ueber welchen Link sie
+        entstand; deshalb der Link mit den meisten Restplaetzen (intern gezaehlt, nach
+        aussen nur die Stufe, plaetze_stufe). KeinEigenesTeam, wenn die
         Mitgliedschaft nicht der Person gehoert; None ohne aktiven Link oder ohne
         wirksamen Schalter teams (dann traete niemand bei). Eingeloest wird wie
         bisher, die Plaetze zaehlen gegen dasselbe Kontingent.
@@ -286,10 +304,20 @@ class EinladungService:
             raise KeinEigenesTeam()
         if not self.teams_wirksam:
             return None
+        # Nur Teams der aktuellen Saison oder der naechsten geplanten (Teamlinks vor ihrem
+        # Beginn), wie "Meine Teams" sie zeigt; vergangene sind Abzeichen.
+        if eigene.saison not in {
+            self._teams.aktuelle_saison(),
+            self._teams.saison_vorschlag(),
+        }:
+            return None
         treffer = self._repository.offener_teamlink(
             eigene.team_name, eigene.saison, heute or heute_utc()
         )
-        return OffenerTeamlink(*treffer) if treffer is not None else None
+        if treffer is None:
+            return None
+        code, restplaetze = treffer
+        return OffenerTeamlink(code=code, plaetze=plaetze_stufe(restplaetze))
 
     def einloesen(
         self,

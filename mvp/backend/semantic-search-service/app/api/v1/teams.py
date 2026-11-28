@@ -8,7 +8,7 @@ es ueber keine Schnittstelle, auch nicht fuer Admins.
 import asyncio
 import uuid
 from datetime import date
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
@@ -128,13 +128,15 @@ class MeineTeamsResponse(BaseModel):
 
 class TeamlinkResponse(BaseModel):
     """
-    "Leute einladen": ein aktiver Teamlink des eigenen Teams, nur Code und Restplaetze;
-    die Adresse baut das Frontend (/einladung#<code>). Beide null: gerade kein Link
-    offen. Keine Notiz, keine Zaehler, keine anderen Links, keine Personen.
+    "Leute einladen": ein aktiver Teamlink des eigenen Teams, nur Code und die Stufe der
+    freien Plaetze, "viele" (ab 10) oder "wenige", nie die Zahl: Sie waere ein
+    Live-Zaehler der Beitritte (Jura-Kurzpruefung 28.11.2026). Die Adresse baut das
+    Frontend (/einladung#<code>). Beide null: gerade kein Link offen. Keine Notiz,
+    keine Zaehler, keine anderen Links, keine Personen.
     """
 
     code: Optional[str] = None
-    restplaetze: Optional[int] = None
+    plaetze: Optional[Literal["viele", "wenige"]] = None
 
 
 class OeffentlichRequest(BaseModel):
@@ -284,7 +286,7 @@ async def team_teamlink(
         raise HTTPException(status_code=404, detail="Not found")
     if link is None:
         return TeamlinkResponse()
-    return TeamlinkResponse(code=link.code, restplaetze=link.restplaetze)
+    return TeamlinkResponse(code=link.code, plaetze=link.plaetze)
 
 
 @router.put("/oeffentlich", status_code=204)

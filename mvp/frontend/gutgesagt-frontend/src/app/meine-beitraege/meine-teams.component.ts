@@ -22,7 +22,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { Clipboard } from '@angular/cdk/clipboard';
 
-import { MeinTeam, MeineTeams, TeamsService } from '../services/teams.service';
+import { MeinTeam, MeineTeams, TeamlinkPlaetze, TeamsService } from '../services/teams.service';
 import { einladungslink } from '../shared/einladung/einladung.service';
 import { TEILEN_NAVIGATOR, TeilenService } from '../shared/teilen.service';
 import { AUS_NACHLADEN_MS, NACHLADEN_MS, nachladeStrom, ohneRechte } from '../shared/selbst-nachladen';
@@ -73,12 +73,12 @@ export class TeamLiveHinweisMerker {
 }
 
 /**
- * Stand von „Leute einladen“ je Team: lädt, ein offener Teamlink (Adresse und Restplätze),
- * keiner offen oder ein Fehler beim Laden.
+ * Stand von „Leute einladen“ je Team: lädt, ein offener Teamlink (Adresse und Stufe der freien
+ * Plätze, nie die Zahl), keiner offen oder ein Fehler beim Laden.
  */
 export type EinladenStand =
   | { art: 'laedt' }
-  | { art: 'link'; url: string; plaetze: number; kopiert: boolean }
+  | { art: 'link'; url: string; plaetze: TeamlinkPlaetze; kopiert: boolean; kopierenFehler?: boolean }
   | { art: 'keiner' }
   | { art: 'fehler' };
 
@@ -119,7 +119,8 @@ export function verlassenFrage(team: MeinTeam): BestaetigungsDialogDaten {
  * eingewilligt hat, sieht dazu einmal je Sitzung den Hinweis aus der Akte.
  *
  * Je Team der aktuellen Saison (und nur mit Schalter teams) steht „Leute einladen“: Es lädt
- * einen offenen Teamlink genau dieses Teams mit seinen Restplätzen (GLOSSARY.md „Teamlink“)
+ * einen offenen Teamlink genau dieses Teams mit „Noch Plätze frei“ oder „Nur noch wenige Plätze“,
+ * nie der genauen Zahl (GLOSSARY.md „Teamlink“)
  * zum Kopieren oder Teilen; ohne offenen Link nur der Hinweis, kein Knopf zum Teilen. Die
  * Mitgliedschaft sagt nicht, über welchen Link sie entstand; der Server nimmt den Link mit
  * den meisten Restplätzen.
@@ -147,6 +148,9 @@ export class MeineTeamsComponent implements OnInit {
   readonly einladenSatz = teamEinladenSatz;
   /** „Leute einladen“ je Team (Mitgliedschafts-ID); fehlt: zugeklappt. */
   readonly einladen = new Map<string, EinladenStand>();
+  readonly kopierenFehler = 'Kopieren hat nicht geklappt. Markier den Link oben und kopier ihn selbst.';
+  /** trackBy der Listen: Einträge bleiben beim Nachladen stehen, samt Fokus. */
+  readonly teamId = (_: number, team: MeinTeam): string => team.id;
   readonly waechstNoch = TEAM_WAECHST_NOCH;
   readonly questGeschafft = teamQuestGeschafft;
   readonly wocheTitel = teamWocheTitel;
@@ -273,8 +277,8 @@ export class MeineTeamsComponent implements OnInit {
         }
         this.einladen.set(
           team.id,
-          antwort.code && antwort.restplaetze
-            ? { art: 'link', url: einladungslink(antwort.code), plaetze: antwort.restplaetze, kopiert: false }
+          antwort.code && antwort.plaetze
+            ? { art: 'link', url: einladungslink(antwort.code), plaetze: antwort.plaetze, kopiert: false }
             : { art: 'keiner' },
         );
         this.cdr.markForCheck();
@@ -299,7 +303,8 @@ export class MeineTeamsComponent implements OnInit {
       return;
     }
     const kopiert = this.clipboard.copy(stand.url);
-    this.einladen.set(team.id, { ...stand, kopiert });
+    // Scheitert das Kopieren (etwa ohne Rechte), steht ein Hinweis da; der Link im Feld lässt sich markieren.
+    this.einladen.set(team.id, { ...stand, kopiert, kopierenFehler: !kopiert });
     this.ansage = kopiert ? 'Link kopiert.' : '';
     this.cdr.markForCheck();
   }

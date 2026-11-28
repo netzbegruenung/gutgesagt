@@ -92,12 +92,16 @@ export interface MeineTeams {
 
 /**
  * „Leute einladen“ (GET /api/v1/teams/meine/{id}/teamlink): ein aktiver Teamlink des eigenen
- * Teams, nur Code und Restplätze. Beide null: gerade kein Link offen.
+ * Teams, nur Code und die Stufe der freien Plätze, nie die Zahl (sie wäre ein Live-Zähler der
+ * Beitritte, Jura-Kurzprüfung 28.11.2026). Beide null: gerade kein Link offen.
  */
 export interface OffenerTeamlink {
   code: string | null;
-  restplaetze: number | null;
+  /** „viele“: ab 10 frei; „wenige“: weniger. */
+  plaetze: TeamlinkPlaetze | null;
 }
+
+export type TeamlinkPlaetze = 'viele' | 'wenige';
 
 /**
  * Die eigenen Teams (Glossar „Team“): lesen, verlassen und die Einwilligung „Team

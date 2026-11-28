@@ -11,6 +11,8 @@
  * Rechtstexte ändern sich nur nach juristischer Prüfung (CODING_STANDARDS.md).
  */
 
+import { PAGE_TITLES } from './constants/app.constants';
+
 /** Name der eigenen Sammlung, in „Meine Beiträge“ und in der Datenschutzerklärung. */
 export const MEINE_TEAMS_TITEL = 'Meine Teams';
 
@@ -23,15 +25,18 @@ export const TEAM_EINLADEN = 'Leute einladen';
 /** Es gibt gerade keinen aktiven Teamlink mit freien Plätzen für dieses Team. */
 export const TEAM_EINLADEN_KEIN_LINK = 'Gerade ist kein Einladungslink offen.';
 
-/** Satz über dem Teamlink; ``plaetze``: Restplätze dieses Links. */
-export function teamEinladenSatz(team: string, plaetze: number): string {
-  const rest = plaetze === 1 ? 'Noch 1 Platz.' : `Noch ${plaetze} Plätze.`;
+/**
+ * Satz über dem Teamlink; ``plaetze``: Stufe der freien Plätze vom Server. Nie die genaue Zahl:
+ * Sie wäre ein Live-Zähler der Beitritte (Jura-Kurzprüfung 28.11.2026).
+ */
+export function teamEinladenSatz(team: string, plaetze: 'viele' | 'wenige'): string {
+  const rest = plaetze === 'viele' ? 'Noch Plätze frei.' : 'Nur noch wenige Plätze.';
   return `Bring Leute mit: Über diesen Link kommen sie ins Team ${team}. ${rest}`;
 }
 
-/** Text, den das Teilen-Menü des Geräts zum Teamlink mitgibt. */
+/** Text, den das Teilen-Menü des Geräts zum Teamlink mitgibt; der App-Name aus einer Quelle. */
 export function teamEinladenTeilenText(team: string): string {
-  return `Komm ins Team ${team} bei Gut gesagt:`;
+  return `Komm ins Team ${team} bei ${PAGE_TITLES.HOME}:`;
 }
 
 /**

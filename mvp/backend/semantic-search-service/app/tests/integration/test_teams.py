@@ -528,9 +528,26 @@ def test_mitglied_bekommt_den_offenen_teamlink_mit_den_meisten_restplaetzen(db):
     link = einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE)
 
     assert link is not None
-    assert link.code == weit and link.restplaetze == 8
-    # Nur Code und Restplaetze, keine Notiz und keine Zaehler
-    assert set(vars(link)) == {"code", "restplaetze"}
+    # 8 frei gegen 2 frei: der weitere Link, nach aussen nur als Stufe
+    assert link.code == weit and link.plaetze == "wenige"
+    # Nur Code und Stufe, keine Zahl, keine Notiz und keine Zaehler
+    assert set(vars(link)) == {"code", "plaetze"}
+
+
+def test_stufe_wechselt_an_der_grenze_von_10_freien_plaetzen(db):
+    einladungen, _ = _dienste(db)
+    code = _teamlink(einladungen, erlaubt=11)
+    _, a, _ = einladungen.beitreten(code, "konto-a", heute=HEUTE)
+
+    # 10 frei
+    assert einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE).plaetze == (
+        "viele"
+    )
+    einladungen.beitreten(code, "konto-b", heute=HEUTE)
+    # 9 frei
+    assert einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE).plaetze == (
+        "wenige"
+    )
 
 
 def test_teamlink_nicht_fuer_fremde_mitgliedschaft(db):
@@ -573,7 +590,7 @@ def test_teamlink_zaehlt_gegen_dasselbe_kontingent(db):
     _, a, _ = einladungen.beitreten(code, "konto-a", heute=HEUTE)
 
     link = einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE)
-    assert link.code == code and link.restplaetze == 1
+    assert link.code == code and link.plaetze == "wenige"
     einladungen.beitreten(link.code, "konto-b", heute=HEUTE)
 
     assert einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE) is None
@@ -596,4 +613,4 @@ def test_teamlink_auch_fuer_team_nach_gruppe(db):
 
     link = einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE)
 
-    assert link.code == code and link.restplaetze == 49
+    assert link.code == code and link.plaetze == "viele"
