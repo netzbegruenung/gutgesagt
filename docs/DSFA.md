@@ -683,8 +683,8 @@ Empfänger und Ort“.
 - **Wegmarken, Texte und Bilder (#351, gebaut, ausgeschaltet):** vier neue Meilensteine aus gespeicherten Daten,
   die schon unter die Art.-9-Einwilligung fallen: erster Einwurf (eigene, nicht verworfene
   Einwürfe, V4), erster fremder Einwurf ausformuliert (dieselbe Zählung wie oben, Schwelle 1),
-  erster Beitrag, der heute sichtbar und mindestens drei Tage alt ist (Alter der sichtbaren
-  Beiträge, Regel wie bei den Punkten), erster Kommentar, den eine sichtbare Aussage als Antwort führt (Payload
+  erster Beitrag, der heute sichtbar ist (sichtbare Beiträge, ab dem Speichern, Regel wie bei den
+  Punkten), erster Kommentar, den eine sichtbare Aussage als Antwort führt (Payload
   `antwort_ids` in Qdrant). Keine neue Speicherung, kein zeitliches Muster, keine Suchen, Kopien,
   Meldungen oder Anmeldetage. Drei davon sind Wegmarken: nur für die Person, nicht in der Zahl am
   Namen und nicht für die Krone (V22 unverändert). Der Hinweis beim Erreichen (nach dem eigenen
@@ -896,6 +896,9 @@ unten unter „Nicht gebaut“.
   Wegmarken (eigenes Tun, `ss/domain/meilensteine.py`), damit sie Anerkennung durch andere
   zeigt und nicht die Menge des eigenen Tuns; nur für
   Angemeldete; zwei Schalter, Standard aus (`abzeichen_sichtbar_aktiv` und `punkte_aktiv`).
+  Zwei Wegmarken („Erste Antwort gepostet“, „Neugier befriedigt“) existieren nur im Gerät
+  (`gutgesagt-wegmarken-geraet`, ADR 0004 Ergänzung 28.11.2026) und kommen weder in die Zahl
+  noch an den Server.
 - **Widerruf:** Ein Widerruf der Art.-9-Einwilligung nimmt das Abzeichen sofort weg und hält
   ein früheres Ja als Nein fest; nach einer neuen Art.-9-Einwilligung erscheint es erst nach
   einem neuen Ja.

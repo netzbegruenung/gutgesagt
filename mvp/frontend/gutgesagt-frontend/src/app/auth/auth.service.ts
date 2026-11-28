@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { merkerEntfernen } from '../meine-beitraege/meilenstein-merker';
+import { wegmarkenGeraetEntfernen } from '../shared/wegmarken-geraet/wegmarken-geraet';
 import { kommentarEntwurfLoeschen } from '../beitragsformular/kommentar-entwurf';
 import { weggeklicktEntfernen } from '../naechster-schritt/naechster-schritt';
 import { BehaviorSubject, Observable, map, tap } from 'rxjs';
@@ -48,6 +49,8 @@ export class AuthService {
 
   // Gut gesagt managed login with email and password
   loginWithManagedAuth(email: string, password: string): Observable<any> {
+    // Beim Anmelden: Die Wegmarken auf dem Gerät erbt kein anderes Konto (Jura 28.11.).
+    wegmarkenGeraetEntfernen();
     return this.http.post<any>(`${environment.baseUrl}/api/auth/login/managed`, { email, password }, {
       withCredentials: true // Ensure cookies are sent/received
     }).pipe(
@@ -79,6 +82,8 @@ export class AuthService {
   logout() {
     // Der Merker der angezeigten Meilensteine gilt nur für diese Anmeldung (#351).
     merkerEntfernen();
+    // Die Wegmarken auf dem Gerät gelten wie der Merker nur für diese Anmeldung (Jura 28.11.).
+    wegmarkenGeraetEntfernen();
     // Der Kommentar-Entwurf im Tab gehört zu dieser Anmeldung (E1).
     kommentarEntwurfLoeschen();
     // Was auf der Karte „Dein nächster Schritt“ weggeklickt ist, gehört zu dieser Anmeldung (#789).

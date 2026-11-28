@@ -6,6 +6,7 @@ import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { AUTOSAVE_VERZOEGERUNG_MS, DestillierenComponent, TYPEN } from './destillieren.component';
 import { BeitragAnsehenService } from '../beitragsformular/beitrag-ansehen.service';
 import { DestillierUebergabeService } from './destillier-uebergabe.service';
+import { DESTILLIER_MOMENT_FRIST_MS, DESTILLIER_MOMENT_MS, DestillierMomentService } from './destillier-moment.service';
 import { SatzResponse, Einwurf, EinwurfService, ThemenErgebnis } from '../services/einwurf.service';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { LoggingService } from '../services/logging.service';
@@ -49,7 +50,7 @@ describe('DestillierenComponent', () => {
   let params: BehaviorSubject<ParamMap>;
   let queryParams: ParamMap;
 
-  async function erstellen(id: string | null, geladen: Einwurf = einwurf()) {
+  async function erstellen(id: string | null, geladen: Einwurf = einwurf(), vorher?: () => void) {
     params = new BehaviorSubject(convertToParamMap(id ? { id } : {}));
     beitragAnsehen = jasmine.createSpyObj('BeitragAnsehenService', ['oeffnen', 'kannAnsehen']);
     beitragAnsehen.kannAnsehen.and.returnValue(true);
@@ -96,6 +97,7 @@ describe('DestillierenComponent', () => {
 
     router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);
+    vorher?.();
     fixture = TestBed.createComponent(DestillierenComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -702,6 +704,163 @@ describe('DestillierenComponent', () => {
       expect(text()).toContain('Was ist der Punkt? Ein Satz.');
     });
   });
+  describe('Destillier-Moment (V2, Entscheidung 28.11.2026)', () => {
+    function moment(): HTMLElement | null {
+      return fixture.nativeElement.querySelector('.destillier-moment');
+    }
+
+    function mitMoment(satz: string): () => void {
+      return () => TestBed.inject(DestillierMomentService).merken(satz);
+    }
+
+    it('merkt bei "Naechster Einwurf" den Satz fuer den naechsten Einwurf', async () => {
+      await erstellen('id-1');
+      component.satz.setValue('  Tempolimit spart sofort.  ', { emitEvent: false });
+
+      knopf('spaeter')!.click();
+
+      expect(TestBed.inject(DestillierMomentService).abholen()).toBe('Tempolimit spart sofort.');
+    });
+
+    it('merkt ohne Satz nichts', async () => {
+      await erstellen('id-1');
+
+      knopf('spaeter')!.click();
+
+      expect(TestBed.inject(DestillierMomentService).abholen()).toBeNull();
+    });
+
+    it('merkt in der Serie beim Ausformulieren nichts: Dort entsteht kein neuer Satz', async () => {
+      queryParams = convertToParamMap({ reihe: 'ausformulieren' });
+      await erstellen('id-1', einwurf({ own_draft: 'Mein Satz' }));
+
+      knopf('spaeter')!.click();
+
+      expect(TestBed.inject(DestillierMomentService).abholen()).toBeNull();
+    });
+
+    it('zeigt ueber dem naechsten Einwurf die Statuszeile mit Satz und Kette', async () => {
+      await erstellen('id-2', einwurf({ id: 'id-2' }), mitMoment('Tempolimit spart sofort.'));
+
+      const zeile = moment()!;
+      expect(zeile).not.toBeNull();
+      expect(zeile.closest('[role="status"]')).not.toBeNull();
+      expect(zeile.querySelector('.destillier-moment-titel')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+        '⚗️Destilliert. „Tempolimit spart sofort.“',
+      );
+      expect(zeile.querySelector('.destillier-moment-satz')!.textContent!.trim()).toBe(
+        'Der Kern steht. Jetzt kann jemand daraus einen Beitrag machen, auch du.',
+      );
+      const stufen = Array.from(zeile.querySelectorAll('.kette-stufe')).map((s) => [
+        s.textContent!.replace(/\s+/g, ' ').trim(),
+        s.classList.contains('fertig'),
+      ]);
+      expect(stufen).toEqual([
+        ['📥 Fund', true],
+        ['⚗️ Satz', true],
+        ['🖋️ Beitrag', false],
+      ]);
+      // Die Live-Region steht vor dem Einwurf, die Zeile also darueber
+      const box: HTMLElement = fixture.nativeElement.querySelector('.destillieren');
+      expect(box.firstElementChild!.getAttribute('role')).toBe('status');
+    });
+
+    it('verschwindet nach etwa sechs Sekunden', fakeAsync(() => {
+      erstellen('id-2', einwurf({ id: 'id-2' }), mitMoment('Ein Satz.'));
+      tick();
+      fixture.detectChanges();
+      expect(moment()).not.toBeNull();
+
+      tick(DESTILLIER_MOMENT_MS - 1);
+      fixture.detectChanges();
+      expect(moment()).not.toBeNull();
+
+      tick(1);
+      fixture.detectChanges();
+      expect(moment()).toBeNull();
+      fixture.destroy();
+    }));
+
+    it('zaehlt die sechs Sekunden erst ab dem geladenen Einwurf', fakeAsync(() => {
+      const geladen$ = new Subject<Einwurf>();
+      erstellen('id-2', einwurf({ id: 'id-2' }), () => {
+        einwurfService.einwurfLaden.and.returnValue(geladen$);
+        TestBed.inject(DestillierMomentService).merken('Ein Satz.');
+      });
+      tick(DESTILLIER_MOMENT_MS + 1000);
+      fixture.detectChanges();
+      expect(moment()).toBeNull();
+
+      geladen$.next(einwurf({ id: 'id-2' }));
+      fixture.detectChanges();
+      expect(moment()).not.toBeNull();
+      tick(DESTILLIER_MOMENT_MS);
+      fixture.detectChanges();
+      expect(moment()).toBeNull();
+      fixture.destroy();
+    }));
+
+    it('verschwindet mit der naechsten Eingabe', fakeAsync(() => {
+      erstellen('id-2', einwurf({ id: 'id-2' }), mitMoment('Ein Satz.'));
+      tick();
+      fixture.detectChanges();
+      expect(moment()).not.toBeNull();
+
+      component.satz.setValue('N');
+      fixture.detectChanges();
+      expect(moment()).toBeNull();
+      tick(AUTOSAVE_VERZOEGERUNG_MS);
+      fixture.destroy();
+    }));
+
+    it('steht nur einmal: der uebernaechste Einwurf zeigt sie nicht mehr', async () => {
+      await erstellen('id-2', einwurf({ id: 'id-2' }), mitMoment('Ein Satz.'));
+      expect(moment()).not.toBeNull();
+
+      params.next(convertToParamMap({ id: 'id-3' }));
+      fixture.detectChanges();
+      expect(moment()).toBeNull();
+    });
+
+    it('laesst den Moment fuer den Fangkorb liegen, wenn kein naechster Einwurf kommt (Fund 10)', async () => {
+      queryParams = convertToParamMap({ nach: 'id-1', tab: 'ausformulieren' });
+      einwurfService.naechsterOffenerEinwurf.and.returnValue(of(null));
+
+      await erstellen(null, einwurf(), mitMoment('Ein Satz.'));
+
+      expect(router.navigate).toHaveBeenCalledWith(['/fangkorb'], { replaceUrl: true });
+      expect(TestBed.inject(DestillierMomentService).abholen()).toBe('Ein Satz.');
+    });
+
+    it('zeigt den Moment ueber "Leer gefischt" (Fund 10)', async () => {
+      einwurfService.naechsterOffenerEinwurf.and.returnValue(of(null));
+
+      await erstellen(null, einwurf(), mitMoment('Ein Satz.'));
+
+      expect(fixture.nativeElement.querySelector('.leer-gefischt')).not.toBeNull();
+      expect(moment()!.textContent).toContain('„Ein Satz.“');
+    });
+
+    it('wirft den Moment weg, wenn der Fangkorb nicht laedt', async () => {
+      queryParams = convertToParamMap({ nach: 'id-1' });
+      einwurfService.naechsterOffenerEinwurf.and.returnValue(throwError(() => new Error('weg')));
+
+      await erstellen(null, einwurf(), mitMoment('Ein Satz.'));
+
+      expect(TestBed.inject(DestillierMomentService).abholen()).toBeNull();
+    });
+
+    it('der Dienst gibt den Satz einmal und nach der Frist nicht mehr heraus', () => {
+      const dienst = new DestillierMomentService();
+      dienst.merken('Satz', 1000);
+      expect(dienst.abholen(1000 + DESTILLIER_MOMENT_FRIST_MS)).toBe('Satz');
+      expect(dienst.abholen(1000)).toBeNull();
+
+      dienst.merken('Satz', 1000);
+      expect(dienst.abholen(1001 + DESTILLIER_MOMENT_FRIST_MS)).toBeNull();
+    });
+  });
+
   describe('Saetze anderer', () => {
     const saetze = [
       {
@@ -737,6 +896,77 @@ describe('DestillierenComponent', () => {
       expect(fixture.nativeElement.querySelector('.fremde-saetze textarea, .fremde-saetze input')).toBeNull();
       expect(fremde[0].compareDocumentPosition(feld) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(component.satz.value).toBe('Mein Satz');
+    });
+
+    describe('Mit diesem Satz ausformulieren (Entscheidung 28.11.2026)', () => {
+      function knopfAmFremden(): HTMLButtonElement {
+        return fixture.nativeElement.querySelector('.fremder-satz button.mit-satz-ausformulieren');
+      }
+
+      it('fuehrt mit dem fremden Satz zur Typwahl und speichert vorher den eigenen', async () => {
+        await erstellen('id-1', einwurf({ status: 'in_progress', drafts: [saetze[0]] }));
+        component.satz.setValue('Mein neuer Satz', { emitEvent: false });
+
+        expect(knopfAmFremden().textContent!.trim()).toBe('Mit diesem Satz ausformulieren');
+        knopfAmFremden().click();
+        fixture.detectChanges();
+
+        expect(einwurfService.satzSpeichern).toHaveBeenCalledWith('id-1', 'Mein neuer Satz');
+        expect(component.schritt).toBe('typwahl');
+        expect(component.gewaehlterSatz?.id).toBe('s-1');
+        expect(router.navigate).toHaveBeenCalledWith([], jasmine.objectContaining({
+          queryParams: { schritt: 'typwahl', satz: 's-1' },
+        }));
+        // Der Kopf der Typwahl zeigt den fremden Satz
+        expect(component.einwurfKopf!.einwurfAngaben!.kopfSatz).toBe('Satz von Bob');
+      });
+
+      it('geht auch ohne eigenen Satz und oeffnet das Formular mit der Satz-ID', async () => {
+        await erstellen('id-1', einwurf({ status: 'in_progress', drafts: [saetze[0]] }));
+
+        knopfAmFremden().click();
+        component.formularOeffnen();
+
+        expect(einwurfService.satzSpeichern).not.toHaveBeenCalled();
+        expect(router.navigate).toHaveBeenCalledWith(['/workflow/add-commentary'], {
+          queryParams: { einwurf: 'id-1', satz: 's-1' },
+        });
+      });
+
+      it('vergisst den fremden Satz mit "Zurück"', async () => {
+        await erstellen('id-1', einwurf({ status: 'in_progress', drafts: [saetze[0]] }));
+        knopfAmFremden().click();
+
+        component.zurueckZumSatz();
+        component.formularOeffnen();
+
+        expect(component.gewaehlterSatz).toBeNull();
+        expect(router.navigate).toHaveBeenCalledWith(['/workflow/add-commentary'], { queryParams: { einwurf: 'id-1' } });
+      });
+
+      it('oeffnet mit ?schritt=typwahl&satz= die Typwahl mit dem fremden Satz, auch ohne eigenen', async () => {
+        queryParams = convertToParamMap({ schritt: 'typwahl', satz: 's-1' });
+        await erstellen('id-1', einwurf({ status: 'in_progress', drafts: [saetze[0]] }));
+
+        expect(component.schritt).toBe('typwahl');
+        expect(component.gewaehlterSatz?.sentence).toBe('Satz von Bob');
+      });
+
+      it('bleibt beim Satzfeld, wenn es den gewaehlten Satz nicht mehr gibt', async () => {
+        queryParams = convertToParamMap({ schritt: 'typwahl', satz: 's-weg' });
+        await erstellen('id-1', einwurf({ status: 'in_progress', drafts: [saetze[0]] }));
+
+        expect(component.schritt).toBe('satz');
+        expect(component.gewaehlterSatz).toBeNull();
+      });
+
+      it('nimmt nie den eigenen Satz als fremden', async () => {
+        queryParams = convertToParamMap({ schritt: 'typwahl', satz: 's-2' });
+        await erstellen('id-1', einwurf({ status: 'in_progress', drafts: saetze }));
+
+        expect(component.gewaehlterSatz).toBeNull();
+        expect(fixture.nativeElement.querySelectorAll('button.mit-satz-ausformulieren').length).toBe(1);
+      });
     });
 
     it('nennt einen Satz ohne Anzeigenamen "Mitglied"', async () => {

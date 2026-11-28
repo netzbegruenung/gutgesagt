@@ -6,7 +6,7 @@ import {
   VON_PARAM,
 } from '../beitragsformular/beitrag-gespeichert/gespeichert-adresse';
 
-export type VorschlagArt = 'suchen' | 'einwerfen' | 'bewerten' | 'brachflaeche' | 'kurzfassung';
+export type VorschlagArt = 'suchen' | 'einwerfen' | 'bewerten' | 'brachflaeche' | 'kurzfassung' | 'fangkorb';
 
 /** Ein Vorschlag aus GET /api/v1/usage/users/me/naechster-schritt. */
 export interface Vorschlag {
@@ -124,6 +124,22 @@ export function anzeige(vorschlag: Vorschlag): Anzeige | null {
         ziel: ROUTES.MEINE_BEITRAEGE,
       };
     }
+    case 'fangkorb': {
+      // Nur die Zahl wartender Funde anderer (Zusammen-Review B1): kein Name, kein Einwurf
+      const anzahl = vorschlag.anzahl ?? 0;
+      if (anzahl < 1) {
+        return null;
+      }
+      return {
+        satz:
+          anzahl === 1
+            ? 'Im Fangkorb wartet ein Fund aufs Weiterbringen.'
+            : `${zahlAmSatzanfang(anzahl)} Funde im Fangkorb warten aufs Weiterbringen.`,
+        hinweis: 'Schon ein Satz bringt einen davon weiter.',
+        knopf: 'Zum Fangkorb',
+        ziel: ROUTES.RAW_INPUT_LIST,
+      };
+    }
     default:
       return null;
   }
@@ -145,7 +161,7 @@ export function tagVon(datum: Date): string {
   return `${datum.getFullYear()}-${zwei(datum.getMonth() + 1)}-${zwei(datum.getDate())}`;
 }
 
-const ARTEN: readonly VorschlagArt[] = ['suchen', 'einwerfen', 'bewerten', 'brachflaeche', 'kurzfassung'];
+const ARTEN: readonly VorschlagArt[] = ['suchen', 'einwerfen', 'bewerten', 'brachflaeche', 'kurzfassung', 'fangkorb'];
 
 /**
  * Die noch geltenden Einträge. Abgelaufenes und Unbekanntes fällt weg und wird dabei auch

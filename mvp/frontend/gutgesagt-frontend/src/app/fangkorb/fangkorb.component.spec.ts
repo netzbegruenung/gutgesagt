@@ -25,6 +25,7 @@ import {
 } from '../services/einwurf.service';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { LoggingService } from '../services/logging.service';
+import { DESTILLIER_MOMENT_MS, DestillierMomentService } from '../destillieren/destillier-moment.service';
 
 function einwurf(overrides: Partial<Einwurf> = {}): Einwurf {
   return {
@@ -271,18 +272,20 @@ describe('FangkorbComponent', () => {
       expect(component.filter.nurMeine).toBeTrue();
     });
 
-    it('fuehrt mit dem schwebenden Knopf zum Einwerfen und zeigt die Erklaerung erst auf Tipp', () => {
+    it('fuehrt mit dem Knopf oben zum Einwerfen und zeigt die Erklaerung erst auf Tipp', () => {
       erstellen([]);
-      const fab: HTMLButtonElement = fixture.nativeElement.querySelector('button.einwerfen-fab');
+      const knopf: HTMLButtonElement = fixture.nativeElement.querySelector('.steuerung button.einwerfen-knopf');
       // Beschriftet, kein zweites "+" neben Beitragen im Kopf (UX-Review B15)
-      expect(fab.textContent).toContain('Einwerfen');
-      expect(fab.textContent).not.toContain('add');
+      expect(knopf.textContent).toContain('Einwerfen');
+      expect(knopf.textContent).not.toContain('add');
+      // Kein schwebender Knopf mehr (Entscheidung 28.11.)
+      expect(fixture.nativeElement.querySelector('.mat-mdc-fab, .mat-mdc-extended-fab')).toBeNull();
 
       expect(fixture.nativeElement.querySelector('.erklaerung')).toBeNull();
       klicken(fixture.nativeElement.querySelector('.erklaerung-umschalter'));
       expect(fixture.nativeElement.querySelector('.erklaerung')).toBeTruthy();
 
-      klicken(fab);
+      klicken(knopf);
 
       expect(router.navigate).toHaveBeenCalledWith(['/einwerfen'], {
         queryParams: { von: 'fangkorb' },
@@ -487,14 +490,19 @@ describe('FangkorbComponent', () => {
       expect(beobachteteMedien).toContain(SEITENLEISTE_MEDIEN);
     });
 
-    it('stellt am Handy die Steuerung ueber die Liste, mit schwebendem Knopf und Karten untereinander', () => {
+    it('stellt am Handy die Steuerung ueber die Liste, Einwerfen oben in voller Breite, nicht schwebend', () => {
       erstellen(jeTab());
       breiteSetzen(390);
 
       expect(fixture.nativeElement.querySelector('.fangkorb--seitenleiste')).toBeNull();
       expect(rechteck('.steuerung').bottom).toBeLessThanOrEqual(rechteck('.liste').top);
-      expect(fixture.nativeElement.querySelector('button.einwerfen-fab')).toBeTruthy();
-      expect(fixture.nativeElement.querySelector('button.einwerfen-knopf')).toBeNull();
+      const knopf = fixture.nativeElement.querySelector('.steuerung button.einwerfen-knopf') as HTMLElement;
+      expect(getComputedStyle(knopf).position).not.toBe('fixed');
+      expect(knopf.getBoundingClientRect().bottom).toBeLessThanOrEqual(rechteck('[role="tablist"]').top);
+      expect(Math.round(knopf.getBoundingClientRect().width)).toBe(Math.round(rechteck('.steuerung').width));
+      // Form wie "Ausformulieren" auf den Karten: 44 px hoch, gefuellt in --primaer
+      expect(Math.round(knopf.getBoundingClientRect().height)).toBe(44);
+      expect(knopf.classList).toContain('gutgesagt-primary-dark');
     });
 
     it('stellt ab 1024 px die Seitenleiste links neben die Liste, mit den Karten im Raster', () => {
@@ -571,13 +579,17 @@ describe('FangkorbComponent', () => {
       expect(fixture.nativeElement.querySelector('.tab-name .tab-emoji')).toBeTruthy();
     });
 
-    it('legt Einwerfen am Desktop als Knopf in die Seitenleiste statt schwebend', () => {
+    it('legt Einwerfen am Desktop als einen Knopf oben in die Seitenleiste', () => {
       breit$.next(true);
       erstellen([]);
-      const knopf: HTMLButtonElement = fixture.nativeElement.querySelector('.steuerung button.einwerfen-knopf');
+      const knoepfe = fixture.nativeElement.querySelectorAll('button.einwerfen-knopf') as NodeListOf<HTMLButtonElement>;
+      const knopf = knoepfe[0];
 
-      expect(fixture.nativeElement.querySelector('button.einwerfen-fab')).toBeNull();
-      expect(knopf.textContent!.trim()).toBe('add Einwerfen');
+      // Nur einer: derselbe Knopf wie am Handy, nicht doppelt
+      expect(knoepfe.length).toBe(1);
+      expect(knopf.closest('.steuerung')).toBeTruthy();
+      expect(knopf.querySelector('mat-icon')!.textContent!.trim()).toBe('move_to_inbox');
+      expect(knopf.querySelector('.knopf-wort')!.textContent!.trim()).toBe('Einwerfen');
 
       klicken(knopf);
 
@@ -693,6 +705,85 @@ describe('FangkorbComponent', () => {
       expect(fixture.nativeElement.querySelector('.fangkorb-leer').textContent!.trim()).toBe(
         'Leer gefischt. Beim Ausformulieren wartet 1 Einwurf – zum Ausformulieren',
       );
+    });
+  });
+
+  describe('Destillier-Moment nach dem letzten Satz (Zwei-Konten-Rundgang, Fund 10)', () => {
+    function moment(): HTMLElement | null {
+      return fixture.nativeElement.querySelector('.destillier-moment');
+    }
+
+    it('zeigt die Statuszeile wie ueber dem naechsten Einwurf, in einer Live-Region', () => {
+      TestBed.inject(DestillierMomentService).merken('Tempolimit spart sofort.');
+      erstellen(jeTab());
+
+      const zeile = moment()!;
+      expect(zeile).not.toBeNull();
+      expect(zeile.closest('[role="status"]')).not.toBeNull();
+      expect(zeile.querySelector('.destillier-moment-titel')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+        '⚗️Destilliert. „Tempolimit spart sofort.“',
+      );
+      expect(zeile.querySelector('.destillier-moment-satz')!.textContent!.trim()).toBe(
+        'Der Kern steht. Jetzt kann jemand daraus einen Beitrag machen, auch du.',
+      );
+      expect(zeile.querySelectorAll('.kette-stufe.fertig').length).toBe(2);
+      // Einmal abholbar: Ein zweiter Besuch zeigt ihn nicht wieder
+      expect(TestBed.inject(DestillierMomentService).abholen()).toBeNull();
+    });
+
+    it('ohne Moment keine Zeile, die Live-Region steht trotzdem', () => {
+      erstellen(jeTab());
+
+      expect(moment()).toBeNull();
+      expect(fixture.nativeElement.querySelector('.destillier-moment-region[role="status"]')).not.toBeNull();
+    });
+
+    it('wartet auf die Liste und verschwindet nach etwa sechs Sekunden', fakeAsync(() => {
+      const geladen$ = new Subject<EinwurfSeite>();
+      einwurfService.fangkorbLaden.and.returnValue(geladen$);
+      TestBed.inject(DestillierMomentService).merken('Ein Satz.');
+      fixture = TestBed.createComponent(FangkorbComponent);
+      fixture.detectChanges();
+      tick(DESTILLIER_MOMENT_MS + 1000);
+      fixture.detectChanges();
+      expect(moment()).toBeNull();
+
+      geladen$.next(antwort(jeTab()));
+      fixture.detectChanges();
+      expect(moment()).not.toBeNull();
+      tick(DESTILLIER_MOMENT_MS - 1);
+      fixture.detectChanges();
+      expect(moment()).not.toBeNull();
+      tick(1);
+      fixture.detectChanges();
+      expect(moment()).toBeNull();
+      fixture.destroy();
+    }));
+
+    it('verwirft den Moment nach einem Ladefehler, statt ihn spaeter nachzureichen', () => {
+      TestBed.inject(DestillierMomentService).merken('Ein Satz.');
+      const antworten = new Subject<EinwurfSeite>();
+      einwurfService.fangkorbLaden.and.returnValues(throwError(() => new Error('kaputt')), antworten);
+      fixture = TestBed.createComponent(FangkorbComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+
+      component.erneutVersuchen();
+      antworten.next(antwort(jeTab()));
+      fixture.detectChanges();
+
+      expect(component.ladefehler).toBeFalse();
+      expect(moment()).toBeNull();
+    });
+
+    it('verschwindet beim Tabwechsel', () => {
+      TestBed.inject(DestillierMomentService).merken('Ein Satz.');
+      erstellen(jeTab());
+      expect(moment()).not.toBeNull();
+
+      klicken(tabKnopf('Destillieren'));
+
+      expect(moment()).toBeNull();
     });
   });
 

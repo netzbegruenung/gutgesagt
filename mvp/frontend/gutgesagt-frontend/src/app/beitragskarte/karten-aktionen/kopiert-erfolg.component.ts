@@ -42,6 +42,9 @@ import { EINLADUNG_EINLOESEN, EINLADUNG_PFAD } from '../../shared/einladung/einl
  * wird ab dem Kopieren, nicht die Dauer der Abwesenheit.
  */
 export const RUECKKEHR_AB_MS = 3000;
+/** So lange nach dem Kopieren holt die nachgereichte Frage „Gepostet?“ den Kasten noch ins Bild. */
+export const FRAGE_INS_BILD_MS = 3000;
+
 /** So lange leuchtet „Ja, gepostet“ bei der Rückkehr auf (die Animation dauert 1,6 s). */
 export const RUECKKEHR_LEUCHTEN_MS = 2000;
 
@@ -372,6 +375,20 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
     // Nach „Ja, gepostet“ wächst der Kasten um den nächsten Schritt („Spruch suchen“,
     // „Einladung einlösen“); am Handy läge der sonst hinter der unteren Leiste (UX-Check 28.11.).
     if (changes['gepostet']?.currentValue === 'gemeldet' && this.sichtbar) {
+      this.insBild = true;
+    }
+    // Ist beim Kopieren noch unbekannt, ob „Ja, gepostet“ angeboten wird, kommt der Knopf
+    // erst mit der Antwort des Servers dazu, nachdem der Kasten schon ins Bild geholt war; am
+    // Handy läge er dann hinter der unteren Leiste (Zwei-Konten-Rundgang 28.11., Fund 9). Nur
+    // kurz nach dem Kopieren: Wer inzwischen weitergescrollt hat, wird nicht zurückgezogen.
+    const angeboten = changes['gepostet'];
+    if (
+      angeboten &&
+      (angeboten.previousValue ?? 'aus') === 'aus' &&
+      angeboten.currentValue === 'frage' &&
+      this.sichtbar &&
+      Date.now() - this.kopiertUm < FRAGE_INS_BILD_MS
+    ) {
       this.insBild = true;
     }
     if (changes['kopierLauf']) {

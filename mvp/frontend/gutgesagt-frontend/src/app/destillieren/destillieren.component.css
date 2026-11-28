@@ -165,6 +165,19 @@
   cursor: pointer;
 }
 
+/* Unter dem fremden Satz, eigene Zeile; Zielgroesse mind. 24 px (WCAG 2.5.8) */
+.mit-satz-ausformulieren {
+  display: block;
+  min-height: 24px;
+  margin: 2px 0 6px;
+  font-size: 14px;
+}
+
+.mit-satz-ausformulieren:disabled {
+  color: var(--text-leise);
+  cursor: default;
+}
+
 .text-link:focus-visible {
   outline: 2px solid var(--akzent-tanne);
   outline-offset: 2px;

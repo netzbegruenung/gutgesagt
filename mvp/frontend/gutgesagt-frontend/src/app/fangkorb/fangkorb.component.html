@@ -5,12 +5,17 @@
 -->
 <div class="component-box fangkorb" [class.fangkorb--seitenleiste]="seitenleiste">
     <div class="steuerung">
-        <!-- Am Desktop ein Knopf oben in der Seitenleiste statt des schwebenden, gleich beschriftet -->
-        <button *ngIf="seitenleiste" mat-flat-button type="button" class="einwerfen-knopf"
-                (click)="zumEinwerfen()">
-            <mat-icon aria-hidden="true">add</mat-icon>
-            Einwerfen
-        </button>
+        <!-- Einwerfen als fester Knopf oben, in allen Breiten derselbe (Entscheidung 28.11.):
+             gefuellt wie "Ausformulieren" auf den Karten (gutgesagt-primary-dark), kein
+             schwebender Knopf, der die letzte Karte verdeckt. Eigenes Symbol statt "+": ein
+             zweites "+" neben dem "+" (Beitragen) im Kopf hiess etwas anderes (UX-Review B15). -->
+        <div class="einwerfen-zeile">
+            <button mat-raised-button type="button" class="gutgesagt-primary-dark einwerfen-knopf"
+                    (click)="zumEinwerfen()">
+                <mat-icon class="knopf-icon" aria-hidden="true">move_to_inbox</mat-icon>
+                <span class="knopf-wort">Einwerfen</span>
+            </button>
+        </div>
 
         <div class="guidance">
             <div class="info-message">
@@ -53,15 +58,6 @@
             </div>
         </div>
 
-        <!-- Einwerfen als schwebender Knopf (nur ohne Seitenleiste): immer erreichbar, ohne Platz im
-             Kopf. Beschriftet und mit eigenem Symbol: Ein zweites "+" neben dem "+" (Beitragen) im
-             Kopf hiess etwas anderes (UX-Review B15). -->
-        <button *ngIf="!seitenleiste" mat-fab extended type="button" class="einwerfen-fab"
-                (click)="zumEinwerfen()">
-            <mat-icon aria-hidden="true">move_to_inbox</mat-icon>
-            Einwerfen
-        </button>
-
         <!-- Am Handy eine Zeile, seitlich scrollbar: erst die eigenen, dann Plattformen -->
         <div class="filterleiste" role="group" aria-label="Fangkorb filtern">
             <div class="filtergruppe">
@@ -84,6 +80,11 @@
     <div class="liste">
         <!-- Live-Region, immer im DOM: sagt den ersten Ladefehler und die Rueckkehr an -->
         <div class="visually-hidden" role="status">{{ ansage }}</div>
+
+        <!-- Destillier-Moment nach dem letzten Satz (Fund 10): Live-Region immer im DOM -->
+        <div class="destillier-moment-region" role="status">
+            <app-destillier-moment *ngIf="momentSatz" [satz]="momentSatz"></app-destillier-moment>
+        </div>
 
         <!-- Je Tab ein Bereich wie in "Meine Beitraege"; die Liste steht nur im gewaehlten -->
         <div *ngFor="let tab of tabs" [id]="'fangkorb-bereich-' + tab.wert" role="tabpanel" tabindex="-1"

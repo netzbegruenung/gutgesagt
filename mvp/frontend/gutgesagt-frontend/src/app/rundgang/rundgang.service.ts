@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -12,6 +12,7 @@ import { FunktionenService } from '../services/funktionen.service';
 import { KampagnenwortService } from '../shared/kampagnenwort.service';
 import { ANSICHT_PARAM, MIT_KONTO_PFAD, STANDARD_ZIEL, ZIEL_PARAM } from '../mit-konto/vorschau-schritte';
 import { gesehen as imSpeicher, merken as speichern } from './rundgang-merker';
+import { WegmarkenGeraetService } from '../shared/wegmarken-geraet/wegmarken-geraet.service';
 
 export interface RundgangStand {
   rundgang: Rundgang;
@@ -41,6 +42,8 @@ export class RundgangService {
   private readonly homeMerkerAktiv = inject(HOME_HINWEIS_MERKER);
   private readonly homeMoeglich = inject(HOME_BILDSCHIRM_MOEGLICH);
   private readonly app = inject(AppInstallierenService);
+  /** Für die Wegmarke „Neugier befriedigt“, erst beim letzten Schritt geholt (wegmarken-geraet.service.ts). */
+  private readonly injector = inject(Injector);
 
   private readonly stand = signal<RundgangStand | null>(null);
   /** Der laufende Rundgang mit dem aktuellen Schritt, sonst null. */
@@ -170,6 +173,8 @@ export class RundgangService {
       await this.zuSchritt(s.rundgang, s.index + 1);
     } else {
       this.beenden();
+      // Nur „Fertig“ am letzten Schritt, nicht Beenden oder Zurück im Browser (Jura 28.11.)
+      this.injector.get(WegmarkenGeraetService).rundgangFertig();
     }
   }
 

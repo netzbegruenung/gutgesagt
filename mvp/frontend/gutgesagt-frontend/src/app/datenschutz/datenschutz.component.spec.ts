@@ -13,7 +13,7 @@ import { environment } from '../../environments/environment';
 import { abschnitt as abschnittIn, istTagesdatum, normalisiert, stand } from '../testing/rechtstext';
 import { DatenschutzComponent } from './datenschutz.component';
 import { SUCHANFRAGEN_ABSCHNITT } from '../search/search.component';
-import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER } from '../shared/geraetespeicher-schalter';
+import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, WEGMARKEN_GERAET } from '../shared/geraetespeicher-schalter';
 import { FEIER_TON_SCHLUESSEL } from '../shared/feier/feier-ton.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { dseDatum, dseMusterStimmen } from './dse-muster-stimmen';
@@ -1044,6 +1044,44 @@ describe('DatenschutzComponent', () => {
     });
   });
 
+  describe('Wegmarken auf dem Gerät (Jura-Endfassung 28.11.2026)', () => {
+    const ABSATZ =
+      'Spielst du beim Spielgefühl mit (ab ‚Nur für mich‘), merkt sich dein Browser unter dem festen Schlüssel ' +
+      '„gutgesagt-wegmarken-geraet“, ob du die Momente ‚Erste Antwort gepostet‘ (nach deinem ersten ‚Ja, gepostet‘, ' +
+      'während du angemeldet bist) und ‚Neugier befriedigt‘ (nach dem letzten Schritt eines Rundgangs) erreicht hast, ' +
+      'damit sie dir als Medaillon bleiben. Der Eintrag enthält nur das, keine Kennung und keinen Prüfwert, und geht ' +
+      'nicht an uns. Wir löschen ihn beim An- und Abmelden, wenn du das Spielgefühl ausschaltest und wenn du deine ' +
+      'Einwilligung widerrufst. Gleich löschen kannst du ihn mit den Websitedaten dieser Seite. Ohne Anmeldung oder ' +
+      'ohne Spielgefühl speichern wir dafür nichts.';
+
+    function mitSchalter(aktiv: boolean): HTMLElement {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [DatenschutzComponent],
+        providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: WEGMARKEN_GERAET, useValue: aktiv }],
+      });
+      const fixture = TestBed.createComponent(DatenschutzComponent);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    }
+
+    it('Not-Aus an: der Absatz wörtlich, vor dem Absatz zum Meilenstein-Merker', () => {
+      const element = mitSchalter(true);
+      const absatz = element.querySelector('[data-testid="dse-wegmarken-geraet"]');
+      expect(normalisiert(absatz?.textContent ?? '')).toBe(ABSATZ);
+      expect(normalisiert(absatz?.nextElementSibling?.textContent ?? '')).toContain(
+        'Damit ein Hinweis zu deinen Meilensteinen nur einmal erscheint',
+      );
+    });
+
+    it('Not-Aus aus: kein Absatz, kein Schlüssel in der Erklärung', () => {
+      const element = mitSchalter(false);
+      expect(element.querySelector('[data-testid="dse-wegmarken-geraet"]')).toBeNull();
+      expect(element.textContent).not.toContain('gutgesagt-wegmarken-geraet');
+      expect(element.textContent).not.toContain('Neugier befriedigt');
+    });
+  });
+
   describe('Merker des Hinweises zum Home-Bildschirm (14.11.2026)', () => {
     const ABSATZ =
       'Auf iPhone und iPad zeigen wir einen Hinweis, wie du Gut gesagt auf deinen Home-Bildschirm legst. ' +
@@ -1190,6 +1228,14 @@ describe('DatenschutzComponent: Spielgefühl', () => {
         'Beitrag und Tag; wer das war, wissen und speichern wir nicht.',
     );
     expect(punkte).toContain('und „Erste 10 Bewertungen“');
+  });
+
+  // Jura 28.11.: Punkte fürs Tun und die Wegmarke ohne Wartezeit (ADR 0004, Ergänzung 28.11.2026)
+  it('Punkte: keine drei Tage Wartezeit mehr, eine Sperre nimmt die Punkte wieder', () => {
+    const punkte = abschnittIn(seiteMit(false), 'Punkte');
+    expect(punkte).toContain('dein erster Beitrag, der heute sichtbar ist,');
+    expect(punkte).not.toContain('mindestens drei Tage alt');
+    expect(punkte).toContain('Wird ein Beitrag gesperrt oder gelöscht, fallen seine Punkte wieder weg.');
   });
 });
 
@@ -1460,7 +1506,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
 
     expect(text).toContain('und ihnen zustimmen. ' + PUNKTE_QUESTS + ' Kopiert oder nutzt jemand');
     expect(text).toContain(
-      'aus deinen sichtbaren Beiträgen und den Zählern daran und aus den Wochensummen deiner Teams. Eigene Kopien',
+      'aus deinen sichtbaren Beiträgen und den Zählern daran und aus den Wochensummen deiner Teams. Wird ein Beitrag gesperrt oder gelöscht, fallen seine Punkte wieder weg. Eigene Kopien',
     );
   });
 
@@ -1475,7 +1521,8 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
       expect(text).not.toContain('Quest-Punkten zugestimmt');
       expect(text).not.toContain('Wochensummen deiner Teams');
       expect(text).toContain('und ihnen zustimmen. Kopiert oder nutzt jemand');
-      expect(text).toContain('aus deinen sichtbaren Beiträgen und den Zählern daran. Eigene Kopien');
+      // Jura 28.11.: Punkte fürs Tun ohne Wartezeit, eine Sperre nimmt sie wieder
+      expect(text).toContain('aus deinen sichtbaren Beiträgen und den Zählern daran. Wird ein Beitrag gesperrt oder gelöscht, fallen seine Punkte wieder weg. Eigene Kopien');
     });
   }
 

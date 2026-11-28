@@ -35,6 +35,7 @@ class FalscheQuellen:
             beitraege=[],
             frische_antworten=5,
             brachflaeche=Brachflaeche(AUSSAGE, "Windräder töten Vögel", 4),
+            fangkorb_offen=0,
         )
         self.werte.update(werte)
         self.gefragt = []
@@ -61,6 +62,10 @@ class FalscheQuellen:
 
     async def brachflaeche(self):
         return await self._wert("brachflaeche")
+
+    async def fangkorb_offen(self, person):
+        assert person == "kim-1"
+        return await self._wert("fangkorb_offen")
 
 
 @pytest.fixture
@@ -198,6 +203,43 @@ def test_gescheiterte_quelle_laesst_nur_ihre_regel_aus(werte):
 
     # Ohne Einwuerfe weder "suchen" noch "einwerfen"; kein Beitrag: Aussage ohne Antwort
     assert [v["art"] for v in vorschlaege] == ["brachflaeche"]
+
+
+def test_fangkorb_nur_mit_der_summe_wartender_funde(werte):
+    werte["naechster_schritt"] = True
+    quellen = FalscheQuellen(einwuerfe=2, stimmen=8, beitraege=[], fangkorb_offen=5)
+
+    antwort = _client(quellen).get(URL, headers=ICH)
+    vorschlaege = antwort.json()["vorschlaege"]
+
+    assert [v["art"] for v in vorschlaege] == ["brachflaeche", "fangkorb"]
+    # Nur die Zahl: kein Einwurf, kein Name, keine Kennung
+    assert vorschlaege[1] == {
+        "art": "fangkorb",
+        "anzahl": 5,
+        "brachflaeche": None,
+        "kommentar": None,
+    }
+
+
+def test_gescheiterter_fangkorb_laesst_nur_seine_regel_aus(werte):
+    werte["naechster_schritt"] = True
+    quellen = FalscheQuellen(
+        einwuerfe=2, stimmen=8, beitraege=[], fangkorb_offen=TimeoutError()
+    )
+
+    vorschlaege = _client(quellen).get(URL, headers=ICH).json()["vorschlaege"]
+
+    assert [v["art"] for v in vorschlaege] == ["brachflaeche"]
+
+
+def test_quelle_fangkorb_zaehlt_nur_offene_von_anderen():
+    einwuerfe = Mock()
+    einwuerfe.count_von_anderen.return_value = 7
+    quellen = Quellen(einwuerfe, Settings(), Mock())
+
+    assert asyncio.run(quellen.fangkorb_offen("kim-1")) == 7
+    einwuerfe.count_von_anderen.assert_called_once_with("kim-1", nur_offene=True)
 
 
 def test_antwort_nennt_keine_kennung(werte):

@@ -6,7 +6,8 @@ und ohne eine Abfrage (kein 404: die Startseite fragt automatisch, Gateway-fail2
 docs/ARCHITECTURE.md).
 
 Der Abruf liest nur: eigene Einwuerfe, Stimmen und Beitraege samt Nutzung, die Zahl
-frischer Beitraege anderer und die erste Aussage aus "Hier fehlt eine Antwort". Er
+frischer Beitraege anderer, die Zahl offener und destillierter Einwuerfe anderer und die
+erste Aussage aus "Hier fehlt eine Antwort". Er
 schreibt nichts, auch keinen Besuch. Die Person kommt aus ``X-User`` (#284).
 """
 
@@ -125,6 +126,12 @@ class Quellen:
             person, seit, FRISCH_TYPEN
         )
 
+    async def fangkorb_offen(self, person: str) -> int:
+        """Offene und destillierte Einwuerfe anderer: nur die Summe, keine Namen."""
+        return await asyncio.to_thread(
+            self._einwuerfe.count_von_anderen, person, nur_offene=True
+        )
+
     async def brachflaeche(self) -> Optional[Brachflaeche]:
         erste = await self._unbeantwortete.liste(limit=1, mit_themen=False)
         if not erste:
@@ -166,12 +173,13 @@ async def naechster_schritt(
     # Quellen sind gebaut, fragen aber erst beim Aufruf ihrer Methoden etwas ab.
     if not an:
         return NaechsterSchrittResponse(vorschlaege=[], aktiv=False)
-    einwuerfe, stimmen, beitraege, frisch, brache = await asyncio.gather(
+    einwuerfe, stimmen, beitraege, frisch, brache, fangkorb = await asyncio.gather(
         _oder_none(quellen.einwuerfe(current_user), "Einwuerfe"),
         _oder_none(quellen.stimmen(current_user), "Stimmen"),
         _oder_none(quellen.beitraege(current_user), "Beitraege"),
         _oder_none(quellen.frische_antworten(current_user), "Frische Antworten"),
         _oder_none(quellen.brachflaeche(), "Aussage ohne Antwort"),
+        _oder_none(quellen.fangkorb_offen(current_user), "Fangkorb"),
     )
     stand = EigenerStand(
         einwuerfe=einwuerfe,
@@ -182,6 +190,7 @@ async def naechster_schritt(
         ),
         frische_antworten=frisch,
         brachflaeche=brache,
+        fangkorb_offen=fangkorb,
     )
     return NaechsterSchrittResponse(
         vorschlaege=[

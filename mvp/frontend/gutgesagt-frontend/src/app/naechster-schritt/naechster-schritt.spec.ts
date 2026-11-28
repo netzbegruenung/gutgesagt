@@ -87,6 +87,23 @@ describe('Dein nächster Schritt (#789)', () => {
       expect(a.hinweis).toContain('„Ändern“');
     });
 
+    it('Fangkorb: nur die Zahl wartender Funde, ohne Namen, mit Weg in den Fangkorb', () => {
+      const drei = anzeige({ art: 'fangkorb', anzahl: 3 })!;
+      expect(drei.satz).toBe('Drei Funde im Fangkorb warten aufs Weiterbringen.');
+      expect(drei.knopf).toBe('Zum Fangkorb');
+      expect(drei.ziel).toBe('/fangkorb');
+      expect(drei.zitat).toBeUndefined();
+      expect(anzeige({ art: 'fangkorb', anzahl: 1 })!.satz).toBe('Im Fangkorb wartet ein Fund aufs Weiterbringen.');
+      expect(anzeige({ art: 'fangkorb', anzahl: 40 })!.satz).toBe('40 Funde im Fangkorb warten aufs Weiterbringen.');
+      // Kein Team, kein Punkt, kein Zwang: Fangkorb-Arbeit zaehlt (noch) nicht fuers Team
+      expect(`${drei.satz} ${drei.hinweis}`).not.toMatch(/Team|Punkt|musst|verpasst/);
+    });
+
+    it('Fangkorb ohne Zahl oder mit null wartenden Funden: nichts', () => {
+      expect(anzeige({ art: 'fangkorb' })).toBeNull();
+      expect(anzeige({ art: 'fangkorb', anzahl: 0 })).toBeNull();
+    });
+
     it('ohne Daten oder bei unbekannter Art nichts', () => {
       expect(anzeige({ art: 'brachflaeche' })).toBeNull();
       expect(anzeige({ art: 'kurzfassung' })).toBeNull();

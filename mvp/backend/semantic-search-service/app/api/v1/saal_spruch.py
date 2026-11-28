@@ -16,12 +16,14 @@ drin") zum Beitragen fuehrt; das Speichern im Admin liefert die Trefferzahl in
 ``treffer_gespeichert``, damit der Admin bei 0 gleich gewarnt wird. Gezaehlt wird mit
 search.treffer_zaehlen, ohne Aussage, Suchereignis oder Zaehler; fuer die Startseite
 hoechstens alle ANTWORTEN_CACHE_SEKUNDEN je Text und nur im Hintergrund (``treffer``).
+Haengt eine neue Antwort an einem Spruch mit gemerkten 0 Treffern, zaehlt er sofort neu
+(``antwort_gespeichert``, aus den vier Speicherwegen der Beitragstypen).
 """
 
 import asyncio
 import time
 from datetime import date
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
@@ -55,6 +57,8 @@ ZAEHLEN_TIMEOUT_SEKUNDEN = 10.0
 _treffer_cache: Dict[str, Tuple[Optional[int], float]] = {}
 # Laufende Zaehlungen je Text: hoechstens eine (Single-Flight)
 _laufend: Dict[str, "asyncio.Task[Optional[int]]"] = {}
+# Texte, die nach der laufenden Zaehlung noch einmal gezaehlt werden: je Text hoechstens einmal
+_nachzaehlen: Set[str] = set()
 
 
 async def _treffer_zaehlen(text: str) -> int:
@@ -96,11 +100,70 @@ async def treffer(text: str, frisch: bool = False) -> Optional[int]:
     if frisch:
         return await _zaehlen_und_merken(text)
     eintrag = _treffer_cache.get(text)
-    if (eintrag is None or not _gueltig(eintrag)) and text not in _laufend:
-        aufgabe = asyncio.create_task(_zaehlen_und_merken(text))
-        _laufend[text] = aufgabe
-        aufgabe.add_done_callback(lambda _a: _laufend.pop(text, None))
+    if eintrag is None or not _gueltig(eintrag):
+        _im_hintergrund_zaehlen(text)
     return eintrag[0] if eintrag is not None else None
+
+
+def _im_hintergrund_zaehlen(text: str) -> None:
+    """Startet die Zaehlung im Hintergrund, je Text hoechstens eine zugleich."""
+    if text in _laufend:
+        return
+    aufgabe = asyncio.create_task(_zaehlen_und_merken(text))
+    _laufend[text] = aufgabe
+    aufgabe.add_done_callback(lambda _a: _laufend.pop(text, None))
+
+
+def _vergleichbar(text: str) -> str:
+    return " ".join(text.split()).casefold()
+
+
+def _neu_zaehlen_wenn_ohne(text: str) -> None:
+    """
+    Zaehlt den Spruch sofort neu, wenn er gemerkt 0 Treffer hat. Laeuft schon eine
+    Zaehlung, hat sie die neue Antwort vielleicht nicht gesehen: dann direkt danach.
+    """
+    laufend = _laufend.get(text)
+    if laufend is not None:
+        # Mehrere Antworten waehrend einer Zaehlung: nur eine Nachzaehlung (Review #888)
+        if text not in _nachzaehlen:
+            _nachzaehlen.add(text)
+            # Laeuft nach dem Callback aus _im_hintergrund_zaehlen, der _laufend raeumt
+            # (Callbacks in der Reihenfolge des Anhaengens)
+            laufend.add_done_callback(lambda a: _nach_der_zaehlung(text, a))
+        return
+    eintrag = _treffer_cache.get(text)
+    if eintrag is None or eintrag[0] != 0:
+        return
+    _im_hintergrund_zaehlen(text)
+
+
+def _nach_der_zaehlung(text: str, aufgabe: "asyncio.Task[Optional[int]]") -> None:
+    _nachzaehlen.discard(text)
+    # Abgebrochen (Herunterfahren): nichts Neues starten
+    if not aufgabe.cancelled():
+        _neu_zaehlen_wenn_ohne(text)
+
+
+def antwort_gespeichert(*aussage_texte: Optional[str]) -> None:
+    """
+    Ein neuer Beitrag haengt jetzt als Antwort an einer Aussage (Zwei-Konten-Rundgang
+    28.11.2026, Fund 1): Ist sie ein gemerkter Saal-Spruch mit 0 Treffern, zaehlt er
+    gleich neu, statt bis zu ANTWORTEN_CACHE_SEKUNDEN "noch keine Antwort" zu zeigen.
+    Mitgegeben werden der geschickte Aussagetext und der Text der verknuepften Aussage
+    (add_statement nimmt eine sehr aehnliche vorhandene). Nur ein Vergleich mit den
+    wenigen gemerkten Spruechen; gesucht wird nur, wenn die Karte sonst falsch waere.
+    Wirft nie: Das Speichern des Beitrags ist schon gelungen.
+    """
+    try:
+        gesucht = {_vergleichbar(t) for t in aussage_texte if t and t.strip()}
+        bekannt = set(_treffer_cache) | set(_laufend)
+        for text in [t for t in bekannt if _vergleichbar(t) in gesucht]:
+            _neu_zaehlen_wenn_ohne(text)
+    except Exception as e:
+        logger.warning(
+            f"Saal-Spruch: Neuzaehlung nicht angestossen: {type(e).__name__}"
+        )
 
 
 class HeuteResponse(BaseModel):

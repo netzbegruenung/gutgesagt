@@ -875,7 +875,9 @@
         Beitrag und Tag; wer das war, wissen und speichern wir nicht. Deinen Punktestand
         <strong>siehst nur du</strong><ng-container *ngIf="spielgefuehlBuehne()">, außer du spielst in der
         Rangliste mit; dann sehen ihn auch die anderen Mitspielenden (siehe unten)</ng-container>. Wir speichern ihn nicht, sondern berechnen ihn bei
-        jedem Abruf aus deinen sichtbaren Beiträgen und den Zählern daran<ng-container *ngIf="teamQuests() && spielgefuehlBuehne()"> und aus den Wochensummen deiner Teams</ng-container>. Eigene Kopien und
+        jedem Abruf aus deinen sichtbaren Beiträgen und den Zählern daran<ng-container *ngIf="teamQuests() && spielgefuehlBuehne()"> und aus den Wochensummen deiner Teams</ng-container>.
+        <!-- Jura 28.11.: Punkte fürs Tun ohne Wartezeit (ADR 0004, Ergänzung 28.11.2026) -->
+        Wird ein Beitrag gesperrt oder gelöscht, fallen seine Punkte wieder weg. Eigene Kopien und
         Stimmen zählen nicht, ebenso wenig Kopien und Stimmen der Startkonten; ein Startkonto
         sammelt selbst keine Punkte.
       </p>
@@ -885,12 +887,12 @@
         durch andere, 10, 50 und 100 Nutzungen und die erste Zustimmung. Für deine
         Unterstützung: der erste und 10 ausformulierte Einwürfe anderer und 10 eigene
         Einwürfe, die andere ausformuliert haben. Für dein eigenes Tun, als
-        <strong>Wegmarken</strong>: dein erster Einwurf, dein erster Beitrag, der mindestens
-        drei Tage alt und heute sichtbar ist, dein erster Kommentar, den eine Aussage als
+        <strong>Wegmarken</strong>: dein erster Einwurf, dein erster Beitrag, der heute
+        sichtbar ist, dein erster Kommentar, den eine Aussage als
         Antwort führt, und „Erste 10 Bewertungen“. Dafür zählen wir auch, wie viele Einwürfe anderer du ausformuliert
         hast und wie viele Einwürfe du eingeworfen hast (verworfene nicht), und sehen nach,
         ob eine Aussage einen deiner Kommentare als Antwort führt. Deine Meilensteine
-        <strong>siehst nur du</strong><ng-container *ngIf="spielgefuehlBuehne()">; deine Abzeichen zeigen wir nur in der Rangliste, wenn du mitspielst</ng-container>. Wir speichern sie nicht, sondern berechnen sie bei
+        <strong>siehst nur du</strong><ng-container *ngIf="spielgefuehlBuehne()">; deine Abzeichen zeigen wir nur in der Rangliste, wenn du mitspielst</ng-container>.<ng-container *ngIf="wegmarkenGeraet"> Dazu kommen die Wegmarken „Erste Antwort gepostet“ und „Neugier befriedigt“ (diese beiden nur auf deinem Gerät, siehe ‚Speicherung auf deinem Gerät‘).</ng-container> <ng-container *ngIf="wegmarkenGeraet">Die übrigen speichern wir</ng-container><ng-container *ngIf="!wegmarkenGeraet">Wir speichern sie</ng-container> nicht, sondern berechnen sie bei
         jedem Abruf aus deinen gespeicherten Beiträgen, Einwürfen und den Bewertungen und
         Zählern, die wir für die Punkte ohnehin haben. Es zählen nur nicht gesperrte Beiträge;
         wird einer gesperrt oder gelöscht, kann ein Meilenstein wieder wegfallen. Startkonten
@@ -1392,6 +1394,17 @@
         danach kommt der Vorschlag wieder; Abgelaufenes löscht die Startseite beim nächsten
         Aufruf, alles zusammen löschen wir beim Abmelden.
         Gleich löschen kannst du ihn mit den Websitedaten dieser Seite.
+      </p>
+      <!-- Wegmarken auf dem Geraet (Not-Aus WEGMARKEN_GERAET, Jura-Endfassung 28.11.2026): Wortlaut unveraendert lassen -->
+      <p *ngIf="wegmarkenGeraet" data-testid="dse-wegmarken-geraet">
+        Spielst du beim Spielgefühl mit (ab ‚Nur für mich‘), merkt sich dein Browser unter dem
+        festen Schlüssel „gutgesagt-wegmarken-geraet“, ob du die Momente ‚Erste Antwort gepostet‘
+        (nach deinem ersten ‚Ja, gepostet‘, während du angemeldet bist) und ‚Neugier befriedigt‘
+        (nach dem letzten Schritt eines Rundgangs) erreicht hast, damit sie dir als Medaillon
+        bleiben. Der Eintrag enthält nur das, keine Kennung und keinen Prüfwert, und geht nicht an
+        uns. Wir löschen ihn beim An- und Abmelden, wenn du das Spielgefühl ausschaltest und wenn
+        du deine Einwilligung widerrufst. Gleich löschen kannst du ihn mit den Websitedaten dieser
+        Seite. Ohne Anmeldung oder ohne Spielgefühl speichern wir dafür nichts.
       </p>
       <p *ngIf="meilensteinMerker">
         Damit ein Hinweis zu deinen Meilensteinen nur einmal erscheint, merkt sich dein

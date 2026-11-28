@@ -57,7 +57,7 @@ Die Person, die als Erste einen Satz zu einem Einwurf gespeichert hat.
 _Avoid_: Bearbeiter, Verarbeiter
 
 **Ausformulieren**:
-Der letzte Schritt der Kette: aus einem Satz zu einem Einwurf einen fertigen Beitrag machen (Typ wählen, Text schreiben, Herkunft angeben) und den Einwurf damit verknüpfen. Ist der neue Beitrag eine Dublette, kann die Person den Einwurf stattdessen mit dem vorhandenen verknüpfen; auch das ist Ausformulieren, aber keine Umwandlung, weil nichts Neues entsteht.
+Der letzte Schritt der Kette: aus einem Satz zu einem Einwurf einen fertigen Beitrag machen (Typ wählen, Text schreiben, Herkunft angeben) und den Einwurf damit verknüpfen. Der Satz kann der eigene sein oder der einer anderen Person zum selben Einwurf („Mit diesem Satz ausformulieren“); der fremde Satz wird dabei nur Vorlage für den Titel und bleibt selbst unverändert. Ist der neue Beitrag eine Dublette, kann die Person den Einwurf stattdessen mit dem vorhandenen verknüpfen; auch das ist Ausformulieren, aber keine Umwandlung, weil nichts Neues entsteht.
 _Avoid_: Verfassen, Verarbeiten, Fertigstellen
 
 **Verfassen**:
@@ -73,7 +73,7 @@ Einen Einwurf als nicht verwertbar markieren. Er bleibt sichtbar, damit niemand 
 _Avoid_: Löschen, Ablehnen
 
 **Ausformuliert in**:
-Die Verknüpfung eines Einwurfs mit einem Beitrag, die beim Ausformulieren entsteht; festgehalten wird auch, wer verknüpft hat. Ein Einwurf kann in mehreren Beiträgen ausformuliert sein und ein Beitrag mehrere Einwürfe ausformulieren.
+Die Verknüpfung eines Einwurfs mit einem Beitrag, die beim Ausformulieren entsteht; festgehalten wird auch, wer verknüpft hat und aus welchem Satz (dem eigenen oder einem fremden zum selben Einwurf). Ein Einwurf kann in mehreren Beiträgen ausformuliert sein und ein Beitrag mehrere Einwürfe ausformulieren.
 _Avoid_: Markierung, Verarbeitung, Verknüpfung (Oberbegriff)
 
 **Verknüpfung**:
@@ -452,7 +452,7 @@ Die Seite „Themen im Überblick“ (#783): je Thema eine Kachel mit Motiv und 
 _Avoid_: Lagekarte, Karte, Dashboard
 
 **Nächster Schritt**:
-Die Karte „Dein nächster Schritt“ auf der Startseite (#789): genau ein Vorschlag aus dem eigenen Stand (suchen, einwerfen, bewerten, eine unbeantwortete Aussage beantworten, eine Kurzfassung ergänzen), ohne Frist und ohne Zähler. Wegklicken zeigt den nächsten Vorschlag; das merkt sich nur der Browser für sieben Tage. Wer alle weggeklickt hat, holt sie über die Kachel „Nächster Schritt · Vorschlag holen“ in „Seit deinem letzten Besuch“ zurück; der Klick löscht den Eintrag im Browser (Rundgang 28.11.). Basisfunktion.
+Die Karte „Dein nächster Schritt“ auf der Startseite (#789): genau ein Vorschlag aus dem eigenen Stand (suchen, einwerfen, bewerten, eine unbeantwortete Aussage beantworten, eine Kurzfassung ergänzen, im Fangkorb Funde anderer weiterbringen; dafür nur die Zahl wartender Einwürfe, ohne Namen), ohne Frist und ohne Zähler. Wegklicken zeigt den nächsten Vorschlag; das merkt sich nur der Browser für sieben Tage. Wer alle weggeklickt hat, holt sie über die Kachel „Nächster Schritt · Vorschlag holen“ in „Seit deinem letzten Besuch“ zurück; der Klick löscht den Eintrag im Browser (Rundgang 28.11.). Basisfunktion.
 _Avoid_: Tagesaufgabe, Quest (eine Quest ist eine gestellte Aufgabe mit Punkten), Mission
 
 **Suchanfrage**:
@@ -543,7 +543,7 @@ Der gelbe Punkt an „Beitragen“ im Kopf (Desktop und Handy): Er erscheint nac
 _Avoid_: Badge, Benachrichtigungspunkt
 
 **Punkte**:
-Was eine Person sammelt, in drei Stufen (ADR 0004): wenige, gedeckelte Punkte fürs Tun (Beitrag gespeichert, Einwurf ausformuliert, dazu je Stimme zu einem fremden Beitrag ein Punkt mit eigenem Tagesdeckel, seit 20.11.2026), mehr für abgeschlossene Quests, die meisten für die Wirkung bei anderen (Nutzung und Zustimmung durch andere). Ein Konto ohne geltende Einwilligung „Punkte und Meilensteine“ (nie erteilt oder widerrufen) hat keine Punkte, wie ein Startkonto (#351; bis dahin hing das an der Art.-9-Einwilligung, #559). Den Punktestand sieht nur die Person selbst, gesamt und je Stufe in „Meine Beiträge“, nur bei eingeschalteten Punkten; er wird nicht gespeichert, sondern bei jedem Abruf berechnet (#352).
+Was eine Person sammelt, in drei Stufen (ADR 0004): wenige, gedeckelte Punkte fürs Tun (Beitrag gespeichert, Einwurf ausformuliert, beide ab dem Speichern ohne Wartezeit und wieder weg, sobald der Beitrag gesperrt oder gelöscht wird, seit 28.11.2026; dazu je Stimme zu einem fremden Beitrag ein Punkt mit eigenem Tagesdeckel, seit 20.11.2026), mehr für abgeschlossene Quests, die meisten für die Wirkung bei anderen (Nutzung und Zustimmung durch andere). Ein Konto ohne geltende Einwilligung „Punkte und Meilensteine“ (nie erteilt oder widerrufen) hat keine Punkte, wie ein Startkonto (#351; bis dahin hing das an der Art.-9-Einwilligung, #559). Den Punktestand sieht nur die Person selbst, gesamt und je Stufe in „Meine Beiträge“, nur bei eingeschalteten Punkten; er wird nicht gespeichert, sondern bei jedem Abruf berechnet (#352).
 _Avoid_: XP, Score, Karma
 
 **Muster-Hinweis**:
@@ -595,8 +595,12 @@ Die eigene, freiwillige Einwilligung einer angemeldeten Person, dass Gut gesagt 
 _Avoid_: Opt-in, Gamification-Einwilligung
 
 **Wegmarke**:
-Ein Meilenstein für das eigene Tun, nicht für die Wirkung bei anderen (#351): der erste Einwurf (nicht verworfen), der erste Beitrag, der heute sichtbar und mindestens drei Tage alt ist (dieselbe Regel wie für die Punkte), der erste Kommentar, den eine sichtbare Aussage als Antwort führt, und die ersten 10 Stimmen zu fremden Beiträgen („Erste 10 Bewertungen“, 20.11.2026). Wegmarken sieht nur die Person selbst; sie zählen nicht für das Abzeichen am Anzeigenamen und lösen die Frage nach der Zustimmung zur Sichtbarkeit nicht aus. Nicht zu verwechseln mit dem Weg eines Einwurfs.
+Ein Meilenstein für das eigene Tun, nicht für die Wirkung bei anderen (#351): der erste Einwurf (nicht verworfen), der erste Beitrag, der heute sichtbar ist (dieselbe Regel wie für die Punkte; bis 28.11.2026 erst nach drei Tagen, „Erster Beitrag hält“), der erste Kommentar, den eine sichtbare Aussage als Antwort führt, und die ersten 10 Stimmen zu fremden Beiträgen („Erste 10 Bewertungen“, 20.11.2026). Wegmarken sieht nur die Person selbst; sie zählen nicht für das Abzeichen am Anzeigenamen und lösen die Frage nach der Zustimmung zur Sichtbarkeit nicht aus. Nicht zu verwechseln mit dem Weg eines Einwurfs.
 _Avoid_: Achievement, Erfolg
+
+**Wegmarke auf dem Gerät**:
+Eine Wegmarke, die nur der Browser kennt (28.11.2026, ADR 0004): „Erste Antwort gepostet“ nach dem ersten erfolgreichen „Ja, gepostet“ mit Konto und „Neugier befriedigt“ nach „Fertig“ am letzten Schritt eines Rundgangs. Der Server kennt sie nicht, weil „Ja, gepostet“ absichtlich nicht festhält, wer gemeldet hat. Gemerkt wird nur unter dem festen Schlüssel `gutgesagt-wegmarken-geraet`, ohne Angaben über die Person, nur bei Anmeldung und Spielgefühl ab „Nur für mich“; gelöscht beim An- und Abmelden, bei Spielgefühl „Aus“ und beim Art.-9-Widerruf. „Meine Beiträge“ zeigt sie mit dem Etikett „Auf diesem Gerät“. Keine Punkte, kein Abzeichen, keine Rangliste, keine Teamsumme.
+_Avoid_: Geräte-Meilenstein, lokaler Erfolg
 
 **Konter-Probe**:
 Ein kleines Spiel ohne Konto (#786, Basisfunktion): Zu einer Aussage stehen drei sichtbare Kommentare in verschiedenen Stilen; wer spielt, tippt an, welcher bei Mitlesenden am besten wirkt, und sieht danach die echte Nutzung aller drei und die Karten zum Kopieren. Ausgewählt werden nur Kommentare für die Kommentarspalte, die drei zusammen mindestens sechsmal genutzt, mit einem klaren Spitzenreiter; dafür zählt die Nutzung je Person, Beitrag und Tag einmal (#352). Der Tipp wird nur im Browser ausgewertet und nirgends gespeichert; keine Punkte, kein Countdown, keine Rangliste. Ohne passende Aussage gibt es keinen Einstieg auf der Startseite.
@@ -720,7 +724,7 @@ Die Zahlen eines Teams je Saison und Woche, aus denen Team-Fortschritt und Team-
 _Avoid_: Team-Summe (umgangssprachlich ok), Zählerstand
 
 **Team-Quest**:
-Ein gemeinsames Wochenziel je Team aus dem Bedarf (#792): Ziel ist die Zahl der unbeantworteten Aussagen im Thema mit dem meisten Bedarf, höchstens die Zahl der Mitglieder mit Einwilligung geteilt durch 3 (aufgerundet), mindestens 3; das Thema nennt die Quest als Beet. Sie entsteht beim ersten Abruf von „Meine Teams“ in der Woche, nur ab 5 Mitgliedern mit Einwilligung, und zählt mit dem Wochenzähler. Während der Woche steht nur das Ziel da, nie der Stand; nach Wochenende nur, ob sie geschafft ist. Verfehlt passiert nichts, kein Hinweis. Geschafft bekommen Mitglieder mit Einwilligung, die in der Woche einen Beitrag gespeichert haben, der heute sichtbar und mindestens drei Tage alt ist, Quest-Punkte (ADR 0004, Stufe 2), nur mit wirksamem Schalter `spielgefuehl_buehne` und der Einwilligung zum Spielgefühl-Wortlaut `spielgefuehl-2026-11-28` ab „Nur für mich“; es zählen nur Beiträge ab dieser Einwilligung, Wochen davor werden nicht nachträglich gutgeschrieben. Nie Team gegen Team. Hinter dem Schalter `team_quests`, der nur mit `team_fortschritt` wirkt.
+Ein gemeinsames Wochenziel je Team aus dem Bedarf (#792): Ziel ist die Zahl der unbeantworteten Aussagen im Thema mit dem meisten Bedarf, höchstens die Zahl der Mitglieder mit Einwilligung geteilt durch 3 (aufgerundet), mindestens 3; das Thema nennt die Quest als Beet. Sie entsteht beim ersten Abruf von „Meine Teams“ in der Woche, nur ab 5 Mitgliedern mit Einwilligung, und zählt mit dem Wochenzähler. Während der Woche steht nur das Ziel da, nie der Stand; nach Wochenende nur, ob sie geschafft ist. Verfehlt passiert nichts, kein Hinweis. Geschafft bekommen Mitglieder mit Einwilligung, die in der Woche einen Beitrag gespeichert haben, der heute sichtbar ist, Quest-Punkte (ADR 0004, Stufe 2), nur mit wirksamem Schalter `spielgefuehl_buehne` und der Einwilligung zum Spielgefühl-Wortlaut `spielgefuehl-2026-11-28` ab „Nur für mich“; es zählen nur Beiträge ab dieser Einwilligung, Wochen davor werden nicht nachträglich gutgeschrieben. Nie Team gegen Team. Hinter dem Schalter `team_quests`, der nur mit `team_fortschritt` wirkt.
 _Avoid_: Team-Challenge, Mission, Wettbewerb
 
 **Startbeispiel**:

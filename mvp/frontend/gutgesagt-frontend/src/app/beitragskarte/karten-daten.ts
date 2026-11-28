@@ -1,6 +1,6 @@
 import { BaseContentResult, BaseSearchResult, ContentReference } from '../services/dtos/commonDtos';
 import { ContentResult } from '../services/dtos/contributionDtos';
-import { BeitragZustand, Einwurf, AusformuliertIn } from '../services/einwurf.service';
+import { BeitragZustand, Einwurf, AusformuliertIn, Satz } from '../services/einwurf.service';
 import { CONTENT_TYPE_REGISTRY, resolveContentType } from '../shared/content-type-registry';
 import { Plattform, plattformAusUrl, plattformName } from '../shared/plattform';
 import { KETTEN_ICONS } from '../shared/fangkorb-texte';
@@ -119,6 +119,13 @@ export interface EinwurfSatz {
   text: string;
   /** Die Zahl der Beitraege aus genau diesem Satz; 0, solange keiner mit ihm verknuepft ist. */
   beitraege: number;
+  /**
+   * Wer den Satz gespeichert hat, wie in der Destillier-Ansicht (Zusammen-Review C1):
+   * "du" beim eigenen, sonst der Anzeigename, den die Schnittstelle an Angemeldete
+   * liefert ("Mitglied" ohne Namen). null, wenn der Server nichts dazu sagt (ohne
+   * Anmeldung): dann steht keine Person am Satz.
+   */
+  person: string | null;
 }
 
 /** Ein Beitrag aus dem Einwurf - was das Sheet braucht, um ihn nachzuladen. */
@@ -508,6 +515,20 @@ export function beitraegeVonEinwurf(einwurf: Einwurf): EinwurfBeitrag[] {
 }
 
 /**
+ * Die Person am Satz (Zusammen-Review C1): nur, was dasselbe Publikum in der
+ * Destillier-Ansicht schon sieht. Ohne Kennzeichen und ohne Namen keine Person.
+ */
+function satzPerson(satz: Satz): string | null {
+  if (satz.ist_eigener_satz === true) {
+    return 'du';
+  }
+  if (satz.user_name) {
+    return satz.user_name;
+  }
+  return satz.ist_eigener_satz === false ? 'Mitglied' : null;
+}
+
+/**
  * Ein Einwurf als eine Karte: Herkunft im Kopf, der Inhalt als Titel, die Saetze
  * innen.
  *
@@ -531,6 +552,7 @@ export function ausEinwurf(einwurf: Einwurf): KartenDaten {
     // Nur sichtbare zaehlen, wie unter ``beitraege`` (#507): Sonst truege der Satz
     // einen Haken, waehrend der Kopf "Beitrag geloescht" sagt.
     beitraege: links.filter((link) => link.draft_id === satz.id && istSichtbar(link)).length,
+    person: satzPerson(satz),
   }));
 
   return {

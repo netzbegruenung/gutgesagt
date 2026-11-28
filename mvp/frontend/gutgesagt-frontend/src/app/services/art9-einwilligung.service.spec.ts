@@ -8,6 +8,7 @@ import { environment } from '../../environments/environment';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { MEILENSTEINE_GESEHEN_SCHLUESSEL } from '../meine-beitraege/meilenstein-merker';
 import { KOMMENTAR_ENTWURF_SCHLUESSEL } from '../beitragsformular/kommentar-entwurf';
+import { WEGMARKEN_GERAET_SCHLUESSEL } from '../shared/wegmarken-geraet/wegmarken-geraet';
 import {
   Art9EinwilligungService,
   Art9EinwilligungStand,
@@ -90,12 +91,14 @@ describe('Art9EinwilligungService', () => {
 
   it('raeumt beim Start ohne Einwilligung den Merker der Meilensteine in diesem Browser auf (#351)', () => {
     localStorage.setItem(MEILENSTEINE_GESEHEN_SCHLUESSEL, '["einwurf-1"]');
+    localStorage.setItem(WEGMARKEN_GERAET_SCHLUESSEL, '["neugier-1"]');
     service.starten();
     anmeldung.next(angemeldet('kim'));
 
     http.expectOne(ADRESSE).flush(stand(false));
 
     expect(localStorage.getItem(MEILENSTEINE_GESEHEN_SCHLUESSEL)).toBeNull();
+    expect(localStorage.getItem(WEGMARKEN_GERAET_SCHLUESSEL)).toBeNull();
   });
 
   it('laesst den Merker mit Einwilligung stehen', () => {
@@ -196,11 +199,13 @@ describe('Art9EinwilligungService', () => {
 
   it('entfernt beim Widerruf den Merker der angezeigten Meilensteine (#351)', () => {
     localStorage.setItem(MEILENSTEINE_GESEHEN_SCHLUESSEL, '["einwurf-1"]');
+    localStorage.setItem(WEGMARKEN_GERAET_SCHLUESSEL, '["neugier-1"]');
 
     service.widerrufen().subscribe();
     http.expectOne({ method: 'DELETE', url: ADRESSE }).flush(null);
 
     expect(localStorage.getItem(MEILENSTEINE_GESEHEN_SCHLUESSEL)).toBeNull();
+    expect(localStorage.getItem(WEGMARKEN_GERAET_SCHLUESSEL)).toBeNull();
   });
 
   it('entfernt beim Widerruf den Kommentar-Entwurf des Tabs (E1)', () => {

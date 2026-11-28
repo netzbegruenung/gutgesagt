@@ -137,6 +137,10 @@ class EinwurfNichtGefunden(LookupError):
     """Den angefragten Einwurf gibt es nicht."""
 
 
+class SatzNichtGefunden(LookupError):
+    """Den gewaehlten Satz gibt es zu diesem Einwurf nicht (geloescht oder fremder Einwurf)."""
+
+
 class AktionNichtErlaubt(PermissionError):
     """Die Person darf diese Aktion an diesem Einwurf nicht ausfuehren."""
 

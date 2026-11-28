@@ -286,7 +286,6 @@ class TestSaison:
         tage = _dienst(speicher).quest_tage(
             f"{alt[0]}-0",
             [datetime(2026, 11, 17, tzinfo=timezone.utc)],
-            datetime(2026, 11, 22, tzinfo=timezone.utc),
         )
         assert tage == {LAUFENDE: 1}
 
@@ -484,8 +483,6 @@ def _utc(tag: date, stunde=12) -> datetime:
 
 
 class TestQuestPunkte:
-    GRENZE = _utc(HEUTE) - timedelta(days=3)
-
     def _erreicht(self, speicher, woche=VORIGE):
         speicher.quest_zeilen[(TEAM, woche)] = Quest(*TEAM, woche, "klima", 3)
         speicher.zaehler[(TEAM, woche)] = {"beitraege": 3}
@@ -494,43 +491,38 @@ class TestQuestPunkte:
         speicher = Speicher(_team(5))
         self._erreicht(speicher)
 
-        tage = _dienst(speicher).quest_tage(
-            f"{TEAM[0]}-0", [_utc(date(2026, 11, 17))], self.GRENZE
-        )
+        tage = _dienst(speicher).quest_tage(f"{TEAM[0]}-0", [_utc(date(2026, 11, 17))])
 
         assert tage == {LAUFENDE: 1}
 
-    def test_beitrag_juenger_als_drei_tage_noch_nicht(self):
+    def test_beitrag_zaehlt_ab_dem_speichern(self):
+        """Keine Wartezeit mehr (ADR 0004, Ergaenzung 28.11.2026)."""
         speicher = Speicher(_team(5))
         self._erreicht(speicher)
-        # Sonntag der Quest-Woche, heute Mittwoch: noch keine drei Tage
+        # Sonntag der Quest-Woche spaet abends, heute Mittwoch: zaehlt schon
         tage = _dienst(speicher).quest_tage(
-            f"{TEAM[0]}-0", [_utc(date(2026, 11, 22), 23)], self.GRENZE
+            f"{TEAM[0]}-0", [_utc(date(2026, 11, 22), 23)]
         )
-        assert tage == {}
+        assert tage == {LAUFENDE: 1}
 
     def test_ohne_beitrag_in_der_woche_keine(self):
         speicher = Speicher(_team(5))
         self._erreicht(speicher)
-        tage = _dienst(speicher).quest_tage(
-            f"{TEAM[0]}-0", [_utc(date(2026, 11, 10))], self.GRENZE
-        )
+        tage = _dienst(speicher).quest_tage(f"{TEAM[0]}-0", [_utc(date(2026, 11, 10))])
         assert tage == {}
 
     def test_verfehlt_keine(self):
         speicher = Speicher(_team(5))
         speicher.quest_zeilen[(TEAM, VORIGE)] = Quest(*TEAM, VORIGE, "klima", 3)
         speicher.zaehler[(TEAM, VORIGE)] = {"beitraege": 2}
-        tage = _dienst(speicher).quest_tage(
-            f"{TEAM[0]}-0", [_utc(date(2026, 11, 17))], self.GRENZE
-        )
+        tage = _dienst(speicher).quest_tage(f"{TEAM[0]}-0", [_utc(date(2026, 11, 17))])
         assert tage == {}
 
     def test_laufende_woche_zaehlt_nicht(self):
         speicher = Speicher(_team(5))
         self._erreicht(speicher, LAUFENDE)
         tage = _dienst(speicher).quest_tage(
-            f"{TEAM[0]}-0", [_utc(date(2026, 11, 17)), _utc(LAUFENDE)], _utc(HEUTE)
+            f"{TEAM[0]}-0", [_utc(date(2026, 11, 17)), _utc(LAUFENDE)]
         )
         assert tage == {}
 
@@ -541,24 +533,19 @@ class TestQuestPunkte:
         konto = speicher.mitglieder[0].konto
         dienst = _dienst(speicher)
 
-        assert dienst.quest_tage(konto, [_utc(date(2026, 11, 17))], self.GRENZE) == {}
-        assert dienst.quest_tage(konto, [_utc(date(2026, 11, 20))], self.GRENZE) == {
-            LAUFENDE: 1
-        }
+        assert dienst.quest_tage(konto, [_utc(date(2026, 11, 17))]) == {}
+        assert dienst.quest_tage(konto, [_utc(date(2026, 11, 20))]) == {LAUFENDE: 1}
 
     def test_ohne_deckende_einwilligung_keine(self):
         speicher = Speicher(_team(5) + [Mitglied("alt", TEAM, FRUEHER)])
         self._erreicht(speicher)
-        assert (
-            _dienst(speicher).quest_tage("alt", [_utc(date(2026, 11, 17))], self.GRENZE)
-            == {}
-        )
+        assert _dienst(speicher).quest_tage("alt", [_utc(date(2026, 11, 17))]) == {}
 
     def test_ohne_schalter_keine(self):
         repository = MagicMock()
         assert (
             _dienst(repository, settings=OHNE_QUESTS).quest_tage(
-                "konto", [_utc(date(2026, 11, 17))], self.GRENZE
+                "konto", [_utc(date(2026, 11, 17))]
             )
             == {}
         )

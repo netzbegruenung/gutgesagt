@@ -97,12 +97,37 @@ async def test_punkte_zustimmung_ohne_eigene_und_ohne_startkonten():
     assert quellen.ausgenommen == {KIM, START}
 
 
-async def test_punkte_beitrag_zaehlt_erst_nach_drei_tagen():
-    quellen = _Quellen([_beitrag(2.9), _beitrag(3), _beitrag(4)])
+async def test_punkte_beitrag_zaehlt_ab_dem_speichern():
+    """Keine Wartezeit mehr (ADR 0004, Ergaenzung 28.11.2026): auch frisch gespeichert."""
+    quellen = _Quellen([_beitrag(0), _beitrag(2.9), _beitrag(3), _beitrag(4)])
 
     stand = await _service(quellen).punkte(KIM)
 
-    assert stand.tun == 2
+    assert stand.tun == 4
+
+
+async def test_punkte_frische_beitraege_je_tag_gedeckelt():
+    """Der Tagesdeckel bleibt der Schutz vor Punkte-Spam, auch fuer Frisches."""
+    quellen = _Quellen([_beitrag(0) for _ in range(10)])
+
+    stand = await _service(quellen).punkte(KIM)
+
+    assert stand.tun == 3
+
+
+async def test_sperre_nimmt_die_punkte_fuers_tun_sofort_wieder():
+    """
+    Ein gesperrter Beitrag steht nicht mehr unter den sichtbaren (Qdrant-Filter in
+    sichtbare_beitraege); seine Punkte fallen beim naechsten Abruf weg.
+    """
+    frisch = _beitrag(0)
+    quellen = _Quellen([frisch, _beitrag(5)])
+    service = _service(quellen)
+    assert (await service.punkte(KIM)).tun == 2
+
+    quellen.beitraege.remove(frisch)
+
+    assert (await service.punkte(KIM)).tun == 1
 
 
 async def test_punkte_tun_mit_ausformulierten_einwuerfen_je_tag_gedeckelt():
@@ -114,8 +139,8 @@ async def test_punkte_tun_mit_ausformulierten_einwuerfen_je_tag_gedeckelt():
     stand = await _service(quellen).punkte(KIM)
 
     assert stand.tun == 3 + 1
-    # Einwuerfe warten wie Beitraege drei Tage.
-    assert quellen.einwuerfe_bis == JETZT - timedelta(days=3)
+    # Einwuerfe zaehlen wie Beitraege ab der Verknuepfung, ohne Wartezeit.
+    assert quellen.einwuerfe_bis == JETZT
 
 
 async def test_punkte_bewerten_je_tag_eigens_gedeckelt():
@@ -285,6 +310,22 @@ class _QuellenImZeitraum(_Quellen):
         return self.zustimmungen_im_zeitraum
 
 
+async def test_saisonpunkte_der_rangliste_zaehlen_frische_beitraege_sofort():
+    """
+    Die Rangliste (#793) holt die Saisonpunkte ueber punkte(kennung, zeitraum): Ein
+    heute gespeicherter Beitrag zaehlt dort sofort, ein gesperrter nicht mehr.
+    """
+    heute = JETZT.date()
+    frisch = _beitrag(0)
+    quellen = _QuellenImZeitraum([frisch], nutzung={})
+    service = _service(quellen)
+
+    assert (await service.punkte(KIM, (heute - timedelta(days=6), heute))).tun == 1
+
+    quellen.beitraege.remove(frisch)
+    assert (await service.punkte(KIM, (heute - timedelta(days=6), heute))).tun == 0
+
+
 async def test_punkte_im_zeitraum_zaehlen_nur_tage_der_saison():
     """Saisonpunkte (#793): Tun, Bewerten, Nutzung und Zustimmung nur aus der Saison."""
     heute = JETZT.date()
@@ -319,7 +360,7 @@ async def test_quest_punkte_zaehlen_fuer_die_saison_ihrer_quest_woche():
     """
     von, bis = date(2026, 10, 5), date(2026, 10, 25)  # Mo bis So, drei Wochen
     quellen = _QuellenImZeitraum([], nutzung={})
-    quest_tage = lambda user_id, erstellt, grenze: {  # noqa: E731
+    quest_tage = lambda user_id, erstellt: {  # noqa: E731
         date(2026, 10, 5): 1,  # Woche ab 28.09., vor der Saison
         date(2026, 10, 19): 1,  # Woche ab 12.10., mitten in der Saison
         date(2026, 10, 26): 2,  # Woche ab 19.10., letzte Saisonwoche, zwei Teams
@@ -350,7 +391,7 @@ async def test_scheitern_der_quests_macht_den_stand_unvollstaendig():
     beitrag = _beitrag(10)
     quellen = _QuellenImZeitraum([beitrag], nutzung={beitrag.id: 1}, zustimmungen=1)
 
-    def kaputt(user_id, erstellt, grenze):
+    def kaputt(user_id, erstellt):
         raise RuntimeError("PostgreSQL weg")
 
     dienst = PunkteService(

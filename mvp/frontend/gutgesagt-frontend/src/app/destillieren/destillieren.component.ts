@@ -21,7 +21,9 @@ import {
   REIHE_PARAM,
   TAB_PARAM,
 } from './destillier-uebergabe.service';
-import { EINWURF_PARAM } from './einwurf-adresse';
+import { EINWURF_PARAM, SATZ_PARAM } from './einwurf-adresse';
+import { DESTILLIER_MOMENT_MS, DestillierMomentService } from './destillier-moment.service';
+import { DestillierMomentComponent } from './destillier-moment.component';
 import {
   FangkorbTab,
   LEER_GEFISCHT,
@@ -88,12 +90,21 @@ export const TYPEN: ReadonlyArray<{ wert: Beitragstyp; name: string; erlaeuterun
     Cc0HinweisComponent,
     EinwilligungHinweisComponent,
     EinwurfThemenComponent,
+    DestillierMomentComponent,
   ],
   templateUrl: './destillieren.component.html',
   styleUrls: ['./destillieren.component.css'],
 })
 export class DestillierenComponent implements OnInit, OnDestroy {
   private readonly einwilligungZustand = inject(Art9EinwilligungZustand);
+  private readonly destillierMoment = inject(DestillierMomentService);
+  /**
+   * Der Destillier-Moment (V2, Entscheidung 28.11.2026): der eben destillierte Satz des
+   * vorigen Einwurfs, als Statuszeile ueber diesem. Steht DESTILLIER_MOMENT_MS lang oder
+   * bis zur naechsten Eingabe; null ohne Moment.
+   */
+  momentSatz: string | null = null;
+  private momentTimer: ReturnType<typeof setTimeout> | null = null;
   readonly satzLimit = SATZ_LIMIT;
   readonly typen = TYPEN;
   readonly consentHinweis = CONSENT_HINWEIS_SATZ;
@@ -104,6 +115,11 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   });
   einwurf: Einwurf | null = null;
   schritt: 'satz' | 'typwahl' = 'satz';
+  /**
+   * Der fremde Satz, mit dem ausformuliert wird ("Mit diesem Satz ausformulieren",
+   * Entscheidung 28.11.2026); null mit dem eigenen. Steht als ?satz=<id> in der Adresse.
+   */
+  gewaehlterSatz: Satz | null = null;
   typ: Beitragstyp = 'commentary';
   laedt = true;
   arbeitet = false;
@@ -138,6 +154,9 @@ export class DestillierenComponent implements OnInit, OnDestroy {
     this.satz.valueChanges
       .pipe(debounceTime(AUTOSAVE_VERZOEGERUNG_MS), takeUntil(this.destroy$))
       .subscribe(() => this.satzSpeichern());
+
+    // Die naechste Eingabe nimmt den Destillier-Moment weg: Jetzt geht es um diesen Einwurf.
+    this.satz.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => this.momentAusblenden());
   }
 
   /** Android friert die Seite beim App-Wechsel ein - vorher noch sichern. */
@@ -183,7 +202,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
    * Zwischengespeichert, solange Einwurf und Satz gleich bleiben.
    */
   get einwurfKopf(): KartenDaten | null {
-    return this.kopfband(this.satz.value.trim());
+    return this.kopfband(this.gewaehlterSatz?.sentence ?? this.satz.value.trim());
   }
 
   private kopfband(satz: string): KartenDaten | null {
@@ -285,9 +304,10 @@ export class DestillierenComponent implements OnInit, OnDestroy {
    */
   private schrittSetzen(schritt: 'satz' | 'typwahl'): void {
     this.schritt = schritt;
+    const satzId = schritt === 'typwahl' ? (this.gewaehlterSatz?.id ?? null) : null;
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { [SCHRITT_PARAM]: schritt === 'typwahl' ? 'typwahl' : null },
+      queryParams: { [SCHRITT_PARAM]: schritt === 'typwahl' ? 'typwahl' : null, [SATZ_PARAM]: satzId },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
@@ -310,6 +330,8 @@ export class DestillierenComponent implements OnInit, OnDestroy {
           this.uebergabe.zumNaechstenAusformulieren(einwurf.id);
           return;
         }
+        // Mit Satz ist der Einwurf jetzt destilliert: Das sagt der naechste (V2).
+        this.destillierMoment.merken(this.zuletztGespeichert);
         // Ist keiner mehr offen, geht es in den Tab, in dem der Einwurf jetzt liegt.
         this.uebergabe.zumNaechsten(einwurf.id, this.tabDesEinwurfs);
       },
@@ -349,12 +371,36 @@ export class DestillierenComponent implements OnInit, OnDestroy {
     if (!this.einwurf) {
       return;
     }
+    const satzId = this.gewaehlterSatz?.id;
     this.router.navigate([FORMULAR_PFAD[this.typ]], {
-      queryParams: { [EINWURF_PARAM]: this.einwurf.id },
+      queryParams: { [EINWURF_PARAM]: this.einwurf.id, ...(satzId ? { [SATZ_PARAM]: satzId } : {}) },
+    });
+  }
+
+  /**
+   * "Mit diesem Satz ausformulieren" an einem fremden Satz: weiter zur Typwahl wie mit dem
+   * eigenen, der fremde Satz wird Vorlage fuer den Titel (Entscheidung 28.11.2026). Ein
+   * eigener Satz im Feld wird vorher gespeichert, er geht nicht verloren.
+   */
+  mitSatzAusformulieren(satz: Satz): void {
+    if (this.arbeitet) {
+      return;
+    }
+    this.arbeitet = true;
+    this.fehler = null;
+    // Ein zu langer eigener Satz scheitert hier mit der Meldung "zu lang" (speicherfehler).
+    this.speichernWennGeaendert().subscribe({
+      next: () => {
+        this.arbeitet = false;
+        this.gewaehlterSatz = satz;
+        this.schrittSetzen('typwahl');
+      },
+      error: (error) => this.speicherfehler(error),
     });
   }
 
   zurueckZumSatz(): void {
+    this.gewaehlterSatz = null;
     this.schrittSetzen('satz');
   }
 
@@ -387,6 +433,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   };
 
   ngOnDestroy(): void {
+    this.momentAusblenden();
     this.navigation.unregisterBeforeBack(this.satzSichernVorZurueck);
     // Wer innerhalb der App wegnavigiert, verliert den Satz nicht.
     this.satzSpeichern();
@@ -397,19 +444,25 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   private laden(id: string | null): void {
     this.einwurf = null;
     this.schritt = 'satz';
+    this.gewaehlterSatz = null;
     this.typ = 'commentary';
     this.arbeitet = false;
     this.leer = null;
     this.imAnderenAnzahl = null;
     this.fehler = null;
     this.laedt = true;
+    this.momentAusblenden();
 
     if (!id) {
       this.naechstenOeffnen();
       return;
     }
+    // Abholen sofort (Frist), zeigen erst mit dem geladenen Einwurf: Sonst liefen die
+    // sechs Sekunden schon waehrend des Ladens ab.
+    const moment = this.destillierMoment.abholen();
 
     const gewuenschterSchritt = this.route.snapshot?.queryParamMap?.get(SCHRITT_PARAM) ?? null;
+    const gewaehlteSatzId = this.route.snapshot?.queryParamMap?.get(SATZ_PARAM) ?? null;
 
     this.einwurfService.einwurfLaden(id).subscribe({
       next: (einwurf) => {
@@ -419,10 +472,15 @@ export class DestillierenComponent implements OnInit, OnDestroy {
         // Aus dem Fangkorb kommt "Ausformulieren" direkt in die Typwahl - aber nur
         // mit eigenem Satz. Ohne ihn gibt es nichts auszuformulieren, dann steht
         // wie sonst das Satzfeld da.
-        if (gewuenschterSchritt === 'typwahl' && this.zuletztGespeichert.trim()) {
+        // Mit ?satz= ein fremder Satz (Neustart in der Typwahl); gibt es ihn nicht mehr,
+        // gilt wie sonst der eigene.
+        this.gewaehlterSatz =
+          (gewaehlteSatzId && this.fremdeSaetze.find((satz) => satz.id === gewaehlteSatzId)) || null;
+        if (gewuenschterSchritt === 'typwahl' && (this.gewaehlterSatz || this.zuletztGespeichert.trim())) {
           this.schritt = 'typwahl';
         }
         this.laedt = false;
+        this.momentEinblenden(moment);
       },
       error: (error) => {
         this.logger.error('Einwurf konnte nicht geladen werden', error);
@@ -496,6 +554,8 @@ export class DestillierenComponent implements OnInit, OnDestroy {
         // der History stehen, und das System-Zurueck liefe von hier aus wieder in
         // dieselbe Weiterleitung.
         if (nach) {
+          // Kein naechster Einwurf: Der Destillier-Moment bleibt liegen, der Fangkorb
+          // zeigt ihn (Zwei-Konten-Rundgang 28.11.2026, Fund 10).
           this.einwurfService.rundeBeginnen();
           tabMerken(tab ?? 'ausformulieren');
           this.router.navigate(['/fangkorb'], { replaceUrl: true });
@@ -504,11 +564,28 @@ export class DestillierenComponent implements OnInit, OnDestroy {
         this.leerGefischt('destillieren');
       },
       error: (error) => {
+        this.destillierMoment.verwerfen();
         this.logger.error('Fangkorb konnte nicht geladen werden', error);
         this.laedt = false;
         this.fehler = 'Der Fangkorb konnte nicht geladen werden.';
       },
     });
+  }
+
+  private momentEinblenden(satz: string | null): void {
+    if (!satz) {
+      return;
+    }
+    this.momentSatz = satz;
+    this.momentTimer = setTimeout(() => this.momentAusblenden(), DESTILLIER_MOMENT_MS);
+  }
+
+  private momentAusblenden(): void {
+    if (this.momentTimer !== null) {
+      clearTimeout(this.momentTimer);
+      this.momentTimer = null;
+    }
+    this.momentSatz = null;
   }
 
   /** Der Tab, auf den der leere Zustand zeigt. */
@@ -539,6 +616,8 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   private leerGefischt(tab: FangkorbTab): void {
     this.laedt = false;
     this.leer = tab;
+    // Kam ein Satz mit, steht der Destillier-Moment ueber "Leer gefischt" (Fund 10)
+    this.momentEinblenden(this.destillierMoment.abholen());
     this.anderenZaehlen();
   }
 
