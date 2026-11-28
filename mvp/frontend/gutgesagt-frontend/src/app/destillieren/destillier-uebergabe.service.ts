@@ -30,6 +30,12 @@ export interface Vorbefuellung {
   einwurfId: string;
   /** Der eigene Satz - er wird der Titel. */
   titel: string;
+  /**
+   * Der gewaehlte Satz, wenn es ihn noch gibt; sonst null, dann gilt wie bei ``titel`` der
+   * eigene. Die Formulare nehmen ihn fuer die Verknuepfung, damit sie nicht auf einen
+   * geloeschten Satz zeigt (422).
+   */
+  satzId?: string | null;
   /** Der Link des Einwurfs, ohne Tracking-Parameter - er wird die Herkunft. */
   url: string | null;
   /** Der Einwurf als Kopf ueber dem Formular: Sandband, Link, der Satz. */
@@ -70,11 +76,12 @@ export class DestillierUebergabeService {
         const karte = ausEinwurf(einwurf);
         // Der gewaehlte Satz, auch ein fremder (Entscheidung 28.11.2026); gibt es ihn
         // nicht mehr, der eigene wie bisher.
-        const gewaehlt = satzId ? einwurf.drafts?.find((satz) => satz.id === satzId)?.sentence : undefined;
-        const titel = gewaehlt ?? einwurf.own_draft ?? '';
+        const gewaehlt = satzId ? einwurf.drafts?.find((satz) => satz.id === satzId) : undefined;
+        const titel = gewaehlt?.sentence ?? einwurf.own_draft ?? '';
         return {
           einwurfId: einwurf.id,
           titel,
+          satzId: gewaehlt?.id ?? null,
           url: einwurf.url ? trackingParameterEntfernen(einwurf.url) : null,
           themen: (einwurf.themen ?? []).map((t) => t.schluessel),
           kopf: karte.einwurfAngaben ? { ...karte, einwurfAngaben: { ...karte.einwurfAngaben, kopfSatz: titel || undefined } } : karte,

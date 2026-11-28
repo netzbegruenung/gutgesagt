@@ -385,11 +385,12 @@ export class DestillierenComponent implements OnInit, OnDestroy {
    * eigener Satz im Feld wird vorher gespeichert, er geht nicht verloren.
    */
   mitSatzAusformulieren(satz: Satz): void {
-    if (this.arbeitet || this.satz.value.trim().length > SATZ_LIMIT) {
+    if (this.arbeitet) {
       return;
     }
     this.arbeitet = true;
     this.fehler = null;
+    // Ein zu langer eigener Satz scheitert hier mit der Meldung "zu lang" (speicherfehler).
     this.speichernWennGeaendert().subscribe({
       next: () => {
         this.arbeitet = false;

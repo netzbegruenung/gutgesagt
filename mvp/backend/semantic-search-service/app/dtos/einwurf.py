@@ -238,8 +238,8 @@ class AusformuliertInResponse(BaseModel):
 
     ``processed_by`` ist der Ausformulierer, nicht zwingend der Autor des Beitrags;
     die Kennung sehen nur Admins (#385).
-    ``draft_id`` ist der ausformulierte Satz; None, wenn die Person ihren Satz
-    spaeter geleert hat. ``content_type`` ist None bei Verknuepfungen aus der Zeit
+    ``draft_id`` ist der ausformulierte Satz, der eigene oder der einer anderen Person
+    zum selben Einwurf; None, wenn dessen Person ihn spaeter geleert hat. ``content_type`` ist None bei Verknuepfungen aus der Zeit
     vor Fangkorb v2.
     ``zustand`` ist der Zustand des Beitrags (#507); None, wenn der Suchindex ihn
     nicht liefern konnte.

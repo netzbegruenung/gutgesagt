@@ -525,6 +525,17 @@ describe('BeitragGespeichertComponent', () => {
       sessionStorage.removeItem(FILTER_SCHLUESSEL);
     });
 
+    it('nennt beim fremden Satz (Mit diesem Satz ausformulieren) dessen Person', async () => {
+      geladenerEinwurf = of(
+        ausgeformt({
+          links: [{ content_id: 'k-1', content_type: 'commentary', draft_id: 's-0', processed_by: null, processed_at: '2026-11-28T10:05:00Z' }],
+        }),
+      );
+      await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
+
+      expect(zeilen()[1]).toBe('⚗️ auf den Punkt gebracht von Lena');
+    });
+
     it('nennt beim eigenen Einwurf "von dir" und führt zu den eigenen Einwürfen', async () => {
       geladenerEinwurf = of(ausgeformt({ ist_eigener_einwurf: true }));
       await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });

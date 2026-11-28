@@ -86,6 +86,7 @@ describe('AddPostWorkflowComponent', () => {
   });
 
   it('nimmt einen gewaehlten fremden Satz aus der Adresse fuer Vorbefuellung und Verknuepfung', () => {
+    uebergabe.vorbefuellungLaden.and.returnValue(of({ einwurfId: 'e-1', titel: 'Satz von Lena', url: null, satzId: 's-fremd' }));
     params.next(convertToParamMap({ [EINWURF_PARAM]: 'e-1', [SATZ_PARAM]: 's-fremd' }));
     spyOn(TestBed.inject(Router), 'navigate');
 
@@ -93,5 +94,15 @@ describe('AddPostWorkflowComponent', () => {
 
     expect(uebergabe.vorbefuellungLaden).toHaveBeenCalledWith('e-1', 's-fremd');
     expect(uebergabe.mitBeitragVerknuepfen).toHaveBeenCalledOnceWith('e-1', 'p-1', 'post', 's-fremd');
+  });
+
+  it('verknuepft ohne Satz-ID, wenn es den gewaehlten Satz nicht mehr gibt (kein 422)', () => {
+    uebergabe.vorbefuellungLaden.and.returnValue(of({ einwurfId: 'e-1', titel: 'Mein Satz', url: null, satzId: null }));
+    params.next(convertToParamMap({ [EINWURF_PARAM]: 'e-1', [SATZ_PARAM]: 's-weg' }));
+    spyOn(TestBed.inject(Router), 'navigate');
+
+    component.onSuccess(GESPEICHERT);
+
+    expect(uebergabe.mitBeitragVerknuepfen).toHaveBeenCalledOnceWith('e-1', 'p-1', 'post', null);
   });
 });

@@ -93,13 +93,14 @@ describe('DestillierUebergabeService', () => {
       ],
     } as unknown as Einwurf;
     einwurfService.einwurfLaden.and.returnValue(of(einwurf));
-    const titel: string[] = [];
+    const ergebnis: Array<[string, string | null | undefined]> = [];
 
-    service.vorbefuellungLaden('id-1', 's-fremd').subscribe((v) => titel.push(v.titel));
-    service.vorbefuellungLaden('id-1', 's-weg').subscribe((v) => titel.push(v.titel));
-    service.vorbefuellungLaden('id-1').subscribe((v) => titel.push(v.titel));
+    service.vorbefuellungLaden('id-1', 's-fremd').subscribe((v) => ergebnis.push([v.titel, v.satzId]));
+    service.vorbefuellungLaden('id-1', 's-weg').subscribe((v) => ergebnis.push([v.titel, v.satzId]));
+    service.vorbefuellungLaden('id-1').subscribe((v) => ergebnis.push([v.titel, v.satzId]));
 
-    expect(titel).toEqual(['Satz von Lena', 'Mein Satz', 'Mein Satz']);
+    // Ein geloeschter Satz faellt auf den eigenen zurueck, auch fuer die Verknuepfung
+    expect(ergebnis).toEqual([['Satz von Lena', 's-fremd'], ['Mein Satz', null], ['Mein Satz', null]]);
   });
 
   it('gibt den gewaehlten Satz an die Verknuepfung weiter', () => {
