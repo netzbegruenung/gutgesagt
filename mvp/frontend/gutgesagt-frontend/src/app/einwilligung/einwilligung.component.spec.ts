@@ -149,6 +149,13 @@ describe('EinwilligungComponent', () => {
       });
     }
 
+    it('zeigt den Satz nicht bei einem neuen Stand der Nutzungsbedingungen (früher schon zugestimmt)', () => {
+      starten('/search');
+      standLiefern(stand({ nutzungsbedingungen: { ...NB_FEHLT, stand: '2026-11-01', zugestimmt_am: '2026-11-02T10:00:00Z' } }));
+      expect(el().querySelector('[data-testid=nb-haekchen]')).not.toBeNull();
+      expect(el().querySelector('[data-testid=letzter-schritt]')).toBeNull();
+    });
+
     it('zeigt den Satz nicht, wenn nur die Einwilligung fehlt (Nutzungsbedingungen schon zugestimmt)', () => {
       starten('/einladung');
       standLiefern(stand({ nutzungsbedingungen: { ...NB_FEHLT, zugestimmt: true, stand: '2026-11-19' } }));

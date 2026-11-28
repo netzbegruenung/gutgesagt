@@ -134,10 +134,10 @@ export class EinwilligungComponent implements OnInit {
 
   /**
    * Die App hat hierher umgeleitet (returnUrl, etwa nach dem Teamlink) und fragt die
-   * Nutzungsbedingungen zum ersten Mal: Danach geht es gleich weiter (UX-Check 28.11.).
+   * Nutzungsbedingungen zum ersten Mal (nicht bei neuem Stand): Danach geht es gleich weiter (UX-Check 28.11.).
    */
   get letzterSchritt(): boolean {
-    return this.nbNoetig && !!this.sicheresZiel();
+    return this.nbNoetig && !this.stand?.nutzungsbedingungen?.zugestimmt_am && !!this.sicheresZiel();
   }
 
   /** Beim Einwilligen kam 400: Der Wortlaut hat sich seit dem Laden geaendert. */
