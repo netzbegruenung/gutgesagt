@@ -293,7 +293,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   des Teams einbeziehen (gebaut, T17); später, mit eigener Einwilligung
   und eigenem Schalter, die Teams der aktuellen Saison am Anzeigenamen zeigen.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a über eine eigene,
-  ausdrückliche Einwilligung je Team (Wortlaut `team-2026-11-26`, Knopf „Ja, speichert, dass ich
+  ausdrückliche Einwilligung je Team (Wortlaut `team-2026-11-28`, vorher `team-2026-11-26`, Knopf „Ja, speichert, dass ich
   im Team X bin“, gleichwertig „Nein, ohne Team weiter“), getrennt von der Art.-9-Einwilligung
   und von „Punkte und Meilensteine“; für die Anzeige am Namen eine zweite, eigene Einwilligung
   (`team-oeffentlich-2026-11-25`). DSE „Teams“.
@@ -398,7 +398,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   und, ab 20 Mitgliedern, am laufenden Tag bis zur letzten vollen Stunde gemeinsam bewirkt hat
   (Schalter `team_live`, nur für Veranstaltungen wie die BDK, Jura-Akte 28.11.2026), und ihnen
   ein gemeinsames Wochenziel aus dem Bedarf geben.
-- **Rechtsgrundlage:** die Team-Einwilligung aus T13 (Wortlaut `team-2026-11-26`), die die
+- **Rechtsgrundlage:** die Team-Einwilligung aus T13 (Wortlaut `team-2026-11-26` oder `team-2026-11-28`), die die
   Team-Summe ausdrücklich nennt (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a). Für Quest-Punkte
   an der Person zusätzlich die Einwilligung aus T16 im Wortlaut `spielgefuehl-2026-11-28`, der
   die Quest-Punkte nennt (siehe „Offen“).

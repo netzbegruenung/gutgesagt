@@ -97,8 +97,8 @@ PAKET_SCHALTER = (
         umgebungsvariable="SEMANTIC_SEARCH_TEAMS_AKTIV",
         erklaerung=(
             "Paket Teams: Teams über Einladungen (Teamfelder an der Einladung, Beitreten "
-            "mit eigener Einwilligung, „Meine Teams“), der Team-Fortschritt der letzten "
-            "Woche und der Vertrauenssatz beim Teambeitritt. Aus: Einladungen wie "
+            "mit eigener Einwilligung, „Meine Teams“) und der Team-Fortschritt der "
+            "letzten Woche. Aus: Einladungen wie "
             "bisher, Teamfelder werden ignoriert."
         ),
         einschalt_hinweis=(

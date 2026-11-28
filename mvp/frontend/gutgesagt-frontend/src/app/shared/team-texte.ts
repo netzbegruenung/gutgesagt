@@ -2,7 +2,7 @@
  * Texte der Teams (GLOSSARY.md „Team“, „Teamlink“, „Mitgliedschaft“), an einer Stelle,
  * damit Begrüßung, „Meine Teams“ und Datenschutzerklärung nicht auseinanderlaufen.
  *
- * Der Wortlaut der Einwilligung selbst (Kennung `team-2026-11-26`) und die beiden
+ * Der Wortlaut der Einwilligung selbst (Kurzwortlaut, Kennung `team-2026-11-28`) und die beiden
  * Knöpfe stehen nicht hier, sondern im Backend (`domain/teams.py`); das Frontend zeigt,
  * was `POST /api/v1/einladungen/pruefen` liefert (`einwilligung_text`, `knopf_ja`,
  * `knopf_nein`), wie bei der Art.-9-Einwilligung (docs/ART9_EINWILLIGUNG.md).
@@ -11,56 +11,25 @@
  * Rechtstexte ändern sich nur nach juristischer Prüfung (CODING_STANDARDS.md).
  */
 
-import { TeamArt } from './teams/teams';
-
 /** Name der eigenen Sammlung, in „Meine Beiträge“ und in der Datenschutzerklärung. */
 export const MEINE_TEAMS_TITEL = 'Meine Teams';
 
 /** Der Widerruf der Einwilligung für ein Team; löscht die Mitgliedschaft sofort. */
 export const TEAM_VERLASSEN = 'Team verlassen';
 
-/** Kopf der Begrüßung vor dem Beitritt; die Nummer ist die voraussichtliche. */
-export function teamBegruessungTitel(team: string, nummer: number): string {
-  return `Herzlich willkommen im Team ${team}! Du wärst Nr. ${nummer}.`;
-}
-
 /**
- * Wie viele schon dabei sind, unter der Begrüßung (Leerzustände 26.11.): bei 0 bis 3 nach
- * Anfang statt „Noch ist niemand dabei.“, ab 4 die Zahl wie bisher. Steht nicht im
- * Wortlaut der Einwilligung.
- *
- * Die Nummern werden nach einem Austritt nicht neu vergeben (`naechste_nummer` zählt
- * weiter). „Anfang“ und „die ersten“ stehen deshalb nur, solange niemand ausgetreten ist,
- * also die nächste Nummer genau auf die Mitglieder folgt; sonst die Zahl ohne Wertung,
- * damit der Satz nicht „Du wärst Nr. 5.“ darüber widerspricht.
+ * Aufklapper unter den Knöpfen, wortgleich aus der juristischen Prüfung des Kurzwortlauts
+ * (28.11.2026, Kennung `team-2026-11-28`): kein Pflichtteil der ersten Ebene. Der Kurzwortlaut
+ * selbst steht sichtbar vor den Knöpfen und kommt vom Server, darunter sichtbar
+ * {@link TEAM_DATENSCHUTZ_HINWEIS}.
  */
-export function teamDabeiSatz(mitglieder: number, naechsteNummer: number): string {
-  const anzahl = Number.isFinite(mitglieder) ? Math.max(0, Math.floor(mitglieder)) : 0;
-  const vonAnfang = naechsteNummer === anzahl + 1;
-  if (anzahl === 0) {
-    return vonAnfang ? 'Mit dir fängt das Team an.' : 'Gerade ist niemand dabei.';
-  }
-  if (anzahl === 1) {
-    return vonAnfang ? 'Die erste Person ist schon dabei.' : '1 Person ist schon dabei.';
-  }
-  if (anzahl <= 3 && vonAnfang) {
-    return `Die ersten ${anzahl} sind schon dabei.`;
-  }
-  return `Schon ${anzahl} dabei.`;
-}
+export const TEAM_WORTLAUT_AUFKLAPPER: readonly string[] = [
+  `Das siehst nur du, in „Meine Beiträge“ unter „${MEINE_TEAMS_TITEL}“.`,
+  'Was bis zum Widerruf geschah, bleibt rechtmäßig.',
+];
 
-/**
- * Was vor der Frage steht (juristische Vorprüfung 24.11.2026): was gespeichert wird,
- * wer es sieht und wie man widerruft. Erst danach die beiden gleichwertigen Knöpfe.
- */
-export function teamBegruessungSaetze(team: string): readonly string[] {
-  return [
-    `Wenn du willst, speichern wir an deinem Konto, dass du im Team ${team} bist, mit deiner Nummer und dem Tag.`,
-    `Das siehst nur du, in „Meine Beiträge“ unter „${MEINE_TEAMS_TITEL}“.`,
-    'Weil Gut gesagt grüne Argumente sammelt, kann das zusammen mit dem Teamnamen auf deine politische Haltung und deinen Ort schließen lassen.',
-    `Du kannst das jederzeit unter „${MEINE_TEAMS_TITEL}“ mit „${TEAM_VERLASSEN}“ widerrufen, dann löschen wir es sofort.`,
-  ];
-}
+/** Beschriftung des Aufklappers (kein Rechtstext). */
+export const TEAM_WORTLAUT_AUFKLAPPER_TITEL = 'Wer sieht das? Was gilt nach dem Widerruf?';
 
 /**
  * Satz direkt über der Frage, nur bei einem Team nach Gruppe (Teamart „gruppe“,
@@ -68,24 +37,6 @@ export function teamBegruessungSaetze(team: string): readonly string[] {
  */
 export function teamGruppeSatz(gruppe: string): string {
   return `Dieses Team ist mit Zustimmung von ${gruppe} nach ihr benannt. Verantwortlich für Gut gesagt ist allein die Netzbegrünung; ${gruppe} bekommt keine Daten über dich.`;
-}
-
-/**
- * Vertrauenssatz beim Teambeitritt (Schalter `teamlink_vertrauenssatz`), wortgleich nach der
- * vorläufigen juristischen Einschätzung vom 26.11.2026 für den internen Test: nennt die
- * Team-Summe (team_fortschritt), zu der Mitglieder mit Einwilligung beitragen.
- */
-export const TEAM_VERTRAUENSSATZ = 'Beitreten heißt: Du zählst zu diesem Team und trägst zu seiner Summe bei.';
-
-/** Zweiter Satz, nur bei einem Team nach Gruppe: Ein Team nach Anlass ist nach keiner Gruppe benannt. */
-export const TEAM_VERTRAUENSSATZ_GRUPPE = 'Die Gruppe, nach der es benannt ist, bekommt keine Daten über dich.';
-
-/**
- * Der Vertrauenssatz zur Teamart: bei „gruppe“ beide Sätze, sonst (Anlass, Ort, Saison,
- * auch ohne Art von einem älteren Server) nur der erste.
- */
-export function teamVertrauenssatz(art: TeamArt | undefined): string {
-  return art === 'gruppe' ? `${TEAM_VERTRAUENSSATZ} ${TEAM_VERTRAUENSSATZ_GRUPPE}` : TEAM_VERTRAUENSSATZ;
 }
 
 /** Verweis unter den Knöpfen auf den Abschnitt der Datenschutzerklärung. */

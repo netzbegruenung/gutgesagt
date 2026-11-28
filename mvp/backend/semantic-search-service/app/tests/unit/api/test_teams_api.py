@@ -546,18 +546,14 @@ class TestPruefen:
         assert team["mitglieder"] == 36
         assert team["naechste_nummer"] == 37
         assert team["eigene_nummer"] is None
-        assert team["einwilligung_kennung"] == "team-2026-11-26"
-        # Wortlaut vom 26.11.2026, wortgleich (Mitgliedschaft und Team-Summe mit
-        # Kommentaren und Meldungen "Ja, gepostet")
+        assert team["einwilligung_kennung"] == "team-2026-11-28"
+        # Kurzwortlaut vom 28.11.2026, wortgleich (juristische Pruefung 28.11.)
         assert team["einwilligung_text"] == (
-            "Ich willige ausdrücklich ein, dass Gut gesagt an meinem Konto speichert, "
-            "dass ich im Team BDK 26 Berlin bin, mit meiner Nummer und dem Tag des "
-            "Beitritts, und dass die Zahl meiner Beiträge, Bewertungen und "
-            "Kommentare und meiner Meldungen „Ja, gepostet“ in eine Summe meines "
-            "Teams eingeht (Art. 9 Abs. 2 lit. a DSGVO). Meine Teams sehe nur ich, "
-            "die Summe nur Mitglieder des Teams, nie mit einzelnen Namen. Ich kann "
-            "die Einwilligung jederzeit unter „Meine Teams“ mit „Team verlassen“ "
-            "widerrufen; dann wird der Eintrag sofort gelöscht."
+            "Gut gesagt speichert auf Wunsch an deinem Konto: Team BDK 26 Berlin, "
+            "Nummer, Beitrittstag. Weil wir grüne Argumente sammeln, lässt das auf "
+            "deine politische Haltung und deinen Ort schließen. Du zählst zur "
+            "Teamsumme. Widerruf jederzeit: „Meine Teams“ → „Team verlassen“, wir "
+            "löschen sofort."
         )
         assert team["knopf_ja"] == "Ja, speichert, dass ich im Team BDK 26 Berlin bin"
         assert team["knopf_nein"] == "Nein, ohne Team weiter"
@@ -692,12 +688,27 @@ class TestBeitreten:
         assert kw["konto"] == "konto-1" and kw["code"] == CODE
         assert kw["einwilligung_kennung"] == EINWILLIGUNG_KENNUNG
 
-    def test_nur_der_aktuelle_wortlaut_gilt(self):
-        # Fuer neue Einwilligungen gilt nur die Kennung vom 26.11.2026; die vom
-        # 25.11.2026 bleibt als frueherer Eintrag stehen (vorhandene Nachweise).
-        assert EINWILLIGUNG_KENNUNG == "team-2026-11-26"
-        assert EINWILLIGUNG_GELTEND == {"team-2026-11-26"}
-        assert list(EINWILLIGUNG_WORTLAUTE) == ["team-2026-11-25", "team-2026-11-26"]
+    def test_kurzwortlaut_neu_vorheriger_gilt_weiter(self):
+        # Neue Seiten zeigen den Kurzwortlaut vom 28.11.2026; der vom 26.11.2026 deckt
+        # dasselbe und gilt fuer neue Einwilligungen weiter (offene Seiten, Merker).
+        # Der vom 25.11.2026 bleibt nur als frueherer Eintrag stehen.
+        assert EINWILLIGUNG_KENNUNG == "team-2026-11-28"
+        assert EINWILLIGUNG_GELTEND == {"team-2026-11-26", "team-2026-11-28"}
+        assert list(EINWILLIGUNG_WORTLAUTE) == [
+            "team-2026-11-25",
+            "team-2026-11-26",
+            "team-2026-11-28",
+        ]
+
+    @pytest.mark.parametrize("kennung", ["team-2026-11-26", "team-2026-11-28"])
+    def test_beitreten_mit_geltender_kennung(self, einladung_repo, team_repo, kennung):
+        # Gespeichert wird die gezeigte Kennung, auch die vom 26.11.2026
+        antwort = self._beitreten(
+            _client(einladung_repo, team_repo), einwilligung_kennung=kennung
+        )
+
+        assert antwort.status_code == 200
+        assert team_repo.beitreten.call_args.kwargs["einwilligung_kennung"] == kennung
 
     @pytest.mark.parametrize("kennung", ["team-1999-01-01", "team-2026-11-25", None])
     def test_unbekannter_frueherer_oder_fehlender_wortlaut_422(
