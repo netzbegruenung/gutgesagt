@@ -510,13 +510,13 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   - Redeeming: `POST /api/v1/einladungen/pruefen` returns `team` with the greeting, the next
     number, `art` (with `gruppe` the greeting shows the sentence that the team is named after the
     group with its consent; `zustimmung_am` is never sent here) and the consent wording
-    `team-2026-11-26` plus both button texts. For a logged-in
+    `team-2026-11-28` (short wording, shown in full above the buttons) plus both button texts. For a logged-in
     member it returns `team` with `eigene_nummer` even when the invitation is no longer
     redeemable ("schon dabei"); everyone else gets no team then.
     `POST /api/v1/einladungen/einloesen` stores a Mitgliedschaft only with
     `team_einwilligung: true` plus `team_einwilligung_kennung` (the wording id shown; unknown, earlier
     or missing: 422) and only when Keycloak creates a new account. New consents accept only the
-    ids in `EINWILLIGUNG_GELTEND` (the current one); earlier ids stay in `EINWILLIGUNG_WORTLAUTE`
+    ids in `EINWILLIGUNG_GELTEND` (the current one and `team-2026-11-26`, which covers the same); earlier ids stay in `EINWILLIGUNG_WORTLAUTE`
     for existing memberships, which keep them.
   - Joining while logged in: `POST /api/v1/einladungen/beitreten` `{code, einwilligung: true,
     einwilligung_kennung, oeffentlich?, oeffentlich_kennung?}` counts against the invitation's
@@ -583,10 +583,9 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   members see of each other, preliminary legal assessment of 26.11.2026, point d). Text only,
   stores nothing; public (`GET /api/v1/funktionen`), works only together with `team_fortschritt`
   (and thus `teams`), because the sentence promises a team sum, and an admin has to switch it on
-  too. While on, the greeting of a team link shows the trust sentence
-  after the sentences before the question (`shared/team-texte.ts`, `teamVertrauenssatz`): for a
-  team named after a group both sentences, otherwise only the first. The page asks
-  `/funktionen` only when the invitation carries a team.
+  too. Without effect since the short consent wording `team-2026-11-28` (28.11.2026), which
+  contains the sentence ("Du zählst zur Teamsumme."); the team link page no longer reads the
+  Schalter. Removing it from the package is a follow-up.
 - `SEMANTIC_SEARCH_FEEDBACK_GESTOERT_AKTIV` - emergency off of the basic function `feedback_gestoert`
   (default `true`, no admin value, reported by `/api/v1/funktionen`): the button „Was hat dich gestört?“ on the
   start page for the launch phase. It opens the Feedback form with category `gestoert`, free

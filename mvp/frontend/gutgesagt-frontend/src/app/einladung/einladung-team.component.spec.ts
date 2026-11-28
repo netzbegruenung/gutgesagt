@@ -60,7 +60,6 @@ describe('EinladungComponent mit Team', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    vertrauenssatzAn = false;
   });
 
   afterEach(() => {
@@ -72,20 +71,11 @@ describe('EinladungComponent mit Team', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  /** Antwort von /funktionen für das Paket teams (Vertrauenssatz), je Test einstellbar. */
-  let vertrauenssatzAn = false;
-
   function pruefen(antwort: { einloesbar: boolean; team: TeamBeimPruefen | null }, angemeldet = false) {
     const anfrage = http.expectOne(`${URL}/pruefen`);
     expect(anfrage.request.body).toEqual({ code: 'Code123' });
     anfrage.flush(antwort);
     http.expectOne(SITZUNG).flush({ isAuthenticated: angemeldet });
-    // Mit Team fragt die Seite das Paket teams für den Vertrauenssatz (höchstens einmal je Stand).
-    if (antwort.team) {
-      http
-        .match(FUNKTIONEN)
-        .forEach((r) => r.flush({ funktionen: { teams: vertrauenssatzAn } }));
-    }
     fixture.detectChanges();
   }
 
@@ -170,122 +160,101 @@ describe('EinladungComponent mit Team', () => {
     });
   });
 
-  describe('Vertrauenssatz (Paket teams)', () => {
-    const ERSTER = 'Beitreten heißt: Du zählst zu diesem Team und trägst zu seiner Summe bei.';
-    const ZWEITER = 'Die Gruppe, nach der es benannt ist, bekommt keine Daten über dich.';
-
-    function vertrauen(): HTMLElement | null {
-      return el().querySelector<HTMLElement>('[data-testid="team-vertrauen"]');
-    }
+  describe('Kurzwortlaut (team-2026-11-28)', () => {
+    const KURZ =
+      'Gut gesagt speichert auf Wunsch an deinem Konto: Team BDK 26 Berlin, Nummer, Beitrittstag. Weil wir grüne Argumente sammeln, lässt das auf deine politische Haltung und deinen Ort schließen. Du zählst zur Teamsumme. Widerruf jederzeit: „Meine Teams“ → „Team verlassen“, wir löschen sofort.';
 
     function beschreibung(): string | null {
       return el().querySelector('.team-knoepfe[role="group"]')!.getAttribute('aria-describedby');
     }
 
-    it('Paket teams aus: kein Satz, die Knöpfe beschreibt nur die Erklärung', () => {
+    it('zeigt den Wortlaut vom Server ganz vor den Knöpfen; danach Verweis und Aufklapper', () => {
       starten('Code123');
-      pruefen({ einloesbar: true, team: team({ art: 'gruppe', name: 'Netzfeuerwehr' }) });
+      pruefen({ einloesbar: true, team: team({ einwilligung_kennung: 'team-2026-11-28', einwilligung_text: KURZ }) });
 
-      expect(vertrauen()).toBeNull();
+      const text = el().querySelector<HTMLElement>('#team-erklaerung')!;
+      expect(text.textContent!.trim()).toBe(KURZ);
+      expect(text.closest('details')).toBeNull();
+      expect(text.compareDocumentPosition(knopf('team-ja'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(beschreibung()).toBe('team-erklaerung');
+      // Sichtbar unter den Knöpfen: der Verweis auf die Datenschutzerklärung, nicht im Aufklapper
+      const dse = el().querySelector('[data-testid="team-datenschutz"]')!;
+      expect(dse.textContent!.replace(/\s+/g, ' ').trim()).toBe('Mehr dazu in der Datenschutzerklärung unter „Teams“.');
+      expect(dse.closest('details')).toBeNull();
+      expect(knopf('team-nein').compareDocumentPosition(dse)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      // Im Aufklapper wortgleich die beiden Sätze aus der juristischen Prüfung
+      const aufklapper = el().querySelector<HTMLDetailsElement>('[data-testid="team-aufklapper"]')!;
+      expect(aufklapper.open).toBeFalse();
+      expect(Array.from(aufklapper.querySelectorAll('p')).map((p) => p.textContent!.trim())).toEqual([
+        'Das siehst nur du, in „Meine Beiträge“ unter „Meine Teams“.',
+        'Was bis zum Widerruf geschah, bleibt rechtmäßig.',
+      ]);
+      // Der frühere Vertrauenssatz steht im Kurzwortlaut („Du zählst zur Teamsumme.“), nicht doppelt
       expect(el().textContent).not.toContain('Beitreten heißt');
-      expect(beschreibung()).toBe('team-gruppe team-erklaerung');
     });
 
-    it('Team nach Anlass, ohne Konto: nur der erste Satz, nach der Erklärung und vor den Knöpfen', () => {
-      vertrauenssatzAn = true;
+    it('Einladung mit Team fragt /funktionen nicht mehr', () => {
       starten('Code123');
       pruefen({ einloesbar: true, team: team({ art: 'anlass' }) });
 
-      const satz = vertrauen()!;
-      expect(satz.textContent!.trim()).toBe(ERSTER);
-      expect(el().textContent).not.toContain(ZWEITER);
-      expect(satz.previousElementSibling?.id).toBe('team-erklaerung');
-      expect(satz.compareDocumentPosition(knopf('team-ja'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-      expect(beschreibung()).toBe('team-erklaerung team-vertrauen');
-    });
-
-    it('ohne Art (älterer Server): nur der erste Satz', () => {
-      vertrauenssatzAn = true;
-      starten('Code123');
-      pruefen({ einloesbar: true, team: team() }, true);
-
-      expect(vertrauen()!.textContent!.trim()).toBe(ERSTER);
-    });
-
-    it('Team nach Gruppe, angemeldet: beide Sätze wortgleich, der Gruppensatz bleibt direkt über der Erklärung', () => {
-      vertrauenssatzAn = true;
-      starten('Code123');
-      pruefen({ einloesbar: true, team: team({ art: 'gruppe', name: 'Netzfeuerwehr' }) }, true);
-
-      expect(vertrauen()!.textContent!.trim()).toBe(`${ERSTER} ${ZWEITER}`);
-      expect(el().querySelector('[data-testid="team-gruppe"]')!.nextElementSibling?.id).toBe('team-erklaerung');
-      expect(beschreibung()).toBe('team-gruppe team-erklaerung team-vertrauen');
-    });
-
-    it('Einladung ohne Team: fragt den Schalter nicht und zeigt keinen Satz', () => {
-      vertrauenssatzAn = true;
-      starten('Code123');
-      pruefen({ einloesbar: true, team: null });
-
       http.expectNone(FUNKTIONEN);
-      expect(vertrauen()).toBeNull();
-    });
-
-    it('Einladung mit Team: fragt /funktionen genau einmal', () => {
-      starten('Code123');
-      const anfrage = http.expectOne(`${URL}/pruefen`);
-      anfrage.flush({ einloesbar: true, team: team({ art: 'anlass' }) });
-      http.expectOne(SITZUNG).flush({ isAuthenticated: false });
-      http.expectOne(FUNKTIONEN).flush({ funktionen: { teams: true } });
-      fixture.detectChanges();
-
-      http.expectNone(FUNKTIONEN);
-      expect(vertrauen()!.textContent!.trim()).toBe(ERSTER);
-    });
-
-    it('nach dem Ergebnis steht der Satz nicht mehr', () => {
-      vertrauenssatzAn = true;
-      starten('Code123');
-      pruefen({ einloesbar: true, team: team({ art: 'anlass' }) }, true);
-      klick('team-nein');
-
-      expect(vertrauen()).toBeNull();
     });
   });
 
   describe('ohne Konto', () => {
-    it('zeigt ein Emoji-Motiv mit dem Namen vom Server daneben', () => {
+    it('zeigt ein Emoji-Motiv groß, mit dem Namen vom Server als Alt-Text', () => {
       starten('Code123');
       pruefen({ einloesbar: true, team: { ...team(), motiv: '🚲', motiv_name: 'Fahrrad' } });
 
-      const zeile = el().querySelector('[data-testid="team-motiv"]')!;
-      expect(zeile.querySelector('[data-testid="motiv-emoji"]')!.textContent!.trim()).toBe('🚲');
-      expect(zeile.querySelector('img')).toBeNull();
-      expect(zeile.textContent).toContain('Motiv: Fahrrad');
+      const scheibe = el().querySelector('[data-testid="team-motiv"]')!;
+      const emoji = scheibe.querySelector<HTMLElement>('[data-testid="motiv-emoji"]')!;
+      expect(emoji.textContent!.trim()).toBe('🚲');
+      expect(emoji.getAttribute('aria-label')).toBe('Motiv Fahrrad');
+      expect(emoji.style.fontSize).toBe('48px');
+      expect(scheibe.querySelector('img')).toBeNull();
     });
 
-    it('zeigt den Kasten über dem Formular mit Team, Motiv samt Name, Nummer und beiden Knöpfen', () => {
+    it('zeigt Kopf, Bildfolge und Frage über dem Formular, gleichwertige Knöpfe', () => {
       starten('Code123');
       pruefen({ einloesbar: true, team: team() });
 
       const kasten = el().querySelector('[data-testid="team-kasten"]')!;
       expect(kasten).not.toBeNull();
-      expect(kasten.textContent).toContain('Herzlich willkommen im Team BDK 26 Berlin! Du wärst Nr. 37.');
-      expect(kasten.textContent).toContain('Schon 36 dabei.');
-      expect(kasten.textContent).toContain('Die Nummer steht erst fest, wenn dein Konto angelegt ist');
-      // Die Sätze vor dem Ja: was, wer es sieht, Widerruf
-      expect(kasten.textContent).toContain('Das siehst nur du, in „Meine Beiträge“ unter „Meine Teams“.');
-      expect(kasten.textContent).toContain('mit „Team verlassen“ widerrufen');
-      // Vor dem Ja kein Ticket und kein Medaillon; das Motiv klein, mit Namen daneben
-      const bild = kasten.querySelector('img')!;
+      // Mit Team kein Kartentitel; der Kopf des Teams trägt die Seite
+      expect(el().textContent).not.toContain('Einladung zu Gut gesagt');
+      const held = kasten.querySelector('[data-testid="team-held"]')!;
+      expect(Array.from(held.querySelectorAll('p')).map((p) => p.textContent!.trim())).toEqual([
+        'Willkommen im Team',
+        'BDK 26 Berlin',
+        'Du wärst Nr. 37',
+        'Gut gesagt: Antworten auf Sprüche aus dem Netz.',
+      ]);
+      expect(held.querySelector('.team-nummer-badge')!.textContent!.trim()).toBe('Du wärst Nr. 37');
+      // Der Bereich heißt nach dem Team, die Knöpfe nach der Frage
+      expect(kasten.getAttribute('aria-labelledby')).toBe('team-vorzeile team-held-name');
+      expect(el().querySelector('.team-knoepfe[role="group"]')!.getAttribute('aria-labelledby')).toBe('team-gruss');
+      // Bildfolge Team → Konto → fertig, die Zeichen nur Zierde
+      const schritte = kasten.querySelector('ol[aria-label="Schritte"]')!;
+      expect(Array.from(schritte.querySelectorAll('li:not([aria-hidden])')).map((li) => li.textContent!.trim())).toEqual([
+        'Team',
+        '✉️Konto',
+        '✓fertig',
+      ]);
+      expect(schritte.querySelectorAll('.team-schritt-kreis:not([aria-hidden="true"])').length).toBe(0);
+      expect(kasten.querySelector('h2')!.textContent!.trim()).toBe('Ins Team?');
+      // Motiv groß: Bild mit Namen als Alt-Text
+      const bild = held.querySelector('img')!;
       expect(bild.getAttribute('src')).toBe('/meilensteine/vogel.svg');
-      expect(bild.getAttribute('alt')).toBe('');
-      expect(kasten.querySelector('[data-testid="team-motiv"]')?.textContent).toContain('Motiv: Vogel');
+      expect(bild.getAttribute('alt')).toBe('Motiv Vogel');
       expect(kasten.querySelector('.team-ticket, .team-medaillon')).toBeNull();
       expect(kasten.textContent).not.toContain('Deine Nummer');
-      expect(kasten.textContent).toContain('Team BDK 26 Berlin');
-      // Wer schon ein Konto hat, wird vor dem Formular zur Anmeldung geschickt
-      expect(kasten.querySelector('[data-testid="team-schon-konto"]')?.textContent).toContain('melde dich zuerst an');
+      // Wer schon ein Konto hat: am Anfang des Formulars zur Anmeldung
+      const schonKonto = el().querySelector('[data-testid="team-schon-konto"]')!;
+      expect(schonKonto.textContent!.replace(/\s+/g, ' ').trim()).toBe('Schon ein Konto? Erst anmelden, sonst kommt es nicht ins Team.');
+      expect(schonKonto.closest('form')).not.toBeNull();
+      expect(schonKonto.compareDocumentPosition(el().querySelector('input[name="vorname"]')!)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
       expect(knopf('team-ja').textContent?.trim()).toBe('Ja, speichert, dass ich im Team BDK 26 Berlin bin');
       expect(knopf('team-nein').textContent?.trim()).toBe('Nein, ohne Team weiter');
       // gleichwertig: dieselbe Art Knopf, nichts vorausgewählt
@@ -298,31 +267,6 @@ describe('EinladungComponent mit Team', () => {
       );
       expect(el().querySelector('[data-testid="team-oeffentlich"]')).toBeNull();
       expect(el().querySelector('[role="status"]')?.textContent).toContain('Einladung ins Team BDK 26 Berlin gefunden');
-    });
-
-    it('klingt nach Anfang, wenn noch niemand dabei ist', () => {
-      starten('Code123');
-      pruefen({ einloesbar: true, team: team({ mitglieder: 0, naechste_nummer: 1 }) });
-
-      expect(el().textContent).toContain('Mit dir fängt das Team an.');
-      expect(el().textContent).not.toContain('niemand');
-      expect(el().textContent).toContain('Du wärst Nr. 1.');
-    });
-
-    it('nennt bei 2 die ersten beiden', () => {
-      starten('Code123');
-      pruefen({ einloesbar: true, team: team({ mitglieder: 2, naechste_nummer: 3 }) });
-
-      expect(el().querySelector('.team-leise')!.textContent).toContain('Die ersten 2 sind schon dabei.');
-    });
-
-    it('nach einem Austritt kein „Anfang“, der „Du wärst Nr. 5.“ widerspräche', () => {
-      starten('Code123');
-      pruefen({ einloesbar: true, team: team({ mitglieder: 0, naechste_nummer: 5 }) });
-
-      expect(el().textContent).toContain('Du wärst Nr. 5.');
-      expect(el().textContent).not.toContain('fängt das Team an');
-      expect(el().querySelector('.team-leise')!.textContent).toContain('Gerade ist niemand dabei.');
     });
 
     it('legt ohne Wahl kein Konto an und bittet, oben zu wählen', () => {
@@ -451,7 +395,7 @@ describe('EinladungComponent mit Team', () => {
       starten('Code123');
       pruefen({ einloesbar: true, team: team() });
 
-      const link = Array.from(el().querySelectorAll('a')).find((a) => a.textContent?.includes('melde dich zuerst an'))!;
+      const link = Array.from(el().querySelectorAll('a')).find((a) => a.textContent?.includes('Erst anmelden'))!;
       link.click();
 
       expect(teamMerkerLesen()).toEqual({ code: 'Code123', kennung: null, oeffentlich: false });
@@ -498,8 +442,10 @@ describe('EinladungComponent mit Team', () => {
 
       expect(el().querySelector('input[type="email"]')).toBeNull();
       expect(el().querySelector('[data-testid="team-kasten"]')).not.toBeNull();
-      expect(el().textContent).toContain('Die Nummer steht erst fest, wenn du beitrittst');
-      expect(el().textContent).not.toContain('melde dich an');
+      expect(el().textContent).toContain('Du wärst Nr. 37');
+      // Angemeldet: keine Bildfolge mit „Konto“ und kein Hinweis zur Anmeldung
+      expect(el().querySelector('[data-testid="team-schritte"]')).toBeNull();
+      expect(el().querySelector('[data-testid="team-schon-konto"]')).toBeNull();
 
       klick('team-ja');
       const anfrage = http.expectOne(`${URL}/beitreten`);

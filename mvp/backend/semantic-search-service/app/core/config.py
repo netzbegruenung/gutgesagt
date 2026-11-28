@@ -268,7 +268,7 @@ class Settings(BaseSettings):
     # aus.
     #
     # Paket Teams (services/team_service.py, team_fortschritt_service.py): Teams ueber
-    # Einladungen, Team-Fortschritt und Vertrauenssatz beim Teambeitritt.
+    # Einladungen und Team-Fortschritt.
     teams_aktiv: bool = False
     # Paket Spielgefuehl (domain/spielgefuehl.py, ADR 0004): Punkte und Meilensteine,
     # das Spielgefuehl als eine Frage in drei Stufen und die Rangliste je Saison. Der

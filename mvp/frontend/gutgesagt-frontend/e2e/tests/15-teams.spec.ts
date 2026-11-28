@@ -22,7 +22,7 @@ import { expect, test } from './fixtures';
  */
 const CODE = 'E2eTeamCode_42';
 const TEAM = { name: 'BDK 26 Berlin', motiv: 'vogel', saison: '2026' };
-const KENNUNG = 'team-2026-11-26';
+const KENNUNG = 'team-2026-11-28';
 const KNOPF_JA = `Ja, speichert, dass ich im Team ${TEAM.name} bin`;
 const KNOPF_NEIN = 'Nein, ohne Team weiter';
 const MERKER = 'gutgesagt-einladung-team';
@@ -76,7 +76,7 @@ function teamBeimPruefen(stand: Stand) {
     naechste_nummer: stand.letzteNummer + 1,
     eigene_nummer: stand.konto ? (eigene(stand)?.nummer ?? null) : null,
     einwilligung_kennung: KENNUNG,
-    einwilligung_text: `Ich willige ausdrücklich ein, dass Gut gesagt an meinem Konto speichert, dass ich im Team ${name} bin (Testwortlaut).`,
+    einwilligung_text: `Gut gesagt speichert auf Wunsch an deinem Konto: Team ${name}, Nummer, Beitrittstag. Widerruf jederzeit: „Meine Teams“ → „Team verlassen“, wir löschen sofort. (Testwortlaut)`,
     knopf_ja: `Ja, speichert, dass ich im Team ${name} bin`,
     knopf_nein: KNOPF_NEIN,
     oeffentlich_kennung: null,
@@ -233,17 +233,15 @@ test.describe('Teams über Einladungslinks', () => {
     await page.goto(`/einladung#${CODE}`);
 
     const kasten = page.getByTestId('team-kasten');
-    await expect(kasten.getByRole('heading', { level: 2 })).toHaveText(
-      `Herzlich willkommen im Team ${TEAM.name}! Du wärst Nr. ${ANDERE + 1}.`,
-    );
-    // Motiv nie allein: der Name steht als Text daneben; vor dem Ja kein Ticket, kein Medaillon
-    await expect(kasten.getByTestId('team-motiv')).toContainText('Motiv: Vogel');
-    await expect(kasten.getByTestId('team-motiv').locator('img')).toBeVisible();
-    await expect(kasten).toContainText(`Team ${TEAM.name}`);
-    await expect(kasten).toContainText(`Schon ${ANDERE} dabei.`);
-    // Vor der Frage: was gespeichert wird, wer es sieht, wie man widerruft
-    await expect(kasten).toContainText('Das siehst nur du, in „Meine Beiträge“ unter „Meine Teams“.');
-    await expect(kasten).toContainText('mit „Team verlassen“ widerrufen');
+    await expect(kasten.getByRole('heading', { level: 2 })).toHaveText('Ins Team?');
+    await expect(kasten.getByTestId('team-name')).toHaveText(TEAM.name);
+    await expect(kasten.getByTestId('team-nummer')).toHaveText(`Du wärst Nr. ${ANDERE + 1}`);
+    // Motiv groß, Name als Alt-Text
+    await expect(kasten.getByTestId('team-motiv').locator('img')).toHaveAttribute('alt', 'Motiv Vogel');
+    // Vor der Frage sichtbar: der Kurzwortlaut mit Widerruf; im Aufklapper, wer es sieht
+    await expect(kasten.locator('#team-erklaerung')).toContainText('„Meine Teams“ → „Team verlassen“');
+    await expect(kasten.getByTestId('team-datenschutz')).toBeVisible();
+    await expect(kasten.getByTestId('team-aufklapper')).toContainText('Das siehst nur du, in „Meine Beiträge“ unter „Meine Teams“.');
     // teams_oeffentlich aus: keine zweite Frage
     await expect(page.getByTestId('team-oeffentlich')).toHaveCount(0);
     // Team nach Anlass, Ort oder Saison: kein Satz zur Zustimmung einer Gruppe
@@ -400,9 +398,7 @@ test.describe('Teams über Einladungslinks', () => {
     // Danach fragt der Link wieder; die alte Nummer wird nicht neu vergeben
     await page.goto('/');
     await page.goto(`/einladung#${CODE}`);
-    await expect(page.getByTestId('team-kasten').getByRole('heading', { level: 2 })).toHaveText(
-      `Herzlich willkommen im Team ${TEAM.name}! Du wärst Nr. ${ANDERE + 2}.`,
-    );
+    await expect(page.getByTestId('team-kasten').getByTestId('team-nummer')).toHaveText(`Du wärst Nr. ${ANDERE + 2}`);
   });
 
   test('angemeldet mit „Nein“: ohne Team weiter, nichts gespeichert', async ({ page }) => {
