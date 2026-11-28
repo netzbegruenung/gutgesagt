@@ -508,6 +508,21 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
   }
 
   /**
+   * Im Kopf ueber Typwahl und Formular: wer den Satz geschrieben hat, wenn es ein fremder
+   * ist (Zusammen-Review C1, „Mit diesem Satz ausformulieren“ aus #880). Gefunden ueber den
+   * Wortlaut unter den Saetzen des Einwurfs; der eigene bleibt ohne Namen, die Zeile zaehlt Hoehe.
+   */
+  get kopfSatzPerson(): string | null {
+    const angaben = this.einwurfAngaben;
+    const text = angaben?.kopfSatz?.trim();
+    if (!this.istKopf || !text) {
+      return null;
+    }
+    const person = angaben!.saetze.find((satz) => satz.text.trim() === text)?.person ?? null;
+    return person && person !== 'du' ? person : null;
+  }
+
+  /**
    * Das Band Fund · Satz · Beitrag (Zusammen-Review C1): wie viele Stufen erreicht sind.
    * Verworfenes zeigt keins. Ist kein Beitrag mehr sichtbar, ist die dritte Stufe nicht
    * erreicht - der Kopf sagt dann "Beitrag geloescht" oder "gesperrt".

@@ -1151,6 +1151,13 @@ h4.karte-titel {
   overflow-wrap: anywhere;
 }
 
+// Der Name hinter einem fremden Satz im Kopf: leise, nicht fett
+.kopfsatz-person {
+  margin-left: 0.4em;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
 .einwurf-saetze {
   display: flex;
   flex-direction: column;

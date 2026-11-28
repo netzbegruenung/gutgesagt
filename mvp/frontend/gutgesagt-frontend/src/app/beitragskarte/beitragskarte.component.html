@@ -150,7 +150,7 @@
             </a>
 
             <!-- Im Kopf nur der eine Satz, aus dem der Beitrag entsteht -->
-            <p class="einwurf-kopfsatz" *ngIf="istKopf && angaben.kopfSatz">„{{ angaben.kopfSatz }}“</p>
+            <p class="einwurf-kopfsatz" *ngIf="istKopf && angaben.kopfSatz">„{{ angaben.kopfSatz }}“<span *ngIf="kopfSatzPerson as person" class="satz-person kopfsatz-person"><span class="visually-hidden">, Satz von </span>– {{ person }}</span></p>
 
             <!-- Die Saetze am gruenen Balken, je Satz rechts der Stand -->
             <ul class="einwurf-saetze" *ngIf="!istKopf && sichtbareSaetze.length">

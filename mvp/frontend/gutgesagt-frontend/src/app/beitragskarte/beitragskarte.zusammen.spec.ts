@@ -143,6 +143,52 @@ describe('Beitragskarte: Zusammen-Paket', () => {
       expect(personen).toEqual(['Satz von – Jonas K.', 'Satz von – du']);
     });
 
+    it('ordnet bei drei Saetzen jedem seine Person zu (Zwei-Konten-Rundgang, Befund 4)', () => {
+      const el = zeigen(
+        einwurf({
+          status: 'in_progress',
+          drafts: [
+            satz('s-1', 'Erster.', { ist_eigener_satz: false, user_name: 'Jonas K.' }),
+            satz('s-2', 'Zweiter.', { ist_eigener_satz: false, user_name: 'Mira S.' }),
+            satz('s-3', 'Dritter.', { ist_eigener_satz: true }),
+          ],
+        }),
+        { variante: 'einwurf' },
+      );
+
+      const zeilen = Array.from(el.querySelectorAll('.einwurf-satz')).map((li) => [
+        li.querySelector('.satz-text')!.textContent!.trim(),
+        li.querySelector('.satz-person')!.textContent!.replace(/\s+/g, ' ').trim(),
+      ]);
+      expect(zeilen).toEqual([
+        ['Erster.', 'Satz von – Jonas K.'],
+        ['Zweiter.', 'Satz von – Mira S.'],
+        ['Dritter.', 'Satz von – du'],
+      ]);
+    });
+
+    it('nennt im Kopf ueber dem Formular die Person eines fremden Satzes, beim eigenen keine', () => {
+      const drafts = [
+        satz('s-1', 'Fremder Satz.', { ist_eigener_satz: false, user_name: 'Jonas K.' }),
+        satz('s-2', 'Eigener Satz.', { ist_eigener_satz: true }),
+      ];
+      const mitKopf = (kopfSatz: string): KartenDaten => {
+        const karte = einwurf({ status: 'in_progress', drafts });
+        return { ...karte, einwurfAngaben: { ...karte.einwurfAngaben!, kopfSatz } };
+      };
+
+      const fremd = zeigen(mitKopf('Fremder Satz.'), { variante: 'kopf' });
+      expect(fremd.querySelector('.einwurf-kopfsatz')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+        '„Fremder Satz.“, Satz von – Jonas K.',
+      );
+
+      const eigen = zeigen(mitKopf('Eigener Satz.'), { variante: 'kopf' });
+      expect(eigen.querySelector('.kopfsatz-person')).toBeNull();
+
+      // Gerade getippt und noch nicht gespeichert: kein Treffer, kein Name
+      expect(zeigen(mitKopf('Neu getippt.'), { variante: 'kopf' }).querySelector('.kopfsatz-person')).toBeNull();
+    });
+
     it('zeigt ohne Angabe des Servers keine Person am Satz', () => {
       const el = zeigen(einwurf({ status: 'in_progress', drafts: [satz('s-1', 'Ein Satz.')] }), { variante: 'einwurf' });
 
