@@ -93,6 +93,47 @@
     margin-top: 4px;
 }
 
+/* Fund-Moment (V4): dieselbe Buehne wie "Luecke zu!", die Ueberschrift etwas kleiner */
+.fund-moment-titel {
+    font-size: 2rem;
+}
+
+.fund-kette {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 1.05rem;
+    line-height: 1.5;
+    text-align: left;
+}
+
+.fund-zeile-icon {
+    display: inline-block;
+    width: 1.6em;
+}
+
+.fund-moment-knoepfe {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 4px;
+}
+
+.fund-moment-knoepfe button {
+    min-height: 48px;
+}
+
+@media (max-width: 599px) {
+    .fund-moment-knoepfe {
+        flex-direction: column;
+        align-self: stretch;
+    }
+}
+
 /*
  * Bewegung nur, wer sie nicht abgeschaltet hat: Der Kasten wird grün, waehrend der Keim
  * waechst (feier-keim). Ueberschrift und Satz stehen sofort und bewegen sich nicht.

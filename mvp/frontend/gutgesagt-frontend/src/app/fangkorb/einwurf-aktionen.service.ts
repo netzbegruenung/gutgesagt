@@ -20,8 +20,9 @@ import { EinwurfAktion, EinwurfBeitrag, KartenDaten } from '../beitragskarte/kar
  * unter "Meine Einwuerfe" steht.
  *
  * Destillieren und Ausformulieren fuehren beide in die Destillier-Ansicht: Dort
- * steht der eigene Satz schon im Feld, und "Weiter" fuehrt zur Typwahl. Ein
- * eigenes Formular mit fremdem Satz gibt es nicht.
+ * steht der eigene Satz schon im Feld, und "Weiter" fuehrt zur Typwahl. Mit einem
+ * fremden Satz geht es dort ueber "Mit diesem Satz ausformulieren" weiter
+ * (Entscheidung 28.11.2026).
  */
 @Injectable({ providedIn: 'root' })
 export class EinwurfAktionenService {

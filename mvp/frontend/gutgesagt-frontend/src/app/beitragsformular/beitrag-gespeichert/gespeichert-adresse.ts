@@ -75,6 +75,15 @@ export function mitLueckeZuGezeigt(state: unknown): Record<string, unknown> {
   return { ...bisher, lueckeZuGezeigt: true };
 }
 
+/**
+ * Derselbe Vermerk fuer den Fund-Moment (V4, Entscheidung 28.11.2026): einmal je Beitrag,
+ * „Zurück“ und Neuladen bringen ihn mit.
+ */
+export function mitFundMomentGezeigt(state: unknown): Record<string, unknown> {
+  const bisher = state && typeof state === 'object' ? (state as Record<string, unknown>) : {};
+  return { ...bisher, fundMomentGezeigt: true };
+}
+
 export type Herkunft = 'fangkorb' | 'suche' | 'frei';
 
 /** Was ein Beitragsformular nach dem Speichern meldet; die Ergebnisseite zeigt es. */
@@ -102,6 +111,8 @@ export interface GespeichertZustand {
   einwurfVerknuepft?: boolean;
   /** Der große Moment „Lücke zu!“ stand schon (mitLueckeZuGezeigt, #787). */
   lueckeZuGezeigt?: boolean;
+  /** Der Fund-Moment stand schon (mitFundMomentGezeigt, V4). */
+  fundMomentGezeigt?: boolean;
 }
 
 export function herkunftAus(params: { get(name: string): string | null }): Herkunft {
