@@ -85,8 +85,10 @@
     <section class="typ-abschnitt deins-abschnitt">
         <h2 class="typ-zwischenueberschrift" id="abschnitt-deins">Deins</h2>
         <nav class="typ-liste" aria-labelledby="abschnitt-deins">
-            <!-- Je Reiter von „Meine Beiträge“ eine Kachel, die ihn direkt öffnet (Sebastian 28.11.) -->
+            <!-- Je Reiter von „Meine Beiträge“ eine Kachel, die ihn direkt öffnet (Sebastian 28.11.).
+                 beitraege-block als [class.…]: Ziel des Rundgangs, test_rundgang_ziele.py liest kein [ngClass]. -->
             <button *ngFor="let kachel of deinsKacheln" type="button" class="typ-zeile" [ngClass]="kachel.klasse"
+                    [class.beitraege-block]="kachel.tab === 'beitraege'"
                     (click)="meineOeffnen(kachel.tab)">
                 <span class="typ-icon" aria-hidden="true">{{ kachel.icon }}</span>
                 <span class="typ-text">

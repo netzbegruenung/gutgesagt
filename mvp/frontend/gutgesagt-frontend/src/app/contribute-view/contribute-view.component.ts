@@ -32,7 +32,7 @@ export interface DeinsKachel {
 }
 
 export const DEINS_KACHELN: ReadonlyArray<DeinsKachel> = [
-  { tab: 'beitraege', icon: '📦', titel: 'Meine Beiträge', satz: MEINE_BEITRAEGE_SATZ, klasse: 'meine-beitraege-kachel beitraege-block' },
+  { tab: 'beitraege', icon: '📦', titel: 'Meine Beiträge', satz: MEINE_BEITRAEGE_SATZ, klasse: 'meine-beitraege-kachel' },
   { tab: 'einwuerfe', icon: KETTEN_ICONS.einwerfen, titel: 'Meine Einwürfe', satz: 'Was du eingeworfen hast und was daraus wurde', klasse: 'meine-einwuerfe-kachel' },
   { tab: 'aussagen', icon: '🗨️', titel: 'Meine Aussagen', satz: 'Was andere auf deine Aussagen geantwortet haben', klasse: 'meine-aussagen-kachel' },
 ];
