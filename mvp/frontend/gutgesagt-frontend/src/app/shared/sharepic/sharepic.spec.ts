@@ -1,6 +1,8 @@
 import {
   SHAREPIC_FARBEN,
   SHAREPIC_MASSE,
+  SHAREPIC_TANNE_DECKKRAFT,
+  SHAREPIC_TANNE_FARBEN,
   SHAREPIC_ZEITGRENZE_MS,
   SharepicDaten,
   SharepicLader,
@@ -11,6 +13,8 @@ import {
   mitZeitgrenze,
   motivAdresse,
   sharepicDatei,
+  sharepicDateiname,
+  sharepicMalen,
   umbrechen,
 } from './sharepic';
 
@@ -47,6 +51,34 @@ function kontrast(a: string, b: string): number {
   };
   const [x, y] = [hell(a), hell(b)].sort((m, n) => n - m);
   return (x + 0.05) / (y + 0.05);
+}
+
+/** Vordergrund mit Deckkraft `a` über dem Grund gemischt, wie das Canvas es malt (sRGB). */
+function gemischt(vorne: string, grund: string, a: number): string {
+  const kanal = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+  return (
+    '#' +
+    [1, 3, 5]
+      .map((i) => Math.round(kanal(vorne, i) * a + kanal(grund, i) * (1 - a)).toString(16).padStart(2, '0'))
+      .join('')
+  );
+}
+
+/** Farbe eines Pixels als Hex. */
+function pixel(canvas: HTMLCanvasElement, x: number, y: number): string {
+  const [r, g, b] = canvas.getContext('2d')!.getImageData(x, y, 1, 1).data;
+  return '#' + [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('');
+}
+
+/** Wie viele Pixel einer Zeile (bei y) genau diese Farbe haben. */
+function pixelInZeile(canvas: HTMLCanvasElement, y: number, farbe: string): number {
+  const daten = canvas.getContext('2d')!.getImageData(0, y, canvas.width, 1).data;
+  let n = 0;
+  for (let i = 0; i < daten.length; i += 4) {
+    const hex = '#' + [daten[i], daten[i + 1], daten[i + 2]].map((c) => c.toString(16).padStart(2, '0')).join('');
+    if (hex === farbe) n++;
+  }
+  return n;
 }
 
 describe('Sharepic (#756)', () => {
@@ -104,6 +136,98 @@ describe('Sharepic (#756)', () => {
     expect(kontrast(SHAREPIC_FARBEN.tanne, SHAREPIC_FARBEN.grund)).toBeGreaterThanOrEqual(4.5);
     expect(kontrast(SHAREPIC_FARBEN.tanne, SHAREPIC_FARBEN.karte)).toBeGreaterThanOrEqual(4.5);
     expect(kontrast(SHAREPIC_FARBEN.text, SHAREPIC_FARBEN.karte)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('haelt die Farbpaare des Stils Tanne bei mindestens 4,5:1 (WCAG AA)', () => {
+    const f = SHAREPIC_TANNE_FARBEN;
+    expect(kontrast(f.text, f.grund)).toBeGreaterThanOrEqual(4.5); // Text, Adresse
+    expect(kontrast(f.band, f.grund)).toBeGreaterThanOrEqual(4.5); // Titel
+    expect(kontrast(f.grund, f.band)).toBeGreaterThanOrEqual(4.5); // „Antwort auf:“ im Band
+    // Durchscheinendes Weiß: Aussage (90 %) und „von Menschen geschrieben“ (85 %)
+    const aussage = gemischt(f.text, f.grund, SHAREPIC_TANNE_DECKKRAFT.aussage);
+    const leise = gemischt(f.text, f.grund, SHAREPIC_TANNE_DECKKRAFT.leise);
+    expect(kontrast(aussage, f.grund)).toBeGreaterThanOrEqual(4.5);
+    expect(kontrast(leise, f.grund)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('nennt die Datei nach Stil und Format; Gelb behaelt den bisherigen Namen', () => {
+    expect(sharepicDateiname('quadrat')).toBe('gut-gesagt-quadrat.png');
+    expect(sharepicDateiname('story', 'karte')).toBe('gut-gesagt-story.png');
+    expect(sharepicDateiname('quadrat', 'tanne')).toBe('gut-gesagt-tanne-quadrat.png');
+    expect(sharepicDateiname('story', 'tanne')).toBe('gut-gesagt-tanne-story.png');
+  });
+
+  describe('Stil Tanne', () => {
+    for (const format of ['quadrat', 'story'] as const) {
+      it(`malt ein PNG im Format ${format}, das Logo aus Pfaden statt als Bild`, async () => {
+        const lader = testLader();
+        const datei = await sharepicDatei(DATEN, format, lader, 3000, 'tanne');
+        // Nur das Motiv wird geladen; das Logo-PNG mit gelbem Grund nicht
+        expect(lader.bild.calls.allArgs()).toEqual([['/themen/klima.svg']]);
+        expect(datei.name).toBe(`gut-gesagt-tanne-${format}.png`);
+        expect(datei.type).toBe('image/png');
+        const bild = await createImageBitmap(datei);
+        expect([bild.width, bild.height]).toEqual([SHAREPIC_MASSE[format].breite, SHAREPIC_MASSE[format].hoehe]);
+      });
+    }
+
+    it('malt Tanne als Grund, ein weisses Logo oben und das gelbe Band', async () => {
+      const canvas = await sharepicMalen(DATEN, 'quadrat', testLader(), 3000, 'tanne');
+      const f = SHAREPIC_TANNE_FARBEN;
+      expect(pixel(canvas, 4, 4)).toBe(f.grund);
+      expect(pixel(canvas, 1075, 1075)).toBe(f.grund);
+      // Logo-Kontur: weiße Pixel im Kopf links
+      const kopf = canvas.getContext('2d')!.getImageData(72, 56, 110, 110).data;
+      let weiss = 0;
+      for (let i = 0; i < kopf.length; i += 4) if (kopf[i] === 255 && kopf[i + 1] === 255 && kopf[i + 2] === 255) weiss++;
+      expect(weiss).toBeGreaterThan(500);
+      // Irgendwo unter dem Kopf eine Zeile mit viel Gelb (das Band)
+      let band = 0;
+      for (let y = 180; y < 500; y += 4) band = Math.max(band, pixelInZeile(canvas, y, f.band));
+      expect(band).toBeGreaterThan(150);
+    });
+
+    it('laesst das Band ohne Aussage weg und haelt auch 1000 Zeichen ueber dem Fuss', async () => {
+      // Ohne Titel: der stuende in Gelb
+      const lang: SharepicDaten = { ...DATEN, titel: null, aussage: null, thema: null, text: 'Wort '.repeat(200) };
+      const canvas = await sharepicMalen(lang, 'quadrat', testLader(), 3000, 'tanne');
+      const f = SHAREPIC_TANNE_FARBEN;
+      for (let y = 160; y < 860; y += 4) {
+        expect(pixelInZeile(canvas, y, f.band)).withContext(`Zeile ${y}`).toBeLessThan(60);
+      }
+      // Zwischen Text und gelbem Strich im Fuß bleibt ein leerer Streifen
+      const fussY = 1080 - 72 - 104;
+      for (let y = fussY - 30; y < fussY - 4; y += 2) {
+        expect(pixelInZeile(canvas, y, f.grund)).withContext(`Zeile ${y}`).toBe(1080);
+      }
+    });
+
+    it('haelt bei langem Titel, langer Aussage und Thema den Text ueber dem Fuss', async () => {
+      const voll: SharepicDaten = {
+        ...DATEN,
+        titel: 'Ein sehr langer Titel '.repeat(6),
+        aussage: 'Eine lange Aussage, die mehr als zwei Zeilen braucht. '.repeat(4),
+        text: 'Wort '.repeat(200),
+      };
+      const canvas = await sharepicMalen(voll, 'quadrat', testLader(), 3000, 'tanne');
+      const fussY = 1080 - 72 - 104;
+      for (let y = fussY - 30; y < fussY - 4; y += 2) {
+        expect(pixelInZeile(canvas, y, SHAREPIC_TANNE_FARBEN.grund)).withContext(`Zeile ${y}`).toBe(1080);
+      }
+    });
+
+    it('laesst in der Story oben und unten breitere leere Raender', async () => {
+      const canvas = await sharepicMalen(DATEN, 'story', testLader(), 3000, 'tanne');
+      for (const y of [4, 60, 120, 1920 - 120, 1920 - 60, 1915]) {
+        expect(pixelInZeile(canvas, y, SHAREPIC_TANNE_FARBEN.grund)).withContext(`Zeile ${y}`).toBe(1080);
+      }
+    });
+
+    it('bricht auch ohne Titel, Thema und Aussage nicht', async () => {
+      const kurz: SharepicDaten = { titel: null, text: 'Kurz.', aussage: null, thema: null, link: DATEN.link };
+      const canvas = await sharepicMalen(kurz, 'story', testLader(), 3000, 'tanne');
+      expect(pixel(canvas, 4, 4)).toBe(SHAREPIC_TANNE_FARBEN.grund);
+    });
   });
 
   for (const format of ['quadrat', 'story'] as const) {

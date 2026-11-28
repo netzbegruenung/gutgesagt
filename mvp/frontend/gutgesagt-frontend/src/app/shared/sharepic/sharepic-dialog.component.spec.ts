@@ -110,6 +110,43 @@ describe('SharepicDialogComponent (#756)', () => {
     expect(component.datei?.name).toBe('gut-gesagt-story.png');
   }, ZEITGRENZE_MS);
 
+  it('zeigt die Wahl Aussehen mit Gelb und Tanne und malt beim Wechsel im neuen Stil', async () => {
+    await erzeugen({});
+    const gruppe = fixture.nativeElement.querySelector('.sharepic-stil') as HTMLElement;
+    expect(gruppe.getAttribute('aria-label')).toBe(SHAREPIC_TEXTE.stil);
+    expect(gruppe.textContent).toContain('Gelb');
+    expect(gruppe.textContent).not.toContain('Hell');
+    expect(gruppe.textContent).toContain('Tanne');
+    expect(component.datei?.name).toBe('gut-gesagt-quadrat.png');
+
+    // Über die Oberfläche: der Knopf „Tanne“ in der Gruppe Stil
+    const vorher = component.datei;
+    const tanneKnopf = Array.from(gruppe.querySelectorAll('button')).find((b) => b.textContent?.includes('Tanne'))!;
+    tanneKnopf.click();
+    fixture.detectChanges();
+    expect(component.stil).toBe('tanne');
+    await warten(() => !!component.datei && component.datei !== vorher);
+    expect(component.datei?.name).toBe('gut-gesagt-tanne-quadrat.png');
+    expect(component.bildBeschreibung).toContain('Tanne');
+
+    // Format und Aussehen zusammen
+    const tanne = component.datei;
+    component.formatWaehlen('story');
+    await warten(() => !!component.datei && component.datei !== tanne);
+    expect(component.datei?.name).toBe('gut-gesagt-tanne-story.png');
+  }, ZEITGRENZE_MS);
+
+  it('behaelt bei schnellem Hin und Her nur das Bild des zuletzt gewaehlten Stils', async () => {
+    await erzeugen({});
+    component.stilWaehlen('tanne');
+    component.stilWaehlen('karte');
+    await warten(() => !component.laedt && !!component.datei);
+    // Etwas Luft, falls das verworfene Tanne-Bild später fertig wird
+    await new Promise((r) => setTimeout(r, 200));
+    expect(component.stil).toBe('karte');
+    expect(component.datei?.name).toBe('gut-gesagt-quadrat.png');
+  }, ZEITGRENZE_MS);
+
   it('meldet nach der Zeitgrenze freundlich und malt mit Noch einmal versuchen neu (#819)', fakeAsync(() => {
     const bild = jasmine.createSpy('bild').and.callFake(() => new Promise(() => undefined));
     einrichten({}, { bild, schriften: () => Promise.resolve() });

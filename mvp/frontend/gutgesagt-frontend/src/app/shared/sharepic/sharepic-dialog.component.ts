@@ -19,9 +19,12 @@ import { TEILEN_NAVIGATOR } from '../teilen.service';
 import {
   BROWSER_LADER,
   SHAREPIC_FORMAT_LABEL,
+  SHAREPIC_STIL_LABEL,
+  SHAREPIC_ZEITGRENZE_MS,
   SharepicDaten,
   SharepicFormat,
   SharepicLader,
+  SharepicStil,
   SharepicZeitueberschreitung,
   sharepicDatei,
 } from './sharepic';
@@ -38,6 +41,7 @@ export type SharepicErgebnis = 'geteilt' | 'heruntergeladen';
 export const SHAREPIC_TEXTE = {
   titel: 'Als Bild teilen',
   format: 'Format',
+  stil: 'Aussehen',
   teilen: 'Bild teilen',
   herunterladen: 'Bild herunterladen',
   schliessen: 'Schließen',
@@ -49,9 +53,10 @@ export const SHAREPIC_TEXTE = {
 } as const;
 
 /**
- * Teilen als Bild (#756): Vorschau im gewählten Format (Quadrat oder Story), darunter
+ * Teilen als Bild (#756): Vorschau im gewählten Format (Quadrat oder Story) und Aussehen
+ * (Gelb oder Tanne), darunter
  * „Bild teilen“ über das Teilen-Menü des Geräts, wo es Dateien teilen kann, sonst nur
- * „Bild herunterladen“. Das Bild wird schon beim Öffnen und beim Formatwechsel gemalt:
+ * „Bild herunterladen“. Das Bild wird schon beim Öffnen und bei jedem Wechsel gemalt:
  * Teilen muss im Tipp selbst starten, sonst lassen manche Browser es nicht zu.
  */
 @Component({
@@ -62,14 +67,24 @@ export const SHAREPIC_TEXTE = {
   template: `
     <h2 mat-dialog-title id="sharepic-titel">{{ texte.titel }}</h2>
     <mat-dialog-content class="sharepic-inhalt">
-      <mat-button-toggle-group class="sharepic-format" [attr.aria-label]="texte.format"
-                               [value]="format" [hideSingleSelectionIndicator]="true"
-                               (change)="formatWaehlen($event.value)">
-        <mat-button-toggle *ngFor="let f of formate" [value]="f">
-          <mat-icon aria-hidden="true">{{ f === 'quadrat' ? 'crop_square' : 'crop_portrait' }}</mat-icon>
-          <span>{{ label[f] }}</span>
-        </mat-button-toggle>
-      </mat-button-toggle-group>
+      <div class="sharepic-wahl">
+        <mat-button-toggle-group class="sharepic-gruppe sharepic-format" [attr.aria-label]="texte.format"
+                                 [value]="format" [hideSingleSelectionIndicator]="true"
+                                 (change)="formatWaehlen($event.value)">
+          <mat-button-toggle *ngFor="let f of formate" [value]="f">
+            <mat-icon aria-hidden="true">{{ f === 'quadrat' ? 'crop_square' : 'crop_portrait' }}</mat-icon>
+            <span>{{ label[f] }}</span>
+          </mat-button-toggle>
+        </mat-button-toggle-group>
+        <mat-button-toggle-group class="sharepic-gruppe sharepic-stil" [attr.aria-label]="texte.stil"
+                                 [value]="stil" [hideSingleSelectionIndicator]="true"
+                                 (change)="stilWaehlen($event.value)">
+          <mat-button-toggle *ngFor="let s of stile" [value]="s">
+            <mat-icon aria-hidden="true">{{ s === 'karte' ? 'light_mode' : 'park' }}</mat-icon>
+            <span>{{ stilLabel[s] }}</span>
+          </mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
 
       <div class="sharepic-vorschau" [class.story]="format === 'story'">
         <img *ngIf="vorschau && !laedt && !fehler" [src]="vorschau" [alt]="bildBeschreibung" data-testid="sharepic-vorschau">
@@ -99,10 +114,12 @@ export const SHAREPIC_TEXTE = {
     `
       .sharepic-inhalt { display: flex; flex-direction: column; gap: 12px; }
       /* 44 px Tippziel: die Hoehe des eigentlichen Knopfs kommt aus dem Token */
-      .sharepic-format { align-self: flex-start; --mat-button-toggle-height: 44px; }
-      .sharepic-format mat-icon { margin-right: 6px; vertical-align: middle; }
+      /* Format und Aussehen nebeneinander, auf dem Handy untereinander; nie gestaucht, auch neben der hohen Story-Vorschau */
+      .sharepic-wahl { display: flex; flex-wrap: wrap; gap: 8px 12px; flex-shrink: 0; }
+      .sharepic-gruppe { flex-shrink: 0; --mat-button-toggle-height: 44px; }
+      .sharepic-gruppe mat-icon { margin-right: 6px; vertical-align: middle; }
       /* Gewaehlt deutlich, auch im Dunkelmodus: Markenfarbe mit weisser Schrift wie der Hauptknopf */
-      .sharepic-format .mat-button-toggle-checked { background-color: var(--primaer); color: white; font-weight: 700; }
+      .sharepic-gruppe .mat-button-toggle-checked { background-color: var(--primaer); color: white; font-weight: 700; }
       .sharepic-vorschau {
         display: flex; align-items: center; justify-content: center;
         aspect-ratio: 1 / 1; max-height: 50vh; margin: 0 auto; width: 100%;
@@ -126,6 +143,9 @@ export class SharepicDialogComponent implements OnInit, OnDestroy {
   readonly label = SHAREPIC_FORMAT_LABEL;
   readonly formate: SharepicFormat[] = ['quadrat', 'story'];
   format: SharepicFormat = 'quadrat';
+  readonly stilLabel = SHAREPIC_STIL_LABEL;
+  readonly stile: SharepicStil[] = ['karte', 'tanne'];
+  stil: SharepicStil = 'karte';
   datei: File | null = null;
   vorschau: string | null = null;
   laedt = false;
@@ -173,7 +193,7 @@ export class SharepicDialogComponent implements OnInit, OnDestroy {
   /** Alternativtext der Vorschau: was im Bild steht. */
   get bildBeschreibung(): string {
     const titel = this.daten.titel?.trim();
-    return `Vorschau, ${this.label[this.format]}: ${titel ? titel + '. ' : ''}${this.daten.text}`;
+    return `Vorschau, ${this.label[this.format]}, ${this.stilLabel[this.stil]}: ${titel ? titel + '. ' : ''}${this.daten.text}`;
   }
 
   formatWaehlen(format: SharepicFormat): void {
@@ -181,6 +201,14 @@ export class SharepicDialogComponent implements OnInit, OnDestroy {
       return;
     }
     this.format = format;
+    void this.malen();
+  }
+
+  stilWaehlen(stil: SharepicStil): void {
+    if (stil === this.stil) {
+      return;
+    }
+    this.stil = stil;
     void this.malen();
   }
 
@@ -225,7 +253,7 @@ export class SharepicDialogComponent implements OnInit, OnDestroy {
     this.datei = null;
     this.cdr.markForCheck();
     try {
-      const datei = await sharepicDatei(this.daten, this.format, this.lader);
+      const datei = await sharepicDatei(this.daten, this.format, this.lader, SHAREPIC_ZEITGRENZE_MS, this.stil);
       if (auftrag !== this.auftrag) {
         return;
       }

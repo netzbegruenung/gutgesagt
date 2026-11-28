@@ -1011,12 +1011,12 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
   Server; das Teilen ist eine eigene Handlung der Person.
 - **Daten:** Das Bild entsteht nur im Browser auf einem Canvas aus Thema, Aussage, Titel, Text
   und Adresse des Beitrags; kein Anzeigename, keine fremden Bilder
-  (`mvp/frontend/gutgesagt-frontend/src/app/shared/sharepic/sharepic.ts:1-35`). Der Server
+  (`mvp/frontend/gutgesagt-frontend/src/app/shared/sharepic/sharepic.ts:1-50`). Der Server
   speichert nichts. Er beantwortet nur `GET /api/v1/funktionen` ohne Anmeldung und ohne
   Personenbezug mit dem Stand öffentlicher Schalter (`ss/api/v1/funktionen.py:1-31`).
   Protokolle dieser Abrufe wie V16.
 - **Empfänger:** nur wem die Person das Bild gibt, über das Teilen-Menü ihres Geräts oder als
-  heruntergeladene Datei (`mvp/frontend/gutgesagt-frontend/src/app/shared/sharepic/sharepic-dialog.component.ts:66-67`).
+  heruntergeladene Datei (`mvp/frontend/gutgesagt-frontend/src/app/shared/sharepic/sharepic-dialog.component.ts:105-110`).
 - **Frist:** keine Speicherung.
 - **Risiko:** gering.
 
