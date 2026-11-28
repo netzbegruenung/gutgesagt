@@ -46,9 +46,9 @@ export function fundKette(einwurf: Einwurf, beitragId: string): FundZeile[] | nu
     return null;
   }
   const zeilen: FundZeile[] = [];
-  const finder = nameInDerKette(einwurf.ist_eigener_einwurf, einwurf.submitted_by_name);
-  if (finder) {
-    zeilen.push({ icon: KETTEN_ICONS.einwerfen, wer: 'gefunden von', name: finder });
+  const einwerfer = nameInDerKette(einwurf.ist_eigener_einwurf, einwurf.submitted_by_name);
+  if (einwerfer) {
+    zeilen.push({ icon: KETTEN_ICONS.einwerfen, wer: 'gefunden von', name: einwerfer });
   }
   const destillierer = nameInDerKette(satz.ist_eigener_satz, satz.user_name);
   if (destillierer) {

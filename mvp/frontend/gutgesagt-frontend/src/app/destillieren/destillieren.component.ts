@@ -426,7 +426,9 @@ export class DestillierenComponent implements OnInit, OnDestroy {
       this.naechstenOeffnen();
       return;
     }
-    this.momentEinblenden(this.destillierMoment.abholen());
+    // Abholen sofort (Frist), zeigen erst mit dem geladenen Einwurf: Sonst liefen die
+    // sechs Sekunden schon waehrend des Ladens ab.
+    const moment = this.destillierMoment.abholen();
 
     const gewuenschterSchritt = this.route.snapshot?.queryParamMap?.get(SCHRITT_PARAM) ?? null;
 
@@ -442,6 +444,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
           this.schritt = 'typwahl';
         }
         this.laedt = false;
+        this.momentEinblenden(moment);
       },
       error: (error) => {
         this.logger.error('Einwurf konnte nicht geladen werden', error);
@@ -525,6 +528,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
         this.leerGefischt('destillieren');
       },
       error: (error) => {
+        this.destillierMoment.verwerfen();
         this.logger.error('Fangkorb konnte nicht geladen werden', error);
         this.laedt = false;
         this.fehler = 'Der Fangkorb konnte nicht geladen werden.';

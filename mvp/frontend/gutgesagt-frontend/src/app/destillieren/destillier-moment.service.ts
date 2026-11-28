@@ -8,7 +8,7 @@ export const DESTILLIER_MOMENT_MS = 6000;
  * Sprung laeuft ueber /destillieren?nach=… und dauert zwei Navigationen; was danach noch
  * liegt, ist alt und gehoert zu keinem Wechsel mehr.
  */
-export const DESTILLIER_MOMENT_FRIST_MS = 5000;
+export const DESTILLIER_MOMENT_FRIST_MS = 10000;
 
 /**
  * Der Destillier-Moment (Entscheidung 28.11.2026, V2): Nach „Nächster Einwurf“ mit einem

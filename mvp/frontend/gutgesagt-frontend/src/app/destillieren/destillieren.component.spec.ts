@@ -781,6 +781,25 @@ describe('DestillierenComponent', () => {
       fixture.destroy();
     }));
 
+    it('zaehlt die sechs Sekunden erst ab dem geladenen Einwurf', fakeAsync(() => {
+      const geladen$ = new Subject<Einwurf>();
+      erstellen('id-2', einwurf({ id: 'id-2' }), () => {
+        einwurfService.einwurfLaden.and.returnValue(geladen$);
+        TestBed.inject(DestillierMomentService).merken('Ein Satz.');
+      });
+      tick(DESTILLIER_MOMENT_MS + 1000);
+      fixture.detectChanges();
+      expect(moment()).toBeNull();
+
+      geladen$.next(einwurf({ id: 'id-2' }));
+      fixture.detectChanges();
+      expect(moment()).not.toBeNull();
+      tick(DESTILLIER_MOMENT_MS);
+      fixture.detectChanges();
+      expect(moment()).toBeNull();
+      fixture.destroy();
+    }));
+
     it('verschwindet mit der naechsten Eingabe', fakeAsync(() => {
       erstellen('id-2', einwurf({ id: 'id-2' }), mitMoment('Ein Satz.'));
       tick();
