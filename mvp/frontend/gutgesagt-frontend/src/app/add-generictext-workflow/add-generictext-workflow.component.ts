@@ -25,7 +25,7 @@ import {
   DestillierUebergabeService,
   Vorbefuellung,
 } from '../destillieren/destillier-uebergabe.service';
-import { EINWURF_PARAM } from '../destillieren/einwurf-adresse';
+import { EINWURF_PARAM, SATZ_PARAM } from '../destillieren/einwurf-adresse';
 import { GenericTextService } from '../services/generic-text.service';
 import {
   VORLAGE_NICHT_VERFUEGBAR,
@@ -88,6 +88,11 @@ export class AddGenerictextWorkflowComponent implements OnInit {
   /** Gesetzt, wenn das Formular aus dem Destillier-Ablauf geoeffnet wurde. */
   einwurfId: string | null = null;
   vorbefuellung: Vorbefuellung | null = null;
+  /**
+   * Der gewaehlte Satz (?satz=<id>), auch ein fremder zum selben Einwurf; ohne ihn der
+   * eigene. Er geht als draft_id in die Verknuepfung (Entscheidung 28.11.2026).
+   */
+  satzId: string | null = null;
   /** Aus der Suche geoeffnet (?aussage= oder ?searchQuery=); dann mit der Anfrage, soweit bekannt. */
   private ausSuche: { anfrage: string | null } | null = null;
 
@@ -111,7 +116,7 @@ export class AddGenerictextWorkflowComponent implements OnInit {
     this.route.queryParamMap
       .pipe(
         switchMap((params) => {
-          this.einwurfUebernehmen(params.get(EINWURF_PARAM));
+          this.einwurfUebernehmen(params.get(EINWURF_PARAM), params.get(SATZ_PARAM));
           this.vorlageAusAdresse.uebernehmen(params.get(VORLAGE_PARAM));
           this.herkunftMerken(params);
           return this.aussageLaden(params);
@@ -142,14 +147,15 @@ export class AddGenerictextWorkflowComponent implements OnInit {
     );
   }
 
-  private einwurfUebernehmen(einwurfId: string | null): void {
-    if (einwurfId === this.einwurfId) {
+  private einwurfUebernehmen(einwurfId: string | null, satzId: string | null = null): void {
+    if (einwurfId === this.einwurfId && satzId === this.satzId) {
       return;
     }
     this.einwurfId = einwurfId;
+    this.satzId = einwurfId ? satzId : null;
     this.vorbefuellung = null;
     if (einwurfId) {
-      this.uebergabe.vorbefuellungLaden(einwurfId).subscribe({
+      this.uebergabe.vorbefuellungLaden(einwurfId, this.satzId).subscribe({
         next: (vorbefuellung) => (this.vorbefuellung = vorbefuellung),
         error: (error) => this.logger.error('Einwurf fuer die Vorbefuellung nicht ladbar', error),
       });
@@ -184,7 +190,7 @@ export class AddGenerictextWorkflowComponent implements OnInit {
 
     if (this.einwurfId) {
       const einwurfId = this.einwurfId;
-      this.uebergabe.mitBeitragVerknuepfen(einwurfId, ergebnis.id, 'generic_text').subscribe((einwurfVerknuepft) =>
+      this.uebergabe.mitBeitragVerknuepfen(einwurfId, ergebnis.id, 'generic_text', this.satzId).subscribe((einwurfVerknuepft) =>
         this.zurErgebnisseite(ergebnis.id, { [EINWURF_PARAM]: einwurfId }, { ...zustand, einwurfVerknuepft }),
       );
       return;
@@ -208,7 +214,7 @@ export class AddGenerictextWorkflowComponent implements OnInit {
     if (!einwurfId) {
       return;
     }
-    this.uebergabe.mitBeitragVerknuepfen(einwurfId, hintergrundinfoId, 'generic_text').subscribe((einwurfVerknuepft) => {
+    this.uebergabe.mitBeitragVerknuepfen(einwurfId, hintergrundinfoId, 'generic_text', this.satzId).subscribe((einwurfVerknuepft) => {
       if (!einwurfVerknuepft) {
         this.snackBar
           .open(EINWURF_NICHT_VERKNUEPFT, ERNEUT_VERKNUEPFEN, { duration: 15000 })

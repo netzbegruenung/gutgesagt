@@ -83,6 +83,33 @@ describe('DestillierUebergabeService', () => {
     expect(ergebnisse.map((v) => v.themen)).toEqual([['verkehr'], []]);
   });
 
+  it('nimmt mit Satz-ID den fremden Satz als Titel, ohne ihn den eigenen (Entscheidung 28.11.2026)', () => {
+    const einwurf = {
+      id: 'id-1',
+      url: null,
+      own_draft: 'Mein Satz',
+      drafts: [
+        { id: 's-fremd', user_id: null, user_name: 'Lena', ist_eigener_satz: false, sentence: 'Satz von Lena', updated_at: '' },
+      ],
+    } as unknown as Einwurf;
+    einwurfService.einwurfLaden.and.returnValue(of(einwurf));
+    const titel: string[] = [];
+
+    service.vorbefuellungLaden('id-1', 's-fremd').subscribe((v) => titel.push(v.titel));
+    service.vorbefuellungLaden('id-1', 's-weg').subscribe((v) => titel.push(v.titel));
+    service.vorbefuellungLaden('id-1').subscribe((v) => titel.push(v.titel));
+
+    expect(titel).toEqual(['Satz von Lena', 'Mein Satz', 'Mein Satz']);
+  });
+
+  it('gibt den gewaehlten Satz an die Verknuepfung weiter', () => {
+    einwurfService.updateStatus.and.returnValue(of({} as any));
+
+    service.mitBeitragVerknuepfen('id-1', 'k-1', 'commentary', 's-fremd').subscribe();
+
+    expect(einwurfService.updateStatus).toHaveBeenCalledOnceWith('id-1', 'processed', 'k-1', 'commentary', 's-fremd');
+  });
+
   it('verknuepft ohne Sprung und meldet, ob es geklappt hat', () => {
     einwurfService.updateStatus.and.returnValues(of({} as any), throwError(() => new Error('500')));
     const ergebnisse: boolean[] = [];
@@ -90,7 +117,7 @@ describe('DestillierUebergabeService', () => {
     service.mitBeitragVerknuepfen('id-1', 'k-1', 'commentary').subscribe((ok) => ergebnisse.push(ok));
     service.mitBeitragVerknuepfen('id-1', 'k-1', 'commentary').subscribe((ok) => ergebnisse.push(ok));
 
-    expect(einwurfService.updateStatus).toHaveBeenCalledWith('id-1', 'processed', 'k-1', 'commentary');
+    expect(einwurfService.updateStatus).toHaveBeenCalledWith('id-1', 'processed', 'k-1', 'commentary', null);
     expect(ergebnisse).toEqual([true, false]);
     // Nur nach dem geglueckten Verknuepfen ein Blick auf neue Meilensteine (#351).
     expect(meilensteinHinweis.pruefen).toHaveBeenCalledTimes(1);

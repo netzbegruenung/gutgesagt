@@ -12,6 +12,13 @@ import { CanActivateFn, Router } from '@angular/router';
  */
 export const EINWURF_PARAM = 'einwurf';
 
+/**
+ * Query-Parameter mit dem gewaehlten Satz (?satz=<id>): "Mit diesem Satz ausformulieren"
+ * an einem fremden Satz (Entscheidung 28.11.2026). Ohne ihn gilt der eigene Satz. Nur die
+ * ID steht in der Adresse, den Text holt das Formular vom Server.
+ */
+export const SATZ_PARAM = 'satz';
+
 /** Der fruehere Name. Geteilte Adressen und die installierte App tragen ihn noch. */
 const ALTER_EINWURF_PARAM = 'rohinput'; // retired-ok: alte Adressen muessen weiter aufgehen
 
