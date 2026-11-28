@@ -69,11 +69,11 @@
                 <p class="fremde-saetze-titel">Sätze von anderen</p>
                 <ul>
                     <li *ngFor="let fremd of fremdeSaetze" class="fremder-satz">
-                        <span class="satz-text">„{{ fremd.sentence }}“</span>
+                        <span class="satz-text" [id]="'fremder-satz-' + fremd.id">„{{ fremd.sentence }}“</span>
                         <span class="person">{{ fremd.user_name || 'Mitglied' }}</span>
                         <!-- Mit dem fremden Satz weiter wie mit dem eigenen (Entscheidung 28.11.2026) -->
                         <button type="button" class="text-link mit-satz-ausformulieren" [disabled]="arbeitet"
-                                [attr.aria-label]="'Mit diesem Satz ausformulieren: ' + fremd.sentence"
+                                [attr.aria-describedby]="'fremder-satz-' + fremd.id"
                                 (click)="mitSatzAusformulieren(fremd)">Mit diesem Satz ausformulieren</button>
                     </li>
                 </ul>

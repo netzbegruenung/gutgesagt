@@ -58,7 +58,11 @@ export class AddPostWorkflowComponent implements OnInit {
     this.vorbefuellung = null;
     if (einwurfId) {
       this.uebergabe.vorbefuellungLaden(einwurfId, this.satzId).subscribe({
-        next: (vorbefuellung) => (this.vorbefuellung = vorbefuellung),
+        next: (vorbefuellung) => {
+          this.vorbefuellung = vorbefuellung;
+          // Gibt es den gewaehlten Satz nicht mehr, gilt wie beim Titel der eigene.
+          this.satzId = vorbefuellung.satzId ?? null;
+        },
         error: (error) => this.logger.error('Einwurf fuer die Vorbefuellung nicht ladbar', error),
       });
     }
