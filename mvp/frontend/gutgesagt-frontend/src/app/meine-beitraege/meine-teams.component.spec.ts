@@ -5,10 +5,12 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
+import { Clipboard } from '@angular/cdk/clipboard';
 
 import { MeineTeamsComponent, verlassenFrage } from './meine-teams.component';
 import { MeinTeam, MeineTeams, TeamLive } from '../services/teams.service';
 import { environment } from '../../environments/environment';
+import { TeilenService } from '../shared/teilen.service';
 
 const URL = `${environment.baseUrl}/api/v1/teams`;
 
@@ -429,6 +431,179 @@ describe('MeineTeamsComponent', () => {
       expect((zweite.nativeElement as HTMLElement).querySelector('[data-testid="team-live-hinweis"]')).toBeNull();
       expect(el().querySelector('[data-testid="team-live-hinweis"]')).not.toBeNull();
       zweite.destroy();
+    });
+  });
+
+  describe('Leute einladen', () => {
+    /** Der Knopf am (einzigen) Team der aktuellen Saison, m1. */
+    function knopf(): HTMLButtonElement {
+      return el().querySelector('[data-testid="team"] [data-testid="einladen"]') as HTMLButtonElement;
+    }
+
+    function aufklappen(): void {
+      knopf().click();
+      fixture.detectChanges();
+    }
+
+    it('steht nur an Teams der aktuellen Saison', () => {
+      laden(stand());
+
+      expect(el().querySelectorAll('[data-testid="einladen"]').length).toBe(1);
+      expect(el().querySelector('[data-testid="team-vergangen"] [data-testid="einladen"]')).toBeNull();
+    });
+
+    it('fehlt, wenn der Schalter teams aus ist', () => {
+      laden(stand({ teams_aktiv: false }));
+
+      expect(el().querySelector('[data-testid="einladen"]')).toBeNull();
+    });
+
+    it('zeigt den offenen Teamlink dieses Teams mit „Noch Plätze frei“, ohne Zahl', () => {
+      laden(stand());
+      aufklappen();
+      expect(knopf().getAttribute('aria-expanded')).toBe('true');
+      http.expectOne(`${URL}/meine/m1/teamlink`).flush({ code: 'Ab3dEf6hIj9kLm2nOp4qRs', plaetze: 'viele' });
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="einladen-satz"]')!.textContent!.trim()).toBe(
+        'Bring Leute mit: Über diesen Link kommen sie ins Team BDK 26 Berlin. Noch Plätze frei.',
+      );
+      expect(el().querySelector('[data-testid="einladen-feld"]')!.textContent).not.toMatch(/\d+ Pl/);
+      const link = el().querySelector('[data-testid="einladen-link"]') as HTMLInputElement;
+      expect(link.value).toBe(`${window.location.origin}/einladung#Ab3dEf6hIj9kLm2nOp4qRs`);
+      expect(el().querySelector('[data-testid="einladen-kopieren"]')).not.toBeNull();
+    });
+
+    it('sagt bei der Stufe „wenige“ „Nur noch wenige Plätze.“', () => {
+      laden(stand());
+      aufklappen();
+      http.expectOne(`${URL}/meine/m1/teamlink`).flush({ code: 'abc', plaetze: 'wenige' });
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="einladen-satz"]')!.textContent!.trim()).toBe(
+        'Bring Leute mit: Über diesen Link kommen sie ins Team BDK 26 Berlin. Nur noch wenige Plätze.',
+      );
+    });
+
+    it('ohne offenen Link nur der Hinweis, kein Knopf zum Kopieren oder Teilen', () => {
+      laden(stand());
+      aufklappen();
+      http.expectOne(`${URL}/meine/m1/teamlink`).flush({ code: null, plaetze: null });
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="einladen-keiner"]')!.textContent!.trim()).toBe(
+        'Gerade ist kein Einladungslink offen.',
+      );
+      expect(el().querySelector('[data-testid="einladen-link"]')).toBeNull();
+      expect(el().querySelector('[data-testid="einladen-kopieren"]')).toBeNull();
+      expect(el().querySelector('[data-testid="einladen-teilen"]')).toBeNull();
+    });
+
+    it('404 (nicht mehr im Team): Hinweis statt Link, und die Liste lädt nach', () => {
+      laden(stand());
+      aufklappen();
+      http.expectOne(`${URL}/meine/m1/teamlink`).flush(null, { status: 404, statusText: 'Not Found' });
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="einladen-keiner"]')).not.toBeNull();
+      http.expectOne(`${URL}/meine`).flush(stand({ teams: [] }));
+    });
+
+    it('anderer Fehler: Hinweis zum erneuten Versuch', () => {
+      laden(stand());
+      aufklappen();
+      http.expectOne(`${URL}/meine/m1/teamlink`).flush(null, { status: 500, statusText: 'Server Error' });
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="einladen-fehler"]')).not.toBeNull();
+    });
+
+    it('kopiert den Link und zeigt „Kopiert“', () => {
+      const clipboard = TestBed.inject(Clipboard);
+      spyOn(clipboard, 'copy').and.returnValue(true);
+      laden(stand());
+      aufklappen();
+      http.expectOne(`${URL}/meine/m1/teamlink`).flush({ code: 'abc', plaetze: 'wenige' });
+      fixture.detectChanges();
+
+      (el().querySelector('[data-testid="einladen-kopieren"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(clipboard.copy).toHaveBeenCalledWith(`${window.location.origin}/einladung#abc`);
+      expect(el().querySelector('[data-testid="einladen-kopieren"]')!.textContent!.trim()).toBe('Kopiert');
+    });
+
+    it('teilt über das Teilen-Menü mit Link und kurzem Text', () => {
+      const teilen = spyOn(TestBed.inject(TeilenService), 'teilen').and.resolveTo('geteilt');
+      laden(stand());
+      aufklappen();
+      http.expectOne(`${URL}/meine/m1/teamlink`).flush({ code: 'abc', plaetze: 'wenige' });
+      fixture.detectChanges();
+
+      fixture.componentInstance.einladenTeilen(stand().teams[0]);
+
+      expect(teilen).toHaveBeenCalledWith({
+        url: `${window.location.origin}/einladung#abc`,
+        text: 'Komm ins Team BDK 26 Berlin bei Gut gesagt:',
+        titel: 'Team BDK 26 Berlin',
+      });
+    });
+
+    it('scheitert das Kopieren, steht ein Hinweis da', () => {
+      spyOn(TestBed.inject(Clipboard), 'copy').and.returnValue(false);
+      laden(stand());
+      aufklappen();
+      http.expectOne(`${URL}/meine/m1/teamlink`).flush({ code: 'abc', plaetze: 'wenige' });
+      fixture.detectChanges();
+
+      (el().querySelector('[data-testid="einladen-kopieren"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="einladen-kopieren-fehler"]')!.textContent).toContain('Kopieren hat nicht geklappt');
+      expect(el().querySelector('[data-testid="einladen-kopieren"]')!.textContent!.trim()).toBe('Link kopieren');
+    });
+
+    it('verweist erst aufgeklappt per aria-controls aufs Feld, das Ergebnisse ansagt', () => {
+      laden(stand());
+      expect(knopf().getAttribute('aria-expanded')).toBe('false');
+      expect(knopf().hasAttribute('aria-controls')).toBeFalse();
+
+      aufklappen();
+      http.expectOne(`${URL}/meine/m1/teamlink`).flush({ code: null, plaetze: null });
+      fixture.detectChanges();
+
+      const feld = el().querySelector('[data-testid="einladen-feld"]')!;
+      expect(knopf().getAttribute('aria-controls')).toBe(feld.id);
+      expect(feld.getAttribute('aria-live')).toBe('polite');
+    });
+
+    it('behält beim Nachladen den Fokus im offenen Feld', () => {
+      laden(stand());
+      aufklappen();
+      http.expectOne(`${URL}/meine/m1/teamlink`).flush({ code: 'abc', plaetze: 'viele' });
+      fixture.detectChanges();
+      const kopieren = el().querySelector('[data-testid="einladen-kopieren"]') as HTMLButtonElement;
+      kopieren.focus();
+      expect(document.activeElement).toBe(kopieren);
+
+      // Neuer Stand mit neuen Objekten, wie beim Nachladen alle 30 s
+      (fixture.componentInstance as unknown as { anstoss$: { next(): void } }).anstoss$.next();
+      http.expectOne(`${URL}/meine`).flush(stand());
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="einladen-kopieren"]')).toBe(kopieren);
+      expect(document.activeElement).toBe(kopieren);
+    });
+
+    it('klappt beim zweiten Klick wieder zu', () => {
+      laden(stand());
+      aufklappen();
+      http.expectOne(`${URL}/meine/m1/teamlink`).flush({ code: 'abc', plaetze: 'wenige' });
+      fixture.detectChanges();
+      aufklappen();
+
+      expect(el().querySelector('[data-testid="einladen-feld"]')).toBeNull();
+      expect(knopf().getAttribute('aria-expanded')).toBe('false');
     });
   });
 });

@@ -31,7 +31,11 @@ from infrastructure.database.models import (
 from repositories.einladung_repository import EinladungRepository
 from repositories.einstellung_repository import EinstellungRepository
 from repositories.team_repository import TeamRepository
-from services.einladung_service import EinladungService, EinladungUngueltig
+from services.einladung_service import (
+    EinladungService,
+    EinladungUngueltig,
+    KeinEigenesTeam,
+)
 from services.team_service import Team, TeamService, TeamsAus
 from tests.integration import postgres
 
@@ -505,3 +509,108 @@ def test_umbenennen_in_eine_gruppe_bricht_ohne_aenderung_ab(db, art):
         assert c.execute(
             text("SELECT team_name FROM team_nummern")
         ).scalars().all() == ["Netzfeuerwehr"]
+
+
+# --- Leute einladen: der Teamlink fuer Mitglieder ---------------------------------
+
+
+def test_mitglied_bekommt_den_offenen_teamlink_mit_den_meisten_restplaetzen(db):
+    einladungen, _ = _dienste(db)
+    knapp = _teamlink(einladungen, erlaubt=3)
+    weit = _teamlink(einladungen, erlaubt=10)
+    _, a, _ = einladungen.beitreten(knapp, "konto-a", heute=HEUTE)
+    einladungen.beitreten(weit, "konto-b", heute=HEUTE)
+    einladungen.beitreten(weit, "konto-c", heute=HEUTE)
+    # Links eines anderen Teams und einer anderen Saison mit mehr Plaetzen zaehlen nicht
+    _teamlink(einladungen, erlaubt=500, team=Team("Anderes Team", "vogel", "2026"))
+    _teamlink(einladungen, erlaubt=500, team=Team(TEAM.name, "vogel", "2025"))
+
+    link = einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE)
+
+    assert link is not None
+    # 8 frei gegen 2 frei: der weitere Link, nach aussen nur als Stufe
+    assert link.code == weit and link.plaetze == "wenige"
+    # Nur Code und Stufe, keine Zahl, keine Notiz und keine Zaehler
+    assert set(vars(link)) == {"code", "plaetze"}
+
+
+def test_stufe_wechselt_an_der_grenze_von_10_freien_plaetzen(db):
+    einladungen, _ = _dienste(db)
+    code = _teamlink(einladungen, erlaubt=11)
+    _, a, _ = einladungen.beitreten(code, "konto-a", heute=HEUTE)
+
+    # 10 frei
+    assert einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE).plaetze == (
+        "viele"
+    )
+    einladungen.beitreten(code, "konto-b", heute=HEUTE)
+    # 9 frei
+    assert einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE).plaetze == (
+        "wenige"
+    )
+
+
+def test_teamlink_nicht_fuer_fremde_mitgliedschaft(db):
+    einladungen, _ = _dienste(db)
+    code = _teamlink(einladungen)
+    _, a, _ = einladungen.beitreten(code, "konto-a", heute=HEUTE)
+
+    with pytest.raises(KeinEigenesTeam):
+        einladungen.teamlink_fuer_mitglied("konto-fremd", a.id, heute=HEUTE)
+
+
+def test_abgeschaltet_abgelaufen_und_aufgebraucht_werden_nie_ausgeliefert(db):
+    einladungen, _ = _dienste(db)
+    voll = _teamlink(einladungen, erlaubt=1)
+    _, a, _ = einladungen.beitreten(voll, "konto-a", heute=HEUTE)
+    # aufgebraucht
+    assert einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE) is None
+
+    abgeschaltet = einladungen.anlegen(
+        "Teamlink", 50, LETZTER_TAG, heute=HEUTE, team=TEAM
+    )
+    einladungen.schalten(abgeschaltet.id, True)
+    assert einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE) is None
+
+    _teamlink(einladungen)
+    # abgelaufen: am Tag nach dem letzten gueltigen; am letzten Tag noch offen
+    nach_ablauf = date(2027, 1, 1)
+    assert (
+        einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=nach_ablauf) is None
+    )
+    assert (
+        einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=LETZTER_TAG)
+        is not None
+    )
+
+
+def test_teamlink_zaehlt_gegen_dasselbe_kontingent(db):
+    einladungen, _ = _dienste(db)
+    code = _teamlink(einladungen, erlaubt=2)
+    _, a, _ = einladungen.beitreten(code, "konto-a", heute=HEUTE)
+
+    link = einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE)
+    assert link.code == code and link.plaetze == "wenige"
+    einladungen.beitreten(link.code, "konto-b", heute=HEUTE)
+
+    assert einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE) is None
+    assert _einloesungen(einladungen) == 2
+
+
+def test_teamlink_ohne_schalter_nicht(db):
+    einladungen, _ = _dienste(db)
+    code = _teamlink(einladungen)
+    _, a, _ = einladungen.beitreten(code, "konto-a", heute=HEUTE)
+    aus, _ = _dienste(db, AUS)
+
+    assert aus.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE) is None
+
+
+def test_teamlink_auch_fuer_team_nach_gruppe(db):
+    einladungen, _ = _dienste(db)
+    code = _teamlink(einladungen, team=GRUPPE)
+    _, a, _ = einladungen.beitreten(code, "konto-a", heute=HEUTE)
+
+    link = einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE)
+
+    assert link.code == code and link.plaetze == "viele"

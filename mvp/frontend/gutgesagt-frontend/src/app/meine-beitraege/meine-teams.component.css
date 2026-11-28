@@ -66,6 +66,47 @@
   margin-left: auto;
 }
 
+/* Leute einladen: eigene Zeile unter dem Team */
+.team-einladen-knopf {
+  flex-basis: 100%;
+  max-width: max-content;
+  margin-top: 4px;
+}
+
+.team-einladen {
+  flex-basis: 100%;
+  margin-top: 6px;
+  padding: 12px 16px;
+  border: 1px solid var(--feldrand);
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.team-einladen-satz {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.team-einladen-link {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--feldrand);
+  border-radius: 4px;
+  text-overflow: ellipsis;
+}
+
+.team-einladen-aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .oeffentlich {
   margin-top: 12px;
   padding: 12px 16px;

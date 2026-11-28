@@ -285,6 +285,7 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/usage/users/me/naechster-schritt` | start page (signed in) | `vorschlaege: []`, `aktiv: false` |
 | `GET /api/v1/usage/users/me/einwilligungs-moment` | Meine Beiträge | `aktiv: false` |
 | `GET /api/v1/teams/meine` | Meine Beiträge, every 30 s | `teams: []`, `teams_aktiv: false` |
+| `GET /api/v1/teams/meine/{id}/teamlink` | Meine Teams, only on a click on "Leute einladen" (not polled) | `code: null`, `plaetze: null`; 404 only for a membership that is not the caller's |
 | `GET /api/v1/rangliste` | Meine Beiträge, every 30 s | `aktiv: false`, nothing asked |
 | `GET /api/v1/funktionen/muster_stimmen/seit` | privacy policy page, only while `muster_stimmen` is reported on | `seit: null` (also on a read error); 404 only for names other than `muster_stimmen` |
 | `GET /api/v1/usage/users/me/punkte`, `/meilensteine`, `/abzeichen-sichtbarkeit`, `/punkte-einwilligung` | Meine Beiträge, Einwilligungen | `aktiv: false` |
@@ -526,6 +527,16 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     `DELETE /api/v1/teams/meine/{id}` ("Team verlassen", deletes at once, also with the switch
     off; the number is never reassigned) and `PUT /api/v1/teams/oeffentlich` (second consent
     `team-oeffentlich-2026-11-25`; withdrawing always works).
+  - "Leute einladen" under "Meine Teams": `GET /api/v1/teams/meine/{id}/teamlink` answers
+    `{code, plaetze}` of one active Teamlink of that team (same name and Saison; not
+    switched off, not expired, not used up), the one with the most places left. `plaetze` is
+    only a level, `viele` (10 or more free) or `wenige`, never the number: the exact number
+    would be a live counter of joins, so whoever hands the link to one person would see that
+    person join (legal check 28.11.2026). Only for the member: checked against the caller's
+    own membership, otherwise 404 like leaving. No note, no counters, no other links, no
+    persons; the frontend builds `/einladung#<code>`. No open
+    link or switch `teams` off: 200 with both `null`. Redeeming stays as it is, the places count
+    against the same limit (the membership does not record which link it came from).
   - Admin setting `aktuelle_saison` (table `einstellungen`, default the current UTC year):
     `GET /api/v1/moderation/schalter` lists it under `einstellungen`,
     `PUT /api/v1/moderation/schalter/einstellungen/{name}` `{wert}` changes it.

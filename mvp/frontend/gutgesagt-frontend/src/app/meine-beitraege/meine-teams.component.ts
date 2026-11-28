@@ -20,11 +20,17 @@ import { Subject } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { MeinTeam, MeineTeams, TeamsService } from '../services/teams.service';
+import { Clipboard } from '@angular/cdk/clipboard';
+
+import { MeinTeam, MeineTeams, TeamlinkPlaetze, TeamsService } from '../services/teams.service';
+import { einladungslink } from '../shared/einladung/einladung.service';
+import { TEILEN_NAVIGATOR, TeilenService } from '../shared/teilen.service';
 import { AUS_NACHLADEN_MS, NACHLADEN_MS, nachladeStrom, ohneRechte } from '../shared/selbst-nachladen';
 import { TeamPilleComponent } from '../shared/teams/team-pille.component';
 import {
   MEINE_TEAMS_TITEL,
+  TEAM_EINLADEN,
+  TEAM_EINLADEN_KEIN_LINK,
   TEAM_ERSTE_WOCHE,
   TEAM_LIVE_HINWEIS,
   TEAM_LIVE_HINWEIS_MEHR,
@@ -32,6 +38,8 @@ import {
   TEAM_LIVE_STUNDE_LAEUFT_NOCH,
   TEAM_VERLASSEN,
   TEAM_WAECHST_NOCH,
+  teamEinladenSatz,
+  teamEinladenTeilenText,
   teamLiveMitglieder,
   teamLiveTag,
   teamQuestGeschafft,
@@ -63,6 +71,16 @@ export class TeamLiveHinweisMerker {
     return true;
   }
 }
+
+/**
+ * Stand von „Leute einladen“ je Team: lädt, ein offener Teamlink (Adresse und Stufe der freien
+ * Plätze, nie die Zahl), keiner offen oder ein Fehler beim Laden.
+ */
+export type EinladenStand =
+  | { art: 'laedt' }
+  | { art: 'link'; url: string; plaetze: TeamlinkPlaetze; kopiert: boolean; kopierenFehler?: boolean }
+  | { art: 'keiner' }
+  | { art: 'fehler' };
 
 /** Die Rückfrage vor „Team verlassen“: endgültig, die Nummer wird nicht neu vergeben. */
 export function verlassenFrage(team: MeinTeam): BestaetigungsDialogDaten {
@@ -99,6 +117,13 @@ export function verlassenFrage(team: MeinTeam): BestaetigungsDialogDaten {
  * daneben der Stand des Tages, etwa „Heute bis 14 Uhr: rund 80“, die Zahl der Mitglieder
  * und die Quest in Dritteln, alles vom Server vorberechnet. Wer vor dem Einschalten
  * eingewilligt hat, sieht dazu einmal je Sitzung den Hinweis aus der Akte.
+ *
+ * Je Team der aktuellen Saison (und nur mit Schalter teams) steht „Leute einladen“: Es lädt
+ * einen offenen Teamlink genau dieses Teams mit „Noch Plätze frei“ oder „Nur noch wenige Plätze“,
+ * nie der genauen Zahl (GLOSSARY.md „Teamlink“)
+ * zum Kopieren oder Teilen; ohne offenen Link nur der Hinweis, kein Knopf zum Teilen. Die
+ * Mitgliedschaft sagt nicht, über welchen Link sie entstand; der Server nimmt den Link mit
+ * den meisten Restplätzen.
  */
 @Component({
   selector: 'app-meine-teams',
@@ -118,6 +143,14 @@ export class MeineTeamsComponent implements OnInit {
   ansage = '';
   readonly titel = MEINE_TEAMS_TITEL;
   readonly verlassenText = TEAM_VERLASSEN;
+  readonly einladenText = TEAM_EINLADEN;
+  readonly einladenKeinLink = TEAM_EINLADEN_KEIN_LINK;
+  readonly einladenSatz = teamEinladenSatz;
+  /** „Leute einladen“ je Team (Mitgliedschafts-ID); fehlt: zugeklappt. */
+  readonly einladen = new Map<string, EinladenStand>();
+  readonly kopierenFehler = 'Kopieren hat nicht geklappt. Markier den Link oben und kopier ihn selbst.';
+  /** trackBy der Listen: Einträge bleiben beim Nachladen stehen, samt Fokus. */
+  readonly teamId = (_: number, team: MeinTeam): string => team.id;
   readonly waechstNoch = TEAM_WAECHST_NOCH;
   readonly questGeschafft = teamQuestGeschafft;
   readonly wocheTitel = teamWocheTitel;
@@ -139,6 +172,9 @@ export class MeineTeamsComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly hinweisMerker = inject(TeamLiveHinweisMerker);
+  private readonly clipboard = inject(Clipboard);
+  private readonly teilenService = inject(TeilenService);
+  private readonly teilenNavigator = inject(TEILEN_NAVIGATOR);
   /** Ziel des Fokus, nachdem ein Team verlassen ist: Knopf und Eintrag sind dann weg (WCAG 2.4.3). */
   @ViewChild('titelElement') private titelElement?: ElementRef<HTMLElement>;
   private readonly anstoss$ = new Subject<void>();
@@ -213,6 +249,76 @@ export class MeineTeamsComponent implements OnInit {
   /** Andere Angemeldete sehen die Teams der aktuellen Saison am Namen. */
   get oeffentlich(): boolean {
     return this.stand?.oeffentlich_verfuegbar === true && this.stand.oeffentlich_zeigen === true;
+  }
+
+  /** „Leute einladen“ nur für Teams der aktuellen Saison und solange neue Beitritte gehen. */
+  kannEinladen(team: MeinTeam): boolean {
+    return team.aktuelle_saison && this.stand?.teams_aktiv !== false;
+  }
+
+  /** Ob das Gerät ein Teilen-Menü hat; sonst steht nur „Link kopieren“ da. */
+  get kannTeilen(): boolean {
+    return typeof this.teilenNavigator.share === 'function';
+  }
+
+  /** Klappt „Leute einladen“ auf (lädt den Teamlink frisch) oder wieder zu. */
+  einladenUmschalten(team: MeinTeam): void {
+    if (this.einladen.has(team.id)) {
+      this.einladen.delete(team.id);
+      this.cdr.markForCheck();
+      return;
+    }
+    this.einladen.set(team.id, { art: 'laedt' });
+    this.cdr.markForCheck();
+    this.teamsService.teamlink(team.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (antwort) => {
+        if (!this.einladen.has(team.id)) {
+          return;
+        }
+        this.einladen.set(
+          team.id,
+          antwort.code && antwort.plaetze
+            ? { art: 'link', url: einladungslink(antwort.code), plaetze: antwort.plaetze, kopiert: false }
+            : { art: 'keiner' },
+        );
+        this.cdr.markForCheck();
+      },
+      error: (fehler: { status?: number }) => {
+        if (!this.einladen.has(team.id)) {
+          return;
+        }
+        // 404: nicht (mehr) im Team, etwa in einem anderen Fenster verlassen; der Stand lädt nach.
+        this.einladen.set(team.id, fehler?.status === 404 ? { art: 'keiner' } : { art: 'fehler' });
+        this.cdr.markForCheck();
+        if (fehler?.status === 404) {
+          this.anstoss$.next();
+        }
+      },
+    });
+  }
+
+  einladenKopieren(team: MeinTeam): void {
+    const stand = this.einladen.get(team.id);
+    if (stand?.art !== 'link') {
+      return;
+    }
+    const kopiert = this.clipboard.copy(stand.url);
+    // Scheitert das Kopieren (etwa ohne Rechte), steht ein Hinweis da; der Link im Feld lässt sich markieren.
+    this.einladen.set(team.id, { ...stand, kopiert, kopierenFehler: !kopiert });
+    this.ansage = kopiert ? 'Link kopiert.' : '';
+    this.cdr.markForCheck();
+  }
+
+  einladenTeilen(team: MeinTeam): void {
+    const stand = this.einladen.get(team.id);
+    if (stand?.art !== 'link') {
+      return;
+    }
+    void this.teilenService.teilen({
+      url: stand.url,
+      text: teamEinladenTeilenText(team.team_name),
+      titel: `Team ${team.team_name}`,
+    });
   }
 
   verlassen(team: MeinTeam): void {

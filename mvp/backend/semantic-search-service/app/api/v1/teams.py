@@ -8,13 +8,13 @@ es ueber keine Schnittstelle, auch nicht fuer Admins.
 import asyncio
 import uuid
 from datetime import date
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from core.logging import get_logger
-from dependencies import require_user
+from dependencies import get_einladung_service, require_user
 from domain.themen import NACH_SCHLUESSEL as THEMEN_NACH_SCHLUESSEL
 from domain.teams import (
     motiv_name,
@@ -22,6 +22,7 @@ from domain.teams import (
     OEFFENTLICH_WORTLAUTE,
     UnbekannterWortlaut,
 )
+from services.einladung_service import EinladungService, KeinEigenesTeam
 from services.team_fortschritt_service import (
     TeamFortschrittService,
     TeamStand,
@@ -123,6 +124,19 @@ class MeineTeamsResponse(BaseModel):
     oeffentlich_kennung: Optional[str]
     oeffentlich_text: Optional[str]
     teams: List[MeinTeamResponse]
+
+
+class TeamlinkResponse(BaseModel):
+    """
+    "Leute einladen": ein aktiver Teamlink des eigenen Teams, nur Code und die Stufe der
+    freien Plaetze, "viele" (ab 10) oder "wenige", nie die Zahl: Sie waere ein
+    Live-Zaehler der Beitritte (Jura-Kurzpruefung 28.11.2026). Die Adresse baut das
+    Frontend (/einladung#<code>). Beide null: gerade kein Link offen. Keine Notiz,
+    keine Zaehler, keine anderen Links, keine Personen.
+    """
+
+    code: Optional[str] = None
+    plaetze: Optional[Literal["viele", "wenige"]] = None
 
 
 class OeffentlichRequest(BaseModel):
@@ -249,6 +263,30 @@ async def team_verlassen(
     if not await asyncio.to_thread(service.verlassen, user_id, mitgliedschaft_id):
         raise HTTPException(status_code=404, detail="Not found")
     return Response(status_code=204)
+
+
+@router.get("/meine/{mitgliedschaft_id}/teamlink", response_model=TeamlinkResponse)
+async def team_teamlink(
+    mitgliedschaft_id: uuid.UUID,
+    user_id: str = Depends(require_user),
+    einladungen: EinladungService = Depends(get_einladung_service),
+):
+    """
+    "Leute einladen" unter "Meine Teams": ein aktiver, nicht abgelaufener und nicht
+    aufgebrauchter Teamlink dieses Teams (gleicher Name, gleiche Saison), bei mehreren
+    der mit den meisten Restplaetzen. Nur fuer Mitglieder: geprueft ueber die eigene
+    Mitgliedschaft, sonst 404 wie beim Verlassen. Ohne offenen Link oder bei
+    ausgeschaltetem Schalter teams 200 mit null, kein 404 (Gateway-fail2ban).
+    """
+    try:
+        link = await asyncio.to_thread(
+            einladungen.teamlink_fuer_mitglied, user_id, mitgliedschaft_id
+        )
+    except KeinEigenesTeam:
+        raise HTTPException(status_code=404, detail="Not found")
+    if link is None:
+        return TeamlinkResponse()
+    return TeamlinkResponse(code=link.code, plaetze=link.plaetze)
 
 
 @router.put("/oeffentlich", status_code=204)
