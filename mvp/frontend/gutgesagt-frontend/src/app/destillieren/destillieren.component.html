@@ -77,10 +77,14 @@
 
             <mat-form-field appearance="outline" class="satz-feld">
                 <mat-label>Was ist der Punkt? Ein Satz.</mat-label>
-                <textarea matInput id="satz" rows="3" [formControl]="satz"
-                          [attr.maxlength]="satzLimit" (blur)="onBlur()"></textarea>
+                <textarea #satzFeld matInput id="satz" rows="3" [formControl]="satz"
+                          [attr.maxlength]="satzLimit" (blur)="onBlur()" (focus)="vorschlagMarkieren(satzFeld)"
+                          [aria-describedby]="zeigtVorschlag ? 'satz-vorschlag' : ''"></textarea>
                 <mat-hint align="end">{{ satz.value.length }} / {{ satzLimit }}</mat-hint>
             </mat-form-field>
+            <!-- Vorbelegt aus dem Hinweis: als Vorschlag markiert, bis die Person ihn aendert -->
+            <app-vorschlag-hinweis *ngIf="zeigtVorschlag" quelle="hinweis" hinweisId="satz-vorschlag"
+                                   (leeren)="vorschlagLeeren()"></app-vorschlag-hinweis>
 
             <p *ngIf="fehler" class="fehler" role="alert">{{ fehler }}</p>
 
@@ -95,7 +99,7 @@
                         class="verwerfen" [disabled]="arbeitet" (click)="verwerfen()">Einwurf verwerfen</button>
             </div>
             <!-- Nur mit Text im Feld: sonst gibt es nichts zu merken. -->
-            <p *ngIf="satz.value.trim()" class="spaeter-hinweis">Satz wird gemerkt.</p>
+            <p *ngIf="satz.value.trim() && !zeigtVorschlag" class="spaeter-hinweis">Satz wird gemerkt.</p>
         </section>
 
         <section *ngIf="schritt === 'typwahl'" class="typwahl">

@@ -19,6 +19,7 @@ import { PLATTFORMEN, Plattform, plattformAusUrl, plattformName } from '../share
 import { einzeilig } from '../beitragsformular/einzeilig';
 import { validierungsMeldung } from '../beitragsformular/speicherfehler';
 import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
+import { VorschlagHinweisComponent } from '../shared/vorschlag/vorschlag-hinweis.component';
 import { einwilligungFehlt } from '../services/art9-einwilligung.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { FormularHilfeComponent } from '../beitragsformular/formular-hilfe/formular-hilfe.component';
@@ -85,6 +86,7 @@ function zuruecksetzenFrage(mitThemen: boolean): BestaetigungsDialogDaten {
   imports: [
     ...SHARED_IMPORTS,
     EinwilligungHinweisComponent,
+    VorschlagHinweisComponent,
     CommonModule,
     ReactiveFormsModule,
     TextFieldModule,
@@ -113,6 +115,25 @@ export class AddPostComponent implements OnChanges {
 
   /** Aus dem Destillier-Ablauf: Satz als Titel, Link des Einwurfs, der Einwurf als Kopf. */
   @Input() vorbefuellung: Vorbefuellung | null = null;
+
+  /**
+   * Der Satz aus dem Destillier-Ablauf, der als Titel vorbelegt ist (Vorbelegen, Entscheidung
+   * 28.11.2026); null ohne. Solange er unveraendert im Feld steht, sagt eine Zeile darunter,
+   * dass er ein Vorschlag ist.
+   */
+  titelAusSatz: string | null = null;
+
+  /** Steht noch der unveraenderte Satz als Titel im Feld? */
+  get zeigtTitelVorschlag(): boolean {
+    return !!this.titelAusSatz && this.postForm.get('title')!.value === this.titelAusSatz;
+  }
+
+  /** „Leeren“ am Vorschlag: den Titel neu schreiben, gleich im Feld. */
+  titelVorschlagLeeren(): void {
+    this.titelAusSatz = null;
+    this.postForm.get('title')!.setValue('');
+    document.getElementById('title')?.focus();
+  }
   @Output() success = new EventEmitter<BeitragGespeichert>();
 
   readonly postForm: FormGroup;
@@ -159,6 +180,7 @@ export class AddPostComponent implements OnChanges {
     if (changes['vorbefuellung'] && this.vorbefuellung) {
       // Die Themen des Einwurfs: Vorauswahl, sobald eine neue Aussage gewaehlt ist (ThemenWahl).
       this.themenWahl.vorschlagen(this.vorbefuellung.themen ?? []);
+      this.titelAusSatz = this.vorbefuellung.titel || null;
       this.postForm.patchValue({
         title: this.vorbefuellung.titel,
         ...(this.vorbefuellung.url ? { url: this.vorbefuellung.url } : {}),

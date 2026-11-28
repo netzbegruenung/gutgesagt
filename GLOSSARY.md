@@ -68,6 +68,10 @@ _Avoid_: Ausformulieren, Erstellen, Beitragen
 Die Person, die einen Einwurf mit einem Beitrag verknüpft hat, mit einem neuen oder, bei einer Dublette, mit dem vorhandenen. Wer aus dem Fangkorb einem vorhandenen Beitrag zustimmt oder den eigenen vorhandenen nimmt, ist Ausformulierer; Autor des vorhandenen wird man dadurch nicht, Autor bleibt, wer ihn gespeichert hat.
 _Avoid_: Verarbeiter, Bearbeiter, Autor
 
+**Vorbelegen**:
+Ein Feld der Kette mit dem Text der vorigen Stufe füllen, damit niemand fast dasselbe noch einmal tippt und kein leeres Feld bremst (Entscheidung Maintainer 28.11.2026): Ohne eigenen Satz steht beim Destillieren der Hinweis des Einwurfs im Satzfeld (ohne Links; ist er zu lang, sein erster Satz, sonst nichts), beim Ausformulieren der Satz im Titel. Solange der vorbelegte Text unverändert ist, sagt eine Zeile darunter „Vorschlag aus dem Hinweis – passe ihn an.“ bzw. „Vorschlag aus dem Satz – passe ihn an.“ und bietet „Leeren“. Ein unveränderter Vorschlag wird nie im Hintergrund gespeichert; zum Satz wird er erst, wenn die Person mit ihm „Ausformulieren“ wählt.
+_Avoid_: Entwurf (der ist beim Satz ein Avoid-Wort), Vorbefüllung in UI-Texten
+
 **Verwerfen**:
 Einen Einwurf als nicht verwertbar markieren. Er bleibt sichtbar, damit niemand ihn erneut prüft, bis seine Löschfrist abläuft, ist aber nicht gesperrt: Andere dürfen ihn trotzdem destillieren und ausformulieren.
 _Avoid_: Löschen, Ablehnen

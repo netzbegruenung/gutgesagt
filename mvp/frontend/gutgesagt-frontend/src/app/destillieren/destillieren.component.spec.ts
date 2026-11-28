@@ -166,7 +166,8 @@ describe('DestillierenComponent', () => {
     });
 
     it('sperrt Weiter ohne Satz und gibt es mit Satz frei', async () => {
-      await erstellen('id-1');
+      // Ohne Hinweis gibt es keinen Vorschlag: Das Feld ist leer.
+      await erstellen('id-1', einwurf({ content: null }));
 
       expect(knopf('weiter')!.disabled).toBeTrue();
 
@@ -276,6 +277,120 @@ describe('DestillierenComponent', () => {
       document.dispatchEvent(new Event('visibilitychange'));
 
       expect(einwurfService.satzSpeichernKeepalive).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Vorbelegen (Entscheidung 28.11.2026)', () => {
+    const HINWEIS = 'Wärmepumpe lohnt sich auch im Altbau';
+
+    function vorschlagZeile(): HTMLElement | null {
+      return fixture.nativeElement.querySelector('app-vorschlag-hinweis');
+    }
+
+    it('belegt das Feld ohne eigenen Satz mit dem Hinweis vor und markiert ihn als Vorschlag', async () => {
+      await erstellen('id-1', einwurf({ content: `${HINWEIS} https://example.org/post` }));
+
+      expect(component.satz.value).toBe(HINWEIS);
+      expect(vorschlagZeile()!.textContent).toContain('Vorschlag aus dem Hinweis – passe ihn an.');
+      const feld: HTMLTextAreaElement = fixture.nativeElement.querySelector('textarea#satz');
+      expect(feld.getAttribute('aria-describedby')).toContain('satz-vorschlag');
+      expect(text()).not.toContain('Satz wird gemerkt.');
+      expect(knopf('weiter')!.disabled).toBeFalse();
+    });
+
+    it('nimmt den eigenen Satz statt des Hinweises', async () => {
+      await erstellen('id-1', einwurf({ content: HINWEIS, own_draft: 'Mein Satz' }));
+
+      expect(component.satz.value).toBe('Mein Satz');
+      expect(vorschlagZeile()).toBeNull();
+    });
+
+    it('speichert den unveraenderten Vorschlag nie im Hintergrund', fakeAsync(() => {
+      erstellen('id-1', einwurf({ content: HINWEIS }));
+      tick();
+      spyOnProperty(document, 'visibilityState', 'get').and.returnValue('hidden');
+
+      component.onBlur();
+      document.dispatchEvent(new Event('visibilitychange'));
+      tick(AUTOSAVE_VERZOEGERUNG_MS);
+      fixture.destroy();
+
+      expect(einwurfService.satzSpeichern).not.toHaveBeenCalled();
+      expect(einwurfService.satzSpeichernKeepalive).not.toHaveBeenCalled();
+    }));
+
+    it('ueberspringt mit „Nächster Einwurf“, ohne den Vorschlag als Satz zu speichern', async () => {
+      await erstellen('id-1', einwurf({ content: HINWEIS }));
+
+      knopf('naechster-einwurf')!.click();
+
+      expect(einwurfService.satzSpeichern).not.toHaveBeenCalled();
+      expect(uebergabe.zumNaechsten).toHaveBeenCalledOnceWith('id-1', 'destillieren');
+    });
+
+    it('legt den Vorschlag ohne Einwilligung nicht in den Entwurf', async () => {
+      await erstellen('id-1', einwurf({ content: HINWEIS }));
+      const zustand = TestBed.inject(Art9EinwilligungZustand);
+      zustand.setzen('fehlt');
+      zustand.kennung = 'kim';
+      const vorZurueck = navigation.registerBeforeBack.calls.mostRecent().args[0] as () => Promise<void>;
+
+      await vorZurueck();
+
+      expect(entwurfHolen(TestBed.inject(Router).url, 'kim')).toBeFalsy();
+    });
+
+    it('speichert den Vorschlag erst, wenn die Person mit ihm ausformuliert', async () => {
+      await erstellen('id-1', einwurf({ content: HINWEIS }));
+
+      knopf('weiter')!.click();
+      fixture.detectChanges();
+
+      expect(einwurfService.satzSpeichern).toHaveBeenCalledOnceWith('id-1', HINWEIS);
+      expect(component.schritt).toBe('typwahl');
+    });
+
+    it('wird mit der ersten Aenderung zum eigenen Satz und wie jeder gespeichert', fakeAsync(() => {
+      erstellen('id-1', einwurf({ content: HINWEIS }));
+      tick();
+
+      component.satz.setValue(`${HINWEIS}, sagt die Verbraucherzentrale`);
+      fixture.detectChanges();
+      tick(AUTOSAVE_VERZOEGERUNG_MS);
+
+      expect(vorschlagZeile()).toBeNull();
+      expect(einwurfService.satzSpeichern).toHaveBeenCalledOnceWith('id-1', `${HINWEIS}, sagt die Verbraucherzentrale`);
+      fixture.destroy();
+    }));
+
+    it('leert mit „Leeren“ das Feld und setzt den Fokus hinein', async () => {
+      await erstellen('id-1', einwurf({ content: HINWEIS }));
+      const feld: HTMLTextAreaElement = fixture.nativeElement.querySelector('textarea#satz');
+
+      vorschlagZeile()!.querySelector<HTMLButtonElement>('button.vorschlag-leeren')!.click();
+      fixture.detectChanges();
+
+      expect(component.satz.value).toBe('');
+      expect(vorschlagZeile()).toBeNull();
+      expect(document.activeElement).toBe(feld);
+      expect(knopf('weiter')!.disabled).toBeTrue();
+    });
+
+    it('speichert beim Ausformulieren mit fremdem Satz den Vorschlag nicht als eigenen', async () => {
+      const fremd = {
+        id: 's-1',
+        user_id: null,
+        user_name: 'Bob K.',
+        ist_eigener_satz: false,
+        sentence: 'Satz von Bob',
+        updated_at: '2026-09-13T12:00:00Z',
+      };
+      await erstellen('id-1', einwurf({ content: HINWEIS, status: 'in_progress', drafts: [fremd] }));
+
+      component.mitSatzAusformulieren(fremd);
+
+      expect(einwurfService.satzSpeichern).not.toHaveBeenCalled();
+      expect(component.gewaehlterSatz).toBe(fremd);
     });
   });
 

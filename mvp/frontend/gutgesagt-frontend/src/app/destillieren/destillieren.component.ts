@@ -50,6 +50,8 @@ import { entwurfSichern } from '../einwilligung/entwurf-vor-einwilligung';
 import { einwilligungFehlt } from '../services/art9-einwilligung.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { KettenBandComponent } from '../shared/ketten-band/ketten-band.component';
+import { satzVorschlagAusHinweis } from '../shared/vorschlag/vorschlag';
+import { VorschlagHinweisComponent } from '../shared/vorschlag/vorschlag-hinweis.component';
 
 /** Wie lange nach dem letzten Tastendruck der Satz gespeichert wird. */
 export const AUTOSAVE_VERZOEGERUNG_MS = 1000;
@@ -92,6 +94,7 @@ export const TYPEN: ReadonlyArray<{ wert: Beitragstyp; name: string; erlaeuterun
     EinwilligungHinweisComponent,
     EinwurfThemenComponent,
     KettenBandComponent,
+    VorschlagHinweisComponent,
   ],
   templateUrl: './destillieren.component.html',
   styleUrls: ['./destillieren.component.css'],
@@ -132,6 +135,13 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   fehler: string | null = null;
   readonly leerGefischtText = LEER_GEFISCHT;
 
+  /**
+   * Der Vorschlag aus dem Hinweis des Einwurfs (Vorbelegen, Entscheidung 28.11.2026), solange
+   * er unveraendert im Feld steht; null ohne oder sobald die Person tippt oder leert. Ein
+   * Vorschlag wird nie im Hintergrund gespeichert, nur mit „Ausformulieren“.
+   */
+  satzVorschlag: string | null = null;
+
   private zuletztGespeichert = '';
   private destroy$ = new Subject<void>();
 
@@ -158,7 +168,13 @@ export class DestillierenComponent implements OnInit, OnDestroy {
       .subscribe(() => this.satzSpeichern());
 
     // Die naechste Eingabe nimmt den Destillier-Moment weg: Jetzt geht es um diesen Einwurf.
-    this.satz.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => this.momentAusblenden());
+    // Und sie macht aus dem Vorschlag den eigenen Satz, der wie jeder gespeichert wird.
+    this.satz.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((wert) => {
+      this.momentAusblenden();
+      if (this.satzVorschlag !== null && wert !== this.satzVorschlag) {
+        this.satzVorschlag = null;
+      }
+    });
   }
 
   /** Android friert die Seite beim App-Wechsel ein - vorher noch sichern. */
@@ -184,6 +200,25 @@ export class DestillierenComponent implements OnInit, OnDestroy {
 
   private get istAdmin(): boolean {
     return !!this.authService.getUserInfo()?.isAdmin;
+  }
+
+  /** Steht noch der unveraenderte Vorschlag aus dem Hinweis im Feld? */
+  get zeigtVorschlag(): boolean {
+    return this.satzVorschlag !== null && this.satz.value === this.satzVorschlag;
+  }
+
+  /** „Leeren“ am Vorschlag: neu anfangen, gleich im Feld. */
+  vorschlagLeeren(): void {
+    this.satzVorschlag = null;
+    this.satz.setValue('');
+    document.getElementById('satz')?.focus();
+  }
+
+  /** Beim ersten Fokus ist der Vorschlag markiert: Wer tippt, ersetzt ihn. */
+  vorschlagMarkieren(feld: HTMLTextAreaElement): void {
+    if (this.zeigtVorschlag) {
+      feld.select();
+    }
   }
 
   get kannWeiter(): boolean {
@@ -287,6 +322,8 @@ export class DestillierenComponent implements OnInit, OnDestroy {
     }
     this.arbeitet = true;
     this.fehler = null;
+    // Mit „Ausformulieren“ hat die Person den Vorschlag gesehen und nimmt ihn: Jetzt ist er ihr Satz.
+    this.satzVorschlag = null;
     this.speichernWennGeaendert().subscribe({
       next: () => {
         this.arbeitet = false;
@@ -420,7 +457,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
     // Einwilligung wieder dasteht (Review zu #670).
     if (this.einwilligungZustand.wert === 'fehlt') {
       const satz = this.satz.value.trim();
-      if (satz) entwurfSichern(this.router.url, this.satz.value, this.einwilligungZustand.kennung);
+      if (satz && !this.zeigtVorschlag) entwurfSichern(this.router.url, this.satz.value, this.einwilligungZustand.kennung);
       return;
     }
     this.arbeitet = true;
@@ -453,6 +490,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
     this.imAnderenAnzahl = null;
     this.fehler = null;
     this.laedt = true;
+    this.satzVorschlag = null;
     this.momentAusblenden();
 
     if (!id) {
@@ -470,7 +508,10 @@ export class DestillierenComponent implements OnInit, OnDestroy {
       next: (einwurf) => {
         this.einwurf = einwurf;
         this.zuletztGespeichert = einwurf.own_draft ?? '';
-        this.satz.setValue(this.zuletztGespeichert, { emitEvent: false });
+        // Ohne eigenen Satz steht der Hinweis als Vorschlag im Feld (Vorbelegen).
+        const vorschlag = this.zuletztGespeichert.trim() ? '' : satzVorschlagAusHinweis(einwurf.content, SATZ_LIMIT);
+        this.satzVorschlag = vorschlag || null;
+        this.satz.setValue(vorschlag || this.zuletztGespeichert, { emitEvent: false });
         // Aus dem Fangkorb kommt "Ausformulieren" direkt in die Typwahl - aber nur
         // mit eigenem Satz. Ohne ihn gibt es nichts auszuformulieren, dann steht
         // wie sonst das Satzfeld da.
@@ -647,6 +688,10 @@ export class DestillierenComponent implements OnInit, OnDestroy {
 
   /** Speichert nur, wenn sich der Satz seit dem letzten Speichern geaendert hat. */
   private speichernWennGeaendert(): Observable<void> {
+    // Der unveraenderte Vorschlag ist noch kein Satz: nichts zu speichern.
+    if (this.zeigtVorschlag) {
+      return of(undefined);
+    }
     const satz = this.satz.value.trim();
     // Zu lang heisst: nicht speicherbar. Frueher lief das still als "nichts zu
     // tun" durch - dann verliess der Pfeil die Ansicht und der Satz war weg.
@@ -678,7 +723,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
 
   private satzSichern(): void {
     const satz = this.satz.value.trim();
-    if (this.einwilligungZustand.wert === 'fehlt' || !this.einwurf || satz === this.zuletztGespeichert || satz.length > SATZ_LIMIT) {
+    if (this.zeigtVorschlag || this.einwilligungZustand.wert === 'fehlt' || !this.einwurf || satz === this.zuletztGespeichert || satz.length > SATZ_LIMIT) {
       return;
     }
     this.einwurfService.satzSpeichernKeepalive(this.einwurf.id, satz);

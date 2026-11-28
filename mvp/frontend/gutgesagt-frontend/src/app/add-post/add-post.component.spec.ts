@@ -86,6 +86,22 @@ describe('AddPostComponent', () => {
     expect(component.postForm.value.platform).toBe('instagram');
   });
 
+  it('markiert den Satz im Titel als Vorschlag und leert ihn auf Wunsch (Vorbelegen)', () => {
+    component.vorbefuellung = { einwurfId: 'e-1', titel: 'Der Satz zum Einwurf', url: WERTE.url };
+    component.ngOnChanges({ vorbefuellung: {} as any });
+    fixture.detectChanges();
+    const wurzel: HTMLElement = fixture.nativeElement;
+
+    expect(wurzel.querySelector('app-vorschlag-hinweis')!.textContent).toContain('Vorschlag aus dem Satz – passe ihn an.');
+
+    wurzel.querySelector<HTMLButtonElement>('app-vorschlag-hinweis button.vorschlag-leeren')!.click();
+    fixture.detectChanges();
+
+    expect(component.postForm.value.title).toBe('');
+    expect(wurzel.querySelector('app-vorschlag-hinweis')).toBeNull();
+    expect(document.activeElement).toBe(wurzel.querySelector('textarea#title'));
+  });
+
   it('speichert Titel einzeilig, den Namen der Plattform und meldet die ID', () => {
     const senden = spyOn(TestBed.inject(PostService), 'addPost').and.returnValue(of({ id: 'p-1' }));
     let gemeldet: BeitragGespeichert | undefined;
