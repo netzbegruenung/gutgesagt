@@ -180,6 +180,13 @@ describe('WegmarkenGeraetService (Jura 28.11.2026)', () => {
       expect(eintrag()).toBeNull();
     });
 
+    it('zeigt ohne Speicher (privates Fenster) den Moment ohne Vermerk', () => {
+      const d = dienst();
+      spyOn(Storage.prototype, 'getItem').and.throwError('gesperrt');
+      d.rundgangFertig();
+      expect(d.moment()?.gemerkt).toBeFalse();
+    });
+
     it('zeigt mit Not-Aus nur den Moment, ohne Speicherzugriff', () => {
       schalterAn = false;
       const lesen = spyOn(Storage.prototype, 'getItem').and.callThrough();

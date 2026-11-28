@@ -89,13 +89,14 @@ export class WegmarkenGeraetService {
       return;
     }
     this.darfMerken().subscribe((darf) => {
-      if (!darf) {
+      if (!darf || wegmarkenGeraetLesen() === null) {
+        // Ohne Spielgefühl oder ohne Speicher (privates Fenster): Moment ohne Vermerk.
         ohneVermerk();
       } else if (wegmarkeGeraetVermerken('neugier-1')) {
         this.neugierGezeigt = true;
         this._moment.set({ wegmarke, gemerkt: true });
       }
-      // Schon vermerkt (oder kein Speicher bei wirksamer Stufe): kein zweiter Moment.
+      // Schon vermerkt: kein zweiter Moment.
     });
   }
 

@@ -44,10 +44,13 @@ describe('WegmarkeMomentComponent (Neugier befriedigt, 28.11.2026)', () => {
     moment.set({ wegmarke: WEGMARKEN_GERAET['neugier-1'], gemerkt: true });
     fixture.detectChanges();
 
+    // Die Live-Region sagt nur den kurzen Satz an, nicht Link und Knopf
     const status = element.querySelector('[role="status"]')!;
-    expect(status.querySelector('app-feier-keim')).not.toBeNull();
-    expect(status.querySelector('h2')?.textContent?.trim()).toBe('Neugier befriedigt');
-    expect(status.querySelector('.wegmarke-moment-gemerkt a')?.textContent?.trim()).toBe('Meine Beiträge');
+    expect(status.textContent?.trim()).toBe('Neue Wegmarke: Neugier befriedigt');
+    expect(status.querySelector('button, a')).toBeNull();
+    expect(element.querySelector('app-feier-keim')).not.toBeNull();
+    expect(element.querySelector('h2')?.textContent?.trim()).toBe('Neugier befriedigt');
+    expect(element.querySelector('.wegmarke-moment-gemerkt a')?.textContent?.trim()).toBe('Meine Beiträge');
     expect(ton).not.toHaveBeenCalled();
   });
 
@@ -60,6 +63,17 @@ describe('WegmarkeMomentComponent (Neugier befriedigt, 28.11.2026)', () => {
     (element.querySelector('.wegmarke-moment-schliessen') as HTMLButtonElement).click();
     expect(schliessen).toHaveBeenCalled();
     fixture.detectChanges();
+    expect(element.querySelector('.wegmarke-moment')).toBeNull();
+  });
+
+  it('Escape schließt den Moment', () => {
+    const element = erstellen();
+    moment.set({ wegmarke: WEGMARKEN_GERAET['neugier-1'], gemerkt: true });
+    fixture.detectChanges();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(schliessen).toHaveBeenCalled();
     expect(element.querySelector('.wegmarke-moment')).toBeNull();
   });
 });

@@ -23,8 +23,8 @@ def _skript() -> list[str]:
 
 def _domaene() -> list[str]:
     backend = re.findall(r'bild=_bild\("([a-z0-9-]+\.svg)"\)', DOMAENE.read_text())
-    # Wegmarken nur auf dem Geraet: das letzte Argument von wegmarke(...) im Frontend
-    geraet = re.findall(r"'([a-z0-9-]+\.svg)',\n  \)", GERAET.read_text())
+    # Wegmarken nur auf dem Geraet: die Dateinamen in wegmarken-geraet.ts
+    geraet = re.findall(r"'([a-z0-9-]+\.svg)'", GERAET.read_text())
     return backend + geraet
 
 

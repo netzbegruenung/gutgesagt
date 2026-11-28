@@ -890,7 +890,7 @@
         Antwort führt, und „Erste 10 Bewertungen“. Dafür zählen wir auch, wie viele Einwürfe anderer du ausformuliert
         hast und wie viele Einwürfe du eingeworfen hast (verworfene nicht), und sehen nach,
         ob eine Aussage einen deiner Kommentare als Antwort führt. Deine Meilensteine
-        <strong>siehst nur du</strong><ng-container *ngIf="spielgefuehlBuehne()">; deine Abzeichen zeigen wir nur in der Rangliste, wenn du mitspielst</ng-container>.<ng-container *ngIf="wegmarkenGeraet"> Dazu kommen die Wegmarken „Erste Antwort gepostet“ und „Neugier befriedigt“ (diese beiden nur auf deinem Gerät, siehe ‚Speicherung auf deinem Gerät‘).</ng-container> Wir speichern sie<ng-container *ngIf="wegmarkenGeraet">, bis auf diese beiden,</ng-container> nicht, sondern berechnen sie bei
+        <strong>siehst nur du</strong><ng-container *ngIf="spielgefuehlBuehne()">; deine Abzeichen zeigen wir nur in der Rangliste, wenn du mitspielst</ng-container>.<ng-container *ngIf="wegmarkenGeraet"> Dazu kommen die Wegmarken „Erste Antwort gepostet“ und „Neugier befriedigt“ (diese beiden nur auf deinem Gerät, siehe ‚Speicherung auf deinem Gerät‘).</ng-container> <ng-container *ngIf="wegmarkenGeraet">Die übrigen speichern wir</ng-container><ng-container *ngIf="!wegmarkenGeraet">Wir speichern sie</ng-container> nicht, sondern berechnen sie bei
         jedem Abruf aus deinen gespeicherten Beiträgen, Einwürfen und den Bewertungen und
         Zählern, die wir für die Punkte ohnehin haben. Es zählen nur nicht gesperrte Beiträge;
         wird einer gesperrt oder gelöscht, kann ein Meilenstein wieder wegfallen. Startkonten

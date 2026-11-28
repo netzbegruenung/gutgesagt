@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -10,10 +10,11 @@ import { WegmarkenGeraetService } from './wegmarken-geraet.service';
 /**
  * Der kleine Moment nach dem letzten Schritt eines Rundgangs (Wegmarke „Neugier befriedigt“,
  * 28.11.2026): unten auf der Seite eine Karte mit dem Keim wie bei „Lücke zu!“, Name,
- * Untertitel und Beschreibung. Ohne Ton (keinen FeierTon), angesagt über role="status";
+ * Untertitel und Beschreibung. Ohne Ton (keinen FeierTon), angesagt über role="status" (nur
+ * der kurze Satz „Neue Wegmarke: …“);
  * der Fokus bleibt, wo er ist. Mit Vermerk (angemeldet, Spielgefühl ab „Nur für mich“) ein
  * Link zu „Meine Beiträge“, wo das Medaillon „auf diesem Gerät“ steht. Weg mit „Schließen“
- * oder beim nächsten Seitenwechsel; kein Ablauf auf Zeit, damit niemand ihn verpasst.
+ * oder Escape oder beim nächsten Seitenwechsel; kein Ablauf auf Zeit, damit niemand ihn verpasst.
  */
 @Component({
   selector: 'app-wegmarke-moment',
@@ -21,7 +22,9 @@ import { WegmarkenGeraetService } from './wegmarken-geraet.service';
   imports: [FeierKeimComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="ansage" role="status">
+    <!-- Nur ein kurzer Satz in der Live-Region, die Karte daneben (Review: keine Knöpfe vorlesen) -->
+    <p class="cdk-visually-hidden" role="status">{{ ansage() }}</p>
+    <div class="ansage">
       @if (dienst.moment(); as m) {
         <section class="wegmarke-moment" aria-labelledby="wegmarke-moment-titel">
           <app-feier-keim class="wegmarke-moment-keim"></app-feier-keim>
@@ -139,6 +142,19 @@ import { WegmarkenGeraetService } from './wegmarken-geraet.service';
 export class WegmarkeMomentComponent {
   readonly dienst = inject(WegmarkenGeraetService);
   readonly meineBeitraege = ROUTES.MEINE_BEITRAEGE;
+  /** Was Screenreader hören: „Neue Wegmarke: Neugier befriedigt“. */
+  readonly ansage = computed(() => {
+    const m = this.dienst.moment();
+    return m ? `Neue Wegmarke: ${m.wegmarke.name}` : '';
+  });
+
+  /** Escape schließt den Moment, damit er nichts verdeckt (WCAG 2.4.11). */
+  @HostListener('document:keydown.escape')
+  escape(): void {
+    if (this.dienst.moment()) {
+      this.dienst.schliessen();
+    }
+  }
 
   constructor() {
     inject(Router)
