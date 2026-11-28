@@ -226,6 +226,7 @@ async def test_trockenlauf_schreibt_nichts():
         "nicht_gefunden": 1,
         "gesetzt": 1,
         "schon_mit_thema": 1,
+        "nicht_mehr_sichtbar": 0,
         "mehrfach": 0,
         "nicht_gefunden_je_teil": {"B": 1},
         "nicht_gefunden_wortlaute": ["Satz C"],
@@ -249,6 +250,26 @@ async def test_unsichtbare_aussage_gilt_als_nicht_gefunden():
     bericht = await zuordnen(dienst, [Eintrag("Satz A", ("klima",))], ausfuehren=True)
     assert repository.zeilen == {}
     assert bericht.nicht_gefunden == 1
+
+
+@pytest.mark.asyncio
+async def test_inzwischen_gesperrte_aussage_bleibt_ohne():
+    # Beim Lesen sichtbar, beim Setzen gesperrt: ergaenzen weist ab, nichts gesetzt.
+    repository = SpeicherRepository()
+    aussage = _aussage(A, "Satz A")
+    dienst = _dienst([aussage], repository)
+    liste = await dienst.aussagen_zum_zuordnen()
+    dienst.aussagen_zum_zuordnen = AsyncMock(return_value=liste)
+    aussage.status = ContentStatus.BLOCKED
+
+    bericht = await zuordnen(dienst, [Eintrag("Satz A", ("klima",))], ausfuehren=True)
+
+    assert repository.zeilen == {}
+    assert (bericht.gesetzt, bericht.schon_mit_thema, bericht.nicht_mehr_sichtbar) == (
+        0,
+        0,
+        1,
+    )
 
 
 @pytest.mark.asyncio

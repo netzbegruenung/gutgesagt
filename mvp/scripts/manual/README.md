@@ -128,7 +128,9 @@ Vektorvergleich. Gesetzt wird nur an Aussagen ohne Thema, nie ueberschrieben, ue
 Zuordnungsart von Hand). Eine Liste mit unbekanntem Schluessel oder doppeltem Wortlaut
 bricht vorher ab (Exit 2). Ohne `--ausfuehren` nur der Bericht: `gefunden`,
 `gesetzt` (wuerde gesetzt), `schon_mit_thema`, `nicht_gefunden` samt Wortlauten und je
-Teil. Idempotent.
+Teil. Idempotent. Erst nach dem Ausrollen der Version laufen lassen, die das Skript
+mitbringt (sonst ModuleNotFoundError, nichts geschrieben); auf Prod vorher ein Backup
+(`mvp/scripts/backup/backup.sh`).
 
 Der Skripttext geht per `-c` hinein, damit stdin fuer die Liste frei bleibt:
 

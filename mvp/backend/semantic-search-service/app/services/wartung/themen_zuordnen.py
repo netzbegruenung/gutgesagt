@@ -49,9 +49,11 @@ class Bericht:
     # Je Eintrag der Liste: Aussage gefunden oder nicht.
     gefunden: int = 0
     nicht_gefunden: int = 0
-    # Je Aussage: Themen gesetzt (im Trockenlauf: wuerden gesetzt) oder hatte schon welche.
+    # Je Aussage: Themen gesetzt (im Trockenlauf: wuerden gesetzt), hatte schon welche,
+    # oder war beim Setzen nicht mehr sichtbar (inzwischen gesperrt oder geloescht).
     gesetzt: int = 0
     schon_mit_thema: int = 0
+    nicht_mehr_sichtbar: int = 0
     # Eintraege, deren Wortlaut auf mehr als eine Aussage passt; alle ohne Thema bekommen es.
     mehrfach: int = 0
     nicht_gefunden_je_teil: Dict[str, int] = field(default_factory=dict)
@@ -142,24 +144,26 @@ async def zuordnen(
                 bericht.schon_mit_thema += 1
             elif not ausfuehren:
                 bericht.gesetzt += 1
-            elif await _ergaenzen(dienst, aussage.statement_id, eintrag.themen):
-                bericht.gesetzt += 1
             else:
-                bericht.schon_mit_thema += 1
+                ergebnis = await _ergaenzen(
+                    dienst, aussage.statement_id, eintrag.themen
+                )
+                setattr(bericht, ergebnis, getattr(bericht, ergebnis) + 1)
     bericht.nicht_gefunden_je_teil = dict(sorted(fehlend.items()))
     return bericht
 
 
 async def _ergaenzen(
     dienst: ThemenDienst, statement_id: uuid.UUID, themen: Tuple[str, ...]
-) -> bool:
+) -> str:
     """
-    True, wenn die Aussage jetzt genau diese Themen hat. Hat sie inzwischen andere
-    (jemand war schneller), liefert ergaenzen diese und laesst sie stehen. Ist sie
-    nicht mehr sichtbar, bleibt sie ohne.
+    Der Zaehler des Berichts fuer diese Aussage: "gesetzt", wenn sie jetzt genau
+    diese Themen hat. Hat sie inzwischen andere (jemand war schneller, oder ein
+    Schluessel, der nicht mehr in der Liste steht), liefert ergaenzen diese und
+    laesst sie stehen: "schon_mit_thema". Nicht mehr sichtbar: bleibt ohne.
     """
     try:
         danach = await dienst.ergaenzen(statement_id, list(themen))
     except AussageNichtGefunden:
-        return False
-    return set(danach) == set(themen)
+        return "nicht_mehr_sichtbar"
+    return "gesetzt" if set(danach) == set(themen) else "schon_mit_thema"

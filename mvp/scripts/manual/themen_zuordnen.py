@@ -9,8 +9,10 @@ Anfuehrungszeichen, Punkt am Ende egal). Gesetzt wird nur an Aussagen ohne Thema
 nie ueberschrieben; Pruefung wie PUT /statement/themen/zuordnen. Die Logik liegt im
 Dienst (services/wartung/themen_zuordnen.py); das Skript laeuft deshalb im
 semantic-search-Container, mit dessen Code und Umgebung (Qdrant, PostgreSQL).
-Gegen einen Container mit aelterem Stand bricht es mit ModuleNotFoundError ab,
-ohne zu schreiben.
+Erst nach dem Ausrollen einer Version laufen lassen, die diesen Dienstteil
+enthaelt; gegen einen Container mit aelterem Stand bricht es mit
+ModuleNotFoundError ab, ohne zu schreiben. Auf Prod vorher ein Backup ziehen
+(mvp/scripts/backup/backup.sh).
 
 Der Skripttext geht per -c hinein, damit stdin fuer die Liste frei ist. Auf
 Test/Prod liegt kein Repo-Checkout - beide Dateien herunterladen, dann ausfuehren:
@@ -20,11 +22,11 @@ Test/Prod liegt kein Repo-Checkout - beide Dateien herunterladen, dann ausfuehre
     curl -fsSLO "$BASIS/themen_zuordnung_startbestand.json"
 
     # 1. Trockenlauf - zaehlt, aendert nichts
-    docker exec -i gutgesagt-semantic-search python -c "$(cat themen_zuordnen.py)" \
+    docker exec -i gutgesagt-semantic-search python -c "$(cat themen_zuordnen.py)" \\
         < themen_zuordnung_startbestand.json
 
     # 2. Setzen
-    docker exec -i gutgesagt-semantic-search python -c "$(cat themen_zuordnen.py)" \
+    docker exec -i gutgesagt-semantic-search python -c "$(cat themen_zuordnen.py)" \\
         --ausfuehren < themen_zuordnung_startbestand.json
 
 Im Repo-Checkout geht auch --datei <pfad> statt stdin. Eine fehlerhafte Liste
@@ -38,6 +40,7 @@ import argparse
 import asyncio
 import contextlib
 import json
+import logging
 import os
 import sys
 
@@ -49,6 +52,10 @@ from core.logging import LoggingConfig, initialize_logging  # noqa: E402
 # Die Dienste holen beim Import einen Logger; ausserhalb des Dienstes ist das
 # Logging sonst nicht eingerichtet (wie kennungen_umstellen.py).
 initialize_logging(LoggingConfig(level="WARNING"))
+# Meldungen nach stderr: stdout traegt nur den Bericht (JSON), der sich so auswerten laesst.
+for _handler in logging.getLogger().handlers:
+    if isinstance(_handler, logging.StreamHandler) and _handler.stream is sys.stdout:
+        _handler.setStream(sys.stderr)
 
 from domain.themen import ThemaUngueltig  # noqa: E402
 from services.wartung.themen_zuordnen import (  # noqa: E402
