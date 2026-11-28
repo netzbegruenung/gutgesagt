@@ -161,6 +161,15 @@ describe('MeilensteineComponent (#351)', () => {
       expect(localStorage.getItem(MEILENSTEINE_GESEHEN_SCHLUESSEL)).not.toContain('neugier-1');
     });
 
+    it('Rangliste: Hinweis im Wortlaut von Jura, ohne „Wegmarke“', () => {
+      const element = mitGeraet('rangliste');
+
+      expect(element.querySelector('.meilensteine-hinweis')?.textContent?.trim()).toBe(
+        'In der Rangliste sehen die anderen Mitspielenden, wie viele Meilensteine du erreicht hast, auch die für dein eigenes Tun, ohne die auf diesem Gerät.',
+      );
+      expect(element.textContent).not.toContain('Wegmarke');
+    });
+
     it('zeigt sie ohne Spielgefühl nicht (und Stufe „Aus“ löscht den Vermerk)', () => {
       const element = mitGeraet('aus');
 
@@ -306,7 +315,7 @@ describe('MeilensteineComponent (#351)', () => {
       expect(mehr!.querySelector('a')?.getAttribute('href')).toBe('/datenschutz');
     });
 
-    it('fragt nicht, solange nur Wegmarken erreicht sind: Sie zählen nicht fürs Abzeichen', () => {
+    it('Altmodell: fragt nicht, solange nur Meilensteine für das eigene Tun erreicht sind', () => {
       const element = erstellen(
         [meilenstein({ kennung: 'einwurf-1', art: 'weg', erreicht: true, stand: 1 }), meilenstein({})],
         NIE_GEFRAGT,
@@ -315,15 +324,15 @@ describe('MeilensteineComponent (#351)', () => {
       expect(element.querySelector('.sichtbarkeit-frage')).toBeNull();
     });
 
-    it('kennzeichnet Wegmarken, wenn das Abzeichen sichtbar ist', () => {
+    it('kennzeichnet keine Meilensteine mehr als „Wegmarke“ (zusammengelegt 28.11.2026)', () => {
       const element = erstellen(
         [meilenstein({ kennung: 'einwurf-1', art: 'weg', erreicht: true, stand: 1 }), meilenstein({ erreicht: true, stand: 1 })],
         { ...NIE_GEFRAGT, gefragt: true, zeigen: true },
       );
 
-      const marken = element.querySelectorAll('.meilenstein-wegmarke');
-      expect(marken.length).toBe(1);
-      expect(marken[0].textContent).toContain('zählt nicht fürs Abzeichen');
+      expect(element.querySelector('.meilenstein-wegmarke')).toBeNull();
+      expect(element.textContent).not.toContain('Wegmarke');
+      expect(element.textContent).not.toContain('zählt nicht fürs Abzeichen');
     });
 
     it('nennt bei sichtbarem Abzeichen die Zahl, die andere sehen', () => {
@@ -333,6 +342,9 @@ describe('MeilensteineComponent (#351)', () => {
       );
 
       expect(element.querySelector('h2')?.textContent).toContain('2 von 2 · Am Namen: 1');
+      expect(element.querySelector('.meilensteine-hinweis')?.textContent?.trim()).toBe(
+        'Andere Angemeldete sehen an deinem Namen, wie viele Meilensteine du erreicht hast, ohne die für dein eigenes Tun.',
+      );
     });
 
     it('nennt die Zahl am Namen nicht, solange nur du sie siehst', () => {

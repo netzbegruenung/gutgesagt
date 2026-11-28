@@ -13,7 +13,7 @@ export interface RanglistenPlatz {
   punkte: number;
   /** Der eigene Eintrag */
   ich: boolean;
-  /** Nur im Spielgefühl-Modell: erreichte Meilensteine ohne Wegmarken. */
+  /** Nur im Spielgefühl-Modell: erreichte Meilensteine des Servers (seit 28.11.2026 alle Arten). */
   abzeichen?: number | null;
 }
 

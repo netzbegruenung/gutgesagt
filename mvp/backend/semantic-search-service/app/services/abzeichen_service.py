@@ -2,7 +2,9 @@
 Meilenstein-Abzeichen am Anzeigenamen, die andere Angemeldete sehen (#351,
 GLOSSARY.md "Meilenstein" und "Zustimmung zur Sichtbarkeit").
 
-Das Abzeichen ist die Zahl der erreichten Meilensteine ohne Wegmarken. Es steht nur an Personen,
+Das Abzeichen ist die Zahl der erreichten Meilensteine des Servers; in der Rangliste seit
+dem 28.11.2026 auch der Wegmarken, im Altmodell am Namen ohne sie (domain/meilensteine.py).
+Es steht nur an Personen,
 die der Sichtbarkeit zugestimmt haben, nur fuer Angemeldete
 (services/beitrag_fuer_aufrufer.py) und nur mit beiden Schaltern wirksam
 (Obergrenze und Admin-Wert, services/schalter_service.py). Startkonten und Personen ohne Art.-9-Einwilligung
@@ -182,12 +184,14 @@ class AbzeichenService:
             return
         stand = self._vergessen.get(user_id, 0)
         try:
-            # Wegmarken (eigenes Tun) zaehlen nicht: Die Zahl zeigt Anerkennung
-            # durch andere (domain/meilensteine.py, docs/DSFA.md V22).
+            # Was zaehlt, sagt domain/meilensteine.py: in der Rangliste seit dem 28.11.2026
+            # alle Arten, im Altmodell am Namen ohne die Art WEG (docs/DSFA.md V22).
+            # Die Meilensteine nur im Geraet kennt der Server nicht.
             erreicht = sum(
                 1
                 for m in await self._meilensteine(user_id)
-                if m.erreicht and m.zaehlt_fuers_abzeichen
+                if m.erreicht
+                and (m.zaehlt_fuers_abzeichen if buehne else m.zaehlt_am_namen)
             )
             # Erst nach der Rechnung nachsehen: Ein Nein waehrend der Rechnung
             # (im Takt laufen viele nacheinander) darf kein Abzeichen zuruecklassen.

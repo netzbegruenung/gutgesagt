@@ -310,7 +310,11 @@ export class MeilensteineComponent implements OnInit, OnDestroy {
     return [...new Set(this.alle.map((m) => m.bildnachweis).filter((n) => !!n))];
   }
 
-  /** Erreichte, die das Abzeichen am Namen zählt: Wegmarken (eigenes Tun) nicht. */
+  /**
+   * Erreichte, die das Abzeichen am Namen zählt (Altmodell ohne spielgefuehl_buehne,
+   * ausgeschaltet, docs/DSFA.md V22): ohne die Art „weg“. Die Rangliste zählt seit dem
+   * 28.11.2026 alle vom Server (domain/meilensteine.py); die Zahl kommt dort vom Server.
+   */
   get erreichteFuersAbzeichen(): number {
     return this.meilensteine.filter((m) => m.erreicht && m.art !== 'weg').length;
   }

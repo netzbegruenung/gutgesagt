@@ -8,9 +8,11 @@ Drei Arten:
 - Unterstuetzung: Arbeit, die selbst keine Nutzung erzeugt (ADR 0004, "Drei Stufen"):
   fremde Einwuerfe ausformuliert, eigene Einwuerfe, die andere ausformuliert haben.
 - Weg: eine Wegmarke, das eigene Tun (erster Einwurf, erster sichtbarer Beitrag,
-  erster Kommentar zu einer Aussage, die ersten 10 Bewertungen). Wegmarken sieht nur die Person selbst;
-  sie zaehlen nicht fuer das Abzeichen am Namen, damit die
-  Zahl dort weiter Anerkennung durch andere zeigt (docs/DSFA.md V22).
+  erster Kommentar zu einer Aussage, die ersten 10 Bewertungen). "Wegmarke" ist nur
+  noch der interne Name dieser Art; fuer Lesende ist es ein Meilenstein wie die
+  anderen, und seit dem 28.11.2026 zaehlt sie auch fuer das Abzeichen in der
+  Rangliste (ADR 0004, Nachtrag "Meilensteine zusammengelegt"); nur im Altmodell
+  (Abzeichen am Anzeigenamen, ausgeschaltet) zaehlt sie weiter nicht.
 
 Jeder Meilenstein hat einen sprechenden Namen (wofuer es ihn gibt), einen Untertitel
 mit einer Redewendung und eine Beschreibung; das Bild ist ein Motiv aus Fluent Emoji
@@ -35,11 +37,17 @@ WIRKUNG = "wirkung"
 UNTERSTUETZUNG = "unterstuetzung"
 WEG = "weg"
 
-# Was fuer das Abzeichen am Namen zaehlt (services/abzeichen_service.py).
-ARTEN_FUERS_ABZEICHEN = frozenset({WIRKUNG, UNTERSTUETZUNG})
+# Was fuer das Abzeichen in der Rangliste zaehlt (services/abzeichen_service.py): seit dem
+# 28.11.2026 alle Meilensteine des Servers, auch die Art WEG (Entscheidung Maintainer,
+# docs/DSFA_NACHTRAG_SPIELGEFUEHL.md V28).
+ARTEN_FUERS_ABZEICHEN = frozenset({WIRKUNG, UNTERSTUETZUNG, WEG})
+# Altmodell ohne spielgefuehl_buehne (Abzeichen am Anzeigenamen, seit dem Schalter-Umbau
+# 27.11.2026 toter Pfad, docs/DSFA.md V22): weiter ohne die Art WEG.
+ARTEN_AM_NAMEN = frozenset({WIRKUNG, UNTERSTUETZUNG})
 
 # Zwei Wegmarken gibt es nur im Geraet, nicht hier: "Erste Antwort gepostet" und "Neugier
-# befriedigt" (Frontend shared/wegmarken-geraet, Jura 28.11.2026); der Server kennt sie nicht.
+# befriedigt" (Frontend shared/wegmarken-geraet, Jura 28.11.2026); der Server kennt sie nicht,
+# deshalb zaehlen sie auch nicht fuer das Abzeichen.
 
 # Nachweis der Fluent-Motive (public/meilensteine/FLUENT-EMOJI-LIZENZ.txt).
 FLUENT_EMOJI = "Motiv: Fluent Emoji, © Microsoft Corporation, MIT-Lizenz"
@@ -98,6 +106,10 @@ class Meilenstein:
     @property
     def zaehlt_fuers_abzeichen(self) -> bool:
         return self.art in ARTEN_FUERS_ABZEICHEN
+
+    @property
+    def zaehlt_am_namen(self) -> bool:
+        return self.art in ARTEN_AM_NAMEN
 
 
 def _bild(datei: str) -> str:

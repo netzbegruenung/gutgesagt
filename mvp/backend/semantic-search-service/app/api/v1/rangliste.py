@@ -55,7 +55,7 @@ class PlatzResponse(BaseModel):
     name: str
     punkte: int
     ich: bool
-    # Nur im Spielgefuehl-Modell: erreichte Meilensteine ohne Wegmarken
+    # Nur im Spielgefuehl-Modell: alle erreichten Meilensteine des Servers (seit 28.11.2026)
     abzeichen: Optional[int] = None
 
 
