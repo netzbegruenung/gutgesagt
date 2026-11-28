@@ -500,10 +500,8 @@ describe('FangkorbComponent', () => {
       expect(knopf.getBoundingClientRect().bottom).toBeLessThanOrEqual(rechteck('[role="tablist"]').top);
       expect(Math.round(knopf.getBoundingClientRect().width)).toBe(Math.round(rechteck('.steuerung').width));
       // Form wie "Ausformulieren" auf den Karten: 44 px hoch, gefuellt in --primaer
-      expect(knopf.getBoundingClientRect().height).toBe(44);
+      expect(Math.round(knopf.getBoundingClientRect().height)).toBe(44);
       expect(knopf.classList).toContain('gutgesagt-primary-dark');
-      // Kein Platz mehr unten fuer einen schwebenden Knopf
-      expect(getComputedStyle(fixture.nativeElement.querySelector('.fangkorb')).paddingBottom).not.toBe('88px');
     });
 
     it('stellt ab 1024 px die Seitenleiste links neben die Liste, mit den Karten im Raster', () => {

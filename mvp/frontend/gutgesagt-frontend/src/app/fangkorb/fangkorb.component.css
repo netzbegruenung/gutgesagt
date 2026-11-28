@@ -82,13 +82,17 @@
   height: 44px;
   padding: 0 24px;
   font-weight: 600;
+  /* Den Fokus zeigt der Ring; Materials Fokus-Schleier hellte den Knopf im Dunkeln auf
+     (Weiss auf dem Schleier nur 3,5:1) */
+  --mat-button-protected-focus-state-layer-opacity: 0;
 }
 
+/* Wie .knopf-icon auf den Karten */
 .einwerfen-knopf .knopf-icon {
-  width: 20px;
-  height: 20px;
-  margin-right: 8px;
-  font-size: 20px;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  font-size: 18px;
 }
 
 /* Fokus deutlich auf dem gruenen Grund: Ring mit Abstand in der Akzentfarbe */
