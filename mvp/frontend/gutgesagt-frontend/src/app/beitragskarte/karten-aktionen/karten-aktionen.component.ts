@@ -128,6 +128,11 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
    * im Menue Kopieren, Oeffnen, Als Vorlage und Loeschen; kein Abstimmen, kein Melden.
    */
   @Input() album = false;
+  /**
+   * Die Karte zeigt „Darauf aufbauen“ als eigenen Knopf (Zusammen-Review A2): dann steht
+   * „Als Vorlage nehmen“ nicht noch einmal im ⋮-Menue. Das Album behaelt den Eintrag.
+   */
+  @Input() vorlageAlsKnopf = false;
   /** Im Album: der Knopf "Ändern" (nur Kommentar und Hintergrundinfo, istAenderbar). */
   @Input() aenderbar = false;
 

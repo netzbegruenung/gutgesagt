@@ -122,6 +122,8 @@
                         Liegt im Fangkorb<ng-container *ngIf="eingeworfen > 1">, {{ eingeworfen }} in dieser Sitzung</ng-container>.
                         Die Felder sind wieder frei.
                     </p>
+                    <!-- Uebergabe (Zusammen-Review B2): kein Muss, der Fund liegt jetzt fuer alle bereit -->
+                    <p class="erfolg-uebergabe">Ab jetzt können andere ihn weiterbringen. Oder du bringst ihn gleich selbst auf den Punkt.</p>
                     <p *ngIf="erfolg.meilensteine.length" class="erfolg-meilenstein">
                         <img *ngFor="let m of erfolg.meilensteine" [src]="'/' + m.bild" alt="" width="20" height="20">
                         {{ meilensteinZeile }}
@@ -130,6 +132,8 @@
                 <p *ngIf="fehler" class="fehler">⚠️ {{ fehler }}</p>
             </div>
             <div *ngIf="erfolg && !fehler" class="erfolg-knoepfe">
+                <a *ngIf="erfolg.einwurfId as id" mat-stroked-button class="selbst-destillieren"
+                   [routerLink]="[destillierPfad, id]"><span class="knopf-emoji" aria-hidden="true">{{ kettenIcons.destillieren }}</span> Selbst destillieren</a>
                 <button mat-stroked-button type="button" (click)="meineEinwuerfe()">Meine Einwürfe</button>
                 <button mat-button type="button" (click)="nochEiner()">Noch einen einwerfen</button>
             </div>

@@ -86,7 +86,7 @@
             <mat-icon>content_copy</mat-icon>
             <span>{{ zweite.wort }}</span>
         </button>
-        <button mat-menu-item type="button" *ngIf="kannAlsVorlage" (click)="alsVorlageNehmen()">
+        <button mat-menu-item type="button" class="als-vorlage" *ngIf="kannAlsVorlage && !vorlageAlsKnopf" (click)="alsVorlageNehmen()">
             <mat-icon>call_split</mat-icon>
             <span>Als Vorlage nehmen</span>
         </button>

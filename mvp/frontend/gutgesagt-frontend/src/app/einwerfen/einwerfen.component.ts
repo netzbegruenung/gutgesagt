@@ -102,6 +102,13 @@ export function hinweisVorschlag(geteilt: GeteilteFelder): string | null {
   return zeilen.length ? zeilen.join('\n').slice(0, HINWEIS_LIMIT) : null;
 }
 
+/** Die Erfolgskarte nach dem Einwerfen; ``einwurfId`` fuer „Selbst destillieren“ (B2). */
+interface Erfolg {
+  erster: boolean | null;
+  meilensteine: Meilenstein[];
+  einwurfId: string | null;
+}
+
 /**
  * Einwerfen: zwei Felder, Link und Hinweis fuer andere. Eines davon genuegt.
  *
@@ -138,6 +145,8 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
   readonly hinweisLimit = HINWEIS_LIMIT;
   readonly fangkorbBeschreibung = FANGKORB_BESCHREIBUNG;
   readonly fangkorbPfad = ROUTES.RAW_INPUT_LIST;
+  /** Uebergabe nach dem Einwerfen (Zusammen-Review B2): gleich selbst destillieren. */
+  readonly destillierPfad = ROUTES.DESTILLIEREN;
   readonly kettenIcons = KETTEN_ICONS;
   readonly menueIcons = MENUE_ICONS;
   readonly hoechstensThemen = HOECHSTENS_THEMEN_JE_EINWURF;
@@ -162,7 +171,7 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
    * Einwuerfe aus "Meine Einwuerfe" (vorhandene API, kein neuer Zweck). Die Karte
    * steht sofort; ``erster`` (null: noch offen) und die Meilensteine kommen nach.
    */
-  erfolg: { erster: boolean | null; meilensteine: Meilenstein[] } | null = null;
+  erfolg: Erfolg | null = null;
   @ViewChild('linkFeld') linkFeld?: ElementRef<HTMLInputElement>;
   /**
    * Ob der aktuelle Feldinhalt aus dem Teilen-Menue stammt. Steuert nur den
@@ -387,7 +396,7 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
     this.erfolg = null;
 
     this.einwurfService.einwerfen(anfrage).subscribe({
-      next: () => {
+      next: (antwort) => {
         this.wirdGespeichert = false;
         this.eingeworfen += 1;
         // Formular bleibt offen und leer: drei Sachen hintereinander einwerfen
@@ -395,7 +404,7 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
         this.einwurfForm.reset({ link: '', hinweis: '', themen: [] });
         this.vorbelegung = null;
         this.ausShare = false;
-        this.erfolgZeigen();
+        this.erfolgZeigen(antwort?.id ?? null);
       },
       error: (error) => {
         this.logger.error('Einwurf fehlgeschlagen', error);
@@ -421,10 +430,11 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
 
 
   /** Die Karte steht sofort; die Zeile zum ersten Einwurf und Meilensteine kommen nach. */
-  private erfolgZeigen(): void {
-    const karte: { erster: boolean | null; meilensteine: Meilenstein[] } = {
+  private erfolgZeigen(einwurfId: string | null): void {
+    const karte: Erfolg = {
       erster: this.eingeworfen === 1 ? null : false,
       meilensteine: [],
+      einwurfId,
     };
     this.erfolg = karte;
     if (karte.erster === null) {
