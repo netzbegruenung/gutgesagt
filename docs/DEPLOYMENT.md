@@ -206,10 +206,9 @@ admin switches it on. Before switching on Punkte or Abzeichen on production: DSF
 no personal data; the Schalter is still off until an admin switches it on. Once on, the semantic
 service makes outbound HTTP(S) requests to the hosts of the Herkünfte; where egress is
 restricted, the list shows them as „nicht erreichbar“.
-`SEMANTIC_SEARCH_BESTANDSZAHL_ZUWACHS_AKTIV` defaults to `true` as well: the growth next to the
-Bestandszahl on the start page only counts public content when asked and stores nothing. After the
-rollout the start page shows „– aus der Community.“ instead of the growth until an admin switches
-`bestandszahl_zuwachs` on.
+The growth next to the Bestandszahl on the start page is a basic function since the switch-over of
+27.11.2026 (no switch, no environment variable): it only counts public content when asked and
+stores nothing.
 `SEMANTIC_SEARCH_AUFRUFE_ZAEHLEN_AKTIV` (#761, page views and visitors per day, counted on the
 server from requests the app makes anyway) stays `false` on production until the data protection
 officer has answered on § 25 TDDDG, the DSFA has its line and the privacy policy names it.

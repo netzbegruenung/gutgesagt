@@ -350,3 +350,120 @@ def test_waechter_erkennt_einen_direktzugriff(tmp_path, monkeypatch):
         "api/auch.py:2: 'gepostet_ohne_konto_aktiv'",
         "api/neu.py:2: settings.teams_aktiv",
     ]
+
+
+# Namen an schalter_wirksam / notaus_wirksam (Regression v0.9.16: metrics.py fragte den
+# mit dem Schalter-Umbau entfallenen Schalter bestandszahl_zuwachs; die gefangene
+# UnbekannterSchalter-Ausnahme liess den Wochenzuwachs still weg). Geprueft wird jeder
+# Name, der sich statisch ergibt: ein Literal, eine Modulkonstante derselben Datei
+# (SCHALTER = "..."), eine per ``from x import NAME`` geholte oder ``modul.NAME``.
+ABFRAGEN = {"schalter_wirksam": SCHALTER, "notaus_wirksam": NOTAUS}
+# Aufrufe, deren Name erst zur Laufzeit feststeht (Schleife ueber SCHALTER bzw. NOTAUS).
+OHNE_LITERAL = {Path("api/v1/funktionen.py")}
+
+
+def _modulkonstanten(baum):
+    return {
+        ziel.id: knoten.value.value
+        for knoten in baum.body
+        if isinstance(knoten, ast.Assign)
+        and isinstance(knoten.value, ast.Constant)
+        and isinstance(knoten.value.value, str)
+        for ziel in knoten.targets
+        if isinstance(ziel, ast.Name)
+    }
+
+
+def _konstante(modul, name):
+    """Modulkonstante ``name`` aus dem App-Modul ``modul`` (None, wenn nicht da)."""
+    pfad = APP / Path(*modul.split(".")).with_suffix(".py")
+    if not pfad.exists():
+        return None
+    return _modulkonstanten(ast.parse(pfad.read_text(encoding="utf-8"))).get(name)
+
+
+def _schalternamen(wurzel=None):
+    """(Ort, Funktion, Name oder None, Datei) fuer jeden Aufruf im App-Code ohne Tests."""
+    wurzel = wurzel or APP
+    for datei in sorted(wurzel.rglob("*.py")):
+        relativ = datei.relative_to(wurzel)
+        if relativ.parts[0] in ("tests", ".venv", "venv"):
+            continue
+        baum = ast.parse(datei.read_text(encoding="utf-8"))
+        eigene = _modulkonstanten(baum)
+        importiert, module = {}, {}
+        for knoten in ast.walk(baum):
+            if isinstance(knoten, ast.ImportFrom) and knoten.module:
+                for alias in knoten.names:
+                    kurz = alias.asname or alias.name
+                    importiert[kurz] = (knoten.module, alias.name)
+                    module[kurz] = f"{knoten.module}.{alias.name}"
+            elif isinstance(knoten, ast.Import):
+                for alias in knoten.names:
+                    module[alias.asname or alias.name] = alias.name
+
+        def aufloesen(arg):
+            if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                return arg.value
+            if isinstance(arg, ast.Name):
+                if arg.id in eigene:
+                    return eigene[arg.id]
+                if arg.id in importiert:
+                    return _konstante(*importiert[arg.id])
+            if isinstance(arg, ast.Attribute) and isinstance(arg.value, ast.Name):
+                if arg.value.id in module:
+                    return _konstante(module[arg.value.id], arg.attr)
+            return None
+
+        for knoten in ast.walk(baum):
+            if not isinstance(knoten, ast.Call):
+                continue
+            funktion, args = knoten.func, list(knoten.args)
+            name = getattr(funktion, "id", None) or getattr(funktion, "attr", None)
+            # asyncio.to_thread(schalter_wirksam, "name", settings)
+            if name == "to_thread" and args:
+                name = getattr(args[0], "id", None) or getattr(args[0], "attr", None)
+                args = args[1:]
+            if name not in ABFRAGEN or not args:
+                continue
+            yield f"{relativ}:{knoten.lineno}", name, aufloesen(args[0]), relativ
+
+
+def test_jeder_schaltername_ist_bekannt():
+    """Jeder statisch erkennbare Name steht in SCHALTER bzw. NOTAUS."""
+    unbekannt, offen = [], []
+    for ort, funktion, name, relativ in _schalternamen():
+        if name is None:
+            if relativ not in OHNE_LITERAL:
+                offen.append(f"{ort}: {funktion}(?)")
+        elif name not in ABFRAGEN[funktion]:
+            unbekannt.append(f"{ort}: {funktion}({name!r})")
+    assert unbekannt == []
+    # Nicht aufloesbar: Name als Literal oder Modulkonstante schreiben oder begruendet in
+    # OHNE_LITERAL aufnehmen.
+    assert offen == []
+
+
+def test_namenswaechter_erkennt_einen_unbekannten_schalter(tmp_path):
+    """Der Waechter selbst: ein entfallener Schalter in einer neuen Datei wird gemeldet."""
+    (tmp_path / "api").mkdir()
+    (tmp_path / "api" / "neu.py").write_text(
+        "import asyncio\n"
+        "from services.schalter_service import schalter_wirksam, notaus_wirksam\n"
+        'ALT = "gepostet"\n'
+        "async def f(s):\n"
+        '    await asyncio.to_thread(schalter_wirksam, "bestandszahl_zuwachs", s)\n'
+        "    notaus_wirksam(ALT, s)\n",
+        encoding="utf-8",
+    )
+
+    gefunden = sorted(
+        (ort, funktion, name) for ort, funktion, name, _ in _schalternamen(tmp_path)
+    )
+
+    assert gefunden == [
+        ("api/neu.py:5", "schalter_wirksam", "bestandszahl_zuwachs"),
+        ("api/neu.py:6", "notaus_wirksam", "gepostet"),
+    ]
+    assert "bestandszahl_zuwachs" not in SCHALTER
+    assert "gepostet" not in NOTAUS
