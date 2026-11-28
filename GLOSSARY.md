@@ -800,7 +800,7 @@ Die Umgebungsvariable, mit der sich eine Basisfunktion auf einem Server abschalt
 _Avoid_: Kill-Switch, Notschalter
 
 **Teilen als Bild**:
-Eine Beitragskarte als Bild im Stil der App teilen: Thema mit Motiv, „Antwort auf“ mit der Aussage, Titel und Text der gewählten Fassung, die Marke „Gut gesagt“ und die Adresse des Beitrags. Das Bild entsteht im Browser, als Quadrat oder als Story (9:16), und geht über das Teilen-Menü des Geräts oder als Datei zum Herunterladen; der Server sieht es nicht. Basisfunktion (#756).
+Eine Beitragskarte als Bild im Stil der App teilen: Thema mit Motiv, „Antwort auf“ mit der Aussage, Titel und Text der gewählten Fassung, die Marke „Gut gesagt“ und die Adresse des Beitrags. Das Bild entsteht im Browser, als Quadrat oder als Story (9:16), in einem von zwei Stilen: „Hell“ (Gelb mit weißer Karte, Standard) oder „Tanne“ (Tannengrün mit gelbem Band „Antwort auf:“ wie das Werbematerial), und geht über das Teilen-Menü des Geräts oder als Datei zum Herunterladen; der Server sieht es nicht. Basisfunktion (#756).
 _Avoid_: Sharepic (nur im Code), Screenshot, Kachel
 
 **Vertrauenszeile**:
