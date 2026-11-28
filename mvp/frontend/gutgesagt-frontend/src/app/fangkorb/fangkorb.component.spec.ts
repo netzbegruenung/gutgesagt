@@ -25,6 +25,7 @@ import {
 } from '../services/einwurf.service';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { LoggingService } from '../services/logging.service';
+import { DESTILLIER_MOMENT_MS, DestillierMomentService } from '../destillieren/destillier-moment.service';
 
 function einwurf(overrides: Partial<Einwurf> = {}): Einwurf {
   return {
@@ -704,6 +705,85 @@ describe('FangkorbComponent', () => {
       expect(fixture.nativeElement.querySelector('.fangkorb-leer').textContent!.trim()).toBe(
         'Leer gefischt. Beim Ausformulieren wartet 1 Einwurf – zum Ausformulieren',
       );
+    });
+  });
+
+  describe('Destillier-Moment nach dem letzten Satz (Zwei-Konten-Rundgang, Fund 10)', () => {
+    function moment(): HTMLElement | null {
+      return fixture.nativeElement.querySelector('.destillier-moment');
+    }
+
+    it('zeigt die Statuszeile wie ueber dem naechsten Einwurf, in einer Live-Region', () => {
+      TestBed.inject(DestillierMomentService).merken('Tempolimit spart sofort.');
+      erstellen(jeTab());
+
+      const zeile = moment()!;
+      expect(zeile).not.toBeNull();
+      expect(zeile.closest('[role="status"]')).not.toBeNull();
+      expect(zeile.querySelector('.destillier-moment-titel')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+        '⚗️Destilliert. „Tempolimit spart sofort.“',
+      );
+      expect(zeile.querySelector('.destillier-moment-satz')!.textContent!.trim()).toBe(
+        'Der Kern steht. Jetzt kann jemand daraus einen Beitrag machen, auch du.',
+      );
+      expect(zeile.querySelectorAll('.kette-stufe.fertig').length).toBe(2);
+      // Einmal abholbar: Ein zweiter Besuch zeigt ihn nicht wieder
+      expect(TestBed.inject(DestillierMomentService).abholen()).toBeNull();
+    });
+
+    it('ohne Moment keine Zeile, die Live-Region steht trotzdem', () => {
+      erstellen(jeTab());
+
+      expect(moment()).toBeNull();
+      expect(fixture.nativeElement.querySelector('.destillier-moment-region[role="status"]')).not.toBeNull();
+    });
+
+    it('wartet auf die Liste und verschwindet nach etwa sechs Sekunden', fakeAsync(() => {
+      const geladen$ = new Subject<EinwurfSeite>();
+      einwurfService.fangkorbLaden.and.returnValue(geladen$);
+      TestBed.inject(DestillierMomentService).merken('Ein Satz.');
+      fixture = TestBed.createComponent(FangkorbComponent);
+      fixture.detectChanges();
+      tick(DESTILLIER_MOMENT_MS + 1000);
+      fixture.detectChanges();
+      expect(moment()).toBeNull();
+
+      geladen$.next(antwort(jeTab()));
+      fixture.detectChanges();
+      expect(moment()).not.toBeNull();
+      tick(DESTILLIER_MOMENT_MS - 1);
+      fixture.detectChanges();
+      expect(moment()).not.toBeNull();
+      tick(1);
+      fixture.detectChanges();
+      expect(moment()).toBeNull();
+      fixture.destroy();
+    }));
+
+    it('verwirft den Moment nach einem Ladefehler, statt ihn spaeter nachzureichen', () => {
+      TestBed.inject(DestillierMomentService).merken('Ein Satz.');
+      const antworten = new Subject<EinwurfSeite>();
+      einwurfService.fangkorbLaden.and.returnValues(throwError(() => new Error('kaputt')), antworten);
+      fixture = TestBed.createComponent(FangkorbComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+
+      component.erneutVersuchen();
+      antworten.next(antwort(jeTab()));
+      fixture.detectChanges();
+
+      expect(component.ladefehler).toBeFalse();
+      expect(moment()).toBeNull();
+    });
+
+    it('verschwindet beim Tabwechsel', () => {
+      TestBed.inject(DestillierMomentService).merken('Ein Satz.');
+      erstellen(jeTab());
+      expect(moment()).not.toBeNull();
+
+      klicken(tabKnopf('Destillieren'));
+
+      expect(moment()).toBeNull();
     });
   });
 

@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, MagicMock
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from api.v1 import generic_text as generic_text_modul
 from api.v1.generic_text import HINTERGRUNDINFO_RELEVANZ, router as generic_text_router
 from dependencies import (
     get_aussage_themen_service,
@@ -147,6 +148,27 @@ class TestAddGenericTextAntwort:
             author="person-1",
             statement_id=statement_id,
             statement_text=None,
+        )
+
+    def test_antwort_meldet_sich_beim_saal_spruch(self, dienste, monkeypatch):
+        """Fund 1 (28.11.2026): Die Startseite zaehlt den Saal-Spruch sofort neu."""
+        _, statement_service = dienste
+        gemeldet = MagicMock()
+        monkeypatch.setattr(generic_text_modul, "antwort_gespeichert", gemeldet)
+        statement_service.beitrag_als_antwort_verknuepfen.return_value = (
+            uuid.uuid4(),
+            "Waermepumpen sind viel zu teuer!",
+            False,
+        )
+
+        TestClient(app).post(
+            ADD_URL,
+            json=_anfrage(statement_text="Waermepumpen sind zu teuer"),
+            headers=HEADERS,
+        )
+
+        gemeldet.assert_called_once_with(
+            "Waermepumpen sind zu teuer", "Waermepumpen sind viel zu teuer!"
         )
 
     def test_mit_aussagetext_wird_gesucht_oder_angelegt(self, dienste):

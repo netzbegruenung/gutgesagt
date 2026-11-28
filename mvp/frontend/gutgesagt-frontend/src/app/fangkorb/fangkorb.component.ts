@@ -16,6 +16,8 @@ import { Subject, Subscription } from 'rxjs';
 import { takeUntil, timeout } from 'rxjs/operators';
 
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
+import { DESTILLIER_MOMENT_MS, DestillierMomentService } from '../destillieren/destillier-moment.service';
+import { DestillierMomentComponent } from '../destillieren/destillier-moment.component';
 
 import { Einwurf, EinwurfService } from '../services/einwurf.service';
 import { LoggingService } from '../services/logging.service';
@@ -75,7 +77,7 @@ export const SEITENLEISTE_MEDIEN = '(min-width: 1024px)';
 @Component({
   selector: 'app-fangkorb',
   standalone: true,
-  imports: [CommonModule, MatProgressSpinnerModule, MatButtonModule, MatIconModule, BeitragskarteComponent, HilfeUmschalterComponent],
+  imports: [CommonModule, MatProgressSpinnerModule, MatButtonModule, MatIconModule, BeitragskarteComponent, HilfeUmschalterComponent, DestillierMomentComponent],
   templateUrl: './fangkorb.component.html',
   styleUrls: ['../shared/tabs.css', './fangkorb.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -115,6 +117,15 @@ export class FangkorbComponent implements OnInit, OnDestroy {
   ansage = '';
   /** Breit genug fuer die Seitenleiste (SEITENLEISTE_MEDIEN). */
   seitenleiste = false;
+  /**
+   * Der Destillier-Moment nach dem letzten Satz (Zwei-Konten-Rundgang 28.11.2026, Fund 10):
+   * Gab es keinen naechsten Einwurf, steht die Statuszeile hier ueber der Liste, wie sonst
+   * ueber dem naechsten Einwurf. null ohne Moment.
+   */
+  momentSatz: string | null = null;
+  /** Abgeholt beim Oeffnen, gezeigt erst mit der geladenen Liste. */
+  private momentWartet: string | null = null;
+  private momentTimer: ReturnType<typeof setTimeout> | null = null;
 
   private destroy$ = new Subject<void>();
   /** Nach einem Ladefehler: der naechste Versuch, selbst geplant. */
@@ -131,9 +142,12 @@ export class FangkorbComponent implements OnInit, OnDestroy {
     private breakpoints: BreakpointObserver,
     private host: ElementRef<HTMLElement>,
     private route: ActivatedRoute,
+    private destillierMoment: DestillierMomentService,
   ) {}
 
   ngOnInit(): void {
+    // Sofort abholen (Frist), zeigen erst mit der Liste: sonst liefen die Sekunden beim Laden ab
+    this.momentWartet = this.destillierMoment.abholen();
     this.tabAusDerAdresse();
     this.breakpoints
       .observe(SEITENLEISTE_MEDIEN)
@@ -177,12 +191,15 @@ export class FangkorbComponent implements OnInit, OnDestroy {
             this.ansage = 'Fangkorb wieder geladen.';
           }
           this.filtern();
+          this.momentEinblenden();
           if (fokusAmKnopf) {
             this.fokusInDieListe();
           }
         },
         error: (error) => {
           this.logger.error('Fangkorb konnte nicht geladen werden', error);
+          // Kein Destillier-Moment, der Minuten spaeter mit einem Wiederholversuch auftaucht
+          this.momentWartet = null;
           if (!this.ladefehler) {
             this.ansage = 'Der Fangkorb konnte gerade nicht geladen werden.';
           }
@@ -229,7 +246,29 @@ export class FangkorbComponent implements OnInit, OnDestroy {
   }
 
   tabWaehlen(tab: FangkorbTab): void {
+    this.momentAusblenden();
     this.filterSetzen({ ...this.filter, tab });
+  }
+
+  private momentEinblenden(): void {
+    const satz = this.momentWartet;
+    this.momentWartet = null;
+    if (!satz) {
+      return;
+    }
+    this.momentSatz = satz;
+    this.momentTimer = setTimeout(() => {
+      this.momentAusblenden();
+      this.cdr.markForCheck();
+    }, DESTILLIER_MOMENT_MS);
+  }
+
+  private momentAusblenden(): void {
+    if (this.momentTimer !== null) {
+      clearTimeout(this.momentTimer);
+      this.momentTimer = null;
+    }
+    this.momentSatz = null;
   }
 
   /** Nach einem Ladefehler ohne geladene Einwuerfe ist keine Zahl bekannt. */
@@ -362,6 +401,7 @@ export class FangkorbComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.momentAusblenden();
     this.ladeAbo?.unsubscribe();
     this.wiederholung.abbrechen();
     this.destroy$.next();

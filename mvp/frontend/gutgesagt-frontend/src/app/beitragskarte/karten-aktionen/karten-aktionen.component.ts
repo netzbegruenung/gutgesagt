@@ -42,6 +42,7 @@ import { KOPIERT_MIT_LUECKE, hatLuecke } from '../../shared/vorlagen-luecke';
 import { platzhalterDialogOeffnen } from './platzhalter-dialog.component';
 import { GEPOSTET_NICHT_GEZAEHLT, GEPOSTET_OHNE_KONTO_DANK, gepostetDank } from './gepostet-texte';
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
+import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
 import { STIMM_DANK_MS, stimmDank } from './stimm-dank-texte';
 import { DankeKnopfComponent } from './danke-knopf.component';
 import { GepostetStand, KopiertErfolgComponent } from './kopiert-erfolg.component';
@@ -478,6 +479,11 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
         // Nicht (mehr) angeboten: Die Frage verschwindet ohne Dank.
         this.gepostetStand = dank === null ? 'aus' : 'gemeldet';
         this.gepostetDankText = dank;
+        // Wegmarke „Erste Antwort gepostet“ nur auf dem Gerät und nur nach Erfolg mit Konto,
+        // nie auf dem Weg ohne Konto (Jura 28.11.); ob sie gilt, prüft der Dienst.
+        if (kennung && dank !== null) {
+          this.injector.get(WegmarkenGeraetService).antwortGepostet();
+        }
       }
       this.cdr.markForCheck();
     });

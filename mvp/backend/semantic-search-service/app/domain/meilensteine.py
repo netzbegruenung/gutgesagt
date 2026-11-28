@@ -38,6 +38,9 @@ WEG = "weg"
 # Was fuer das Abzeichen am Namen zaehlt (services/abzeichen_service.py).
 ARTEN_FUERS_ABZEICHEN = frozenset({WIRKUNG, UNTERSTUETZUNG})
 
+# Zwei Wegmarken gibt es nur im Geraet, nicht hier: "Erste Antwort gepostet" und "Neugier
+# befriedigt" (Frontend shared/wegmarken-geraet, Jura 28.11.2026); der Server kennt sie nicht.
+
 # Nachweis der Fluent-Motive (public/meilensteine/FLUENT-EMOJI-LIZENZ.txt).
 FLUENT_EMOJI = "Motiv: Fluent Emoji, © Microsoft Corporation, MIT-Lizenz"
 

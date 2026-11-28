@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Header, HTTPException, Depends, Request
 
 from middleware.tagesdeckel import nichts_angelegt
+from api.v1.saal_spruch import antwort_gespeichert
 from dependencies import (
     require_art9_einwilligung,
     get_aussage_themen_service,
@@ -256,6 +257,8 @@ async def add_commentary(
                     )
                 )
                 verknuepft = True
+                # Antwort auf den Saal-Spruch: Die Startseite sagt es gleich (Fund 1)
+                antwort_gespeichert(request.statement_text, statement_text)
                 # Kam die Aussage per Text, gelten fuer sie die gewaehlten Themen
                 # (#455); scheitert das Zuordnen, bleibt alles andere, wie es ist.
                 if request.statement_id is None and request.themen:

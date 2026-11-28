@@ -29,6 +29,7 @@ from services.beitrag_fuer_aufrufer import Aufrufer, als_responses
 from dtos.beitrag import PostResponse, PostTreffer
 from domain.models.content_type import ContentType
 from services.antwort_auf import als_antwort_verknuepfen
+from api.v1.saal_spruch import antwort_gespeichert
 from services.aussage_themen_service import AussageThemenService
 from services.content.statement_service import StatementService
 from core.fehler import INTERNER_FEHLER, UNGUELTIGE_ANFRAGE, Validierungsfehler
@@ -154,6 +155,9 @@ async def add_post(
             statement_service,
             themen_service,
         )
+        if antwort_auf.statement_text:
+            # Antwort auf den Saal-Spruch: Die Startseite sagt es gleich (Fund 1)
+            antwort_gespeichert(request.statement_text, antwort_auf.statement_text)
         return AddPostResponse(id=post_id, **antwort_auf.model_dump())
 
     except HTTPException:

@@ -937,9 +937,28 @@ describe('DestillierenComponent', () => {
       expect(moment()).toBeNull();
     });
 
-    it('wirft den Moment weg, wenn kein naechster Einwurf kommt', async () => {
+    it('laesst den Moment fuer den Fangkorb liegen, wenn kein naechster Einwurf kommt (Fund 10)', async () => {
       queryParams = convertToParamMap({ nach: 'id-1', tab: 'ausformulieren' });
       einwurfService.naechsterOffenerEinwurf.and.returnValue(of(null));
+
+      await erstellen(null, einwurf(), mitMoment('Ein Satz.'));
+
+      expect(router.navigate).toHaveBeenCalledWith(['/fangkorb'], { replaceUrl: true });
+      expect(TestBed.inject(DestillierMomentService).abholen()).toBe('Ein Satz.');
+    });
+
+    it('zeigt den Moment ueber "Leer gefischt" (Fund 10)', async () => {
+      einwurfService.naechsterOffenerEinwurf.and.returnValue(of(null));
+
+      await erstellen(null, einwurf(), mitMoment('Ein Satz.'));
+
+      expect(fixture.nativeElement.querySelector('.leer-gefischt')).not.toBeNull();
+      expect(moment()!.textContent).toContain('„Ein Satz.“');
+    });
+
+    it('wirft den Moment weg, wenn der Fangkorb nicht laedt', async () => {
+      queryParams = convertToParamMap({ nach: 'id-1' });
+      einwurfService.naechsterOffenerEinwurf.and.returnValue(throwError(() => new Error('weg')));
 
       await erstellen(null, einwurf(), mitMoment('Ein Satz.'));
 

@@ -15,6 +15,7 @@ import { VotingService } from '../../services/voting.service';
 import { FunktionenService } from '../../services/funktionen.service';
 import { TEILEN_NAVIGATOR } from '../../shared/teilen.service';
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
+import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
 import {
   GEPOSTET_FRAGE,
   GEPOSTET_FRAGE_OHNE_KONTO,
@@ -67,6 +68,7 @@ describe('KartenAktionenComponent - Ja, gepostet ohne Konto', () => {
         provideRouter([]),
         { provide: TEILEN_NAVIGATOR, useValue: {} },
         { provide: MeilensteinHinweisService, useValue: jasmine.createSpyObj('MeilensteinHinweisService', ['bestaetigen']) },
+        { provide: WegmarkenGeraetService, useValue: jasmine.createSpyObj('WegmarkenGeraetService', ['antwortGepostet']) },
         {
           provide: FunktionenService,
           useValue: { an: (name: string) => (schalter[name] ?? signal(false)).asReadonly() },
@@ -126,6 +128,8 @@ describe('KartenAktionenComponent - Ja, gepostet ohne Konto', () => {
     expect(GEPOSTET_OHNE_KONTO_DANK).not.toMatch(/\d|anmeld|konto/i);
     // Der Weg mit Konto bleibt unberührt
     expect(usage.gepostetMelden).not.toHaveBeenCalled();
+    // Ohne Konto keine Wegmarke und nichts im Browser (Jura 28.11.)
+    expect(TestBed.inject(WegmarkenGeraetService).antwortGepostet).not.toHaveBeenCalled();
   });
 
   it('Knopf sperrt sich: ein Doppeltipp zählt einmal, die Karte fragt danach nicht mehr', () => {
@@ -184,6 +188,8 @@ describe('KartenAktionenComponent - Ja, gepostet ohne Konto', () => {
 
     expect(usage.gepostetOhneKontoMelden).not.toHaveBeenCalled();
     expect(usage.gepostetMelden).toHaveBeenCalledWith('kim', INHALT_ID);
+    // Mit Konto und Erfolg: die Wegmarke auf dem Gerät prüft der Dienst (Jura 28.11.)
+    expect(TestBed.inject(WegmarkenGeraetService).antwortGepostet).toHaveBeenCalledTimes(1);
   });
 
   it('kein Zugriff auf localStorage, sessionStorage oder Cookies', () => {

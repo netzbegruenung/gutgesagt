@@ -81,6 +81,11 @@
         <!-- Live-Region, immer im DOM: sagt den ersten Ladefehler und die Rueckkehr an -->
         <div class="visually-hidden" role="status">{{ ansage }}</div>
 
+        <!-- Destillier-Moment nach dem letzten Satz (Fund 10): Live-Region immer im DOM -->
+        <div class="destillier-moment-region" role="status">
+            <app-destillier-moment *ngIf="momentSatz" [satz]="momentSatz"></app-destillier-moment>
+        </div>
+
         <!-- Je Tab ein Bereich wie in "Meine Beitraege"; die Liste steht nur im gewaehlten -->
         <div *ngFor="let tab of tabs" [id]="'fangkorb-bereich-' + tab.wert" role="tabpanel" tabindex="-1"
              [attr.aria-labelledby]="'fangkorb-tab-' + tab.wert" [hidden]="filter.tab !== tab.wert">

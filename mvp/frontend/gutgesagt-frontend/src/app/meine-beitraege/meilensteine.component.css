@@ -124,6 +124,17 @@
   color: var(--text-leise);
 }
 
+/* Wegmarke auf dem Geraet: kleines Etikett, damit klar ist, dass sie nur in diesem Browser steht */
+.meilenstein-geraet {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border: 1px solid var(--feldrand);
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--text-leise);
+}
+
 .meilenstein-stand {
   font-variant-numeric: tabular-nums;
   color: var(--text-leise);

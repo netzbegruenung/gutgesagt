@@ -20,7 +20,7 @@ import {
   DSE_SPIELGEFUEHL_TITEL,
 } from './dse-spielgefuehl';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
-import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER } from '../shared/geraetespeicher-schalter';
+import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, WEGMARKEN_GERAET } from '../shared/geraetespeicher-schalter';
 import { FunktionenService } from '../services/funktionen.service';
 import { AuthService } from '../auth/auth.service';
 import { WiderrufbarComponent } from '../einwilligung/widerrufbar.component';
@@ -152,6 +152,11 @@ export class DatenschutzComponent {
 
   /** Merker der Meilensteine im Browser; der Absatz dazu steht erst, wenn er an ist (§ 25 TDDDG). */
   readonly meilensteinMerker = inject(MEILENSTEIN_MERKER);
+  /**
+   * Wegmarken auf dem Gerät (28.11.2026): der Absatz unter „Speicherung auf deinem Gerät“ und
+   * die beiden Namen bei den Wegmarken stehen nur, solange der Not-Aus an ist.
+   */
+  readonly wegmarkenGeraet = inject(WEGMARKEN_GERAET);
   /**
    * Paket Spielgefühl (spielgefuehl_buehne: Punkte, Spielgefühl als eine Frage, Rangliste;
    * Schalter-Umbau 27.11.): der Absatz „Spielgefühl“ ersetzt unter „Punkte“ die
