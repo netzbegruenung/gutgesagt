@@ -116,3 +116,4 @@ class TestNachtragen:
         repo.je_beitrag.return_value = {str(BEITRAG): (3, 5), str(ANDERER): (2, 0)}
 
         assert WirkungService(repo).gepostet_summe([BEITRAG, ANDERER]) == 5
+        assert WirkungService(repo).summen([BEITRAG, ANDERER]) == (5, 5)

@@ -142,6 +142,37 @@ class GeseheneNutzungRepository:
             )
             return echo_jetzt - gesehen
 
+    def neues_danke_seit_letztem_besuch(self, user_id: str, danke_jetzt: int) -> int:
+        """
+        Wie oft sich andere seit dem zuletzt gezeigten Stand fuer die eigenen Beitraege
+        bedankt haben (#791, Rundgang 28.11. Fund 8); danach gilt ``danke_jetzt`` als
+        gezeigt.
+
+        Ohne Stand (neue Zeile oder NULL nach der Migration) ist nichts neu, wie bei den
+        Einwuerfen: Die Danke vor der Spalte nennt schon "Meine Beitraege", die Kachel
+        soll sie nicht auf einmal als neu melden. Der Stand sinkt nie, die Antwort ist
+        nie negativ (ein geloeschter Beitrag nimmt seine Summe mit).
+        """
+        with self.db.get_session() as session:
+            session.execute(
+                insert(GeseheneNutzung)
+                .values(user_id=user_id, nutzung=0, danke=None)
+                .on_conflict_do_nothing(index_elements=[GeseheneNutzung.user_id])
+            )
+            gesehen = session.execute(
+                select(GeseheneNutzung.danke)
+                .where(GeseheneNutzung.user_id == user_id)
+                .with_for_update()
+            ).scalar_one()
+            if gesehen is not None and danke_jetzt <= gesehen:
+                return 0
+            session.execute(
+                update(GeseheneNutzung)
+                .where(GeseheneNutzung.user_id == user_id)
+                .values(danke=danke_jetzt)
+            )
+            return 0 if gesehen is None else danke_jetzt - gesehen
+
 
 _repository: Optional[GeseheneNutzungRepository] = None
 

@@ -5,7 +5,7 @@ API endpoints for usage tracking functionality.
 import asyncio
 import logging
 from fastapi import APIRouter, HTTPException, Depends, Header, Request, Response
-from typing import Optional, Dict, Any
+from typing import Any, Dict, Optional, Tuple
 from pydantic import BaseModel
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -155,6 +155,10 @@ class BesuchResponse(BaseModel):
     # (gesehene_nutzung.echo, kein Zeitpunkt). None, solange der Schalter
     # wirkungs_echo aus ist.
     neu_oeffentlich_gepostet: Optional[int] = None
+    # Danke (#791, Rundgang 28.11. Fund 8): wie oft sich andere seit dem letzten Besuch
+    # fuer die eigenen Beitraege bedankt haben, Zaehlerstand wie das Echo
+    # (gesehene_nutzung.danke). None, solange der Schalter wirkungs_echo aus ist.
+    neu_danke: Optional[int] = None
     # Der allererste Besuch dieses Kontos: Es gab noch keinen Stand. Dann gibt es kein
     # "seit deinem letzten Besuch", die Startseite laesst den Block weg (Review
     # Spielgefuehl 25.11.). Abgeleitet aus der vorhandenen Zeile, nichts Neues gespeichert.
@@ -967,10 +971,12 @@ async def besuch(
     try:
         echo = (
             _hoechstens(
-                _neues_echo(current_user, settings, gesehen), 0, "Wirkungs-Echo"
+                _neues_echo(current_user, settings, gesehen),
+                (0, 0),
+                "Wirkungs-Echo",
             )
             if mit_echo
-            else _keine()
+            else _keine_wirkung()
         )
         antworten = _hoechstens(
             _neue_antworten(current_user, settings, seit), 0, "Neue Antworten"
@@ -1012,7 +1018,8 @@ async def besuch(
         ausformulierte_einwuerfe=max(0, ausformuliert),
         neue_beitraege=max(0, beitraege),
         antworten_auf_eigene_aussagen=max(0, antworten),
-        neu_oeffentlich_gepostet=max(0, gepostet) if mit_echo else None,
+        neu_oeffentlich_gepostet=max(0, gepostet[0]) if mit_echo else None,
+        neu_danke=max(0, gepostet[1]) if mit_echo else None,
         erster_besuch=erster,
     )
 
@@ -1031,28 +1038,33 @@ async def _erster_besuch(person: str, gesehen: GeseheneNutzungRepository) -> boo
 
 async def _neues_echo(
     person: str, settings: Settings, gesehen: GeseheneNutzungRepository
-) -> int:
+) -> Tuple[int, int]:
     """
-    Wirkungs-Echo (#790): der Zuwachs der Summe "oeffentlich gepostet" ueber die
-    eigenen Beitraege seit dem letzten Besuch, als Zaehlerstand wie die Nutzung. So
-    steht die Kachel nur da, wenn wirklich etwas dazukam. Bei einem Fehler 0.
+    Wirkungs-Echo (#790) und Danke (#791): der Zuwachs der Summen "oeffentlich
+    gepostet" und "Danke" ueber die eigenen Beitraege seit dem letzten Besuch, als
+    Zaehlerstaende wie die Nutzung. So steht eine Kachel nur da, wenn wirklich etwas
+    dazukam. Bei einem Fehler (0, 0).
     """
     try:
         eigene = await get_content_repository(settings).getByAuthor(
             user_id=person, limit=10000, offset=0, content_types=BEITRAGSTYPEN_WERTE
         )
         ids = [uuid.UUID(str(beitrag.id)) for beitrag in eigene]
-        summe = await asyncio.to_thread(get_wirkung_service().gepostet_summe, ids)
-        return await asyncio.to_thread(
-            gesehen.neues_echo_seit_letztem_besuch, person, summe
+        gepostet, danke = await asyncio.to_thread(get_wirkung_service().summen, ids)
+        echo = await asyncio.to_thread(
+            gesehen.neues_echo_seit_letztem_besuch, person, gepostet
         )
+        neues_danke = await asyncio.to_thread(
+            gesehen.neues_danke_seit_letztem_besuch, person, danke
+        )
+        return echo, neues_danke
     except Exception as e:
         logger.warning(f"Wirkungs-Echo nicht gezaehlt: {type(e).__name__}")
-        return 0
+        return 0, 0
 
 
-async def _keine() -> int:
-    return 0
+async def _keine_wirkung() -> Tuple[int, int]:
+    return 0, 0
 
 
 async def _neue_antworten(person: str, settings: Settings, seit: datetime) -> int:
@@ -1144,7 +1156,7 @@ async def eigene_aussagen(
     )
 
 
-async def _hoechstens(aufruf, ersatz: int, was: str) -> int:
+async def _hoechstens(aufruf, ersatz: Any, was: str) -> Any:
     """
     ``aufruf`` mit Zeitgrenze (BESUCH_NEBENZAHLEN_TIMEOUT_S); danach ``ersatz``.
     Ein schon laufender Datenbankaufruf im Thread laeuft zu Ende, die Antwort wartet

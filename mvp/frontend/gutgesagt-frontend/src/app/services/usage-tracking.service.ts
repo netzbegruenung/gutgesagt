@@ -151,6 +151,11 @@ export interface BesuchResponse {
    */
   neu_oeffentlich_gepostet?: number | null;
   /**
+   * Danke (#791, Rundgang 28.11. Fund 8): wie oft sich andere seit dem letzten Besuch für
+   * die eigenen Beiträge bedankt haben (Zählerstand wie das Echo). null oder fehlend: Schalter aus.
+   */
+  neu_danke?: number | null;
+  /**
    * Der allererste Besuch dieses Kontos: Dann gibt es kein „seit deinem letzten Besuch“,
    * die Startseite lässt den Block weg (Review Spielgefühl 25.11.). Fehlt bei älteren
    * Antworten und gilt dann als false.
