@@ -1,6 +1,7 @@
 import { environment } from '../../environments/environment';
 import { rueckkehrzielMerken } from './rueckkehrziel';
 import { zuletztGenutztEntfernen } from '../shared/zuletzt-genutzt-merker';
+import { wegmarkenGeraetEntfernen } from '../shared/wegmarken-geraet/wegmarken-geraet';
 
 /**
  * Anmeldeweg über den Realm: `netzbegruenung` springt über dessen Anmeldeseite gleich zur
@@ -25,6 +26,8 @@ export function keycloakAnmelden(
   rueckkehrzielMerken(ziel);
   // Vor der neuen Anmeldung: „Zuletzt von dir genutzt“ einer früheren gilt nicht (Jura 28.11.).
   zuletztGenutztEntfernen();
+  // Beim Anmelden: Die Wegmarken auf dem Gerät erbt kein anderes Konto (Jura 28.11.).
+  wegmarkenGeraetEntfernen();
   const wegParameter = weg ? `weg=${weg}&` : '';
   fenster.location.href = `${environment.baseUrl}/api/auth/login/keycloak?${wegParameter}returnUrl=${encodeURIComponent(ziel)}`;
 }

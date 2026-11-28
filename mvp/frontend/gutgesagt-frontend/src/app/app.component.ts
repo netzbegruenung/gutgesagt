@@ -32,6 +32,7 @@ import { RundgangBandComponent } from './rundgang/rundgang-band.component';
 import { RundgangService } from './rundgang/rundgang.service';
 import { KampagnenwortService } from './shared/kampagnenwort.service';
 import { NEU_HINWEIS } from './rundgang/rundgang-daten';
+import { WegmarkeMomentComponent } from './shared/wegmarken-geraet/wegmarke-moment.component';
 
 import { ZuletztGenutztService } from './shared/zuletzt-genutzt.service';
 @Component({
@@ -53,6 +54,7 @@ import { ZuletztGenutztService } from './shared/zuletzt-genutzt.service';
     RundgangBandComponent,
     HauptnavigationComponent,
     KontoMenueComponent,
+    WegmarkeMomentComponent,
 ],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css'],

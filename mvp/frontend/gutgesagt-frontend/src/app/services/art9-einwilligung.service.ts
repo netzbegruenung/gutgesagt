@@ -10,6 +10,7 @@ import { Art9EinwilligungZustand } from './art9-einwilligung-zustand';
 import { entwuerfeAufraeumen, entwuerfeLoeschen } from '../einwilligung/entwurf-vor-einwilligung';
 import { merkerEntfernen } from '../meine-beitraege/meilenstein-merker';
 import { zuletztGenutztEntfernen } from '../shared/zuletzt-genutzt-merker';
+import { wegmarkenGeraetEntfernen } from '../shared/wegmarken-geraet/wegmarken-geraet';
 import { kommentarEntwurfAufraeumen, kommentarEntwurfLoeschen } from '../beitragsformular/kommentar-entwurf';
 
 /**
@@ -277,6 +278,7 @@ export class Art9EinwilligungService implements OnDestroy {
         // Aufräumen nach dem Widerruf: Der Merker der angezeigten Meilensteine geht mit (#351),
         // ebenso ein Kommentar-Entwurf im Tab (E1).
         merkerEntfernen();
+        wegmarkenGeraetEntfernen();
         kommentarEntwurfLoeschen();
         // „Zuletzt von dir genutzt“ geht mit dem Widerruf (Jura 28.11.).
         zuletztGenutztEntfernen();
@@ -327,6 +329,7 @@ export class Art9EinwilligungService implements OnDestroy {
               // Ohne Einwilligung kein Beitragen: ein alter Merker in diesem Browser geht (#351).
               if (stand && !stand.eingewilligt) {
                 merkerEntfernen();
+                wegmarkenGeraetEntfernen();
                 kommentarEntwurfLoeschen();
               }
             }),

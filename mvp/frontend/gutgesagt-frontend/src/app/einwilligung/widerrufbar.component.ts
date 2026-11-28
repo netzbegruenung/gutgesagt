@@ -22,6 +22,7 @@ import { environment } from '../../environments/environment';
 import { LoggingService } from '../services/logging.service';
 import { PunkteEinwilligungService } from '../shared/punkte-einwilligung/punkte-einwilligung.service';
 import { merkerEntfernen } from '../meine-beitraege/meilenstein-merker';
+import { wegmarkenGeraetEntfernen } from '../shared/wegmarken-geraet/wegmarken-geraet';
 import { SpielgefuehlService } from '../services/spielgefuehl.service';
 import { SITZUNG_ABGELAUFEN, nachladeStrom, ohneRechte, stillerKontext } from '../shared/selbst-nachladen';
 
@@ -338,6 +339,7 @@ export class WiderrufbarComponent implements OnInit {
         if (art === 'punkte' || art === 'spielgefuehl') {
           // Ohne Punkte keine Meilensteine: ihr Merker im Browser geht mit.
           merkerEntfernen();
+          wegmarkenGeraetEntfernen();
         }
         // Das Häkchen „Punkte und Meilensteine“ zeigt danach den neuen Stand.
         this.punkteDienst.laden().subscribe();

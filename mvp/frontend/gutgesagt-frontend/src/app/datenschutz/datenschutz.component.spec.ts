@@ -13,7 +13,7 @@ import { environment } from '../../environments/environment';
 import { abschnitt as abschnittIn, istTagesdatum, normalisiert, stand } from '../testing/rechtstext';
 import { DatenschutzComponent } from './datenschutz.component';
 import { SUCHANFRAGEN_ABSCHNITT } from '../search/search.component';
-import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
+import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
 import { FEIER_TON_SCHLUESSEL } from '../shared/feier/feier-ton.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { dseDatum, dseMusterStimmen } from './dse-muster-stimmen';
@@ -1065,6 +1065,44 @@ describe('DatenschutzComponent', () => {
 
       expect(text).not.toContain('merkt sich nur dein Browser');
       expect(text).not.toContain('Damit ein Hinweis zu deinen Meilensteinen nur einmal erscheint');
+    });
+  });
+
+  describe('Wegmarken auf dem Gerät (Jura-Endfassung 28.11.2026)', () => {
+    const ABSATZ =
+      'Spielst du beim Spielgefühl mit (ab ‚Nur für mich‘), merkt sich dein Browser unter dem festen Schlüssel ' +
+      '„gutgesagt-wegmarken-geraet“, ob du die Momente ‚Erste Antwort gepostet‘ (nach deinem ersten ‚Ja, gepostet‘, ' +
+      'während du angemeldet bist) und ‚Neugier befriedigt‘ (nach dem letzten Schritt eines Rundgangs) erreicht hast, ' +
+      'damit sie dir als Medaillon bleiben. Der Eintrag enthält nur das, keine Kennung und keinen Prüfwert, und geht ' +
+      'nicht an uns. Wir löschen ihn beim An- und Abmelden, wenn du das Spielgefühl ausschaltest und wenn du deine ' +
+      'Einwilligung widerrufst. Gleich löschen kannst du ihn mit den Websitedaten dieser Seite. Ohne Anmeldung oder ' +
+      'ohne Spielgefühl speichern wir dafür nichts.';
+
+    function mitSchalter(aktiv: boolean): HTMLElement {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [DatenschutzComponent],
+        providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: WEGMARKEN_GERAET, useValue: aktiv }],
+      });
+      const fixture = TestBed.createComponent(DatenschutzComponent);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    }
+
+    it('Not-Aus an: der Absatz wörtlich, vor dem Absatz zum Meilenstein-Merker', () => {
+      const element = mitSchalter(true);
+      const absatz = element.querySelector('[data-testid="dse-wegmarken-geraet"]');
+      expect(normalisiert(absatz?.textContent ?? '')).toBe(ABSATZ);
+      expect(normalisiert(absatz?.nextElementSibling?.textContent ?? '')).toContain(
+        'Damit ein Hinweis zu deinen Meilensteinen nur einmal erscheint',
+      );
+    });
+
+    it('Not-Aus aus: kein Absatz, kein Schlüssel in der Erklärung', () => {
+      const element = mitSchalter(false);
+      expect(element.querySelector('[data-testid="dse-wegmarken-geraet"]')).toBeNull();
+      expect(element.textContent).not.toContain('gutgesagt-wegmarken-geraet');
+      expect(element.textContent).not.toContain('Neugier befriedigt');
     });
   });
 

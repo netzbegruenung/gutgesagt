@@ -7,6 +7,12 @@ import { ZULETZT_GENUTZT_MERKER } from './geraetespeicher-schalter';
 import { ZuletztGenutztService } from './zuletzt-genutzt.service';
 import { ZULETZT_GENUTZT_SCHLUESSEL, bereinigt, tageZwischen, zuletztGenutztEntfernen } from './zuletzt-genutzt-merker';
 
+// Fuer das ganze Testpaket (oberste Ebene, nicht im describe): Karten-Specs kopieren mit
+// angemeldetem Ersatz-AuthService und schreiben dabei echt in die Liste. Ohne dieses
+// Aufraeumen faende ein spaeterer Spec, der den Speicher auf fremde Eintraege prueft
+// (etwa der Rundgang), den Schluessel vor.
+afterEach(() => zuletztGenutztEntfernen());
+
 describe('ZuletztGenutztService', () => {
   let angemeldet: boolean;
 

@@ -6,6 +6,7 @@ import { distinctUntilChanged, map, switchMap, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { stillerKontext } from '../shared/selbst-nachladen';
 import { FunktionenService } from './funktionen.service';
+import { wegmarkenGeraetEntfernen } from '../shared/wegmarken-geraet/wegmarken-geraet';
 
 /** Der öffentliche Schalter des Spielgefühl-Modells (GET /api/v1/funktionen). */
 export const SPIELGEFUEHL_SCHALTER = 'spielgefuehl_buehne';
@@ -122,6 +123,11 @@ export class SpielgefuehlService {
 
   /** Einen neuen Stand an alle melden, die zuhören (etwa nach einer Wahl). */
   melden(stand: SpielgefuehlStand | null): void {
+    // Ohne Stufe ab „Nur für mich“ (auch „Aus“ auf einem anderen Gerät) gehen die Wegmarken
+    // auf dem Gerät (Jura 28.11.); nur removeItem, auch bei ausgeschaltetem Not-Aus.
+    if (!punkteWirksam(stand?.stufe)) {
+      wegmarkenGeraetEntfernen();
+    }
     this.stand.next(stand);
   }
 

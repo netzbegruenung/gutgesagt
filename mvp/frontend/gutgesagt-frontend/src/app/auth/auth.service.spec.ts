@@ -6,6 +6,7 @@ import { environment } from '../../environments/environment';
 import { MEILENSTEINE_GESEHEN_SCHLUESSEL } from '../meine-beitraege/meilenstein-merker';
 import { ZULETZT_GENUTZT_SCHLUESSEL } from '../shared/zuletzt-genutzt-merker';
 import { KOMMENTAR_ENTWURF_SCHLUESSEL } from '../beitragsformular/kommentar-entwurf';
+import { WEGMARKEN_GERAET_SCHLUESSEL } from '../shared/wegmarken-geraet/wegmarken-geraet';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -34,6 +35,14 @@ describe('AuthService', () => {
     httpMock.verify();
   });
 
+  it('entfernt beim Anmelden mit E-Mail und Passwort die Wegmarken auf dem Gerät (Jura 28.11.)', () => {
+    localStorage.setItem(WEGMARKEN_GERAET_SCHLUESSEL, '["neugier-1"]');
+
+    service.loginWithManagedAuth('kim@example.com', 'geheim').subscribe({ error: () => undefined });
+    expect(localStorage.getItem(WEGMARKEN_GERAET_SCHLUESSEL)).toBeNull();
+    httpMock.expectOne(`${environment.baseUrl}/api/auth/login/managed`).flush(null, { status: 401, statusText: 'Unauthorized' });
+  });
+
   describe('logout', () => {
     it('entfernt den Kommentar-Entwurf des Tabs (E1)', () => {
       spyOn(console, 'error');
@@ -49,11 +58,14 @@ describe('AuthService', () => {
       spyOn(console, 'error');
       service.setUserInfo({ isAuthenticated: true, userId: 'kim-1', userName: 'Kim', claims: null });
       localStorage.setItem(MEILENSTEINE_GESEHEN_SCHLUESSEL, '["einwurf-1"]');
+      localStorage.setItem(WEGMARKEN_GERAET_SCHLUESSEL, '["neugier-1"]');
 
       service.logout();
       httpMock.expectOne(logoutUrl).flush(null, { status: 500, statusText: 'Server Error' });
 
       expect(localStorage.getItem(MEILENSTEINE_GESEHEN_SCHLUESSEL)).toBeNull();
+      // Auch die Wegmarken auf dem Gerät (Jura 28.11.)
+      expect(localStorage.getItem(WEGMARKEN_GERAET_SCHLUESSEL)).toBeNull();
     });
 
     it('entfernt „Zuletzt von dir genutzt“ (Jura 28.11.)', () => {

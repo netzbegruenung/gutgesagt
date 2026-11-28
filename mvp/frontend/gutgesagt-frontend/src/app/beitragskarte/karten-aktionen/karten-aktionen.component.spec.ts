@@ -17,6 +17,7 @@ import { VotingService } from '../../services/voting.service';
 import { FunktionenService } from '../../services/funktionen.service';
 import { TEILEN_LINK_KOPIERT, TEILEN_NAVIGATOR, TeilenNavigator } from '../../shared/teilen.service';
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
+import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
 import { GEPOSTET_FRAGE, GEPOSTET_GEMELDET, GEPOSTET_NICHT_GEZAEHLT, JA_GEPOSTET } from './gepostet-texte';
 import { KopiertErfolgStelle } from './kopiert-erfolg-stelle';
 import { KOPIERT_ERFOLG } from './kopiert-erfolg';
@@ -83,6 +84,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
         provideRouter([]),
         { provide: TEILEN_NAVIGATOR, useFactory: () => nav },
         { provide: MeilensteinHinweisService, useValue: jasmine.createSpyObj('MeilensteinHinweisService', ['bestaetigen']) },
+        { provide: WegmarkenGeraetService, useValue: jasmine.createSpyObj('WegmarkenGeraetService', ['antwortGepostet']) },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -846,6 +848,8 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(jaKnopf()).toBeNull();
       expect(dank()).toBe('');
       expect(snackBar.open).not.toHaveBeenCalled();
+      // Nicht gezählt: keine Wegmarke „Erste Antwort gepostet“
+      expect(TestBed.inject(WegmarkenGeraetService).antwortGepostet).not.toHaveBeenCalled();
     });
 
     it('scheitert das Zählen, steht der Knopf wieder bereit und ein zweites Tippen meldet erneut', () => {
@@ -857,6 +861,8 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       fixture.detectChanges();
 
       expect(dank()).toBe(GEPOSTET_NICHT_GEZAEHLT);
+      // Gescheitert: noch keine Wegmarke, erst nach dem Erfolg
+      expect(TestBed.inject(WegmarkenGeraetService).antwortGepostet).not.toHaveBeenCalled();
       expect(jaKnopf()!.textContent!.trim()).toBe(JA_GEPOSTET);
       expect(jaKnopf()!.getAttribute('aria-disabled')).toBeNull();
       expect(kasten()!.textContent).toContain(GEPOSTET_FRAGE);
@@ -865,6 +871,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       fixture.detectChanges();
 
       expect(usage.gepostetMelden).toHaveBeenCalledTimes(2);
+      expect(TestBed.inject(WegmarkenGeraetService).antwortGepostet).toHaveBeenCalledTimes(1);
       expect(jaKnopf()!.textContent).toContain(GEPOSTET_GEMELDET);
       expect(dank()).toContain('3 Menschen');
     });
@@ -1413,6 +1420,7 @@ describe('KartenAktionenComponent - Als Bild teilen', () => {
         { provide: Router, useValue: jasmine.createSpyObj('Router', ['navigate']) },
         { provide: TEILEN_NAVIGATOR, useValue: {} },
         { provide: MeilensteinHinweisService, useValue: jasmine.createSpyObj('MeilensteinHinweisService', ['bestaetigen']) },
+        { provide: WegmarkenGeraetService, useValue: jasmine.createSpyObj('WegmarkenGeraetService', ['antwortGepostet']) },
         // Alle Schalter aus: Teilen als Bild braucht keinen
         { provide: FunktionenService, useValue: { an: () => signal(false).asReadonly() } },
       ],

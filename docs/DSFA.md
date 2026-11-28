@@ -905,6 +905,9 @@ unten unter „Nicht gebaut“.
   Wegmarken (eigenes Tun, `ss/domain/meilensteine.py`), damit sie Anerkennung durch andere
   zeigt und nicht die Menge des eigenen Tuns; nur für
   Angemeldete; zwei Schalter, Standard aus (`abzeichen_sichtbar_aktiv` und `punkte_aktiv`).
+  Zwei Wegmarken („Erste Antwort gepostet“, „Neugier befriedigt“) existieren nur im Gerät
+  (`gutgesagt-wegmarken-geraet`, ADR 0004 Ergänzung 28.11.2026) und kommen weder in die Zahl
+  noch an den Server.
 - **Widerruf:** Ein Widerruf der Art.-9-Einwilligung nimmt das Abzeichen sofort weg und hält
   ein früheres Ja als Nein fest; nach einer neuen Art.-9-Einwilligung erscheint es erst nach
   einem neuen Ja.
