@@ -279,7 +279,7 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | Endpoint | Asked by | Empty or off |
 |----------|----------|--------------|
 | `GET /api/v1/saisons/aktuell` | start page, every 5 min | `balken: null`, `aktiv: false` |
-| `GET /api/v1/metrics/getMetrics` | start page (Bestandszahl in the subtitle), every 5 min | always 200 with counts; 0 on a failed count (the last number stays); `zuwachs: null` while `bestandszahl_zuwachs` is off |
+| `GET /api/v1/metrics/getMetrics` | start page (Bestandszahl in the subtitle), every 5 min | always 200 with counts; 0 on a failed count (the last number stays); `zuwachs` always (basic function, no switch), `null` only when the growth query fails |
 | `GET /api/v1/konter-probe` | start page, page Konter-Probe | `proben: []`, `aktiv: false` |
 | `GET /api/v1/search/garten` | page Gartenansicht, every 30 s | `beete: []`, `aktiv: false` |
 | `GET /api/v1/usage/users/me/naechster-schritt` | start page (signed in) | `vorschlaege: []`, `aktiv: false` |
@@ -431,7 +431,6 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   only the 4 packages, the 7 single switches and the 4 emergency-off variables exist (see
   "Schalter nach dem Umbau"). Entries below for other names describe the state before and have no
   effect any more; for a former partial switch read its package.
-- `SEMANTIC_SEARCH_BESTANDSZAHL_ZUWACHS_AKTIV` - upper bound of the Schalter `bestandszahl_zuwachs` (growth next to the Bestandszahl in `/getMetrics`), default `true`
 - `SEMANTIC_SEARCH_HERKUNFT_PRUEFEN_AKTIV` - upper bound of the Schalter `herkunft_pruefen`
   (#759, default `true`: no personal data); takes effect only when an admin switches it on.
   Then the service fetches the links of all visible Herkünfte once a night between 02:00 and

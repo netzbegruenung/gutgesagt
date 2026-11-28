@@ -36,15 +36,6 @@ ADMIN_ONLY_PATHS = [
 ]
 
 
-@pytest.fixture(autouse=True)
-def zuwachs_schalter():
-    """Schalter bestandszahl_zuwachs ohne Datenbank; von Haus aus aus, Tests setzen ihn."""
-    with patch.object(
-        metrics_module, "schalter_wirksam", return_value=False
-    ) as schalter:
-        yield schalter
-
-
 @pytest.fixture
 def client():
     """App nur mit dem Metrics-Router; die Content-Services sind gemockt."""
@@ -106,7 +97,7 @@ class TestGetMetricsStaysPublic:
 
     def test_anonymous_access_succeeds(self, client):
         with patch.object(metrics_module, "QdrantRepositoryFactory") as factory:
-            repository = Mock()
+            repository = Mock(angelegt_seit=AsyncMock(return_value=(0, [])))
             repository.count = AsyncMock(return_value=44)
             factory.return_value.create_content_repository.return_value = repository
 
@@ -127,8 +118,9 @@ class TestGetMetricsStaysPublic:
         und sind entfallen.
         """
         with patch.object(metrics_module, "QdrantRepositoryFactory") as factory:
-            repository = Mock()
+            repository = Mock(angelegt_seit=AsyncMock(return_value=(0, [])))
             repository.count = AsyncMock(return_value=44)
+            repository.angelegt_seit = AsyncMock(return_value=(0, []))
             factory.return_value.create_content_repository.return_value = repository
 
             body = client.get("/api/v1/metrics/getMetrics").json()
@@ -140,8 +132,8 @@ class TestGetMetricsStaysPublic:
             "reference_count",
             "zuwachs",
         }
-        # Schalter bestandszahl_zuwachs aus: kein Zuwachs
-        assert body["zuwachs"] is None
+        # Basisfunktion: der Zuwachs ist immer da, ohne Neues nur leer
+        assert body["zuwachs"] == {"neu_7_tage": None, "zuletzt_ergaenzt": None}
 
 
 class TestGetMetricsCache:
@@ -149,7 +141,7 @@ class TestGetMetricsCache:
 
     def test_repeated_calls_query_qdrant_once(self, client):
         with patch.object(metrics_module, "QdrantRepositoryFactory") as factory:
-            repository = Mock()
+            repository = Mock(angelegt_seit=AsyncMock(return_value=(0, [])))
             repository.count = AsyncMock(return_value=99)
             factory.return_value.create_content_repository.return_value = repository
 
@@ -161,7 +153,7 @@ class TestGetMetricsCache:
 
     def test_expired_cache_is_refreshed(self, client):
         with patch.object(metrics_module, "QdrantRepositoryFactory") as factory:
-            repository = Mock()
+            repository = Mock(angelegt_seit=AsyncMock(return_value=(0, [])))
             repository.count = AsyncMock(return_value=99)
             factory.return_value.create_content_repository.return_value = repository
 
@@ -203,7 +195,7 @@ class TestGetMetricsCacheConcurrency:
         reference_service = Mock()
         reference_service.count = AsyncMock(return_value=3)
 
-        repository = Mock()
+        repository = Mock(angelegt_seit=AsyncMock(return_value=(0, [])))
 
         async def slow_count():
             await asyncio.sleep(0.05)
@@ -235,7 +227,7 @@ class TestGetMetricsCacheConcurrency:
 def test_content_count_nie_negativ(client):
     """Faellt der Zaehler aller Eintraege aus (0), wird content_count nicht negativ."""
     with patch.object(metrics_module, "QdrantRepositoryFactory") as factory:
-        repository = Mock()
+        repository = Mock(angelegt_seit=AsyncMock(return_value=(0, [])))
         repository.count = AsyncMock(return_value=0)
         factory.return_value.create_content_repository.return_value = repository
         metrics_module._metrics_cache = None
@@ -248,13 +240,15 @@ def test_content_count_nie_negativ(client):
 
 class TestGetMetricsZuwachs:
     """
-    Zuwachs zur Bestandszahl (domain/bestandszahl.py): nur mit Schalter, genaue Zahl ab 3,
-    darunter nur der Tag ohne Uhrzeit; ein Fehler laesst nur den Zuwachs weg.
+    Zuwachs zur Bestandszahl (domain/bestandszahl.py): Basisfunktion ohne Schalter (seit
+    dem Schalter-Umbau 27.11.2026), genaue Zahl ab 3, darunter nur der Tag ohne Uhrzeit;
+    ein Fehler laesst nur den Zuwachs weg. Bewusst ohne Mock von ``schalter_wirksam``:
+    Eine Abfrage eines entfallenen Schalters wuerde hier als ``zuwachs: null`` auffallen.
     """
 
     def _abruf(self, client, angelegt_seit):
         with patch.object(metrics_module, "QdrantRepositoryFactory") as factory:
-            repository = Mock()
+            repository = Mock(angelegt_seit=AsyncMock(return_value=(0, [])))
             repository.count = AsyncMock(return_value=44)
             repository.angelegt_seit = angelegt_seit
             factory.return_value.create_content_repository.return_value = repository
@@ -262,8 +256,7 @@ class TestGetMetricsZuwachs:
         assert response.status_code == 200
         return response.json()
 
-    def test_ab_drei_die_genaue_zahl(self, client, zuwachs_schalter):
-        zuwachs_schalter.return_value = True
+    def test_ab_drei_die_genaue_zahl(self, client):
         angelegt_seit = AsyncMock(return_value=(12, []))
 
         body = self._abruf(client, angelegt_seit)
@@ -279,12 +272,10 @@ class TestGetMetricsZuwachs:
         assert typen == ("commentary",)
         # Zeitpunkte nur fuer weniger als drei
         assert bis == 2
-        assert zuwachs_schalter.call_args.args[0] == "bestandszahl_zuwachs"
 
-    def test_unter_drei_nur_der_tag_in_deutscher_zeit(self, client, zuwachs_schalter):
+    def test_unter_drei_nur_der_tag_in_deutscher_zeit(self, client):
         from datetime import datetime, timezone
 
-        zuwachs_schalter.return_value = True
         # 23:30 UTC am 24.11. ist in Deutschland schon der 25.11.
         spaet = datetime(2026, 11, 24, 23, 30, tzinfo=timezone.utc)
         frueh = datetime(2026, 11, 22, 8, 0, tzinfo=timezone.utc)
@@ -293,24 +284,23 @@ class TestGetMetricsZuwachs:
 
         assert body["zuwachs"] == {"neu_7_tage": None, "zuletzt_ergaenzt": "2026-11-25"}
 
-    def test_nichts_neu_kein_tag(self, client, zuwachs_schalter):
-        zuwachs_schalter.return_value = True
-
+    def test_nichts_neu_kein_tag(self, client):
         body = self._abruf(client, AsyncMock(return_value=(0, [])))
 
         assert body["zuwachs"] == {"neu_7_tage": None, "zuletzt_ergaenzt": None}
 
-    def test_schalter_aus_fragt_nicht(self, client, zuwachs_schalter):
-        angelegt_seit = AsyncMock(return_value=(12, []))
+    def test_ohne_schalter_ein_wert(self, client):
+        """
+        Regression v0.9.16: ``_zuwachs`` fragte den entfallenen Schalter
+        bestandszahl_zuwachs, fing ``UnbekannterSchalter`` und lieferte immer null.
+        Der Test schuetzt davor, dass wieder eine Schalterabfrage eingebaut wird: Ohne
+        Schalter-Mock (echter Schalterdienst) muss ``_zuwachs`` einen Wert liefern.
+        """
+        assert asyncio.run(
+            metrics_module._zuwachs(Mock(angelegt_seit=AsyncMock(return_value=(5, []))))
+        ) == metrics_module.ZuwachsResponse(neu_7_tage=5, zuletzt_ergaenzt=None)
 
-        body = self._abruf(client, angelegt_seit)
-
-        assert body["zuwachs"] is None
-        angelegt_seit.assert_not_awaited()
-
-    def test_fehler_laesst_nur_den_zuwachs_weg(self, client, zuwachs_schalter):
-        zuwachs_schalter.return_value = True
-
+    def test_fehler_laesst_nur_den_zuwachs_weg(self, client):
         body = self._abruf(client, AsyncMock(side_effect=RuntimeError("kaputt")))
 
         assert body["zuwachs"] is None

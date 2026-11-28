@@ -350,3 +350,190 @@ def test_waechter_erkennt_einen_direktzugriff(tmp_path, monkeypatch):
         "api/auch.py:2: 'gepostet_ohne_konto_aktiv'",
         "api/neu.py:2: settings.teams_aktiv",
     ]
+
+
+# Namen an schalter_wirksam / notaus_wirksam (Regression v0.9.16: metrics.py fragte den
+# mit dem Schalter-Umbau entfallenen Schalter bestandszahl_zuwachs; die gefangene
+# UnbekannterSchalter-Ausnahme liess den Wochenzuwachs still weg). Erfasst werden
+# ``schalter_wirksam``, ``notaus_wirksam`` (auch unter einem Import-Alias, auch ueber
+# ``asyncio.to_thread``) und ``get_schalter_service().wirksam``; der Name als erstes
+# Argument oder ``name=``. Aufgeloest wird ein Literal, eine Modulkonstante derselben Datei
+# (SCHALTER = "..."), eine per ``from x import NAME`` geholte oder ``modul.NAME``.
+# Was sich nicht aufloesen laesst, macht den Test rot.
+ABFRAGEN = {"schalter_wirksam": SCHALTER, "notaus_wirksam": NOTAUS, "wirksam": SCHALTER}
+# Stellen, deren Name erst zur Laufzeit feststeht: (Datei, umgebende Funktion, Abfrage).
+# Was sie fragen, pruefen test_laufzeitnamen_sind_bekannt bzw. der Schalterdienst selbst.
+OHNE_LITERAL = {
+    # Schleife ueber oeffentliche_schalter() und NOTAUS_OEFFENTLICH
+    (Path("api/v1/funktionen.py"), "funktionen", "schalter_wirksam"),
+    (Path("api/v1/funktionen.py"), "funktionen", "notaus_wirksam"),
+    # Name aus der URL, vorher gegen SEIT_OEFFENTLICH geprueft
+    (Path("api/v1/funktionen.py"), "seit", "schalter_wirksam"),
+    # Die Abfrage selbst reicht den Namen an den Dienst weiter
+    (Path("services/schalter_service.py"), "schalter_wirksam", "wirksam"),
+}
+# Untergrenze fuer den echten Scan: Ein verschobenes APP faende sonst nichts und waere gruen.
+MINDESTENS_AUFRUFE = 20
+
+
+def _modulkonstanten(baum):
+    return {
+        ziel.id: knoten.value.value
+        for knoten in baum.body
+        if isinstance(knoten, ast.Assign)
+        and isinstance(knoten.value, ast.Constant)
+        and isinstance(knoten.value.value, str)
+        for ziel in knoten.targets
+        if isinstance(ziel, ast.Name)
+    }
+
+
+def _konstante(wurzel, modul, name):
+    """Modulkonstante ``name`` aus dem App-Modul ``modul`` (None, wenn nicht da)."""
+    pfad = wurzel / Path(*modul.split(".")).with_suffix(".py")
+    if not pfad.exists():
+        return None
+    return _modulkonstanten(ast.parse(pfad.read_text(encoding="utf-8"))).get(name)
+
+
+def _rufname(knoten):
+    return getattr(knoten, "id", None) or getattr(knoten, "attr", None)
+
+
+def _schalternamen(wurzel=None):
+    """(Ort, Abfrage, Name oder None, Datei, umgebende Funktion) je Aufruf ohne Tests."""
+    wurzel = wurzel or APP
+    for datei in sorted(wurzel.rglob("*.py")):
+        relativ = datei.relative_to(wurzel)
+        if relativ.parts[0] in ("tests", ".venv", "venv"):
+            continue
+        baum = ast.parse(datei.read_text(encoding="utf-8"))
+        eigene = _modulkonstanten(baum)
+        importiert, module, alias_von = {}, {}, {}
+        for knoten in ast.walk(baum):
+            if isinstance(knoten, ast.ImportFrom) and knoten.module:
+                for alias in knoten.names:
+                    kurz = alias.asname or alias.name
+                    importiert[kurz] = (knoten.module, alias.name)
+                    module[kurz] = f"{knoten.module}.{alias.name}"
+                    alias_von[kurz] = alias.name
+            elif isinstance(knoten, ast.Import):
+                for alias in knoten.names:
+                    module[alias.asname or alias.name] = alias.name
+
+        def aufloesen(arg):
+            if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                return arg.value
+            if isinstance(arg, ast.Name):
+                if arg.id in eigene:
+                    return eigene[arg.id]
+                if arg.id in importiert:
+                    return _konstante(wurzel, *importiert[arg.id])
+            if isinstance(arg, ast.Attribute) and isinstance(arg.value, ast.Name):
+                if arg.value.id in module:
+                    return _konstante(wurzel, module[arg.value.id], arg.attr)
+            return None
+
+        def abfrage(funktion):
+            """Welche Abfrage ``funktion`` ist (None: keine)."""
+            if isinstance(funktion, ast.Name):
+                name = alias_von.get(funktion.id, funktion.id)
+                return name if name in ("schalter_wirksam", "notaus_wirksam") else None
+            if isinstance(funktion, ast.Attribute):
+                if funktion.attr in ("schalter_wirksam", "notaus_wirksam"):
+                    return funktion.attr
+                # get_schalter_service().wirksam(...)
+                empfaenger = funktion.value
+                if (
+                    funktion.attr == "wirksam"
+                    and isinstance(empfaenger, ast.Call)
+                    and alias_von.get(
+                        _rufname(empfaenger.func), _rufname(empfaenger.func)
+                    )
+                    == "get_schalter_service"
+                ):
+                    return "wirksam"
+            return None
+
+        def besuchen(knoten, umgebend):
+            for kind in ast.iter_child_nodes(knoten):
+                if isinstance(kind, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    yield from besuchen(kind, kind.name)
+                    continue
+                if isinstance(kind, ast.Call):
+                    funktion, args = kind.func, list(kind.args)
+                    # asyncio.to_thread(schalter_wirksam, "name", settings)
+                    if _rufname(funktion) == "to_thread" and args:
+                        funktion, args = args[0], args[1:]
+                    art = abfrage(funktion)
+                    if art is not None:
+                        arg = args[0] if args else None
+                        for wort in kind.keywords:
+                            if wort.arg == "name":
+                                arg = wort.value
+                        name = aufloesen(arg) if arg is not None else None
+                        yield f"{relativ}:{kind.lineno}", art, name, relativ, umgebend
+                yield from besuchen(kind, umgebend)
+
+        yield from besuchen(baum, None)
+
+
+def test_jeder_schaltername_ist_bekannt():
+    """Jeder Name steht in SCHALTER bzw. NOTAUS; jeder andere Aufruf ist ausgenommen."""
+    unbekannt, offen, aufrufe = [], [], 0
+    for ort, art, name, relativ, umgebend in _schalternamen():
+        aufrufe += 1
+        if name is None:
+            if (relativ, umgebend, art) not in OHNE_LITERAL:
+                offen.append(f"{ort} in {umgebend}: {art}(?)")
+        elif name not in ABFRAGEN[art]:
+            unbekannt.append(f"{ort}: {art}({name!r})")
+    assert aufrufe >= MINDESTENS_AUFRUFE
+    assert unbekannt == []
+    # Nicht aufloesbar: Name als Literal oder Modulkonstante schreiben oder begruendet in
+    # OHNE_LITERAL aufnehmen.
+    assert offen == []
+
+
+def test_laufzeitnamen_sind_bekannt():
+    """Die Namen hinter den Ausnahmen in funktionen.py stehen in SCHALTER bzw. NOTAUS."""
+    assert set(funktionen_module.NOTAUS_OEFFENTLICH) <= set(NOTAUS)
+    assert set(funktionen_module.SEIT_OEFFENTLICH) <= set(SCHALTER)
+
+
+def test_namenswaechter_erkennt_einen_unbekannten_schalter(tmp_path):
+    """Der Waechter selbst: entfallene oder nicht aufloesbare Namen werden gemeldet."""
+    (tmp_path / "api").mkdir()
+    (tmp_path / "api" / "neu.py").write_text(
+        "import asyncio\n"
+        "from services.schalter_service import schalter_wirksam, notaus_wirksam\n"
+        "from services.schalter_service import schalter_wirksam as frage\n"
+        "from services.schalter_service import get_schalter_service\n"
+        'ALT = "gepostet"\n'
+        "async def f(s, wer):\n"
+        '    await asyncio.to_thread(schalter_wirksam, "bestandszahl_zuwachs", s)\n'
+        "    notaus_wirksam(ALT, s)\n"
+        '    schalter_wirksam(name="punkte")\n'
+        '    frage("rangliste", s)\n'
+        '    get_schalter_service().wirksam("abzeichen_sichtbar", s)\n'
+        "    schalter_wirksam(wer, s)\n"
+        '    andere.wirksam("kein_schalterdienst")\n',
+        encoding="utf-8",
+    )
+
+    gefunden = sorted(
+        (ort, art, name, umgebend)
+        for ort, art, name, _, umgebend in _schalternamen(tmp_path)
+    )
+
+    assert gefunden == [
+        ("api/neu.py:10", "schalter_wirksam", "rangliste", "f"),
+        ("api/neu.py:11", "wirksam", "abzeichen_sichtbar", "f"),
+        ("api/neu.py:12", "schalter_wirksam", None, "f"),
+        ("api/neu.py:7", "schalter_wirksam", "bestandszahl_zuwachs", "f"),
+        ("api/neu.py:8", "notaus_wirksam", "gepostet", "f"),
+        ("api/neu.py:9", "schalter_wirksam", "punkte", "f"),
+    ]
+    for name in ("bestandszahl_zuwachs", "punkte", "rangliste", "abzeichen_sichtbar"):
+        assert name not in SCHALTER
+    assert "gepostet" not in NOTAUS
