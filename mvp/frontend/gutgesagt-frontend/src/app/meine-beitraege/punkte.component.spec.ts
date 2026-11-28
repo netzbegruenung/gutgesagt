@@ -69,6 +69,16 @@ describe('PunkteComponent (#352)', () => {
     expect(titel(element)).toContain('0');
   });
 
+  // UX Fangkorb-Stufen 28.11.: Sonst wirkt die Kette nach dem Speichern wie "zaehlt nicht".
+  // Drei Tage wie BEITRAG_WARTEZEIT im Punkte-Dienst.
+  it('sagt, dass Punkte fuers Tun nach drei Tagen kommen', () => {
+    const element = erstellen(stand({ tun: 0, wirkung: 0, gesamt: 0 }));
+
+    expect(element.querySelector('.punkte-hinweis')?.textContent).toContain(
+      'Punkte fürs Tun kommen, wenn dein Beitrag drei Tage steht.',
+    );
+  });
+
   it('zeigt Quests erst, wenn sie etwas bringen', () => {
     expect(erstellen(stand()).querySelector('[data-stufe="quests"]')).toBeNull();
     fixture.destroy();

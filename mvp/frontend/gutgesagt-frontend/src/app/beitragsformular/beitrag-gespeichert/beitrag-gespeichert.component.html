@@ -17,7 +17,30 @@
     </section>
 
     <ng-template #kopf>
-    <div class="gespeichert-kopf" role="status">
+    <!-- Fund-Moment (V4, Entscheidung 28.11.2026): Beitrag aus einem destillierten Satz,
+         eben gespeichert. Wie "Luecke zu!" mit Keim, ohne Ton; die Knoepfe stehen oben,
+         damit ein Meilenstein-Hinweis unten sie nicht verdeckt. -->
+    <section *ngIf="fundMomentGross; else quittung" class="luecke-zu-moment fund-moment"
+             aria-labelledby="fund-moment-titel">
+        <app-feier-keim class="luecke-zu-moment-keim"></app-feier-keim>
+        <h2 #fundMomentUeberschrift id="fund-moment-titel" tabindex="-1" class="luecke-zu-moment-titel fund-moment-titel">
+            {{ fundMomentTitel }}
+        </h2>
+        <ul class="fund-kette">
+            <li *ngFor="let zeile of fundZeilen" class="fund-zeile">
+                <span class="fund-zeile-icon" aria-hidden="true">{{ zeile.icon }}</span>
+                {{ zeile.wer }} <strong>{{ zeile.name }}</strong>
+            </li>
+        </ul>
+        <div class="fund-moment-knoepfe">
+            <ng-container *ngTemplateOutlet="fangkorbKnoepfe"></ng-container>
+        </div>
+    </section>
+    </ng-template>
+
+    <ng-template #quittung>
+    <!-- Solange der Einwurf fuer den Fund-Moment laedt, steht noch nichts: kein Springen -->
+    <div *ngIf="!fundPruefung" class="gespeichert-kopf" role="status">
         <mat-icon class="gespeichert-icon" aria-hidden="true">check_circle</mat-icon>
         <!-- Aus "Hier fehlt eine Antwort": die Luecke ist zu, mit der Nachfrage (Nutzerfuehrung 13.11.) -->
         <p *ngIf="lueckeZu; else allgemein" class="gespeichert-satz luecke-zu">
@@ -54,20 +77,11 @@
     <p *ngIf="nichtLadbar" class="gespeichert-hinweis">{{ texte.nichtLadbar }}</p>
 
     <div class="gespeichert-knoepfe" [ngSwitch]="herkunft">
+        <!-- Im Fund-Moment stehen sie schon oben -->
         <ng-container *ngSwitchCase="'fangkorb'">
-            <button mat-raised-button type="button" class="primaer naechster-einwurf" (click)="naechsterEinwurf()">
-                Nächster Einwurf
-            </button>
-            <!-- Nur der eigene Einwurf steht unter "Meine Einwuerfe" (F1 in #511) -->
-            <button *ngIf="zuMeinenEinwuerfen; else zumFangkorbKnopf" mat-stroked-button type="button"
-                    class="zu-meinen-einwuerfen" (click)="zuMeinenEinwuerfenGehen()">
-                Zu meinen Einwürfen
-            </button>
-            <ng-template #zumFangkorbKnopf>
-                <button mat-stroked-button type="button" class="zum-fangkorb" (click)="zumFangkorb()">
-                    Zum Fangkorb
-                </button>
-            </ng-template>
+            <ng-container *ngIf="!fundMomentGross">
+                <ng-container *ngTemplateOutlet="fangkorbKnoepfe"></ng-container>
+            </ng-container>
         </ng-container>
         <button *ngSwitchCase="'suche'" mat-raised-button type="button" class="primaer zur-suche"
                 (click)="zurueckZurSuche()">
@@ -98,4 +112,20 @@
 
         <a mat-stroked-button class="meine-beitraege" routerLink="/contributions">Meine Beiträge</a>
     </div>
+
+    <ng-template #fangkorbKnoepfe>
+        <button mat-raised-button type="button" class="primaer naechster-einwurf" (click)="naechsterEinwurf()">
+            Nächster Einwurf
+        </button>
+        <!-- Nur der eigene Einwurf steht unter "Meine Einwuerfe" (F1 in #511) -->
+        <button *ngIf="zuMeinenEinwuerfen; else zumFangkorbKnopf" mat-stroked-button type="button"
+                class="zu-meinen-einwuerfen" (click)="zuMeinenEinwuerfenGehen()">
+            Zu meinen Einwürfen
+        </button>
+        <ng-template #zumFangkorbKnopf>
+            <button mat-stroked-button type="button" class="zum-fangkorb" (click)="zumFangkorb()">
+                Zum Fangkorb
+            </button>
+        </ng-template>
+    </ng-template>
 </div>

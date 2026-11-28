@@ -169,3 +169,84 @@
   outline: 2px solid var(--akzent-tanne);
   outline-offset: 2px;
 }
+
+/*
+ * Destillier-Moment (V2): ruhige Statuszeile ueber dem naechsten Einwurf, mit der Kette
+ * Fund - Satz - Beitrag. Einblenden nur, wer Bewegung nicht reduziert hat.
+ */
+.destillier-moment {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-left: 4px solid var(--akzent-tanne);
+  border-radius: 8px;
+  background: var(--primaer-tint);
+}
+
+.destillier-moment-titel {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+.destillier-moment-icon {
+  margin-right: 6px;
+}
+
+.destillier-moment-satz {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-leise);
+}
+
+.destillier-moment-kette {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kette-stufe {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border: 1px solid var(--akzent-tanne);
+  border-radius: 999px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Die Verbindung zwischen den Pillen: ein kurzer Strich in der Luecke */
+.kette-stufe + .kette-stufe::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -13px;
+  width: 10px;
+  height: 2px;
+  background: var(--akzent-tanne);
+}
+
+.kette-stufe.offen {
+  border-color: var(--linie);
+  background: var(--flaeche);
+  color: var(--text-leise);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .destillier-moment {
+    animation: destillier-moment-ein 300ms ease-out both;
+  }
+}
+
+@keyframes destillier-moment-ein {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

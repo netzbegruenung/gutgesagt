@@ -22,6 +22,8 @@ import {
   TAB_PARAM,
 } from './destillier-uebergabe.service';
 import { EINWURF_PARAM } from './einwurf-adresse';
+import { DESTILLIER_MOMENT_MS, DestillierMomentService } from './destillier-moment.service';
+import { KETTEN_ICONS } from '../shared/fangkorb-texte';
 import {
   FangkorbTab,
   LEER_GEFISCHT,
@@ -94,6 +96,15 @@ export const TYPEN: ReadonlyArray<{ wert: Beitragstyp; name: string; erlaeuterun
 })
 export class DestillierenComponent implements OnInit, OnDestroy {
   private readonly einwilligungZustand = inject(Art9EinwilligungZustand);
+  private readonly destillierMoment = inject(DestillierMomentService);
+  readonly kettenIcons = KETTEN_ICONS;
+  /**
+   * Der Destillier-Moment (V2, Entscheidung 28.11.2026): der eben destillierte Satz des
+   * vorigen Einwurfs, als Statuszeile ueber diesem. Steht DESTILLIER_MOMENT_MS lang oder
+   * bis zur naechsten Eingabe; null ohne Moment.
+   */
+  momentSatz: string | null = null;
+  private momentTimer: ReturnType<typeof setTimeout> | null = null;
   readonly satzLimit = SATZ_LIMIT;
   readonly typen = TYPEN;
   readonly consentHinweis = CONSENT_HINWEIS_SATZ;
@@ -138,6 +149,9 @@ export class DestillierenComponent implements OnInit, OnDestroy {
     this.satz.valueChanges
       .pipe(debounceTime(AUTOSAVE_VERZOEGERUNG_MS), takeUntil(this.destroy$))
       .subscribe(() => this.satzSpeichern());
+
+    // Die naechste Eingabe nimmt den Destillier-Moment weg: Jetzt geht es um diesen Einwurf.
+    this.satz.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => this.momentAusblenden());
   }
 
   /** Android friert die Seite beim App-Wechsel ein - vorher noch sichern. */
@@ -310,6 +324,8 @@ export class DestillierenComponent implements OnInit, OnDestroy {
           this.uebergabe.zumNaechstenAusformulieren(einwurf.id);
           return;
         }
+        // Mit Satz ist der Einwurf jetzt destilliert: Das sagt der naechste (V2).
+        this.destillierMoment.merken(this.zuletztGespeichert);
         // Ist keiner mehr offen, geht es in den Tab, in dem der Einwurf jetzt liegt.
         this.uebergabe.zumNaechsten(einwurf.id, this.tabDesEinwurfs);
       },
@@ -387,6 +403,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   };
 
   ngOnDestroy(): void {
+    this.momentAusblenden();
     this.navigation.unregisterBeforeBack(this.satzSichernVorZurueck);
     // Wer innerhalb der App wegnavigiert, verliert den Satz nicht.
     this.satzSpeichern();
@@ -403,11 +420,13 @@ export class DestillierenComponent implements OnInit, OnDestroy {
     this.imAnderenAnzahl = null;
     this.fehler = null;
     this.laedt = true;
+    this.momentAusblenden();
 
     if (!id) {
       this.naechstenOeffnen();
       return;
     }
+    this.momentEinblenden(this.destillierMoment.abholen());
 
     const gewuenschterSchritt = this.route.snapshot?.queryParamMap?.get(SCHRITT_PARAM) ?? null;
 
@@ -496,6 +515,8 @@ export class DestillierenComponent implements OnInit, OnDestroy {
         // der History stehen, und das System-Zurueck liefe von hier aus wieder in
         // dieselbe Weiterleitung.
         if (nach) {
+          // Kein naechster Einwurf, also auch keine Statuszeile ueber ihm.
+          this.destillierMoment.verwerfen();
           this.einwurfService.rundeBeginnen();
           tabMerken(tab ?? 'ausformulieren');
           this.router.navigate(['/fangkorb'], { replaceUrl: true });
@@ -509,6 +530,22 @@ export class DestillierenComponent implements OnInit, OnDestroy {
         this.fehler = 'Der Fangkorb konnte nicht geladen werden.';
       },
     });
+  }
+
+  private momentEinblenden(satz: string | null): void {
+    if (!satz) {
+      return;
+    }
+    this.momentSatz = satz;
+    this.momentTimer = setTimeout(() => this.momentAusblenden(), DESTILLIER_MOMENT_MS);
+  }
+
+  private momentAusblenden(): void {
+    if (this.momentTimer !== null) {
+      clearTimeout(this.momentTimer);
+      this.momentTimer = null;
+    }
+    this.momentSatz = null;
   }
 
   /** Der Tab, auf den der leere Zustand zeigt. */

@@ -6,6 +6,7 @@ import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { AUTOSAVE_VERZOEGERUNG_MS, DestillierenComponent, TYPEN } from './destillieren.component';
 import { BeitragAnsehenService } from '../beitragsformular/beitrag-ansehen.service';
 import { DestillierUebergabeService } from './destillier-uebergabe.service';
+import { DESTILLIER_MOMENT_FRIST_MS, DESTILLIER_MOMENT_MS, DestillierMomentService } from './destillier-moment.service';
 import { SatzResponse, Einwurf, EinwurfService, ThemenErgebnis } from '../services/einwurf.service';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { LoggingService } from '../services/logging.service';
@@ -49,7 +50,7 @@ describe('DestillierenComponent', () => {
   let params: BehaviorSubject<ParamMap>;
   let queryParams: ParamMap;
 
-  async function erstellen(id: string | null, geladen: Einwurf = einwurf()) {
+  async function erstellen(id: string | null, geladen: Einwurf = einwurf(), vorher?: () => void) {
     params = new BehaviorSubject(convertToParamMap(id ? { id } : {}));
     beitragAnsehen = jasmine.createSpyObj('BeitragAnsehenService', ['oeffnen', 'kannAnsehen']);
     beitragAnsehen.kannAnsehen.and.returnValue(true);
@@ -96,6 +97,7 @@ describe('DestillierenComponent', () => {
 
     router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);
+    vorher?.();
     fixture = TestBed.createComponent(DestillierenComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -702,6 +704,125 @@ describe('DestillierenComponent', () => {
       expect(text()).toContain('Was ist der Punkt? Ein Satz.');
     });
   });
+  describe('Destillier-Moment (V2, Entscheidung 28.11.2026)', () => {
+    function moment(): HTMLElement | null {
+      return fixture.nativeElement.querySelector('.destillier-moment');
+    }
+
+    function mitMoment(satz: string): () => void {
+      return () => TestBed.inject(DestillierMomentService).merken(satz);
+    }
+
+    it('merkt bei "Naechster Einwurf" den Satz fuer den naechsten Einwurf', async () => {
+      await erstellen('id-1');
+      component.satz.setValue('  Tempolimit spart sofort.  ', { emitEvent: false });
+
+      knopf('spaeter')!.click();
+
+      expect(TestBed.inject(DestillierMomentService).abholen()).toBe('Tempolimit spart sofort.');
+    });
+
+    it('merkt ohne Satz nichts', async () => {
+      await erstellen('id-1');
+
+      knopf('spaeter')!.click();
+
+      expect(TestBed.inject(DestillierMomentService).abholen()).toBeNull();
+    });
+
+    it('merkt in der Serie beim Ausformulieren nichts: Dort entsteht kein neuer Satz', async () => {
+      queryParams = convertToParamMap({ reihe: 'ausformulieren' });
+      await erstellen('id-1', einwurf({ own_draft: 'Mein Satz' }));
+
+      knopf('spaeter')!.click();
+
+      expect(TestBed.inject(DestillierMomentService).abholen()).toBeNull();
+    });
+
+    it('zeigt ueber dem naechsten Einwurf die Statuszeile mit Satz und Kette', async () => {
+      await erstellen('id-2', einwurf({ id: 'id-2' }), mitMoment('Tempolimit spart sofort.'));
+
+      const zeile = moment()!;
+      expect(zeile).not.toBeNull();
+      expect(zeile.closest('[role="status"]')).not.toBeNull();
+      expect(zeile.querySelector('.destillier-moment-titel')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+        '⚗️Destilliert. „Tempolimit spart sofort.“',
+      );
+      expect(zeile.querySelector('.destillier-moment-satz')!.textContent!.trim()).toBe(
+        'Der Kern steht. Jetzt kann jemand daraus einen Beitrag machen, auch du.',
+      );
+      const stufen = Array.from(zeile.querySelectorAll('.kette-stufe')).map((s) => [
+        s.textContent!.replace(/\s+/g, ' ').trim(),
+        s.classList.contains('fertig'),
+      ]);
+      expect(stufen).toEqual([
+        ['📥 Fund', true],
+        ['⚗️ Satz', true],
+        ['🖋️ Beitrag', false],
+      ]);
+      // Die Live-Region steht vor dem Einwurf, die Zeile also darueber
+      const box: HTMLElement = fixture.nativeElement.querySelector('.destillieren');
+      expect(box.firstElementChild!.getAttribute('role')).toBe('status');
+    });
+
+    it('verschwindet nach etwa sechs Sekunden', fakeAsync(() => {
+      erstellen('id-2', einwurf({ id: 'id-2' }), mitMoment('Ein Satz.'));
+      tick();
+      fixture.detectChanges();
+      expect(moment()).not.toBeNull();
+
+      tick(DESTILLIER_MOMENT_MS - 1);
+      fixture.detectChanges();
+      expect(moment()).not.toBeNull();
+
+      tick(1);
+      fixture.detectChanges();
+      expect(moment()).toBeNull();
+      fixture.destroy();
+    }));
+
+    it('verschwindet mit der naechsten Eingabe', fakeAsync(() => {
+      erstellen('id-2', einwurf({ id: 'id-2' }), mitMoment('Ein Satz.'));
+      tick();
+      fixture.detectChanges();
+      expect(moment()).not.toBeNull();
+
+      component.satz.setValue('N');
+      fixture.detectChanges();
+      expect(moment()).toBeNull();
+      tick(AUTOSAVE_VERZOEGERUNG_MS);
+      fixture.destroy();
+    }));
+
+    it('steht nur einmal: der uebernaechste Einwurf zeigt sie nicht mehr', async () => {
+      await erstellen('id-2', einwurf({ id: 'id-2' }), mitMoment('Ein Satz.'));
+      expect(moment()).not.toBeNull();
+
+      params.next(convertToParamMap({ id: 'id-3' }));
+      fixture.detectChanges();
+      expect(moment()).toBeNull();
+    });
+
+    it('wirft den Moment weg, wenn kein naechster Einwurf kommt', async () => {
+      queryParams = convertToParamMap({ nach: 'id-1', tab: 'ausformulieren' });
+      einwurfService.naechsterOffenerEinwurf.and.returnValue(of(null));
+
+      await erstellen(null, einwurf(), mitMoment('Ein Satz.'));
+
+      expect(TestBed.inject(DestillierMomentService).abholen()).toBeNull();
+    });
+
+    it('der Dienst gibt den Satz einmal und nach der Frist nicht mehr heraus', () => {
+      const dienst = new DestillierMomentService();
+      dienst.merken('Satz', 1000);
+      expect(dienst.abholen(1000 + DESTILLIER_MOMENT_FRIST_MS)).toBe('Satz');
+      expect(dienst.abholen(1000)).toBeNull();
+
+      dienst.merken('Satz', 1000);
+      expect(dienst.abholen(1001 + DESTILLIER_MOMENT_FRIST_MS)).toBeNull();
+    });
+  });
+
   describe('Saetze anderer', () => {
     const saetze = [
       {
