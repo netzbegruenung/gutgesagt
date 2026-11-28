@@ -227,17 +227,15 @@ async def test_erste_10_bewertungen_ohne_tagesdeckel_und_ohne_eigene_beitraege()
     assert quellen.bewertungen_gefragt == [(KIM, [eigener.id])]
 
 
-async def test_ohne_wegmarken_fuers_abzeichen_ohne_ihre_abfragen():
+async def test_wegmarken_zaehlen_fuers_abzeichen_mit():
+    # Seit dem 28.11.2026 rechnet auch das Abzeichen mit allen Meilensteinen.
     quellen = _Quellen([_beitrag(typ="commentary")], einwuerfe=1, zustimmungen=1)
 
-    meilensteine = await _service(quellen).meilensteine(KIM, mit_wegmarken=False)
+    meilensteine = _nach_kennung(await _service(quellen).meilensteine(KIM))
 
-    assert all(m.zaehlt_fuers_abzeichen for m in meilensteine)
-    assert "einwurf-1" not in _nach_kennung(meilensteine)
-    assert _nach_kennung(meilensteine)["zustimmung-1"].erreicht
-    assert quellen.gefragt_nach_antworten == []
-    assert quellen.bewertungen_gefragt == []
-    assert not hasattr(quellen, "einwuerfe_von")
+    assert meilensteine["einwurf-1"].erreicht
+    assert meilensteine["einwurf-1"].zaehlt_fuers_abzeichen
+    assert meilensteine["zustimmung-1"].erreicht
 
 
 async def test_get_meilensteine_service_fragt_die_einwilligung_punkte(

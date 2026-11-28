@@ -46,7 +46,7 @@ describe('WegmarkeMomentComponent (Neugier befriedigt, 28.11.2026)', () => {
 
     // Die Live-Region sagt nur den kurzen Satz an, nicht Link und Knopf
     const status = element.querySelector('[role="status"]')!;
-    expect(status.textContent?.trim()).toBe('Neue Wegmarke: Neugier befriedigt');
+    expect(status.textContent?.trim()).toBe('Neuer Meilenstein: Neugier befriedigt');
     expect(status.querySelector('button, a')).toBeNull();
     expect(element.querySelector('app-feier-keim')).not.toBeNull();
     expect(element.querySelector('h2')?.textContent?.trim()).toBe('Neugier befriedigt');

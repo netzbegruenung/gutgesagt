@@ -29,7 +29,7 @@ import { WegmarkenGeraetService } from './wegmarken-geraet.service';
         <section class="wegmarke-moment" aria-labelledby="wegmarke-moment-titel">
           <app-feier-keim class="wegmarke-moment-keim"></app-feier-keim>
           <div class="wegmarke-moment-text">
-            <p class="wegmarke-moment-art">Neue Wegmarke</p>
+            <p class="wegmarke-moment-art">Neuer Meilenstein</p>
             <h2 id="wegmarke-moment-titel" class="wegmarke-moment-titel">{{ m.wegmarke.name }}</h2>
             <p class="wegmarke-moment-untertitel">{{ m.wegmarke.untertitel }}</p>
             <p class="wegmarke-moment-beschreibung">{{ m.wegmarke.beschreibung }}</p>
@@ -142,10 +142,10 @@ import { WegmarkenGeraetService } from './wegmarken-geraet.service';
 export class WegmarkeMomentComponent {
   readonly dienst = inject(WegmarkenGeraetService);
   readonly meineBeitraege = ROUTES.MEINE_BEITRAEGE;
-  /** Was Screenreader hören: „Neue Wegmarke: Neugier befriedigt“. */
+  /** Was Screenreader hören: „Neuer Meilenstein: Neugier befriedigt“. */
   readonly ansage = computed(() => {
     const m = this.dienst.moment();
-    return m ? `Neue Wegmarke: ${m.wegmarke.name}` : '';
+    return m ? `Neuer Meilenstein: ${m.wegmarke.name}` : '';
   });
 
   /** Escape schließt den Moment, damit er nichts verdeckt (WCAG 2.4.11). */

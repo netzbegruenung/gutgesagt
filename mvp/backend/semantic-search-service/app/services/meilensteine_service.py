@@ -15,7 +15,7 @@ Woher die Zahlen kommen:
 - Unterstuetzungsarbeit: Einwuerfe anderer, die die Person ausformuliert hat, und
   eigene Einwuerfe, die andere ausformuliert haben, je mit nicht gesperrtem Beitrag
   und ohne Startkonten auf der anderen Seite.
-- Wegmarken (eigenes Tun, zaehlen nicht fuers Abzeichen): eigene Einwuerfe, die nicht
+- Wegmarken (eigenes Tun, zaehlen seit dem 28.11.2026 auch fuers Abzeichen): eigene Einwuerfe, die nicht
   verworfen sind; sichtbare Beitraege ab dem Speichern (dieselbe Regel wie fuer die
   Punkte, ohne Wartezeit seit dem 28.11.2026); sichtbare Kommentare, die eine sichtbare
   Aussage als Antwort fuehrt; eigene Stimmen zu fremden Beitraegen (dieselbe Zaehlung
@@ -80,13 +80,10 @@ class MeilensteineService:
             lambda user_id: spielgefuehl_service.punkte_eingewilligt(user_id)
         )
 
-    async def meilensteine(
-        self, user_id: str, mit_wegmarken: bool = True
-    ) -> List[Meilenstein]:
+    async def meilensteine(self, user_id: str) -> List[Meilenstein]:
         """
-        Alle Meilensteine mit Stand; leer fuer Startkonten und ohne Einwilligung.
-        ``mit_wegmarken=False`` laesst die Wegmarken samt ihren Abfragen weg (fuer das
-        Abzeichen, das sie nicht zaehlt).
+        Alle Meilensteine mit Stand; leer fuer Startkonten und ohne Einwilligung. Das
+        Abzeichen zaehlt seit dem 28.11.2026 alle, auch die Wegmarken (domain/meilensteine.py).
         """
         if self._settings.ist_startkonto(user_id):
             return []
@@ -112,20 +109,17 @@ class MeilensteineService:
         eingeworfen = await asyncio.to_thread(
             quelle.eigene_einwuerfe_von_anderen_ausformuliert, user_id, startkonten
         )
-        einwuerfe = sichtbare = zu_aussagen = bewertungen = 0
-        if mit_wegmarken:
-            einwuerfe = await asyncio.to_thread(quelle.eigene_einwuerfe, user_id)
-            bewertungen = sum(
-                (
-                    await asyncio.to_thread(quelle.bewertungen_je_tag, user_id, ids)
-                ).values()
-            )
-            sichtbare = len(beitraege)
-            # Die Wegmarke hat Schwelle 1: Ein Treffer genuegt, gezaehlt wird nicht.
-            kommentare = [b.id for b in beitraege if _ist_kommentar(b)]
-            if kommentare and await self._beantwortet_einer(kommentare):
-                zu_aussagen = 1
-        alle = meilensteine_berechnen(
+        einwuerfe = await asyncio.to_thread(quelle.eigene_einwuerfe, user_id)
+        bewertungen = sum(
+            (await asyncio.to_thread(quelle.bewertungen_je_tag, user_id, ids)).values()
+        )
+        sichtbare = len(beitraege)
+        zu_aussagen = 0
+        # Die Wegmarke hat Schwelle 1: Ein Treffer genuegt, gezaehlt wird nicht.
+        kommentare = [b.id for b in beitraege if _ist_kommentar(b)]
+        if kommentare and await self._beantwortet_einer(kommentare):
+            zu_aussagen = 1
+        return meilensteine_berechnen(
             Meilensteindaten(
                 nutzungen=nutzung,
                 zustimmungen=zustimmungen,
@@ -137,7 +131,6 @@ class MeilensteineService:
                 bewertungen=bewertungen,
             )
         )
-        return alle if mit_wegmarken else [m for m in alle if m.zaehlt_fuers_abzeichen]
 
 
 def _ist_kommentar(beitrag: Any) -> bool:

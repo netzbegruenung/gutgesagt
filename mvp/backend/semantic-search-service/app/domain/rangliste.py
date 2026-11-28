@@ -126,7 +126,7 @@ class Platz:
     punkte: int
     # Der eigene Eintrag der fragenden Person
     ich: bool
-    # Erreichte Meilensteine ohne Wegmarken; nur im Spielgefuehl-Modell
+    # Alle erreichten Meilensteine des Servers (seit 28.11.2026); nur im Spielgefuehl-Modell
     # (domain/spielgefuehl.py), dort erscheinen Abzeichen nur in der Rangliste
     abzeichen: Optional[int] = None
 

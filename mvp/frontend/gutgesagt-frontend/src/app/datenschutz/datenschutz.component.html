@@ -884,13 +884,12 @@
         <strong>Meilensteine</strong>. Für die Wirkung deiner Beiträge: die erste Nutzung
         durch andere, 10, 50 und 100 Nutzungen und die erste Zustimmung. Für deine
         Unterstützung: der erste und 10 ausformulierte Einwürfe anderer und 10 eigene
-        Einwürfe, die andere ausformuliert haben. Für dein eigenes Tun, als
-        <strong>Wegmarken</strong>: dein erster Einwurf, dein erster Beitrag, der heute
+        Einwürfe, die andere ausformuliert haben. Für dein eigenes Tun: dein erster Einwurf, dein erster Beitrag, der heute
         sichtbar ist, dein erster Kommentar, den eine Aussage als
         Antwort führt, und „Erste 10 Bewertungen“. Dafür zählen wir auch, wie viele Einwürfe anderer du ausformuliert
         hast und wie viele Einwürfe du eingeworfen hast (verworfene nicht), und sehen nach,
         ob eine Aussage einen deiner Kommentare als Antwort führt. Deine Meilensteine
-        <strong>siehst nur du</strong><ng-container *ngIf="spielgefuehlBuehne()">; deine Abzeichen zeigen wir nur in der Rangliste, wenn du mitspielst</ng-container>.<ng-container *ngIf="wegmarkenGeraet"> Dazu kommen die Wegmarken „Erste Antwort gepostet“ und „Neugier befriedigt“ (diese beiden nur auf deinem Gerät, siehe ‚Speicherung auf deinem Gerät‘).</ng-container> <ng-container *ngIf="wegmarkenGeraet">Die übrigen speichern wir</ng-container><ng-container *ngIf="!wegmarkenGeraet">Wir speichern sie</ng-container> nicht, sondern berechnen sie bei
+        <strong>siehst nur du</strong><ng-container *ngIf="spielgefuehlBuehne()">; deine Abzeichen zeigen wir nur in der Rangliste, wenn du mitspielst, als Zahl aller deiner erreichten Meilensteine, auch der für dein eigenes Tun<ng-container *ngIf="wegmarkenGeraet">, ohne die beiden auf deinem Gerät</ng-container></ng-container>.<ng-container *ngIf="wegmarkenGeraet"> Dazu kommen die Meilensteine „Erste Antwort gepostet“ und „Neugier befriedigt“ (diese beiden nur auf deinem Gerät, siehe ‚Speicherung auf deinem Gerät‘).</ng-container> <ng-container *ngIf="wegmarkenGeraet">Die übrigen speichern wir</ng-container><ng-container *ngIf="!wegmarkenGeraet">Wir speichern sie</ng-container> nicht, sondern berechnen sie bei
         jedem Abruf aus deinen gespeicherten Beiträgen, Einwürfen und den Bewertungen und
         Zählern, die wir für die Punkte ohnehin haben. Es zählen nur nicht gesperrte Beiträge;
         wird einer gesperrt oder gelöscht, kann ein Meilenstein wieder wegfallen. Startkonten
@@ -904,7 +903,7 @@
         </ng-container>
         Keine Erinnerungen, keine Mails. Für Meilensteine gelten Zweck und Rechtsgrundlage wie
         für die Punkte (unten); <ng-container *ngIf="!spielgefuehlBuehne()">ohne deine Einwilligung „Punkte und Meilensteine“ gibt es
-        keine</ng-container><ng-container *ngIf="spielgefuehlBuehne()">ohne die Stufe ‚Nur für mich‘ oder ‚In der Saison-Rangliste mitspielen‘ beim Spielgefühl gibt es keine</ng-container>, auch keine Wegmarken.
+        keine</ng-container><ng-container *ngIf="spielgefuehlBuehne()">ohne die Stufe ‚Nur für mich‘ oder ‚In der Saison-Rangliste mitspielen‘ beim Spielgefühl gibt es keine</ng-container>, auch keine für dein eigenes Tun.
       </p>
       <p>
         Damit Punkte nicht durch Absprachen entstehen, achten wir darauf, ob sich zwei Konten
@@ -962,7 +961,7 @@
         und wir schalten sie getrennt von den Punkten ein; bis dahin sieht sie niemand außer
         dir. Danach gilt: Wenn du es erlaubst, sehen andere
         Angemeldete an deinen Beiträgen neben deinem Anzeigenamen, wie viele Meilensteine du
-        erreicht hast, nur diese Zahl und ohne Wegmarken. Wir fragen dich einmal, sobald du
+        erreicht hast, nur diese Zahl und ohne die Meilensteine für dein eigenes Tun. Wir fragen dich einmal, sobald du
         den ersten erreicht hast, der dafür zählt; ändern kannst du deine Antwort jederzeit unter „Meine Beiträge“, ein Nein gilt
         sofort. Ohne Anmeldung sieht niemand ein Abzeichen. Wir speichern deine Antwort mit
         Zeitpunkt als Nachweis, bis dein Konto gelöscht wird; die Zahl selbst speichern wir

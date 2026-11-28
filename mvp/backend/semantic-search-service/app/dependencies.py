@@ -355,9 +355,9 @@ def abzeichen_service_bauen(settings: Settings) -> "AbzeichenService":
 
     meilensteine = get_meilensteine_service(settings)
 
-    async def ohne_wegmarken(user_id: str):
-        # Wegmarken zaehlen fuers Abzeichen nicht; ihre Abfragen spart der Takt.
-        return await meilensteine.meilensteine(user_id, mit_wegmarken=False)
+    async def alle_meilensteine(user_id: str):
+        # Seit dem 28.11.2026 zaehlen alle Meilensteine des Servers, auch die Wegmarken.
+        return await meilensteine.meilensteine(user_id)
 
     from domain.spielgefuehl import in_rangliste
     from repositories.spielgefuehl_repository import get_spielgefuehl_repository
@@ -369,7 +369,7 @@ def abzeichen_service_bauen(settings: Settings) -> "AbzeichenService":
 
     return AbzeichenService(
         get_abzeichen_sichtbarkeit_repository(),
-        ohne_wegmarken,
+        alle_meilensteine,
         settings,
         # Spielgefuehl-Modell: Abzeichen nur in der Rangliste (domain/spielgefuehl.py)
         buehne_aktiv=lambda: buehne_aktiv(settings),

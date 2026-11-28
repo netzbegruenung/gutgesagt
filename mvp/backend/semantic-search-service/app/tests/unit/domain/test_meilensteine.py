@@ -60,7 +60,7 @@ def test_unterstuetzungsarbeit_ab_eins_und_ab_zehn():
     assert _erreicht(daten) == ["ausformuliert-1", "ausformuliert-10"]
 
 
-def test_wegmarken_ab_eins_zaehlen_nicht_fuers_abzeichen():
+def test_wegmarken_ab_eins_zaehlen_auch_fuers_abzeichen():
     daten = Meilensteindaten(
         einwuerfe=1, beitraege_sichtbar=1, kommentare_zu_aussagen=1
     )
@@ -71,7 +71,8 @@ def test_wegmarken_ab_eins_zaehlen_nicht_fuers_abzeichen():
         "beitrag-gehalten-1",
         "aussage-kommentiert-1",
     ]
-    assert all(m.art == WEG and not m.zaehlt_fuers_abzeichen for m in meilensteine)
+    # Seit dem 28.11.2026 zaehlen auch Wegmarken fuer das Abzeichen in der Rangliste
+    assert all(m.art == WEG and m.zaehlt_fuers_abzeichen for m in meilensteine)
     # Nicht "Widerspruch": Das ist im Glossar der Einwand gegen eine Sperre.
     assert meilensteine[2].name == "Erste Gegenrede"
 
@@ -86,12 +87,17 @@ def test_erste_10_bewertungen_als_wegmarke():
 
     assert [m.kennung for m in meilensteine] == ["bewertungen-10"]
     assert meilensteine[0].name == "Erste 10 Bewertungen"
-    assert meilensteine[0].art == WEG and not meilensteine[0].zaehlt_fuers_abzeichen
+    assert meilensteine[0].art == WEG and meilensteine[0].zaehlt_fuers_abzeichen
 
 
-def test_wirkung_und_unterstuetzung_zaehlen_fuers_abzeichen():
-    for m in meilensteine_berechnen(Meilensteindaten()):
-        assert m.zaehlt_fuers_abzeichen == (m.art in (WIRKUNG, UNTERSTUETZUNG))
+def test_alle_meilensteine_des_servers_zaehlen_fuers_abzeichen():
+    # Entscheidung 28.11.2026: Wirkung, Unterstuetzung und Wegmarken zusammen
+    meilensteine = meilensteine_berechnen(Meilensteindaten())
+    assert {m.art for m in meilensteine} == {WIRKUNG, UNTERSTUETZUNG, WEG}
+    assert all(m.zaehlt_fuers_abzeichen for m in meilensteine)
+    # Altmodell (Abzeichen am Namen, ausgeschaltet): weiter ohne die Art WEG
+    for m in meilensteine:
+        assert m.zaehlt_am_namen == (m.art in (WIRKUNG, UNTERSTUETZUNG))
 
 
 def test_jeder_meilenstein_hat_namen_untertitel_beschreibung_und_bild():

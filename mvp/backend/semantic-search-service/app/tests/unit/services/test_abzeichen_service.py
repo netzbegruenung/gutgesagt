@@ -242,6 +242,33 @@ async def test_spielgefuehl_abzeichen_nur_in_der_rangliste_nie_am_namen():
     assert dienst.in_rangliste(["kim-1"]) == {}
 
 
+async def test_rangliste_zaehlt_wegmarken_mit():
+    """Entscheidung 28.11.2026: Das Abzeichen in der Rangliste zaehlt alle Meilensteine."""
+    repo = _Repo()
+    mitspielende = {"kim-1"}
+
+    async def mit_wegmarken(user_id: str) -> List[Meilenstein]:
+        return [
+            _meilenstein(True, "weg"),
+            _meilenstein(True, "weg"),
+            _meilenstein(True, "wirkung"),
+            _meilenstein(False, "weg"),
+        ]
+
+    dienst = AbzeichenService(
+        repo,
+        mit_wegmarken,
+        Settings(spielgefuehl_buehne_aktiv=True),
+        buehne_aktiv=lambda: True,
+        mitspielende=lambda: list(mitspielende),
+        spielt_mit=lambda user_id: user_id in mitspielende,
+    )
+
+    await dienst.alle_aktualisieren()
+
+    assert dienst.in_rangliste(["kim-1"]) == {"kim-1": 3}
+
+
 async def test_nie_abzeichen_am_namen_auch_mit_ja():
     """Schalter-Umbau 27.11.: abzeichen_sichtbar ist weg, Abzeichen nur in der Rangliste."""
     repo = _Repo()

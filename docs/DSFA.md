@@ -687,13 +687,12 @@ Empfänger und Ort“.
   Punkten), erster Kommentar, den eine sichtbare Aussage als Antwort führt (Payload
   `antwort_ids` in Qdrant). Keine neue Speicherung, kein zeitliches Muster, keine Suchen, Kopien,
   Meldungen oder Anmeldetage. Drei davon sind Wegmarken: nur für die Person, nicht in der Zahl am
-  Namen und nicht für die Krone (V22 unverändert). Der Hinweis beim Erreichen (nach dem eigenen
+  Namen und nicht für die Krone (V22 unverändert) (Altmodell; in der Rangliste zählen sie seit 28.11.2026 mit, Nachtrag V28). Der Hinweis beim Erreichen (nach dem eigenen
   Tun) merkt sich die angezeigten Kennungen der Meilensteine nur im Browser (localStorage) unter
   einem festen Schlüssel ohne Angaben über die Person; gelöscht bei jedem Anmelden, beim Abmelden
   und beim Widerruf der Art.-9-Einwilligung, nach dem Anmelden still neu angelegt. Ohne
   Server-Eintrag, keine Erinnerungen. Geprüft nach § 25 TDDDG am 13.11.2026 in dieser Form;
-  Schalter `MEILENSTEIN_MERKER_AKTIV` im Frontend (an). Das Abzeichen rechnet ohne Wegmarken und
-  ohne deren Abfragen. Ob ein Einwurf der erste ist, liest die Karte nach dem
+  Schalter `MEILENSTEIN_MERKER_AKTIV` im Frontend (an). Das Abzeichen rechnet ohne Wegmarken (Altmodell; in der Rangliste zählen sie seit 28.11.2026 mit, Nachtrag V28). Ob ein Einwurf der erste ist, liest die Karte nach dem
   Einwurf aus der Zahl der eigenen Einwürfe (`getOwnRawInputs`, vorhanden).
   Die Erklärung nennt die neue Liste unter „Punkte“.
 - **„Zuletzt von dir genutzt“ (Rundgang 28.11.2026, gebaut, an):** Nach dem Kopieren oder
@@ -875,6 +874,8 @@ oder Kennung nur gekürzt im Arbeitsspeicher, höchstens etwa 16 Minuten, mit Sc
   nicht geprüft (**offen**, Frage an die Datenschutzbeauftragte).
 
 #### V22 Meilenstein-Abzeichen am Anzeigenamen (gebaut, ausgeschaltet; #351)
+
+Seit dem Schalter-Umbau (27.11.2026) toter Pfad: Mit spielgefuehl_buehne gibt es kein Abzeichen am Anzeigenamen; die Zahl steht nur in der Rangliste (Nachtrag Spielgefühl, V28). Die Regel ‚ohne die Meilensteine für das eigene Tun‘ gilt nur hier.
 
 Wiederholte Prüfung von Risiko 1 (Abschnitt 3) für diesen einen Teil, vor dem Bau verlangt
 unten unter „Nicht gebaut“.

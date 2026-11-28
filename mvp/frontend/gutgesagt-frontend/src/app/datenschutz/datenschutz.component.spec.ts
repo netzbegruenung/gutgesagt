@@ -1159,13 +1159,14 @@ describe('DatenschutzComponent', () => {
  */
 describe('DatenschutzComponent: Spielgefühl', () => {
   const ALLE = ['spielgefuehl_buehne'];
-  function seiteMit(an: boolean | string[]): HTMLElement {
+  function seiteMit(an: boolean | string[], wegmarkenGeraet = true): HTMLElement {
     const namen = an === true ? ALLE : an === false ? [] : an;
     TestBed.configureTestingModule({
       imports: [DatenschutzComponent],
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
         { provide: FunktionenService, useValue: { an: (name: string) => signal(namen.includes(name)) } },
+        { provide: WEGMARKEN_GERAET, useValue: wegmarkenGeraet },
       ],
     });
     const fixture = TestBed.createComponent(DatenschutzComponent);
@@ -1173,12 +1174,25 @@ describe('DatenschutzComponent: Spielgefühl', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  it('Spielgefühl an, Not-Aus Gerätespeicher aus: Abzeichen-Satz ohne die beiden auf dem Gerät', () => {
+    const punkte = abschnittIn(seiteMit(true, false), 'Punkte');
+
+    expect(punkte).toContain(
+      'deine Abzeichen zeigen wir nur in der Rangliste, wenn du mitspielst, als Zahl aller deiner erreichten Meilensteine, ' +
+        'auch der für dein eigenes Tun.',
+    );
+    expect(punkte).not.toContain('ohne die beiden auf deinem Gerät');
+    expect(punkte).not.toContain('Dazu kommen');
+  });
+
   it('Schalter aus: bisherige Einwilligungen, kein Absatz „Spielgefühl“', () => {
     const seite = seiteMit(false);
 
     expect(seite.querySelector('[data-testid="dse-spielgefuehl"]')).toBeNull();
     expect(abschnittIn(seite, 'Punkte')).toContain('Abzeichen an deinem Namen.');
-    expect(abschnittIn(seite, 'Punkte')).toContain('ohne deine Einwilligung „Punkte und Meilensteine“ gibt es keine, auch keine Wegmarken');
+    expect(abschnittIn(seite, 'Punkte')).toContain('ohne deine Einwilligung „Punkte und Meilensteine“ gibt es keine, auch keine für dein eigenes Tun');
+    expect(abschnittIn(seite, 'Punkte')).toContain('nur diese Zahl und ohne die Meilensteine für dein eigenes Tun');
+    expect(abschnittIn(seite, 'Punkte')).not.toContain('Wegmarke');
     expect(seite.querySelector('[data-testid="dse-rangliste-platzhalter"]')).not.toBeNull();
     expect(abschnittIn(seite, 'Punkte')).toContain('deine eigene, freiwillige Einwilligung „Punkte und Meilensteine“');
   });
@@ -1195,10 +1209,16 @@ describe('DatenschutzComponent: Spielgefühl', () => {
     expect(punkte).toContain('Rechtsgrundlage: siehe „Spielgefühl“ oben');
     expect(punkte).not.toContain('Abzeichen an deinem Namen.');
     expect(punkte).toContain('und mit deiner Stufe gilt auch der Schutz gegen Absprachen (unten)');
-    expect(punkte).toContain('deine Abzeichen zeigen wir nur in der Rangliste, wenn du mitspielst');
     expect(punkte).toContain(
-      'ohne die Stufe ‚Nur für mich‘ oder ‚In der Saison-Rangliste mitspielen‘ beim Spielgefühl gibt es keine, auch keine Wegmarken',
+      'deine Abzeichen zeigen wir nur in der Rangliste, wenn du mitspielst, als Zahl aller deiner erreichten Meilensteine, ' +
+        'auch der für dein eigenes Tun, ohne die beiden auf deinem Gerät. Dazu kommen die Meilensteine „Erste Antwort gepostet“ ' +
+        'und „Neugier befriedigt“ (diese beiden nur auf deinem Gerät, siehe ‚Speicherung auf deinem Gerät‘).',
     );
+    expect(punkte).toContain('Für dein eigenes Tun: dein erster Einwurf,');
+    expect(punkte).toContain(
+      'ohne die Stufe ‚Nur für mich‘ oder ‚In der Saison-Rangliste mitspielen‘ beim Spielgefühl gibt es keine, auch keine für dein eigenes Tun',
+    );
+    expect(punkte).not.toContain('Wegmarke');
     expect(punkte).not.toContain('ohne deine Einwilligung „Punkte und Meilensteine“ gibt es keine');
     expect(punkte).toContain('Muster-Hinweis');
     expect(seite.querySelector('[data-testid="dse-rangliste-platzhalter"]')).toBeNull();
