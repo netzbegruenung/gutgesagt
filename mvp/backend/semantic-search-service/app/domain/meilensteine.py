@@ -7,8 +7,8 @@ Drei Arten:
   Nutzung durch andere, 10, 50 und 100 Nutzungen, erste Zustimmung).
 - Unterstuetzung: Arbeit, die selbst keine Nutzung erzeugt (ADR 0004, "Drei Stufen"):
   fremde Einwuerfe ausformuliert, eigene Einwuerfe, die andere ausformuliert haben.
-- Weg: eine Wegmarke, das eigene Tun (erster Einwurf, erster Beitrag, der drei Tage
-  steht, erster Kommentar zu einer Aussage, die ersten 10 Bewertungen). Wegmarken sieht nur die Person selbst;
+- Weg: eine Wegmarke, das eigene Tun (erster Einwurf, erster sichtbarer Beitrag,
+  erster Kommentar zu einer Aussage, die ersten 10 Bewertungen). Wegmarken sieht nur die Person selbst;
   sie zaehlen nicht fuer das Abzeichen am Namen, damit die
   Zahl dort weiter Anerkennung durch andere zeigt (docs/DSFA.md V22).
 
@@ -50,11 +50,11 @@ class Meilensteindaten:
     zustimmungen: int = 0
     einwuerfe_ausformuliert: int = 0
     eigene_einwuerfe_von_anderen_ausformuliert: int = 0
-    # Wegmarken: eigene, nicht verworfene Einwuerfe; sichtbare Beitraege, die die
-    # Wartezeit der Punkte hinter sich haben; sichtbare Kommentare, auf die eine
+    # Wegmarken: eigene, nicht verworfene Einwuerfe; sichtbare Beitraege (ab dem
+    # Speichern, ohne Wartezeit seit dem 28.11.2026); sichtbare Kommentare, auf die eine
     # sichtbare Aussage als Antwort verweist.
     einwuerfe: int = 0
-    beitraege_gehalten: int = 0
+    beitraege_sichtbar: int = 0
     kommentare_zu_aussagen: int = 0
     # Eigene Stimmen zu fremden Beitraegen (dieselbe Zaehlung wie fuer die Punkte).
     bewertungen: int = 0
@@ -119,15 +119,15 @@ MEILENSTEINE: Tuple[Meilensteinart, ...] = (
     ),
     Meilensteinart(
         kennung="beitrag-gehalten-1",
-        name="Erster Beitrag hält",
-        untertitel="Gut Ding will Weile haben",
+        name="Erster Beitrag",
+        untertitel="Der Anfang ist gemacht",
         beschreibung=(
-            "Dein erster Beitrag ist drei Tage alt und steht noch. Klingt nach "
-            "wenig, ist fürs Internet aber eine Leistung."
+            "Dein erster Beitrag steht. Ab jetzt kann er anderen die "
+            "passenden Worte geben."
         ),
-        bild=_bild("sanduhr.svg"),
+        bild=_bild("setzling.svg"),
         art=WEG,
-        feld="beitraege_gehalten",
+        feld="beitraege_sichtbar",
         schwelle=1,
     ),
     Meilensteinart(

@@ -117,7 +117,7 @@ class TestPunkteQuellen:
             date(2026, 10, 27): 1,
         }
 
-    def test_einwuerfe_ausformuliert_je_tag_erst_nach_der_wartezeit(
+    def test_einwuerfe_ausformuliert_je_tag_nur_bis_zum_stichtag(
         self, datenbank  # noqa: F811
     ):
         repo = PunkteRepository(datenbank)

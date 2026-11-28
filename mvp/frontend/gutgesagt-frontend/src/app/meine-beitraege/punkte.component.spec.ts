@@ -69,14 +69,13 @@ describe('PunkteComponent (#352)', () => {
     expect(titel(element)).toContain('0');
   });
 
-  // UX Fangkorb-Stufen 28.11.: Sonst wirkt die Kette nach dem Speichern wie "zaehlt nicht".
-  // Drei Tage wie BEITRAG_WARTEZEIT im Punkte-Dienst.
-  it('sagt, dass Punkte fuers Tun nach drei Tagen kommen', () => {
+  // Punkte fuers Tun kommen seit 28.11.2026 ab dem Speichern (ADR 0004): kein Hinweis
+  // auf eine Wartezeit mehr.
+  it('nennt keine Wartezeit fuer Punkte fuers Tun', () => {
     const element = erstellen(stand({ tun: 0, wirkung: 0, gesamt: 0 }));
 
-    expect(element.querySelector('.punkte-hinweis')?.textContent).toContain(
-      'Punkte fürs Tun kommen, wenn dein Beitrag drei Tage steht.',
-    );
+    expect(element.querySelector('.punkte-hinweis')?.textContent).not.toContain('drei Tage');
+    expect(element.querySelector('.punkte-wartezeit')).toBeNull();
   });
 
   it('zeigt Quests erst, wenn sie etwas bringen', () => {

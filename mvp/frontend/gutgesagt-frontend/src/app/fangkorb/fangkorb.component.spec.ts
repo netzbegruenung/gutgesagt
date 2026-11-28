@@ -272,18 +272,20 @@ describe('FangkorbComponent', () => {
       expect(component.filter.nurMeine).toBeTrue();
     });
 
-    it('fuehrt mit dem schwebenden Knopf zum Einwerfen und zeigt die Erklaerung erst auf Tipp', () => {
+    it('fuehrt mit dem Knopf oben zum Einwerfen und zeigt die Erklaerung erst auf Tipp', () => {
       erstellen([]);
-      const fab: HTMLButtonElement = fixture.nativeElement.querySelector('button.einwerfen-fab');
+      const knopf: HTMLButtonElement = fixture.nativeElement.querySelector('.steuerung button.einwerfen-knopf');
       // Beschriftet, kein zweites "+" neben Beitragen im Kopf (UX-Review B15)
-      expect(fab.textContent).toContain('Einwerfen');
-      expect(fab.textContent).not.toContain('add');
+      expect(knopf.textContent).toContain('Einwerfen');
+      expect(knopf.textContent).not.toContain('add');
+      // Kein schwebender Knopf mehr (Entscheidung 28.11.)
+      expect(fixture.nativeElement.querySelector('.mat-mdc-fab, .mat-mdc-extended-fab')).toBeNull();
 
       expect(fixture.nativeElement.querySelector('.erklaerung')).toBeNull();
       klicken(fixture.nativeElement.querySelector('.erklaerung-umschalter'));
       expect(fixture.nativeElement.querySelector('.erklaerung')).toBeTruthy();
 
-      klicken(fab);
+      klicken(knopf);
 
       expect(router.navigate).toHaveBeenCalledWith(['/einwerfen'], {
         queryParams: { von: 'fangkorb' },
@@ -488,14 +490,19 @@ describe('FangkorbComponent', () => {
       expect(beobachteteMedien).toContain(SEITENLEISTE_MEDIEN);
     });
 
-    it('stellt am Handy die Steuerung ueber die Liste, mit schwebendem Knopf und Karten untereinander', () => {
+    it('stellt am Handy die Steuerung ueber die Liste, Einwerfen oben in voller Breite, nicht schwebend', () => {
       erstellen(jeTab());
       breiteSetzen(390);
 
       expect(fixture.nativeElement.querySelector('.fangkorb--seitenleiste')).toBeNull();
       expect(rechteck('.steuerung').bottom).toBeLessThanOrEqual(rechteck('.liste').top);
-      expect(fixture.nativeElement.querySelector('button.einwerfen-fab')).toBeTruthy();
-      expect(fixture.nativeElement.querySelector('button.einwerfen-knopf')).toBeNull();
+      const knopf = fixture.nativeElement.querySelector('.steuerung button.einwerfen-knopf') as HTMLElement;
+      expect(getComputedStyle(knopf).position).not.toBe('fixed');
+      expect(knopf.getBoundingClientRect().bottom).toBeLessThanOrEqual(rechteck('[role="tablist"]').top);
+      expect(Math.round(knopf.getBoundingClientRect().width)).toBe(Math.round(rechteck('.steuerung').width));
+      // Form wie "Ausformulieren" auf den Karten: 44 px hoch, gefuellt in --primaer
+      expect(Math.round(knopf.getBoundingClientRect().height)).toBe(44);
+      expect(knopf.classList).toContain('gutgesagt-primary-dark');
     });
 
     it('stellt ab 1024 px die Seitenleiste links neben die Liste, mit den Karten im Raster', () => {
@@ -572,13 +579,17 @@ describe('FangkorbComponent', () => {
       expect(fixture.nativeElement.querySelector('.tab-name .tab-emoji')).toBeTruthy();
     });
 
-    it('legt Einwerfen am Desktop als Knopf in die Seitenleiste statt schwebend', () => {
+    it('legt Einwerfen am Desktop als einen Knopf oben in die Seitenleiste', () => {
       breit$.next(true);
       erstellen([]);
-      const knopf: HTMLButtonElement = fixture.nativeElement.querySelector('.steuerung button.einwerfen-knopf');
+      const knoepfe = fixture.nativeElement.querySelectorAll('button.einwerfen-knopf') as NodeListOf<HTMLButtonElement>;
+      const knopf = knoepfe[0];
 
-      expect(fixture.nativeElement.querySelector('button.einwerfen-fab')).toBeNull();
-      expect(knopf.textContent!.trim()).toBe('add Einwerfen');
+      // Nur einer: derselbe Knopf wie am Handy, nicht doppelt
+      expect(knoepfe.length).toBe(1);
+      expect(knopf.closest('.steuerung')).toBeTruthy();
+      expect(knopf.querySelector('mat-icon')!.textContent!.trim()).toBe('move_to_inbox');
+      expect(knopf.querySelector('.knopf-wort')!.textContent!.trim()).toBe('Einwerfen');
 
       klicken(knopf);
 
