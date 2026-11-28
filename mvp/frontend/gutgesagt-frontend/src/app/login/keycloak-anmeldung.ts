@@ -1,5 +1,6 @@
 import { environment } from '../../environments/environment';
 import { rueckkehrzielMerken } from './rueckkehrziel';
+import { zuletztGenutztEntfernen } from '../shared/zuletzt-genutzt-merker';
 
 /**
  * Anmeldeweg über den Realm: `netzbegruenung` springt über dessen Anmeldeseite gleich zur
@@ -22,6 +23,8 @@ export function keycloakAnmelden(
   weg: KeycloakWeg | null = null,
 ): void {
   rueckkehrzielMerken(ziel);
+  // Vor der neuen Anmeldung: „Zuletzt von dir genutzt“ einer früheren gilt nicht (Jura 28.11.).
+  zuletztGenutztEntfernen();
   const wegParameter = weg ? `weg=${weg}&` : '';
   fenster.location.href = `${environment.baseUrl}/api/auth/login/keycloak?${wegParameter}returnUrl=${encodeURIComponent(ziel)}`;
 }

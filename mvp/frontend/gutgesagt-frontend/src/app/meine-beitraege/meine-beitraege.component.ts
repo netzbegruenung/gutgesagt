@@ -31,6 +31,7 @@ import { AussagekarteComponent } from '../shared/aussagekarte/aussagekarte.compo
 import { MeineAussagenComponent } from './meine-aussagen.component';
 import { AlbumComponent } from './album/album.component';
 import { GemerktComponent } from './gemerkt.component';
+import { ZuletztGenutztComponent } from './zuletzt-genutzt.component';
 import { MerklisteService } from '../services/merkliste.service';
 import { AlbumEintrag, albumEintrag, naechsterMeilenstein } from './album/album';
 
@@ -80,7 +81,8 @@ const GEMERKT_TAB = { wert: 'gemerkt' as const, name: 'Gemerkt' };
     SpielgefuehlComponent,
     WiderrufbarComponent,
     AussagekarteComponent,
-    GemerktComponent
+    GemerktComponent,
+    ZuletztGenutztComponent
   ],
   templateUrl: './meine-beitraege.component.html',
   styleUrls: ['../shared/tabs.css', '../shared/aussagekarte/aussagekarten.scss', './meine-beitraege.component.css'],

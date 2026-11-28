@@ -9,6 +9,7 @@ import { AuthService } from '../auth/auth.service';
 import { Art9EinwilligungZustand } from './art9-einwilligung-zustand';
 import { entwuerfeAufraeumen, entwuerfeLoeschen } from '../einwilligung/entwurf-vor-einwilligung';
 import { merkerEntfernen } from '../meine-beitraege/meilenstein-merker';
+import { zuletztGenutztEntfernen } from '../shared/zuletzt-genutzt-merker';
 import { kommentarEntwurfAufraeumen, kommentarEntwurfLoeschen } from '../beitragsformular/kommentar-entwurf';
 
 /**
@@ -277,6 +278,8 @@ export class Art9EinwilligungService implements OnDestroy {
         // ebenso ein Kommentar-Entwurf im Tab (E1).
         merkerEntfernen();
         kommentarEntwurfLoeschen();
+        // „Zuletzt von dir genutzt“ geht mit dem Widerruf (Jura 28.11.).
+        zuletztGenutztEntfernen();
       }),
     );
   }

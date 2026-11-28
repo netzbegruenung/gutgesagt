@@ -769,9 +769,7 @@
         gedankt hat.</ng-container> Dafür speichern wir je Beitrag nur zwei Summen, ohne Kennung und
         ohne Zeitpunkt.<ng-container *ngIf="wirkungsEcho()"> Damit dein Danke je Beitrag und Tag nur
         einmal zählt, nutzen wir einen eigenen Tages-Prüfwert, gebildet wie beim Kopieren und wie
-        dieser mit dem Tageswechsel gelöscht.</ng-container><ng-container *ngIf="wirkungsEcho()"> Was seit
-        deinem letzten Besuch an Echo dazukam, merken wir uns als weiteren Zählerstand zu deiner
-        Kennung.</ng-container>
+        dieser mit dem Tageswechsel gelöscht.</ng-container><ng-container *ngIf="wirkungsEcho()"> Was seit deinem letzten Besuch an Echo und an Danke dazukam, merken wir uns als zwei weitere Zählerstände zu deiner Kennung.</ng-container>
       </p>
       <p>
         <strong>Zweck:</strong> dir zeigen, dass deine Beiträge anderen helfen.<br>
@@ -1397,6 +1395,10 @@
         Damit ein Hinweis zu deinen Meilensteinen nur einmal erscheint, merkt sich dein
         Browser, welche du schon gesehen hast. Der Vermerk enthält keine Angaben über dich,
         geht nicht an uns und wird beim Abmelden und beim nächsten Anmelden gelöscht.
+      </p>
+      <!-- Zuletzt von dir genutzt: Wortlaut Jura 28.11.2026 (Variante ohne Schalter), wörtlich -->
+      <p *ngIf="zuletztGenutztMerker" data-testid="dse-zuletzt-genutzt">
+        Kopierst oder teilst du eine Antwort, während du angemeldet bist, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-zuletzt-genutzt“, welche Antworten das waren, höchstens die letzten zehn, damit du sie unter „Meine Beiträge“ in der Liste „Zuletzt von dir genutzt“ wiederfindest (§ 25 Abs. 2 Nr. 2 TDDDG, für diese von dir genutzte Funktion). Der Eintrag enthält nur die Nummern der Antworten und den Tag, keine Kennung von dir und keinen Prüfwert, und geht nicht an uns. Wir löschen ihn beim Abmelden, beim nächsten Anmelden und wenn du deine Einwilligung widerrufst, Einträge älter als 14 Tage verwerfen wir von selbst. Unter „Meine Beiträge“ kannst du die Liste mit „Liste leeren“ jederzeit selbst leeren; alles zusammen löschst du auch mit den Websitedaten dieser Seite. Ohne Anmeldung speichern wir dafür nichts.
       </p>
       <p>
         Schaltest du bei einem Erfolg, etwa „Lücke zu!“, den „Ton bei Erfolgen“ ein, merkt sich

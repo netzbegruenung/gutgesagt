@@ -13,7 +13,7 @@ import { environment } from '../../environments/environment';
 import { abschnitt as abschnittIn, istTagesdatum, normalisiert, stand } from '../testing/rechtstext';
 import { DatenschutzComponent } from './datenschutz.component';
 import { SUCHANFRAGEN_ABSCHNITT } from '../search/search.component';
-import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER } from '../shared/geraetespeicher-schalter';
+import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
 import { FEIER_TON_SCHLUESSEL } from '../shared/feier/feier-ton.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { dseDatum, dseMusterStimmen } from './dse-muster-stimmen';
@@ -1013,6 +1013,30 @@ describe('DatenschutzComponent', () => {
     });
   });
 
+  describe('Zuletzt von dir genutzt (Jura 28.11.2026, ohne Schalter)', () => {
+    const WORTLAUT =
+      'Kopierst oder teilst du eine Antwort, während du angemeldet bist, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-zuletzt-genutzt“, welche Antworten das waren, höchstens die letzten zehn, damit du sie unter „Meine Beiträge“ in der Liste „Zuletzt von dir genutzt“ wiederfindest (§ 25 Abs. 2 Nr. 2 TDDDG, für diese von dir genutzte Funktion). Der Eintrag enthält nur die Nummern der Antworten und den Tag, keine Kennung von dir und keinen Prüfwert, und geht nicht an uns. Wir löschen ihn beim Abmelden, beim nächsten Anmelden und wenn du deine Einwilligung widerrufst, Einträge älter als 14 Tage verwerfen wir von selbst. Unter „Meine Beiträge“ kannst du die Liste mit „Liste leeren“ jederzeit selbst leeren; alles zusammen löschst du auch mit den Websitedaten dieser Seite. Ohne Anmeldung speichern wir dafür nichts.';
+
+    function mitMerker(aktiv: boolean): string {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [DatenschutzComponent],
+        providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: ZULETZT_GENUTZT_MERKER, useValue: aktiv }],
+      });
+      const fixture = TestBed.createComponent(DatenschutzComponent);
+      fixture.detectChanges();
+      return normalisiert((fixture.nativeElement as HTMLElement).textContent);
+    }
+
+    it('nennt mit Merker den Absatz im Wortlaut von Jura', () => {
+      expect(mitMerker(true)).toContain(WORTLAUT);
+    });
+
+    it('lässt ihn mit Not-Aus weg', () => {
+      expect(mitMerker(false)).not.toContain('gutgesagt-zuletzt-genutzt');
+    });
+  });
+
   describe('Merker der Meilensteine (#351, § 25 TDDDG geprüft 13.11.2026)', () => {
     function mitMerker(aktiv: boolean): string {
       TestBed.resetTestingModule();
@@ -1284,7 +1308,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     'sieht nur die Summe, nie, wer gedankt hat. Dafür speichern wir je Beitrag nur zwei Summen, ohne ' +
     'Kennung und ohne Zeitpunkt. Damit dein Danke je Beitrag und Tag nur einmal zählt, nutzen wir einen ' +
     'eigenen Tages-Prüfwert, gebildet wie beim Kopieren und wie dieser mit dem Tageswechsel gelöscht. Was ' +
-    'seit deinem letzten Besuch an Echo dazukam, merken wir uns als weiteren Zählerstand zu deiner Kennung.';
+    'seit deinem letzten Besuch an Echo und an Danke dazukam, merken wir uns als zwei weitere Zählerstände zu deiner Kennung.';
   const GEPOSTET_OHNE_KONTO =
     'Auch ohne Anmeldung kannst du nach dem Kopieren „Ja, gepostet“ tippen. Dann zählen wir für die laufende ' +
     'Kalenderwoche nur eins dazu, ohne Kennung, ohne Prüfwert und ohne etwas in deinem Browser zu ' +
@@ -1516,7 +1540,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     const text = abschnittIn(seiteMit(), 'Rückmeldung zur Nutzung deiner Beiträge');
 
     expect(text).not.toContain('kannst du mit „Danke“ der Person danken');
-    expect(text).not.toContain('an Echo dazukam');
+    expect(text).not.toContain('an Echo und an Danke dazukam');
     expect(text).toContain(
       'nur zwei Zahlen: wie oft deine Beiträge insgesamt genutzt waren und wie viele Einwürfe anderer es im ' +
         'Fangkorb gab, als du zuletzt da warst.',
