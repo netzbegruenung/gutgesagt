@@ -38,3 +38,22 @@ export const HOME_HINWEIS_MERKER = new InjectionToken<boolean>('HOME_HINWEIS_MER
   providedIn: 'root',
   factory: () => HOME_HINWEIS_MERKER_AKTIV,
 });
+
+/**
+ * Wegmarken auf dem Gerät (28.11.2026): „Erste Antwort gepostet“ und „Neugier befriedigt“
+ * merkt sich nur der Browser, unter dem festen Schlüssel „gutgesagt-wegmarken-geraet“
+ * (shared/wegmarken-geraet/wegmarken-geraet.ts), ohne Kennung und ohne Prüfwert. Geschrieben
+ * nur für Angemeldete mit Spielgefühl ab „Nur für mich“; gelöscht beim An- und Abmelden, bei
+ * Spielgefühl „Aus“ und beim Widerruf der Art.-9-Einwilligung. Als Komfortfunktion nach
+ * § 25 Abs. 2 Nr. 2 TDDDG geprüft am 28.11.2026. Auf false: kein Speicherzugriff dafür
+ * (außer dem Aufräumen mit removeItem, wie beim Meilenstein-Merker), kein Medaillon, kein
+ * Hinweis nach „Ja, gepostet“ und kein Absatz in der Datenschutzerklärung; den Moment nach
+ * dem Rundgang gibt es dann nur noch ohne Vermerk.
+ */
+export const WEGMARKEN_GERAET_AKTIV = true;
+
+/** Derselbe Schalter zum Einspritzen, damit Tests beide Stellungen prüfen können. */
+export const WEGMARKEN_GERAET = new InjectionToken<boolean>('WEGMARKEN_GERAET', {
+  providedIn: 'root',
+  factory: () => WEGMARKEN_GERAET_AKTIV,
+});
