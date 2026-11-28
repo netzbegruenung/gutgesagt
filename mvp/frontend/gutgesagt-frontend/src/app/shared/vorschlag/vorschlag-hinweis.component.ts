@@ -15,7 +15,7 @@ import { VORSCHLAG_TEXTE, VorschlagQuelle } from './vorschlag';
   template: `
     <p class="vorschlag-hinweis">
       <span class="vorschlag-text" [id]="hinweisId">{{ text }}</span>
-      <button type="button" class="vorschlag-leeren" (click)="leeren.emit()">Leeren</button>
+      <button type="button" class="vorschlag-leeren" aria-label="Vorschlag leeren" (click)="leeren.emit()">Leeren</button>
     </p>
   `,
   styles: [

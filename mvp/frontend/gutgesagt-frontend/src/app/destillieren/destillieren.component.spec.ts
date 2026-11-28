@@ -350,6 +350,28 @@ describe('DestillierenComponent', () => {
       expect(component.schritt).toBe('typwahl');
     });
 
+    it('bleibt Vorschlag, wenn das Speichern beim Ausformulieren scheitert', async () => {
+      einwurfService.satzSpeichern.and.returnValue(throwError(() => ({ status: 500 })));
+      await erstellen('id-1', einwurf({ content: HINWEIS }));
+
+      knopf('weiter')!.click();
+      fixture.detectChanges();
+      einwurfService.satzSpeichern.calls.reset();
+      component.onBlur();
+
+      expect(component.zeigtVorschlag).toBeTrue();
+      expect(component.schritt).toBe('satz');
+      expect(einwurfService.satzSpeichern).not.toHaveBeenCalled();
+    });
+
+    it('springt mit ?schritt=typwahl ohne eigenen Satz nicht mit dem Vorschlag in die Typwahl', async () => {
+      queryParams = convertToParamMap({ schritt: 'typwahl' });
+      await erstellen('id-1', einwurf({ content: HINWEIS }));
+
+      expect(component.schritt).toBe('satz');
+      expect(component.zeigtVorschlag).toBeTrue();
+    });
+
     it('wird mit der ersten Aenderung zum eigenen Satz und wie jeder gespeichert', fakeAsync(() => {
       erstellen('id-1', einwurf({ content: HINWEIS }));
       tick();

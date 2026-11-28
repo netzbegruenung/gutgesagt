@@ -72,8 +72,8 @@
 
             <mat-form-field appearance="outline" class="satz-feld">
                 <mat-label>Was ist der Punkt? Ein Satz.</mat-label>
-                <textarea #satzFeld matInput id="satz" rows="3" [formControl]="satz"
-                          [attr.maxlength]="satzLimit" (blur)="onBlur()" (focus)="vorschlagMarkieren(satzFeld)"
+                <textarea matInput id="satz" rows="3" [formControl]="satz"
+                          [attr.maxlength]="satzLimit" (blur)="onBlur()"
                           [aria-describedby]="zeigtVorschlag ? 'satz-vorschlag' : ''"></textarea>
                 <mat-hint align="end">{{ satz.value.length }} / {{ satzLimit }}</mat-hint>
             </mat-form-field>

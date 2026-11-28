@@ -212,13 +212,6 @@ export class DestillierenComponent implements OnInit, OnDestroy {
     document.getElementById('satz')?.focus();
   }
 
-  /** Beim ersten Fokus ist der Vorschlag markiert: Wer tippt, ersetzt ihn. */
-  vorschlagMarkieren(feld: HTMLTextAreaElement): void {
-    if (this.zeigtVorschlag) {
-      feld.select();
-    }
-  }
-
   get kannWeiter(): boolean {
     const satz = this.satz.value.trim();
     return satz.length > 0 && satz.length <= SATZ_LIMIT && !this.arbeitet;
@@ -320,10 +313,11 @@ export class DestillierenComponent implements OnInit, OnDestroy {
     }
     this.arbeitet = true;
     this.fehler = null;
-    // Mit „Ausformulieren“ hat die Person den Vorschlag gesehen und nimmt ihn: Jetzt ist er ihr Satz.
-    this.satzVorschlag = null;
-    this.speichernWennGeaendert().subscribe({
+    // Mit „Ausformulieren“ hat die Person den Vorschlag gesehen und nimmt ihn: Jetzt ist er ihr
+    // Satz. Erst nach dem Speichern, sonst saehe ein Fehlschlag aus wie ein eigener Satz.
+    this.speichernWennGeaendert(true).subscribe({
       next: () => {
+        this.satzVorschlag = null;
         this.arbeitet = false;
         this.schrittSetzen('typwahl');
       },
@@ -687,9 +681,10 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   }
 
   /** Speichert nur, wenn sich der Satz seit dem letzten Speichern geaendert hat. */
-  private speichernWennGeaendert(): Observable<void> {
-    // Der unveraenderte Vorschlag ist noch kein Satz: nichts zu speichern.
-    if (this.zeigtVorschlag) {
+  private speichernWennGeaendert(auchVorschlag = false): Observable<void> {
+    // Der unveraenderte Vorschlag ist noch kein Satz: nichts zu speichern, ausser die Person
+    // nimmt ihn ausdruecklich („Ausformulieren“).
+    if (this.zeigtVorschlag && !auchVorschlag) {
       return of(undefined);
     }
     const satz = this.satz.value.trim();
