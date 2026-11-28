@@ -6,7 +6,7 @@
 
 // GetMetrics
 
-/** Zuwachs zur Bestandszahl (Schalter bestandszahl_zuwachs); fehlt bei älterem Server. */
+/** Zuwachs zur Bestandszahl (Basisfunktion, ohne Schalter); null nach einem Fehler, fehlt bei älterem Server. */
 export interface ZuwachsDto {
     /** Neue Kommentare der letzten 7 Tage, genau, nur ab 3 */
     neu_7_tage: number | null;
