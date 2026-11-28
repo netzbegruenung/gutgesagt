@@ -30,6 +30,12 @@ export interface Vorbefuellung {
   einwurfId: string;
   /** Der eigene Satz - er wird der Titel. */
   titel: string;
+  /**
+   * Der gewaehlte Satz, wenn es ihn noch gibt; sonst null, dann gilt wie bei ``titel`` der
+   * eigene. Die Formulare nehmen ihn fuer die Verknuepfung, damit sie nicht auf einen
+   * geloeschten Satz zeigt (422).
+   */
+  satzId?: string | null;
   /** Der Link des Einwurfs, ohne Tracking-Parameter - er wird die Herkunft. */
   url: string | null;
   /** Der Einwurf als Kopf ueber dem Formular: Sandband, Link, der Satz. */
@@ -63,15 +69,19 @@ export class DestillierUebergabeService {
    * Erst wenn geaenderte Themen des Einwurfs gespeichert sind (Destillier-Ansicht, gleich
    * danach „Formular öffnen“), sonst kaeme die alte Vorauswahl.
    */
-  vorbefuellungLaden(einwurfId: string): Observable<Vorbefuellung> {
+  vorbefuellungLaden(einwurfId: string, satzId: string | null = null): Observable<Vorbefuellung> {
     return this.einwurfService.themenGespeichert(einwurfId).pipe(
       switchMap(() => this.einwurfService.einwurfLaden(einwurfId)),
       map((einwurf) => {
         const karte = ausEinwurf(einwurf);
-        const titel = einwurf.own_draft ?? '';
+        // Der gewaehlte Satz, auch ein fremder (Entscheidung 28.11.2026); gibt es ihn
+        // nicht mehr, der eigene wie bisher.
+        const gewaehlt = satzId ? einwurf.drafts?.find((satz) => satz.id === satzId) : undefined;
+        const titel = gewaehlt?.sentence ?? einwurf.own_draft ?? '';
         return {
           einwurfId: einwurf.id,
           titel,
+          satzId: gewaehlt?.id ?? null,
           url: einwurf.url ? trackingParameterEntfernen(einwurf.url) : null,
           themen: (einwurf.themen ?? []).map((t) => t.schluessel),
           kopf: karte.einwurfAngaben ? { ...karte, einwurfAngaben: { ...karte.einwurfAngaben, kopfSatz: titel || undefined } } : karte,
@@ -85,10 +95,17 @@ export class DestillierUebergabeService {
    * gespeicherten oder, bei einer Dublette, dem vorhandenen. Damit ist er ausformuliert.
    *
    * Liefert, ob das Verknuepfen geklappt hat; ein Fehler bricht nichts ab, der
-   * Beitrag ist ja da. Den naechsten Einwurf waehlt der Aufrufer.
+   * Beitrag ist ja da. Den naechsten Einwurf waehlt der Aufrufer. ``satzId`` ist der
+   * ausformulierte Satz, auch ein fremder zum selben Einwurf; ohne ihn nimmt der Server
+   * den eigenen.
    */
-  mitBeitragVerknuepfen(einwurfId: string, contentId: string, typ: BeitragsTyp): Observable<boolean> {
-    return this.einwurfService.updateStatus(einwurfId, 'processed', contentId, typ).pipe(
+  mitBeitragVerknuepfen(
+    einwurfId: string,
+    contentId: string,
+    typ: BeitragsTyp,
+    satzId: string | null = null,
+  ): Observable<boolean> {
+    return this.einwurfService.updateStatus(einwurfId, 'processed', contentId, typ, satzId).pipe(
       map(() => true),
       // Ein fremder Einwurf kann „Erster fremder Einwurf ausformuliert“ bringen (#351).
       tap(() => this.meilensteinHinweis.pruefen()),

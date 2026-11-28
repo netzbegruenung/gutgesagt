@@ -8,7 +8,7 @@ import { ContentRefreshService } from '../services/content-refresh.service';
 import { gespeichertPfad } from '../shared/formular-adresse';
 import { BeitragGespeichert, GespeichertZustand } from '../beitragsformular/beitrag-gespeichert/gespeichert-adresse';
 import { DestillierUebergabeService, Vorbefuellung } from '../destillieren/destillier-uebergabe.service';
-import { EINWURF_PARAM } from '../destillieren/einwurf-adresse';
+import { EINWURF_PARAM, SATZ_PARAM } from '../destillieren/einwurf-adresse';
 
 /**
  * Die Seite unter /workflow/add-post: verfassen oder, mit der ID eines Einwurfs
@@ -29,6 +29,11 @@ export class AddPostWorkflowComponent implements OnInit {
   /** Gesetzt, wenn das Formular aus dem Destillier-Ablauf geoeffnet wurde. */
   einwurfId: string | null = null;
   vorbefuellung: Vorbefuellung | null = null;
+  /**
+   * Der gewaehlte Satz (?satz=<id>), auch ein fremder zum selben Einwurf; ohne ihn der
+   * eigene. Er geht als draft_id in die Verknuepfung (Entscheidung 28.11.2026).
+   */
+  satzId: string | null = null;
 
   constructor(
     private router: Router,
@@ -41,18 +46,23 @@ export class AddPostWorkflowComponent implements OnInit {
   ngOnInit(): void {
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((params) => this.einwurfUebernehmen(params.get(EINWURF_PARAM)));
+      .subscribe((params) => this.einwurfUebernehmen(params.get(EINWURF_PARAM), params.get(SATZ_PARAM)));
   }
 
-  private einwurfUebernehmen(einwurfId: string | null): void {
-    if (einwurfId === this.einwurfId) {
+  private einwurfUebernehmen(einwurfId: string | null, satzId: string | null = null): void {
+    if (einwurfId === this.einwurfId && satzId === this.satzId) {
       return;
     }
     this.einwurfId = einwurfId;
+    this.satzId = einwurfId ? satzId : null;
     this.vorbefuellung = null;
     if (einwurfId) {
-      this.uebergabe.vorbefuellungLaden(einwurfId).subscribe({
-        next: (vorbefuellung) => (this.vorbefuellung = vorbefuellung),
+      this.uebergabe.vorbefuellungLaden(einwurfId, this.satzId).subscribe({
+        next: (vorbefuellung) => {
+          this.vorbefuellung = vorbefuellung;
+          // Gibt es den gewaehlten Satz nicht mehr, gilt wie beim Titel der eigene.
+          this.satzId = vorbefuellung.satzId ?? null;
+        },
         error: (error) => this.logger.error('Einwurf fuer die Vorbefuellung nicht ladbar', error),
       });
     }
@@ -70,7 +80,7 @@ export class AddPostWorkflowComponent implements OnInit {
     if (this.einwurfId) {
       const einwurfId = this.einwurfId;
       this.uebergabe
-        .mitBeitragVerknuepfen(einwurfId, ergebnis.id, 'post')
+        .mitBeitragVerknuepfen(einwurfId, ergebnis.id, 'post', this.satzId)
         .subscribe((einwurfVerknuepft) =>
           this.zurErgebnisseite(ergebnis.id, { [EINWURF_PARAM]: einwurfId }, { ...zustand, einwurfVerknuepft }),
         );
