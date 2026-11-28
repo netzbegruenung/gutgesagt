@@ -1786,6 +1786,31 @@ describe('AddCommentaryComponent', () => {
       component.ngOnChanges({ vorbefuellung: new SimpleChange(null, component.vorbefuellung, true) });
     }
 
+    it('markiert den Satz als Vorschlag, bis er geaendert ist (Vorbelegen)', () => {
+      vorbefuellen(null);
+      fixture.detectChanges();
+
+      const zeile = seite().querySelector('app-vorschlag-hinweis');
+      expect(zeile!.textContent).toContain('Vorschlag aus dem Satz – passe ihn an.');
+      expect(seite().querySelector('textarea#title')!.getAttribute('aria-describedby')).toContain('titel-vorschlag');
+
+      component.commentaryForm.patchValue({ title: 'Wärmepumpe lohnt sich, auch im Altbau' });
+      fixture.detectChanges();
+      expect(seite().querySelector('app-vorschlag-hinweis')).toBeNull();
+    });
+
+    it('leert den vorgeschlagenen Titel mit „Leeren“ und setzt den Fokus hinein', () => {
+      vorbefuellen(null);
+      fixture.detectChanges();
+
+      seite().querySelector<HTMLButtonElement>('app-vorschlag-hinweis button.vorschlag-leeren')!.click();
+      fixture.detectChanges();
+
+      expect(component.commentaryForm.value.title).toBe('');
+      expect(seite().querySelector('app-vorschlag-hinweis')).toBeNull();
+      expect(document.activeElement).toBe(seite().querySelector('textarea#title'));
+    });
+
     it('uebernimmt den Satz als Titel und den Link als Herkunft', () => {
       vorbefuellen('https://example.org/p');
 

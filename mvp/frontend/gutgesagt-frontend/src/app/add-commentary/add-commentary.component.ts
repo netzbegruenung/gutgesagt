@@ -38,6 +38,7 @@ import { ActivatedRoute } from '@angular/router';
 import { EINWURF_PARAM } from '../destillieren/einwurf-adresse';
 import { validierungsMeldung } from '../beitragsformular/speicherfehler';
 import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
+import { VorschlagHinweisComponent } from '../shared/vorschlag/vorschlag-hinweis.component';
 import { einwilligungFehlt } from '../services/art9-einwilligung.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { istAussageId } from '../shared/formular-adresse';
@@ -205,6 +206,7 @@ function zuruecksetzenFrage(mitThemen: boolean): BestaetigungsDialogDaten {
   imports: [
     ...SHARED_IMPORTS,
     EinwilligungHinweisComponent,
+    VorschlagHinweisComponent,
     CommonModule,
     ReactiveFormsModule,
     TextFieldModule,
@@ -378,6 +380,25 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
    * oder Fangkorb, ist das null und der Titel bleibt, wie er ist.
    */
   private titelVorbelegung: string | null = '';
+
+  /**
+   * Der Satz aus dem Destillier-Ablauf, der als Titel vorbelegt ist (Vorbelegen, Entscheidung
+   * 28.11.2026); null ohne. Solange er unveraendert im Feld steht, sagt eine Zeile darunter,
+   * dass er ein Vorschlag ist.
+   */
+  titelAusSatz: string | null = null;
+
+  /** Steht noch der unveraenderte Satz als Titel im Feld? */
+  get zeigtTitelVorschlag(): boolean {
+    return !!this.titelAusSatz && this.commentaryForm.get('title')!.value === this.titelAusSatz;
+  }
+
+  /** „Leeren“ am Vorschlag: den Titel neu schreiben, gleich im Feld. */
+  titelVorschlagLeeren(): void {
+    this.titelAusSatz = null;
+    this.commentaryForm.get('title')!.setValue('');
+    document.getElementById('title')?.focus();
+  }
 
   private readonly authService = inject(AuthService);
   private readonly document = inject(DOCUMENT);
@@ -562,6 +583,7 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
     // Die Themen des Einwurfs: Vorauswahl, sobald eine neue Aussage gewaehlt ist (ThemenWahl).
     this.themenWahl.vorschlagen(vorbefuellung.themen ?? []);
     this.titelVorbelegung = vorbefuellung.titel ? null : this.titelVorbelegung;
+    this.titelAusSatz = vorbefuellung.titel || null;
     this.commentaryForm.patchValue({
       title: vorbefuellung.titel,
       references: vorbefuellung.url ? [{ reference_string: vorbefuellung.url }] : [],

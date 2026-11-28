@@ -22,6 +22,7 @@ import { typFarbe } from '../shared/content-type-registry';
 import { einzeilig } from '../beitragsformular/einzeilig';
 import { validierungsMeldung } from '../beitragsformular/speicherfehler';
 import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
+import { VorschlagHinweisComponent } from '../shared/vorschlag/vorschlag-hinweis.component';
 import { einwilligungFehlt } from '../services/art9-einwilligung.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { istAussageId } from '../shared/formular-adresse';
@@ -134,6 +135,7 @@ function zuruecksetzenFrage(mitThemen: boolean): BestaetigungsDialogDaten {
   imports: [
     ...SHARED_IMPORTS,
     EinwilligungHinweisComponent,
+    VorschlagHinweisComponent,
     CommonModule,
     ReactiveFormsModule,
     TextFieldModule,
@@ -167,6 +169,25 @@ export class AddGenerictextComponent implements OnChanges {
   @Input() aussageHinweis: string | null = null;
   /** Aus dem Destillier-Ablauf: Satz als Titel, Link als Herkunft, der Einwurf als Kopf. */
   @Input() vorbefuellung: Vorbefuellung | null = null;
+
+  /**
+   * Der Satz aus dem Destillier-Ablauf, der als Titel vorbelegt ist (Vorbelegen, Entscheidung
+   * 28.11.2026); null ohne. Solange er unveraendert im Feld steht, sagt eine Zeile darunter,
+   * dass er ein Vorschlag ist.
+   */
+  titelAusSatz: string | null = null;
+
+  /** Steht noch der unveraenderte Satz als Titel im Feld? */
+  get zeigtTitelVorschlag(): boolean {
+    return !!this.titelAusSatz && this.generictextForm.get('title')!.value === this.titelAusSatz;
+  }
+
+  /** „Leeren“ am Vorschlag: den Titel neu schreiben, gleich im Feld. */
+  titelVorschlagLeeren(): void {
+    this.titelAusSatz = null;
+    this.generictextForm.get('title')!.setValue('');
+    document.getElementById('title')?.focus();
+  }
   /** "Als Vorlage nehmen" (#356): das Original, dessen Text das Formular vorbelegt. */
   @Input() vorlage: Vorlage | null = null;
   @Output() success = new EventEmitter<BeitragGespeichert>();
@@ -322,6 +343,7 @@ export class AddGenerictextComponent implements OnChanges {
   // Titel = Satz aus dem Destillier-Ablauf, Herkunft = Link des Einwurfs. Beides
   // bleibt aenderbar.
   vorbefuellungAnwenden(vorbefuellung: Vorbefuellung): void {
+    this.titelAusSatz = vorbefuellung.titel || null;
     // Die Themen des Einwurfs: Vorauswahl, sobald eine neue Aussage gewaehlt ist (ThemenWahl).
     this.themenWahl.vorschlagen(vorbefuellung.themen ?? []);
     this.generictextForm.patchValue({

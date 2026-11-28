@@ -46,12 +46,16 @@
                     <textarea matInput id="title" formControlName="title" required
                               [attr.maxlength]="titelMax" placeholder="Was ist der Punkt? Ein Satz."
                               cdkTextareaAutosize cdkAutosizeMinRows="2" cdkAutosizeMaxRows="4"
+                              [aria-describedby]="zeigtTitelVorschlag ? 'titel-vorschlag' : ''"
                               (keydown.enter)="$event.preventDefault()"></textarea>
                     <mat-hint align="end">{{ titelLaenge }} / {{ titelMax }}</mat-hint>
                     <mat-error *ngIf="commentaryForm.get('title')?.hasError('required')">Der Titel fehlt.</mat-error>
                     <mat-error *ngIf="commentaryForm.get('title')?.hasError('minlength')">Mindestens 3 Zeichen.</mat-error>
                     <mat-error *ngIf="commentaryForm.get('title')?.hasError('maxlength')">Höchstens {{ titelMax }} Zeichen.</mat-error>
                 </mat-form-field>
+                <!-- Vorbelegt aus dem Satz: als Vorschlag markiert, bis die Person ihn aendert -->
+                <app-vorschlag-hinweis *ngIf="zeigtTitelVorschlag" quelle="satz" hinweisId="titel-vorschlag"
+                                       (leeren)="titelVorschlagLeeren()"></app-vorschlag-hinweis>
 
 
                 <button *ngIf="!zeigtFassungen" type="button" class="text-link fassungen-link" (click)="fassungenZeigen()">
