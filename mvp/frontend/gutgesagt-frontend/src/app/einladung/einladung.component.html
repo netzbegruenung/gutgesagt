@@ -56,15 +56,15 @@
       </div>
     </ng-template>
 
-    <section *ngIf="kastenZeigen && team" class="team-bereich" aria-labelledby="team-gruss" data-testid="team-kasten">
+    <section *ngIf="kastenZeigen && team" class="team-bereich" aria-labelledby="team-vorzeile team-held-name" data-testid="team-kasten">
       <!-- Kopf: Motiv groß, Teamname, voraussichtliche Nummer. Noch ist nichts zugeteilt, deshalb „wärst“. -->
       <header class="team-held" data-testid="team-held">
         <!-- Emoji auf heller Scheibe: schwarze Zeichen bleiben im Dunkelmodus lesbar -->
         <span *ngIf="hatMotiv" class="team-held-scheibe" [class.emoji]="istEmoji" data-testid="team-motiv">
           <app-team-motiv [motiv]="motiv" [name]="motivName ? 'Motiv ' + motivName : null" [zierde]="!motivName" [groesse]="48"></app-team-motiv>
         </span>
-        <p class="team-vorzeile">Willkommen im Team</p>
-        <p class="team-held-name" data-testid="team-name">{{ team.name }}</p>
+        <p id="team-vorzeile" class="team-vorzeile">Willkommen im Team</p>
+        <p id="team-held-name" class="team-held-name" data-testid="team-name">{{ team.name }}</p>
         <p class="team-nummer-badge" data-testid="team-nummer">Du wärst Nr. {{ team.naechste_nummer }}</p>
         <p class="team-was">Gut gesagt: Antworten auf Sprüche aus dem Netz.</p>
       </header>

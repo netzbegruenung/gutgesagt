@@ -584,10 +584,9 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   members see of each other, preliminary legal assessment of 26.11.2026, point d). Text only,
   stores nothing; public (`GET /api/v1/funktionen`), works only together with `team_fortschritt`
   (and thus `teams`), because the sentence promises a team sum, and an admin has to switch it on
-  too. While on, the greeting of a team link shows the trust sentence
-  after the sentences before the question (`shared/team-texte.ts`, `teamVertrauenssatz`): for a
-  team named after a group both sentences, otherwise only the first. The page asks
-  `/funktionen` only when the invitation carries a team.
+  too. Without effect since the short consent wording `team-2026-11-28` (28.11.2026), which
+  contains the sentence ("Du zählst zur Teamsumme."); the team link page no longer reads the
+  Schalter. Removing it from the package is a follow-up.
 - `SEMANTIC_SEARCH_FEEDBACK_GESTOERT_AKTIV` - emergency off of the basic function `feedback_gestoert`
   (default `true`, no admin value, reported by `/api/v1/funktionen`): the button „Was hat dich gestört?“ on the
   start page for the launch phase. It opens the Feedback form with category `gestoert`, free

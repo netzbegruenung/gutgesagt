@@ -230,6 +230,9 @@ describe('EinladungComponent mit Team', () => {
         'Gut gesagt: Antworten auf Sprüche aus dem Netz.',
       ]);
       expect(held.querySelector('.team-nummer-badge')!.textContent!.trim()).toBe('Du wärst Nr. 37');
+      // Der Bereich heißt nach dem Team, die Knöpfe nach der Frage
+      expect(kasten.getAttribute('aria-labelledby')).toBe('team-vorzeile team-held-name');
+      expect(el().querySelector('.team-knoepfe[role="group"]')!.getAttribute('aria-labelledby')).toBe('team-gruss');
       // Bildfolge Team → Konto → fertig, die Zeichen nur Zierde
       const schritte = kasten.querySelector('ol[aria-label="Schritte"]')!;
       expect(Array.from(schritte.querySelectorAll('li:not([aria-hidden])')).map((li) => li.textContent!.trim())).toEqual([

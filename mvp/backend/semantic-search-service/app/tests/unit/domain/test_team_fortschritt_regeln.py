@@ -64,6 +64,9 @@ class TestSchwelle:
         assert SUMME_GEDECKT == {"team-2026-11-26", "team-2026-11-28"}
         assert EINWILLIGUNG_KENNUNG in SUMME_GEDECKT
         assert "team-2026-11-25" not in SUMME_GEDECKT
+        # Jede deckende Kennung nennt die Summe
+        for kennung in SUMME_GEDECKT:
+            assert "summe" in EINWILLIGUNG_WORTLAUTE[kennung].lower()
         text = EINWILLIGUNG_WORTLAUTE["team-2026-11-26"]
         for wort in (
             "Beiträge",

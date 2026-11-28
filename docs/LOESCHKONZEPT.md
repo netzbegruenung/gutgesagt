@@ -477,7 +477,7 @@ zusätzlich Teamname, Motiv, Saison und Teamart, bei einem Team nach Gruppe dazu
 schriftlichen Zustimmung der Gruppenleitung (Nachweis nur für Admins, ohne Namen; bleibt mit der
 Einladung stehen, siehe „Einladungen“), weiter ohne Mail-Adresse und ohne Kennung. Eine
 Mitgliedschaft (`team_mitgliedschaften`) entsteht nur, wenn die Person auf der Begrüßung
-ausdrücklich einwilligt (Wortlaut `team-2026-11-26`, gespeichert mit Kennung und Zeitpunkt an
+ausdrücklich einwilligt (Wortlaut `team-2026-11-28`, vorher `team-2026-11-26`, gespeichert mit Kennung und Zeitpunkt an
 der Mitgliedschaft). Sie trägt **keinen Bezug zur Einladung**: Welche Einladung jemand genutzt
 hat, steht weiter nirgends. Ohne Ja zählt die Einladung wie bisher nur.
 
