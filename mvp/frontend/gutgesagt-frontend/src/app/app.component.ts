@@ -32,6 +32,7 @@ import { RundgangBandComponent } from './rundgang/rundgang-band.component';
 import { RundgangService } from './rundgang/rundgang.service';
 import { KampagnenwortService } from './shared/kampagnenwort.service';
 import { NEU_HINWEIS } from './rundgang/rundgang-daten';
+import { WegmarkeMomentComponent } from './shared/wegmarken-geraet/wegmarke-moment.component';
 
 @Component({
   selector: 'app-root',
@@ -52,6 +53,7 @@ import { NEU_HINWEIS } from './rundgang/rundgang-daten';
     RundgangBandComponent,
     HauptnavigationComponent,
     KontoMenueComponent,
+    WegmarkeMomentComponent,
 ],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css'],

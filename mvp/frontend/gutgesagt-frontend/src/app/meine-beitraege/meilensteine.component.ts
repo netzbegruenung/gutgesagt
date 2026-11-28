@@ -16,7 +16,9 @@ import {
 } from '../shared/punkte-einwilligung/punkte-einwilligung.service';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
 import { EinwilligungsMoment } from '../shared/einwilligungs-budget/einwilligungs-budget';
-import { SpielgefuehlService, SpielgefuehlStufe } from '../services/spielgefuehl.service';
+import { SpielgefuehlService, SpielgefuehlStufe, punkteWirksam } from '../services/spielgefuehl.service';
+import { WegmarkenGeraetService } from '../shared/wegmarken-geraet/wegmarken-geraet.service';
+import { WegmarkeGeraet } from '../shared/wegmarken-geraet/wegmarken-geraet';
 
 /**
  * Die eigenen Meilensteine in „Meine Beiträge“ (#351): je einer mit Medaillon (Motiv
@@ -42,6 +44,11 @@ import { SpielgefuehlService, SpielgefuehlStufe } from '../services/spielgefuehl
  * höchstens eine Frage je Besuch; danach fragt die Seite nicht mehr, das Häkchen bleibt
  * in den Datenschutz-Einstellungen. Auch die Frage nach der Sichtbarkeit wartet, wenn
  * im Besuch schon eine andere kam.
+ *
+ * Hinter den Wegmarken vom Server stehen die erreichten Wegmarken auf dem Gerät
+ * („Erste Antwort gepostet“, „Neugier befriedigt“, wegmarken-geraet.ts), gekennzeichnet
+ * „auf diesem Gerät“, nur mit Spielgefühl ab „Nur für mich“. Sie gehen weder an den Server
+ * noch in den Merker der gesehenen Meilensteine.
  */
 @Component({
   selector: 'app-meilensteine',
@@ -53,6 +60,8 @@ import { SpielgefuehlService, SpielgefuehlStufe } from '../services/spielgefuehl
 })
 export class MeilensteineComponent implements OnInit, OnDestroy {
   meilensteine: Meilenstein[] = [];
+  /** Erreichte Wegmarken auf diesem Gerät (nur Spielgefühl ab „Nur für mich“). */
+  geraet: WegmarkeGeraet[] = [];
   sichtbarkeit: AbzeichenSichtbarkeit | null = null;
   speichert = false;
   /** Nach einem Nein erneut gefragt ("Anderen zeigen"): Zustimmen nur mit dem Wortlaut vor Augen. */
@@ -91,6 +100,7 @@ export class MeilensteineComponent implements OnInit, OnDestroy {
     private punkteEinwilligung: PunkteEinwilligungService,
     private budget: EinwilligungsBudgetService,
     private spielgefuehl: SpielgefuehlService,
+    private wegmarken: WegmarkenGeraetService,
   ) {}
 
   ngOnInit(): void {
@@ -99,6 +109,7 @@ export class MeilensteineComponent implements OnInit, OnDestroy {
     this.spielgefuehl.stufe$.pipe(takeUntil(this.destroy$)).subscribe((stufe) => {
       const bisher = this.stufe;
       this.stufe = stufe;
+      this.geraetLesen();
       if (bisher !== undefined && stufe !== undefined) {
         this.laden();
       }
@@ -242,6 +253,7 @@ export class MeilensteineComponent implements OnInit, OnDestroy {
       .subscribe(({ meilensteine, sichtbarkeit }) => {
         this.meilensteine = meilensteine;
         this.sichtbarkeit = sichtbarkeit;
+        this.geraetLesen();
         this.entscheiden();
         // Was hier steht, ist angezeigt: Kein späterer Hinweis nennt es noch einmal.
         if (this.merkerAktiv) {
@@ -251,25 +263,51 @@ export class MeilensteineComponent implements OnInit, OnDestroy {
       });
   }
 
+  /** Die Wegmarken auf dem Gerät neu lesen; nur mit wirksamer Stufe. */
+  private geraetLesen(): void {
+    this.geraet = this.wegmarken.erreichte(punkteWirksam(this.stufe));
+  }
+
+  /**
+   * Die Liste zum Anzeigen: die vom Server, dahinter nach seiner letzten Wegmarke die
+   * Wegmarken auf dem Gerät.
+   */
+  get alle(): (Meilenstein | WegmarkeGeraet)[] {
+    if (!this.geraet.length) {
+      return this.meilensteine;
+    }
+    let nach = 0;
+    this.meilensteine.forEach((m, i) => {
+      if (m.art === 'weg') nach = i + 1;
+    });
+    return [...this.meilensteine.slice(0, nach), ...this.geraet, ...this.meilensteine.slice(nach)];
+  }
+
+  /** Steht nur in diesem Browser (Wegmarke auf dem Gerät). */
+  aufGeraet(m: Meilenstein): boolean {
+    return (m as Partial<WegmarkeGeraet>).geraet === true;
+  }
+
   get erreichte(): number {
-    return this.meilensteine.filter((m) => m.erreicht).length;
+    return this.alle.filter((m) => m.erreicht).length;
   }
 
   /** Die erreichten und der nächste offene, in der Reihenfolge der Liste. */
   get sichtbare(): Meilenstein[] {
-    const naechster = this.meilensteine.find((m) => !m.erreicht);
-    return this.meilensteine.filter((m) => m.erreicht || m === naechster);
+    const alle = this.alle;
+    const naechster = alle.find((m) => !m.erreicht);
+    return alle.filter((m) => m.erreicht || m === naechster);
   }
 
   /** Die übrigen offenen, aufklappbar unter „Weitere Meilensteine“. */
   get weitere(): Meilenstein[] {
     const sichtbar = new Set(this.sichtbare);
-    return this.meilensteine.filter((m) => !sichtbar.has(m));
+    return this.alle.filter((m) => !sichtbar.has(m));
   }
 
   /** Die Bildnachweise, je einmal; für ein später ersetztes Bild steht dort ein eigener. */
   get bildnachweise(): string[] {
-    return [...new Set(this.meilensteine.map((m) => m.bildnachweis).filter((n) => !!n))];
+    return [...new Set(this.alle.map((m) => m.bildnachweis).filter((n) => !!n))];
   }
 
   /** Erreichte, die das Abzeichen am Namen zählt: Wegmarken (eigenes Tun) nicht. */

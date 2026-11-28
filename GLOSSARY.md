@@ -598,6 +598,10 @@ _Avoid_: Opt-in, Gamification-Einwilligung
 Ein Meilenstein für das eigene Tun, nicht für die Wirkung bei anderen (#351): der erste Einwurf (nicht verworfen), der erste Beitrag, der heute sichtbar und mindestens drei Tage alt ist (dieselbe Regel wie für die Punkte), der erste Kommentar, den eine sichtbare Aussage als Antwort führt, und die ersten 10 Stimmen zu fremden Beiträgen („Erste 10 Bewertungen“, 20.11.2026). Wegmarken sieht nur die Person selbst; sie zählen nicht für das Abzeichen am Anzeigenamen und lösen die Frage nach der Zustimmung zur Sichtbarkeit nicht aus. Nicht zu verwechseln mit dem Weg eines Einwurfs.
 _Avoid_: Achievement, Erfolg
 
+**Wegmarke auf dem Gerät**:
+Eine Wegmarke, die nur der Browser kennt (28.11.2026, ADR 0004): „Erste Antwort gepostet“ nach dem ersten erfolgreichen „Ja, gepostet“ mit Konto und „Neugier befriedigt“ nach „Fertig“ am letzten Schritt eines Rundgangs. Der Server kennt sie nicht, weil „Ja, gepostet“ absichtlich nicht festhält, wer gemeldet hat. Gemerkt wird nur unter dem festen Schlüssel `gutgesagt-wegmarken-geraet`, ohne Angaben über die Person, nur bei Anmeldung und Spielgefühl ab „Nur für mich“; gelöscht beim An- und Abmelden, bei Spielgefühl „Aus“ und beim Art.-9-Widerruf. „Meine Beiträge“ zeigt sie mit dem Etikett „Auf diesem Gerät“. Keine Punkte, kein Abzeichen, keine Rangliste, keine Teamsumme.
+_Avoid_: Geräte-Meilenstein, lokaler Erfolg
+
 **Konter-Probe**:
 Ein kleines Spiel ohne Konto (#786, Basisfunktion): Zu einer Aussage stehen drei sichtbare Kommentare in verschiedenen Stilen; wer spielt, tippt an, welcher bei Mitlesenden am besten wirkt, und sieht danach die echte Nutzung aller drei und die Karten zum Kopieren. Ausgewählt werden nur Kommentare für die Kommentarspalte, die drei zusammen mindestens sechsmal genutzt, mit einem klaren Spitzenreiter; dafür zählt die Nutzung je Person, Beitrag und Tag einmal (#352). Der Tipp wird nur im Browser ausgewertet und nirgends gespeichert; keine Punkte, kein Countdown, keine Rangliste. Ohne passende Aussage gibt es keinen Einstieg auf der Startseite.
 _Avoid_: Quiz, Ratespiel

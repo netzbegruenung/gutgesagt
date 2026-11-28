@@ -1,7 +1,7 @@
 """
 Die Motive der Meilensteine (#351) stehen an drei Stellen: im Skript, das sie aus
-Fluent Emoji holt, in der Liste der Meilensteine im Backend und als Dateien unter
-public/meilensteine. Laufen sie auseinander, zeigt das Medaillon ein kaputtes Bild
+Fluent Emoji holt, in der Liste der Meilensteine im Backend (die beiden Wegmarken nur auf
+dem Geraet im Frontend, wegmarken-geraet.ts) und als Dateien unter public/meilensteine. Laufen sie auseinander, zeigt das Medaillon ein kaputtes Bild
 oder eine Datei liegt ohne Verwendung herum.
 """
 
@@ -14,6 +14,7 @@ FRONTEND = WURZEL / "mvp/frontend/gutgesagt-frontend"
 SKRIPT = FRONTEND / "scripts/meilensteine_holen.py"
 DOMAENE = WURZEL / "mvp/backend/semantic-search-service/app/domain/meilensteine.py"
 BILDER = FRONTEND / "public/meilensteine"
+GERAET = FRONTEND / "src/app/shared/wegmarken-geraet/wegmarken-geraet.ts"
 
 
 def _skript() -> list[str]:
@@ -21,7 +22,10 @@ def _skript() -> list[str]:
 
 
 def _domaene() -> list[str]:
-    return re.findall(r'bild=_bild\("([a-z0-9-]+\.svg)"\)', DOMAENE.read_text())
+    backend = re.findall(r'bild=_bild\("([a-z0-9-]+\.svg)"\)', DOMAENE.read_text())
+    # Wegmarken nur auf dem Geraet: das letzte Argument von wegmarke(...) im Frontend
+    geraet = re.findall(r"'([a-z0-9-]+\.svg)',\n  \)", GERAET.read_text())
+    return backend + geraet
 
 
 def test_skript_und_backend_nennen_dieselben_bilder():

@@ -15,6 +15,8 @@ import {
 import { AbzeichenSichtbarkeit, Meilenstein, UsageTrackingService } from '../services/usage-tracking.service';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
 import { ABSTAND_NACH_LOB_MS, EinwilligungsMoment } from '../shared/einwilligungs-budget/einwilligungs-budget';
+import { SpielgefuehlService, SpielgefuehlStand, SpielgefuehlStufe } from '../services/spielgefuehl.service';
+import { WEGMARKEN_GERAET_SCHLUESSEL, wegmarkeGeraetVermerken } from '../shared/wegmarken-geraet/wegmarken-geraet';
 
 describe('MeilensteineComponent (#351)', () => {
   let fixture: ComponentFixture<MeilensteineComponent>;
@@ -129,6 +131,43 @@ describe('MeilensteineComponent (#351)', () => {
     expect(eintraege[1].classList).not.toContain('erreicht');
     expect(eintraege[1].querySelector('.meilenstein-stand')?.textContent).toContain('3/10');
     expect(element.querySelector('h2')?.textContent).toContain('1 von 2');
+  });
+
+  describe('Wegmarken auf dem Gerät (Jura 28.11.2026)', () => {
+    afterEach(() => localStorage.removeItem(WEGMARKEN_GERAET_SCHLUESSEL));
+
+    function mitGeraet(stufe: SpielgefuehlStufe | null): HTMLElement {
+      wegmarkeGeraetVermerken('neugier-1');
+      const element = erstellen([
+        meilenstein({ kennung: 'einwurf-1', name: 'Erster Einwurf', art: 'weg', stand: 1, erreicht: true }),
+        meilenstein({ stand: 1, erreicht: true }),
+      ]);
+      TestBed.inject(SpielgefuehlService).melden({ stufe } as SpielgefuehlStand);
+      fixture.detectChanges();
+      return element;
+    }
+
+    it('zeigt sie mit Spielgefühl hinter den Wegmarken vom Server, als „Auf diesem Gerät“', () => {
+      const element = mitGeraet('fuer_mich');
+
+      const namen = Array.from(element.querySelectorAll('.meilenstein-name')).map((n) => n.textContent?.trim());
+      expect(namen).toEqual(['Erster Einwurf', 'Neugier befriedigt', 'Erstmals genutzt']);
+      const geraet = element.querySelectorAll('.meilenstein')[1];
+      expect(geraet.classList).toContain('erreicht');
+      expect(geraet.querySelector('.meilenstein-geraet')?.textContent?.trim()).toBe('Auf diesem Gerät');
+      expect(element.querySelectorAll('.meilenstein-geraet').length).toBe(1);
+      expect(element.querySelector('h2')?.textContent).toContain('3 von 3');
+      // Nicht im Merker der gesehenen Meilensteine
+      expect(localStorage.getItem(MEILENSTEINE_GESEHEN_SCHLUESSEL)).not.toContain('neugier-1');
+    });
+
+    it('zeigt sie ohne Spielgefühl nicht (und Stufe „Aus“ löscht den Vermerk)', () => {
+      const element = mitGeraet('aus');
+
+      expect(element.querySelector('.meilenstein-geraet')).toBeNull();
+      expect(element.textContent).not.toContain('Neugier befriedigt');
+      expect(localStorage.getItem(WEGMARKEN_GERAET_SCHLUESSEL)).toBeNull();
+    });
   });
 
   it('zeigt Namen, Untertitel, Beschreibung und das Motiv im Medaillon', () => {

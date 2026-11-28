@@ -8,6 +8,7 @@ import { RundgangService } from './rundgang.service';
 import { MITMACHEN_ANGEBOT, RUNDGAENGE, WILLKOMMEN, WILLKOMMEN_ANGEMELDET } from './rundgang-daten';
 import { HOT_TAKES, STARTBEISPIEL } from '../shared/startbeispiel';
 import { MITMACHEN_SCHLUESSEL, WILLKOMMEN_SCHLUESSEL } from './rundgang-merker';
+import { WegmarkenGeraetService } from '../shared/wegmarken-geraet/wegmarken-geraet.service';
 
 describe('RundgangService', () => {
   let service: RundgangService;
@@ -16,6 +17,7 @@ describe('RundgangService', () => {
   let userInfo: BehaviorSubject<UserInfo | null>;
   let geklaert: BehaviorSubject<string | null>;
   let zerstoert: () => void;
+  let wegmarken: jasmine.SpyObj<WegmarkenGeraetService>;
 
   const angemeldet: UserInfo = { isAuthenticated: true, userId: 'u1', userName: 'Test', claims: null };
   const besucher: UserInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
@@ -40,9 +42,11 @@ describe('RundgangService', () => {
     }) as never);
     router.navigateByUrl.and.resolveTo(true);
     router.navigate.and.resolveTo(true);
+    wegmarken = jasmine.createSpyObj<WegmarkenGeraetService>('WegmarkenGeraetService', ['rundgangFertig']);
 
     TestBed.configureTestingModule({
       providers: [
+        { provide: WegmarkenGeraetService, useValue: wegmarken },
         { provide: Router, useValue: router },
         {
           provide: AuthService,
@@ -283,6 +287,8 @@ describe('RundgangService', () => {
       await service.starten('mitmachen');
       for (let i = 0; i < RUNDGAENGE['mitmachen'].schritte.length; i++) await service.weiter();
       expect(service.aktiv()).toBeNull();
+      // „Fertig“ am letzten Schritt: Wegmarke „Neugier befriedigt“ (Jura 28.11.)
+      expect(wegmarken.rundgangFertig).toHaveBeenCalledTimes(1);
     });
 
     it('lässt sich jederzeit beenden', async () => {
@@ -290,6 +296,8 @@ describe('RundgangService', () => {
       await service.weiter();
       service.beenden();
       expect(service.aktiv()).toBeNull();
+      // Beenden ist kein Abschluss: keine Wegmarke (Jura 28.11.)
+      expect(wegmarken.rundgangFertig).not.toHaveBeenCalled();
     });
 
     it('zeigt einen Schritt nicht mehr, wenn während des Ladens beendet wurde', async () => {

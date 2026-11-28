@@ -15,6 +15,7 @@ import { VotingService } from '../../services/voting.service';
 import { FunktionenService } from '../../services/funktionen.service';
 import { TEILEN_NAVIGATOR } from '../../shared/teilen.service';
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
+import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
 import { DANKE_ANGEKOMMEN, DANKE_FEHLER, DANKE_GESAGT, DANKE_NICHT_GEZAEHLT } from '../../shared/wirkung-texte';
 
 /** „Danke an die Autorin“ nach dem Kopieren (#791): nur mit dem Paket Wirkungs-Echo, nie am eigenen Beitrag. */
@@ -51,6 +52,7 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
         { provide: Router, useValue: jasmine.createSpyObj('Router', ['navigate']) },
         { provide: TEILEN_NAVIGATOR, useValue: {} },
         { provide: MeilensteinHinweisService, useValue: jasmine.createSpyObj('MeilensteinHinweisService', ['bestaetigen']) },
+        { provide: WegmarkenGeraetService, useValue: jasmine.createSpyObj('WegmarkenGeraetService', ['antwortGepostet']) },
         {
           provide: FunktionenService,
           useValue: { an: (name: string) => (schalter[name] ?? signal(false)).asReadonly() },

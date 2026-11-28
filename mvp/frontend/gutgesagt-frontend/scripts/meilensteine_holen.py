@@ -13,8 +13,9 @@ Medaillon drumherum (erreicht tannengruen, offen grau gestrichelt) zeichnet die
 Komponente selbst (src/app/meine-beitraege/meilensteine.component.html).
 
 Die Dateinamen muessen zu den Bildern in
-mvp/backend/semantic-search-service/app/domain/meilensteine.py passen; das prueft
-scripts/tests/test_meilenstein_bilder.py.
+mvp/backend/semantic-search-service/app/domain/meilensteine.py passen, die der
+Wegmarken nur auf dem Geraet zu src/app/shared/wegmarken-geraet/wegmarken-geraet.ts;
+das prueft scripts/tests/test_meilenstein_bilder.py.
 
 Aufruf (nur noetig, wenn sich ein Motiv aendern soll), ohne weitere Pakete:
     python3 mvp/frontend/gutgesagt-frontend/scripts/meilensteine_holen.py
@@ -56,6 +57,9 @@ MOTIVE = [
     ("fueller.svg", "assets/Fountain pen/Flat/fountain_pen_flat.svg"),
     ("nase.svg", "assets/Nose/Default/Flat/nose_flat_default.svg"),
     ("waage.svg", "assets/Balance scale/Flat/balance_scale_flat.svg"),
+    # Wegmarken nur auf dem Geraet (src/app/shared/wegmarken-geraet/wegmarken-geraet.ts)
+    ("ausgang.svg", "assets/Outbox tray/Flat/outbox_tray_flat.svg"),
+    ("kompass.svg", "assets/Compass/Flat/compass_flat.svg"),
 ]
 
 # Motive, die ueber dem Original noch etwas bekommen.

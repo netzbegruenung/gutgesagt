@@ -1,5 +1,6 @@
 import { environment } from '../../environments/environment';
 import { rueckkehrzielMerken } from './rueckkehrziel';
+import { wegmarkenGeraetEntfernen } from '../shared/wegmarken-geraet/wegmarken-geraet';
 
 /**
  * Anmeldeweg über den Realm: `netzbegruenung` springt über dessen Anmeldeseite gleich zur
@@ -22,6 +23,8 @@ export function keycloakAnmelden(
   weg: KeycloakWeg | null = null,
 ): void {
   rueckkehrzielMerken(ziel);
+  // Beim Anmelden: Die Wegmarken auf dem Gerät erbt kein anderes Konto (Jura 28.11.).
+  wegmarkenGeraetEntfernen();
   const wegParameter = weg ? `weg=${weg}&` : '';
   fenster.location.href = `${environment.baseUrl}/api/auth/login/keycloak?${wegParameter}returnUrl=${encodeURIComponent(ziel)}`;
 }
