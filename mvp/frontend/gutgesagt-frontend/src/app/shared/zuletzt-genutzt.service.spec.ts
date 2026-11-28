@@ -1,4 +1,6 @@
+import { DestroyRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { BehaviorSubject } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { ZULETZT_GENUTZT_MERKER } from './geraetespeicher-schalter';
@@ -127,6 +129,26 @@ describe('ZuletztGenutztService', () => {
   it('zaehlt Tage ohne Uhrzeit und Sommerzeit', () => {
     expect(tageZwischen('2026-10-24', '2026-10-26')).toBe(2);
     expect(tageZwischen('2026-11-28', '2026-11-28')).toBe(0);
+  });
+
+  it('verwirft Abgelaufenes beim App-Start, sobald jemand angemeldet ist', () => {
+    localStorage.setItem(ZULETZT_GENUTZT_SCHLUESSEL, JSON.stringify([{ id: 'alt', tag: '2026-11-01' }]));
+    const info = new BehaviorSubject<{ isAuthenticated: boolean } | null>(null);
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthService, useValue: { userInfo$: info.asObservable() } },
+        { provide: ZULETZT_GENUTZT_MERKER, useValue: true },
+      ],
+    });
+    const d = TestBed.inject(ZuletztGenutztService);
+    d.heute = () => new Date('2026-11-28T12:00:00');
+    d.aufraeumen(TestBed.inject(DestroyRef));
+    expect(gespeichert()).not.toBeNull();
+
+    info.next({ isAuthenticated: true });
+
+    expect(gespeichert()).toBeNull();
   });
 
   it('zuletztGenutztEntfernen fuer Abmelden, Anmelden und Widerruf', () => {

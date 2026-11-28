@@ -51,7 +51,8 @@ export class ZuletztGenutztService {
         filter(Boolean),
         takeUntilDestroyed(destroyRef),
       )
-      .subscribe(() => this.laden());
+      // Der Stand kommt hier aus userInfo$; getUserInfo() muss dafür nicht passen.
+      .subscribe(() => this.eintraege.set(this.lesen(true)));
   }
 
   /** Neu lesen (beim Öffnen von „Meine Beiträge“); Abgelaufenes wird dabei verworfen. */
@@ -95,8 +96,8 @@ export class ZuletztGenutztService {
     this.eintraege.set([]);
   }
 
-  private lesen(): ZuletztGenutzt[] {
-    if (!this.aktiv || !this.angemeldet) {
+  private lesen(angemeldet = this.angemeldet): ZuletztGenutzt[] {
+    if (!this.aktiv || !angemeldet) {
       return [];
     }
     try {
