@@ -69,6 +69,18 @@ class KontoAnlegenFehlgeschlagen(Exception):
     """Keycloak hat das Konto nicht angelegt oder die Mail nicht verschickt."""
 
 
+class KeinEigenesTeam(Exception):
+    """Die Mitgliedschaft gibt es nicht oder sie gehoert nicht der aufrufenden Person."""
+
+
+@dataclass(frozen=True)
+class OffenerTeamlink:
+    """Was ein Mitglied von einem Teamlink seines Teams sieht: nur Code und Restplaetze."""
+
+    code: str
+    restplaetze: int
+
+
 class EinladungOhneTeam(Exception):
     """Die Einladung gehoert zu keinem Team (oder der Schalter teams wirkt nicht)."""
 
@@ -250,6 +262,34 @@ class EinladungService:
         if einladung.zustand(heute) is EinladungZustand.AKTIV:
             return info
         return info if konto and info.eigene_nummer is not None else None
+
+    def teamlink_fuer_mitglied(
+        self, konto: str, mitgliedschaft_id: uuid.UUID, heute: Optional[date] = None
+    ) -> Optional[OffenerTeamlink]:
+        """
+        "Leute einladen" unter "Meine Teams": ein aktiver Teamlink des eigenen Teams
+        (gleicher Name, gleiche Saison) mit seinen Restplaetzen, damit Mitglieder ihn
+        weitergeben. Die Mitgliedschaft sagt nicht, ueber welchen Link sie entstand;
+        deshalb der Link mit den meisten Restplaetzen. KeinEigenesTeam, wenn die
+        Mitgliedschaft nicht der Person gehoert; None ohne aktiven Link oder ohne
+        wirksamen Schalter teams (dann traete niemand bei). Eingeloest wird wie
+        bisher, die Plaetze zaehlen gegen dasselbe Kontingent.
+        """
+        eigene = (
+            next(
+                (m for m in self._teams.meine(konto) if m.id == mitgliedschaft_id), None
+            )
+            if self._teams is not None
+            else None
+        )
+        if eigene is None:
+            raise KeinEigenesTeam()
+        if not self.teams_wirksam:
+            return None
+        treffer = self._repository.offener_teamlink(
+            eigene.team_name, eigene.saison, heute or heute_utc()
+        )
+        return OffenerTeamlink(*treffer) if treffer is not None else None
 
     def einloesen(
         self,

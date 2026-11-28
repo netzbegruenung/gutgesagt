@@ -42,6 +42,30 @@
                 [attr.aria-label]="verlassenText + ': ' + team.team_name + ', Saison ' + team.saison"
                 (click)="verlassen(team)">{{ verlassenText }}</button>
 
+        <!-- Leute einladen: ein offener Teamlink genau dieses Teams, nur Adresse und Restplätze -->
+        <ng-container *ngIf="kannEinladen(team)">
+            <button mat-stroked-button type="button" class="team-einladen-knopf" data-testid="einladen"
+                    [attr.aria-expanded]="einladen.has(team.id)" [attr.aria-controls]="'einladen-' + team.id"
+                    [attr.aria-label]="einladenText + ': ' + team.team_name"
+                    (click)="einladenUmschalten(team)">{{ einladenText }}</button>
+            <div *ngIf="einladen.get(team.id) as e" class="team-einladen" [id]="'einladen-' + team.id" data-testid="einladen-feld">
+                <p *ngIf="e.art === 'laedt'" class="team-einladen-satz">Einen Moment …</p>
+                <p *ngIf="e.art === 'keiner'" class="team-einladen-satz" data-testid="einladen-keiner">{{ einladenKeinLink }}</p>
+                <p *ngIf="e.art === 'fehler'" class="team-einladen-satz meine-teams-fehler" data-testid="einladen-fehler">Der Link ließ sich gerade nicht laden. Bitte versuch es noch einmal.</p>
+                <ng-container *ngIf="e.art === 'link'">
+                    <p class="team-einladen-satz" [id]="'einladen-satz-' + team.id" data-testid="einladen-satz">{{ einladenSatz(team.team_name, e.plaetze) }}</p>
+                    <input class="team-einladen-link" type="text" readonly [value]="e.url" data-testid="einladen-link"
+                           [attr.aria-labelledby]="'einladen-satz-' + team.id" (focus)="$any($event.target).select()">
+                    <div class="team-einladen-aktionen">
+                        <button mat-flat-button color="primary" type="button" data-testid="einladen-kopieren"
+                                (click)="einladenKopieren(team)">{{ e.kopiert ? 'Kopiert' : 'Link kopieren' }}</button>
+                        <button *ngIf="kannTeilen" mat-stroked-button type="button" data-testid="einladen-teilen"
+                                (click)="einladenTeilen(team)">Teilen</button>
+                    </div>
+                </ng-container>
+            </div>
+        </ng-container>
+
         <!-- Team-Fortschritt und Team-Quest: nur fuer die aktuelle Saison, nur was der Server
              gerundet liefert; nie Team gegen Team. Quasi-live nur mit team_live, aus Stundenbloecken,
              die der Server vorberechnet (Jura-Akte 28.11.2026) -->

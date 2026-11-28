@@ -6,7 +6,7 @@ Was gespeichert wird und warum nicht mehr, steht in services/einladung_service.p
 
 import uuid
 from datetime import date
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from sqlalchemy import desc, select, update
 
@@ -73,6 +73,32 @@ class EinladungRepository:
             if zeile is not None:
                 session.expunge(zeile)
             return zeile
+
+    def offener_teamlink(
+        self, team_name: str, saison: str, heute: date
+    ) -> Optional[Tuple[str, int]]:
+        """
+        Code und Restplaetze eines aktiven Teamlinks dieses Teams (gleicher Name, gleiche
+        Saison): nicht abgeschaltet, nicht abgelaufen, nicht aufgebraucht. Bei mehreren
+        der mit den meisten Restplaetzen, dann der am laengsten gueltige. Keine Notiz,
+        keine Zaehler, keine anderen Links.
+        """
+        rest = EinladungZeile.erlaubte_einloesungen - EinladungZeile.einloesungen
+        abfrage = (
+            select(EinladungZeile.code, rest)
+            .where(
+                EinladungZeile.team_name == team_name,
+                EinladungZeile.team_saison == saison,
+                EinladungZeile.abgeschaltet.is_(False),
+                EinladungZeile.gueltig_bis >= heute,
+                EinladungZeile.einloesungen < EinladungZeile.erlaubte_einloesungen,
+            )
+            .order_by(desc(rest), desc(EinladungZeile.gueltig_bis), EinladungZeile.id)
+            .limit(1)
+        )
+        with self.db.get_session() as session:
+            zeile = session.execute(abfrage).first()
+            return (zeile[0], int(zeile[1])) if zeile is not None else None
 
     def schalten(
         self, einladung_id: uuid.UUID, abgeschaltet: bool

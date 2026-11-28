@@ -91,6 +91,15 @@ export interface MeineTeams {
 }
 
 /**
+ * „Leute einladen“ (GET /api/v1/teams/meine/{id}/teamlink): ein aktiver Teamlink des eigenen
+ * Teams, nur Code und Restplätze. Beide null: gerade kein Link offen.
+ */
+export interface OffenerTeamlink {
+  code: string | null;
+  restplaetze: number | null;
+}
+
+/**
  * Die eigenen Teams (Glossar „Team“): lesen, verlassen und die Einwilligung „Team
  * öffentlich am Namen zeigen“. Nur für die angemeldete Person selbst; fremde
  * Mitgliedschaften gibt keine Schnittstelle heraus, auch nicht für Admins.
@@ -109,6 +118,11 @@ export class TeamsService {
   /** „Team verlassen“: löscht die eigene Mitgliedschaft sofort (Widerruf). */
   verlassen(id: string): Observable<unknown> {
     return this.http.delete(`${this.baseUrl}/meine/${encodeURIComponent(id)}`);
+  }
+
+  /** „Leute einladen“: ein offener Teamlink des eigenen Teams (404: keine eigene Mitgliedschaft). */
+  teamlink(id: string): Observable<OffenerTeamlink> {
+    return this.http.get<OffenerTeamlink>(`${this.baseUrl}/meine/${encodeURIComponent(id)}/teamlink`);
   }
 
   /** Einwilligung geben (``zeigen`` true, mit der Kennung des gezeigten Wortlauts) oder zurücknehmen. */

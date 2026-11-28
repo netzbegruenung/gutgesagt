@@ -17,6 +17,23 @@ export const MEINE_TEAMS_TITEL = 'Meine Teams';
 /** Der Widerruf der Einwilligung für ein Team; löscht die Mitgliedschaft sofort. */
 export const TEAM_VERLASSEN = 'Team verlassen';
 
+/** „Leute einladen“ unter „Meine Teams“: zeigt einen offenen Teamlink des eigenen Teams. */
+export const TEAM_EINLADEN = 'Leute einladen';
+
+/** Es gibt gerade keinen aktiven Teamlink mit freien Plätzen für dieses Team. */
+export const TEAM_EINLADEN_KEIN_LINK = 'Gerade ist kein Einladungslink offen.';
+
+/** Satz über dem Teamlink; ``plaetze``: Restplätze dieses Links. */
+export function teamEinladenSatz(team: string, plaetze: number): string {
+  const rest = plaetze === 1 ? 'Noch 1 Platz.' : `Noch ${plaetze} Plätze.`;
+  return `Bring Leute mit: Über diesen Link kommen sie ins Team ${team}. ${rest}`;
+}
+
+/** Text, den das Teilen-Menü des Geräts zum Teamlink mitgibt. */
+export function teamEinladenTeilenText(team: string): string {
+  return `Komm ins Team ${team} bei Gut gesagt:`;
+}
+
 /**
  * Aufklapper unter den Knöpfen, wortgleich aus der juristischen Prüfung des Kurzwortlauts
  * (28.11.2026, Kennung `team-2026-11-28`): kein Pflichtteil der ersten Ebene. Der Kurzwortlaut
