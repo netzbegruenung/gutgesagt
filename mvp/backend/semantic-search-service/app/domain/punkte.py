@@ -1,8 +1,9 @@
 """
 Punkte in drei Stufen (ADR 0004, Ergaenzung 28.10.2026; GLOSSARY.md "Punkte", #352).
 
-- Tun bringt kleine Punkte, gedeckelt je Tag: ein Beitrag, der drei Tage ohne Sperre
-  steht, und ein Einwurf, der ausformuliert wurde (fuer die einwerfende Person). Dazu
+- Tun bringt kleine Punkte, gedeckelt je Tag: ein sichtbarer Beitrag und ein Einwurf,
+  der ausformuliert wurde (fuer die einwerfende Person), beide ab dem Speichern (ohne
+  Wartezeit seit dem 28.11.2026; eine Sperre nimmt die Punkte wieder). Dazu
   kommt seit dem 20.11.2026 ein kleiner Punkt je Stimme zu einem fremden Beitrag, mit
   eigenem Tagesdeckel (ADR 0004, Ergaenzung 20.11.2026).
 - Abgeschlossene Quests bringen mehr, ebenfalls je Tag gedeckelt.

@@ -46,7 +46,7 @@ also alles, was er zaehlt. Waehrend der Woche zeigt "Meine Teams" nur das Ziel, 
 Wochenende nur, ob es geschafft ist; ein verfehltes Ziel erwaehnt nichts. Nie Team
 gegen Team. Quest-Punkte (``quest_tage``, ADR 0004 Stufe 2) bekommt, wer zum Team
 gehoert, mit deckender Einwilligung, und in der Woche einen Beitrag gespeichert hat,
-der heute sichtbar und mindestens drei Tage alt ist; ob die Einwilligung "Punkte und
+der heute sichtbar ist (ab dem Speichern, ADR 0004 Ergaenzung 28.11.2026); ob die Einwilligung "Punkte und
 Meilensteine" gilt und seit wann die zum Spielgefuehl-Wortlaut mit Quest-Punkten
 (spielgefuehl-2026-11-28, nur mit wirksamem Schalter spielgefuehl_buehne), prueft services/punkte_service.py davor und reicht nur
 Beitraege ab dieser Einwilligung herein.
@@ -724,12 +724,12 @@ class TeamFortschrittService:
     # --- Quest-Punkte ----------------------------------------------------------
 
     def quest_tage(
-        self, kennung: str, beitraege: Iterable[datetime], grenze: datetime
+        self, kennung: str, beitraege: Iterable[datetime]
     ) -> Dict[date, int]:
         """
         Je Tag die Zahl der erreichten Team-Quests, fuer die die Person Quest-Punkte
-        bekommt; synchron. ``beitraege``: Zeitpunkte ihrer heute sichtbaren Beitraege;
-        es zaehlen nur die bis ``grenze`` (drei Tage ohne Sperre). Der Tag ist der
+        bekommt; synchron. ``beitraege``: Zeitpunkte ihrer heute sichtbaren Beitraege,
+        jeder zaehlt ab dem Speichern; ein gesperrter steht nicht darunter. Der Tag ist der
         Montag nach der Quest-Woche (Auswertung nach Wochenende).
         """
         if not self.quests_wirksam():
@@ -741,11 +741,7 @@ class TeamFortschrittService:
         erreicht = self._repository.erreichte_quests(
             list(eintritt), vor=wochenbeginn(self._heute())
         )
-        zeitpunkte = [
-            z.astimezone(timezone.utc)
-            for z in beitraege
-            if z.astimezone(timezone.utc) <= grenze
-        ]
+        zeitpunkte = [z.astimezone(timezone.utc) for z in beitraege]
         tage: Dict[date, int] = {}
         for quest in erreicht:
             ende = quest.woche + WOCHE

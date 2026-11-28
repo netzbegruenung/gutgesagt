@@ -4,8 +4,6 @@
         <ng-container *ngIf="stufe !== 'rangliste'">Nur du siehst deine Punkte.</ng-container>
         <ng-container *ngIf="stufe === 'rangliste'">Stehst du unter den ersten zehn der Rangliste, sehen die anderen Mitspielenden deine Punkte der Saison.</ng-container>
         Die meisten gibt es, wenn andere deine Beiträge nutzen oder ihnen zustimmen.
-        <!-- BEITRAG_WARTEZEIT in punkte_service.py: drei Tage (ADR 0004) -->
-        <span class="punkte-wartezeit">Punkte fürs Tun kommen, wenn dein Beitrag drei Tage steht.</span>
     </p>
     <ul class="punkte-stufen">
         <li class="punkte-stufe" data-stufe="wirkung">Wirkung bei anderen: <span class="punkte-wert">{{ punkte.wirkung }}</span></li>

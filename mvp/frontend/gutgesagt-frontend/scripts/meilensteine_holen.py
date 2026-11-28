@@ -45,7 +45,7 @@ AUSRUFEZEICHEN = (
 # Neutrale Alltagsmotive; keine Figuren, Waffen, Partei- oder Kirchensymbole.
 MOTIVE = [
     ("korb.svg", "assets/Basket/Flat/basket_flat.svg"),
-    ("sanduhr.svg", "assets/Hourglass not done/Flat/hourglass_not_done_flat.svg"),
+    ("setzling.svg", "assets/Seedling/Flat/seedling_flat.svg"),
     ("sprechblase.svg", "assets/Speech balloon/Flat/speech_balloon_flat.svg"),
     ("butter.svg", "assets/Butter/Flat/butter_flat.svg"),
     ("vogel.svg", "assets/Bird/Flat/bird_flat.svg"),
