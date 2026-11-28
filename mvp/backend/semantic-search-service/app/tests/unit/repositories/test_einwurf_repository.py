@@ -420,6 +420,41 @@ class TestGetById:
 
 
 @pytest.mark.unit
+class TestZuBeitrag:
+    def _abfragen(self, session, verknuepft, zeilen):
+        links = MagicMock()
+        links.filter.return_value = links
+        links.order_by.return_value = links
+        links.all.return_value = verknuepft
+        einwuerfe = MagicMock()
+        einwuerfe.filter.return_value = einwuerfe
+        einwuerfe.all.return_value = zeilen
+        session.query.side_effect = [links, einwuerfe]
+
+    def test_ohne_verknuepfung_leer_ohne_zweite_abfrage(self, repository, session):
+        self._abfragen(session, [], [])
+
+        assert repository.zu_beitrag(uuid.uuid4(), "alice") == []
+        assert session.query.call_count == 1
+
+    def test_einwuerfe_in_reihenfolge_der_verknuepfung(self, repository, session):
+        erster, zweiter = _zeile(), _zeile()
+        # Die Datenbank liefert die Einwuerfe in beliebiger Reihenfolge.
+        self._abfragen(
+            session, [(erster.id,), (zweiter.id,), (erster.id,)], [zweiter, erster]
+        )
+        with patch.object(
+            EinwurfRepository,
+            "_mit_saetzen_und_ausformuliert_in",
+            return_value=[{"id": "a"}, {"id": "b"}],
+        ) as anhaengen:
+            ergebnis = repository.zu_beitrag(uuid.uuid4(), "alice")
+
+        assert ergebnis == [{"id": "a"}, {"id": "b"}]
+        assert anhaengen.call_args.args[1:] == ([erster, zweiter], "alice")
+
+
+@pytest.mark.unit
 class TestSatzSpeichern:
     @pytest.fixture(autouse=True)
     def _zeitpunkt(self, session):

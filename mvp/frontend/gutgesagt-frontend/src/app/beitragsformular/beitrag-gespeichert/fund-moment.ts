@@ -40,6 +40,15 @@ export function nameInDerKette(eigen: boolean | null | undefined, name: string |
  * Ergebnisseite ohnehin laedt. Eine Team-Zeile gibt es nicht (Wortlaut liegt bei Jura).
  */
 export function fundKette(einwurf: Einwurf, beitragId: string): FundZeile[] | null {
+  return fundKetteMit(einwurf, beitragId, 'dir');
+}
+
+/**
+ * Wie fundKette, aber mit dem Namen der Person, die ausformuliert hat, fuer die
+ * Beitragsseite: dort ist das der Autor des Beitrags, nicht zwingend die Person, die
+ * ihn ansieht. Ohne Namen (null) faellt die letzte Zeile weg.
+ */
+export function fundKetteMit(einwurf: Einwurf, beitragId: string, ausformuliertVon: string | null): FundZeile[] | null {
   const link = (einwurf.links ?? []).find((verknuepfung) => verknuepfung.content_id === beitragId);
   const satz = link?.draft_id ? (einwurf.drafts ?? []).find((s) => s.id === link.draft_id) : undefined;
   if (!satz) {
@@ -54,7 +63,9 @@ export function fundKette(einwurf: Einwurf, beitragId: string): FundZeile[] | nu
   if (destillierer) {
     zeilen.push({ icon: KETTEN_ICONS.destillieren, wer: 'auf den Punkt gebracht von', name: destillierer });
   }
-  zeilen.push({ icon: KETTEN_ICONS.verfassen, wer: 'ausformuliert von', name: 'dir' });
+  if (ausformuliertVon) {
+    zeilen.push({ icon: KETTEN_ICONS.verfassen, wer: 'ausformuliert von', name: ausformuliertVon });
+  }
   return zeilen;
 }
 

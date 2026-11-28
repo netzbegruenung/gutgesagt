@@ -295,6 +295,33 @@ async def eigene_einwuerfe_laden(
         )
 
 
+@router.get("/zuBeitrag/{content_id}", response_model=List[EinwurfResponse])
+async def einwuerfe_zu_beitrag(
+    content_id: uuid.UUID,
+    aufrufer: Aufrufer = Depends(get_aufrufer),
+    repository: EinwurfRepository = Depends(get_einwurf_repository),
+) -> List[EinwurfResponse]:
+    """
+    Die Einwuerfe, die in einem Beitrag ausformuliert sind, aelteste Verknuepfung zuerst.
+
+    Daraus zeigt die Beitragsseite die Kette „gefunden von · auf den Punkt gebracht
+    von · ausformuliert von“. Dieselben Angaben wie ``GET /{id}`` (Anzeigenamen und
+    Kennzeichen, Kennungen nur fuer Admins), nur ueber den Beitrag gefunden; ohne
+    Anmeldung nichts (401), wie der ganze Fangkorb.
+    """
+    person = _angemeldete_person(aufrufer.kennung)
+    try:
+        rows = repository.zu_beitrag(content_id, person)
+    except Exception as e:
+        logger.error(
+            f"Fehler in GET /rawinput/zuBeitrag: {type(e).__name__}", exc_info=True
+        )
+        raise HTTPException(
+            status_code=500, detail="Die Herkunft konnte nicht geladen werden."
+        )
+    return await _einwuerfe_fuer_aufrufer(rows, aufrufer)
+
+
 @router.get("/{einwurf_id}", response_model=EinwurfResponse)
 async def einwurf_laden(
     einwurf_id: uuid.UUID,

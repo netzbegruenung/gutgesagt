@@ -257,6 +257,38 @@ class EinwurfRepository:
             )
             raise
 
+    def zu_beitrag(
+        self, content_id: uuid.UUID, current_user: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Die Einwuerfe, die in diesem Beitrag ausformuliert sind, aelteste Verknuepfung
+        zuerst, mit allen Saetzen und Ausformuliert-in-Eintraegen. Fuer die Kette an der
+        Beitragsseite; leer, wenn der Beitrag nicht aus dem Fangkorb kommt.
+        """
+        try:
+            with self.db.get_session() as session:
+                verknuepft = (
+                    session.query(AusformuliertIn.raw_input_id)
+                    .filter(AusformuliertIn.content_id == content_id)
+                    .order_by(AusformuliertIn.created_at)
+                    .all()
+                )
+                ids = list(dict.fromkeys(eintrag[0] for eintrag in verknuepft))
+                if not ids:
+                    return []
+                rows = session.query(Einwurf).filter(Einwurf.id.in_(ids)).all()
+                reihenfolge = {einwurf_id: i for i, einwurf_id in enumerate(ids)}
+                rows.sort(key=lambda row: reihenfolge[row.id])
+                return self._mit_saetzen_und_ausformuliert_in(
+                    session, rows, current_user
+                )
+        except Exception as e:
+            logger.error(
+                f"Fehler beim Lesen der Einwuerfe zu einem Beitrag: {type(e).__name__}",
+                exc_info=True,
+            )
+            raise
+
     def mit_gleichem_link(
         self, url: str, current_user: Optional[str] = None
     ) -> List[Dict[str, Any]]:

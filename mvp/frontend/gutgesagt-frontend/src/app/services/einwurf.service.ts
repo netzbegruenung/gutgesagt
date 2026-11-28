@@ -218,6 +218,14 @@ export class EinwurfService {
     });
   }
 
+  /**
+   * Die Einwuerfe, die in einem Beitrag ausformuliert sind, aelteste Verknuepfung zuerst;
+   * leer, wenn der Beitrag nicht aus dem Fangkorb kommt. Nur angemeldet (sonst 401).
+   */
+  zuBeitrag(contentId: string): Observable<Einwurf[]> {
+    return this.http.get<Einwurf[]>(`${this.baseApiUrl}/zuBeitrag/${encodeURIComponent(contentId)}`);
+  }
+
   /** Ein Einwurf mit allen Saetzen und dem eigenen als own_draft. */
   einwurfLaden(id: string): Observable<Einwurf> {
     return this.http.get<Einwurf>(this.einwurfUrl(id));
