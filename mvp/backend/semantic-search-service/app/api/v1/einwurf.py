@@ -35,6 +35,7 @@ from domain.models.einwurf import (
     EinwurfNichtGefunden,
     EinwurfWeg,
     EinwurfStatus,
+    SatzNichtGefunden,
     UebergangNichtErlaubt,
 )
 from dtos.einwurf import (
@@ -68,6 +69,7 @@ logger = logging.getLogger(__name__)
 
 NICHT_GEFUNDEN = "Diesen Einwurf gibt es nicht."
 BEITRAG_FEHLT = "Diesen Beitrag gibt es nicht."
+SATZ_FEHLT = "Diesen Satz gibt es zu diesem Einwurf nicht (mehr)."
 
 
 def _einwerfende_person(x_user: Optional[str]) -> Optional[str]:
@@ -444,8 +446,9 @@ async def update_status(
     ``require_admin``. Das BFF entfernt den Header aus jeder Client-Anfrage.
 
     ``processed`` schreibt in derselben Transaktion die Verknuepfung mit dem
-    Beitrag (neu gespeichert oder vorhanden), seinem Typ und dem Satz des
-    Ausformulierers.
+    Beitrag (neu gespeichert oder vorhanden), seinem Typ und dem ausformulierten Satz:
+    ``draft_id``, auch ein fremder Satz zu diesem Einwurf (sonst 422), ohne Angabe
+    der eigene Satz. Die Art.-9-Einwilligung braucht die ausformulierende Person wie bisher.
     Erlaubt: discarded aus open oder in_progress, processed aus open, in_progress
     oder discarded; eine Wiederholung desselben Ziels ist unschaedlich. Den
     Beitrag hinter ``content_id`` muss es mit passendem Typ geben, sonst 422.
@@ -483,6 +486,7 @@ async def update_status(
             request.content_id,
             request.content_type.value if request.content_type else None,
             ist_admin=aufrufer.ist_admin,
+            draft_id=request.draft_id,
         )
         # Ohne Zustand (#507): Der Beitrag ist eben geprueft, und die Liste laedt neu.
         return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]
@@ -490,6 +494,8 @@ async def update_status(
         raise
     except EinwurfNichtGefunden:
         raise HTTPException(status_code=404, detail=NICHT_GEFUNDEN)
+    except SatzNichtGefunden:
+        raise HTTPException(status_code=422, detail=SATZ_FEHLT)
     except AktionNichtErlaubt:
         raise HTTPException(
             status_code=403,

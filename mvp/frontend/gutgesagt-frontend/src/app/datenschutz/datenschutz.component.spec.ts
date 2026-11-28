@@ -1229,6 +1229,14 @@ describe('DatenschutzComponent: Spielgefühl', () => {
     );
     expect(punkte).toContain('und „Erste 10 Bewertungen“');
   });
+
+  // Jura 28.11.: Punkte fürs Tun und die Wegmarke ohne Wartezeit (ADR 0004, Ergänzung 28.11.2026)
+  it('Punkte: keine drei Tage Wartezeit mehr, eine Sperre nimmt die Punkte wieder', () => {
+    const punkte = abschnittIn(seiteMit(false), 'Punkte');
+    expect(punkte).toContain('dein erster Beitrag, der heute sichtbar ist,');
+    expect(punkte).not.toContain('mindestens drei Tage alt');
+    expect(punkte).toContain('Wird ein Beitrag gesperrt oder gelöscht, fallen seine Punkte wieder weg.');
+  });
 });
 
 /**
@@ -1498,7 +1506,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
 
     expect(text).toContain('und ihnen zustimmen. ' + PUNKTE_QUESTS + ' Kopiert oder nutzt jemand');
     expect(text).toContain(
-      'aus deinen sichtbaren Beiträgen und den Zählern daran und aus den Wochensummen deiner Teams. Eigene Kopien',
+      'aus deinen sichtbaren Beiträgen und den Zählern daran und aus den Wochensummen deiner Teams. Wird ein Beitrag gesperrt oder gelöscht, fallen seine Punkte wieder weg. Eigene Kopien',
     );
   });
 
@@ -1513,7 +1521,8 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
       expect(text).not.toContain('Quest-Punkten zugestimmt');
       expect(text).not.toContain('Wochensummen deiner Teams');
       expect(text).toContain('und ihnen zustimmen. Kopiert oder nutzt jemand');
-      expect(text).toContain('aus deinen sichtbaren Beiträgen und den Zählern daran. Eigene Kopien');
+      // Jura 28.11.: Punkte fürs Tun ohne Wartezeit, eine Sperre nimmt sie wieder
+      expect(text).toContain('aus deinen sichtbaren Beiträgen und den Zählern daran. Wird ein Beitrag gesperrt oder gelöscht, fallen seine Punkte wieder weg. Eigene Kopien');
     });
   }
 

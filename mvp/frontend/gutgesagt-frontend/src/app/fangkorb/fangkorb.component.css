@@ -67,22 +67,38 @@
   color: var(--text-leise);
 }
 
-/* Etwas einwerfen: schwebend unten rechts, ueber der Liste */
-.einwerfen-fab {
-  position: fixed;
-  right: 16px;
-  /* Ueber der unteren Leiste der Hauptnavigation, nicht auf „Meine“ und „Mehr“ */
-  bottom: calc(var(--unterleiste-sichtbar, 0px) + 16px);
-  z-index: var(--z-index-fixed, 1030);
-  --mat-fab-container-color: var(--primaer);
-  --mat-fab-foreground-color: #fff;
-  background-color: var(--primaer);
-  color: #fff;
+/* Einwerfen oben ueber den Tabs: am Handy volle Breite, Form wie "Ausformulieren" auf den
+   Karten (.einwurf-primaer: 44 px hoch, 8 px Rundung, kraeftige Schrift). Die Farbe kommt aus
+   .gutgesagt-primary-dark, im Dunkeln dieselbe --primaer wie jeder volle Knopf, nicht heller. */
+.einwerfen-zeile {
+  margin-bottom: 12px;
 }
 
-/* Platz, damit der FAB die letzte Karte nicht verdeckt */
-.fangkorb {
-  padding-bottom: 88px;
+.einwerfen-knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 44px;
+  padding: 0 24px;
+  font-weight: 600;
+  /* Den Fokus zeigt der Ring; Materials Fokus-Schleier hellte den Knopf im Dunkeln auf
+     (Weiss auf dem Schleier nur 3,5:1) */
+  --mat-button-protected-focus-state-layer-opacity: 0;
+}
+
+/* Wie .knopf-icon auf den Karten */
+.einwerfen-knopf .knopf-icon {
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  font-size: 18px;
+}
+
+/* Fokus deutlich auf dem gruenen Grund: Ring mit Abstand in der Akzentfarbe */
+.einwerfen-knopf:focus-visible {
+  outline: 2px solid var(--akzent-tanne);
+  outline-offset: 2px;
 }
 
 .dreiklang {
@@ -182,6 +198,7 @@
 /* Ab Tablet: Tabs, Filter und Liste in derselben Lesespalte, linksbuendig im Seitenrahmen
    (Designrunde 12.11.); die Filter brechen um, statt seitlich zu scrollen (#512). */
 @media (min-width: 600px) {
+  .einwerfen-zeile,
   .guidance,
   .filterleiste,
   .karten,
@@ -228,14 +245,7 @@
   padding-top: 8px;
 }
 
-.einwerfen-knopf {
-  --mat-button-filled-container-color: var(--primaer);
-  --mat-button-filled-label-text-color: #fff;
-  width: 100%;
-  height: 44px;
-  font-weight: 600;
-}
-
+.fangkorb--seitenleiste .einwerfen-zeile,
 .fangkorb--seitenleiste .guidance,
 .fangkorb--seitenleiste .filterleiste,
 .fangkorb--seitenleiste .karten,

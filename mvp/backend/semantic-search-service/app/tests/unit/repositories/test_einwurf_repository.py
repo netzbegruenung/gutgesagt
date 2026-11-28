@@ -19,6 +19,7 @@ from domain.models.einwurf import (
     EinwurfNichtGefunden,
     EinwurfWeg,
     EinwurfStatus,
+    SatzNichtGefunden,
     UebergangNichtErlaubt,
 )
 from repositories.einwurf_repository import GLEICHER_LINK_SEITE, EinwurfRepository
@@ -682,6 +683,51 @@ class TestStatusSetzen:
         assert parameter["content_type"] == "generic_text"
         bedingungen = " ".join(_sql(b) for b in query.filter.call_args.args)
         assert "raw_input_drafts.user_id =" in bedingungen
+
+    def test_ausformuliert_in_nimmt_gewaehlten_fremden_satz(self, repository, session):
+        """Mit fremdem Satz ausformulieren (Entscheidung 28.11.2026): die gewaehlte
+        Satz-ID, geprueft am Einwurf, nicht an der Person."""
+        zeile = _zeile(status=EinwurfStatus.IN_PROGRESS.value)
+        query = _gesperrte_zeile(session, zeile)
+        fremder_satz = uuid.uuid4()
+        query.scalar.return_value = fremder_satz
+
+        repository.set_status(
+            zeile.id,
+            EinwurfStatus.PROCESSED,
+            "bob",
+            uuid.uuid4(),
+            "commentary",
+            draft_id=fremder_satz,
+        )
+
+        (statement,) = session.execute.call_args.args
+        assert statement.compile().params["draft_id"] == fremder_satz
+        assert statement.compile().params["created_by"] == "bob"
+        bedingungen = " ".join(_sql(b) for b in query.filter.call_args.args)
+        assert "raw_input_drafts.id =" in bedingungen
+        assert "raw_input_drafts.raw_input_id =" in bedingungen
+        assert "raw_input_drafts.user_id" not in bedingungen
+        session.commit.assert_called_once()
+
+    def test_satz_eines_anderen_einwurfs_oder_geloescht_wirft(
+        self, repository, session
+    ):
+        zeile = _zeile(status=EinwurfStatus.IN_PROGRESS.value)
+        query = _gesperrte_zeile(session, zeile)
+        query.scalar.return_value = None
+
+        with pytest.raises(SatzNichtGefunden):
+            repository.set_status(
+                zeile.id,
+                EinwurfStatus.PROCESSED,
+                "bob",
+                uuid.uuid4(),
+                draft_id=uuid.uuid4(),
+            )
+
+        session.execute.assert_not_called()
+        session.commit.assert_not_called()
 
     def test_verarbeitet_ohne_beitrag_wirft_vor_der_datenbank(
         self, repository, session

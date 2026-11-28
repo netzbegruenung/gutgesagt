@@ -24,6 +24,7 @@ from domain.models.einwurf import (
     EinwurfNichtGefunden,
     EinwurfWeg,
     EinwurfStatus,
+    SatzNichtGefunden,
     UebergangNichtErlaubt,
     status_nach_satz,
     status_ohne_saetze,
@@ -519,6 +520,7 @@ class EinwurfRepository:
         content_type: Optional[str] = None,
         *,
         ist_admin: bool = False,
+        draft_id: Optional[uuid.UUID] = None,
     ) -> Dict[str, Any]:
         """
         Status setzen; bei processed zugleich den Ausformuliert-in-Eintrag schreiben.
@@ -527,8 +529,10 @@ class EinwurfRepository:
         einen Einwurf ohne Einwerfer.
 
         Der Ausformuliert-in-Eintrag haelt fest, wer verknuepft hat (der Ausformulierer), welchen
-        Beitragstyp der Beitrag hat und welcher Satz ausformuliert wurde - der des
-        Ausformulierers (``draft_id``), sofern er einen gespeichert hat.
+        Beitragstyp der Beitrag hat und welcher Satz ausformuliert wurde (``draft_id``):
+        der gewaehlte, auch ein fremder Satz zu diesem Einwurf (Entscheidung
+        28.11.2026); ohne Angabe der des Ausformulierers, sofern er einen gespeichert
+        hat. Gespeichert wird nur die vorhandene Satz-ID, kein neues Personenfeld.
 
         Alles in einer Transaktion, die Zeile ist dabei gesperrt (FOR UPDATE),
         damit zwei gleichzeitige Wechsel sich nicht ueberschreiben. Der
@@ -537,6 +541,7 @@ class EinwurfRepository:
 
         Raises:
             EinwurfNichtGefunden: den Einwurf gibt es nicht
+            SatzNichtGefunden: den gewaehlten Satz gibt es zu diesem Einwurf nicht
             AktionNichtErlaubt: verwerfen will weder der Einwerfer noch ein Admin
             UebergangNichtErlaubt: der Wechsel ist aus dem aktuellen Status nicht erlaubt
         """
@@ -557,10 +562,14 @@ class EinwurfRepository:
 
                 row.status = neuer_status.value
                 if neuer_status == EinwurfStatus.PROCESSED:
-                    draft_id = self._eigener_satz_id(session, raw_input_id, user_id)
+                    satz_id = (
+                        self._satz_des_einwurfs_id(session, raw_input_id, draft_id)
+                        if draft_id is not None
+                        else self._eigener_satz_id(session, raw_input_id, user_id)
+                    )
                     session.execute(
                         self._ausformuliert_in_einfuegen(
-                            raw_input_id, content_id, user_id, draft_id, content_type
+                            raw_input_id, content_id, user_id, satz_id, content_type
                         )
                     )
                 session.commit()
@@ -570,7 +579,12 @@ class EinwurfRepository:
                 return self._mit_saetzen_und_ausformuliert_in(session, [row], user_id)[
                     0
                 ]
-        except (EinwurfNichtGefunden, AktionNichtErlaubt, UebergangNichtErlaubt):
+        except (
+            EinwurfNichtGefunden,
+            SatzNichtGefunden,
+            AktionNichtErlaubt,
+            UebergangNichtErlaubt,
+        ):
             raise
         except Exception as e:
             logger.error(
@@ -717,6 +731,27 @@ class EinwurfRepository:
             )
             .scalar()
         )
+
+    @staticmethod
+    def _satz_des_einwurfs_id(
+        session, raw_input_id: uuid.UUID, draft_id: uuid.UUID
+    ) -> uuid.UUID:
+        """
+        Die gewaehlte Satz-ID, wenn der Satz zu genau diesem Einwurf gehoert und noch
+        existiert; von wem er ist, spielt keine Rolle. Saetze kennen kein Sperren oder
+        Verwerfen: Ein geleerter oder mit dem Konto geloeschter Satz hat keine Zeile mehr.
+
+        Raises:
+            SatzNichtGefunden: kein solcher Satz an diesem Einwurf
+        """
+        satz_id = (
+            session.query(Satz.id)
+            .filter(Satz.id == draft_id, Satz.raw_input_id == raw_input_id)
+            .scalar()
+        )
+        if satz_id is None:
+            raise SatzNichtGefunden(draft_id)
+        return satz_id
 
     def _mit_saetzen_und_ausformuliert_in(
         self, session, rows: Sequence[Einwurf], current_user: Optional[str]

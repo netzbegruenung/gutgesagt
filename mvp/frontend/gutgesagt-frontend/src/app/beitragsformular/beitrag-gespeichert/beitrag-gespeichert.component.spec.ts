@@ -8,7 +8,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TEILEN_LINK_KOPIERT, TEILEN_NAVIGATOR, TeilenNavigator } from '../../shared/teilen.service';
 
 import { BeitragGespeichertComponent, EINWURF_NICHT_MIT_NEUEM_VERKNUEPFT, beitragLink } from './beitrag-gespeichert.component';
-import { GespeichertZustand, gespeichertEltern, lueckeZuMomentSatz, mitLueckeZuGezeigt } from './gespeichert-adresse';
+import { GespeichertZustand, gespeichertEltern, lueckeZuMomentSatz, mitFundMomentGezeigt, mitLueckeZuGezeigt } from './gespeichert-adresse';
+import { fundKette, fundMomentAnsage, nameInDerKette } from './fund-moment';
 import { FunktionenService } from '../../services/funktionen.service';
 import { FEIER_AUDIO, FEIER_TON_SCHLUESSEL } from '../../shared/feier/feier-ton.service';
 import { CommentaryService } from '../../services/commentary.service';
@@ -457,6 +458,170 @@ describe('BeitragGespeichertComponent', () => {
         lueckeZuGezeigt: true,
       });
       expect(mitLueckeZuGezeigt(null)).toEqual({ lueckeZuGezeigt: true });
+    });
+  });
+
+  describe('Fund-Moment (V4, Entscheidung 28.11.2026)', () => {
+    /** Ein Einwurf, aus dessen Satz s-1 eben der Beitrag k-1 entstanden ist; Beispielnamen. */
+    function ausgeformt(overrides: Partial<Einwurf> = {}): Einwurf {
+      return {
+        id: 'e-1',
+        ist_eigener_einwurf: false,
+        submitted_by_name: 'Mira K.',
+        drafts: [
+          { id: 's-0', user_id: null, user_name: 'Lena', ist_eigener_satz: false, sentence: 'Anderer Satz', updated_at: '2026-11-28T09:00:00Z' },
+          { id: 's-1', user_id: null, user_name: 'Jonas', ist_eigener_satz: true, sentence: 'Tempolimit spart sofort.', updated_at: '2026-11-28T10:00:00Z' },
+        ],
+        links: [{ content_id: 'k-1', content_type: 'commentary', draft_id: 's-1', processed_by: null, processed_at: '2026-11-28T10:05:00Z' }],
+        ...overrides,
+      } as Einwurf;
+    }
+
+    function zeilen(): string[] {
+      return Array.from(seite().querySelectorAll('.fund-zeile')).map((z) => z.textContent!.replace(/\s+/g, ' ').trim());
+    }
+
+    it('zeigt Keim, Überschrift und die Kette mit den Namen von Karte und Satz', async () => {
+      geladenerEinwurf = of(ausgeformt());
+      await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const moment = seite().querySelector('.fund-moment')!;
+      expect(moment).not.toBeNull();
+      expect(moment.querySelector('app-feier-keim[aria-hidden="true"]')).not.toBeNull();
+      const titel = moment.querySelector('h2') as HTMLElement;
+      expect(titel.textContent!.trim()).toBe('Aus dem Fund ist ein Beitrag geworden.');
+      expect(zeilen()).toEqual([
+        '📥 gefunden von Mira K.',
+        '⚗️ auf den Punkt gebracht von dir',
+        '🖋️ ausformuliert von dir',
+      ]);
+      expect(document.activeElement).toBe(titel);
+      expect(seite().querySelector('[aria-live="polite"].luecke-zu-ansage')!.textContent!.trim()).toBe(
+        'Aus dem Fund ist ein Beitrag geworden. Gefunden von Mira K., auf den Punkt gebracht von dir, ausformuliert von dir.',
+      );
+      // Ton aus: kein Umschalter, kein Klang; keine Team-Zeile
+      expect(moment.querySelector('app-feier-ton-schalter')).toBeNull();
+      expect(audio).not.toHaveBeenCalled();
+      expect(moment.textContent).not.toContain('Team');
+      // Statt der Quittung
+      expect(seite().querySelector('.gespeichert-kopf')).toBeNull();
+    });
+
+    it('stellt "Nächster Einwurf" und "Zum Fangkorb" in den Moment, nicht nach unten', async () => {
+      geladenerEinwurf = of(ausgeformt());
+      await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
+      const navigieren = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+
+      const oben = Array.from(seite().querySelectorAll('.fund-moment-knoepfe > *')).map((k) => k.textContent!.trim());
+      expect(oben).toEqual(['Nächster Einwurf', 'Zum Fangkorb']);
+      expect(knoepfe()).toEqual(['Teilen', 'Meine Beiträge']);
+
+      (seite().querySelector('.fund-moment .zum-fangkorb') as HTMLButtonElement).click();
+      expect(navigieren).toHaveBeenCalledOnceWith(['/fangkorb']);
+      (seite().querySelector('.fund-moment .naechster-einwurf') as HTMLButtonElement).click();
+      expect(uebergabe.zumNaechstenAusformulieren).toHaveBeenCalledOnceWith('e-1');
+      sessionStorage.removeItem(FILTER_SCHLUESSEL);
+    });
+
+    it('nennt beim fremden Satz (Mit diesem Satz ausformulieren) dessen Person', async () => {
+      geladenerEinwurf = of(
+        ausgeformt({
+          links: [{ content_id: 'k-1', content_type: 'commentary', draft_id: 's-0', processed_by: null, processed_at: '2026-11-28T10:05:00Z' }],
+        }),
+      );
+      await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
+
+      expect(zeilen()[1]).toBe('⚗️ auf den Punkt gebracht von Lena');
+    });
+
+    it('nennt beim eigenen Einwurf "von dir" und führt zu den eigenen Einwürfen', async () => {
+      geladenerEinwurf = of(ausgeformt({ ist_eigener_einwurf: true }));
+      await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
+
+      expect(zeilen()[0]).toBe('📥 gefunden von dir');
+      expect(seite().querySelector('.fund-moment .zu-meinen-einwuerfen')).not.toBeNull();
+    });
+
+    it('vermerkt den Moment im Verlaufseintrag und zeigt ihn danach nicht noch einmal', async () => {
+      routerEvents = new Subject<unknown>();
+      const ersetzen = spyOn(window.history, 'replaceState');
+      geladenerEinwurf = of(ausgeformt());
+      await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
+      routerEvents.next(new NavigationEnd(1, '/x', '/x'));
+      expect(ersetzen.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ fundMomentGezeigt: true }));
+
+      TestBed.resetTestingModule();
+      routerEvents = null;
+      await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true, fundMomentGezeigt: true });
+      expect(seite().querySelector('.fund-moment')).toBeNull();
+      expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+    });
+
+    it('bleibt bei der Quittung ohne Satz an der Verknüpfung, ohne Verknüpfung oder nach dem Neuladen', async () => {
+      geladenerEinwurf = of(ausgeformt({ links: [{ content_id: 'k-1', content_type: 'commentary', draft_id: null, processed_by: null, processed_at: '' }] }));
+      await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
+      expect(seite().querySelector('.fund-moment')).toBeNull();
+      expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+
+      TestBed.resetTestingModule();
+      geladenerEinwurf = of(ausgeformt());
+      await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: false });
+      expect(seite().querySelector('.fund-moment')).toBeNull();
+
+      TestBed.resetTestingModule();
+      await oeffnen({ einwurf: 'e-1' });
+      expect(seite().querySelector('.fund-moment')).toBeNull();
+      expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+    });
+
+    it('zeigt die Quittung, wenn der Einwurf nicht ladbar ist', async () => {
+      geladenerEinwurf = throwError(() => ({ status: 500 }));
+      await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
+      expect(seite().querySelector('.fund-moment')).toBeNull();
+      expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+    });
+
+    it('zeigt nichts, solange der Einwurf laedt: kein Springen von der Quittung zum Moment', async () => {
+      const einwurf$ = new Subject<Einwurf>();
+      geladenerEinwurf = einwurf$;
+      await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
+      expect(seite().querySelector('.gespeichert-kopf')).toBeNull();
+      expect(seite().querySelector('.fund-moment')).toBeNull();
+
+      einwurf$.next(ausgeformt());
+      fixture.detectChanges();
+      expect(seite().querySelector('.fund-moment')).not.toBeNull();
+    });
+
+    it('nennt Personen ohne Namen "jemandem" und laesst Unbekannte weg', () => {
+      expect(nameInDerKette(true, 'Mira K.')).toBe('dir');
+      expect(nameInDerKette(false, 'Mira K.')).toBe('Mira K.');
+      expect(nameInDerKette(false, null)).toBe('jemandem');
+      expect(nameInDerKette(false, '  ')).toBe('jemandem');
+      expect(nameInDerKette(null, null)).toBeNull();
+
+      const ohneEinwerfer = fundKette(ausgeformt({ ist_eigener_einwurf: null, submitted_by_name: null }), 'k-1')!;
+      expect(ohneEinwerfer.map((z) => z.wer)).toEqual(['auf den Punkt gebracht von', 'ausformuliert von']);
+
+      const fremderSatz = ausgeformt({
+        drafts: [{ id: 's-1', user_id: null, user_name: null, ist_eigener_satz: false, sentence: 'X', updated_at: '' }],
+      });
+      expect(fundKette(fremderSatz, 'k-1')![1].name).toBe('jemandem');
+      expect(fundMomentAnsage(fundKette(fremderSatz, 'k-1')!)).toBe(
+        'Aus dem Fund ist ein Beitrag geworden. Gefunden von Mira K., auf den Punkt gebracht von jemandem, ausformuliert von dir.',
+      );
+    });
+
+    it('gilt nur fuer die Verknuepfung mit genau diesem Beitrag', () => {
+      expect(fundKette(ausgeformt(), 'anderer')).toBeNull();
+      expect(fundKette(ausgeformt({ drafts: [] }), 'k-1')).toBeNull();
+    });
+
+    it('der Vermerk ergaenzt den Verlaufseintrag, ohne ihn zu ersetzen', () => {
+      expect(mitFundMomentGezeigt({ navigationId: 3 })).toEqual({ navigationId: 3, fundMomentGezeigt: true });
+      expect(mitFundMomentGezeigt(undefined)).toEqual({ fundMomentGezeigt: true });
     });
   });
 

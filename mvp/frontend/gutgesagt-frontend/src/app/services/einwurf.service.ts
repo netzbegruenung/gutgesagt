@@ -333,6 +333,7 @@ export class EinwurfService {
     status: DestillierStatus,
     contentId?: string,
     contentType?: BeitragsTyp,
+    draftId?: string | null,
   ): Observable<Einwurf> {
     const body: Record<string, string> = { status };
     if (contentId) {
@@ -340,6 +341,10 @@ export class EinwurfService {
     }
     if (contentType) {
       body['content_type'] = contentType;
+    }
+    // Der ausformulierte Satz, auch ein fremder; ohne ihn nimmt der Server den eigenen.
+    if (draftId) {
+      body['draft_id'] = draftId;
     }
     return this.http.patch<Einwurf>(`${this.einwurfUrl(id)}/status`, body);
   }

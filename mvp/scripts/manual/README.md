@@ -115,6 +115,36 @@ und nach der Umstellung gleich). Ist die Umstellung auf Test und Produktion gela
 entfaellt der Uebergang fuer den unbenannten Vektor im Dienst
 (`QdrantEmbeddingsManager._vektorname_aus`).
 
+## Themen zuordnen (im semantic-search-Container)
+
+`themen_zuordnen.py [--ausfuehren] [--datei LISTE]` – **schreibend mit `--ausfuehren`.**
+Einmalig fuer einen Bestand: ordnet Aussagen ohne Thema die Themen aus einer JSON-Liste
+zu (`[{"wortlaut": "...", "themen": ["klima"]}, ...]`). Fuer die Startaussagen liegt
+`themen_zuordnung_startbestand.json` daneben (274 Eintraege; `teil` A = sicher auf Prod,
+B = nur mit Paket 101–300; `sicherheit: mittel` ist nur ein Vermerk, gesetzt wird auch
+das). Abgleich exakt nach normalisiertem Wortlaut wie in der Dublettenpruefung, kein
+Vektorvergleich. Gesetzt wird nur an Aussagen ohne Thema, nie ueberschrieben, ueber
+`AussageThemenService.ergaenzen` (Pruefung wie `PUT /statement/themen/zuordnen`,
+Zuordnungsart von Hand). Eine Liste mit unbekanntem Schluessel oder doppeltem Wortlaut
+bricht vorher ab (Exit 2). Ohne `--ausfuehren` nur der Bericht: `gefunden`,
+`gesetzt` (wuerde gesetzt), `schon_mit_thema`, `nicht_gefunden` samt Wortlauten und je
+Teil. Idempotent. Erst nach dem Ausrollen der Version laufen lassen, die das Skript
+mitbringt (sonst ModuleNotFoundError, nichts geschrieben); auf Prod vorher ein Backup
+(`mvp/scripts/backup/backup.sh`).
+
+Der Skripttext geht per `-c` hinein, damit stdin fuer die Liste frei bleibt:
+
+```bash
+BASIS=https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual
+curl -fsSLO "$BASIS/themen_zuordnen.py"
+curl -fsSLO "$BASIS/themen_zuordnung_startbestand.json"
+docker exec -i gutgesagt-semantic-search python -c "$(cat themen_zuordnen.py)" < themen_zuordnung_startbestand.json
+docker exec -i gutgesagt-semantic-search python -c "$(cat themen_zuordnen.py)" --ausfuehren < themen_zuordnung_startbestand.json
+```
+
+Getestet in `tests/unit/services/test_themen_zuordnen.py` (Abgleich, Nicht-Ueberschreiben,
+Trockenlauf, Liste, Aufruf).
+
 ## Zustaende umstellen (im semantic-search-Container)
 
 `zustaende_umstellen.py [--ausfuehren]` – **schreibend mit `--ausfuehren`.** Einmalig

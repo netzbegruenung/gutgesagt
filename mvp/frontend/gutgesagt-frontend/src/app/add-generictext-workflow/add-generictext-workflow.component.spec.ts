@@ -149,7 +149,7 @@ describe('AddGenerictextWorkflowComponent im Destillier-Ablauf', () => {
     const formular = fixture.debugElement.query(By.directive(AddGenerictextComponent))
       .componentInstance as AddGenerictextComponent;
 
-    expect(uebergabe.vorbefuellungLaden).toHaveBeenCalledWith('id-1');
+    expect(uebergabe.vorbefuellungLaden).toHaveBeenCalledWith('id-1', null);
     expect(formular.generictextForm.value.title).toBe('Waermepumpe lohnt sich auch im Altbau');
     expect(formular.herkunftFehlt).toBeFalse();
   });
@@ -159,7 +159,7 @@ describe('AddGenerictextWorkflowComponent im Destillier-Ablauf', () => {
 
     component.onSuccess({ id: 'beitrag-1', aussage: { id: 'a-1', text: 'Aussage' }, verknuepft: true });
 
-    expect(uebergabe.mitBeitragVerknuepfen).toHaveBeenCalledWith('id-1', 'beitrag-1', 'generic_text');
+    expect(uebergabe.mitBeitragVerknuepfen).toHaveBeenCalledWith('id-1', 'beitrag-1', 'generic_text', null);
     expect(navigieren).toHaveBeenCalledOnceWith(['/workflow/add-generictext', 'gespeichert', 'beitrag-1'], {
       queryParams: { einwurf: 'id-1' },
       state: { aussage: { id: 'a-1', text: 'Aussage' }, verknuepft: true, einwurfVerknuepft: true },
@@ -173,7 +173,7 @@ describe('AddGenerictextWorkflowComponent im Destillier-Ablauf', () => {
 
     component.onVorhandenGewaehlt('h-alt');
 
-    expect(uebergabe.mitBeitragVerknuepfen).toHaveBeenCalledOnceWith('id-1', 'h-alt', 'generic_text');
+    expect(uebergabe.mitBeitragVerknuepfen).toHaveBeenCalledOnceWith('id-1', 'h-alt', 'generic_text', null);
     expect(uebergabe.zumNaechstenAusformulieren).toHaveBeenCalledOnceWith('id-1');
     expect(meldung).toHaveBeenCalledWith(EINWURF_MIT_VORHANDENER_VERKNUEPFT, 'OK', jasmine.anything());
     // Keine Ergebnisseite: gespeichert wurde nichts.
@@ -205,7 +205,7 @@ describe('AddGenerictextWorkflowComponent im Destillier-Ablauf', () => {
 
     formular.vorhandenGewaehlt.emit('h-alt');
 
-    expect(uebergabe.mitBeitragVerknuepfen).toHaveBeenCalledOnceWith('id-1', 'h-alt', 'generic_text');
+    expect(uebergabe.mitBeitragVerknuepfen).toHaveBeenCalledOnceWith('id-1', 'h-alt', 'generic_text', null);
   });
 });
 

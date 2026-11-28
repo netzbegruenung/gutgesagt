@@ -87,7 +87,8 @@ class PunkteRepository:
         """
         Die Einwuerfe der Person, die in einem sichtbaren Beitrag ausformuliert sind,
         gezaehlt je UTC-Tag ihrer ersten Verknuepfung, die spaetestens ``bis``
-        entstand (die Wartezeit wie beim Beitrag, services/punkte_service.py).
+        entstand (services/punkte_service.py fragt bis jetzt: keine Wartezeit mehr
+        seit dem 28.11.2026).
 
         Eine Verknuepfung mit einem gesperrten Beitrag zaehlt nicht; ein entfernter
         Beitrag nimmt seine Verknuepfung mit (ModerationService.delete_content).

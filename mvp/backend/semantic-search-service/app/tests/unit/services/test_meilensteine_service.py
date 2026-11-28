@@ -88,7 +88,6 @@ def _service(quellen: _Quellen, eingewilligt=lambda user_id: True):
         Settings(startkonten=START),
         quellen.beantwortet_einer,
         eingewilligt=eingewilligt,
-        jetzt=lambda: JETZT,
     )
 
 
@@ -173,17 +172,20 @@ async def test_erster_fremder_einwurf_ausformuliert_ab_eins():
     assert not meilensteine["ausformuliert-10"].erreicht
 
 
-async def test_beitrag_haelt_erst_nach_drei_tagen():
-    frisch = _beitrag(timedelta(days=2, hours=23))
-    quellen = _Quellen([frisch])
-
+async def test_erster_beitrag_sofort_bei_einem_sichtbaren_beitrag():
+    """
+    Ohne Wartezeit (28.11.2026); die Kennung bleibt, weil der Browser sich an ihr
+    merkt, welche Meilensteine schon gezeigt wurden.
+    """
+    quellen = _Quellen([])
     meilensteine = _nach_kennung(await _service(quellen).meilensteine(KIM))
     assert not meilensteine["beitrag-gehalten-1"].erreicht
 
-    quellen.beitraege.append(_beitrag(timedelta(days=3)))
+    quellen.beitraege.append(_beitrag(timedelta(minutes=1)))
     meilensteine = _nach_kennung(await _service(quellen).meilensteine(KIM))
     assert meilensteine["beitrag-gehalten-1"].stand == 1
     assert meilensteine["beitrag-gehalten-1"].erreicht
+    assert meilensteine["beitrag-gehalten-1"].name == "Erster Beitrag"
 
 
 async def test_erste_gegenrede_nur_kommentare_die_eine_aussage_fuehrt():

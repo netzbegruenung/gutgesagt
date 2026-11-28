@@ -24,6 +24,7 @@ import {
   herkunftAus,
   lueckeZuMomentSatz,
   lueckeZuSatz,
+  mitFundMomentGezeigt,
   mitLueckeZuGezeigt,
   vonHierFehltEineAntwort,
 } from './gespeichert-adresse';
@@ -36,6 +37,7 @@ import { AussageThemenComponent } from '../../shared/themen/aussage-themen.compo
 import { FeierKeimComponent } from '../../shared/feier/feier-keim.component';
 import { FeierTonSchalterComponent } from '../../shared/feier/feier-ton-schalter.component';
 import { FeierTonService } from '../../shared/feier/feier-ton.service';
+import { FUND_MOMENT_TITEL, FundZeile, fundKette, fundMomentAnsage } from './fund-moment';
 
 /** Beitragstypen, fuer die es die Ergebnisseite gibt. */
 export type GespeichertTyp = FormularTyp;
@@ -120,6 +122,16 @@ export class BeitragGespeichertComponent implements OnInit {
   /** Der Fokus geht einmal auf die Überschrift des großen Moments. */
   private momentFokussieren = true;
   readonly naechsteLueckeText = NAECHSTE_LUECKE;
+  readonly fundMomentTitel = FUND_MOMENT_TITEL;
+  /**
+   * Fund-Moment (V4, Entscheidung 28.11.2026): Der Beitrag kommt eben aus dem Fangkorb, der
+   * Einwurf ist verknuepft, und der Moment stand zu diesem Beitrag noch nicht.
+   */
+  private readonly fundFrisch: boolean;
+  /** Solange der Einwurf fuer den Fund-Moment laedt: weder Quittung noch Moment, kein Springen. */
+  fundPruefung = false;
+  /** Die Kette des Fund-Moments; null ohne Moment (siehe fundKette). */
+  fundZeilen: FundZeile[] | null = null;
 
   typ: GespeichertTyp = 'commentary';
   herkunft: Herkunft = 'frei';
@@ -161,7 +173,15 @@ export class BeitragGespeichertComponent implements OnInit {
     this.typ = this.route.snapshot.data?.['typ'] ?? 'commentary';
     this.lueckeZuFrisch = this.zustand.verknuepft === true && this.zustand.lueckeZuGezeigt !== true;
     if (this.lueckeZuFrisch && this.lueckeZu) {
-      this.lueckeZuVermerken();
+      this.momentVermerken(mitLueckeZuGezeigt);
+    }
+    this.fundFrisch =
+      herkunftAus(this.route.snapshot.queryParamMap) === 'fangkorb' &&
+      this.zustand.einwurfVerknuepft === true &&
+      this.zustand.fundMomentGezeigt !== true;
+    if (this.fundFrisch) {
+      this.fundPruefung = true;
+      this.momentVermerken(mitFundMomentGezeigt);
     }
     const aussage = this.zustand.aussage;
     // Nicht verknuepft: keine "Antwort auf"-Karte - der Hinweis nennt die Aussage.
@@ -198,7 +218,6 @@ export class BeitragGespeichertComponent implements OnInit {
   ngOnInit(): void {
     this.typ = this.route.snapshot.data['typ'] ?? 'commentary';
     this.herkunft = herkunftAus(this.route.snapshot.queryParamMap);
-    this.eigenenEinwurfPruefen();
     this.route.paramMap
       .pipe(
         switchMap((params) => {
@@ -220,6 +239,8 @@ export class BeitragGespeichertComponent implements OnInit {
           this.nichtLadbar = true;
         },
       });
+    // Nach der ID: Der Fund-Moment sucht die Verknuepfung mit genau diesem Beitrag.
+    this.eigenenEinwurfPruefen();
   }
 
   /** Fangkorb: der naechste Einwurf zum Ausformulieren; ist keiner mehr da, "Leer gefischt". */
@@ -313,6 +334,33 @@ export class BeitragGespeichertComponent implements OnInit {
     }
   }
 
+  /** Der Fund-Moment steht: Beitrag aus einem destillierten Satz, eben gespeichert. */
+  get fundMomentGross(): boolean {
+    return this.fundZeilen !== null && !this.lueckeZuGross;
+  }
+
+  /**
+   * Wie bei „Lücke zu!“: Der Fokus geht einmal auf die Überschrift, die Live-Region sagt
+   * Überschrift und Kette an. Ohne Ton (Entscheidung 28.11.2026).
+   */
+  @ViewChild('fundMomentUeberschrift')
+  set fundMomentUeberschrift(el: ElementRef<HTMLElement> | undefined) {
+    const zeilen = this.fundZeilen;
+    if (el && zeilen && this.momentFokussieren) {
+      this.momentFokussieren = false;
+      afterNextRender(
+        () => {
+          const aktiv = document.activeElement;
+          if (!aktiv || aktiv === document.body) {
+            el.nativeElement.focus();
+          }
+          this.momentAnsage.set(fundMomentAnsage(zeilen));
+        },
+        { injector: this.injector },
+      );
+    }
+  }
+
   naechsteLuecke(): void {
     this.router.navigate([ROUTES.HIER_FEHLT_EINE_ANTWORT]);
   }
@@ -360,11 +408,11 @@ export class BeitragGespeichertComponent implements OnInit {
   }
 
   /**
-   * Vermerkt den großen Moment im Verlaufseintrag dieser Seite (mitLueckeZuGezeigt). Der
-   * Vermerk erst nach dem Ende der Navigation: Vorher gehoert der Eintrag womoeglich noch
-   * der vorigen Seite.
+   * Vermerkt einen großen Moment im Verlaufseintrag dieser Seite (mitLueckeZuGezeigt,
+   * mitFundMomentGezeigt). Der Vermerk erst nach dem Ende der Navigation: Vorher gehoert
+   * der Eintrag womoeglich noch der vorigen Seite.
    */
-  private lueckeZuVermerken(): void {
+  private momentVermerken(vermerk: (state: unknown) => Record<string, unknown>): void {
     this.router.events
       .pipe(
         filter((e) => e instanceof NavigationEnd),
@@ -373,9 +421,9 @@ export class BeitragGespeichertComponent implements OnInit {
       )
       .subscribe(() => {
         try {
-          window.history.replaceState(mitLueckeZuGezeigt(window.history.state), '');
+          window.history.replaceState(vermerk(window.history.state), '');
         } catch (error) {
-          this.logger.warn('Vermerk zu „Lücke zu“ nicht gesetzt', error);
+          this.logger.warn('Vermerk zum großen Moment nicht gesetzt', error);
         }
       });
   }
@@ -388,14 +436,24 @@ export class BeitragGespeichertComponent implements OnInit {
   private eigenenEinwurfPruefen(): void {
     const einwurfId = this.einwurfId;
     if (this.herkunft !== 'fangkorb' || !einwurfId || this.zustand.einwurfVerknuepft === false) {
+      this.fundPruefung = false;
       return;
     }
     this.einwurfService
       .einwurfLaden(einwurfId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (einwurf) => (this.einwurfEigen = einwurf.ist_eigener_einwurf === true),
-        error: (error) => this.logger.warn('Einwurf nach dem Ausformulieren nicht ladbar', error),
+        next: (einwurf) => {
+          this.einwurfEigen = einwurf.ist_eigener_einwurf === true;
+          if (this.fundFrisch) {
+            this.fundZeilen = fundKette(einwurf, this.beitragId);
+          }
+          this.fundPruefung = false;
+        },
+        error: (error) => {
+          this.logger.warn('Einwurf nach dem Ausformulieren nicht ladbar', error);
+          this.fundPruefung = false;
+        },
       });
   }
 
