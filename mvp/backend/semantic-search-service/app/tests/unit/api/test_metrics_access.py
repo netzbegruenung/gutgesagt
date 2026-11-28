@@ -97,7 +97,7 @@ class TestGetMetricsStaysPublic:
 
     def test_anonymous_access_succeeds(self, client):
         with patch.object(metrics_module, "QdrantRepositoryFactory") as factory:
-            repository = Mock()
+            repository = Mock(angelegt_seit=AsyncMock(return_value=(0, [])))
             repository.count = AsyncMock(return_value=44)
             factory.return_value.create_content_repository.return_value = repository
 
@@ -118,7 +118,7 @@ class TestGetMetricsStaysPublic:
         und sind entfallen.
         """
         with patch.object(metrics_module, "QdrantRepositoryFactory") as factory:
-            repository = Mock()
+            repository = Mock(angelegt_seit=AsyncMock(return_value=(0, [])))
             repository.count = AsyncMock(return_value=44)
             repository.angelegt_seit = AsyncMock(return_value=(0, []))
             factory.return_value.create_content_repository.return_value = repository
@@ -141,7 +141,7 @@ class TestGetMetricsCache:
 
     def test_repeated_calls_query_qdrant_once(self, client):
         with patch.object(metrics_module, "QdrantRepositoryFactory") as factory:
-            repository = Mock()
+            repository = Mock(angelegt_seit=AsyncMock(return_value=(0, [])))
             repository.count = AsyncMock(return_value=99)
             factory.return_value.create_content_repository.return_value = repository
 
@@ -153,7 +153,7 @@ class TestGetMetricsCache:
 
     def test_expired_cache_is_refreshed(self, client):
         with patch.object(metrics_module, "QdrantRepositoryFactory") as factory:
-            repository = Mock()
+            repository = Mock(angelegt_seit=AsyncMock(return_value=(0, [])))
             repository.count = AsyncMock(return_value=99)
             factory.return_value.create_content_repository.return_value = repository
 
@@ -195,7 +195,7 @@ class TestGetMetricsCacheConcurrency:
         reference_service = Mock()
         reference_service.count = AsyncMock(return_value=3)
 
-        repository = Mock()
+        repository = Mock(angelegt_seit=AsyncMock(return_value=(0, [])))
 
         async def slow_count():
             await asyncio.sleep(0.05)
@@ -227,7 +227,7 @@ class TestGetMetricsCacheConcurrency:
 def test_content_count_nie_negativ(client):
     """Faellt der Zaehler aller Eintraege aus (0), wird content_count nicht negativ."""
     with patch.object(metrics_module, "QdrantRepositoryFactory") as factory:
-        repository = Mock()
+        repository = Mock(angelegt_seit=AsyncMock(return_value=(0, [])))
         repository.count = AsyncMock(return_value=0)
         factory.return_value.create_content_repository.return_value = repository
         metrics_module._metrics_cache = None
@@ -248,7 +248,7 @@ class TestGetMetricsZuwachs:
 
     def _abruf(self, client, angelegt_seit):
         with patch.object(metrics_module, "QdrantRepositoryFactory") as factory:
-            repository = Mock()
+            repository = Mock(angelegt_seit=AsyncMock(return_value=(0, [])))
             repository.count = AsyncMock(return_value=44)
             repository.angelegt_seit = angelegt_seit
             factory.return_value.create_content_repository.return_value = repository
@@ -293,7 +293,8 @@ class TestGetMetricsZuwachs:
         """
         Regression v0.9.16: ``_zuwachs`` fragte den entfallenen Schalter
         bestandszahl_zuwachs, fing ``UnbekannterSchalter`` und lieferte immer null.
-        Mit dem echten Schalterdienst (ohne jeden Schalter-Mock) kommt ein Wert.
+        Der Test schuetzt davor, dass wieder eine Schalterabfrage eingebaut wird: Ohne
+        Schalter-Mock (echter Schalterdienst) muss ``_zuwachs`` einen Wert liefern.
         """
         assert asyncio.run(
             metrics_module._zuwachs(Mock(angelegt_seit=AsyncMock(return_value=(5, []))))
