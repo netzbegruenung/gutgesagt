@@ -28,6 +28,7 @@ from domain.models.einwurf import (
     EinwurfNichtGefunden,
     EinwurfWeg,
     EinwurfStatus,
+    SatzNichtGefunden,
     UebergangNichtErlaubt,
 )
 from repositories.implementations.qdrant.moderation_repository import (
@@ -827,7 +828,13 @@ class TestStatuswechsel:
         assert antwort.status_code == 200
         assert antwort.json()["status"] == "discarded"
         repository.set_status.assert_called_once_with(
-            EINWURF_ID, EinwurfStatus.DISCARDED, "alice", None, None, ist_admin=False
+            EINWURF_ID,
+            EinwurfStatus.DISCARDED,
+            "alice",
+            None,
+            None,
+            ist_admin=False,
+            draft_id=None,
         )
 
     @pytest.mark.parametrize(
@@ -860,6 +867,7 @@ class TestStatuswechsel:
             None,
             None,
             ist_admin=ist_admin,
+            draft_id=None,
         )
 
     def test_adminkopf_ohne_anmeldung_bleibt_401(self, client, repository):
@@ -952,6 +960,7 @@ class TestStatuswechsel:
             inhalt_id,
             "commentary",
             ist_admin=False,
+            draft_id=None,
         )
 
     def test_ausformuliert_mit_post(self, client, repository, beitraege):
@@ -981,6 +990,7 @@ class TestStatuswechsel:
             inhalt_id,
             "post",
             ist_admin=False,
+            draft_id=None,
         )
 
     def test_ausformuliert_ohne_beitragstyp_bleibt_erlaubt(self, client, repository):
@@ -1004,6 +1014,7 @@ class TestStatuswechsel:
             inhalt_id,
             None,
             ist_admin=False,
+            draft_id=None,
         )
 
     @pytest.mark.parametrize(
@@ -1015,6 +1026,12 @@ class TestStatuswechsel:
             {"status": "open"},
             {"status": "processed", "content_id": "keine-uuid"},
             {"status": "discarded", "content_type": "commentary"},
+            {"status": "discarded", "draft_id": str(uuid.uuid4())},
+            {
+                "status": "processed",
+                "content_id": str(uuid.uuid4()),
+                "draft_id": "kein-satz",
+            },
             {
                 "status": "processed",
                 "content_id": str(uuid.uuid4()),
@@ -1033,6 +1050,77 @@ class TestStatuswechsel:
         antwort = client.patch(STATUS_URL, json=koerper, headers={"X-User": "alice"})
 
         assert antwort.status_code == 422
+        repository.set_status.assert_not_called()
+
+    def test_ausformuliert_mit_gewaehltem_satz_reicht_ihn_durch(
+        self, client, repository
+    ):
+        """Mit fremdem Satz ausformulieren (Entscheidung 28.11.2026)."""
+        inhalt_id, satz_id = uuid.uuid4(), uuid.uuid4()
+        repository.set_status.return_value = _gespeicherter_einwurf(
+            id=str(EINWURF_ID), status=EinwurfStatus.PROCESSED.value
+        )
+
+        antwort = client.patch(
+            STATUS_URL,
+            json={
+                "status": "processed",
+                "content_id": str(inhalt_id),
+                "content_type": "commentary",
+                "draft_id": str(satz_id),
+            },
+            headers={"X-User": "alice"},
+        )
+
+        assert antwort.status_code == 200
+        repository.set_status.assert_called_once_with(
+            EINWURF_ID,
+            EinwurfStatus.PROCESSED,
+            "alice",
+            inhalt_id,
+            "commentary",
+            ist_admin=False,
+            draft_id=satz_id,
+        )
+
+    def test_ausformuliert_mit_satz_eines_anderen_einwurfs_ist_422(
+        self, client, repository
+    ):
+        repository.set_status.side_effect = SatzNichtGefunden(uuid.uuid4())
+
+        antwort = client.patch(
+            STATUS_URL,
+            json={
+                "status": "processed",
+                "content_id": str(uuid.uuid4()),
+                "content_type": "commentary",
+                "draft_id": str(uuid.uuid4()),
+            },
+            headers={"X-User": "alice"},
+        )
+
+        assert antwort.status_code == 422
+        assert (
+            antwort.json()["detail"]
+            == "Diesen Satz gibt es zu diesem Einwurf nicht (mehr)."
+        )
+
+    def test_fremder_satz_braucht_die_art9_einwilligung_wie_bisher(
+        self, client, repository, art9_einwilligung_ohne_datenbank
+    ):
+        art9_einwilligung_ohne_datenbank.lesen.return_value = None
+
+        antwort = client.patch(
+            STATUS_URL,
+            json={
+                "status": "processed",
+                "content_id": str(uuid.uuid4()),
+                "draft_id": str(uuid.uuid4()),
+            },
+            headers={"X-User": "alice"},
+        )
+
+        assert antwort.status_code == 403
         repository.set_status.assert_not_called()
 
     def test_ausformuliert_mit_unbekanntem_beitrag_ist_422(

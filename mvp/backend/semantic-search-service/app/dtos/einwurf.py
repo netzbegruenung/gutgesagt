@@ -180,6 +180,13 @@ class EinwurfStatusRequest(BaseModel):
         default=None,
         description="Typ des verknuepften Beitrags (commentary, generic_text oder post)",
     )
+    draft_id: Optional[uuid.UUID] = Field(
+        default=None,
+        description=(
+            "Der ausformulierte Satz, auch ein fremder zu diesem Einwurf; nur bei "
+            "processed. Ohne Angabe der eigene Satz der Person, sofern gespeichert."
+        ),
+    )
 
     @model_validator(mode="after")
     def ziel_und_beitrag_passen(self):
@@ -188,10 +195,12 @@ class EinwurfStatusRequest(BaseModel):
         if self.status == EinwurfStatus.PROCESSED and self.content_id is None:
             raise ValueError("processed braucht die content_id des Beitrags")
         if self.status == EinwurfStatus.DISCARDED and (
-            self.content_id is not None or self.content_type is not None
+            self.content_id is not None
+            or self.content_type is not None
+            or self.draft_id is not None
         ):
             raise ValueError(
-                "discarded nimmt keine content_id und keinen content_type an"
+                "discarded nimmt keine content_id, keinen content_type und keine draft_id an"
             )
         if (
             self.content_type is not None
@@ -229,8 +238,8 @@ class AusformuliertInResponse(BaseModel):
 
     ``processed_by`` ist der Ausformulierer, nicht zwingend der Autor des Beitrags;
     die Kennung sehen nur Admins (#385).
-    ``draft_id`` ist der ausformulierte Satz; None, wenn die Person ihren Satz
-    spaeter geleert hat. ``content_type`` ist None bei Verknuepfungen aus der Zeit
+    ``draft_id`` ist der ausformulierte Satz, der eigene oder der einer anderen Person
+    zum selben Einwurf; None, wenn dessen Person ihn spaeter geleert hat. ``content_type`` ist None bei Verknuepfungen aus der Zeit
     vor Fangkorb v2.
     ``zustand`` ist der Zustand des Beitrags (#507); None, wenn der Suchindex ihn
     nicht liefern konnte.

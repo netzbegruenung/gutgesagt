@@ -1,4 +1,24 @@
 <div class="component-box destillieren">
+    <!--
+        Destillier-Moment (V2, Entscheidung 28.11.2026): Nach "Naechster Einwurf" mit Satz
+        sagt diese Zeile ueber dem naechsten Einwurf, dass der vorige jetzt eine Stufe weiter
+        ist. Die Live-Region steht schon vorher, damit Screenreader den Satz ansagen.
+    -->
+    <div class="destillier-moment-region" role="status">
+        <div *ngIf="momentSatz && einwurf && !laedt" class="destillier-moment">
+            <p class="destillier-moment-titel">
+                <span class="destillier-moment-icon" aria-hidden="true">{{ kettenIcons.destillieren }}</span>
+                <strong>Destilliert.</strong> „{{ momentSatz }}“
+            </p>
+            <p class="destillier-moment-satz">Der Kern steht. Jetzt kann jemand daraus einen Beitrag machen, auch du.</p>
+            <ol class="destillier-moment-kette" aria-label="Fund und Satz sind fertig, der Beitrag fehlt noch">
+                <li class="kette-stufe fertig"><span aria-hidden="true">{{ kettenIcons.einwerfen }}</span> Fund</li>
+                <li class="kette-stufe fertig"><span aria-hidden="true">{{ kettenIcons.destillieren }}</span> Satz</li>
+                <li class="kette-stufe offen"><span aria-hidden="true">{{ kettenIcons.verfassen }}</span> Beitrag</li>
+            </ol>
+        </div>
+    </div>
+
     <div *ngIf="laedt" class="zustand">
         <mat-spinner diameter="40"></mat-spinner>
     </div>
@@ -49,8 +69,12 @@
                 <p class="fremde-saetze-titel">Sätze von anderen</p>
                 <ul>
                     <li *ngFor="let fremd of fremdeSaetze" class="fremder-satz">
-                        <span class="satz-text">„{{ fremd.sentence }}“</span>
+                        <span class="satz-text" [id]="'fremder-satz-' + fremd.id">„{{ fremd.sentence }}“</span>
                         <span class="person">{{ fremd.user_name || 'Mitglied' }}</span>
+                        <!-- Mit dem fremden Satz weiter wie mit dem eigenen (Entscheidung 28.11.2026) -->
+                        <button type="button" class="text-link mit-satz-ausformulieren" [disabled]="arbeitet"
+                                [attr.aria-describedby]="'fremder-satz-' + fremd.id"
+                                (click)="mitSatzAusformulieren(fremd)">Mit diesem Satz ausformulieren</button>
                     </li>
                 </ul>
             </div>
