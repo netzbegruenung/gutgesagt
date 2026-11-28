@@ -688,6 +688,40 @@ h4.karte-titel {
   justify-content: center;
 }
 
+// Darauf aufbauen und "N Varianten" in einer Zeile, mittig wie die Meta-Zeile (A2)
+.karte-weiterbauen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  align-items: center;
+  justify-content: center;
+}
+
+// Ein Textlink wie "N Varianten", Ziel mindestens 32 px hoch
+.karte-aufbauen {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--akzent-schrift);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--akzent-schrift);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
 // "N Varianten" (#356): ein Link ueber der Meta-Zeile, mittig wie sie
 .karte-varianten {
   display: flex;
@@ -1132,6 +1166,26 @@ h4.karte-titel {
   gap: var(--spacing-sm);
   padding-left: 10px;
   border-left: 3px solid var(--akzent);
+}
+
+// Satz und darunter klein, wer ihn gespeichert hat (Zusammen-Review C1)
+.satz-inhalt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.satz-person {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-leise);
+}
+
+// Das Band Fund · Satz · Beitrag unter den Saetzen
+.einwurf-kette {
+  margin-top: 2px;
 }
 
 // Der Satz bricht um - bis zu drei Zeilen, dann abgeschnitten. Einzeilig

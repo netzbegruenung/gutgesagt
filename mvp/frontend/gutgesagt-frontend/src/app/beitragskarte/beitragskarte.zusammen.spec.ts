@@ -1,0 +1,259 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { Clipboard } from '@angular/cdk/clipboard';
+import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { provideRouter } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
+
+import { BeitragskarteComponent } from './beitragskarte.component';
+import { KartenDaten, ausEinwurf, ausSuchergebnis } from './karten-daten';
+import { AuthService, UserInfo } from '../auth/auth.service';
+import { ContentService } from '../services/content.service';
+import { Einwurf, Satz } from '../services/einwurf.service';
+import { FunktionenService } from '../services/funktionen.service';
+import { LoggingService } from '../services/logging.service';
+import { UsageTrackingService } from '../services/usage-tracking.service';
+import { VotingService } from '../services/voting.service';
+import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
+
+/**
+ * Zusammen-Paket (Zusammen-Review 28.11.2026): an der Einwurf-Karte die Personen an den
+ * Saetzen und das Band Fund · Satz · Beitrag (C1); an der vollen Karte „Darauf aufbauen“
+ * statt „Als Vorlage nehmen“ im ⋮-Menue (A2).
+ */
+describe('Beitragskarte: Zusammen-Paket', () => {
+  const ID = '123e4567-e89b-12d3-a456-426614174877';
+  let fixture: ComponentFixture<BeitragskarteComponent>;
+  let auth: jasmine.SpyObj<AuthService>;
+  let userInfo$: BehaviorSubject<UserInfo | null>;
+
+  function angemeldet(ja: boolean): void {
+    const info = (ja ? { isAuthenticated: true, userId: 'kim' } : { isAuthenticated: false }) as UserInfo;
+    auth.getUserInfo.and.returnValue(info);
+    userInfo$.next(info);
+  }
+
+  function zeigen(daten: KartenDaten, inputs: Record<string, unknown> = {}): HTMLElement {
+    fixture = TestBed.createComponent(BeitragskarteComponent);
+    fixture.componentRef.setInput('daten', daten);
+    for (const [name, wert] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(name, wert);
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement;
+  }
+
+  function satz(id: string, sentence: string, felder: Partial<Satz> = {}): Satz {
+    return { id, user_id: null, sentence, updated_at: '2026-11-28T10:00:00Z', ...felder };
+  }
+
+  function einwurf(felder: Partial<Einwurf> = {}): KartenDaten {
+    return ausEinwurf({
+      id: 'e-1',
+      content: 'Reel über Windräder',
+      url: 'https://www.instagram.com/reel/ABC/',
+      image_url: null,
+      submitted_by: null,
+      source_channel: 'web',
+      status: 'open',
+      created_at: '2026-11-28T09:00:00Z',
+      drafts: [],
+      links: [],
+      ...felder,
+    } as Einwurf);
+  }
+
+  function beitrag(felder: Record<string, unknown> = {}): KartenDaten {
+    return ausSuchergebnis({
+      score: 0.9,
+      statement_text: null,
+      statement_similarity_score: null,
+      reply_relevance: null,
+      user_vote: null,
+      commentary_result: {
+        id: ID,
+        text: 'Windräder schützen Vögel, weil sie den Klimawandel bremsen.',
+        content_type: 'commentary',
+        created: new Date().toISOString(),
+        title: 'Windräder und Vögel',
+        references: [],
+        usage_count: 3,
+        ...felder,
+      },
+    } as any);
+  }
+
+  function stufen(el: HTMLElement): [string, boolean][] {
+    return Array.from(el.querySelectorAll('.einwurf-kette .kette-stufe')).map((s) => [
+      s.textContent!.replace(/\s+/g, ' ').trim(),
+      s.classList.contains('fertig'),
+    ]);
+  }
+
+  beforeEach(async () => {
+    auth = jasmine.createSpyObj('AuthService', ['getUserInfo', 'login']);
+    userInfo$ = new BehaviorSubject<UserInfo | null>(null);
+    (auth as any).userInfo$ = userInfo$;
+    angemeldet(true);
+
+    await TestBed.configureTestingModule({
+      imports: [BeitragskarteComponent, NoopAnimationsModule],
+      providers: [
+        { provide: MeilensteinHinweisService, useValue: jasmine.createSpyObj('MeilensteinHinweisService', ['bestaetigen']) },
+        { provide: VotingService, useValue: jasmine.createSpyObj('VotingService', ['setLike']) },
+        { provide: ContentService, useValue: jasmine.createSpyObj('ContentService', ['beitragLaden']) },
+        { provide: MatSnackBar, useValue: jasmine.createSpyObj('MatSnackBar', ['open']) },
+        { provide: AuthService, useValue: auth },
+        { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', ['copy']) },
+        {
+          provide: UsageTrackingService,
+          useValue: jasmine.createSpyObj('UsageTrackingService', { trackContentUsage: undefined, gepostetBekannt: false }),
+        },
+        {
+          provide: LoggingService,
+          useValue: jasmine.createSpyObj('LoggingService', ['error', 'debug', 'info', 'warn', 'logInteraction', 'logError']),
+        },
+        { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
+        { provide: FunktionenService, useValue: { an: () => signal(false) } },
+        provideRouter([]),
+      ],
+    }).compileComponents();
+  });
+
+  afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = '')));
+
+  describe('Einwurf-Karte (C1)', () => {
+    it('nennt an jedem Satz die Person: „du“ beim eigenen, sonst den Anzeigenamen', () => {
+      const el = zeigen(
+        einwurf({
+          status: 'in_progress',
+          drafts: [
+            satz('s-1', 'Windräder schützen Vögel.', { ist_eigener_satz: false, user_name: 'Jonas K.' }),
+            satz('s-2', 'Katzen töten mehr Vögel.', { ist_eigener_satz: true, user_name: 'Kim A.' }),
+          ],
+        }),
+        { variante: 'einwurf' },
+      );
+
+      const personen = Array.from(el.querySelectorAll('.einwurf-satz .satz-person')).map((p) =>
+        p.textContent!.replace(/\s+/g, ' ').trim(),
+      );
+      expect(personen).toEqual(['Satz von – Jonas K.', 'Satz von – du']);
+    });
+
+    it('zeigt ohne Angabe des Servers keine Person am Satz', () => {
+      const el = zeigen(einwurf({ status: 'in_progress', drafts: [satz('s-1', 'Ein Satz.')] }), { variante: 'einwurf' });
+
+      expect(el.querySelector('.einwurf-satz')).not.toBeNull();
+      expect(el.querySelector('.satz-person')).toBeNull();
+    });
+
+    it('zeigt das Band mit dem erreichten Stand: offen, destilliert, ausformuliert', () => {
+      expect(stufen(zeigen(einwurf(), { variante: 'einwurf' }))).toEqual([
+        ['📥 Fund', true],
+        ['⚗️ Satz', false],
+        ['🖋️ Beitrag', false],
+      ]);
+
+      const destilliert = einwurf({ status: 'in_progress', drafts: [satz('s-1', 'Satz.')] });
+      expect(stufen(zeigen(destilliert, { variante: 'einwurf' })).map(([, fertig]) => fertig)).toEqual([true, true, false]);
+
+      const ausformuliert = einwurf({
+        status: 'processed',
+        drafts: [satz('s-1', 'Satz.')],
+        links: [{ content_id: 'c-1', content_type: 'commentary', draft_id: 's-1', processed_by: null, processed_at: '2026-11-28T11:00:00Z' }],
+      });
+      expect(stufen(zeigen(ausformuliert, { variante: 'einwurf' })).map(([, fertig]) => fertig)).toEqual([true, true, true]);
+    });
+
+    it('liest das Band als Satz vor, die Zeichen nicht', () => {
+      const el = zeigen(einwurf({ status: 'in_progress', drafts: [satz('s-1', 'Satz.')] }), { variante: 'einwurf' });
+
+      const band = el.querySelector('.einwurf-kette ol')!;
+      expect(band.getAttribute('aria-label')).toBe('Fund und Satz sind fertig, der Beitrag fehlt noch');
+      expect(band.querySelectorAll('[aria-hidden="true"]').length).toBe(3);
+    });
+
+    it('gilt auch in „Meine Einwürfe“ (Stufe statt Einwerfer)', () => {
+      const el = zeigen(einwurf({ status: 'in_progress', drafts: [satz('s-1', 'Satz.', { ist_eigener_satz: false, user_name: 'Jonas K.' })] }), {
+        variante: 'einwurf',
+        stufeZeigen: true,
+      });
+
+      expect(el.querySelector('.satz-person')!.textContent).toContain('Jonas K.');
+      expect(el.querySelector('.einwurf-kette')).not.toBeNull();
+    });
+
+    it('zeigt am Verworfenen kein Band und im Kopf ueber dem Formular keins', () => {
+      expect(zeigen(einwurf({ status: 'discarded' }), { variante: 'einwurf' }).querySelector('.einwurf-kette')).toBeNull();
+      expect(zeigen(einwurf(), { variante: 'kopf' }).querySelector('.einwurf-kette')).toBeNull();
+    });
+
+    it('setzt den Beitrag nicht als erreicht, wenn keiner mehr sichtbar ist', () => {
+      const geloescht = einwurf({
+        status: 'processed',
+        drafts: [satz('s-1', 'Satz.')],
+        links: [
+          {
+            content_id: 'c-1',
+            content_type: 'commentary',
+            draft_id: 's-1',
+            processed_by: null,
+            processed_at: '2026-11-28T11:00:00Z',
+            zustand: 'geloescht',
+          } as any,
+        ],
+      });
+
+      expect(stufen(zeigen(geloescht, { variante: 'einwurf' })).map(([, fertig]) => fertig)).toEqual([true, true, false]);
+    });
+  });
+
+  describe('Darauf aufbauen (A2)', () => {
+    async function menueEintraege(): Promise<string[]> {
+      (fixture.nativeElement.querySelector('.menue-knopf') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      return Array.from(document.querySelectorAll('.mat-mdc-menu-panel [mat-menu-item]')).map((e) =>
+        e.textContent!.replace(/\s+/g, ' ').trim(),
+      );
+    }
+
+    it('steht als Link an der vollen Karte und fuehrt ins Formular mit der Vorlage', async () => {
+      const el = zeigen(beitrag());
+
+      const link = el.querySelector<HTMLAnchorElement>('.karte-aufbauen')!;
+      expect(link.textContent!.replace(/\s+/g, ' ').trim()).toBe('edit_noteDarauf aufbauen');
+      expect(link.getAttribute('href')).toBe(`/workflow/add-commentary?vorlage=${ID}`);
+      // Nicht doppelt: im ⋮-Menue steht „Als Vorlage nehmen“ dann nicht mehr
+      expect(await menueEintraege()).not.toContain('call_splitAls Vorlage nehmen');
+    });
+
+    it('steht neben den Varianten in einer Zeile', () => {
+      const el = zeigen(beitrag({ varianten: 2 }));
+
+      const zeile = el.querySelector('.karte-weiterbauen')!;
+      expect(zeile.querySelector('.karte-aufbauen')).not.toBeNull();
+      expect(zeile.querySelector('.karte-varianten')!.textContent).toContain('2 Varianten');
+    });
+
+    it('fehlt ohne Anmeldung, am eigenen Beitrag, in Vorschau, Album und schlichter Trefferkarte', () => {
+      angemeldet(false);
+      expect(zeigen(beitrag()).querySelector('.karte-aufbauen')).toBeNull();
+
+      angemeldet(true);
+      expect(zeigen(beitrag({ ist_eigener_beitrag: true })).querySelector('.karte-aufbauen')).toBeNull();
+      expect(zeigen(beitrag(), { vorschau: true }).querySelector('.karte-aufbauen')).toBeNull();
+      expect(zeigen(beitrag(), { eigenesAlbum: true }).querySelector('.karte-aufbauen')).toBeNull();
+      expect(zeigen(beitrag(), { schlicht: true }).querySelector('.karte-aufbauen')).toBeNull();
+    });
+
+    it('in der schlichten Trefferkarte bleibt „Als Vorlage nehmen“ im ⋮-Menue', async () => {
+      zeigen(beitrag(), { schlicht: true });
+
+      expect(await menueEintraege()).toContain('call_splitAls Vorlage nehmen');
+    });
+  });
+});

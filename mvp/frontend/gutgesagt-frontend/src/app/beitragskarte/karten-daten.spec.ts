@@ -441,10 +441,27 @@ describe('karten-daten', () => {
       );
 
       expect(karte.einwurfAngaben!.saetze).toEqual([
-        { id: 's-1', text: 'Ohne Beitrag geblieben', beitraege: 0 },
-        { id: 's-2', text: 'Zweimal genommen', beitraege: 2 },
+        { id: 's-1', text: 'Ohne Beitrag geblieben', beitraege: 0, person: null },
+        { id: 's-2', text: 'Zweimal genommen', beitraege: 2, person: null },
       ]);
       expect(karte.einwurfAngaben!.stufe).toBe('ausformuliert');
+    });
+
+    it('nennt am Satz die Person wie die Destillier-Ansicht: „du“, den Namen, sonst „Mitglied“ (C1)', () => {
+      const karte = ausEinwurf(
+        einwurf({
+          status: 'in_progress',
+          drafts: [
+            { ...satz('s-1', 'x', 'Eigener'), ist_eigener_satz: true, user_name: 'Kim A.' },
+            { ...satz('s-2', 'x', 'Fremd mit Namen'), ist_eigener_satz: false, user_name: 'Jonas K.' },
+            { ...satz('s-3', 'x', 'Fremd ohne Namen'), ist_eigener_satz: false, user_name: null },
+            // Ohne Anmeldung sagt der Server nichts zur Person: dann steht keine da
+            { ...satz('s-4', 'x', 'Ohne Angabe'), ist_eigener_satz: null, user_name: null },
+          ],
+        }),
+      );
+
+      expect(karte.einwurfAngaben!.saetze.map((s) => s.person)).toEqual(['du', 'Jonas K.', 'Mitglied', null]);
     });
 
     it('haelt jeden Beitrag fuer das Sheet bereit, auch ohne Satz und ohne Typ', () => {

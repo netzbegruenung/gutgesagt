@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Params, RouterLink } from '@angular/router';
 import { animate, style, transition, trigger } from '@angular/animations';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -58,6 +58,8 @@ import { ROUTES } from '../shared/constants/app.constants';
 import { TextStueck, textStuecke } from '../shared/vorlagen-luecke';
 import { istAenderbar } from './aenderbar';
 import { TeamPilleComponent } from '../shared/teams/team-pille.component';
+import { KettenBandComponent, KettenStand } from '../shared/ketten-band/ketten-band.component';
+import { kannVorlageSein, vorlageAdresse } from '../beitragsformular/vorlage';
 import { TEAMS_AM_NAMEN, TeamAmNamen } from '../shared/teams/teams';
 
 const NEU_STUNDEN = 24;
@@ -128,6 +130,7 @@ function nutzungsZeile(label: string, nutzung: number, zuwachs: number): Nutzung
   imports: [
     CommonModule,
     TeamPilleComponent,
+    KettenBandComponent,
     MatButtonModule,
     MatButtonToggleModule,
     MatIconModule,
@@ -284,6 +287,19 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
       return null;
     }
     return anzahl === 1 ? '1 Variante' : `${anzahl} Varianten`;
+  }
+
+  /**
+   * „Darauf aufbauen“ (Zusammen-Review A2): die Adresse von „Als Vorlage nehmen“ als
+   * sichtbarer Link an der vollen Karte, nur fuer Angemeldete und nur an fremden Kommentaren
+   * und Hintergrundinfos. Nicht in Vorschau, Album und schlichter Trefferkarte (dort bleibt
+   * der Eintrag im ⋮-Menue). Gespeichert wird wie bisher eine Variante.
+   */
+  get aufbauenAdresse(): { pfad: string; queryParams: Params } | null {
+    if (!this.istVoll || this.vorschau || this.eigenesAlbum || this.schlicht || this.istEigen || !this.angemeldet) {
+      return null;
+    }
+    return kannVorlageSein(this.daten.typ) ? vorlageAdresse(this.daten.typ, this.daten.id) : null;
   }
 
   /**
@@ -489,6 +505,28 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
    */
   get zeigtEinwerfer(): boolean {
     return (!!this.daten.autor || this.daten.eigen != null) && !this.stufeZeigen;
+  }
+
+  /**
+   * Das Band Fund · Satz · Beitrag (Zusammen-Review C1): wie viele Stufen erreicht sind.
+   * Verworfenes zeigt keins. Ist kein Beitrag mehr sichtbar, ist die dritte Stufe nicht
+   * erreicht - der Kopf sagt dann "Beitrag geloescht" oder "gesperrt".
+   */
+  get kettenStand(): KettenStand | null {
+    const angaben = this.einwurfAngaben;
+    switch (angaben?.stufe) {
+      case 'offen':
+        return 1;
+      case 'destilliert':
+        return 2;
+      case 'ausformuliert':
+        if (!angaben.beitragZustand) {
+          return 3;
+        }
+        return angaben.saetze.length ? 2 : 1;
+      default:
+        return null;
+    }
   }
 
   get sichtbareSaetze(): EinwurfSatz[] {
