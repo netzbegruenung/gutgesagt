@@ -69,7 +69,7 @@ for (const { breite, schema } of FAELLE) {
     const liste = (await page.locator('.liste').boundingBox())!;
     expect(leiste.x + leiste.width).toBeLessThanOrEqual(liste.x);
     await expect(page.locator('.steuerung').getByRole('button', { name: 'Einwerfen', exact: true })).toBeVisible();
-    await expect(page.locator('.einwerfen-fab')).toHaveCount(0);
+    await expect(page.locator('.mat-mdc-extended-fab')).toHaveCount(0);
 
     // Raster: die ersten beiden Karten nebeneinander
     const [erste, zweite] = await Promise.all([0, 1].map(async (i) => (await page.locator('article.karte--einwurf').nth(i).boundingBox())!));
