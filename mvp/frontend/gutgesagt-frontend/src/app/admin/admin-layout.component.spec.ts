@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 
 import { AdminLayoutComponent } from './admin-layout.component';
 import { ZuTunService } from '../services/zu-tun.service';
+import { schriftGeladen } from '../testing/schrift';
 
 /**
  * Design-Audit A4/B10 (#512): Der Admin-Bereich hatte eine eigene gruene Leiste
@@ -73,10 +74,15 @@ describe('AdminLayoutComponent', () => {
     expect(inhalt.textContent).toContain('Nichts zu tun.');
   });
 
-  it('zeigt die vier Links auf dem Handy ganz, ohne „Ther…“ abzuschneiden', () => {
+  it('zeigt die vier Links auf dem Handy ganz, ohne „Ther…“ abzuschneiden', async () => {
     breit(390);
 
     const nav: HTMLElement = fixture.nativeElement.querySelector('nav.admin-nav');
+    // Gemessen wird mit der Hausschrift der Links, nicht mit der breiteren Ersatzschrift, die
+    // als erster Test der Suite noch stand (CI: 374 statt hoechstens 358 px)
+    const beschriftungen = Array.from(nav.querySelectorAll('a span')) as HTMLElement[];
+    expect(await schriftGeladen(beschriftungen)).toEqual([true, true, true, true]);
+
     expect(nav.scrollWidth).toBeLessThanOrEqual(nav.clientWidth);
   });
 

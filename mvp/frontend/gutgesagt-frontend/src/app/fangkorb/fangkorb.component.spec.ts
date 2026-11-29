@@ -26,6 +26,7 @@ import {
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { LoggingService } from '../services/logging.service';
 import { DESTILLIER_MOMENT_MS, DestillierMomentService } from '../destillieren/destillier-moment.service';
+import { schriftGeladen } from '../testing/schrift';
 
 function einwurf(overrides: Partial<Einwurf> = {}): Einwurf {
   return {
@@ -456,15 +457,10 @@ describe('FangkorbComponent', () => {
       const woerter = Array.from(host.querySelectorAll('.tab-wort') as NodeListOf<HTMLElement>);
       // Gemessen wird mit der Schrift, die die Tabs tatsaechlich nutzen; ohne Laden misst
       // der Test je nach Reihenfolge der Suite die Ersatzschrift (#552).
-      await Promise.all(
-        woerter.map((wort) => {
-          const stil = getComputedStyle(wort);
-          return document.fonts.load(`${stil.fontWeight} ${stil.fontSize} ${stil.fontFamily}`);
-        }),
-      );
+      expect(woerter.length).toBe(2);
+      expect(await schriftGeladen(woerter)).toEqual([true, true]);
 
       expect(host.isConnected).toBeTrue();
-      expect(woerter.length).toBe(2);
       for (const wort of woerter) {
         expect(wort.clientWidth).withContext(wort.textContent!).toBeGreaterThan(0);
         expect(wort.scrollWidth).withContext(wort.textContent!).toBeLessThanOrEqual(wort.clientWidth);
