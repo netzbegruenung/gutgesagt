@@ -26,7 +26,7 @@ import {
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { LoggingService } from '../services/logging.service';
 import { DESTILLIER_MOMENT_MS, DestillierMomentService } from '../destillieren/destillier-moment.service';
-import { schriftGeladen } from '../testing/schrift';
+import { schriftFehlt } from '../testing/schrift';
 
 function einwurf(overrides: Partial<Einwurf> = {}): Einwurf {
   return {
@@ -458,7 +458,7 @@ describe('FangkorbComponent', () => {
       // Gemessen wird mit der Schrift, die die Tabs tatsaechlich nutzen; ohne Laden misst
       // der Test je nach Reihenfolge der Suite die Ersatzschrift (#552).
       expect(woerter.length).toBe(2);
-      expect(await schriftGeladen(woerter)).toEqual([true, true]);
+      expect(await schriftFehlt(woerter)).toEqual([]);
 
       expect(host.isConnected).toBeTrue();
       for (const wort of woerter) {
