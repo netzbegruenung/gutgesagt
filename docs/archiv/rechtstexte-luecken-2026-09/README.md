@@ -1,5 +1,14 @@
 # Gut gesagt — Rechtstexte: Lückenliste
 
+> **Archiv (29.11.2026).** Dies ist die README der Lückenliste bis 29.11.2026, unverändert bis
+> auf diesen Hinweis. Die erledigten Abschnitte liegen daneben in diesem Ordner, ebenfalls
+> unverändert; nur die Impressum-Befunde I-A, I-B, I-D, I-E und I-F tragen jetzt den
+> Erledigt-Vermerk mit Beleg. Noch offen und weiter gepflegt werden I11,
+> `4-fehlende-vorgaenge/` und `pruefliste/` unter
+> [`docs/rechtstexte-luecken/`](../../rechtstexte-luecken/); Links unten auf diese drei
+> zeigen deshalb ins Leere. Das Skript `scripts/rechtstexte_uebersicht.py` und die Wiki-Seite
+> „Rechtstexte Übersicht“ lesen dieses Archiv nicht.
+
 Arbeitsdokument zur Überarbeitung von Impressum, Datenschutzerklärung und
 Nutzungsbedingungen. Die Einträge haben ein Eintrag-Feld und sind zum Ausfüllen
 gedacht — wer eine Angabe klärt, trägt sie in der Datei des Eintrags ein.

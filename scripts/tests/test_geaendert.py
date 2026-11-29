@@ -160,6 +160,11 @@ def test_waehlen_frontend_ohne_erreichte_spec_alle_specs(baum):
         ("docs/adr/0001-x.md", ["retired-words"]),
         # Eine Datei je Eintrag, geprüft von scripts/tests/ (#500)
         ("docs/rechtstexte-luecken/pruefliste/P11.md", ["retired-words", "unit"]),
+        # Erledigte Abschnitte im Archiv liest kein Test mehr: nur Doku
+        (
+            "docs/archiv/rechtstexte-luecken-2026-09/2-datenschutz/D1.md",
+            ["retired-words"],
+        ),
         (
             "docs/nutzungsbedingungen-staende/2027-03-01/512.md",
             ["retired-words", "unit"],
