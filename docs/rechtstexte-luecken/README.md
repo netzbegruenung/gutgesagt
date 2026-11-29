@@ -16,9 +16,9 @@ bisherigen README mit der Chronik seit 19.08.2026. Dort steht je Eintrag, wie er
 ## Offen (Stand 29.11.2026, maßgeblich ist die Datei des Eintrags)
 
 - **I11** USt-IdNr. im Impressum: Rückfrage an den Vorstand ([`1-impressum/`](1-impressum/)).
-- **D-N11** KI-Analyse von Beitragstexten: nichts zu beschreiben, solange es sie nicht gibt;
-  **D-N16** als eigenes Ticket #516 ([`4-fehlende-vorgaenge/`](4-fehlende-vorgaenge/)).
-- **Prüfliste P1–P12** ([`pruefliste/`](pruefliste/)): Fragen mit echtem Risiko gehen an die
+- **D-N11** KI-Analyse von Beitragstexten: nichts zu beschreiben, solange es sie nicht gibt
+  ([`4-fehlende-vorgaenge/`](4-fehlende-vorgaenge/)).
+- **Prüfliste P1–P11** (P12 entfallen mit 0.9.8, [`pruefliste/`](pruefliste/)): Fragen mit echtem Risiko gehen an die
   Datenschutzbeauftragte (`docs/FRAGEN_DATENSCHUTZBEAUFTRAGTE.md`), die übrigen entscheidet
   der Maintainer selbst und vermerkt das Ergebnis in der Datei des Punkts (#296); P11 ist der
   Art.-9-Wortlaut zur Prüfung.
@@ -29,7 +29,9 @@ Jeder Eintrag ist eine eigene Datei im Ordner seines Abschnitts, benannt nach se
 (`4-fehlende-vorgaenge/D-N5.md`): erste Zeile `# <Nummer>`, dann Feldzeilen
 `- **Feld:** Wert` in derselben Folge wie die anderen Dateien im Ordner (#500). Text und
 Überschrift eines Abschnitts stehen in seiner `README.md`. Ein neuer Punkt ist eine neue
-Datei; ein erledigter bekommt den Vermerk im Feld und bleibt stehen.
+Datei; ein erledigter bekommt den Vermerk im Feld und bleibt stehen. Ist ein ganzer Abschnitt
+erledigt, zieht er unverändert ins Archiv. Aktive Einträge nennen teils archivierte Nummern
+(X4, D-M3, D-M6); die stehen im Archiv.
 Übersicht als Tabellen: Wiki-Seite „Rechtstexte Übersicht“, nach jedem Merge auf `main` neu
 erzeugt (#503), lokal `python3 scripts/rechtstexte_uebersicht.py luecken`. Sie zeigt nur die
 Abschnitte in diesem Ordner, nicht das Archiv. `scripts/tests/test_rechtstexte_uebersicht.py`

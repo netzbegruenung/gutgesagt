@@ -26,7 +26,7 @@ Versionen nur mit Datum; wer die laufende Version braucht, liest sie frisch nach
 
 1. Interner Launch abschließen: Startbestand auf Produktion (#288), Altbestand im
    Zugriffslog bereinigen (#315).
-2. Rechtliches vor dem öffentlichen Launch: Prüfliste und DSB-Fragen (#296, #506),
+2. Rechtliches vor dem öffentlichen Launch: Prüfliste und DSB-Fragen (#296), AV-Vertrag (#506),
    Tagespseudonym (#495), Log-Frist (#485), Folgenabschätzung für Punkte und Ranglisten (#374);
    offene Punkte der Rechtstexte in [`rechtstexte-luecken/`](./rechtstexte-luecken/).
 3. Launch-Release v1.0.0 (#419).
