@@ -6,6 +6,7 @@ Suchrueckmeldung (GLOSSARY.md): "Passt nicht zu meiner Suche" an einem Treffer o
 services/suche_rueckmeldung_service.py.
 """
 
+import math
 import uuid
 from datetime import date
 from typing import List, Literal, Optional
@@ -49,6 +50,14 @@ class GezeigterTrefferDto(BaseModel):
     beitrag_id: str = Field(..., min_length=1, max_length=ID_MAX)
     gruppe: Literal["beste", "weniger"]
     score: Optional[float] = None
+
+    @field_validator("score", mode="before")
+    @classmethod
+    def _nur_endliche_scores(cls, wert):
+        # NaN/Infinity (json.loads nimmt sie an) nimmt die JSON-Spalte nicht; dann kein Score
+        if isinstance(wert, float) and not math.isfinite(wert):
+            return None
+        return wert
 
 
 class SucheRueckmeldungRequest(BaseModel):
@@ -163,7 +172,7 @@ async def suche_rueckmeldung_senden(
     und der Dialog sagt, dass es gerade nicht geht.
     """
     if not rueckmeldung_an(settings):
-        raise HTTPException(status_code=409, detail="Search feedback is off")
+        raise HTTPException(status_code=409, detail="Suchrueckmeldung is off")
     if await suche_rueckmeldung_rate_limiter.is_rate_limited(
         derive_client_key(http_request)
     ):
@@ -174,9 +183,9 @@ async def suche_rueckmeldung_senden(
         service.senden(request.als_rueckmeldung())
     except Exception as e:
         logger.error(
-            f"Error storing search feedback: {type(e).__name__}", exc_info=True
+            f"Error storing Suchrueckmeldung: {type(e).__name__}", exc_info=True
         )
-        raise HTTPException(status_code=500, detail="Failed to store search feedback")
+        raise HTTPException(status_code=500, detail="Failed to store Suchrueckmeldung")
     return SucheRueckmeldungSendenResponse(success=True)
 
 
@@ -192,9 +201,9 @@ async def suche_rueckmeldung_liste(
         eintraege = service.neueste(limit, erledigt)
     except Exception as e:
         logger.error(
-            f"Error fetching search feedback: {type(e).__name__}", exc_info=True
+            f"Error fetching Suchrueckmeldung: {type(e).__name__}", exc_info=True
         )
-        raise HTTPException(status_code=500, detail="Failed to fetch search feedback")
+        raise HTTPException(status_code=500, detail="Failed to fetch Suchrueckmeldung")
     return SucheRueckmeldungListeResponse(
         aufbewahrung_tage=AUFBEWAHRUNG_TAGE,
         eintraege=[SucheRueckmeldungEintragResponse.aus(e) for e in eintraege],
@@ -211,7 +220,7 @@ async def suche_rueckmeldung_erledigt_setzen(
     """Als erledigt markieren oder das zuruecknehmen; die Frist bleibt."""
     eintrag = service.erledigt_setzen(rueckmeldung_id, request.erledigt)
     if eintrag is None:
-        raise HTTPException(status_code=404, detail="Search feedback not found")
+        raise HTTPException(status_code=404, detail="Suchrueckmeldung not found")
     return SucheRueckmeldungEintragResponse.aus(eintrag)
 
 
@@ -223,5 +232,5 @@ async def suche_rueckmeldung_loeschen(
 ):
     """Eine Suchrueckmeldung sofort loeschen, vor der Frist."""
     if not service.loeschen(rueckmeldung_id):
-        raise HTTPException(status_code=404, detail="Search feedback not found")
+        raise HTTPException(status_code=404, detail="Suchrueckmeldung not found")
     return Response(status_code=204)

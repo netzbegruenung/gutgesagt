@@ -232,7 +232,7 @@ async def lifespan(app: FastAPI):
         app.state.suche_rueckmeldung_loeschen = asyncio.create_task(
             suche_rueckmeldung_loeschen_im_takt(get_suche_rueckmeldung_service())
         )
-        logger.info("✅ Search feedback cleanup task started")
+        logger.info("✅ Suchrueckmeldung cleanup task started")
 
         # Sprachmodell fuers Gegenlesen (#358) im Hintergrund laden (rund 2 s), damit
         # das erste Gegenlesen nicht wartet und der Start nicht blockiert. Fehlt es,
@@ -487,9 +487,9 @@ app.include_router(
 app.include_router(konter_probe_router, prefix="/api/v1/konter-probe", tags=["spiel"])
 app.include_router(sperren_router, prefix="/api/v1/sperren", tags=["moderation"])
 app.include_router(health_router, prefix="/api/v1", tags=["monitoring"])
-# Vor dem Feedback-Router: /api/v1/feedback/suche ist kein Feedback-ID-Pfad
+# Suchrueckmeldung (GLOSSARY.md): eigener Pfad, kein Feedback
 app.include_router(
-    suche_rueckmeldung_router, prefix="/api/v1/feedback/suche", tags=["feedback"]
+    suche_rueckmeldung_router, prefix="/api/v1/suchrueckmeldung", tags=["suche"]
 )
 app.include_router(feedback_router, prefix="/api/v1/feedback", tags=["feedback"])
 app.include_router(

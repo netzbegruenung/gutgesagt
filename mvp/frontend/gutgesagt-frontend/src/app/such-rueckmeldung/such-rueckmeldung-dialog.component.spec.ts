@@ -11,7 +11,7 @@ import {
 import { SuchRueckmeldungKontext, gezeigteTreffer } from './such-rueckmeldung.service';
 import { environment } from '../../environments/environment';
 
-const URL = `${environment.baseUrl}/api/v1/feedback/suche/senden`;
+const URL = `${environment.baseUrl}/api/v1/suchrueckmeldung/senden`;
 
 const KONTEXT: SuchRueckmeldungKontext = {
   suchtext: 'Die Grünen wollen das Auto verbieten',

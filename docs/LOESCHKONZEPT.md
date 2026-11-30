@@ -437,8 +437,8 @@ nicht.
 
 ## Suchrückmeldung
 
-Entwurf (30.11.2026), Wortlaut der Datenschutzerklärung „Rückmeldung zur Suche“ vom
-Jurawichtel. Die Tabelle `suche_rueckmeldung` („Passt nicht zu meiner Suche“, „Nichts
+Stand 30.11.2026, Wortlaut der Datenschutzerklärung „Rückmeldung zur Suche“: Jura
+30.11.2026. Die Tabelle `suche_rueckmeldung` („Passt nicht zu meiner Suche“, „Nichts
 Passendes dabei?“; GLOSSARY.md „Suchrückmeldung“) trägt den Suchtext (höchstens 500
 Zeichen), die erkannte Aussage (ID und Wortlaut), den Themenfilter, die gezeigten Treffer
 (Beitrags-IDs mit Gruppe und Rohscore), den markierten Treffer oder keinen, einen
@@ -451,7 +451,7 @@ der Ablauf oben erfasst sie deshalb nicht.
   `AUFBEWAHRUNG_TAGE`), offen oder erledigt. Er hängt weder am abschaltbaren
   Bereinigungsjob noch am Not-Aus `SEMANTIC_SEARCH_SUCHE_RUECKMELDUNG_AKTIV`.
 - **Einzeln:** Ein Admin löscht eine Rückmeldung in der Karte „Unpassende Treffer“ des
-  Admin-Dashboards („Löschen“, mit Rückfrage; `DELETE /api/v1/feedback/suche/{id}`).
+  Admin-Dashboards („Löschen“, mit Rückfrage; `DELETE /api/v1/suchrueckmeldung/{id}`).
 - **Auf Antrag:** Die Person nennt Suchtext und Tag; ein Admin sucht die Zeile
   (`SELECT id, suchtext, eingegangen_am FROM suche_rueckmeldung WHERE eingegangen_am =
   '<tag>' AND suchtext ILIKE '%<teil>%';`) und löscht sie im Admin-Dashboard oder mit
@@ -460,6 +460,13 @@ der Ablauf oben erfasst sie deshalb nicht.
 - **Beiträge:** Die gezeigten Treffer sind nur Beitrags-IDs. Wird ein Beitrag gelöscht
   oder anonymisiert, bleibt seine ID in der Rückmeldung stehen, bis deren Frist abläuft;
   sie verweist dann ins Leere und trägt keinen Personenbezug.
+- **Aussagen:** Anders als die Treffer ist die erkannte Aussage auch als Wortlaut kopiert
+  (`aussage_text`). Wird eine Aussage auf Antrag gelöscht oder geändert, etwa weil sie
+  eine dritte Person nennt, bleibt ihr Wortlaut sonst bis zu 90 Tage hier stehen. Mit
+  dem Antrag deshalb auch die Rückmeldungen dazu löschen
+  (`DELETE FROM suche_rueckmeldung WHERE aussage_id = '<id>';`, vorher mit `SELECT`
+  prüfen); der Suchtext kann denselben Wortlaut tragen
+  (`... WHERE suchtext ILIKE '%<teil>%'`).
 - Backups: wie unten unter „Was nicht gelöscht wird“, bis zu 28 Tage.
 
 ## Einladungen

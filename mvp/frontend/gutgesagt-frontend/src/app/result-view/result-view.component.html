@@ -221,12 +221,12 @@
                         (click)="navigateToContribute('generictext')">Hintergrundinfo ergänzen</button>
             </app-nicht-dabei>
             <!-- Suchrueckmeldung (GLOSSARY.md) ohne bestimmte Karte: einmal unter allen Treffern -->
-            <p class="nichts-passend" *ngIf="suchRueckmeldungAn">
+            <p class="nichts-passend" *ngIf="suchRueckmeldungAn" aria-live="polite">
                 <ng-container *ngIf="!nichtsPassendGemeldet; else nichtsPassendDanke">Nichts Passendes dabei?
                     <button type="button" class="ergaenzen-link" data-testid="nichts-passend-melden"
                             (click)="unpassendMelden(null)">Sag uns Bescheid</button>
                 </ng-container>
-                <ng-template #nichtsPassendDanke><span role="status">Danke, das hilft uns, die Suche zu verbessern.</span></ng-template>
+                <ng-template #nichtsPassendDanke><span class="nichts-passend-danke" tabindex="-1">Danke, das hilft uns, die Suche zu verbessern.</span></ng-template>
             </p>
         </section>
 

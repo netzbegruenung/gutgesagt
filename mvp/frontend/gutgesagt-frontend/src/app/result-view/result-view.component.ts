@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, Signal, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, ElementRef, Signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { ROUTES } from '../shared/constants/app.constants';
@@ -338,6 +338,7 @@ export class ResultViewComponent implements OnInit, OnDestroy {
   private nullTrefferAnzahlAn: Signal<boolean> | null = null;
   readonly testeingabeBeispiel = TESTEINGABE_BEISPIEL;
   private readonly dialog = inject(MatDialog);
+  private readonly host = inject(ElementRef);
   /** Not-Aus suche_rueckmeldung, erst gefragt, wenn Treffer dastehen (FunktionenService.an). */
   private suchRueckmeldungSchalter: Signal<boolean> | null = null;
   /**
@@ -552,7 +553,13 @@ export class ResultViewComponent implements OnInit, OnDestroy {
         // Nur fuer dieselbe Suche; eine neue Suche beginnt leer
         if (gesendet && this.searchQuery === suchtext) {
           this.gemeldet = new Set([...this.gemeldet, karte?.id ?? NICHTS_PASSEND]);
-          this.cdr.markForCheck();
+          // Der Knopf, auf den der Dialog den Fokus zurueckgab, ist jetzt der Dank: Fokus dorthin
+          this.cdr.detectChanges();
+          const seite = this.host.nativeElement as HTMLElement;
+          const dank = karte
+            ? Array.from(seite.querySelectorAll<HTMLElement>('[data-gemeldet]')).find((e) => e.dataset['gemeldet'] === karte.id)
+            : seite.querySelector<HTMLElement>('.nichts-passend-danke');
+          dank?.focus();
         }
       });
   }

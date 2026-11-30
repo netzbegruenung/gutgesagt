@@ -132,9 +132,10 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
     fixture.detectChanges();
 
     expect(seite.querySelector('[data-testid="nichts-passend-melden"]')).toBeNull();
-    expect(seite.querySelector('.nichts-passend [role="status"]')?.textContent).toContain(
-      'Danke, das hilft uns, die Suche zu verbessern.',
-    );
+    const dank = seite.querySelector<HTMLElement>('.nichts-passend-danke');
+    expect(dank?.textContent).toContain('Danke, das hilft uns, die Suche zu verbessern.');
+    expect(dank?.closest('[aria-live="polite"]')).not.toBeNull();
+    expect(document.activeElement).toBe(dank);
     expect(speichern).not.toHaveBeenCalled();
   });
 
@@ -150,6 +151,8 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
     geschlossen.next(true);
     fixture.detectChanges();
     expect(meldeLinks(seite).length).toBe(1);
-    expect(seite.textContent).toContain('Danke, gemeldet');
+    const dank = seite.querySelector<HTMLElement>('[data-gemeldet="k-1"]');
+    expect(dank?.textContent).toContain('Danke, gemeldet');
+    expect(document.activeElement).toBe(dank);
   });
 });

@@ -10,7 +10,7 @@ import { UnpassendeTrefferComponent } from './unpassende-treffer.component';
 import { SuchRueckmeldungEintrag } from '../../such-rueckmeldung/such-rueckmeldung.service';
 import { environment } from '../../../environments/environment';
 
-const URL = `${environment.baseUrl}/api/v1/feedback/suche`;
+const URL = `${environment.baseUrl}/api/v1/suchrueckmeldung`;
 const OFFEN = `${URL}?erledigt=false`;
 const ERLEDIGT = `${URL}?erledigt=true`;
 

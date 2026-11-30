@@ -1,6 +1,6 @@
 """
-Suchrueckmeldung: POST /api/v1/feedback/suche/senden ohne Anmeldung, die Admin-Liste
-GET /api/v1/feedback/suche, Erledigt-Setzen und Einzelloeschen nur fuer Admins.
+Suchrueckmeldung: POST /api/v1/suchrueckmeldung/senden ohne Anmeldung, die Admin-Liste
+GET /api/v1/suchrueckmeldung, Erledigt-Setzen und Einzelloeschen nur fuer Admins.
 
 Gespeichert wird nur, was die Seite gezeigt hat und die Person eingibt, und der Tag;
 keine Kennung, keine Sitzung, auch nicht bei Angemeldeten.
@@ -27,7 +27,7 @@ from utils.rate_limiter import suche_rueckmeldung_rate_limiter
 
 pytestmark = [pytest.mark.unit, pytest.mark.api]
 
-BASIS = "/api/v1/feedback/suche"
+BASIS = "/api/v1/suchrueckmeldung"
 SENDEN = f"{BASIS}/senden"
 ADMIN = {"X-User": "admin", "X-Is-Admin": "true"}
 EINTRAG = SucheRueckmeldungEintrag(
@@ -145,6 +145,17 @@ class TestSenden:
             "gezeigte_treffer": [{"beitrag_id": "b1", "gruppe": "egal"}],
         }
         assert client.post(SENDEN, json=koerper).status_code == 422
+
+    def test_score_ohne_nan(self, client, service):
+        koerper = (
+            '{"suchtext": "x", "gezeigte_treffer": '
+            '[{"beitrag_id": "b1", "gruppe": "beste", "score": NaN}]}'
+        )
+        antwort = client.post(
+            SENDEN, content=koerper, headers={"Content-Type": "application/json"}
+        )
+        assert antwort.status_code == 201
+        assert service.senden.call_args.args[0].gezeigte_treffer[0].score is None
 
     def test_zu_viele_treffer(self, client, service):
         koerper = {

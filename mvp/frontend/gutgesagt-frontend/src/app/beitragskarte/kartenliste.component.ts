@@ -30,11 +30,13 @@ import { KartenDaten, KartenKennzahlen, KartenVariante } from './karten-daten';
                            (kennzahlen)="kennzahlen.emit($event)">
         </app-beitragskarte>
         <!-- Suchrueckmeldung (GLOSSARY.md): klein und leise unter der Karte, nur auf der Trefferseite -->
-        <p class="unpassend" *ngIf="unpassendMelden">
-          <span *ngIf="gemeldet.has(karte.id); else meldeKnopf" class="unpassend-gemeldet">Danke, gemeldet</span>
+        <p class="unpassend" *ngIf="unpassendMelden" aria-live="polite">
+          <!-- tabindex -1: Nach dem Senden setzt die Ergebnisseite den Fokus hierher, der Knopf ist weg -->
+          <span *ngIf="gemeldet.has(karte.id); else meldeKnopf" class="unpassend-gemeldet" tabindex="-1"
+                [attr.data-gemeldet]="karte.id">Danke, gemeldet</span>
           <ng-template #meldeKnopf>
             <button type="button" class="unpassend-link" data-testid="unpassend-melden"
-                    [attr.aria-label]="'Passt nicht zu meiner Suche: ' + (karte.titel || karte.text || 'dieser Treffer')"
+                    [attr.aria-label]="'Passt nicht zu meiner Suche: ' + kartenName(karte)"
                     (click)="unpassend.emit(karte)">Passt nicht zu meiner Suche</button>
           </ng-template>
         </p>
@@ -136,6 +138,15 @@ export class KartenlisteComponent {
 
   /** Guete oder Nutzung einer Karte geaendert, unveraendert durchgereicht. */
   @Output() kennzahlen = new EventEmitter<KartenKennzahlen>();
+
+  /** Kurzer Name der Karte fuer Screenreader: Titel, sonst der Anfang des Texts. */
+  kartenName(karte: KartenDaten): string {
+    const name = (karte.titel || karte.text || '').trim();
+    if (!name) {
+      return 'dieser Treffer';
+    }
+    return name.length > 80 ? `${name.slice(0, 79)}…` : name;
+  }
 
   nachId(_index: number, karte: KartenDaten): string {
     return karte.id;

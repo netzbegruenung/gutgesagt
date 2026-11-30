@@ -11,7 +11,7 @@ import {
   SuchRueckmeldungService,
 } from './such-rueckmeldung.service';
 
-/** Bestätigungssatz unter dem Freitextfeld, Wortlaut Jurawichtel 30.11. (nicht ohne Jura ändern). */
+/** Bestätigungssatz unter dem Freitextfeld, Wortlaut Jura 30.11. (nicht ohne Jura ändern). */
 export const SUCH_RUECKMELDUNG_DATENSCHUTZ_SATZ =
   'Wir speichern deine Suche, die gezeigten Treffer und deinen Text, um die Suche zu verbessern – ' +
   'ohne Konto, und deine IP-Adresse speichern wir dafür nicht. Bitte keine Namen oder Daten anderer ' +
@@ -43,7 +43,6 @@ export const SUCH_RUECKMELDUNG_DANKE = 'Danke, das hilft uns, die Suche zu verbe
                  [(ngModel)]="freitext"
                  [maxlength]="freitextMax"
                  autocomplete="off"
-                 cdkFocusInitial
                  data-testid="such-rueckmeldung-freitext"
                  (keydown.enter)="senden()" />
           <mat-hint align="end">{{ freitext.length }} / {{ freitextMax }}</mat-hint>
@@ -165,7 +164,8 @@ export function suchRueckmeldungOeffnen(
   return dialog.open(SuchRueckmeldungDialogComponent, {
     width: '480px',
     maxWidth: '95vw',
-    autoFocus: 'first-tabbable',
+    // Nicht ins Textfeld: am Handy verdeckte die Tastatur sonst Datenschutzsatz und "Senden"
+    autoFocus: 'dialog',
     restoreFocus: true,
     data: kontext,
   });

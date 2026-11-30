@@ -30,6 +30,7 @@ from datetime import date, timedelta
 from typing import Any, Dict, List, Optional
 
 from core.logging import get_logger
+from dtos.statement import AUSSAGE_MAX_ZEICHEN
 from infrastructure.database.models import SucheRueckmeldungZeile
 from repositories.suche_rueckmeldung_repository import SucheRueckmeldungRepository
 from utils.utc_tag import heute_utc, sekunden_bis_mitternacht
@@ -41,7 +42,8 @@ AUFBEWAHRUNG_TAGE = 90
 # Jura 30.11.: Suchtext ungekuerzt bis 500 Zeichen (das Suchfeld nimmt 1000, das
 # Frontend schickt hoechstens die ersten 500)
 SUCHTEXT_MAX = 500
-AUSSAGE_TEXT_MAX = 1000
+# Wie die Aussage selbst (dtos/statement.py)
+AUSSAGE_TEXT_MAX = AUSSAGE_MAX_ZEICHEN
 ID_MAX = 100
 THEMA_MAX = 100
 FREITEXT_MAX = 300
@@ -173,10 +175,10 @@ async def loeschen_im_takt(
     while True:
         try:
             geloescht = await asyncio.to_thread(service.alte_loeschen)
-            logger.info(f"Deleted {geloescht} old search feedback entries")
+            logger.info(f"Deleted {geloescht} old Suchrueckmeldungen")
         except Exception as e:
             logger.error(
-                f"Error during search feedback cleanup: {type(e).__name__}",
+                f"Error during Suchrueckmeldung cleanup: {type(e).__name__}",
                 exc_info=True,
             )
         await asyncio.sleep(min(takt_sekunden, sekunden_bis_mitternacht() + 1))

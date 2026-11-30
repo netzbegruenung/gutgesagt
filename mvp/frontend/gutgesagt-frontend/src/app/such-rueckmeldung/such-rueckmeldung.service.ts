@@ -86,7 +86,7 @@ export function gezeigteTreffer(
 
 @Injectable({ providedIn: 'root' })
 export class SuchRueckmeldungService {
-  private baseUrl = `${environment.baseUrl}/api/v1/feedback/suche`;
+  private baseUrl = `${environment.baseUrl}/api/v1/suchrueckmeldung`;
 
   constructor(private http: HttpClient) {}
 
