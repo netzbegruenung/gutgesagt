@@ -2103,7 +2103,7 @@ describe('DatenschutzComponent: Anker #antworten-ausserhalb unter dem klebenden 
     window.scrollTo(0, 0);
   });
 
-  it('landet nach dem Router-Sprung direkt unter dem Kopf, mit Fokus auf dem Abschnitt', async () => {
+  it('landet nach dem Router-Sprung direkt unter dem Kopf, mit Fokus auf dem Absatz', async () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'datenschutz', component: DatenschutzComponent }]),
@@ -2137,7 +2137,7 @@ describe('DatenschutzComponent: Anker #antworten-ausserhalb unter dem klebenden 
     expect(routerSprung).toHaveBeenCalledTimes(1);
     expect(abstand).withContext('scroll-padding-top der Regel für den klebenden Kopf').toBeGreaterThanOrEqual(57);
     expect(window.scrollY).withContext('die Seite ist gescrollt').toBeGreaterThan(0);
-    expect(oben).withContext('Überschrift nicht unter dem Kopf').toBeGreaterThanOrEqual(kopf.getBoundingClientRect().bottom);
+    expect(oben).withContext('Absatz nicht unter dem Kopf').toBeGreaterThanOrEqual(kopf.getBoundingClientRect().bottom);
     expect(Math.abs(oben - abstand)).withContext(`oben=${oben}, scroll-padding-top=${abstand}`).toBeLessThan(2);
     expect(document.activeElement).toBe(ziel);
   });
