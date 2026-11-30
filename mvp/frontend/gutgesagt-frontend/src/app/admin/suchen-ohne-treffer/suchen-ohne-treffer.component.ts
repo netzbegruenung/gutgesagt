@@ -9,7 +9,8 @@ import { SuchenOhneTrefferResponse } from '../../services/dtos/metricsDtos';
 
 /**
  * Kennzahl "Suchen ohne Treffer": die haeufigsten Suchanfragen der letzten Wochen,
- * zu denen die Suche keinen Beitrag fand. Zeigt den Text der Aussage, auf der sie
+ * zu denen die Suche keinen ausreichend passenden Beitrag fand (keinen oder nur
+ * Naechstbeste, GLOSSARY). Zeigt den Text der Aussage, auf der sie
  * gelandet sind, und die Anzahl, nichts ueber die Suchenden.
  */
 @Component({

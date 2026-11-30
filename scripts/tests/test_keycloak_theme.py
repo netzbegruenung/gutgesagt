@@ -77,3 +77,11 @@ def test_jeder_eigene_text_in_den_vorlagen_ist_da():
         for vorlage in (THEME / teil).rglob("*.ftl"):
             for schluessel in re.findall(r'msg\("(gutgesagt\w+)"', vorlage.read_text()):
                 assert schluessel in texte, f"{vorlage.name}: {schluessel} fehlt"
+
+
+def test_einloeseseite_nennt_den_betreff_der_mail():
+    # Die Einlöseseite nennt den Betreff, damit man die Mail im Spam-Ordner findet.
+    betreff = _properties(THEME / "email/messages/messages_de.properties")["executeActionsSubject"]
+    seite = WURZEL / "mvp/frontend/gutgesagt-frontend/src/app/einladung/einladung.component.html"
+    text = " ".join(seite.read_text(encoding="utf-8").split())
+    assert f"„{betreff}“" in text, f"einladung.component.html nennt nicht „{betreff}“ (Betreff aus dem Theme)"

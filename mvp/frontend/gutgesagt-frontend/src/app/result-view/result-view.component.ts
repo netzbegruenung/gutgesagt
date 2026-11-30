@@ -42,6 +42,7 @@ import {
   anzahlSichtbar,
   besteHervorheben,
   istWeniger,
+  nurNaechstbeste,
   OFFENE_WEITERE_DESKTOP,
   aufklappSchluessel,
   aussageSchluessel,
@@ -198,6 +199,9 @@ export function nachThemaGefiltert(antwort: SearchResponse, thema: string | null
 /** Merker in `gemeldet` für „Nichts Passendes dabei?“ (keine Beitrags-ID). */
 const NICHTS_PASSEND = 'nichts';
 
+/** So viele Zeichen des Suchtexts nennt der Satz bei Naechstbeste, danach „…“. */
+export const SUCHTEXT_NAECHSTBESTE_MAX = 60;
+
 /** Schalter für „Danach wurde schon N-mal gesucht“ (#362), wie im Backend. */
 export const NULL_TREFFER_ANZAHL_SCHALTER = 'null_treffer_anzahl';
 /** Erst ab dieser Zahl (Jura vorläufig 26.11.; Backend: ANZEIGE_AB). */
@@ -294,6 +298,12 @@ export class ResultViewComponent implements OnInit, OnDestroy {
   hauptGruppen: AnsichtGruppe[] = [];
   weitereGruppen: AnsichtGruppe[] = [];
   weitereAnzahl = 0;
+  /**
+   * Naechstbeste (GLOSSARY): keine Aussage passte, nur schwache direkte Treffer. Dann
+   * keine "Beste Antwort", oben "nichts genau Passendes" mit "Nicht dabei?", die Karten
+   * offen im Bereich der weniger passenden.
+   */
+  naechstbeste = false;
   /**
    * Am Desktop zwei Spalten (Maintainer 18.11.): oben die beste Antwort und "Zu dieser Antwort",
    * darunter die weiteren Karten zu zweit. Immer, wenn es eine beste Antwort gibt; die Spalten
@@ -451,6 +461,7 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     this.anzahlAlle = anzahlJeTyp(response);
     this.gruppen = response ? gruppieren(response, erkannterSchluessel(this.erkannt), this.karteZu) : [];
     this.anzahl = anzahlSichtbar(this.gruppen);
+    this.naechstbeste = nurNaechstbeste(this.gruppen);
     this.bekannteAktualisieren();
     this.ansichtAktualisieren();
   }
@@ -566,6 +577,13 @@ export class ResultViewComponent implements OnInit, OnDestroy {
 
   get nichtsPassendGemeldet(): boolean {
     return this.gemeldet.has(NICHTS_PASSEND);
+  }
+
+  /** Der Suchtext fuer den Satz bei Naechstbeste, gekuerzt am Wortende. */
+  get suchtextKurz(): string {
+    const kurz = suchtextKuerzen(this.searchQuery, SUCHTEXT_NAECHSTBESTE_MAX);
+    const gekuerzt = kurz.length < this.searchQuery.trim().replace(/\s+/g, ' ').length;
+    return gekuerzt ? `${kurz.replace(/[\s,;:–-]+$/, '')} …` : kurz;
   }
 
   /** Irgendein Treffer, gleich welchen Typs. */

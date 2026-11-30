@@ -429,7 +429,7 @@ mat-sidenav-content {
 
 /* Suchrueckmeldung unter den Treffern: ruhig, eine Zeile wie "Nur einen Link dazu?" */
 .nichts-passend {
-  margin: var(--spacing-sm) 0 0;
+  margin: var(--spacing-md) 0 0;
   color: var(--text-leise);
   font-size: 0.9rem;
 }
@@ -441,6 +441,30 @@ mat-sidenav-content {
 .unified-empty-state app-nicht-dabei .action-buttons-top {
   justify-content: flex-start;
   margin-bottom: 0;
+}
+
+/* Naechstbeste: der ehrliche Satz und "Nicht dabei?" ueber den Karten, linksbuendig wie die Treffer */
+.naechstbeste-satz {
+  color: var(--text-leise);
+  font-size: 1.1rem;
+  font-weight: 500;
+  margin: 0 0 1.25rem;
+}
+
+.naechstbeste .schon-gesucht {
+  color: var(--text-leise);
+  margin: 0 0 1.25rem;
+}
+
+.naechstbeste app-nicht-dabei {
+  display: block;
+  margin-bottom: var(--spacing-lg);
+}
+
+.naechstbeste .action-buttons-top {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
 }
 
 /* Ergebnisseite als eine Liste (K2+): Kopfband, Chips je Typ, Gruppen je Aussage.
@@ -700,7 +724,9 @@ mat-sidenav-content {
 
 /* Unter den Treffern dieselbe Spalte wie die Karten (Design-Abnahme V3, 17.11.) */
 .ergebnisse > .weitere,
+.ergebnisse > .naechstbeste,
 .ergebnisse > .nicht-dabei-unten,
+.ergebnisse > .nichts-passend,
 .ergebnisse > .keine-antwort-noetig {
   width: 100%;
   box-sizing: border-box;
@@ -742,7 +768,9 @@ mat-sidenav-content {
   .treffer-spalte:not(.zweispaltig) .ergebnisse > .gruppe,
   .treffer-spalte .unified-empty-state,
   .ergebnisse > .weitere,
+  .ergebnisse > .naechstbeste,
   .ergebnisse > .nicht-dabei-unten,
+  .ergebnisse > .nichts-passend,
   .ergebnisse > .keine-antwort-noetig {
     max-width: var(--treffer-lesebreite);
   }

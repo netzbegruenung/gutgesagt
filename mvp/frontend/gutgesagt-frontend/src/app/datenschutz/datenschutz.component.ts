@@ -97,7 +97,7 @@ export class DatenschutzComponent {
     history.replaceState(history.state, '', `${location.pathname}${location.search}#${anker}`);
   }
   /**
-   * Aufruf mit Fragment (/datenschutz#fotos vom Kärtchen am Stand): Der Router scrollt mit
+   * Aufruf mit Fragment (etwa /datenschutz#antworten-ausserhalb): Der Router scrollt mit
    * window.scrollTo und kennt scroll-padding nicht; am Handy läge die Überschrift unter dem
    * klebenden Kopf. Steht das Ziel beim ersten Zeichnen, springt die Seite deshalb nach dem
    * Router (setTimeout: dessen Sprung wartet ebenfalls einen Takt) noch einmal wie springen().

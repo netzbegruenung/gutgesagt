@@ -84,6 +84,8 @@ export interface ErgebnisGruppe {
   bester: number;
   /** Karten je Typ, in der Reihenfolge der Suchantwort. */
   je: Record<TrefferTyp, KartenDaten[]>;
+  /** Direkte Treffer einer Antwort, die das Backend als Naechstbeste meldet (nurNaechstbeste). */
+  naechstbeste: boolean;
 }
 
 const OHNE_AUSSAGE = 'ohne';
@@ -112,6 +114,7 @@ export function gruppieren(
           text: schluessel === OHNE_AUSSAGE ? null : treffer.statement_text!.trim(),
           bester: -Infinity,
           je: { commentary: [], generictext: [], image: [], post: [] },
+          naechstbeste: schluessel === OHNE_AUSSAGE && antwort.naechstbeste === true,
         };
         gruppen.set(schluessel, gruppe);
       }
@@ -161,7 +164,8 @@ export interface AnsichtGruppe {
   /**
    * Weniger passend: Es gibt eine erkannte Aussage, und diese Gruppe ist eine andere
    * (aehnliche Aussage oder direkte Treffer). Steht eingeklappt unter "Weitere,
-   * weniger passende Treffer" und zaehlt nicht in den Chips.
+   * weniger passende Treffer" und zaehlt nicht in den Chips. Bei Naechstbeste (nur
+   * direkte Treffer) steht die Gruppe dort offen.
    */
   weniger: boolean;
   text: string | null;
@@ -182,8 +186,8 @@ export function ansichtBauen(
   offeneWeitere = 0,
 ): AnsichtGruppe[] {
   const ansicht: AnsichtGruppe[] = [];
-  // Dieselbe Gruppe, die besteHervorheben waehlt: die erste offene, sonst die erste
-  const erste = gruppen.find((g) => !istWeniger(g, gruppen)) ?? gruppen[0];
+  // Dieselbe Gruppe, die besteHervorheben waehlt: die erste offene; bei Naechstbeste keine
+  const erste = gruppen.find((g) => !istWeniger(g, gruppen));
   gruppen.forEach((gruppe, nr) => {
     const bloecke: AnsichtBlock[] = [];
     for (const typ of TREFFER_TYPEN) {
@@ -227,13 +231,14 @@ export function ansichtBauen(
 /**
  * Die beste Antwort hervorheben (Trefferseite, V3, Designrunde 17.11.): die erste Karte
  * im ersten Block der ersten offenen Gruppe (die erkannte Aussage, Kommentare zuerst)
- * steht ganz da, alle anderen Karten eingeklappt. Ohne offene Gruppe die erste Gruppe,
- * damit nie alles eingeklappt ist. Liefert neue Bloecke, die Karten bleiben dieselben.
+ * steht ganz da, alle anderen Karten eingeklappt. Ohne offene Gruppe (Naechstbeste: nur
+ * direkte Treffer) gibt es keine beste Antwort; die Seite zeigt die Karten dann offen im
+ * Bereich der weniger passenden. Liefert neue Bloecke, die Karten bleiben dieselben.
  * Am Desktop (Maintainer 18.11.) stehen die naechsten offeneWeitere Karten des Blocks
  * ebenfalls offen da; dieselbe Zahl gehoert an ansichtBauen.
  */
 export function besteHervorheben(ansicht: readonly AnsichtGruppe[], offeneWeitere = 0): AnsichtGruppe[] {
-  const erste = ansicht.find((g) => !g.weniger) ?? ansicht[0];
+  const erste = ansicht.find((g) => !g.weniger);
   return ansicht.map((gruppe) => {
     if (gruppe !== erste || !gruppe.bloecke.length) {
       return gruppe;
@@ -272,14 +277,26 @@ export function mitZweiterSpalte(gruppe: AnsichtGruppe | undefined): boolean {
 }
 
 /**
+ * Naechstbeste (GLOSSARY): Keine Aussage passte, und kein direkter Treffer (Suchtext gegen
+ * Beitrag) erreicht den Rohscore, ab dem er als echter Treffer gilt. Das entscheidet das
+ * Backend (SearchResponse.naechstbeste, api/v1/search.py echte_treffer_zaehlen), dieselbe
+ * Regel zaehlt dort als Suche ohne Treffer. Dann gibt es keine beste Antwort; die Seite
+ * sagt, dass nichts genau passt, und zeigt die Treffer als das, was am naechsten kommt.
+ */
+export function nurNaechstbeste(gruppen: readonly ErgebnisGruppe[]): boolean {
+  return gruppen.length > 0 && gruppen.every((g) => g.naechstbeste);
+}
+
+/**
  * Ob eine Gruppe "weniger passend" ist: Es gibt eine erkannte Aussage, und die Gruppe
- * ist eine andere. Eine Mindest-Aehnlichkeit trennt das nicht: Die Suche liefert nur
+ * ist eine andere; oder es gibt nur direkte Treffer (nurNaechstbeste). Eine
+ * Mindest-Aehnlichkeit trennt das nicht: Die Suche liefert nur
  * gewichtete Werte, und auch die rohe Aehnlichkeit liegt fuer Aussagen gleicher
  * Satzform ("Die Gruenen wollen uns ... verbieten") im Band, das der Dienst fuer
  * passende Aussagen misst (aussage_vorschlag_schwelle). Siehe PR #671.
  */
 export function istWeniger(gruppe: ErgebnisGruppe, gruppen: readonly ErgebnisGruppe[]): boolean {
-  return gruppe.art !== 'erkannt' && gruppen.some((g) => g.art === 'erkannt');
+  return nurNaechstbeste(gruppen) || (gruppe.art !== 'erkannt' && gruppen.some((g) => g.art === 'erkannt'));
 }
 
 /** Treffer je Typ, die ohne Aufklappen dastehen: ohne die weniger passenden Gruppen. */

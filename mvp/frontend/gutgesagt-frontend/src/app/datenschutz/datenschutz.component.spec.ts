@@ -1977,25 +1977,16 @@ describe('DatenschutzComponent: Zustimmungen in den Muster-Hinweisen', () => {
 });
 
 /**
- * Fotos am Stand und Antworten außerhalb der App: Wortlaut der juristischen Prüfung vom
- * 28.11.2026 (Kanäle nach S8), ohne Schalter. Geprüft wird der Wortlaut zeichengenau.
+ * Antworten außerhalb der App: Wortlaut der juristischen Prüfung vom 30.11.2026 (Stand-Fotos
+ * gestrichen, die Erklärung beschreibt die App), ohne Schalter. Geprüft wird der Wortlaut
+ * zeichengenau.
  */
-describe('DatenschutzComponent: Fotos am Stand und Antworten außerhalb der App (Jura 28.11.2026)', () => {
-  const FOTOS =
-    'Auf Veranstaltungen wie der BDK fotografieren wir an unserem Stand nur Menschen ab 18, die vorher ' +
-    'schriftlich eingewilligt haben (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Die Fotos zeigen ' +
-    'wir auf gruene.social (Mastodon) und in den Signal-Gruppen Netzfeuerwehr und Erste Entdecker. ' +
-    'gruene.social betreiben wir selbst; Mastodon verteilt Beiträge an andere Server weltweit, auch ' +
-    'außerhalb der EU. Löschen wir ein Foto, senden wir die Löschung an diese Server, können aber nicht ' +
-    'garantieren, dass jeder sie umsetzt. Nicht genutzte Fotos löschen wir nach vier Wochen, genutzte, wenn ' +
-    'du widerrufst oder wir sie nicht mehr brauchen. Das Kärtchen mit deiner Einwilligung bewahren wir als ' +
-    'Nachweis auf, solange das Foto genutzt wird, und danach drei Jahre. Widerrufen kannst du jederzeit mit ' +
-    'der Nummer deines Kärtchens an backoffice@netzbegruenung.de. Du hast die Rechte aus dem Abschnitt ' +
-    '‚Deine Rechte‘, auch das Recht auf Beschwerde bei einer Aufsichtsbehörde.';
+describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (Jura 30.11.2026)', () => {
   const AUSSERHALB =
-    'Öffentliche Antworten zeigen wir manchmal auch außerhalb der App, etwa als Antwort des Tages am Stand ' +
-    'oder in unseren Kanälen. Das geschieht ohne deinen Namen, außer du hast ausdrücklich eingewilligt ' +
-    '(Art. 6 Abs. 1 lit. f DSGVO, unser Interesse: zeigen, was die Community schreibt).';
+    'Öffentliche Antworten zeigen wir manchmal auch außerhalb der App, etwa als Antwort des Tages am Stand, ' +
+    'auf gruene.social (Mastodon) oder in den Signal-Gruppen Netzfeuerwehr und Erste Entdecker. Das ' +
+    'geschieht immer ohne deinen Namen (Art. 6 Abs. 1 lit. f DSGVO, unser Interesse: zeigen, was die ' +
+    'Community schreibt).';
 
   /** Alle Schalter aus: beide Texte stehen trotzdem (Basis, kein Schalter). */
   function seite(): HTMLElement {
@@ -2011,23 +2002,16 @@ describe('DatenschutzComponent: Fotos am Stand und Antworten außerhalb der App 
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('Fotos am Stand: Wortlaut, Anker #fotos, im Abschnitt zur Netzbegrünung als Verantwortliche, ohne Schalter', () => {
+  it('kein Abschnitt „Fotos am Stand“ und kein Anker #fotos mehr: die Erklärung beschreibt die App (30.11.2026)', () => {
     const el = seite();
-    const fotos = el.querySelector('#fotos') as HTMLElement;
+    const text = normalisiert(el.textContent);
 
-    expect(fotos).withContext('Anker #fotos').not.toBeNull();
-    expect(normalisiert(fotos.querySelector('h3')?.textContent ?? null)).toBe('Fotos am Stand');
-    expect(normalisiert(fotos.querySelector('p')?.textContent ?? null)).toBe(FOTOS);
-    expect(fotos.closest('section')?.id).toBe('verantwortlicher');
-    expect(abschnittIn(el, 'Verantwortlicher')).toContain(FOTOS);
-    expect(fotos.getAttribute('tabindex')).toBe('-1');
-  });
-
-  it('Fotos am Stand: Widerruf an dieselbe Adresse wie im Impressum, als Mail-Link', () => {
-    const link = seite().querySelector('#fotos a[href^="mailto:"]') as HTMLAnchorElement;
-
-    expect(link.getAttribute('href')).toBe('mailto:backoffice@netzbegruenung.de');
-    expect(link.textContent?.trim()).toBe('backoffice@netzbegruenung.de');
+    expect(el.querySelector('#fotos')).toBeNull();
+    expect(el.querySelector('[data-testid="dse-fotos"]')).toBeNull();
+    expect(el.querySelector('a[href*="#fotos"]')).toBeNull();
+    expect(text).not.toContain('Fotos am Stand');
+    expect(text).not.toContain('Fotos vom Stand');
+    expect(text).not.toContain('Kärtchen');
   });
 
   it('Antworten außerhalb der App: Wortlaut im Abschnitt zu den Beiträgen (CC0), ohne Schalter', () => {
@@ -2035,35 +2019,37 @@ describe('DatenschutzComponent: Fotos am Stand und Antworten außerhalb der App 
     const satz = el.querySelector('[data-testid="dse-antworten-ausserhalb"]');
 
     expect(normalisiert(satz?.textContent ?? null)).toBe(AUSSERHALB);
+    expect(satz?.id).toBe('antworten-ausserhalb');
+    expect(satz?.getAttribute('tabindex')).toBe('-1');
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 1. Dezember 2026 (Release, Jura 30.11.)', () => {
+  it('Stand: 1. Dezember 2026', () => {
     expect(stand(seite())).toBe('1. Dezember 2026');
   });
 
-  /** Auflösung des Widerspruchs zu „Keine Übermittlung außerhalb der EU“ u. a. (Jura 28.11.2026). */
+  /** Auflösung des Widerspruchs zu „Keine Übermittlung außerhalb der EU“ u. a. (Jura 28./30.11.2026). */
   const ABDECKUNG =
-    'Diese Erklärung beschreibt die Verarbeitungen auf dieser Plattform und, im Abschnitt ‚Fotos am Stand‘, ' +
-    'was wir außerhalb der App zeigen: Fotos vom Stand und Antworten des Tages.';
+    'Diese Erklärung beschreibt die Verarbeitungen auf dieser Plattform.';
   const EMPFAENGER =
-    'Weitere Empfänger der Daten aus der App gibt es nicht. Was wir selbst außerhalb der App zeigen, also ' +
-    'Fotos vom Stand mit deiner Einwilligung und Antworten des Tages ohne Namen, sehen die Mitglieder der ' +
-    'Signal-Gruppen Netzfeuerwehr und Erste Entdecker und die Öffentlichkeit auf gruene.social (siehe ' +
-    '‚Fotos am Stand‘).';
+    'Weitere Empfänger der Daten aus der App gibt es nicht. Öffentliche Antworten, die wir ohne Namen ' +
+    'außerhalb der App zeigen, sehen die Mitglieder der Signal-Gruppen Netzfeuerwehr und Erste Entdecker ' +
+    'und die Öffentlichkeit auf gruene.social (siehe ‚Antworten außerhalb der App‘).';
   const EU =
-    'Das gilt für die Verarbeitung in der App. Was wir auf gruene.social veröffentlichen (Fotos vom Stand mit ' +
-    'deiner Einwilligung, Antworten des Tages ohne Namen), ist öffentlich; Mastodon verteilt es auch an ' +
-    'Server außerhalb der EU (siehe ‚Fotos am Stand‘).';
+    'Das gilt für die Verarbeitung in der App. Öffentliche Antworten, die wir ohne Namen auf gruene.social ' +
+    'zeigen, sind öffentlich; Mastodon verteilt sie auch an Server außerhalb der EU (siehe ‚Antworten ' +
+    'außerhalb der App‘).';
 
   function absatz(el: HTMLElement, testid: string): HTMLElement {
     return el.querySelector(`[data-testid="${testid}"]`) as HTMLElement;
   }
 
-  it('Was diese Erklärung abdeckt: erster Satz nach Jura, der Satz zu fremden Websites bleibt dahinter', () => {
-    expect(normalisiert(absatz(seite(), 'dse-abdeckung').textContent)).toBe(
+  it('Was diese Erklärung abdeckt: erster Satz nach Jura, der Satz zu fremden Websites bleibt dahinter, ohne Link', () => {
+    const satz = absatz(seite(), 'dse-abdeckung');
+    expect(normalisiert(satz.textContent)).toBe(
       ABDECKUNG + ' Sie beschreibt nicht, was auf anderen Websites geschieht, auf die von hier aus verlinkt wird.',
     );
+    expect(satz.querySelector('a')).toBeNull();
   });
 
   it('Wo deine Daten liegen: Empfänger der Daten aus der App und was wir außerhalb zeigen', () => {
@@ -2085,24 +2071,24 @@ describe('DatenschutzComponent: Fotos am Stand und Antworten außerhalb der App 
     expect(abschnittIn(el, 'Keine Übermittlung außerhalb der EU')).toContain(EU);
   });
 
-  it('„‚Fotos am Stand‘“ verlinkt in allen drei Sätzen auf #fotos', () => {
+  it('„‚Antworten außerhalb der App‘“ verlinkt in beiden Sätzen auf #antworten-ausserhalb', () => {
     const el = seite();
-    for (const testid of ['dse-abdeckung', 'dse-empfaenger', 'dse-eu-gruene-social']) {
+    for (const testid of ['dse-empfaenger', 'dse-eu-gruene-social']) {
       const link = absatz(el, testid).querySelector('a') as HTMLAnchorElement;
-      expect(link.getAttribute('href')).withContext(testid).toBe('/datenschutz#fotos');
-      expect(link.textContent?.trim()).withContext(testid).toBe('‚Fotos am Stand‘');
+      expect(link.getAttribute('href')).withContext(testid).toBe('/datenschutz#antworten-ausserhalb');
+      expect(link.textContent?.trim()).withContext(testid).toBe('‚Antworten außerhalb der App‘');
     }
   });
 });
 
 /**
- * /datenschutz#fotos vom Kärtchen am Stand: Am Handy klebt der Kopf oben; der Anker muss
+ * /datenschutz#antworten-ausserhalb (Anker ohne Schalter): Am Handy klebt der Kopf oben; der Anker muss
  * darunter landen, nicht dahinter (WCAG 2.4.11). Der Kopf greift die echte Regel
  * html:has(app-mobile-header) aus styles.css. Den Sprung des Routers (anchorScrolling in
  * app.config.ts: ein Takt nach NavigationEnd, window.scrollTo ohne scroll-padding) spielt der
  * Test nach, weil RouterTestingHarness den RouterScroller nicht startet.
  */
-describe('DatenschutzComponent: Anker #fotos unter dem klebenden Kopf', () => {
+describe('DatenschutzComponent: Anker #antworten-ausserhalb unter dem klebenden Kopf', () => {
   let kopf: HTMLElement;
 
   beforeEach(() => {
@@ -2117,7 +2103,7 @@ describe('DatenschutzComponent: Anker #fotos unter dem klebenden Kopf', () => {
     window.scrollTo(0, 0);
   });
 
-  it('landet nach dem Router-Sprung direkt unter dem Kopf, mit Fokus auf dem Abschnitt', async () => {
+  it('landet nach dem Router-Sprung direkt unter dem Kopf, mit Fokus auf dem Absatz', async () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'datenschutz', component: DatenschutzComponent }]),
@@ -2134,26 +2120,26 @@ describe('DatenschutzComponent: Anker #fotos unter dem klebenden Kopf', () => {
         setTimeout(() => {
           // Wie scrollToAnchor ohne den anschließenden Fokus: Chrome rückt ein fokussierbares
           // Ziel beim Fokus selbst unter scroll-padding, andere Browser nicht verlässlich.
-          const ziel = document.getElementById('fotos')!;
+          const ziel = document.getElementById('antworten-ausserhalb')!;
           scroller.scrollToPosition([0, ziel.getBoundingClientRect().top + window.scrollY]);
           routerSprung();
         }),
       );
 
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/datenschutz#fotos');
+    await harness.navigateByUrl('/datenschutz#antworten-ausserhalb');
     await new Promise((fertig) => setTimeout(fertig, 50));
 
     const abstand = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
-    const fotos = harness.routeNativeElement!.querySelector('#fotos') as HTMLElement;
-    const oben = fotos.getBoundingClientRect().top;
+    const ziel = harness.routeNativeElement!.querySelector('#antworten-ausserhalb') as HTMLElement;
+    const oben = ziel.getBoundingClientRect().top;
 
     expect(routerSprung).toHaveBeenCalledTimes(1);
     expect(abstand).withContext('scroll-padding-top der Regel für den klebenden Kopf').toBeGreaterThanOrEqual(57);
     expect(window.scrollY).withContext('die Seite ist gescrollt').toBeGreaterThan(0);
-    expect(oben).withContext('Überschrift nicht unter dem Kopf').toBeGreaterThanOrEqual(kopf.getBoundingClientRect().bottom);
+    expect(oben).withContext('Absatz nicht unter dem Kopf').toBeGreaterThanOrEqual(kopf.getBoundingClientRect().bottom);
     expect(Math.abs(oben - abstand)).withContext(`oben=${oben}, scroll-padding-top=${abstand}`).toBeLessThan(2);
-    expect(document.activeElement).toBe(fotos);
+    expect(document.activeElement).toBe(ziel);
   });
 
   it('springt selbst mit scrollIntoView, wenn das Ziel schon beim ersten Zeichnen steht', async () => {
@@ -2161,7 +2147,7 @@ describe('DatenschutzComponent: Anker #fotos unter dem klebenden Kopf', () => {
       imports: [DatenschutzComponent],
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-        { provide: ActivatedRoute, useValue: { snapshot: { fragment: 'fotos' } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { fragment: 'antworten-ausserhalb' } } },
         { provide: FunktionenService, useValue: { an: () => signal(false), stand$: () => new Subject<boolean | null>() } },
       ],
     });
@@ -2173,7 +2159,7 @@ describe('DatenschutzComponent: Anker #fotos unter dem klebenden Kopf', () => {
     await new Promise((fertig) => setTimeout(fertig));
 
     expect(springen).toHaveBeenCalledOnceWith({ block: 'start' });
-    expect(springen.calls.mostRecent().object).toBe(fixture.nativeElement.querySelector('#fotos'));
+    expect(springen.calls.mostRecent().object).toBe(fixture.nativeElement.querySelector('#antworten-ausserhalb'));
     fixture.nativeElement.remove();
   });
 });

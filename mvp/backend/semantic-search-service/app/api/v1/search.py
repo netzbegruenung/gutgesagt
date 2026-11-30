@@ -209,6 +209,23 @@ async def treffer_sammeln(
     orchestrator.sort_and_truncate(limit)
 
 
+def echte_treffer_zaehlen(*trefferlisten: List, direkt_ab: float) -> int:
+    """
+    Wie viele Treffer als echte Treffer gelten: jeder ueber eine Aussage (Phase 1, mit
+    statement_id) und jeder direkte (Phase 2, Suchtext gegen Beitrag) mit Rohscore ab
+    ``direkt_ab``. Der Rohscore ist der angezeigte Score ohne DIRECT_MATCH_PENALTY. Null
+    heisst Naechstbeste bzw. keine Treffer: Die Suche zaehlt als Suche ohne Treffer.
+    """
+    # Toleranz fuer die Rueckrechnung (0,84 * 0,7 / 0,7 ist nicht genau 0,84)
+    ab = direkt_ab * DIRECT_MATCH_PENALTY - 1e-9
+    return sum(
+        1
+        for treffer in trefferlisten
+        for eintrag in treffer
+        if eintrag.statement_id is not None or eintrag.score >= ab
+    )
+
+
 async def treffer_zaehlen(query_text: str, limit: int = 10) -> int:
     """
     Wie viele Beitraege die Suche zu ``query_text`` zeigte, ohne Spuren: keine Aussage
@@ -520,6 +537,16 @@ async def search_by_text(
             + len(post_search_results)
             + len(image_search_results)
         )
+        # Echte Treffer: ueber eine Aussage oder direkt mit hohem Rohscore. Gibt es
+        # Treffer, aber keinen echten, zeigt die Seite die naechstbesten (GLOSSARY).
+        echte_treffer = echte_treffer_zaehlen(
+            commentary_search_results,
+            generictext_search_results,
+            post_search_results,
+            image_search_results,
+            direkt_ab=settings.suche_naechstbeste_direkt_ab,
+        )
+        response.naechstbeste = total_results > 0 and echte_treffer == 0
 
         # Suchereignis und "Suchen ohne Treffer" bilden das Tagespseudonym aus
         # derselben Kennung und demselben Zeitpunkt: So ist es fuer beide dasselbe,
@@ -552,13 +579,14 @@ async def search_by_text(
 
         # Kennzahl "Suchen ohne Treffer": gezaehlt an der Aussage zur Suchanfrage,
         # getrennt vom Suchereignis. Das Tagespseudonym dient nur dazu, Personen zu
-        # unterscheiden, gespeichert wird es dort nicht. total_results zaehlt nur,
-        # was ueber der Schwelle des SearchOrchestrators lag.
+        # unterscheiden, gespeichert wird es dort nicht. Als ohne Treffer zaehlt eine
+        # Suche ohne echten Treffer: auch, wenn nur schwache direkte Treffer kamen und
+        # die Seite die naechstbesten zeigt (GLOSSARY "Naechstbeste").
         gezaehlt = False
         try:
             suchen_ohne_treffer.erfassen(
                 statement_id,
-                total_results,
+                echte_treffer,
                 tagespseudonym(user_id=user_id, besucher_merkmal=merkmal, moment=jetzt),
                 heute=jetzt.date(),
             )
@@ -570,14 +598,15 @@ async def search_by_text(
             logger.warning(f"Failed to count search without hits: {type(e).__name__}")
 
         # "Danach wurde schon N-mal gesucht" (#362): nur mit dem Schalter
-        # null_treffer_anzahl, nur nach einer Suche ohne Treffer, die gezaehlt wurde, nur
-        # die Zahl und erst ab drei (Jura vorlaeufig 26.11.). Nur zu einer Aussage, die
+        # null_treffer_anzahl, nur nach einer Suche ohne echten Treffer (ganz ohne
+        # Treffer oder Naechstbeste, DSE "nichts Passendes", #898), die gezaehlt wurde,
+        # nur die Zahl und erst ab drei (Jura vorlaeufig 26.11.). Nur zu einer Aussage, die
         # der Aufrufer sehen darf (antwort_id, Vormoderation P6): Zu einer verborgenen
         # oder abgelehnten Suchanfrage verriete die Zahl, dass gerade jemand fast
         # dasselbe gesucht hat. Eben angelegt heisst ohnehin einmal. Scheitert das
         # Lesen, fehlt nur der Hinweis.
         if (
-            total_results == 0
+            echte_treffer == 0
             and gezaehlt
             and antwort_id is not None
             and not statement_was_new

@@ -18,7 +18,11 @@ from fastapi.testclient import TestClient
 from starlette.requests import Request
 
 from core.config import settings
-from api.v1.search import router as search_router
+from api.v1.search import (
+    DIRECT_MATCH_PENALTY,
+    echte_treffer_zaehlen,
+    router as search_router,
+)
 from dependencies import (
     get_commentary_service,
     get_generic_text_service,
@@ -34,7 +38,16 @@ from services.search.search_query_statement import (
     get_search_query_statement_recorder,
 )
 from services.search_tracking_service import tagespseudonym
+from domain.models.content_type import ContentType
 from tests.fixtures.direktsuche import direktsuche_ueber_dienste
+from tests.unit.api.test_search_ranking import (
+    _commentary,
+    _commentary_search_hit,
+    _passthrough_keyword,
+    _passthrough_polarity,
+    _reply,
+    _statement_result,
+)
 from utils.besucher_pseudonym import besucher_merkmal
 from utils.rate_limiter import RateLimiter
 
@@ -513,3 +526,125 @@ class TestSuchenOhneTreffer:
         )
 
         assert resp.status_code == 200
+
+    def _nur_direkt(self, app, kommentar):
+        """Kein Treffer ueber eine Aussage, ein direkter Kommentar (Suchtext gegen Beitrag)."""
+        dienst = MagicMock()
+        dienst.get = AsyncMock(return_value=None)
+        dienst.search = AsyncMock(return_value=[kommentar])
+        app.dependency_overrides[get_commentary_service] = lambda: dienst
+
+    def test_nur_schwache_direkte_treffer_zaehlen_als_suche_ohne_treffer(
+        self, suchapp, suchen_ohne_treffer
+    ):
+        """Naechstbeste: kein Aussagetreffer, direkt nur unter 0,84 (Rohscore 0,83)."""
+        app, service = suchapp
+        aussage = self._vorhandene_aussage(app, service, suchen_ohne_treffer)
+        self._nur_direkt(app, _commentary_search_hit(score=0.83))
+
+        resp = TestClient(app).post(
+            SEARCH_URL, json={"query_text": "klima", "limit": 10}, headers=BESUCHER
+        )
+
+        assert resp.json()["commentary_search_results_count"] == 1
+        assert resp.json()["naechstbeste"] is True
+        aufruf = suchen_ohne_treffer.erfassen.call_args
+        assert aufruf.args[:2] == (aussage, 0)
+        # Der Hinweis "schon N-mal gesucht" auch bei Naechstbeste (DSE "nichts Passendes")
+        assert resp.json()["schon_gesucht_anzahl"] == 3
+        assert suchen_ohne_treffer.schon_gesucht.await_args.args == (aussage,)
+
+    def test_starker_direkter_treffer_ist_ein_echter_treffer(
+        self, suchapp, suchen_ohne_treffer
+    ):
+        app, service = suchapp
+        aussage = self._vorhandene_aussage(app, service, suchen_ohne_treffer)
+        self._nur_direkt(app, _commentary_search_hit(score=0.85))
+
+        resp = TestClient(app).post(
+            SEARCH_URL, json={"query_text": "klima", "limit": 10}, headers=BESUCHER
+        )
+
+        assert resp.json()["naechstbeste"] is False
+        assert suchen_ohne_treffer.erfassen.call_args.args[:2] == (aussage, 1)
+        assert resp.json()["schon_gesucht_anzahl"] is None
+        suchen_ohne_treffer.schon_gesucht.assert_not_awaited()
+
+    def test_schwelle_ist_einstellbar(self, suchapp, suchen_ohne_treffer, monkeypatch):
+        app, service = suchapp
+        self._vorhandene_aussage(app, service, suchen_ohne_treffer)
+        self._nur_direkt(app, _commentary_search_hit(score=0.85))
+        monkeypatch.setattr(settings, "suche_naechstbeste_direkt_ab", 0.86)
+
+        resp = TestClient(app).post(
+            SEARCH_URL, json={"query_text": "klima", "limit": 10}, headers=BESUCHER
+        )
+
+        assert resp.json()["naechstbeste"] is True
+
+    def test_ganz_ohne_treffer_nicht_naechstbeste(self, suchapp, suchen_ohne_treffer):
+        app, service = suchapp
+        self._vorhandene_aussage(app, service, suchen_ohne_treffer)
+
+        resp = TestClient(app).post(
+            SEARCH_URL, json={"query_text": "klima", "limit": 10}, headers=BESUCHER
+        )
+
+        assert resp.json()["naechstbeste"] is False
+        assert resp.json()["schon_gesucht_anzahl"] == 3
+
+    def test_treffer_ueber_eine_aussage_zaehlen(self, suchapp, suchen_ohne_treffer):
+        app, service = suchapp
+        aussage = self._vorhandene_aussage(app, service, suchen_ohne_treffer)
+        kommentar = uuid.uuid4()
+        service.search_statements = AsyncMock(
+            return_value=[
+                _statement_result(
+                    1.0, [_reply(ContentType.COMMENTARY, 1.0, kommentar)], "klima"
+                )
+            ]
+        )
+        dienst = MagicMock()
+        dienst.get = AsyncMock(side_effect=_commentary)
+        dienst.search = AsyncMock(return_value=[])
+        app.dependency_overrides[get_commentary_service] = lambda: dienst
+
+        with patch(
+            "api.v1.search.get_polarity_filter_service",
+            return_value=_passthrough_polarity(),
+        ), patch(
+            "api.v1.search.get_keyword_overlap_service",
+            return_value=_passthrough_keyword(),
+        ):
+            resp = TestClient(app).post(
+                SEARCH_URL, json={"query_text": "klima", "limit": 10}, headers=BESUCHER
+            )
+
+        assert resp.json()["commentary_search_results_count"] == 1
+        assert resp.json()["naechstbeste"] is False
+        assert suchen_ohne_treffer.erfassen.call_args.args[:2] == (aussage, 1)
+        suchen_ohne_treffer.schon_gesucht.assert_not_awaited()
+
+
+class TestEchteTrefferZaehlen:
+    def _direkt(self, roh):
+        return MagicMock(statement_id=None, score=roh * DIRECT_MATCH_PENALTY)
+
+    def test_aussagetreffer_zaehlen_immer(self):
+        mit = MagicMock(statement_id=uuid.uuid4(), score=0.1)
+
+        assert echte_treffer_zaehlen([mit], [], [mit], direkt_ab=0.84) == 2
+
+    def test_direkte_ab_der_schwelle(self):
+        treffer = [self._direkt(0.839), self._direkt(0.84), self._direkt(0.9)]
+
+        assert echte_treffer_zaehlen(treffer, direkt_ab=0.84) == 2
+        assert echte_treffer_zaehlen(treffer, direkt_ab=0.95) == 0
+
+    def test_aussagetreffer_neben_schwachem_direktem(self):
+        mit = MagicMock(statement_id=uuid.uuid4(), score=0.9)
+
+        assert echte_treffer_zaehlen([mit, self._direkt(0.83)], direkt_ab=0.84) == 1
+
+    def test_ohne_treffer_null(self):
+        assert echte_treffer_zaehlen(direkt_ab=0.84) == 0

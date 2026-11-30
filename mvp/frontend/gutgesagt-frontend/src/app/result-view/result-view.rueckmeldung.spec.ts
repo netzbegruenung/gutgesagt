@@ -38,7 +38,7 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
   let dialog: jasmine.SpyObj<MatDialog>;
   let geschlossen: Subject<boolean | undefined>;
 
-  function oeffnen(schalterAn: boolean): HTMLElement {
+  function oeffnen(schalterAn: boolean, naechstbeste = false): HTMLElement {
     const statementService = jasmine.createSpyObj('StatementService', ['aehnlicheAussagen']);
     statementService.aehnlicheAussagen.and.returnValue(of([]));
     geschlossen = new Subject();
@@ -56,19 +56,23 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
       ],
     });
     TestBed.overrideProvider(MatDialog, { useValue: dialog });
+    const kommentare = naechstbeste
+      ? [{ ...kommentar('k-9', 0.2, ANDERE, ''), statement_id: null, statement_text: null }]
+      : [
+          kommentar('k-1', 0.9, AUSSAGE, 'Wärmepumpen sind zu teuer'),
+          kommentar('k-2', 0.7, AUSSAGE, 'Wärmepumpen sind zu teuer'),
+          kommentar('k-3', 0.4, ANDERE, 'Heizen ist zu teuer'),
+        ];
     TestBed.inject(StateManagementService).setSearchResults({
       query_was_newly_added_as_statement: false,
       statement_id: AUSSAGE,
       statement_text: 'Wärmepumpen sind zu teuer',
-      commentary_search_results_count: 3,
-      commentary_search_results: [
-        kommentar('k-1', 0.9, AUSSAGE, 'Wärmepumpen sind zu teuer'),
-        kommentar('k-2', 0.7, AUSSAGE, 'Wärmepumpen sind zu teuer'),
-        kommentar('k-3', 0.4, ANDERE, 'Heizen ist zu teuer'),
-      ] as any,
+      commentary_search_results_count: kommentare.length,
+      commentary_search_results: kommentare as any,
       generictext_search_results_count: 0,
       generictext_search_results: [],
-    });
+      naechstbeste,
+    } as any);
     fixture = TestBed.createComponent(ResultViewComponent);
     fixture.detectChanges();
     fixture.componentInstance.searchQuery = 'waermepumpe teuer';
@@ -137,6 +141,16 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
     expect(dank?.closest('[aria-live="polite"]')).not.toBeNull();
     expect(document.activeElement).toBe(dank);
     expect(speichern).not.toHaveBeenCalled();
+  });
+
+  it('bietet auch bei Naechstbeste (nur schwache direkte Treffer) beide Wege an', () => {
+    const seite = oeffnen(true, true);
+
+    expect(seite.querySelector('.naechstbeste')).not.toBeNull();
+    expect(meldeLinks(seite).length).toBe(1);
+    seite.querySelector<HTMLButtonElement>('[data-testid="nichts-passend-melden"]')!.click();
+    const optionen = dialog.open.calls.mostRecent().args[1] as { data: SuchRueckmeldungKontext };
+    expect(optionen.data.gezeigte_treffer).toEqual([{ beitrag_id: 'k-9', gruppe: 'weniger', score: 0.2 }]);
   });
 
   it('markiert eine gemeldete Karte als gemeldet, abgebrochen bleibt der Link', () => {

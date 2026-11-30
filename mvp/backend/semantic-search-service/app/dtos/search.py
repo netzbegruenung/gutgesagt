@@ -142,7 +142,7 @@ class SearchResponse(BaseModel):
     post_search_results: List[PostSearchResult] = []
     image_search_results_count: int = 0
     image_search_results: List[ImageSearchResult] = []
-    # Ohne Treffer: so oft wurde in den letzten vier Wochen ohne Treffer danach gesucht
+    # Ohne Treffer und bei Naechstbeste: so oft wurde in den letzten vier Wochen ohne Treffer danach gesucht
     # (je Tagespseudonym und Tag, ueber die Wochen summiert, die eigene Suche
     # eingerechnet); erst ab drei und nur
     # mit dem Schalter null_treffer_anzahl, sonst None (#362,
@@ -152,6 +152,10 @@ class SearchResponse(BaseModel):
     # (domain/themen_abgleich.py), hoechstens zwei; None sonst oder wenn das
     # Nachschlagen scheitert. Die Treffer oben bleiben davon unberuehrt.
     passende_themen: Optional[List[PassendesThemaDto]] = None
+    # Naechstbeste (GLOSSARY): Treffer gibt es, aber keinen ueber eine Aussage und
+    # keinen direkten ab settings.suche_naechstbeste_direkt_ab. Die Ergebnisseite zeigt
+    # dann keine "Beste Antwort"; die Suche zaehlt als Suche ohne Treffer.
+    naechstbeste: bool = False
 
     # class Config:
     #     alias_generator = camelize

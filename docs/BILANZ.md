@@ -12,7 +12,7 @@ Admins lesen sie je Kalenderwoche im Dashboard unter „Bilanz“ ab.
 |---|---|---|
 | K1 | Personen pro Tag, die suchen (Wochenmittel) | Ob Gut gesagt bekannt ist und benutzt wird |
 | K2 | Nutzungen pro Woche | Ob Beiträge kopiert oder geteilt werden |
-| K3 | Anteil der Suchen ohne Treffer | Ob der Bestand die Fragen abdeckt |
+| K3 | Anteil der Suchen ohne Treffer (Suchereignisse mit null angezeigten Beiträgen; die Liste „Suchen ohne Treffer“ zählt zusätzlich Nächstbeste, GLOSSARY) | Ob der Bestand die Fragen abdeckt |
 | H | Nutzungen je Suche (K2 geteilt durch die Suchen der Woche) | Ob die Treffer passen |
 
 H ist eine Hilfskennzahl. Sie trennt „niemand kommt“ von „wer kommt, findet nichts Brauchbares“.

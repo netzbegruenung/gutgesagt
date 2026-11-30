@@ -59,7 +59,9 @@ REGELN = [
     ("mvp/backend/GutGesagt.sln", ["bff"]),
     # Wartungsskripte: ihre Tests findet die Suche nach lesenden Tests unten
     ("mvp/scripts/", ["unit"]),
-    # Eine Datei je Eintrag; scripts/tests/ prueft die Ablage (rechtstexte_uebersicht.py)
+    # Eine Datei je Eintrag; scripts/tests/ prueft die Ablage (rechtstexte_uebersicht.py).
+    # Das Archiv der erledigten Abschnitte (docs/archiv/rechtstexte-luecken-2026-09/) liest
+    # kein Test, es ist Doku wie der Rest von docs/archiv/.
     ("docs/rechtstexte-luecken/", ["unit"]),
     ("docs/nutzungsbedingungen-staende/", ["unit"]),
 ]
