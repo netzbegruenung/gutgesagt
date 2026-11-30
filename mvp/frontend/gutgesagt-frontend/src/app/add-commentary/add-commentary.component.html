@@ -15,7 +15,7 @@
     <div class="content-wrapper">
         <div class="form-column">
             <!-- Ohne Art.-9-Einwilligung: Hinweis mit Weg dorthin; die Eingabe uebersteht ihn (B4) -->
-            <app-einwilligung-hinweis [formular]="commentaryForm"></app-einwilligung-hinweis>
+            <app-einwilligung-hinweis [formular]="commentaryForm" (eingesetzt)="eingabeZurueck()"></app-einwilligung-hinweis>
             <form [formGroup]="commentaryForm" (ngSubmit)="absendenGeklickt()" class="beitrag-formular" novalidate>
                 <app-antwort-auf [aussage]="aussageAusAdresse" [hinweis]="aussageHinweis"
                                  (aussageChange)="aussageSetzen($event)">
@@ -58,50 +58,8 @@
                                        (leeren)="titelVorschlagLeeren()"></app-vorschlag-hinweis>
 
 
-                <button *ngIf="!zeigtFassungen" type="button" class="text-link fassungen-link" (click)="fassungenZeigen()">
-                    + Weitere Fassungen
-                </button>
-                <div *ngIf="zeigtFassungen" class="fassungen">
-                    <mat-form-field appearance="outline" class="formular-feld kurz-feld">
-                        <mat-label>Kurzfassung (optional)</mat-label>
-                        <textarea #kurzFeld matInput id="kurz" formControlName="kurz" [attr.maxlength]="kurzMax"
-                                  placeholder="Der Punkt in einem Satz"
-                                  cdkTextareaAutosize cdkAutosizeMinRows="2" cdkAutosizeMaxRows="6"></textarea>
-                        <mat-hint>für Mastodon/Bluesky/X</mat-hint>
-                        <mat-hint align="end">{{ kurzLaenge }} / {{ kurzMax }}</mat-hint>
-                        <mat-error *ngIf="commentaryForm.get('kurz')?.hasError('maxlength')">Höchstens {{ kurzMax }} Zeichen.</mat-error>
-                    </mat-form-field>
-                    <!-- Kürzungsvorschlag aus den eigenen Sätzen, nur auf Klick, ohne KI (#403) -->
-                    <app-kuerzungsvorschlag [text]="commentaryForm.value.text" [aussage]="aussage.text" [grenze]="kurzMax"
-                                            (uebernehmen)="kurzUebernehmen($event)"></app-kuerzungsvorschlag>
-                    <mat-form-field appearance="outline" class="formular-feld lang-feld">
-                        <mat-label>Langfassung (optional)</mat-label>
-                        <textarea matInput id="lang" formControlName="lang" [attr.maxlength]="langMax"
-                                  placeholder="Mit Begründung und Herkunft"
-                                  cdkTextareaAutosize cdkAutosizeMinRows="4" cdkAutosizeMaxRows="20"></textarea>
-                        <mat-hint class="aufzaehlung-hinweis">{{ aufzaehlungHinweis }}</mat-hint>
-                        <mat-hint align="end">{{ langLaenge }} / {{ langMax }}</mat-hint>
-                        <mat-error *ngIf="commentaryForm.get('lang')?.hasError('maxlength')">Höchstens {{ langMax }} Zeichen.</mat-error>
-                    </mat-form-field>
-                </div>
-
-                <!-- Optionale Angaben zum Kommentar: Zweck mit Standard, Stil ohne Vorgabe (#357), Themen einer neuen Aussage (#455) -->
-                <div class="optionale-angaben">
-                    <div class="zweck-feld">
-                        <span class="feld-beschriftung" id="zweck-beschriftung">Zweck</span>
-                        <mat-button-toggle-group formControlName="zweck" class="zweck-wahl"
-                                                 aria-labelledby="zweck-beschriftung">
-                            <mat-button-toggle *ngFor="let zweck of zwecke" [value]="zweck">{{ zweckLabel[zweck] }}</mat-button-toggle>
-                        </mat-button-toggle-group>
-                    </div>
-                    <mat-form-field appearance="outline" class="formular-feld stil-feld">
-                        <mat-label>Stil (optional)</mat-label>
-                        <mat-select formControlName="stil">
-                            <mat-option [value]="null">Ohne</mat-option>
-                            <mat-option *ngFor="let stil of stile" [value]="stil">{{ stilLabel[stil] }}</mat-option>
-                        </mat-select>
-                        <mat-hint *ngIf="commentaryForm.value.zweck !== 'eigene_leute'">„deutlich“ nur für Gleichgesinnte</mat-hint>
-                    </mat-form-field>
+                <!-- Themen einer neuen oder vorhandenen Aussage (#455): sichtbar, nicht unter "Mehr Angaben" -->
+                <div *ngIf="zeigtThemen || themenWahl.vorhandene" class="optionale-angaben themen-angaben">
                     <div *ngIf="zeigtThemen" class="themen-feld">
                         <span class="feld-beschriftung">Themen der neuen Aussage</span>
                         <app-themen-auswahl [themen]="themenWahl.liste" [gewaehlt]="commentaryForm.value.themen"
@@ -117,14 +75,64 @@
                     </div>
                 </div>
 
-                <button *ngIf="!showReferences" type="button" class="text-link herkunft-link" (click)="revealReferences()">
-                    + Herkunft
+                <!-- Seltene, optionale Angaben eingeklappt (Rueckmeldung 30.11.: "viele Felder");
+                     vorbelegt (Vorlage, Entwurf, Einwurf mit Link) stehen sie offen -->
+                <button type="button" class="text-link mehr-angaben-link" (click)="mehrAngabenUmschalten()"
+                        [attr.aria-expanded]="zeigtMehrAngaben" [attr.aria-controls]="zeigtMehrAngaben ? 'mehr-angaben' : null">
+                    <mat-icon aria-hidden="true">{{ zeigtMehrAngaben ? 'expand_less' : 'expand_more' }}</mat-icon>
+                    <span class="mehr-angaben-text">Mehr Angaben</span>
+                    <span class="mehr-angaben-inhalt">Kurz-/Langfassung, Zweck, Stil, Herkunft</span>
                 </button>
-                <div *ngIf="showReferences" class="herkunft">
-                    <app-reference-input formControlName="references" [kompakt]="true"
-                                         beschriftung="Herkunft (optional)" platzhalter="Link oder Beschreibung"
-                                         [maxReferences]="10">
-                    </app-reference-input>
+                <div *ngIf="zeigtMehrAngaben" id="mehr-angaben" class="mehr-angaben">
+                    <div class="fassungen">
+                        <mat-form-field appearance="outline" class="formular-feld kurz-feld">
+                            <mat-label>Kurzfassung (optional)</mat-label>
+                            <textarea matInput id="kurz" formControlName="kurz" [attr.maxlength]="kurzMax"
+                                      placeholder="Der Punkt in einem Satz"
+                                      cdkTextareaAutosize cdkAutosizeMinRows="2" cdkAutosizeMaxRows="6"></textarea>
+                            <mat-hint>für Mastodon/Bluesky/X</mat-hint>
+                            <mat-hint align="end">{{ kurzLaenge }} / {{ kurzMax }}</mat-hint>
+                            <mat-error *ngIf="commentaryForm.get('kurz')?.hasError('maxlength')">Höchstens {{ kurzMax }} Zeichen.</mat-error>
+                        </mat-form-field>
+                        <!-- Kürzungsvorschlag aus den eigenen Sätzen, nur auf Klick, ohne KI (#403) -->
+                        <app-kuerzungsvorschlag [text]="commentaryForm.value.text" [aussage]="aussage.text" [grenze]="kurzMax"
+                                                (uebernehmen)="kurzUebernehmen($event)"></app-kuerzungsvorschlag>
+                        <mat-form-field appearance="outline" class="formular-feld lang-feld">
+                            <mat-label>Langfassung (optional)</mat-label>
+                            <textarea matInput id="lang" formControlName="lang" [attr.maxlength]="langMax"
+                                      placeholder="Mit Begründung und Herkunft"
+                                      cdkTextareaAutosize cdkAutosizeMinRows="4" cdkAutosizeMaxRows="20"></textarea>
+                            <mat-hint class="aufzaehlung-hinweis">{{ aufzaehlungHinweis }}</mat-hint>
+                            <mat-hint align="end">{{ langLaenge }} / {{ langMax }}</mat-hint>
+                            <mat-error *ngIf="commentaryForm.get('lang')?.hasError('maxlength')">Höchstens {{ langMax }} Zeichen.</mat-error>
+                        </mat-form-field>
+                    </div>
+
+                    <!-- Zweck mit Standard, Stil ohne Vorgabe (#357) -->
+                    <div class="optionale-angaben">
+                        <div class="zweck-feld">
+                            <span class="feld-beschriftung" id="zweck-beschriftung">Zweck</span>
+                            <mat-button-toggle-group formControlName="zweck" class="zweck-wahl"
+                                                     aria-labelledby="zweck-beschriftung">
+                                <mat-button-toggle *ngFor="let zweck of zwecke" [value]="zweck">{{ zweckLabel[zweck] }}</mat-button-toggle>
+                            </mat-button-toggle-group>
+                        </div>
+                        <mat-form-field appearance="outline" class="formular-feld stil-feld">
+                            <mat-label>Stil (optional)</mat-label>
+                            <mat-select formControlName="stil">
+                                <mat-option [value]="null">Ohne</mat-option>
+                                <mat-option *ngFor="let stil of stile" [value]="stil">{{ stilLabel[stil] }}</mat-option>
+                            </mat-select>
+                            <mat-hint *ngIf="commentaryForm.value.zweck !== 'eigene_leute'">„deutlich“ nur für Gleichgesinnte</mat-hint>
+                        </mat-form-field>
+                    </div>
+
+                    <div class="herkunft">
+                        <app-reference-input formControlName="references" [kompakt]="true"
+                                             beschriftung="Herkunft (optional)" platzhalter="Link oder Beschreibung"
+                                             [maxReferences]="10">
+                        </app-reference-input>
+                    </div>
                 </div>
 
                 <app-sprachhinweis [titel]="commentaryForm.value.title" [text]="commentaryForm.value.text"></app-sprachhinweis>

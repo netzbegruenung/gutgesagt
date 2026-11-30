@@ -161,6 +161,8 @@ for (const modus of ['light', 'dark'] as const) {
 
       test('Zweck-Umschalter: beide Beschriftungen vertikal mittig', async ({ page }) => {
         await page.goto('/workflow/add-commentary');
+        // Zweck steht unter "Mehr Angaben" (Rueckmeldung 30.11.)
+        await page.locator('.mehr-angaben-link').click();
         const segmente = page.locator('.zweck-wahl mat-button-toggle');
         await expect(segmente).toHaveCount(2);
         for (const segment of await segmente.all()) {

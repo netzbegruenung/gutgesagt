@@ -87,6 +87,38 @@ app-formular-hilfe {
   }
 }
 
+// "Mehr Angaben": ein Knopf statt dreier Links (Rueckmeldung 30.11.); darunter, was eingeklappt ist
+.mehr-angaben-link {
+  margin-top: 8px;
+  display: inline-grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 4px;
+  align-items: center;
+  text-align: start;
+  text-decoration: none;
+
+  mat-icon {
+    grid-row: span 2;
+  }
+
+  .mehr-angaben-text {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .mehr-angaben-inhalt {
+    grid-column: 2;
+    color: var(--text-leise);
+    font-size: 0.8125rem;
+  }
+}
+
+.mehr-angaben {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .herkunft,
 .fassungen {
   margin-top: 4px;

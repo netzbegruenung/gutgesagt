@@ -13,6 +13,8 @@ for (const modus of ['light', 'dark'] as const) {
 
     test('Kommentarformular: Zweck-Umschalter schneidet nichts ab', async ({ page }) => {
       await page.goto('/workflow/add-commentary');
+      // Zweck steht unter "Mehr Angaben" (Rueckmeldung 30.11.)
+      await page.locator('.mehr-angaben-link').click();
       const gruppe = page.locator('.zweck-wahl');
       const segmente = gruppe.locator('mat-button-toggle');
       const knoepfe = gruppe.locator('.mat-button-toggle-button');

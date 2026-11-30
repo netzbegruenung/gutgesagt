@@ -107,6 +107,24 @@ describe('EinwilligungHinweisComponent', () => {
     expect(entwurfDa(ADRESSE)).toBeFalse();
   });
 
+  it('meldet das Einsetzen, aber nicht ohne gesicherte Eingabe', () => {
+    fixture = TestBed.createComponent(EinwilligungHinweisComponent);
+    fixture.componentInstance.formular = formular;
+    const gemeldet = jasmine.createSpy('eingesetzt');
+    fixture.componentInstance.eingesetzt.subscribe(gemeldet);
+    fixture.detectChanges();
+    expect(gemeldet).not.toHaveBeenCalled();
+    fixture.destroy();
+
+    ablegen({ link: '', hinweis: 'Schon getippt' });
+    fixture = TestBed.createComponent(EinwilligungHinweisComponent);
+    fixture.componentInstance.formular = formular;
+    fixture.componentInstance.eingesetzt.subscribe(gemeldet);
+    fixture.detectChanges();
+
+    expect(gemeldet).toHaveBeenCalledTimes(1);
+  });
+
   it('setzt auch den Wert eines einzelnen Felds wieder ein (Satz beim Destillieren)', () => {
     const satz = new FormControl('');
     ablegen('Mein Satz');

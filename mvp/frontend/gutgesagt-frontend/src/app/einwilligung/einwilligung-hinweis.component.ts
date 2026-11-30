@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Input, NgZone, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, NgZone, OnDestroy, OnInit, Output, inject } from '@angular/core';
 import { AsyncPipe, NgIf } from '@angular/common';
 import { AbstractControl } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -72,6 +72,8 @@ export const NB_HINWEIS_KNOPF = 'Zustimmen';
 export class EinwilligungHinweisComponent implements OnInit, OnDestroy {
   /** Das Formular, dessen Eingabe den Umweg über die Einwilligung übersteht. */
   @Input() formular?: AbstractControl | null;
+  /** Die gesicherte Eingabe steht wieder im Formular, etwa damit es eingeklappte Teile aufklappt. */
+  @Output() eingesetzt = new EventEmitter<void>();
 
   readonly titel = EINWILLIGUNG_HINWEIS_TITEL;
   readonly text = EINWILLIGUNG_HINWEIS_TEXT;
@@ -142,7 +144,10 @@ export class EinwilligungHinweisComponent implements OnInit, OnDestroy {
       this.formular.patchValue(nichtLeer);
     } else if (!leer(gelesen)) {
       this.formular.setValue(gelesen);
+    } else {
+      return;
     }
+    this.eingesetzt.emit();
   }
 }
 

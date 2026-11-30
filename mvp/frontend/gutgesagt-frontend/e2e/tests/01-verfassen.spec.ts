@@ -69,7 +69,8 @@ test('Verfassen: Aufbau und Bedienung des Kommentarformulars', async ({ page, bi
   });
 
   await test.step('Herkunft kompakt hinzufuegen und loeschen', async () => {
-    await page.locator('.herkunft-link').click();
+    // Herkunft steht unter "Mehr Angaben" (Rueckmeldung 30.11.)
+    await page.locator('.mehr-angaben-link').click();
     await expect(page.locator('.reference-input-container.kompakt')).toBeVisible();
     await page.locator('.reference-source-input').fill(`${TESTDATEN_PRAEFIX} Beispiel-Herkunft Windkraftstudie`);
     await page.locator('.reference-source-input').press('Enter');
