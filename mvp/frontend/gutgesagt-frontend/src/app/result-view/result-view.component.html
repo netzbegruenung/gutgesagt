@@ -45,6 +45,25 @@
     </p>
 </ng-template>
 
+<!-- Ohne Treffer und bei Naechstbeste: aehnliche Aussagen, Antworten, Hintergrundinfo und Einwerfen -->
+<ng-template #nichtDabeiOhneTreffer>
+    <app-nicht-dabei [suchtext]="searchQuery" [bekannteAussagen]="bekannteAussagen" [ohneTreffer]="true">
+        <p class="neu-anlegen-satz">Schreib den ersten Kommentar zu dieser Aussage.</p>
+        <div class="action-buttons-top">
+            <button mat-raised-button class="gutgesagt-primary-dark" (click)="navigateToContribute('commentary')">
+                <mat-icon>add</mat-icon> Antworten
+            </button>
+            <button mat-stroked-button (click)="navigateToContribute('generictext')">
+                <mat-icon>add</mat-icon> Hintergrundinfo hinzufügen
+            </button>
+        </div>
+        <!-- Dritter, niedrigschwelliger Weg: nur einen Link in den Fangkorb (UX-Review B13) -->
+        <p class="nur-link">Nur einen Link dazu?
+            <button type="button" class="ergaenzen-link" (click)="zumEinwerfen()">Einwerfen</button>
+        </p>
+    </app-nicht-dabei>
+</ng-template>
+
 <!-- Ohne Treffer: beliebte Aussagen und "Hier fehlt eine Antwort", keine Sackgasse (#642, R51) -->
 <ng-template #oftGesucht>
     <app-oft-gesucht [suchtext]="searchQuery" [ohneAussagen]="aussagenImKasten"></app-oft-gesucht>
@@ -68,21 +87,7 @@
             <!-- Nur die Zahl, erst ab drei, auch fuer Besucher, hinter dem Schalter null_treffer_anzahl (#362, Jura vorlaeufig 26.11.) -->
             <p class="schon-gesucht" *ngIf="schonGesuchtAnzahl as anzahl">Danach wurde in den letzten vier Wochen schon {{ anzahl }}-mal gesucht.</p>
 
-            <app-nicht-dabei [suchtext]="searchQuery" [bekannteAussagen]="bekannteAussagen" [ohneTreffer]="true">
-                <p class="neu-anlegen-satz">Schreib den ersten Kommentar zu dieser Aussage.</p>
-                <div class="action-buttons-top">
-                    <button mat-raised-button class="gutgesagt-primary-dark" (click)="navigateToContribute('commentary')">
-                        <mat-icon>add</mat-icon> Antworten
-                    </button>
-                    <button mat-stroked-button (click)="navigateToContribute('generictext')">
-                        <mat-icon>add</mat-icon> Hintergrundinfo hinzufügen
-                    </button>
-                </div>
-                <!-- Dritter, niedrigschwelliger Weg: nur einen Link in den Fangkorb (UX-Review B13) -->
-                <p class="nur-link">Nur einen Link dazu?
-                    <button type="button" class="ergaenzen-link" (click)="zumEinwerfen()">Einwerfen</button>
-                </p>
-            </app-nicht-dabei>
+            <ng-container *ngTemplateOutlet="nichtDabeiOhneTreffer"></ng-container>
 
             <ng-container *ngTemplateOutlet="keineAntwortNoetig"></ng-container>
 
@@ -186,9 +191,15 @@
             <ng-container *ngTemplateOutlet="gruppeTpl; context: { $implicit: gruppe }"></ng-container>
         </ng-container>
 
-        <!-- Weniger passend (andere Aussagen, direkte Treffer): eingeklappt. Weniger passende gibt
-             es nur neben einer offenen erkannten Gruppe; die Abfrage auf hauptGruppen sichert nur ab,
-             dass ohne sie nichts unerreichbar eingeklappt bleibt. -->
+        <!-- Naechstbeste (GLOSSARY): keine Aussage passt, nur schwache direkte Treffer. Ehrlich sagen,
+             dass nichts genau passt, "Nicht dabei?" wie im Leerzustand, darunter die Karten offen. -->
+        <section class="naechstbeste" *ngIf="naechstbeste">
+            <p class="search-query-info naechstbeste-satz">Zu „{{ suchtextKurz }}“ haben wir nichts genau Passendes. Das kommt am nächsten:</p>
+            <ng-container *ngTemplateOutlet="nichtDabeiOhneTreffer"></ng-container>
+        </section>
+
+        <!-- Weniger passend (andere Aussagen, direkte Treffer): eingeklappt. Ohne offene Gruppe
+             (Naechstbeste) steht der Bereich offen, ohne Umschalter, damit nichts versteckt bleibt. -->
         <section class="weitere" *ngIf="weitereGruppen.length">
             <button *ngIf="hauptGruppen.length" type="button" class="weitere-umschalter"
                     [attr.aria-expanded]="weitereOffen" [attr.aria-controls]="weitereOffen ? 'weitere-treffer' : null"
@@ -198,13 +209,13 @@
             </button>
             <div id="weitere-treffer" class="weitere-liste" *ngIf="weitereOffen || !hauptGruppen.length">
                 <ng-container *ngFor="let gruppe of weitereGruppen; trackBy: nachGruppe">
-                    <ng-container *ngTemplateOutlet="gruppeTpl; context: { $implicit: gruppe, imBereich: !!hauptGruppen.length }"></ng-container>
+                    <ng-container *ngTemplateOutlet="gruppeTpl; context: { $implicit: gruppe, imBereich: !!hauptGruppen.length || naechstbeste }"></ng-container>
                 </ng-container>
             </div>
         </section>
 
         <!-- Unter allen Treffern: aehnliche Aussagen und neu anlegen ("Antworten" steht nur hier, V3) -->
-        <section class="nicht-dabei-unten">
+        <section class="nicht-dabei-unten" *ngIf="!naechstbeste">
             <app-nicht-dabei [suchtext]="searchQuery" [bekannteAussagen]="bekannteAussagen"
                              (aehnlicheGeladen)="alternativenGeladen($event)">
                 <p class="neu-anlegen-satz">Schreib selbst einen Kommentar zu dieser Aussage.</p>

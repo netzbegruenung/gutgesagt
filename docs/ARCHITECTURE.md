@@ -428,6 +428,11 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   (0.92), direct raw score above 0.82 to below `…_INHALTSTOR_DIREKT_BIS` (0.90). spaCy model
   of Gegenlesen; open without nouns or before the model is loaded. Measured in
   `tests/regression/SUCHTESTSET.md`, section Inhaltstor.
+- `SEMANTIC_SEARCH_SUCHE_NAECHSTBESTE_DIREKT_AB` - Nächstbeste (default 0.84): if no hit came
+  via an Aussage and no direct hit reaches this raw score, the search response carries
+  `naechstbeste: true`, the results page shows the hits as the closest ones without a
+  "Beste Antwort", and the search counts as Suche ohne Treffer. Measured in
+  `tests/regression/SUCHTESTSET.md`, section Nächstbeste.
 - **Switch variables (`SEMANTIC_SEARCH_<NAME>_AKTIV`) below:** since the switch-over of 27.11.2026
   only the 4 packages, the 7 single switches and the 4 emergency-off variables exist (see
   "Schalter nach dem Umbau"). Entries below for other names describe the state before and have no

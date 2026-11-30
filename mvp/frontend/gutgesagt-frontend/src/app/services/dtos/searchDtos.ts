@@ -30,6 +30,12 @@ export interface SearchResponse {
     /** Ohne Treffer: so oft (je Tagespseudonym und Tag, ueber die Wochen summiert) wurde in vier Wochen ohne Treffer danach gesucht, die eigene Suche eingerechnet; erst ab 3, nur zu einer sichtbaren Aussage und nur mit dem Schalter null_treffer_anzahl (#362). */
     schon_gesucht_anzahl?: number | null;
     /**
+     * Naechstbeste (GLOSSARY): Treffer gibt es, aber keinen ueber eine Aussage und keinen
+     * direkten mit hohem Rohscore (Backend: suche_naechstbeste_direkt_ab). Die Seite zeigt
+     * dann keine "Beste Antwort", sondern "nichts genau Passendes". Fehlt bei aelteren Antworten.
+     */
+    naechstbeste?: boolean;
+    /**
      * "Alles zum Thema" (#754): bei Eingaben aus einem bis drei Woertern, die zu einem
      * Thema passen, hoechstens zwei; sonst null oder fehlend.
      */

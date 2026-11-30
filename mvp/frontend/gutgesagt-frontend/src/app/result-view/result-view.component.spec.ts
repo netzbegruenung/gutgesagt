@@ -1444,6 +1444,69 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     expect(seite.querySelector('.weitere-umschalter')).not.toBeNull();
   });
 
+  describe('Naechstbeste (keine Aussage passt, nur schwache direkte Treffer)', () => {
+    const NAECHSTBESTE = () => ({
+      ...antwort({ k: [direkt('commentary', 'd-1', 0.58), direkt('commentary', 'd-2', 0.57)] }),
+      naechstbeste: true,
+    });
+
+    it('sagt ehrlich, dass nichts genau passt, ohne "Beste Antwort", mit "Nicht dabei?" und offenen Karten', async () => {
+      const seite = await oeffnen(false, NAECHSTBESTE());
+
+      expect(seite.querySelector('.beste-antwort')).toBeNull();
+      expect(texte(seite, '.typ-ueberschrift')).not.toContain('Beste Antwort');
+      expect(text(seite.querySelector('.naechstbeste-satz'))).toBe(
+        'Zu „windraeder voegel“ haben wir nichts genau Passendes. Das kommt am nächsten:',
+      );
+      const nichtDabei = seite.querySelector('.naechstbeste app-nicht-dabei')!;
+      expect(nichtDabei).withContext('der Block aus dem Leerzustand').not.toBeNull();
+      expect(text(nichtDabei.querySelector('.nur-link'))).toContain('Einwerfen');
+      expect(texte(nichtDabei, '.action-buttons-top button')).toEqual(['add Antworten', 'add Hintergrundinfo hinzufügen']);
+      expect(seite.querySelector('.nicht-dabei-unten')).withContext('"Nicht dabei?" nur einmal').toBeNull();
+      // Die Karten stehen im Bereich der weniger passenden, offen und ohne Umschalter
+      expect(seite.querySelector('.weitere-umschalter')).toBeNull();
+      expect(seite.querySelectorAll('.weitere-liste app-beitragskarte').length).toBe(2);
+      expect(aufklapper(seite).length).withContext('Karten nicht einzeln eingeklappt').toBe(0);
+      expect(texte(seite, '.gruppe > h2 .gruppe-label')).toEqual(['Passt zu deinem Suchtext']);
+      // Der Satz steht vor den Karten
+      const satz = seite.querySelector('.naechstbeste')!;
+      const karten = seite.querySelector('.weitere-liste')!;
+      expect(satz.compareDocumentPosition(karten) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(seite.querySelector('.unified-empty-state')).withContext('kein Leerzustand').toBeNull();
+    });
+
+    it('zeigt auch am Desktop keine zweite Spalte', async () => {
+      const seite = await oeffnen(false, NAECHSTBESTE(), AEHNLICH, true);
+      expect(fixture.componentInstance.zweispaltig).toBeFalse();
+      expect(seite.querySelector('.beste-antwort')).toBeNull();
+      expect(seite.querySelectorAll('.weitere-liste app-beitragskarte').length).toBe(2);
+    });
+
+    it('kuerzt einen langen Suchtext am Wortende', async () => {
+      await oeffnen(false, NAECHSTBESTE());
+      fixture.componentInstance.searchQuery =
+        'Warum machst du dir Gedanken um deine Karriere, du bist doch jetzt eh erst mal drei Jahre schwanger';
+      expect(fixture.componentInstance.suchtextKurz).toBe('Warum machst du dir Gedanken um deine Karriere, du bist …');
+      fixture.componentInstance.searchQuery = 'kurz';
+      expect(fixture.componentInstance.suchtextKurz).toBe('kurz');
+    });
+
+    it('laesst starke direkte Treffer ohne Meldung als "Beste Antwort" stehen', async () => {
+      const seite = await oeffnen(false, antwort({ k: [direkt('commentary', 'd-1', 0.6), direkt('commentary', 'd-2', 0.59)] }));
+      expect(text(seite.querySelector('.beste-antwort'))).toContain('Titel d-1');
+      expect(seite.querySelector('.naechstbeste')).toBeNull();
+      expect(seite.querySelector('.nicht-dabei-unten')).not.toBeNull();
+    });
+
+    it('aendert mit erkannter Aussage nichts', async () => {
+      const seite = await oeffnen(false, GEMISCHT());
+      expect(seite.querySelector('.naechstbeste')).toBeNull();
+      expect(text(seite.querySelector('.beste-antwort'))).toContain('Titel k-1');
+      expect(seite.querySelector('.weitere-umschalter')).not.toBeNull();
+      expect(seite.querySelector('.nicht-dabei-unten')).not.toBeNull();
+    });
+  });
+
   it('bietet eingeklappte Aussagen unter "Nicht gemeint?" an und nur Themen der offenen Gruppe', async () => {
     const KLIMA = { schluessel: 'klima', name: 'Klima' };
     const ERNAEHRUNG = { schluessel: 'ernaehrung', name: 'Ernährung' };

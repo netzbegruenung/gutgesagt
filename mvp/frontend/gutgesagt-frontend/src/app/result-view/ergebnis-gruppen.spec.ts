@@ -8,6 +8,7 @@ import {
   besteHervorheben,
   istWeniger,
   mitZweiterSpalte,
+  nurNaechstbeste,
   gruppieren,
 } from './ergebnis-gruppen';
 
@@ -99,6 +100,45 @@ describe('ergebnis-gruppen', () => {
       const gruppen = gruppieren(daten(), null);
       expect(gruppen.some((g) => istWeniger(g, gruppen))).toBeFalse();
       expect(anzahlSichtbar(gruppen)).toEqual({ commentary: 3, generictext: 0, image: 1, post: 0 });
+    });
+  });
+
+  describe('Naechstbeste (nur schwache direkte Treffer)', () => {
+    const direkte = (naechstbeste?: boolean) => ({
+      ...antwort({
+        k: [treffer('commentary_result', 'k-1', null, '', 0.58), treffer('commentary_result', 'k-2', null, '', 0.57)],
+      }),
+      naechstbeste,
+    });
+
+    it('meldet das Backend Naechstbeste, ist die direkte Gruppe weniger passend und ohne beste Antwort', () => {
+      const gruppen = gruppieren(direkte(true), null);
+      expect(nurNaechstbeste(gruppen)).toBeTrue();
+      expect(istWeniger(gruppen[0], gruppen)).toBeTrue();
+      expect(anzahlSichtbar(gruppen).commentary).toBe(0);
+      const ansicht = besteHervorheben(ansichtBauen(gruppen, new Set(), OFFENE_WEITERE_DESKTOP), OFFENE_WEITERE_DESKTOP);
+      expect(ansicht[0].weniger).toBeTrue();
+      expect(ansicht[0].bloecke[0].beste).withContext('keine "Beste Antwort"').toBeNull();
+      expect(ansicht[0].bloecke[0].weitere.map((k) => k.id)).toEqual(['k-1', 'k-2']);
+      expect(mitZweiterSpalte(ansicht[0])).toBeFalse();
+    });
+
+    it('bleibt ein starker direkter Treffer ohne Meldung die beste Antwort', () => {
+      for (const meldung of [false, undefined]) {
+        const gruppen = gruppieren(direkte(meldung), null);
+        expect(nurNaechstbeste(gruppen)).toBeFalse();
+        const ansicht = besteHervorheben(ansichtBauen(gruppen, new Set()));
+        expect(ansicht[0].weniger).toBeFalse();
+        expect(ansicht[0].bloecke[0].beste?.id).toBe('k-1');
+      }
+    });
+
+    it('greift nicht, sobald eine Gruppe ueber eine Aussage kam', () => {
+      const gemischt = { ...antwort({ k: [treffer('commentary_result', 'k-1', 'a', 'A', 0.9), treffer('commentary_result', 'k-2', null, '', 0.58)] }), naechstbeste: true };
+      const gruppen = gruppieren(gemischt, 'a');
+      expect(nurNaechstbeste(gruppen)).toBeFalse();
+      expect(gruppen.map((g) => istWeniger(g, gruppen))).toEqual([false, true]);
+      expect(nurNaechstbeste([])).toBeFalse();
     });
   });
 

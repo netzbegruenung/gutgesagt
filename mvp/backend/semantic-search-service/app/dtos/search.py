@@ -152,6 +152,10 @@ class SearchResponse(BaseModel):
     # (domain/themen_abgleich.py), hoechstens zwei; None sonst oder wenn das
     # Nachschlagen scheitert. Die Treffer oben bleiben davon unberuehrt.
     passende_themen: Optional[List[PassendesThemaDto]] = None
+    # Naechstbeste (GLOSSARY): Treffer gibt es, aber keinen ueber eine Aussage und
+    # keinen direkten ab settings.suche_naechstbeste_direkt_ab. Die Ergebnisseite zeigt
+    # dann keine "Beste Antwort"; die Suche zaehlt als Suche ohne Treffer.
+    naechstbeste: bool = False
 
     # class Config:
     #     alias_generator = camelize

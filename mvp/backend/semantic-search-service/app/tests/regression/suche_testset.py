@@ -297,6 +297,11 @@ FAELLE = tuple(Fall(*f) for f in (
     ("S136", "Open Source macht unsere Server unsicher", "satz", "fremd", KEINE, False, "eigen", (MIGRANTEN,)),
     ("S137", "E-Scooter machen unsere Städte unsicher", "satz", "fremd", KEINE, False, "eigen", (MIGRANTEN,)),
     ("S138", "Radfahrer machen unsere Städte unsicher", "satz", "fremd", KEINE, False, "eigen", (MIGRANTEN,)),
+    # Naechstbeste: ein fremdes Thema, das ueber den direkten Weg nur Beitraege mit einem
+    # Allerweltsnomen ("Jahr") traf; die Seite zeigte den ersten als "Beste Antwort".
+    # Ausnahme von "keine Eingaben aus Produktion" auf Auftrag des Maintainers (30.11.):
+    # der Satz aus einem internen Test, ohne Bezug zu einer Person.
+    ("S139", "Warum machst du dir Gedanken um deine Karriere, du bist doch jetzt eh erst mal drei Jahre schwanger", "satz", "fremd", KEINE, False, "eigen"),
 ))
 # fmt: on
 

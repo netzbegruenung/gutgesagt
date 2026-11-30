@@ -45,13 +45,14 @@ ABWEICHUNG = 1
 # nur an einem Bestand ohne diese Seed-Aussagen (Startbestand) und aendert das Soll nicht.
 # Gemessen mit der Voreinstellung der Pruefung auf dieselbe Aussage (core/config.py): seit
 # #575 NLI-Stufe an wie auf Produktion, Bestaetiger aus; Zerfaserung am 23.11.2026
-# nachgemessen (14 statt 18 von 20 im Schattenbetrieb).
+# nachgemessen (14 statt 18 von 20 im Schattenbetrieb). Am 30.11.2026 mit S139
+# (Naechstbeste, ohne Erwartung, zeigt am Seed nichts) nachgemessen: 48 Faelle.
 SOLL: Dict[str, int] = {
-    "gemessen": 47,
+    "gemessen": 48,
     "treffer": 32,
     "fehltreffer": 1,
     "keine": 5,
-    "ohne_richtig_keine": 5,
+    "ohne_richtig_keine": 6,
     "ohne_fehltreffer": 4,
     "dieselbe_behauptung": 20,
     "zerfaserung_neu": 14,
