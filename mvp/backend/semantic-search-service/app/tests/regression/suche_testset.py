@@ -17,7 +17,8 @@ Felder:
   Zerfaserung: Sie sollten auf der vorhandenen Aussage landen statt eine neue anzulegen.
 - quelle: seed = Aussage aus mvp/data/seed/v1.0 woertlich, start = Aussage aus dem
   Startbestand woertlich (STARTBESTAND), dev = Suchanfrage aus der Entwicklungsumgebung
-  (Messset), eigen = fuer das Suchtestset formuliert.
+  (Messset), eigen = fuer das Suchtestset formuliert, test = Satz aus einem internen
+  Test, ohne Bezug zu einer Person (nur S139, Ausnahme auf Auftrag des Maintainers 30.11.).
 - nur_mit: Der Fall wird nur gemessen, wenn diese Aussagen im Bestand stehen. Fuer Faelle
   ohne Erwartung, die nur an einem Bestand etwas aussagen (Verneinung einer Aussage des
   Startbestands, fremde Themen neben ihr); am Seed zaehlen sie dann nicht.
@@ -30,7 +31,8 @@ Felder:
   dort anders sein.
   Fehlt auch eine Aussage aus ersatz, zaehlt der Fall nicht mit.
 
-Keine echten Personen, keine Personendaten, keine Eingaben aus Produktion. Die erwarteten
+Keine echten Personen, keine Personendaten, keine Eingaben aus Produktion (einzige
+Ausnahme S139, quelle test, auf Auftrag des Maintainers 30.11.2026). Die erwarteten
 Aussagen stammen aus dem Seed (Testbestand, S01 bis S42) und aus dem Startbestand (#288,
 ab S43). Faelle, deren Aussagen im gemessenen Bestand fehlen, ueberspringt die Messung und
 nennt sie: Am Seed zaehlen die Faelle zum Startbestand nicht mit. Die Faelle zu den zwei
@@ -44,7 +46,7 @@ from typing import NamedTuple, Optional, Tuple
 from utils.text_normalisierung import text_normalisiert
 
 FORMEN = ("stichwort", "satz")
-QUELLEN = ("seed", "start", "dev", "eigen")
+QUELLEN = ("seed", "start", "dev", "eigen", "test")
 PHAENOMENE = (
     "woertlich",  # Text der Aussage
     "umformulierung",  # dieselbe Behauptung in anderen Worten
@@ -297,6 +299,11 @@ FAELLE = tuple(Fall(*f) for f in (
     ("S136", "Open Source macht unsere Server unsicher", "satz", "fremd", KEINE, False, "eigen", (MIGRANTEN,)),
     ("S137", "E-Scooter machen unsere Städte unsicher", "satz", "fremd", KEINE, False, "eigen", (MIGRANTEN,)),
     ("S138", "Radfahrer machen unsere Städte unsicher", "satz", "fremd", KEINE, False, "eigen", (MIGRANTEN,)),
+    # Naechstbeste: ein fremdes Thema, das ueber den direkten Weg nur Beitraege mit einem
+    # Allerweltsnomen ("Jahr") traf; die Seite zeigte den ersten als "Beste Antwort".
+    # Ausnahme von "keine Eingaben aus Produktion" auf Auftrag des Maintainers (30.11.):
+    # der Satz aus einem internen Test, ohne Bezug zu einer Person.
+    ("S139", "Warum machst du dir Gedanken um deine Karriere, du bist doch jetzt eh erst mal drei Jahre schwanger", "satz", "fremd", KEINE, False, "test"),
 ))
 # fmt: on
 

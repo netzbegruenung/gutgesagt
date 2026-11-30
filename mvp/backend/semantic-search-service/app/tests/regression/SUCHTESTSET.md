@@ -147,7 +147,9 @@ so wie er im Dienst mit dieser Schwelle liefe.
   Seed gilt weiter die ursprüngliche Erwartung. Ein Unit-Test prüft, dass jeder Fall zu
   einer Seed-Aussage, die dem Startbestand fehlt, einen Ersatz hat.
 - Keine Personendaten, keine Eingaben aus Produktion: Suchanfragen sind selbst
-  formuliert oder stammen aus dem Seed bzw. dem Messset.
+  formuliert oder stammen aus dem Seed bzw. dem Messset. Einzige Ausnahme auf Auftrag des
+  Maintainers (30.11.2026): S139, ein Satz aus einem internen Test, ohne Bezug zu einer
+  Person (`quelle` `test`).
 
 ## Ergebnis am Testbestand (Seed)
 
@@ -159,7 +161,7 @@ geschrieben, um gefunden zu werden. Die Bewertung der Schwelle steht unter „Er
 Startbestand“; die Zeile der Schwelle von heute ist hier das Soll des nächtlichen Laufs.
 Die Zeile 0,82 ist am 18.11.2026 mit dem nächtlichen Lauf nachgemessen, mit den fünf
 Hot Takes des Starts (S107 bis S111, 47 Fälle, 38 mit Erwartung; alle fünf Treffer, vier
-davon zerfasern); die übrigen Zeilen sind die Messung vom 05.11. mit 42 Fällen. Am 19.11.2026 mit dem Bezug (Abschnitt „Bezug“) nachgemessen: Treffer, Fehltreffer, keine und Recall gleich; S42 („Das Deutschlandticket ist zu teuer“, ohne Erwartung) zeigt nichts mehr (Präzision 0,52 statt 0,49). Nochmals am 19.11.2026 mit der Grenze des direkten Wegs (Abschnitt „Direkter Weg“): S02 und S29 ohne Treffer, S30 jetzt Treffer, Recall@10 0,84, Präzision 0,61. Mit dem Inhaltstor (Abschnitt „Inhaltstor“): S09 jetzt Treffer statt Fehltreffer, Präzision 0,66. Am 23.11.2026 mit der NLI-Stufe `an` als Voreinstellung (#575) nachgemessen: alle Zahlen der Zeile 0,82 gleich, nur die Zerfaserung sinkt (14 statt 18 von 20, unten).
+davon zerfasern); die übrigen Zeilen sind die Messung vom 05.11. mit 42 Fällen. Am 19.11.2026 mit dem Bezug (Abschnitt „Bezug“) nachgemessen: Treffer, Fehltreffer, keine und Recall gleich; S42 („Das Deutschlandticket ist zu teuer“, ohne Erwartung) zeigt nichts mehr (Präzision 0,52 statt 0,49). Nochmals am 19.11.2026 mit der Grenze des direkten Wegs (Abschnitt „Direkter Weg“): S02 und S29 ohne Treffer, S30 jetzt Treffer, Recall@10 0,84, Präzision 0,61. Mit dem Inhaltstor (Abschnitt „Inhaltstor“): S09 jetzt Treffer statt Fehltreffer, Präzision 0,66. Am 23.11.2026 mit der NLI-Stufe `an` als Voreinstellung (#575) nachgemessen: alle Zahlen der Zeile 0,82 gleich, nur die Zerfaserung sinkt (14 statt 18 von 20, unten). Am 30.11.2026 mit S139 (Abschnitt „Nächstbeste“, ohne Erwartung) nachgemessen: 48 Fälle, S139 zeigt am Seed nichts (ohne Erwartung 6/10 keine), alle übrigen Zahlen der Zeile 0,82 gleich.
 
 | Schwelle | Treffer | Fehltreffer | keine | ohne Erwartung: keine / Fehltreffer | Präzision | Recall@5 | Recall@10 | Recall (Seite) | direkt: passend / angezeigt |
 |---|---|---|---|---|---|---|---|---|---|
@@ -168,7 +170,7 @@ davon zerfasern); die übrigen Zeilen sind die Messung vom 05.11. mit 42 Fällen
 | 0.79 | 30/33 | 2 | 1 | 1/9 / 8 | 0.25 | 0.91 | 0.94 | 0.97 | 13 / 203 |
 | 0.80 | 29/33 | 2 | 2 | 2/9 / 7 | 0.32 | 0.88 | 0.91 | 0.94 | 11 / 136 |
 | 0.81 | 28/33 | 3 | 2 | 3/9 / 6 | 0.39 | 0.88 | 0.91 | 0.94 | 21 / 102 |
-| 0.82 (heute) | 32/38 | 1 | 5 | 5/9 / 4 | 0.66 | 0.84 | 0.84 | 0.84 | 13 / 22 |
+| 0.82 (heute) | 32/38 | 1 | 5 | 6/10 / 4 | 0.66 | 0.84 | 0.84 | 0.84 | 13 / 22 |
 | 0.84 | 24/33 | 3 | 6 | 5/9 / 4 | 0.70 | 0.76 | 0.76 | 0.76 | 12 / 15 |
 | 0.86 | 17/33 | 1 | 15 | 5/9 / 4 | 0.71 | 0.52 | 0.52 | 0.52 | 8 / 8 |
 
@@ -543,6 +545,34 @@ dem echten Kommentar an einer nachgestellten alten Aussage außerhalb der fünf 
   Thema über die Einbettung (71/97, am Seed Recall@10 0,63).
 - Nachmessen: Variablen `SEMANTIC_SEARCH_SUCHE_INHALTSTOR`, `…_INHALTSTOR_AB`,
   `…_INHALTSTOR_AUSSAGE_BIS`, `…_INHALTSTOR_DIREKT_BIS` vor den Befehl oben.
+
+## Nächstbeste
+
+Passt keine Aussage und erreicht kein direkter Treffer (Suchtext gegen Beitrag) den
+Rohscore `suche_naechstbeste_direkt_ab` (0,84), zeigt die Ergebnisseite keine „Beste
+Antwort“, sondern sagt, dass nichts genau passt, und zeigt die Treffer als das, was am
+nächsten kommt (GLOSSARY „Nächstbeste“). Die Suche zählt dann als Suche ohne Treffer. Die
+Einordnung der Messung (Treffer, Fehltreffer, keine) bleibt; sie zählt nur, was angezeigt
+wird, und die Treffer bleiben sichtbar.
+
+Gemessen am 30.11.2026 am Seed (Schwelle 0,82, Inhaltstor an, Zeile „(heute)“):
+
+- **8 von 32 Treffern** kommen nur über den direkten Weg: S08, S11, S12, S17, S28, S30,
+  S36, S37. Passende direkte Treffer liegen roh bei 0,829 bis 0,884, unpassende bei 0,821
+  bis 0,845; die Bänder überlappen.
+- **Ab 0,84 (Entscheidung des Maintainers 30.11.)** bleiben 6 davon „Beste Antwort“;
+  **2 von 32** werden Nächstbeste: S12 („Heizungsverbot“, 0,833) und S30 („E-Autos sind
+  genauso dreckig wie Verbrenner“, 0,829). Unpassende direkte Treffer ab 0,84 gibt es zwei:
+  in S11 (0,845, hinter dem passenden mit gleichem Score) und in S109 (0,842, neben
+  Treffern über Aussagen). Keiner davon wird zur „Beste Antwort“ eines Falls ohne
+  Erwartung.
+- Ohne Schwelle (nur der Weg zählt) wären alle 8 Nächstbeste; eine Grenze von 0,90 hätte
+  nichts geändert (kein direkter Treffer erreicht sie).
+- Die vier Fehltreffer ohne Erwartung (Verneinungen S05, S18, S21, S35) kommen über
+  Aussagen; die Regel ändert an ihnen nichts.
+- S139 (der Satz zu Karriere und Schwangerschaft, ohne Erwartung) zeigt am Seed nichts.
+  Am Startbestand kamen dazu nur direkte Treffer mit dem Allerweltsnomen „Jahr“, roh 0,818
+  bis 0,832 (eine Gegenprobe auf Produktion: 0,8227), also unter 0,84: Nächstbeste.
 
 ## Nächtlicher Lauf
 

@@ -487,6 +487,14 @@ class Settings(BaseSettings):
     suche_inhaltstor_ab: float = Field(default=0.82, ge=0.0, le=1.0)
     suche_inhaltstor_aussage_bis: float = Field(default=0.92, ge=0.0, le=1.01)
     suche_inhaltstor_direkt_bis: float = Field(default=0.90, ge=0.0, le=1.01)
+    # Naechstbeste (GLOSSARY): Kommt kein Treffer ueber eine Aussage und kein direkter
+    # Treffer mit Rohscore ab diesem Wert, zeigt die Ergebnisseite keine "Beste Antwort",
+    # sondern "nichts genau Passendes, das kommt am naechsten", und die Suche zaehlt als
+    # Suche ohne Treffer. Am Seed (30.11.2026) liegen passende direkte Treffer roh bei
+    # 0,829 bis 0,884, unpassende bei 0,821 bis 0,845; ab 0,84 bleiben 30 von 32
+    # Treffern "Beste Antwort" (SUCHTESTSET.md, Abschnitt Naechstbeste). Entscheidung
+    # des Maintainers 30.11.: 0,84, nachjustierbar.
+    suche_naechstbeste_direkt_ab: float = Field(default=0.84, ge=0.0, le=1.01)
     # Themenvorschlaege (#401, services/themen_vorschlag.py): ein Thema wird
     # vorgeschlagen ab dieser Aehnlichkeit zu seinem Prototyp (um die Mitte verschoben,
     # daher Werte um 0 bis 0,5) und hoechstens so weit hinter dem naechsten Thema. Mit

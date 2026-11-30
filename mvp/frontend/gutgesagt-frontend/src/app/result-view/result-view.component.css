@@ -436,6 +436,30 @@ mat-sidenav-content {
   margin-bottom: 0;
 }
 
+/* Naechstbeste: der ehrliche Satz und "Nicht dabei?" ueber den Karten, linksbuendig wie die Treffer */
+.naechstbeste-satz {
+  color: var(--text-leise);
+  font-size: 1.1rem;
+  font-weight: 500;
+  margin: 0 0 1.25rem;
+}
+
+.naechstbeste .schon-gesucht {
+  color: var(--text-leise);
+  margin: 0 0 1.25rem;
+}
+
+.naechstbeste app-nicht-dabei {
+  display: block;
+  margin-bottom: var(--spacing-lg);
+}
+
+.naechstbeste .action-buttons-top {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
 /* Ergebnisseite als eine Liste (K2+): Kopfband, Chips je Typ, Gruppen je Aussage.
    Am Handy und am Desktop dieselbe Darstellung; Raster ab 600 px macht die Kartenliste. */
 .ergebnisse {
@@ -693,6 +717,7 @@ mat-sidenav-content {
 
 /* Unter den Treffern dieselbe Spalte wie die Karten (Design-Abnahme V3, 17.11.) */
 .ergebnisse > .weitere,
+.ergebnisse > .naechstbeste,
 .ergebnisse > .nicht-dabei-unten,
 .ergebnisse > .keine-antwort-noetig {
   width: 100%;
@@ -735,6 +760,7 @@ mat-sidenav-content {
   .treffer-spalte:not(.zweispaltig) .ergebnisse > .gruppe,
   .treffer-spalte .unified-empty-state,
   .ergebnisse > .weitere,
+  .ergebnisse > .naechstbeste,
   .ergebnisse > .nicht-dabei-unten,
   .ergebnisse > .keine-antwort-noetig {
     max-width: var(--treffer-lesebreite);
