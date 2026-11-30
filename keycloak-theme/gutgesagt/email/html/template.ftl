@@ -49,4 +49,5 @@
 <#macro gruss><#if user.firstName?has_content>${msg("gutgesagtHallo", user.firstName)}<#else>${msg("gutgesagtHalloOhneName")}</#if></#macro>
 <#macro klartextlink href>
 <p style="margin:0 0 14px 0;font-size:14px;color:#666666;">${msg("gutgesagtLinkKlartext")}<br><a href="${href}" style="color:#007830;word-break:break-all;">${href}</a></p>
+<p style="margin:0 0 14px 0;font-size:14px;color:#666666;">${msg("gutgesagtSpamHinweis")}</p>
 </#macro>

@@ -129,6 +129,7 @@ describe('EinladungComponent', () => {
 
     expect(el().textContent).toContain('Postfach');
     expect(el().textContent).toContain('Passwort vergessen');
+    expect(el().querySelector('[data-testid="spam-hinweis"]')?.textContent).toContain('Spam-Ordner');
   });
 
   it('meldet, wenn die Einladung inzwischen nicht mehr gilt', () => {
