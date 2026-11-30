@@ -48,7 +48,11 @@ class FunktionenResponse(BaseModel):
 
 # Basisfunktionen mit Not-Aus, die das Frontend ausblendet, wenn der Not-Aus greift
 # (services/schalter_service.py NOTAUS; herkunft_pruefen ist nur fuer Admins).
-NOTAUS_OEFFENTLICH = ("gepostet_ohne_konto", "null_treffer_anzahl")
+NOTAUS_OEFFENTLICH = (
+    "gepostet_ohne_konto",
+    "null_treffer_anzahl",
+    "suche_rueckmeldung",
+)
 
 
 @router.get("", response_model=FunktionenResponse)

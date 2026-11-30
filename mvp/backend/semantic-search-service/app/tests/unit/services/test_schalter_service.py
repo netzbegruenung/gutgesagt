@@ -375,12 +375,13 @@ def test_schalter_wirksam_nimmt_den_globalen_dienst():
 # --- Not-Aus -----------------------------------------------------------------------
 
 
-def test_notaus_genau_diese_vier():
+def test_notaus_genau_diese():
     assert set(NOTAUS) == {
         "feedback_gestoert",
         "gepostet_ohne_konto",
         "null_treffer_anzahl",
         "herkunft_pruefen",
+        "suche_rueckmeldung",
     }
 
 

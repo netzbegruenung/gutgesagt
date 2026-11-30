@@ -36,6 +36,7 @@ GEMELDET = {
     "gepostet_ohne_konto",
     "null_treffer_anzahl",
     "feedback_gestoert",
+    "suche_rueckmeldung",
     # Hinweis zum Einladungslink waehrend der BDK (services/bdk_hinweis.py)
     "bdk_hinweis",
 }
@@ -98,6 +99,7 @@ def test_ohne_admin_wert_alle_schalter_aus_not_aus_an(werte):
         "gepostet_ohne_konto",
         "null_treffer_anzahl",
         "feedback_gestoert",
+        "suche_rueckmeldung",
     }
 
 
@@ -145,7 +147,13 @@ def test_admin_werte_frueherer_teile_zaehlen_nicht(werte):
 
 
 @pytest.mark.parametrize(
-    "name", ["gepostet_ohne_konto", "null_treffer_anzahl", "feedback_gestoert"]
+    "name",
+    [
+        "gepostet_ohne_konto",
+        "null_treffer_anzahl",
+        "feedback_gestoert",
+        "suche_rueckmeldung",
+    ],
 )
 def test_not_aus_false_meldet_aus(werte, name):
     assert _funktionen()[name] is True

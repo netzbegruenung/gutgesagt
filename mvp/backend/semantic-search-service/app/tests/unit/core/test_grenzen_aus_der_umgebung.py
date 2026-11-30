@@ -31,6 +31,11 @@ GRENZEN = [
     ("team_beitreten_rate_limit_anfragen", 20, "team_beitreten_rate_limiter"),
     ("anlege_rate_limit_je_minute", 10, None),
     ("anlege_rate_limit_je_stunde", 100, None),
+    (
+        "suche_rueckmeldung_rate_limit_anfragen",
+        60,
+        "suche_rueckmeldung_rate_limiter",
+    ),
 ]
 
 
@@ -96,4 +101,5 @@ def test_die_limiter_lesen_die_werte_beim_start():
         "einladung_rate_limiter": [105, 15],
         "einladung_pruefen_rate_limiter": [106, 15],
         "team_beitreten_rate_limiter": [107, 15],
+        "suche_rueckmeldung_rate_limiter": [110, 10],
     }

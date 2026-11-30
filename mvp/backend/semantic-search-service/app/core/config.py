@@ -315,6 +315,8 @@ class Settings(BaseSettings):
     null_treffer_anzahl_aktiv: bool = True
     # Herkunft pruefen (#759, services/herkunft_pruefen.py): ruft nachts fremde Server ab.
     herkunft_pruefen_aktiv: bool = True
+    # "Passt nicht zu meiner Suche" (services/suche_rueckmeldung_service.py)
+    suche_rueckmeldung_aktiv: bool = True
 
     # Drosselung von POST /api/v1/ereignis (#799): hoechstens so viele Meldungen je
     # Sekunde fuer alle zusammen, nur im Arbeitsspeicher, ohne Adresse.
@@ -410,6 +412,9 @@ class Settings(BaseSettings):
     aehnliche_aussagen_rate_limit_anfragen: int = Field(default=60, ge=1)
     suchaussage_rate_limit_anfragen: int = Field(default=60, ge=1)
     feedback_rate_limit_anfragen: int = Field(default=5, ge=1)
+    # Suchrueckmeldung (services/suche_rueckmeldung_service.py): je Adresse in 10 Minuten.
+    # Grosszuegig, weil im Saal-WLAN alle Telefone eine Adresse teilen.
+    suche_rueckmeldung_rate_limit_anfragen: int = Field(default=60, ge=1)
     meldung_rate_limit_anfragen: int = Field(default=5, ge=1)
     einladung_rate_limit_anfragen: int = Field(default=30, ge=1)
     einladung_pruefen_rate_limit_anfragen: int = Field(default=60, ge=1)

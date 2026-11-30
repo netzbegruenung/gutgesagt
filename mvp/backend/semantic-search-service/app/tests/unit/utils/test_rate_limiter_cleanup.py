@@ -19,12 +19,21 @@ from utils.rate_limiter import (
     aufraeumen_im_takt,
     report_rate_limiter,
     search_query_statement_rate_limiter,
+    suche_rueckmeldung_rate_limiter,
 )
 
 
 def test_frist_der_datenschutzerklaerung_haelt():
     """Fenster plus Takt ergibt die elf Minuten, die die Erklaerung nennt."""
     fenster = search_query_statement_rate_limiter.window
+    takt = timedelta(seconds=modul.AUFRAEUM_TAKT_SEKUNDEN)
+
+    assert fenster + takt <= timedelta(minutes=11)
+
+
+def test_frist_der_suchrueckmeldung_haelt():
+    """Rueckmeldung zur Suche: die DSE nennt ebenfalls hoechstens elf Minuten (Jura 30.11.)."""
+    fenster = suche_rueckmeldung_rate_limiter.window
     takt = timedelta(seconds=modul.AUFRAEUM_TAKT_SEKUNDEN)
 
     assert fenster + takt <= timedelta(minutes=11)
@@ -85,6 +94,7 @@ def test_main_raeumt_alle_limiter_im_takt_auf():
     assert "report_rate_limiter" in quelle
     assert "search_query_statement_rate_limiter" in quelle
     assert "feedback_rate_limiter" in quelle
+    assert "suche_rueckmeldung_rate_limiter" in quelle
 
 
 def test_main_haelt_den_task_und_bricht_ihn_beim_shutdown_ab():
