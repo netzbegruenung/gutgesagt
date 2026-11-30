@@ -2038,8 +2038,8 @@ describe('DatenschutzComponent: Fotos am Stand und Antworten außerhalb der App 
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 28. November 2026', () => {
-    expect(stand(seite())).toBe('28. November 2026');
+  it('Stand: 1. Dezember 2026 (Release, Jura 30.11.)', () => {
+    expect(stand(seite())).toBe('1. Dezember 2026');
   });
 
   /** Auflösung des Widerspruchs zu „Keine Übermittlung außerhalb der EU“ u. a. (Jura 28.11.2026). */
