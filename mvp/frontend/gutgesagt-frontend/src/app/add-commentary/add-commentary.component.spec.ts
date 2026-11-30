@@ -5,7 +5,7 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatDialog } from '@angular/material/dialog';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
@@ -36,6 +36,7 @@ import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinwei
 import { AuthService } from '../auth/auth.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { KOMMENTAR_ENTWURF_SCHLUESSEL, kommentarEntwurfSichern } from '../beitragsformular/kommentar-entwurf';
+import { entwuerfeLoeschen, entwurfSichern as entwurfVorEinwilligungSichern } from '../einwilligung/entwurf-vor-einwilligung';
 
 describe('AddCommentaryComponent', () => {
   let component: AddCommentaryComponent;
@@ -1260,6 +1261,8 @@ describe('AddCommentaryComponent', () => {
       return seite().querySelector<HTMLButtonElement>('.mehr-angaben-link')!;
     }
 
+    afterEach(() => entwuerfeLoeschen());
+
     it('sind anfangs zu: Fassungen, Zweck, Stil und Herkunft eingeklappt', () => {
       expect(knopf().getAttribute('aria-expanded')).toBe('false');
       expect(knopf().hasAttribute('aria-controls')).toBeFalse();
@@ -1287,6 +1290,33 @@ describe('AddCommentaryComponent', () => {
 
       expect(knopf().getAttribute('aria-expanded')).toBe('false');
       expect(seite().querySelector('#mehr-angaben')).toBeNull();
+    });
+
+    it('klappt auf, wenn die Eingabe nach der Einwilligung mit Stil oder Herkunft zurueckkommt', () => {
+      const adresse = TestBed.inject(Router).url;
+      entwurfVorEinwilligungSichern(
+        adresse,
+        { text: 'Ein ausreichend langer Text.', stil: 'humorvoll', references: [{ reference_string: 'https://example.org' }] },
+        TestBed.inject(Art9EinwilligungZustand).kennung,
+      );
+      fixture = TestBed.createComponent(AddCommentaryComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+
+      expect(component.commentaryForm.value.stil).toBe('humorvoll');
+      expect(component.zeigtMehrAngaben).toBeTrue();
+      expect(seite().querySelector('.mehr-angaben-link')!.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('bleibt zu, wenn die zurueckgekommene Eingabe dort nichts hat', () => {
+      const adresse = TestBed.inject(Router).url;
+      entwurfVorEinwilligungSichern(adresse, { text: 'Ein ausreichend langer Text.' }, TestBed.inject(Art9EinwilligungZustand).kennung);
+      fixture = TestBed.createComponent(AddCommentaryComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+
+      expect(component.commentaryForm.value.text).toBe('Ein ausreichend langer Text.');
+      expect(component.zeigtMehrAngaben).toBeFalse();
     });
 
     it('ist ein echter Knopf, per Tastatur erreichbar', () => {

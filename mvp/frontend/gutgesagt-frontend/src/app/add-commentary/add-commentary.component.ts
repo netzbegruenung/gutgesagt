@@ -141,20 +141,33 @@ interface OptionaleAngaben {
 }
 
 /**
+ * Ob unter "Mehr Angaben" schon etwas steht (Vorlage, Entwurf): Kurz, Lang, ein anderer Zweck
+ * als der Standard, ein Stil oder eine Herkunft. Dann bleibt der Bereich offen, nichts
+ * Eingetragenes ist versteckt.
+ */
+function mehrAngabenVorbelegt(werte: {
+  kurz?: string | null;
+  lang?: string | null;
+  zweck?: string | null;
+  stil?: string | null;
+  references?: unknown[] | null;
+}): boolean {
+  return !!(
+    werte.kurz ||
+    werte.lang ||
+    werte.stil ||
+    (werte.zweck && werte.zweck !== ZWECK_STANDARD) ||
+    werte.references?.length
+  );
+}
+
+/**
  * Die optionalen Angaben, wie sie im leeren Formular stehen. Ein weiteres Feld dieser
  * Art kommt hier, in `OptionaleAngaben`, in `optionaleAngabenFuerAnfrage` (die Themen
  * gehoeren zur Aussage und gehen ueber `aussageFuerAnfrage`) und, wenn die Karte es
  * zeigt, in der Vorschau dazu; Zuruecksetzen, Rueckfrage und Vorschau-Cache leiten
  * sich hieraus ab (der Cache ohne die Themen, siehe `fuerDieVorschau`).
  */
-/**
- * Ob unter "Mehr Angaben" schon etwas steht (Vorlage, Entwurf): Kurz, Lang, ein anderer Zweck
- * als der Standard oder ein Stil. Dann bleibt der Bereich offen, nichts Eingetragenes ist versteckt.
- */
-function mehrAngabenVorbelegt(werte: { kurz?: string | null; lang?: string | null; zweck?: string | null; stil?: string | null }): boolean {
-  return !!(werte.kurz || werte.lang || werte.stil || (werte.zweck && werte.zweck !== ZWECK_STANDARD));
-}
-
 const OPTIONALE_ANGABEN_LEER: Readonly<OptionaleAngaben> = { zweck: ZWECK_STANDARD, stil: null, themen: [] };
 const OPTIONALE_ANGABEN = Object.keys(OPTIONALE_ANGABEN_LEER) as (keyof OptionaleAngaben)[];
 
@@ -716,6 +729,16 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
       karte: { ...karte, nutzung: null, erstellt: '', autorName: 'Du' },
     };
     return this.vorschauCache.karte;
+  }
+
+  /**
+   * Die Eingabe kam nach dem Umweg ueber die Einwilligung zurueck (EinwilligungHinweis):
+   * Steht darin etwas unter "Mehr Angaben", ist der Bereich offen.
+   */
+  eingabeZurueck(): void {
+    if (mehrAngabenVorbelegt(this.commentaryForm.getRawValue())) {
+      this.zeigtMehrAngaben = true;
+    }
   }
 
   /** Klappt "Mehr Angaben" auf oder zu; der Fokus bleibt auf dem Knopf (Disclosure-Muster). */
