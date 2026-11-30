@@ -11,6 +11,8 @@ Text des Abschnitts) und einer Datei je Eintrag, benannt nach seiner Nummer (D-N
     - **Eintrag / Entscheidung:** ...
 
 Die Felder sind die Spalten der Tabelle; alle Eintraege eines Abschnitts haben dieselben.
+Erledigte Abschnitte liegen unveraendert in docs/archiv/rechtstexte-luecken-2026-09/; das
+Skript liest nur die Ordner unter docs/rechtstexte-luecken/, das Archiv also nicht.
 
 staende: docs/nutzungsbedingungen-staende/, je Stand ein Ordner, benannt nach seinem Datum
 (2026-10-30, fruehere Staende mit Monat: 2026-10). Darin stand.md mit dem Stand als

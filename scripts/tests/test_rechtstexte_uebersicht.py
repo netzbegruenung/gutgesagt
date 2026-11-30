@@ -91,7 +91,10 @@ def test_luecken_jede_nummer_ist_der_dateiname_und_kommt_nur_einmal_vor():
             nummern.append(nummer)
 
     assert len(nummern) == len(set(nummern))
-    assert {"I1", "I-A", "D1", "D-M1", "X1", "D-N13b", "O1", "P10"} <= set(nummern)
+    assert {"I11", "D-N11", "D-N13b", "P10", "P11"} <= set(nummern)
+    # Erledigte Abschnitte liegen im Archiv (docs/archiv/rechtstexte-luecken-2026-09/)
+    # und stehen nicht mehr in der Uebersicht
+    assert not {"I1", "I-A", "D1", "D-M1", "X1", "O1"} & set(nummern)
 
 
 # Stände der Nutzungsbedingungen
