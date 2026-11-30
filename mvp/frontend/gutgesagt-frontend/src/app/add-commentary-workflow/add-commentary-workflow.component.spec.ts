@@ -153,7 +153,7 @@ describe('AddCommentaryWorkflowComponent im Destillier-Ablauf', () => {
 
     expect(uebergabe.vorbefuellungLaden).toHaveBeenCalledWith('id-1', null);
     expect(formular.commentaryForm.value.title).toBe('Waermepumpe lohnt sich auch im Altbau');
-    expect(formular.showReferences).toBeTrue();
+    expect(formular.zeigtMehrAngaben).toBeTrue();
   });
 
   it('verknuepft den Einwurf nach dem Speichern und zeigt die Ergebnisseite mit Herkunft Fangkorb', () => {

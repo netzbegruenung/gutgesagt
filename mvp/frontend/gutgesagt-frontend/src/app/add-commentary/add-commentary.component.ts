@@ -147,6 +147,14 @@ interface OptionaleAngaben {
  * zeigt, in der Vorschau dazu; Zuruecksetzen, Rueckfrage und Vorschau-Cache leiten
  * sich hieraus ab (der Cache ohne die Themen, siehe `fuerDieVorschau`).
  */
+/**
+ * Ob unter "Mehr Angaben" schon etwas steht (Vorlage, Entwurf): Kurz, Lang, ein anderer Zweck
+ * als der Standard oder ein Stil. Dann bleibt der Bereich offen, nichts Eingetragenes ist versteckt.
+ */
+function mehrAngabenVorbelegt(werte: { kurz?: string | null; lang?: string | null; zweck?: string | null; stil?: string | null }): boolean {
+  return !!(werte.kurz || werte.lang || werte.stil || (werte.zweck && werte.zweck !== ZWECK_STANDARD));
+}
+
 const OPTIONALE_ANGABEN_LEER: Readonly<OptionaleAngaben> = { zweck: ZWECK_STANDARD, stil: null, themen: [] };
 const OPTIONALE_ANGABEN = Object.keys(OPTIONALE_ANGABEN_LEER) as (keyof OptionaleAngaben)[];
 
@@ -260,18 +268,6 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
   /** Der Kasten mit der Wahl zur Dublette; die Leiste am Handy springt dorthin. */
   @ViewChild(DublettenHinweisComponent, { read: ElementRef }) dublettenKasten?: ElementRef<HTMLElement>;
 
-  // Der Knopf "+ Weitere Fassungen" verschwindet beim Klick; der Fokus geht dann ins
-  // Feld Kurzfassung, sobald es im DOM steht (wie in reference-input), nicht an den Seitenanfang.
-  private kurzFokussieren = false;
-
-  @ViewChild('kurzFeld')
-  set kurzFeld(feld: ElementRef<HTMLTextAreaElement> | undefined) {
-    if (feld && this.kurzFokussieren) {
-      this.kurzFokussieren = false;
-      setTimeout(() => feld.nativeElement.focus());
-    }
-  }
-
   readonly commentaryForm: FormGroup;
 
   /** Die Aussage aus der Adresse, fuer den Antwort-auf-Block. */
@@ -279,9 +275,11 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
   /** Was im Antwort-auf-Block gerade gilt. */
   aussage: AntwortAuf = OHNE_AUSSAGE;
 
-  showReferences = false;
-  /** "Weitere Fassungen" aufgeklappt: Kurz und Lang, beide optional. */
-  zeigtFassungen = false;
+  /**
+   * "Mehr Angaben" aufgeklappt: Kurz- und Langfassung, Zweck, Stil, Herkunft (alle optional).
+   * Zu, solange nichts davon vorbelegt ist; Vorlage, Entwurf oder ein Einwurf mit Link klappen auf.
+   */
+  zeigtMehrAngaben = false;
   speichert = false;
   fehler: string | null = null;
   /**
@@ -534,8 +532,8 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
       stil: entwurf.stil,
     });
     this.titelVorbelegung = entwurf.title === titelVorschlag(entwurf.text, this.aussage.text) ? entwurf.title : null;
-    if (entwurf.kurz || entwurf.lang) {
-      this.zeigtFassungen = true;
+    if (mehrAngabenVorbelegt(entwurf)) {
+      this.zeigtMehrAngaben = true;
     }
   }
 
@@ -571,9 +569,9 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
       ...(vorlage.zweck ? { zweck: vorlage.zweck } : {}),
       stil: vorlage.stil ?? null,
     });
-    // Hat das Original Kurz oder Lang, sind sie aufgeklappt, damit man sie sieht.
-    if (vorlage.kurz || vorlage.lang) {
-      this.zeigtFassungen = true;
+    // Hat das Original Kurz, Lang, Zweck oder Stil, ist "Mehr Angaben" offen, damit man sie sieht.
+    if (mehrAngabenVorbelegt(vorlage)) {
+      this.zeigtMehrAngaben = true;
     }
   }
 
@@ -589,7 +587,7 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
       references: vorbefuellung.url ? [{ reference_string: vorbefuellung.url }] : [],
     });
     if (vorbefuellung.url) {
-      this.showReferences = true;
+      this.zeigtMehrAngaben = true;
     }
   }
 
@@ -720,13 +718,9 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
     return this.vorschauCache.karte;
   }
 
-  revealReferences(): void {
-    this.showReferences = true;
-  }
-
-  fassungenZeigen(): void {
-    this.zeigtFassungen = true;
-    this.kurzFokussieren = true;
+  /** Klappt "Mehr Angaben" auf oder zu; der Fokus bleibt auf dem Knopf (Disclosure-Muster). */
+  mehrAngabenUmschalten(): void {
+    this.zeigtMehrAngaben = !this.zeigtMehrAngaben;
   }
 
   /** Die Person übernimmt den Kürzungsvorschlag (#403) als Kurzfassung. */
@@ -996,8 +990,7 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
     this.antwortAuf?.leeren();
     this.aussage = OHNE_AUSSAGE;
     this.themenWahl.zuruecksetzen();
-    this.showReferences = false;
-    this.zeigtFassungen = false;
+    this.zeigtMehrAngaben = false;
     this.fehler = null;
     // Wer zuruecksetzt, faengt neu an: kein "Variante von", kein beruht_auf (#356).
     this.vorlage = null;

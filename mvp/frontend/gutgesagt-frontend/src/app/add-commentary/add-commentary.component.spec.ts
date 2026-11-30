@@ -241,6 +241,23 @@ describe('AddCommentaryComponent', () => {
 
       expect(component.commentaryForm.value.text).toBe('Ein ausreichend langer Text.');
       expect(component.commentaryForm.value.title).toBe('Eigener Titel');
+      expect(component.zeigtMehrAngaben).toBeFalse();
+    });
+
+    it('klappt "Mehr Angaben" auf, wenn der Entwurf dort etwas hat', () => {
+      kommentarEntwurfSichern(
+        { title: 'Eigener Titel', text: 'Ein ausreichend langer Text.', kurz: '', lang: '', zweck: null, stil: 'humorvoll' },
+        '',
+        'kim-1',
+      );
+      fixture = TestBed.createComponent(AddCommentaryComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+
+      anmelden();
+
+      expect(component.commentaryForm.value.stil).toBe('humorvoll');
+      expect(component.zeigtMehrAngaben).toBeTrue();
     });
 
     it('sichert nicht, wenn eine Vorlage im Formular steht', () => {
@@ -1238,13 +1255,61 @@ describe('AddCommentaryComponent', () => {
     }));
   });
 
+  describe('Mehr Angaben (Rueckmeldung 30.11.)', () => {
+    function knopf(): HTMLButtonElement {
+      return seite().querySelector<HTMLButtonElement>('.mehr-angaben-link')!;
+    }
+
+    it('sind anfangs zu: Fassungen, Zweck, Stil und Herkunft eingeklappt', () => {
+      expect(knopf().getAttribute('aria-expanded')).toBe('false');
+      expect(knopf().hasAttribute('aria-controls')).toBeFalse();
+      expect(knopf().textContent).toContain('Mehr Angaben');
+      for (const sel of ['textarea#kurz', 'textarea#lang', '.zweck-wahl', '.stil-feld', 'app-reference-input']) {
+        expect(seite().querySelector(sel)).withContext(sel).toBeNull();
+      }
+    });
+
+    it('klappt per Knopf auf und wieder zu, der Fokus bleibt auf dem Knopf', () => {
+      knopf().focus();
+      knopf().click();
+      fixture.detectChanges();
+
+      expect(knopf().getAttribute('aria-expanded')).toBe('true');
+      expect(knopf().getAttribute('aria-controls')).toBe('mehr-angaben');
+      const bereich = seite().querySelector('#mehr-angaben')!;
+      for (const sel of ['textarea#kurz', 'textarea#lang', '.zweck-wahl', '.stil-feld', 'app-reference-input']) {
+        expect(bereich.querySelector(sel)).withContext(sel).not.toBeNull();
+      }
+      expect(document.activeElement).toBe(knopf());
+
+      knopf().click();
+      fixture.detectChanges();
+
+      expect(knopf().getAttribute('aria-expanded')).toBe('false');
+      expect(seite().querySelector('#mehr-angaben')).toBeNull();
+    });
+
+    it('ist ein echter Knopf, per Tastatur erreichbar', () => {
+      expect(knopf().tagName).toBe('BUTTON');
+      expect(knopf().type).toBe('button');
+    });
+
+    it('laesst die Themen ausserhalb', () => {
+      knopf().click();
+      fixture.detectChanges();
+
+      expect(seite().querySelector('#mehr-angaben app-themen-auswahl')).toBeNull();
+      expect(seite().querySelector('#mehr-angaben app-aussage-themen')).toBeNull();
+    });
+  });
+
   describe('Weitere Fassungen (#355)', () => {
     function aufklappen(): void {
-      (seite().querySelector('.fassungen-link') as HTMLButtonElement).click();
+      (seite().querySelector('.mehr-angaben-link') as HTMLButtonElement).click();
       fixture.detectChanges();
     }
 
-    it('sind anfangs zugeklappt und lassen sich aufklappen', () => {
+    it('sind anfangs zugeklappt und lassen sich unter "Mehr Angaben" aufklappen', () => {
       expect(seite().querySelector('textarea#kurz')).toBeNull();
       expect(seite().querySelector('textarea#lang')).toBeNull();
 
@@ -1252,15 +1317,7 @@ describe('AddCommentaryComponent', () => {
 
       expect(seite().querySelector('textarea#kurz')).not.toBeNull();
       expect(seite().querySelector('textarea#lang')).not.toBeNull();
-      expect(seite().querySelector('.fassungen-link')).toBeNull();
     });
-
-    it('setzt beim Aufklappen den Fokus in die Kurzfassung', fakeAsync(() => {
-      aufklappen();
-      tick();
-
-      expect(document.activeElement).toBe(seite().querySelector('textarea#kurz'));
-    }));
 
     it('begrenzt Kurz auf 280 Zeichen fuer Mastodon/Bluesky/X und Lang auf 2000', () => {
       aufklappen();
@@ -1361,6 +1418,11 @@ describe('AddCommentaryComponent', () => {
       kommentarspalte: 'Antwort in Kommentarspalten',
       eigene_leute: 'Für Gleichgesinnte',
     };
+
+    beforeEach(() => {
+      seite().querySelector<HTMLButtonElement>('.mehr-angaben-link')!.click();
+      fixture.detectChanges();
+    });
 
     function zweckKnopf(zweck: string): HTMLButtonElement {
       const knoepfe = Array.from(seite().querySelectorAll<HTMLButtonElement>('.zweck-wahl button'));
@@ -1737,10 +1799,25 @@ describe('AddCommentaryComponent', () => {
           references: [],
         }),
       );
-      expect(component.zeigtFassungen).toBeTrue();
+      expect(component.zeigtMehrAngaben).toBeTrue();
       expect(seite().querySelector('.vorlage-hinweis')!.textContent).toContain(
         'Variante von „Wärmepumpen lohnen sich auch im Altbau“',
       );
+    });
+
+    it('klappt "Mehr Angaben" auch fuer einen Stil oder Zweck allein auf', () => {
+      alsVorlage({ stil: 'humorvoll' });
+      expect(component.zeigtMehrAngaben).withContext('Stil').toBeTrue();
+
+      component.zeigtMehrAngaben = false;
+      alsVorlage({ zweck: 'eigene_leute' });
+      expect(component.zeigtMehrAngaben).withContext('Zweck').toBeTrue();
+    });
+
+    it('laesst "Mehr Angaben" zu, wenn das Original dort nichts hat', () => {
+      alsVorlage({ zweck: 'kommentarspalte', stil: null });
+
+      expect(component.zeigtMehrAngaben).toBeFalse();
     });
 
     it('schickt beim Speichern mit, worauf der neue Kommentar beruht', fakeAsync(() => {
@@ -1816,7 +1893,7 @@ describe('AddCommentaryComponent', () => {
 
       expect(component.commentaryForm.value.title).toBe('Wärmepumpe lohnt sich auch im Altbau');
       expect(component.commentaryForm.value.references).toEqual([{ reference_string: 'https://example.org/p' }]);
-      expect(component.showReferences).toBeTrue();
+      expect(component.zeigtMehrAngaben).toBeTrue();
     });
 
     it('laesst die Herkunft zu, wenn der Einwurf keinen Link hat', () => {
@@ -1824,9 +1901,9 @@ describe('AddCommentaryComponent', () => {
 
       expect(component.commentaryForm.value.title).toBe('Wärmepumpe lohnt sich auch im Altbau');
       expect(component.commentaryForm.value.references).toEqual([]);
-      expect(component.showReferences).toBeFalse();
+      expect(component.zeigtMehrAngaben).toBeFalse();
       fixture.detectChanges();
-      expect(seite().querySelector('.herkunft-link')!.textContent).toContain('+ Herkunft');
+      expect(seite().querySelector('.mehr-angaben-link')!.getAttribute('aria-expanded')).toBe('false');
     });
 
     it('zeigt den Einwurf als Kopf ueber dem Formular', () => {
@@ -1948,7 +2025,7 @@ describe('AddCommentaryComponent', () => {
       fixture.detectChanges();
 
       expect(seite().querySelector('.reference-input-container.kompakt')).toBeTruthy();
-      expect(seite().querySelectorAll('.herkunft-link').length).toBe(0);
+      expect(seite().querySelector('.mehr-angaben-link')!.getAttribute('aria-expanded')).toBe('true');
     });
   });
 });
