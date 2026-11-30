@@ -84,4 +84,4 @@ def test_einloeseseite_nennt_den_betreff_der_mail():
     betreff = _properties(THEME / "email/messages/messages_de.properties")["executeActionsSubject"]
     seite = WURZEL / "mvp/frontend/gutgesagt-frontend/src/app/einladung/einladung.component.html"
     text = " ".join(seite.read_text(encoding="utf-8").split())
-    assert f"„{betreff}“" in text, "Betreff in einladung.component.html weicht vom Theme ab"
+    assert f"„{betreff}“" in text, f"einladung.component.html nennt nicht „{betreff}“ (Betreff aus dem Theme)"
