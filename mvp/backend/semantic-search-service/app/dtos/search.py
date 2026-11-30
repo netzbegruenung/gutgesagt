@@ -142,7 +142,7 @@ class SearchResponse(BaseModel):
     post_search_results: List[PostSearchResult] = []
     image_search_results_count: int = 0
     image_search_results: List[ImageSearchResult] = []
-    # Ohne Treffer: so oft wurde in den letzten vier Wochen ohne Treffer danach gesucht
+    # Ohne Treffer und bei Naechstbeste: so oft wurde in den letzten vier Wochen ohne Treffer danach gesucht
     # (je Tagespseudonym und Tag, ueber die Wochen summiert, die eigene Suche
     # eingerechnet); erst ab drei und nur
     # mit dem Schalter null_treffer_anzahl, sonst None (#362,

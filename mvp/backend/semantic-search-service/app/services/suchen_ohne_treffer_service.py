@@ -116,7 +116,8 @@ class KeineUnbeantworteteSuchanfrage(ValueError):
 @dataclass(frozen=True)
 class SucheOhneTreffer:
     """
-    Eine Aussage, zu der Suchen keinen Beitrag fanden, mit der Anzahl der Suchen
+    Eine Aussage, zu der Suchen keinen ausreichend passenden Beitrag fanden (keinen
+    oder nur Naechstbeste, GLOSSARY), mit der Anzahl der Suchen
     und der Personen (Tagespseudonyme, ueber die Wochen summiert).
     """
 
@@ -265,7 +266,9 @@ class SuchenOhneTrefferService:
         heute: Optional[date] = None,
     ) -> None:
         """
-        Eine Suche zaehlen, wenn sie keinen Beitrag fand, und die suchende Person,
+        Eine Suche zaehlen, wenn sie keinen echten Treffer hatte (treffer == 0: kein
+        Beitrag oder nur Naechstbeste, api/v1/search.py echte_treffer_zaehlen), und die
+        suchende Person,
         wenn sie die Aussage heute noch nicht gezaehlt hat.
 
         pseudonym ist das Tagespseudonym aus SearchTrackingService und heute der

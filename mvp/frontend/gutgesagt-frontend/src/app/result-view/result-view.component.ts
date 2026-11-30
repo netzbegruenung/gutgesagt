@@ -500,7 +500,8 @@ export class ResultViewComponent implements OnInit, OnDestroy {
   /** Der Suchtext fuer den Satz bei Naechstbeste, gekuerzt am Wortende. */
   get suchtextKurz(): string {
     const kurz = suchtextKuerzen(this.searchQuery, SUCHTEXT_NAECHSTBESTE_MAX);
-    return kurz.length < this.searchQuery.trim().replace(/\s+/g, ' ').length ? `${kurz} …` : kurz;
+    const gekuerzt = kurz.length < this.searchQuery.trim().replace(/\s+/g, ' ').length;
+    return gekuerzt ? `${kurz.replace(/[\s,;:–-]+$/, '')} …` : kurz;
   }
 
   /** Irgendein Treffer, gleich welchen Typs. */

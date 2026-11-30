@@ -444,6 +444,11 @@ mat-sidenav-content {
   margin: 0 0 1.25rem;
 }
 
+.naechstbeste .schon-gesucht {
+  color: var(--text-leise);
+  margin: 0 0 1.25rem;
+}
+
 .naechstbeste app-nicht-dabei {
   display: block;
   margin-bottom: var(--spacing-lg);

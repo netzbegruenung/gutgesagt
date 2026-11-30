@@ -550,10 +550,9 @@ class TestSuchenOhneTreffer:
         assert resp.json()["naechstbeste"] is True
         aufruf = suchen_ohne_treffer.erfassen.call_args
         assert aufruf.args[:2] == (aussage, 0)
-        # Der Hinweis "schon N-mal gesucht" bleibt bei null Treffern: Hier steht kein
-        # Leerzustand da.
-        assert resp.json()["schon_gesucht_anzahl"] is None
-        suchen_ohne_treffer.schon_gesucht.assert_not_awaited()
+        # Der Hinweis "schon N-mal gesucht" auch bei Naechstbeste (DSE "nichts Passendes")
+        assert resp.json()["schon_gesucht_anzahl"] == 3
+        assert suchen_ohne_treffer.schon_gesucht.await_args.args == (aussage,)
 
     def test_starker_direkter_treffer_ist_ein_echter_treffer(
         self, suchapp, suchen_ohne_treffer
@@ -568,6 +567,8 @@ class TestSuchenOhneTreffer:
 
         assert resp.json()["naechstbeste"] is False
         assert suchen_ohne_treffer.erfassen.call_args.args[:2] == (aussage, 1)
+        assert resp.json()["schon_gesucht_anzahl"] is None
+        suchen_ohne_treffer.schon_gesucht.assert_not_awaited()
 
     def test_schwelle_ist_einstellbar(self, suchapp, suchen_ohne_treffer, monkeypatch):
         app, service = suchapp
@@ -639,6 +640,11 @@ class TestEchteTrefferZaehlen:
 
         assert echte_treffer_zaehlen(treffer, direkt_ab=0.84) == 2
         assert echte_treffer_zaehlen(treffer, direkt_ab=0.95) == 0
+
+    def test_aussagetreffer_neben_schwachem_direktem(self):
+        mit = MagicMock(statement_id=uuid.uuid4(), score=0.9)
+
+        assert echte_treffer_zaehlen([mit, self._direkt(0.83)], direkt_ab=0.84) == 1
 
     def test_ohne_treffer_null(self):
         assert echte_treffer_zaehlen(direkt_ab=0.84) == 0

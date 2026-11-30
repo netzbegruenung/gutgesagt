@@ -598,15 +598,15 @@ async def search_by_text(
             logger.warning(f"Failed to count search without hits: {type(e).__name__}")
 
         # "Danach wurde schon N-mal gesucht" (#362): nur mit dem Schalter
-        # null_treffer_anzahl, nur nach einer Suche ganz ohne Treffer (nicht schon, wenn
-        # nur direkte kamen: dann steht kein Leerzustand da), die gezaehlt wurde, nur
-        # die Zahl und erst ab drei (Jura vorlaeufig 26.11.). Nur zu einer Aussage, die
+        # null_treffer_anzahl, nur nach einer Suche ohne echten Treffer (ganz ohne
+        # Treffer oder Naechstbeste, DSE "nichts Passendes", #898), die gezaehlt wurde,
+        # nur die Zahl und erst ab drei (Jura vorlaeufig 26.11.). Nur zu einer Aussage, die
         # der Aufrufer sehen darf (antwort_id, Vormoderation P6): Zu einer verborgenen
         # oder abgelehnten Suchanfrage verriete die Zahl, dass gerade jemand fast
         # dasselbe gesucht hat. Eben angelegt heisst ohnehin einmal. Scheitert das
         # Lesen, fehlt nur der Hinweis.
         if (
-            total_results == 0
+            echte_treffer == 0
             and gezaehlt
             and antwort_id is not None
             and not statement_was_new

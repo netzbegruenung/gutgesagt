@@ -195,6 +195,8 @@
              dass nichts genau passt, "Nicht dabei?" wie im Leerzustand, darunter die Karten offen. -->
         <section class="naechstbeste" *ngIf="naechstbeste">
             <p class="search-query-info naechstbeste-satz">Zu „{{ suchtextKurz }}“ haben wir nichts genau Passendes. Das kommt am nächsten:</p>
+            <!-- Wie ohne Treffer (#362); das Backend schickt die Zahl auch bei Naechstbeste (DSE „nichts Passendes“) -->
+            <p class="schon-gesucht" *ngIf="schonGesuchtAnzahl as anzahl">Danach wurde in den letzten vier Wochen schon {{ anzahl }}-mal gesucht.</p>
             <ng-container *ngTemplateOutlet="nichtDabeiOhneTreffer"></ng-container>
         </section>
 

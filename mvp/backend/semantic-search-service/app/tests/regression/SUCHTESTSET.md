@@ -147,7 +147,9 @@ so wie er im Dienst mit dieser Schwelle liefe.
   Seed gilt weiter die ursprüngliche Erwartung. Ein Unit-Test prüft, dass jeder Fall zu
   einer Seed-Aussage, die dem Startbestand fehlt, einen Ersatz hat.
 - Keine Personendaten, keine Eingaben aus Produktion: Suchanfragen sind selbst
-  formuliert oder stammen aus dem Seed bzw. dem Messset.
+  formuliert oder stammen aus dem Seed bzw. dem Messset. Einzige Ausnahme auf Auftrag des
+  Maintainers (30.11.2026): S139, ein Satz aus einem internen Test, ohne Bezug zu einer
+  Person (`quelle` `test`).
 
 ## Ergebnis am Testbestand (Seed)
 

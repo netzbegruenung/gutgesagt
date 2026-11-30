@@ -534,6 +534,29 @@ describe('ResultViewComponent: Nicht dabei?', () => {
     expect(zeile).not.toContain('Personen');
   });
 
+  it('sagt auch bei Naechstbeste, wie oft schon danach gesucht wurde (#898, DSE „nichts Passendes“)', () => {
+    const seite = oeffnen(true, false, [SCHON_DA, AEHNLICH], null, true);
+    const direkt = { ...KOMMENTAR, statement_id: null, statement_text: '', score: 0.58 };
+    TestBed.inject(StateManagementService).setSearchResults({
+      query_was_newly_added_as_statement: false,
+      statement_id: AUSSAGE_ID,
+      statement_text: 'waermepumpe teuer',
+      commentary_search_results_count: 1,
+      commentary_search_results: [direkt as any],
+      generictext_search_results_count: 0,
+      generictext_search_results: [],
+      schon_gesucht_anzahl: 3,
+      naechstbeste: true,
+    });
+    fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+
+    expect(seite.querySelector('.unified-empty-state')).toBeNull();
+    expect(seite.querySelector('.naechstbeste .schon-gesucht')?.textContent).toContain(
+      'Danach wurde in den letzten vier Wochen schon 3-mal gesucht.',
+    );
+  });
+
   it('zeigt mit Schalter aus keine Zahl, auch wenn das Backend eine schickt (#362)', () => {
     const seite = oeffnen(true, false, [SCHON_DA, AEHNLICH], 5, false);
     expect(seite.querySelector('.schon-gesucht')).toBeNull();
@@ -1489,6 +1512,8 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
       expect(fixture.componentInstance.suchtextKurz).toBe('Warum machst du dir Gedanken um deine Karriere, du bist …');
       fixture.componentInstance.searchQuery = 'kurz';
       expect(fixture.componentInstance.suchtextKurz).toBe('kurz');
+      fixture.componentInstance.searchQuery = 'Wer heute an seine Karriere denkt, der hat später eben noch eine Menge mehr davon im Leben';
+      expect(fixture.componentInstance.suchtextKurz).withContext('kein Komma vor „…“').toBe('Wer heute an seine Karriere denkt, der hat später eben noch …');
     });
 
     it('laesst starke direkte Treffer ohne Meldung als "Beste Antwort" stehen', async () => {
