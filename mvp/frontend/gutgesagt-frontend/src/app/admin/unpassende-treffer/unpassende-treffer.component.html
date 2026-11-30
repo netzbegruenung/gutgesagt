@@ -1,0 +1,96 @@
+<mat-card class="unpassende-treffer">
+  <mat-card-header>
+    <mat-card-title>
+      <mat-icon>search_off</mat-icon>
+      Unpassende Treffer
+    </mat-card-title>
+    <mat-card-subtitle>
+      Rückmeldungen zur Suche („Passt nicht zu meiner Suche“, „Nichts Passendes dabei?“), das Neueste zuerst.
+    </mat-card-subtitle>
+  </mat-card-header>
+  <mat-card-content>
+    <mat-button-toggle-group
+      data-testid="unpassende-filter"
+      aria-label="Rückmeldungen zeigen"
+      [value]="erledigt"
+      (change)="filtern($event.value)"
+    >
+      <mat-button-toggle [value]="false">Offen</mat-button-toggle>
+      <mat-button-toggle [value]="true">Erledigt</mat-button-toggle>
+    </mat-button-toggle-group>
+
+    <app-nachlade-hinweis [fehler]="fehler" [geladen]="!!daten" was="Rückmeldungen zur Suche"></app-nachlade-hinweis>
+
+    <ng-container *ngIf="daten">
+      <table *ngIf="daten.eintraege.length > 0; else leer">
+        <thead>
+          <tr>
+            <th scope="col" class="tag">Tag</th>
+            <th scope="col">Suche</th>
+            <th scope="col">Markiert</th>
+            <th scope="col">Text</th>
+            <th scope="col" class="aktionen"><span class="cdk-visually-hidden">Aktionen</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let e of daten.eintraege" data-testid="unpassend-eintrag">
+            <td class="inhalt tag">{{ tag(e.eingegangen_am) }}</td>
+            <td class="inhalt">
+              <span class="suchtext">„{{ e.suchtext }}“</span>
+              <span class="nebenzeile" *ngIf="e.aussage_text">Erkannt als: „{{ e.aussage_text }}“</span>
+              <span class="nebenzeile" *ngIf="e.themenfilter">Themenfilter: {{ e.themenfilter }}</span>
+              <details class="gezeigt" *ngIf="e.gezeigte_treffer.length">
+                <summary>{{ e.gezeigte_treffer.length }} Treffer gezeigt</summary>
+                <ol>
+                  <li *ngFor="let t of e.gezeigte_treffer" [class.ist-markiert]="t.beitrag_id === e.markierter_treffer">
+                    <a [routerLink]="['/beitrag', t.beitrag_id]" target="_blank" rel="noopener">{{ t.beitrag_id.slice(0, 8) }}</a>
+                    · {{ t.gruppe === 'beste' ? 'offen' : 'weniger passend' }} · {{ score(t.score) }}
+                  </li>
+                </ol>
+              </details>
+            </td>
+            <td class="inhalt" data-testid="unpassend-markiert">
+              <ng-container *ngIf="e.markierter_treffer; else nichts">
+                <a [routerLink]="['/beitrag', e.markierter_treffer]" target="_blank" rel="noopener">Treffer ansehen</a>
+                <span class="nebenzeile" *ngIf="markiert(e) as m">
+                  Platz {{ platz(e) }}, {{ m.gruppe === 'beste' ? 'offen' : 'weniger passend' }}, Score {{ score(m.score) }}
+                </span>
+              </ng-container>
+              <ng-template #nichts><span class="nichts">Nichts passend</span></ng-template>
+            </td>
+            <td class="inhalt text">{{ e.freitext ?? '–' }}</td>
+            <td class="aktionen">
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="laeuft.has(e.id)"
+                [attr.aria-label]="(e.erledigt ? 'Wieder offen' : 'Als erledigt markieren') + ': Rückmeldung vom ' + tag(e.eingegangen_am)"
+                (click)="erledigtSetzen(e, !e.erledigt)"
+              >
+                <mat-icon>{{ e.erledigt ? 'undo' : 'done' }}</mat-icon>
+                {{ e.erledigt ? 'Wieder offen' : 'Erledigt' }}
+              </button>
+              <button
+                mat-button
+                type="button"
+                [disabled]="laeuft.has(e.id)"
+                [attr.aria-label]="'Löschen: Rückmeldung vom ' + tag(e.eingegangen_am)"
+                (click)="loeschen(e)"
+              >
+                <mat-icon>delete</mat-icon>
+                Löschen
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <ng-template #leer>
+        <p class="hinweis">{{ erledigt ? 'Keine erledigten Rückmeldungen.' : 'Keine offenen Rückmeldungen.' }}</p>
+      </ng-template>
+      <p class="fussnote">
+        Ohne Bezug zu einem Konto. Nach {{ daten.aufbewahrung_tage }} Tagen wird ein Eintrag
+        gelöscht, auch wenn er erledigt ist.
+      </p>
+    </ng-container>
+  </mat-card-content>
+</mat-card>

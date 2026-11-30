@@ -29,6 +29,15 @@ import { KartenDaten, KartenKennzahlen, KartenVariante } from './karten-daten';
                            [schlicht]="schlicht" [aufklappbar]="aufklappbar"
                            (kennzahlen)="kennzahlen.emit($event)">
         </app-beitragskarte>
+        <!-- Suchrueckmeldung (GLOSSARY.md): klein und leise unter der Karte, nur auf der Trefferseite -->
+        <p class="unpassend" *ngIf="unpassendMelden">
+          <span *ngIf="gemeldet.has(karte.id); else meldeKnopf" class="unpassend-gemeldet">Danke, gemeldet</span>
+          <ng-template #meldeKnopf>
+            <button type="button" class="unpassend-link" data-testid="unpassend-melden"
+                    [attr.aria-label]="'Passt nicht zu meiner Suche: ' + (karte.titel || karte.text || 'dieser Treffer')"
+                    (click)="unpassend.emit(karte)">Passt nicht zu meiner Suche</button>
+          </ng-template>
+        </p>
       </li>
     </ul>
   `,
@@ -51,6 +60,41 @@ import { KartenDaten, KartenKennzahlen, KartenVariante } from './karten-daten';
         padding: 0;
         background: none;
         border: none;
+      }
+
+      .unpassend {
+        margin: 4px 0 0;
+        text-align: right;
+        font-size: 0.8rem;
+      }
+
+      .unpassend-link {
+        min-height: 32px;
+        padding: 0 4px;
+        border: 0;
+        background: none;
+        color: var(--text-leise);
+        font: inherit;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+      }
+
+      .unpassend-link:hover {
+        color: var(--akzent-schrift);
+      }
+
+      .unpassend-link:focus-visible {
+        outline: 2px solid var(--akzent-tanne);
+        outline-offset: 2px;
+      }
+
+      .unpassend-gemeldet {
+        display: inline-block;
+        min-height: 32px;
+        line-height: 32px;
+        padding: 0 4px;
+        color: var(--text-leise);
       }
 
       @media (min-width: 600px) {
@@ -82,6 +126,13 @@ export class KartenlisteComponent {
   @Input() schlicht = false;
   /** Durchgereicht an die Karten: eingeklappt bis zum Antippen. */
   @Input() aufklappbar = false;
+
+  /** Unter jeder Karte den Link "Passt nicht zu meiner Suche" (Suchrueckmeldung, nur Trefferseite). */
+  @Input() unpassendMelden = false;
+  /** Karten, zu denen die Seite schon eine Suchrueckmeldung geschickt hat; nur im Arbeitsspeicher. */
+  @Input() gemeldet: ReadonlySet<string> = new Set();
+  /** "Passt nicht zu meiner Suche" an dieser Karte angetippt. */
+  @Output() unpassend = new EventEmitter<KartenDaten>();
 
   /** Guete oder Nutzung einer Karte geaendert, unveraendert durchgereicht. */
   @Output() kennzahlen = new EventEmitter<KartenKennzahlen>();

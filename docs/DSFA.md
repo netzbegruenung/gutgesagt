@@ -1051,7 +1051,27 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
 - **Empfänger:** niemand; die Person sieht nur die Meldung am Deckel.
 - **Risiko:** gering.
 
-Keine der Verarbeitungen V24 bis V27 braucht eine Einwilligung oder hebt ein Risiko aus 8.3.
+#### V32 Suchrückmeldung (Entwurf 30.11.2026; Basisfunktion mit Not-Aus `suche_rueckmeldung`)
+
+- **Zweck:** die Suche verbessern: Fehltreffer erkennen, Gewichtung und Schwellen prüfen,
+  fehlende Antworten finden (GLOSSARY.md „Suchrückmeldung“).
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f, keine Einwilligung (Jurawichtel 30.11.2026;
+  DSE „Rückmeldung zur Suche“).
+- **Daten:** Suchtext (höchstens 500 Zeichen), erkannte Aussage, Themenfilter, gezeigte Treffer
+  mit Gruppe und Rohscore, markierter Treffer oder „nichts passend“, optional Freitext
+  (höchstens 300 Zeichen), UTC-Tag; keine Kennung, kein Pseudonym, keine Adresse, auch bei
+  Angemeldeten (`ss/services/suche_rueckmeldung_service.py`). Rate-Limit über einen
+  prozesslokalen Hash der Adresse, höchstens elf Minuten im Arbeitsspeicher.
+- **Frist:** 90 Tage ab Eingangstag, täglicher Löschlauf (LK „Suchrückmeldung“).
+- **Empfänger:** nur Admins (Liste „Unpassende Treffer“).
+- **Risiko:** Namen Dritter oder eigene politische Angaben im Such- oder Freitext.
+- **Maßnahmen:** keine Zuordnung zu einer Person, nur Admins, 90 Tage, Hinweis am Freitext
+  („Bitte keine Namen oder Daten anderer und nichts, woran man dich erkennt.“); im Browser wird
+  nichts gespeichert, „schon gemeldet“ merkt sich die Seite nur im Arbeitsspeicher.
+- **Ergebnis:** gering.
+
+Keine der Verarbeitungen V24 bis V27 und V32 braucht eine Einwilligung oder hebt ein Risiko
+aus 8.3.
 
 #### Nicht gebaut
 

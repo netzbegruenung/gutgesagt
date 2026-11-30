@@ -427,6 +427,13 @@ mat-sidenav-content {
   margin-top: var(--spacing-lg);
 }
 
+/* Suchrueckmeldung unter den Treffern: ruhig, eine Zeile wie "Nur einen Link dazu?" */
+.nichts-passend {
+  margin: var(--spacing-sm) 0 0;
+  color: var(--text-leise);
+  font-size: 0.9rem;
+}
+
 .unified-empty-state app-nicht-dabei {
   margin-bottom: 1.5rem;
 }

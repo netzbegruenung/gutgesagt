@@ -241,6 +241,22 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 - **Fristen:** LK „Feedback“.
 - **TOM:** DSFA V14.
 
+### T9a Suchrückmeldung (Entwurf 30.11.2026)
+
+- **Zweck:** die Suche verbessern: Fehltreffer erkennen, Gewichtung und Schwellen prüfen,
+  fehlende Antworten finden („Passt nicht zu meiner Suche“, „Nichts Passendes dabei?“).
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f.
+- **Betroffene:** alle, die suchen und eine Rückmeldung schicken, angemeldet oder nicht; Dritte,
+  die in Such- oder Freitext genannt sind.
+- **Daten:** Suchtext, erkannte Aussage (ID und Wortlaut), Themenfilter, gezeigte Treffer
+  (Beitrags-IDs mit Reihenfolge, Gruppe und Ähnlichkeitswert), markierter Treffer oder „nichts
+  passend“, optionaler Freitext (höchstens 300 Zeichen), Tag; keine Kennung, kein Pseudonym,
+  keine IP-Adresse.
+- **Empfänger:** Admins.
+- **Fristen:** 90 Tage, LK „Suchrückmeldung“.
+- **TOM:** DSFA V32; Rate-Limit je Adresse nur im Arbeitsspeicher; Not-Aus
+  `SEMANTIC_SEARCH_SUCHE_RUECKMELDUNG_AKTIV`.
+
 ### T10 Betrieb: Protokolle, Sicherungen, Schutz vor Missbrauch
 
 - **Zweck:** Betrieb, Fehlersuche, Abwehr von Angriffen und Überlastung, Wiederherstellung.

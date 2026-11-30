@@ -12,6 +12,7 @@ import { HerkunftPruefenComponent } from '../herkunft-pruefen/herkunft-pruefen.c
 import { AnkuenfteComponent } from '../ankuenfte/ankuenfte.component';
 import { AufrufeComponent } from '../aufrufe/aufrufe.component';
 import { FeedbackListeComponent } from '../feedback-liste/feedback-liste.component';
+import { UnpassendeTrefferComponent } from '../unpassende-treffer/unpassende-treffer.component';
 import { EinladungenComponent } from '../einladungen/einladungen.component';
 import { Subscription } from 'rxjs';
 import { nachladeStrom } from '../../shared/selbst-nachladen';
@@ -47,6 +48,7 @@ export const KENNZAHLEN_NACHLADEN_MS = 5 * 60 * 1000;
     AnkuenfteComponent,
     AufrufeComponent,
     FeedbackListeComponent,
+    UnpassendeTrefferComponent,
     EinladungenComponent,
     NachladeHinweisComponent
   ],

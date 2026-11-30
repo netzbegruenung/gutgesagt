@@ -653,6 +653,37 @@
         (täglicher Löschlauf).
       </p>
 
+      <!-- Suchrückmeldung (Basisfunktion mit Not-Aus suche_rueckmeldung), Wortlaut Jura 30.11.;
+           der Absatz steht ohne Bedingung, auch wenn der Not-Aus greift: gespeicherte
+           Rückmeldungen bleiben bis zum Ende ihrer Frist -->
+      <h3 id="rueckmeldung-zur-suche" tabindex="-1">Rückmeldung zur Suche</h3>
+      <p data-testid="dse-such-rueckmeldung">
+        Passt ein Treffer nicht zu deiner Suche oder ist nichts Passendes dabei, kannst du uns
+        das mit einem Klick sagen, auch ohne Konto. Dann speichern wir deinen Suchtext, die
+        erkannte Aussage, deinen Themenfilter, welche Treffer wir dir in welcher Reihenfolge,
+        in welcher Gruppe und mit welchem Ähnlichkeitswert gezeigt haben, welchen du markiert
+        hast oder dass nichts gepasst hat, auf Wunsch deinen kurzen Text (höchstens 300
+        Zeichen) und den Tag (UTC, ohne Uhrzeit). Deine Kennung, ein Pseudonym oder deine
+        IP-Adresse speichern wir dafür nicht, auch wenn du angemeldet bist. Gegen Missbrauch
+        zählen wir kurz, wie viele Rückmeldungen von derselben Adresse kommen; dafür bilden wir
+        einen pseudonymen Kurzwert (Hash) deiner IP-Adresse, der nur im Arbeitsspeicher liegt
+        und nach spätestens elf Minuten verworfen wird. Davon unabhängig hält der vorgelagerte
+        Webserver deine Anfrage in seinen Protokolldateien fest (siehe
+        <a href="/datenschutz#protokolldateien" (click)="springen($event, 'protokolldateien')">‚Protokolldateien‘</a>).
+        Einsehen können die Rückmeldungen nur Administratorinnen und Administratoren. Schreib
+        bitte keine Namen oder Daten anderer hinein und nichts, woran man dich erkennt. Weil
+        wir eine Rückmeldung niemandem zuordnen, finden wir sie für Auskunft, Löschung oder
+        Widerspruch nur, wenn du uns Suchtext und Tag nennst.
+      </p>
+      <p>
+        <strong>Zweck:</strong> die Suche verbessern, also Fehltreffer erkennen, Gewichtung und
+        Schwellen prüfen und fehlende Antworten finden.<br>
+        <strong>Rechtsgrundlage:</strong> Artikel 6 Absatz 1 Buchstabe f DSGVO, unser
+        berechtigtes Interesse an einer Suche, die passende Antworten findet.<br>
+        <strong>Dauer:</strong> Wir löschen jede Rückmeldung nach 90 Tagen (täglicher
+        Löschlauf), auf Wunsch der Administratorinnen und Administratoren auch früher.
+      </p>
+
       <h3>Verwendung von Beiträgen</h3>
       <p>
         Wenn du einen Beitrag kopierst, halten wir fest, welcher Beitrag es war, bei einem
@@ -1229,7 +1260,7 @@
 
     <mat-divider></mat-divider>
 
-    <section class="legal-section">
+    <section class="legal-section" id="protokolldateien" tabindex="-1">
       <h2>Protokolldateien</h2>
 
       <h3>Zugriffe auf den vorgelagerten Webserver</h3>
@@ -1734,7 +1765,7 @@
     </section>
 
     <div class="update-notice">
-      <p><strong>Stand:</strong> 28. November 2026</p>
+      <p><strong>Stand:</strong> 30. November 2026</p>
     </div>
   </div>
 </div>

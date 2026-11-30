@@ -398,7 +398,7 @@ Verzeichnis der Verarbeitungstätigkeiten).
 | Merker „neue Version geladen“ im Browser (sessionStorage, nur ein Zeitpunkt) | zehn Minuten nach dem Neuladen (die geöffnete App löscht ihn dann; ist sie zu dem Zeitpunkt nicht offen, beim nächsten Aufruf), spätestens beim Schließen des Tabs | Anwendung im Browser (`shared/neue-version.ts`); Datenschutzerklärung „Weitere Einträge“ |
 | Zugriffsprotokolle des vorgelagerten Webservers | 14 Tage | Betrieb am Host; Datenschutzerklärung „Protokolldateien“ |
 | Zugriffsprotokolle des Webservers der Anwendung, Protokolle der Anwendung | **keine**; Ziel 14 Tage, noch nicht ausgerollt | Betrieb am Host; unter „Was nicht gelöscht wird“ (#485, #336) |
-| Zähler der Rate-Limits | höchstens etwa 16 Minuten, nur im Arbeitsspeicher | Anwendung; Datenschutzerklärung zu Suche, Meldungen, Feedback, Einladungen, Gegenlesen |
+| Zähler der Rate-Limits | höchstens etwa 16 Minuten, nur im Arbeitsspeicher (Suche und Suchrückmeldung höchstens elf Minuten) | Anwendung; Datenschutzerklärung zu Suche, Rückmeldung zur Suche, Meldungen, Feedback, Einladungen, Gegenlesen |
 | Zähler des Tagesdeckels (Kennung und Zahl der Anlagen des laufenden UTC-Tages) | bis zum Ende des UTC-Tages plus ein Aufräumtakt (eine Minute), nur im Arbeitsspeicher; ein Neustart verwirft sie | Anwendung (`utils/tagesdeckel.py`); Datenschutzerklärung noch ohne eigenen Satz (Fachfrage im PR) |
 | Sicherungskopien | bis zu 28 Tage (7 Tages-, 4 Wochenstände) | `mvp/scripts/backup/backup.sh`; unter „Was nicht gelöscht wird“ |
 | Beta-Zugänge (`managed-users.json`) | auf Test und Produktion seit dem Realm-Umzug (20.11.2026) entfernt, die Zugänge sind Konten im Realm (#488); in der Entwicklung nur Beispielkonten | Schritt 4 im „Ablauf“ |
@@ -433,6 +433,33 @@ nicht.
   nicht nach Kontakt).
   Ohne Kontaktangabe ist Feedback keiner Person zuzuordnen. Nennt der Freitext selbst
   die Person, ist das wie bei Beiträgen eine Einzelfallprüfung.
+- Backups: wie unten unter „Was nicht gelöscht wird“, bis zu 28 Tage.
+
+## Suchrückmeldung
+
+Entwurf (30.11.2026), Wortlaut der Datenschutzerklärung „Rückmeldung zur Suche“ vom
+Jurawichtel. Die Tabelle `suche_rueckmeldung` („Passt nicht zu meiner Suche“, „Nichts
+Passendes dabei?“; GLOSSARY.md „Suchrückmeldung“) trägt den Suchtext (höchstens 500
+Zeichen), die erkannte Aussage (ID und Wortlaut), den Themenfilter, die gezeigten Treffer
+(Beitrags-IDs mit Gruppe und Rohscore), den markierten Treffer oder keinen, einen
+optionalen Freitext (höchstens 300 Zeichen), den UTC-Tag und den Merker „erledigt“. Keine
+Kennung, keine Sitzung, kein Pseudonym und keine Adresse, auch bei angemeldeten Personen;
+der Ablauf oben erfasst sie deshalb nicht.
+
+- **Frist:** 90 Tage ab dem Eingangstag. Ein täglicher Task (dazu um Mitternacht UTC)
+  löscht die ganze Zeile (`services/suche_rueckmeldung_service.py`, `loeschen_im_takt`,
+  `AUFBEWAHRUNG_TAGE`), offen oder erledigt. Er hängt weder am abschaltbaren
+  Bereinigungsjob noch am Not-Aus `SEMANTIC_SEARCH_SUCHE_RUECKMELDUNG_AKTIV`.
+- **Einzeln:** Ein Admin löscht eine Rückmeldung in der Karte „Unpassende Treffer“ des
+  Admin-Dashboards („Löschen“, mit Rückfrage; `DELETE /api/v1/feedback/suche/{id}`).
+- **Auf Antrag:** Die Person nennt Suchtext und Tag; ein Admin sucht die Zeile
+  (`SELECT id, suchtext, eingegangen_am FROM suche_rueckmeldung WHERE eingegangen_am =
+  '<tag>' AND suchtext ILIKE '%<teil>%';`) und löscht sie im Admin-Dashboard oder mit
+  `DELETE FROM suche_rueckmeldung WHERE id = '<id>';`. Nennt der Such- oder Freitext eine
+  dritte Person, ist das eine Einzelfallprüfung wie bei Beiträgen.
+- **Beiträge:** Die gezeigten Treffer sind nur Beitrags-IDs. Wird ein Beitrag gelöscht
+  oder anonymisiert, bleibt seine ID in der Rückmeldung stehen, bis deren Frist abläuft;
+  sie verweist dann ins Leere und trägt keinen Personenbezug.
 - Backups: wie unten unter „Was nicht gelöscht wird“, bis zu 28 Tage.
 
 ## Einladungen

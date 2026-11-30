@@ -184,8 +184,8 @@ the name of its former main switch), the whole package is on at once, including 
 off before. Check the admin values of `teams`, `spielgefuehl_buehne`, `wirkungs_echo` and
 `k_begruessung` right after the rollout. Four basic functions keep their variable as emergency off
 without admin switch (`SEMANTIC_SEARCH_FEEDBACK_GESTOERT_AKTIV`, `..._GEPOSTET_OHNE_KONTO_AKTIV`,
-`..._NULL_TREFFER_ANZAHL_AKTIV`, `..._HERKUNFT_PRUEFEN_AKTIV`): default `true`, `false` turns the
-function off. The paragraphs below describe the state before the switch-over where they name a
+`..._NULL_TREFFER_ANZAHL_AKTIV`, `..._HERKUNFT_PRUEFEN_AKTIV`, since 30.11. also
+`..._SUCHE_RUECKMELDUNG_AKTIV`): default `true`, `false` turns the function off. The paragraphs below describe the state before the switch-over where they name a
 removed switch.
 
 `SEMANTIC_SEARCH_PUNKTE_AKTIV`, `SEMANTIC_SEARCH_ABZEICHEN_SICHTBAR_AKTIV` and
