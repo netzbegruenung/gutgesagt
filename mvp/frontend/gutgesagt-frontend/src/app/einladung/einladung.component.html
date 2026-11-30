@@ -225,7 +225,7 @@
           Bitte prüf deinen Namen: Zeichen wie ! / ( ) &#64; &lt; &gt; gehen darin nicht.
         </p>
         <p *ngSwitchCase="'vielleicht_gesendet'" class="warnung" role="alert" data-testid="vielleicht-gesendet">
-          Vielleicht hat es schon geklappt: Schau in dein Postfach. Kommt keine Mail, frag die Person,
+          Vielleicht hat es schon geklappt: Schau in dein Postfach, auch im Spam-Ordner. Kommt keine Mail, frag die Person,
           von der du den Link hast, nach einem neuen.
         </p>
         <p *ngSwitchCase="'nicht_eingerichtet'" class="warnung" role="alert">
@@ -264,8 +264,13 @@
         „Meine Beiträge“ → „Meine Teams“. Gab es zu deiner Adresse schon ein Konto, speichern wir kein Team: Melde dich
         dann an, und wir fragen dich hier noch einmal.
       </p>
+      <!-- Betreff = executeActionsSubject in keycloak-theme/gutgesagt/email/messages/messages_de.properties -->
+      <p data-testid="spam-hinweis">
+        Nichts da? Schau auch im Spam-Ordner nach, Betreff „Willkommen bei Gut gesagt: Leg dein
+        Passwort fest“. Liegt sie dort, markier sie als „Kein Spam“, dann geht auch der Knopf darin.
+      </p>
       <p>
-        Keine Mail bekommen, oder gab es schon ein Konto mit dieser Adresse? Dann
+        Gar keine Mail, oder gab es schon ein Konto mit dieser Adresse? Dann
         <a href="/login" (click)="anmeldenNachSenden()">melde dich an</a> und nutze dort, falls nötig,
         „Passwort vergessen“.
       </p>
