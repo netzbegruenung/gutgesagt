@@ -15,7 +15,8 @@ export interface MVPMetrics {
   period_days: number;
   daily_active_users: number;
   searches_per_user: number;
-  content_created_this_week: number;
+  /** Neue sichtbare Kommentare der letzten 7 Tage (wie der Zuwachs auf der Startseite); null: nicht gezählt. */
+  content_created_this_week: number | null;
   usage_counter_total: number;
   usage_counter_current_week: number;
   usage_counter_previous_week: number;

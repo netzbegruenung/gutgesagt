@@ -81,7 +81,12 @@ class MVPMetricsResponse(BaseModel):
     period_days: int
     daily_active_users: int
     searches_per_user: float
-    content_created_this_week: int
+    # Neue sichtbare Kommentare der letzten 7 Tage, dieselbe Zaehlung wie der Zuwachs
+    # auf der Startseite, aber genau und ohne Schwelle; None, wenn Qdrant nicht
+    # antwortet. Bis v1.0.1 zaehlte das Feld Beitraege, die zum ersten Mal genutzt
+    # wurden (usage_tracking.first_used), und blieb deshalb bei 0, obwohl viele
+    # neue Kommentare dazukamen.
+    content_created_this_week: Optional[int]
     usage_counter_total: int
     usage_counter_current_week: int
     usage_counter_previous_week: int
@@ -214,6 +219,26 @@ async def _zuwachs(content_repository) -> Optional[ZuwachsResponse]:
         return None
 
 
+async def _neue_kommentare(content_repository) -> Optional[int]:
+    """
+    Genaue Zahl neuer sichtbarer Kommentare der letzten sieben Tage fuer das
+    Admin-Dashboard: dieselbe Abfrage wie der Zuwachs auf der Startseite (_zuwachs),
+    ohne Schwelle und ohne Zeitpunkte. Ein Fehler liefert None statt einer falschen 0.
+    """
+    try:
+        neu, _ = await content_repository.angelegt_seit(
+            zeitraum_beginn(datetime.now(timezone.utc)),
+            (ContentType.COMMENTARY.value,),
+            0,
+        )
+        return neu
+    except Exception as e:
+        logger.error(
+            f"Neue Kommentare nicht gezaehlt: {type(e).__name__}", exc_info=True
+        )
+        return None
+
+
 # Bewusst oeffentlich: /getMetrics liefert nur aggregierte Bestandszaehler
 # (content_count, statement_count, commentary_count, reference_count); das BFF
 # fuehrt es als anonym erlaubt (EndpointPolicy). Die Startseite zeigt Kommentare und
@@ -306,6 +331,12 @@ async def get_mvp_dashboard_metrics(
         logger.info("Fetching MVP dashboard metrics")
         metrics_service = get_metrics_service()
         metrics = metrics_service.get_mvp_dashboard_metrics()
+        content_repository = QdrantRepositoryFactory().create_content_repository(
+            settings
+        )
+        metrics["content_created_this_week"] = await _neue_kommentare(
+            content_repository
+        )
         return MVPMetricsResponse(**metrics)
     except Exception as e:
         logger.error(

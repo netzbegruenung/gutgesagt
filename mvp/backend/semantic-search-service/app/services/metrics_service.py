@@ -84,7 +84,10 @@ class MetricsService:
 
     def get_content_created_per_week(self, weeks: int = 4) -> List[Dict[str, Any]]:
         """
-        Get content creation statistics by week.
+        Beitraege, die in der Woche zum ersten Mal genutzt wurden (first_used in
+        usage_tracking), je Woche. Das sind nicht die neu angelegten Beitraege: Das
+        Dashboard zaehlt die seit v1.0.2 wie die Startseite aus Qdrant
+        (api/v1/metrics.py, _neue_kommentare).
 
         Args:
             weeks: Number of weeks to analyze
@@ -253,6 +256,9 @@ class MetricsService:
         """
         Get all MVP metrics in one comprehensive call, without goals.
 
+        Ohne content_created_this_week: Die neuen Kommentare stehen in Qdrant, nicht in
+        der App-Datenbank; der Endpunkt ergaenzt sie (api/v1/metrics.py).
+
         Returns:
             Dict with all key metrics for the dashboard
         """
@@ -260,7 +266,6 @@ class MetricsService:
             # Get current metrics
             dau = self.get_daily_active_users()
             searches_stats = self.get_searches_per_user(days=7)
-            content_created = self.get_content_created_per_week(weeks=1)
             usage_trend = self.get_usage_counter_trend(weeks=2)
             helpful_stats = self.get_helpful_rate(days=7)
 
@@ -294,9 +299,6 @@ class MetricsService:
                 "period_days": 7,
                 "daily_active_users": dau,
                 "searches_per_user": searches_stats.get("average", 0),
-                "content_created_this_week": (
-                    content_created[0]["content_created"] if content_created else 0
-                ),
                 "usage_counter_total": usage_counter_total,
                 "usage_counter_current_week": current_week_usage,
                 "usage_counter_previous_week": previous_week_usage,
