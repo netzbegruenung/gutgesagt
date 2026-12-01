@@ -1,3 +1,10 @@
+<!-- Spielgefuehl als eigene Karte UEBER der Einwilligung (Sebastian 01.12.: „Spielgefühl oben,
+     Einwilligung darunter?“), sobald gewaehlt („Wenn aktiviert, wandert der in die weiteren
+     Einstellungen.“): Stand mit Aendern und „Aus“, nie die offene Frage; die steht auf „Fortschritt“.
+     Der Anker #spielgefuehl bleibt fuer „Spielgefühl ändern“. -->
+<div id="spielgefuehl" class="spielgefuehl-einstellung" *ngIf="spielgefuehlGewaehlt()">
+  <app-spielgefuehl modus="stand"></app-spielgefuehl>
+</div>
 <mat-card class="einwilligung">
   <mat-card-header>
     <mat-card-title>{{ nbNoetig && (zustand === 'frage' || zustand === 'sendet') ? texte.titel : 'Einwilligung' }}</mat-card-title>
@@ -144,13 +151,8 @@
     </ng-container>
     <!-- Eigene, freiwillige Einwilligung, getrennt von der zur Mitwirkung (#351); nur mit Punkten -->
     <app-punkte-einwilligung *ngIf="punkteHaekchenZeigen" ueberschrift="Punkte und Meilensteine"></app-punkte-einwilligung>
-    <!-- Spielgefuehl, sobald gewaehlt (Sebastian 01.12.: „Wenn aktiviert, wandert der in die weiteren
-         Einstellungen.“): Stand mit Aendern und „Aus“, nie die offene Frage; die steht auf „Fortschritt“ -->
-    <div id="spielgefuehl" class="spielgefuehl-einstellung" *ngIf="spielgefuehlGewaehlt()">
-      <app-spielgefuehl modus="stand"></app-spielgefuehl>
-    </div>
     <!-- Widerruf jederzeit, auch bei ausgeschalteten Schaltern (Art. 7 Abs. 3 DSGVO); zeigt kein Ja.
-         Die Spielgefuehl-Zeile fehlt, solange die Karte darueber die Stufe samt „Aus“ zeigt. -->
+         Die Spielgefuehl-Zeile fehlt, solange die Karte oben die Stufe samt „Aus“ zeigt. -->
     <app-widerrufbar [spielgefuehlKarteDaneben]="true"></app-widerrufbar>
   </mat-card-content>
 </mat-card>

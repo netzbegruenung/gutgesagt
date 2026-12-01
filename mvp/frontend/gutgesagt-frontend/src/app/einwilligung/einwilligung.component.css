@@ -3,6 +3,16 @@
   margin: 24px auto;
 }
 
+/* Spielgefuehl ueber der Karte Einwilligung, gleich breit; die Karte bringt app-spielgefuehl mit */
+.spielgefuehl-einstellung {
+  max-width: 640px;
+  margin: 24px auto 0;
+}
+
+.spielgefuehl-einstellung + .einwilligung {
+  margin-top: 0;
+}
+
 .haekchen {
   display: block;
   margin: 16px 0 4px;

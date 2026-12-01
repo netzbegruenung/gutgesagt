@@ -32,6 +32,7 @@ describe('FortschrittComponent', () => {
   let fixture: ComponentFixture<FortschrittComponent>;
   let stand$: BehaviorSubject<any>;
   let neuerMeilenstein$: BehaviorSubject<boolean>;
+  let punkte$: BehaviorSubject<number | null>;
   let gesehen: jasmine.Spy;
   let tabParam: string | null;
   let params$: BehaviorSubject<any>;
@@ -44,6 +45,7 @@ describe('FortschrittComponent', () => {
     stand$ = new BehaviorSubject<any>(anfang);
     params$ = new BehaviorSubject<any>(convertToParamMap(tabParam ? { tab: tabParam } : {}));
     neuerMeilenstein$ = new BehaviorSubject<boolean>(false);
+    punkte$ = new BehaviorSubject<number | null>(null);
     gesehen = jasmine.createSpy('meilensteineGesehen').and.callFake(() => neuerMeilenstein$.next(false));
     TestBed.configureTestingModule({
       imports: [FortschrittComponent],
@@ -54,7 +56,7 @@ describe('FortschrittComponent', () => {
         { provide: UsageTrackingService, useValue: { punkteStatus: () => of({ aktiv: punkteAktiv, abzeichen_sichtbar: false }) } },
         {
           provide: FortschrittStandService,
-          useValue: { neuerMeilenstein$, aktualisieren: jasmine.createSpy('aktualisieren'), meilensteineGesehen: gesehen },
+          useValue: { neuerMeilenstein$, punkte$, aktualisieren: jasmine.createSpy('aktualisieren'), meilensteineGesehen: gesehen },
         },
       ],
     });
@@ -128,6 +130,19 @@ describe('FortschrittComponent', () => {
     const link = element('[data-testid="spielgefuehl-aendern"]') as HTMLAnchorElement;
     expect(link.textContent!.trim()).toBe('Spielgefühl ändern');
     expect(link.getAttribute('href')).toBe('/einwilligung#spielgefuehl');
+  });
+
+  it('nennt die Punktzahl im Kopf der Seite, auch 0; ohne Punkte keine Zeile', async () => {
+    await erstellen(stand('fuer_mich'));
+    expect(element('[data-testid="fortschritt-punkte"]')).toBeNull();
+
+    punkte$.next(0);
+    fixture.detectChanges();
+    expect(element('[data-testid="fortschritt-punkte"]')?.textContent).toContain('Deine Punkte: 0');
+
+    punkte$.next(128);
+    fixture.detectChanges();
+    expect(element('[data-testid="fortschritt-punkte"]')?.textContent).toContain('Deine Punkte: 128');
   });
 
   it('beginnt bei „Nur für mich“ mit Punkten; der Reiter Rangliste sagt, wie man mitspielt', async () => {

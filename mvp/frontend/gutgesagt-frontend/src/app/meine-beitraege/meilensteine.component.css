@@ -20,6 +20,42 @@
   color: var(--text-leise);
 }
 
+/* Balken: Gesamtfortschritt oben und Stand je zaehlbarem offenen Meilenstein */
+.balken {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--linie);
+  overflow: hidden;
+}
+
+.balken-fuellung {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--akzent-tanne);
+}
+
+.meilensteine-balken {
+  margin: 4px 0 8px;
+}
+
+.meilenstein-balken {
+  align-self: stretch;
+  height: 6px;
+  margin-top: 4px;
+}
+
+.meilenstein-balken .balken-fuellung {
+  background: var(--text-leise);
+}
+
+.meilensteine-gruppe {
+  margin: 16px 0 8px;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
 .meilensteine-liste {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
@@ -29,20 +65,26 @@
   list-style: none;
 }
 
+/* Offen: gestrichelter Rand auf eingelassener Flaeche, Schrift leise (>= 4,5:1 in beiden Modi) */
 .meilenstein {
   display: flex;
   align-items: flex-start;
   gap: 12px;
   min-width: 0;
   padding: 12px;
-  border: 1px solid var(--feldrand);
+  border: 1px dashed var(--feldrand);
   border-radius: 8px;
+  background: var(--mulde);
   font-size: 14px;
   color: var(--text-leise);
 }
 
+/* Erreicht: durchgezogener gruener Rand auf gruen getoenter Flaeche */
 .meilenstein.erreicht {
-  border-color: var(--akzent-tanne);
+  border: 2px solid var(--akzent-tanne);
+  padding: 11px;
+  /* leicht gruen getoent in beiden Modi; im Dunkeln hebt sich --primaer-tint sonst kaum ab */
+  background: color-mix(in srgb, var(--akzent-tanne) 12%, var(--flaeche));
   color: var(--text);
 }
 
@@ -52,6 +94,7 @@
   flex: none;
   width: 56px;
   height: 56px;
+  border-radius: 50%;
 }
 
 .medaillon-rahmen {
@@ -66,7 +109,7 @@
 }
 
 .meilenstein.erreicht .medaillon-rahmen circle {
-  fill: var(--primaer-tint);
+  fill: var(--flaeche);
   stroke: var(--akzent-tanne);
   stroke-width: 3;
   stroke-dasharray: none;
@@ -87,11 +130,31 @@
   opacity: 1;
 }
 
+/* Marke unten rechts: Haken (erreicht) oder Schloss (offen), damit der Zustand nicht nur Farbe ist */
+.medaillon-marke {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--feldrand);
+  fill: var(--flaeche);
+}
+
+.meilenstein.erreicht .medaillon-marke {
+  background: var(--akzent-tanne);
+}
+
 .meilenstein-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  flex: 1;
 }
 
 .meilenstein-kopf {
@@ -107,6 +170,15 @@
   overflow-wrap: anywhere;
 }
 
+.meilenstein-neu {
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--akzent-tanne);
+  color: var(--flaeche);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .meilenstein-untertitel {
   font-size: 12px;
   font-style: italic;
@@ -118,6 +190,38 @@
   line-height: 1.4;
 }
 
+.meilenstein-status {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-leise);
+}
+
+.meilenstein.erreicht .meilenstein-status {
+  color: var(--akzent-schrift);
+}
+
+.meilenstein-stand {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gerade neu erreicht: das Medaillon pulsiert, ohne Bewegungswunsch nur das Etikett „Neu“ */
+@media (prefers-reduced-motion: no-preference) {
+  .meilenstein.neu .meilenstein-medaillon {
+    animation: meilenstein-neu-puls 1.8s ease-out 3;
+  }
+}
+
+@keyframes meilenstein-neu-puls {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--akzent-tanne) 60%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--akzent-tanne) 0%, transparent);
+  }
+}
+
 /* Wegmarke auf dem Geraet: kleines Etikett, damit klar ist, dass sie nur in diesem Browser steht */
 .meilenstein-geraet {
   align-self: flex-start;
@@ -127,22 +231,6 @@
   border-radius: 10px;
   font-size: 12px;
   color: var(--text-leise);
-}
-
-.meilenstein-stand {
-  font-variant-numeric: tabular-nums;
-  color: var(--text-leise);
-}
-
-.meilensteine-weitere {
-  margin-top: 8px;
-  font-size: 14px;
-}
-
-.meilensteine-weitere summary {
-  cursor: pointer;
-  margin-bottom: 8px;
-  color: var(--akzent-schrift);
 }
 
 .meilensteine-bildnachweis {

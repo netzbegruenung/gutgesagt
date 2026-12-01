@@ -17,7 +17,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatDialog } from '@angular/material/dialog';
-import { filter, map } from 'rxjs/operators';
+import { filter } from 'rxjs/operators';
 
 import { AuthService } from '../../../auth/auth.service';
 import { NavigationService } from '../../../services/navigation.service';
@@ -156,10 +156,11 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   /** Punkt an „Meine“: neue Antworten auf eigene Aussagen (#760, Schalter antworten_hinweis). */
   protected readonly antwortenNeu$ = inject(AntwortenNeuService).neu$;
   protected readonly antwortenZusatz = ANTWORTEN_ZUSATZ;
-  /** Abzeichen an „Fortschritt“: die eigenen Punkte, nur mit eingeschaltetem Spielgefühl. */
+  /**
+   * Stand für „Fortschritt“. Keine Punktzahl am Eintrag (Sebastian 01.12.: „sieht aus wie 34
+   * Notifications“); die Punkte stehen im Kopf der Seite und im Deckel von „Meine Beiträge“.
+   */
   private readonly fortschritt = inject(FortschrittStandService);
-  /** Als Objekt, damit auch 0 Punkte ein Abzeichen haben (`@if … as` prüft auf wahr). */
-  protected readonly punkte$ = this.fortschritt.punkte$.pipe(map((zahl) => (zahl === null ? null : { zahl })));
   /** Punkt an „Fortschritt“: ein erreichter Meilenstein, der noch nicht angezeigt wurde. */
   protected readonly neuerMeilenstein$ = this.fortschritt.neuerMeilenstein$;
   private readonly auth = inject(AuthService);
@@ -179,7 +180,7 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   private fokusImFeld = false;
 
   ngOnInit(): void {
-    // Abzeichen an „Fortschritt“: einmal nach dem Anmelden, danach beim Seitenwechsel (gedrosselt)
+    // Punkt an „Fortschritt“ (neuer Meilenstein): einmal nach dem Anmelden, danach beim Seitenwechsel (gedrosselt)
     this.auth.userInfo$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((info) => {
       if (info?.isAuthenticated) {
         this.fortschritt.aktualisieren();
@@ -215,11 +216,6 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   aktiv(ziel: NavZiel): boolean {
     const pfad = this.pfad();
     return [ziel.pfad, ...(ziel.auch ?? [])].some((p) => liegtUnter(pfad, p));
-  }
-
-  /** Die Zahl am Abzeichen, kurz genug für die Leiste; vorgelesen wird die volle Zahl. */
-  punkteKurz(punkte: number): string {
-    return punkte > 999 ? '999+' : String(punkte);
   }
 
   aufSeite(ziel: string): boolean {

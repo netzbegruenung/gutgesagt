@@ -382,7 +382,7 @@ describe('HauptnavigationComponent', () => {
       return ziel('fortschritt').querySelector('[data-testid="meilenstein-punkt"]');
     }
 
-    it('steht immer da, ohne Punkte ohne Abzeichen', () => {
+    it('steht immer da, ohne neuen Meilenstein ohne Punkt', () => {
       bauen('leiste');
 
       expect(ziel('fortschritt').getAttribute('href')).toBe('/fortschritt');
@@ -390,33 +390,19 @@ describe('HauptnavigationComponent', () => {
       expect(meilensteinPunkt()).toBeNull();
     });
 
-    it('zeigt die Punkte als stummes Abzeichen, im zugänglichen Namen als Text', () => {
+    it('zeigt keine Punktzahl am Eintrag, auch nicht vorgelesen („sieht aus wie Notifications“)', () => {
       punkte$.next(42);
       bauen('kopf');
-
-      expect(abzeichen()!.textContent!.trim()).toBe('42');
-      expect(abzeichen()!.getAttribute('aria-hidden')).toBe('true');
-      expect(ziel('fortschritt').textContent).toContain('42 Punkte');
+      expect(abzeichen()).toBeNull();
+      expect(ziel('fortschritt').querySelector('.zaehler')).toBeNull();
+      expect(ziel('fortschritt').textContent).not.toContain('42');
     });
 
-    it('zeigt auch 0 Punkte, in der Einzahl „1 Punkt“', () => {
-      punkte$.next(0);
+    it('auch in der Leiste am Handy keine Punktzahl', () => {
+      punkte$.next(42);
       bauen('leiste');
-      expect(abzeichen()!.textContent!.trim()).toBe('0');
-      expect(ziel('fortschritt').textContent).toContain('0 Punkte');
-
-      punkte$.next(1);
-      fixture.detectChanges();
-      expect(ziel('fortschritt').textContent).toContain('1 Punkt');
-      expect(ziel('fortschritt').textContent).not.toContain('1 Punkte');
-    });
-
-    it('kürzt große Zahlen am Abzeichen', () => {
-      punkte$.next(12345);
-      bauen('leiste');
-
-      expect(abzeichen()!.textContent!.trim()).toBe('999+');
-      expect(ziel('fortschritt').textContent).toContain('12345 Punkte');
+      expect(ziel('fortschritt').querySelector('.zaehler')).toBeNull();
+      expect(ziel('fortschritt').textContent).not.toContain('Punkte');
     });
 
     it('zeigt einen neuen Meilenstein als Punkt und sagt „neuer Meilenstein“', () => {

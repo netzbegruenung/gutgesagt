@@ -56,6 +56,8 @@ export class FortschrittComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly einstellungenPfad = EINWILLIGUNG_PFAD;
+  /** Punkte gesamt für den Kopf der Seite; null, wenn sie mit dem Spielgefühl nicht zählen. */
+  readonly punkte$ = this.fortschritt.punkte$;
   readonly spielgefuehlAnker = SPIELGEFUEHL_ANKER;
 
   /** undefined: noch unbekannt; null: Schalter spielgefuehl_buehne aus. */

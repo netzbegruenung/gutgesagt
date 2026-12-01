@@ -86,6 +86,8 @@ def test_punkte_berechnen_bewerten_gedeckelt_je_tag_neben_dem_tun():
     stand = punkte_berechnen(daten, gewichte)
 
     assert stand.tun == 3 + 3 + 1
+    # Die Aufschluesselung nennt den Anteil fuers Bewerten, die Summe bleibt gleich
+    assert stand.bewertungen == 3 + 1
     assert stand.wirkung == 0
 
 

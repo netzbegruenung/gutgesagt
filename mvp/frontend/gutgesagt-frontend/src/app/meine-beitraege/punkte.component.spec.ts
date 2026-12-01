@@ -87,6 +87,66 @@ describe('PunkteComponent (#352)', () => {
     expect(element.querySelector('[data-stufe="quests"]')?.textContent).toContain('4');
   });
 
+  it('schlüsselt die Punkte auf: Bewertungen eigens, aus dem Tun herausgerechnet', () => {
+    const element = erstellen(stand({ tun: 7, bewertungen: 3, wirkung: 30, gesamt: 37 }));
+
+    expect(element.querySelector('[data-stufe="tun"]')?.textContent).toContain('4 für Beiträge und Einwürfe');
+    expect(element.querySelector('[data-stufe="bewertungen"]')?.textContent).toContain('3 für Bewertungen');
+    expect(element.querySelector('[data-stufe="wirkung"]')?.textContent).toContain('30');
+  });
+
+  it('nennt ohne Aufschlüsselung vom Server (älteres Backend) das Tun samt Bewertungen', () => {
+    const element = erstellen(stand());
+
+    expect(element.querySelector('[data-stufe="bewertungen"]')).toBeNull();
+    expect(element.querySelector('[data-stufe="tun"]')?.textContent).toContain('Bewertungen');
+  });
+
+  describe('So entstehen Punkte', () => {
+    const regeln = {
+      nutzung: 10,
+      zustimmung: 5,
+      beitrag: 1,
+      einwurf_ausformuliert: 1,
+      deckel_tun_je_tag: 3,
+      bewertung: 1,
+      deckel_bewertungen_je_tag: 3,
+      quest: 4,
+      deckel_quests_je_tag: 8,
+      quests: false,
+    };
+
+    function erklaerung(element: HTMLElement): HTMLDetailsElement | null {
+      return element.querySelector<HTMLDetailsElement>('[data-testid="punkte-erklaerung"]');
+    }
+
+    it('ist zugeklappt und nennt die Zahlen vom Server', () => {
+      const element = erstellen(stand({ regeln: { ...regeln, nutzung: 7, deckel_tun_je_tag: 5 } }));
+      const details = erklaerung(element);
+
+      expect(details?.open).toBeFalse();
+      expect(details?.querySelector('summary')?.textContent).toContain('So entstehen Punkte');
+      const text = details?.textContent ?? '';
+      expect(text).toContain('7 Punkte');
+      expect(text).toContain('5 Punkte');
+      expect(text).toContain('1 Punkt,');
+      expect(text).toContain('gesperrt oder gelöscht');
+    });
+
+    it('nennt Quests nur, wenn sie Punkte bringen', () => {
+      expect(erklaerung(erstellen(stand({ regeln })))?.textContent).not.toContain('Quest');
+      fixture.destroy();
+      TestBed.resetTestingModule();
+
+      const text = erklaerung(erstellen(stand({ regeln: { ...regeln, quests: true } })))?.textContent;
+      expect(text).toContain('Quest: 4 Punkte, höchstens 8 Punkte am Tag');
+    });
+
+    it('fehlt ohne Regeln vom Server (älteres Backend)', () => {
+      expect(erklaerung(erstellen(stand()))).toBeNull();
+    });
+  });
+
   it('lädt beim Zurückkehren in den Tab nach', () => {
     const element = erstellen(stand(), stand({ wirkung: 40, gesamt: 42 }));
 

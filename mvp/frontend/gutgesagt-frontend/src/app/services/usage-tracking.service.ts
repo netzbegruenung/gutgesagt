@@ -86,8 +86,29 @@ export interface Punktestand {
   /** Nutzung und Zustimmung durch andere: der Hauptanteil. */
   wirkung: number;
   gesamt: number;
+  /** Davon (schon in `tun`) fürs Bewerten fremder Beiträge; fehlt bei älteren Backends. */
+  bewertungen?: number;
   /** false: Startkonto oder keine geltende Art.-9-Einwilligung; dann gibt es keine Punkte. */
   sammelt: boolean;
+  /** Wie Punkte entstehen, aus der Konfiguration des Servers; fehlt bei älteren Backends. */
+  regeln?: PunkteRegeln | null;
+}
+
+/**
+ * Gewichte und Tagesdeckel der Punkte (core/config.py `punkte_*`, domain/punkte.py) für
+ * die Erklärung „So entstehen Punkte“; `quests`: ob Quest-Punkte gerade vergeben werden.
+ */
+export interface PunkteRegeln {
+  nutzung: number;
+  zustimmung: number;
+  beitrag: number;
+  einwurf_ausformuliert: number;
+  deckel_tun_je_tag: number;
+  bewertung: number;
+  deckel_bewertungen_je_tag: number;
+  quest: number;
+  deckel_quests_je_tag: number;
+  quests: boolean;
 }
 
 /** Ergebnis von getEigenePunkte bei einem Fehler außer 404: Der Stand ist unbekannt. */

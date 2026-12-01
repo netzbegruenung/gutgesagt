@@ -27,49 +27,65 @@
     </div>
 </section>
 <section *ngIf="meilensteine.length && !einladen" class="meilensteine" aria-labelledby="meilensteine-titel">
-    <h2 id="meilensteine-titel">Meilensteine <span class="meilensteine-zahl">{{ erreichte }} von {{ alle.length }}<ng-container *ngIf="sichtbar"> · Am Namen: {{ erreichteFuersAbzeichen }}</ng-container></span></h2>
+    <h2 id="meilensteine-titel">Meilensteine <span class="meilensteine-zahl">{{ erreichte }} von {{ alle.length }} erreicht<ng-container *ngIf="sichtbar"> · Am Namen: {{ erreichteFuersAbzeichen }}</ng-container></span></h2>
+    <!-- Gesamtfortschritt als Balken, Vorbild Steam-Erfolge (Sebastian 01.12.) -->
+    <div class="meilensteine-balken balken" role="progressbar" aria-labelledby="meilensteine-titel"
+         aria-valuemin="0" [attr.aria-valuemax]="alle.length" [attr.aria-valuenow]="erreichte">
+        <span class="balken-fuellung" [style.width.%]="anteil(erreichte, alle.length)"></span>
+    </div>
     <p class="meilensteine-hinweis">
         <ng-container *ngIf="!sichtbar && stufe !== 'rangliste'">Nur du siehst deine Meilensteine.</ng-container>
         <ng-container *ngIf="stufe === 'rangliste'">In der Rangliste sehen die anderen Mitspielenden, wie viele Meilensteine du erreicht hast, auch die für dein eigenes Tun, ohne die auf diesem Gerät.</ng-container>
         <ng-container *ngIf="sichtbar">Andere Angemeldete sehen an deinem Namen, wie viele Meilensteine du erreicht hast, ohne die für dein eigenes Tun.</ng-container>
     </p>
-    <!-- Erreichte und der naechste offene; der Rest aufklappbar, damit die Liste kurz bleibt (UX-Befund B14) -->
-    <ul class="meilensteine-liste">
-        <li *ngFor="let meilenstein of sichtbare" class="meilenstein" [class.erreicht]="meilenstein.erreicht">
-            <ng-container *ngTemplateOutlet="eintrag; context: { $implicit: meilenstein }"></ng-container>
-        </li>
-    </ul>
-    <details *ngIf="weitere.length" class="meilensteine-weitere">
-        <summary>Weitere Meilensteine ({{ weitere.length }})</summary>
+    <!-- Alle Karten offen, mit Beschreibung; erreichte zuerst (neu erreichte ganz oben), offene darunter -->
+    <ng-container *ngIf="erreichteListe.length">
+        <h3 class="meilensteine-gruppe" data-testid="meilensteine-erreicht">Erreicht ({{ erreichteListe.length }})</h3>
         <ul class="meilensteine-liste">
-            <li *ngFor="let meilenstein of weitere" class="meilenstein">
+            <li *ngFor="let meilenstein of erreichteListe" class="meilenstein erreicht" [class.neu]="istNeu(meilenstein)">
                 <ng-container *ngTemplateOutlet="eintrag; context: { $implicit: meilenstein }"></ng-container>
             </li>
         </ul>
-    </details>
+    </ng-container>
+    <ng-container *ngIf="offeneListe.length">
+        <h3 class="meilensteine-gruppe" data-testid="meilensteine-offen">Noch offen ({{ offeneListe.length }})</h3>
+        <ul class="meilensteine-liste">
+            <li *ngFor="let meilenstein of offeneListe" class="meilenstein">
+                <ng-container *ngTemplateOutlet="eintrag; context: { $implicit: meilenstein }"></ng-container>
+            </li>
+        </ul>
+    </ng-container>
     <details *ngIf="bildnachweise.length" class="meilensteine-bildnachweis">
         <summary>Bildnachweis</summary>
         <p *ngFor="let nachweis of bildnachweise">{{ nachweis }}</p>
     </details>
     <ng-template #eintrag let-meilenstein>
-            <!-- Einheitliches Medaillon: erreicht tannengruen, offen grau gestrichelt; das Motiv ist Fluent Emoji (MIT) -->
+            <!-- Medaillon: erreicht farbig mit Haken, offen entsaettigt, gestrichelt, mit Schloss; Motiv Fluent Emoji (MIT) -->
             <span class="meilenstein-medaillon" aria-hidden="true">
                 <svg class="medaillon-rahmen" viewBox="0 0 56 56" width="56" height="56">
                     <circle cx="28" cy="28" r="26"></circle>
                 </svg>
                 <img class="medaillon-motiv" [src]="'/' + meilenstein.bild" alt="" width="30" height="30">
+                <span class="medaillon-marke">
+                    <svg *ngIf="meilenstein.erreicht" viewBox="0 0 24 24" width="14" height="14"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>
+                    <svg *ngIf="!meilenstein.erreicht" viewBox="0 0 24 24" width="12" height="12"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg>
+                </span>
             </span>
             <span class="meilenstein-text">
                 <span class="meilenstein-kopf">
                     <span class="meilenstein-name">{{ meilenstein.name }}</span>
-                    <span *ngIf="meilenstein.erreicht" class="visually-hidden">, erreicht</span>
-                    <span *ngIf="!meilenstein.erreicht" class="meilenstein-stand">
-                        <span class="visually-hidden">, noch nicht erreicht: {{ meilenstein.stand }} von {{ meilenstein.schwelle }}</span>
-                        <span aria-hidden="true">{{ meilenstein.stand }}/{{ meilenstein.schwelle }}</span>
-                    </span>
+                    <span *ngIf="istNeu(meilenstein)" class="meilenstein-neu">Neu</span>
                 </span>
                 <span class="meilenstein-untertitel">{{ meilenstein.untertitel }}</span>
                 <span class="meilenstein-beschreibung">{{ meilenstein.beschreibung }}</span>
+                <!-- Zustand als Text, nicht nur ueber Farbe -->
+                <span *ngIf="meilenstein.erreicht" class="meilenstein-status">Erreicht</span>
+                <span *ngIf="!meilenstein.erreicht" class="meilenstein-status">
+                    Noch offen<ng-container *ngIf="meilenstein.schwelle > 1">: <span class="meilenstein-stand">{{ meilenstein.stand }} von {{ meilenstein.schwelle }}</span></ng-container>
+                </span>
+                <span *ngIf="!meilenstein.erreicht && meilenstein.schwelle > 1" class="meilenstein-balken balken" aria-hidden="true">
+                    <span class="balken-fuellung" [style.width.%]="anteil(meilenstein.stand, meilenstein.schwelle)"></span>
+                </span>
                 <!-- Wegmarke auf dem Geraet (28.11.2026): steht nur in diesem Browser, nichts davon beim Server -->
                 <span *ngIf="aufGeraet(meilenstein)" class="meilenstein-geraet">Auf diesem Gerät</span>
             </span>

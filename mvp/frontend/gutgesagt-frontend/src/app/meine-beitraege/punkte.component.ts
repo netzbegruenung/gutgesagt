@@ -116,6 +116,16 @@ export class PunkteComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  /** Die Punkte fürs Tun ohne den Anteil fürs Bewerten, den die Aufschlüsselung eigens nennt. */
+  get tunOhneBewertungen(): number {
+    return (this.punkte?.tun ?? 0) - (this.punkte?.bewertungen ?? 0);
+  }
+
+  /** „1 Punkt“, sonst „n Punkte“: für die Erklärung „So entstehen Punkte“. */
+  anzahl(n: number): string {
+    return n === 1 ? '1 Punkt' : `${n} Punkte`;
+  }
+
   /** Zurück im Tab: gleich den neuen Stand holen, nicht erst beim nächsten Takt. */
   @HostListener('document:visibilitychange')
   onVisibilityChange(): void {

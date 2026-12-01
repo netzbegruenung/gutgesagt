@@ -7,10 +7,16 @@
     </p>
 
     <ng-container *ngIf="reiterAn">
-        <!-- Spielgefuehl an: die Wahl liegt in den Datenschutz-Einstellungen (Sebastian 01.12.) -->
-        <p *ngIf="!wahlOben && stand" class="spielgefuehl-aendern">
-            <a [routerLink]="einstellungenPfad" [fragment]="spielgefuehlAnker" data-testid="spielgefuehl-aendern">Spielgefühl ändern</a>
-        </p>
+        <!-- Kopf: die Punktzahl steht hier statt am Eintrag der Navigation (Sebastian 01.12.);
+             die Wahl liegt bei Spielgefuehl an in den Datenschutz-Einstellungen -->
+        <div class="fortschritt-kopf" *ngIf="{ zahl: punkte$ | async } as punkte">
+            <p *ngIf="punkte.zahl !== null" class="fortschritt-punkte" data-testid="fortschritt-punkte">
+                Deine Punkte: <strong>{{ punkte.zahl }}</strong>
+            </p>
+            <p *ngIf="!wahlOben && stand" class="spielgefuehl-aendern">
+                <a [routerLink]="einstellungenPfad" [fragment]="spielgefuehlAnker" data-testid="spielgefuehl-aendern">Spielgefühl ändern</a>
+            </p>
+        </div>
 
         <!-- Tab-Muster nach WAI-ARIA: ein Tab-Stopp, Pfeiltasten wechseln den Tab -->
         <div class="tabs" role="tablist" aria-label="Fortschritt" (keydown)="tabTaste($event)">

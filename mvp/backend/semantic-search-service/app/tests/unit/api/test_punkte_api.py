@@ -20,7 +20,9 @@ URL = "/api/v1/usage/users/me/punkte"
 @pytest.fixture
 def dienst():
     dienst = Mock()
-    dienst.punkte = AsyncMock(return_value=Punktestand(tun=3, quests=0, wirkung=25))
+    dienst.punkte = AsyncMock(
+        return_value=Punktestand(tun=3, quests=0, wirkung=25, bewertungen=1)
+    )
     return dienst
 
 
@@ -43,10 +45,38 @@ def test_eigene_punkte_je_stufe_und_gesamt(dienst):
         "quests": 0,
         "wirkung": 25,
         "gesamt": 28,
+        "bewertungen": 1,
         "sammelt": True,
         "aktiv": True,
+        "regeln": {
+            "nutzung": 10,
+            "zustimmung": 5,
+            "beitrag": 1,
+            "einwurf_ausformuliert": 1,
+            "deckel_tun_je_tag": 3,
+            "bewertung": 1,
+            "deckel_bewertungen_je_tag": 3,
+            "quest": 4,
+            "deckel_quests_je_tag": 8,
+            "quests": False,
+        },
     }
     dienst.punkte.assert_awaited_once_with("kim-1")
+
+
+def test_regeln_kommen_aus_der_konfiguration(dienst):
+    """Die Erklaerung "So entstehen Punkte" nennt die Zahlen der Rechnung, nicht feste."""
+    app = FastAPI()
+    app.include_router(usage_router, prefix="/api/v1/usage")
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        spielgefuehl_buehne_aktiv=True, punkte_nutzung=7, punkte_deckel_tun_je_tag=5
+    )
+    app.dependency_overrides[get_punkte_service] = lambda: dienst
+
+    regeln = TestClient(app).get(URL, headers={"X-User": "kim-1"}).json()["regeln"]
+
+    assert regeln["nutzung"] == 7
+    assert regeln["deckel_tun_je_tag"] == 5
 
 
 def test_eigene_punkte_sammelt_nicht(dienst):
@@ -59,6 +89,7 @@ def test_eigene_punkte_sammelt_nicht(dienst):
 
     assert antwort.status_code == 200
     assert antwort.json()["sammelt"] is False
+    assert antwort.json()["regeln"] is None
 
 
 def test_eigene_punkte_ohne_schalter_aus(dienst):

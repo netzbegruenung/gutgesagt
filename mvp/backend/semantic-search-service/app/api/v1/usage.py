@@ -51,7 +51,7 @@ from domain.abzeichen_sichtbarkeit import (
     WORTLAUTE as SICHTBARKEIT_WORTLAUTE,
     UnbekannterWortlaut,
 )
-from services.punkte_service import PunkteService
+from services.punkte_service import PunkteService, gewichte_aus
 from domain.punkte_einwilligung import (
     AKTUELLER_WORTLAUT as PUNKTE_WORTLAUT,
     GELTENDE_WORTLAUTE as PUNKTE_GELTENDE_WORTLAUTE,
@@ -179,6 +179,42 @@ BESUCH_ZEITRAUM_TAGE = 7
 FRISCH_TYPEN = (ContentType.COMMENTARY.value, ContentType.GENERIC_TEXT.value)
 
 
+class PunkteRegelnResponse(BaseModel):
+    """
+    Wie Punkte entstehen, fuer die Erklaerung "So entstehen Punkte" auf der Seite
+    Fortschritt: die Gewichte und Tagesdeckel aus der Konfiguration (core/config.py
+    ``punkte_*``, domain/punkte.py), damit der Text nie andere Zahlen nennt als die
+    Rechnung. ``quests``: ob Quest-Punkte gerade vergeben werden (Schalter team_quests).
+    """
+
+    nutzung: int
+    zustimmung: int
+    beitrag: int
+    einwurf_ausformuliert: int
+    deckel_tun_je_tag: int
+    bewertung: int
+    deckel_bewertungen_je_tag: int
+    quest: int
+    deckel_quests_je_tag: int
+    quests: bool
+
+
+def punkte_regeln(settings: Settings) -> PunkteRegelnResponse:
+    gewichte = gewichte_aus(settings)
+    return PunkteRegelnResponse(
+        nutzung=gewichte.nutzung,
+        zustimmung=gewichte.zustimmung,
+        beitrag=gewichte.beitrag,
+        einwurf_ausformuliert=gewichte.einwurf_ausformuliert,
+        deckel_tun_je_tag=gewichte.deckel_tun_je_tag,
+        bewertung=gewichte.bewertung,
+        deckel_bewertungen_je_tag=gewichte.deckel_bewertungen_je_tag,
+        quest=gewichte.quest,
+        deckel_quests_je_tag=gewichte.deckel_quests_je_tag,
+        quests=schalter_wirksam("team_quests", settings),
+    )
+
+
 class PunkteResponse(BaseModel):
     """Der eigene Punktestand je Stufe (ADR 0004, #352)."""
 
@@ -186,12 +222,17 @@ class PunkteResponse(BaseModel):
     quests: int
     wirkung: int
     gesamt: int
+    # Davon (in ``tun`` enthalten) fuers Bewerten fremder Beitraege: die eigene
+    # Aufschluesselung auf der Seite Fortschritt, aus denselben Daten wie ``tun``
+    bewertungen: int = 0
     # False fuer Startkonten und ohne Einwilligung "Punkte und Meilensteine": Das
     # Konto hat keine Punkte (GLOSSARY.md "Punkte"), das Frontend zeigt dann keinen Stand.
     sammelt: bool = True
     # false: Schalter punkte aus (statt 404, docs/ARCHITECTURE.md "Automatisch
     # abgefragte Endpunkte"); die Zahlen sind dann 0 und ohne Bedeutung
     aktiv: bool = True
+    # Wie die Punkte entstehen (Erklaerung auf der Seite Fortschritt); nur mit Stand
+    regeln: Optional[PunkteRegelnResponse] = None
 
 
 class MeilensteinResponse(BaseModel):
@@ -677,7 +718,9 @@ async def eigene_punkte(
         quests=stand.quests,
         wirkung=stand.wirkung,
         gesamt=stand.gesamt,
+        bewertungen=stand.bewertungen,
         sammelt=stand.sammelt,
+        regeln=punkte_regeln(settings) if stand.sammelt else None,
     )
 
 

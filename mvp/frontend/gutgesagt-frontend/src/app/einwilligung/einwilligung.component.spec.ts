@@ -648,6 +648,11 @@ describe('EinwilligungComponent', () => {
       fixture.detectChanges();
 
       expect(el().querySelector('#spielgefuehl app-spielgefuehl')).not.toBeNull();
+      // Eigene Karte ueber der Einwilligung, nicht mehr in ihr (Sebastian 01.12.)
+      const spielgefuehl = el().querySelector('#spielgefuehl')!;
+      const karte = el().querySelector('mat-card.einwilligung')!;
+      expect(karte.contains(spielgefuehl)).toBeFalse();
+      expect(spielgefuehl.compareDocumentPosition(karte) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
   });
 });
