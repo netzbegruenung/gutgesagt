@@ -224,6 +224,7 @@ class TestStimme:
         repository = MagicMock()
         repository.get = AsyncMock(return_value=object())
         dienst = MagicMock()
+        dienst.get_user_vote.return_value = None
         for methode in ("set_like", "set_dislike", "remove_like"):
             getattr(dienst, methode).return_value = VoteResponse(
                 content_id=beitrag, vote_type=None, message="ok"
@@ -243,6 +244,27 @@ class TestStimme:
         )
 
         assert antwort.status_code == 200
+        zaehler.zaehlen.assert_called_once_with("person-1", Art.BEWERTUNG, str(beitrag))
+
+    @pytest.mark.parametrize("art", ["like", "dislike"])
+    def test_dieselbe_stimme_noch_einmal_zaehlt_nicht(self, app, zaehler, stimmen, art):
+        # Befund 01.12.: Die Karte kannte die Stimme nicht, der zweite Klick setzte sie neu.
+        beitrag, dienst = stimmen
+        dienst.get_user_vote.return_value = art
+
+        antwort = TestClient(app).put(
+            f"/api/v1/voting/content/{beitrag}/{art}", headers=PERSON
+        )
+
+        assert antwort.status_code == 200
+        zaehler.zaehlen.assert_not_called()
+
+    def test_geaenderte_stimme_zaehlt(self, app, zaehler, stimmen):
+        beitrag, dienst = stimmen
+        dienst.get_user_vote.return_value = "dislike"
+
+        TestClient(app).put(f"/api/v1/voting/content/{beitrag}/like", headers=PERSON)
+
         zaehler.zaehlen.assert_called_once_with("person-1", Art.BEWERTUNG, str(beitrag))
 
     def test_zuruecknehmen_zaehlt_nicht(self, app, zaehler, stimmen):

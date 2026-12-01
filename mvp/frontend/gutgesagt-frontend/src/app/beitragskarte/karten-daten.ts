@@ -203,7 +203,8 @@ export interface KartenDaten {
   quellen: KartenQuelle[];
   bildUrl?: string;
   statement?: KartenStatement;
-  stimme?: 'like' | 'dislike';
+  /** Die eigene Stimme; null = keine, fehlt = unbekannt (die Leiste laedt sie nach). */
+  stimme?: 'like' | 'dislike' | null;
   /** Siegel und Stimm-Zaehler (#427); fehlt = unbekannt, dann kein Siegel. */
   guete?: KartenGuete;
   extra?: KartenExtra;
@@ -244,7 +245,7 @@ export function ausSuchergebnis(paket: Suchpaket): KartenDaten {
     quellen: (inhalt.references ?? []).map(quelle),
     bildUrl: inhalt['image_url'] || undefined,
     statement: statement(paket),
-    stimme: paket.user_vote === 'like' || paket.user_vote === 'dislike' ? paket.user_vote : undefined,
+    stimme: eigeneStimme(paket),
     guete: gueteAus(inhalt),
     extra: extra(typ, inhalt),
   };
@@ -264,9 +265,22 @@ export function ausEinzelansicht(beitrag: BeitragAnsicht): KartenDaten {
     statement_similarity_score: null,
     reply_relevance: null,
     content_type: beitrag.content_type,
-    user_vote: beitrag.user_vote ?? undefined,
+    // null heisst: keine Stimme (oder nicht angemeldet), die Leiste fragt nicht nach.
+    user_vote: beitrag.user_vote ?? null,
     ...(feld ? { [feld]: beitrag } : {}),
   });
+}
+
+/**
+ * Die eigene Stimme aus dem Paket: Suche und Beitragsseite schicken user_vote immer mit
+ * (null = keine), dann null; fehlt das Feld (/recent, Oft genutzt, Varianten, Konter-Probe),
+ * undefined, und die Leiste laedt sie nach (EigeneStimmenService, Befund 01.12.).
+ */
+function eigeneStimme(paket: Suchpaket): 'like' | 'dislike' | null | undefined {
+  if (paket.user_vote === 'like' || paket.user_vote === 'dislike') {
+    return paket.user_vote;
+  }
+  return 'user_vote' in paket && paket.user_vote !== undefined ? null : undefined;
 }
 
 function typAusPaket(paket: Suchpaket): string | null {

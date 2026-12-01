@@ -61,7 +61,8 @@ class PunkteRepository:
     ) -> Dict[date, int]:
         """
         Die eigenen Stimmen der Person, gezaehlt je UTC-Tag ihrer letzten Aenderung
-        (``created`` setzt vote_repository.upsert_vote bei jedem Setzen neu, in UTC).
+        (``created`` setzt vote_repository.upsert_vote bei jeder Aenderung neu, in UTC;
+        dieselbe Stimme noch einmal laesst ihn stehen).
         Stimmen zu ``ohne_beitraege`` (den eigenen sichtbaren Beitraegen) zaehlen nicht.
         Eine zurueckgenommene Stimme hat keine Zeile mehr und faellt damit weg.
         """
