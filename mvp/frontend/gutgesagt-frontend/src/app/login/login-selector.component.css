@@ -2,6 +2,17 @@
     padding: 20px;
 }
 
+/* Alle Bloecke in einer Spalte, so breit wie die Anmeldekarte (Designrunde 17.11.) */
+.nicht-gruenes-netz,
+.konto-block,
+.loading-container,
+.vertrauenszeile {
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+}
+
 /* Wozu die Anmeldung noetig ist, ueber allem anderen (#600) */
 .anmeldegrund {
     max-width: 1000px;
@@ -14,199 +25,151 @@
     text-align: center;
 }
 
-/* Vertrauenszeile ueber den Anmeldewegen (Jura vorlaeufig 26.11.): leise, aber gut lesbar */
-.vertrauenszeile {
-    max-width: 600px;
-    margin: 16px auto 0;
-    color: var(--text);
-    font-size: 15px;
-    line-height: 1.5;
-    text-align: center;
-}
-
-/* Zielflaeche mindestens 24 px hoch (WCAG 2.2, 2.5.8) */
-.vertrauenszeile-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 24px;
-    min-width: 24px;
-    padding: 0 2px;
-    color: var(--akzent-schrift);
-    font-weight: 600;
-    /* in beiden Modi unterstrichen, nicht nur durch Farbe erkennbar (WCAG 1.4.1) */
-    text-decoration: underline;
-}
-
-.vertrauenszeile-link:focus-visible {
-    outline: 2px solid var(--akzent-tanne);
-    outline-offset: 2px;
-}
-
-/* Nicht das Grüne Netz (01.12.): kräftiger als die Vertrauenszeile, damit man es vor dem Klick liest */
+/* Nicht das Gruene Netz (01.12.): ein deutlicher Kasten ganz oben, Info-Farben aus den Tokens */
 .nicht-gruenes-netz {
     display: flex;
     align-items: flex-start;
-    justify-content: center;
-    gap: 6px;
-    max-width: 600px;
-    margin: 12px auto 0;
-    padding: 0 20px;
-    color: var(--akzent-schrift);
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 1.5;
-    text-align: left;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: var(--info-tint);
+    border: 1px solid var(--info-rand);
+    border-left-width: 4px;
+    border-radius: 8px;
+    color: var(--info-text);
+    line-height: 1.4;
 }
 
 .nicht-gruenes-netz-icon {
     flex: 0 0 auto;
-    width: 20px;
-    height: 20px;
-    font-size: 20px;
-    margin-top: 1px;
-}
-
-/* Registration Information Styles */
-.registration-info-container {
-    max-width: 1000px;
-    margin: 20px auto 30px;
-    padding: 0 20px;
-}
-
-.registration-options {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.registration-option {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 12px;
-    background: var(--flaeche);
-    border-radius: 8px;
-    border: 1px solid var(--linie);
-}
-
-.registration-option .option-icon {
-    color: var(--akzent-schrift);
-    font-size: 24px;
     width: 24px;
     height: 24px;
-    flex-shrink: 0;
-    margin-top: 2px;
+    font-size: 24px;
 }
 
-.registration-option .option-text {
-    flex: 1;
+.nicht-gruenes-netz-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
 
-.registration-option .option-text strong {
-    display: block;
-    color: var(--akzent-schrift);
+.nicht-gruenes-netz-titel {
     font-size: 16px;
-    margin-bottom: 6px;
+    font-weight: 700;
 }
 
-.registration-option .option-text p {
-    color: var(--text);
-    font-size: 14px;
-    line-height: 1.4;
-    margin: 0;
+.nicht-gruenes-netz-satz {
+    font-size: 15px;
 }
 
-.login-selector-container {
-    margin-top: 30px;
-    max-width: 600px;
-    margin-left: auto;
-    margin-right: auto;
+/* Zwei Bloecke: "Ich habe ein Konto" und "Noch kein Konto?", gleiche Ueberschrift */
+.konto-block {
+    margin-top: 28px;
 }
 
+.block-titel {
+    margin: 0 0 12px;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--akzent-schrift);
+}
+
+/* Die Anmeldewege als eine Gruppe in einer Karte */
 .login-options {
     display: flex;
     flex-direction: column;
-    gap: 20px;
-}
-
-.login-option-card {
+    gap: 12px;
+    padding: 16px;
     background: var(--flaeche);
-    padding: 20px;
+    border: 1px solid var(--linie);
     border-radius: 8px;
-    transition: transform 0.2s ease;
 }
 
-.login-option-card:hover {
-    transform: translateY(-2px);
-}
-
-.disabled-notice {
-    margin-top: 12px;
-    padding: 8px 12px;
-    background: var(--hinweis-tint);
-    border: 1px solid var(--hinweis-rand);
-    border-radius: 4px;
-    color: var(--hinweis-text);
-    font-size: 13px;
+/* Beide Wege ueber den Realm gleich gross untereinander (Entscheidung 20.11.) */
+.realm-wege {
     display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.disabled-notice .notice-icon {
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
-    color: var(--warning-border);
+    flex-direction: column;
+    gap: 12px;
 }
 
 .login-option-button {
     width: 100%;
-    height: 80px;
+    min-height: 72px;
+    height: auto;
+    padding: 12px 16px;
     font-size: 16px;
+    text-transform: none;
+    border-radius: 8px;
+    /* Material setzt den Inhalt in ein Label; Icon links, Text links buendig daneben */
+    justify-content: flex-start;
+    text-align: left;
+}
+
+.login-option-button ::ng-deep .mdc-button__label {
     display: flex;
     align-items: center;
-    justify-content: center;
     gap: 16px;
-    text-transform: none;
 }
 
-/* Alle Anmeldewege im einen Primaergruen, ohne Verlaeufe (#512) */
+/* Hauptweg gefuellt im einen Primaergruen, ohne Verlaeufe (#512); ueber Materials Variablen,
+   die Klasse allein verliert gegen die Spezifitaet von .mat-mdc-unelevated-button */
 .keycloak-button,
-.einladungskonto-button,
 .gutgesagt-button {
-    background: var(--primaer);
-    color: white;
+    --mat-button-filled-container-color: var(--primaer);
+    --mat-button-filled-label-text-color: #ffffff;
+    --mat-button-filled-container-shape: 8px;
+    --mat-button-filled-container-height: 72px;
 }
 
-/* Beide Wege über den Realm gleich gross untereinander (Entscheidung 20.11.) */
-.realm-wege {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+/* Einladungskonto gleich gross, aber umrandet: gleichwertig, doch klar unterscheidbar (01.12.) */
+.einladungskonto-button {
+    --mat-button-outlined-outline-color: var(--akzent-tanne);
+    --mat-button-outlined-outline-width: 2px;
+    --mat-button-outlined-label-text-color: var(--akzent-schrift);
+    --mat-button-outlined-container-shape: 8px;
+    --mat-button-outlined-container-height: 72px;
+    background: var(--flaeche);
 }
 
-.login-icon {
-    font-size: 32px;
-    width: 32px;
-    height: 32px;
+.login-option-button:focus-visible {
+    outline: 3px solid var(--akzent-tanne);
+    outline-offset: 3px;
+}
+
+/* zwei Klassen: Material verkleinert Icons in Knoepfen auf 18 px */
+.login-option-button > .login-icon {
+    flex: 0 0 auto;
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+    margin: 0;
 }
 
 .button-content {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    gap: 2px;
+    white-space: normal;
 }
 
 .button-title {
-    font-size: 18px;
-    font-weight: 500;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.button-unterzeile {
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.3;
 }
 
 .divider-container {
     text-align: center;
     position: relative;
-    margin: 20px 0;
+    margin: 8px 0;
 }
 
 .divider-container::before {
@@ -227,6 +190,109 @@
     font-size: 14px;
 }
 
+.disabled-notice {
+    margin: 0;
+    padding: 8px 12px;
+    background: var(--hinweis-tint);
+    border: 1px solid var(--hinweis-rand);
+    border-radius: 4px;
+    color: var(--hinweis-text);
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.disabled-notice .notice-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--warning-border);
+}
+
+/* Noch kein Konto? Schlanke Liste statt drei Kaesten (01.12.) */
+.weg-liste {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--linie);
+}
+
+.weg-eintrag {
+    border-bottom: 1px solid var(--linie);
+}
+
+.weg-zeile,
+.bdk-eintrag {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 4px;
+    box-sizing: border-box;
+    text-align: left;
+    font: inherit;
+    color: var(--text);
+}
+
+.weg-zeile {
+    background: none;
+    border: 0;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.weg-zeile:hover .weg-ziel {
+    text-decoration-thickness: 2px;
+}
+
+.weg-zeile:focus-visible {
+    outline: 2px solid var(--akzent-tanne);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.weg-icon {
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    font-size: 24px;
+    color: var(--akzent-schrift);
+}
+
+.weg-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1.4;
+}
+
+/* Das Ziel als Link erkennbar, nicht nur durch Farbe (WCAG 1.4.1) */
+.weg-zeile .weg-ziel {
+    color: var(--akzent-schrift);
+    font-weight: 600;
+    font-size: 16px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.bdk-eintrag .weg-ziel {
+    color: var(--akzent-schrift);
+    font-size: 16px;
+}
+
+.weg-zusatz {
+    color: var(--text);
+    font-size: 14px;
+}
+
+.weg-pfeil {
+    flex: 0 0 auto;
+    color: var(--akzent-schrift);
+}
+
 .loading-container {
     text-align: center;
     padding: 40px;
@@ -237,14 +303,36 @@
     color: var(--text-leise);
 }
 
+/* Vertrauenszeile (Jura vorlaeufig 26.11.): klein am Seitenende, gut lesbar (01.12.) */
+.vertrauenszeile {
+    margin-top: 28px;
+    margin-bottom: 8px;
+    color: var(--text-leise);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* Zielflaeche mindestens 24 px hoch (WCAG 2.2, 2.5.8) */
+.vertrauenszeile-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    min-width: 24px;
+    padding: 0 2px;
+    color: var(--akzent-schrift);
+    font-weight: 600;
+    /* in beiden Modi unterstrichen, nicht nur durch Farbe erkennbar (WCAG 1.4.1) */
+    text-decoration: underline;
+}
+
+.vertrauenszeile-link:focus-visible {
+    outline: 2px solid var(--akzent-tanne);
+    outline-offset: 2px;
+}
+
 @media (max-width: 600px) {
     .component-box {
         padding: 15px;
-    }
-
-    .registration-info-container {
-        padding: 0;
-        margin: 15px auto 20px;
     }
 
     .anmeldegrund {
@@ -252,66 +340,11 @@
         font-size: 18px;
     }
 
-    .registration-option {
-        padding: 10px;
-    }
-
-    .registration-option .option-icon {
-        font-size: 20px;
-        width: 20px;
-        height: 20px;
-    }
-
-    .registration-option .option-text strong {
-        font-size: 14px;
-    }
-
-    .registration-option .option-text p {
-        font-size: 13px;
-    }
-
-    .disabled-notice {
-        font-size: 12px;
-        padding: 6px 10px;
-    }
-
-    .disabled-notice .notice-icon {
-        font-size: 16px;
-        width: 16px;
-        height: 16px;
-    }
-
-    .login-option-button {
-        height: 70px;
-        font-size: 14px;
+    .login-options {
+        padding: 12px;
     }
 
     .button-title {
         font-size: 16px;
     }
-
-    .login-icon {
-        font-size: 28px;
-        width: 28px;
-        height: 28px;
-    }
-}
-
-/* Noch kein Konto? Immer sichtbar unter der Anmeldung, so breit wie die Anmeldekarte (Designrunde 17.11.) */
-.konto-weg {
-    max-width: 600px;
-    margin: 32px auto 0;
-    padding: 0 20px;
-    box-sizing: border-box;
-}
-
-.konto-weg-titel {
-    margin: 0 0 12px;
-    font-size: 20px;
-    font-weight: 600;
-    color: var(--akzent-schrift);
-}
-
-.konto-weg .einladung-knopf {
-    margin: 4px 0 8px;
 }

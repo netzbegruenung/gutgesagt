@@ -112,7 +112,9 @@ describe('LoginComponent', () => {
     it('sagt vor den Feldern, dass das Grünes-Netz-Login hier nicht gilt', () => {
       const formular = (fixture.nativeElement as HTMLElement).querySelector('form')!;
       const hinweis = formular.querySelector('[data-testid="nicht-gruenes-netz"]')!;
-      expect(hinweis.textContent!.trim()).toBe(NICHT_GRUENES_NETZ);
+      expect(hinweis.querySelector('.nicht-gruenes-netz-titel')!.textContent!.trim()).toBe(NICHT_GRUENES_NETZ.titel);
+      expect(hinweis.querySelector('.nicht-gruenes-netz-satz')!.textContent!.trim()).toBe(NICHT_GRUENES_NETZ.satz);
+      expect(hinweis.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
       expect(hinweis.getAttribute('role')).toBe('note');
       expect(formular.firstElementChild).toBe(hinweis);
     });

@@ -70,7 +70,25 @@ describe('LoginSelectorComponent', () => {
 
       expect(weg.querySelector('h2')?.textContent?.trim()).toBe('Noch kein Konto?');
       expect(weg.querySelector('a')?.getAttribute('href')).toBe(ORGANISATION.mitgliedsantragUrl);
-      expect(weg.querySelector('a')?.textContent?.trim()).toBe(`Mitglied der ${ORGANISATION.name}`);
+      expect(weg.querySelector('a .weg-ziel')?.textContent?.trim()).toBe(`Mitglied der ${ORGANISATION.name} werden`);
+    });
+
+    // Entscheidung „Zwei klare Blöcke“ 01.12.: eine schlanke Liste statt drei Kästen, gleiche Ziele
+    it('zeigt die Wege als Liste, jede Zeile ein Ziel', () => {
+      const weg = fixture.nativeElement.querySelector('.konto-weg') as HTMLElement;
+      const zeilen = Array.from(weg.querySelectorAll('ul.weg-liste > li .weg-zeile')) as HTMLElement[];
+
+      expect(weg.querySelector('.registration-option')).toBeNull();
+      expect(zeilen.map((z) => z.querySelector('.weg-ziel')?.textContent?.trim())).toEqual([
+        'Einladung einlösen',
+        `Mitglied der ${ORGANISATION.name} werden`,
+        'Auf die Warteliste',
+      ]);
+      expect(zeilen[0].textContent).toContain('Link oder QR-Code bekommen?');
+      expect(zeilen[2].textContent).toContain('„Feedback“');
+      // Knöpfe sind Knöpfe, der Mitgliedsantrag ein Link
+      expect(zeilen.map((z) => z.tagName)).toEqual(['BUTTON', 'A', 'BUTTON']);
+      expect((zeilen[0] as HTMLButtonElement).type).toBe('button');
     });
 
     it('fuehrt seit dem Realm-Umzug zum Einloesen der Einladung, ohne Vorschau (Entscheidung 20.11.)', () => {
@@ -149,6 +167,21 @@ describe('LoginSelectorComponent', () => {
       expect(el.querySelector('.gutgesagt-button')).not.toBeNull();
     });
 
+    it('fasst die Anmeldewege unter der Überschrift „Ich habe ein Konto“ zusammen (01.12.)', () => {
+      const el = modes(true, false);
+      const block = el.querySelector('section.mit-konto') as HTMLElement;
+      const titel = block.querySelector('h2') as HTMLElement;
+
+      expect(titel.textContent?.trim()).toBe('Ich habe ein Konto');
+      expect(block.getAttribute('aria-labelledby')).toBe(titel.id);
+      expect(block.querySelector('.keycloak-button')).not.toBeNull();
+      expect(block.querySelector('.einladungskonto-button')).not.toBeNull();
+      // vor „Noch kein Konto?“
+      const box: HTMLElement = el.querySelector('.component-box')!;
+      const kinder = Array.from(box.children);
+      expect(kinder.indexOf(block)).toBeLessThan(kinder.indexOf(box.querySelector('.konto-weg')!));
+    });
+
     it('nennt die Anmeldung „Mit Netzbegrünung anmelden“, ohne Keycloak und SSO (20.11.)', () => {
       const el = modes(true, false);
       const text = el.textContent ?? '';
@@ -178,6 +211,14 @@ describe('LoginSelectorComponent', () => {
         expect(fenster.location.href).toBe(`${environment.baseUrl}/api/auth/login/keycloak?weg=netzbegruenung&returnUrl=%2Ffangkorb`);
       });
 
+      it('erklärt beide Knöpfe mit einer Unterzeile (01.12.)', () => {
+        const el = modes(true, false);
+        const unterzeile = (sel: string) => el.querySelector(`${sel} .button-unterzeile`)?.textContent?.trim();
+
+        expect(unterzeile('.keycloak-button')).toBe('für Vereinsmitglieder');
+        expect(unterzeile('.einladungskonto-button')).toBe('Konto aus einem Einladungslink');
+      });
+
       it('„Mit Einladungskonto anmelden“ führt ohne weg zur Anmeldeseite des Realms', () => {
         const el = modes(true, false);
         const knopf = el.querySelector('.einladungskonto-button') as HTMLButtonElement;
@@ -191,7 +232,7 @@ describe('LoginSelectorComponent', () => {
         expect(fenster.location.href).toBe(`${environment.baseUrl}/api/auth/login/keycloak?returnUrl=%2Ffangkorb`);
       });
 
-      it('zeigt beide Wege gleichwertig: gleiche Knopfklasse, Netzbegrünung oben', () => {
+      it('zeigt beide Wege gleich groß, Netzbegrünung oben und gefüllt, Einladungskonto umrandet', () => {
         const el = modes(true, false);
         const knoepfe = Array.from(el.querySelectorAll('.realm-wege button')) as HTMLButtonElement[];
 
@@ -199,6 +240,8 @@ describe('LoginSelectorComponent', () => {
         expect(knoepfe[0].classList).toContain('keycloak-button');
         expect(knoepfe[1].classList).toContain('einladungskonto-button');
         knoepfe.forEach((k) => expect(k.classList).toContain('login-option-button'));
+        expect(knoepfe[0].classList).toContain('mat-mdc-unelevated-button');
+        expect(knoepfe[1].classList).toContain('mat-mdc-outlined-button');
       });
 
       it('zeigt den Weg für Einladungskonten nicht, wenn der Realm aus ist (Dev-Stack)', () => {
@@ -298,24 +341,32 @@ describe('LoginSelectorComponent: Vertrauenszeile (Basisfunktion)', () => {
     expect(getComputedStyle(link).textDecorationLine).toBe('underline');
   });
 
-  it('steht über den Anmeldewegen, auch solange sie laden', () => {
+  // Entscheidung „Zwei klare Blöcke“ 01.12.: Wortlaut unverändert, nur klein ans Ende
+  it('steht am Ende, unter den Anmeldewegen und „Noch kein Konto?“, auch solange sie laden', () => {
     const box: HTMLElement = fixture.nativeElement.querySelector('.component-box');
     const kinder = Array.from(box.children);
     expect(fixture.componentInstance.isLoading).toBeTrue();
-    expect(kinder.indexOf(zeile()!)).toBeLessThan(kinder.indexOf(box.querySelector('.loading-container')!));
-    expect(kinder.indexOf(zeile()!)).toBeLessThan(kinder.indexOf(box.querySelector('.konto-weg')!));
+    expect(box.lastElementChild).toBe(zeile());
+    expect(kinder.indexOf(zeile()!)).toBeGreaterThan(kinder.indexOf(box.querySelector('.loading-container')!));
+    expect(kinder.indexOf(zeile()!)).toBeGreaterThan(kinder.indexOf(box.querySelector('.konto-weg')!));
   });
 
   // 01.12.2026: viele versuchen es mit dem Login des Grünen Netzes der Partei
-  it('sagt ohne Schalter und vor den Anmeldewegen, dass das nicht das Grüne Netz ist', () => {
+  // seit 01.12. als Kasten ganz oben, mit Titel und Unterzeile
+  it('sagt ohne Schalter und als Erstes, dass das nicht das Grüne-Netz-Login ist', () => {
     const box: HTMLElement = fixture.nativeElement.querySelector('.component-box');
     const hinweis = box.querySelector('[data-testid="nicht-gruenes-netz"]') as HTMLElement;
     // ohne das Icon (Ligatur-Text, für Screenreader ausgeblendet)
     expect(hinweis.querySelector('mat-icon')?.getAttribute('aria-hidden')).toBe('true');
-    expect(hinweis.querySelector('span')?.textContent?.trim()).toBe(NICHT_GRUENES_NETZ);
+    expect(NICHT_GRUENES_NETZ).toEqual({
+      titel: 'Nicht dein Grünes-Netz-Login',
+      satz: 'Gut gesagt gehört zur Netzbegrünung e.V.',
+    });
+    expect(hinweis.querySelector('.nicht-gruenes-netz-titel')?.textContent?.trim()).toBe(NICHT_GRUENES_NETZ.titel);
+    expect(hinweis.querySelector('.nicht-gruenes-netz-satz')?.textContent?.trim()).toBe(NICHT_GRUENES_NETZ.satz);
     expect(hinweis.getAttribute('role')).toBe('note');
-    const kinder = Array.from(box.children);
-    expect(kinder.indexOf(hinweis)).toBeLessThan(kinder.indexOf(box.querySelector('.loading-container')!));
+    // ohne Grund aus „Antworten“ das erste Element der Seite
+    expect(box.firstElementChild).toBe(hinweis);
   });
 });
 
@@ -352,7 +403,7 @@ describe('LoginSelectorComponent: Hinweis für die BDK', () => {
       'Am Stand der Netzbegrünung im CityCube bekommst du einen Teamlink, damit legst du dein Konto in einer Minute an.',
     );
     expect(BDK_KONTO_HINWEIS.titel).toBe('Auf der BDK?');
-    expect(fixture.nativeElement.querySelector('.registration-option')).toBe(el);
+    expect(fixture.nativeElement.querySelector('.weg-liste > li')).toBe(el);
   });
 
   it('fehlt mit Schalter k_begruessung aus, und kommt ohne Neuladen nach', () => {

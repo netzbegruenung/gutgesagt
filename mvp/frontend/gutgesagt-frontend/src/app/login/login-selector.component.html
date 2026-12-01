@@ -2,42 +2,44 @@
 
     <h2 class="anmeldegrund" *ngIf="anmeldegrund">{{ anmeldegrund }}</h2>
 
-    <!-- Vertrauenszeile vor dem Anmelden (Jura vorläufig 26.11., Basisfunktion seit dem
-         Schalter-Umbau 27.11.); steht unabhängig von den Anmeldewegen -->
-    <p class="vertrauenszeile" data-testid="vertrauenszeile">
-        {{ vertrauenszeile }}<span aria-hidden="true"> · </span><a routerLink="/datenschutz" class="vertrauenszeile-link">Datenschutz</a>
-    </p>
-
-    <!-- Viele versuchen es hier mit dem Login des Grünen Netzes der Partei (01.12.) -->
-    <p class="nicht-gruenes-netz" role="note" data-testid="nicht-gruenes-netz">
+    <!-- Viele versuchen es hier mit dem Login des Grünen Netzes der Partei (01.12.): ein Kasten ganz oben -->
+    <div class="nicht-gruenes-netz" role="note" data-testid="nicht-gruenes-netz">
         <mat-icon class="nicht-gruenes-netz-icon" aria-hidden="true">info_outline</mat-icon>
-        <span>{{ nichtGruenesNetz }}</span>
-    </p>
+        <div class="nicht-gruenes-netz-text">
+            <strong class="nicht-gruenes-netz-titel">{{ nichtGruenesNetz.titel }}</strong>
+            <span class="nicht-gruenes-netz-satz">{{ nichtGruenesNetz.satz }}</span>
+        </div>
+    </div>
 
-    <div class="login-selector-container" *ngIf="!isLoading">
+    <!-- Zwei klare Blöcke (01.12.): „Ich habe ein Konto“ und „Noch kein Konto?“ -->
+    <section class="konto-block mit-konto" aria-labelledby="mit-konto-titel" *ngIf="!isLoading">
+        <h2 id="mit-konto-titel" class="block-titel">Ich habe ein Konto</h2>
         <!-- Only the enabled login options; a switched-off one is hidden, not greyed out (#600) -->
         <div class="login-options">
 
-            <!-- Anmeldung über den Realm (20.11.): zwei gleichwertige Wege. Netzbegrünung geht
-                 gleich zum Identity Provider, Einladungskonten zur Realm-Seite mit E-Mail und Passwort -->
-            <div class="login-option-card realm-wege mat-elevation-z2" *ngIf="authModes.keycloakEnabled">
-                <button mat-raised-button
+            <!-- Anmeldung über den Realm (20.11.): zwei gleich große Wege, je mit Unterzeile.
+                 Netzbegrünung geht gleich zum Identity Provider (gefüllt), Einladungskonten zur
+                 Realm-Seite mit E-Mail und Passwort (umrandet) -->
+            <div class="realm-wege" *ngIf="authModes.keycloakEnabled">
+                <button mat-flat-button
                         type="button"
                         class="login-option-button keycloak-button"
                         (click)="loginWithKeycloak()">
                     <mat-icon class="login-icon" aria-hidden="true">vpn_key</mat-icon>
-                    <div class="button-content">
+                    <span class="button-content">
                         <span class="button-title">Mit {{ organisation.name }} anmelden</span>
-                    </div>
+                        <span class="button-unterzeile">für Vereinsmitglieder</span>
+                    </span>
                 </button>
-                <button mat-raised-button
+                <button mat-stroked-button
                         type="button"
                         class="login-option-button einladungskonto-button"
                         (click)="mitEinladungskontoAnmelden()">
                     <mat-icon class="login-icon" aria-hidden="true">mail</mat-icon>
-                    <div class="button-content">
+                    <span class="button-content">
                         <span class="button-title">Mit Einladungskonto anmelden</span>
-                    </div>
+                        <span class="button-unterzeile">Konto aus einem Einladungslink</span>
+                    </span>
                 </button>
             </div>
 
@@ -46,73 +48,78 @@
             </div>
 
             <!-- Direktanmeldung -->
-            <div class="login-option-card mat-elevation-z2" *ngIf="authModes.managedAuthEnabled">
-                <button mat-raised-button
-                        class="login-option-button gutgesagt-button"
-                        (click)="loginWithGutGesagt()">
-                    <mat-icon class="login-icon">account_circle</mat-icon>
-                    <div class="button-content">
-                        <span class="button-title">Mit E-Mail anmelden</span>
-                    </div>
-                </button>
-            </div>
+            <button mat-flat-button
+                    type="button"
+                    class="login-option-button gutgesagt-button"
+                    *ngIf="authModes.managedAuthEnabled"
+                    (click)="loginWithGutGesagt()">
+                <mat-icon class="login-icon" aria-hidden="true">account_circle</mat-icon>
+                <span class="button-content">
+                    <span class="button-title">Mit E-Mail anmelden</span>
+                </span>
+            </button>
 
             <p class="disabled-notice" role="status" *ngIf="!authModes.keycloakEnabled && !authModes.managedAuthEnabled">
-                <mat-icon class="notice-icon">info_outline</mat-icon>
+                <mat-icon class="notice-icon" aria-hidden="true">info_outline</mat-icon>
                 Anmelden ist gerade nicht möglich. Versuch es bitte später noch einmal.
             </p>
 
         </div>
-    </div>
-
-    <!-- Wie man zu einem Konto kommt: immer sichtbar, unter der Anmeldung (Designrunde 17.11.) -->
-    <section id="noch-kein-konto" class="registration-info-container konto-weg" aria-labelledby="konto-weg-titel">
-        <h2 id="konto-weg-titel" class="konto-weg-titel">Noch kein Konto?</h2>
-        <div class="registration-options">
-            <!-- Nur mit ?k=bdk und Schalter k_begruessung (UX-Review 26.11.): der Teamlink vom Stand zuerst -->
-            <div class="registration-option" *ngIf="bdkHinweisAn()" data-testid="bdk-hinweis">
-                <mat-icon class="option-icon">storefront</mat-icon>
-                <div class="option-text">
-                    <strong>{{ bdkHinweis.titel }}</strong>
-                    <p>{{ bdkHinweis.satz }}</p>
-                </div>
-            </div>
-            <div class="registration-option">
-                <mat-icon class="option-icon">group</mat-icon>
-                <div class="option-text">
-                    <strong>Werde <a [href]="organisation.mitgliedsantragUrl">Mitglied der {{ organisation.name }}</a></strong>
-                    <p>Mit deinem {{ organisation.name }}-Konto meldest du dich dann oben an.</p>
-                </div>
-            </div>
-            <div class="registration-option">
-                <mat-icon class="option-icon">qr_code_2</mat-icon>
-                <div class="option-text">
-                    <strong>Link oder QR-Code bekommen?</strong>
-                    <p>Dann legst du dein Konto selbst an.</p>
-                    <button mat-stroked-button type="button" class="einladung-knopf" (click)="einladungEinloesen()">
-                        <mat-icon>link</mat-icon>
-                        Einladung einlösen
-                    </button>
-                </div>
-            </div>
-            <div class="registration-option">
-                <mat-icon class="option-icon">mail</mat-icon>
-                <div class="option-text">
-                    <strong>Auf die Warteliste</strong>
-                    <p>Schick uns über „Feedback“ deine Mail-Adresse, dann bekommst du eine Einladung.</p>
-                    <button mat-stroked-button type="button" class="warteliste-knopf" (click)="aufWarteliste()">
-                        <mat-icon>feedback</mat-icon>
-                        Auf die Warteliste
-                    </button>
-                </div>
-            </div>
-        </div>
-
     </section>
-
 
     <div class="loading-container" *ngIf="isLoading">
         <mat-spinner diameter="40"></mat-spinner>
         <p>Anmeldewege werden geladen …</p>
     </div>
+
+    <!-- Wie man zu einem Konto kommt: immer sichtbar, unter der Anmeldung (Designrunde 17.11.),
+         seit 01.12. als schlanke Liste statt drei Kästen -->
+    <section id="noch-kein-konto" class="konto-block konto-weg" aria-labelledby="konto-weg-titel">
+        <h2 id="konto-weg-titel" class="block-titel konto-weg-titel">Noch kein Konto?</h2>
+        <ul class="weg-liste">
+            <!-- Nur mit ?k=bdk und Schalter k_begruessung (UX-Review 26.11.): der Teamlink vom Stand zuerst -->
+            <li class="weg-eintrag bdk-eintrag" *ngIf="bdkHinweisAn()" data-testid="bdk-hinweis">
+                <mat-icon class="weg-icon" aria-hidden="true">storefront</mat-icon>
+                <span class="weg-text">
+                    <strong class="weg-ziel">{{ bdkHinweis.titel }}</strong>
+                    <span class="weg-zusatz">{{ bdkHinweis.satz }}</span>
+                </span>
+            </li>
+            <li class="weg-eintrag">
+                <button type="button" class="weg-zeile einladung-knopf" (click)="einladungEinloesen()">
+                    <mat-icon class="weg-icon" aria-hidden="true">qr_code_2</mat-icon>
+                    <span class="weg-text">
+                        <span class="weg-zusatz">Link oder QR-Code bekommen?</span>
+                        <span class="weg-ziel">Einladung einlösen</span>
+                    </span>
+                    <mat-icon class="weg-pfeil" aria-hidden="true">chevron_right</mat-icon>
+                </button>
+            </li>
+            <li class="weg-eintrag">
+                <a class="weg-zeile mitglied-link" [href]="organisation.mitgliedsantragUrl">
+                    <mat-icon class="weg-icon" aria-hidden="true">group</mat-icon>
+                    <span class="weg-text">
+                        <span class="weg-ziel">Mitglied der {{ organisation.name }} werden</span>
+                    </span>
+                    <mat-icon class="weg-pfeil" aria-hidden="true">chevron_right</mat-icon>
+                </a>
+            </li>
+            <li class="weg-eintrag">
+                <button type="button" class="weg-zeile warteliste-knopf" (click)="aufWarteliste()">
+                    <mat-icon class="weg-icon" aria-hidden="true">feedback</mat-icon>
+                    <span class="weg-text">
+                        <span class="weg-ziel">Auf die Warteliste</span>
+                        <span class="weg-zusatz">über „Feedback“, dann bekommst du eine Einladung</span>
+                    </span>
+                    <mat-icon class="weg-pfeil" aria-hidden="true">chevron_right</mat-icon>
+                </button>
+            </li>
+        </ul>
+    </section>
+
+    <!-- Vertrauenszeile (Wortlaut Jura vorläufig 26.11., unverändert; Basisfunktion seit dem
+         Schalter-Umbau 27.11.): klein am Seitenende, unabhängig von den Anmeldewegen (01.12.) -->
+    <p class="vertrauenszeile" data-testid="vertrauenszeile">
+        {{ vertrauenszeile }}<span aria-hidden="true"> · </span><a routerLink="/datenschutz" class="vertrauenszeile-link">Datenschutz</a>
+    </p>
 </div>
