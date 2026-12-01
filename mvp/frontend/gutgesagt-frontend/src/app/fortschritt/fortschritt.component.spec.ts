@@ -1,7 +1,7 @@
-import { Component, Input } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, Observable, of, throwError } from 'rxjs';
 
 import { FortschrittComponent } from './fortschritt.component';
 import { FortschrittStandService } from './fortschritt-navigation';
@@ -26,7 +26,9 @@ class PunkteAttrappe {}
 @Component({ selector: 'app-rangliste', standalone: true, template: '' })
 class RanglisteAttrappe {}
 @Component({ selector: 'app-meine-teams', standalone: true, template: '' })
-class MeineTeamsAttrappe {}
+class MeineTeamsAttrappe {
+  @Output() readonly sichtbarGemeldet = new EventEmitter<boolean>();
+}
 
 /**
  * Seite „Fortschritt“ (Sebastian 01.12.): Spielgefühl aus oder offen → die Wahl als Einladung und
@@ -240,6 +242,32 @@ describe('FortschrittComponent', () => {
 
       expect(element('app-meine-teams')).toBeNull();
       expect(element('app-spielgefuehl')).not.toBeNull();
+    });
+
+    it('sagt „in keinem Team“ erst nach einer sicheren Antwort, nicht beim Laden oder bei 5xx', async () => {
+      tabParam = 'teams';
+      teamsAntwort = NEVER;
+      await erstellen(stand('aus'));
+      expect(element('[data-testid="teams-leer"]')).toBeNull();
+      fixture.destroy();
+      TestBed.resetTestingModule();
+
+      teamsAntwort = throwError(() => ({ status: 502 }));
+      await erstellen(stand('aus'));
+      expect(element('[data-testid="teams-leer"]')).toBeNull();
+    });
+
+    it('zeigt den Satz, wenn die Karte nach dem letzten Verlassen leer meldet', async () => {
+      tabParam = 'teams';
+      await erstellen(stand('rangliste'));
+      const karte = fixture.debugElement.query((d) => d.componentInstance instanceof MeineTeamsAttrappe)
+        .componentInstance as MeineTeamsAttrappe;
+      expect(element('[data-testid="teams-leer"]')).toBeNull();
+
+      karte.sichtbarGemeldet.emit(false);
+      fixture.detectChanges();
+
+      expect(element('[data-testid="teams-leer"]')).not.toBeNull();
     });
   });
 

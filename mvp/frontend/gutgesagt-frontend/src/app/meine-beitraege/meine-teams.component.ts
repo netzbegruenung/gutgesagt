@@ -4,9 +4,11 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  EventEmitter,
   Injectable,
   Injector,
   OnInit,
+  Output,
   ViewChild,
   afterNextRender,
   inject,
@@ -136,6 +138,12 @@ export function verlassenFrage(team: MeinTeam): BestaetigungsDialogDaten {
 export class MeineTeamsComponent implements OnInit {
   /** null: (noch) nichts zu zeigen, etwa Schalter aus oder nicht angemeldet. */
   stand: MeineTeams | null = null;
+  /**
+   * Nach jedem bekannten Stand: ob die Karte etwas zeigt. Der Reiter Teams auf „Fortschritt“
+   * zeigt sonst einen Satz statt einer leeren Fläche (etwa nach dem letzten „Team verlassen“
+   * bei ausgeschaltetem Paket).
+   */
+  @Output() readonly sichtbarGemeldet = new EventEmitter<boolean>();
   /** Eine Handlung läuft (verlassen oder umschalten). */
   laeuft = false;
   fehler: string | null = null;
@@ -197,6 +205,9 @@ export class MeineTeamsComponent implements OnInit {
         if (status === 404 || status === 401 || status === 403) {
           this.stand = null;
         }
+      }
+      if (lauf.fehler === null || this.stand === null) {
+        this.sichtbarGemeldet.emit(this.sichtbar);
       }
       this.cdr.markForCheck();
     });
@@ -340,6 +351,7 @@ export class MeineTeamsComponent implements OnInit {
               this.stand = { ...this.stand, teams: this.stand.teams.filter((t) => t.id !== team.id) };
             }
             this.ansage = `Team ${team.team_name} verlassen. Der Eintrag ist gelöscht.`;
+            this.sichtbarGemeldet.emit(this.sichtbar);
             this.cdr.markForCheck();
             // Der Knopf, der den Fokus hatte, ist mit dem Eintrag verschwunden; sonst fiele
             // der Fokus auf <body>. Fehlt die ganze Karte (letztes Team, Schalter aus), bleibt er.

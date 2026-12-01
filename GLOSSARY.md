@@ -524,7 +524,7 @@ Nur noch historisch: die Zufallskennung, die die SPA bis #446 für 30 Tage im Br
 _Avoid_: Session-ID
 
 **Meine Beiträge**:
-Die persönliche Übersicht einer Person über ihre eigenen Beiträge und deren Nutzung. Die Seite hat die Reiter „Meine Beiträge“ mit den Beiträgen als Album, darüber den Sperrnachrichten zu gesperrten eigenen Beiträgen, „Meine Einwürfe“ und, je mit Schalter, „Meine Aussagen“ und „Gemerkt“; sichtbar stehen sie kurz ohne „Meine“, der Kopf nennt den vollen Namen des gewählten Reiters (01.12.2026). Spielgefühl, Punkte, Meilensteine, Rangliste und „Meine Teams“ stehen seit dem 01.12.2026 auf der eigenen Seite Fortschritt; im Deckel führen die Punkte dorthin. Spielgefühl ändern und widerrufen geht in den Datenschutz-Einstellungen; unten führen zwei Links dorthin und zu „Meine Teams“.
+Die persönliche Übersicht einer Person über ihre eigenen Beiträge und deren Nutzung. Die Seite hat die Reiter „Meine Beiträge“ mit den Beiträgen als Album, darüber den Sperrnachrichten zu gesperrten eigenen Beiträgen, „Meine Einwürfe“ und, je mit Schalter, „Meine Aussagen“ und „Gemerkt“; sichtbar stehen sie kurz ohne „Meine“, der Kopf nennt den vollen Namen des gewählten Reiters (01.12.2026). Spielgefühl, Punkte, Meilensteine, Rangliste und „Meine Teams“ stehen seit dem 01.12.2026 auf der eigenen Seite Fortschritt; im Deckel führen die Punkte dorthin. Spielgefühl und die übrigen Einwilligungen ändert und widerruft man in den Datenschutz-Einstellungen; unten führen immer zwei Links dorthin („Spielgefühl und Einwilligungen ändern oder ausschalten“) und zu „Meine Teams“.
 _Avoid_: Contributions, Profil
 
 **Fortschritt**:

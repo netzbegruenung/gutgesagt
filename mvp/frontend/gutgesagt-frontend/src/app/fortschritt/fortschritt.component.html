@@ -55,8 +55,8 @@
              [hidden]="aktiverTab !== 'teams'">
             <!-- „Meine Teams“ (seit 01.12. hier statt in „Meine Beiträge“): nur fuer die Person selbst,
                  mit „Leute einladen“ und „Team verlassen“; haengt nicht am Spielgefuehl -->
-            <app-meine-teams *ngIf="teamsDa && offen('teams')"></app-meine-teams>
-            <p *ngIf="!teamsDa" class="teams-leer" data-testid="teams-leer">Du bist gerade in keinem Team.</p>
+            <app-meine-teams *ngIf="teamsDa && offen('teams')" (sichtbarGemeldet)="teamsKarteGemeldet($event)"></app-meine-teams>
+            <p *ngIf="teamsLeer" class="teams-leer" data-testid="teams-leer">Du bist gerade in keinem Team.</p>
         </div>
         <div *ngIf="da('meilensteine')" id="fortschritt-bereich-meilensteine"
              [attr.role]="mitReiterleiste ? 'tabpanel' : null"

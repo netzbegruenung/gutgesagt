@@ -116,8 +116,9 @@ export const routes: Routes = [
         data: { parent: '/search' }
     },
     {
-        // Spielgefuehl, Meilensteine, Punkte und Rangliste als eigene Seite (Sebastian 01.12.);
-        // ?tab= waehlt den Reiter (FORTSCHRITT_TAB_PARAM).
+        // Spielgefuehl, Meilensteine, Punkte, Rangliste und „Meine Teams“ als eigene Seite (Sebastian
+        // 01.12.); ?tab= waehlt den Reiter (FORTSCHRITT_TAB_PARAM: rangliste, teams, meilensteine;
+        // punkte fuehrt zu rangliste).
         path: 'fortschritt',
         loadComponent: () => import('./fortschritt/fortschritt.component').then(m => m.FortschrittComponent),
         canActivate: [AuthGuard],

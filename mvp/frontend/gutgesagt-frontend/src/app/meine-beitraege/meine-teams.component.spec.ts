@@ -215,6 +215,21 @@ describe('MeineTeamsComponent', () => {
     fixture.nativeElement.remove();
   });
 
+  it('meldet nach jedem Stand und nach dem letzten Verlassen, ob sie etwas zeigt (Reiter Teams)', () => {
+    const meldungen: boolean[] = [];
+    fixture.componentInstance.sichtbarGemeldet.subscribe((sichtbar) => meldungen.push(sichtbar));
+    laden(stand({ teams_aktiv: false, teams: [stand().teams[0]] }));
+    expect(meldungen).toEqual([true]);
+
+    dialog.open.and.returnValue({ afterClosed: () => of(true) } as never);
+    (el().querySelector('[data-testid="verlassen"]') as HTMLButtonElement).click();
+    http.expectOne(`${URL}/meine/m1`).flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+
+    expect(meldungen).toEqual([true, false]);
+    http.match(`${URL}/meine`).forEach((r) => r.flush(stand({ teams_aktiv: false, teams: [] })));
+  });
+
   it('verlässt kein Team, wenn die Rückfrage abgebrochen wird', () => {
     laden(stand());
     dialog.open.and.returnValue({ afterClosed: () => of(false) } as never);

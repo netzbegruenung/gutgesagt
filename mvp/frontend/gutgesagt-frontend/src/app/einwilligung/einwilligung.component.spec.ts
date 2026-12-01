@@ -654,5 +654,24 @@ describe('EinwilligungComponent', () => {
       expect(karte.contains(spielgefuehl)).toBeFalse();
       expect(spielgefuehl.compareDocumentPosition(karte) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
+
+    it('hat den Anker auch ohne gewählte Stufe, mit dem Weg zur Frage auf „Fortschritt“', () => {
+      starten(null);
+      standLiefern(stand({ eingewilligt: true, wortlaut: WORTLAUT.kennung, eingewilligt_am: '2026-11-20T10:00:00Z' }));
+      TestBed.inject(SpielgefuehlService).melden({
+        stufe: null,
+        mit_anzeigename: null,
+        ranglistenname: null,
+        anzeigename: null,
+        abzeichen_hinweis: null,
+        aktueller_wortlaut: { stufen: [], namenswahl: {} } as any,
+      });
+      fixture.detectChanges();
+
+      const anker = el().querySelector('#spielgefuehl')!;
+      expect(anker.getAttribute('data-testid')).toBe('spielgefuehl-offen');
+      expect(anker.querySelector('a')!.getAttribute('href')).toBe('/fortschritt');
+      expect(el().querySelector('app-spielgefuehl')).toBeNull();
+    });
   });
 });

@@ -107,6 +107,15 @@ export class EinwilligungComponent implements OnInit {
     inject(SpielgefuehlService).stand$.pipe(map((stand) => !!stand && stand.stufe !== null)),
     { initialValue: false },
   );
+  /**
+   * Paket Spielgefühl an, aber noch keine Stufe gewählt: Der Link „Spielgefühl und Einwilligungen ändern oder
+   * ausschalten“ aus „Meine Beiträge“ landet trotzdem auf einem Anker, mit dem Weg zur Frage.
+   */
+  readonly spielgefuehlOffen = toSignal(
+    inject(SpielgefuehlService).stand$.pipe(map((stand) => !!stand && stand.stufe === null)),
+    { initialValue: false },
+  );
+  readonly fortschrittPfad = ROUTES.FORTSCHRITT;
   private punkteEingewilligt = false;
 
   constructor(

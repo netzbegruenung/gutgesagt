@@ -13,6 +13,25 @@
   margin-top: 0;
 }
 
+/* Ohne gewaehlte Stufe: kleine Karte wie die der Stufe (app-spielgefuehl), nur ein Satz */
+.spielgefuehl-offen {
+  margin-bottom: 24px;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid var(--feldrand);
+  border-radius: var(--border-radius-medium);
+  background: var(--flaeche);
+  font-size: 14px;
+}
+
+.spielgefuehl-offen p {
+  margin: 0;
+}
+
+.spielgefuehl-offen a {
+  color: var(--akzent-schrift);
+  font-weight: 600;
+}
+
 .haekchen {
   display: block;
   margin: 16px 0 4px;

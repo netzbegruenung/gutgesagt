@@ -5,6 +5,10 @@
 <div id="spielgefuehl" class="spielgefuehl-einstellung" *ngIf="spielgefuehlGewaehlt()">
   <app-spielgefuehl modus="stand"></app-spielgefuehl>
 </div>
+<!-- Noch keine Stufe: derselbe Anker mit dem Weg zur Frage auf „Fortschritt“ (Link aus „Meine Beiträge“) -->
+<div id="spielgefuehl" class="spielgefuehl-einstellung spielgefuehl-offen" *ngIf="spielgefuehlOffen()" data-testid="spielgefuehl-offen">
+  <p>Spielgefühl hast du noch nicht gewählt. Das geht auf der Seite <a [routerLink]="fortschrittPfad">Fortschritt</a>.</p>
+</div>
 <mat-card class="einwilligung">
   <mat-card-header>
     <mat-card-title>{{ nbNoetig && (zustand === 'frage' || zustand === 'sendet') ? texte.titel : 'Einwilligung' }}</mat-card-title>

@@ -414,12 +414,12 @@ describe('MeineBeitraegeComponent', () => {
     ['mit Spielgefühl „Aus“', 'aus', [true]],
     ['mit Spielgefühl „Nur für mich“', 'fuer_mich', [true]],
   ] as const) {
-    it(`zeigt immer „Spielgefühl ändern oder ausschalten“ und „Meine Teams“ (${fall})`, async () => {
+    it(`zeigt immer „Spielgefühl und Einwilligungen ändern oder ausschalten“ und „Meine Teams“ (${fall})`, async () => {
       spielStand = new BehaviorSubject<any>(spiel === null ? null : { stufe: spiel, mit_anzeigename: null, aktueller_wortlaut: { stufen: [], namenswahl: {} } });
       await erstellen(beitraege.map(() => beitrag()));
 
       const spielgefuehl = fixture.nativeElement.querySelector('[data-testid="spielgefuehl-aendern"]') as HTMLAnchorElement;
-      expect(spielgefuehl.textContent!.trim()).toBe('Spielgefühl ändern oder ausschalten');
+      expect(spielgefuehl.textContent!.trim()).toBe('Spielgefühl und Einwilligungen ändern oder ausschalten');
       expect(spielgefuehl.getAttribute('href')).toBe('/einwilligung#spielgefuehl');
       const teams = fixture.nativeElement.querySelector('[data-testid="zu-meinen-teams"]') as HTMLAnchorElement;
       expect(teams.textContent!.trim()).toBe('Meine Teams');

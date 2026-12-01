@@ -83,6 +83,10 @@ export class FortschrittComponent implements OnInit {
    * Dann steht der Bereich auch ohne Teams da, mit einem Satz statt einer leeren Seite.
    */
   private teamsGewuenscht = false;
+  /** Die Teams-Abfrage hat sicher geantwortet (Stand oder 404/401/403); vorher kein Satz. */
+  teamsBekannt = false;
+  /** Die Karte „Meine Teams“ meldet, dass sie nichts zeigt (etwa nach dem letzten Verlassen). */
+  teamsKarteLeer = false;
   /** null: noch keiner gewählt, dann der Start je Stufe (startTab). */
   private tab: FortschrittTab | null = null;
   private readonly geoeffnet = new Set<FortschrittTab>();
@@ -130,9 +134,16 @@ export class FortschrittComponent implements OnInit {
       .subscribe({
         next: (stand) => {
           this.teamsDa = stand.teams_aktiv !== false || stand.teams.length > 0;
+          this.teamsBekannt = true;
           this.cdr.markForCheck();
         },
-        error: () => undefined,
+        // Nur ein sicheres „gibt es nicht“ heißt keine Teams; bei 5xx oder Netzfehler kein Satz
+        error: (fehler: { status?: number } | null) => {
+          if (fehler?.status === 404 || fehler?.status === 401 || fehler?.status === 403) {
+            this.teamsBekannt = true;
+            this.cdr.markForCheck();
+          }
+        },
       });
     this.fortschritt.aktualisieren(true);
   }
@@ -155,7 +166,7 @@ export class FortschrittComponent implements OnInit {
     return this.stand === null && this.punkteBekannt && !this.punkteAn && !this.teamsDa;
   }
 
-  /** Stufe „Nur für mich“: Der Reiter Rangliste sagt, wie man mitspielt. */
+  /** Stufe „Nur für mich“: Statt der Rangliste steht, wie man mitspielt. */
   get ohneRangliste(): boolean {
     return this.stand?.stufe === 'fuer_mich';
   }
@@ -179,6 +190,17 @@ export class FortschrittComponent implements OnInit {
   get aktiverTab(): FortschrittTab {
     const tab = this.tab;
     return tab !== null && this.tabs.some((t) => t.wert === tab) ? tab : this.startTab;
+  }
+
+  /** Im Reiter Teams statt der Karte ein Satz: sicher keine Teams oder die Karte meldet leer. */
+  get teamsLeer(): boolean {
+    return this.teamsBekannt && (!this.teamsDa || this.teamsKarteLeer);
+  }
+
+  /** Meldung der Karte „Meine Teams“, ob sie etwas zeigt. */
+  teamsKarteGemeldet(sichtbar: boolean): void {
+    this.teamsKarteLeer = !sichtbar;
+    this.cdr.markForCheck();
   }
 
   /** Der Bereich steht in diesem Stand zur Verfügung. */

@@ -457,6 +457,7 @@ test.describe('Teams über Einladungslinks', () => {
     // Ohne Schalter keine Karte „Meine Teams“
     await page.goto('/fortschritt?tab=teams');
     await expect(page.getByTestId('meine-teams')).toHaveCount(0);
+    await expect(page.getByTestId('teams-leer')).toHaveText('Du bist gerade in keinem Team.');
   });
 
   test('Schalter teams aus mit eigener Mitgliedschaft: „Meine Teams“ mit Verlassen', async ({ page, bild }) => {
@@ -478,5 +479,6 @@ test.describe('Teams über Einladungslinks', () => {
     // Neu geladen: der Server antwortet ohne eigene Mitgliedschaft mit 404, die Karte bleibt weg
     await page.reload();
     await expect(page.getByTestId('meine-teams')).toHaveCount(0);
+    await expect(page.getByTestId('teams-leer')).toHaveText('Du bist gerade in keinem Team.');
   });
 });
