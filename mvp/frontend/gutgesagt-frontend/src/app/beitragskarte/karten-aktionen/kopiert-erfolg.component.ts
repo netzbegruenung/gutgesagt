@@ -35,6 +35,8 @@ import {
   JA_GEPOSTET,
 } from './gepostet-texte';
 import { EINLADUNG_EINLOESEN, EINLADUNG_PFAD } from '../../shared/einladung/einladung-weg';
+import { DANKE_KNOPF } from '../../shared/wirkung-texte';
+import { DankeKnopfComponent, DankeZustand } from './danke-knopf.component';
 
 /**
  * So lange nach dem Kopieren gilt das Zurückkommen erst als Rückkehr: Wer kurz nach dem
@@ -78,7 +80,7 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
 @Component({
   selector: 'app-kopiert-erfolg',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule],
+  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, DankeKnopfComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div #rahmen class="kopiert-erfolg-rahmen" [class.sichtbar]="sichtbar">
@@ -87,8 +89,9 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
           <div class="kopiert-erfolg" *ngIf="sichtbar">
             <p class="erfolg-satz" *ngIf="erfolgstext; else schlicht">
               {{ erfolg }} <span aria-hidden="true">{{ zeichen }}</span>
-              <ng-container *ngIf="nutzungText as n">&ngsp;<span class="erfolg-nutzung">{{ n }}</span></ng-container>
             </p>
+            <!-- Eigene Zeile (Sebastian 01.12.): Kopfzeile und Nutzung nicht in einem Satzband -->
+            <p class="erfolg-nutzung" *ngIf="erfolgstext && nutzungText as n">{{ n }}</p>
             <ng-template #schlicht><p class="erfolg-satz">{{ kopiertSchlicht }}</p></ng-template>
             <p class="erfolg-tonlage" *ngIf="erfolgstext && tonlage as t">
               {{ t.frage }}&ngsp;<a class="erfolg-tonlage-link" [routerLink]="[beitragPfad, andereTonlage!.id]">{{ t.link }}</a>
@@ -96,9 +99,13 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
             <p class="erfolg-gepostet-frage" *ngIf="gepostet === 'frage' || gepostet === 'sendet'">{{ frageText }}</p>
           </div>
         </div>
-        <!-- Ausserhalb der Status-Region: Knopf und Dank sollen beim Erscheinen nicht mit angesagt werden -->
-        <div class="erfolg-gepostet" *ngIf="sichtbar && gepostet !== 'aus'">
-          <button #jaKnopf mat-flat-button type="button" class="ja-gepostet"
+        <!--
+            Ausserhalb der Status-Region: Knöpfe und Dank sollen beim Erscheinen nicht mit angesagt werden.
+            Beide Aktionen nach dem Kopieren in einer Zeile (Sebastian 01.12.), getrennt und freiwillig:
+            „Ja, gepostet“ sagt kein Danke und umgekehrt. Am Handy untereinander in voller Breite.
+        -->
+        <div class="erfolg-aktionen" *ngIf="sichtbar && (gepostet !== 'aus' || danke)">
+          <button #jaKnopf mat-flat-button type="button" class="ja-gepostet" *ngIf="gepostet !== 'aus'"
                   [attr.aria-disabled]="gepostet === 'frage' ? null : 'true'"
                   [class.ja-gepostet--fertig]="gepostet === 'gemeldet'"
                   [class.ja-gepostet--rueckkehr]="leuchtet"
@@ -106,6 +113,7 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
             <mat-icon aria-hidden="true" *ngIf="gepostet === 'gemeldet'">check</mat-icon>
             <span>{{ gepostet === 'gemeldet' ? gemeldet : jaGepostetWort }}</span>
           </button>
+          <app-danke-knopf *ngIf="danke" [zustand]="danke" [beschriftung]="dankeBeschriftung" [imKasten]="true"></app-danke-knopf>
         </div>
         <!-- Dank, oder nach einem Fehler der Hinweis, es noch einmal zu versuchen -->
         <p class="erfolg-gepostet-dank" *ngIf="sichtbar" role="status">{{ dankZeile }}</p>
@@ -172,8 +180,22 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
       .erfolg-gepostet-frage {
         margin-top: var(--spacing-sm) !important;
       }
-      .erfolg-gepostet {
+      .erfolg-aktionen {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--spacing-sm);
         margin-top: var(--spacing-sm);
+      }
+      /* Am Handy untereinander, jede Aktion in voller Breite */
+      @media (max-width: 599.98px) {
+        .erfolg-aktionen {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .erfolg-aktionen .ja-gepostet {
+          width: 100%;
+        }
       }
       /* Voller Knopf in der Markenfarbe wie „Kopieren“, auch im Dunkelmodus nicht aufgehellt */
       .ja-gepostet {
@@ -262,6 +284,13 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
   @Input() kopierLauf = 0;
   /** Ohne Konto (#799): der Rückkehr-Hinweis ohne „zählt mit“. */
   @Input() ohneKonto = false;
+  /**
+   * „Danke an die Autorin“ dieser Karte, solange der Kasten steht (Kopier-Moment 01.12.):
+   * dann hier neben „Ja, gepostet“ statt unter der Aktionsleiste; null ohne Danke-Knopf.
+   */
+  @Input() danke: DankeZustand | null = null;
+  /** Die Beschriftung des Danke-Knopfs, mit Vornamen, wo die Karte einen zeigt. */
+  @Input() dankeBeschriftung = DANKE_KNOPF;
   @Output() schliessen = new EventEmitter<void>();
   /** „Ja, gepostet“ getippt; melden und danken macht die Aktionsleiste. */
   @Output() jaGepostet = new EventEmitter<void>();

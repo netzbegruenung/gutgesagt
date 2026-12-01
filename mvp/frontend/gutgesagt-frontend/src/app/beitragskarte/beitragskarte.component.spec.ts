@@ -212,6 +212,30 @@ describe('BeitragskarteComponent', () => {
       expect(element('.karte-meta').textContent).toContain('Von: Kim G.');
     });
 
+    it('gibt der Aktionsleiste den Vornamen fürs Danke, nie am eigenen Beitrag und nie ein Kürzel', () => {
+      const daten = ausSuchergebnis(paket('commentary_result'));
+      zeigen({ ...daten, autorName: 'Kim G.' });
+      expect(aktionen().autorVorname).toBe('Kim');
+
+      zeigen({ ...daten, autorName: 'K. Grün' });
+      expect(aktionen().autorVorname).toBeNull();
+
+      zeigen({ ...daten, autorName: 'Grüne Jugend Köln' });
+      expect(aktionen().autorVorname).toBeNull();
+
+      zeigen({ ...daten, autorName: 'OV Pankow' });
+      expect(aktionen().autorVorname).toBeNull();
+
+      zeigen({ ...daten, autorName: 'Kim' });
+      expect(aktionen().autorVorname).toBe('Kim');
+
+      zeigen(daten);
+      expect(aktionen().autorVorname).toBeNull();
+
+      zeigen({ ...daten, autor: 'test-user', eigen: true, autorName: 'Kim Grün' });
+      expect(aktionen().autorVorname).toBeNull();
+    });
+
     it('nennt den eigenen Beitrag "Du", nicht die eigene Kennung', () => {
       const daten = ausSuchergebnis(paket('commentary_result'));
       zeigen({ ...daten, autor: 'test-user', eigen: true, autorName: 'Kim Grün' });

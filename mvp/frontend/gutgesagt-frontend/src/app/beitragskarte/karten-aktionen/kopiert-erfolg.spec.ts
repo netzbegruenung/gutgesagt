@@ -151,6 +151,15 @@ describe('Erfolgstext nach dem Kopieren - Karte (#785)', () => {
     expect(text).not.toContain('genutzt');
   });
 
+  it('die Nutzung steht in einer eigenen Zeile unter dem Erfolgssatz (Sebastian 01.12.)', () => {
+    component.nutzung = 0;
+    kopieren();
+
+    expect(erfolg()!.querySelector('.erfolg-satz')!.textContent).not.toContain('Deine Kopie');
+    const zeile = erfolg()!.querySelector('p.erfolg-nutzung')!;
+    expect(zeile.textContent!.trim()).toBe('Deine Kopie ist die erste.');
+  });
+
   it('am eigenen Beitrag bei 0 Nutzungen nur der Erfolgssatz', () => {
     component.nutzung = 0;
     component.eigeneStimmeImZaehler = false;
