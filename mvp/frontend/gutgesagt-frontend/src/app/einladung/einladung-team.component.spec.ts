@@ -227,7 +227,7 @@ describe('EinladungComponent mit Team', () => {
         'Willkommen im Team',
         'BDK 26 Berlin',
         'Du wärst Nr. 37',
-        'Gut gesagt: gute Antworten für Debatten im Netz.',
+        'Gut gesagt: gute Antworten fürs Netz.',
       ]);
       expect(held.querySelector('.team-nummer-badge')!.textContent!.trim()).toBe('Du wärst Nr. 37');
       // Der Bereich heißt nach dem Team, die Knöpfe nach der Frage
@@ -472,7 +472,7 @@ describe('EinladungComponent mit Team', () => {
       expect(el().textContent).toContain('Zu meinen Teams');
     });
 
-    it('macht nach dem Beitreten „Antwort finden“ zum Hauptknopf, „Zu meinen Teams“ zum zweiten (UX-Review 25.11.)', () => {
+    it('macht nach dem Beitreten „Antwort suchen“ zum Hauptknopf, „Zu meinen Teams“ zum zweiten (UX-Review 25.11.)', () => {
       starten('Code123');
       pruefen({ einloesbar: true, team: team() }, true);
       klick('team-ja');
@@ -482,7 +482,7 @@ describe('EinladungComponent mit Team', () => {
       fixture.detectChanges();
 
       const knoepfe = Array.from(el().querySelectorAll<HTMLAnchorElement>('.team-knoepfe a'));
-      expect(knoepfe.map((k) => k.textContent?.trim())).toEqual(['Antwort finden', 'Zu meinen Teams']);
+      expect(knoepfe.map((k) => k.textContent?.trim())).toEqual(['Antwort suchen', 'Zu meinen Teams']);
       expect(knoepfe[0].hasAttribute('mat-raised-button')).toBeTrue();
       expect(knoepfe[0].getAttribute('href')).toBe('/search#suchen');
       expect(knoepfe[1].hasAttribute('mat-stroked-button')).toBeTrue();
@@ -517,7 +517,7 @@ describe('EinladungComponent mit Team', () => {
       expect(el().querySelector('[data-testid="team-ergebnis"]')?.textContent?.trim()).toBe('Du bist schon dabei (Nr. 12)');
       expect(el().textContent).toContain('zählt für dich nicht noch einmal');
       // Auch hier zuerst die Suche
-      expect(el().querySelector('.team-knoepfe a')?.textContent?.trim()).toBe('Antwort finden');
+      expect(el().querySelector('.team-knoepfe a')?.textContent?.trim()).toBe('Antwort suchen');
     });
 
     it('zeigt „schon dabei“ ohne Frage und ohne Anfrage, wenn /pruefen die eigene Nummer kennt', () => {

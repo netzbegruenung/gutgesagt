@@ -39,7 +39,7 @@ export const SCHREIBHILFEN: readonly Schreibhilfe[] = [
  */
 export const SELBST_PRUEFEN: readonly string[] = [
   'Ein Gedanke je Beitrag. Hast du noch einen, schreib lieber einen zweiten Beitrag.',
-  'Bestätige die Behauptung nicht mit deinem Argument, sondern zeig, was wirklich dahintersteckt.',
+  'Bestätige die Aussage nicht mit deinem Argument, sondern zeig, was wirklich dahintersteckt.',
   'Jede Zahl mit einer Quelle, die du selbst geöffnet hast und die genau das sagt. Das Gegenlesen merkt nur, wenn die Herkunft ganz fehlt.',
   'Zahlen, die bald veralten (Gesetze, Jahreswerte), lieber weglassen.',
   'Schreib wie eine Nachbarin, nicht wie eine Partei. Das Gegenlesen erkennt nur einfache Fälle wie „die Grünen fordern“.',

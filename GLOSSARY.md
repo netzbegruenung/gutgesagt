@@ -221,7 +221,7 @@ Die Art eines Beitrags. Sie bestimmt, welche Felder er hat und wie er angezeigt 
 _Avoid_: Content-Typ, Inhaltsart, Kategorie
 
 **Aussage**:
-Eine Behauptung oder Frage aus der Debatte, auf die man eine gute Antwort braucht, etwa ein Vorwurf gegen grüne Politik oder „Wie erkläre ich die Wärmepumpe?“. In der Oberfläche heißt sie „Aussage“ (Entscheidung 01.12.2026); wo das Wort steif wirkt, steht die Aufforderung ohne Substantiv („Was hat dich zuletzt geärgert?“, „Antwort finden“). Werbung darf umgangssprachlich „Spruch“ sagen; der Name „Saal-Spruch“ bleibt.
+Eine Behauptung oder Frage aus der Debatte, auf die man eine gute Antwort braucht, etwa ein Vorwurf gegen grüne Politik oder „Wie erkläre ich die Wärmepumpe?“. In der Oberfläche heißt sie „Aussage“ (Entscheidung 01.12.2026); wo das Wort steif wirkt, steht die Aufforderung ohne Substantiv („Was hat dich zuletzt geärgert?“, „Antwort suchen“). Werbung darf umgangssprachlich „Spruch“ sagen; der Name „Saal-Spruch“ bleibt.
 _Avoid_: Statement, These, Angriff, Spruch (in der App; nur in Werbung)
 
 **Aussagekarte**:
@@ -456,7 +456,7 @@ Eine Aussage ohne Kommentar, auch eine, nach der mindestens zwei Personen ohne T
 _Avoid_: Offene Aussage (offen ist eine Stufe eines Einwurfs), Wunsch, Anfrage, Spruch ohne Antwort, Lücke (nur noch im Ausruf „Lücke zu“), Brachfläche
 
 **Gartenansicht**:
-Die Seite „Themen im Überblick“ (#783): je Thema eine Kachel mit Motiv und Name, der Zahl der Antworten (sichtbare Kommentare) und der Zahl der unbeantworteten Aussagen, für alle. Besucher sehen nur Zahlen; den Wortlaut zeigt weiter nur „Hier fehlt eine Antwort“. Die Oberfläche spricht Sachsprache („Thema“, „Antworten“, „ohne Antwort“), der Garten ist nur Deko (🌱, Keim, Pflanzen-Avatare, „ein Stück grüner“; Entscheidung 01.12.2026). Die Code-Namen `garten`, `Beet` und `brachflaeche` bleiben intern. Basisfunktion.
+Die Seite „Themen im Überblick“ (#783): je Thema eine Kachel mit Motiv und Name, der Zahl der Antworten (sichtbare Kommentare) und der Zahl der unbeantworteten Aussagen, für alle. Besucher sehen nur Zahlen; den Wortlaut zeigt weiter nur „Hier fehlt eine Antwort“. Die Oberfläche spricht Sachsprache („Thema“, „Antworten“, „ohne Antwort“), der Garten ist nur Deko (🌱, Keim, Pflanzen-Avatare, „ein Stück grüner“; Entscheidung 01.12.2026). Die Code-Namen `garten`, `Beet` und `brachflaeche` bleiben intern; einzige Ausnahme ist „im Beet“ im Satz zur geschafften Team-Quest (siehe Team-Quest). Basisfunktion.
 _Avoid_: Lagekarte, Karte, Dashboard
 
 **Nächster Schritt**:
@@ -689,7 +689,7 @@ Der eigene Bereich von Gut gesagt im Identitätsdienst Keycloak, der Realm „gu
 _Avoid_: Mandant, Tenant, Keycloak (für den Realm allein)
 
 **Einladung**:
-Ein Link, mit dem Personen ohne Netzbegrünung-Mitgliedschaft selbst ein Konto in Gut gesagt anlegen: Vor- und Nachname und Mail-Adresse eingeben, Passwort über die Mail von Keycloak festlegen (der Link bestätigt dabei die Adresse), danach anmelden. Nach dem Anmelden (und der Frage nach Nutzungsbedingungen und Einwilligung) begrüßt die App mit einem Satz zum Gewinn und dem Knopf „Erste Antwort finden“, der ins Suchfeld der Startseite führt; bei einem Teamlink steht nach dem Teamergebnis derselbe Knopf als „Antwort finden“ vor „Zu meinen Teams“. Ein Admin legt sie im Admin-Dashboard an, mit einer Notiz für Admins (wofür sie ist, ohne Namen; nicht zu verwechseln mit dem Hinweis an einem Einwurf), der Zahl erlaubter Einlösungen und dem letzten gültigen Tag, und kann sie ab- und wieder einschalten. Gruppenlink und persönlicher Link sind dieselbe Einladung mit anderen Zahlen. Trägt sie zusätzlich ein Team, ist sie ein Teamlink. Gezählt wird nur, wie oft sie eingelöst wurde, auch für eine Adresse, die schon ein Konto hat; von wem, steht nirgends. Ein Konto aus einer Einladung, für das nie ein Passwort gesetzt wurde (Link nie geöffnet oder danach abgebrochen), wird nach der Frist im Löschkonzept gelöscht.
+Ein Link, mit dem Personen ohne Netzbegrünung-Mitgliedschaft selbst ein Konto in Gut gesagt anlegen: Vor- und Nachname und Mail-Adresse eingeben, Passwort über die Mail von Keycloak festlegen (der Link bestätigt dabei die Adresse), danach anmelden. Nach dem Anmelden (und der Frage nach Nutzungsbedingungen und Einwilligung) begrüßt die App mit einem Satz zum Gewinn und dem Knopf „Erste Antwort suchen“, der ins Suchfeld der Startseite führt; bei einem Teamlink steht nach dem Teamergebnis derselbe Knopf als „Antwort suchen“ vor „Zu meinen Teams“. Ein Admin legt sie im Admin-Dashboard an, mit einer Notiz für Admins (wofür sie ist, ohne Namen; nicht zu verwechseln mit dem Hinweis an einem Einwurf), der Zahl erlaubter Einlösungen und dem letzten gültigen Tag, und kann sie ab- und wieder einschalten. Gruppenlink und persönlicher Link sind dieselbe Einladung mit anderen Zahlen. Trägt sie zusätzlich ein Team, ist sie ein Teamlink. Gezählt wird nur, wie oft sie eingelöst wurde, auch für eine Adresse, die schon ein Konto hat; von wem, steht nirgends. Ein Konto aus einer Einladung, für das nie ein Passwort gesetzt wurde (Link nie geöffnet oder danach abgebrochen), wird nach der Frist im Löschkonzept gelöscht.
 _Avoid_: Einladungscode, Registrierungslink, Invite, Gutschein
 
 **Warteliste**:

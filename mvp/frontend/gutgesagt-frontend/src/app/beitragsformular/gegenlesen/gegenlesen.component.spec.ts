@@ -180,7 +180,7 @@ describe('GegenlesenComponent', () => {
     expect(fragen()).toEqual([
       'Steht jede Zahl genau so in der Quelle?',
       'Ein Gedanke?',
-      'Bestätigt dein Argument die Behauptung?',
+      'Bestätigt dein Argument die Aussage?',
     ]);
   }));
 

@@ -30,11 +30,11 @@ describe('WillkommenComponent', () => {
     expect(text).not.toMatch(/beitragen|schreiben|verfehlt/i);
   });
 
-  it('hat genau einen Hauptknopf „Erste Antwort finden“ zur Startseite mit Fokus ins Suchfeld', () => {
+  it('hat genau einen Hauptknopf „Erste Antwort suchen“ zur Startseite mit Fokus ins Suchfeld', () => {
     const knoepfe = el().querySelectorAll('a[mat-raised-button], a[mat-stroked-button], button');
     expect(knoepfe.length).toBe(1);
     const knopf = el().querySelector<HTMLAnchorElement>('[data-testid="erster-spruch"]')!;
-    expect(knopf.textContent?.trim()).toBe('Erste Antwort finden');
+    expect(knopf.textContent?.trim()).toBe('Erste Antwort suchen');
     expect(knopf.getAttribute('href')).toBe('/search#suchen');
   });
 

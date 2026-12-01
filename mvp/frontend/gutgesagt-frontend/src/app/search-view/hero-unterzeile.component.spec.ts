@@ -107,7 +107,7 @@ describe('HeroUnterzeileComponent', () => {
     fixture.detectChanges();
 
     expect(text()).toBe('800 Antworten, 10 neu diese Woche – ist deine die nächste?');
-    // Die Zahl der Sprüche fällt weg, das Pflänzchen auch
+    // Die Zahl der Aussagen fällt weg, das Pflänzchen auch
     expect(text()).not.toMatch(/Spr(u|ü)ch/);
     expect(text()).not.toContain('\u{1F331}');
     const link = beitragenLink()!;

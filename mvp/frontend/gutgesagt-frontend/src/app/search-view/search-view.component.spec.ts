@@ -197,7 +197,7 @@ describe('SearchViewComponent mit Anker #recent-content', () => {
 });
 
 describe('SearchViewComponent mit Anker #suchen', () => {
-  it('setzt den Fokus ins Suchfeld und nimmt das Fragment aus der Adresse, nach „Antwort finden“ (UX-Review 25.11., Vorschlag 5)', () => {
+  it('setzt den Fokus ins Suchfeld und nimmt das Fragment aus der Adresse, nach „Antwort suchen“ (UX-Review 25.11., Vorschlag 5)', () => {
     TestBed.configureTestingModule({
       providers: [
         provideAnimations(),

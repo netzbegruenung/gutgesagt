@@ -52,7 +52,7 @@ export const GEPOSTET_OHNE_KONTO_DANK = 'Danke! Schön, dass du öffentlich kont
  */
 export const GEPOSTET_WEITER = 'Noch etwas, das dich ärgert?';
 /** Der Link dazu: auf die Startseite, Fokus ins Suchfeld. */
-export const GEPOSTET_WEITER_LINK = 'Antwort finden';
+export const GEPOSTET_WEITER_LINK = 'Antwort suchen';
 
 /**
  * Ohne Konto darunter ein leiser Weg ins Konto (Rundgang 2, V13, Entscheidung Sebastian

@@ -6,7 +6,7 @@
  * Datenschutzerklärung nennt ihn als Beispiel („Ton bei Erfolgen“), Rechtstexte sind bis
  * dahin eingefroren. Die Stelle „[Hier …]“ im Text heisst seit 13.11. „Platzhalter“.
  */
-export const LUECKE = { einzahl: 'Lücke', mehrzahl: 'Lücken' } as const;
+export const LUECKE = { einzahl: 'Lücke' } as const;
 
 /** „Lücke zu.“ auf der Ergebnisseite. */
 export const LUECKE_ZU = `${LUECKE.einzahl} zu.`;

@@ -30,7 +30,7 @@ export const ZEITRAUM = 'letzte 7 Tage';
 
 /** Eine Kachel im Block: was neu ist und wohin es fuehrt. */
 export interface NeuesEintrag {
-  /** Grosse Zahl auf der Kachel, an der Grenze der Lueckenliste etwa „50+“. */
+  /** Grosse Zahl auf der Kachel, an der Grenze der Liste „Hier fehlt eine Antwort“ etwa „50+“. */
   zahl: string;
   /** Kurzer sichtbarer Text unter der Zahl. */
   wort: string;

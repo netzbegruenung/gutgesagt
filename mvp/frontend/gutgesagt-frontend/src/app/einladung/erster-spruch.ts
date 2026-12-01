@@ -8,14 +8,14 @@ import { SUCHFELD_FOKUS_FRAGMENT } from '../naechster-schritt/naechster-schritt'
  * (/willkommen). Kein Rechtstext: Er steht nach Beitritt und Konto, nicht vor einer Frage.
  */
 export const ERSTER_SPRUCH = {
-  satz: 'Was hat dich zuletzt geärgert? Tipp es ein, oft findest du in Sekunden eine Antwort zum Kopieren.',
+  satz: 'Was hat dich zuletzt geärgert? Tipp es ein: Oft findest du in Sekunden eine Antwort zum Kopieren.',
   /**
    * Nach dem Teambeitritt: neutral, denn viele treten mit einem Konto bei, mit dem sie schon
    * gesucht haben (Teamlink an Bestehende, „Du bist schon dabei“).
    */
-  knopf: 'Antwort finden',
+  knopf: 'Antwort suchen',
   /** Auf /willkommen: Dort steht nur, wer gerade ein Konto aus einer Einladung angelegt hat. */
-  knopfNeuesKonto: 'Erste Antwort finden',
+  knopfNeuesKonto: 'Erste Antwort suchen',
   /** Die Startseite; das Fragment setzt dort den Fokus ins Suchfeld (search-view). */
   ziel: ROUTES.SEARCH,
   fragment: SUCHFELD_FOKUS_FRAGMENT,

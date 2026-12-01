@@ -122,7 +122,7 @@ describe('Gartenansicht (#783)', () => {
       expect(adresse.searchParams.get(SUCHTEXT_PARAM)).toBe('Klima');
     });
 
-    it('gibt Angemeldeten bei Sprüchen ohne Antwort den Weg zur gefilterten Liste', () => {
+    it('gibt Angemeldeten bei Aussagen ohne Antwort den Weg zur gefilterten Liste', () => {
       const fixture = starten(true);
       http.expectOne(URL).flush({ beete: BEETE });
       fixture.detectChanges();

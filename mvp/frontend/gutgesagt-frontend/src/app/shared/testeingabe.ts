@@ -5,7 +5,7 @@ import { HOT_TAKES } from './startbeispiel';
  * nach der App fragen. Statt zu suchen zeigt die Ergebnisseite eine freundliche Karte mit
  * einem der Texte der Gruppe und dem Aufruf darunter. Gesucht wird dann nicht: Die Suche
  * legte sonst ihren Text als Aussage an, und „test“ oder „hallo“ landeten nach zwei
- * Personen als Lücke in „Hier fehlt eine Antwort“ (Testdaten auf Prod, 19.11.).
+ * Personen als Aussage ohne Antwort in „Hier fehlt eine Antwort“ (Testdaten auf Prod, 19.11.).
  *
  * Wörter und Texte stehen nur hier. Ein Wort gilt nur, wenn es die ganze Eingabe ist
  * (siehe normalisieren); „Testergebnis Corona“ oder „Hallo, die Grünen …“ suchen normal.
@@ -35,7 +35,7 @@ export const TESTEINGABEN: Readonly<Record<TesteingabeArt, TesteingabeGruppe>> =
     texte: [
       'Hallo zurück! \u{1F44B} Schön, dass du da bist. Was geht dir gerade nicht aus dem Kopf?',
       'Schön, dich zu sehen! Hier findest du Antworten auf das, was dich ärgert. Was war es zuletzt?',
-      'Hey, willkommen! Erzähl mal: Welcher Satz hat dich neulich kurz sprachlos gemacht?',
+      'Hey, willkommen! Erzähl mal: Was hast du neulich gelesen, das dich kurz sprachlos gemacht hat?',
     ],
   },
   frage: {

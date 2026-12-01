@@ -114,7 +114,7 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
         '4 Aussagen ohne Antwort in „Hier fehlt eine Antwort“',
       ]);
       expect(drei(1, 0, 0)[0].satz).toBe('1 Nutzung deiner Beiträge');
-      expect(drei(0, 0, 1)[0].satz).toBe('1 Aussage ohne Antwort: Lücke in „Hier fehlt eine Antwort“');
+      expect(drei(0, 0, 1)[0].satz).toBe('1 Aussage ohne Antwort in „Hier fehlt eine Antwort“');
       liste.forEach((e) => expect(e.satz).toContain(`${e.zahl} ${e.wort}`));
 
       const mitZeitraum = neuesListe({ nutzung_seit_letztem_besuch: 0, ausformulierte_einwuerfe: 2, neue_beitraege: 5 });

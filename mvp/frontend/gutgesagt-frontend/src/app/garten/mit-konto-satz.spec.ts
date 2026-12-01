@@ -26,7 +26,7 @@ describe('Vorschau mit Konto und Gartenansicht (#783)', () => {
   afterEach(() => TestBed.resetTestingModule());
 
   it('ergänzt den Satz ohne Schalter', () => {
-    expect(GARTEN_SATZ).toBe('Mit Konto kannst du Aussagen ohne Antwort beantworten.');
+    expect(GARTEN_SATZ).toBe('Mit Konto kannst du fehlende Antworten schreiben.');
     expect(seite(false).textContent).toContain(GARTEN_SATZ);
   });
 });
