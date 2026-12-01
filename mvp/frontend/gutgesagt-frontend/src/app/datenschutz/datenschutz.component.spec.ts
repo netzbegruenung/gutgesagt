@@ -589,15 +589,15 @@ describe('DatenschutzComponent', () => {
       );
       expect(text).toContain('Welche Einladung du genutzt hast, speichern wir nicht.');
       expect(text).toContain('Sagst du nein, speichern wir nichts davon');
-      expect(text).toContain('Deine Teams siehst nur du, in „Meine Beiträge“ unter „Meine Teams“.');
+      expect(text).toContain('Deine Teams siehst nur du, auf der Seite „Fortschritt“ im Reiter „Teams“.');
       expect(text).toContain('sehen je Team nur, wie viele dabei sind, keine Namen und keine Liste');
     });
 
-    it('Teams: Dauer nennt den Ort „Meine Teams“ in „Meine Beiträge“ (juristische Prüfung 28.11.2026)', () => {
+    it('Teams: Dauer nennt den Ort, Reiter „Teams“ auf „Fortschritt“ (juristische Prüfung 28.11. und 01.12.2026)', () => {
       const text = abschnitt('Teams').replace(/\s+/g, ' ');
 
       expect(text).toContain(
-        '(in „Meine Beiträge“ unter „Meine Teams“, „Team verlassen“; damit widerrufst du die Einwilligung für dieses Team, und wir löschen den Eintrag sofort)'
+        '(auf „Fortschritt“ im Reiter „Teams“, „Team verlassen“; damit widerrufst du die Einwilligung für dieses Team, und wir löschen den Eintrag sofort)'
       );
     });
 
@@ -1364,8 +1364,8 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     'du ihn selbst wählst. Sehen kann die Rangliste nur, wer selbst darin steht, und erst ab zehn ' +
     'Teilnehmenden: die ersten zehn und dein eigener Platz. Jede Antwort auf diese Frage speichern wir mit ' +
     'Zeitpunkt, Kennung des Wortlauts, deiner Namenswahl und deinem Ranglistennamen als Nachweis; Plätze ' +
-    'und Punkte speichern wir nicht, wir berechnen sie bei jedem Abruf. Widerrufst du unter „Meine ' +
-    'Beiträge“, stehst du ab dem nächsten Abruf nicht mehr darin. Zweck: dir zeigen, wo du in der Saison ' +
+    'und Punkte speichern wir nicht, wir berechnen sie bei jedem Abruf. Widerrufst du in den ' +
+    'Datenschutz-Einstellungen, stehst du ab dem nächsten Abruf nicht mehr darin. Zweck: dir zeigen, wo du in der Saison ' +
     'stehst. Rechtsgrundlage: deine ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a ' +
     'DSGVO). Dauer: die Antworten bis zur Löschung deines Kontos.';
   const ECHO_DANKE =

@@ -62,9 +62,10 @@ export const KURZFASSUNG_SAETZE: readonly KurzfassungSatz[] = [
   {
     // Wie man löscht und widerruft
     text:
-      'Jede Einwilligung kannst du jederzeit widerrufen: die zur Mitwirkung in den ' +
-      'Datenschutz-Einstellungen im Profilmenü, alle anderen unter „Meine Beiträge“. Dein ' +
-      'Konto kannst du jederzeit löschen.',
+      // Jura 01.12.2026: „Meine Teams“ steht seitdem auf „Fortschritt“
+      'Jede Einwilligung kannst du jederzeit widerrufen: alle in den Datenschutz-Einstellungen ' +
+      'im Profilmenü; ein Team verlässt du auf „Fortschritt“ im Reiter „Teams“ („Team ' +
+      'verlassen“). Dein Konto kannst du jederzeit löschen.',
     anker: KURZFASSUNG_ANKER.loeschen,
     linkText: 'Mehr dazu',
   },

@@ -1,7 +1,7 @@
-import { Component, Input } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, NEVER, Observable, of, throwError } from 'rxjs';
 
 import { FortschrittComponent } from './fortschritt.component';
 import { FortschrittStandService } from './fortschritt-navigation';
@@ -9,6 +9,8 @@ import { SpielgefuehlComponent } from '../meine-beitraege/spielgefuehl.component
 import { MeilensteineComponent } from '../meine-beitraege/meilensteine.component';
 import { PunkteComponent } from '../meine-beitraege/punkte.component';
 import { RanglisteComponent } from '../meine-beitraege/rangliste.component';
+import { MeineTeamsComponent } from '../meine-beitraege/meine-teams.component';
+import { MeineTeams, TeamsService } from '../services/teams.service';
 import { SpielgefuehlService } from '../services/spielgefuehl.service';
 import { UsageTrackingService } from '../services/usage-tracking.service';
 
@@ -23,18 +25,39 @@ class MeilensteineAttrappe {}
 class PunkteAttrappe {}
 @Component({ selector: 'app-rangliste', standalone: true, template: '' })
 class RanglisteAttrappe {}
+@Component({ selector: 'app-meine-teams', standalone: true, template: '' })
+class MeineTeamsAttrappe {
+  @Output() readonly sichtbarGemeldet = new EventEmitter<boolean>();
+}
 
 /**
- * Seite „Fortschritt“ (Sebastian 01.12.): Spielgefühl aus oder offen → die Wahl als Einladung;
- * an → Reiter Rangliste · Punkte · Meilensteine, die Wahl in den Datenschutz-Einstellungen.
+ * Seite „Fortschritt“ (Sebastian 01.12.): Spielgefühl aus oder offen → die Wahl als Einladung und
+ * darunter Teams; an → Reiter „Rangliste & Punkte“ · Teams · Meilensteine, die Wahl in den
+ * Datenschutz-Einstellungen.
  */
 describe('FortschrittComponent', () => {
   let fixture: ComponentFixture<FortschrittComponent>;
   let stand$: BehaviorSubject<any>;
   let neuerMeilenstein$: BehaviorSubject<boolean>;
+  let punkte$: BehaviorSubject<number | null>;
   let gesehen: jasmine.Spy;
   let tabParam: string | null;
   let params$: BehaviorSubject<any>;
+  /** Antwort von GET /teams/meine; Standard: Paket Teams an, keine eigenen Teams. */
+  let teamsAntwort: Observable<MeineTeams>;
+
+  function teams(felder: Partial<MeineTeams> = {}): Observable<MeineTeams> {
+    return of({
+      teams_aktiv: true,
+      aktuelle_saison: '2026',
+      oeffentlich_verfuegbar: false,
+      oeffentlich_zeigen: null,
+      oeffentlich_kennung: null,
+      oeffentlich_text: null,
+      teams: [],
+      ...felder,
+    });
+  }
 
   function stand(stufe: string | null): any {
     return { stufe, mit_anzeigename: null, aktueller_wortlaut: { stufen: [], namenswahl: {} } };
@@ -44,6 +67,7 @@ describe('FortschrittComponent', () => {
     stand$ = new BehaviorSubject<any>(anfang);
     params$ = new BehaviorSubject<any>(convertToParamMap(tabParam ? { tab: tabParam } : {}));
     neuerMeilenstein$ = new BehaviorSubject<boolean>(false);
+    punkte$ = new BehaviorSubject<number | null>(null);
     gesehen = jasmine.createSpy('meilensteineGesehen').and.callFake(() => neuerMeilenstein$.next(false));
     TestBed.configureTestingModule({
       imports: [FortschrittComponent],
@@ -52,22 +76,26 @@ describe('FortschrittComponent', () => {
         { provide: ActivatedRoute, useValue: { queryParamMap: params$ } },
         { provide: SpielgefuehlService, useValue: { stand$ } },
         { provide: UsageTrackingService, useValue: { punkteStatus: () => of({ aktiv: punkteAktiv, abzeichen_sichtbar: false }) } },
+        { provide: TeamsService, useValue: { meine: () => teamsAntwort } },
         {
           provide: FortschrittStandService,
-          useValue: { neuerMeilenstein$, aktualisieren: jasmine.createSpy('aktualisieren'), meilensteineGesehen: gesehen },
+          useValue: { neuerMeilenstein$, punkte$, aktualisieren: jasmine.createSpy('aktualisieren'), meilensteineGesehen: gesehen },
         },
       ],
     });
     TestBed.overrideComponent(FortschrittComponent, {
-      remove: { imports: [SpielgefuehlComponent, MeilensteineComponent, PunkteComponent, RanglisteComponent] },
-      add: { imports: [SpielgefuehlAttrappe, MeilensteineAttrappe, PunkteAttrappe, RanglisteAttrappe] },
+      remove: { imports: [SpielgefuehlComponent, MeilensteineComponent, PunkteComponent, RanglisteComponent, MeineTeamsComponent] },
+      add: { imports: [SpielgefuehlAttrappe, MeilensteineAttrappe, PunkteAttrappe, RanglisteAttrappe, MeineTeamsAttrappe] },
     });
     await TestBed.compileComponents();
     fixture = TestBed.createComponent(FortschrittComponent);
     fixture.detectChanges();
   }
 
-  beforeEach(() => (tabParam = null));
+  beforeEach(() => {
+    tabParam = null;
+    teamsAntwort = teams();
+  });
 
   function element(selektor: string): HTMLElement | null {
     return fixture.nativeElement.querySelector(selektor);
@@ -94,7 +122,7 @@ describe('FortschrittComponent', () => {
   });
 
   for (const stufe of [null, 'aus']) {
-    it(`zeigt bei Spielgefühl ${stufe ?? 'offen'} die Wahl als Frage, ohne Reiter`, async () => {
+    it(`zeigt bei Spielgefühl ${stufe ?? 'offen'} die Wahl als Frage und darunter Teams, ohne Reiterleiste`, async () => {
       await erstellen(stand(stufe));
 
       const karte = fixture.debugElement.query((d) => d.componentInstance instanceof SpielgefuehlAttrappe)
@@ -102,6 +130,9 @@ describe('FortschrittComponent', () => {
       expect(karte.modus).toBe('frage');
       expect(tabs().length).toBe(0);
       expect(element('app-punkte')).toBeNull();
+      // Teams hängen nicht am Spielgefühl (Sebastian 01.12.)
+      expect(sichtbar('app-meine-teams')).toBeTrue();
+      expect(element('#fortschritt-bereich-teams')!.getAttribute('role')).toBeNull();
     });
   }
 
@@ -116,13 +147,18 @@ describe('FortschrittComponent', () => {
     expect(element('[data-testid="spielgefuehl-aendern"]')).toBeNull();
   });
 
-  it('zeigt bei Stufe „Rangliste“ die Reiter Rangliste · Punkte · Meilensteine, Rangliste zuerst', async () => {
+  it('zeigt bei Stufe „Rangliste“ die Reiter „Rangliste & Punkte“ · Teams · Meilensteine, oben die Punkte', async () => {
     await erstellen(stand('rangliste'));
 
     expect(element('app-spielgefuehl')).toBeNull();
-    expect(tabs().map((t) => t.textContent!.trim())).toEqual(['Rangliste', 'Punkte', 'Meilensteine']);
-    expect(aktiv()).toBe('Rangliste');
+    expect(tabs().map((t) => t.textContent!.trim())).toEqual(['Rangliste & Punkte', 'Teams', 'Meilensteine']);
+    expect(aktiv()).toBe('Rangliste & Punkte');
+    expect(sichtbar('app-punkte')).toBeTrue();
     expect(sichtbar('app-rangliste')).toBeTrue();
+    // Erst die eigenen Punkte, dann die Rangliste
+    const bereich = element('#fortschritt-bereich-rangliste')!;
+    expect(Array.from(bereich.children).map((k) => k.tagName.toLowerCase())).toEqual(['app-punkte', 'app-rangliste']);
+    expect(element('app-meine-teams')).toBeNull();
     // Erst beim Öffnen geladen: Meilensteine gelten sonst als gesehen
     expect(element('app-meilensteine')).toBeNull();
     const link = element('[data-testid="spielgefuehl-aendern"]') as HTMLAnchorElement;
@@ -130,13 +166,24 @@ describe('FortschrittComponent', () => {
     expect(link.getAttribute('href')).toBe('/einwilligung#spielgefuehl');
   });
 
-  it('beginnt bei „Nur für mich“ mit Punkten; der Reiter Rangliste sagt, wie man mitspielt', async () => {
+  it('nennt die Punktzahl im Kopf der Seite, auch 0; ohne Punkte keine Zeile', async () => {
+    await erstellen(stand('fuer_mich'));
+    expect(element('[data-testid="fortschritt-punkte"]')).toBeNull();
+
+    punkte$.next(0);
+    fixture.detectChanges();
+    expect(element('[data-testid="fortschritt-punkte"]')?.textContent).toContain('Deine Punkte: 0');
+
+    punkte$.next(128);
+    fixture.detectChanges();
+    expect(element('[data-testid="fortschritt-punkte"]')?.textContent).toContain('Deine Punkte: 128');
+  });
+
+  it('zeigt bei „Nur für mich“ die Punkte und statt der Rangliste, wie man mitspielt', async () => {
     await erstellen(stand('fuer_mich'));
 
-    expect(aktiv()).toBe('Punkte');
+    expect(aktiv()).toBe('Rangliste & Punkte');
     expect(sichtbar('app-punkte')).toBeTrue();
-    tabs()[0].click();
-    fixture.detectChanges();
     expect(element('app-rangliste')).toBeNull();
     expect(element('[data-testid="rangliste-hinweis"]')!.textContent).toContain('In der Saison-Rangliste mitspielen');
   });
@@ -147,6 +194,81 @@ describe('FortschrittComponent', () => {
 
     expect(aktiv()).toBe('Meilensteine');
     expect(sichtbar('app-meilensteine')).toBeTrue();
+  });
+
+  it('führt alte Links auf den Reiter Punkte (?tab=punkte) zu „Rangliste & Punkte“', async () => {
+    tabParam = 'punkte';
+    await erstellen(stand('rangliste'));
+
+    expect(aktiv()).toBe('Rangliste & Punkte');
+  });
+
+  it('öffnet Teams aus der Adresse (?tab=teams), etwa nach dem Einlösen eines Teamlinks', async () => {
+    tabParam = 'teams';
+    await erstellen(stand('rangliste'));
+
+    expect(aktiv()).toBe('Teams');
+    expect(sichtbar('app-meine-teams')).toBeTrue();
+  });
+
+  describe('Teams', () => {
+    it('ohne Paket Teams und ohne eigene Teams kein Reiter Teams', async () => {
+      teamsAntwort = teams({ teams_aktiv: false });
+      await erstellen(stand('rangliste'));
+
+      expect(tabs().map((t) => t.textContent!.trim())).toEqual(['Rangliste & Punkte', 'Meilensteine']);
+      expect(element('#fortschritt-bereich-teams')).toBeNull();
+    });
+
+    it('ohne Paket, aber mit eigenen Teams: der Reiter bleibt zum Verlassen', async () => {
+      teamsAntwort = teams({ teams_aktiv: false, teams: [{ id: 't1' } as any] });
+      await erstellen(stand('rangliste'));
+
+      expect(tabs().map((t) => t.textContent!.trim())).toContain('Teams');
+    });
+
+    it('über ?tab=teams auch ohne Teams erreichbar, mit einem Satz statt leer (Jura 01.12.)', async () => {
+      teamsAntwort = teams({ teams_aktiv: false });
+      tabParam = 'teams';
+      await erstellen(stand('aus'));
+
+      expect(element('app-meine-teams')).toBeNull();
+      expect(element('[data-testid="teams-leer"]')!.textContent!.trim()).toBe('Du bist gerade in keinem Team.');
+    });
+
+    it('ein Fehler beim Laden blendet Teams aus, der Rest bleibt', async () => {
+      teamsAntwort = throwError(() => ({ status: 404 }));
+      await erstellen(stand(null));
+
+      expect(element('app-meine-teams')).toBeNull();
+      expect(element('app-spielgefuehl')).not.toBeNull();
+    });
+
+    it('sagt „in keinem Team“ erst nach einer sicheren Antwort, nicht beim Laden oder bei 5xx', async () => {
+      tabParam = 'teams';
+      teamsAntwort = NEVER;
+      await erstellen(stand('aus'));
+      expect(element('[data-testid="teams-leer"]')).toBeNull();
+      fixture.destroy();
+      TestBed.resetTestingModule();
+
+      teamsAntwort = throwError(() => ({ status: 502 }));
+      await erstellen(stand('aus'));
+      expect(element('[data-testid="teams-leer"]')).toBeNull();
+    });
+
+    it('zeigt den Satz, wenn die Karte nach dem letzten Verlassen leer meldet', async () => {
+      tabParam = 'teams';
+      await erstellen(stand('rangliste'));
+      const karte = fixture.debugElement.query((d) => d.componentInstance instanceof MeineTeamsAttrappe)
+        .componentInstance as MeineTeamsAttrappe;
+      expect(element('[data-testid="teams-leer"]')).toBeNull();
+
+      karte.sichtbarGemeldet.emit(false);
+      fixture.detectChanges();
+
+      expect(element('[data-testid="teams-leer"]')).not.toBeNull();
+    });
   });
 
   it('wechselt den Reiter, wenn die Adresse auf der Seite selbst wechselt (Snackbar „Ansehen“)', async () => {
@@ -211,7 +333,16 @@ describe('FortschrittComponent', () => {
       expect(element('[data-testid="spielgefuehl-aendern"]')).toBeNull();
     });
 
-    it('zeigt ohne eingeschaltete Punkte keine leeren Reiter, sondern einen Satz', async () => {
+    it('zeigt ohne eingeschaltete Punkte nur Teams, ohne Satz', async () => {
+      await erstellen(null, false);
+
+      expect(tabs().length).toBe(0);
+      expect(sichtbar('app-meine-teams')).toBeTrue();
+      expect(element('[data-testid="fortschritt-aus"]')).toBeNull();
+    });
+
+    it('zeigt ohne Punkte und ohne Teams keine leeren Reiter, sondern einen Satz', async () => {
+      teamsAntwort = teams({ teams_aktiv: false });
       await erstellen(null, false);
 
       expect(tabs().length).toBe(0);

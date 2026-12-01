@@ -1,15 +1,28 @@
 <section *ngIf="punkte" class="punkte" aria-labelledby="punkte-titel">
-    <h2 id="punkte-titel">Punkte <span class="punkte-zahl">{{ punkte.gesamt }}</span></h2>
+    <h2 id="punkte-titel">So setzen sich deine <span class="punkte-zahl">{{ punkte.gesamt }}</span> {{ punkte.gesamt === 1 ? 'Punkt' : 'Punkte' }} zusammen</h2>
     <p class="punkte-hinweis">
         <ng-container *ngIf="stufe !== 'rangliste'">Nur du siehst deine Punkte.</ng-container>
         <ng-container *ngIf="stufe === 'rangliste'">Stehst du unter den ersten zehn der Rangliste, sehen die anderen Mitspielenden deine Punkte der Saison.</ng-container>
         Die meisten gibt es, wenn andere deine Beiträge nutzen oder ihnen zustimmen.
     </p>
-    <ul class="punkte-stufen">
-        <li class="punkte-stufe" data-stufe="wirkung">Wirkung bei anderen: <span class="punkte-wert">{{ punkte.wirkung }}</span></li>
-        <li class="punkte-stufe" data-stufe="tun">Für Beiträge, Einwürfe und Bewertungen: <span class="punkte-wert">{{ punkte.tun }}</span></li>
-        <!-- Quests gibt es noch nicht (#354); die Stufe erscheint erst, wenn sie etwas bringt -->
-        <li *ngIf="punkte.quests" class="punkte-stufe" data-stufe="quests">Quests: <span class="punkte-wert">{{ punkte.quests }}</span></li>
+    <!-- Aufschluesselung des eigenen Stands (Sebastian 01.12.): nur Teilsummen, die der Server schon rechnet -->
+    <ul class="punkte-stufen" aria-labelledby="punkte-titel">
+        <li class="punkte-stufe" data-stufe="tun"><span class="punkte-wert">{{ tunOhneBewertungen }}</span> {{ punkte.bewertungen === undefined ? 'für Beiträge, Einwürfe und Bewertungen' : 'für Beiträge und Einwürfe' }}</li>
+        <li *ngIf="punkte.bewertungen !== undefined" class="punkte-stufe" data-stufe="bewertungen"><span class="punkte-wert">{{ punkte.bewertungen }}</span> für Bewertungen</li>
+        <!-- Quests erst, wenn sie etwas bringen (Schalter team_quests oder schon Punkte) -->
+        <li *ngIf="punkte.quests || punkte.regeln?.quests" class="punkte-stufe" data-stufe="quests"><span class="punkte-wert">{{ punkte.quests }}</span> für Quests</li>
+        <li class="punkte-stufe" data-stufe="wirkung"><span class="punkte-wert">{{ punkte.wirkung }}</span> für Wirkung bei anderen</li>
     </ul>
+    <!-- Zahlen vom Server (core/config.py punkte_*), nie fest im Text (Sebastian 01.12.) -->
+    <details *ngIf="punkte.regeln as r" class="punkte-erklaerung" data-testid="punkte-erklaerung">
+        <summary>So entstehen Punkte</summary>
+        <ul>
+            <li>Nutzt jemand deinen Beitrag: {{ anzahl(r.nutzung) }}, stimmt jemand zu: {{ anzahl(r.zustimmung) }}. Ablehnung zieht nichts ab.</li>
+            <li>Dein Beitrag: {{ anzahl(r.beitrag) }}, dein Einwurf wird ausformuliert: {{ anzahl(r.einwurf_ausformuliert) }}; zusammen höchstens {{ anzahl(r.deckel_tun_je_tag) }} am Tag.</li>
+            <li *ngIf="r.bewertung">Du bewertest einen fremden Beitrag: {{ anzahl(r.bewertung) }}, höchstens {{ anzahl(r.deckel_bewertungen_je_tag) }} am Tag.</li>
+            <li *ngIf="r.quests">Dein Team erreicht eine Quest: {{ anzahl(r.quest) }}, höchstens {{ anzahl(r.deckel_quests_je_tag) }} am Tag.</li>
+            <li>Wird ein Beitrag gesperrt oder gelöscht, fallen seine Punkte weg.</li>
+        </ul>
+    </details>
 </section>
 <p *ngIf="!punkte && platzhalter" class="punkte-platzhalter" role="status"><span *ngIf="!nichtAbrufbar">Punkte werden berechnet …</span><span *ngIf="nichtAbrufbar" data-testid="punkte-nicht-abrufbar">Deine Punkte sind gerade nicht abrufbar. Wir versuchen es gleich noch einmal.</span></p>

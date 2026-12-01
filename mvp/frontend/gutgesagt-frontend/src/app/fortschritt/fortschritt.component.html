@@ -6,14 +6,21 @@
         Punkte, Meilensteine und Rangliste sind gerade nicht eingeschaltet.
     </p>
 
-    <ng-container *ngIf="reiterAn">
-        <!-- Spielgefuehl an: die Wahl liegt in den Datenschutz-Einstellungen (Sebastian 01.12.) -->
+    <!-- Kopf: die Punktzahl steht hier statt am Eintrag der Navigation (Sebastian 01.12.);
+         die Wahl liegt bei Spielgefuehl an in den Datenschutz-Einstellungen -->
+    <div *ngIf="reiterAn && { zahl: punkte$ | async } as punkte" class="fortschritt-kopf">
+        <p *ngIf="punkte.zahl !== null" class="fortschritt-punkte" data-testid="fortschritt-punkte">
+            Deine Punkte: <strong>{{ punkte.zahl }}</strong>
+        </p>
         <p *ngIf="!wahlOben && stand" class="spielgefuehl-aendern">
             <a [routerLink]="einstellungenPfad" [fragment]="spielgefuehlAnker" data-testid="spielgefuehl-aendern">Spielgefühl ändern</a>
         </p>
+    </div>
 
-        <!-- Tab-Muster nach WAI-ARIA: ein Tab-Stopp, Pfeiltasten wechseln den Tab -->
-        <div class="tabs" role="tablist" aria-label="Fortschritt" (keydown)="tabTaste($event)">
+    <ng-container *ngIf="tabs.length">
+        <!-- Tab-Muster nach WAI-ARIA: ein Tab-Stopp, Pfeiltasten wechseln den Tab. Nur ein Bereich
+             (Spielgefuehl nicht wirksam, nur Teams): ohne Leiste -->
+        <div *ngIf="mitReiterleiste" class="tabs" role="tablist" aria-label="Fortschritt" (keydown)="tabTaste($event)">
             <button *ngFor="let eintrag of tabs" type="button" role="tab" class="tab"
                     [id]="'fortschritt-tab-' + eintrag.wert"
                     [attr.aria-controls]="'fortschritt-bereich-' + eintrag.wert"
@@ -27,8 +34,13 @@
             </button>
         </div>
 
-        <div id="fortschritt-bereich-rangliste" role="tabpanel" aria-labelledby="fortschritt-tab-rangliste"
+        <div *ngIf="da('rangliste')" id="fortschritt-bereich-rangliste"
+             [attr.role]="mitReiterleiste ? 'tabpanel' : null"
+             [attr.aria-labelledby]="mitReiterleiste ? 'fortschritt-tab-rangliste' : null"
              [hidden]="aktiverTab !== 'rangliste'">
+            <!-- Oben die eigenen Punkte mit Aufschluesselung, nur fuer die Person selbst; laedt
+                 hinter einem anderen Reiter nicht nach (#352) -->
+            <app-punkte *ngIf="offen('rangliste')"></app-punkte>
             <!-- Bei „Nur fuer mich“ keine Rangliste: nur der Weg dorthin, ohne eigene Frage -->
             <p *ngIf="ohneRangliste" class="rangliste-hinweis" data-testid="rangliste-hinweis">
                 In der Rangliste stehst du, wenn du beim Spielgefühl „In der Saison-Rangliste mitspielen“ wählst.
@@ -37,12 +49,18 @@
             <!-- Rangliste der Saison mit eigener Einwilligung (#793) -->
             <app-rangliste *ngIf="!ohneRangliste && offen('rangliste')"></app-rangliste>
         </div>
-        <div id="fortschritt-bereich-punkte" role="tabpanel" aria-labelledby="fortschritt-tab-punkte"
-             [hidden]="aktiverTab !== 'punkte'">
-            <!-- Nur fuer die Person selbst; laedt hinter einem anderen Reiter nicht nach (#352) -->
-            <app-punkte *ngIf="offen('punkte')"></app-punkte>
+        <div *ngIf="da('teams')" id="fortschritt-bereich-teams"
+             [attr.role]="mitReiterleiste ? 'tabpanel' : null"
+             [attr.aria-labelledby]="mitReiterleiste ? 'fortschritt-tab-teams' : null"
+             [hidden]="aktiverTab !== 'teams'">
+            <!-- „Meine Teams“ (seit 01.12. hier statt in „Meine Beiträge“): nur fuer die Person selbst,
+                 mit „Leute einladen“ und „Team verlassen“; haengt nicht am Spielgefuehl -->
+            <app-meine-teams *ngIf="teamsDa && offen('teams')" (sichtbarGemeldet)="teamsKarteGemeldet($event)"></app-meine-teams>
+            <p *ngIf="teamsLeer" class="teams-leer" data-testid="teams-leer">Du bist gerade in keinem Team.</p>
         </div>
-        <div id="fortschritt-bereich-meilensteine" role="tabpanel" aria-labelledby="fortschritt-tab-meilensteine"
+        <div *ngIf="da('meilensteine')" id="fortschritt-bereich-meilensteine"
+             [attr.role]="mitReiterleiste ? 'tabpanel' : null"
+             [attr.aria-labelledby]="mitReiterleiste ? 'fortschritt-tab-meilensteine' : null"
              [hidden]="aktiverTab !== 'meilensteine'">
             <!-- Erst beim Oeffnen geladen: Das gilt als „gesehen“ fuer die Meilenstein-Hinweise (#351) -->
             <app-meilensteine *ngIf="offen('meilensteine')"></app-meilensteine>

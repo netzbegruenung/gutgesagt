@@ -7,7 +7,7 @@ import { takeUntil } from 'rxjs/operators';
 
 import { AbzeichenSichtbarkeit, Meilenstein, UsageTrackingService } from '../services/usage-tracking.service';
 import { AuthService } from '../auth/auth.service';
-import { gesehenMerken } from './meilenstein-merker';
+import { gesehenMerken, merkerLesen } from './meilenstein-merker';
 import { MEILENSTEIN_MERKER } from '../shared/geraetespeicher-schalter';
 import { PunkteEinwilligungComponent } from '../shared/punkte-einwilligung/punkte-einwilligung.component';
 import {
@@ -21,10 +21,13 @@ import { WegmarkenGeraetService } from '../shared/wegmarken-geraet/wegmarken-ger
 import { WegmarkeGeraet } from '../shared/wegmarken-geraet/wegmarken-geraet';
 
 /**
- * Die eigenen Meilensteine auf der Seite „Fortschritt“ (#351): je einer mit Medaillon (Motiv
- * aus Fluent Emoji, erreicht tannengrün, offen grau gestrichelt), sprechendem Namen,
- * Untertitel und Beschreibung; offene mit Stand („3/10“). Was hier zu sehen war, gilt
- * dem Hinweis nach dem Einwerfen als gesehen (meilenstein-hinweis.service.ts).
+ * Die eigenen Meilensteine auf der Seite „Fortschritt“ (#351), nach dem Vorbild der
+ * Steam-Erfolge (Sebastian 01.12.): oben „n von m erreicht“ mit Balken, darunter zwei
+ * Gruppen. „Erreicht“: farbiges Medaillon mit Haken, neu erreichte (noch nicht gesehen)
+ * zuerst und mit „Neu“; „Noch offen“: entsättigtes, gestricheltes Medaillon mit Schloss,
+ * zählbare mit Stand („3 von 10“) und Balken. Jede Karte zeigt immer Namen, Untertitel
+ * und Beschreibung; der Zustand steht auch als Text da, nicht nur als Farbe. Was hier zu
+ * sehen war, gilt dem Hinweis nach dem Einwerfen als gesehen (meilenstein-hinweis.service.ts).
  *
  * Darunter die Zustimmung zur Sichtbarkeit (GLOSSARY.md): Ab dem ersten erreichten
  * Meilenstein, der fürs Abzeichen zählt (keine Wegmarke), fragt die Seite einmal mit zwei gleichwertigen Knöpfen, ob andere
@@ -60,6 +63,8 @@ import { WegmarkeGeraet } from '../shared/wegmarken-geraet/wegmarken-geraet';
 })
 export class MeilensteineComponent implements OnInit, OnDestroy {
   meilensteine: Meilenstein[] = [];
+  /** Erreichte, die beim Laden noch nicht als gesehen gemerkt waren: oben und mit „Neu“. */
+  private neu = new Set<string>();
   /** Erreichte Wegmarken auf diesem Gerät (nur Spielgefühl ab „Nur für mich“). */
   geraet: WegmarkeGeraet[] = [];
   sichtbarkeit: AbzeichenSichtbarkeit | null = null;
@@ -257,6 +262,7 @@ export class MeilensteineComponent implements OnInit, OnDestroy {
         this.entscheiden();
         // Was hier steht, ist angezeigt: Kein späterer Hinweis nennt es noch einmal.
         if (this.merkerAktiv) {
+          this.neueMerken(meilensteine);
           gesehenMerken(this.authService.getCurrentUserId(), meilensteine);
         }
         this.cdr.markForCheck();
@@ -292,17 +298,42 @@ export class MeilensteineComponent implements OnInit, OnDestroy {
     return this.alle.filter((m) => m.erreicht).length;
   }
 
-  /** Die erreichten und der nächste offene, in der Reihenfolge der Liste. */
-  get sichtbare(): Meilenstein[] {
-    const alle = this.alle;
-    const naechster = alle.find((m) => !m.erreicht);
-    return alle.filter((m) => m.erreicht || m === naechster);
+  /**
+   * Vor dem Merken: welche Erreichten noch nicht gesehen waren. Ohne Eintrag im Merker gilt
+   * alles schon Erreichte als gesehen, wie beim Hinweis (meilenstein-merker.ts). Die
+   * Menge bleibt für die Lebenszeit der Seite, auch wenn sie nachlädt.
+   */
+  private neueMerken(meilensteine: Meilenstein[]): void {
+    const merker = merkerLesen(this.authService.getCurrentUserId());
+    if (!merker?.vorhanden) {
+      return;
+    }
+    meilensteine.filter((m) => m.erreicht && !merker.gesehen.has(m.kennung)).forEach((m) => this.neu.add(m.kennung));
   }
 
-  /** Die übrigen offenen, aufklappbar unter „Weitere Meilensteine“. */
-  get weitere(): Meilenstein[] {
-    const sichtbar = new Set(this.sichtbare);
-    return this.alle.filter((m) => !sichtbar.has(m));
+  /** Gerade neu erreicht: steht oben in „Erreicht“ und trägt „Neu“. */
+  istNeu(m: Meilenstein): boolean {
+    return m.erreicht && this.neu.has(m.kennung);
+  }
+
+  /**
+   * Die erreichten, neu erreichte zuerst, sonst in der Reihenfolge der Liste. Ein Datum
+   * „erreicht am“ gibt es nicht: Meilensteine werden bei jedem Abruf berechnet, nicht
+   * gespeichert (Datenschutzerklärung „Punkte“).
+   */
+  get erreichteListe(): Meilenstein[] {
+    const erreichte = this.alle.filter((m) => m.erreicht);
+    return [...erreichte.filter((m) => this.istNeu(m)), ...erreichte.filter((m) => !this.istNeu(m))];
+  }
+
+  /** Die offenen, in der Reihenfolge der Liste. */
+  get offeneListe(): Meilenstein[] {
+    return this.alle.filter((m) => !m.erreicht);
+  }
+
+  /** Anteil für einen Balken in Prozent, 0 bis 100. */
+  anteil(stand: number, von: number): number {
+    return von > 0 ? Math.min(100, Math.max(0, (stand / von) * 100)) : 0;
   }
 
   /** Die Bildnachweise, je einmal; für ein später ersetztes Bild steht dort ein eigener. */

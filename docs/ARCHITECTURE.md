@@ -284,11 +284,11 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/search/garten` | page Gartenansicht, every 30 s | `beete: []`, `aktiv: false` |
 | `GET /api/v1/usage/users/me/naechster-schritt` | start page (signed in) | `vorschlaege: []`, `aktiv: false` |
 | `GET /api/v1/usage/users/me/einwilligungs-moment` | Meine Beiträge | `aktiv: false` |
-| `GET /api/v1/teams/meine` | Meine Beiträge, every 30 s | `teams: []`, `teams_aktiv: false` |
+| `GET /api/v1/teams/meine` | Fortschritt (once, silent, decides the Teams tab), tab Teams („Meine Teams“, every 30 s) | `teams: []`, `teams_aktiv: false` |
 | `GET /api/v1/teams/meine/{id}/teamlink` | Meine Teams, only on a click on "Leute einladen" (not polled) | `code: null`, `plaetze: null`; 404 only for a membership that is not the caller's |
-| `GET /api/v1/rangliste` | Meine Beiträge, every 30 s | `aktiv: false`, nothing asked |
+| `GET /api/v1/rangliste` | Fortschritt, tab „Rangliste & Punkte“, every 30 s | `aktiv: false`, nothing asked |
 | `GET /api/v1/funktionen/muster_stimmen/seit` | privacy policy page, only while `muster_stimmen` is reported on | `seit: null` (also on a read error); 404 only for names other than `muster_stimmen` |
-| `GET /api/v1/usage/users/me/punkte`, `/meilensteine`, `/abzeichen-sichtbarkeit`, `/punkte-einwilligung` | Meine Beiträge, Einwilligungen | `aktiv: false` |
+| `GET /api/v1/usage/users/me/punkte`, `/meilensteine`, `/abzeichen-sichtbarkeit`, `/punkte-einwilligung` | Fortschritt, Meine Beiträge (Deckel), Einwilligungen | `aktiv: false` |
 | `GET /api/v1/usage/users/me/gepostet` | after a copy, once per signed-in person until reload | `angeboten: false`; consent checked (403) only while on |
 | `POST /api/v1/voting/votes/batch` | cards whose list sends no `user_vote` (Frisch aus der Community, Oft genutzt, Varianten, Konter-Probe), one request per list, signed in only | `{}`; also without a session (BFF lets the path through anonymously) |
 | `POST /api/v1/ankunft` | app start with `?k=<word>`, once per page load, only while `k_ankuenfte` is not surely off | `gezaehlt: false` (switch off or word not on the allow list); 429 above the throttle |
@@ -907,8 +907,10 @@ switch. With `team_quests` or `spielgefuehl_buehne` off the consent is not read 
   answers above no/`aus` (Spielgefühl level with its title, old points, Rangliste and badge
   consents, „Team öffentlich am Namen zeigen" via `PUT /api/v1/teams/oeffentlich`) with their
   wording; the privacy settings page, the privacy policy (box `#einwilligung-widerrufen`, signed
-  in only) and „Meine Beiträge" show one "Ausschalten" line each and send the no to the `PUT`
-  endpoints above (`einwilligung/widerrufbar.component.ts`, reloads itself with silent requests).
+  in only) show one "Ausschalten" line each and send the no to the `PUT` endpoints above
+  (`einwilligung/widerrufbar.component.ts`, reloads itself with silent requests). Since 01.12.2026
+  „Meine Beiträge" no longer shows the lines but always links to the privacy settings
+  („Spielgefühl und Einwilligungen ändern oder ausschalten") and to „Meine Teams" on Fortschritt.
 - `POST …/spielgefuehl/ranglistenname`: rolls a new random name (only with level `rangliste`, else
   409), a new proof row.
 

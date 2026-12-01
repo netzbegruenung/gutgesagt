@@ -335,7 +335,7 @@ test.describe('Teams über Einladungslinks', () => {
     // Nach der Mail: kein Rücksprung auf die Einladung, keine Teams
     await nachMailAngemeldet(page, stand);
     await expect(page).not.toHaveURL(/\/einladung/);
-    await page.goto('/contributions');
+    await page.goto('/fortschritt?tab=teams');
     const meine = page.getByTestId('meine-teams');
     await expect(meine.getByTestId('leer')).toBeVisible();
     await expect(meine.getByTestId('team')).toHaveCount(0);
@@ -455,15 +455,15 @@ test.describe('Teams über Einladungslinks', () => {
     expect(stand.beitreten).toEqual([]);
 
     // Ohne Schalter keine Karte „Meine Teams“
-    await page.goto('/contributions');
-    await expect(page.locator('app-meine-teams')).toBeAttached();
+    await page.goto('/fortschritt?tab=teams');
     await expect(page.getByTestId('meine-teams')).toHaveCount(0);
+    await expect(page.getByTestId('teams-leer')).toHaveText('Du bist gerade in keinem Team.');
   });
 
   test('Schalter teams aus mit eigener Mitgliedschaft: „Meine Teams“ mit Verlassen', async ({ page, bild }) => {
     const stand = await ohneStack(page, { teamsAn: false, konto: 'e2e-konto' });
     const m = mitgliedWerden(stand, 'e2e-konto');
-    await page.goto('/contributions');
+    await page.goto('/fortschritt?tab=teams');
     const meine = page.getByTestId('meine-teams');
     await expect(meine.getByTestId('teams-aus')).toBeVisible();
     await expect(meine.getByTestId('team')).toHaveCount(1);
@@ -478,7 +478,7 @@ test.describe('Teams über Einladungslinks', () => {
     expect(stand.mitgliedschaften.some((x) => x.konto === 'e2e-konto')).toBe(false);
     // Neu geladen: der Server antwortet ohne eigene Mitgliedschaft mit 404, die Karte bleibt weg
     await page.reload();
-    await expect(page.locator('app-meine-teams')).toBeAttached();
     await expect(page.getByTestId('meine-teams')).toHaveCount(0);
+    await expect(page.getByTestId('teams-leer')).toHaveText('Du bist gerade in keinem Team.');
   });
 });

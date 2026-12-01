@@ -61,6 +61,9 @@ class Punktestand:
     # niedrig. Die eigene Anzeige zeigt sie trotzdem; die Rangliste merkt sie sich nicht
     # und laesst die Person bis zum naechsten Abruf aus, statt sie zu tief einzureihen.
     vollstaendig: bool = True
+    # Davon fuers Bewerten fremder Beitraege (schon in ``tun`` enthalten): nur fuer die
+    # eigene Aufschluesselung auf der Seite Fortschritt, aendert die Summe nicht.
+    bewertungen: int = 0
 
     @property
     def gesamt(self) -> int:
@@ -78,10 +81,11 @@ def punkte_berechnen(daten: Wirkungsdaten, gewichte: Punktegewichte) -> Punktest
         )
         for tag in tage
     )
-    tun += sum(
+    bewertungen = sum(
         min(gewichte.deckel_bewertungen_je_tag, anzahl * gewichte.bewertung)
         for anzahl in daten.bewertungen_je_tag.values()
     )
+    tun += bewertungen
     quests = sum(
         min(gewichte.deckel_quests_je_tag, anzahl * gewichte.quest)
         for anzahl in daten.quests_je_tag.values()
@@ -89,4 +93,4 @@ def punkte_berechnen(daten: Wirkungsdaten, gewichte: Punktegewichte) -> Punktest
     wirkung = (
         daten.nutzungen * gewichte.nutzung + daten.zustimmungen * gewichte.zustimmung
     )
-    return Punktestand(tun=tun, quests=quests, wirkung=wirkung)
+    return Punktestand(tun=tun, quests=quests, wirkung=wirkung, bewertungen=bewertungen)

@@ -139,15 +139,15 @@
         <ng-container *ngIf="!beitritt.neu">Du bist schon dabei (Nr. {{ beitritt.nummer }})</ng-container>
       </h2>
       <ng-container *ngTemplateOutlet="ticket; context: { zeile: beitritt.neu ? null : 'Du bist schon dabei', name: beitritt.name, nummer: beitritt.nummer, nummerText: 'Deine Nummer' }"></ng-container>
-      <!-- Ein Ort für Teams in allen Hinweisen: „Meine Beiträge“ → „Meine Teams“ (Rundgang 2, V9) -->
-      <p *ngIf="beitritt.neu">Deine Teams stehen unter „Meine Beiträge“ → „Meine Teams“. Nur du siehst sie.</p>
+      <!-- Ein Ort für Teams in allen Hinweisen (Rundgang 2, V9): seit 01.12. „Fortschritt“ → „Teams“ -->
+      <p *ngIf="beitritt.neu">Deine Teams stehen unter „Fortschritt“ → „Teams“. Nur du siehst sie.</p>
       <p *ngIf="!beitritt.neu">Dieser Link zählt für dich nicht noch einmal. Gib ihn gern weiter.</p>
       <!-- Erst der leichte erste Schritt (Suchen), dann die Teams (UX-Review 25.11., Vorschlag 5) -->
       <p data-testid="erster-spruch-satz">{{ ersterSpruch.satz }}</p>
       <div class="team-knoepfe">
         <a mat-raised-button color="primary" data-testid="erster-spruch"
            [routerLink]="ersterSpruch.ziel" [fragment]="ersterSpruch.fragment">{{ ersterSpruch.knopf }}</a>
-        <a mat-stroked-button data-testid="zu-meinen-teams" [routerLink]="routen.MEINE_BEITRAEGE">Zu meinen Teams</a>
+        <a mat-stroked-button data-testid="zu-meinen-teams" [routerLink]="routen.FORTSCHRITT" [queryParams]="teamsReiter">Zu meinen Teams</a>
       </div>
     </ng-container>
 
@@ -263,7 +263,7 @@
       </p>
       <p *ngIf="team && teamWahl === 'ja'" data-testid="team-nach-mail">
         Ist dein Konto neu, speichern wir dein Team gleich mit; nach dem Anmelden siehst du es unter
-        „Meine Beiträge“ → „Meine Teams“. Gab es zu deiner Adresse schon ein Konto, speichern wir kein Team: Melde dich
+        „Fortschritt“ → „Teams“. Gab es zu deiner Adresse schon ein Konto, speichern wir kein Team: Melde dich
         dann an, und wir fragen dich hier noch einmal.
       </p>
       <!-- Betreff = executeActionsSubject in keycloak-theme/gutgesagt/email/messages/messages_de.properties -->

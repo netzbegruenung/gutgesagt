@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component, Input, signal } from '@angular/core';
+import { signal } from '@angular/core';
 import { MerklisteService } from '../services/merkliste.service';
 import { ContentService } from '../services/content.service';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -28,17 +28,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { VotingService } from '../services/voting.service';
 import { LoggingService } from '../services/logging.service';
 import { PUNKTE_EINWILLIGUNG_AUS } from '../shared/punkte-einwilligung/punkte-einwilligung.testing';
-import { WiderrufbarComponent } from '../einwilligung/widerrufbar.component';
 import { FortschrittStandService } from '../fortschritt/fortschritt-navigation';
-
-/** Platzhalter für die Widerrufszeilen; widerrufbar.component.spec.ts prüft sie selbst. */
-@Component({ selector: 'app-widerrufbar', standalone: true, template: '' })
-class WiderrufbarAttrappe {
-  @Input() ebene = 3;
-  @Input() karte = false;
-  @Input() spielgefuehlKarteDaneben = false;
-  @Input() punkteHaekchenDaneben = true;
-}
 
 describe('MeineBeitraegeComponent', () => {
   let fixture: ComponentFixture<MeineBeitraegeComponent>;
@@ -167,11 +157,6 @@ describe('MeineBeitraegeComponent', () => {
         ...weitere,
       ],
     });
-    TestBed.overrideComponent(MeineBeitraegeComponent, {
-      remove: { imports: [WiderrufbarComponent] },
-      add: { imports: [WiderrufbarAttrappe] },
-    });
-
     router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);
   }
@@ -413,19 +398,34 @@ describe('MeineBeitraegeComponent', () => {
   // Jura 27.11.: Der Fußsatz der Spielgefühl-Frage verweist auf „Meine Beiträge“; der Weg zum
   // Widerruf muss dort stehen. Seit 01.12. steht die Karte auf „Fortschritt“ bzw. in den
   // Datenschutz-Einstellungen: hier deshalb die Widerrufszeilen samt Spielgefühl-Zeile.
-  it('bietet die Widerrufszeilen als eigene Karte an, mit Spielgefühl-Zeile', async () => {
+  it('zeigt weder Widerrufszeilen noch „Meine Teams“ (Sebastian 01.12.: Datenschutz-Einstellungen bzw. „Fortschritt“)', async () => {
     spielStand = new BehaviorSubject<any>(null);
     await erstellen([beitrag()]);
 
     expect(fixture.nativeElement.querySelector('app-spielgefuehl')).toBeNull();
-    const zeilen = fixture.debugElement.query((d) => d.componentInstance instanceof WiderrufbarAttrappe)
-      .componentInstance as WiderrufbarAttrappe;
-    expect(zeilen.ebene).toBe(2);
-    expect(zeilen.karte).toBeTrue();
-    expect(zeilen.spielgefuehlKarteDaneben).toBeFalse();
-    // Hier steht kein Häkchen, das selbst den Widerruf anbietet.
-    expect(zeilen.punkteHaekchenDaneben).toBeFalse();
+    expect(fixture.nativeElement.querySelector('app-widerrufbar')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-meine-teams')).toBeNull();
   });
+
+  // Jura 01.12.2026: Die Einwilligungstexte nennen „Meine Beiträge“ als Ort; beide Wege stehen
+  // deshalb immer da, auch ohne Spielgefühl, ohne Team und ohne Beiträge.
+  for (const [fall, spiel, beitraege] of [
+    ['ohne Spielgefühl-Schalter, ohne Beiträge', null, []],
+    ['mit Spielgefühl „Aus“', 'aus', [true]],
+    ['mit Spielgefühl „Nur für mich“', 'fuer_mich', [true]],
+  ] as const) {
+    it(`zeigt immer „Spielgefühl und Einwilligungen ändern oder ausschalten“ und „Meine Teams“ (${fall})`, async () => {
+      spielStand = new BehaviorSubject<any>(spiel === null ? null : { stufe: spiel, mit_anzeigename: null, aktueller_wortlaut: { stufen: [], namenswahl: {} } });
+      await erstellen(beitraege.map(() => beitrag()));
+
+      const spielgefuehl = fixture.nativeElement.querySelector('[data-testid="spielgefuehl-aendern"]') as HTMLAnchorElement;
+      expect(spielgefuehl.textContent!.trim()).toBe('Spielgefühl und Einwilligungen ändern oder ausschalten');
+      expect(spielgefuehl.getAttribute('href')).toBe('/einwilligung#spielgefuehl');
+      const teams = fixture.nativeElement.querySelector('[data-testid="zu-meinen-teams"]') as HTMLAnchorElement;
+      expect(teams.textContent!.trim()).toBe('Meine Teams');
+      expect(teams.getAttribute('href')).toBe('/fortschritt?tab=teams');
+    });
+  }
 
   it('zeigt Spielgefühl, Punkte, Meilensteine und Rangliste nicht mehr (Seite „Fortschritt“)', async () => {
     spielStand = new BehaviorSubject<any>({ stufe: 'rangliste', aktueller_wortlaut: { stufen: [], namenswahl: {} } });
@@ -476,7 +476,7 @@ describe('MeineBeitraegeComponent', () => {
       expect(einladung()).toBeNull();
       // Bis zu einem neuen Wortlaut: der Weg zur Wahl auch hier
       expect(
-        fixture.nativeElement.querySelector('[data-testid="spielgefuehl-aendern"] a').getAttribute('href'),
+        fixture.nativeElement.querySelector('[data-testid="spielgefuehl-aendern"]').getAttribute('href'),
       ).toBe('/einwilligung#spielgefuehl');
     });
 

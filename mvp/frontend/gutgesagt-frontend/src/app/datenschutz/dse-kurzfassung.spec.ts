@@ -77,9 +77,9 @@ describe('Kurzfassung der Datenschutzerklärung (dse_kurzfassung)', () => {
       `Verantwortlich für Gut gesagt ist ${LEGAL_ENTITY.NAME.replace(/\.$/, '')}. Suchen und Lesen geht ohne Konto. ` +
         'Wer mitmacht, gibt uns Beiträge und Bewertungen; was sich daraus über deine politische ' +
         'Haltung schließen lässt, verarbeiten wir nur mit deiner ausdrücklichen Einwilligung. ' +
-        'Jede Einwilligung kannst du jederzeit widerrufen: die zur Mitwirkung in den ' +
-        'Datenschutz-Einstellungen im Profilmenü, alle anderen unter „Meine Beiträge“. Dein ' +
-        'Konto kannst du jederzeit löschen. Alle Einzelheiten stehen unten.',
+        'Jede Einwilligung kannst du jederzeit widerrufen: alle in den Datenschutz-Einstellungen ' +
+        'im Profilmenü; ein Team verlässt du auf „Fortschritt“ im Reiter „Teams“ („Team ' +
+        'verlassen“). Dein Konto kannst du jederzeit löschen. Alle Einzelheiten stehen unten.',
     );
 
     const element = seite();

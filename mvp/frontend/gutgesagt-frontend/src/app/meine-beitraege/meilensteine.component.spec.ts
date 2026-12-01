@@ -129,8 +129,12 @@ describe('MeilensteineComponent (#351)', () => {
     expect(eintraege[0].textContent).toContain('Erstmals genutzt');
     expect(eintraege[0].querySelector('.meilenstein-stand')).toBeNull();
     expect(eintraege[1].classList).not.toContain('erreicht');
-    expect(eintraege[1].querySelector('.meilenstein-stand')?.textContent).toContain('3/10');
-    expect(element.querySelector('h2')?.textContent).toContain('1 von 2');
+    expect(eintraege[1].querySelector('.meilenstein-stand')?.textContent).toContain('3 von 10');
+    expect(eintraege[1].querySelector('.meilenstein-balken .balken-fuellung')?.getAttribute('style')).toContain('width: 30%');
+    expect(element.querySelector('h2')?.textContent).toContain('1 von 2 erreicht');
+    const balken = element.querySelector('.meilensteine-balken[role="progressbar"]')!;
+    expect(balken.getAttribute('aria-valuenow')).toBe('1');
+    expect(balken.getAttribute('aria-valuemax')).toBe('2');
   });
 
   describe('Wegmarken auf dem Gerät (Jura 28.11.2026)', () => {
@@ -201,25 +205,46 @@ describe('MeilensteineComponent (#351)', () => {
     expect(JSON.parse(localStorage.getItem(MEILENSTEINE_GESEHEN_SCHLUESSEL)!)).toEqual(['nutzung-1']);
   });
 
-  it('zeigt erreichte und den nächsten offenen, den Rest aufklappbar (B14)', () => {
+  it('zeigt alle offen in zwei Gruppen: erst die erreichten, dann die offenen (Sebastian 01.12.)', () => {
     const element = erstellen([
-      meilenstein({ kennung: 'a', stand: 1, erreicht: true }),
+      meilenstein({ kennung: 'a', name: 'A', stand: 1, erreicht: true }),
       meilenstein({ kennung: 'b', name: 'Nächster' }),
       meilenstein({ kennung: 'c', name: 'Später', schwelle: 10 }),
-      meilenstein({ kennung: 'd', stand: 1, erreicht: true }),
+      meilenstein({ kennung: 'd', name: 'D', stand: 1, erreicht: true }),
       meilenstein({ kennung: 'e', name: 'Noch später', schwelle: 50 }),
     ]);
 
-    const oben = Array.from(element.querySelectorAll(':scope .meilensteine > .meilensteine-liste > .meilenstein'));
-    expect(oben.map((e) => e.querySelector('.meilenstein-name')?.textContent?.trim())).toEqual([
-      'Erstmals genutzt',
-      'Nächster',
-      'Erstmals genutzt',
+    const listen = Array.from(element.querySelectorAll('.meilensteine-liste'));
+    const namen = (liste: Element) =>
+      Array.from(liste.querySelectorAll('.meilenstein-name')).map((n) => n.textContent?.trim());
+    expect(element.querySelector('[data-testid="meilensteine-erreicht"]')?.textContent).toContain('Erreicht (2)');
+    expect(element.querySelector('[data-testid="meilensteine-offen"]')?.textContent).toContain('Noch offen (3)');
+    expect(namen(listen[0])).toEqual(['A', 'D']);
+    expect(namen(listen[1])).toEqual(['Nächster', 'Später', 'Noch später']);
+    // Nichts zum Aufklappen: jede Beschreibung steht da
+    expect(element.querySelector('.meilensteine-liste details')).toBeNull();
+    expect(element.querySelector('.meilensteine-weitere')).toBeNull();
+    expect(element.querySelectorAll('.meilenstein-beschreibung').length).toBe(5);
+  });
+
+  it('stellt neu erreichte (noch nicht gesehen) nach oben und kennzeichnet sie mit „Neu“', () => {
+    localStorage.setItem(MEILENSTEINE_GESEHEN_SCHLUESSEL, JSON.stringify(['a']));
+    const element = erstellen([
+      meilenstein({ kennung: 'a', name: 'Alt', stand: 1, erreicht: true }),
+      meilenstein({ kennung: 'b', name: 'Frisch', stand: 1, erreicht: true }),
     ]);
-    const weitere = element.querySelector<HTMLDetailsElement>('details.meilensteine-weitere')!;
-    expect(weitere.open).toBeFalse();
-    expect(weitere.querySelector('summary')?.textContent).toContain('Weitere Meilensteine (2)');
-    expect(weitere.querySelectorAll('.meilenstein').length).toBe(2);
+
+    const eintraege = Array.from(element.querySelectorAll('.meilenstein'));
+    expect(eintraege.map((e) => e.querySelector('.meilenstein-name')?.textContent?.trim())).toEqual(['Frisch', 'Alt']);
+    expect(eintraege[0].classList).toContain('neu');
+    expect(eintraege[0].querySelector('.meilenstein-neu')?.textContent?.trim()).toBe('Neu');
+    expect(eintraege[1].querySelector('.meilenstein-neu')).toBeNull();
+  });
+
+  it('nennt ohne Merker-Eintrag nichts als neu (wie der Hinweis)', () => {
+    const element = erstellen([meilenstein({ stand: 1, erreicht: true })]);
+
+    expect(element.querySelector('.meilenstein-neu')).toBeNull();
   });
 
   it('schreibt bei ausgeschaltetem Merker nichts in den Browser (§ 25 TDDDG in Prüfung)', () => {
@@ -273,11 +298,15 @@ describe('MeilensteineComponent (#351)', () => {
     expect(element.textContent).toContain('Nur du siehst deine Meilensteine.');
   });
 
-  it('nennt den Zustand auch Screenreadern', () => {
-    const element = erstellen([meilenstein({ erreicht: true, stand: 1 }), meilenstein({ kennung: 'x', schwelle: 10, stand: 2 })]);
+  it('nennt den Zustand als Text, nicht nur über die Farbe', () => {
+    const element = erstellen([
+      meilenstein({ erreicht: true, stand: 1 }),
+      meilenstein({ kennung: 'x', schwelle: 10, stand: 2 }),
+      meilenstein({ kennung: 'y' }),
+    ]);
 
-    const versteckt = Array.from(element.querySelectorAll('.visually-hidden')).map((e) => e.textContent?.trim());
-    expect(versteckt).toEqual([', erreicht', ', noch nicht erreicht: 2 von 10']);
+    const status = Array.from(element.querySelectorAll('.meilenstein-status')).map((e) => e.textContent?.replace(/\s+/g, ' ').trim());
+    expect(status).toEqual(['Erreicht', 'Noch offen: 2 von 10', 'Noch offen']);
   });
 
   describe('Zustimmung zur Sichtbarkeit', () => {
@@ -341,7 +370,7 @@ describe('MeilensteineComponent (#351)', () => {
         { ...NIE_GEFRAGT, gefragt: true, zeigen: true },
       );
 
-      expect(element.querySelector('h2')?.textContent).toContain('2 von 2 · Am Namen: 1');
+      expect(element.querySelector('h2')?.textContent).toContain('2 von 2 erreicht · Am Namen: 1');
       expect(element.querySelector('.meilensteine-hinweis')?.textContent?.trim()).toBe(
         'Andere Angemeldete sehen an deinem Namen, wie viele Meilensteine du erreicht hast, ohne die für dein eigenes Tun.',
       );

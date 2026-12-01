@@ -11,15 +11,17 @@ import { SpielgefuehlService, SpielgefuehlStand, punkteWirksam } from '../servic
 import { UsageTrackingService } from '../services/usage-tracking.service';
 import { EINWILLIGUNG_PFAD } from '../services/art9-einwilligung.service';
 import { tabMitTasteWaehlen } from '../shared/tab-tasten';
-import { FORTSCHRITT_TAB_PARAM, FortschrittStandService, FortschrittTab } from './fortschritt-navigation';
+import { FORTSCHRITT_TAB_PARAM, FortschrittStandService, FortschrittTab, fortschrittTabAus } from './fortschritt-navigation';
+import { MeineTeamsComponent } from '../meine-beitraege/meine-teams.component';
+import { TeamsService } from '../services/teams.service';
 
 /** Anker der Spielgefühl-Karte in den Datenschutz-Einstellungen. */
 export const SPIELGEFUEHL_ANKER = 'spielgefuehl';
 
-/** Reihenfolge laut Sebastian 01.12.: „Erst Rangliste, dann Punkte, dann Meilensteine.“ */
+/** Drei Reiter (Sebastian 01.12., „3 Reiter mit Teams“). */
 const TABS: ReadonlyArray<{ wert: FortschrittTab; name: string }> = [
-  { wert: 'rangliste', name: 'Rangliste' },
-  { wert: 'punkte', name: 'Punkte' },
+  { wert: 'rangliste', name: 'Rangliste & Punkte' },
+  { wert: 'teams', name: 'Teams' },
   { wert: 'meilensteine', name: 'Meilensteine' },
 ];
 
@@ -31,9 +33,13 @@ const TABS: ReadonlyArray<{ wert: FortschrittTab; name: string }> = [
  * - Spielgefühl aus oder noch offen: oben die Wahl (app-spielgefuehl, Frage ohne Budget,
  *   weil die Person die Seite selbst geöffnet hat). Wer hier wählt, behält die Karte für
  *   diesen Besuch, damit nichts springt und der Fokus bleibt.
- * - Spielgefühl an: die Reiter Rangliste · Punkte · Meilensteine; die Wahl liegt dann in den
- *   Datenschutz-Einstellungen, hier nur der Link „Spielgefühl ändern“.
- * - Bei „Nur für mich“ sagt der Reiter Rangliste, wie man mitspielt; Start ist dann Punkte.
+ * - Spielgefühl an: die Reiter „Rangliste & Punkte“ (oben die eigene Aufschlüsselung, darunter
+ *   die Rangliste) · Teams · Meilensteine; die Wahl liegt dann in den Datenschutz-Einstellungen,
+ *   hier nur der Link „Spielgefühl ändern“. Bei „Nur für mich“ sagt die Rangliste, wie man mitspielt.
+ * - Teams („Meine Teams“, seit 01.12. hier statt in „Meine Beiträge“) hängen nicht am
+ *   Spielgefühl: Ohne wirksames Spielgefühl steht unter der Wahl nur der Bereich Teams. Den Reiter
+ *   gibt es, solange die Karte etwas zeigt (Paket Teams an oder eigene Teams zum Verlassen), und
+ *   immer über ?tab=teams (Link „Meine Teams“ auf „Meine Beiträge“, Jura 01.12.).
  * - Ohne Schalter spielgefuehl_buehne (bisheriges Modell): die Reiter, solange die Punkte
  *   eingeschaltet sind; die Karten fragen dort selbst (Häkchen, Rangliste).
  * - Ein Reiter lädt erst beim ersten Öffnen. Das Öffnen von Meilensteine gilt wie bisher als
@@ -42,7 +48,7 @@ const TABS: ReadonlyArray<{ wert: FortschrittTab; name: string }> = [
 @Component({
   selector: 'app-fortschritt',
   standalone: true,
-  imports: [CommonModule, RouterLink, SpielgefuehlComponent, MeilensteineComponent, PunkteComponent, RanglisteComponent],
+  imports: [CommonModule, RouterLink, SpielgefuehlComponent, MeilensteineComponent, PunkteComponent, RanglisteComponent, MeineTeamsComponent],
   templateUrl: './fortschritt.component.html',
   styleUrls: ['../shared/tabs.css', './fortschritt.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,11 +57,14 @@ export class FortschrittComponent implements OnInit {
   private readonly spielgefuehl = inject(SpielgefuehlService);
   private readonly usageTracking = inject(UsageTrackingService);
   private readonly fortschritt = inject(FortschrittStandService);
+  private readonly teamsService = inject(TeamsService);
   private readonly route = inject(ActivatedRoute);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly einstellungenPfad = EINWILLIGUNG_PFAD;
+  /** Punkte gesamt für den Kopf der Seite; null, wenn sie mit dem Spielgefühl nicht zählen. */
+  readonly punkte$ = this.fortschritt.punkte$;
   readonly spielgefuehlAnker = SPIELGEFUEHL_ANKER;
 
   /** undefined: noch unbekannt; null: Schalter spielgefuehl_buehne aus. */
@@ -67,6 +76,17 @@ export class FortschrittComponent implements OnInit {
   wahlOben = false;
   private wahlEntschieden = false;
   neuerMeilenstein = false;
+  /** Die Karte „Meine Teams“ zeigt etwas: Paket Teams an oder eigene Teams (zum Verlassen). */
+  teamsDa = false;
+  /**
+   * Über die Adresse gewünscht (?tab=teams, etwa der Link „Meine Teams“ auf „Meine Beiträge“):
+   * Dann steht der Bereich auch ohne Teams da, mit einem Satz statt einer leeren Seite.
+   */
+  private teamsGewuenscht = false;
+  /** Die Teams-Abfrage hat sicher geantwortet (Stand oder 404/401/403); vorher kein Satz. */
+  teamsBekannt = false;
+  /** Die Karte „Meine Teams“ meldet, dass sie nichts zeigt (etwa nach dem letzten Verlassen). */
+  teamsKarteLeer = false;
   /** null: noch keiner gewählt, dann der Start je Stufe (startTab). */
   private tab: FortschrittTab | null = null;
   private readonly geoeffnet = new Set<FortschrittTab>();
@@ -74,9 +94,12 @@ export class FortschrittComponent implements OnInit {
   ngOnInit(): void {
     // Auch auf der Seite selbst (etwa „Ansehen“ in der Snackbar): der Reiter aus der Adresse
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      const gewuenscht = TABS.find((t) => t.wert === params.get(FORTSCHRITT_TAB_PARAM));
+      const gewuenscht = fortschrittTabAus(params.get(FORTSCHRITT_TAB_PARAM));
+      if (gewuenscht === 'teams') {
+        this.teamsGewuenscht = true;
+      }
       if (gewuenscht) {
-        this.tabWaehlen(gewuenscht.wert);
+        this.tabWaehlen(gewuenscht);
         this.cdr.markForCheck();
       }
     });
@@ -104,6 +127,24 @@ export class FortschrittComponent implements OnInit {
       this.gesehenPruefen();
       this.cdr.markForCheck();
     });
+    // Teams unabhängig vom Spielgefühl; ohne Paket und ohne eigene Teams kein Reiter
+    this.teamsService
+      .meine(true)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (stand) => {
+          this.teamsDa = stand.teams_aktiv !== false || stand.teams.length > 0;
+          this.teamsBekannt = true;
+          this.cdr.markForCheck();
+        },
+        // Nur ein sicheres „gibt es nicht“ heißt keine Teams; bei 5xx oder Netzfehler kein Satz
+        error: (fehler: { status?: number } | null) => {
+          if (fehler?.status === 404 || fehler?.status === 401 || fehler?.status === 403) {
+            this.teamsBekannt = true;
+            this.cdr.markForCheck();
+          }
+        },
+      });
     this.fortschritt.aktualisieren(true);
   }
 
@@ -120,29 +161,56 @@ export class FortschrittComponent implements OnInit {
     return this.stand === null ? this.punkteAn : punkteWirksam(this.stand.stufe);
   }
 
-  /** Ohne Spielgefühl-Schalter und ohne Punkte: ein Satz statt einer leeren Seite. */
+  /** Ohne Spielgefühl-Schalter, ohne Punkte und ohne Teams: ein Satz statt einer leeren Seite. */
   get nichtsEingeschaltet(): boolean {
-    return this.stand === null && this.punkteBekannt && !this.punkteAn;
+    return this.stand === null && this.punkteBekannt && !this.punkteAn && !this.teamsDa;
   }
 
-  /** Stufe „Nur für mich“: Der Reiter Rangliste sagt, wie man mitspielt. */
+  /** Stufe „Nur für mich“: Statt der Rangliste steht, wie man mitspielt. */
   get ohneRangliste(): boolean {
     return this.stand?.stufe === 'fuer_mich';
   }
 
-  readonly tabs = TABS;
+  /** Die Reiter dieses Stands: mit wirksamem Spielgefühl alle (Teams nur mit Karte), sonst nur Teams. */
+  get tabs(): ReadonlyArray<{ wert: FortschrittTab; name: string }> {
+    return TABS.filter((t) => (t.wert === 'teams' ? this.teamsDa || this.teamsGewuenscht : this.reiterAn));
+  }
 
-  /** Start: Rangliste, bei „Nur für mich“ Punkte. */
+  /** Mehr als ein Reiter: dann als Reiterleiste, sonst steht der eine Bereich ohne Leiste da. */
+  get mitReiterleiste(): boolean {
+    return this.tabs.length > 1;
+  }
+
+  /** Start: „Rangliste & Punkte“, ohne wirksames Spielgefühl Teams. */
   private get startTab(): FortschrittTab {
-    return this.ohneRangliste ? 'punkte' : 'rangliste';
+    return this.reiterAn ? 'rangliste' : 'teams';
   }
 
+  /** Der gewählte Reiter, solange es ihn in diesem Stand gibt; sonst der Start. */
   get aktiverTab(): FortschrittTab {
-    return this.tab ?? this.startTab;
+    const tab = this.tab;
+    return tab !== null && this.tabs.some((t) => t.wert === tab) ? tab : this.startTab;
   }
 
+  /** Im Reiter Teams statt der Karte ein Satz: sicher keine Teams oder die Karte meldet leer. */
+  get teamsLeer(): boolean {
+    return this.teamsBekannt && (!this.teamsDa || this.teamsKarteLeer);
+  }
+
+  /** Meldung der Karte „Meine Teams“, ob sie etwas zeigt. */
+  teamsKarteGemeldet(sichtbar: boolean): void {
+    this.teamsKarteLeer = !sichtbar;
+    this.cdr.markForCheck();
+  }
+
+  /** Der Bereich steht in diesem Stand zur Verfügung. */
+  da(tab: FortschrittTab): boolean {
+    return this.tabs.some((t) => t.wert === tab);
+  }
+
+  /** Einmal gezeigt (oder gerade aktiv): Der Bereich ist geladen und bleibt es. */
   offen(tab: FortschrittTab): boolean {
-    return this.geoeffnet.has(tab);
+    return this.geoeffnet.has(tab) || this.aktiverTab === tab;
   }
 
   /** Der Reiter pulsiert: ein erreichter, noch nicht angezeigter Meilenstein. */
@@ -157,8 +225,9 @@ export class FortschrittComponent implements OnInit {
   }
 
   tabTaste(event: KeyboardEvent): void {
-    const jetzt = TABS.findIndex((t) => t.wert === this.aktiverTab);
-    tabMitTasteWaehlen(event, jetzt, TABS.length, (ziel) => this.tabWaehlen(TABS[ziel].wert));
+    const tabs = this.tabs;
+    const jetzt = tabs.findIndex((t) => t.wert === this.aktiverTab);
+    tabMitTasteWaehlen(event, jetzt, tabs.length, (ziel) => this.tabWaehlen(tabs[ziel].wert));
   }
 
   /** Die Meilensteine stehen sichtbar da: Die Karte merkt sie selbst, das Signal geht aus. */

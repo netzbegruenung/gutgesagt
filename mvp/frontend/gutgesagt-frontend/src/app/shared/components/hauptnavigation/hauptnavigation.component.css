@@ -91,14 +91,6 @@
     box-sizing: border-box;
 }
 
-/* Punkte an „Fortschritt“: ein Stand, keine Neuigkeit, deshalb in der Farbe des Deckels von
-   „Meine Beiträge“ statt im Grün des Zählers */
-.zaehler--punkte {
-    background: var(--kopf);
-    color: var(--text);
-    box-shadow: 0 0 0 1px var(--feldrand);
-}
-
 /* ---------- Kopf: sichtbare Links am Desktop ---------- */
 :host(.hauptnavigation--kopf) .ziele {
     gap: var(--spacing-xs);
@@ -130,17 +122,6 @@
 
 :host(.hauptnavigation--kopf) .ziel-icon-rahmen:has(.zaehler) {
     margin-right: 14px;
-}
-
-/* Punkte haben oft drei Stellen: rechts neben dem Icon statt darüber, damit der Pokal sichtbar bleibt */
-:host(.hauptnavigation--kopf) .zaehler--punkte {
-    right: auto;
-    left: 14px;
-    top: -10px;
-}
-
-:host(.hauptnavigation--kopf) .ziel-icon-rahmen:has(.zaehler--punkte) {
-    margin-right: 22px;
 }
 
 :host(.hauptnavigation--kopf) .mehr-knopf {

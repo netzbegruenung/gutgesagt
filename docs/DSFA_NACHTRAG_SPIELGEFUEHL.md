@@ -118,7 +118,11 @@ Aufsicht (Art. 36, bis 8 Wochen 📖) nach der BDK.
    - „Meine Beiträge“: je gespeicherter Einwilligung eine Zeile „Ausschalten“, auch wenn die
      Spielgefühl-Karte leer ist
      (`mvp/frontend/gutgesagt-frontend/src/app/meine-beitraege/meine-beitraege.component.html:66`,
-     #862).
+     #862). Seit dem 01.12.2026 (juristische Prüfung vom selben Tag) stehen die Zeilen
+     „Ausschalten“ in den Datenschutz-Einstellungen (`einwilligung/einwilligung.component.html`,
+     `app-widerrufbar` unter der Spielgefühl-Karte); „Meine Beiträge“ zeigt dafür immer, ohne
+     Bedingung, die Links „Spielgefühl und Einwilligungen ändern oder ausschalten“ (dorthin) und „Meine Teams“
+     (Seite Fortschritt, Reiter Teams, mit „Team verlassen“), per Spec abgesichert.
    - Dieselbe Liste nennt auch „Team öffentlich am Namen“; zurückgenommen wird es über
      `PUT /api/v1/teams/oeffentlich`, auch ohne Schalter (`ss/api/v1/widerrufbar.py:74`,
      `ss/api/v1/teams.py:224`; #864).

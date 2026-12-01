@@ -486,7 +486,7 @@ describe('EinladungComponent mit Team', () => {
       expect(knoepfe[0].hasAttribute('mat-raised-button')).toBeTrue();
       expect(knoepfe[0].getAttribute('href')).toBe('/search#suchen');
       expect(knoepfe[1].hasAttribute('mat-stroked-button')).toBeTrue();
-      expect(knoepfe[1].getAttribute('href')).toBe('/contributions');
+      expect(knoepfe[1].getAttribute('href')).toBe('/fortschritt?tab=teams');
       const satz = el().querySelector('[data-testid="erster-spruch-satz"]')?.textContent ?? '';
       expect(satz).toContain('Such den Spruch, der dich zuletzt geärgert hat');
       // Gewinn ohne Versprechen: Zum Start der Vorhut ist der Bestand noch klein

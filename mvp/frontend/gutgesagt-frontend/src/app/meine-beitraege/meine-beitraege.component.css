@@ -57,13 +57,16 @@
   color: var(--akzent-tanne);
 }
 
-.spielgefuehl-aendern {
+.weiter-zu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-md);
   margin: var(--spacing-md) 0 var(--spacing-sm);
   font-size: 14px;
 }
 
 .spielgefuehl-einladung a,
-.spielgefuehl-aendern a {
+.weiter-zu a {
   color: var(--akzent-schrift);
   font-weight: 600;
 }
