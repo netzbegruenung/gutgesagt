@@ -104,9 +104,22 @@ export class EigeneStimmenService {
       return;
     }
     const kennung = this.kennung;
+    const unbekannt = () => {
+      // Unbekannt lassen; beim nächsten Laden derselben Karte wird neu gefragt. Die
+      // wartenden Karten bekommen trotzdem eine Antwort, sonst blieben ihre Knöpfe gesperrt.
+      const stand = new Map<string, EigeneStimme | undefined>();
+      for (const id of ids) {
+        this.angefragt.delete(id);
+        stand.set(id, undefined);
+      }
+      this.geladen.next(stand);
+    };
     this.voting.getUserVotesBatch(ids).subscribe({
       next: (antwort) => {
+        this.pruefeKennung();
         if (kennung !== this.kennung) {
+          // Inzwischen ist eine andere Person angemeldet: ihre Stimmen sind das nicht.
+          unbekannt();
           return;
         }
         const stand = new Map<string, EigeneStimme | undefined>();
@@ -122,15 +135,7 @@ export class EigeneStimmenService {
         }
         this.geladen.next(stand);
       },
-      error: () => {
-        // Unbekannt lassen; beim nächsten Laden derselben Karte wird neu gefragt.
-        const stand = new Map<string, EigeneStimme | undefined>();
-        for (const id of ids) {
-          this.angefragt.delete(id);
-          stand.set(id, undefined);
-        }
-        this.geladen.next(stand);
-      },
+      error: unbekannt,
     });
   }
 

@@ -660,6 +660,22 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(karte.isLiked).toBeFalse();
     }));
 
+    it('gibt die Knöpfe frei, wenn während der Abfrage ein anderes Konto angemeldet wird', fakeAsync(() => {
+      const antwort = new Subject<{ [key: string]: string }>();
+      votingService.getUserVotesBatch.and.returnValue(antwort);
+      karteOhneStimme();
+      flushMicrotasks();
+
+      (TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>).getUserInfo.and.returnValue({
+        isAuthenticated: true,
+        userId: 'zweite-person',
+      } as any);
+      antwort.next({ [INHALT_ID]: 'like' });
+
+      expect(component.stimmeLaedt).toBeFalse();
+      expect(component.isLiked).toBeFalse();
+    }));
+
     it('rechnet die nachgeladene Stimme nicht doppelt in den Zähler', fakeAsync(() => {
       votingService.getUserVotesBatch.and.returnValue(of({ [INHALT_ID]: 'like' }));
       component.hilfreich = 4;
