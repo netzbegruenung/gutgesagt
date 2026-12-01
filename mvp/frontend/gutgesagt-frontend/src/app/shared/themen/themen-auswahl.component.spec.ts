@@ -31,6 +31,16 @@ describe('ThemenAuswahlComponent', () => {
     setzen([]);
   });
 
+  it('zeigt einen eigenen Hinweis statt „optional“, wenn einer gesetzt ist', () => {
+    const hinweis = () => (fixture.nativeElement as HTMLElement).querySelector('.themen-hinweis')?.textContent;
+    expect(hinweis()).toBe('Bis zu drei Themen, optional.');
+
+    fixture.componentRef.setInput('hinweisText', 'Ein bis drei Themen.');
+    fixture.detectChanges();
+
+    expect(hinweis()).toBe('Ein bis drei Themen.');
+  });
+
   it('waehlt ein Thema per Klick', () => {
     knopf('Verkehr').click();
 

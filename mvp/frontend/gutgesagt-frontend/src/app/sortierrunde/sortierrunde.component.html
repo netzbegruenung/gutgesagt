@@ -32,6 +32,7 @@
           <p class="sortierrunde-antworten">{{ antwortenText(aussage.antworten) }}</p>
           @if (themen().length) {
             <app-themen-auswahl [themen]="themen()" [gewaehlt]="gewaehlt()" [beschriftung]="texte.themenBeschriftung"
+                                [hinweisText]="texte.themenHinweis"
                                 (gewaehltChange)="waehlen($event)"></app-themen-auswahl>
           }
         </article>

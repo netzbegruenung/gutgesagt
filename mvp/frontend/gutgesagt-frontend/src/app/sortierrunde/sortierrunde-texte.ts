@@ -24,6 +24,8 @@ export const SORTIERRUNDE_TEXTE = {
     'Welche Themen passen zu diesem Spruch? Wähle bis zu drei. Nach drei Sprüchen ist die Runde geschafft.',
   fortschritt: (nummer: number) => `Spruch ${nummer} von ${SORTIERRUNDE_AUSSAGEN}`,
   themenBeschriftung: 'Themen dieses Spruchs',
+  /** Unter den Chips: In der Runde braucht es mindestens eins. */
+  themenHinweis: 'Ein bis drei Themen.',
   weiter: 'Weiter',
   speichert: 'Speichert …',
   passtKeins: 'Passt keins',
