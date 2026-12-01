@@ -18,8 +18,8 @@
 # it, without --integration. Enough before a push; the full run is the CI's job (docs/CI.md).
 # CHECK_VOLL=1 shows the full output instead of the summary lines; CHECK_OHNE_DOCKER=1 runs the
 # BFF tests with the local dotnet instead of the .NET SDK container; BFF_ZEITLIMIT (default 15m)
-# caps the BFF step. CHECK_WORKER=<n> sets the
-# pytest-xdist workers of the unit step (default 4, 0 runs serially in one process; CI: 2).
+# caps the BFF step. CHECK_WORKER=<n> sets the pytest-xdist workers of the unit step (default 4,
+# 0 runs serially in one process; CI: 2).
 # CHECK_OHNE_SOURCEMAPS=1 runs the frontend tests without source maps (less memory, CI).
 set -e
 INTEGRATION=
@@ -133,7 +133,8 @@ if laeuft bff; then
       "${bff[@]}" 2>&1 | kurz 'Passed!|Failed!|error|hang|aborted' 3
   fi
   status=${PIPESTATUS[0]}
-  [ "$status" -ne 124 ] && [ "$status" -ne 137 ] || echo "BFF step stopped after ${BFF_ZEITLIMIT:-15m} (BFF_ZEITLIMIT), exit $status"
+  [ "$status" -ne 124 ] || echo "BFF step stopped after ${BFF_ZEITLIMIT:-15m} (BFF_ZEITLIMIT), exit 124"
+  [ "$status" -ne 137 ] || echo "BFF step killed (exit 137: 60 s past BFF_ZEITLIMIT, or out of memory)"
   test "$status" -eq 0
 fi
 echo "CHECK OK"
