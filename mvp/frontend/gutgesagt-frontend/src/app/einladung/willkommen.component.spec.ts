@@ -25,16 +25,16 @@ describe('WillkommenComponent', () => {
     expect(el().querySelector('h2')?.textContent?.trim()).toBe('Schön, dass du dabei bist');
     const text = el().textContent ?? '';
     expect(text).toContain('gute Antworten');
-    expect(text).toContain('Such den Spruch, der dich zuletzt geärgert hat');
+    expect(text).toContain('Was hat dich zuletzt geärgert?');
     // Suchen geht auch ohne Einwilligung; Beitragen nicht
     expect(text).not.toMatch(/beitragen|schreiben|verfehlt/i);
   });
 
-  it('hat genau einen Hauptknopf „Ersten Spruch suchen“ zur Startseite mit Fokus ins Suchfeld', () => {
+  it('hat genau einen Hauptknopf „Erste Antwort finden“ zur Startseite mit Fokus ins Suchfeld', () => {
     const knoepfe = el().querySelectorAll('a[mat-raised-button], a[mat-stroked-button], button');
     expect(knoepfe.length).toBe(1);
     const knopf = el().querySelector<HTMLAnchorElement>('[data-testid="erster-spruch"]')!;
-    expect(knopf.textContent?.trim()).toBe('Ersten Spruch suchen');
+    expect(knopf.textContent?.trim()).toBe('Erste Antwort finden');
     expect(knopf.getAttribute('href')).toBe('/search#suchen');
   });
 

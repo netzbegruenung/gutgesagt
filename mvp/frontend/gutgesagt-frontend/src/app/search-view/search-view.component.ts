@@ -110,7 +110,7 @@ export class SearchViewComponent implements AfterViewInit {
       const fragTimestamp = new Date().toISOString();
       this.logger.debug(`[${fragTimestamp}] Fragment received:`, fragment);
 
-      // „Spruch suchen“ nach einer Einladung: Fokus ins Suchfeld, auch auf Touch-Geräten,
+      // „Antwort finden“ nach einer Einladung: Fokus ins Suchfeld, auch auf Touch-Geräten,
       // denn die Person hat genau das angetippt. Ob die Bildschirmtastatur gleich aufgeht,
       // entscheidet der Browser: iOS Safari öffnet sie nach einer Navigation erst beim Antippen.
       if (fragment === SUCHFELD_FOKUS_FRAGMENT) {

@@ -1,7 +1,6 @@
 import { BesuchResponse } from '../services/usage-tracking.service';
 import { MEINE_TAB_PARAM } from '../services/navigation.service';
 import { PAGE_TITLES, ROUTES } from '../shared/constants/app.constants';
-import { LUECKE } from '../shared/luecke-texte';
 import { MENUE_ICONS } from '../shared/fangkorb-texte';
 
 /**
@@ -189,7 +188,7 @@ export function neuesListe(stand: NeuesStand): NeuesEintrag[] {
       zahl,
       wort,
       // Beginnt mit dem sichtbaren Text, damit Sprachsteuerung ihn trifft (WCAG 2.5.3)
-      satz: `${zahl} ${wort}: ${eine ? LUECKE.einzahl : LUECKE.mehrzahl} in „${PAGE_TITLES.HIER_FEHLT_EINE_ANTWORT}“`,
+      satz: `${zahl} ${wort} in „${PAGE_TITLES.HIER_FEHLT_EINE_ANTWORT}“`,
       zeile: eine ? 'Aussage wartet auf eine Antwort.' : 'Aussagen warten auf eine Antwort.',
       knopf: PAGE_TITLES.HIER_FEHLT_EINE_ANTWORT,
     });

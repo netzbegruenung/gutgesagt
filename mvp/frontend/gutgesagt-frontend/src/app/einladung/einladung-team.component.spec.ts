@@ -227,7 +227,7 @@ describe('EinladungComponent mit Team', () => {
         'Willkommen im Team',
         'BDK 26 Berlin',
         'Du wärst Nr. 37',
-        'Gut gesagt: Antworten auf Sprüche aus dem Netz.',
+        'Gut gesagt: gute Antworten für Debatten im Netz.',
       ]);
       expect(held.querySelector('.team-nummer-badge')!.textContent!.trim()).toBe('Du wärst Nr. 37');
       // Der Bereich heißt nach dem Team, die Knöpfe nach der Frage
@@ -472,7 +472,7 @@ describe('EinladungComponent mit Team', () => {
       expect(el().textContent).toContain('Zu meinen Teams');
     });
 
-    it('macht nach dem Beitreten „Spruch suchen“ zum Hauptknopf, „Zu meinen Teams“ zum zweiten (UX-Review 25.11.)', () => {
+    it('macht nach dem Beitreten „Antwort finden“ zum Hauptknopf, „Zu meinen Teams“ zum zweiten (UX-Review 25.11.)', () => {
       starten('Code123');
       pruefen({ einloesbar: true, team: team() }, true);
       klick('team-ja');
@@ -482,13 +482,13 @@ describe('EinladungComponent mit Team', () => {
       fixture.detectChanges();
 
       const knoepfe = Array.from(el().querySelectorAll<HTMLAnchorElement>('.team-knoepfe a'));
-      expect(knoepfe.map((k) => k.textContent?.trim())).toEqual(['Spruch suchen', 'Zu meinen Teams']);
+      expect(knoepfe.map((k) => k.textContent?.trim())).toEqual(['Antwort finden', 'Zu meinen Teams']);
       expect(knoepfe[0].hasAttribute('mat-raised-button')).toBeTrue();
       expect(knoepfe[0].getAttribute('href')).toBe('/search#suchen');
       expect(knoepfe[1].hasAttribute('mat-stroked-button')).toBeTrue();
       expect(knoepfe[1].getAttribute('href')).toBe('/fortschritt?tab=teams');
       const satz = el().querySelector('[data-testid="erster-spruch-satz"]')?.textContent ?? '';
-      expect(satz).toContain('Such den Spruch, der dich zuletzt geärgert hat');
+      expect(satz).toContain('Was hat dich zuletzt geärgert?');
       // Gewinn ohne Versprechen: Zum Start der Vorhut ist der Bestand noch klein
       expect(satz).not.toMatch(/meist|immer|verfehlt/i);
     });
@@ -517,7 +517,7 @@ describe('EinladungComponent mit Team', () => {
       expect(el().querySelector('[data-testid="team-ergebnis"]')?.textContent?.trim()).toBe('Du bist schon dabei (Nr. 12)');
       expect(el().textContent).toContain('zählt für dich nicht noch einmal');
       // Auch hier zuerst die Suche
-      expect(el().querySelector('.team-knoepfe a')?.textContent?.trim()).toBe('Spruch suchen');
+      expect(el().querySelector('.team-knoepfe a')?.textContent?.trim()).toBe('Antwort finden');
     });
 
     it('zeigt „schon dabei“ ohne Frage und ohne Anfrage, wenn /pruefen die eigene Nummer kennt', () => {

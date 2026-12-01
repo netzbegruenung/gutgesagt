@@ -35,7 +35,7 @@ export const INHALT_FRAGEN_TITEL = 'Inhalt prüfst du:';
 export const INHALT_FRAGEN: readonly string[] = [
   'Steht jede Zahl genau so in der Quelle?',
   'Ein Gedanke?',
-  'Bestätigt dein Argument den Spruch?',
+  'Bestätigt dein Argument die Behauptung?',
 ];
 
 const NOCH_LEER: Gegengelesen = { guete: null, anmerkungen: [] };

@@ -44,7 +44,7 @@ describe('KopiertErfolgComponent: nächster Schritt und ins Bild', () => {
     return fixture.nativeElement.querySelector('[data-testid="gepostet-weiter"]');
   }
 
-  it('bietet nach „Ja, gepostet“ noch einen Spruch an, mit Link ins Suchfeld der Startseite', () => {
+  it('bietet nach „Ja, gepostet“ noch eine Antwort an, mit Link ins Suchfeld der Startseite', () => {
     fixture.componentRef.setInput('sichtbar', true);
     fixture.componentRef.setInput('gepostet', 'frage');
     fixture.detectChanges();
@@ -56,7 +56,7 @@ describe('KopiertErfolgComponent: nächster Schritt und ins Bild', () => {
 
     const text = fixture.nativeElement.textContent.replace(/\s+/g, ' ');
     expect(text).toContain('Danke! Schön, dass du öffentlich konterst.');
-    expect(weiter()!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Noch ein Spruch, der dich ärgert? Spruch suchen');
+    expect(weiter()!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Noch etwas, das dich ärgert? Antwort finden');
     const link = weiter()!.querySelector('a')!;
     expect(link.getAttribute('href')).toBe('/search#suchen');
   });

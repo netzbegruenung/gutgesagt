@@ -23,9 +23,9 @@ const BEETE: Beet[] = [
 describe('Gartenansicht (#783)', () => {
   it('nennt Zahlen ehrlich in Einzahl und Mehrzahl', () => {
     expect([antwortenText(0), antwortenText(1), antwortenText(12)]).toEqual(['wartet auf die erste Antwort', '1 Antwort', '12 Antworten']);
-    expect([ohneAntwortText(0), ohneAntwortText(1), ohneAntwortText(3)]).toEqual(['', '1 Spruch ohne Antwort', '3 Sprüche ohne Antwort']);
+    expect([ohneAntwortText(0), ohneAntwortText(1), ohneAntwortText(3)]).toEqual(['', '1 Aussage ohne Antwort', '3 Aussagen ohne Antwort']);
     // Ueber der Grenze der Liste „Hier fehlt eine Antwort“ wie dort „50+“
-    expect([ohneAntwortText(50), ohneAntwortText(51)]).toEqual(['50 Sprüche ohne Antwort', '50+ Sprüche ohne Antwort']);
+    expect([ohneAntwortText(50), ohneAntwortText(51)]).toEqual(['50 Aussagen ohne Antwort', '50+ Aussagen ohne Antwort']);
   });
 
   it('sammelt Themen ohne Antwort unter den anderen, je in der Reihenfolge des Servers', () => {
@@ -78,7 +78,7 @@ describe('Gartenansicht (#783)', () => {
       expect(motiv.getAttribute('src')).toBe('themen/klima.svg');
       expect(motiv.getAttribute('alt')).toBe('');
       expect(klima.textContent).toContain('12 Antworten');
-      expect(klima.textContent).toContain('3 Sprüche ohne Antwort');
+      expect(klima.textContent).toContain('3 Aussagen ohne Antwort');
       expect(verkehr.textContent).toContain('1 Antwort');
       expect(verkehr.querySelector('.beet-ohne')).toBeNull();
       expect(europa.querySelector('img')).toBeNull();

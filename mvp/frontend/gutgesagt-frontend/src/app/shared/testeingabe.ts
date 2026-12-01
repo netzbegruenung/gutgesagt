@@ -26,24 +26,24 @@ export const TESTEINGABEN: Readonly<Record<TesteingabeArt, TesteingabeGruppe>> =
     woerter: ['test', 'testen', 'tset', 'asdf', '123', 'foo', 'bla'],
     texte: [
       'Das hier ist keine Klassenarbeit. Probier’s einfach nochmal, ganz ohne Druck! \u{1F60A}',
-      'Test bestanden ✅ Gut gesagt läuft. Jetzt du: Welcher Spruch hat dich zuletzt sprachlos gemacht?',
-      'Eins, zwei, eins, zwei \u{1F3A4} Alles läuft. Tipp einfach den Spruch ein, der dir neulich begegnet ist.',
+      'Test bestanden ✅ Gut gesagt läuft. Jetzt du: Was hat dich zuletzt sprachlos gemacht?',
+      'Eins, zwei, eins, zwei \u{1F3A4} Alles läuft. Tipp einfach ein, was dir neulich begegnet ist.',
     ],
   },
   gruss: {
     woerter: ['hallo', 'hi', 'moin', 'servus', 'hey'],
     texte: [
-      'Hallo zurück! \u{1F44B} Schön, dass du da bist. Welcher Spruch geht dir gerade nicht aus dem Kopf?',
-      'Schön, dich zu sehen! Hier findest du Antworten auf Sprüche, die dich ärgern. Welcher war es zuletzt?',
+      'Hallo zurück! \u{1F44B} Schön, dass du da bist. Was geht dir gerade nicht aus dem Kopf?',
+      'Schön, dich zu sehen! Hier findest du Antworten auf das, was dich ärgert. Was war es zuletzt?',
       'Hey, willkommen! Erzähl mal: Welcher Satz hat dich neulich kurz sprachlos gemacht?',
     ],
   },
   frage: {
     woerter: ['hilfe', 'was ist das', 'wie geht das'],
     texte: [
-      'Ganz einfach: Tipp einen Spruch ein, den du gehört hast. Du bekommst Antworten, die andere schon geschrieben haben.',
-      'Dir fehlen bei einem Spruch die Worte? Tipp ihn hier ein und such dir eine Antwort aus, die zu dir passt.',
-      'Gut gesagt sammelt gute Antworten auf schwierige Sprüche. Tipp einen ein und schau, was andere dazu schreiben.',
+      'Ganz einfach: Tipp eine Aussage ein, die du gehört hast. Du bekommst Antworten, die andere schon geschrieben haben.',
+      'Dir fehlen bei einer Aussage die Worte? Tipp sie hier ein und such dir eine Antwort aus, die zu dir passt.',
+      'Gut gesagt sammelt gute Antworten auf schwierige Aussagen. Tipp eine ein und schau, was andere dazu schreiben.',
     ],
   },
 };

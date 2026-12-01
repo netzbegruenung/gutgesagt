@@ -326,7 +326,7 @@ describe('MeineTeamsComponent', () => {
 
       const ziel = el().querySelector('[data-testid="quest-ziel"]')!;
       expect(ziel.textContent).toContain('Euer Wochenziel: gemeinsam 4-mal beitragen, bewerten oder „Ja, gepostet“ melden.');
-      expect(ziel.textContent).toContain('Gern im Beet');
+      expect(ziel.textContent).toContain('Gern im Thema');
       expect(ziel.textContent).toContain('Energie und Heizen');
       const motiv = ziel.querySelector('img')!;
       expect(motiv.getAttribute('src')).toBe('themen/energie-heizen.svg');

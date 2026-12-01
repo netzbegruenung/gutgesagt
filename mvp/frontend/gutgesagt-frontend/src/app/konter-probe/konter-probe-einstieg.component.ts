@@ -29,7 +29,7 @@ export const KONTER_PROBE_NACHFRAGEN_MS = 5 * 60 * 1000;
         <h2 id="konter-einstieg-titel">Konter-Probe</h2>
         <div class="konter-einstieg-zeile">
           <p class="konter-einstieg-satz">
-            Ein Spruch, drei echte Antworten: Welche wirkt am besten? Tipp an und sieh, wie oft jede genutzt wurde.
+            Eine Aussage, drei echte Antworten: Welche wirkt am besten? Tipp an und sieh, wie oft jede genutzt wurde.
           </p>
           <a mat-flat-button color="primary" class="konter-einstieg-knopf" [routerLink]="ziel">Mitspielen</a>
         </div>

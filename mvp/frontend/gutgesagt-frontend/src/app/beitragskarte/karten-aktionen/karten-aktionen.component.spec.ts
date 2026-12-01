@@ -87,7 +87,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
         { provide: AuthService, useValue: authServiceSpy },
         { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
         // Echter Router, navigate als Spion: Der Erfolgskasten verlinkt nach „Ja, gepostet“
-        // mit routerLink („Spruch suchen“), und routerLink braucht ActivatedRoute.
+        // mit routerLink („Antwort finden“), und routerLink braucht ActivatedRoute.
         provideRouter([]),
         { provide: TEILEN_NAVIGATOR, useFactory: () => nav },
         { provide: MeilensteinHinweisService, useValue: jasmine.createSpyObj('MeilensteinHinweisService', ['bestaetigen']) },

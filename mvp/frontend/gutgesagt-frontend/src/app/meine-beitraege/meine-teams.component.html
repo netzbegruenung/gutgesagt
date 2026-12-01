@@ -104,7 +104,7 @@
                 </p>
                 <p *ngIf="quest.ziel" class="team-quest" data-testid="quest-ziel">
                     {{ questZiel(quest.ziel) }}
-                    <ng-container *ngIf="quest.thema_name">Gern im Beet
+                    <ng-container *ngIf="quest.thema_name">Gern im Thema
                         <span class="thema-marke team-quest-thema"><img *ngIf="quest.thema_motiv" class="thema-motiv" [src]="quest.thema_motiv" alt="" aria-hidden="true" width="16" height="16">{{ quest.thema_name }}</span>:
                         <a routerLink="/hier-fehlt-eine-antwort">Hier fehlt eine Antwort</a>
                     </ng-container>

@@ -120,7 +120,7 @@ describe('SearchViewComponent', () => {
     expect(kacheln.map((kachel) => kachel.querySelector('.kachel-titel')!.textContent!.trim())).toEqual(['Einwerfen', 'Beitragen', 'Themen im Überblick']);
     const saetze = kacheln.map((kachel) => kachel.querySelector('.kachel-satz') as HTMLElement);
     expect(saetze.map((satz) => satz.textContent!.trim())).toEqual([
-      'Spruch oder Fundstück schicken',
+      'Fundstück schicken',
       'Eigene Antwort schreiben',
       'Wo es schon viele Antworten gibt und wo noch welche fehlen',
     ]);
@@ -197,7 +197,7 @@ describe('SearchViewComponent mit Anker #recent-content', () => {
 });
 
 describe('SearchViewComponent mit Anker #suchen', () => {
-  it('setzt den Fokus ins Suchfeld und nimmt das Fragment aus der Adresse, nach „Spruch suchen“ (UX-Review 25.11., Vorschlag 5)', () => {
+  it('setzt den Fokus ins Suchfeld und nimmt das Fragment aus der Adresse, nach „Antwort finden“ (UX-Review 25.11., Vorschlag 5)', () => {
     TestBed.configureTestingModule({
       providers: [
         provideAnimations(),

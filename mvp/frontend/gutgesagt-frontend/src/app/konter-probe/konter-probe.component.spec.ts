@@ -128,7 +128,7 @@ describe('KonterProbeComponent', () => {
       .compileComponents();
   });
 
-  it('zeigt Spruch und drei Antworten mit Namen der Tonlage, ohne Nutzung vor dem Tipp', () => {
+  it('zeigt Aussage und drei Antworten mit Namen der Tonlage, ohne Nutzung vor dem Tipp', () => {
     erstellen(of([probe()]));
 
     expect(text('[data-testid="spruch"]')).toBe('Wärmepumpen lohnen sich nie');
@@ -182,7 +182,7 @@ describe('KonterProbeComponent', () => {
     expect(text('[data-testid="ergebnis"]')).toBe('Diesmal läuft die humorvolle am besten.');
   });
 
-  it('führt zum nächsten Spruch, solange es einen gibt', () => {
+  it('führt zur nächsten Aussage, solange es eine gibt', () => {
     erstellen(of([probe('Erster Spruch'), probe('Zweiter Spruch')]));
     alle('[data-testid="tipp"]')[0].click();
     fixture.detectChanges();
@@ -197,15 +197,15 @@ describe('KonterProbeComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="naechste"]')).toBeNull();
   });
 
-  it('sagt ohne passende Aussage, dass es gerade keinen Spruch gibt', () => {
+  it('sagt ohne passende Aussage, dass es gerade keine Aussage gibt', () => {
     erstellen(of([]));
-    expect(text('[data-testid="leer"]')).toContain('Gerade gibt es keinen Spruch');
+    expect(text('[data-testid="leer"]')).toContain('Gerade gibt es keine Aussage');
     expect(alle('[data-testid="tipp"]').length).toBe(0);
   });
 
   it('behandelt den ausgeschalteten Schalter (404) wie keine passende Aussage', () => {
     erstellen(throwError(() => ({ status: 404 })));
-    expect(text('[data-testid="leer"]')).toContain('Gerade gibt es keinen Spruch');
+    expect(text('[data-testid="leer"]')).toContain('Gerade gibt es keine Aussage');
   });
 
   it('versucht es nach einem Fehler selbst wieder', fakeAsync(() => {

@@ -57,11 +57,11 @@ export function lueckeZuSatz(personen: number): string {
  */
 export function lueckeZuMomentSatz(personen: number): string {
   if (personen <= 0) {
-    return 'Wer nach diesem Spruch sucht, findet ab jetzt deine Antwort.';
+    return 'Wer danach sucht, findet ab jetzt deine Antwort.';
   }
   return personen === 1
-    ? 'Eine Person hat nach diesem Spruch gesucht und nichts gefunden. Ab jetzt findet sie deine Antwort.'
-    : `${personen} Personen haben nach diesem Spruch gesucht und nichts gefunden. Ab jetzt finden sie deine Antwort.`;
+    ? 'Eine Person hat danach gesucht und nichts gefunden. Ab jetzt findet sie deine Antwort.'
+    : `${personen} Personen haben danach gesucht und nichts gefunden. Ab jetzt finden sie deine Antwort.`;
 }
 
 /**
