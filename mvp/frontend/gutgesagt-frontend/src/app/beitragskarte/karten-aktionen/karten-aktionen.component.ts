@@ -22,7 +22,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
-import { Observable, Subject } from 'rxjs';
+import { Observable, Subject, Subscription } from 'rxjs';
 import { debounceTime, map, take } from 'rxjs/operators';
 
 import { AuthService } from '../../auth/auth.service';
@@ -45,6 +45,7 @@ import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hin
 import { ZuletztGenutztService } from '../../shared/zuletzt-genutzt.service';
 import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
 import { STIMM_DANK_MS, stimmDank } from './stimm-dank-texte';
+import { EigeneStimmenService } from './eigene-stimmen.service';
 import { DankeKnopfComponent } from './danke-knopf.component';
 import { GepostetStand, KopiertErfolgComponent } from './kopiert-erfolg.component';
 import type { AndereTonlage } from './kopiert-erfolg';
@@ -95,7 +96,12 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   @Input() kopierHinweis = '';
   /** Die andere Variante (mit oder ohne Herkunft) im Menue; null = es gibt nur eine. */
   @Input() zweiteKopie: KopierVariante | null = null;
-  @Input() stimme?: 'like' | 'dislike';
+  /**
+   * Die eigene Stimme, wie die Liste sie mitgeliefert hat (user_vote); null = keine.
+   * undefined = die Liste kennt sie nicht ("Frisch aus der Community", "Oft genutzt" …):
+   * Dann fragt die Leiste angemeldet selbst nach (EigeneStimmenService, Befund 01.12.).
+   */
+  @Input() stimme?: 'like' | 'dislike' | null;
   @Input() vorschau = false;
   /** Aus beim eigenen Beitrag (Album-Sheet in Meine Beitraege); Kopieren und Melden bleiben. */
   @Input() abstimmenSichtbar = true;
@@ -224,6 +230,12 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   private stimmeImZaehler: Stimme = null;
   private abgleich = new Subject<void>();
   private abonniert = false;
+  /** Die eigenen Stimmen aller Karten: gemerkt nach jeder Stimme, nachgeladen, wo die Liste sie nicht kennt. */
+  private eigeneStimmen = inject(EigeneStimmenService);
+  /** Solange die eigene Stimme nachlaedt, bleiben die Knoepfe ohne Wirkung wie waehrend einer Anfrage. */
+  stimmeLaedt = false;
+  private nachladen?: Subscription;
+  private folgen?: Subscription;
 
   constructor(
     private clipboard: Clipboard,
@@ -246,12 +258,20 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     }
     this.abonniert = true;
     this.abgleich.pipe(debounceTime(50)).subscribe(() => this.abgleichen());
+    // Eine Stimme an einer anderen Karte desselben Beitrags (Startseite und Beitragsseite,
+    // zwei Listen auf einer Seite): Diese Karte zeigt sie auch. Die Zaehler bleiben beim
+    // Stand ihrer Liste, die eigene Stimme rechnet zahl() ein.
+    this.folgen = this.eigeneStimmen.aenderungen$.subscribe(({ inhaltId, stimme }) => {
+      if (inhaltId === this.inhaltId && this.ausgang === undefined && !this.isVoting) {
+        this.anzeigen(stimme);
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['stimme'] || changes['inhaltId']) {
       this.initializeVoteState();
-      this.stimmeImZaehler = this.stimme ?? null;
     } else if (changes['hilfreich'] || changes['nichtHilfreich']) {
       // Frisch geladen nach einer abgeglichenen Stimme: Die angezeigte steckt jetzt drin.
       this.stimmeImZaehler = this.angezeigt;
@@ -285,6 +305,8 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.abgleich.complete();
+    this.nachladen?.unsubscribe();
+    this.folgen?.unsubscribe();
     this.erfolgStelle.schliessen(this.erfolgKennung);
   }
 
@@ -588,9 +610,37 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     meldeDialogOeffnen(this.dialog, { contentId: this.inhaltId, contentType: this.typ ?? '' });
   }
 
+  /**
+   * Die eigene Stimme beim Laden und bei neuen Eingaben: zuerst, was an einer Karte in
+   * dieser Sitzung abgestimmt wurde (neuer als jede vorher geladene Liste), dann die
+   * mitgelieferte, sonst nachladen. Die Zaehler der Liste enthalten die Stimme, die der
+   * Server beim Laden kannte.
+   */
   private initializeVoteState(): void {
-    this.anzeigen(this.stimme ?? null);
     this.ausgang = undefined;
+    this.nachladen?.unsubscribe();
+    this.stimmeLaedt = false;
+    const gemerkt = this.inhaltId ? this.eigeneStimmen.bekannt(this.inhaltId) : undefined;
+    const geliefert = this.stimme;
+    this.anzeigen(gemerkt !== undefined ? gemerkt : (geliefert ?? null));
+    this.stimmeImZaehler = geliefert !== undefined ? geliefert : (gemerkt ?? null);
+    if (gemerkt !== undefined || geliefert !== undefined || !this.stimmeNachladen) {
+      return;
+    }
+    this.stimmeLaedt = true;
+    this.nachladen = this.eigeneStimmen.laden(this.inhaltId).subscribe((stimme) => {
+      this.stimmeLaedt = false;
+      if (stimme !== undefined) {
+        this.anzeigen(stimme);
+        this.stimmeImZaehler = stimme;
+      }
+      this.cdr.markForCheck();
+    });
+  }
+
+  /** Nur wo abgestimmt werden kann: nicht in Vorschau und Album, nicht ohne Knoepfe. */
+  private get stimmeNachladen(): boolean {
+    return !!this.inhaltId && !this.vorschau && !this.album && this.abstimmenSichtbar;
   }
 
   private get angezeigt(): Stimme {
@@ -605,7 +655,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   private umschalten(ziel: Stimme): void {
     // Waehrend eine Anfrage laeuft, bleibt der Knopf ohne Wirkung - die Anzeige
     // aendert sich dann auch nicht, es geht also keine Stimme stumm verloren.
-    if (this.vorschau || this.isVoting) {
+    if (this.vorschau || this.isVoting || this.stimmeLaedt) {
       return;
     }
     if (this.ausgang === undefined) {
@@ -653,6 +703,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
       next: () => {
         this.ausgang = undefined;
         this.isVoting = false;
+        this.eigeneStimmen.merken(contentId, ziel);
         // Die Frage „Gepostet?“ steht im Erfolgskasten, nicht als Snackbar: Der Dank
         // verdrängt sie nicht mehr.
         if (dank) {

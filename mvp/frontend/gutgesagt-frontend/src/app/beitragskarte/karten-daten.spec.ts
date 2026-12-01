@@ -139,7 +139,13 @@ describe('karten-daten', () => {
 
     it('uebernimmt nur eine gueltige Stimme', () => {
       expect(ausSuchergebnis(paket('generictext_result', {}, { user_vote: 'dislike' })).stimme).toBe('dislike');
-      expect(ausSuchergebnis(paket('generictext_result', {}, { user_vote: null })).stimme).toBeUndefined();
+      // Die Suche schickt user_vote immer mit: null heisst keine Stimme, die Leiste fragt nicht nach.
+      expect(ausSuchergebnis(paket('generictext_result', {}, { user_vote: null })).stimme).toBeNull();
+      expect(ausSuchergebnis(paket('generictext_result', {}, { user_vote: 'egal' })).stimme).toBeNull();
+    });
+
+    it('laesst die Stimme offen, wenn die Liste sie nicht mitschickt (/recent, Befund 01.12.)', () => {
+      expect(ausSuchergebnis(paket('generictext_result')).stimme).toBeUndefined();
     });
 
     it('erkennt den Typ am Ergebnisfeld und am expliziten Diskriminator', () => {
@@ -198,7 +204,8 @@ describe('karten-daten', () => {
 
     it('uebernimmt die eigene Stimme fuers Abstimmen auf der Seite', () => {
       expect(ausEinzelansicht(inhalt({ user_vote: 'dislike' })).stimme).toBe('dislike');
-      expect(ausEinzelansicht(inhalt({ user_vote: null })).stimme).toBeUndefined();
+      expect(ausEinzelansicht(inhalt({ user_vote: null })).stimme).toBeNull();
+      expect(ausEinzelansicht(inhalt({})).stimme).toBeNull();
     });
 
     it('zeigt ein Bild mit seiner Adresse', () => {

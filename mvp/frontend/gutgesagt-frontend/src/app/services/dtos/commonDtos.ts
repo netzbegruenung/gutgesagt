@@ -69,7 +69,8 @@ export interface BaseSearchResult {
     statement_text: string | null;
     statement_similarity_score: number | null;
     reply_relevance: number | null;
-    user_vote?: string;  // "like", "dislike", or undefined
+    /** "like", "dislike"; null = keine (Suche schickt es immer mit); fehlt = unbekannt. */
+    user_vote?: string | null;
     /** Die Aussage, ueber die der Beitrag gefunden wurde; fehlt bei direkten Treffern. */
     statement_id?: string | null;
     /**

@@ -62,6 +62,11 @@ class VoteRepository:
         Create or update a vote for a user on a content item.
         If a vote already exists, it will be updated with the new vote type.
         Uses transaction isolation to prevent race conditions.
+
+        Dieselbe Stimme noch einmal (zweiter Klick auf einer Karte, die die Stimme nicht
+        kannte, Befund 01.12.) laesst ``created`` stehen: Punkte (Deckel je Tag) und
+        Zeitraeume zaehlen eine Stimme am Tag ihrer letzten Aenderung, eine Wiederholung
+        verschob sie sonst auf heute und zaehlte sie dort noch einmal.
         """
         query = """
         INSERT INTO votes (user_id, content_id, vote_type, created)
@@ -69,7 +74,10 @@ class VoteRepository:
         ON CONFLICT (user_id, content_id)
         DO UPDATE SET
             vote_type = EXCLUDED.vote_type,
-            created = EXCLUDED.created
+            created = CASE
+                WHEN votes.vote_type = EXCLUDED.vote_type THEN votes.created
+                ELSE EXCLUDED.created
+            END
         RETURNING id, user_id, content_id, vote_type, created
         """
 

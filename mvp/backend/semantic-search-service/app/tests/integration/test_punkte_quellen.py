@@ -5,6 +5,7 @@ ausformulierte Einwuerfe. Wegwerf-Schema aus der Fixture ``datenbank`` von
 """
 
 import uuid
+from contextlib import contextmanager
 from datetime import date, datetime, timezone
 
 import pytest
@@ -193,3 +194,58 @@ class TestStimmenVonStartkonten:
             "likes": 1,
             "dislikes": 0,
         }
+
+
+class _OhneTransaktion:
+    """
+    Sitzungen wie AppDatabase.get_session, ohne begonnene Transaktion: upsert_vote
+    beginnt seine eigene (SERIALIZABLE), die der Testdatenbank haette schon eine offen.
+    """
+
+    def __init__(self, datenbank):  # noqa: F811
+        self._datenbank = datenbank
+
+    @contextmanager
+    def get_session(self):
+        session = self._datenbank.sessions()
+        try:
+            yield session
+        finally:
+            session.close()
+
+
+class TestDieselbeStimmeNochEinmal:
+    """
+    Ein zweiter Klick auf denselben Daumen (Befund 01.12.: die Karte auf der Startseite
+    kannte die Stimme nicht) legt keine zweite Stimme an und verschiebt sie nicht auf
+    heute: Sonst zaehlte sie am Deckel je Tag ein zweites Mal.
+    """
+
+    def _gestern_gesetzt(self, datenbank, beitrag) -> VoteRepository:  # noqa: F811
+        repo = VoteRepository(_OhneTransaktion(datenbank))
+        repo.upsert_vote("kim-1", beitrag, "like")
+        with datenbank.get_session() as s:
+            s.execute(text("UPDATE votes SET created = '2026-11-18 10:00:00'"))
+        return repo
+
+    def test_bleibt_eine_stimme_am_alten_tag(self, datenbank):  # noqa: F811
+        beitrag = uuid.uuid4()
+        repo = self._gestern_gesetzt(datenbank, beitrag)
+
+        repo.upsert_vote("kim-1", beitrag, "like")
+
+        assert repo.get_vote_counts(beitrag) == {"likes": 1, "dislikes": 0}
+        assert PunkteRepository(datenbank).bewertungen_je_tag("kim-1", []) == {
+            date(2026, 11, 18): 1
+        }
+
+    def test_eine_geaenderte_stimme_zaehlt_ab_heute(self, datenbank):  # noqa: F811
+        beitrag = uuid.uuid4()
+        repo = self._gestern_gesetzt(datenbank, beitrag)
+
+        repo.upsert_vote("kim-1", beitrag, "dislike")
+
+        assert repo.get_vote_counts(beitrag) == {"likes": 0, "dislikes": 1}
+        je_tag = PunkteRepository(datenbank).bewertungen_je_tag("kim-1", [])
+        assert date(2026, 11, 18) not in je_tag
+        assert sum(je_tag.values()) == 1
