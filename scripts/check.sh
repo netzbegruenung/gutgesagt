@@ -17,7 +17,8 @@
 # (scripts/geaendert.py prints the choice and why). Includes integration whenever the changes reach
 # it, without --integration. Enough before a push; the full run is the CI's job (docs/CI.md).
 # CHECK_VOLL=1 shows the full output instead of the summary lines; CHECK_OHNE_DOCKER=1 runs the
-# BFF tests with the local dotnet instead of the .NET SDK container. CHECK_WORKER=<n> sets the
+# BFF tests with the local dotnet instead of the .NET SDK container; BFF_ZEITLIMIT (default 15m)
+# caps the BFF step. CHECK_WORKER=<n> sets the
 # pytest-xdist workers of the unit step (default 4, 0 runs serially in one process; CI: 2).
 # CHECK_OHNE_SOURCEMAPS=1 runs the frontend tests without source maps (less memory, CI).
 set -e
@@ -116,14 +117,23 @@ fi
 
 if laeuft bff; then
   echo "== BFF"; cd "$ROOT/mvp/backend"
+  # Restore on its own with its normal output, so a stuck package download shows where it hangs
+  # (dotnet test -v q is silent through the restore). A test hanging over 5 min aborts the run and
+  # names the test (--blame-hang-timeout, no dump); the whole step stops after BFF_ZEITLIMIT
+  # (default 15 min, timeout inside the container so it reaches dotnet). Before that, main
+  # pipeline 2228 sat silent in this step for 1 h until Woodpecker cancelled it.
+  bff=(timeout -s INT -k 60 "${BFF_ZEITLIMIT:-15m}" sh -c 'dotnet restore GutGesagt.sln --nologo &&
+    dotnet test GutGesagt.sln --no-restore --nologo -v q --blame-hang-timeout 5m --blame-hang-dump-type none')
   if [ -n "$CHECK_OHNE_DOCKER" ]; then
-    dotnet test GutGesagt.sln --nologo -v q 2>&1 | kurz 'Passed!|Failed!|error' 3
+    "${bff[@]}" 2>&1 | kurz 'Passed!|Failed!|error|hang|aborted' 3
   else
     docker run --rm -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -e NUGET_PACKAGES=/tmp/nuget \
       -v "$PWD":/src -v "${NUGET_CACHE:-$HOME/.cache/gutgesagt-nuget}":/tmp/nuget -w /src \
       mcr.microsoft.com/dotnet/sdk:9.0@sha256:840f3b62b9742dde4461a3c31e38ffd34d41d7d33afd39c378cfcfd5dcb82bd5 \
-      dotnet test GutGesagt.sln --nologo -v q 2>&1 | kurz 'Passed!|Failed!|error' 3
+      "${bff[@]}" 2>&1 | kurz 'Passed!|Failed!|error|hang|aborted' 3
   fi
-  test "${PIPESTATUS[0]}" -eq 0
+  status=${PIPESTATUS[0]}
+  [ "$status" -ne 124 ] && [ "$status" -ne 137 ] || echo "BFF step stopped after ${BFF_ZEITLIMIT:-15m} (BFF_ZEITLIMIT), exit $status"
+  test "$status" -eq 0
 fi
 echo "CHECK OK"
