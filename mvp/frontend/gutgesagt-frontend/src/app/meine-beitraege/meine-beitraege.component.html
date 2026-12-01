@@ -82,18 +82,15 @@
             </p>
         </ng-template>
 
-        <!-- Widerruf jederzeit (Art. 7 Abs. 3 DSGVO), auch wenn die Schalter aus sind: je
-             gespeicherter Einwilligung eine Zeile „Ausschalten“; ohne gespeichertes Ja leer.
-             Die Spielgefühl-Karte steht seit 01.12. auf „Fortschritt“, hier deshalb mit Spielgefühl-Zeile. -->
-        <!-- Der Wortlaut der Spielgefühl-Einwilligung nennt „Meine Beiträge“ als Ort zum Ändern: bis zu
-             einem neuen Wortlaut (Jura) steht der Weg dorthin auch hier -->
-        <p *ngIf="spielgefuehlAn" class="spielgefuehl-aendern" data-testid="spielgefuehl-aendern">
-            <a [routerLink]="einstellungenPfad" fragment="spielgefuehl">Spielgefühl ändern</a>
+        <!-- Spielgefuehl, Widerruf und „Meine Teams“ stehen seit 01.12. nicht mehr hier (Sebastian:
+             Spielgefuehl als Karte oben in den Datenschutz-Einstellungen, Teams als Reiter auf
+             „Fortschritt“). Die Einwilligungstexte zu Spielgefuehl (Datenschutz-Tipp, Fuss) und Team
+             (Aufklapper) nennen „Meine Beiträge“ als Ort und bleiben vor der BDK unveraendert: Damit sie
+             wahr bleiben, stehen beide Wege hier immer, ohne Bedingung (Jura 01.12.2026). -->
+        <p class="weiter-zu" data-testid="weiter-zu">
+            <a [routerLink]="einstellungenPfad" fragment="spielgefuehl" data-testid="spielgefuehl-aendern">Spielgefühl ändern oder ausschalten</a>
+            <a [routerLink]="fortschrittPfad" [queryParams]="teamsReiter" data-testid="zu-meinen-teams">{{ meineTeamsTitel }}</a>
         </p>
-        <app-widerrufbar [ebene]="2" [karte]="true" [punkteHaekchenDaneben]="false"></app-widerrufbar>
-
-        <!-- Nur fuer die Person selbst; ohne Schalter teams fehlt die Karte (Glossar "Team") -->
-        <app-meine-teams></app-meine-teams>
     </div>
 
     <!-- Erst beim ersten Oeffnen geladen, danach nur versteckt: Seite und Liste bleiben beim Wechseln stehen -->

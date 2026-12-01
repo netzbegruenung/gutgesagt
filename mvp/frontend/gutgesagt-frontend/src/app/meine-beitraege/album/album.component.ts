@@ -91,9 +91,9 @@ export class AlbumComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Input() punkte: number | null = null;
   /** Der eigene Platz in der sichtbaren Rangliste der Saison; null ohne. */
   @Input() ranglistenPlatz: number | null = null;
-  /** Ziel der Punkte-Kachel. */
+  /** Ziel der Punkte-Kachel (Reiter „Rangliste & Punkte“). */
   @Input() fortschrittPfad = '';
-  readonly punkteReiter = { tab: 'punkte' };
+  readonly punkteReiter = { tab: 'rangliste' };
 
   @Output() aendern = new EventEmitter<KartenDaten>();
   @Output() loeschen = new EventEmitter<KartenDaten>();

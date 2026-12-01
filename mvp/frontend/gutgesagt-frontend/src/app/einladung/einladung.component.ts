@@ -219,6 +219,8 @@ export class EinladungComponent implements OnInit {
   nachname = '';
   readonly nameMax = EINLADUNG_NAME_MAX;
   readonly routen = ROUTES;
+  /** „Zu meinen Teams“: der Reiter Teams auf „Fortschritt“ (seit 01.12.). */
+  readonly teamsReiter = { tab: 'teams' };
   /** Nach dem Teamergebnis: Satz und Hauptknopf zur ersten Suche. */
   readonly ersterSpruch = ERSTER_SPRUCH;
 

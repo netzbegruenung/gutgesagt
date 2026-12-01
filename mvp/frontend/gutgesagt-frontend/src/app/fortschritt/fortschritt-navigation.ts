@@ -10,7 +10,18 @@ import { AuthService } from '../auth/auth.service';
 
 export { FORTSCHRITT_TAB_PARAM } from '../shared/constants/app.constants';
 
-export type FortschrittTab = 'meilensteine' | 'punkte' | 'rangliste';
+export type FortschrittTab = 'rangliste' | 'teams' | 'meilensteine';
+
+/**
+ * Der Reiter zu ``?tab=``; ``punkte`` (Links von vor dem 01.12., etwa im Album) führt zum
+ * gemeinsamen Reiter „Rangliste & Punkte“. Unbekannt: null.
+ */
+export function fortschrittTabAus(wert: string | null): FortschrittTab | null {
+  if (wert === 'punkte') {
+    return 'rangliste';
+  }
+  return wert === 'rangliste' || wert === 'teams' || wert === 'meilensteine' ? wert : null;
+}
 
 /**
  * Der Eintrag „Fortschritt“ der Hauptnavigation (Sebastian 01.12.: Suchen · Fangkorb ·

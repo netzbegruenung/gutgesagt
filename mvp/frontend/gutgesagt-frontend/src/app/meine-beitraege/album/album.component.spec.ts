@@ -180,7 +180,7 @@ describe('AlbumComponent', () => {
         expect(alle('.zahlen > .zahl').length).toBe(4);
         expect(kachel()!.querySelector('.zahl-wert')!.textContent!.trim()).toBe('42');
         expect(kachel()!.querySelector('.zahl-name')!.textContent!.replace('chevron_right', '').trim()).toBe('Punkte');
-        expect(kachel()!.getAttribute('href')).toBe('/fortschritt?tab=punkte');
+        expect(kachel()!.getAttribute('href')).toBe('/fortschritt?tab=rangliste');
         expect(kachel()!.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
       });
 

@@ -178,7 +178,7 @@ test.describe('Teams gegen den echten Stack', () => {
     await expect(page.getByTestId('team-ergebnis')).toHaveText(`Neu in deiner Sammlung: Team ${TEAM_A.name}, Nr. 1`);
     await bild('neu-in-der-sammlung', true);
     await page.getByRole('link', { name: 'Zu meinen Teams' }).click();
-    await expect(page).toHaveURL(/\/contributions/);
+    await expect(page).toHaveURL(/\/fortschritt\?tab=teams/);
     const team = page.getByTestId('meine-teams').getByTestId('team');
     await expect(team).toHaveCount(1);
     await expect(team).toContainText(TEAM_A.name);
@@ -230,7 +230,7 @@ test.describe('Teams gegen den echten Stack', () => {
     }
     expect(zeilen(TESTKONTO.id)).toHaveLength(2);
 
-    await page.goto('/contributions');
+    await page.goto('/fortschritt?tab=teams');
     const meine = page.getByTestId('meine-teams');
     await meine.getByRole('button', { name: `Team verlassen: ${TEAM_B.name}, Saison ${TEAM_B.saison}` }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Team verlassen' }).click();
@@ -271,7 +271,7 @@ test.describe('Teams gegen den echten Stack', () => {
     await bild('schalter-aus-einladung', true);
 
     await anmelden(page, TESTKONTO.email);
-    await page.goto('/contributions');
+    await page.goto('/fortschritt?tab=teams');
     const meine = page.getByTestId('meine-teams');
     await expect(meine.getByTestId('teams-aus')).toBeVisible();
     await expect(meine.getByTestId('team')).toHaveCount(1);

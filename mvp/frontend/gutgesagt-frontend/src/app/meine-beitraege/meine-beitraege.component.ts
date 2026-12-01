@@ -13,13 +13,12 @@ import { BeitragVerwaltenService } from '../beitragskarte/beitrag-verwalten.serv
 import { KartenDaten } from '../beitragskarte/karten-daten';
 import { MeineEinwuerfeComponent } from './meine-einwuerfe.component';
 import { SperrnachrichtenComponent } from './sperrnachrichten.component';
-import { MeineTeamsComponent } from './meine-teams.component';
 import { SpielgefuehlService, SpielgefuehlStand, punkteWirksam } from '../services/spielgefuehl.service';
 import { RanglisteService } from '../services/rangliste.service';
 import { FortschrittStandService } from '../fortschritt/fortschritt-navigation';
 import { EINWILLIGUNG_PFAD } from '../services/art9-einwilligung.service';
 import { MatIconModule } from '@angular/material/icon';
-import { WiderrufbarComponent } from '../einwilligung/widerrufbar.component';
+import { MEINE_TEAMS_TITEL } from '../shared/team-texte';
 import { tabMitTasteWaehlen } from '../shared/tab-tasten';
 import { MatButtonModule } from '@angular/material/button';
 import { MEINE_REITER_TITEL, ROUTES } from '../shared/constants/app.constants';
@@ -85,8 +84,6 @@ export const MEINE_TABS: ReadonlyArray<MeinReiter> = [
     MeineAussagenComponent,
     MatIconModule,
     SperrnachrichtenComponent,
-    MeineTeamsComponent,
-    WiderrufbarComponent,
     AussagekarteComponent,
     GemerktComponent,
     ZuletztGenutztComponent
@@ -99,6 +96,9 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
   private readonly merkliste = inject(MerklisteService);
   private readonly spielgefuehl = inject(SpielgefuehlService);
   private readonly fortschritt = inject(FortschrittStandService);
+  /** Der Weg zu „Meine Teams“ auf „Fortschritt“; immer da (Jura 01.12.2026, Team-Aufklapper). */
+  readonly meineTeamsTitel = MEINE_TEAMS_TITEL;
+  readonly teamsReiter = { tab: 'teams' };
   private readonly rangliste = inject(RanglisteService);
   tab: MeineTab = 'beitraege';
   /** Ab dem ersten Oeffnen bleibt der Merkliste-Tab stehen. */
@@ -158,11 +158,6 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
     return MEINE_TABS.filter(
       (eintrag) => (eintrag.wert !== 'aussagen' || this.aussagenAn) && (eintrag.wert !== 'gemerkt' || this.gemerktAn),
     );
-  }
-
-  /** Spielgefühl an (Stufe ab „Nur für mich“): der Link zur Wahl in den Datenschutz-Einstellungen. */
-  get spielgefuehlAn(): boolean {
-    return punkteWirksam(this.spielgefuehlStand?.stufe);
   }
 
   /** Spielgefühl aus oder noch nicht beantwortet: die kleine Einladung zur Seite „Fortschritt“. */
