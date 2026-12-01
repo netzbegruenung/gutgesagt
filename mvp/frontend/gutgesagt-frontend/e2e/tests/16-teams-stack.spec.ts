@@ -161,7 +161,7 @@ test.describe('Teams gegen den echten Stack', () => {
     await kasten.getByTestId('team-ja').click();
     await formular(page, NEU1.email);
     await page.getByRole('button', { name: 'Konto anlegen' }).click();
-    await expect(page.locator('app-einladung')).toContainText('Schau in dein Postfach');
+    await expect(page.getByRole('heading', { name: 'Schau in dein Postfach.' })).toBeVisible();
     expect(zeilen(NEU1.id)).toEqual([`${TEAM_A.name}|${TEAM_A.saison}|1|${KENNUNG}`]);
     // Kein Bezug zur Einladung: die Tabelle hat keine Spalte dafür
     expect(
@@ -196,7 +196,7 @@ test.describe('Teams gegen den echten Stack', () => {
     await kasten.getByTestId('team-nein').click();
     await formular(page, NEU2.email);
     await page.getByRole('button', { name: 'Konto anlegen' }).click();
-    await expect(page.locator('app-einladung')).toContainText('Schau in dein Postfach');
+    await expect(page.getByRole('heading', { name: 'Schau in dein Postfach.' })).toBeVisible();
     expect(zeilen(NEU2.id)).toEqual([]);
     expect(einloesungen(TEAM_A.name)).toBe(2);
   });
