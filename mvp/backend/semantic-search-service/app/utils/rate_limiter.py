@@ -125,6 +125,12 @@ feedback_rate_limiter = RateLimiter(
     max_requests=settings.feedback_rate_limit_anfragen, window_minutes=15
 )
 
+# Suchrueckmeldung ("Passt nicht zu meiner Suche"): 60 je Adresse in 10 Minuten. Ohne
+# Anmeldung erreichbar; im Saal-WLAN teilen sich viele eine Adresse.
+suche_rueckmeldung_rate_limiter = RateLimiter(
+    max_requests=settings.suche_rueckmeldung_rate_limit_anfragen, window_minutes=10
+)
+
 # Einladungen (#429), beide Routen ohne Anmeldung. Ein Gruppenlink wird oft in einem
 # Raum hinter einer gemeinsamen Adresse (NAT) eingeloest; die Zahl der Einloesungen
 # begrenzt schon die Einladung selbst. Einloesen: 30 je Adresse in 15 Minuten, jeder

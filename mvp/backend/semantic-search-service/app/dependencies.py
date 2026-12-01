@@ -45,6 +45,10 @@ from repositories.suchanfrage_freigabe_repository import (
 )
 from repositories.feedback_repository import get_feedback_repository
 from services.feedback_service import FeedbackService
+from repositories.suche_rueckmeldung_repository import (
+    get_suche_rueckmeldung_repository,
+)
+from services.suche_rueckmeldung_service import SucheRueckmeldungService
 from repositories.einladung_repository import get_einladung_repository
 from services.einladung_service import EinladungService
 from infrastructure.keycloak_konten import KeycloakKonten
@@ -307,6 +311,10 @@ async def team_bedarf() -> Tuple[Optional[str], int]:
 
 def get_feedback_service() -> FeedbackService:
     return FeedbackService(get_feedback_repository())
+
+
+def get_suche_rueckmeldung_service() -> SucheRueckmeldungService:
+    return SucheRueckmeldungService(get_suche_rueckmeldung_repository())
 
 
 def _sichtbare_beitraege(settings: Settings):

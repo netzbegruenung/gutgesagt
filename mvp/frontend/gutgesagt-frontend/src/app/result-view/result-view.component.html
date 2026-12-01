@@ -163,6 +163,7 @@
                 <ng-container *ngIf="block.beste as beste">
                     <h3 class="typ-ueberschrift beste-ueberschrift" tabindex="-1">Beste Antwort</h3>
                     <app-kartenliste class="beste-antwort" [daten]="[beste]" [schlicht]="true" [titelEbene]="4" [antwortAufZeigen]="false"
+                                     [unpassendMelden]="suchRueckmeldungAn" [gemeldet]="gemeldet" (unpassend)="unpassendMelden($event)"
                                      (kennzahlen)="besteKennzahlen = $event"></app-kartenliste>
                     <!-- Was die schlichte Karte nicht zeigt; nur am Desktop ab 1024 px sichtbar (CSS) -->
                     <app-zu-dieser-antwort *ngIf="gruppe === hauptGruppen[0] && zweispaltig" class="zu-dieser-antwort-spalte"
@@ -175,8 +176,10 @@
                     </div>
                     <!-- Desktop ab 1024 px (Maintainer 18.11.): die naechsten vier offen, zu zweit, erst dann eingeklappte -->
                     <app-kartenliste *ngIf="block.offen.length" class="offene-karten" [daten]="block.offen" [schlicht]="true"
+                                     [unpassendMelden]="suchRueckmeldungAn" [gemeldet]="gemeldet" (unpassend)="unpassendMelden($event)"
                                      [titelEbene]="4" [antwortAufZeigen]="false"></app-kartenliste>
                     <app-kartenliste *ngIf="block.weitere.length" class="eingeklappte-karten" [daten]="block.weitere" [schlicht]="true" [aufklappbar]="!imBereich"
+                                     [unpassendMelden]="suchRueckmeldungAn" [gemeldet]="gemeldet" (unpassend)="unpassendMelden($event)"
                                      [titelEbene]="4" [antwortAufZeigen]="false"></app-kartenliste>
                 </ng-container>
                 <button *ngIf="block.mehrText" type="button" class="alle-zeigen"
@@ -231,6 +234,16 @@
                         (click)="navigateToContribute('generictext')">Hintergrundinfo ergänzen</button>
             </app-nicht-dabei>
         </section>
+
+        <!-- Suchrueckmeldung (GLOSSARY.md) ohne bestimmte Karte: einmal unter allen Treffern,
+             auch bei Naechstbeste (dort fehlt "Nicht dabei?" unten, gerade dort passt oft nichts) -->
+        <p class="nichts-passend" *ngIf="suchRueckmeldungAn" aria-live="polite">
+            <ng-container *ngIf="!nichtsPassendGemeldet; else nichtsPassendDanke">Nichts Passendes dabei?
+                <button type="button" class="ergaenzen-link" data-testid="nichts-passend-melden"
+                        (click)="unpassendMelden(null)">Sag uns Bescheid</button>
+            </ng-container>
+            <ng-template #nichtsPassendDanke><span class="nichts-passend-danke" tabindex="-1">Danke, das hilft uns, die Suche zu verbessern.</span></ng-template>
+        </p>
 
         <ng-container *ngTemplateOutlet="keineAntwortNoetig"></ng-container>
     </div>

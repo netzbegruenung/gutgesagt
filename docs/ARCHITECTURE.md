@@ -383,7 +383,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
 - `SEMANTIC_SEARCH_<LIMIT>_RATE_LIMIT_ANFRAGEN` - requests per window of the rate limits without
   login, counted per Anschluss (`utils/rate_limiter.py`). In a venue WLAN all visitors share one
   address, so operations raise them there. `<LIMIT>` and default: `AEHNLICHE_AUSSAGEN` 60 and
-  `SUCHAUSSAGE` 60 (10 min), `FEEDBACK` 5, `MELDUNG` 5, `EINLADUNG` 30, `EINLADUNG_PRUEFEN` 60
+  `SUCHAUSSAGE` 60 and `SUCHE_RUECKMELDUNG` 60 (10 min), `FEEDBACK` 5, `MELDUNG` 5, `EINLADUNG` 30, `EINLADUNG_PRUEFEN` 60
   (15 min each). The windows are fixed: the privacy policy names the periods that follow from them.
   `SEMANTIC_SEARCH_TEAM_BEITRETEN_RATE_LIMIT_ANFRAGEN` (default 20 in 15 min) limits
   `POST /api/v1/einladungen/beitreten` per logged-in person instead of per Anschluss, so joins in a
@@ -632,13 +632,14 @@ keeps the name, field and variable of its former main switch and replaces the pa
 listed below; the code asks only the package name. Admin values stored under the former names are
 ignored, not deleted. The 21 basic functions have no switch, no variable and no admin entry any
 more and run as "on"; their safeguards live in the function itself (table below). Four of them keep
-their variable as an **emergency off** without admin switch (`NOTAUS`, `notaus_wirksam`): default
+their variable as an **emergency off**, joined on 30.11. by the new basic function
+`suche_rueckmeldung` without admin switch (`NOTAUS`, `notaus_wirksam`): default
 `true`, `=false` turns the function off. `abzeichen_sichtbar` is gone: badges exist only in the
 leaderboard of the Spielgefühl package.
 
 `GET /api/v1/funktionen` reports the 4 packages, the public single switches (all except
 `aufrufe_zaehlen`) and the emergency-off functions `gepostet_ohne_konto`, `null_treffer_anzahl`,
-`feedback_gestoert` (the latter also `false` from 31.12.2026), plus the derived `bdk_hinweis`
+`suche_rueckmeldung`, `feedback_gestoert` (the latter also `false` from 31.12.2026), plus the derived `bdk_hinweis`
 (package `k_begruessung` on and today, German time, between the admin settings `bdk_hinweis_von`
 and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis.py`).
 
@@ -660,6 +661,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `gepostet_ohne_konto` | basic, emergency off | – | – | – |
 | `null_treffer_anzahl` | basic, emergency off | – | shown only from N ≥ 3 and only for Aussagen visible to everyone | – |
 | `herkunft_pruefen` | basic, emergency off | – | admin only | – |
+| `suche_rueckmeldung` | basic, emergency off | – | "Passt nicht zu meiner Suche" on the results page; deletion run (90 days) independent | wording Jura 30.11. |
 | `sharepic`, `abkuerzungen`, `bestandszahl_zuwachs`, `meldeweg_sichtbar`, `gepostet`, `antworten_hinweis`, `vertrauenszeile`, `hinweiszeile_kurz`, `saison_ziel`, `gartenansicht`, `kopiert_erfolg`, `konter_probe`, `luecke_zu_gross`, `naechster_schritt` | basic | – | – | – |
 | `dse_kurzfassung` | basic | – | box stays hidden while a sentence is a placeholder | – |
 | `einwilligung_im_gewinn` | basic | – | at most one new question per visit, four in the first month; wordings unchanged | – |

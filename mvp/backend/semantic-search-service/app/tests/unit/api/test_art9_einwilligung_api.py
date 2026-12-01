@@ -729,6 +729,8 @@ OFFEN = {
     ("PUT", "/api/v1/statement/themen/zuordnen"),
     ("PUT", "/api/v1/rawinput/{einwurf_id}/themen"),
     ("POST", "/api/v1/feedback/senden"),
+    # Suchrueckmeldung: ohne Kennung, auch bei Angemeldeten (api/v1/suche_rueckmeldung.py)
+    ("POST", "/api/v1/suchrueckmeldung/senden"),
     # Ausformulieren prueft selbst, Verwerfen bleibt offen (test_einwurf.py)
     ("PATCH", "/api/v1/rawinput/{einwurf_id}/status"),
     # Melden, Widerspruch, Angaben der Meldenden
@@ -759,6 +761,7 @@ OFFEN = {
     ("PUT", "/api/v1/teams/oeffentlich"),
     ("PUT", "/api/v1/moderation/schalter/einstellungen/{name}"),
     ("PATCH", "/api/v1/feedback/{feedback_id}"),
+    ("PATCH", "/api/v1/suchrueckmeldung/{rueckmeldung_id}"),
     ("PUT", "/api/v1/moderation/content/{content_id}/sperren"),
     ("PUT", "/api/v1/moderation/content/{content_id}/entsperren"),
     ("PUT", "/api/v1/moderation/reports/{report_id}/dismiss"),

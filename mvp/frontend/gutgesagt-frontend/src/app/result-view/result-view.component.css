@@ -427,6 +427,13 @@ mat-sidenav-content {
   margin-top: var(--spacing-lg);
 }
 
+/* Suchrueckmeldung unter den Treffern: ruhig, eine Zeile wie "Nur einen Link dazu?" */
+.nichts-passend {
+  margin: var(--spacing-md) 0 0;
+  color: var(--text-leise);
+  font-size: 0.9rem;
+}
+
 .unified-empty-state app-nicht-dabei {
   margin-bottom: 1.5rem;
 }
@@ -719,6 +726,7 @@ mat-sidenav-content {
 .ergebnisse > .weitere,
 .ergebnisse > .naechstbeste,
 .ergebnisse > .nicht-dabei-unten,
+.ergebnisse > .nichts-passend,
 .ergebnisse > .keine-antwort-noetig {
   width: 100%;
   box-sizing: border-box;
@@ -762,6 +770,7 @@ mat-sidenav-content {
   .ergebnisse > .weitere,
   .ergebnisse > .naechstbeste,
   .ergebnisse > .nicht-dabei-unten,
+  .ergebnisse > .nichts-passend,
   .ergebnisse > .keine-antwort-noetig {
     max-width: var(--treffer-lesebreite);
   }

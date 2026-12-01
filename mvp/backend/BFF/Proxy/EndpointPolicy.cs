@@ -58,6 +58,9 @@ public static class EndpointPolicy
         // Feedback an das Team, auch von Besuchern. Nur das Senden: die Liste unter
         // /api/v1/feedback ist admin-only und bleibt hinter dem Gate.
         "/api/v1/feedback/senden",
+        // Suchrueckmeldung ("Passt nicht zu meiner Suche"), auch von Besuchern. Nur das
+        // Senden: Liste, erledigt und Loeschen unter /api/v1/suchrueckmeldung sind admin-only.
+        "/api/v1/suchrueckmeldung/senden",
         // Einladungen (#429): Wer den Link oeffnet, hat noch kein Konto. Nur Pruefen und
         // Einloesen; Liste, Anlegen und Abschalten unter /api/v1/einladungen sind admin-only.
         "/api/v1/einladungen/pruefen",

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, Signal, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, ElementRef, Signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { ROUTES } from '../shared/constants/app.constants';
@@ -51,6 +51,14 @@ import {
 import { LadeWiederholung } from '../shared/lade-wiederholung';
 import { NOCHMAL_SUCHEN, suchFehlerTitel } from '../services/suchfehler';
 import { TESTEINGABE_AUFRUF, TESTEINGABE_BEISPIEL, testeingabeArt, testeingabeText } from '../shared/testeingabe';
+import { MatDialog } from '@angular/material/dialog';
+import {
+  GezeigteKarte,
+  SUCH_RUECKMELDUNG_SCHALTER,
+  SuchRueckmeldungKontext,
+  gezeigteTreffer,
+} from '../such-rueckmeldung/such-rueckmeldung.service';
+import { suchRueckmeldungOeffnen } from '../such-rueckmeldung/such-rueckmeldung-dialog.component';
 
 /** Wie viele aehnliche Aussagen die Zeile "Erkannt als" unter "Nicht gemeint?" anbietet. */
 const ALTERNATIVEN_ERKANNT = 3;
@@ -187,6 +195,9 @@ export function nachThemaGefiltert(antwort: SearchResponse, thema: string | null
     image_search_results_count: bilder.length,
   };
 }
+
+/** Merker in `gemeldet` für „Nichts Passendes dabei?“ (keine Beitrags-ID). */
+const NICHTS_PASSEND = 'nichts';
 
 /** So viele Zeichen des Suchtexts nennt der Satz bei Naechstbeste, danach „…“. */
 export const SUCHTEXT_NAECHSTBESTE_MAX = 60;
@@ -336,6 +347,16 @@ export class ResultViewComponent implements OnInit, OnDestroy {
    */
   private nullTrefferAnzahlAn: Signal<boolean> | null = null;
   readonly testeingabeBeispiel = TESTEINGABE_BEISPIEL;
+  private readonly dialog = inject(MatDialog);
+  private readonly host = inject(ElementRef);
+  /** Not-Aus suche_rueckmeldung, erst gefragt, wenn Treffer dastehen (FunktionenService.an). */
+  private suchRueckmeldungSchalter: Signal<boolean> | null = null;
+  /**
+   * Karten, zu denen diese Suche schon eine Suchrueckmeldung geschickt hat; nur im
+   * Arbeitsspeicher der Seite, nicht im Browser gespeichert (Jura 30.11.). Eine neue
+   * Suche beginnt leer. "nichts" steht fuer "Nichts Passendes dabei".
+   */
+  gemeldet: ReadonlySet<string> = new Set();
 
   constructor(
     private searchService: SearchService,
@@ -382,6 +403,7 @@ export class ResultViewComponent implements OnInit, OnDestroy {
         this.weitereOffen = false;
         // Die Alternativen gehoeren zur vorigen Suche; "Nicht dabei?" meldet neu.
         this.alternativen = [];
+        this.gemeldet = new Set();
         this.erkannt = response ? erkannteAussage(response) : null;
         this.erkannteThemen = response ? erkannteMitThemen(response, this.erkannt) : null;
         this.themenDerTreffer = response ? themenDerTreffer(response, erkannterSchluessel(this.erkannt)) : [];
@@ -495,6 +517,66 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     }
     this.nullTrefferAnzahlAn ??= this.funktionen.an(NULL_TREFFER_ANZAHL_SCHALTER);
     return this.nullTrefferAnzahlAn() ? anzahl : null;
+  }
+
+  /** Ob "Passt nicht zu meiner Suche" und "Nichts Passendes dabei?" dastehen (Not-Aus). */
+  get suchRueckmeldungAn(): boolean {
+    this.suchRueckmeldungSchalter ??= this.funktionen.an(SUCH_RUECKMELDUNG_SCHALTER);
+    return this.suchRueckmeldungSchalter();
+  }
+
+  /**
+   * Was die Seite gerade zeigt, fuer die Suchrueckmeldung: Suchtext, erkannte Aussage,
+   * Themenfilter und die Karten in ihrer Reihenfolge, je mit Gruppe und Rohscore.
+   */
+  suchRueckmeldungKontext(markiert: string | null): SuchRueckmeldungKontext {
+    const karten: GezeigteKarte[] = [];
+    for (const gruppe of [...this.hauptGruppen, ...this.weitereGruppen]) {
+      for (const block of gruppe.bloecke) {
+        for (const karte of block.karten) {
+          karten.push({ id: karte.id, gruppe: gruppe.weniger ? 'weniger' : 'beste' });
+        }
+      }
+    }
+    const scores = new Map<string, number>();
+    for (const treffer of this.angezeigt ? alleTreffer(this.angezeigt) : []) {
+      const id = this.karteZu(treffer).id;
+      if (id && !scores.has(id) && typeof treffer.score === 'number') {
+        scores.set(id, treffer.score);
+      }
+    }
+    return {
+      suchtext: this.searchQuery,
+      aussage_id: this.erkannt?.id ?? null,
+      aussage_text: this.erkannt?.text ?? null,
+      themenfilter: this.aktivesThema,
+      gezeigte_treffer: gezeigteTreffer(karten, (id) => scores.get(id)),
+      markierter_treffer: markiert,
+    };
+  }
+
+  /** "Passt nicht zu meiner Suche" an einer Karte, oder ohne Karte "Nichts Passendes dabei?". */
+  unpassendMelden(karte: KartenDaten | null): void {
+    const suchtext = this.searchQuery;
+    suchRueckmeldungOeffnen(this.dialog, this.suchRueckmeldungKontext(karte?.id ?? null))
+      .afterClosed()
+      .subscribe((gesendet) => {
+        // Nur fuer dieselbe Suche; eine neue Suche beginnt leer
+        if (gesendet && this.searchQuery === suchtext) {
+          this.gemeldet = new Set([...this.gemeldet, karte?.id ?? NICHTS_PASSEND]);
+          // Der Knopf, auf den der Dialog den Fokus zurueckgab, ist jetzt der Dank: Fokus dorthin
+          this.cdr.detectChanges();
+          const seite = this.host.nativeElement as HTMLElement;
+          const dank = karte
+            ? Array.from(seite.querySelectorAll<HTMLElement>('[data-gemeldet]')).find((e) => e.dataset['gemeldet'] === karte.id)
+            : seite.querySelector<HTMLElement>('.nichts-passend-danke');
+          dank?.focus();
+        }
+      });
+  }
+
+  get nichtsPassendGemeldet(): boolean {
+    return this.gemeldet.has(NICHTS_PASSEND);
   }
 
   /** Der Suchtext fuer den Satz bei Naechstbeste, gekuerzt am Wortende. */

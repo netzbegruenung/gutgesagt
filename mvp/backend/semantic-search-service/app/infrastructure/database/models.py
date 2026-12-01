@@ -20,6 +20,7 @@ from sqlalchemy import (
     Index,
     UUID as SQLUUID,
     Text,
+    JSON,
     CheckConstraint,
     UniqueConstraint,
     text,
@@ -448,6 +449,36 @@ class FeedbackZeile(Base):
     kategorie = Column(Text, nullable=True)
 
     __table_args__ = (Index("idx_feedback_eingegangen_am", "eingegangen_am"),)
+
+
+class SucheRueckmeldungZeile(Base):
+    """Suchrueckmeldung (GLOSSARY.md): ein Treffer passt nicht zur Suche, oder nichts.
+
+    Haelt fest, was die Ergebnisseite gezeigt hat: Suchtext, erkannte Aussage,
+    Themenfilter, die gezeigten Treffer und den markierten (None: "nichts passend"),
+    dazu optional einen kurzen Freitext. Wie das Feedback ohne Kennung, Sitzung,
+    Pseudonym oder Adresse und statt eines Zeitpunkts nur der Tag. Nach der Frist
+    loescht der Dienst die Zeile ganz (services/suche_rueckmeldung_service.py),
+    erledigt oder nicht; ein Admin kann sie vorher einzeln loeschen.
+    """
+
+    __tablename__ = "suche_rueckmeldung"
+
+    id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    suchtext = Column(Text, nullable=False)
+    aussage_id = Column(Text, nullable=True)
+    aussage_text = Column(Text, nullable=True)
+    themenfilter = Column(Text, nullable=True)
+    # Liste von {"beitrag_id", "gruppe" ("beste"|"weniger"), "score"} in der Reihenfolge der Seite
+    gezeigte_treffer = Column(JSON, nullable=False)
+    # Beitrags-ID des markierten Treffers; None: "Nichts Passendes dabei"
+    markierter_treffer = Column(Text, nullable=True)
+    freitext = Column(Text, nullable=True)
+    eingegangen_am = Column(Date, nullable=False)
+    # Von Admins gesetzt; nur ein Merker, ohne Zeitpunkt und ohne wer
+    erledigt = Column(Boolean, nullable=False, default=False, server_default="false")
+
+    __table_args__ = (Index("idx_suche_rueckmeldung_eingegangen_am", "eingegangen_am"),)
 
 
 class EinladungZeile(Base):

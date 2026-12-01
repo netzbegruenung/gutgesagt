@@ -17,7 +17,8 @@ Seit dem Schalter-Umbau (27.11.2026, docs/ARCHITECTURE.md "Schalter nach dem Umb
 gibt es nur noch vier Pakete (PAKET_SCHALTER) und acht Einzelschalter
 (EINZEL_SCHALTER, seit 28.11. mit team_live). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
-nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert).
+nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
+30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
 """
 
 import threading
@@ -314,6 +315,7 @@ NOTAUS: Dict[str, str] = {
     "gepostet_ohne_konto": "gepostet_ohne_konto_aktiv",
     "null_treffer_anzahl": "null_treffer_anzahl_aktiv",
     "herkunft_pruefen": "herkunft_pruefen_aktiv",
+    "suche_rueckmeldung": "suche_rueckmeldung_aktiv",
 }
 
 

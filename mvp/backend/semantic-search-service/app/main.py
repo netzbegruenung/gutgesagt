@@ -61,6 +61,7 @@ from api.v1.konter_probe import router as konter_probe_router
 from api.v1.sperren import router as sperren_router
 from api.v1.health import router as health_router
 from api.v1.feedback import router as feedback_router
+from api.v1.suche_rueckmeldung import router as suche_rueckmeldung_router
 from api.v1.einladungen import router as einladungen_router
 from api.v1.teams import router as teams_router
 from api.v1.gegenlesen import router as gegenlesen_router
@@ -83,11 +84,15 @@ from repositories.suchen_ohne_treffer_repository import (
 from dependencies import (
     abzeichen_service_bauen,
     get_feedback_service,
+    get_suche_rueckmeldung_service,
     get_loeschfristen_service,
     get_muster_hinweise_service,
     get_nutzung_rate_limiter,
 )
 from services.feedback_service import loeschen_im_takt as feedback_loeschen_im_takt
+from services.suche_rueckmeldung_service import (
+    loeschen_im_takt as suche_rueckmeldung_loeschen_im_takt,
+)
 from services.gegenlesen.gegenlesen_service import SPRACHWERKZEUGE
 from repositories.usage_tracking_repository import get_usage_repository
 from services.entdoppelung import pruefwerte_verwerfen_im_takt
@@ -113,6 +118,7 @@ from utils.rate_limiter import (
     einladung_pruefen_rate_limiter,
     einladung_rate_limiter,
     feedback_rate_limiter,
+    suche_rueckmeldung_rate_limiter,
     aufrufe_rate_limiter,
     gegenlesen_rate_limiter,
     spracherkennung_rate_limiter,
@@ -188,6 +194,7 @@ async def lifespan(app: FastAPI):
                     aehnliche_aussagen_rate_limiter,
                     search_query_statement_rate_limiter,
                     feedback_rate_limiter,
+                    suche_rueckmeldung_rate_limiter,
                     aufrufe_rate_limiter,
                     einladung_rate_limiter,
                     einladung_pruefen_rate_limiter,
@@ -219,6 +226,13 @@ async def lifespan(app: FastAPI):
             feedback_loeschen_im_takt(get_feedback_service())
         )
         logger.info("✅ Feedback cleanup task started")
+
+        # Suchrueckmeldungen nach 90 Tagen loeschen, unabhaengig vom Bereinigungsjob und
+        # vom Not-Aus (services/suche_rueckmeldung_service.py).
+        app.state.suche_rueckmeldung_loeschen = asyncio.create_task(
+            suche_rueckmeldung_loeschen_im_takt(get_suche_rueckmeldung_service())
+        )
+        logger.info("✅ Suchrueckmeldung cleanup task started")
 
         # Sprachmodell fuers Gegenlesen (#358) im Hintergrund laden (rund 2 s), damit
         # das erste Gegenlesen nicht wartet und der Start nicht blockiert. Fehlt es,
@@ -311,6 +325,7 @@ async def lifespan(app: FastAPI):
                 "rate_limiter_aufraeumen",
                 "suchen_ohne_treffer_loeschen",
                 "feedback_loeschen",
+                "suche_rueckmeldung_loeschen",
                 "loeschfristen",
                 "pruefwerte_verwerfen",
                 "muster_hinweise_loeschen",
@@ -472,6 +487,10 @@ app.include_router(
 app.include_router(konter_probe_router, prefix="/api/v1/konter-probe", tags=["spiel"])
 app.include_router(sperren_router, prefix="/api/v1/sperren", tags=["moderation"])
 app.include_router(health_router, prefix="/api/v1", tags=["monitoring"])
+# Suchrueckmeldung (GLOSSARY.md): eigener Pfad, kein Feedback
+app.include_router(
+    suche_rueckmeldung_router, prefix="/api/v1/suchrueckmeldung", tags=["suche"]
+)
 app.include_router(feedback_router, prefix="/api/v1/feedback", tags=["feedback"])
 app.include_router(
     einladungen_router, prefix="/api/v1/einladungen", tags=["einladungen"]
