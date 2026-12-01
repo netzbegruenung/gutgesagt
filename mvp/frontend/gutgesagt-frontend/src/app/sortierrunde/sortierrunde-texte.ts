@@ -1,7 +1,8 @@
 /**
  * Alle sichtbaren Texte der Themen-Runde an einer Stelle (GLOSSARY.md „Themen-Runde“;
  * Name in Sachsprache, Entscheidung Maintainer 01.12.2026). Umbenennen bleibt eine Zeile.
- * In der Oberfläche heißt es „Spruch/Sprüche“, nicht „Aussagen“. Seitentitel, Karte in „Dein nächster Schritt“, Knöpfe und Abschluss
+ * Die Texte sagen „Aussage“ wie das Glossar (Entscheidung Maintainer 01.12.: das andere
+ * Wort nicht weiter ausbauen, App-weite Umbenennung nach der BDK). Seitentitel, Karte in „Dein nächster Schritt“, Knöpfe und Abschluss
  * lesen von hier. Im Code heißt die Funktion `sortierrunde`, unabhängig vom Namen.
  *
  * Die Runde bringt keine Punkte (Entscheidung Maintainer 01.12.): Kein Text verspricht
@@ -16,35 +17,35 @@ export const SORTIERRUNDE_AUSSAGEN = 3;
 
 export const SORTIERRUNDE_TEXTE = {
   /** Karte „Dein nächster Schritt“ auf der Startseite. */
-  karteSatz: `${SORTIERRUNDE_NAME}: Welche Themen passen zu drei Sprüchen? Dauert etwa eine Minute.`,
+  karteSatz: `${SORTIERRUNDE_NAME}: Welche Themen passen zu drei Aussagen? Dauert etwa eine Minute.`,
   karteHinweis: 'So finden alle schneller passende Antworten zum Thema.',
-  karteKnopf: '3 Sprüche einordnen',
+  karteKnopf: '3 Aussagen einordnen',
 
   einleitung:
-    'Welche Themen passen zu diesem Spruch? Wähle bis zu drei. Nach drei Sprüchen ist die Runde geschafft.',
-  fortschritt: (nummer: number) => `Spruch ${nummer} von ${SORTIERRUNDE_AUSSAGEN}`,
-  themenBeschriftung: 'Themen dieses Spruchs',
+    'Welche Themen passen zu dieser Aussage? Wähle bis zu drei. Nach drei Aussagen ist die Runde geschafft.',
+  fortschritt: (nummer: number) => `Aussage ${nummer} von ${SORTIERRUNDE_AUSSAGEN}`,
+  themenBeschriftung: 'Themen dieser Aussage',
   /** Unter den Chips: In der Runde braucht es mindestens eins. */
   themenHinweis: 'Ein bis drei Themen.',
   weiter: 'Weiter',
   speichert: 'Speichert …',
   passtKeins: 'Passt keins',
-  passtKeinsHinweis: '„Passt keins“ zeigt den nächsten Spruch und speichert nichts.',
-  schneller: (themen: string) => `Jemand war schneller: Der vorige Spruch hatte schon Themen (${themen}).`,
+  passtKeinsHinweis: '„Passt keins“ zeigt die nächste Aussage und speichert nichts.',
+  schneller: (themen: string) => `Jemand war schneller: Die vorige Aussage hatte schon Themen (${themen}).`,
   speicherFehler: 'Das hat nicht geklappt. Versuch es bitte noch einmal.',
 
   fertigTitel: 'Geschafft!',
   fertigSatz: (anzahl: number) =>
     anzahl === 1
-      ? 'Du hast einen Spruch eingeordnet. Danke, so finden alle schneller Antworten zum Thema.'
-      : `Du hast ${anzahl} Sprüche eingeordnet. Danke, so finden alle schneller Antworten zum Thema.`,
+      ? 'Du hast eine Aussage eingeordnet. Danke, so finden alle schneller Antworten zum Thema.'
+      : `Du hast ${anzahl} Aussagen eingeordnet. Danke, so finden alle schneller Antworten zum Thema.`,
   /** Die Runde ging zu Ende, weil es nichts mehr ohne Thema gibt. */
-  fertigAlles: 'Mehr Sprüche ohne Thema gibt es gerade nicht.',
+  fertigAlles: 'Mehr Aussagen ohne Thema gibt es gerade nicht.',
   nochEineRunde: 'Noch eine Runde?',
   zurStartseite: 'Zur Startseite',
 
-  leer: 'Gerade gibt es nichts einzuordnen: Alle Sprüche haben schon ein Thema. Danke fürs Vorbeischauen!',
+  leer: 'Gerade gibt es nichts einzuordnen: Alle Aussagen haben schon ein Thema. Danke fürs Vorbeischauen!',
   aus: `Die ${SORTIERRUNDE_NAME} ist gerade nicht eingeschaltet.`,
-  ladeFehler: 'Die Sprüche konnten gerade nicht geladen werden.',
+  ladeFehler: 'Die Aussagen konnten gerade nicht geladen werden.',
   erneutVersuchen: 'Erneut versuchen',
 } as const;

@@ -21,7 +21,7 @@ const THEMEN = [
 ];
 
 function aussage(n: number, antworten = 0) {
-  return { statement_id: `a-${n}`, statement_text: `Spruch ${n}`, antworten };
+  return { statement_id: `a-${n}`, statement_text: `Aussage ${n}`, antworten };
 }
 
 describe('SortierrundeComponent', () => {
@@ -93,10 +93,10 @@ describe('SortierrundeComponent', () => {
 
   afterEach(() => http.verify());
 
-  it('zeigt den ersten Spruch mit Antworten, Themen-Chips und dem Fortschritt', () => {
+  it('zeigt die erste Aussage mit Antworten, Themen-Chips und dem Fortschritt', () => {
     starten([aussage(1, 4), aussage(2), aussage(3)]);
 
-    expect(spruch()).toContain('Spruch 1');
+    expect(spruch()).toContain('Aussage 1');
     expect(element().textContent).toContain('4 Antworten');
     expect(element().textContent).toContain(SORTIERRUNDE_TEXTE.fortschritt(1));
     expect(element().querySelectorAll('.thema-chip').length).toBe(2);
@@ -111,11 +111,11 @@ describe('SortierrundeComponent', () => {
     expect(knopf(SORTIERRUNDE_TEXTE.weiter)!.disabled).toBeFalse();
   });
 
-  it('nach drei zugeordneten Sprüchen der Abschluss, ohne Punkte', () => {
+  it('nach drei zugeordneten Aussagen der Abschluss, ohne Punkte', () => {
     starten([aussage(1), aussage(2), aussage(3), aussage(4)]);
 
     zuordnen();
-    expect(spruch()).toContain('Spruch 2');
+    expect(spruch()).toContain('Aussage 2');
     expect(element().textContent).toContain(SORTIERRUNDE_TEXTE.fortschritt(2));
     zuordnen('verkehr', true, [THEMEN[1]]);
     zuordnen();
@@ -144,12 +144,12 @@ describe('SortierrundeComponent', () => {
     tippen(SORTIERRUNDE_TEXTE.passtKeins);
 
     http.expectNone(ZUORDNEN_URL);
-    expect(spruch()).toContain('Spruch 2');
-    // Übersprungen zählt nicht: weiter Spruch 1 von 3
+    expect(spruch()).toContain('Aussage 2');
+    // Übersprungen zählt nicht: weiter Aussage 1 von 3
     expect(element().textContent).toContain(SORTIERRUNDE_TEXTE.fortschritt(1));
   });
 
-  it('war jemand schneller, sagt die Seite es und zählt den Spruch trotzdem', () => {
+  it('war jemand schneller, sagt die Seite es und zählt den Aussage trotzdem', () => {
     starten([aussage(1), aussage(2), aussage(3)]);
 
     zuordnen('klima', false, [THEMEN[1]]);
@@ -160,7 +160,7 @@ describe('SortierrundeComponent', () => {
     expect(element().textContent).toContain(SORTIERRUNDE_TEXTE.fortschritt(2));
   });
 
-  it('„Noch eine Runde?“ lädt neu, ohne schon gesehene Sprüche', () => {
+  it('„Noch eine Runde?“ lädt neu, ohne schon gesehene Aussagen', () => {
     starten([aussage(1), aussage(2), aussage(3), aussage(4)]);
     tippen(SORTIERRUNDE_TEXTE.passtKeins);
     zuordnen();
@@ -172,7 +172,7 @@ describe('SortierrundeComponent', () => {
     runde(1).flush({ aktiv: true, aussagen: [aussage(1), aussage(5)] });
     fixture.detectChanges();
 
-    expect(spruch()).toContain('Spruch 5');
+    expect(spruch()).toContain('Aussage 5');
     expect(element().textContent).toContain(SORTIERRUNDE_TEXTE.fortschritt(1));
   });
 
@@ -202,7 +202,7 @@ describe('SortierrundeComponent', () => {
     expect(element().querySelector('[data-testid="sortierrunde-spruch"]')).toBeNull();
   });
 
-  it('ohne Einwilligung (403) holt der Hinweiskasten sich in den Blick, der Spruch bleibt', () => {
+  it('ohne Einwilligung (403) holt der Hinweiskasten sich in den Blick, die Aussage bleibt', () => {
     starten([aussage(1), aussage(2), aussage(3)]);
     tippen('Klima');
     tippen(SORTIERRUNDE_TEXTE.weiter);
@@ -211,11 +211,11 @@ describe('SortierrundeComponent', () => {
     fixture.detectChanges();
 
     expect(hinweisZeigen).toHaveBeenCalled();
-    expect(spruch()).toContain('Spruch 1');
+    expect(spruch()).toContain('Aussage 1');
     expect(element().querySelector('[data-testid="sortierrunde-meldung"]')).toBeNull();
   });
 
-  it('anderer Fehler beim Speichern: Meldung, der Spruch bleibt', () => {
+  it('anderer Fehler beim Speichern: Meldung, die Aussage bleibt', () => {
     starten([aussage(1), aussage(2), aussage(3)]);
     tippen('Klima');
     tippen(SORTIERRUNDE_TEXTE.weiter);
@@ -224,7 +224,7 @@ describe('SortierrundeComponent', () => {
     fixture.detectChanges();
 
     expect(element().textContent).toContain(SORTIERRUNDE_TEXTE.speicherFehler);
-    expect(spruch()).toContain('Spruch 1');
+    expect(spruch()).toContain('Aussage 1');
     expect(knopf(SORTIERRUNDE_TEXTE.weiter)!.disabled).toBeFalse();
   });
 
@@ -238,7 +238,7 @@ describe('SortierrundeComponent', () => {
     http.expectOne(RUNDE_URL).flush({ aktiv: true, aussagen: [aussage(1)] });
     fixture.detectChanges();
 
-    expect(spruch()).toContain('Spruch 1');
+    expect(spruch()).toContain('Aussage 1');
   });
 
   it('Schalter sicher aus: fragt den Endpunkt nicht', () => {
@@ -254,7 +254,7 @@ describe('SortierrundeComponent', () => {
     schalter = null;
     starten([aussage(1)]);
 
-    expect(spruch()).toContain('Spruch 1');
+    expect(spruch()).toContain('Aussage 1');
   });
 
   it('Themenliste nicht ladbar: Fehler statt Runde ohne Chips, Erneut versuchen holt beide', () => {
@@ -281,7 +281,7 @@ describe('SortierrundeComponent', () => {
     runde(2).flush({ aktiv: true, aussagen: [aussage(3), aussage(4)], weitere: false });
     fixture.detectChanges();
 
-    expect(spruch()).toContain('Spruch 3');
+    expect(spruch()).toContain('Aussage 3');
     expect(element().textContent).not.toContain(SORTIERRUNDE_TEXTE.leer);
     expect(element().textContent).toContain(SORTIERRUNDE_TEXTE.fortschritt(1));
   });
@@ -293,7 +293,7 @@ describe('SortierrundeComponent', () => {
     runde(0).flush({ aktiv: true, aussagen: [aussage(2)], weitere: false });
     fixture.detectChanges();
 
-    expect(spruch()).toContain('Spruch 2');
+    expect(spruch()).toContain('Aussage 2');
     expect(element().textContent).toContain(SORTIERRUNDE_TEXTE.fortschritt(2));
   });
 });

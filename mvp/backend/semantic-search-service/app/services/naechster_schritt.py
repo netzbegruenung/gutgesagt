@@ -22,7 +22,7 @@ Wegklicken den naechsten):
    genuegt (juristische Pruefung 25.11.2026). Eigene Stimmen gibt es nur mit ihr, ein
    Widerruf loescht sie; der Abruf prueft sie deshalb nicht eigens.
 3a. Themen-Runde (Schalter ``sortierrunde``, 01.12.2026): Gibt es
-   mindestens ``SORTIEREN_MINDESTENS`` Aussagen ohne Thema, "3 Sprüche einordnen"; der Satz
+   mindestens ``SORTIEREN_MINDESTENS`` Aussagen ohne Thema, "3 Aussagen einordnen"; der Satz
    nennt nicht, wie viele ohne Thema sind. Gezaehlt wird fuer alle zusammen, ohne Bezug zur Person; die
    Runde selbst laesst die eigenen Aussagen weg. Gespeichert wird nichts.
 4. Noch kein Beitrag -> die Aussage, die "Hier fehlt eine Antwort" zuoberst zeigt

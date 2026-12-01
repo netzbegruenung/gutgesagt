@@ -35,13 +35,13 @@ export type Zustand = 'laedt' | 'aus' | 'fehler' | 'leer' | 'spielen' | 'fertig'
 
 /**
  * Themen-Runde (GLOSSARY.md „Themen-Runde“, Schalter `sortierrunde`):
- * Angemeldete ordnen drei Sprüchen ohne Thema je ein bis drei Themen zu, einer nach dem
+ * Angemeldete ordnen drei Aussagen ohne Thema je ein bis drei Themen zu, einer nach dem
  * anderen, die mit den meisten Antworten zuerst. „Passt keins“ holt den nächsten und
  * speichert nichts; nach drei zugeordneten kommt der Abschluss mit „Noch eine Runde?“.
  *
  * Gespeichert wird nur die Zuordnung, nicht, wer sie gewählt hat (Datenschutzerklärung,
  * Jura-Kurzprüfung 01.12.2026). Die Runde bringt keine Punkte und merkt sich nichts im
- * Browser: Übersprungene Sprüche kennt nur diese Seite, bis sie verlassen wird. Weil sie
+ * Browser: Übersprungene Aussagen kennt nur diese Seite, bis sie verlassen wird. Weil sie
  * beim Server vorn bleiben, schickt die Seite beim Nachladen deren Zahl mit (`ab`), keine
  * IDs. Zuordnen braucht die Art.-9-Einwilligung; ohne sie steht oben der Hinweiskasten,
  * und ein 403 holt ihn in den Blick.
@@ -71,12 +71,12 @@ export class SortierrundeComponent implements OnInit {
 
   readonly zustand = signal<Zustand>('laedt');
   readonly themen = signal<Thema[]>([]);
-  /** Noch nicht gezeigte Sprüche der Runde, der nächste zuerst. */
+  /** Noch nicht gezeigte Aussagen der Runde, der nächste zuerst. */
   private readonly vorrat = signal<AussageZumSortieren[]>([]);
-  /** Der Spruch, der gerade dran ist. */
+  /** Die Aussage, die gerade dran ist. */
   readonly aktuell = computed<AussageZumSortieren | null>(() => this.vorrat()[0] ?? null);
   readonly gewaehlt = signal<string[]>([]);
-  /** Zugeordnete Sprüche dieser Runde. */
+  /** Zugeordnete Aussagen dieser Runde. */
   readonly erledigt = signal(0);
   readonly speichert = signal(false);
   readonly meldung = signal<string | null>(null);
@@ -104,7 +104,7 @@ export class SortierrundeComponent implements OnInit {
       .subscribe((an) => (an === false ? this.zustand.set('aus') : this.laden()));
   }
 
-  /** Themenliste und Sprüche holen, ohne die schon gesehenen; startet eine neue Runde. */
+  /** Themenliste und Aussagen holen, ohne die schon gesehenen; startet eine neue Runde. */
   laden(): void {
     this.zustand.set('laedt');
     this.meldung.set(null);
@@ -141,7 +141,7 @@ export class SortierrundeComponent implements OnInit {
     this.gewaehlt.set(schluessel);
   }
 
-  /** Den aktuellen Spruch mit den gewählten Themen zuordnen und weiter. */
+  /** Die aktuelle Aussage mit den gewählten Themen zuordnen und weiter. */
   weiter(): void {
     const aussage = this.aktuell();
     const themen = this.gewaehlt();
@@ -155,7 +155,7 @@ export class SortierrundeComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (antwort) => {
-          // Auch wenn jemand schneller war: Der Spruch hat jetzt Themen, die Arbeit zählt.
+          // Auch wenn jemand schneller war: Die Aussage hat jetzt Themen, die Arbeit zählt.
           if (!antwort.uebernommen) {
             this.meldung.set(this.texte.schneller(antwort.themen.map((t) => t.name).join(', ')));
           }
@@ -174,7 +174,7 @@ export class SortierrundeComponent implements OnInit {
       });
   }
 
-  /** „Passt keins“: der nächste Spruch, gespeichert wird nichts. */
+  /** „Passt keins“: die nächste Aussage, gespeichert wird nichts. */
   passtKeins(): void {
     const aussage = this.aktuell();
     if (!aussage || this.speichert()) {
