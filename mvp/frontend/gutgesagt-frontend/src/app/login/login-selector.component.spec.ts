@@ -85,7 +85,7 @@ describe('LoginSelectorComponent', () => {
         'Auf die Warteliste',
       ]);
       expect(zeilen[0].textContent).toContain('Link oder QR-Code bekommen?');
-      expect(zeilen[2].textContent).toContain('„Feedback“');
+      expect(zeilen[2].textContent).toContain('Schick uns über „Feedback“ deine Mail-Adresse, dann bekommst du eine Einladung.');
       // Knöpfe sind Knöpfe, der Mitgliedsantrag ein Link
       expect(zeilen.map((z) => z.tagName)).toEqual(['BUTTON', 'A', 'BUTTON']);
       expect((zeilen[0] as HTMLButtonElement).type).toBe('button');
@@ -240,8 +240,8 @@ describe('LoginSelectorComponent', () => {
         expect(knoepfe[0].classList).toContain('keycloak-button');
         expect(knoepfe[1].classList).toContain('einladungskonto-button');
         knoepfe.forEach((k) => expect(k.classList).toContain('login-option-button'));
-        expect(knoepfe[0].classList).toContain('mat-mdc-unelevated-button');
-        expect(knoepfe[1].classList).toContain('mat-mdc-outlined-button');
+        expect(knoepfe[0].hasAttribute('mat-flat-button')).toBeTrue();
+        expect(knoepfe[1].hasAttribute('mat-stroked-button')).toBeTrue();
       });
 
       it('zeigt den Weg für Einladungskonten nicht, wenn der Realm aus ist (Dev-Stack)', () => {

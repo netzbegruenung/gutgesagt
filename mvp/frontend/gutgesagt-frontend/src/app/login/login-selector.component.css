@@ -118,7 +118,6 @@
     --mat-button-filled-container-color: var(--primaer);
     --mat-button-filled-label-text-color: #ffffff;
     --mat-button-filled-container-shape: 8px;
-    --mat-button-filled-container-height: 72px;
 }
 
 /* Einladungskonto gleich gross, aber umrandet: gleichwertig, doch klar unterscheidbar (01.12.) */
@@ -127,7 +126,6 @@
     --mat-button-outlined-outline-width: 2px;
     --mat-button-outlined-label-text-color: var(--akzent-schrift);
     --mat-button-outlined-container-shape: 8px;
-    --mat-button-outlined-container-height: 72px;
     background: var(--flaeche);
 }
 
@@ -308,7 +306,7 @@
     margin-top: 28px;
     margin-bottom: 8px;
     color: var(--text-leise);
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.5;
 }
 
