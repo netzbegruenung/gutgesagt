@@ -37,10 +37,11 @@ pytestmark = pytest.mark.unit
             NICHT_PRUEFBAR,
         ),
         ("fehler", 400, "https://a.example/x", None, NICHT_PRUEFBAR),
-        ("fehler", 403, "https://a.example/x", None, NICHT_PRUEFBAR),
-        ("fehler", 401, "https://a.example/x", None, NICHT_PRUEFBAR),
         ("fehler", 429, "https://a.example/x", None, NICHT_PRUEFBAR),
-        ("fehler", 999, "https://linkedin.example/x", None, NICHT_PRUEFBAR),
+        # 401, 403, 999 koennen echt gesperrt sein: bleiben echte Faelle
+        ("fehler", 403, "https://a.example/x", None, KAPUTT),
+        ("fehler", 401, "https://a.example/x", None, KAPUTT),
+        ("fehler", 999, "https://linkedin.example/x", None, KAPUTT),
         # Echte Faelle
         ("tot", 404, "https://a.example/weg", None, KAPUTT),
         ("tot", 410, "https://a.example/weg", None, KAPUTT),

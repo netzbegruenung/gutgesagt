@@ -15,7 +15,7 @@ import { BilanzResponse, BilanzWoche, GepostetWoche } from '../../services/dtos/
  * Bilanz (#467): die Kennzahlen aus #417 je Kalenderwoche. Bewusst ohne Zielwerte,
  * verglichen wird mit der Basislinie aus dem internen Launch.
  *
- * Erste Zahlenspalte ist der Nordstern „Widersprechen öffentlich“ aus /metrics/gepostet: Er
+ * Erste Zahlenspalte ist der Nordstern „Öffentlich gekontert“ aus /metrics/gepostet: Er
  * soll auch am Handy und im Ausdruck zu sehen sein. Am schmalen Rahmen wird jede Woche eine
  * Karte statt einer Tabellenzeile (Ausdruck 01.12.: rechts abgeschnitten).
  */

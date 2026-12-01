@@ -152,6 +152,26 @@ describe('HerkunftPruefenComponent', () => {
     expect(reihenfolge).toEqual(['gruppe-kaputt', 'gruppe-harmlos', 'gruppe-nicht_pruefbar']);
   });
 
+  it('sagt es auf der eigenen Seite, wenn der Stand nicht lädt, statt leer zu bleiben', () => {
+    http.expectOne(URL).flush('weg', { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(el().textContent).toContain('Links gerade nicht erreichbar');
+  });
+
+  it('nennt in einer gekürzten Gruppe, wie viele gezeigt sind', () => {
+    http.expectOne(URL).flush({
+      ...AN,
+      auffaellig_gesamt: 90,
+      gruppen: { kaputt: 2, umgezogen: 0, harmlos: 0, nicht_pruefbar: 88 },
+      auffaellig: [...AN.auffaellig.map((h) => ({ ...h, gruppe: 'kaputt' as const })), { ...AN.auffaellig[0], herkunft_id: 'c', gruppe: 'nicht_pruefbar' as const }],
+    });
+    fixture.detectChanges();
+
+    expect(el().querySelector('[data-testid="gruppe-nicht_pruefbar"]')?.textContent).toContain('Gezeigt: 1 von 88.');
+    expect(el().querySelector('[data-testid="gruppe-kaputt"]')?.textContent).not.toContain('Gezeigt:');
+  });
+
   it('ordnet Einträge älterer Server ohne Gruppe als echte Fälle ein', () => {
     http.expectOne(URL).flush(AN);
     fixture.detectChanges();

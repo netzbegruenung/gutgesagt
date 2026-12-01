@@ -92,7 +92,7 @@ describe('BilanzComponent', () => {
     expect(kopf).toContain('Nutzungen je Suche');
   });
 
-  it('zeigt den Nordstern „Widersprechen öffentlich“ als erste Zahlenspalte, ohne Meldungen ohne Konto', () => {
+  it('zeigt den Nordstern „Öffentlich gekontert“ als erste Zahlenspalte, ohne Meldungen ohne Konto', () => {
     http.expectOne(URL).flush(ANTWORT);
     http.expectOne(`${environment.baseUrl}/api/v1/metrics/gepostet?wochen=8`).flush({
       aktiv: true,
@@ -102,7 +102,7 @@ describe('BilanzComponent', () => {
     fixture.detectChanges();
 
     const kopf = Array.from(element().querySelectorAll('thead th')).map((th) => th.textContent?.trim());
-    expect(kopf[1]).toBe('Widersprechen öffentlich');
+    expect(kopf[1]).toBe('Öffentlich gekontert');
     // Woche ohne Eintrag: nicht bekannt, nicht 0; Klicks ohne Konto sind keine Menschen
     expect(zeilen().map((z) => z[1])).toEqual(['7', '–']);
     expect(element().textContent).toContain('verschiedene Personen mit Konto');
@@ -132,7 +132,7 @@ describe('BilanzComponent', () => {
     expect(tabelle.scrollWidth).toBeLessThanOrEqual(tabelle.clientWidth);
     const nordstern = host.querySelector('[data-testid="bilanz-nordstern"]') as HTMLElement;
     expect(nordstern.getBoundingClientRect().right).toBeLessThanOrEqual(host.getBoundingClientRect().right);
-    expect(getComputedStyle(nordstern, '::before').content).toContain('Widersprechen öffentlich');
+    expect(getComputedStyle(nordstern, '::before').content).toContain('Öffentlich gekontert');
     host.remove();
   });
 

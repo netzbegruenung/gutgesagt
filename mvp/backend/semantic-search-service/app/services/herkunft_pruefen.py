@@ -94,6 +94,9 @@ class HerkunftPruefenService:
         zuerst), darin die am laengsten auffaelligen zuerst, hoechstens
         AUFFAELLIGE_HOECHSTENS. Die Zahlen je Gruppe gelten fuer alle.
         """
+        # Alle auffaelligen lesen, nicht nur die Liste: Die Tabelle haelt hoechstens
+        # HERKUENFTE_HOECHSTENS Zeilen (uebrige_loeschen nach jedem Lauf), die Zahlen je
+        # Gruppe gelten damit fuer alle.
         roh = await asyncio.to_thread(
             self._repository.stand, sicherer_abruf.OK, HERKUENFTE_HOECHSTENS
         )

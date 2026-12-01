@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ohneRechte, selbstNachladen } from '../../shared/selbst-nachladen';
+import { NachladeHinweisComponent } from '../../shared/components/nachlade-hinweis/nachlade-hinweis.component';
 import {
   AuffaelligeHerkunft,
   HERKUNFT_GRUPPEN,
@@ -46,7 +47,7 @@ export const GRUPPE: Record<HerkunftGruppe, { titel: string; erklaerung: string;
   },
   nicht_pruefbar: {
     titel: 'Nicht prüfbar (Schutz/Drossel)',
-    erklaerung: 'Der Server lässt die Prüfung nicht zu: Bot-Schutz (HTTP 400, 401, 403) oder Drosselung (429). Im Browser geht der Link meist.',
+    erklaerung: 'Der Server lässt die Prüfung nicht zu: Bot-Schutz (HTTP 400) oder Drosselung (429). Im Browser geht der Link meist.',
     icon: 'shield',
     offen: false,
   },
@@ -64,14 +65,16 @@ const ZEIT = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric'
 @Component({
   selector: 'app-herkunft-pruefen',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatCardModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule],
+  imports: [CommonModule, MatButtonModule, MatCardModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule, NachladeHinweisComponent],
   template: `
+    <app-nachlade-hinweis [fehler]="fehler" [geladen]="!!stand" was="Links"></app-nachlade-hinweis>
     <p *ngIf="stand && !stand.aktiv" class="hinweis aus" data-testid="herkunft-aus">
       Herkunft prüfen ist auf diesem Server abgeschaltet (Not-Aus).
     </p>
     <mat-card *ngIf="stand?.aktiv" class="herkunft-pruefen" data-testid="herkunft-pruefen">
       <mat-card-header>
-        <mat-card-title>
+        <!-- Seitentitel der eigenen Seite /admin/links: Überschrift für Screenreader -->
+        <mat-card-title role="heading" aria-level="2">
           <mat-icon aria-hidden="true">link_off</mat-icon>
           Links unter „Herkunft“
         </mat-card-title>
@@ -108,12 +111,12 @@ const ZEIT = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric'
               <!-- Echte Fälle offen, Fehlalarme zugeklappt (Ausdruck 01.12.: 153 auffällig, viele Fehlalarme) -->
               <section *ngIf="GRUPPE[g].offen && eintraege.length" class="gruppe" [attr.data-testid]="'gruppe-' + g">
                 <h3>{{ GRUPPE[g].titel }} ({{ anzahl(g) }})</h3>
-                <p class="erklaerung">{{ GRUPPE[g].erklaerung }}</p>
+                <p class="erklaerung">{{ GRUPPE[g].erklaerung }}{{ gekuerzt(g) }}</p>
                 <ng-container *ngTemplateOutlet="liste_; context: { $implicit: eintraege }"></ng-container>
               </section>
               <details *ngIf="!GRUPPE[g].offen && eintraege.length" class="gruppe" [attr.data-testid]="'gruppe-' + g">
                 <summary>{{ GRUPPE[g].titel }} ({{ anzahl(g) }})</summary>
-                <p class="erklaerung">{{ GRUPPE[g].erklaerung }}</p>
+                <p class="erklaerung">{{ GRUPPE[g].erklaerung }}{{ gekuerzt(g) }}</p>
                 <ng-container *ngTemplateOutlet="liste_; context: { $implicit: eintraege }"></ng-container>
               </details>
             </ng-container>
@@ -174,6 +177,8 @@ const ZEIT = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric'
 })
 export class HerkunftPruefenComponent implements OnInit {
   stand: HerkunftPruefenStand | null = null;
+  /** Laden gescheitert: Die eigene Seite sagt es, statt leer zu bleiben. */
+  fehler = false;
   startet = false;
   readonly gruppen = HERKUNFT_GRUPPEN;
   readonly GRUPPE = GRUPPE;
@@ -184,8 +189,14 @@ export class HerkunftPruefenComponent implements OnInit {
   private readonly anstoss$ = new Subject<void>();
 
   ngOnInit(): void {
-    const folgen = { next: (daten: HerkunftPruefenStand) => (this.stand = daten) };
-    this.dienst.stand().subscribe({ ...folgen, error: () => undefined });
+    const folgen = {
+      next: (daten: HerkunftPruefenStand) => {
+        this.stand = daten;
+        this.fehler = false;
+      },
+      error: () => (this.fehler = true),
+    };
+    this.dienst.stand().subscribe(folgen);
     selbstNachladen(() => this.dienst.stand(true), this.destroyRef, folgen, {
       // Waehrend eines Laufs oefter, sonst im ueblichen Takt
       ms: () => (this.stand?.laeuft ? 5_000 : 60_000),
@@ -232,6 +243,13 @@ export class HerkunftPruefenComponent implements OnInit {
   /** Zahl je Gruppe über alle auffälligen; ältere Server ohne Zahlen: aus der Liste. */
   anzahl(g: HerkunftGruppe): number {
     return this.stand?.gruppen?.[g] ?? this.liste(g).length;
+  }
+
+  /** Hinweis, wenn die Liste weniger zeigt, als die Gruppe zählt. */
+  gekuerzt(g: HerkunftGruppe): string {
+    const gezeigt = this.liste(g).length;
+    const alle = this.anzahl(g);
+    return gezeigt < alle ? ` Gezeigt: ${gezeigt} von ${alle}.` : '';
   }
 
   artText(h: AuffaelligeHerkunft): string {

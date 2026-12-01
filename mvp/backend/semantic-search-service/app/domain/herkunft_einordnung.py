@@ -4,7 +4,7 @@ Einordnung der auffaelligen Links aus "Herkunft pruefen" (#759) fuer die Admin-S
 
 Viele auffaellige Links sind Fehlalarme (Prod 01.12.2026: 153 auffaellig): Bot-Schutz
 antwortet mit 400 (oft nach Weiterleitung auf eine Fehlerseite wie
-``/error_path/400.html?al_req_id=...``), 401, 403 oder 999, Drosselung mit 429; und
+``/error_path/400.html?al_req_id=...``), Drosselung mit 429; und
 Weiterleitungen, die nur die Form der Adresse aendern (Gross-/Kleinschreibung,
 Schraegstrich, http zu https, ``www.``) oder von doi.org zum Verlag fuehren, sind
 kein Umzug, um den sich jemand kuemmern muss.
@@ -30,9 +30,10 @@ NICHT_PRUEFBAR = "nicht_pruefbar"
 
 GRUPPEN = (KAPUTT, UMGEZOGEN, HARMLOS, NICHT_PRUEFBAR)
 
-# 400 kommt bei Bot-Schutz (etwa bund.de) statt einer Seite; 401/403 verlangen
-# Anmeldung oder sperren Werkzeuge aus; 429 drosselt; 999 nutzt LinkedIn fuer Bots.
-SCHUTZ_STATUS = frozenset({400, 401, 403, 429, 999})
+# 400 kommt bei Bot-Schutz (etwa bund.de, oft nach Weiterleitung auf eine
+# Fehlerseite) statt einer Seite; 429 drosselt. 401, 403 und 999 bewusst nicht: Sie
+# koennen auch eine echt gesperrte oder entfernte Seite sein und bleiben echte Faelle.
+SCHUTZ_STATUS = frozenset({400, 429})
 
 DOI_HOSTS = frozenset({"doi.org", "dx.doi.org"})
 

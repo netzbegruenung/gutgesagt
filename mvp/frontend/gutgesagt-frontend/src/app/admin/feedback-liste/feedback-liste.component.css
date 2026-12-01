@@ -25,6 +25,11 @@ td {
   min-width: 12em;
 }
 
+/* Lange Woerter (etwa eine URL) brechen um; die Mindestbreite verhindert das Umbrechen je Buchstabe */
+.text {
+  overflow-wrap: anywhere;
+}
+
 .kontakt {
   min-width: 8em;
   overflow-wrap: anywhere;

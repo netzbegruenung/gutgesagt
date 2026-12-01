@@ -102,6 +102,19 @@ describe('FeedbackListeComponent', () => {
       host.remove();
     });
 
+    it('bricht eine lange URL im Feedback um, statt die Tabelle über die Karte hinaus zu verbreitern', () => {
+      const host = element();
+      host.style.display = 'block';
+      host.style.width = '900px';
+      host.style.containerType = 'inline-size';
+      document.body.appendChild(host);
+      laden(OFFEN, [eintrag({ text: 'https://quelle.example/' + 'sehr-langer-pfad-ohne-leerzeichen-'.repeat(8) })]);
+
+      const tabelle = host.querySelector('table') as HTMLElement;
+      expect(tabelle.getBoundingClientRect().right).toBeLessThanOrEqual(host.getBoundingClientRect().right);
+      host.remove();
+    });
+
     it('gibt dem Feedback am Desktop Platz, Köpfe in einer Zeile', () => {
       const host = breit(900);
 
