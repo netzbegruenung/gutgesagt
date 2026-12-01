@@ -85,3 +85,9 @@ def test_einloeseseite_nennt_den_betreff_der_mail():
     seite = WURZEL / "mvp/frontend/gutgesagt-frontend/src/app/einladung/einladung.component.html"
     text = " ".join(seite.read_text(encoding="utf-8").split())
     assert f"„{betreff}“" in text, f"einladung.component.html nennt nicht „{betreff}“ (Betreff aus dem Theme)"
+
+
+def test_falsches_login_und_sperre_melden_dasselbe():
+    # Eine andere Meldung bei vorübergehender Sperre verriete den Schutz gegen Durchprobieren.
+    texte = _properties(THEME / "login/messages/messages_de.properties")
+    assert texte["invalidUserMessage"] == texte["accountTemporarilyDisabledMessage"]

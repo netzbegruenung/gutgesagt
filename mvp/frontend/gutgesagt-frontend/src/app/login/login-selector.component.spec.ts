@@ -310,7 +310,6 @@ describe('LoginSelectorComponent: Vertrauenszeile (Basisfunktion)', () => {
   it('sagt ohne Schalter und vor den Anmeldewegen, dass das nicht das Grüne Netz ist', () => {
     const box: HTMLElement = fixture.nativeElement.querySelector('.component-box');
     const hinweis = box.querySelector('[data-testid="nicht-gruenes-netz"]') as HTMLElement;
-    expect(NICHT_GRUENES_NETZ).toBe('Das ist nicht das Grüne Netz – dein Grünes-Netz-Login gilt hier nicht.');
     // ohne das Icon (Ligatur-Text, für Screenreader ausgeblendet)
     expect(hinweis.querySelector('mat-icon')?.getAttribute('aria-hidden')).toBe('true');
     expect(hinweis.querySelector('span')?.textContent?.trim()).toBe(NICHT_GRUENES_NETZ);

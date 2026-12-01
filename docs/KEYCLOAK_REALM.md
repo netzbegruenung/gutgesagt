@@ -143,6 +143,10 @@ das Formular im gelben Band.
 | `email/html/executeActions.ftl`, `password-reset.ftl` | Einladung („Passwort festlegen“) und „Passwort vergessen“ mit Knopf; die übrigen Mails und alle Textfassungen kommen von Keycloak |
 | `email/messages/messages_de.properties` | Mailtexte in Du-Form (Betreff, Textfassung, Knopf und Absätze) |
 
+`login/login.ftl` und `login/info.ftl` sind Kopien der Vorlagen von keycloak.v2 mit je einer
+Änderung (Kopfkommentar): Bei einem Keycloak-Update beide gegen die neue Upstream-Fassung
+abgleichen.
+
 Die Mails laden nichts nach (kein Bild). Die Texte kommen nur aus dem Theme (Entscheidung
 20.11.): keine Realm overrides (*Realm settings → Localization*) für diese Keys anlegen, sie
 gingen den Texten des Themes vor.
