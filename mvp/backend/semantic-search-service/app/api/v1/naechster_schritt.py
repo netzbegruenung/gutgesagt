@@ -7,11 +7,13 @@ docs/ARCHITECTURE.md).
 
 Der Abruf liest nur: eigene Einwuerfe, Stimmen und Beitraege samt Nutzung, die Zahl
 frischer Beitraege anderer, die Zahl offener und destillierter Einwuerfe anderer und die
-erste Aussage aus "Hier fehlt eine Antwort". Er
+erste Aussage aus "Hier fehlt eine Antwort", mit dem Schalter ``sortierrunde`` die Zahl der
+Aussagen ohne Thema (fuer alle, kurz zwischengespeichert). Er
 schreibt nichts, auch keinen Besuch. Die Person kommt aus ``X-User`` (#284).
 """
 
 import asyncio
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Awaitable, List, Optional, TypeVar
 
@@ -21,6 +23,7 @@ from pydantic import BaseModel
 from core.config import Settings
 from core.logging import get_logger
 from dependencies import (
+    get_aussage_themen_service,
     get_content_repository,
     get_settings,
     get_unbeantwortete_aussagen_service,
@@ -36,6 +39,8 @@ from services.naechster_schritt import (
     meistgenutzter_ohne_kurzfassung,
     vorschlaege,
 )
+from services.aussage_themen_service import AussageThemenService
+from services.schalter_service import schalter_wirksam
 from services.unbeantwortete_aussagen_service import UnbeantworteteAussagenService
 from services.usage_tracking_service import get_usage_service
 
@@ -55,6 +60,12 @@ FRISCH_TYPEN = ("commentary", "generic_text")
 BEITRAEGE_HOECHSTENS = 10000
 
 T = TypeVar("T")
+
+# Die Zahl der Aussagen ohne Thema (Regel 3a) haelt der Prozess so lange, statt bei jedem
+# Laden der Startseite alle Aussagen zu lesen; sie gilt fuer alle, ohne Person.
+OHNE_THEMA_SEKUNDEN = 60.0
+_uhr = time.monotonic
+_ohne_thema: Optional[tuple] = None
 
 
 class BrachflaecheDto(BaseModel):
@@ -91,10 +102,28 @@ class Quellen:
         einwuerfe: EinwurfRepository,
         settings: Settings,
         unbeantwortete: UnbeantworteteAussagenService,
+        themen: Optional[AussageThemenService] = None,
     ):
         self._einwuerfe = einwuerfe
         self._settings = settings
         self._unbeantwortete = unbeantwortete
+        self._themen = themen
+
+    async def ohne_thema(self) -> Optional[int]:
+        """
+        Aussagen ohne Thema fuer die Sortier-Runde (Regel 3a), fuer alle zusammen; None
+        ohne Schalter ``sortierrunde``. Zwischengespeichert (OHNE_THEMA_SEKUNDEN).
+        """
+        global _ohne_thema
+        if self._themen is None or not schalter_wirksam("sortierrunde", self._settings):
+            return None
+        jetzt = _uhr()
+        if _ohne_thema is not None and jetzt - _ohne_thema[0] < OHNE_THEMA_SEKUNDEN:
+            return _ohne_thema[1]
+        # Ohne Person: auch die eigenen zaehlen mit, die Runde laesst sie selbst weg
+        anzahl = await self._themen.ohne_thema_zaehlen("")
+        _ohne_thema = (jetzt, anzahl)
+        return anzahl
 
     async def einwuerfe(self, person: str) -> int:
         return await asyncio.to_thread(self._einwuerfe.count, submitted_by=person)
@@ -146,8 +175,9 @@ def get_quellen(
     unbeantwortete: UnbeantworteteAussagenService = Depends(
         get_unbeantwortete_aussagen_service
     ),
+    themen: AussageThemenService = Depends(get_aussage_themen_service),
 ) -> Quellen:
-    return Quellen(einwuerfe, settings, unbeantwortete)
+    return Quellen(einwuerfe, settings, unbeantwortete, themen)
 
 
 async def _oder_none(aufruf: Awaitable[T], was: str) -> Optional[T]:
@@ -173,13 +203,22 @@ async def naechster_schritt(
     # Quellen sind gebaut, fragen aber erst beim Aufruf ihrer Methoden etwas ab.
     if not an:
         return NaechsterSchrittResponse(vorschlaege=[], aktiv=False)
-    einwuerfe, stimmen, beitraege, frisch, brache, fangkorb = await asyncio.gather(
+    (
+        einwuerfe,
+        stimmen,
+        beitraege,
+        frisch,
+        brache,
+        fangkorb,
+        ohne_thema,
+    ) = await asyncio.gather(
         _oder_none(quellen.einwuerfe(current_user), "Einwuerfe"),
         _oder_none(quellen.stimmen(current_user), "Stimmen"),
         _oder_none(quellen.beitraege(current_user), "Beitraege"),
         _oder_none(quellen.frische_antworten(current_user), "Frische Antworten"),
         _oder_none(quellen.brachflaeche(), "Aussage ohne Antwort"),
         _oder_none(quellen.fangkorb_offen(current_user), "Fangkorb"),
+        _oder_none(quellen.ohne_thema(), "Aussagen ohne Thema"),
     )
     stand = EigenerStand(
         einwuerfe=einwuerfe,
@@ -191,6 +230,7 @@ async def naechster_schritt(
         frische_antworten=frisch,
         brachflaeche=brache,
         fangkorb_offen=fangkorb,
+        ohne_thema=ohne_thema,
     )
     return NaechsterSchrittResponse(
         vorschlaege=[

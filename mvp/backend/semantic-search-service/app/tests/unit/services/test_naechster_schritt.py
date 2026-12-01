@@ -158,3 +158,22 @@ def test_meistgenutzter_kommentar_ohne_kurzfassung():
 def test_ohne_genutzten_kommentar_ohne_kurzfassung_nichts():
     assert meistgenutzter_ohne_kurzfassung([_beitrag("commentary", 0)]) is None
     assert meistgenutzter_ohne_kurzfassung([]) is None
+
+
+def test_sortieren_ab_drei_aussagen_ohne_thema_nach_bewerten():
+    from services.naechster_schritt import Art, EigenerStand, vorschlaege
+
+    def stand(ohne_thema):
+        return EigenerStand(
+            einwuerfe=1,
+            stimmen=0,
+            beitraege=1,
+            kommentar_ohne_kurzfassung=None,
+            frische_antworten=5,
+            brachflaeche=None,
+            ohne_thema=ohne_thema,
+        )
+
+    assert [v.art for v in vorschlaege(stand(3), 3)] == [Art.BEWERTEN, Art.SORTIEREN]
+    assert [v.art for v in vorschlaege(stand(2), 3)] == [Art.BEWERTEN]
+    assert [v.art for v in vorschlaege(stand(None), 3)] == [Art.BEWERTEN]

@@ -155,10 +155,38 @@ class AussageMitThemenDto(BaseModel):
     themen: List[ThemaDto]
     # Ob die Zuordnung von Hand ins Testset geht; Aussagen aus Suchanfragen nicht.
     im_testset: bool
+    # Sichtbare Antworten ("N Antworten"); die ohne Thema stehen danach geordnet
+    antworten: int = 0
 
 
 class AussagenMitThemenResponse(BaseModel):
     aussagen: List[AussageMitThemenDto]
+
+
+class AussageZumSortierenDto(BaseModel):
+    statement_id: uuid.UUID
+    statement_text: str
+    antworten: int
+
+
+class SortierrundeResponse(BaseModel):
+    # false: Schalter sortierrunde aus; dann ist die Liste leer und nichts gefragt
+    aktiv: bool = True
+    aussagen: List[AussageZumSortierenDto] = Field(default_factory=list)
+
+
+class SortierrundeZuordnenRequest(BaseModel):
+    statement_id: uuid.UUID
+    # Eins bis drei aus der Liste; geprueft in AussageThemenService.in_der_runde_zuordnen.
+    themen: List[str] = Field(default_factory=list)
+
+
+class SortierrundeZuordnenResponse(BaseModel):
+    statement_id: uuid.UUID
+    # Die Themen, die die Aussage jetzt hat
+    themen: List[ThemaDto]
+    # false: Jemand war schneller, die Aussage hatte schon Themen; die hier gelten
+    uebernommen: bool
 
 
 class ThemenZuordnungDto(BaseModel):

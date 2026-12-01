@@ -39,6 +39,7 @@ EINZEL_NAMEN = {
     "aufrufe_zaehlen",
     "danke_ohne_konto",
     "k_ankuenfte",
+    "sortierrunde",
 }
 HEIKEL = {
     "teams_oeffentlich",
@@ -113,7 +114,7 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 # --- Bestand nach dem Umbau ----------------------------------------------------
 
 
-def test_genau_vier_pakete_und_acht_einzelschalter():
+def test_genau_vier_pakete_und_neun_einzelschalter():
     assert len(BASISFUNKTIONEN) == 21
     assert {n for n, a in SCHALTER.items() if a.gruppe == PAKETE} == PAKET_NAMEN
     assert {n for n, a in SCHALTER.items() if a.gruppe == EINZELSCHALTER} == (
@@ -158,12 +159,18 @@ def test_obergrenze_von_haus_aus_aus(name):
 
 def test_rechtlich_freigegeben_und_wartet_auf_recht():
     """Go 27.11.: freigegeben sind Pakete, team_quests und muster_stimmen, seit der
-    Jura-Akte 28.11. auch team_live; nur die fuenf heiklen warten auf Recht."""
+    Jura-Akte 28.11. auch team_live, seit der Jura-Kurzpruefung 01.12. sortierrunde;
+    nur die fuenf heiklen warten auf Recht."""
     dienst, _, _ = _dienst()
     stand = {s.name: s for s in dienst.stand(Settings())}
 
     freigegeben = {n for n, a in SCHALTER.items() if a.rechtlich_freigegeben}
-    assert freigegeben == PAKET_NAMEN | {"team_quests", "muster_stimmen", "team_live"}
+    assert freigegeben == PAKET_NAMEN | {
+        "team_quests",
+        "muster_stimmen",
+        "team_live",
+        "sortierrunde",
+    }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == HEIKEL
     for name in HEIKEL:
         assert stand[name].dsfa_hinweis

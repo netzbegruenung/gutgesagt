@@ -14,8 +14,8 @@ Datenbank nicht erreichbar, gilt aus (wie ohne Eintrag), bis der naechste Versuc
 gelingt.
 
 Seit dem Schalter-Umbau (27.11.2026, docs/ARCHITECTURE.md "Schalter nach dem Umbau")
-gibt es nur noch vier Pakete (PAKET_SCHALTER) und acht Einzelschalter
-(EINZEL_SCHALTER, seit 28.11. mit team_live). Die frueheren Schalter der
+gibt es nur noch vier Pakete (PAKET_SCHALTER) und neun Einzelschalter
+(EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -297,6 +297,26 @@ EINZEL_SCHALTER = (
             "Aus lassen (Jura 26.11.): zusätzliche Anfrage aus dem Browser, § 25 "
             "TDDDG offen; kein DSE-Absatz"
         ),
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="sortierrunde",
+        rechtlich_freigegeben=True,
+        feld="sortierrunde_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_SORTIERRUNDE_AKTIV",
+        erklaerung=(
+            "Sortier-Runde (Arbeitsname): Angemeldete mit Art.-9-Einwilligung ordnen auf "
+            "/sortieren drei Aussagen ohne Thema je ein bis drei Themen zu, die mit den "
+            "meisten Antworten zuerst; dazu ein Vorschlag in „Dein nächster Schritt“. "
+            "Gespeichert wird nur die Zuordnung, nicht, wer sie gewählt hat. Bringt "
+            "keine Punkte."
+        ),
+        einschalt_hinweis=(
+            "Jura-Kurzprüfung 01.12.: nur mit dem DSE-Satz zur Sortier-Runde (steht "
+            "hinter diesem Schalter); keine Punkte vor einer neuen Fassung des "
+            "Spielgefühl-Wortlauts"
+        ),
+        # Die Datenschutzerklaerung blendet ihren Satz danach ein, die Startseite die Karte
         oeffentlich=True,
     ),
 )

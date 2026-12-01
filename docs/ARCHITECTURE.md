@@ -283,6 +283,7 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/konter-probe` | start page, page Konter-Probe | `proben: []`, `aktiv: false` |
 | `GET /api/v1/search/garten` | page Gartenansicht, every 30 s | `beete: []`, `aktiv: false` |
 | `GET /api/v1/usage/users/me/naechster-schritt` | start page (signed in) | `vorschlaege: []`, `aktiv: false` |
+| `GET /api/v1/statement/themen/sortierrunde` | page Sortier-Runde (`/sortieren`, signed in), on load and on "Noch eine Runde?" | `aussagen: []`, `aktiv: false`, nothing asked |
 | `GET /api/v1/usage/users/me/einwilligungs-moment` | Meine Beiträge | `aktiv: false` |
 | `GET /api/v1/teams/meine` | Meine Beiträge, every 30 s | `teams: []`, `teams_aktiv: false` |
 | `GET /api/v1/teams/meine/{id}/teamlink` | Meine Teams, only on a click on "Leute einladen" (not polled) | `code: null`, `plaetze: null`; 404 only for a membership that is not the caller's |
@@ -658,6 +659,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `aufrufe_zaehlen` | single, not public | – | – | waiting (§ 25 TDDDG) |
 | `danke_ohne_konto` | single | – | `wirkungs_echo` | waiting (not Variante B) |
 | `k_ankuenfte` | single | – | – | waiting (§ 25 TDDDG) |
+| `sortierrunde` | single | – | – (no points; points need a new Spielgefühl wording) | cleared (Jura short check 01.12.2026, DSE sentence behind the switch) |
 | `feedback_gestoert` | basic, emergency off | – | ends 31.12.2026 by date check; deletion run independent | – |
 | `gepostet_ohne_konto` | basic, emergency off | – | – | – |
 | `null_treffer_anzahl` | basic, emergency off | – | shown only from N ≥ 3 and only for Aussagen visible to everyone | – |

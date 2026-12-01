@@ -343,6 +343,10 @@ _Avoid_: Tag, Schlagwort, Keyword
 Die Zuordnungen von Hand mit dem Text ihrer Aussage, als Datei für Admins. Damit wird geprüft, wie gut spätere Themenvorschläge treffen. Es enthält keine Personendaten; Aussagen aus Suchanfragen gehören nicht dazu.
 _Avoid_: Eval-Set, Trainingsdaten, Goldstandard
 
+**Sortier-Runde** (Arbeitsname, vorläufig; Name offen, 01.12.2026):
+Eine kurze Runde für Angemeldete mit Art.-9-Einwilligung auf `/sortieren`: drei Aussagen ohne Thema, die mit den meisten Antworten zuerst und ohne die eigenen, je ein bis drei Themen zuordnen; „Passt keins“ zeigt die nächste und speichert nichts. Nach drei zugeordneten kommt ein Abschluss mit „Noch eine Runde?“. Die Zuordnung zählt als von Hand und ersetzt keine vorhandene; gespeichert wird nur sie, nicht, wer sie gewählt hat. Keine Punkte (Entscheidung Maintainer 01.12.2026; Punkte frühestens mit einer neuen Fassung des Spielgefühl-Wortlauts), keine Themenvorschläge. Den Weg dorthin zeigt „Dein nächster Schritt“, solange es mindestens drei Aussagen ohne Thema gibt. Schalter `sortierrunde`; alle sichtbaren Texte stehen an einer Stelle (`sortierrunde/sortierrunde-texte.ts`).
+_Avoid_: Quest (bringt hier keine Punkte), Tagesaufgabe, Tagging-Spiel
+
 **Themenvorschlag**:
 Ein Thema, das die Themenwahl beim Anlegen einer Aussage oder beim Einwerfen in einer eigenen Zeile „Vorschlag:“ über der Liste anbietet (gestrichelter Chip „+ Thema“, dazu „Übernehmen“), weil der getippte Text den Aussagen mit diesem Thema und seinem Namen nahekommt; höchstens drei, beim Einwerfen zwei. Die Liste selbst hebt nichts hervor. Ein Tipp übernimmt es; von selbst gesetzt wird nichts, die Zuordnung bleibt von Hand. Beim nachträglichen Zuordnen (Ergebnis- und Detailseite, Admin-Seite) gibt es keine Vorschläge, damit das Testset möglichst unbeeinflusst bleibt. Vorerst aus, bis es etwa 200 Zuordnungen von Hand gibt. Messung in `tests/regression/THEMEN.md` des Semantic-Search-Service.
 _Avoid_: Auto-Tagging, Klassifikation, automatische Zuordnung
@@ -460,7 +464,7 @@ Die Seite „Themen im Überblick“ (#783): je Thema eine Kachel mit Motiv und 
 _Avoid_: Lagekarte, Karte, Dashboard
 
 **Nächster Schritt**:
-Die Karte „Dein nächster Schritt“ auf der Startseite (#789): genau ein Vorschlag aus dem eigenen Stand (suchen, einwerfen, bewerten, eine unbeantwortete Aussage beantworten, eine Kurzfassung ergänzen, im Fangkorb Funde anderer weiterbringen; dafür nur die Zahl wartender Einwürfe, ohne Namen), ohne Frist und ohne Zähler. Wegklicken zeigt den nächsten Vorschlag; das merkt sich nur der Browser für sieben Tage. Wer alle weggeklickt hat, holt sie über die Kachel „Nächster Schritt · Vorschlag holen“ in „Seit deinem letzten Besuch“ zurück; der Klick löscht den Eintrag im Browser (Rundgang 28.11.). Basisfunktion.
+Die Karte „Dein nächster Schritt“ auf der Startseite (#789): genau ein Vorschlag aus dem eigenen Stand (suchen, einwerfen, bewerten, eine unbeantwortete Aussage beantworten, eine Kurzfassung ergänzen, im Fangkorb Funde anderer weiterbringen; dafür nur die Zahl wartender Einwürfe, ohne Namen; mit dem Schalter `sortierrunde` die Sortier-Runde), ohne Frist und ohne Zähler. Wegklicken zeigt den nächsten Vorschlag; das merkt sich nur der Browser für sieben Tage. Wer alle weggeklickt hat, holt sie über die Kachel „Nächster Schritt · Vorschlag holen“ in „Seit deinem letzten Besuch“ zurück; der Klick löscht den Eintrag im Browser (Rundgang 28.11.). Basisfunktion.
 _Avoid_: Tagesaufgabe, Quest (eine Quest ist eine gestellte Aufgabe mit Punkten), Mission
 
 **Suchanfrage**:

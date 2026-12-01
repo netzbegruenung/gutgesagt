@@ -1,0 +1,124 @@
+/* Sortier-Runde: eine Spalte wie die anderen Lesespalten (16 px Einzug, ab 752 px 720 px),
+   Karte im Stil von „Dein nächster Schritt“. Touch-Ziele mindestens 48 px. */
+.sortierrunde {
+  margin: var(--spacing-lg, 24px) max(var(--spacing-md, 16px), calc((100% - var(--lesespalte, 720px)) / 2));
+  color: var(--text);
+}
+
+.sortierrunde-laedt {
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-xl, 32px) 0;
+}
+
+.sortierrunde-einleitung,
+.sortierrunde-satz {
+  margin: 0 0 var(--spacing-md, 16px);
+  font-size: 17px;
+}
+
+.sortierrunde-fortschritt {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 var(--spacing-sm, 8px);
+}
+
+.sortierrunde-fortschritt .punkt {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--akzent-tanne);
+  background: transparent;
+}
+
+.sortierrunde-fortschritt .punkt.erledigt {
+  background: var(--akzent-tanne);
+}
+
+.sortierrunde-fortschritt .punkt.aktuell {
+  box-shadow: 0 0 0 2px var(--flaeche, transparent), 0 0 0 4px var(--akzent-tanne);
+}
+
+.sortierrunde-karte {
+  padding: var(--spacing-md, 16px) var(--spacing-lg, 24px);
+  border: 2px solid var(--kachel-rand, var(--linie-tanne));
+  border-radius: 12px;
+  background: var(--karte-kommentar, var(--flaeche));
+}
+
+@media (max-width: 479px) {
+  .sortierrunde-karte {
+    padding: var(--spacing-md, 16px);
+  }
+}
+
+.sortierrunde-nummer {
+  margin: 0 0 var(--spacing-sm, 8px);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.sortierrunde-nummer:focus,
+.sortierrunde-abschluss h2:focus {
+  outline: none;
+}
+
+.sortierrunde-nummer:focus-visible,
+.sortierrunde-abschluss h2:focus-visible {
+  outline: 2px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
+.sortierrunde-text {
+  margin: 0 0 var(--spacing-xs, 4px);
+  padding-left: 12px;
+  border-left: 3px solid var(--akzent-tanne);
+  font-size: 18px;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.sortierrunde-antworten {
+  margin: 0 0 var(--spacing-md, 16px);
+  font-size: 14px;
+  color: var(--text-leise, var(--text));
+}
+
+.sortierrunde-meldung {
+  margin: var(--spacing-md, 16px) 0 0;
+}
+
+.sortierrunde-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm, 8px);
+  margin-top: var(--spacing-md, 16px);
+}
+
+.sortierrunde-knoepfe a,
+.sortierrunde-knoepfe button {
+  min-height: 48px;
+}
+
+.sortierrunde-knoepfe a:focus-visible,
+.sortierrunde-knoepfe button:focus-visible {
+  outline: 3px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
+.sortierrunde-klein {
+  margin: var(--spacing-sm, 8px) 0 0;
+  font-size: 14px;
+}
+
+.sortierrunde-abschluss {
+  text-align: center;
+}
+
+.sortierrunde-abschluss .sortierrunde-knoepfe {
+  justify-content: center;
+}
+
+.sortierrunde-keim {
+  display: inline-block;
+}

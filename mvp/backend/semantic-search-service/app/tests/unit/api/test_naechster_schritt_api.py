@@ -36,6 +36,7 @@ class FalscheQuellen:
             frische_antworten=5,
             brachflaeche=Brachflaeche(AUSSAGE, "Windräder töten Vögel", 4),
             fangkorb_offen=0,
+            ohne_thema=None,
         )
         self.werte.update(werte)
         self.gefragt = []
@@ -66,6 +67,9 @@ class FalscheQuellen:
     async def fangkorb_offen(self, person):
         assert person == "kim-1"
         return await self._wert("fangkorb_offen")
+
+    async def ohne_thema(self):
+        return await self._wert("ohne_thema")
 
 
 @pytest.fixture
@@ -271,3 +275,51 @@ def test_quellen_lesen_eigene_einwuerfe_stimmen_und_die_erste_aussage():
 
     unbeantwortete.liste = AsyncMock(return_value=[])
     assert asyncio.run(quellen.brachflaeche()) is None
+
+
+# --- Sortier-Runde (Regel 3a) -------------------------------------------------------
+
+
+def test_sortieren_nach_bewerten_wenn_genug_aussagen_ohne_thema(werte):
+    quellen = FalscheQuellen(einwuerfe=1, stimmen=0, beitraege=[], ohne_thema=3)
+
+    arten = [
+        v["art"] for v in _client(quellen).get(URL, headers=ICH).json()["vorschlaege"]
+    ]
+
+    assert arten[:3] == ["bewerten", "sortieren", "brachflaeche"]
+
+
+def test_sortieren_nicht_unter_drei_aussagen_ohne_thema(werte):
+    quellen = FalscheQuellen(einwuerfe=1, stimmen=9, beitraege=[], ohne_thema=2)
+
+    arten = [
+        v["art"] for v in _client(quellen).get(URL, headers=ICH).json()["vorschlaege"]
+    ]
+
+    assert "sortieren" not in arten
+
+
+def test_quelle_ohne_thema_nur_mit_schalter_und_zwischengespeichert(werte, monkeypatch):
+    import api.v1.naechster_schritt as modul
+
+    themen = Mock()
+    themen.ohne_thema_zaehlen = AsyncMock(return_value=7)
+    monkeypatch.setattr(modul, "_ohne_thema", None)
+    uhr = [100.0]
+    monkeypatch.setattr(modul, "_uhr", lambda: uhr[0])
+
+    aus = Quellen(Mock(), Settings(sortierrunde_aktiv=False), Mock(), themen)
+    assert asyncio.run(aus.ohne_thema()) is None
+    themen.ohne_thema_zaehlen.assert_not_awaited()
+
+    werte["sortierrunde"] = True
+    an = Quellen(Mock(), Settings(sortierrunde_aktiv=True), Mock(), themen)
+    assert asyncio.run(an.ohne_thema()) == 7
+    themen.ohne_thema_zaehlen.return_value = 1
+    uhr[0] += modul.OHNE_THEMA_SEKUNDEN - 1
+    assert asyncio.run(an.ohne_thema()) == 7
+    uhr[0] += 2
+    assert asyncio.run(an.ohne_thema()) == 1
+    # Ohne Person gezaehlt: fuer alle dieselbe Zahl
+    assert themen.ohne_thema_zaehlen.await_args.args == ("",)

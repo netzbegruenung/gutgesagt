@@ -5,13 +5,15 @@ import { MatIconModule } from '@angular/material/icon';
 import { AussageMitThemen, Thema } from '../../services/dtos/themenDtos';
 import { ThemenService, schluesselVon } from '../../services/themen.service';
 import { ThemenAuswahlComponent } from '../../shared/themen/themen-auswahl.component';
+import { antwortenText } from '../../garten/garten.service';
 
 /** Dateiname des Testsets beim Herunterladen. */
 export const TESTSET_DATEI = 'themen-testset.json';
 
 /**
  * Themen nachtraeglich zuordnen (#363): alle Aussagen ohne die unbeantworteten
- * Suchanfragen, die ohne Thema zuerst. Jede Aenderung wird gleich gespeichert.
+ * Suchanfragen, die ohne Thema zuerst, darin die mit den meisten Antworten (wie die
+ * Sortier-Runde); der Kopf zaehlt „X von N zugeordnet“. Jede Aenderung wird gleich gespeichert.
  * Die Zuordnungen von Hand lassen sich als Testset fuer spaetere Themenvorschlaege
  * herunterladen, ohne Personendaten.
  */
@@ -50,6 +52,7 @@ export class ThemenZuordnenComponent implements OnInit {
   }
 
   readonly schluessel = schluesselVon;
+  readonly antwortenText = antwortenText;
 
   /** Jede Aenderung der Auswahl wird gleich gespeichert (ThemenService.aendern). */
   setzen(aussage: AussageMitThemen, themen: string[]): void {

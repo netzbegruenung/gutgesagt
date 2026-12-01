@@ -381,6 +381,8 @@
         Erste Entdecker. Das geschieht immer ohne deinen Namen (Art. 6 Abs. 1 lit. f DSGVO, unser
         Interesse: zeigen, was die Community schreibt).
       </p>
+      <!-- Sortier-Runde (Schalter sortierrunde): Wortlaut der Jura-Kurzprüfung vom 01.12.2026; Name an einer Stelle -->
+      <p *ngIf="sortierrunde()" data-testid="dse-sortierrunde">{{ sortierrundeSatz }}</p>
       <h3>Gegenlesen beim Schreiben</h3>
       <p>
         Während du einen Beitrag schreibst, liest die Plattform ihn etwa eine Sekunde nach

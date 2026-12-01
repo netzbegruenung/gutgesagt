@@ -160,12 +160,14 @@ class TestAussagenZumZuordnen:
                     text="Tempolimit bringt nichts",
                     themen=("verkehr",),
                     im_testset=True,
+                    antworten=2,
                 ),
                 SimpleNamespace(
                     statement_id=b,
                     text="tempolimit warum",
                     themen=(),
                     im_testset=False,
+                    antworten=0,
                 ),
             ]
         )
@@ -186,12 +188,14 @@ class TestAussagenZumZuordnen:
                         }
                     ],
                     "im_testset": True,
+                    "antworten": 2,
                 },
                 {
                     "statement_id": str(b),
                     "statement_text": "tempolimit warum",
                     "themen": [],
                     "im_testset": False,
+                    "antworten": 0,
                 },
             ]
         }

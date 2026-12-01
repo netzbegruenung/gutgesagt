@@ -1,5 +1,6 @@
 import { typLabel } from '../content-type-registry';
 import { EINWERFEN_TITEL } from '../fangkorb-texte';
+import { SORTIERRUNDE_NAME } from '../../sortierrunde/sortierrunde-texte';
 
 export const APP_CONSTANTS = {
   // Breakpoints (should align with CDK breakpoints)
@@ -63,6 +64,8 @@ export const PAGE_TITLES = {
   HIER_FEHLT_EINE_ANTWORT: 'Hier fehlt eine Antwort',
   // Gartenansicht (#783): je Thema Antworten und Sprueche ohne Antwort
   GARTEN: 'Themen im Überblick',
+  // Sortier-Runde: Name vorlaeufig, steht nur in sortierrunde-texte.ts
+  SORTIERRUNDE: SORTIERRUNDE_NAME,
   VARIANTEN: 'Varianten',
   KONTER_PROBE: 'Konter-Probe',
   BEITRAG: 'Beitrag',
@@ -120,6 +123,7 @@ export const ROUTES = {
   DESTILLIEREN: '/destillieren',
   HIER_FEHLT_EINE_ANTWORT: '/hier-fehlt-eine-antwort',
   GARTEN: '/garten',
+  SORTIERRUNDE: '/sortieren',
   VARIANTEN: '/varianten',
   KONTER_PROBE: '/konter-probe',
   BEITRAG: '/beitrag',
