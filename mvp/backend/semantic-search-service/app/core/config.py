@@ -301,6 +301,10 @@ class Settings(BaseSettings):
     danke_ohne_konto_aktiv: bool = False
     # Ankuenfte je Kampagnenwort und Tag (services/ankunft_service.py)
     k_ankuenfte_aktiv: bool = False
+    # Themen-Runde (services/aussage_themen_service.py zum_sortieren):
+    # Angemeldete ordnen drei Aussagen ohne Thema Themen zu; gespeichert wird nur die
+    # Zuordnung, nicht, wer sie gewaehlt hat. Ohne Punkte (Entscheidung Maintainer 01.12.).
+    sortierrunde_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):
     # Basisfunktionen ohne Admin-Wert. Standard an; SEMANTIC_SEARCH_<NAME>_AKTIV=false

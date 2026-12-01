@@ -22,6 +22,7 @@ import {
 import { LEGAL_ENTITY } from '../shared/legal-entity';
 import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
 import { FunktionenService } from '../services/funktionen.service';
+import { SORTIERRUNDE_NAME } from '../sortierrunde/sortierrunde-texte';
 import { AuthService } from '../auth/auth.service';
 import { WiderrufbarComponent } from '../einwilligung/widerrufbar.component';
 import { KURZFASSUNG, KURZFASSUNG_SCHLUSS, KurzfassungSatz, kurzfassungFertig } from './dse-kurzfassung';
@@ -208,6 +209,9 @@ export class DatenschutzComponent {
   readonly musterStimmenSatz = computed(() => dseMusterStimmen(this.musterStimmenSeit()));
   /** Paket Teams (#784): mit ihm entfällt der Satz „Die Team-Summe ist noch nicht eingeschaltet“. */
   readonly teams = this.funktionen.an('teams');
+  /** Themen-Runde (Schalter sortierrunde): ein Satz unter „Beiträge, die du einstellst“. */
+  readonly sortierrunde = this.funktionen.an('sortierrunde');
+  readonly sortierrundeSatz = dseSortierrunde();
   /** Team-Quests (#792): Absatz unter „Teams“; wirkt nur mit dem Paket teams. */
   readonly teamQuests = this.funktionen.an('team_quests');
   /**
@@ -235,4 +239,12 @@ export class DatenschutzComponent {
   readonly BEHOERDE_ANSCHRIFT = 'Promenade 18, 91522 Ansbach';
   readonly BEHOERDE_TELEFON = '+49 981 180093-0';
   readonly BEHOERDE_URL = 'https://www.lda.bayern.de';
+}
+
+/**
+ * Der Satz zur Themen-Runde, Wortlaut der Jura-Kurzprüfung vom 01.12.2026; nur der Name
+ * kommt aus sortierrunde-texte.ts, damit Umbenennen eine Zeile bleibt.
+ */
+export function dseSortierrunde(name: string = SORTIERRUNDE_NAME): string {
+  return `Ordnest du in der ${name} Aussagen Themen zu, speichern wir nur die Zuordnung, nicht, wer sie gewählt hat.`;
 }

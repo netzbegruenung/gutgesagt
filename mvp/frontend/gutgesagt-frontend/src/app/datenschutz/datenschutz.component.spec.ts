@@ -1495,6 +1495,18 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(abschnittIn(seiteMit('teams'), 'Teams')).not.toContain('Quests');
   });
 
+  // Themen-Runde: Wortlaut der Jura-Kurzprüfung vom 01.12.2026, nur mit dem Schalter
+  const SORTIERRUNDE =
+    'Ordnest du in der Themen-Runde Aussagen Themen zu, speichern wir nur die Zuordnung, nicht, wer sie gewählt hat.';
+
+  it('sortierrunde an: der Satz unter „Beiträge, die du einstellst“', () => {
+    expect(normalisiert(abschnittIn(seiteMit('sortierrunde'), 'Beiträge, die du einstellst'))).toContain(SORTIERRUNDE);
+  });
+
+  it('ohne sortierrunde: kein Satz zur Themen-Runde', () => {
+    expect(normalisiert(seiteMit().textContent)).not.toContain('Themen-Runde');
+  });
+
   // Team-Fortschritt quasi-live: Wortlaute der Jura-Akte vom 28.11.2026, nur mit team_live
   const TEAM_LIVE =
     'Diese Summe sehen nur Mitglieder des Teams, erst wenn mindestens fünf Mitglieder eingewilligt haben, ' +

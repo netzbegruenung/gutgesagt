@@ -99,6 +99,14 @@ describe('Dein nächster Schritt (#789)', () => {
       expect(`${drei.satz} ${drei.hinweis}`).not.toMatch(/Team|Punkt|musst|verpasst/);
     });
 
+    it('Themen-Runde: Satz und Knopf aus sortierrunde-texte.ts, Weg nach /sortieren, keine Punkte', () => {
+      const a = anzeige({ art: 'sortieren' })!;
+      expect(a.satz).toBe('Themen-Runde: Welche Themen passen zu drei Aussagen? Dauert etwa eine Minute.');
+      expect(a.knopf).toBe('3 Aussagen einordnen');
+      expect(a.ziel).toBe('/sortieren');
+      expect(`${a.satz} ${a.hinweis}`).not.toMatch(/Punkt|musst|verpasst/);
+    });
+
     it('Fangkorb ohne Zahl oder mit null wartenden Funden: nichts', () => {
       expect(anzeige({ art: 'fangkorb' })).toBeNull();
       expect(anzeige({ art: 'fangkorb', anzahl: 0 })).toBeNull();

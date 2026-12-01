@@ -14,6 +14,8 @@ import {
   ThemenVorschlagResponse,
   ThemenZuordnenRequest,
   ThemenZuordnenResponse,
+  SortierrundeResponse,
+  SortierrundeZuordnenResponse,
 } from './dtos/themenDtos';
 
 /** Wie im Backend (domain/themen.py): eine Aussage hat hoechstens drei Themen. */
@@ -79,6 +81,28 @@ export class ThemenService {
         context: stillerKontext(),
       })
       .pipe(map((antwort) => antwort.themen));
+  }
+
+  /**
+   * Die Aussagen fuer eine Themen-Runde: ohne Thema, die mit den meisten
+   * Antworten zuerst, ohne die eigenen, ab der Stelle `ab`. Still: Die Seite zeigt selbst,
+   * wenn es scheitert.
+   */
+  sortierrunde(ab = 0): Observable<SortierrundeResponse> {
+    // ab: nur die Zahl der in diesem Besuch übersprungenen, keine IDs
+    return this.http.get<SortierrundeResponse>(`${this.basis}/sortierrunde`, {
+      params: ab > 0 ? { ab: String(ab) } : {},
+      context: stillerKontext(),
+    });
+  }
+
+  /**
+   * Themen in der Themen-Runde setzen, nur wenn die Aussage noch keine hat; die Antwort sagt,
+   * ob es die gewaehlten sind. Gespeichert wird nur die Zuordnung, nicht, wer sie gewaehlt hat.
+   */
+  inDerRundeZuordnen(statementId: string, themen: string[]): Observable<SortierrundeZuordnenResponse> {
+    const request: ThemenZuordnenRequest = { statement_id: statementId, themen };
+    return this.http.post<SortierrundeZuordnenResponse>(`${this.basis}/sortierrunde/zuordnen`, request);
   }
 
   /** Die Themen einer Aussage setzen; ersetzt die bisherigen. Liefert, was jetzt gilt. */

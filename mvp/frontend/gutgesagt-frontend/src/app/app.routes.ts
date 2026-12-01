@@ -154,6 +154,13 @@ export const routes: Routes = [
         data: { parent: '/search' }
     },
     {
+        // Themen-Runde (Schalter sortierrunde): Aussagen ohne Thema zuordnen
+        path: 'sortieren',
+        loadComponent: () => import('./sortierrunde/sortierrunde.component').then(m => m.SortierrundeComponent),
+        canActivate: [AuthGuard],
+        data: { parent: '/search' }
+    },
+    {
         // Gartenansicht (#783): fuer alle, Besucher sehen nur Zahlen (Schalter gartenansicht)
         path: 'garten',
         loadComponent: () => import('./garten/gartenansicht.component').then(m => m.GartenansichtComponent),

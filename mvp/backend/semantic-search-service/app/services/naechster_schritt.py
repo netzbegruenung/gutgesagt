@@ -21,6 +21,10 @@ Wegklicken den naechsten):
    Einwilligung "Punkte und Meilensteine"; die Art.-9-Einwilligung zur Mitwirkung
    genuegt (juristische Pruefung 25.11.2026). Eigene Stimmen gibt es nur mit ihr, ein
    Widerruf loescht sie; der Abruf prueft sie deshalb nicht eigens.
+3a. Themen-Runde (Schalter ``sortierrunde``, 01.12.2026): Gibt es
+   mindestens ``SORTIEREN_MINDESTENS`` Aussagen ohne Thema, "3 Aussagen einordnen"; der Satz
+   nennt nicht, wie viele ohne Thema sind. Gezaehlt wird fuer alle zusammen, ohne Bezug zur Person; die
+   Runde selbst laesst die eigenen Aussagen weg. Gespeichert wird nichts.
 4. Noch kein Beitrag -> die Aussage, die "Hier fehlt eine Antwort" zuoberst zeigt
    (fuer alle dieselbe, nach Bedarf sortiert). Nach Thema ist hier nicht gebaut; auch
    dafuer genuegte die Art.-9-Einwilligung (Pruefung 25.11.2026).
@@ -50,6 +54,11 @@ class Art(str, Enum):
     BRACHFLAECHE = "brachflaeche"
     KURZFASSUNG = "kurzfassung"
     FANGKORB = "fangkorb"
+    SORTIEREN = "sortieren"
+
+
+# So viele Aussagen ohne Thema braucht es, damit eine Runde (drei) sicher voll wird.
+SORTIEREN_MINDESTENS = 3
 
 
 @dataclass(frozen=True)
@@ -80,6 +89,8 @@ class EigenerStand:
     brachflaeche: Optional[Brachflaeche]
     # Offene und destillierte Einwuerfe anderer, nur die Summe (Regel 6)
     fangkorb_offen: Optional[int] = None
+    # Aussagen ohne Thema fuer alle zusammen (Regel 3a); None: Schalter aus oder nicht lesbar
+    ohne_thema: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -105,6 +116,8 @@ def vorschlaege(stand: EigenerStand, stimmen_mindestens: int) -> List[Vorschlag]
         and (stand.frische_antworten or 0) >= stimmen_mindestens
     ):
         liste.append(Vorschlag(Art.BEWERTEN, anzahl=stimmen_mindestens))
+    if (stand.ohne_thema or 0) >= SORTIEREN_MINDESTENS:
+        liste.append(Vorschlag(Art.SORTIEREN))
     brache = (
         Vorschlag(Art.BRACHFLAECHE, brachflaeche=stand.brachflaeche)
         if stand.brachflaeche is not None

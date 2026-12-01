@@ -21,7 +21,13 @@ from core.logging import get_logger
 from domain.models.content_origin import ContentOrigin
 from domain.models.content_status import ContentStatus
 from domain.models.statement import StatementDbEntry, angelegt_am
-from domain.themen import NACH_SCHLUESSEL, THEMEN, Zuordnungsart, themen_pruefen
+from domain.themen import (
+    NACH_SCHLUESSEL,
+    THEMEN,
+    ThemaUngueltig,
+    Zuordnungsart,
+    themen_pruefen,
+)
 from services.content.statement_service import AussageNichtGefunden, StatementService
 
 logger = get_logger(__name__)
@@ -66,6 +72,22 @@ class AussageMitThemen:
     themen: Tuple[str, ...]
     # Ob ihre Zuordnung von Hand ins Testset geht (fuers_testset).
     im_testset: bool
+    # Wie viele sichtbare Antworten sie hat ("N Antworten"), fuer die Reihenfolge
+    antworten: int = 0
+
+
+@dataclass(frozen=True)
+class AussageZumSortieren:
+    """Eine Aussage ohne Thema fuer die Themen-Runde (GLOSSARY.md "Themen-Runde")."""
+
+    statement_id: uuid.UUID
+    text: str
+    antworten: int
+
+
+# So viele Aussagen bekommt eine Runde hoechstens auf einmal: drei werden zugeordnet,
+# der Rest ist Vorrat fuer "Passt keins", ohne neue Anfrage.
+SORTIERRUNDE_VORRAT = 12
 
 
 def fuers_testset(aussage: StatementDbEntry) -> bool:
@@ -79,6 +101,16 @@ def fuers_testset(aussage: StatementDbEntry) -> bool:
         aussage.status == ContentStatus.VISIBLE
         and aussage.origin is not ContentOrigin.SEARCH_QUERY
     )
+
+
+def _antworten(aussage: StatementDbEntry) -> int:
+    return int(getattr(aussage, "replysuggestions_count", 0) or 0)
+
+
+def _nach_antworten(aussagen: List[StatementDbEntry]) -> None:
+    """Die mit den meisten Antworten zuerst, bei Gleichstand die neuesten (an Ort)."""
+    aussagen.sort(key=angelegt_am, reverse=True)
+    aussagen.sort(key=_antworten, reverse=True)
 
 
 def _bekannt_und_geordnet(themen: Iterable[str]) -> List[str]:
@@ -152,18 +184,86 @@ class AussageThemenService:
         Alle sichtbaren Aussagen ohne die unbeantworteten Suchanfragen
         (StatementService.kuratierte), mit ihren Themen, damit sich auch
         beantwortete Aussagen nachtraeglich zuordnen lassen. Zuerst die ohne
-        Thema, darin die neuesten zuerst.
+        Thema, darin wie in der Themen-Runde die mit den meisten Antworten zuerst,
+        bei Gleichstand die neuesten.
         """
         aussagen = await self._statement_service.kuratierte()
         themen = self.themen_von([a.id for a in aussagen])
-        aussagen.sort(key=angelegt_am, reverse=True)
+        _nach_antworten(aussagen)
         aussagen.sort(key=lambda a: a.id in themen)
         return [
             AussageMitThemen(
-                a.id, a.text, tuple(themen.get(a.id, ())), fuers_testset(a)
+                a.id,
+                a.text,
+                tuple(themen.get(a.id, ())),
+                fuers_testset(a),
+                _antworten(a),
             )
             for a in aussagen
         ]
+
+    async def _ohne_thema(self, user_id: str) -> List[StatementDbEntry]:
+        """
+        Sichtbare Aussagen ohne die unbeantworteten Suchanfragen, ohne jede Zeile in
+        aussage_themen und nicht von der Person selbst angelegt, die mit den meisten
+        Antworten zuerst, bei Gleichstand die neuesten. Ohne jede Zeile, nicht nur ohne
+        bekanntes Thema: Eine Aussage mit einem Schluessel, der nicht mehr in der Liste
+        steht, liesse sich in der Runde nicht ergaenzen und stuende sonst fuer immer vorn.
+        """
+        aussagen = await self._statement_service.kuratierte()
+        mit_zeilen = self._repository.themen_von([a.id for a in aussagen])
+        offen = [
+            a
+            for a in aussagen
+            if not mit_zeilen.get(a.id) and a.original_author != user_id
+        ]
+        _nach_antworten(offen)
+        return offen
+
+    async def zum_sortieren(
+        self,
+        user_id: str,
+        hoechstens: int = SORTIERRUNDE_VORRAT,
+        ab: int = 0,
+    ) -> Tuple[List[AussageZumSortieren], bool]:
+        """
+        Die Aussagen fuer eine Themen-Runde (``_ohne_thema``), ab der Stelle ``ab``
+        hoechstens ``hoechstens``, und ob danach noch weitere kommen. ``ab`` ist die Zahl
+        der in diesem Besuch uebersprungenen Aussagen: Sie stehen weiter vorn, weil
+        "Passt keins" nichts speichert; die Seite schickt nur ihre Zahl, keine IDs.
+        Liest nur; wer die Runde spielt, wird nirgends vermerkt.
+        """
+        offen = await self._ohne_thema(user_id)
+        ab = max(0, ab)
+        teil = offen[ab : ab + max(0, hoechstens)]
+        return (
+            [AussageZumSortieren(a.id, a.text, _antworten(a)) for a in teil],
+            len(offen) > ab + len(teil),
+        )
+
+    async def ohne_thema_zaehlen(self, user_id: str) -> int:
+        """Wie viele Aussagen eine Themen-Runde der Person anbieten koennte."""
+        return len(await self._ohne_thema(user_id))
+
+    async def in_der_runde_zuordnen(
+        self, statement_id: uuid.UUID, themen: List[str]
+    ) -> Tuple[List[str], bool]:
+        """
+        Themen aus der Themen-Runde setzen, nur wenn die Aussage noch keine hat
+        (``ergaenzen``): Haben zwei Personen dieselbe Aussage gleichzeitig vor sich, gilt
+        die erste Wahl, die zweite ersetzt sie nicht. Zaehlt als Zuordnung von Hand, ohne
+        Person und Zeitpunkt wie jede andere. Liefert die Themen, die die Aussage jetzt
+        hat, und ob es die gewaehlten sind.
+
+        Raises:
+            ThemaUngueltig: kein Thema, ein unbekanntes oder mehr als drei.
+            AussageNichtGefunden: Die Aussage gibt es nicht oder nicht sichtbar.
+        """
+        geprueft = themen_pruefen(themen)
+        if not geprueft:
+            raise ThemaUngueltig("Mindestens ein Thema")
+        jetzt = await self.ergaenzen(statement_id, geprueft)
+        return jetzt, set(jetzt) == set(geprueft)
 
     async def testset(self) -> List[ThemenZuordnung]:
         """

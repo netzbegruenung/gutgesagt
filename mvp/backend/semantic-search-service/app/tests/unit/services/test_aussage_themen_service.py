@@ -292,3 +292,144 @@ async def test_aussagen_zum_zuordnen_sagen_ob_sie_ins_testset_gehen():
     liste = await service.aussagen_zum_zuordnen()
 
     assert {a.statement_id: a.im_testset for a in liste} == {A: True, B: False}
+
+
+# --- Themen-Runde ----------------------------------------------------------------
+
+D = uuid.UUID("44444444-4444-4444-4444-444444444444")
+
+
+def _am(tag):
+    return datetime(2026, 11, tag, tzinfo=timezone.utc)
+
+
+async def test_aussagen_zum_zuordnen_ohne_thema_nach_antworten():
+    """Admin-Liste: ohne Thema zuerst, darin die mit den meisten Antworten (Themen-Runde)."""
+    service, _ = _service(
+        [
+            _aussage(
+                A, "Neu, keine Antwort", created=_am(20), replysuggestions_count=0
+            ),
+            _aussage(
+                B, "Alt, viele Antworten", created=_am(1), replysuggestions_count=5
+            ),
+            _aussage(C, "Mit Thema", created=_am(2), replysuggestions_count=9),
+        ]
+    )
+    await service.zuordnen(C, ["klima"])
+
+    liste = await service.aussagen_zum_zuordnen()
+
+    assert [(a.statement_id, a.antworten) for a in liste] == [(B, 5), (A, 0), (C, 9)]
+
+
+async def test_zum_sortieren_nur_ohne_thema_meiste_antworten_zuerst():
+    service, _ = _service(
+        [
+            _aussage(A, "Zwei Antworten", created=_am(1), replysuggestions_count=2),
+            _aussage(B, "Hat ein Thema", created=_am(2), replysuggestions_count=9),
+            _aussage(
+                C, "Zwei Antworten, neuer", created=_am(5), replysuggestions_count=2
+            ),
+            _aussage(D, "Sieben Antworten", created=_am(3), replysuggestions_count=7),
+        ]
+    )
+    await service.zuordnen(B, ["verkehr"])
+
+    liste, weitere = await service.zum_sortieren("andere-person")
+
+    assert [(a.statement_id, a.antworten) for a in liste] == [(D, 7), (C, 2), (A, 2)]
+    assert weitere is False
+
+
+async def test_zum_sortieren_ohne_eigene_aussagen():
+    eigene = _aussage(A, "Von mir", replysuggestions_count=3)
+    eigene.original_author = "ich"
+    service, _ = _service([eigene, _aussage(B, "Von jemand anderem")])
+
+    liste, _ = await service.zum_sortieren("ich")
+    assert [a.statement_id for a in liste] == [B]
+    assert await service.ohne_thema_zaehlen("ich") == 1
+
+
+async def test_zum_sortieren_hoechstens_der_vorrat_und_ob_weitere_kommen():
+    aussagen = [
+        _aussage(uuid.uuid4(), f"Aussage {i}", replysuggestions_count=20 - i)
+        for i in range(20)
+    ]
+    service, _ = _service(aussagen)
+
+    erste, weitere = await service.zum_sortieren("p", hoechstens=12)
+    assert [a.text for a in erste] == [f"Aussage {i}" for i in range(12)]
+    assert weitere is True
+    assert await service.ohne_thema_zaehlen("p") == 20
+
+
+async def test_zum_sortieren_ab_ueberspringt_die_zahl_der_uebersprungenen():
+    """Die Seite schickt nur die Zahl der uebersprungenen, keine IDs."""
+    aussagen = [
+        _aussage(uuid.uuid4(), f"Aussage {i}", replysuggestions_count=20 - i)
+        for i in range(20)
+    ]
+    service, _ = _service(aussagen)
+
+    liste, weitere = await service.zum_sortieren("p", hoechstens=12, ab=12)
+
+    assert [a.text for a in liste] == [f"Aussage {i}" for i in range(12, 20)]
+    assert weitere is False
+    assert await service.zum_sortieren("p", ab=50) == ([], False)
+
+
+async def test_zum_sortieren_ohne_aussagen_mit_veraltetem_schluessel():
+    """Ein Schluessel, der nicht mehr in der Liste steht, liesse sich nicht ergaenzen."""
+    repository = SpeicherRepository()
+    repository.zeilen[A] = [("gibt-es-nicht-mehr", VON_HAND)]
+    service, _ = _service([_aussage(A, "Alt"), _aussage(B, "Neu")], repository)
+
+    liste, _ = await service.zum_sortieren("p")
+
+    assert [a.statement_id for a in liste] == [B]
+
+
+async def test_in_der_runde_zuordnen_setzt_von_hand():
+    service, repository = _service([_aussage(A, "Windräder töten Vögel")])
+
+    themen, uebernommen = await service.in_der_runde_zuordnen(
+        A, ["klima", "natur-umwelt"]
+    )
+
+    assert uebernommen is True
+    assert set(themen) == {"klima", "natur-umwelt"}
+    assert {q for _, q in repository.zeilen[A]} == {VON_HAND}
+
+
+async def test_in_der_runde_ersetzt_keine_vorhandenen_themen():
+    """Wer zweiter ist, ersetzt die erste Wahl nicht, sondern erfaehrt sie."""
+    service, repository = _service([_aussage(A, "Tempolimit bringt nichts")])
+    await service.in_der_runde_zuordnen(A, ["verkehr"])
+
+    themen, uebernommen = await service.in_der_runde_zuordnen(A, ["klima"])
+
+    assert (themen, uebernommen) == (["verkehr"], False)
+    assert repository.zeilen[A] == [("verkehr", VON_HAND)]
+
+
+@pytest.mark.parametrize(
+    "themen", [[], ["gibt-es-nicht"], ["klima", "verkehr", "energie-heizen", "europa"]]
+)
+async def test_in_der_runde_braucht_eins_bis_drei_bekannte_themen(themen):
+    service, repository = _service([_aussage(A, "Tempolimit bringt nichts")])
+
+    with pytest.raises(ThemaUngueltig):
+        await service.in_der_runde_zuordnen(A, themen)
+    assert A not in repository.zeilen
+
+
+async def test_in_der_runde_nicht_zu_gesperrten_aussagen():
+    service, repository = _service(
+        [_aussage(A, "Gesperrt", status=ContentStatus.BLOCKED)]
+    )
+
+    with pytest.raises(AussageNichtGefunden):
+        await service.in_der_runde_zuordnen(A, ["klima"])
+    assert A not in repository.zeilen

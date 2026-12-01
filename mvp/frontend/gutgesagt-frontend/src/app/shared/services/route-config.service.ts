@@ -103,6 +103,13 @@ export class RouteConfigService {
           showContributeButton: true
         };
 
+      case ROUTES.SORTIERRUNDE:
+        return {
+          pageTitle: PAGE_TITLES.SORTIERRUNDE,
+          showBackButton: true,
+          showContributeButton: false
+        };
+
       // Konter-Probe (#786), ohne Konto spielbar
       case ROUTES.KONTER_PROBE:
         return {
