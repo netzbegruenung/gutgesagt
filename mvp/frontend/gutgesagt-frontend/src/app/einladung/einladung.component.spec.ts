@@ -132,6 +132,23 @@ describe('EinladungComponent', () => {
     expect(el().querySelector('[data-testid="spam-hinweis"]')?.textContent).toContain('Spam-Ordner');
   });
 
+  it('zeigt nach dem Anlegen „Schau in dein Postfach.“ sichtbar als Überschrift mit Fokus', async () => {
+    starten('Code123');
+    pruefen(true);
+    absenden('neu@example.org').flush({ success: true }, { status: 202, statusText: 'Accepted' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    // Bis 01.12. stand der Satz nur in der unsichtbaren Live-Region: Die Karte begann mit Leerraum.
+    const ueberschrift = el().querySelector<HTMLElement>('h2[data-testid="postfach"]')!;
+    expect(ueberschrift.textContent?.trim()).toBe('Schau in dein Postfach.');
+    expect(ueberschrift.closest('.unsichtbar')).toBeNull();
+    expect(ueberschrift.getBoundingClientRect().height).toBeGreaterThan(0);
+    // Der Knopf ist weg, der Fokus steht auf der Überschrift; die Live-Region sagt es nicht doppelt an.
+    expect(document.activeElement).toBe(ueberschrift);
+    expect(el().querySelector('[role="status"]')?.textContent?.trim()).toBe('');
+  });
+
   it('meldet, wenn die Einladung inzwischen nicht mehr gilt', () => {
     starten('Code123');
     pruefen(true);

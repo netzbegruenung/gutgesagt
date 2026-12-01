@@ -91,3 +91,23 @@ def test_falsches_login_und_sperre_melden_dasselbe():
     # Eine andere Meldung bei vorübergehender Sperre verriete den Schutz gegen Durchprobieren.
     texte = _properties(THEME / "login/messages/messages_de.properties")
     assert texte["invalidUserMessage"] == texte["accountTemporarilyDisabledMessage"]
+
+
+def test_mailtexte_schreiben_gut_gesagt_aus():
+    # {2} ist der Anzeigename des Realms; in Prod kam dort „Gutgesagt“ an (01.12.).
+    texte = _properties(THEME / "email/messages/messages_de.properties")
+    for schluessel, wert in texte.items():
+        assert "Gutgesagt" not in wert, schluessel
+        if schluessel.endswith(("Body", "BodyHtml")):
+            assert "{2}" not in wert, f"{schluessel} nutzt den Anzeigenamen des Realms"
+
+
+def test_textfassung_hat_dieselbe_anrede_wie_html():
+    # Text- und HTML-Fassung derselben Mail sollen gleich grüßen („Hallo Alex,“ bzw. „Hallo,“).
+    texte = _properties(THEME / "email/messages/messages_de.properties")
+    rahmen = (THEME / "email/html/template.ftl").read_text(encoding="utf-8")
+    gruss = re.search(r"<#macro gruss>(.*?)</#macro>", rahmen).group(1)
+    for name, body in (("executeActions", "executeActionsBody"), ("password-reset", "passwordResetBody")):
+        vorlage = (THEME / f"email/text/{name}.ftl").read_text(encoding="utf-8")
+        assert gruss in vorlage, f"text/{name}.ftl grüßt anders als html/template.ftl"
+        assert not texte[body].startswith("Hallo"), f"{body}: Anrede steht schon in text/{name}.ftl"

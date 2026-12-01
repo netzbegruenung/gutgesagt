@@ -264,7 +264,7 @@ test.describe('Teams über Einladungslinks', () => {
     await expect(ja).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('team-gewaehlt')).toContainText('sobald dein Konto angelegt ist');
     await page.getByRole('button', { name: 'Konto anlegen' }).click();
-    await expect(page.locator('app-einladung')).toContainText('Schau in dein Postfach');
+    await expect(page.getByRole('heading', { name: 'Schau in dein Postfach.' })).toBeVisible();
     await expect(page.getByTestId('team-nach-mail')).toBeVisible();
     expect(stand.einloesen).toEqual([
       {
@@ -317,7 +317,7 @@ test.describe('Teams über Einladungslinks', () => {
     await expect(page.getByTestId('team-gewaehlt')).toContainText('ohne Team. Wir speichern nichts dazu.');
     await formularAusfuellen(page);
     await page.getByRole('button', { name: 'Konto anlegen' }).click();
-    await expect(page.locator('app-einladung')).toContainText('Schau in dein Postfach');
+    await expect(page.getByRole('heading', { name: 'Schau in dein Postfach.' })).toBeVisible();
     await expect(page.getByTestId('team-nach-mail')).toHaveCount(0);
     expect(stand.einloesen).toEqual([
       {
@@ -440,7 +440,7 @@ test.describe('Teams über Einladungslinks', () => {
     await expect(page.locator('app-einladung')).not.toContainText('Team');
     await formularAusfuellen(page);
     await page.getByRole('button', { name: 'Konto anlegen' }).click();
-    await expect(page.locator('app-einladung')).toContainText('Schau in dein Postfach');
+    await expect(page.getByRole('heading', { name: 'Schau in dein Postfach.' })).toBeVisible();
     // Keine Teamfelder in der Anfrage, kein Merker
     expect(stand.einloesen).toEqual([{ code: CODE, email: 'neu@example.org', vorname: 'Erika', nachname: 'Muster' }]);
     expect(await page.evaluate((s) => localStorage.getItem(s), MERKER)).toBeNull();

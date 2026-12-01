@@ -254,7 +254,9 @@
 
     <ng-container *ngIf="stand === 'gesendet'">
       <!-- "drei Tage": MAIL_GUELTIG_SEKUNDEN in infrastructure/keycloak_konten.py -->
-      <!-- „Schau in dein Postfach.“ steht schon als Überschrift darüber (Rundgang 2, V10) -->
+      <!-- Die Überschrift trägt „Schau in dein Postfach.“, der Absatz darunter wiederholt es nicht (Rundgang 2, V10).
+           Sichtbar und mit Fokus: Mit Team fehlt der Kartenkopf, ohne sie begann die Karte mit Leerraum (01.12.). -->
+      <h2 #ueberschrift tabindex="-1" class="team-ueberschrift" data-testid="postfach">Schau in dein Postfach.</h2>
       <p>
         Dort ist eine Mail, mit der du dein Passwort festlegst. Der Link darin
         gilt drei Tage. Danach meldest du dich gleich an.

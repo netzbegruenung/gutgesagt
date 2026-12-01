@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { farben, kontrast } from './darstellung';
 import { expect, test } from './fixtures';
 
 /**
@@ -109,7 +110,19 @@ test('Login-Seite: Einladung einlösen, Link einfügen, Konto anlegen', async ({
   await page.getByLabel('Nachname').fill('Muster');
   await mail.fill('neu@example.org');
   await page.getByRole('button', { name: 'Konto anlegen' }).click();
-  await expect(page.locator('app-einladung')).toContainText('Schau in dein Postfach');
+  // Sichtbar als Überschrift, nicht nur in der Live-Region für Screenreader
+  await expect(page.getByRole('heading', { name: 'Schau in dein Postfach.' })).toBeVisible();
+  // Hell und dunkel, Handy und Desktop lesbar (01.12. im Dunkelmodus gemeldet)
+  for (const breite of [360, 1280]) {
+    await page.setViewportSize({ width: breite, height: 800 });
+    for (const modus of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: modus });
+      const { vorne, hinten } = await farben(page, 'app-einladung h2[data-testid="postfach"]');
+      expect(kontrast(vorne, hinten), `${breite} px ${modus}: ${vorne} auf ${hinten}`).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.emulateMedia({ colorScheme: 'light' });
   expect(stand.einloesen).toEqual([{ code: 'E2eCode_123', email: 'neu@example.org', vorname: 'Erika', nachname: 'Muster' }]);
 
   // Leere Seite ohne horizontales Scrollen bei 360 px

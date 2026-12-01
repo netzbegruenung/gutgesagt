@@ -93,7 +93,8 @@ const ANSAGE: Record<Stand, string> = {
   ungueltig: 'Diese Einladung gilt nicht (mehr).',
   formular: '',
   sendet: 'Konto wird angelegt …',
-  gesendet: 'Schau in dein Postfach.',
+  // Sichtbare Überschrift „Schau in dein Postfach.“, die den Fokus bekommt (wie die Ergebnisse unten).
+  gesendet: '',
   // Die Fehlertexte stehen mit role="alert" im Template.
   fehler: '',
   team_frage: '',
@@ -636,6 +637,7 @@ export class EinladungComponent implements OnInit {
           } else {
             teamMerkerLoeschen();
           }
+          this.ueberschriftFokussieren = true;
           this.stand = 'gesendet';
         },
         error: (e: HttpErrorResponse) => {
