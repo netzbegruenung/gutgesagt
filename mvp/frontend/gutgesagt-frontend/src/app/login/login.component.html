@@ -2,7 +2,13 @@
     <div class="login-box">
         <form [formGroup]="loginForm" (ngSubmit)="onLogin()" class="login-form">
             <!-- Viele versuchen es hier mit dem Login des Grünen Netzes der Partei (01.12.) -->
-            <p class="nicht-gruenes-netz" role="note" data-testid="nicht-gruenes-netz">{{ nichtGruenesNetz }}</p>
+            <div class="nicht-gruenes-netz" role="note" data-testid="nicht-gruenes-netz">
+                <mat-icon class="nicht-gruenes-netz-icon" aria-hidden="true">info_outline</mat-icon>
+                <div class="nicht-gruenes-netz-text">
+                    <strong class="nicht-gruenes-netz-titel">{{ nichtGruenesNetz.titel }}</strong>
+                    <span class="nicht-gruenes-netz-satz">{{ nichtGruenesNetz.satz }}</span>
+                </div>
+            </div>
 
             <mat-form-field class="full-width" appearance="outline">
                 <mat-label>E-Mail-Adresse</mat-label>
