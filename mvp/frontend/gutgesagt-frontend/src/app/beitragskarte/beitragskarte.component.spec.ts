@@ -220,6 +220,15 @@ describe('BeitragskarteComponent', () => {
       zeigen({ ...daten, autorName: 'K. Grün' });
       expect(aktionen().autorVorname).toBeNull();
 
+      zeigen({ ...daten, autorName: 'Grüne Jugend Köln' });
+      expect(aktionen().autorVorname).toBeNull();
+
+      zeigen({ ...daten, autorName: 'OV Pankow' });
+      expect(aktionen().autorVorname).toBeNull();
+
+      zeigen({ ...daten, autorName: 'Kim' });
+      expect(aktionen().autorVorname).toBe('Kim');
+
       zeigen(daten);
       expect(aktionen().autorVorname).toBeNull();
 

@@ -10,7 +10,7 @@ import { of, Subject } from 'rxjs';
 import { KartenAktionenComponent } from './karten-aktionen.component';
 import { AuthService } from '../../auth/auth.service';
 import { LoggingService } from '../../services/logging.service';
-import { DankeErgebnis, UsageTrackingService } from '../../services/usage-tracking.service';
+import { DankeErgebnis, GEPOSTET_NICHT_ANGEBOTEN, UsageTrackingService } from '../../services/usage-tracking.service';
 import { VotingService } from '../../services/voting.service';
 import { FunktionenService } from '../../services/funktionen.service';
 import { TEILEN_NAVIGATOR } from '../../shared/teilen.service';
@@ -245,6 +245,49 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
       expect(knopf()!.textContent).toContain(DANKE_GESAGT);
       expect(knopf()!.getAttribute('aria-disabled')).toBe('true');
       expect(usage.dankeSagen).toHaveBeenCalledTimes(1);
+    });
+
+    it('erneutes Kopieren derselben Karte behält den Stand, kein zweites Danke', () => {
+      schalter['wirkungs_echo'].set(true);
+      usage.dankeSagen.and.returnValue(of<DankeErgebnis>('gezaehlt'));
+      kopieren();
+      knopf()!.click();
+      fixture.detectChanges();
+
+      kopieren();
+
+      expect(alleDankeKnoepfe().length).toBe(1);
+      expect(knopf()!.textContent).toContain(DANKE_GESAGT);
+      knopf()!.click();
+      expect(usage.dankeSagen).toHaveBeenCalledTimes(1);
+    });
+
+    it('wird „Ja, gepostet“ nicht mehr angeboten, bleibt das Danke im Kasten', () => {
+      schalter['wirkungs_echo'].set(true);
+      usage.gepostetBekannt.and.returnValue(true);
+      usage.gepostetMelden.and.returnValue(of(GEPOSTET_NICHT_ANGEBOTEN));
+      kopieren();
+
+      (fixture.nativeElement.querySelector('.ja-gepostet') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.ja-gepostet')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .danke-knopf')).not.toBeNull();
+    });
+
+    it('nach ✕ per Tastatur geht der Fokus auf den Danke-Knopf unter der Leiste', () => {
+      schalter['wirkungs_echo'].set(true);
+      kopieren();
+      document.body.appendChild(fixture.nativeElement);
+
+      const schliessen = fixture.nativeElement.querySelector('.erfolg-schliessen') as HTMLButtonElement;
+      schliessen.focus();
+      schliessen.click();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .danke-knopf')).toBeNull();
+      expect(document.activeElement).toBe(knopf());
+      fixture.nativeElement.remove();
     });
 
     it('mit Vornamen „Danke an Anna“, sonst „Danke an die Autorin“', () => {

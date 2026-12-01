@@ -11,7 +11,7 @@
  * Ohne das Fachwort „Konter“ (Sebastian 01.12.: „zählt dein Konter mit“ verstand niemand)
  * und nur, was die Meldung wirklich tut: Der Server zählt die Person einmal je Woche zu den
  * Menschen, die öffentlich widersprechen (api/v1/usage.py, gepostet_melden); eine eigene
- * Zählung zum Nachsehen gibt es nicht. Jurawichtel 01.12.: ok.
+ * Zählung zum Nachsehen gibt es nicht. Jura-Vorprüfung 01.12. (keine Rechtsberatung): ok.
  */
 export const GEPOSTET_FRAGE = 'Gepostet? Sag kurz Bescheid – wir zählen, wie viele Menschen diese Woche öffentlich widersprechen.';
 /**
@@ -25,7 +25,7 @@ export const JA_GEPOSTET = 'Ja, gepostet';
  * Entscheidung 25.11.): einmal je Kopieren, Gewinn statt Druck. Nicht „fürs gemeinsame
  * Ziel“: Das Gemeinschaftsziel gibt es nur mit laufender Saison, Schalter `saison_ziel`
  * und erreichter Schwelle; die Meldung zählt aber immer zu „Öffentlich gekontert“.
- * Wortlaut des zweiten Satzes exakt nach Jurawichtel 01.12. (Prüfwert bis Wochenende,
+ * Wortlaut des zweiten Satzes exakt nach Jura-Vorprüfung 01.12. (Prüfwert bis Wochenende,
  * Teamsumme nur mit Team-Einwilligung; „nicht speichern“ deckt die Datenschutzerklärung).
  */
 export const GEPOSTET_RUECKKEHR =

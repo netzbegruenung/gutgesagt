@@ -831,14 +831,18 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
   /**
    * Der Vorname für „Danke an Anna“ (Kopier-Moment 01.12.): das erste Wort des
    * Anzeigenamens, nur wo die Karte den Namen ohnehin zeigt und nicht am eigenen Beitrag.
-   * Ein Kürzel („A.“) ist kein Vorname: dann null und „Danke an die Autorin“.
+   * Ein Kürzel („A.“) ist kein Vorname, und frei gewählte Namen wie „Grüne Jugend Köln“
+   * oder „OV Pankow“ auch nicht (Review #908): nur bei höchstens zwei Wörtern und einem
+   * ersten Wort, das nicht ganz in Großbuchstaben steht; sonst „Danke an die Autorin“.
    */
   get autorVorname(): string | null {
     if (!this.zeigtAutor || this.istEigen || !this.daten.autorName) {
       return null;
     }
-    const erstes = this.daten.autorName.trim().split(/\s+/)[0] ?? '';
-    return erstes.length >= 2 && !erstes.endsWith('.') ? erstes : null;
+    const woerter = this.daten.autorName.trim().split(/\s+/);
+    const erstes = woerter[0] ?? '';
+    const kuerzel = erstes.length < 2 || erstes.endsWith('.') || erstes === erstes.toLocaleUpperCase('de-DE');
+    return woerter.length <= 2 && !kuerzel ? erstes : null;
   }
 
   /**

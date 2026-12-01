@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  ElementRef,
   EventEmitter,
   Input,
   OnChanges,
@@ -222,6 +223,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   isLiked = false;
   isDisliked = false;
   private injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** „Zuletzt von dir genutzt“: nur im Gerät, nur angemeldet und mit Not-Aus (Jura 28.11.). */
   private zuletztGenutzt = inject(ZuletztGenutztService);
   isVoting = false;
@@ -485,7 +487,18 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   kopiertErfolgSchliessen(): void {
+    // Lag der Fokus im Kasten (Tastatur), fiele er mit ihm auf <body> (WCAG 2.4.3): Er geht
+    // auf den Danke-Knopf, der jetzt unter der Leiste steht, sonst auf „Kopieren“ (Review #908).
+    const kasten = this.host.nativeElement.querySelector('app-kopiert-erfolg');
+    const fokusImKasten = !!kasten && kasten.contains(document.activeElement);
     this.erfolgStelle.schliessen(this.erfolgKennung);
+    if (fokusImKasten) {
+      this.cdr.detectChanges();
+      const ziel =
+        this.host.nativeElement.querySelector<HTMLElement>('app-danke-knopf .danke-knopf') ??
+        this.host.nativeElement.querySelector<HTMLElement>('.kopieren-knopf');
+      ziel?.focus();
+    }
     this.cdr.markForCheck();
   }
 
