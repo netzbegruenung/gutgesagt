@@ -44,6 +44,10 @@ A hanging integration test fails instead of stalling the step: every test sessio
 running over 5 min dumps the stacks of all threads (`faulthandler_timeout`), and `check.sh` stops
 the whole step after `INTEGRATION_ZEITLIMIT` (default 25 min). Before that, main pipeline 1257
 sat silent for 46 min until it was cancelled.
+The BFF step works the same way: `dotnet restore` runs on its own with its normal output, a
+test hanging over 5 min aborts the run with its name (`--blame-hang-timeout`), and `check.sh`
+stops the step after `BFF_ZEITLIMIT` (default 15 min). Before that, main pipeline 2228 sat
+silent in `bff` for 1 h until Woodpecker cancelled it.
 The same holds for `test_webserver_protokoll.py`, which starts nginx in a container. The
 app database the code under test would open (`localhost:5433`, the dev stack) does not exist
 in CI either: tests replace the repositories that need it (`tests/conftest.py`), and in unit
