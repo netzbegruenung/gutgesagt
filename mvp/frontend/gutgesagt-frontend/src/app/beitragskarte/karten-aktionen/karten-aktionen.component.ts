@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  ElementRef,
   EventEmitter,
   Input,
   OnChanges,
@@ -46,7 +47,8 @@ import { ZuletztGenutztService } from '../../shared/zuletzt-genutzt.service';
 import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
 import { STIMM_DANK_MS, stimmDank } from './stimm-dank-texte';
 import { EigeneStimmenService } from './eigene-stimmen.service';
-import { DankeKnopfComponent } from './danke-knopf.component';
+import { DankeKnopfComponent, DankeZustand } from './danke-knopf.component';
+import { DANKE_KNOPF } from '../../shared/wirkung-texte';
 import { GepostetStand, KopiertErfolgComponent } from './kopiert-erfolg.component';
 import type { AndereTonlage } from './kopiert-erfolg';
 import { KopiertErfolgStelle } from './kopiert-erfolg-stelle';
@@ -180,6 +182,18 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   }
   /** Seit dem ersten Kopieren auf dieser Karte; kein Zeitlimit. */
   dankeAngeboten = false;
+  /**
+   * Der Vorname der Autorin, wo die Karte ihren Namen zeigt (angemeldet, nicht anonym):
+   * dann „Danke an Anna“ statt „Danke an die Autorin“ (Kopier-Moment 01.12.); null ohne.
+   */
+  @Input() autorVorname: string | null = null;
+  /** Ein Stand für beide Stellen des Danke-Knopfs (im Erfolgskasten und unter der Leiste). */
+  readonly danke = new DankeZustand(inject(UsageTrackingService), () => this.inhaltId);
+
+  get dankeBeschriftung(): string {
+    const vorname = this.autorVorname?.trim();
+    return vorname ? `Danke an ${vorname}` : DANKE_KNOPF;
+  }
 
   /** Erfolgstext nach dem Kopieren (#785): die Nutzung, wie die Karte sie zeigt; null = unbekannt. */
   @Input() nutzung: number | null = null;
@@ -209,6 +223,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   isLiked = false;
   isDisliked = false;
   private injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** „Zuletzt von dir genutzt“: nur im Gerät, nur angemeldet und mit Not-Aus (Jura 28.11.). */
   private zuletztGenutzt = inject(ZuletztGenutztService);
   isVoting = false;
@@ -383,6 +398,19 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   /**
+   * Wo der Danke-Knopf steht (Sebastian 01.12.): solange der Erfolgskasten dieser Karte
+   * steht, darin neben „Ja, gepostet“; ohne Kasten oder nach dem Schließen unter der Leiste.
+   * Nie an beiden Stellen zugleich.
+   */
+  get dankeImKasten(): DankeZustand | null {
+    return this.dankeSichtbar && this.kopiertErfolg() ? this.danke : null;
+  }
+
+  get dankeUnterLeiste(): boolean {
+    return this.dankeSichtbar && !this.kopiertErfolg();
+  }
+
+  /**
    * Nach dem Kopieren steht der Erfolgstext unter der Leiste (#785, Basisfunktion seit dem
    * Schalter-Umbau 27.11.). Wird „Ja, gepostet“ angeboten (angemeldet mit Einwilligung,
    * #643, oder ohne Konto mit `gepostet_ohne_konto`, #799), steht die Frage mit Knopf im
@@ -459,7 +487,18 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   kopiertErfolgSchliessen(): void {
+    // Lag der Fokus im Kasten (Tastatur), fiele er mit ihm auf <body> (WCAG 2.4.3): Er geht
+    // auf den Danke-Knopf, der jetzt unter der Leiste steht, sonst auf „Kopieren“ (Review #908).
+    const kasten = this.host.nativeElement.querySelector('app-kopiert-erfolg');
+    const fokusImKasten = !!kasten && kasten.contains(document.activeElement);
     this.erfolgStelle.schliessen(this.erfolgKennung);
+    if (fokusImKasten) {
+      this.cdr.detectChanges();
+      const ziel =
+        this.host.nativeElement.querySelector<HTMLElement>('app-danke-knopf .danke-knopf') ??
+        this.host.nativeElement.querySelector<HTMLElement>('.kopieren-knopf');
+      ziel?.focus();
+    }
     this.cdr.markForCheck();
   }
 

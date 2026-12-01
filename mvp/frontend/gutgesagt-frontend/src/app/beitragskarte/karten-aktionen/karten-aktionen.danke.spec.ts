@@ -10,7 +10,7 @@ import { of, Subject } from 'rxjs';
 import { KartenAktionenComponent } from './karten-aktionen.component';
 import { AuthService } from '../../auth/auth.service';
 import { LoggingService } from '../../services/logging.service';
-import { DankeErgebnis, UsageTrackingService } from '../../services/usage-tracking.service';
+import { DankeErgebnis, GEPOSTET_NICHT_ANGEBOTEN, UsageTrackingService } from '../../services/usage-tracking.service';
 import { VotingService } from '../../services/voting.service';
 import { FunktionenService } from '../../services/funktionen.service';
 import { TEILEN_NAVIGATOR } from '../../shared/teilen.service';
@@ -184,6 +184,122 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
     expect(knopf()!.getAttribute('aria-disabled')).toBe('true');
     expect(knopf()!.disabled).toBeFalse();
     expect(usage.dankeSagen).toHaveBeenCalledTimes(1);
+  });
+
+  describe('im Erfolgskasten neben „Ja, gepostet“ (Kopier-Moment 01.12.)', () => {
+    function alleDankeKnoepfe(): HTMLButtonElement[] {
+      return Array.from(fixture.nativeElement.querySelectorAll('.danke-knopf'));
+    }
+
+    it('nach dem Kopieren steht der Knopf im Kasten in einer Zeile mit „Ja, gepostet“, nur einmal', () => {
+      schalter['wirkungs_echo'].set(true);
+      usage.gepostetBekannt.and.returnValue(true);
+      kopieren();
+
+      const zeile = fixture.nativeElement.querySelector('app-kopiert-erfolg .erfolg-aktionen') as HTMLElement;
+      expect(zeile.querySelector('.ja-gepostet')).not.toBeNull();
+      expect(zeile.querySelector('.danke-knopf')).not.toBeNull();
+      expect(alleDankeKnoepfe().length).toBe(1);
+    });
+
+    it('auch ohne Frage „Gepostet?“ steht der Knopf im Kasten', () => {
+      schalter['wirkungs_echo'].set(true);
+      kopieren();
+
+      expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .ja-gepostet')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .danke-knopf')).not.toBeNull();
+      expect(alleDankeKnoepfe().length).toBe(1);
+    });
+
+    it('„Ja, gepostet“ sagt kein Danke, und das Danke meldet nicht „gepostet“', () => {
+      schalter['wirkungs_echo'].set(true);
+      usage.gepostetBekannt.and.returnValue(true);
+      // Die Meldung bleibt unterwegs: Hier zählt nur, was jeder Knopf auslöst
+      usage.gepostetMelden.and.returnValue(new Subject<number | null>().asObservable());
+      usage.dankeSagen.and.returnValue(of<DankeErgebnis>('gezaehlt'));
+      kopieren();
+
+      (fixture.nativeElement.querySelector('.ja-gepostet') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(usage.dankeSagen).not.toHaveBeenCalled();
+      expect(knopf()!.getAttribute('aria-disabled')).not.toBe('true');
+
+      knopf()!.click();
+      fixture.detectChanges();
+      expect(usage.gepostetMelden).toHaveBeenCalledTimes(1);
+      expect(usage.dankeSagen).toHaveBeenCalledTimes(1);
+    });
+
+    it('nach dem Schließen steht der Knopf wieder unter der Leiste, mit demselben Stand', () => {
+      schalter['wirkungs_echo'].set(true);
+      usage.dankeSagen.and.returnValue(of<DankeErgebnis>('gezaehlt'));
+      kopieren();
+      knopf()!.click();
+      fixture.detectChanges();
+
+      component.kopiertErfolgSchliessen();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .danke-knopf')).toBeNull();
+      expect(alleDankeKnoepfe().length).toBe(1);
+      expect(knopf()!.textContent).toContain(DANKE_GESAGT);
+      expect(knopf()!.getAttribute('aria-disabled')).toBe('true');
+      expect(usage.dankeSagen).toHaveBeenCalledTimes(1);
+    });
+
+    it('erneutes Kopieren derselben Karte behält den Stand, kein zweites Danke', () => {
+      schalter['wirkungs_echo'].set(true);
+      usage.dankeSagen.and.returnValue(of<DankeErgebnis>('gezaehlt'));
+      kopieren();
+      knopf()!.click();
+      fixture.detectChanges();
+
+      kopieren();
+
+      expect(alleDankeKnoepfe().length).toBe(1);
+      expect(knopf()!.textContent).toContain(DANKE_GESAGT);
+      knopf()!.click();
+      expect(usage.dankeSagen).toHaveBeenCalledTimes(1);
+    });
+
+    it('wird „Ja, gepostet“ nicht mehr angeboten, bleibt das Danke im Kasten', () => {
+      schalter['wirkungs_echo'].set(true);
+      usage.gepostetBekannt.and.returnValue(true);
+      usage.gepostetMelden.and.returnValue(of(GEPOSTET_NICHT_ANGEBOTEN));
+      kopieren();
+
+      (fixture.nativeElement.querySelector('.ja-gepostet') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.ja-gepostet')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .danke-knopf')).not.toBeNull();
+    });
+
+    it('nach ✕ per Tastatur geht der Fokus auf den Danke-Knopf unter der Leiste', () => {
+      schalter['wirkungs_echo'].set(true);
+      kopieren();
+      document.body.appendChild(fixture.nativeElement);
+
+      const schliessen = fixture.nativeElement.querySelector('.erfolg-schliessen') as HTMLButtonElement;
+      schliessen.focus();
+      schliessen.click();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .danke-knopf')).toBeNull();
+      expect(document.activeElement).toBe(knopf());
+      fixture.nativeElement.remove();
+    });
+
+    it('mit Vornamen „Danke an Anna“, sonst „Danke an die Autorin“', () => {
+      schalter['wirkungs_echo'].set(true);
+      component.autorVorname = 'Anna';
+      kopieren();
+      expect(knopf()!.textContent).toContain('Danke an Anna');
+
+      fixture.componentRef.setInput('autorVorname', '  ');
+      fixture.detectChanges();
+      expect(knopf()!.textContent).toContain('Danke an die Autorin');
+    });
   });
 
   it('Ja, gepostet nimmt die ID mit; ob sie gesendet wird, entscheidet der Dienst', () => {

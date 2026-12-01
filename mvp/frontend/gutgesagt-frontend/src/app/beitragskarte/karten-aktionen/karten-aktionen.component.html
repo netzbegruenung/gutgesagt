@@ -103,8 +103,8 @@
         </button>
     </mat-menu>
 </div>
-<!-- Danke an die Autorin nach dem Kopieren (#791) -->
-<app-danke-knopf *ngIf="dankeSichtbar" [inhaltId]="inhaltId"></app-danke-knopf>
+<!-- Danke an die Autorin nach dem Kopieren (#791); solange der Erfolgskasten steht, steht er dort neben „Ja, gepostet“ -->
+<app-danke-knopf *ngIf="dankeUnterLeiste" [zustand]="danke" [beschriftung]="dankeBeschriftung"></app-danke-knopf>
 
 <!--
     Eigenes Album (Meine Beitraege, Variante A 20.11.): links Aendern, in der Mitte Teilen als
@@ -176,4 +176,5 @@
                     [nutzung]="nutzungBeimKopieren" [eigen]="!eigeneStimmeImZaehler" [andereTonlage]="andereTonlage"
                     [gepostet]="gepostetStand" [gepostetDank]="gepostetDankText"
                     [kopierLauf]="erfolgLauf" [ohneKonto]="gepostetOhneKonto"
+                    [danke]="dankeImKasten" [dankeBeschriftung]="dankeBeschriftung"
                     (schliessen)="kopiertErfolgSchliessen()" (jaGepostet)="jaGepostet()"></app-kopiert-erfolg>
