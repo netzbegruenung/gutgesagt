@@ -23,6 +23,9 @@ import { PunkteEinwilligungComponent } from '../shared/punkte-einwilligung/punkt
 import { PunkteEinwilligungService } from '../shared/punkte-einwilligung/punkte-einwilligung.service';
 import { WiderrufbarComponent } from './widerrufbar.component';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
+import { SpielgefuehlComponent } from '../meine-beitraege/spielgefuehl.component';
+import { SpielgefuehlService } from '../services/spielgefuehl.service';
+import { map } from 'rxjs/operators';
 import { HILFE_PARAM } from '../help-dialog/help-dialog.component';
 import {
   BestaetigungsDialogComponent,
@@ -61,9 +64,6 @@ type Zustand = 'laedt' | 'frage' | 'sendet' | 'eingewilligt' | 'widerruft' | 'fe
  * Stelle steht; mitgeschickt wird seine Kennung, gespeichert werden sie und der
  * Zeitpunkt.
  */
-import { SpielgefuehlComponent } from '../meine-beitraege/spielgefuehl.component';
-import { SpielgefuehlService } from '../services/spielgefuehl.service';
-import { map } from 'rxjs/operators';
 @Component({
   selector: 'app-einwilligung',
   standalone: true,

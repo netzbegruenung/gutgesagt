@@ -12,7 +12,7 @@ export const PUNKTE_NACHLADEN_MS = 60_000;
 export const PUNKTE_PLATZHALTER_MS = 1_000;
 
 /**
- * Der eigene Punktestand in „Meine Beiträge“ (#352, ADR 0004): gesamt und je Stufe.
+ * Der eigene Punktestand auf der Seite „Fortschritt“ (#352, ADR 0004): gesamt und je Stufe.
  * Nur die Person selbst sieht ihn (Datenschutzerklärung „Punkte“); Ranglisten kommen
  * später mit eigener Zustimmung.
  *
@@ -124,7 +124,7 @@ export class PunkteComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Hinter einem anderen Tab von „Meine Beiträge“ (`[hidden]`) fragt die Seite nicht nach. */
+  /** Hinter einem anderen Reiter (`[hidden]`) fragt die Seite nicht nach. */
   private get verborgen(): boolean {
     return this.host.nativeElement.closest('[hidden]') !== null;
   }

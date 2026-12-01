@@ -17,7 +17,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatDialog } from '@angular/material/dialog';
-import { filter } from 'rxjs/operators';
+import { filter, map } from 'rxjs/operators';
 
 import { AuthService } from '../../../auth/auth.service';
 import { NavigationService } from '../../../services/navigation.service';
@@ -158,7 +158,8 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   protected readonly antwortenZusatz = ANTWORTEN_ZUSATZ;
   /** Abzeichen an „Fortschritt“: die eigenen Punkte, nur mit eingeschaltetem Spielgefühl. */
   private readonly fortschritt = inject(FortschrittStandService);
-  protected readonly punkte$ = this.fortschritt.punkte$;
+  /** Als Objekt, damit auch 0 Punkte ein Abzeichen haben (`@if … as` prüft auf wahr). */
+  protected readonly punkte$ = this.fortschritt.punkte$.pipe(map((zahl) => (zahl === null ? null : { zahl })));
   /** Punkt an „Fortschritt“: ein erreichter Meilenstein, der noch nicht angezeigt wurde. */
   protected readonly neuerMeilenstein$ = this.fortschritt.neuerMeilenstein$;
   private readonly auth = inject(AuthService);

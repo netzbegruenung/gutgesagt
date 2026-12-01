@@ -399,6 +399,18 @@ describe('HauptnavigationComponent', () => {
       expect(ziel('fortschritt').textContent).toContain('42 Punkte');
     });
 
+    it('zeigt auch 0 Punkte, in der Einzahl „1 Punkt“', () => {
+      punkte$.next(0);
+      bauen('leiste');
+      expect(abzeichen()!.textContent!.trim()).toBe('0');
+      expect(ziel('fortschritt').textContent).toContain('0 Punkte');
+
+      punkte$.next(1);
+      fixture.detectChanges();
+      expect(ziel('fortschritt').textContent).toContain('1 Punkt');
+      expect(ziel('fortschritt').textContent).not.toContain('1 Punkte');
+    });
+
     it('kürzt große Zahlen am Abzeichen', () => {
       punkte$.next(12345);
       bauen('leiste');

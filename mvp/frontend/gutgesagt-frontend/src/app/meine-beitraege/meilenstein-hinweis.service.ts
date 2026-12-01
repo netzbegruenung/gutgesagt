@@ -46,6 +46,8 @@ export function meilensteinText(neu: Meilenstein[]): string {
 export class MeilensteinHinweisService implements OnDestroy {
   private anstoesse = new Subject<void>();
   private abo: Subscription;
+  /** Meilensteine wurden angezeigt (Snackbar): Das Signal an „Fortschritt“ geht dann aus. */
+  readonly angezeigt$ = new Subject<void>();
   /** Eine Bestätigung, die mit einem Meilenstein in eine Snackbar zusammengeht. */
   private bestaetigung: { text: string; aktion: string; dauer: number; icon?: string } | null = null;
 
@@ -84,11 +86,11 @@ export class MeilensteinHinweisService implements OnDestroy {
    * merken(), nachdem sie angezeigt wurden. Ohne Konto oder Speicher eine leere Liste,
    * ohne Anfrage.
    */
-  neueErreichte(): Observable<Meilenstein[]> {
+  neueErreichte(still = false): Observable<Meilenstein[]> {
     if (!this.merkerAktiv || !merkerLesen(this.authService.getCurrentUserId())) {
       return of([]);
     }
-    return this.usageTrackingService.getEigeneMeilensteine().pipe(
+    return this.usageTrackingService.getEigeneMeilensteine(still).pipe(
       map((meilensteine) => {
         const kennung = this.authService.getCurrentUserId();
         const merker = merkerLesen(kennung);
@@ -122,6 +124,7 @@ export class MeilensteinHinweisService implements OnDestroy {
       return;
     }
     gesehenMerken(this.authService.getCurrentUserId(), meilensteine);
+    this.angezeigt$.next();
   }
 
   /** Nach einer gespeicherten Handlung aufrufen; Aufrufe kurz hintereinander zählen einmal. */

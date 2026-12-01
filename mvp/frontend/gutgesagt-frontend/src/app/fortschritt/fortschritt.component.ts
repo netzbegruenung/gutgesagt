@@ -62,6 +62,7 @@ export class FortschrittComponent implements OnInit {
   stand: SpielgefuehlStand | null | undefined = undefined;
   /** Punkte eingeschaltet (GET /punkte/status), für das bisherige Modell. */
   punkteAn = false;
+  private punkteBekannt = false;
   /** Die Wahl steht oben: beim ersten bekannten Stand aus oder offen, dann für diesen Besuch. */
   wahlOben = false;
   private wahlEntschieden = false;
@@ -71,10 +72,14 @@ export class FortschrittComponent implements OnInit {
   private readonly geoeffnet = new Set<FortschrittTab>();
 
   ngOnInit(): void {
-    const gewuenscht = TABS.find((t) => t.wert === this.route.snapshot.queryParamMap.get(FORTSCHRITT_TAB_PARAM));
-    if (gewuenscht) {
-      this.tab = gewuenscht.wert;
-    }
+    // Auch auf der Seite selbst (etwa „Ansehen“ in der Snackbar): der Reiter aus der Adresse
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const gewuenscht = TABS.find((t) => t.wert === params.get(FORTSCHRITT_TAB_PARAM));
+      if (gewuenscht) {
+        this.tabWaehlen(gewuenscht.wert);
+        this.cdr.markForCheck();
+      }
+    });
     // Den Stand lädt die Spielgefühl-Karte selbst (oder schon die Navigation); hier nur zuhören.
     this.spielgefuehl.stand$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((stand) => {
       this.stand = stand;
@@ -91,6 +96,7 @@ export class FortschrittComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((status) => {
         this.punkteAn = !!status?.aktiv;
+        this.punkteBekannt = true;
         this.cdr.markForCheck();
       });
     this.fortschritt.neuerMeilenstein$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((neu) => {
@@ -112,6 +118,11 @@ export class FortschrittComponent implements OnInit {
       return false;
     }
     return this.stand === null ? this.punkteAn : punkteWirksam(this.stand.stufe);
+  }
+
+  /** Ohne Spielgefühl-Schalter und ohne Punkte: ein Satz statt einer leeren Seite. */
+  get nichtsEingeschaltet(): boolean {
+    return this.stand === null && this.punkteBekannt && !this.punkteAn;
   }
 
   /** Stufe „Nur für mich“: Der Reiter Rangliste sagt, wie man mitspielt. */

@@ -212,6 +212,10 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
         this.aussagenGewuenscht = false;
         this.tabWaehlen('aussagen');
         this.cdr.markForCheck();
+      } else if (stand && !an && this.aussagenGewuenscht) {
+        // Ohne Schalter: nicht „Meine Aussagen“ in Adresse und Kopf, während „Beiträge“ steht
+        this.aussagenGewuenscht = false;
+        this.tabWaehlen('beitraege');
       }
     });
     // Die Kachel „Punkte“ im Deckel und die Einladung zum Spielgefühl (Sebastian 01.12.)

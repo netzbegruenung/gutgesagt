@@ -169,7 +169,7 @@ export class WiderrufbarComponent implements OnInit {
    */
   @Input() punkteHaekchenDaneben = true;
   /**
-   * Steht die Spielgefühl-Karte auf derselben Seite („Meine Beiträge“)? Dann fehlt die
+   * Steht die Spielgefühl-Karte auf derselben Seite (Datenschutz-Einstellungen)? Dann fehlt die
    * Spielgefühl-Zeile, sobald die Karte die gewählte Stufe samt „Aus“ zeigt; ist die Karte
    * leer (Schalter spielgefuehl_buehne aus) oder ihr Stand unbekannt, steht die Zeile:
    * Im Zweifel lieber doppelt als kein Weg zum Widerruf.

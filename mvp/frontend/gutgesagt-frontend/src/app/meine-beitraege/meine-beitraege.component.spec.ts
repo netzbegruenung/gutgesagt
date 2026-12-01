@@ -611,8 +611,31 @@ describe('MeineBeitraegeComponent', () => {
       expect(fixture.nativeElement.querySelector('app-meine-aussagen')).not.toBeNull();
     });
 
-    it('öffnet ?tab=aussagen nur mit Schalter, sonst bleibt „Meine Beiträge“', async () => {
-      besuchStand = new BehaviorSubject<any>({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: null });
+    it('öffnet ?tab=aussagen nur mit Schalter, sonst bleibt „Meine Beiträge“ und die Adresse auch', async () => {
+      besuchStand = new BehaviorSubject<any>(null);
+      konfigurieren(() => of({ beitraege: [], gesamt: 0 }));
+      const route = TestBed.inject(ActivatedRoute);
+      spyOn(route.snapshot.queryParamMap, 'get').and.returnValue('aussagen');
+      await TestBed.compileComponents();
+      fixture = TestBed.createComponent(MeineBeitraegeComponent);
+      fixture.detectChanges();
+      const navigieren = router.navigate as jasmine.Spy;
+      navigieren.calls.reset();
+
+      // Besuch noch unbekannt: abwarten
+      expect(fixture.componentInstance.tab).toBe('beitraege');
+      expect(navigieren).not.toHaveBeenCalled();
+
+      // Besuch ohne Schalter: der Wunsch verfällt, Kopf und Adresse sagen nicht „Meine Aussagen“
+      besuchStand.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: null });
+      fixture.detectChanges();
+      expect(fixture.componentInstance.tab).toBe('beitraege');
+      expect(reiter()).toEqual(['Meine Beiträge', 'Meine Einwürfe']);
+      expect(navigieren).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { tab: null } }));
+    });
+
+    it('öffnet ?tab=aussagen, sobald der Besuch den Schalter bestätigt', async () => {
+      besuchStand = new BehaviorSubject<any>(null);
       konfigurieren(() => of({ beitraege: [], gesamt: 0 }));
       const route = TestBed.inject(ActivatedRoute);
       spyOn(route.snapshot.queryParamMap, 'get').and.returnValue('aussagen');
@@ -620,11 +643,6 @@ describe('MeineBeitraegeComponent', () => {
       fixture = TestBed.createComponent(MeineBeitraegeComponent);
       fixture.detectChanges();
 
-      expect(fixture.componentInstance.tab).toBe('beitraege');
-      expect(reiter()).toEqual(['Meine Beiträge', 'Meine Einwürfe']);
-      expect(fixture.nativeElement.querySelector('app-meine-aussagen')).toBeNull();
-
-      // Kommt der Besuch mit Schalter, oeffnet sich der gewuenschte Reiter
       besuchStand.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 1 });
       fixture.detectChanges();
       expect(fixture.componentInstance.tab).toBe('aussagen');

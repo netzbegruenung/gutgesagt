@@ -34,6 +34,7 @@ describe('FortschrittComponent', () => {
   let neuerMeilenstein$: BehaviorSubject<boolean>;
   let gesehen: jasmine.Spy;
   let tabParam: string | null;
+  let params$: BehaviorSubject<any>;
 
   function stand(stufe: string | null): any {
     return { stufe, mit_anzeigename: null, aktueller_wortlaut: { stufen: [], namenswahl: {} } };
@@ -41,13 +42,14 @@ describe('FortschrittComponent', () => {
 
   async function erstellen(anfang: any = undefined, punkteAktiv = true): Promise<void> {
     stand$ = new BehaviorSubject<any>(anfang);
+    params$ = new BehaviorSubject<any>(convertToParamMap(tabParam ? { tab: tabParam } : {}));
     neuerMeilenstein$ = new BehaviorSubject<boolean>(false);
     gesehen = jasmine.createSpy('meilensteineGesehen').and.callFake(() => neuerMeilenstein$.next(false));
     TestBed.configureTestingModule({
       imports: [FortschrittComponent],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(tabParam ? { tab: tabParam } : {}) } } },
+        { provide: ActivatedRoute, useValue: { queryParamMap: params$ } },
         { provide: SpielgefuehlService, useValue: { stand$ } },
         { provide: UsageTrackingService, useValue: { punkteStatus: () => of({ aktiv: punkteAktiv, abzeichen_sichtbar: false }) } },
         {
@@ -147,6 +149,15 @@ describe('FortschrittComponent', () => {
     expect(sichtbar('app-meilensteine')).toBeTrue();
   });
 
+  it('wechselt den Reiter, wenn die Adresse auf der Seite selbst wechselt (Snackbar „Ansehen“)', async () => {
+    await erstellen(stand('rangliste'));
+
+    params$.next(convertToParamMap({ tab: 'meilensteine' }));
+    fixture.detectChanges();
+
+    expect(aktiv()).toBe('Meilensteine');
+  });
+
   it('verbindet Reiter und Bereiche, ein Tab-Stopp, Pfeiltasten', async () => {
     await erstellen(stand('rangliste'));
 
@@ -200,10 +211,13 @@ describe('FortschrittComponent', () => {
       expect(element('[data-testid="spielgefuehl-aendern"]')).toBeNull();
     });
 
-    it('zeigt ohne eingeschaltete Punkte keine leeren Reiter', async () => {
+    it('zeigt ohne eingeschaltete Punkte keine leeren Reiter, sondern einen Satz', async () => {
       await erstellen(null, false);
 
       expect(tabs().length).toBe(0);
+      expect(element('[data-testid="fortschritt-aus"]')!.textContent!.trim()).toBe(
+        'Punkte, Meilensteine und Rangliste sind gerade nicht eingeschaltet.',
+      );
     });
   });
 });

@@ -1,11 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, combineLatest, of } from 'rxjs';
-import { catchError, distinctUntilChanged, map, skip, take } from 'rxjs/operators';
+import { catchError, distinctUntilChanged, filter, map, pairwise, skip, switchMap, take } from 'rxjs/operators';
 
 import { PAGE_TITLES, ROUTES } from '../shared/constants/app.constants';
 import { SpielgefuehlService, SpielgefuehlStand, punkteWirksam } from '../services/spielgefuehl.service';
 import { PUNKTE_NICHT_GELADEN, UsageTrackingService } from '../services/usage-tracking.service';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
+import { AuthService } from '../auth/auth.service';
 
 export { FORTSCHRITT_TAB_PARAM } from '../shared/constants/app.constants';
 
@@ -23,6 +24,12 @@ export const FORTSCHRITT_NAV = {
 
 /** Höchstens so oft fragt die Navigation die eigenen Punkte beim Seitenwechsel nach. */
 export const FORTSCHRITT_NACHLADEN_MS = 60_000;
+
+/**
+ * Auch „sofort“ (beim Öffnen von „Meine Beiträge“ oder „Fortschritt“) fragt nicht noch einmal,
+ * wenn die Navigation beim selben Seitenwechsel gerade gefragt hat.
+ */
+export const FORTSCHRITT_DOPPELT_MS = 2_000;
 
 /** Punkte zählen für diesen Stand: Stufe ab „Nur für mich“, im bisherigen Modell (null) laut Server. */
 export function punkteSichtbar(stand: SpielgefuehlStand | null | undefined, punkte: number | null): boolean {
@@ -46,6 +53,7 @@ export class FortschrittStandService {
   private readonly spielgefuehl = inject(SpielgefuehlService);
   private readonly usageTracking = inject(UsageTrackingService);
   private readonly hinweis = inject(MeilensteinHinweisService);
+  private readonly auth = inject(AuthService);
   private readonly punkte = new BehaviorSubject<number | null>(null);
   private readonly neuerMeilenstein = new BehaviorSubject<boolean>(false);
   private zuletzt = 0;
@@ -70,40 +78,77 @@ export class FortschrittStandService {
 
   constructor() {
     // Eine neue Stufe wirkt sofort auf Abzeichen und Kachel.
-    this.spielgefuehl.stufe$.pipe(skip(1), distinctUntilChanged()).subscribe(() => this.aktualisieren(true));
+    // (Der erste bekannte Stand nach „unbekannt“ ist keine Änderung, den hat laden() gerade geholt.)
+    this.spielgefuehl.stufe$
+      .pipe(
+        distinctUntilChanged(),
+        pairwise(),
+        filter(([vorher]) => vorher !== undefined),
+      )
+      .subscribe(() => this.laden());
+    // Snackbar „Meilenstein erreicht“ gezeigt: Der Punkt an „Fortschritt“ geht aus.
+    this.hinweis.angezeigt$.subscribe(() => this.neuerMeilenstein.next(false));
+    // Anderes Konto ohne Neuladen (Abmelden nach 401, neue Anmeldung): nichts vom vorigen behalten.
+    this.auth.userInfo$
+      .pipe(
+        map((info) => (info?.isAuthenticated ? info.userId : null)),
+        distinctUntilChanged(),
+        skip(1),
+      )
+      .subscribe(() => {
+        this.punkte.next(null);
+        this.neuerMeilenstein.next(false);
+        this.zuletzt = 0;
+      });
   }
 
-  /** Neu fragen; ohne ``sofort`` höchstens alle FORTSCHRITT_NACHLADEN_MS. */
+  /**
+   * Neu fragen; ohne ``sofort`` höchstens alle FORTSCHRITT_NACHLADEN_MS. Alle Abfragen sind
+   * still (keine Umleitung zur Anmeldung bei 401, die Navigation fragt auch auf öffentlichen
+   * Seiten). Punkte und Meilensteine nur, wenn sie mit dem Spielgefühl zählen können.
+   */
   aktualisieren(sofort = false): void {
-    const jetzt = Date.now();
-    if (!sofort && jetzt - this.zuletzt < FORTSCHRITT_NACHLADEN_MS) {
+    if (Date.now() - this.zuletzt < (sofort ? FORTSCHRITT_DOPPELT_MS : FORTSCHRITT_NACHLADEN_MS)) {
       return;
     }
-    this.zuletzt = jetzt;
-    this.spielgefuehl.stand$.pipe(take(1)).subscribe((stand) => {
-      if (stand === undefined) {
-        this.spielgefuehl
-          .laden(true)
-          .pipe(
-            take(1),
-            catchError(() => of(null)),
-          )
-          .subscribe();
-      }
-    });
-    this.usageTracking
-      .getEigenePunkte()
-      .pipe(take(1))
-      .subscribe((antwort) => {
-        if (antwort === PUNKTE_NICHT_GELADEN) {
+    this.laden();
+  }
+
+  private laden(): void {
+    this.zuletzt = Date.now();
+    this.spielgefuehl.stand$
+      .pipe(
+        take(1),
+        switchMap((stand) =>
+          stand !== undefined
+            ? of(stand)
+            : this.spielgefuehl.laden(true).pipe(
+                take(1),
+                catchError(() => of(undefined)),
+              ),
+        ),
+      )
+      .subscribe((stand) => {
+        // Unbekannt (Fehler), aus oder offen: nicht nach Punkten fragen
+        if (stand === undefined || (stand !== null && !punkteWirksam(stand.stufe))) {
+          this.punkte.next(null);
+          this.neuerMeilenstein.next(false);
           return;
         }
-        this.punkte.next(antwort && antwort.sammelt !== false ? antwort.gesamt : null);
+        this.usageTracking
+          .getEigenePunkte(true)
+          .pipe(take(1))
+          .subscribe((antwort) => {
+            if (antwort === PUNKTE_NICHT_GELADEN) {
+              return;
+            }
+            this.punkte.next(antwort && antwort.sammelt !== false ? antwort.gesamt : null);
+          });
+        this.hinweis
+          .neueErreichte(true)
+          .pipe(take(1))
+          .subscribe((neu) => this.neuerMeilenstein.next(neu.length > 0));
       });
-    this.hinweis
-      .neueErreichte()
-      .pipe(take(1))
-      .subscribe((neu) => this.neuerMeilenstein.next(neu.length > 0));
   }
 
   /** Die Meilensteine wurden gerade angezeigt (die Karte merkt sie selbst als gesehen). */

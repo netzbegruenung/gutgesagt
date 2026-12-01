@@ -2,6 +2,10 @@
     <!-- Spielgefuehl aus oder offen: die Wahl oben; ohne Schalter spielgefuehl_buehne leer -->
     <app-spielgefuehl *ngIf="wahlZeigen" modus="frage"></app-spielgefuehl>
 
+    <p *ngIf="nichtsEingeschaltet" class="fortschritt-aus" data-testid="fortschritt-aus">
+        Punkte, Meilensteine und Rangliste sind gerade nicht eingeschaltet.
+    </p>
+
     <ng-container *ngIf="reiterAn">
         <!-- Spielgefuehl an: die Wahl liegt in den Datenschutz-Einstellungen (Sebastian 01.12.) -->
         <p *ngIf="!wahlOben && stand" class="spielgefuehl-aendern">
