@@ -12,6 +12,7 @@ import { PUNKTE_EINWILLIGUNG_AUS } from '../shared/punkte-einwilligung/punkte-ei
 import { signal } from '@angular/core';
 import { FunktionenService } from '../services/funktionen.service';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
+import { SpielgefuehlService } from '../services/spielgefuehl.service';
 
 const URL = `${environment.baseUrl}/api/v1/art9-einwilligung`;
 const WORTLAUT = { kennung: '2026-11-05', text: 'Ich willige ausdrücklich ein, dass …' };
@@ -626,6 +627,27 @@ describe('EinwilligungComponent', () => {
       standLiefern(stand({ eingewilligt: true, wortlaut: WORTLAUT.kennung, eingewilligt_am: '2026-11-20T10:00:00Z' }));
 
       expect(el().querySelector('app-punkte-einwilligung')).not.toBeNull();
+    });
+  });
+
+  // Sebastian 01.12.: „Wenn aktiviert, wandert der in die weiteren Einstellungen.“
+  describe('Spielgefühl in den Datenschutz-Einstellungen', () => {
+    it('steht als Stand mit Anker, sobald eine Stufe gewählt ist; ohne Wahl nicht', () => {
+      starten(null);
+      standLiefern(stand({ eingewilligt: true, wortlaut: WORTLAUT.kennung, eingewilligt_am: '2026-11-20T10:00:00Z' }));
+      expect(el().querySelector('#spielgefuehl')).toBeNull();
+
+      TestBed.inject(SpielgefuehlService).melden({
+        stufe: 'fuer_mich',
+        mit_anzeigename: null,
+        ranglistenname: null,
+        anzeigename: null,
+        abzeichen_hinweis: null,
+        aktueller_wortlaut: { stufen: [], namenswahl: {} } as any,
+      });
+      fixture.detectChanges();
+
+      expect(el().querySelector('#spielgefuehl app-spielgefuehl')).not.toBeNull();
     });
   });
 });

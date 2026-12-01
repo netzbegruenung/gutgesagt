@@ -29,6 +29,7 @@ import { VotingService } from '../services/voting.service';
 import { LoggingService } from '../services/logging.service';
 import { PUNKTE_EINWILLIGUNG_AUS } from '../shared/punkte-einwilligung/punkte-einwilligung.testing';
 import { WiderrufbarComponent } from '../einwilligung/widerrufbar.component';
+import { FortschrittStandService } from '../fortschritt/fortschritt-navigation';
 
 /** Platzhalter für die Widerrufszeilen; widerrufbar.component.spec.ts prüft sie selbst. */
 @Component({ selector: 'app-widerrufbar', standalone: true, template: '' })
@@ -52,17 +53,23 @@ describe('MeineBeitraegeComponent', () => {
   let besuchStand: BehaviorSubject<any>;
   /** Der gemeinsame Spielgefühl-Stand; undefined: noch unbekannt. */
   let spielStand: BehaviorSubject<any>;
+  /** Punkte für die Kachel im Deckel; null: zählen nicht. */
+  let punkte: BehaviorSubject<number | null>;
+  /** Antwort der Rangliste für den eigenen Platz. */
+  let ranglisteLaden: jasmine.Spy;
 
   afterEach(() => {
     // Je Test frisch; ein Test setzt ihn vor erstellen()
     besuchStand = undefined as any;
     spielStand = undefined as any;
+    punkte = undefined as any;
   });
 
   beforeEach(() => {
     unbeantworteteLaden = jasmine.createSpy('unbeantworteteAussagen').and.returnValue(of([]));
     meilensteine = [];
     verwalten = jasmine.createSpyObj('BeitragVerwaltenService', ['aendern', 'loeschen']);
+    ranglisteLaden = undefined as any;
   });
 
   function beitrag(felder: Record<string, unknown> = {}): any {
@@ -104,6 +111,8 @@ describe('MeineBeitraegeComponent', () => {
     alleLaden = jasmine.createSpy('alleMeineBeitraege').and.callFake(laden);
     besuchStand ??= new BehaviorSubject<any>(null);
     spielStand ??= new BehaviorSubject<any>(undefined);
+    punkte ??= new BehaviorSubject<number | null>(null);
+    ranglisteLaden ??= jasmine.createSpy('ranglisteLaden').and.returnValue(NEVER);
     TestBed.configureTestingModule({
       imports: [MeineBeitraegeComponent],
       providers: [
@@ -134,8 +143,12 @@ describe('MeineBeitraegeComponent', () => {
         { provide: SperrnachrichtService, useValue: { meine: () => of([]) } },
         // Meine Teams laedt nie fertig: keine Karte, kein Nachlade-Takt im Test
         { provide: TeamsService, useValue: { meine: () => NEVER } },
-        // Die Rangliste ebenso (#793)
-        { provide: RanglisteService, useValue: { laden: () => NEVER } },
+        // Die Rangliste nur für den eigenen Platz in der Kachel (#793)
+        { provide: RanglisteService, useValue: { laden: ranglisteLaden } },
+        {
+          provide: FortschrittStandService,
+          useValue: { punkte$: punkte, neuerMeilenstein$: of(false), aktualisieren: () => undefined },
+        },
         // Das Spielgefuehl ebenso
         // Ohne gesetzten Stand lädt es nie fertig; mit Stand liefert es ihn einmal
         {
@@ -189,8 +202,13 @@ describe('MeineBeitraegeComponent', () => {
       return Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]'));
     }
 
+    /** Der volle Name eines Reiters (aria-label); sichtbar steht er kurz. */
+    function namen(): string[] {
+      return tabs().map((tab) => tab.getAttribute('aria-label')!);
+    }
+
     function tabWaehlen(name: string): void {
-      tabs().find((tab) => tab.textContent!.trim() === name)!.click();
+      tabs().find((tab) => tab.getAttribute('aria-label') === name)!.click();
       fixture.detectChanges();
     }
 
@@ -202,7 +220,9 @@ describe('MeineBeitraegeComponent', () => {
     it('zeigt zuerst die eigenen Beitraege und laedt Einwuerfe noch nicht', async () => {
       await erstellen([beitrag()]);
 
-      expect(tabs().map((tab) => tab.textContent!.trim())).toEqual(['Meine Beiträge', 'Meine Einwürfe']);
+      expect(namen()).toEqual(['Meine Beiträge', 'Meine Einwürfe']);
+      // Sichtbar kurz, damit alle Reiter auch bei 360 px passen (Sebastian 01.12.)
+      expect(tabs().map((tab) => tab.textContent!.trim())).toEqual(['Beiträge', 'Einwürfe']);
       expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
       expect(sichtbar('app-album')).toBeTrue();
       expect(fixture.nativeElement.querySelector('app-meine-einwuerfe')).toBeNull();
@@ -231,12 +251,12 @@ describe('MeineBeitraegeComponent', () => {
       fixture = TestBed.createComponent(MeineBeitraegeComponent);
       fixture.detectChanges();
 
-      expect(tabs().map((tab) => tab.textContent!.trim())).toEqual(['Meine Beiträge', 'Meine Einwürfe']);
+      expect(namen()).toEqual(['Meine Beiträge', 'Meine Einwürfe']);
       expect(fixture.nativeElement.querySelector('#meine-bereich-gemerkt')).toBeNull();
 
       an.set(true);
       fixture.detectChanges();
-      expect(tabs().map((tab) => tab.textContent!.trim())).toEqual(['Meine Beiträge', 'Meine Einwürfe', 'Gemerkt']);
+      expect(namen()).toEqual(['Meine Beiträge', 'Meine Einwürfe', 'Gemerkt']);
 
       tabWaehlen('Gemerkt');
       expect(sichtbar('app-gemerkt')).toBeTrue();
@@ -249,20 +269,36 @@ describe('MeineBeitraegeComponent', () => {
       expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
     });
 
-    it('stellt drei Reiter in eine Zeile, die Leiste scrollt notfalls waagerecht (Rundgang 28.11.)', async () => {
+    it('stellt alle Reiter ganz in eine Zeile, auch schmal, ohne waagerechtes Scrollen (Sebastian 01.12.)', async () => {
       besuchStand = new BehaviorSubject<any>({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 2 });
-      await erstellen([beitrag()]);
+      konfigurieren(() => of({ beitraege: [beitrag()], gesamt: 1 }), [
+        {
+          provide: MerklisteService,
+          useValue: {
+            an: signal(true).asReadonly(),
+            eingewilligt: () => true,
+            einwilligungOffen: () => false,
+            bereit: () => true,
+            eintraege: signal([]).asReadonly(),
+            laden: () => of([]),
+            istGemerkt: () => false,
+            sicherstellen: () => undefined,
+          },
+        },
+        { provide: ContentService, useValue: { beitragLaden: () => of() } },
+      ]);
+      await TestBed.compileComponents();
+      fixture = TestBed.createComponent(MeineBeitraegeComponent);
+      fixture.detectChanges();
       const leiste = fixture.nativeElement.querySelector('[role="tablist"]') as HTMLElement;
-      // Schmal wie ein Handy: kein Umbruch, kein Kürzen, die Leiste scrollt
-      leiste.style.width = '300px';
+      // 360 px Handy abzüglich Rand der Seite: vier Reiter, keiner abgeschnitten
+      leiste.style.width = '328px';
 
-      expect(tabs().length).toBe(3);
+      expect(tabs().length).toBe(4);
       expect(new Set(tabs().map((tab) => tab.offsetTop)).size).toBe(1);
-      expect(getComputedStyle(leiste).overflowX).toBe('auto');
-      expect(leiste.scrollWidth).toBeGreaterThan(leiste.clientWidth);
+      expect(leiste.scrollWidth).toBeLessThanOrEqual(leiste.clientWidth);
       for (const tab of tabs()) {
-        expect(getComputedStyle(tab).whiteSpace).toBe('nowrap');
-        expect(tab.scrollWidth).toBeLessThanOrEqual(tab.clientWidth);
+        expect(tab.scrollWidth).withContext(tab.textContent!).toBeLessThanOrEqual(tab.clientWidth);
       }
     });
 
@@ -287,15 +323,27 @@ describe('MeineBeitraegeComponent', () => {
       TestBed.inject(NavigationService).navigateToMeineEinwuerfe();
       await harness.fixture.whenStable();
       harness.detectChanges();
-      // Die Komponente nimmt den Tab aus der Adresse und raeumt sie danach auf.
       await harness.fixture.whenStable();
       fixture = harness.fixture as unknown as typeof fixture;
 
-      // Der Tab gilt nur fuer den Sprung; ein Neuladen zeigt wieder den ersten.
-      expect(router.url).toBe('/contributions');
+      // Der Reiter bleibt in der Adresse: Der Kopf nennt ihn, ein Neuladen zeigt ihn wieder.
+      expect(router.url).toBe('/contributions?tab=einwuerfe');
       expect(tabs()[1].getAttribute('aria-selected')).toBe('true');
       expect(sichtbar('app-meine-einwuerfe')).toBeTrue();
       expect(eigeneLaden).toHaveBeenCalledTimes(1);
+    });
+
+    it('schreibt den gewählten Reiter in die Adresse, ohne neuen Verlaufseintrag (Seitentitel)', async () => {
+      await erstellen([beitrag()]);
+      const navigieren = router.navigate as jasmine.Spy;
+      navigieren.calls.reset();
+
+      tabWaehlen('Meine Einwürfe');
+
+      expect(navigieren).toHaveBeenCalledOnceWith(
+        [],
+        jasmine.objectContaining({ queryParams: { tab: 'einwuerfe' }, queryParamsHandling: 'merge', replaceUrl: true }),
+      );
     });
 
     it('laedt beim Hin- und Herwechseln nichts neu', async () => {
@@ -363,34 +411,109 @@ describe('MeineBeitraegeComponent', () => {
   });
 
   // Jura 27.11.: Der Fußsatz der Spielgefühl-Frage verweist auf „Meine Beiträge“; der Weg zum
-  // Widerruf muss dort auch stehen, wenn die Karte leer ist (Schalter aus).
-  it('bietet unter der Spielgefühl-Karte die Widerrufszeilen an, als eigene Karte', async () => {
-    // Schalter aus: Die Karte steht (leer) an ihrem Platz, die Widerrufszeilen darunter
+  // Widerruf muss dort stehen. Seit 01.12. steht die Karte auf „Fortschritt“ bzw. in den
+  // Datenschutz-Einstellungen: hier deshalb die Widerrufszeilen samt Spielgefühl-Zeile.
+  it('bietet die Widerrufszeilen als eigene Karte an, mit Spielgefühl-Zeile', async () => {
     spielStand = new BehaviorSubject<any>(null);
     await erstellen([beitrag()]);
 
-    const bereich = fixture.nativeElement.querySelector('#meine-bereich-beitraege') as HTMLElement;
-    const reihenfolge = Array.from(bereich.querySelectorAll('app-spielgefuehl, app-widerrufbar')).map((e) =>
-      e.tagName.toLowerCase(),
-    );
-    expect(reihenfolge).toEqual(['app-spielgefuehl', 'app-widerrufbar']);
+    expect(fixture.nativeElement.querySelector('app-spielgefuehl')).toBeNull();
     const zeilen = fixture.debugElement.query((d) => d.componentInstance instanceof WiderrufbarAttrappe)
       .componentInstance as WiderrufbarAttrappe;
     expect(zeilen.ebene).toBe(2);
     expect(zeilen.karte).toBeTrue();
-    expect(zeilen.spielgefuehlKarteDaneben).toBeTrue();
+    expect(zeilen.spielgefuehlKarteDaneben).toBeFalse();
     // Hier steht kein Häkchen, das selbst den Widerruf anbietet.
     expect(zeilen.punkteHaekchenDaneben).toBeFalse();
   });
 
-  it('stellt das Album vor Punkte und Meilensteine', async () => {
+  it('zeigt Spielgefühl, Punkte, Meilensteine und Rangliste nicht mehr (Seite „Fortschritt“)', async () => {
+    spielStand = new BehaviorSubject<any>({ stufe: 'rangliste', aktueller_wortlaut: { stufen: [], namenswahl: {} } });
     await erstellen([beitrag()]);
 
-    const bereich = fixture.nativeElement.querySelector('#meine-bereich-beitraege') as HTMLElement;
-    const reihenfolge = Array.from(bereich.querySelectorAll('app-album, app-punkte, app-meilensteine')).map((e) =>
-      e.tagName.toLowerCase(),
-    );
-    expect(reihenfolge).toEqual(['app-album', 'app-punkte', 'app-meilensteine']);
+    for (const tag of ['app-spielgefuehl', 'app-punkte', 'app-meilensteine', 'app-rangliste']) {
+      expect(fixture.nativeElement.querySelector(tag)).withContext(tag).toBeNull();
+    }
+  });
+
+  describe('Weg zu „Fortschritt“ (Sebastian 01.12.)', () => {
+    function stand(stufe: string | null): any {
+      return { stufe, mit_anzeigename: null, aktueller_wortlaut: { stufen: [], namenswahl: {} } };
+    }
+    function einladung(): HTMLElement | null {
+      return fixture.nativeElement.querySelector('[data-testid="spielgefuehl-einladung"]');
+    }
+
+    for (const stufe of [null, 'aus']) {
+      it(`lädt bei Spielgefühl ${stufe ?? 'offen'} mit einer kleinen Zeile zur Wahl ein, unter dem Deckel`, async () => {
+        spielStand = new BehaviorSubject<any>(stand(stufe));
+        await erstellen([beitrag()]);
+
+        expect(einladung()!.querySelector('span')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+          'Punkte, Meilensteine und Rangliste? Spielgefühl einschalten',
+        );
+        expect(einladung()!.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
+        expect(einladung()!.querySelector('a')!.getAttribute('href')).toBe('/fortschritt');
+        expect((fixture.nativeElement.querySelector('app-album') as HTMLElement).contains(einladung())).toBeTrue();
+        expect(album().punkte).toBeNull();
+      });
+    }
+
+    it('lädt auch ohne eigene Beiträge ein', async () => {
+      spielStand = new BehaviorSubject<any>(stand(null));
+      await erstellen([]);
+
+      expect(einladung()).not.toBeNull();
+    });
+
+    it('ohne Schalter (bisheriges Modell) und mit Spielgefühl an keine Einladung', async () => {
+      spielStand = new BehaviorSubject<any>(null);
+      await erstellen([beitrag()]);
+      expect(einladung()).toBeNull();
+
+      spielStand.next(stand('fuer_mich'));
+      fixture.detectChanges();
+      expect(einladung()).toBeNull();
+      // Bis zu einem neuen Wortlaut: der Weg zur Wahl auch hier
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="spielgefuehl-aendern"] a').getAttribute('href'),
+      ).toBe('/einwilligung#spielgefuehl');
+    });
+
+    it('gibt dem Deckel die Punkte, bei „Nur für mich“ ohne Platz', async () => {
+      spielStand = new BehaviorSubject<any>(stand('fuer_mich'));
+      punkte = new BehaviorSubject<number | null>(17);
+      await erstellen([beitrag()]);
+
+      expect(album().punkte).toBe(17);
+      expect(album().ranglistenPlatz).toBeNull();
+      expect(album().fortschrittPfad).toBe('/fortschritt');
+      expect(ranglisteLaden).not.toHaveBeenCalled();
+    });
+
+    it('gibt bei Stufe „Rangliste“ den eigenen Platz mit, sobald die Liste sichtbar ist', async () => {
+      spielStand = new BehaviorSubject<any>(stand('rangliste'));
+      punkte = new BehaviorSubject<number | null>(40);
+      ranglisteLaden = jasmine.createSpy('ranglisteLaden').and.returnValue(
+        of({
+          teilnehmen: true,
+          rangliste: { oben: [{ platz: 3, name: 'x', punkte: 40, ich: true }], eigener: null, teilnehmende: 12 },
+        }),
+      );
+      await erstellen([beitrag()]);
+
+      expect(album().ranglistenPlatz).toBe(3);
+      expect(ranglisteLaden).toHaveBeenCalledOnceWith(true);
+    });
+
+    it('ohne sichtbare Rangliste (unter zehn) kein Platz', async () => {
+      spielStand = new BehaviorSubject<any>(stand('rangliste'));
+      punkte = new BehaviorSubject<number | null>(40);
+      ranglisteLaden = jasmine.createSpy('ranglisteLaden').and.returnValue(of({ teilnehmen: true, rangliste: null }));
+      await erstellen([beitrag()]);
+
+      expect(album().ranglistenPlatz).toBeNull();
+    });
   });
 
   it('laedt nach dem Ändern still nach und laesst das Album stehen', async () => {
@@ -462,76 +585,10 @@ describe('MeineBeitraegeComponent', () => {
     expect(fixture.nativeElement.querySelector('.beitraege-leer')).toBeNull();
   });
 
-  describe('Platz der Spielgefühl-Karte (Rundgang 28.11.)', () => {
-    /** Nur was die Karte zum Zeichnen braucht; die Inhalte prüft spielgefuehl.component.spec.ts. */
-    function spielgefuehlStand(stufe: string | null): any {
-      return { stufe, mit_anzeigename: null, aktueller_wortlaut: { stufen: [], namenswahl: {} } };
-    }
-
-    function spielgefuehl(): HTMLElement[] {
-      return Array.from(fixture.nativeElement.querySelectorAll('app-spielgefuehl'));
-    }
-
-    it('offene Frage: oben direkt unter dem Deckel, vor Suche und Themen', async () => {
-      spielStand = new BehaviorSubject<any>(spielgefuehlStand(null));
-      await erstellen([beitrag(), beitrag({ id: 'b2' }), beitrag({ id: 'b3' }), beitrag({ id: 'b4' })]);
-
-      expect(spielgefuehl().length).toBe(1);
-      const karte = spielgefuehl()[0];
-      const albumEl = fixture.nativeElement.querySelector('app-album') as HTMLElement;
-      expect(albumEl.contains(karte)).toBeTrue();
-      const deckel = albumEl.querySelector('.deckel')!;
-      expect(deckel.compareDocumentPosition(karte) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      const abschnitt = albumEl.querySelector('.abschnitt, .raster')!;
-      expect(karte.compareDocumentPosition(abschnitt) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    });
-
-    it('beantwortet: unten an der bisherigen Stelle, nach dem Album', async () => {
-      spielStand = new BehaviorSubject<any>(spielgefuehlStand('fuer_mich'));
-      await erstellen([beitrag()]);
-
-      expect(spielgefuehl().length).toBe(1);
-      const albumEl = fixture.nativeElement.querySelector('app-album') as HTMLElement;
-      expect(albumEl.contains(spielgefuehl()[0])).toBeFalse();
-      expect(albumEl.compareDocumentPosition(spielgefuehl()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    });
-
-    it('ohne Beiträge mit offener Frage: oben unter dem Leer-Hinweis', async () => {
-      spielStand = new BehaviorSubject<any>(spielgefuehlStand(null));
-      await erstellen([]);
-
-      expect(spielgefuehl().length).toBe(1);
-      const leer = fixture.nativeElement.querySelector('.beitraege-leer') as HTMLElement;
-      expect(leer.compareDocumentPosition(spielgefuehl()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(fixture.nativeElement.querySelector('.beitraege-leer-knopf').compareDocumentPosition(spielgefuehl()[0]) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
-    });
-
-    it('entsteht nur einmal und erst mit dem Stand, kein Platzwechsel beim Laden', async () => {
-      spielStand = new BehaviorSubject<any>(undefined);
-      await erstellen([beitrag()]);
-      expect(spielgefuehl().length).toBe(0);
-
-      spielStand.next(spielgefuehlStand(null));
-      fixture.detectChanges();
-      expect(spielgefuehl().length).toBe(1);
-      expect((fixture.nativeElement.querySelector('app-album') as HTMLElement).contains(spielgefuehl()[0])).toBeTrue();
-    });
-
-    it('springt nicht: eine Antwort oben lässt die Karte für diesen Besuch oben', async () => {
-      spielStand = new BehaviorSubject<any>(spielgefuehlStand(null));
-      await erstellen([beitrag()]);
-      spielStand.next(spielgefuehlStand('aus'));
-      fixture.detectChanges();
-
-      expect(spielgefuehl().length).toBe(1);
-      expect((fixture.nativeElement.querySelector('app-album') as HTMLElement).contains(spielgefuehl()[0])).toBeTrue();
-    });
-  });
-
   describe('Meine Aussagen (#760)', () => {
     function reiter(): string[] {
       return Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]')).map(
-        (el) => (el as HTMLElement).textContent!.trim(),
+        (el) => (el as HTMLElement).getAttribute('aria-label')!,
       );
     }
 

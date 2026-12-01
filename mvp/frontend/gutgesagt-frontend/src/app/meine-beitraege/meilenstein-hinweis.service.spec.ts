@@ -238,14 +238,14 @@ describe('MeilensteinHinweisService (#351)', () => {
     });
   }));
 
-  it('führt mit "Ansehen" zu Meine Beiträge', fakeAsync(() => {
+  it('führt mit "Ansehen" zu den Meilensteinen auf „Fortschritt“', fakeAsync(() => {
     meilensteine = [meilenstein('einwurf-1', true)];
 
     dienst().pruefen();
     tick(SAMMELN_MS);
     aktion.next();
 
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/contributions');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/fortschritt?tab=meilensteine');
   }));
 
   it('fragt ohne Speicher oder ohne Konto gar nicht erst', fakeAsync(() => {

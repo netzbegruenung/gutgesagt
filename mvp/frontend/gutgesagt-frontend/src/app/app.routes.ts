@@ -116,6 +116,14 @@ export const routes: Routes = [
         data: { parent: '/search' }
     },
     {
+        // Spielgefuehl, Meilensteine, Punkte und Rangliste als eigene Seite (Sebastian 01.12.);
+        // ?tab= waehlt den Reiter (FORTSCHRITT_TAB_PARAM).
+        path: 'fortschritt',
+        loadComponent: () => import('./fortschritt/fortschritt.component').then(m => m.FortschrittComponent),
+        canActivate: [AuthGuard],
+        data: { parent: '/search' }
+    },
+    {
         // Die Varianten eines Beitrags (#356), Ziel von "N Varianten" an der Karte;
         // auch fuer Besucher, die die Karte in der Suche sehen.
         path: 'varianten/:id',

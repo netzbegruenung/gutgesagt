@@ -1,13 +1,17 @@
 <div class="component-box">
     <!-- Tab-Muster nach WAI-ARIA: ein Tab-Stopp, Pfeiltasten wechseln den Tab -->
-    <div class="tabs" role="tablist" [attr.aria-label]="tabsName" (keydown)="tabTaste($event)">
+    <div class="tabs" role="tablist" [attr.aria-label]="tabsName" (keydown)="tabTaste($event)"
+         [style.--tab-anzahl]="tabs.length">
+        <!-- Kurz beschriftet, damit alle Reiter auch bei 360 px ganz zu sehen sind (Sebastian 01.12.);
+             vorgelesen wird der volle Name („Meine Einwürfe“), der den sichtbaren enthält (WCAG 2.5.3) -->
         <button *ngFor="let eintrag of tabs" type="button" role="tab" class="tab"
                 [id]="'meine-tab-' + eintrag.wert"
                 [attr.aria-controls]="'meine-bereich-' + eintrag.wert"
+                [attr.aria-label]="eintrag.name"
                 [class.aktiv]="aktiverTab === eintrag.wert"
                 [attr.aria-selected]="aktiverTab === eintrag.wert"
                 [attr.tabindex]="aktiverTab === eintrag.wert ? 0 : -1"
-                (click)="tabWaehlen(eintrag.wert)">{{ eintrag.name }}</button>
+                (click)="tabWaehlen(eintrag.wert)">{{ eintrag.kurz }}</button>
     </div>
 
     <div id="meine-bereich-beitraege" role="tabpanel" aria-labelledby="meine-tab-beitraege"
@@ -30,7 +34,7 @@
 
             <ng-container *ngIf="!eintraege.length && !ladefehler">
                 <p class="beitraege-leer">Du hast noch keine Beiträge.</p>
-                <ng-container *ngIf="spielgefuehlOben" [ngTemplateOutlet]="spielgefuehlKarte"></ng-container>
+                <ng-container [ngTemplateOutlet]="spielgefuehlEinladung"></ng-container>
                 <!-- Ein konkreter erster Schritt statt nur "Beitragen" (#645) -->
                 <section *ngIf="unbeantworteteAussagen.length" class="erster-schritt" aria-labelledby="erster-schritt-titel">
                     <h2 id="erster-schritt-titel">Fang mit einer unbeantworteten Aussage an</h2>
@@ -54,10 +58,13 @@
             <app-album *ngIf="eintraege.length"
                        [eintraege]="eintraege"
                        [naechsterMeilenstein]="naechsterMeilenstein"
+                       [punkte]="punkte"
+                       [ranglistenPlatz]="platz"
+                       [fortschrittPfad]="fortschrittPfad"
                        (aendern)="aendern($event)"
                        (loeschen)="loeschen($event)">
-                <div album-nach-deckel *ngIf="spielgefuehlOben" class="spielgefuehl-oben">
-                    <ng-container [ngTemplateOutlet]="spielgefuehlKarte"></ng-container>
+                <div album-nach-deckel>
+                    <ng-container [ngTemplateOutlet]="spielgefuehlEinladung"></ng-container>
                 </div>
             </app-album>
         </div>
@@ -66,23 +73,24 @@
              mit Not-Aus, ohne Anmeldung und ohne Einträge leer. Auch ohne eigene Beiträge. -->
         <app-zuletzt-genutzt></app-zuletzt-genutzt>
 
-        <!-- Spielgefuehl als eine Einstellung in drei Stufen; ohne Schalter spielgefuehl_buehne leer.
-             Offene Frage oben unter dem Deckel, beantwortet hier unten (spielgefuehlOben). -->
-        <ng-container *ngIf="spielgefuehlBereit && (!spielgefuehlOben || ladefehler)" [ngTemplateOutlet]="spielgefuehlKarte"></ng-container>
-        <ng-template #spielgefuehlKarte><app-spielgefuehl></app-spielgefuehl></ng-template>
+        <!-- Spielgefuehl aus oder noch offen: eine kleine Zeile zur Wahl auf der Seite „Fortschritt“
+             (Sebastian 01.12.); die Wahl selbst und ihr Wortlaut stehen nur dort -->
+        <ng-template #spielgefuehlEinladung>
+            <p *ngIf="spielgefuehlEinladen" class="spielgefuehl-einladung" data-testid="spielgefuehl-einladung">
+                <mat-icon aria-hidden="true">emoji_events</mat-icon>
+                <span>Punkte, Meilensteine und Rangliste? <a [routerLink]="fortschrittPfad">Spielgefühl einschalten</a></span>
+            </p>
+        </ng-template>
 
-        <!-- Widerruf jederzeit (Art. 7 Abs. 3 DSGVO), auch wenn die Spielgefühl-Karte leer ist (Schalter aus):
-             je gespeicherter Einwilligung eine Zeile „Ausschalten“; ohne gespeichertes Ja leer -->
-        <app-widerrufbar [ebene]="2" [karte]="true" [spielgefuehlKarteDaneben]="true" [punkteHaekchenDaneben]="false"></app-widerrufbar>
-
-        <!-- Nur fuer die Person selbst; bei ausgeschalteten Punkten leer (#352) -->
-        <app-punkte></app-punkte>
-
-        <!-- Nur fuer die Person selbst; ohne Meilensteine (Punkte aus, keine Einwilligung) leer (#351) -->
-        <app-meilensteine></app-meilensteine>
-
-        <!-- Rangliste der Saison mit eigener Einwilligung; ohne Schalter leer (#793) -->
-        <app-rangliste></app-rangliste>
+        <!-- Widerruf jederzeit (Art. 7 Abs. 3 DSGVO), auch wenn die Schalter aus sind: je
+             gespeicherter Einwilligung eine Zeile „Ausschalten“; ohne gespeichertes Ja leer.
+             Die Spielgefühl-Karte steht seit 01.12. auf „Fortschritt“, hier deshalb mit Spielgefühl-Zeile. -->
+        <!-- Der Wortlaut der Spielgefühl-Einwilligung nennt „Meine Beiträge“ als Ort zum Ändern: bis zu
+             einem neuen Wortlaut (Jura) steht der Weg dorthin auch hier -->
+        <p *ngIf="spielgefuehlAn" class="spielgefuehl-aendern" data-testid="spielgefuehl-aendern">
+            <a [routerLink]="einstellungenPfad" fragment="spielgefuehl">Spielgefühl ändern</a>
+        </p>
+        <app-widerrufbar [ebene]="2" [karte]="true" [punkteHaekchenDaneben]="false"></app-widerrufbar>
 
         <!-- Nur fuer die Person selbst; ohne Schalter teams fehlt die Karte (Glossar "Team") -->
         <app-meine-teams></app-meine-teams>

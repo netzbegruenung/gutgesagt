@@ -102,4 +102,19 @@ describe('RouteConfigService', () => {
     expect(config.mobilePageTitle).toBe('Gespeichert');
     expect(config.showBackButton).toBeTrue();
   });
+
+  // Sebastian 01.12.: Reiter kurz beschriftet, der Kopf nennt den vollen Namen
+  it('nennt „Meine Beiträge“ nach dem gewählten Reiter', () => {
+    expect(service.getRouteConfig('/contributions').pageTitle).toBe('Meine Beiträge');
+    expect(service.getRouteConfig('/contributions?tab=einwuerfe').pageTitle).toBe('Meine Einwürfe');
+    expect(service.getRouteConfig('/contributions?tab=aussagen').pageTitle).toBe('Meine Aussagen');
+    expect(service.getRouteConfig('/contributions?tab=gemerkt').pageTitle).toBe('Gemerkt');
+    expect(service.getRouteConfig('/contributions?tab=unbekannt').pageTitle).toBe('Meine Beiträge');
+  });
+
+  it('nennt die Seite „Fortschritt“ beim Namen, mit Pfeil', () => {
+    const config = service.getRouteConfig('/fortschritt?tab=punkte');
+    expect(config.pageTitle).toBe('Fortschritt');
+    expect(config.showBackButton).toBeTrue();
+  });
 });

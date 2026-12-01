@@ -1,0 +1,48 @@
+/* Tabs: shared/tabs.css; hier drei gleich breite Reiter in einer Zeile */
+.tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: var(--spacing-md) 0;
+}
+
+.spielgefuehl-aendern {
+  margin: var(--spacing-sm) 0 0;
+  text-align: right;
+  font-size: 14px;
+}
+
+.spielgefuehl-aendern a,
+.rangliste-hinweis a {
+  color: var(--akzent-schrift);
+  font-weight: 600;
+}
+
+.rangliste-hinweis {
+  margin: var(--spacing-md) 0;
+}
+
+/* Neuer Meilenstein, noch nicht angezeigt: ein Punkt am Reiter, dezent pulsierend */
+.reiter-neu {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  vertical-align: super;
+  border-radius: 50%;
+  background: var(--akzent-tanne);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reiter-neu {
+    animation: reiter-neu-puls 1.8s ease-out infinite;
+  }
+}
+
+@keyframes reiter-neu-puls {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--akzent-tanne) 60%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--akzent-tanne) 0%, transparent);
+  }
+}

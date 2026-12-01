@@ -30,12 +30,14 @@ const BESUCHER_SEITEN = [
   '/contributions',
 ];
 
-/** Seiten fuer Angemeldete: Startseite, Meine Beitraege (Punkte, Rangliste, Teams), Einstellungen. */
+/** Seiten fuer Angemeldete: Startseite, Meine Beitraege (Teams), Fortschritt (Punkte, Rangliste), Einstellungen. */
 const ANGEMELDET_SEITEN = [
   '/search',
   '/search?k=sticker',
   `/result?searchQuery=${encodeURIComponent('Windräder töten Vögel')}`,
   '/contributions',
+  '/fortschritt',
+  '/fortschritt?tab=meilensteine',
   '/garten',
   '/konter-probe',
   '/hier-fehlt-eine-antwort',

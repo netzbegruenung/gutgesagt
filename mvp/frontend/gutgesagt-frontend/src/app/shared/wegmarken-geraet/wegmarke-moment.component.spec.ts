@@ -39,7 +39,7 @@ describe('WegmarkeMomentComponent (Neugier befriedigt, 28.11.2026)', () => {
     expect(element.querySelector('.wegmarke-moment')).toBeNull();
   });
 
-  it('zeigt den Moment mit Keim, ohne Ton; gemerkt mit Link zu „Meine Beiträge“', () => {
+  it('zeigt den Moment mit Keim, ohne Ton; gemerkt mit Link zu den Meilensteinen auf „Fortschritt“', () => {
     const element = erstellen();
     moment.set({ wegmarke: WEGMARKEN_GERAET['neugier-1'], gemerkt: true });
     fixture.detectChanges();
@@ -50,7 +50,9 @@ describe('WegmarkeMomentComponent (Neugier befriedigt, 28.11.2026)', () => {
     expect(status.querySelector('button, a')).toBeNull();
     expect(element.querySelector('app-feier-keim')).not.toBeNull();
     expect(element.querySelector('h2')?.textContent?.trim()).toBe('Neugier befriedigt');
-    expect(element.querySelector('.wegmarke-moment-gemerkt a')?.textContent?.trim()).toBe('Meine Beiträge');
+    const link = element.querySelector('.wegmarke-moment-gemerkt a')!;
+    expect(link.textContent?.trim()).toBe('Fortschritt');
+    expect(link.getAttribute('href')).toBe('/fortschritt?tab=meilensteine');
     expect(ton).not.toHaveBeenCalled();
   });
 

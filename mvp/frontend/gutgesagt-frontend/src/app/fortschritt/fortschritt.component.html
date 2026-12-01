@@ -1,0 +1,47 @@
+<div class="component-box fortschritt">
+    <!-- Spielgefuehl aus oder offen: die Wahl oben; ohne Schalter spielgefuehl_buehne leer -->
+    <app-spielgefuehl *ngIf="wahlZeigen" modus="frage"></app-spielgefuehl>
+
+    <ng-container *ngIf="reiterAn">
+        <!-- Spielgefuehl an: die Wahl liegt in den Datenschutz-Einstellungen (Sebastian 01.12.) -->
+        <p *ngIf="!wahlOben && stand" class="spielgefuehl-aendern">
+            <a [routerLink]="einstellungenPfad" [fragment]="spielgefuehlAnker" data-testid="spielgefuehl-aendern">Spielgefühl ändern</a>
+        </p>
+
+        <!-- Tab-Muster nach WAI-ARIA: ein Tab-Stopp, Pfeiltasten wechseln den Tab -->
+        <div class="tabs" role="tablist" aria-label="Fortschritt" (keydown)="tabTaste($event)">
+            <button *ngFor="let eintrag of tabs" type="button" role="tab" class="tab"
+                    [id]="'fortschritt-tab-' + eintrag.wert"
+                    [attr.aria-controls]="'fortschritt-bereich-' + eintrag.wert"
+                    [attr.aria-label]="pulsiert(eintrag.wert) ? eintrag.name + ', neu' : null"
+                    [class.aktiv]="aktiverTab === eintrag.wert"
+                    [attr.aria-selected]="aktiverTab === eintrag.wert"
+                    [attr.tabindex]="aktiverTab === eintrag.wert ? 0 : -1"
+                    (click)="tabWaehlen(eintrag.wert)">
+                {{ eintrag.name }}<span *ngIf="pulsiert(eintrag.wert)" class="reiter-neu" aria-hidden="true"
+                                         data-testid="meilensteine-neu"></span>
+            </button>
+        </div>
+
+        <div id="fortschritt-bereich-rangliste" role="tabpanel" aria-labelledby="fortschritt-tab-rangliste"
+             [hidden]="aktiverTab !== 'rangliste'">
+            <!-- Bei „Nur fuer mich“ keine Rangliste: nur der Weg dorthin, ohne eigene Frage -->
+            <p *ngIf="ohneRangliste" class="rangliste-hinweis" data-testid="rangliste-hinweis">
+                In der Rangliste stehst du, wenn du beim Spielgefühl „In der Saison-Rangliste mitspielen“ wählst.
+                <a [routerLink]="einstellungenPfad" [fragment]="spielgefuehlAnker">Spielgefühl ändern</a>
+            </p>
+            <!-- Rangliste der Saison mit eigener Einwilligung (#793) -->
+            <app-rangliste *ngIf="!ohneRangliste && offen('rangliste')"></app-rangliste>
+        </div>
+        <div id="fortschritt-bereich-punkte" role="tabpanel" aria-labelledby="fortschritt-tab-punkte"
+             [hidden]="aktiverTab !== 'punkte'">
+            <!-- Nur fuer die Person selbst; laedt hinter einem anderen Reiter nicht nach (#352) -->
+            <app-punkte *ngIf="offen('punkte')"></app-punkte>
+        </div>
+        <div id="fortschritt-bereich-meilensteine" role="tabpanel" aria-labelledby="fortschritt-tab-meilensteine"
+             [hidden]="aktiverTab !== 'meilensteine'">
+            <!-- Erst beim Oeffnen geladen: Das gilt als „gesehen“ fuer die Meilenstein-Hinweise (#351) -->
+            <app-meilensteine *ngIf="offen('meilensteine')"></app-meilensteine>
+        </div>
+    </ng-container>
+</div>

@@ -6,7 +6,7 @@ import { debounceTime, map, switchMap } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
 import { Meilenstein, UsageTrackingService } from '../services/usage-tracking.service';
-import { ROUTES } from '../shared/constants/app.constants';
+import { FORTSCHRITT_TAB_PARAM, ROUTES } from '../shared/constants/app.constants';
 import { MEILENSTEIN_MERKER } from '../shared/geraetespeicher-schalter';
 import { gesehenMerken, merkerEntfernen, merkerLesen } from './meilenstein-merker';
 import { IconSnackbarComponent } from '../shared/components/icon-snackbar/icon-snackbar.component';
@@ -35,7 +35,7 @@ export function meilensteinText(neu: Meilenstein[]): string {
  * gelöscht (anmeldung); ohne Eintrag gilt alles schon Erreichte still als gesehen:
  * Genannt wird nur, was danach neu dazukommt. Kein
  * Server-Eintrag, keine Mail, kein Push. Kein Countdown, keine Serie, keine
- * Erinnerung; wer „Meine Beiträge“ öffnet, hat alles gesehen. Ohne eingeschaltete
+ * Erinnerung; wer auf „Fortschritt“ die Meilensteine öffnet, hat alles gesehen. Ohne eingeschaltete
  * Punkte liefert der Server keine Meilensteine, dann passiert hier nichts.
  *
  * Solange MEILENSTEIN_MERKER aus ist (§ 25 TDDDG in Prüfung), gibt es weder Merker noch
@@ -144,7 +144,7 @@ export class MeilensteinHinweisService implements OnDestroy {
     this.anstoesse.next();
   }
 
-  /** Ein Hinweis mit „Ansehen“, das zu Meine Beiträge führt. */
+  /** Ein Hinweis mit „Ansehen“, das zur Seite „Fortschritt“ (Reiter Meilensteine) führt. */
   zeigen(text: string, icon?: string): void {
     this.oeffnen(text, 'Ansehen', ANZEIGEDAUER_MS, icon)
       .onAction()
@@ -166,6 +166,6 @@ export class MeilensteinHinweisService implements OnDestroy {
   }
 
   ansehen(): void {
-    this.router.navigateByUrl(ROUTES.MEINE_BEITRAEGE);
+    this.router.navigateByUrl(`${ROUTES.FORTSCHRITT}?${FORTSCHRITT_TAB_PARAM}=meilensteine`);
   }
 }

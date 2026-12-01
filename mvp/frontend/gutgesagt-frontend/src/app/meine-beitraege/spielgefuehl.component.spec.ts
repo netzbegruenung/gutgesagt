@@ -176,7 +176,7 @@ describe('SpielgefuehlComponent', () => {
     expect(knopf('wechsel-rangliste')).not.toBeNull();
   });
 
-  it('übernimmt den frisch geladenen Stand von „Meine Beiträge“ ohne zweiten Abruf', () => {
+  it('übernimmt einen schon geladenen Stand ohne zweiten Abruf', () => {
     TestBed.inject(SpielgefuehlService).melden(stand({ stufe: 'aus' }));
     erstellen();
 
@@ -350,5 +350,40 @@ describe('SpielgefuehlComponent', () => {
     fixture.detectChanges();
     expect(knopf('stufe-aus')).not.toBeNull();
     expect(budget.gezeigt).toHaveBeenCalledWith('punkte');
+  });
+
+  describe('modus (Sebastian 01.12.)', () => {
+    function mitModus(modus: 'frage' | 'stand'): void {
+      fixture = TestBed.createComponent(SpielgefuehlComponent);
+      fixture.componentRef.setInput('modus', modus);
+      http = TestBed.inject(HttpTestingController);
+      fixture.detectChanges();
+    }
+
+    it('frage: fragt auf „Fortschritt“ ohne Budget, und zählt dort nicht ins Budget', () => {
+      faellig = false;
+      mitModus('frage');
+      laden(stand());
+
+      expect(knopf('stufe-aus')).not.toBeNull();
+      expect(budget.moment).not.toHaveBeenCalled();
+      expect(budget.gezeigt).not.toHaveBeenCalled();
+    });
+
+    it('stand: fragt nie', () => {
+      mitModus('stand');
+      laden(stand());
+
+      expect(el().querySelector('[data-testid="spielgefuehl"]')).toBeNull();
+      expect(budget.moment).not.toHaveBeenCalled();
+    });
+
+    it('stand: zeigt die gespeicherte Wahl mit „Aus“', () => {
+      mitModus('stand');
+      laden(stand({ stufe: 'fuer_mich' }));
+
+      expect(el().querySelector('[data-testid="spielgefuehl"]')!.classList).toContain('spielgefuehl--stand');
+      expect(knopf('wechsel-aus')).not.toBeNull();
+    });
   });
 });

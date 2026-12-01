@@ -154,6 +154,60 @@ describe('AlbumComponent', () => {
       expect(el().querySelector('[data-testid="beitraege-gross"]')).toBeNull();
       expect(text('[data-testid="zahl-genutzt"]')).toContain('6×');
     });
+
+    describe('Punkte als vierte Zahl (Sebastian 01.12.)', () => {
+      function mitPunkte(punkte: number | null, platz: number | null, meilenstein: Meilenstein | null = MEILENSTEIN, nutzung = true): void {
+        fixture = TestBed.createComponent(AlbumComponent);
+        fixture.componentRef.setInput('eintraege', viele(4, (i) => ({ usage_count: nutzung ? i : 0 })));
+        fixture.componentRef.setInput('naechsterMeilenstein', meilenstein);
+        fixture.componentRef.setInput('punkte', punkte);
+        fixture.componentRef.setInput('ranglistenPlatz', platz);
+        fixture.componentRef.setInput('fortschrittPfad', '/fortschritt');
+        fixture.detectChanges();
+      }
+      const kachel = (): HTMLAnchorElement | null => el().querySelector('[data-testid="zahl-punkte"]');
+
+      it('ohne Punkte (Spielgefühl aus) keine Kachel', () => {
+        mitPunkte(null, null);
+
+        expect(kachel()).toBeNull();
+        expect(alle('.zahlen > .zahl').length).toBe(3);
+      });
+
+      it('führt als Link zum Reiter Punkte auf „Fortschritt“', () => {
+        mitPunkte(42, null);
+
+        expect(alle('.zahlen > .zahl').length).toBe(4);
+        expect(kachel()!.querySelector('.zahl-wert')!.textContent!.trim()).toBe('42');
+        expect(kachel()!.querySelector('.zahl-name')!.textContent!.replace('chevron_right', '').trim()).toBe('Punkte');
+        expect(kachel()!.getAttribute('href')).toBe('/fortschritt?tab=punkte');
+        expect(kachel()!.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
+      });
+
+      it('nennt den Platz, wenn die Rangliste sichtbar ist, und „Punkt“ in der Einzahl', () => {
+        mitPunkte(1, 7);
+
+        expect(kachel()!.querySelector('.zahl-name')!.textContent!.replace('chevron_right', '').trim()).toBe('Punkt · Platz 7');
+      });
+
+      it('steht auch, wenn die Beiträge gross stehen (ohne Zahlenreihe)', () => {
+        mitPunkte(5, null, null, false);
+
+        expect(el().querySelector('.zahlen')).toBeNull();
+        expect(kachel()).not.toBeNull();
+      });
+
+      it('bleibt bei 390 px in einer Zeile mit den anderen Zahlen', () => {
+        mitPunkte(1234, 12);
+        el().style.display = 'block';
+        el().style.width = '358px';
+        document.body.appendChild(el());
+
+        const oben = new Set(alle('.zahlen > .zahl').map((z) => z.offsetTop));
+        expect(oben.size).toBe(1);
+        el().remove();
+      });
+    });
   });
 
   describe('Suche', () => {

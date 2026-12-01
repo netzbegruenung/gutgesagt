@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Input,
   OnInit,
   QueryList,
   ViewChild,
@@ -51,7 +52,8 @@ export const NICHT_ANGEBOTEN_TEXT: Partial<Record<SpielgefuehlStufe, string>> = 
 const NICHT_ANGEBOTEN_STANDARD = 'Deine Wahl wird gerade nicht angeboten. Du kannst sie hier ändern.';
 
 /**
- * Spielgefühl als eine Einstellung in „Meine Beiträge“ (Schalter `spielgefuehl_buehne`,
+ * Spielgefühl als eine Einstellung (Schalter `spielgefuehl_buehne`, seit 01.12. auf der Seite
+ * „Fortschritt“ bzw. in den Datenschutz-Einstellungen,
  * GLOSSARY.md „Spielgefühl“): eine Frage mit drei gleich großen Knöpfen ohne
  * Vorauswahl, Gemeinschaft zuerst (In der Saison-Rangliste mitspielen, Nur für mich,
  * Aus). Der Wortlaut kommt unverändert vom Server.
@@ -79,6 +81,15 @@ const NICHT_ANGEBOTEN_STANDARD = 'Deine Wahl wird gerade nicht angeboten. Du kan
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SpielgefuehlComponent implements OnInit {
+  /**
+   * Wann die offene Frage steht (Sebastian 01.12.):
+   * - ``budget``: nach dem Einwilligungs-Budget wie bisher.
+   * - ``frage``: immer, solange keine Antwort gespeichert ist: auf der Seite „Fortschritt“,
+   *   die die Person selbst geöffnet hat. Das zählt nicht ins Budget.
+   * - ``stand``: nie; nur eine gespeicherte Wahl mit „Ändern“ (Datenschutz-Einstellungen,
+   *   wohin die Wahl wandert, sobald das Spielgefühl an ist).
+   */
+  @Input() modus: 'budget' | 'frage' | 'stand' = 'budget';
   stand: SpielgefuehlStand | null = null;
   /** Heraufstufen aus dem Stand: Frage mit Wortlaut offen. */
   frageOffen = false;
@@ -108,7 +119,7 @@ export class SpielgefuehlComponent implements OnInit {
   private momentGeladen = false;
 
   ngOnInit(): void {
-    // Hat „Meine Beiträge“ den Stand gerade frisch geladen (um den Platz der Karte zu wählen),
+    // Ist der Stand schon geladen (etwa von der Navigation für das Punkte-Abzeichen),
     // gilt er sofort und ohne zweiten Abruf; sonst lädt die Karte selbst gleich.
     let bekannt = false;
     this.service.stand$.pipe(take(1)).subscribe((stand) => {
@@ -138,6 +149,11 @@ export class SpielgefuehlComponent implements OnInit {
       this.entscheiden();
       this.cdr.markForCheck();
     });
+    this.destroyRef.onDestroy(() => abo.unsubscribe());
+    // Das Budget fragt nur, wer nach ihm fragt (modus budget).
+    if (this.modus !== 'budget') {
+      return;
+    }
     const momentAbo = this.budget.moment().subscribe((moment) => {
       this.moment = moment;
       this.momentGeladen = true;
@@ -150,7 +166,6 @@ export class SpielgefuehlComponent implements OnInit {
       this.cdr.markForCheck();
     });
     this.destroyRef.onDestroy(() => {
-      abo.unsubscribe();
       momentAbo.unsubscribe();
       gewinnAbo.unsubscribe();
     });
@@ -162,6 +177,9 @@ export class SpielgefuehlComponent implements OnInit {
    * die Seite in diesem Besuch nicht: Die Grenzen lassen sich dann nicht prüfen.
    */
   private entscheiden(): void {
+    if (this.modus !== 'budget') {
+      return;
+    }
     if (!this.momentGeladen || !this.stand || this.stand.stufe !== null) {
       return;
     }
@@ -181,7 +199,8 @@ export class SpielgefuehlComponent implements OnInit {
     if (!this.stand) {
       return false;
     }
-    return this.frageOffen || (this.stand.stufe === null && this.budgetFrei);
+    const offen = this.modus === 'frage' || (this.modus === 'budget' && this.budgetFrei);
+    return this.frageOffen || (this.stand.stufe === null && offen);
   }
 
   /** Die drei Stufen in der Reihenfolge vom Server: Gemeinschaft zuerst. */
