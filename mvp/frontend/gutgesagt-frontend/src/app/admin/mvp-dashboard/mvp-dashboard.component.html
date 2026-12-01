@@ -57,7 +57,7 @@
       </mat-card-content>
     </mat-card>
 
-    <!-- 3. Content Created This Week -->
+    <!-- 3. Neue Kommentare, wie der Zuwachs auf der Startseite -->
     <mat-card class="metric-card">
       <mat-card-header>
         <mat-card-title>
@@ -65,7 +65,7 @@
           Neue Kommentare, letzte 7 Tage
           <!-- Antippbar: Auf Touch gibt es kein Hovern, der Tipp zeigt die Erklaerung -->
           <button type="button" class="info-icon" #tipp3="matTooltip"
-                  matTooltip="Kommentare, die in den letzten 7 Tagen sichtbar dazugekommen sind, ob selbst geschrieben oder eingespielt. Dieselbe Zählung wie „neu diese Woche“ auf der Startseite, hier genau und ohne Abrunden. Gesperrte und gelöschte zählen nicht."
+                  matTooltip="Kommentare, die in den letzten 7 Tagen sichtbar dazugekommen sind, ob in der App geschrieben oder per Importskript angelegt. Dieselbe Zählung wie „neu diese Woche“ auf der Startseite, hier genau und ohne Abrunden. Gesperrte und gelöschte zählen nicht."
                   matTooltipPosition="right" (click)="tipp3.toggle()" aria-label="So wird gezählt: Neue Kommentare, letzte 7 Tage">
             <mat-icon aria-hidden="true">info_outline</mat-icon>
           </button>
@@ -111,7 +111,7 @@
           Nutzungen im Verlauf
           <!-- Antippbar: Auf Touch gibt es kein Hovern, der Tipp zeigt die Erklaerung -->
           <button type="button" class="info-icon" #tipp4="matTooltip"
-                  matTooltip="Eine Nutzung ist ein Kopieren oder Teilen eines Beitrags. Neue oder eingespielte Beiträge und Suchen zählen hier nicht, deshalb kann die Zahl bei vielen neuen Kommentaren 0 sein. Oben, wie oft Beiträge insgesamt genutzt wurden, darunter die Nutzungen der letzten 7 Tage und der 7 Tage davor. Der Trend vergleicht beide: steigend (+10%), fallend (-10%) oder stabil. Die Kalenderwochen stehen in der Bilanz."
+                  matTooltip="Eine Nutzung ist ein Kopieren oder Teilen eines Beitrags durch eine andere Person als seinen Autor. Neue Beiträge und Suchen zählen hier nicht, deshalb können die letzten 7 Tage auch bei vielen neuen Kommentaren 0 zeigen. Oben, wie oft Beiträge insgesamt genutzt wurden, darunter die Nutzungen der letzten 7 Tage und der 7 Tage davor. Der Trend vergleicht beide: steigend (+10%), fallend (-10%) oder stabil. Die Kalenderwochen stehen in der Bilanz."
                   matTooltipPosition="right" (click)="tipp4.toggle()" aria-label="So wird gezählt: Nutzungen im Verlauf">
             <mat-icon aria-hidden="true">info_outline</mat-icon>
           </button>

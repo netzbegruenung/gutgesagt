@@ -32,7 +32,6 @@ def service():
         service = MetricsService()
     service.get_daily_active_users = lambda: 3
     service.get_searches_per_user = lambda days: {"average": 1.5}
-    service.get_content_created_per_week = lambda weeks: [{"content_created": 4}]
     service.get_usage_counter_trend = lambda weeks: [
         {"usage_count": 9},
         {"usage_count": 2},
@@ -54,6 +53,8 @@ def test_get_mvp_dashboard_metrics_ohne_zielwerte(service):
     assert metrics["usage_counter_current_week"] == 9
     assert metrics["usage_counter_previous_week"] == 2
     assert metrics["usage_counter_total"] == 42
+    # Die neuen Kommentare ergaenzt der Endpunkt aus Qdrant (api/v1/metrics.py)
+    assert "content_created_this_week" not in metrics
 
 
 def _service(startkonten: frozenset):

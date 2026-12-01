@@ -83,7 +83,7 @@ class MVPMetricsResponse(BaseModel):
     searches_per_user: float
     # Neue sichtbare Kommentare der letzten 7 Tage, dieselbe Zaehlung wie der Zuwachs
     # auf der Startseite, aber genau und ohne Schwelle; None, wenn Qdrant nicht
-    # antwortet. Bis v1.0.1 zaehlte das Feld Beitraege, die zum ersten Mal genutzt
+    # antwortet. Bis v1.0.2 zaehlte das Feld Beitraege, die zum ersten Mal genutzt
     # wurden (usage_tracking.first_used), und blieb deshalb bei 0, obwohl viele
     # neue Kommentare dazukamen.
     content_created_this_week: Optional[int]
@@ -219,13 +219,16 @@ async def _zuwachs(content_repository) -> Optional[ZuwachsResponse]:
         return None
 
 
-async def _neue_kommentare(content_repository) -> Optional[int]:
+async def _neue_kommentare(settings) -> Optional[int]:
     """
     Genaue Zahl neuer sichtbarer Kommentare der letzten sieben Tage fuer das
     Admin-Dashboard: dieselbe Abfrage wie der Zuwachs auf der Startseite (_zuwachs),
     ohne Schwelle und ohne Zeitpunkte. Ein Fehler liefert None statt einer falschen 0.
     """
     try:
+        content_repository = QdrantRepositoryFactory().create_content_repository(
+            settings
+        )
         neu, _ = await content_repository.angelegt_seit(
             zeitraum_beginn(datetime.now(timezone.utc)),
             (ContentType.COMMENTARY.value,),
@@ -324,19 +327,14 @@ async def get_mvp_dashboard_metrics(
 ):
     """
     Get comprehensive MVP dashboard metrics, without goals: daily active users,
-    searches per user, content created this week, usage counter and the "War
+    searches per user, new comments of the last 7 days, usage counter and the "War
     hilfreich" rate. The weekly figures of the Bilanz are at /bilanz.
     """
     try:
         logger.info("Fetching MVP dashboard metrics")
         metrics_service = get_metrics_service()
         metrics = metrics_service.get_mvp_dashboard_metrics()
-        content_repository = QdrantRepositoryFactory().create_content_repository(
-            settings
-        )
-        metrics["content_created_this_week"] = await _neue_kommentare(
-            content_repository
-        )
+        metrics["content_created_this_week"] = await _neue_kommentare(settings)
         return MVPMetricsResponse(**metrics)
     except Exception as e:
         logger.error(

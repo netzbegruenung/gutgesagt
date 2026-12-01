@@ -86,7 +86,7 @@ class MetricsService:
         """
         Beitraege, die in der Woche zum ersten Mal genutzt wurden (first_used in
         usage_tracking), je Woche. Das sind nicht die neu angelegten Beitraege: Das
-        Dashboard zaehlt die seit v1.0.2 wie die Startseite aus Qdrant
+        Dashboard zaehlt die wie die Startseite aus Qdrant
         (api/v1/metrics.py, _neue_kommentare).
 
         Args:

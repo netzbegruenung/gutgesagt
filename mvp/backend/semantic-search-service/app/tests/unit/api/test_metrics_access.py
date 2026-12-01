@@ -309,7 +309,7 @@ class TestGetMetricsZuwachs:
 
 class TestDashboardNeueKommentare:
     """
-    "Neue Inhalte diese Woche" im Admin-Dashboard: bis v1.0.1 zaehlte das Feld
+    "Neue Inhalte diese Woche" im Admin-Dashboard: bis v1.0.2 zaehlte das Feld
     Beitraege, die zum ersten Mal genutzt wurden (usage_tracking.first_used), und
     zeigte 0, waehrend die Startseite 317 neue Kommentare meldete. Seitdem dieselbe
     Qdrant-Abfrage wie der Zuwachs, genau und ohne Schwelle.
