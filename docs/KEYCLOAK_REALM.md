@@ -140,7 +140,8 @@ das Formular im gelben Band.
 | `login/info.ftl` | Zwischenseite der Aktions-Links ohne doppelten Titel; sonst wie bei Keycloak |
 | `login/messages/messages_de.properties` | Seitentexte in Du-Form |
 | `email/html/template.ftl` | Rahmen der HTML-Mails (Name als Text, Schlagzeile, Band mit Knopf, Fuß) |
-| `email/html/executeActions.ftl`, `password-reset.ftl` | Einladung („Passwort festlegen“) und „Passwort vergessen“ mit Knopf; die übrigen Mails und alle Textfassungen kommen von Keycloak |
+| `email/html/executeActions.ftl`, `password-reset.ftl` | Einladung („Passwort festlegen“) und „Passwort vergessen“ mit Knopf; die übrigen Mails kommen von Keycloak |
+| `email/text/executeActions.ftl`, `password-reset.ftl` | Textfassung dieser beiden Mails mit derselben Anrede wie im HTML („Hallo Alex,“, ohne Vorname „Hallo,“) |
 | `email/messages/messages_de.properties` | Mailtexte in Du-Form (Betreff, Textfassung, Knopf und Absätze) |
 
 `login/login.ftl` und `login/info.ftl` sind Kopien der Vorlagen von keycloak.v2 mit je einer

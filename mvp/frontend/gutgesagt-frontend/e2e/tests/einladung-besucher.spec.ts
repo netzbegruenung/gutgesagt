@@ -109,7 +109,8 @@ test('Login-Seite: Einladung einlösen, Link einfügen, Konto anlegen', async ({
   await page.getByLabel('Nachname').fill('Muster');
   await mail.fill('neu@example.org');
   await page.getByRole('button', { name: 'Konto anlegen' }).click();
-  await expect(page.locator('app-einladung')).toContainText('Schau in dein Postfach');
+  // Sichtbar als Überschrift, nicht nur in der Live-Region für Screenreader
+  await expect(page.getByRole('heading', { name: 'Schau in dein Postfach.' })).toBeVisible();
   expect(stand.einloesen).toEqual([{ code: 'E2eCode_123', email: 'neu@example.org', vorname: 'Erika', nachname: 'Muster' }]);
 
   // Leere Seite ohne horizontales Scrollen bei 360 px
