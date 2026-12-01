@@ -21,6 +21,14 @@
     color: var(--fehler);
 }
 
+/* Nicht das Grüne Netz (01.12.): vor den Feldern, damit man es vor dem Eintippen liest */
+.nicht-gruenes-netz {
+    margin: 0 0 20px;
+    color: var(--akzent-schrift);
+    font-weight: 600;
+    line-height: 1.5;
+}
+
 .passwort-vergessen {
     margin-top: 24px;
     color: var(--text-leise);

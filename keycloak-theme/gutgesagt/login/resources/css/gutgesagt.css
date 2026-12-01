@@ -176,6 +176,7 @@ a:not(.pf-v5-c-button) { text-decoration: underline; }
   --gg-auf-kopf-knopf: #ffffff; /* --knopf-auf-band-schrift */
   --gg-kopf-leise: #666666;     /* Hinweiszeile im Band, 5,34:1 auf #f6ff7c */
   --gg-feld: #ffffff;           /* Felder im Band */
+  --gg-kasten: #ffffff;         /* Hinweiskasten im Band (login.ftl) */
   --gg-knopf-radius: 6px;       /* Suchen-Knopf der Startseite: eckig, keine Pille */
   --gg-spalte: 560px;           /* Breite von Formular und Knopf im Band */
 }
@@ -186,6 +187,7 @@ a:not(.pf-v5-c-button) { text-decoration: underline; }
   --gg-auf-kopf-knopf: #121312;
   --gg-kopf-leise: #c4c5c6;     /* 9,42:1 auf #18212a */
   --gg-feld: #1b2125;
+  --gg-kasten: #26313a;         /* hebt sich vom Band #18212a ab; Text #ededee darauf 11,6:1 */
 }
 
 .login-pf body, body#keycloak-bg { background: var(--gg-seite) !important; }
@@ -262,3 +264,14 @@ a:not(.pf-v5-c-button) { text-decoration: underline; }
   #kc-page-title { font-size: 2.125rem; }
   .pf-v5-c-login__main-body { margin-top: 20px; padding-top: 24px; padding-left: 16px; padding-right: 16px; }
 }
+
+/* Hinweiskasten über dem Anmeldeformular (login.ftl): nicht das Grüne Netz. Weiße Fläche im Band,
+   Text in --gg-text (16:1 auf Weiß, dunkel 11,6:1 auf --gg-kasten), Kante links in --gg-kopf-text wie die Meldungen. */
+.gg-nicht-gn {
+  margin: 0 0 24px; padding: 12px 16px; border-radius: 8px;
+  background: var(--gg-kasten); color: var(--gg-text); border-left: 4px solid var(--gg-kopf-text);
+  font-size: 0.9375rem; line-height: 1.45;
+}
+.gg-nicht-gn p { margin: 0; }
+.gg-nicht-gn .gg-nicht-gn-titel { font-weight: 700; color: var(--gg-kopf-text); margin-bottom: 4px; }
+.pf-v5-theme-dark .gg-nicht-gn .gg-nicht-gn-titel { color: var(--gg-text); }

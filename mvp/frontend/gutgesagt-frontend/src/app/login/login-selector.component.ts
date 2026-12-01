@@ -6,6 +6,7 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 import { anmeldegrund, rueckkehrzielLesen, rueckkehrzielMerken } from './rueckkehrziel';
 import { keycloakAnmelden } from './keycloak-anmeldung';
+import { NICHT_GRUENES_NETZ } from './nicht-gruenes-netz';
 import { MatDialog } from '@angular/material/dialog';
 import { feedbackDialogOeffnen } from '../shared/feedback/feedback-dialog.component';
 import { ORGANISATION } from '../shared/organisation';
@@ -59,6 +60,7 @@ export class LoginSelectorComponent implements OnInit {
   anmeldegrund: string | null = null;
   readonly organisation = ORGANISATION;
   readonly vertrauenszeile = VERTRAUENSZEILE;
+  readonly nichtGruenesNetz = NICHT_GRUENES_NETZ;
   readonly bdkHinweis = BDK_KONTO_HINWEIS;
   /** Den Schalter nur fragen, wenn das Wort passt: sonst kein Abruf nur dafür. */
   private readonly bdkWort = inject(KampagnenwortService).wort === 'bdk';

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WritableSignal, signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { BDK_KONTO_HINWEIS, LoginSelectorComponent, VERTRAUENSZEILE, WARTELISTE_TEXT } from './login-selector.component';
+import { NICHT_GRUENES_NETZ } from './nicht-gruenes-netz';
 import { FunktionenService } from '../services/funktionen.service';
 import { KampagnenwortService } from '../shared/kampagnenwort.service';
 import { ORGANISATION } from '../shared/organisation';
@@ -303,6 +304,18 @@ describe('LoginSelectorComponent: Vertrauenszeile (Basisfunktion)', () => {
     expect(fixture.componentInstance.isLoading).toBeTrue();
     expect(kinder.indexOf(zeile()!)).toBeLessThan(kinder.indexOf(box.querySelector('.loading-container')!));
     expect(kinder.indexOf(zeile()!)).toBeLessThan(kinder.indexOf(box.querySelector('.konto-weg')!));
+  });
+
+  // 01.12.2026: viele versuchen es mit dem Login des Grünen Netzes der Partei
+  it('sagt ohne Schalter und vor den Anmeldewegen, dass das nicht das Grüne Netz ist', () => {
+    const box: HTMLElement = fixture.nativeElement.querySelector('.component-box');
+    const hinweis = box.querySelector('[data-testid="nicht-gruenes-netz"]') as HTMLElement;
+    // ohne das Icon (Ligatur-Text, für Screenreader ausgeblendet)
+    expect(hinweis.querySelector('mat-icon')?.getAttribute('aria-hidden')).toBe('true');
+    expect(hinweis.querySelector('span')?.textContent?.trim()).toBe(NICHT_GRUENES_NETZ);
+    expect(hinweis.getAttribute('role')).toBe('note');
+    const kinder = Array.from(box.children);
+    expect(kinder.indexOf(hinweis)).toBeLessThan(kinder.indexOf(box.querySelector('.loading-container')!));
   });
 });
 

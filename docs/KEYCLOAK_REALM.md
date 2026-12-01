@@ -136,11 +136,16 @@ das Formular im gelben Band.
 |---|---|
 | `login/resources/css/gutgesagt.css` | Farben (nur in den `--gg-`Variablen, hell und dunkel, Werte aus `custom-theme.scss`), Schrift PT Sans, Kopf, Band, Knöpfe |
 | `login/footer.ftl` | Hinweiszeile unter dem Formular („Lesen und Suchen geht ohne Konto“), nicht auf Info-, Fehler- und Abmeldeseiten |
+| `login/login.ftl` | Anmeldeseite mit Hinweiskasten über dem Formular: Gut gesagt ist nicht das Grüne Netz der Partei, das Grünes-Netz-Login gilt hier nicht; sonst wie bei Keycloak |
 | `login/info.ftl` | Zwischenseite der Aktions-Links ohne doppelten Titel; sonst wie bei Keycloak |
 | `login/messages/messages_de.properties` | Seitentexte in Du-Form |
 | `email/html/template.ftl` | Rahmen der HTML-Mails (Name als Text, Schlagzeile, Band mit Knopf, Fuß) |
 | `email/html/executeActions.ftl`, `password-reset.ftl` | Einladung („Passwort festlegen“) und „Passwort vergessen“ mit Knopf; die übrigen Mails und alle Textfassungen kommen von Keycloak |
 | `email/messages/messages_de.properties` | Mailtexte in Du-Form (Betreff, Textfassung, Knopf und Absätze) |
+
+`login/login.ftl` und `login/info.ftl` sind Kopien der Vorlagen von keycloak.v2 mit je einer
+Änderung (Kopfkommentar): Bei einem Keycloak-Update beide gegen die neue Upstream-Fassung
+abgleichen.
 
 Die Mails laden nichts nach (kein Bild). Die Texte kommen nur aus dem Theme (Entscheidung
 20.11.): keine Realm overrides (*Realm settings → Localization*) für diese Keys anlegen, sie

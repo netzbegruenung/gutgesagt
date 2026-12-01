@@ -1,6 +1,9 @@
 <div class="component-box">
     <div class="login-box">
         <form [formGroup]="loginForm" (ngSubmit)="onLogin()" class="login-form">
+            <!-- Viele versuchen es hier mit dem Login des Grünen Netzes der Partei (01.12.) -->
+            <p class="nicht-gruenes-netz" role="note" data-testid="nicht-gruenes-netz">{{ nichtGruenesNetz }}</p>
+
             <mat-form-field class="full-width" appearance="outline">
                 <mat-label>E-Mail-Adresse</mat-label>
                 <input matInput type="email" formControlName="email"
