@@ -9,7 +9,7 @@ anstossen (404).
 
 import uuid
 from datetime import datetime
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
@@ -38,6 +38,8 @@ class AuffaelligeHerkunft(BaseModel):
     ziel: Optional[str]
     geprueft_am: datetime
     auffaellig_seit: Optional[datetime]
+    # kaputt, umgezogen, harmlos, nicht_pruefbar (domain/herkunft_einordnung.py)
+    gruppe: str
 
 
 class HerkunftPruefenResponse(BaseModel):
@@ -48,6 +50,8 @@ class HerkunftPruefenResponse(BaseModel):
     # Alle auffaelligen; die Liste zeigt hoechstens AUFFAELLIGE_HOECHSTENS davon
     auffaellig_gesamt: int = 0
     auffaellig: List[AuffaelligeHerkunft] = []
+    # Zahl der auffaelligen je Gruppe, ueber alle, nicht nur die Liste
+    gruppen: Dict[str, int] = {}
 
 
 def _dienst() -> Optional[HerkunftPruefenService]:
@@ -74,6 +78,7 @@ async def herkunft_pruefen_stand(
         letzter_lauf=stand.letzter_lauf,
         auffaellig_gesamt=stand.auffaellig_gesamt,
         auffaellig=[AuffaelligeHerkunft(**vars(z)) for z in stand.auffaellig],
+        gruppen=stand.gruppen,
     )
 
 

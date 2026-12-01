@@ -304,7 +304,7 @@ Die Angabe, worauf sich ein Beitrag stützt: ein Link oder eine andere Fundstell
 _Avoid_: Quelle, Referenz, Reference, Beleg (und nicht für den Einstieg in ein Formular)
 
 **Herkunft prüfen**:
-Der nächtliche Lauf, der die Links aller sichtbaren Herkünfte abruft und für Admins auflistet, welche nicht mehr gehen (nicht gefunden, Fehler, nicht erreichbar) oder umgezogen sind. Am Beitrag ändert er nichts. Basisfunktion mit Not-Aus (#759).
+Der nächtliche Lauf, der die Links aller sichtbaren Herkünfte abruft und für Admins auflistet, welche nicht mehr gehen (nicht gefunden, Fehler, nicht erreichbar) oder umgezogen sind. Am Beitrag ändert er nichts. Basisfunktion mit Not-Aus (#759). Die Admin-Seite „Links“ ordnet die auffälligen ein: echte Fälle (nicht erreichbar, nicht gefunden, Serverfehler) zuerst, dann echt umgezogene; zugeklappt „nicht prüfbar“ (Bot-Schutz oder Drosselung, HTTP 400, 401, 403, 429) und „harmlos umgezogen“ (nur Schreibweise, Schrägstrich, http zu https, oder ein DOI, der zum Verlag führt). Die Einordnung wird beim Anzeigen abgeleitet, nicht gespeichert.
 _Avoid_: Quellen-Prüfer, Linkchecker
 
 **Stil**:

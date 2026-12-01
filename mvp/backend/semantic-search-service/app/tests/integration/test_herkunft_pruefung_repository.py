@@ -43,6 +43,8 @@ class TestHerkunftPruefungRepository:
         [eintrag] = stand.auffaellig
         assert (eintrag.ergebnis, eintrag.http_status) == ("fehler", 500)
         assert eintrag.auffaellig_seit == T0
+        # Beim Lesen eingeordnet, nicht gespeichert: 5xx ist ein echter Fall
+        assert eintrag.gruppe == "kaputt"
 
         _speichern(repo, A, "https://a.example/", "ok", T2, 200)
         assert repo.stand("ok", 10).auffaellig == []

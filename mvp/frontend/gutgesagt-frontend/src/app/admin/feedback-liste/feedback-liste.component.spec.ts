@@ -77,6 +77,43 @@ describe('FeedbackListeComponent', () => {
     fixture.detectChanges();
   }
 
+  // Ausdruck 01.12.: Spaltenköpfe und „probe“ brachen Buchstabe für Buchstabe senkrecht um
+  describe('Breite', () => {
+    function breit(px: number): HTMLElement {
+      const host = element();
+      host.style.display = 'block';
+      host.style.width = `${px}px`;
+      host.style.containerType = 'inline-size';
+      document.body.appendChild(host);
+      laden(OFFEN, [eintrag({ text: 'probe', kontakt: null }), eintrag({ id: 'b', text: 'Ein längeres Feedback mit mehreren Wörtern' })]);
+      return host;
+    }
+
+    function hoechstensZweiZeilen(el: Element): void {
+      const zeile = parseFloat(getComputedStyle(el).lineHeight) || 20;
+      expect(el.getBoundingClientRect().height).toBeLessThan(zeile * 2.5);
+    }
+
+    it('bricht „probe“ und die Spaltenköpfe am Handy nicht Buchstabe für Buchstabe um', () => {
+      const host = breit(358);
+
+      hoechstensZweiZeilen(host.querySelector('td.text') as HTMLElement);
+      expect((host.querySelector('td.text') as HTMLElement).getBoundingClientRect().width).toBeGreaterThan(200);
+      host.remove();
+    });
+
+    it('gibt dem Feedback am Desktop Platz, Köpfe in einer Zeile', () => {
+      const host = breit(900);
+
+      for (const kopf of Array.from(host.querySelectorAll('thead th')).slice(0, 3)) {
+        hoechstensZweiZeilen(kopf);
+      }
+      // Die Zeile ist so hoch wie die Knöpfe untereinander; gemessen wird die Breite der Spalte
+      expect((host.querySelector('td.text') as HTMLElement).getBoundingClientRect().width).toBeGreaterThan(180);
+      host.remove();
+    });
+  });
+
   describe('Liste', () => {
     it('zeigt das offene Feedback mit Tag, Text und Kontakt, wie geliefert', () => {
       laden(OFFEN, [eintrag(), eintrag({ id: 'b', text: 'Gefällt mir', kontakt: null, eingegangen_am: '2026-10-26' })]);

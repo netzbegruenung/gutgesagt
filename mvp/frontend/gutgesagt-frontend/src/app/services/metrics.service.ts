@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   BilanzResponse,
+  GepostetResponse,
   GetMetricsResponse,
   MusterHinweiseResponse,
   SuchenOhneTrefferResponse,
@@ -48,6 +49,14 @@ export class MetricsService {
 
   getBilanz(wochen: number, still = false): Observable<BilanzResponse> {
     return this.http.get<BilanzResponse>(`${this.baseUrl}/bilanz`, {
+      params: { wochen },
+      context: still ? stillerKontext() : undefined,
+    });
+  }
+
+  /** Der Nordstern je Kalenderwoche (#643), derselbe Zeitraum wie die Bilanz. */
+  getGepostet(wochen: number, still = false): Observable<GepostetResponse> {
+    return this.http.get<GepostetResponse>(`${this.baseUrl}/gepostet`, {
       params: { wochen },
       context: still ? stillerKontext() : undefined,
     });

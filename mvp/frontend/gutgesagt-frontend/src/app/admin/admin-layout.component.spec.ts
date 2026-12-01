@@ -51,19 +51,23 @@ describe('AdminLayoutComponent', () => {
     expect(fixture.nativeElement.querySelector('mat-sidenav')).toBeNull();
   });
 
-  it('fuehrt auf Deutsch zu Uebersicht, Moderation, Themen und Schalter', () => {
+  it('fuehrt auf Deutsch zu Uebersicht, Moderation, Themen, Einladungen, Links und Schalter', () => {
     const links = Array.from(fixture.nativeElement.querySelectorAll('nav.admin-nav a')) as HTMLAnchorElement[];
 
     expect(links.map((a) => a.querySelector('span')!.textContent!.trim())).toEqual([
       'Übersicht',
       'Moderation',
       'Themen',
+      'Einladungen',
+      'Links',
       'Schalter',
     ]);
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
       '/admin/dashboard',
       '/admin/moderation',
       '/admin/themen',
+      '/admin/einladungen',
+      '/admin/links',
       '/admin/schalter',
     ]);
   });
@@ -74,7 +78,7 @@ describe('AdminLayoutComponent', () => {
     expect(inhalt.textContent).toContain('Nichts zu tun.');
   });
 
-  it('zeigt die vier Links auf dem Handy ganz, ohne „Ther…“ abzuschneiden', async () => {
+  it('zeigt alle sechs Links auf dem Handy ganz, ohne „Ther…“ abzuschneiden oder seitlich zu rollen', async () => {
     breit(390);
 
     const nav: HTMLElement = fixture.nativeElement.querySelector('nav.admin-nav');
@@ -84,6 +88,10 @@ describe('AdminLayoutComponent', () => {
     expect(await schriftFehlt(beschriftungen)).toEqual([]);
 
     expect(nav.scrollWidth).toBeLessThanOrEqual(nav.clientWidth);
+    // Jede Beschriftung ganz sichtbar, nicht abgeschnitten
+    for (const link of Array.from(nav.querySelectorAll('a')) as HTMLElement[]) {
+      expect(link.scrollWidth).toBeLessThanOrEqual(link.clientWidth);
+    }
   });
 
   it('laesst dem Inhalt auf dem Handy die volle Breite', () => {

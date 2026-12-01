@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { HerkunftPruefenComponent } from './herkunft-pruefen.component';
-import { HerkunftPruefenStand } from './herkunft-pruefen.service';
+import { AuffaelligeHerkunft, HerkunftPruefenStand } from './herkunft-pruefen.service';
 import { environment } from '../../../environments/environment';
 
 const URL = `${environment.baseUrl}/api/v1/herkunft-pruefen`;
@@ -62,12 +62,12 @@ describe('HerkunftPruefenComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('zeigt bei ausgeschaltetem Schalter gar nichts, auch keine leere Karte', () => {
+  it('sagt auf der eigenen Seite, dass die Prüfung abgeschaltet ist, statt leer zu bleiben', () => {
     http.expectOne(URL).flush(AUS);
     fixture.detectChanges();
 
     expect(el().querySelector('mat-card')).toBeNull();
-    expect(el().textContent?.trim()).toBe('');
+    expect(el().querySelector('[data-testid="herkunft-aus"]')?.textContent).toContain('abgeschaltet');
   });
 
   it('listet auffällige Links mit Symbol und Wort, Status und neuem Ziel', () => {
@@ -106,6 +106,57 @@ describe('HerkunftPruefenComponent', () => {
     expect(Array.from(eintrag.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual([
       'https://quelle.example/weg',
     ]);
+  });
+
+  it('zeigt echte Fälle offen und zuerst, Fehlalarme zugeklappt, oben die Zahlen je Gruppe', () => {
+    const eintrag = (id: string, gruppe: AuffaelligeHerkunft['gruppe'], ergebnis: AuffaelligeHerkunft['ergebnis'], http_status: number | null) => ({
+      ...AN.auffaellig[0],
+      herkunft_id: id,
+      adresse: `https://quelle.example/${id}`,
+      ergebnis,
+      http_status,
+      gruppe,
+    });
+    http.expectOne(URL).flush({
+      ...AN,
+      auffaellig_gesamt: 5,
+      gruppen: { kaputt: 2, umgezogen: 0, harmlos: 1, nicht_pruefbar: 2 },
+      auffaellig: [
+        eintrag('weg', 'kaputt', 'tot', 404),
+        eintrag('server', 'kaputt', 'fehler', 503),
+        eintrag('schreibweise', 'harmlos', 'umgezogen', 200),
+        eintrag('bot', 'nicht_pruefbar', 'fehler', 400),
+        eintrag('drossel', 'nicht_pruefbar', 'fehler', 429),
+      ],
+    });
+    fixture.detectChanges();
+
+    const zahlen = el().querySelector('[data-testid="gruppen-zahlen"]')?.textContent?.replace(/\s+/g, ' ');
+    expect(zahlen).toContain('2 Nicht erreichbar oder Fehler');
+    expect(zahlen).toContain('0 Umgezogen');
+    expect(zahlen).toContain('1 Harmlos umgezogen');
+    expect(zahlen).toContain('2 Nicht prüfbar (Schutz/Drossel)');
+
+    const kaputt = el().querySelector('[data-testid="gruppe-kaputt"]') as HTMLElement;
+    expect(kaputt.tagName).toBe('SECTION');
+    expect(kaputt.querySelectorAll('[data-testid="auffaellig"]').length).toBe(2);
+    // Ohne Einträge keine leere Gruppe
+    expect(el().querySelector('[data-testid="gruppe-umgezogen"]')).toBeNull();
+    const geschuetzt = el().querySelector('[data-testid="gruppe-nicht_pruefbar"]') as HTMLDetailsElement;
+    expect(geschuetzt.tagName).toBe('DETAILS');
+    expect(geschuetzt.open).toBeFalse();
+    expect(geschuetzt.querySelectorAll('[data-testid="auffaellig"]').length).toBe(2);
+    expect((el().querySelector('[data-testid="gruppe-harmlos"]') as HTMLDetailsElement).open).toBeFalse();
+    // Echte Fälle stehen vor den Fehlalarmen
+    const reihenfolge = Array.from(el().querySelectorAll('.gruppe')).map((g) => g.getAttribute('data-testid'));
+    expect(reihenfolge).toEqual(['gruppe-kaputt', 'gruppe-harmlos', 'gruppe-nicht_pruefbar']);
+  });
+
+  it('ordnet Einträge älterer Server ohne Gruppe als echte Fälle ein', () => {
+    http.expectOne(URL).flush(AN);
+    fixture.detectChanges();
+
+    expect(el().querySelectorAll('[data-testid="gruppe-kaputt"] [data-testid="auffaellig"]').length).toBe(2);
   });
 
   it('stößt mit „Jetzt prüfen“ einen Lauf an und lädt gleich nach', () => {

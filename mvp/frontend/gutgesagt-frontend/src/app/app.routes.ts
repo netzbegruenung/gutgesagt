@@ -333,6 +333,15 @@ export const routes: Routes = [
                 loadComponent: () => import('./admin/schalter/schalter.component').then(m => m.SchalterComponent)
             },
             {
+                // Eigene Seiten statt Karten in der Übersicht (01.12.); die Übersicht zeigt Kurzkacheln
+                path: 'einladungen',
+                loadComponent: () => import('./admin/einladungen/einladungen.component').then(m => m.EinladungenComponent)
+            },
+            {
+                path: 'links',
+                loadComponent: () => import('./admin/herkunft-pruefen/herkunft-pruefen.component').then(m => m.HerkunftPruefenComponent)
+            },
+            {
                 path: '',
                 redirectTo: 'dashboard',
                 pathMatch: 'full'
