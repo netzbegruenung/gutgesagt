@@ -75,6 +75,8 @@ export interface AussageZumSortieren {
 export interface SortierrundeResponse {
     aktiv: boolean;
     aussagen: AussageZumSortieren[];
+    /** true: Nach diesen kommen noch weitere ohne Thema (nachladen mit größerem ab). */
+    weitere?: boolean;
 }
 
 export interface SortierrundeZuordnenResponse {

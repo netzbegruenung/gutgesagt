@@ -202,30 +202,48 @@ class AussageThemenService:
             for a in aussagen
         ]
 
-    async def zum_sortieren(
-        self, user_id: str, hoechstens: Optional[int] = SORTIERRUNDE_VORRAT
-    ) -> List[AussageZumSortieren]:
+    async def _ohne_thema(self, user_id: str) -> List[StatementDbEntry]:
         """
-        Die Aussagen fuer eine Sortier-Runde: sichtbar, ohne die unbeantworteten
-        Suchanfragen (wie aussagen_zum_zuordnen), noch ohne Thema und nicht von der
-        Person selbst angelegt; die mit den meisten Antworten zuerst, bei Gleichstand
-        die neuesten; ``hoechstens`` None: alle. Liest nur; wer die Runde spielt,
-        wird nirgends vermerkt.
+        Sichtbare Aussagen ohne die unbeantworteten Suchanfragen, ohne jede Zeile in
+        aussage_themen und nicht von der Person selbst angelegt, die mit den meisten
+        Antworten zuerst, bei Gleichstand die neuesten. Ohne jede Zeile, nicht nur ohne
+        bekanntes Thema: Eine Aussage mit einem Schluessel, der nicht mehr in der Liste
+        steht, liesse sich in der Runde nicht ergaenzen und stuende sonst fuer immer vorn.
         """
         aussagen = await self._statement_service.kuratierte()
-        themen = self.themen_von([a.id for a in aussagen])
+        mit_zeilen = self._repository.themen_von([a.id for a in aussagen])
         offen = [
-            a for a in aussagen if a.id not in themen and a.original_author != user_id
+            a
+            for a in aussagen
+            if not mit_zeilen.get(a.id) and a.original_author != user_id
         ]
         _nach_antworten(offen)
-        return [
-            AussageZumSortieren(a.id, a.text, _antworten(a))
-            for a in (offen if hoechstens is None else offen[: max(0, hoechstens)])
-        ]
+        return offen
+
+    async def zum_sortieren(
+        self,
+        user_id: str,
+        hoechstens: int = SORTIERRUNDE_VORRAT,
+        ab: int = 0,
+    ) -> Tuple[List[AussageZumSortieren], bool]:
+        """
+        Die Aussagen fuer eine Sortier-Runde (``_ohne_thema``), ab der Stelle ``ab``
+        hoechstens ``hoechstens``, und ob danach noch weitere kommen. ``ab`` ist die Zahl
+        der in diesem Besuch uebersprungenen Aussagen: Sie stehen weiter vorn, weil
+        "Passt keins" nichts speichert; die Seite schickt nur ihre Zahl, keine IDs.
+        Liest nur; wer die Runde spielt, wird nirgends vermerkt.
+        """
+        offen = await self._ohne_thema(user_id)
+        ab = max(0, ab)
+        teil = offen[ab : ab + max(0, hoechstens)]
+        return (
+            [AussageZumSortieren(a.id, a.text, _antworten(a)) for a in teil],
+            len(offen) > ab + len(teil),
+        )
 
     async def ohne_thema_zaehlen(self, user_id: str) -> int:
         """Wie viele Aussagen eine Sortier-Runde der Person anbieten koennte."""
-        return len(await self.zum_sortieren(user_id, hoechstens=None))
+        return len(await self._ohne_thema(user_id))
 
     async def in_der_runde_zuordnen(
         self, statement_id: uuid.UUID, themen: List[str]

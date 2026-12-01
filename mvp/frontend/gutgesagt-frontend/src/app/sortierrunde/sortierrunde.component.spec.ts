@@ -3,10 +3,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { of } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { FEIER_BEWEGUNG } from '../shared/feier/feier-keim.component';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
+import { FunktionenService } from '../services/funktionen.service';
 import { SortierrundeComponent } from './sortierrunde.component';
 import { SORTIERRUNDE_NAME, SORTIERRUNDE_TEXTE } from './sortierrunde-texte';
 
@@ -26,6 +28,7 @@ describe('SortierrundeComponent', () => {
   let fixture: ComponentFixture<SortierrundeComponent>;
   let http: HttpTestingController;
   let hinweisZeigen: jasmine.Spy;
+  let schalter: boolean | null;
 
   function element(): HTMLElement {
     return fixture.nativeElement as HTMLElement;
@@ -46,11 +49,16 @@ describe('SortierrundeComponent', () => {
     return element().querySelector('[data-testid="sortierrunde-spruch"] blockquote')?.textContent ?? '';
   }
 
-  function starten(aussagen: ReturnType<typeof aussage>[], aktiv = true): void {
+  function starten(aussagen: ReturnType<typeof aussage>[], aktiv = true, weitere = false): void {
     fixture.detectChanges();
     http.expectOne(THEMEN_URL).flush({ themen: THEMEN });
-    http.expectOne(RUNDE_URL).flush({ aktiv, aussagen });
+    http.expectOne(RUNDE_URL).flush({ aktiv, aussagen, weitere });
     fixture.detectChanges();
+  }
+
+  /** Die nächste Abfrage der Runde mit ihrem ab. */
+  function runde(ab: number) {
+    return http.expectOne((r) => r.url === RUNDE_URL && (r.params.get('ab') ?? '0') === String(ab));
   }
 
   /** Thema wählen, Weiter, Antwort des Servers. */
@@ -65,6 +73,7 @@ describe('SortierrundeComponent', () => {
 
   beforeEach(async () => {
     hinweisZeigen = jasmine.createSpy('hinweisZeigen');
+    schalter = true;
     await TestBed.configureTestingModule({
       imports: [SortierrundeComponent],
       providers: [
@@ -73,6 +82,7 @@ describe('SortierrundeComponent', () => {
         provideRouter([]),
         provideNoopAnimations(),
         { provide: FEIER_BEWEGUNG, useValue: false },
+        { provide: FunktionenService, useValue: { stand$: () => of(schalter) } },
       ],
     }).compileComponents();
     const zustand = TestBed.inject(Art9EinwilligungZustand);
@@ -158,16 +168,16 @@ describe('SortierrundeComponent', () => {
     zuordnen();
 
     tippen(SORTIERRUNDE_TEXTE.nochEineRunde);
-    // Der Server kennt die Person nicht und liefert auch den übersprungenen wieder
-    http.expectOne(RUNDE_URL).flush({ aktiv: true, aussagen: [aussage(1), aussage(5)] });
+    // Nur die Zahl der übersprungenen geht mit; liefert der Server ihn trotzdem, filtert die Seite
+    runde(1).flush({ aktiv: true, aussagen: [aussage(1), aussage(5)] });
     fixture.detectChanges();
 
     expect(spruch()).toContain('Spruch 5');
     expect(element().textContent).toContain(SORTIERRUNDE_TEXTE.fortschritt(1));
   });
 
-  it('gehen die Sprüche vor drei aus, endet die Runde mit dem Gesagten', () => {
-    starten([aussage(1), aussage(2)]);
+  it('gibt es wirklich keine weiteren, endet die Runde vor drei mit dem Gesagten', () => {
+    starten([aussage(1), aussage(2)], true, false);
     zuordnen();
     tippen(SORTIERRUNDE_TEXTE.passtKeins);
 
@@ -229,5 +239,61 @@ describe('SortierrundeComponent', () => {
     fixture.detectChanges();
 
     expect(spruch()).toContain('Spruch 1');
+  });
+
+  it('Schalter sicher aus: fragt den Endpunkt nicht', () => {
+    schalter = false;
+    fixture.detectChanges();
+
+    http.expectNone(RUNDE_URL);
+    http.expectNone(THEMEN_URL);
+    expect(element().querySelector('[data-testid="sortierrunde-aus"]')).not.toBeNull();
+  });
+
+  it('Schalter unbekannt: fragt und verlässt sich auf aktiv', () => {
+    schalter = null;
+    starten([aussage(1)]);
+
+    expect(spruch()).toContain('Spruch 1');
+  });
+
+  it('Themenliste nicht ladbar: Fehler statt Runde ohne Chips, Erneut versuchen holt beide', () => {
+    fixture.detectChanges();
+    http.expectOne(THEMEN_URL).flush(null, { status: 500, statusText: 'Server Error' });
+    // forkJoin bricht die Abfrage der Runde mit dem Fehler ab
+    expect(http.match(RUNDE_URL).every((r) => r.cancelled)).toBeTrue();
+    fixture.detectChanges();
+    expect(element().querySelector('[data-testid="sortierrunde-spruch"]')).toBeNull();
+
+    tippen(SORTIERRUNDE_TEXTE.erneutVersuchen);
+    http.expectOne(THEMEN_URL).flush({ themen: THEMEN });
+    http.expectOne(RUNDE_URL).flush({ aktiv: true, aussagen: [aussage(1)] });
+    fixture.detectChanges();
+
+    expect(element().querySelectorAll('.thema-chip').length).toBe(2);
+  });
+
+  it('alle des Vorrats übersprungen, der Server hat weitere: lädt mit ab nach, statt „nichts mehr“ zu sagen', () => {
+    starten([aussage(1), aussage(2)], true, true);
+
+    tippen(SORTIERRUNDE_TEXTE.passtKeins);
+    tippen(SORTIERRUNDE_TEXTE.passtKeins);
+    runde(2).flush({ aktiv: true, aussagen: [aussage(3), aussage(4)], weitere: false });
+    fixture.detectChanges();
+
+    expect(spruch()).toContain('Spruch 3');
+    expect(element().textContent).not.toContain(SORTIERRUNDE_TEXTE.leer);
+    expect(element().textContent).toContain(SORTIERRUNDE_TEXTE.fortschritt(1));
+  });
+
+  it('nach dem letzten zugeordneten des Vorrats mit weiteren: nachladen, die Runde zählt weiter', () => {
+    starten([aussage(1)], true, true);
+
+    zuordnen();
+    runde(0).flush({ aktiv: true, aussagen: [aussage(2)], weitere: false });
+    fixture.detectChanges();
+
+    expect(spruch()).toContain('Spruch 2');
+    expect(element().textContent).toContain(SORTIERRUNDE_TEXTE.fortschritt(2));
   });
 });

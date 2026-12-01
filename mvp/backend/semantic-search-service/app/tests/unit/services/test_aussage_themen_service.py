@@ -336,9 +336,10 @@ async def test_zum_sortieren_nur_ohne_thema_meiste_antworten_zuerst():
     )
     await service.zuordnen(B, ["verkehr"])
 
-    liste = await service.zum_sortieren("andere-person")
+    liste, weitere = await service.zum_sortieren("andere-person")
 
     assert [(a.statement_id, a.antworten) for a in liste] == [(D, 7), (C, 2), (A, 2)]
+    assert weitere is False
 
 
 async def test_zum_sortieren_ohne_eigene_aussagen():
@@ -346,16 +347,48 @@ async def test_zum_sortieren_ohne_eigene_aussagen():
     eigene.original_author = "ich"
     service, _ = _service([eigene, _aussage(B, "Von jemand anderem")])
 
-    assert [a.statement_id for a in await service.zum_sortieren("ich")] == [B]
+    liste, _ = await service.zum_sortieren("ich")
+    assert [a.statement_id for a in liste] == [B]
     assert await service.ohne_thema_zaehlen("ich") == 1
 
 
-async def test_zum_sortieren_hoechstens_der_vorrat():
-    aussagen = [_aussage(uuid.uuid4(), f"Aussage {i}") for i in range(20)]
+async def test_zum_sortieren_hoechstens_der_vorrat_und_ob_weitere_kommen():
+    aussagen = [
+        _aussage(uuid.uuid4(), f"Aussage {i}", replysuggestions_count=20 - i)
+        for i in range(20)
+    ]
     service, _ = _service(aussagen)
 
-    assert len(await service.zum_sortieren("p", hoechstens=12)) == 12
+    erste, weitere = await service.zum_sortieren("p", hoechstens=12)
+    assert [a.text for a in erste] == [f"Aussage {i}" for i in range(12)]
+    assert weitere is True
     assert await service.ohne_thema_zaehlen("p") == 20
+
+
+async def test_zum_sortieren_ab_ueberspringt_die_zahl_der_uebersprungenen():
+    """Die Seite schickt nur die Zahl der uebersprungenen, keine IDs."""
+    aussagen = [
+        _aussage(uuid.uuid4(), f"Aussage {i}", replysuggestions_count=20 - i)
+        for i in range(20)
+    ]
+    service, _ = _service(aussagen)
+
+    liste, weitere = await service.zum_sortieren("p", hoechstens=12, ab=12)
+
+    assert [a.text for a in liste] == [f"Aussage {i}" for i in range(12, 20)]
+    assert weitere is False
+    assert await service.zum_sortieren("p", ab=50) == ([], False)
+
+
+async def test_zum_sortieren_ohne_aussagen_mit_veraltetem_schluessel():
+    """Ein Schluessel, der nicht mehr in der Liste steht, liesse sich nicht ergaenzen."""
+    repository = SpeicherRepository()
+    repository.zeilen[A] = [("gibt-es-nicht-mehr", VON_HAND)]
+    service, _ = _service([_aussage(A, "Alt"), _aussage(B, "Neu")], repository)
+
+    liste, _ = await service.zum_sortieren("p")
+
+    assert [a.statement_id for a in liste] == [B]
 
 
 async def test_in_der_runde_zuordnen_setzt_von_hand():

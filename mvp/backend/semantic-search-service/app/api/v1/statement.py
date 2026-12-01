@@ -390,6 +390,12 @@ async def themen_aussagen(
 # (Gateway-fail2ban, docs/ARCHITECTURE.md). Liest nur; vermerkt wird nichts.
 @router.get("/themen/sortierrunde", response_model=SortierrundeResponse)
 async def sortierrunde(
+    ab: int = Query(
+        default=0,
+        ge=0,
+        le=10000,
+        description="Wie viele Aussagen die Seite schon uebersprungen hat (nur die Zahl)",
+    ),
     user_id: str = Depends(require_user),
     settings: Settings = Depends(get_settings),
     themen_service: AussageThemenService = Depends(get_aussage_themen_service),
@@ -397,7 +403,7 @@ async def sortierrunde(
     if not schalter_wirksam("sortierrunde", settings):
         return SortierrundeResponse(aktiv=False)
     try:
-        aussagen = await themen_service.zum_sortieren(user_id)
+        aussagen, weitere = await themen_service.zum_sortieren(user_id, ab=ab)
     except Exception as e:
         logger.error(
             f"Error in /themen/sortierrunde: {type(e).__name__}", exc_info=True
@@ -411,7 +417,8 @@ async def sortierrunde(
                 antworten=a.antworten,
             )
             for a in aussagen
-        ]
+        ],
+        weitere=weitere,
     )
 
 

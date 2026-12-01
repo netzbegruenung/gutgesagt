@@ -173,6 +173,8 @@ class SortierrundeResponse(BaseModel):
     # false: Schalter sortierrunde aus; dann ist die Liste leer und nichts gefragt
     aktiv: bool = True
     aussagen: List[AussageZumSortierenDto] = Field(default_factory=list)
+    # true: Nach diesen kommen noch weitere ohne Thema (nachladen mit groesserem ab)
+    weitere: bool = False
 
 
 class SortierrundeZuordnenRequest(BaseModel):

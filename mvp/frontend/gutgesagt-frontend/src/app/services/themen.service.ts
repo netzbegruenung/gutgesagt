@@ -85,10 +85,15 @@ export class ThemenService {
 
   /**
    * Die Aussagen fuer eine Sortier-Runde (Arbeitsname): ohne Thema, die mit den meisten
-   * Antworten zuerst, ohne die eigenen. Still: Die Seite zeigt selbst, wenn es scheitert.
+   * Antworten zuerst, ohne die eigenen, ab der Stelle `ab`. Still: Die Seite zeigt selbst,
+   * wenn es scheitert.
    */
-  sortierrunde(): Observable<SortierrundeResponse> {
-    return this.http.get<SortierrundeResponse>(`${this.basis}/sortierrunde`, { context: stillerKontext() });
+  sortierrunde(ab = 0): Observable<SortierrundeResponse> {
+    // ab: nur die Zahl der in diesem Besuch übersprungenen, keine IDs
+    return this.http.get<SortierrundeResponse>(`${this.basis}/sortierrunde`, {
+      params: ab > 0 ? { ab: String(ab) } : {},
+      context: stillerKontext(),
+    });
   }
 
   /**

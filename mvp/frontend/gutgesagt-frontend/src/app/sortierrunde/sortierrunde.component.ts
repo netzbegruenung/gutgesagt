@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   OnInit,
@@ -10,17 +11,19 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { forkJoin } from 'rxjs';
+import { take } from 'rxjs/operators';
 
 import { ROUTES } from '../shared/constants/app.constants';
 import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
-import { AussageZumSortieren, Thema } from '../services/dtos/themenDtos';
+import { AussageZumSortieren, SortierrundeResponse, Thema } from '../services/dtos/themenDtos';
+import { FunktionenService } from '../services/funktionen.service';
 import { ThemenService } from '../services/themen.service';
 import { ThemenAuswahlComponent } from '../shared/themen/themen-auswahl.component';
 import { FeierKeimComponent } from '../shared/feier/feier-keim.component';
@@ -38,9 +41,13 @@ export type Zustand = 'laedt' | 'aus' | 'fehler' | 'leer' | 'spielen' | 'fertig'
  *
  * Gespeichert wird nur die Zuordnung, nicht, wer sie gewählt hat (Datenschutzerklärung,
  * Jura-Kurzprüfung 01.12.2026). Die Runde bringt keine Punkte und merkt sich nichts im
- * Browser: Übersprungene Sprüche kennt nur diese Seite, bis sie verlassen wird. Zuordnen
- * braucht die Art.-9-Einwilligung; ohne sie steht oben der Hinweiskasten, und ein 403 holt
- * ihn in den Blick.
+ * Browser: Übersprungene Sprüche kennt nur diese Seite, bis sie verlassen wird. Weil sie
+ * beim Server vorn bleiben, schickt die Seite beim Nachladen deren Zahl mit (`ab`), keine
+ * IDs. Zuordnen braucht die Art.-9-Einwilligung; ohne sie steht oben der Hinweiskasten,
+ * und ein 403 holt ihn in den Blick.
+ *
+ * Meldet `FunktionenService` den Schalter sicher aus, fragt die Seite den Endpunkt nicht
+ * (CODING_STANDARDS „Endpoints“); unbekannt fragt sie und verlässt sich auf `aktiv: false`.
  */
 @Component({
   selector: 'app-sortierrunde',
@@ -52,6 +59,7 @@ export type Zustand = 'laedt' | 'aus' | 'fehler' | 'leer' | 'spielen' | 'fertig'
 })
 export class SortierrundeComponent implements OnInit {
   private readonly themenService = inject(ThemenService);
+  private readonly funktionen = inject(FunktionenService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly einwilligung = inject(Art9EinwilligungZustand);
@@ -74,11 +82,15 @@ export class SortierrundeComponent implements OnInit {
   readonly meldung = signal<string | null>(null);
   /** Die Runde endete, weil es nichts mehr ohne Thema gab. */
   readonly allesSortiert = signal(false);
-  /** Für Screenreader: was sich gerade geändert hat. */
+  /** Für Screenreader: der Abschluss (der Fortschritt kommt über den Fokus). */
   readonly ansage = signal('');
 
   /** Übersprungen oder zugeordnet, nur für diesen Besuch der Seite. */
   private readonly gesehen = new Set<string>();
+  /** Wie viele in diesem Besuch übersprungen wurden: `ab` beim Nachladen. */
+  private uebersprungen = 0;
+  /** Ob der Server nach dem Vorrat noch weitere hat. */
+  private weitere = false;
 
   private readonly spruch = viewChild<ElementRef<HTMLElement>>('spruch');
   private readonly abschluss = viewChild<ElementRef<HTMLElement>>('abschluss');
@@ -86,37 +98,39 @@ export class SortierrundeComponent implements OnInit {
   readonly nummer = computed(() => this.erledigt() + 1);
 
   ngOnInit(): void {
-    this.themenService
-      .liste()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (themen) => this.themen.set(themen),
-        error: () => this.zustand.set('fehler'),
-      });
-    this.laden();
+    this.funktionen
+      .stand$('sortierrunde')
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((an) => (an === false ? this.zustand.set('aus') : this.laden()));
   }
 
-  /** Neue Sprüche holen, ohne die schon gesehenen; startet eine neue Runde. */
+  /** Themenliste und Sprüche holen, ohne die schon gesehenen; startet eine neue Runde. */
   laden(): void {
     this.zustand.set('laedt');
     this.meldung.set(null);
-    this.themenService
-      .sortierrunde()
+    forkJoin({ themen: this.themenService.liste(), runde: this.themenService.sortierrunde(this.uebersprungen) })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (antwort) => {
-          if (!antwort?.aktiv) {
+        next: ({ themen, runde }) => {
+          if (!runde?.aktiv) {
             this.zustand.set('aus');
             return;
           }
-          const neu = (antwort.aussagen ?? []).filter((a) => !this.gesehen.has(a.statement_id));
-          this.vorrat.set(neu);
+          if (!themen?.length) {
+            // Ohne Chips ginge „Weiter“ nie: lieber neu versuchen lassen
+            this.zustand.set('fehler');
+            return;
+          }
+          this.themen.set(themen);
+          this.uebernehmen(runde);
           this.erledigt.set(0);
           this.gewaehlt.set([]);
           this.allesSortiert.set(false);
-          this.zustand.set(neu.length ? 'spielen' : 'leer');
-          if (neu.length) {
+          if (this.vorrat().length) {
+            this.zustand.set('spielen');
             this.fokus(this.spruch);
+          } else {
+            this.zustand.set('leer');
           }
         },
         error: () => this.zustand.set('fehler'),
@@ -141,7 +155,6 @@ export class SortierrundeComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (antwort) => {
-          this.speichert.set(false);
           // Auch wenn jemand schneller war: Der Spruch hat jetzt Themen, die Arbeit zählt.
           if (!antwort.uebernommen) {
             this.meldung.set(this.texte.schneller(antwort.themen.map((t) => t.name).join(', ')));
@@ -168,7 +181,14 @@ export class SortierrundeComponent implements OnInit {
       return;
     }
     this.meldung.set(null);
+    this.uebersprungen += 1;
     this.naechster(aussage);
+  }
+
+  /** Die Antwort des Servers als Vorrat, ohne schon Gesehenes. */
+  private uebernehmen(runde: SortierrundeResponse): void {
+    this.weitere = runde.weitere === true;
+    this.vorrat.set((runde.aussagen ?? []).filter((a) => !this.gesehen.has(a.statement_id)));
   }
 
   private naechster(fertig: AussageZumSortieren): void {
@@ -176,16 +196,49 @@ export class SortierrundeComponent implements OnInit {
     this.vorrat.update((liste) => liste.filter((a) => a.statement_id !== fertig.statement_id));
     this.gewaehlt.set([]);
     if (this.erledigt() >= SORTIERRUNDE_AUSSAGEN) {
+      this.speichert.set(false);
       this.beenden(false);
-    } else if (!this.vorrat().length) {
-      if (this.erledigt() > 0) {
-        this.beenden(true);
-      } else {
-        this.zustand.set('leer');
-      }
-    } else {
-      this.ansage.set(this.texte.fortschritt(this.nummer()));
+    } else if (this.vorrat().length) {
+      this.speichert.set(false);
       this.fokus(this.spruch);
+    } else if (this.weitere) {
+      this.nachladen();
+    } else {
+      this.speichert.set(false);
+      this.vorratAlle();
+    }
+  }
+
+  /** Mitten in der Runde ist der Vorrat leer, der Server hat aber weitere. */
+  private nachladen(): void {
+    this.speichert.set(true);
+    this.themenService
+      .sortierrunde(this.uebersprungen)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (runde) => {
+          this.speichert.set(false);
+          this.uebernehmen(runde);
+          if (this.vorrat().length) {
+            this.fokus(this.spruch);
+          } else {
+            this.weitere = false;
+            this.vorratAlle();
+          }
+        },
+        error: () => {
+          this.speichert.set(false);
+          this.zustand.set('fehler');
+        },
+      });
+  }
+
+  /** Es gibt wirklich nichts mehr ohne Thema. */
+  private vorratAlle(): void {
+    if (this.erledigt() > 0) {
+      this.beenden(true);
+    } else {
+      this.zustand.set('leer');
     }
   }
 

@@ -52,9 +52,10 @@ class TestRunde:
     def test_liefert_aussagen_ohne_thema_mit_antworten(self, themen_service):
         a = uuid.uuid4()
         themen_service.zum_sortieren = AsyncMock(
-            return_value=[
-                SimpleNamespace(statement_id=a, text="Tempolimit?", antworten=4)
-            ]
+            return_value=(
+                [SimpleNamespace(statement_id=a, text="Tempolimit?", antworten=4)],
+                True,
+            )
         )
 
         resp = TestClient(app).get(RUNDE_URL, headers=ANGEMELDET)
@@ -69,8 +70,17 @@ class TestRunde:
                     "antworten": 4,
                 }
             ],
+            "weitere": True,
         }
-        themen_service.zum_sortieren.assert_awaited_once_with("person-1")
+        themen_service.zum_sortieren.assert_awaited_once_with("person-1", ab=0)
+
+    def test_ab_nur_als_zahl(self, themen_service):
+        themen_service.zum_sortieren = AsyncMock(return_value=([], False))
+        client = TestClient(app)
+
+        assert client.get(RUNDE_URL + "?ab=12", headers=ANGEMELDET).status_code == 200
+        themen_service.zum_sortieren.assert_awaited_once_with("person-1", ab=12)
+        assert client.get(RUNDE_URL + "?ab=-1", headers=ANGEMELDET).status_code == 422
 
     def test_ohne_schalter_200_aktiv_false_ohne_abfrage(self, themen_service):
         """Die Seite fragt selbst: kein 404 (Gateway-fail2ban)."""
@@ -80,7 +90,7 @@ class TestRunde:
         resp = TestClient(app).get(RUNDE_URL, headers=ANGEMELDET)
 
         assert resp.status_code == 200
-        assert resp.json() == {"aktiv": False, "aussagen": []}
+        assert resp.json() == {"aktiv": False, "aussagen": [], "weitere": False}
         themen_service.zum_sortieren.assert_not_awaited()
 
     def test_nur_angemeldet(self, themen_service):

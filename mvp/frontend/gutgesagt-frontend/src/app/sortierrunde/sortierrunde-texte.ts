@@ -30,7 +30,7 @@ export const SORTIERRUNDE_TEXTE = {
   speichert: 'Speichert …',
   passtKeins: 'Passt keins',
   passtKeinsHinweis: '„Passt keins“ zeigt den nächsten Spruch und speichert nichts.',
-  schneller: (themen: string) => `Jemand war schneller, der Spruch hat schon Themen: ${themen}.`,
+  schneller: (themen: string) => `Jemand war schneller: Der vorige Spruch hatte schon Themen (${themen}).`,
   speicherFehler: 'Das hat nicht geklappt. Versuch es bitte noch einmal.',
 
   fertigTitel: 'Geschafft!',
