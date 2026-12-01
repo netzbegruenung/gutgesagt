@@ -829,6 +829,19 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
   }
 
   /**
+   * Der Vorname für „Danke an Anna“ (Kopier-Moment 01.12.): das erste Wort des
+   * Anzeigenamens, nur wo die Karte den Namen ohnehin zeigt und nicht am eigenen Beitrag.
+   * Ein Kürzel („A.“) ist kein Vorname: dann null und „Danke an die Autorin“.
+   */
+  get autorVorname(): string | null {
+    if (!this.zeigtAutor || this.istEigen || !this.daten.autorName) {
+      return null;
+    }
+    const erstes = this.daten.autorName.trim().split(/\s+/)[0] ?? '';
+    return erstes.length >= 2 && !erstes.endsWith('.') ? erstes : null;
+  }
+
+  /**
    * Das Meilenstein-Abzeichen am Anzeigenamen (#351): Der Server setzt es nur fuer
    * Angemeldete und nur mit Zustimmung der Person; ohne Autorzeile auch kein Abzeichen.
    */

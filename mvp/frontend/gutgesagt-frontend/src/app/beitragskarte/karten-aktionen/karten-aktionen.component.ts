@@ -46,7 +46,8 @@ import { ZuletztGenutztService } from '../../shared/zuletzt-genutzt.service';
 import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
 import { STIMM_DANK_MS, stimmDank } from './stimm-dank-texte';
 import { EigeneStimmenService } from './eigene-stimmen.service';
-import { DankeKnopfComponent } from './danke-knopf.component';
+import { DankeKnopfComponent, DankeZustand } from './danke-knopf.component';
+import { DANKE_KNOPF } from '../../shared/wirkung-texte';
 import { GepostetStand, KopiertErfolgComponent } from './kopiert-erfolg.component';
 import type { AndereTonlage } from './kopiert-erfolg';
 import { KopiertErfolgStelle } from './kopiert-erfolg-stelle';
@@ -180,6 +181,18 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   }
   /** Seit dem ersten Kopieren auf dieser Karte; kein Zeitlimit. */
   dankeAngeboten = false;
+  /**
+   * Der Vorname der Autorin, wo die Karte ihren Namen zeigt (angemeldet, nicht anonym):
+   * dann „Danke an Anna“ statt „Danke an die Autorin“ (Kopier-Moment 01.12.); null ohne.
+   */
+  @Input() autorVorname: string | null = null;
+  /** Ein Stand für beide Stellen des Danke-Knopfs (im Erfolgskasten und unter der Leiste). */
+  readonly danke = new DankeZustand(inject(UsageTrackingService), () => this.inhaltId);
+
+  get dankeBeschriftung(): string {
+    const vorname = this.autorVorname?.trim();
+    return vorname ? `Danke an ${vorname}` : DANKE_KNOPF;
+  }
 
   /** Erfolgstext nach dem Kopieren (#785): die Nutzung, wie die Karte sie zeigt; null = unbekannt. */
   @Input() nutzung: number | null = null;
@@ -380,6 +393,19 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     }
     const angemeldet = !!this.authService.getUserInfo()?.isAuthenticated;
     return angemeldet ? this.dankeKnopfAn() : this.dankeOhneKontoAn();
+  }
+
+  /**
+   * Wo der Danke-Knopf steht (Sebastian 01.12.): solange der Erfolgskasten dieser Karte
+   * steht, darin neben „Ja, gepostet“; ohne Kasten oder nach dem Schließen unter der Leiste.
+   * Nie an beiden Stellen zugleich.
+   */
+  get dankeImKasten(): DankeZustand | null {
+    return this.dankeSichtbar && this.kopiertErfolg() ? this.danke : null;
+  }
+
+  get dankeUnterLeiste(): boolean {
+    return this.dankeSichtbar && !this.kopiertErfolg();
   }
 
   /**

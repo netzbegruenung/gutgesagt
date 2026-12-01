@@ -385,7 +385,7 @@ Die Summe „öffentlich gepostet“ je Beitrag, die nur die Autorin sieht, in �
 _Avoid_: Reichweite, Shares
 
 **Danke**:
-Ein Klick auf „Danke an die Autorin“ nach dem Kopieren. Die Autorin sieht je Beitrag nur die Summe („5 Danke“), nie von wem. Höchstens ein Danke je Person (ohne Konto: Besuchermerkmal), Beitrag und Tag, entdoppelt wie die Nutzung über einen Tages-Prüfwert; keine Punkte, eigene Beiträge und Startkonten zählen nicht. Angemeldet nur mit Art.-9-Einwilligung, ohne Konto nur mit dem Unterschalter. Paket `wirkungs_echo` (früher Schalter `danke_knopf`), Unterschalter `danke_ohne_konto` (#791).
+Ein Klick auf „Danke an die Autorin“ (wo die Karte den Namen zeigt: „Danke an Anna“, mit dem ersten Wort des Anzeigenamens) nach dem Kopieren; solange der Erfolgskasten steht, steht der Knopf darin neben „Ja, gepostet“, sonst unter der Aktionsleiste. Beide bleiben getrennte Handlungen: „Ja, gepostet“ sagt kein Danke. Die Autorin sieht je Beitrag nur die Summe („5 Danke“), nie von wem. Höchstens ein Danke je Person (ohne Konto: Besuchermerkmal), Beitrag und Tag, entdoppelt wie die Nutzung über einen Tages-Prüfwert; keine Punkte, eigene Beiträge und Startkonten zählen nicht. Angemeldet nur mit Art.-9-Einwilligung, ohne Konto nur mit dem Unterschalter. Paket `wirkungs_echo` (früher Schalter `danke_knopf`), Unterschalter `danke_ohne_konto` (#791).
 _Avoid_: Like (das ist eine Stimme), Kudos
 
 **Oft genutzt**:

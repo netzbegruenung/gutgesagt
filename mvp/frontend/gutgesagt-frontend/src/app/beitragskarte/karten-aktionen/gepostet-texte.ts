@@ -7,8 +7,13 @@
  * Die Frage im Erfolgskasten nach dem Kopieren. Sie steht ohne Frist da, bis die Person
  * den Kasten schließt oder eine andere Karte kopiert: Posten dauert länger als eine
  * Snackbar (Review Spielgefühl 25.11., WCAG 2.2.1).
+ *
+ * Ohne das Fachwort „Konter“ (Sebastian 01.12.: „zählt dein Konter mit“ verstand niemand)
+ * und nur, was die Meldung wirklich tut: Der Server zählt die Person einmal je Woche zu den
+ * Menschen, die öffentlich widersprechen (api/v1/usage.py, gepostet_melden); eine eigene
+ * Zählung zum Nachsehen gibt es nicht. Jurawichtel 01.12.: ok.
  */
-export const GEPOSTET_FRAGE = 'Gepostet? Dann zählt dein Konter mit.';
+export const GEPOSTET_FRAGE = 'Gepostet? Sag kurz Bescheid – wir zählen, wie viele Menschen diese Woche öffentlich widersprechen.';
 /**
  * Dieselbe Frage ohne Konto (Gamification-Check 26.11., Befund 21): Meldungen ohne Konto
  * zählen nicht zu „Öffentlich gekontert“, deshalb ohne „zählt mit“.
@@ -20,8 +25,11 @@ export const JA_GEPOSTET = 'Ja, gepostet';
  * Entscheidung 25.11.): einmal je Kopieren, Gewinn statt Druck. Nicht „fürs gemeinsame
  * Ziel“: Das Gemeinschaftsziel gibt es nur mit laufender Saison, Schalter `saison_ziel`
  * und erreichter Schwelle; die Meldung zählt aber immer zu „Öffentlich gekontert“.
+ * Wortlaut des zweiten Satzes exakt nach Jurawichtel 01.12. (Prüfwert bis Wochenende,
+ * Teamsumme nur mit Team-Einwilligung; „nicht speichern“ deckt die Datenschutzerklärung).
  */
-export const GEPOSTET_RUECKKEHR = 'Gepostet? Kurz antippen – dann zählt dein Konter diese Woche mit.';
+export const GEPOSTET_RUECKKEHR =
+  'Gepostet? Kurz antippen – dann zählst du diese Woche zu den Menschen, die öffentlich widersprechen. Deinen Namen und dein Konto speichern wir dabei nicht.';
 /**
  * Dasselbe ohne Konto (#799): Meldungen ohne Konto sind keine Menschen und zählen weder
  * zu „Öffentlich gekontert“ noch fürs Gemeinschaftsziel, deshalb ohne „zählt mit“; gezählt
