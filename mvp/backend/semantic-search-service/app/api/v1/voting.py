@@ -4,7 +4,7 @@ import uuid
 
 from core.logging import get_logger
 from auth.authorization import validate_user_id, require_auth
-from domain.models.vote import VoteCreate, VoteResponse
+from domain.models.vote import VoteCreate, VoteResponse, VoteType
 from services.voting_service import VotingService
 from core.config import Settings
 from dependencies import (
@@ -63,6 +63,12 @@ async def nur_sichtbarer_beitrag(
     # Die Autorin, fuer den Team-Fortschritt (``_fuers_team_zaehlen``) und die
     # Muster-Hinweise aus Zustimmungen; None oben, wenn sich der Beitrag nicht lesen liess.
     return getattr(beitrag, "original_author", None)
+
+
+# Dieselbe Stimme noch einmal (eine Karte, die die Stimme nicht kannte, Befund 01.12.)
+# aendert nichts: kein Team-Fortschritt, keine Zustimmung fuer die Muster-Hinweise. Sonst
+# zaehlte sie in einer spaeteren Woche (Team) oder an einem spaeteren Tag (Muster) erneut.
+# get_user_vote faengt Datenbankfehler ab und gibt dann None: Die Stimme zaehlt wie bisher.
 
 
 def _fuers_team_zaehlen(
@@ -124,10 +130,12 @@ def set_like(
     """
     logger.debug(f"Setting like for content {content_id}")
     try:
+        vorher = voting_service.get_user_vote(user_id, content_id)
         result = voting_service.set_like(user_id, content_id)
-        _fuers_team_zaehlen(user_id, autorin, content_id)
-        # Muster-Hinweise aus gegenseitigen Zustimmungen; Fehler nur im Log.
-        zustimmung_fuer_muster(user_id, autorin, settings)
+        if vorher != VoteType.LIKE.value:
+            _fuers_team_zaehlen(user_id, autorin, content_id)
+            # Muster-Hinweise aus gegenseitigen Zustimmungen; Fehler nur im Log.
+            zustimmung_fuer_muster(user_id, autorin, settings)
         logger.debug("Like set successfully")
         return result
     except Validierungsfehler as e:
@@ -189,8 +197,10 @@ def set_dislike(
     """
     logger.debug(f"Setting dislike for content {content_id}")
     try:
+        vorher = voting_service.get_user_vote(user_id, content_id)
         result = voting_service.set_dislike(user_id, content_id)
-        _fuers_team_zaehlen(user_id, autorin, content_id)
+        if vorher != VoteType.DISLIKE.value:
+            _fuers_team_zaehlen(user_id, autorin, content_id)
         logger.debug("Dislike set successfully")
         return result
     except Validierungsfehler as e:
@@ -256,10 +266,21 @@ def get_user_vote(
 @router.post("/votes/batch")
 def get_user_votes_batch(
     content_ids: List[uuid.UUID],
-    user_id: str = Depends(get_current_user),
+    x_user: Optional[str] = Header(None),
     voting_service: VotingService = Depends(get_voting_service),
 ) -> Dict[str, str]:
-    """Get the current user's votes for multiple content items."""
+    """
+    Die eigenen Stimmen zu mehreren Beitraegen. Die Karten fragen das ohne Zutun der
+    Person (EigeneStimmenService im Frontend): ohne Anmeldung, auch bei abgelaufener
+    Sitzung, 200 mit {} statt 401 (CODING_STANDARDS.md, "Automatically requested
+    endpoints"; fail2ban sperrt nach 20 x 401).
+    """
+    if not x_user or x_user == "anonymous":
+        return {}
+    try:
+        user_id = validate_user_id(x_user)
+    except Exception:
+        return {}
     return voting_service.get_user_votes_for_contents(user_id, content_ids)
 
 

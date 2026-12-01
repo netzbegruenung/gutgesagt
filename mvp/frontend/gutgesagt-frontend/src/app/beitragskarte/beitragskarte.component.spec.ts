@@ -96,7 +96,8 @@ describe('BeitragskarteComponent', () => {
   }
 
   beforeEach(async () => {
-    votingService = jasmine.createSpyObj('VotingService', ['setLike', 'removeLike', 'setDislike', 'removeDislike']);
+    votingService = jasmine.createSpyObj('VotingService', ['setLike', 'removeLike', 'setDislike', 'removeDislike', 'getUserVotesBatch']);
+    votingService.getUserVotesBatch.and.returnValue(of({}));
     snackBar = jasmine.createSpyObj('MatSnackBar', ['open']);
     const authServiceSpy = jasmine.createSpyObj('AuthService', ['getUserInfo', 'login']);
     authServiceSpy.getUserInfo.and.returnValue({ isAuthenticated: true, userId: 'test-user' });

@@ -90,7 +90,7 @@ describe('Erfolgstext nach dem Kopieren - Karte (#785)', () => {
       imports: [KartenAktionenComponent, NoopAnimationsModule],
       providers: [
         provideRouter([]),
-        { provide: VotingService, useValue: jasmine.createSpyObj('VotingService', ['setLike']) },
+        { provide: VotingService, useValue: { setLike: jasmine.createSpy('setLike'), getUserVotesBatch: () => of({}) } },
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['logInteraction', 'logError', 'error']) },
         { provide: MatSnackBar, useValue: snackBar },
         { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', ['copy']) },
@@ -313,7 +313,7 @@ describe('Erfolgstext nach dem Kopieren - in der Beitragskarte (#785)', () => {
       providers: [
         provideRouter([]),
         { provide: MeilensteinHinweisService, useValue: jasmine.createSpyObj('MeilensteinHinweisService', ['bestaetigen']) },
-        { provide: VotingService, useValue: jasmine.createSpyObj('VotingService', ['setLike']) },
+        { provide: VotingService, useValue: { setLike: jasmine.createSpy('setLike'), getUserVotesBatch: () => of({}) } },
         { provide: MatSnackBar, useValue: jasmine.createSpyObj('MatSnackBar', ['open']) },
         { provide: AuthService, useValue: auth },
         { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', ['copy']) },

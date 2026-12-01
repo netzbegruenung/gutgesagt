@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA, SimpleChange, signal } from '@angular/core';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Clipboard } from '@angular/cdk/clipboard';
@@ -47,13 +47,20 @@ describe('KartenAktionenComponent - Abstimmen', () => {
   /** Das Teilen-Menue des Geraets; ohne share wie am Desktop ohne Web Share API. */
   let nav: TeilenNavigator;
 
-  function stimmeAendern(stimme: 'like' | 'dislike' | undefined, vorher?: 'like' | 'dislike'): void {
+  function stimmeAendern(stimme: 'like' | 'dislike' | null | undefined, vorher?: 'like' | 'dislike' | null): void {
     component.stimme = stimme;
     component.ngOnChanges({ stimme: new SimpleChange(vorher, stimme, false) });
   }
 
   beforeEach(async () => {
-    const votingSpy = jasmine.createSpyObj('VotingService', ['setLike', 'removeLike', 'setDislike', 'removeDislike']);
+    const votingSpy = jasmine.createSpyObj('VotingService', [
+      'setLike',
+      'removeLike',
+      'setDislike',
+      'removeDislike',
+      'getUserVotesBatch',
+    ]);
+    votingSpy.getUserVotesBatch.and.returnValue(of({}));
     const loggingSpy = jasmine.createSpyObj('LoggingService', ['logInteraction', 'logError', 'error', 'debug', 'info', 'warn']);
     const snackBarSpy = jasmine.createSpyObj('MatSnackBar', ['open']);
     const clipboardSpy = jasmine.createSpyObj('Clipboard', ['copy']);
@@ -99,6 +106,8 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     component.inhaltId = INHALT_ID;
     component.typ = 'commentary';
     component.kopierText = 'Test text';
+    // Wie aus der Suche: keine eigene Stimme, die Leiste fragt nicht nach.
+    component.stimme = null;
     component.ngOnInit();
   });
 
@@ -507,6 +516,176 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     }));
   });
 
+  describe('Eigene Stimme, wo die Liste sie nicht kennt (Befund 01.12.)', () => {
+    /** Eine Karte aus „Frisch aus der Community“: ohne user_vote, also stimme undefined. */
+    function karteOhneStimme(id = INHALT_ID): void {
+      component.inhaltId = id;
+      stimmeAendern(undefined, null);
+    }
+
+    it('lädt die eigene Stimme nach und zeigt sie', fakeAsync(() => {
+      votingService.getUserVotesBatch.and.returnValue(of({ [INHALT_ID]: 'like' }));
+
+      karteOhneStimme();
+      expect(component.stimmeLaedt).toBeTrue();
+      flushMicrotasks();
+
+      expect(votingService.getUserVotesBatch).toHaveBeenCalledOnceWith([INHALT_ID]);
+      expect(component.isLiked).toBeTrue();
+      expect(component.stimmeLaedt).toBeFalse();
+    }));
+
+    it('der zweite Daumen nimmt die Stimme zurück wie auf der Beitragsseite, ohne erneuten Dank', fakeAsync(() => {
+      votingService.getUserVotesBatch.and.returnValue(of({ [INHALT_ID]: 'like' }));
+      votingService.removeLike.and.returnValue(of({ content_id: INHALT_ID, vote_type: null, message: '' }));
+      karteOhneStimme();
+      flushMicrotasks();
+
+      component.toggleLike();
+      tick(50);
+
+      expect(votingService.setLike).not.toHaveBeenCalled();
+      expect(votingService.removeLike).toHaveBeenCalledOnceWith(INHALT_ID);
+      expect(meilensteinHinweis.bestaetigen).not.toHaveBeenCalled();
+      expect(component.isLiked).toBeFalse();
+    }));
+
+    it('ignoriert Klicks, solange die Stimme lädt', fakeAsync(() => {
+      votingService.getUserVotesBatch.and.returnValue(of({ [INHALT_ID]: 'like' }));
+      karteOhneStimme();
+
+      component.toggleLike();
+      tick(50);
+
+      expect(votingService.setLike).not.toHaveBeenCalled();
+      expect(votingService.removeLike).not.toHaveBeenCalled();
+      expect(component.isLiked).toBeTrue();
+    }));
+
+    it('bleibt bedienbar ohne Stimme, wenn das Nachladen scheitert', fakeAsync(() => {
+      votingService.getUserVotesBatch.and.returnValue(throwError(() => ({ status: 503 })));
+      karteOhneStimme();
+      flushMicrotasks();
+
+      expect(component.stimmeLaedt).toBeFalse();
+      expect(component.isLiked).toBeFalse();
+    }));
+
+    it('fragt mit Stimme aus der Liste (auch null) nicht nach', fakeAsync(() => {
+      stimmeAendern('like', null);
+      stimmeAendern(null, 'like');
+      flushMicrotasks();
+
+      expect(votingService.getUserVotesBatch).not.toHaveBeenCalled();
+    }));
+
+    it('fragt nicht nach, wenn niemand angemeldet ist', fakeAsync(() => {
+      (TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>).getUserInfo.and.returnValue(null);
+      karteOhneStimme();
+      flushMicrotasks();
+
+      expect(votingService.getUserVotesBatch).not.toHaveBeenCalled();
+      expect(component.stimmeLaedt).toBeFalse();
+    }));
+
+    it('fragt nicht nach in Vorschau, Album und ohne Stimm-Knöpfe', fakeAsync(() => {
+      for (const setzen of [() => (component.vorschau = true), () => (component.album = true), () => (component.abstimmenSichtbar = false)]) {
+        component.vorschau = false;
+        component.album = false;
+        component.abstimmenSichtbar = true;
+        setzen();
+        karteOhneStimme();
+        flushMicrotasks();
+      }
+
+      expect(votingService.getUserVotesBatch).not.toHaveBeenCalled();
+    }));
+
+    it('zeigt eine eben abgegebene Stimme auf einer später geladenen Karte, ohne zu fragen', fakeAsync(() => {
+      votingService.setLike.and.returnValue(of({ content_id: INHALT_ID, vote_type: 'like', message: '' }));
+      component.toggleLike();
+      tick(50);
+
+      // Dieselbe Karte auf der Startseite, frisch angelegt: Ihre Liste kennt die Stimme nicht.
+      const zweite = TestBed.createComponent(KartenAktionenComponent).componentInstance;
+      zweite.inhaltId = INHALT_ID;
+      zweite.ngOnInit();
+      flushMicrotasks();
+
+      expect(zweite.isLiked).toBeTrue();
+      expect(votingService.getUserVotesBatch).not.toHaveBeenCalled();
+    }));
+
+    it('folgt einer Stimme an einer anderen Karte desselben Beitrags', fakeAsync(() => {
+      const andere = TestBed.createComponent(KartenAktionenComponent).componentInstance;
+      andere.inhaltId = INHALT_ID;
+      andere.stimme = null;
+      andere.ngOnInit();
+      votingService.setDislike.and.returnValue(of({ content_id: INHALT_ID, vote_type: 'dislike', message: '' }));
+
+      component.toggleDislike();
+      tick(50);
+
+      expect(andere.isDisliked).toBeTrue();
+    }));
+
+    it('bündelt alle Karten eines Durchlaufs in eine Anfrage', fakeAsync(() => {
+      const ZWEITE_ID = '223e4567-e89b-12d3-a456-426614174000';
+      votingService.getUserVotesBatch.and.returnValue(of({ [ZWEITE_ID]: 'dislike' }));
+      const zweite = TestBed.createComponent(KartenAktionenComponent).componentInstance;
+      zweite.inhaltId = ZWEITE_ID;
+
+      karteOhneStimme();
+      zweite.ngOnInit();
+      flushMicrotasks();
+
+      expect(votingService.getUserVotesBatch).toHaveBeenCalledOnceWith([INHALT_ID, ZWEITE_ID]);
+      expect(component.isLiked || component.isDisliked).toBeFalse();
+      expect(zweite.isDisliked).toBeTrue();
+    }));
+
+    it('vergisst die Stimmen beim Wechsel des Kontos (zwei Konten auf einem Gerät)', fakeAsync(() => {
+      const auth = TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>;
+      votingService.setLike.and.returnValue(of({ content_id: INHALT_ID, vote_type: 'like', message: '' }));
+      component.toggleLike();
+      tick(50);
+
+      auth.getUserInfo.and.returnValue({ isAuthenticated: true, userId: 'zweite-person' } as any);
+      const karte = TestBed.createComponent(KartenAktionenComponent).componentInstance;
+      karte.inhaltId = INHALT_ID;
+      karte.ngOnInit();
+      flushMicrotasks();
+
+      expect(votingService.getUserVotesBatch).toHaveBeenCalledOnceWith([INHALT_ID]);
+      expect(karte.isLiked).toBeFalse();
+    }));
+
+    it('gibt die Knöpfe frei, wenn während der Abfrage ein anderes Konto angemeldet wird', fakeAsync(() => {
+      const antwort = new Subject<{ [key: string]: string }>();
+      votingService.getUserVotesBatch.and.returnValue(antwort);
+      karteOhneStimme();
+      flushMicrotasks();
+
+      (TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>).getUserInfo.and.returnValue({
+        isAuthenticated: true,
+        userId: 'zweite-person',
+      } as any);
+      antwort.next({ [INHALT_ID]: 'like' });
+
+      expect(component.stimmeLaedt).toBeFalse();
+      expect(component.isLiked).toBeFalse();
+    }));
+
+    it('rechnet die nachgeladene Stimme nicht doppelt in den Zähler', fakeAsync(() => {
+      votingService.getUserVotesBatch.and.returnValue(of({ [INHALT_ID]: 'like' }));
+      component.hilfreich = 4;
+      karteOhneStimme();
+      flushMicrotasks();
+
+      expect(component.zahlHilfreich).toBe(4);
+    }));
+  });
+
   describe('Vote State Management', () => {
     it('should update vote state when input changes with like', () => {
       stimmeAendern('like');
@@ -526,7 +705,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       component.isLiked = true;
       component.isDisliked = false;
 
-      stimmeAendern(undefined, 'like');
+      stimmeAendern(null, 'like');
 
       expect(component.isLiked).toBeFalse();
       expect(component.isDisliked).toBeFalse();

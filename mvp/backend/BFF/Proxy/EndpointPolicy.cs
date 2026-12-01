@@ -77,7 +77,11 @@ public static class EndpointPolicy
         // liefert Bestandszaehler fuer die Startseite, die uebrigen sechs sind
         // Kennzahlen fuer Admins und im Backend admin-only. Der frueher hier stehende
         // Eintrag "/api/v1/metrics/" haette alle sieben durchgelassen.
-        "/api/v1/metrics/getMetrics"
+        "/api/v1/metrics/getMetrics",
+        // Die eigenen Stimmen zu den Karten einer Liste (EigeneStimmenService): ohne Zutun
+        // der Person gefragt, also nie 401 (fail2ban). Ohne Anmeldung antwortet der
+        // Suchdienst {}; Abstimmen selbst unter /api/v1/voting/content bleibt hinter dem Gate.
+        "/api/v1/voting/votes/batch"
     };
     // Nicht uebernommen: "/api/metrics" stand in allen vier Listen, existiert aber
     // nicht -- der Pfad antwortet 404. Ebenso "/api/user-info" und

@@ -34,6 +34,7 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/einladungen/einloesen")]
     [InlineData("/api/v1/varianten/0b8f6c1e-3d2a-4f5b-9c7e-1a2b3c4d5e6f")]  // "N Varianten" (#356)
     [InlineData("/api/v1/statement/aehnliche")]  // "Nicht dabei?" auch fuer Besucher (#642)
+    [InlineData("/api/v1/voting/votes/batch")]   // eigene Stimmen der Karten, ohne Anmeldung {}
     public void IsAnonymousAllowed_TrueForPublicPaths(string path)
     {
         Assert.True(EndpointPolicy.IsAnonymousAllowed(path));
@@ -66,6 +67,8 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/saal-spruch")]            // nur /heute ist offen
     [InlineData("/api/v1/saal-spruch/heutex")]     // Segmentgrenze
     [InlineData("/api/v1/moderation/saal-sprueche")]  // Pflege der Saal-Sprueche, admin-only
+    [InlineData("/api/v1/voting/content/33333333-3333-3333-3333-333333333333/like")]  // Abstimmen nur angemeldet
+    [InlineData("/api/v1/voting/votes/batchx")]    // Segmentgrenze
     public void IsAnonymousAllowed_FalseForProtectedPaths(string path)
     {
         Assert.False(EndpointPolicy.IsAnonymousAllowed(path));
