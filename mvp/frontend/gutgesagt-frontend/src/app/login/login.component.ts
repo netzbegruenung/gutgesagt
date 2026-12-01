@@ -6,6 +6,7 @@ import { AuthService } from '../auth/auth.service';
 import { rueckkehrzielLesen, rueckkehrzielLoeschen, rueckkehrzielMerken } from './rueckkehrziel';
 import { SHARED_IMPORTS } from '../shared/shared-imports';
 import { ORGANISATION } from '../shared/organisation';
+import { NICHT_GRUENES_NETZ } from './nicht-gruenes-netz';
 
 
 /** Fehlerschluessel am Passwortfeld nach falschen Zugangsdaten (#645). */
@@ -25,6 +26,7 @@ export class LoginComponent {
     readonly gutgesagtMail = ORGANISATION.gutgesagtMail;
     readonly passwortVergessenLink =
         `mailto:${ORGANISATION.gutgesagtMail}?subject=${encodeURIComponent('Passwort vergessen')}`;
+    readonly nichtGruenesNetz = NICHT_GRUENES_NETZ;
     isLoading = false;
     returnUrl: string = '/';
 

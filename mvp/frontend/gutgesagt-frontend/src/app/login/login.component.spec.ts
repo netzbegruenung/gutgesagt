@@ -8,6 +8,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { AuthService } from '../auth/auth.service';
 import { ORGANISATION } from '../shared/organisation';
 import { RUECKKEHRZIEL_SCHLUESSEL } from './rueckkehrziel';
+import { NICHT_GRUENES_NETZ } from './nicht-gruenes-netz';
 
 describe('LoginComponent', () => {
   let component: LoginComponent;
@@ -105,6 +106,15 @@ describe('LoginComponent', () => {
       expect(hinweis.textContent).toContain('Passwort vergessen?');
       expect(link.textContent!.trim()).toBe(ORGANISATION.gutgesagtMail);
       expect(link.getAttribute('href')).toMatch(new RegExp(`^mailto:${ORGANISATION.gutgesagtMail}\\?subject=`));
+    });
+
+    // 01.12.2026: viele versuchen es mit dem Login des Grünen Netzes der Partei
+    it('sagt vor den Feldern, dass das Grünes-Netz-Login hier nicht gilt', () => {
+      const formular = (fixture.nativeElement as HTMLElement).querySelector('form')!;
+      const hinweis = formular.querySelector('[data-testid="nicht-gruenes-netz"]')!;
+      expect(hinweis.textContent!.trim()).toBe(NICHT_GRUENES_NETZ);
+      expect(hinweis.getAttribute('role')).toBe('note');
+      expect(formular.firstElementChild).toBe(hinweis);
     });
   });
 

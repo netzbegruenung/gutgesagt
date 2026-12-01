@@ -8,6 +8,12 @@
         {{ vertrauenszeile }}<span aria-hidden="true"> · </span><a routerLink="/datenschutz" class="vertrauenszeile-link">Datenschutz</a>
     </p>
 
+    <!-- Viele versuchen es hier mit dem Login des Grünen Netzes der Partei (01.12.) -->
+    <p class="nicht-gruenes-netz" role="note" data-testid="nicht-gruenes-netz">
+        <mat-icon class="nicht-gruenes-netz-icon" aria-hidden="true">info_outline</mat-icon>
+        <span>{{ nichtGruenesNetz }}</span>
+    </p>
+
     <div class="login-selector-container" *ngIf="!isLoading">
         <!-- Only the enabled login options; a switched-off one is hidden, not greyed out (#600) -->
         <div class="login-options">

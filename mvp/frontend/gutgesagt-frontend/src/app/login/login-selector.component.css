@@ -42,6 +42,30 @@
     outline-offset: 2px;
 }
 
+/* Nicht das Grüne Netz (01.12.): kräftiger als die Vertrauenszeile, damit man es vor dem Klick liest */
+.nicht-gruenes-netz {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 6px;
+    max-width: 600px;
+    margin: 12px auto 0;
+    padding: 0 20px;
+    color: var(--akzent-schrift);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+    text-align: left;
+}
+
+.nicht-gruenes-netz-icon {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    margin-top: 1px;
+}
+
 /* Registration Information Styles */
 .registration-info-container {
     max-width: 1000px;
