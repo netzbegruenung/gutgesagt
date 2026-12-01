@@ -34,7 +34,7 @@ import { SORTIERRUNDE_AUSSAGEN, SORTIERRUNDE_TEXTE } from './sortierrunde-texte'
 export type Zustand = 'laedt' | 'aus' | 'fehler' | 'leer' | 'spielen' | 'fertig';
 
 /**
- * Sortier-Runde (Arbeitsname, GLOSSARY.md „Sortier-Runde“, Schalter `sortierrunde`):
+ * Themen-Runde (GLOSSARY.md „Themen-Runde“, Schalter `sortierrunde`):
  * Angemeldete ordnen drei Sprüchen ohne Thema je ein bis drei Themen zu, einer nach dem
  * anderen, die mit den meisten Antworten zuerst. „Passt keins“ holt den nächsten und
  * speichert nichts; nach drei zugeordneten kommt der Abschluss mit „Noch eine Runde?“.

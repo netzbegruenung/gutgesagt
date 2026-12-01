@@ -64,7 +64,7 @@ export interface ThemenVorschlagResponse {
     themen: string[];
 }
 
-/** Eine Aussage ohne Thema fuer die Sortier-Runde (Arbeitsname). */
+/** Eine Aussage ohne Thema fuer die Themen-Runde. */
 export interface AussageZumSortieren {
     statement_id: string;
     statement_text: string;

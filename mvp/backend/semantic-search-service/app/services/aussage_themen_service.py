@@ -78,7 +78,7 @@ class AussageMitThemen:
 
 @dataclass(frozen=True)
 class AussageZumSortieren:
-    """Eine Aussage ohne Thema fuer die Sortier-Runde (GLOSSARY.md "Sortier-Runde")."""
+    """Eine Aussage ohne Thema fuer die Themen-Runde (GLOSSARY.md "Themen-Runde")."""
 
     statement_id: uuid.UUID
     text: str
@@ -184,7 +184,7 @@ class AussageThemenService:
         Alle sichtbaren Aussagen ohne die unbeantworteten Suchanfragen
         (StatementService.kuratierte), mit ihren Themen, damit sich auch
         beantwortete Aussagen nachtraeglich zuordnen lassen. Zuerst die ohne
-        Thema, darin wie in der Sortier-Runde die mit den meisten Antworten zuerst,
+        Thema, darin wie in der Themen-Runde die mit den meisten Antworten zuerst,
         bei Gleichstand die neuesten.
         """
         aussagen = await self._statement_service.kuratierte()
@@ -227,7 +227,7 @@ class AussageThemenService:
         ab: int = 0,
     ) -> Tuple[List[AussageZumSortieren], bool]:
         """
-        Die Aussagen fuer eine Sortier-Runde (``_ohne_thema``), ab der Stelle ``ab``
+        Die Aussagen fuer eine Themen-Runde (``_ohne_thema``), ab der Stelle ``ab``
         hoechstens ``hoechstens``, und ob danach noch weitere kommen. ``ab`` ist die Zahl
         der in diesem Besuch uebersprungenen Aussagen: Sie stehen weiter vorn, weil
         "Passt keins" nichts speichert; die Seite schickt nur ihre Zahl, keine IDs.
@@ -242,14 +242,14 @@ class AussageThemenService:
         )
 
     async def ohne_thema_zaehlen(self, user_id: str) -> int:
-        """Wie viele Aussagen eine Sortier-Runde der Person anbieten koennte."""
+        """Wie viele Aussagen eine Themen-Runde der Person anbieten koennte."""
         return len(await self._ohne_thema(user_id))
 
     async def in_der_runde_zuordnen(
         self, statement_id: uuid.UUID, themen: List[str]
     ) -> Tuple[List[str], bool]:
         """
-        Themen aus der Sortier-Runde setzen, nur wenn die Aussage noch keine hat
+        Themen aus der Themen-Runde setzen, nur wenn die Aussage noch keine hat
         (``ergaenzen``): Haben zwei Personen dieselbe Aussage gleichzeitig vor sich, gilt
         die erste Wahl, die zweite ersetzt sie nicht. Zaehlt als Zuordnung von Hand, ohne
         Person und Zeitpunkt wie jede andere. Liefert die Themen, die die Aussage jetzt

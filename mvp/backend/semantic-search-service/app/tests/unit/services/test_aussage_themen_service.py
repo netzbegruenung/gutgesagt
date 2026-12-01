@@ -294,7 +294,7 @@ async def test_aussagen_zum_zuordnen_sagen_ob_sie_ins_testset_gehen():
     assert {a.statement_id: a.im_testset for a in liste} == {A: True, B: False}
 
 
-# --- Sortier-Runde ----------------------------------------------------------------
+# --- Themen-Runde ----------------------------------------------------------------
 
 D = uuid.UUID("44444444-4444-4444-4444-444444444444")
 
@@ -304,7 +304,7 @@ def _am(tag):
 
 
 async def test_aussagen_zum_zuordnen_ohne_thema_nach_antworten():
-    """Admin-Liste: ohne Thema zuerst, darin die mit den meisten Antworten (Sortier-Runde)."""
+    """Admin-Liste: ohne Thema zuerst, darin die mit den meisten Antworten (Themen-Runde)."""
     service, _ = _service(
         [
             _aussage(

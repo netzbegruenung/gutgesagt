@@ -305,14 +305,14 @@ EINZEL_SCHALTER = (
         feld="sortierrunde_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_SORTIERRUNDE_AKTIV",
         erklaerung=(
-            "Sortier-Runde (Arbeitsname): Angemeldete mit Art.-9-Einwilligung ordnen auf "
+            "Themen-Runde: Angemeldete mit Art.-9-Einwilligung ordnen auf "
             "/sortieren drei Aussagen ohne Thema je ein bis drei Themen zu, die mit den "
             "meisten Antworten zuerst; dazu ein Vorschlag in „Dein nächster Schritt“. "
             "Gespeichert wird nur die Zuordnung, nicht, wer sie gewählt hat. Bringt "
             "keine Punkte."
         ),
         einschalt_hinweis=(
-            "Jura-Kurzprüfung 01.12.: nur mit dem DSE-Satz zur Sortier-Runde (steht "
+            "Jura-Kurzprüfung 01.12.: nur mit dem DSE-Satz zur Themen-Runde (steht "
             "hinter diesem Schalter); keine Punkte vor einer neuen Fassung des "
             "Spielgefühl-Wortlauts"
         ),

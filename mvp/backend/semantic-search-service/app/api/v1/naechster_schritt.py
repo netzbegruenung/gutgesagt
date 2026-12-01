@@ -111,7 +111,7 @@ class Quellen:
 
     async def ohne_thema(self) -> Optional[int]:
         """
-        Aussagen ohne Thema fuer die Sortier-Runde (Regel 3a), fuer alle zusammen; None
+        Aussagen ohne Thema fuer die Themen-Runde (Regel 3a), fuer alle zusammen; None
         ohne Schalter ``sortierrunde``. Zwischengespeichert (OHNE_THEMA_SEKUNDEN).
         """
         global _ohne_thema

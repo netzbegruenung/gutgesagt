@@ -384,7 +384,7 @@ async def themen_aussagen(
     )
 
 
-# Sortier-Runde (Arbeitsname, Schalter sortierrunde): Aussagen ohne Thema fuer
+# Themen-Runde (Schalter sortierrunde): Aussagen ohne Thema fuer
 # Angemeldete, die mit den meisten Antworten zuerst, ohne die eigenen. Die Seite fragt
 # selbst danach: ohne Schalter 200 mit aktiv false und ohne Abfrage, kein 404
 # (Gateway-fail2ban, docs/ARCHITECTURE.md). Liest nur; vermerkt wird nichts.
@@ -428,7 +428,7 @@ def _sortierrunde_an(settings: Settings = Depends(get_settings)) -> None:
         raise HTTPException(status_code=404, detail="Not found")
 
 
-# Eine Aussage in der Sortier-Runde zuordnen: setzt die Themen nur, wenn sie noch keine
+# Eine Aussage in der Themen-Runde zuordnen: setzt die Themen nur, wenn sie noch keine
 # hat (AussageThemenService.in_der_runde_zuordnen), als Zuordnung von Hand. Gespeichert
 # wird nur die Zuordnung, nicht, wer sie gewaehlt hat (DSE, Jura-Kurzpruefung 01.12.).
 # Nur mit Art.-9-Einwilligung: Die Runde ist Mitwirkung (Entscheidung Maintainer 01.12.).

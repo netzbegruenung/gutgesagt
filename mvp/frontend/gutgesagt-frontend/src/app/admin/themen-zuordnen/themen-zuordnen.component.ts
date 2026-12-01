@@ -13,7 +13,7 @@ export const TESTSET_DATEI = 'themen-testset.json';
 /**
  * Themen nachtraeglich zuordnen (#363): alle Aussagen ohne die unbeantworteten
  * Suchanfragen, die ohne Thema zuerst, darin die mit den meisten Antworten (wie die
- * Sortier-Runde); der Kopf zaehlt „X von N zugeordnet“. Jede Aenderung wird gleich gespeichert.
+ * Themen-Runde); der Kopf zaehlt „X von N zugeordnet“. Jede Aenderung wird gleich gespeichert.
  * Die Zuordnungen von Hand lassen sich als Testset fuer spaetere Themenvorschlaege
  * herunterladen, ohne Personendaten.
  */

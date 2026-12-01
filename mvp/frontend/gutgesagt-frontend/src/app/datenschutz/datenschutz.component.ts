@@ -209,7 +209,7 @@ export class DatenschutzComponent {
   readonly musterStimmenSatz = computed(() => dseMusterStimmen(this.musterStimmenSeit()));
   /** Paket Teams (#784): mit ihm entfällt der Satz „Die Team-Summe ist noch nicht eingeschaltet“. */
   readonly teams = this.funktionen.an('teams');
-  /** Sortier-Runde (Schalter sortierrunde): ein Satz unter „Beiträge, die du einstellst“. */
+  /** Themen-Runde (Schalter sortierrunde): ein Satz unter „Beiträge, die du einstellst“. */
   readonly sortierrunde = this.funktionen.an('sortierrunde');
   readonly sortierrundeSatz = dseSortierrunde();
   /** Team-Quests (#792): Absatz unter „Teams“; wirkt nur mit dem Paket teams. */
@@ -242,7 +242,7 @@ export class DatenschutzComponent {
 }
 
 /**
- * Der Satz zur Sortier-Runde, Wortlaut der Jura-Kurzprüfung vom 01.12.2026; nur der Name
+ * Der Satz zur Themen-Runde, Wortlaut der Jura-Kurzprüfung vom 01.12.2026; nur der Name
  * kommt aus sortierrunde-texte.ts, damit Umbenennen eine Zeile bleibt.
  */
 export function dseSortierrunde(name: string = SORTIERRUNDE_NAME): string {

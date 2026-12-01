@@ -142,7 +142,7 @@ export function anzeige(vorschlag: Vorschlag): Anzeige | null {
       };
     }
     case 'sortieren':
-      // Sortier-Runde (Arbeitsname): Texte nur in sortierrunde-texte.ts, ohne Punkte
+      // Themen-Runde: Texte nur in sortierrunde-texte.ts, ohne Punkte
       return {
         satz: SORTIERRUNDE_TEXTE.karteSatz,
         hinweis: SORTIERRUNDE_TEXTE.karteHinweis,

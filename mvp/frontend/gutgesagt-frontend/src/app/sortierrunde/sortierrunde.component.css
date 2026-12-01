@@ -1,4 +1,4 @@
-/* Sortier-Runde: eine Spalte wie die anderen Lesespalten (16 px Einzug, ab 752 px 720 px),
+/* Themen-Runde: eine Spalte wie die anderen Lesespalten (16 px Einzug, ab 752 px 720 px),
    Karte im Stil von „Dein nächster Schritt“. Touch-Ziele mindestens 48 px. */
 .sortierrunde {
   margin: var(--spacing-lg, 24px) max(var(--spacing-md, 16px), calc((100% - var(--lesespalte, 720px)) / 2));

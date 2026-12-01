@@ -187,7 +187,7 @@ describe('SortierrundeComponent', () => {
     expect(knopf(SORTIERRUNDE_TEXTE.nochEineRunde)).toBeUndefined();
   });
 
-  it('nichts zu sortieren: ein freundlicher Satz', () => {
+  it('nichts einzuordnen: ein freundlicher Satz', () => {
     starten([]);
 
     expect(element().querySelector('[data-testid="sortierrunde-leer"]')?.textContent).toContain(SORTIERRUNDE_TEXTE.leer);

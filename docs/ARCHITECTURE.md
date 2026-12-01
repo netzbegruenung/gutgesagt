@@ -283,7 +283,7 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/konter-probe` | start page, page Konter-Probe | `proben: []`, `aktiv: false` |
 | `GET /api/v1/search/garten` | page Gartenansicht, every 30 s | `beete: []`, `aktiv: false` |
 | `GET /api/v1/usage/users/me/naechster-schritt` | start page (signed in) | `vorschlaege: []`, `aktiv: false` |
-| `GET /api/v1/statement/themen/sortierrunde` | page Sortier-Runde (`/sortieren`, signed in), on load and on "Noch eine Runde?" | `aussagen: []`, `aktiv: false`, nothing asked |
+| `GET /api/v1/statement/themen/sortierrunde` | page Themen-Runde (`/sortieren`, signed in), on load and on "Noch eine Runde?" | `aussagen: []`, `aktiv: false`, nothing asked |
 | `GET /api/v1/usage/users/me/einwilligungs-moment` | Meine Beiträge | `aktiv: false` |
 | `GET /api/v1/teams/meine` | Meine Beiträge, every 30 s | `teams: []`, `teams_aktiv: false` |
 | `GET /api/v1/teams/meine/{id}/teamlink` | Meine Teams, only on a click on "Leute einladen" (not polled) | `code: null`, `plaetze: null`; 404 only for a membership that is not the caller's |

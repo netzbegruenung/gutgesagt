@@ -675,7 +675,7 @@ GESPERRT = {
     # damit die Liste nur mit Einwilligung steht. Entfernen bleibt offen (DELETE).
     ("GET", "/api/v1/merkliste"),
     ("PUT", "/api/v1/merkliste/{content_id}"),
-    # Sortier-Runde: Zuordnen in der Runde ist Mitwirkung (Entscheidung Maintainer
+    # Themen-Runde: Zuordnen in der Runde ist Mitwirkung (Entscheidung Maintainer
     # 01.12.), auch wenn nur die Zuordnung ohne Person gespeichert wird.
     ("POST", "/api/v1/statement/themen/sortierrunde/zuordnen"),
 }

@@ -1,9 +1,9 @@
 """
-API-Tests fuer die Sortier-Runde (Arbeitsname, Schalter ``sortierrunde``):
+API-Tests fuer die Themen-Runde (Schalter ``sortierrunde``):
 GET /api/v1/statement/themen/sortierrunde und POST .../sortierrunde/zuordnen.
 
 Der Dienst ist gemockt; was er waehlt und setzt, pruefen
-tests/unit/services/test_aussage_themen_service.py ("Sortier-Runde").
+tests/unit/services/test_aussage_themen_service.py ("Themen-Runde").
 """
 
 import uuid

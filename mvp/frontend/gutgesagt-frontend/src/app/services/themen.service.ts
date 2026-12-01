@@ -84,7 +84,7 @@ export class ThemenService {
   }
 
   /**
-   * Die Aussagen fuer eine Sortier-Runde (Arbeitsname): ohne Thema, die mit den meisten
+   * Die Aussagen fuer eine Themen-Runde: ohne Thema, die mit den meisten
    * Antworten zuerst, ohne die eigenen, ab der Stelle `ab`. Still: Die Seite zeigt selbst,
    * wenn es scheitert.
    */
@@ -97,7 +97,7 @@ export class ThemenService {
   }
 
   /**
-   * Themen in der Sortier-Runde setzen, nur wenn die Aussage noch keine hat; die Antwort sagt,
+   * Themen in der Themen-Runde setzen, nur wenn die Aussage noch keine hat; die Antwort sagt,
    * ob es die gewaehlten sind. Gespeichert wird nur die Zuordnung, nicht, wer sie gewaehlt hat.
    */
   inDerRundeZuordnen(statementId: string, themen: string[]): Observable<SortierrundeZuordnenResponse> {

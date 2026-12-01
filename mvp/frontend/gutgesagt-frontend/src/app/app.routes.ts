@@ -153,7 +153,7 @@ export const routes: Routes = [
         data: { parent: '/search' }
     },
     {
-        // Sortier-Runde (Arbeitsname, Schalter sortierrunde): Aussagen ohne Thema zuordnen
+        // Themen-Runde (Schalter sortierrunde): Aussagen ohne Thema zuordnen
         path: 'sortieren',
         loadComponent: () => import('./sortierrunde/sortierrunde.component').then(m => m.SortierrundeComponent),
         canActivate: [AuthGuard],

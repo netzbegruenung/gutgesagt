@@ -277,7 +277,7 @@ def test_quellen_lesen_eigene_einwuerfe_stimmen_und_die_erste_aussage():
     assert asyncio.run(quellen.brachflaeche()) is None
 
 
-# --- Sortier-Runde (Regel 3a) -------------------------------------------------------
+# --- Themen-Runde (Regel 3a) -------------------------------------------------------
 
 
 def test_sortieren_nach_bewerten_wenn_genug_aussagen_ohne_thema(werte):
