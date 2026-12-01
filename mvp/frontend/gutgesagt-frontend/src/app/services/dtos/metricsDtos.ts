@@ -78,6 +78,21 @@ export interface BilanzWoche {
     nutzungen_je_suche: number | null;
 }
 
+// Nordstern (#643, nur Admins): je Kalenderwoche verschiedene Personen mit Konto, die nach
+// dem Kopieren „Ja, gepostet“ gemeldet haben; Meldungen ohne Konto getrennt, nie addiert.
+export interface GepostetWoche {
+    /** Montag der Woche (UTC), JJJJ-MM-TT. */
+    woche: string;
+    personen: number;
+    meldungen_ohne_konto: number;
+}
+
+export interface GepostetResponse {
+    aktiv: boolean;
+    ohne_konto_aktiv: boolean;
+    woechentlich: GepostetWoche[];
+}
+
 export interface BilanzResponse {
     wochen: number;
     /** Die laufende Woche zuerst. */

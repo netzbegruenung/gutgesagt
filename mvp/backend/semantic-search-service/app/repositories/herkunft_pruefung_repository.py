@@ -4,13 +4,14 @@ je Herkunft mit Link (#759, services/herkunft_pruefen.py).
 """
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Iterable, List, Optional
+from typing import Dict, Iterable, List, Optional
 
 from sqlalchemy import case, delete, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
+from domain import herkunft_einordnung
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import HerkunftPruefungZeile
 
@@ -24,6 +25,8 @@ class HerkunftPruefung:
     ziel: Optional[str]
     geprueft_am: datetime
     auffaellig_seit: Optional[datetime]
+    # Beim Lesen abgeleitet, nicht gespeichert (domain/herkunft_einordnung.py)
+    gruppe: str = herkunft_einordnung.KAPUTT
 
 
 @dataclass(frozen=True)
@@ -33,6 +36,8 @@ class HerkunftPruefungStand:
     # Alle auffaelligen, auch ueber die Grenze der Liste hinaus
     auffaellig_gesamt: int
     auffaellig: List[HerkunftPruefung]
+    # Zahl der auffaelligen je Gruppe, ueber alle (nicht nur die Liste)
+    gruppen: Dict[str, int] = field(default_factory=dict)
 
 
 class HerkunftPruefungRepository:
@@ -129,6 +134,9 @@ class HerkunftPruefungRepository:
                         ziel=z.ziel,
                         geprueft_am=z.geprueft_am,
                         auffaellig_seit=z.auffaellig_seit,
+                        gruppe=herkunft_einordnung.gruppe(
+                            z.ergebnis, z.http_status, z.adresse, z.ziel
+                        ),
                     )
                     for z in zeilen
                 ],

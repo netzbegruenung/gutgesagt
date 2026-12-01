@@ -7,6 +7,10 @@ import { stillerKontext } from '../../shared/selbst-nachladen';
 /** Ergebnis je Link (utils/sicherer_abruf.py im Suchdienst). */
 export type HerkunftErgebnis = 'ok' | 'umgezogen' | 'tot' | 'fehler' | 'nicht_erreichbar' | 'gesperrt';
 
+/** Einordnung beim Lesen (domain/herkunft_einordnung.py), echte Fälle zuerst. */
+export type HerkunftGruppe = 'kaputt' | 'umgezogen' | 'harmlos' | 'nicht_pruefbar';
+export const HERKUNFT_GRUPPEN: HerkunftGruppe[] = ['kaputt', 'umgezogen', 'harmlos', 'nicht_pruefbar'];
+
 export interface AuffaelligeHerkunft {
   herkunft_id: string;
   adresse: string;
@@ -15,6 +19,8 @@ export interface AuffaelligeHerkunft {
   ziel: string | null;
   geprueft_am: string;
   auffaellig_seit: string | null;
+  /** Ältere Server schicken keine; dann gilt „kaputt“. */
+  gruppe?: HerkunftGruppe;
 }
 
 export interface HerkunftPruefenStand {
@@ -26,6 +32,8 @@ export interface HerkunftPruefenStand {
   /** Alle auffälligen; die Liste zeigt höchstens 200 davon. */
   auffaellig_gesamt: number;
   auffaellig: AuffaelligeHerkunft[];
+  /** Zahl der auffälligen je Gruppe, über alle, nicht nur die Liste; ältere Server schicken keine. */
+  gruppen?: Partial<Record<HerkunftGruppe, number>>;
 }
 
 /** Herkunft prüfen (#759), nur für Admins. */

@@ -94,7 +94,7 @@ test.describe('Teams gegen den echten Stack', () => {
     expect(sql('SELECT count(*) FROM einladungen'), 'Stack nicht frisch: erst down -v, dann up (e2e/README.md)').toBe('0');
     await anmelden(page, ADMIN.email, ADMIN.passwort);
     await schalter(page.request, 'teams', true);
-    await page.goto('/admin/dashboard');
+    await page.goto('/admin/einladungen');
     const karte = page.locator('app-einladungen');
     await expect(karte.getByTestId('team-block')).toBeVisible();
     await karte.getByLabel('Notiz').fill('Notiz Alpha');

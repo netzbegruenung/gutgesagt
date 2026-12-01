@@ -61,6 +61,7 @@ def dienst():
                     auffaellig_seit=ZEIT,
                 )
             ],
+            gruppen={"kaputt": 1, "umgezogen": 0, "harmlos": 0, "nicht_pruefbar": 0},
         )
     )
     return d
@@ -98,6 +99,7 @@ def test_aus_nichts_sichtbar_kein_lauf(admin_werte, dienst, obergrenze, admin_we
         "letzter_lauf": None,
         "auffaellig_gesamt": 0,
         "auffaellig": [],
+        "gruppen": {},
     }
     assert client.post(f"{URL}/lauf", headers=ADMIN).status_code == 404
     dienst.stand.assert_not_called()
@@ -112,6 +114,14 @@ def test_an_zeigt_stand(admin_werte, dienst):
     assert daten["aktiv"] is True and daten["geprueft"] == 3
     assert daten["auffaellig"][0]["adresse"] == "https://a.example/weg"
     assert daten["auffaellig"][0]["ergebnis"] == "tot"
+    # Einordnung fuer die Seite "Links": Gruppe je Link, Zahlen je Gruppe
+    assert daten["auffaellig"][0]["gruppe"] == "kaputt"
+    assert daten["gruppen"] == {
+        "kaputt": 1,
+        "umgezogen": 0,
+        "harmlos": 0,
+        "nicht_pruefbar": 0,
+    }
 
 
 def test_an_lauf_anstossen(admin_werte, dienst):

@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BilanzComponent } from './bilanz.component';
-import { BilanzResponse } from '../../services/dtos/metricsDtos';
+import { BilanzResponse, GepostetResponse } from '../../services/dtos/metricsDtos';
 import { environment } from '../../../environments/environment';
 
 const URL = `${environment.baseUrl}/api/v1/metrics/bilanz?wochen=8`;
@@ -32,6 +32,8 @@ const ANTWORT: BilanzResponse = {
   ],
 };
 
+const GEPOSTET_LEER: GepostetResponse = { aktiv: true, ohne_konto_aktiv: false, woechentlich: [] };
+
 describe('BilanzComponent', () => {
   let fixture: ComponentFixture<BilanzComponent>;
   let http: HttpTestingController;
@@ -47,7 +49,11 @@ describe('BilanzComponent', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => http.verify());
+  // Der Nordstern kommt aus /metrics/gepostet; Tests, die ihn nicht ansehen, beantworten ihn leer.
+  afterEach(() => {
+    http.match((r) => r.url.endsWith('/api/v1/metrics/gepostet')).forEach((r) => r.flush(GEPOSTET_LEER));
+    http.verify();
+  });
 
   // Zeitraum ueber das Auswahlfeld (mat-select wie ueberall, kein Browser-<select>, #512)
   function optionen(): HTMLElement[] {
@@ -76,14 +82,58 @@ describe('BilanzComponent', () => {
     fixture.detectChanges();
 
     expect(zeilen()).toEqual([
-      ['ab 26.10.2026 (laufend, 4 Tage)', '2,5', '12', '37,5 %', '0,3', '40'],
-      ['ab 19.10.2026', '0', '–', '–', '–', '0'],
+      ['ab 26.10.2026 (laufend, 4 Tage)', '–', '2,5', '12', '37,5 %', '0,3', '40'],
+      ['ab 19.10.2026', '–', '0', '–', '–', '–', '0'],
     ]);
     const kopf = element().querySelector('thead')?.textContent ?? '';
     expect(kopf).toContain('Personen pro Tag, die suchen');
     expect(kopf).toContain('Nutzungen');
     expect(kopf).toContain('Suchen ohne Treffer');
     expect(kopf).toContain('Nutzungen je Suche');
+  });
+
+  it('zeigt den Nordstern „Öffentlich gekontert“ als erste Zahlenspalte, ohne Meldungen ohne Konto', () => {
+    http.expectOne(URL).flush(ANTWORT);
+    http.expectOne(`${environment.baseUrl}/api/v1/metrics/gepostet?wochen=8`).flush({
+      aktiv: true,
+      ohne_konto_aktiv: true,
+      woechentlich: [{ woche: '2026-10-26', personen: 7, meldungen_ohne_konto: 30 }],
+    });
+    fixture.detectChanges();
+
+    const kopf = Array.from(element().querySelectorAll('thead th')).map((th) => th.textContent?.trim());
+    expect(kopf[1]).toBe('Öffentlich gekontert');
+    // Woche ohne Eintrag: nicht bekannt, nicht 0; Klicks ohne Konto sind keine Menschen
+    expect(zeilen().map((z) => z[1])).toEqual(['7', '–']);
+    expect(element().textContent).toContain('verschiedene Personen mit Konto');
+  });
+
+  it('zeigt die Bilanz auch, wenn der Nordstern nicht lädt', () => {
+    http.expectOne(URL).flush(ANTWORT);
+    http
+      .expectOne(`${environment.baseUrl}/api/v1/metrics/gepostet?wochen=8`)
+      .flush('kaputt', { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(zeilen().length).toBe(2);
+    expect(zeilen()[0][1]).toBe('–');
+  });
+
+  it('zeigt am schmalen Rahmen jede Woche als Karte mit allen Werten, nichts rechts abgeschnitten', () => {
+    const host = element();
+    host.style.display = 'block';
+    host.style.width = '358px';
+    host.style.containerType = 'inline-size';
+    document.body.appendChild(host);
+    http.expectOne(URL).flush(ANTWORT);
+    fixture.detectChanges();
+
+    const tabelle = host.querySelector('.tabelle') as HTMLElement;
+    expect(tabelle.scrollWidth).toBeLessThanOrEqual(tabelle.clientWidth);
+    const nordstern = host.querySelector('[data-testid="bilanz-nordstern"]') as HTMLElement;
+    expect(nordstern.getBoundingClientRect().right).toBeLessThanOrEqual(host.getBoundingClientRect().right);
+    expect(getComputedStyle(nordstern, '::before').content).toContain('Öffentlich gekontert');
+    host.remove();
   });
 
   it('zeigt keine Zielwerte', () => {

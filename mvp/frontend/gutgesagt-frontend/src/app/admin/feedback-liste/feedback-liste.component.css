@@ -14,6 +14,24 @@ td {
   vertical-align: top;
   padding: 8px;
   border-bottom: 1px solid var(--linie);
+  /* break-word statt anywhere: anywhere zaehlt jeden Buchstaben als Umbruchstelle, die
+     Spalte schrumpfte dann auf einen Buchstaben („probe“ senkrecht, Ausdruck 01.12.) */
+  overflow-wrap: break-word;
+}
+
+/* Feedback bekommt den Platz; Kontakt (oft eine Mail-Adresse) bricht an jeder Stelle um */
+.text-kopf,
+.text {
+  min-width: 12em;
+}
+
+/* Lange Woerter (etwa eine URL) brechen um; die Mindestbreite verhindert das Umbrechen je Buchstabe */
+.text {
+  overflow-wrap: anywhere;
+}
+
+.kontakt {
+  min-width: 8em;
   overflow-wrap: anywhere;
 }
 
@@ -41,12 +59,50 @@ mat-button-toggle-group {
 }
 
 .aktionen {
-  white-space: nowrap;
   width: 1%;
 }
 
-.aktionen button + button {
-  margin-left: 4px;
+/* Die Knoepfe duerfen untereinander stehen, statt die Textspalten schmal zu druecken */
+.aktionen button {
+  white-space: nowrap;
+  margin: 2px 4px 2px 0;
+}
+
+/* Schmaler Rahmen: je Feedback eine Karte, Text in voller Breite (Container wie im Admin-Rahmen) */
+@container (max-width: 599px) {
+  table,
+  tbody,
+  tr,
+  td {
+    display: block;
+  }
+
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--linie);
+  }
+
+  td {
+    padding: 4px 0;
+    border-bottom: none;
+    width: auto;
+    min-width: 0;
+  }
+
+  td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--text-leise);
+    font-size: 12px;
+  }
+
 }
 
 /* Herkunft „Was hat dich gestört?“ über dem Text (Schalter feedback_gestoert) */

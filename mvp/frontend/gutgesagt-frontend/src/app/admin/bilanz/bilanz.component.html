@@ -24,6 +24,7 @@
         <thead>
           <tr>
             <th scope="col">Woche</th>
+            <th scope="col" class="zahl nordstern">Öffentlich gekontert</th>
             <th scope="col" class="zahl">Personen pro Tag, die suchen</th>
             <th scope="col" class="zahl">Nutzungen</th>
             <th scope="col" class="zahl">Suchen ohne Treffer</th>
@@ -34,17 +35,20 @@
         <tbody>
           <tr *ngFor="let w of daten.woechentlich" data-testid="bilanz-woche">
             <th scope="row">{{ woche(w) }}</th>
-            <td class="zahl">{{ zahl(w.personen_pro_tag) }}</td>
-            <td class="zahl">{{ zahl(w.nutzungen) }}</td>
-            <td class="zahl">{{ zahl(w.anteil_ohne_treffer, ' %') }}</td>
-            <td class="zahl">{{ zahl(w.nutzungen_je_suche) }}</td>
-            <td class="zahl">{{ w.suchen }}</td>
+            <!-- data-label: Spaltenkopf in der Kartenansicht am schmalen Rahmen -->
+            <td class="zahl nordstern" data-label="Öffentlich gekontert" data-testid="bilanz-nordstern">{{ widersprechen(w) }}</td>
+            <td class="zahl" data-label="Personen pro Tag, die suchen">{{ zahl(w.personen_pro_tag) }}</td>
+            <td class="zahl" data-label="Nutzungen">{{ zahl(w.nutzungen) }}</td>
+            <td class="zahl" data-label="Suchen ohne Treffer">{{ zahl(w.anteil_ohne_treffer, ' %') }}</td>
+            <td class="zahl" data-label="Nutzungen je Suche">{{ zahl(w.nutzungen_je_suche) }}</td>
+            <td class="zahl" data-label="Suchen">{{ w.suchen }}</td>
           </tr>
         </tbody>
       </table>
     </div>
     <p *ngIf="daten" class="fussnote">
-      Wochen beginnen montags (UTC). Die laufende Woche ist vorläufig: Der heutige Tag
+      Öffentlich gekontert (Nordstern): verschiedene Personen mit Konto, die in der Woche nach dem
+      Kopieren „Ja, gepostet“ gemeldet haben. Wochen beginnen montags (UTC). Die laufende Woche ist vorläufig: Der heutige Tag
       zählt schon als ganzer Tag, Personen pro Tag liegt dort deshalb zu niedrig. Personen pro Tag: verschiedene Tagespseudonyme je Tag,
       gemittelt über die Tage der Woche; wer sich im Laufe des Tages anmeldet, zählt doppelt.
       Nutzungen: wie oft Beiträge in der Woche genutzt wurden. Suchen ohne Treffer: Anteil an allen Suchen.

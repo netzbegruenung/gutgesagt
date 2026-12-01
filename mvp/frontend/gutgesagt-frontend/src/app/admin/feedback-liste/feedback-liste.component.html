@@ -26,17 +26,17 @@
         <thead>
           <tr>
             <th scope="col" class="tag">Tag</th>
-            <th scope="col">Feedback</th>
-            <th scope="col">Kontakt</th>
+            <th scope="col" class="text-kopf">Feedback</th>
+            <th scope="col" class="kontakt">Kontakt</th>
             <th scope="col" class="aktionen"><span class="cdk-visually-hidden">Aktionen</span></th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let e of daten.eintraege" data-testid="feedback-eintrag">
-            <td class="inhalt tag">{{ tag(e.eingegangen_am) }}</td>
+            <td class="inhalt tag" data-label="Tag">{{ tag(e.eingegangen_am) }}</td>
             <!-- Ohne Leerraum um den Text: .text ist pre-wrap -->
             <td class="inhalt text"><span *ngIf="e.kategorie === 'gestoert'" class="kategorie" data-testid="feedback-kategorie">Was hat dich gestört?</span>{{ e.text }}</td>
-            <td class="inhalt">{{ e.kontakt ?? '–' }}</td>
+            <td class="inhalt kontakt" data-label="Kontakt">{{ e.kontakt ?? '–' }}</td>
             <td class="aktionen">
               <button
                 mat-stroked-button

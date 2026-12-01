@@ -14,6 +14,9 @@
 
   <app-bilanz></app-bilanz>
 
+  <!-- Einladungen und Links unter Herkunft haben eigene Seiten (01.12.); hier nur Zahl und Link -->
+  <app-kurzkacheln></app-kurzkacheln>
+
   <div *ngIf="metrics && !loading" class="metrics-grid">
     <!-- 1. Daily Active Users -->
     <mat-card class="metric-card">
@@ -146,13 +149,9 @@
 
   <app-muster-hinweise></app-muster-hinweise>
 
-  <app-herkunft-pruefen></app-herkunft-pruefen>
-
   <app-ankuenfte></app-ankuenfte>
 
   <app-feedback-liste></app-feedback-liste>
 
   <app-unpassende-treffer></app-unpassende-treffer>
-
-  <app-einladungen></app-einladungen>
 </div>

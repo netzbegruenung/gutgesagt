@@ -22,11 +22,12 @@ sichtbaren Herkuenfte abrufen und tote oder umgezogene fuer Admins auflisten.
 
 import asyncio
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from typing import Awaitable, Callable, List, Optional
 
 from core.logging import get_logger
+from domain import herkunft_einordnung
 from repositories.herkunft_pruefung_repository import (
     HerkunftPruefungRepository,
     HerkunftPruefungStand,
@@ -88,9 +89,18 @@ class HerkunftPruefenService:
         return self._wirksam()
 
     async def stand(self) -> HerkunftPruefungStand:
-        return await asyncio.to_thread(
-            self._repository.stand, sicherer_abruf.OK, AUFFAELLIGE_HOECHSTENS
+        """
+        Alle auffaelligen gelesen und eingeordnet; die Liste nach Gruppe (echte Faelle
+        zuerst), darin die am laengsten auffaelligen zuerst, hoechstens
+        AUFFAELLIGE_HOECHSTENS. Die Zahlen je Gruppe gelten fuer alle.
+        """
+        # Alle auffaelligen lesen, nicht nur die Liste: Die Tabelle haelt hoechstens
+        # HERKUENFTE_HOECHSTENS Zeilen (uebrige_loeschen nach jedem Lauf), die Zahlen je
+        # Gruppe gelten damit fuer alle.
+        roh = await asyncio.to_thread(
+            self._repository.stand, sicherer_abruf.OK, HERKUENFTE_HOECHSTENS
         )
+        return eingeordnet(roh, AUFFAELLIGE_HOECHSTENS)
 
     def anstossen(self) -> bool:
         """Einen Lauf im Hintergrund starten; False, wenn schon einer laeuft."""
@@ -188,6 +198,16 @@ class HerkunftPruefenService:
             f"{entfernt} alte Eintraege entfernt"
         )
         return abgerufen
+
+
+def eingeordnet(stand: HerkunftPruefungStand, hoechstens: int) -> HerkunftPruefungStand:
+    """Nach Gruppe sortieren (stabil: die Reihenfolge darin bleibt), zaehlen, kuerzen."""
+    rang = {g: i for i, g in enumerate(herkunft_einordnung.GRUPPEN)}
+    alle = sorted(stand.auffaellig, key=lambda z: rang.get(z.gruppe, 0))
+    gruppen = {g: 0 for g in herkunft_einordnung.GRUPPEN}
+    for z in alle:
+        gruppen[z.gruppe] = gruppen.get(z.gruppe, 0) + 1
+    return replace(stand, auffaellig=alle[:hoechstens], gruppen=gruppen)
 
 
 async def pruefen_im_takt(

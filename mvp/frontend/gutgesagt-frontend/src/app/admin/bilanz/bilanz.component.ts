@@ -9,11 +9,15 @@ import { MatSelectModule } from '@angular/material/select';
 import { EMPTY, Subscription } from 'rxjs';
 import { filter, finalize } from 'rxjs/operators';
 import { MetricsService } from '../../services/metrics.service';
-import { BilanzResponse, BilanzWoche } from '../../services/dtos/metricsDtos';
+import { BilanzResponse, BilanzWoche, GepostetWoche } from '../../services/dtos/metricsDtos';
 
 /**
  * Bilanz (#467): die Kennzahlen aus #417 je Kalenderwoche. Bewusst ohne Zielwerte,
  * verglichen wird mit der Basislinie aus dem internen Launch.
+ *
+ * Erste Zahlenspalte ist der Nordstern „Öffentlich gekontert“ aus /metrics/gepostet: Er
+ * soll auch am Handy und im Ausdruck zu sehen sein. Am schmalen Rahmen wird jede Woche eine
+ * Karte statt einer Tabellenzeile (Ausdruck 01.12.: rechts abgeschnitten).
  */
 @Component({
   selector: 'app-bilanz',
@@ -28,6 +32,8 @@ export class BilanzComponent implements OnInit, OnDestroy {
   readonly zeitraeume = [8, 13, 26, 52];
   wochen = 8;
   daten: BilanzResponse | null = null;
+  /** Nordstern je Woche (Montag JJJJ-MM-TT); fehlt eine Woche oder die Antwort, steht „–“. */
+  nordstern = new Map<string, GepostetWoche>();
   fehler = false;
   private anfrage?: Subscription;
 
@@ -51,6 +57,7 @@ export class BilanzComponent implements OnInit, OnDestroy {
         next: (daten) => {
           this.daten = daten;
           this.fehler = false;
+          this.nordsternLaden(true);
         },
         error: () => (this.fehler = true),
       }
@@ -79,6 +86,7 @@ export class BilanzComponent implements OnInit, OnDestroy {
       next: (daten) => {
         this.daten = daten;
         this.fehler = false;
+        this.nordsternLaden(false);
       },
       error: () => {
         // Keine Tabelle eines anderen Zeitraums neben der Fehlermeldung.
@@ -86,6 +94,24 @@ export class BilanzComponent implements OnInit, OnDestroy {
         this.fehler = true;
       },
     });
+  }
+
+  /** Ein Fehler hier laesst nur die Spalte leer („–“), nie die Bilanz. */
+  private nordsternLaden(still: boolean) {
+    const wochen = this.wochen;
+    this.metricsService
+      .getGepostet(wochen, still)
+      .pipe(filter(() => wochen === this.wochen))
+      .subscribe({
+        next: (antwort) => (this.nordstern = new Map(antwort.woechentlich.map((w) => [w.woche, w]))),
+        error: () => (this.nordstern = new Map()),
+      });
+  }
+
+  /** Verschiedene Personen mit Konto, die in der Woche „Ja, gepostet“ gemeldet haben. */
+  widersprechen(w: BilanzWoche): string {
+    const eintrag = this.nordstern.get(w.woche_ab);
+    return eintrag ? this.zahl(eintrag.personen) : '–';
   }
 
   woche(w: BilanzWoche): string {
