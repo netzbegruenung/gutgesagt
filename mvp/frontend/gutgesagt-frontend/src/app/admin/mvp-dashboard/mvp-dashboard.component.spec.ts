@@ -56,7 +56,7 @@ describe('MvpDashboardComponent', () => {
     expect(knoepfe.map((knopf) => knopf.getAttribute('aria-label'))).toEqual([
       'So wird gezählt: Aktive Personen pro Tag',
       'So wird gezählt: Suchen pro Person',
-      'So wird gezählt: Neue Inhalte diese Woche',
+      'So wird gezählt: Neue Kommentare, letzte 7 Tage',
       'So wird gezählt: Anteil „War hilfreich“',
       'So wird gezählt: Nutzungen im Verlauf',
     ]);
@@ -73,6 +73,17 @@ describe('MvpDashboardComponent', () => {
     expect(text).toContain('2,5');
     expect(trendWort('stable')).toBe('Stabil');
     expect(trendWort('decreasing')).toBe('Fallend');
+  });
+
+  it('zeigt bei nicht gezaehlten neuen Kommentaren einen Strich statt einer falschen 0', () => {
+    metrics.getMVPDashboard.and.returnValue(of({ ...KENNZAHLEN, content_created_this_week: null }));
+    fixture = TestBed.createComponent(MvpDashboardComponent);
+    fixture.detectChanges();
+
+    const karte = Array.from(fixture.nativeElement.querySelectorAll('mat-card') as NodeListOf<HTMLElement>).find((k) =>
+      (k.textContent ?? '').includes('Neue Kommentare'),
+    );
+    expect(karte?.querySelector('.current')?.textContent?.trim()).toBe('–');
   });
 
   it('laedt nach einem Fehler weiter nach, statt fuer immer stehen zu bleiben', fakeAsync(() => {

@@ -305,3 +305,69 @@ class TestGetMetricsZuwachs:
 
         assert body["zuwachs"] is None
         assert body["commentary_count"] == 22
+
+
+class TestDashboardNeueKommentare:
+    """
+    "Neue Inhalte diese Woche" im Admin-Dashboard: bis v1.0.2 zaehlte das Feld
+    Beitraege, die zum ersten Mal genutzt wurden (usage_tracking.first_used), und
+    zeigte 0, waehrend die Startseite 317 neue Kommentare meldete. Seitdem dieselbe
+    Qdrant-Abfrage wie der Zuwachs, genau und ohne Schwelle.
+    """
+
+    ADMIN = {"X-User": "admin", "X-Is-Admin": "true"}
+
+    def _abruf(self, client, angelegt_seit):
+        service = Mock()
+        service.get_mvp_dashboard_metrics.return_value = {
+            "timestamp": "2026-12-01T19:16:00+00:00",
+            "period_days": 7,
+            "daily_active_users": 3,
+            "searches_per_user": 1.5,
+            "usage_counter_total": 40,
+            "usage_counter_current_week": 0,
+            "usage_counter_previous_week": 5,
+            "usage_counter_trend": "decreasing",
+            "helpful_rate": 50.0,
+            "helpful_like_count": 1,
+            "helpful_dislike_count": 1,
+            "helpful_total_votes": 2,
+        }
+        with patch.object(
+            metrics_module, "QdrantRepositoryFactory"
+        ) as factory, patch.object(
+            metrics_module, "get_metrics_service", return_value=service
+        ):
+            factory.return_value.create_content_repository.return_value = Mock(
+                angelegt_seit=angelegt_seit
+            )
+            response = client.get("/api/v1/metrics/mvp-dashboard", headers=self.ADMIN)
+        assert response.status_code == 200
+        return response.json()
+
+    def test_genaue_zahl_wie_auf_der_startseite(self, client):
+        from datetime import datetime, timedelta, timezone
+
+        angelegt_seit = AsyncMock(return_value=(317, []))
+
+        body = self._abruf(client, angelegt_seit)
+
+        assert body["content_created_this_week"] == 317
+        seit, typen, bis = angelegt_seit.await_args.args
+        assert abs(seit - (datetime.now(timezone.utc) - timedelta(days=7))) < timedelta(
+            minutes=1
+        )
+        assert typen == ("commentary",)
+        # Keine Zeitpunkte noetig, nur die Zahl
+        assert bis == 0
+
+    def test_auch_unter_drei_die_zahl(self, client):
+        body = self._abruf(client, AsyncMock(return_value=(2, [])))
+
+        assert body["content_created_this_week"] == 2
+
+    def test_fehler_liefert_keine_falsche_null(self, client):
+        body = self._abruf(client, AsyncMock(side_effect=RuntimeError("kaputt")))
+
+        assert body["content_created_this_week"] is None
+        assert body["usage_counter_previous_week"] == 5
