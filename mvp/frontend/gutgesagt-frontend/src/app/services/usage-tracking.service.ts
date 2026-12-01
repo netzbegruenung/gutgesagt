@@ -29,6 +29,7 @@ function noch(seit: number | null): boolean {
 }
 import type { Fassung } from '../shared/fassung';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
+import { stillerKontext } from '../shared/selbst-nachladen';
 
 export interface TrackUsageRequest {
   /** Die kopierte Fassung eines Kommentars (#355); fehlt bei anderen Beitragstypen. */
@@ -391,16 +392,17 @@ export class UsageTrackingService {
 
   /**
    * Der eigene Punktestand (#352), nur für die Person selbst. Solange die Punkte
-   * ausgeschaltet sind, antwortet der Server mit `aktiv: false` (ältere: 404), dann null: „Meine Beiträge“ zeigt
+   * ausgeschaltet sind, antwortet der Server mit `aktiv: false` (ältere: 404), dann null: „Fortschritt“ zeigt
    * keine Punkte. Jeder andere Fehler (502, Zeitüberschreitung) heißt nur, dass der
-   * Stand gerade unbekannt ist: PUNKTE_NICHT_GELADEN.
+   * Stand gerade unbekannt ist: PUNKTE_NICHT_GELADEN. ``still``: Hintergrund-Abfrage (etwa das
+   * Abzeichen der Navigation), ohne Umleitung zur Anmeldung bei 401.
    */
-  getEigenePunkte(): Observable<Punktestand | null | typeof PUNKTE_NICHT_GELADEN> {
+  getEigenePunkte(still = false): Observable<Punktestand | null | typeof PUNKTE_NICHT_GELADEN> {
     return this.punkteStatus().pipe(
       switchMap((status) =>
         !status.aktiv || this.punkteAus
           ? of(null)
-          : this.http.get<Punktestand & { aktiv?: boolean }>(`${this.apiUrl}/users/me/punkte`).pipe(
+          : this.http.get<Punktestand & { aktiv?: boolean }>(`${this.apiUrl}/users/me/punkte`, { context: still ? stillerKontext() : undefined }).pipe(
               // Schalter aus: 200 mit aktiv false statt 404 (Gateway-fail2ban), gilt wie zuvor das 404
               map((stand) => {
                 if (stand?.aktiv === false) {
@@ -425,14 +427,14 @@ export class UsageTrackingService {
   /**
    * Die eigenen Meilensteine (#351), nur für die Person selbst. Solange die Punkte
    * ausgeschaltet sind, antwortet der Server mit `aktiv: false` (ältere: 404); dann und bei jedem anderen Fehler
-   * eine leere Liste, und „Meine Beiträge“ zeigt keine Meilensteine.
+   * eine leere Liste, und „Fortschritt“ zeigt keine Meilensteine. ``still`` wie bei getEigenePunkte.
    */
-  getEigeneMeilensteine(): Observable<Meilenstein[]> {
+  getEigeneMeilensteine(still = false): Observable<Meilenstein[]> {
     return this.punkteStatus().pipe(
       switchMap((status) =>
         !status.aktiv || this.punkteAus
           ? of([])
-          : this.http.get<{ meilensteine: Meilenstein[]; aktiv?: boolean }>(`${this.apiUrl}/users/me/meilensteine`).pipe(
+          : this.http.get<{ meilensteine: Meilenstein[]; aktiv?: boolean }>(`${this.apiUrl}/users/me/meilensteine`, { context: still ? stillerKontext() : undefined }).pipe(
               map((antwort) => {
                 if (antwort?.aktiv === false) {
                   this.punkteAusSeit = Date.now();

@@ -4,7 +4,7 @@ import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
 
 import { FeierKeimComponent } from '../feier/feier-keim.component';
-import { ROUTES } from '../constants/app.constants';
+import { FORTSCHRITT_TAB_PARAM, ROUTES } from '../constants/app.constants';
 import { WegmarkenGeraetService } from './wegmarken-geraet.service';
 
 /**
@@ -13,7 +13,7 @@ import { WegmarkenGeraetService } from './wegmarken-geraet.service';
  * Untertitel und Beschreibung. Ohne Ton (keinen FeierTon), angesagt über role="status" (nur
  * der kurze Satz „Neue Wegmarke: …“);
  * der Fokus bleibt, wo er ist. Mit Vermerk (angemeldet, Spielgefühl ab „Nur für mich“) ein
- * Link zu „Meine Beiträge“, wo das Medaillon „auf diesem Gerät“ steht. Weg mit „Schließen“
+ * Link zur Seite „Fortschritt“, Reiter Meilensteine, wo das Medaillon „auf diesem Gerät“ steht. Weg mit „Schließen“
  * oder Escape oder beim nächsten Seitenwechsel; kein Ablauf auf Zeit, damit niemand ihn verpasst.
  */
 @Component({
@@ -36,7 +36,7 @@ import { WegmarkenGeraetService } from './wegmarken-geraet.service';
             @if (m.gemerkt) {
               <p class="wegmarke-moment-gemerkt">
                 Gemerkt auf diesem Gerät, unter
-                <a [routerLink]="meineBeitraege" (click)="dienst.schliessen()">Meine Beiträge</a>.
+                <a [routerLink]="fortschritt" [queryParams]="meilensteineReiter" (click)="dienst.schliessen()">Fortschritt</a>.
               </p>
             }
           </div>
@@ -141,7 +141,8 @@ import { WegmarkenGeraetService } from './wegmarken-geraet.service';
 })
 export class WegmarkeMomentComponent {
   readonly dienst = inject(WegmarkenGeraetService);
-  readonly meineBeitraege = ROUTES.MEINE_BEITRAEGE;
+  readonly fortschritt = ROUTES.FORTSCHRITT;
+  readonly meilensteineReiter = { [FORTSCHRITT_TAB_PARAM]: 'meilensteine' };
   /** Was Screenreader hören: „Neuer Meilenstein: Neugier befriedigt“. */
   readonly ansage = computed(() => {
     const m = this.dienst.moment();

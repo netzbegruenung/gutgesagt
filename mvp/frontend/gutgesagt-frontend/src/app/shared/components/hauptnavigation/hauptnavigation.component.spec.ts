@@ -12,6 +12,7 @@ import { BesuchResponse, UsageTrackingService } from '../../../services/usage-tr
 import { SeitLetztemBesuchService } from '../../../seit-letztem-besuch/seit-letztem-besuch.service';
 import { RundgangService } from '../../../rundgang/rundgang.service';
 import { LeerComponent } from '../../../testing/routen-ohne-waechter';
+import { FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
 
 const ANGEMELDET: UserInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
 const BESUCHER: UserInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
@@ -29,10 +30,16 @@ describe('HauptnavigationComponent', () => {
   let rundgang: jasmine.SpyObj<RundgangService>;
   let person$: BehaviorSubject<UserInfo | null>;
   let besuch$: BehaviorSubject<BesuchResponse | null>;
+  let punkte$: BehaviorSubject<number | null>;
+  let neuerMeilenstein$: BehaviorSubject<boolean>;
+  let fortschritt: { punkte$: BehaviorSubject<number | null>; neuerMeilenstein$: BehaviorSubject<boolean>; aktualisieren: jasmine.Spy };
 
   beforeEach(async () => {
     person$ = new BehaviorSubject<UserInfo | null>(ANGEMELDET);
     besuch$ = new BehaviorSubject<BesuchResponse | null>(null);
+    punkte$ = new BehaviorSubject<number | null>(null);
+    neuerMeilenstein$ = new BehaviorSubject<boolean>(false);
+    fortschritt = { punkte$, neuerMeilenstein$, aktualisieren: jasmine.createSpy('aktualisieren') };
     navigation = jasmine.createSpyObj('NavigationService', ['navigateHome', 'navigiereZu']);
     navigation.navigateHome.and.resolveTo();
     navigation.navigiereZu.and.resolveTo();
@@ -43,7 +50,7 @@ describe('HauptnavigationComponent', () => {
       imports: [HauptnavigationComponent],
       providers: [
         provideRouter(
-          ['search', 'result', 'einwerfen', 'fangkorb', 'contributions', 'hier-fehlt-eine-antwort'].map((path) => ({
+          ['search', 'result', 'einwerfen', 'fangkorb', 'contributions', 'fortschritt', 'hier-fehlt-eine-antwort'].map((path) => ({
             path,
             component: LeerComponent,
           })),
@@ -52,6 +59,7 @@ describe('HauptnavigationComponent', () => {
         { provide: AuthService, useValue: { userInfo$: person$.asObservable() } },
         { provide: UsageTrackingService, useValue: { besuchStand$: besuch$ } },
         { provide: NavigationService, useValue: navigation },
+        { provide: FortschrittStandService, useValue: fortschritt },
         { provide: RundgangService, useValue: rundgang },
         { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
       ],
@@ -102,10 +110,12 @@ describe('HauptnavigationComponent', () => {
   }
 
   describe('Leiste am Handy', () => {
-    it('zeigt angemeldet Suchen, Einwerfen, Fangkorb, Meine und Mehr, jedes mit Icon und Text', () => {
+    it('zeigt angemeldet Suchen, Fangkorb, Meine, Fortschritt und Mehr, jedes mit Icon und Text', () => {
       bauen('leiste');
 
-      expect(texte()).toEqual(['Suchen', 'Einwerfen', 'Fangkorb', 'Meine', 'Mehr']);
+      // Einwerfen ist seit 01.12. kein Ziel mehr: Knopf im Fangkorb, Beitragen-Seite, /einwerfen
+      expect(texte()).toEqual(['Suchen', 'Fangkorb', 'Meine', 'Fortschritt', 'Mehr']);
+      expect(ziel('einwerfen')).toBeNull();
       // „Meine“ allein waere mehrdeutig: Screenreader hoeren „Meine Beiträge“ (2.5.3 bleibt erfuellt)
       expect(ziel('meine').textContent!.replace(/\s+/g, ' ')).toContain('Meine Beiträge');
       for (const z of ziele()) {
@@ -193,6 +203,13 @@ describe('HauptnavigationComponent', () => {
       oeffnen('/result?searchQuery=Wind');
 
       expect(ziel('suchen').getAttribute('aria-current')).toBe('page');
+    }));
+
+    it('zaehlt Einwerfen zum Fangkorb', fakeAsync(() => {
+      bauen('leiste');
+      oeffnen('/einwerfen');
+
+      expect(ziel('fangkorb').getAttribute('aria-current')).toBe('page');
     }));
 
     it('hebt "Mehr" hervor, wenn die Seite darunter steht', fakeAsync(() => {
@@ -354,6 +371,77 @@ describe('HauptnavigationComponent', () => {
       fixture.detectChanges();
 
       expect(punkt()).not.toBeNull();
+    }));
+  });
+
+  describe('Fortschritt (Sebastian 01.12.)', () => {
+    function abzeichen(): HTMLElement | null {
+      return ziel('fortschritt').querySelector('[data-testid="punkte-abzeichen"]');
+    }
+    function meilensteinPunkt(): HTMLElement | null {
+      return ziel('fortschritt').querySelector('[data-testid="meilenstein-punkt"]');
+    }
+
+    it('steht immer da, ohne Punkte ohne Abzeichen', () => {
+      bauen('leiste');
+
+      expect(ziel('fortschritt').getAttribute('href')).toBe('/fortschritt');
+      expect(abzeichen()).toBeNull();
+      expect(meilensteinPunkt()).toBeNull();
+    });
+
+    it('zeigt die Punkte als stummes Abzeichen, im zugänglichen Namen als Text', () => {
+      punkte$.next(42);
+      bauen('kopf');
+
+      expect(abzeichen()!.textContent!.trim()).toBe('42');
+      expect(abzeichen()!.getAttribute('aria-hidden')).toBe('true');
+      expect(ziel('fortschritt').textContent).toContain('42 Punkte');
+    });
+
+    it('zeigt auch 0 Punkte, in der Einzahl „1 Punkt“', () => {
+      punkte$.next(0);
+      bauen('leiste');
+      expect(abzeichen()!.textContent!.trim()).toBe('0');
+      expect(ziel('fortschritt').textContent).toContain('0 Punkte');
+
+      punkte$.next(1);
+      fixture.detectChanges();
+      expect(ziel('fortschritt').textContent).toContain('1 Punkt');
+      expect(ziel('fortschritt').textContent).not.toContain('1 Punkte');
+    });
+
+    it('kürzt große Zahlen am Abzeichen', () => {
+      punkte$.next(12345);
+      bauen('leiste');
+
+      expect(abzeichen()!.textContent!.trim()).toBe('999+');
+      expect(ziel('fortschritt').textContent).toContain('12345 Punkte');
+    });
+
+    it('zeigt einen neuen Meilenstein als Punkt und sagt „neuer Meilenstein“', () => {
+      punkte$.next(3);
+      neuerMeilenstein$.next(true);
+      bauen('leiste');
+
+      expect(meilensteinPunkt()!.getAttribute('aria-hidden')).toBe('true');
+      expect(ziel('fortschritt').textContent).toContain('neuer Meilenstein');
+
+      neuerMeilenstein$.next(false);
+      fixture.detectChanges();
+      expect(meilensteinPunkt()).toBeNull();
+    });
+
+    it('fragt den Stand beim Seitenwechsel nach, nur angemeldet', fakeAsync(() => {
+      bauen('leiste');
+      oeffnen('/fangkorb');
+      expect(fortschritt.aktualisieren).toHaveBeenCalled();
+
+      fortschritt.aktualisieren.calls.reset();
+      person$.next(BESUCHER);
+      fixture.detectChanges();
+      oeffnen('/search');
+      expect(fortschritt.aktualisieren).not.toHaveBeenCalled();
     }));
   });
 });

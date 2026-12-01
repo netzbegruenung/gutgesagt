@@ -34,7 +34,7 @@ export const DSE_SPIELGEFUEHL_RANGLISTE =
   'Abzeichen; Abzeichen zeigen wir nirgends sonst. Die Rangliste sehen nur, wer selbst ' +
   'mitspielt, und erst ab zehn Teilnehmenden: die ersten zehn und den eigenen Platz. Den ' +
   'Zufallsnamen würfeln wir beim ersten Mal und auf deinen Wunsch neu; den Namen kannst du ' +
-  'unter „Meine Beiträge“ jederzeit umstellen.';
+  'in den Datenschutz-Einstellungen jederzeit umstellen.';
 
 export const DSE_SPIELGEFUEHL_OHNE_RANGLISTE =
   'Die Stufe ‚In der Saison-Rangliste mitspielen‘ bieten wir gerade nicht an.';

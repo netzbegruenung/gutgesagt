@@ -18,7 +18,20 @@
                 <span class="zahl-wert">{{ zahlen.themen }}</span>
                 <span class="zahl-name">{{ zahlen.themen === 1 ? 'Thema' : 'Themen' }}</span>
             </li>
+            <li class="zahl" *ngIf="punkte !== null">
+                <ng-container [ngTemplateOutlet]="punkteKachel"></ng-container>
+            </li>
         </ul>
+        <!-- Beiträge gross (ohne Zahlenreihe): die Punkte trotzdem als Weg zu „Fortschritt“ -->
+        <p class="zahl punkte-allein" *ngIf="beitraegeGross && punkte !== null">
+            <ng-container [ngTemplateOutlet]="punkteKachel"></ng-container>
+        </p>
+        <ng-template #punkteKachel>
+            <a class="punkte-kachel" [routerLink]="fortschrittPfad" [queryParams]="punkteReiter" data-testid="zahl-punkte">
+                <span class="zahl-wert">{{ punkte }}</span>
+                <span class="zahl-name">{{ punkte === 1 ? 'Punkt' : 'Punkte' }}<ng-container *ngIf="ranglistenPlatz !== null"> · Platz {{ ranglistenPlatz }}</ng-container><mat-icon class="kachel-pfeil" aria-hidden="true">chevron_right</mat-icon></span>
+            </a>
+        </ng-template>
         <p class="wirkung">{{ wirkung }}</p>
         <!-- Bei 0 Nutzungen: was „genutzt“ heisst und was als Naechstes hilft (UX-Review B11) -->
         <p class="leer-hinweis" *ngIf="!zahlen.nutzung" data-testid="nutzung-leer">

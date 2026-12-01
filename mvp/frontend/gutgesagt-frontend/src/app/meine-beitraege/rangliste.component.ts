@@ -12,7 +12,7 @@ export const RANGLISTE_JA = 'Ja, zeigt mich in der Rangliste';
 export const RANGLISTE_NEIN = 'Nein, ohne Rangliste';
 
 /**
- * Rangliste der laufenden Saison in „Meine Beiträge“ (#793), unter den Meilensteinen.
+ * Rangliste der laufenden Saison auf der Seite „Fortschritt“ (#793), erster Reiter.
  *
  * - Gefragt wird einmal, sobald es eine laufende Saison gibt und beide Voraussetzungen
  *   gelten (Art.-9-Einwilligung, „Punkte und Meilensteine“): der volle Wortlaut und

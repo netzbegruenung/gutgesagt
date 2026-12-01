@@ -54,6 +54,8 @@ export const PAGE_TITLES = {
   SEARCH_RESULTS: 'Suchergebnisse',
   CONTRIBUTE: 'Beitragen', // wie der Knopf im Kopf (GLOSSARY: Beitragen ist die Seite, Verfassen ein Weg darauf)
   MEINE_BEITRAEGE: 'Meine Beiträge',
+  // Eigene Seite fuer Spielgefuehl, Meilensteine, Punkte und Rangliste (Sebastian 01.12.)
+  FORTSCHRITT: 'Fortschritt',
   RAW_INPUT: EINWERFEN_TITEL,
   RAW_INPUT_LIST: 'Fangkorb',
   DESTILLIEREN: 'Destillieren',
@@ -92,12 +94,27 @@ export const PAGE_TITLES = {
   ADMIN: 'Admin'
 };
 
+/**
+ * Seitentitel je Reiter von „Meine Beiträge“ (?tab=), sichtbar kurz ohne „Meine“ (Sebastian
+ * 01.12.); der Kopf nennt den vollen Namen des gewählten Reiters.
+ */
+export const MEINE_REITER_TITEL = {
+  beitraege: PAGE_TITLES.MEINE_BEITRAEGE,
+  einwuerfe: 'Meine Einwürfe',
+  aussagen: 'Meine Aussagen',
+  gemerkt: 'Gemerkt',
+} as const;
+
+/** Reiter der Seite „Fortschritt“ in der Adresse: /fortschritt?tab=meilensteine. */
+export const FORTSCHRITT_TAB_PARAM = 'tab';
+
 export const ROUTES = {
   HOME: '/',
   SEARCH: '/search',
   RESULT: '/result',
   CONTRIBUTE: '/contribute',
   MEINE_BEITRAEGE: '/contributions',
+  FORTSCHRITT: '/fortschritt',
   RAW_INPUT: '/einwerfen',
   RAW_INPUT_LIST: '/fangkorb',
   DESTILLIEREN: '/destillieren',

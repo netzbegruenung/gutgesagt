@@ -69,7 +69,7 @@ export function nurLesend(): { context: HttpContext } {
  * beantwortet hat, soll dort nicht mehr stehen. Ebenso die Suchanfragen, die in der
  * Moderation auf Freigabe warten: Die Liste laedt alle 30 Sekunden nach.
  *
- * Der eigene Punktestand laedt in „Meine Beitraege“ jede Minute nach (#352); aus dem
+ * Der eigene Punktestand laedt auf „Fortschritt“ jede Minute nach (#352); aus dem
  * Cache kaeme fuenf Minuten lang derselbe Stand.
  */
 const NIE_CACHEN = [

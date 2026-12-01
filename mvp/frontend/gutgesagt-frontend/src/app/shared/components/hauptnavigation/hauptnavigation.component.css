@@ -50,6 +50,29 @@
     box-sizing: border-box;
 }
 
+/* Neuer Meilenstein an „Fortschritt“: links, weil rechts das Punkte-Abzeichen sitzt */
+.punkt--links {
+    right: auto;
+    left: -4px;
+}
+
+/* Dezent pulsierend; ohne Bewegungswunsch nur der ruhige Punkt */
+@media (prefers-reduced-motion: no-preference) {
+    .punkt--puls {
+        animation: meilenstein-puls 1.8s ease-out infinite;
+    }
+}
+
+@keyframes meilenstein-puls {
+    0% {
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--akzent-tanne) 60%, transparent);
+    }
+    70%,
+    100% {
+        box-shadow: 0 0 0 8px color-mix(in srgb, var(--akzent-tanne) 0%, transparent);
+    }
+}
+
 /* Neue Einwürfe im Fangkorb; die Zahl selbst ist stumm, der Linkname nennt sie */
 .zaehler {
     position: absolute;
@@ -66,6 +89,14 @@
     line-height: 20px;
     text-align: center;
     box-sizing: border-box;
+}
+
+/* Punkte an „Fortschritt“: ein Stand, keine Neuigkeit, deshalb in der Farbe des Deckels von
+   „Meine Beiträge“ statt im Grün des Zählers */
+.zaehler--punkte {
+    background: var(--kopf);
+    color: var(--text);
+    box-shadow: 0 0 0 1px var(--feldrand);
 }
 
 /* ---------- Kopf: sichtbare Links am Desktop ---------- */
@@ -99,6 +130,17 @@
 
 :host(.hauptnavigation--kopf) .ziel-icon-rahmen:has(.zaehler) {
     margin-right: 14px;
+}
+
+/* Punkte haben oft drei Stellen: rechts neben dem Icon statt darüber, damit der Pokal sichtbar bleibt */
+:host(.hauptnavigation--kopf) .zaehler--punkte {
+    right: auto;
+    left: 14px;
+    top: -10px;
+}
+
+:host(.hauptnavigation--kopf) .ziel-icon-rahmen:has(.zaehler--punkte) {
+    margin-right: 22px;
 }
 
 :host(.hauptnavigation--kopf) .mehr-knopf {
@@ -194,6 +236,11 @@
 :host(.hauptnavigation--leiste) .punkt {
     top: 2px;
     right: 14px;
+}
+
+:host(.hauptnavigation--leiste) .punkt--links {
+    right: auto;
+    left: 14px;
 }
 
 /* Admin-Zahl im Menü neben dem Wort */

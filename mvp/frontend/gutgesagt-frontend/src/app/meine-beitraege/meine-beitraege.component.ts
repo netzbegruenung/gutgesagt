@@ -13,16 +13,16 @@ import { BeitragVerwaltenService } from '../beitragskarte/beitrag-verwalten.serv
 import { KartenDaten } from '../beitragskarte/karten-daten';
 import { MeineEinwuerfeComponent } from './meine-einwuerfe.component';
 import { SperrnachrichtenComponent } from './sperrnachrichten.component';
-import { MeilensteineComponent } from './meilensteine.component';
 import { MeineTeamsComponent } from './meine-teams.component';
-import { RanglisteComponent } from './rangliste.component';
-import { PunkteComponent } from './punkte.component';
-import { SpielgefuehlComponent } from './spielgefuehl.component';
-import { SpielgefuehlService } from '../services/spielgefuehl.service';
+import { SpielgefuehlService, SpielgefuehlStand, punkteWirksam } from '../services/spielgefuehl.service';
+import { RanglisteService } from '../services/rangliste.service';
+import { FortschrittStandService } from '../fortschritt/fortschritt-navigation';
+import { EINWILLIGUNG_PFAD } from '../services/art9-einwilligung.service';
+import { MatIconModule } from '@angular/material/icon';
 import { WiderrufbarComponent } from '../einwilligung/widerrufbar.component';
 import { tabMitTasteWaehlen } from '../shared/tab-tasten';
 import { MatButtonModule } from '@angular/material/button';
-import { ROUTES } from '../shared/constants/app.constants';
+import { MEINE_REITER_TITEL, ROUTES } from '../shared/constants/app.constants';
 import { StatementService } from '../services/statement.service';
 import { UnbeantworteteAussage } from '../services/dtos/statementDtos';
 import { beantwortenParamsJeAussage } from '../hier-fehlt-eine-antwort/hier-fehlt-eine-antwort.component';
@@ -44,13 +44,23 @@ export const ERSTE_SCHRITTE = 3;
  */
 export type MeineTab = 'beitraege' | 'einwuerfe' | 'aussagen' | 'gemerkt';
 
-const TABS: ReadonlyArray<{ wert: MeineTab; name: string }> = [
-  { wert: 'beitraege', name: 'Meine Beiträge' },
-  { wert: 'einwuerfe', name: 'Meine Einwürfe' },
-  { wert: 'aussagen', name: 'Meine Aussagen' },
+/**
+ * name: voller Name für Screenreader und Seitentitel; kurz: sichtbar, damit alle Reiter auch
+ * bei 360 px ganz zu sehen sind (Sebastian 01.12.: „Meine Aus…“ abgeschnitten).
+ */
+export interface MeinReiter {
+  wert: MeineTab;
+  name: string;
+  kurz: string;
+}
+
+export const MEINE_TABS: ReadonlyArray<MeinReiter> = [
+  { wert: 'beitraege', name: MEINE_REITER_TITEL.beitraege, kurz: 'Beiträge' },
+  { wert: 'einwuerfe', name: MEINE_REITER_TITEL.einwuerfe, kurz: 'Einwürfe' },
+  { wert: 'aussagen', name: MEINE_REITER_TITEL.aussagen, kurz: 'Aussagen' },
+  /** Die Merkliste (#758); nur mit eingeschaltetem Schalter. */
+  { wert: 'gemerkt', name: MEINE_REITER_TITEL.gemerkt, kurz: 'Gemerkt' },
 ];
-/** Der Reiter der Merkliste (#758); nur mit eingeschaltetem Schalter. */
-const GEMERKT_TAB = { wert: 'gemerkt' as const, name: 'Gemerkt' };
 
 /**
  * Meine Beitraege als Album nach Thema (Variante A, Sebastian und Aila 20.11.; app-album):
@@ -73,12 +83,9 @@ const GEMERKT_TAB = { wert: 'gemerkt' as const, name: 'Gemerkt' };
     AlbumComponent,
     MeineEinwuerfeComponent,
     MeineAussagenComponent,
+    MatIconModule,
     SperrnachrichtenComponent,
-    MeilensteineComponent,
     MeineTeamsComponent,
-    RanglisteComponent,
-    PunkteComponent,
-    SpielgefuehlComponent,
     WiderrufbarComponent,
     AussagekarteComponent,
     GemerktComponent,
@@ -91,6 +98,8 @@ const GEMERKT_TAB = { wert: 'gemerkt' as const, name: 'Gemerkt' };
 export class MeineBeitraegeComponent implements OnInit, OnDestroy {
   private readonly merkliste = inject(MerklisteService);
   private readonly spielgefuehl = inject(SpielgefuehlService);
+  private readonly fortschritt = inject(FortschrittStandService);
+  private readonly rangliste = inject(RanglisteService);
   tab: MeineTab = 'beitraege';
   /** Ab dem ersten Oeffnen bleibt der Merkliste-Tab stehen. */
   gemerktGeoeffnet = false;
@@ -117,19 +126,16 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
   readonly kommentarFormular = FORMULAR_PFAD.commentary;
   readonly hierFehltEineAntwortPfad = ROUTES.HIER_FEHLT_EINE_ANTWORT;
   readonly beantwortenParams = beantwortenParamsJeAussage();
-  /**
-   * Die Spielgefühl-Karte steht oben direkt unter dem Deckel, solange die Frage noch nie
-   * beantwortet wurde; sonst als kleine Karte unten an der bisherigen Stelle (Rundgang
-   * 28.11.). Entschieden einmal mit dem frisch geladenen Stand: Wer oben antwortet, behält die
-   * Karte für diesen Besuch oben, damit nichts springt und Fokus und Ansage bleiben.
-   */
-  spielgefuehlOben = false;
-  /**
-   * Erst mit dem Stand steht die Karte da, und nur an einem Platz: Sonst entstünde sie unten,
-   * wechselte nach oben und lüde dabei doppelt. Die Karte übernimmt den Stand ohne eigenen
-   * ersten Abruf.
-   */
-  spielgefuehlBereit = false;
+  /** Ziel der Punkte-Kachel und der Einladung zum Spielgefühl (Sebastian 01.12.). */
+  readonly fortschrittPfad = ROUTES.FORTSCHRITT;
+  readonly einstellungenPfad = EINWILLIGUNG_PFAD;
+  /** Spielgefühl-Stand: undefined unbekannt, null Schalter aus (bisheriges Modell). */
+  private spielgefuehlStand: SpielgefuehlStand | null | undefined = undefined;
+  /** Punkte gesamt für die Kachel im Deckel; null, solange sie nicht zählen. */
+  punkte: number | null = null;
+  /** Eigener Platz in der Rangliste, nur bei Stufe „Rangliste“ und sichtbarer Liste. */
+  platz: number | null = null;
+  private platzGeladen = false;
 
   constructor(
     private meineBeitraegeService: MeineBeitraegeService,
@@ -148,9 +154,21 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
   }
 
   /** Die Tabs; „Meine Aussagen“ und „Gemerkt“ nur, solange ihr Schalter an ist. */
-  get tabs(): ReadonlyArray<{ wert: MeineTab; name: string }> {
-    const tabs = TABS.filter((eintrag) => eintrag.wert !== 'aussagen' || this.aussagenAn);
-    return this.gemerktAn ? [...tabs, GEMERKT_TAB] : tabs;
+  get tabs(): ReadonlyArray<MeinReiter> {
+    return MEINE_TABS.filter(
+      (eintrag) => (eintrag.wert !== 'aussagen' || this.aussagenAn) && (eintrag.wert !== 'gemerkt' || this.gemerktAn),
+    );
+  }
+
+  /** Spielgefühl an (Stufe ab „Nur für mich“): der Link zur Wahl in den Datenschutz-Einstellungen. */
+  get spielgefuehlAn(): boolean {
+    return punkteWirksam(this.spielgefuehlStand?.stufe);
+  }
+
+  /** Spielgefühl aus oder noch nicht beantwortet: die kleine Einladung zur Seite „Fortschritt“. */
+  get spielgefuehlEinladen(): boolean {
+    const stand = this.spielgefuehlStand;
+    return !!stand && !punkteWirksam(stand.stufe);
   }
 
   /** Name der Tab-Leiste fuer Screenreader, passend zu den sichtbaren Tabs. */
@@ -172,21 +190,13 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     // Ein Tab in der Adresse, etwa nach dem Ausformulieren "Meine Einwuerfe" (#508).
-    const tab = [...TABS, GEMERKT_TAB].find((eintrag) => eintrag.wert === this.route.snapshot.queryParamMap.get(MEINE_TAB_PARAM));
+    const tab = MEINE_TABS.find((eintrag) => eintrag.wert === this.route.snapshot.queryParamMap.get(MEINE_TAB_PARAM));
     if (tab) {
       if (tab.wert === 'aussagen') {
         this.aussagenGewuenscht = true;
       } else {
         this.tabWaehlen(tab.wert);
       }
-      // Der Tab gilt nur fuer diesen Sprung: Bliebe er in der Adresse, oeffnete ein
-      // Neuladen nach dem Wechsel zu "Meine Beitraege" wieder "Meine Einwuerfe".
-      this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: { [MEINE_TAB_PARAM]: null },
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      });
     }
     this.usageTrackingService.besuchStand$.pipe(takeUntil(this.destroy$)).subscribe((stand) => {
       // Scheitert der Besuch, bleibt der Reiter fuer diesen App-Start weg (kein eigener Abruf).
@@ -202,20 +212,28 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
         this.aussagenGewuenscht = false;
         this.tabWaehlen('aussagen');
         this.cdr.markForCheck();
+      } else if (stand && !an && this.aussagenGewuenscht) {
+        // Ohne Schalter: nicht „Meine Aussagen“ in Adresse und Kopf, während „Beiträge“ steht
+        this.aussagenGewuenscht = false;
+        this.tabWaehlen('beitraege');
       }
     });
-    this.spielgefuehl
-      .laden(true)
-      .pipe(
-        take(1),
-        catchError(() => of(null)),
-        takeUntil(this.destroy$),
-      )
-      .subscribe((stand) => {
-        this.spielgefuehlOben = stand?.stufe === null;
-        this.spielgefuehlBereit = true;
-        this.cdr.markForCheck();
-      });
+    // Die Kachel „Punkte“ im Deckel und die Einladung zum Spielgefühl (Sebastian 01.12.)
+    this.spielgefuehl.stand$.pipe(takeUntil(this.destroy$)).subscribe((stand) => {
+      this.spielgefuehlStand = stand;
+      if (stand?.stufe === 'rangliste') {
+        this.platzLaden();
+      } else {
+        this.platz = null;
+        this.platzGeladen = false;
+      }
+      this.cdr.markForCheck();
+    });
+    this.fortschritt.punkte$.pipe(takeUntil(this.destroy$)).subscribe((punkte) => {
+      this.punkte = punkte;
+      this.cdr.markForCheck();
+    });
+    this.fortschritt.aktualisieren(true);
     this.ladenAbonnieren();
     this.laden();
     this.meilensteinLaden();
@@ -268,6 +286,28 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
       });
   }
 
+  /**
+   * Der eigene Platz für die Kachel, einmal je Besuch der Seite und nur bei Stufe „Rangliste“
+   * (dann ist der Schalter an); ohne sichtbare Rangliste (unter zehn Teilnehmenden) keiner.
+   */
+  private platzLaden(): void {
+    if (this.platzGeladen) {
+      return;
+    }
+    this.platzGeladen = true;
+    this.rangliste
+      .laden(true)
+      .pipe(
+        catchError(() => of(null)),
+        takeUntil(this.destroy$),
+      )
+      .subscribe((stand) => {
+        const liste = stand?.teilnehmen ? stand.rangliste : null;
+        this.platz = liste ? ((liste.oben.find((p) => p.ich) ?? liste.eigener)?.platz ?? null) : null;
+        this.cdr.markForCheck();
+      });
+  }
+
   /** Fuer den Deckel: der offene Meilenstein, dem die Person am naechsten ist (naechsterMeilenstein). */
   private meilensteinLaden(): void {
     this.usageTrackingService
@@ -296,8 +336,22 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Den Reiter waehlen. Die Adresse zieht mit (?tab=, ohne neuen Verlaufseintrag): Der
+   * Seitentitel im Kopf nennt so den Reiter (route-config.service.ts), und ein Neuladen
+   * oeffnet denselben Reiter wieder (Sebastian 01.12.).
+   */
   tabWaehlen(tab: MeineTab): void {
     this.tab = tab;
+    const inAdresse = tab === 'beitraege' ? null : tab;
+    if (this.route.snapshot.queryParamMap.get(MEINE_TAB_PARAM) !== inAdresse) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { [MEINE_TAB_PARAM]: inAdresse },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
     this.einwuerfeGeoeffnet ||= tab === 'einwuerfe';
     this.aussagenGeoeffnet ||= tab === 'aussagen';
     this.gemerktGeoeffnet ||= tab === 'gemerkt';

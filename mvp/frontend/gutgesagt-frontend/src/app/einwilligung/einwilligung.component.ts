@@ -6,7 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckbox, MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   Art9EinwilligungService,
   Art9EinwilligungStand,
@@ -23,6 +23,9 @@ import { PunkteEinwilligungComponent } from '../shared/punkte-einwilligung/punkt
 import { PunkteEinwilligungService } from '../shared/punkte-einwilligung/punkte-einwilligung.service';
 import { WiderrufbarComponent } from './widerrufbar.component';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
+import { SpielgefuehlComponent } from '../meine-beitraege/spielgefuehl.component';
+import { SpielgefuehlService } from '../services/spielgefuehl.service';
+import { map } from 'rxjs/operators';
 import { HILFE_PARAM } from '../help-dialog/help-dialog.component';
 import {
   BestaetigungsDialogComponent,
@@ -65,6 +68,7 @@ type Zustand = 'laedt' | 'frage' | 'sendet' | 'eingewilligt' | 'widerruft' | 'fe
   selector: 'app-einwilligung',
   standalone: true,
   imports: [
+    SpielgefuehlComponent,
     CommonModule,
     FormsModule,
     RouterModule,
@@ -94,6 +98,15 @@ export class EinwilligungComponent implements OnInit {
   @ViewChild(WiderrufbarComponent) private widerrufbar?: WiderrufbarComponent;
   private readonly budget = inject(EinwilligungsBudgetService);
   private readonly punkteDienst = inject(PunkteEinwilligungService);
+  /**
+   * Eine Stufe des Spielgefühls ist gespeichert: Dann steht die Karte hier (Sebastian 01.12.:
+   * „Wenn aktiviert, wandert der in die weiteren Einstellungen.“). Kein eigener Abruf; den Stand
+   * lädt die Navigation für das Abzeichen an „Fortschritt“ oder die Seite „Fortschritt“.
+   */
+  readonly spielgefuehlGewaehlt = toSignal(
+    inject(SpielgefuehlService).stand$.pipe(map((stand) => !!stand && stand.stufe !== null)),
+    { initialValue: false },
+  );
   private punkteEingewilligt = false;
 
   constructor(

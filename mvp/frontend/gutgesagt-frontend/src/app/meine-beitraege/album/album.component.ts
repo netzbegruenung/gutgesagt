@@ -15,6 +15,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 
@@ -74,7 +75,7 @@ export const SUCHE_WARTEN_MS = 150;
 @Component({
   selector: 'app-album',
   standalone: true,
-  imports: [CommonModule, MatIconModule, BeitragskarteComponent],
+  imports: [CommonModule, MatIconModule, RouterLink, BeitragskarteComponent],
   templateUrl: './album.component.html',
   styleUrls: ['./album.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,6 +84,16 @@ export class AlbumComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Input() eintraege: AlbumEintrag[] = [];
   /** Der nächste offene Meilenstein; null ohne Meilensteine (keine Einwilligung, Punkte aus). */
   @Input() naechsterMeilenstein: Meilenstein | null = null;
+  /**
+   * Die eigenen Punkte als Kachel im Deckel, als Link zur Seite „Fortschritt“ (Sebastian 01.12.);
+   * null, solange sie nicht zählen (Spielgefühl aus oder offen): dann keine Kachel.
+   */
+  @Input() punkte: number | null = null;
+  /** Der eigene Platz in der sichtbaren Rangliste der Saison; null ohne. */
+  @Input() ranglistenPlatz: number | null = null;
+  /** Ziel der Punkte-Kachel. */
+  @Input() fortschrittPfad = '';
+  readonly punkteReiter = { tab: 'punkte' };
 
   @Output() aendern = new EventEmitter<KartenDaten>();
   @Output() loeschen = new EventEmitter<KartenDaten>();

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { CONTENT_ICONS, PAGE_TITLES, ROUTES } from '../constants/app.constants';
+import { CONTENT_ICONS, MEINE_REITER_TITEL, PAGE_TITLES, ROUTES } from '../constants/app.constants';
 import { FORMULAR_PFAD, GESPEICHERT_SEGMENT } from '../formular-adresse';
 import { typLabel } from '../content-type-registry';
 
@@ -62,7 +62,15 @@ export class RouteConfigService {
 
       case ROUTES.MEINE_BEITRAEGE:
         return {
-          pageTitle: PAGE_TITLES.MEINE_BEITRAEGE,
+          // Der gewählte Reiter steht in der Adresse (?tab=, meine-beitraege.component.ts)
+          pageTitle: MEINE_REITER_TITEL[queryParams.get('tab') as keyof typeof MEINE_REITER_TITEL] ?? PAGE_TITLES.MEINE_BEITRAEGE,
+          showBackButton: true,
+          showContributeButton: true
+        };
+
+      case ROUTES.FORTSCHRITT:
+        return {
+          pageTitle: PAGE_TITLES.FORTSCHRITT,
           showBackButton: true,
           showContributeButton: true
         };

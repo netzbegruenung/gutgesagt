@@ -122,7 +122,7 @@ export class ContributeViewComponent implements OnInit {
 
   /**
    * Kein Kettenschritt: die eigene Sammlung - frueher das Ordner-Icon in der Kopfzeile. Die
-   * anderen Reiter ueber ?tab= (MEINE_TAB_PARAM); „Meine Beiträge“ liest ihn und nimmt ihn heraus.
+   * anderen Reiter ueber ?tab= (MEINE_TAB_PARAM); „Meine Beiträge“ liest ihn, er bleibt fuer den Seitentitel stehen.
    */
   meineOeffnen(tab: DeinsKachel['tab']): void {
     if (tab === 'beitraege') {

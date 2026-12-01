@@ -21,7 +21,7 @@ import { WegmarkenGeraetService } from '../shared/wegmarken-geraet/wegmarken-ger
 import { WegmarkeGeraet } from '../shared/wegmarken-geraet/wegmarken-geraet';
 
 /**
- * Die eigenen Meilensteine in „Meine Beiträge“ (#351): je einer mit Medaillon (Motiv
+ * Die eigenen Meilensteine auf der Seite „Fortschritt“ (#351): je einer mit Medaillon (Motiv
  * aus Fluent Emoji, erreicht tannengrün, offen grau gestrichelt), sprechendem Namen,
  * Untertitel und Beschreibung; offene mit Stand („3/10“). Was hier zu sehen war, gilt
  * dem Hinweis nach dem Einwerfen als gesehen (meilenstein-hinweis.service.ts).

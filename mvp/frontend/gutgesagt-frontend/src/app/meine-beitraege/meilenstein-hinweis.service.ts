@@ -6,7 +6,7 @@ import { debounceTime, map, switchMap } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
 import { Meilenstein, UsageTrackingService } from '../services/usage-tracking.service';
-import { ROUTES } from '../shared/constants/app.constants';
+import { FORTSCHRITT_TAB_PARAM, ROUTES } from '../shared/constants/app.constants';
 import { MEILENSTEIN_MERKER } from '../shared/geraetespeicher-schalter';
 import { gesehenMerken, merkerEntfernen, merkerLesen } from './meilenstein-merker';
 import { IconSnackbarComponent } from '../shared/components/icon-snackbar/icon-snackbar.component';
@@ -35,7 +35,7 @@ export function meilensteinText(neu: Meilenstein[]): string {
  * gelöscht (anmeldung); ohne Eintrag gilt alles schon Erreichte still als gesehen:
  * Genannt wird nur, was danach neu dazukommt. Kein
  * Server-Eintrag, keine Mail, kein Push. Kein Countdown, keine Serie, keine
- * Erinnerung; wer „Meine Beiträge“ öffnet, hat alles gesehen. Ohne eingeschaltete
+ * Erinnerung; wer auf „Fortschritt“ die Meilensteine öffnet, hat alles gesehen. Ohne eingeschaltete
  * Punkte liefert der Server keine Meilensteine, dann passiert hier nichts.
  *
  * Solange MEILENSTEIN_MERKER aus ist (§ 25 TDDDG in Prüfung), gibt es weder Merker noch
@@ -46,6 +46,8 @@ export function meilensteinText(neu: Meilenstein[]): string {
 export class MeilensteinHinweisService implements OnDestroy {
   private anstoesse = new Subject<void>();
   private abo: Subscription;
+  /** Meilensteine wurden angezeigt (Snackbar): Das Signal an „Fortschritt“ geht dann aus. */
+  readonly angezeigt$ = new Subject<void>();
   /** Eine Bestätigung, die mit einem Meilenstein in eine Snackbar zusammengeht. */
   private bestaetigung: { text: string; aktion: string; dauer: number; icon?: string } | null = null;
 
@@ -84,11 +86,11 @@ export class MeilensteinHinweisService implements OnDestroy {
    * merken(), nachdem sie angezeigt wurden. Ohne Konto oder Speicher eine leere Liste,
    * ohne Anfrage.
    */
-  neueErreichte(): Observable<Meilenstein[]> {
+  neueErreichte(still = false): Observable<Meilenstein[]> {
     if (!this.merkerAktiv || !merkerLesen(this.authService.getCurrentUserId())) {
       return of([]);
     }
-    return this.usageTrackingService.getEigeneMeilensteine().pipe(
+    return this.usageTrackingService.getEigeneMeilensteine(still).pipe(
       map((meilensteine) => {
         const kennung = this.authService.getCurrentUserId();
         const merker = merkerLesen(kennung);
@@ -122,6 +124,7 @@ export class MeilensteinHinweisService implements OnDestroy {
       return;
     }
     gesehenMerken(this.authService.getCurrentUserId(), meilensteine);
+    this.angezeigt$.next();
   }
 
   /** Nach einer gespeicherten Handlung aufrufen; Aufrufe kurz hintereinander zählen einmal. */
@@ -144,7 +147,7 @@ export class MeilensteinHinweisService implements OnDestroy {
     this.anstoesse.next();
   }
 
-  /** Ein Hinweis mit „Ansehen“, das zu Meine Beiträge führt. */
+  /** Ein Hinweis mit „Ansehen“, das zur Seite „Fortschritt“ (Reiter Meilensteine) führt. */
   zeigen(text: string, icon?: string): void {
     this.oeffnen(text, 'Ansehen', ANZEIGEDAUER_MS, icon)
       .onAction()
@@ -166,6 +169,6 @@ export class MeilensteinHinweisService implements OnDestroy {
   }
 
   ansehen(): void {
-    this.router.navigateByUrl(ROUTES.MEINE_BEITRAEGE);
+    this.router.navigateByUrl(`${ROUTES.FORTSCHRITT}?${FORTSCHRITT_TAB_PARAM}=meilensteine`);
   }
 }

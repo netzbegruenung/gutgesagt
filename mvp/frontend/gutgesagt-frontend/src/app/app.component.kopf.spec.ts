@@ -226,8 +226,9 @@ describe('AppComponent - Desktop-Kopf', () => {
     }
 
     // Anlass (Sebastian 22.11.2026): Wie man zu „Meine Beiträge“ kommt, musste man jedes Mal ueberlegen
-    it('zeigt die Ziele sichtbar mit Icon und Text: Suchen, Einwerfen, Fangkorb, Meine Beitraege, Beitragen, Mehr', () => {
-      expect(navigationTexte()).toEqual(['Suchen', 'Einwerfen', 'Fangkorb', 'Meine Beiträge', 'Beitragen', 'Mehr']);
+    // Seit 01.12.: Einwerfen steht im Fangkorb, Fortschritt bekommt den Platz (Sebastian)
+    it('zeigt die Ziele sichtbar mit Icon und Text: Suchen, Fangkorb, Meine Beitraege, Fortschritt, Beitragen, Mehr', () => {
+      expect(navigationTexte()).toEqual(['Suchen', 'Fangkorb', 'Meine Beiträge', 'Fortschritt', 'Beitragen', 'Mehr']);
       for (const ziel of Array.from(kopf().querySelectorAll('app-hauptnavigation .ziel'))) {
         expect(ziel.querySelector('.ziel-text')!.textContent!.trim()).not.toBe('');
       }

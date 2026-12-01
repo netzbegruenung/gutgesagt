@@ -96,7 +96,7 @@ export function verlassenFrage(team: MeinTeam): BestaetigungsDialogDaten {
 }
 
 /**
- * „Meine Teams“ in „Meine Beiträge“, unter den Meilensteinen (Glossar „Team“): die
+ * „Meine Teams“ in „Meine Beiträge“, unter den Beiträgen (Glossar „Team“): die
  * eigenen Teams als Medaillon-Pillen mit Motiv, Name, „Nr. N“ und Saison; die der
  * aktuellen Saison oben, vergangene Saisons darunter als Abzeichen. Sichtbar nur für die
  * Person selbst; je Team „Team verlassen“ (mit Rückfrage, löscht sofort).

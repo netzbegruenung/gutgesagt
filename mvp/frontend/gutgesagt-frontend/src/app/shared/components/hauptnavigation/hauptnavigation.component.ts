@@ -17,7 +17,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatDialog } from '@angular/material/dialog';
-import { filter } from 'rxjs/operators';
+import { filter, map } from 'rxjs/operators';
 
 import { AuthService } from '../../../auth/auth.service';
 import { NavigationService } from '../../../services/navigation.service';
@@ -31,11 +31,12 @@ import { MENUE_ICONS } from '../../fangkorb-texte';
 import { PAGE_TITLES, ROUTES } from '../../constants/app.constants';
 import { FangkorbNeuService, fangkorbZusatz } from './fangkorb-neu.service';
 import { ANTWORTEN_ZUSATZ, AntwortenNeuService } from './antworten-neu.service';
+import { FORTSCHRITT_NAV, FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
 
 /** Kopf: sichtbare Links am Desktop. Leiste: feste untere Leiste am Handy. */
 export type NavModus = 'kopf' | 'leiste';
 
-export type ZielId = 'suchen' | 'einwerfen' | 'fangkorb' | 'meine';
+export type ZielId = 'suchen' | 'fangkorb' | 'meine' | 'fortschritt';
 
 export interface NavZiel {
   id: ZielId;
@@ -52,17 +53,35 @@ export interface NavZiel {
 /**
  * Die Ziele der Hauptnavigation, Desktop und Handy in derselben Reihenfolge (WCAG 3.2.3).
  * Beitragen steht am Desktop als Knopf daneben, am Handy oben als (+).
+ *
+ * Einwerfen ist seit 01.12. kein eigenes Ziel mehr (Sebastian: „Einwerfen, Fangkorb und Meine
+ * tendieren in die gleiche Richtung. Mach zwei draus. Dann Fortschritt statt dem dritten.“):
+ * Der Fangkorb hat oben den festen Knopf „Einwerfen“ (#887), dazu die Beitragen-Seite,
+ * „Nicht dabei?“ in der Suche, /einwerfen und die Abkürzung im Web-Manifest.
  */
 export const NAV_ZIELE: readonly NavZiel[] = [
   { id: 'suchen', text: 'Suchen', kurz: 'Suchen', icon: 'search', pfad: ROUTES.SEARCH, auch: [ROUTES.RESULT] },
-  { id: 'einwerfen', text: 'Einwerfen', kurz: 'Einwerfen', icon: MENUE_ICONS.einwerfen, pfad: ROUTES.RAW_INPUT },
-  { id: 'fangkorb', text: 'Fangkorb', kurz: 'Fangkorb', icon: MENUE_ICONS.fangkorb, pfad: ROUTES.RAW_INPUT_LIST },
+  {
+    id: 'fangkorb',
+    text: 'Fangkorb',
+    kurz: 'Fangkorb',
+    icon: MENUE_ICONS.fangkorb,
+    pfad: ROUTES.RAW_INPUT_LIST,
+    auch: [ROUTES.RAW_INPUT],
+  },
   {
     id: 'meine',
     text: PAGE_TITLES.MEINE_BEITRAEGE,
     kurz: 'Meine',
     icon: MENUE_ICONS.meineBeitraege,
     pfad: ROUTES.MEINE_BEITRAEGE,
+  },
+  {
+    id: 'fortschritt',
+    text: FORTSCHRITT_NAV.text,
+    kurz: FORTSCHRITT_NAV.text,
+    icon: FORTSCHRITT_NAV.icon,
+    pfad: FORTSCHRITT_NAV.pfad,
   },
 ];
 
@@ -103,7 +122,7 @@ function liegtUnter(pfad: string, ziel: string): boolean {
 
 /**
  * Die Hauptnavigation (Navigation Variante 3, Sebastian 22.11.2026): Am Handy eine feste
- * untere Leiste Suchen · Einwerfen · Fangkorb · Meine · Mehr, am Desktop dieselben Ziele
+ * untere Leiste Suchen · Fangkorb · Meine · Fortschritt · Mehr (seit 01.12.), am Desktop dieselben Ziele
  * als Links im Kopf, dazu der projizierte Knopf (Beitragen bzw. Anmelden) und „Mehr ▾“.
  * Ohne Anmeldung: Suchen · Hilfe · Mehr. Icons stehen immer mit Text.
  *
@@ -137,7 +156,14 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   /** Punkt an „Meine“: neue Antworten auf eigene Aussagen (#760, Schalter antworten_hinweis). */
   protected readonly antwortenNeu$ = inject(AntwortenNeuService).neu$;
   protected readonly antwortenZusatz = ANTWORTEN_ZUSATZ;
-  protected readonly person = toSignal(inject(AuthService).userInfo$, { initialValue: null });
+  /** Abzeichen an „Fortschritt“: die eigenen Punkte, nur mit eingeschaltetem Spielgefühl. */
+  private readonly fortschritt = inject(FortschrittStandService);
+  /** Als Objekt, damit auch 0 Punkte ein Abzeichen haben (`@if … as` prüft auf wahr). */
+  protected readonly punkte$ = this.fortschritt.punkte$.pipe(map((zahl) => (zahl === null ? null : { zahl })));
+  /** Punkt an „Fortschritt“: ein erreichter Meilenstein, der noch nicht angezeigt wurde. */
+  protected readonly neuerMeilenstein$ = this.fortschritt.neuerMeilenstein$;
+  private readonly auth = inject(AuthService);
+  protected readonly person = toSignal(this.auth.userInfo$, { initialValue: null });
 
   protected readonly ziele = NAV_ZIELE;
   protected readonly hierFehltPfad = ROUTES.HIER_FEHLT_EINE_ANTWORT;
@@ -153,12 +179,23 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   private fokusImFeld = false;
 
   ngOnInit(): void {
+    // Abzeichen an „Fortschritt“: einmal nach dem Anmelden, danach beim Seitenwechsel (gedrosselt)
+    this.auth.userInfo$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((info) => {
+      if (info?.isAuthenticated) {
+        this.fortschritt.aktualisieren();
+      }
+    });
     this.router.events
       .pipe(
         filter((e): e is NavigationEnd => e instanceof NavigationEnd),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((e) => this.pfad.set(ohneQuery(e.urlAfterRedirects)));
+      .subscribe((e) => {
+        this.pfad.set(ohneQuery(e.urlAfterRedirects));
+        if (this.angemeldet) {
+          this.fortschritt.aktualisieren();
+        }
+      });
   }
 
   ngAfterViewInit(): void {
@@ -178,6 +215,11 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   aktiv(ziel: NavZiel): boolean {
     const pfad = this.pfad();
     return [ziel.pfad, ...(ziel.auch ?? [])].some((p) => liegtUnter(pfad, p));
+  }
+
+  /** Die Zahl am Abzeichen, kurz genug für die Leiste; vorgelesen wird die volle Zahl. */
+  punkteKurz(punkte: number): string {
+    return punkte > 999 ? '999+' : String(punkte);
   }
 
   aufSeite(ziel: string): boolean {
