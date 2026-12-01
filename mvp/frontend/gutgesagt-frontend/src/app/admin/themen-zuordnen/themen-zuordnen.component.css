@@ -55,3 +55,9 @@
   font-size: 0.85rem;
   color: var(--text-leise);
 }
+
+.antworten {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--text-leise);
+}

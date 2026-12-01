@@ -4,10 +4,11 @@
         Ein bis drei Themen je Aussage, optional. Die Zuordnungen von Hand sind zugleich das
         Testset für spätere Themenvorschläge; es enthält nur Aussage, Themen und Zuordnungsart.
         Aussagen aus Suchanfragen gehen nicht ins Testset, ihr Text bleibt in der App.
+        Die ohne Thema stehen oben, die mit den meisten Antworten zuerst.
     </p>
 
     <div class="kopf">
-        <span *ngIf="aussagen" class="stand">{{ zugeordnet }} von {{ aussagen.length }} Aussagen haben ein Thema, {{ imTestset }} davon im Testset</span>
+        <span *ngIf="aussagen" class="stand" data-testid="themen-stand">{{ zugeordnet }} von {{ aussagen.length }} zugeordnet, {{ imTestset }} davon im Testset</span>
         <button mat-stroked-button type="button" class="testset" (click)="testsetHerunterladen()">
             <mat-icon>download</mat-icon> Testset herunterladen
         </button>
@@ -18,6 +19,7 @@
     <ul *ngIf="aussagen && themen.length" class="aussagen">
         <li *ngFor="let aussage of aussagen" class="aussage" data-testid="aussage-zum-zuordnen">
             <p class="aussage-text">{{ aussage.statement_text }}</p>
+            <p *ngIf="aussage.antworten !== undefined" class="antworten" data-testid="aussage-antworten">{{ antwortenText(aussage.antworten) }}</p>
             <p *ngIf="!aussage.im_testset" class="nicht-im-testset">Aus einer Suchanfrage, nicht im Testset</p>
             <app-themen-auswahl [themen]="themen" [gewaehlt]="schluessel(aussage.themen)"
                                 beschriftung="Themen dieser Aussage"

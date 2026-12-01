@@ -33,6 +33,7 @@ GEMELDET = {
     "merkliste",
     "danke_ohne_konto",
     "k_ankuenfte",
+    "sortierrunde",
     "gepostet_ohne_konto",
     "null_treffer_anzahl",
     "feedback_gestoert",
@@ -52,6 +53,7 @@ ALLE_OBERGRENZEN = dict(
     merkliste_aktiv=True,
     danke_ohne_konto_aktiv=True,
     k_ankuenfte_aktiv=True,
+    sortierrunde_aktiv=True,
 )
 
 

@@ -48,6 +48,10 @@ from dtos.statement import (
     ThemenZuordnenRequest,
     ThemenZuordnenResponse,
     ThemenZuordnungDto,
+    AussageZumSortierenDto,
+    SortierrundeResponse,
+    SortierrundeZuordnenRequest,
+    SortierrundeZuordnenResponse,
     UnbeantworteteAussageDto,
     themen_dtos,
     UnbeantworteteAussagenResponse,
@@ -78,6 +82,7 @@ from utils.rate_limiter import (
     themen_vorschlag_rate_limiter,
 )
 from services.themen_vorschlag import ThemenVorschlagService
+from services.schalter_service import schalter_wirksam
 from core.config import Settings
 
 logger = get_logger(__name__)
@@ -372,9 +377,93 @@ async def themen_aussagen(
                 statement_text=a.text,
                 themen=themen_dtos(a.themen),
                 im_testset=a.im_testset,
+                antworten=a.antworten,
             )
             for a in aussagen
         ]
+    )
+
+
+# Themen-Runde (Schalter sortierrunde): Aussagen ohne Thema fuer
+# Angemeldete, die mit den meisten Antworten zuerst, ohne die eigenen. Die Seite fragt
+# selbst danach: ohne Schalter 200 mit aktiv false und ohne Abfrage, kein 404
+# (Gateway-fail2ban, docs/ARCHITECTURE.md). Liest nur; vermerkt wird nichts.
+@router.get("/themen/sortierrunde", response_model=SortierrundeResponse)
+async def sortierrunde(
+    ab: int = Query(
+        default=0,
+        ge=0,
+        le=10000,
+        description="Wie viele Aussagen die Seite schon uebersprungen hat (nur die Zahl)",
+    ),
+    user_id: str = Depends(require_user),
+    settings: Settings = Depends(get_settings),
+    themen_service: AussageThemenService = Depends(get_aussage_themen_service),
+) -> SortierrundeResponse:
+    if not schalter_wirksam("sortierrunde", settings):
+        return SortierrundeResponse(aktiv=False)
+    try:
+        aussagen, weitere = await themen_service.zum_sortieren(user_id, ab=ab)
+    except Exception as e:
+        logger.error(
+            f"Error in /themen/sortierrunde: {type(e).__name__}", exc_info=True
+        )
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    return SortierrundeResponse(
+        aussagen=[
+            AussageZumSortierenDto(
+                statement_id=a.statement_id,
+                statement_text=a.text,
+                antworten=a.antworten,
+            )
+            for a in aussagen
+        ],
+        weitere=weitere,
+    )
+
+
+def _sortierrunde_an(settings: Settings = Depends(get_settings)) -> None:
+    """Ohne Schalter 404: Die Aktion gibt es dann nicht. Vor den Einwilligungen."""
+    if not schalter_wirksam("sortierrunde", settings):
+        raise HTTPException(status_code=404, detail="Not found")
+
+
+# Eine Aussage in der Themen-Runde zuordnen: setzt die Themen nur, wenn sie noch keine
+# hat (AussageThemenService.in_der_runde_zuordnen), als Zuordnung von Hand. Gespeichert
+# wird nur die Zuordnung, nicht, wer sie gewaehlt hat (DSE, Jura-Kurzpruefung 01.12.).
+# Nur mit Art.-9-Einwilligung: Die Runde ist Mitwirkung (Entscheidung Maintainer 01.12.).
+@router.post(
+    "/themen/sortierrunde/zuordnen",
+    response_model=SortierrundeZuordnenResponse,
+    dependencies=[
+        Depends(_sortierrunde_an),
+        # prueft auch die Nutzungsbedingungen
+        Depends(require_art9_einwilligung),
+    ],
+)
+async def sortierrunde_zuordnen(
+    request: SortierrundeZuordnenRequest,
+    user_id: str = Depends(require_user),
+    themen_service: AussageThemenService = Depends(get_aussage_themen_service),
+) -> SortierrundeZuordnenResponse:
+    try:
+        themen, uebernommen = await themen_service.in_der_runde_zuordnen(
+            request.statement_id, request.themen
+        )
+    except ThemaUngueltig as e:
+        raise HTTPException(status_code=422, detail=e.antworttext)
+    except AussageNichtGefunden:
+        raise HTTPException(status_code=404, detail="Statement not found")
+    except Exception as e:
+        logger.error(
+            f"Error in /themen/sortierrunde/zuordnen: {type(e).__name__}",
+            exc_info=True,
+        )
+        raise HTTPException(status_code=500, detail="Failed to assign Themen")
+    return SortierrundeZuordnenResponse(
+        statement_id=request.statement_id,
+        themen=themen_dtos(themen),
+        uebernommen=uebernommen,
     )
 
 

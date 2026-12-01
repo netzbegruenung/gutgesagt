@@ -39,7 +39,7 @@ describe('ThemenZuordnenComponent', () => {
     http.expectOne(THEMEN_URL).flush({ themen: THEMEN });
     http.expectOne(`${THEMEN_URL}/aussagen`).flush({
       aussagen: [
-        { statement_id: 'a-1', statement_text: 'Windräder töten Vögel', themen: [], im_testset: true },
+        { statement_id: 'a-1', statement_text: 'Windräder töten Vögel', themen: [], im_testset: true, antworten: 4 },
         { statement_id: 'a-2', statement_text: 'Tempolimit bringt nichts', themen: [THEMEN[1]], im_testset: true },
         { statement_id: 'a-3', statement_text: 'tempolimit warum', themen: [THEMEN[1]], im_testset: false },
       ],
@@ -52,7 +52,13 @@ describe('ThemenZuordnenComponent', () => {
   it('zeigt alle Aussagen mit ihren Themen und den Stand', () => {
     expect(zeilen().length).toBe(3);
     expect(knopf(zeilen()[1], 'Verkehr').getAttribute('aria-pressed')).toBe('true');
-    expect(element().textContent).toContain('2 von 3 Aussagen haben ein Thema, 1 davon im Testset');
+    expect(element().textContent).toContain('2 von 3 zugeordnet, 1 davon im Testset');
+  });
+
+  it('nennt die Antworten je Aussage, wo der Dienst sie liefert', () => {
+    expect(zeilen()[0].querySelector('[data-testid="aussage-antworten"]')?.textContent).toContain('4 Antworten');
+    // Ältere Dienste ohne das Feld: keine Zeile statt „0“
+    expect(zeilen()[1].querySelector('[data-testid="aussage-antworten"]')).toBeNull();
   });
 
   it('kennzeichnet Aussagen aus Suchanfragen, die nicht ins Testset gehen', () => {
@@ -69,7 +75,7 @@ describe('ThemenZuordnenComponent', () => {
     anfrage.flush({ statement_id: 'a-1', themen: [THEMEN[0]] });
     fixture.detectChanges();
 
-    expect(element().textContent).toContain('3 von 3 Aussagen haben ein Thema, 2 davon im Testset');
+    expect(element().textContent).toContain('3 von 3 zugeordnet, 2 davon im Testset');
   });
 
   it('zeigt nach einem gescheiterten Speichern wieder den gespeicherten Stand', () => {

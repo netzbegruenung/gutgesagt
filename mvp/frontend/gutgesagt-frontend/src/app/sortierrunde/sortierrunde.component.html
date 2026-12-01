@@ -1,0 +1,76 @@
+<section class="sortierrunde">
+  <app-einwilligung-hinweis></app-einwilligung-hinweis>
+  <span class="cdk-visually-hidden" aria-live="polite">{{ ansage() }}</span>
+
+  @switch (zustand()) {
+    @case ('laedt') {
+      <div class="sortierrunde-laedt"><mat-spinner diameter="32" aria-label="Lädt"></mat-spinner></div>
+    }
+    @case ('aus') {
+      <p class="sortierrunde-satz" data-testid="sortierrunde-aus">{{ texte.aus }}</p>
+      <a mat-stroked-button [routerLink]="start">{{ texte.zurStartseite }}</a>
+    }
+    @case ('fehler') {
+      <p class="sortierrunde-satz" role="alert">{{ texte.ladeFehler }}</p>
+      <button mat-stroked-button type="button" (click)="laden()">{{ texte.erneutVersuchen }}</button>
+    }
+    @case ('leer') {
+      <p class="sortierrunde-satz" data-testid="sortierrunde-leer">{{ texte.leer }}</p>
+      <a mat-stroked-button [routerLink]="start">{{ texte.zurStartseite }}</a>
+    }
+    @case ('spielen') {
+      @if (aktuell(); as aussage) {
+        <p class="sortierrunde-einleitung">{{ texte.einleitung }}</p>
+        <div class="sortierrunde-fortschritt" aria-hidden="true">
+          @for (punkt of [1, 2, 3]; track punkt) {
+            <span class="punkt" [class.erledigt]="punkt <= erledigt()" [class.aktuell]="punkt === nummer()"></span>
+          }
+        </div>
+        <article class="sortierrunde-karte" data-testid="sortierrunde-spruch">
+          <h2 class="sortierrunde-nummer" #spruch tabindex="-1">{{ texte.fortschritt(nummer()) }}</h2>
+          <blockquote class="sortierrunde-text">„{{ aussage.statement_text }}“</blockquote>
+          <p class="sortierrunde-antworten">{{ antwortenText(aussage.antworten) }}</p>
+          @if (themen().length) {
+            <app-themen-auswahl [themen]="themen()" [gewaehlt]="gewaehlt()" [beschriftung]="texte.themenBeschriftung"
+                                [hinweisText]="texte.themenHinweis"
+                                (gewaehltChange)="waehlen($event)"></app-themen-auswahl>
+          }
+        </article>
+        @if (meldung(); as text) {
+          <p class="sortierrunde-meldung" role="status" data-testid="sortierrunde-meldung">{{ text }}</p>
+        }
+        <div class="sortierrunde-knoepfe">
+          <button mat-raised-button type="button" class="gutgesagt-primary-dark sortierrunde-weiter"
+                  [disabled]="!gewaehlt().length || speichert()" (click)="weiter()">
+            {{ speichert() ? texte.speichert : texte.weiter }}
+          </button>
+          <button mat-stroked-button type="button" class="sortierrunde-passt-keins"
+                  [disabled]="speichert()" (click)="passtKeins()">{{ texte.passtKeins }}</button>
+        </div>
+        <p class="sortierrunde-klein">{{ texte.passtKeinsHinweis }}</p>
+      }
+    }
+    @case ('fertig') {
+      <div class="sortierrunde-abschluss" data-testid="sortierrunde-abschluss">
+        <!-- Feier-Moment wie „Lücke zu!“: Keim, mit „Bewegung reduzieren“ gleich das Endbild -->
+        <app-feier-keim class="sortierrunde-keim"></app-feier-keim>
+        <h2 #abschluss tabindex="-1">{{ texte.fertigTitel }}</h2>
+        <p class="sortierrunde-satz">{{ texte.fertigSatz(erledigt()) }}</p>
+        @if (allesSortiert()) {
+          <p class="sortierrunde-klein">{{ texte.fertigAlles }}</p>
+        }
+        @if (meldung(); as text) {
+          <p class="sortierrunde-meldung" role="status">{{ text }}</p>
+        }
+        <div class="sortierrunde-knoepfe">
+          @if (!allesSortiert()) {
+            <button mat-raised-button type="button" class="gutgesagt-primary-dark sortierrunde-nochmal" (click)="laden()">
+              {{ texte.nochEineRunde }}
+            </button>
+          }
+          <a mat-stroked-button [routerLink]="start">{{ texte.zurStartseite }}</a>
+        </div>
+      </div>
+    }
+  }
+</section>

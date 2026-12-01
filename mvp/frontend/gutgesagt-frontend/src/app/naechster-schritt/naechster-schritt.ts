@@ -1,12 +1,13 @@
 import { AUSSAGE_PARAM, FORMULAR_PFAD } from '../shared/formular-adresse';
 import { ROUTES } from '../shared/constants/app.constants';
+import { SORTIERRUNDE_TEXTE } from '../sortierrunde/sortierrunde-texte';
 import {
   GESUCHT_PARAM,
   VON_HIER_FEHLT_EINE_ANTWORT,
   VON_PARAM,
 } from '../beitragsformular/beitrag-gespeichert/gespeichert-adresse';
 
-export type VorschlagArt = 'suchen' | 'einwerfen' | 'bewerten' | 'brachflaeche' | 'kurzfassung' | 'fangkorb';
+export type VorschlagArt = 'suchen' | 'einwerfen' | 'bewerten' | 'brachflaeche' | 'kurzfassung' | 'fangkorb' | 'sortieren';
 
 /** Ein Vorschlag aus GET /api/v1/usage/users/me/naechster-schritt. */
 export interface Vorschlag {
@@ -140,6 +141,14 @@ export function anzeige(vorschlag: Vorschlag): Anzeige | null {
         ziel: ROUTES.RAW_INPUT_LIST,
       };
     }
+    case 'sortieren':
+      // Themen-Runde: Texte nur in sortierrunde-texte.ts, ohne Punkte
+      return {
+        satz: SORTIERRUNDE_TEXTE.karteSatz,
+        hinweis: SORTIERRUNDE_TEXTE.karteHinweis,
+        knopf: SORTIERRUNDE_TEXTE.karteKnopf,
+        ziel: ROUTES.SORTIERRUNDE,
+      };
     default:
       return null;
   }
@@ -161,7 +170,7 @@ export function tagVon(datum: Date): string {
   return `${datum.getFullYear()}-${zwei(datum.getMonth() + 1)}-${zwei(datum.getDate())}`;
 }
 
-const ARTEN: readonly VorschlagArt[] = ['suchen', 'einwerfen', 'bewerten', 'brachflaeche', 'kurzfassung', 'fangkorb'];
+const ARTEN: readonly VorschlagArt[] = ['suchen', 'einwerfen', 'bewerten', 'brachflaeche', 'kurzfassung', 'fangkorb', 'sortieren'];
 
 /**
  * Die noch geltenden Einträge. Abgelaufenes und Unbekanntes fällt weg und wird dabei auch

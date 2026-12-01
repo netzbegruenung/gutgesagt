@@ -53,6 +53,8 @@ export class ThemenAuswahlComponent {
   @Input() hoechstens = HOECHSTENS_THEMEN_JE_AUSSAGE;
   /** Vorgeschlagene Schluessel (#401), das naechste zuerst; leer ohne Vorschlag. */
   @Input() vorschlaege: string[] = [];
+  /** Eigener Hinweis unter den Chips statt „Bis zu … Themen, optional.“, etwa wenn eins Pflicht ist. */
+  @Input() hinweisText: string | null = null;
   @Output() gewaehltChange = new EventEmitter<string[]>();
 
   get voll(): boolean {
@@ -60,6 +62,9 @@ export class ThemenAuswahlComponent {
   }
 
   get hinweis(): string {
+    if (this.hinweisText) {
+      return this.hinweisText;
+    }
     const zahl = ZAHLWORT[this.hoechstens] ?? String(this.hoechstens);
     return this.hoechstens === 1 ? 'Ein Thema, optional.' : `Bis zu ${zahl} Themen, optional.`;
   }

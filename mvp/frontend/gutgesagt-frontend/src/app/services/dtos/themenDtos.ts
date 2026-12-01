@@ -33,6 +33,8 @@ export interface AussageMitThemen {
     themen: Thema[];
     /** Ob die Zuordnung von Hand ins Testset geht; Aussagen aus Suchanfragen nicht. */
     im_testset: boolean;
+    /** Sichtbare Antworten; die ohne Thema stehen danach geordnet. Fehlt bei aelteren Diensten. */
+    antworten?: number;
 }
 
 export interface AussagenMitThemenResponse {
@@ -60,4 +62,27 @@ export interface ThemenVorschlagRequest {
 export interface ThemenVorschlagResponse {
     /** Die vorgeschlagenen Schluessel, das naechste zuerst. */
     themen: string[];
+}
+
+/** Eine Aussage ohne Thema fuer die Themen-Runde. */
+export interface AussageZumSortieren {
+    statement_id: string;
+    statement_text: string;
+    antworten: number;
+}
+
+/** GET /api/v1/statement/themen/sortierrunde; aktiv false: Schalter sortierrunde aus. */
+export interface SortierrundeResponse {
+    aktiv: boolean;
+    aussagen: AussageZumSortieren[];
+    /** true: Nach diesen kommen noch weitere ohne Thema (nachladen mit größerem ab). */
+    weitere?: boolean;
+}
+
+export interface SortierrundeZuordnenResponse {
+    statement_id: string;
+    /** Die Themen, die die Aussage jetzt hat. */
+    themen: Thema[];
+    /** false: Jemand war schneller, die Aussage hatte schon Themen. */
+    uebernommen: boolean;
 }
