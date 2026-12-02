@@ -17,7 +17,7 @@ export const VORSCHAU_ETIKETT = 'Vorschau';
 /** Über den Bildern: Es sind Bilder der angemeldeten Oberfläche, nicht die Seite selbst. */
 export const VORSCHAU_SATZ = 'Eine Vorschau: So sieht Gut gesagt aus, wenn du angemeldet bist.';
 /** Unter der Einleitung, solange die Gartenansicht an ist (#783). */
-export const GARTEN_SATZ = 'Mit Konto kannst du Brachflächen begrünen.';
+export const GARTEN_SATZ = 'Mit Konto kannst du fehlende Antworten schreiben.';
 
 /**
  * „Das erwartet dich mit Konto“ (Entscheidung Sebastian 17.11.): Besucher sehen, was ein

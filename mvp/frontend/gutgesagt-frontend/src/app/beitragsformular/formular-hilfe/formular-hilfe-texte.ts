@@ -9,7 +9,7 @@ export interface FormularHilfe {
   ist: string[];
   istNicht: string[];
   beispiel?: { aussage: string; antwort: string };
-  /** Schwach und besser auf dieselbe Aussage, etwa: den Spruch nicht bestaetigen. */
+  /** Schwach und besser auf dieselbe Aussage, etwa: die Aussage nicht bestaetigen. */
   vorherNachher?: { regel: string; aussage: string; schwach: string; warum: string; besser: string };
   /** Zeigt die Schreibregeln und Schreibhilfen (shared/schreibregeln.ts). */
   schreibregeln?: true;
@@ -36,7 +36,7 @@ export const FORMULAR_HILFE: Partial<Record<FormularTyp, FormularHilfe>> = {
         'Wer aufs Auto angewiesen ist, soll es auch bleiben dürfen. Es geht um die anderen Wege: dass der Bus öfter fährt und das Kind sicher mit dem Rad zur Schule kommt. Dann ist auf der Straße auch mehr Platz für alle, die fahren müssen.',
     },
     vorherNachher: {
-      regel: 'Bestätige den Spruch nicht',
+      regel: 'Bestätige die Aussage nicht',
       aussage: 'Die Energiewende macht den Strom teurer.',
       schwach: 'Die Förderung zahlt seit 2022 der Bund, nicht deine Stromrechnung.',
       warum: 'bestätigt: Wir zahlen dafür',

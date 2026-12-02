@@ -64,13 +64,13 @@ export function beeteGruppieren(beete: readonly Beet[]): { mitAntworten: Beet[];
  */
 export const OHNE_ANTWORT_GRENZE = 50;
 
-/** „3 Sprüche ohne Antwort“, „1 Spruch ohne Antwort“, „50+ Sprüche ohne Antwort“; leer bei 0. */
+/** „3 Aussagen ohne Antwort“, „1 Aussage ohne Antwort“, „50+ Aussagen ohne Antwort“; leer bei 0. */
 export function ohneAntwortText(anzahl: number): string {
   if (anzahl <= 0) {
     return '';
   }
   if (anzahl > OHNE_ANTWORT_GRENZE) {
-    return `${OHNE_ANTWORT_GRENZE}+ Sprüche ohne Antwort`;
+    return `${OHNE_ANTWORT_GRENZE}+ Aussagen ohne Antwort`;
   }
-  return anzahl === 1 ? '1 Spruch ohne Antwort' : `${anzahl} Sprüche ohne Antwort`;
+  return anzahl === 1 ? '1 Aussage ohne Antwort' : `${anzahl} Aussagen ohne Antwort`;
 }

@@ -46,7 +46,7 @@ describe('Dein nächster Schritt (#789)', () => {
   describe('anzeige je Regel', () => {
     it('Regel 1: noch nie kopiert, zur Suche ohne Seitenwechsel', () => {
       const a = anzeige({ art: 'suchen' })!;
-      expect(a.satz).toBe('Such den Spruch, der dich zuletzt geärgert hat.');
+      expect(a.satz).toBe('Was hat dich zuletzt geärgert? Such dir eine Antwort darauf.');
       expect(a.ziel).toBeUndefined();
     });
 
@@ -65,9 +65,9 @@ describe('Dein nächster Schritt (#789)', () => {
       expect(zahlAmSatzanfang(5)).toBe('Fünf');
     });
 
-    it('Regel 4 und 6: der Spruch ohne Antwort mit der Zahl der Suchenden, zum Kommentar', () => {
+    it('Regel 4 und 6: die Aussage ohne Antwort mit der Zahl der Suchenden, zum Kommentar', () => {
       const a = anzeige(BRACHE)!;
-      expect(a.satz).toBe('Nach diesem Spruch haben 4 Leute gesucht. Magst du antworten?');
+      expect(a.satz).toBe('Nach dieser Aussage haben 4 Leute gesucht. Magst du antworten?');
       expect(a.zitat).toBe('Windräder töten Vögel');
       expect(a.ziel).toBe('/workflow/add-commentary');
       expect(a.queryParams).toEqual({ aussage: AUSSAGE, von: 'hier-fehlt-eine-antwort', gesucht: '4' });
@@ -75,7 +75,7 @@ describe('Dein nächster Schritt (#789)', () => {
 
     it('Regel 4 ohne Suchende: ohne Zahl und ohne ?gesucht=', () => {
       const a = anzeige({ ...BRACHE, brachflaeche: { ...BRACHE.brachflaeche!, personen_ohne_treffer: 0 } })!;
-      expect(a.satz).toBe('Auf diesen Spruch gibt es noch keine Antwort. Magst du antworten?');
+      expect(a.satz).toBe('Auf diese Aussage gibt es noch keine Antwort. Magst du antworten?');
       expect(a.queryParams).toEqual({ aussage: AUSSAGE, von: 'hier-fehlt-eine-antwort' });
     });
 
@@ -212,7 +212,7 @@ describe('Dein nächster Schritt (#789)', () => {
       fixture.detectChanges();
       const karte: HTMLElement = fixture.nativeElement.querySelector('.naechster-schritt');
       expect(karte.querySelector('h2')!.textContent).toContain('Dein nächster Schritt');
-      expect(karte.textContent).toContain('Wirf ihn ein');
+      expect(karte.textContent).toContain('Wirf es ein');
       expect(karte.textContent).not.toContain('Windräder');
 
       const weg: HTMLButtonElement = karte.querySelector('.naechster-schritt-weg')!;
@@ -220,8 +220,8 @@ describe('Dein nächster Schritt (#789)', () => {
       weg.click();
       fixture.detectChanges();
 
-      expect(fixture.nativeElement.textContent).toContain('Nach diesem Spruch haben 4 Leute gesucht.');
-      expect(fixture.nativeElement.querySelector('[aria-live]').textContent).toContain('Anderer Vorschlag: Nach diesem Spruch');
+      expect(fixture.nativeElement.textContent).toContain('Nach dieser Aussage haben 4 Leute gesucht.');
+      expect(fixture.nativeElement.querySelector('[aria-live]').textContent).toContain('Anderer Vorschlag: Nach dieser Aussage');
       expect(JSON.parse(localStorage.getItem(WEGGEKLICKT_SCHLUESSEL)!)).toEqual({ einwerfen: tagVon(new Date()) });
       expect((fixture.nativeElement.querySelector('.naechster-schritt-weg') as HTMLElement).textContent!.trim()).toBe('Ausblenden');
 
@@ -262,7 +262,7 @@ describe('Dein nächster Schritt (#789)', () => {
 
         const zweite = TestBed.createComponent(NaechsterSchrittComponent);
         zweite.detectChanges();
-        expect(zweite.nativeElement.querySelector('.naechster-schritt')?.textContent).toContain('Wirf ihn ein');
+        expect(zweite.nativeElement.querySelector('.naechster-schritt')?.textContent).toContain('Wirf es ein');
         http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [] });
         zweite.detectChanges();
         expect(zweite.nativeElement.querySelector('.naechster-schritt')).toBeNull();
@@ -427,10 +427,10 @@ describe('Dein nächster Schritt (#789)', () => {
       await fixture.whenStable();
 
       expect(localStorage.getItem(WEGGEKLICKT_SCHLUESSEL)).toBeNull();
-      expect(karte(fixture)!.textContent).toContain('Wirf ihn ein');
+      expect(karte(fixture)!.textContent).toContain('Wirf es ein');
       expect(holen(fixture)).toBeNull();
       expect(document.activeElement).toBe(fixture.nativeElement.querySelector('#naechster-schritt-titel'));
-      expect(fixture.nativeElement.querySelector('app-naechster-schritt [aria-live]').textContent).toContain('Dein nächster Schritt: Spruch gesehen');
+      expect(fixture.nativeElement.querySelector('app-naechster-schritt [aria-live]').textContent).toContain('Dein nächster Schritt: Etwas gesehen');
       fixture.nativeElement.remove();
     });
 

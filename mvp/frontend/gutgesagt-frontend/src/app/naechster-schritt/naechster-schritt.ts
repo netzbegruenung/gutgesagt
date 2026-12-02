@@ -24,7 +24,7 @@ export interface NaechsterSchrittAntwort {
 /** Was die Karte zeigt: ein Satz, wahlweise ein Zitat, und ein Knopf mit Ziel. */
 export interface Anzeige {
   satz: string;
-  /** Der Spruch ohne Antwort, als Zitat unter dem Satz. */
+  /** Die Aussage ohne Antwort, als Zitat unter dem Satz. */
   zitat?: string;
   /** Ein zweiter, kleiner Satz, etwa wo sich etwas aendern laesst. */
   hinweis?: string;
@@ -39,7 +39,7 @@ export interface Anzeige {
 export const SUCHFELD_ID = 'suche';
 
 /**
- * Fragment der Startseite, das den Fokus ins Suchfeld setzt (/search#suchen, Knopf „Spruch
+ * Fragment der Startseite, das den Fokus ins Suchfeld setzt (/search#suchen, Knopf „Antwort
  * suchen“ nach einer Einladung). Bewusst nicht die id des Feldes: Sonst scrollte der Router (anchorScrolling) das
  * Feld an den oberen Rand und Titel und Untertitel aus dem Bild.
  */
@@ -68,10 +68,10 @@ export function zahlAmSatzanfang(zahl: number): string {
 export function anzeige(vorschlag: Vorschlag): Anzeige | null {
   switch (vorschlag.art) {
     case 'suchen':
-      return { satz: 'Such den Spruch, der dich zuletzt geärgert hat.', knopf: 'Zur Suche' };
+      return { satz: 'Was hat dich zuletzt geärgert? Such dir eine Antwort darauf.', knopf: 'Zur Suche' };
     case 'einwerfen':
       return {
-        satz: 'Spruch gesehen, der dich nervt? Wirf ihn ein, das dauert nur ein paar Sekunden.',
+        satz: 'Etwas gesehen, das dich nervt? Wirf es ein, das dauert nur ein paar Sekunden.',
         knopf: 'Einwerfen',
         ziel: ROUTES.RAW_INPUT,
       };
@@ -96,8 +96,8 @@ export function anzeige(vorschlag: Vorschlag): Anzeige | null {
       const personen = aussage.personen_ohne_treffer;
       const satz =
         personen > 1
-          ? `Nach diesem Spruch haben ${personen} Leute gesucht. Magst du antworten?`
-          : 'Auf diesen Spruch gibt es noch keine Antwort. Magst du antworten?';
+          ? `Nach dieser Aussage haben ${personen} Leute gesucht. Magst du antworten?`
+          : 'Auf diese Aussage gibt es noch keine Antwort. Magst du antworten?';
       return {
         satz,
         zitat: aussage.statement_text,

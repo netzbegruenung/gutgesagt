@@ -36,7 +36,7 @@ export class StartKachelComponent {
   readonly mitKonto = input(false);
   /**
    * Zugänglicher Name ausdrücklich gesetzt: Leerraum zwischen Flex-Items fällt im Layout weg,
-   * sonst kämen Titel und Halbsatz ohne Trennung an („EinwerfenSpruch …“). Beginnt mit dem
+   * sonst kämen Titel und Halbsatz ohne Trennung an („EinwerfenFundstück …“). Beginnt mit dem
    * sichtbaren Titel (WCAG 2.5.3).
    */
   readonly name = computed(() => `${this.titel()}${this.mitKonto() ? ' (mit Konto)' : ''}: ${this.satz()}`);

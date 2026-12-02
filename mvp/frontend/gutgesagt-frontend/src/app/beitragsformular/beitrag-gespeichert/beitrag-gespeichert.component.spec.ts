@@ -289,7 +289,7 @@ describe('BeitragGespeichertComponent', () => {
         'Lücke zu. 2 Personen haben danach gesucht, ab jetzt finden sie was.',
       );
       expect(seite().textContent).not.toContain('Dein Kommentar ist gespeichert.');
-      expect(knoepfe()[0]).toBe('Nächste Lücke');
+      expect(knoepfe()[0]).toBe('Noch eine beantworten');
       expect(knoepfe()).not.toContain('Noch einen Kommentar');
       (seite().querySelector('.naechste-luecke') as HTMLButtonElement).click();
       expect(navigieren).toHaveBeenCalledOnceWith(['/hier-fehlt-eine-antwort']);
@@ -319,7 +319,7 @@ describe('BeitragGespeichertComponent', () => {
     const aussage = { aussage: { id: 'a-1', text: 'Windkraft tötet Vögel' }, verknuepft: true };
     const vonDort = { von: 'hier-fehlt-eine-antwort', gesucht: '4' };
 
-    it('zeigt den Moment mit der Zahl, Überschrift im Fokus und „Nächste Lücke“', async () => {
+    it('zeigt den Moment mit der Zahl, Überschrift im Fokus und „Noch eine beantworten“', async () => {
       await oeffnen(vonDort, aussage);
       await fixture.whenStable();
       fixture.detectChanges();
@@ -330,14 +330,14 @@ describe('BeitragGespeichertComponent', () => {
       const titel = moment.querySelector('h2.luecke-zu-moment-titel') as HTMLElement;
       expect(titel.textContent!.trim()).toBe('Lücke zu!');
       expect(moment.querySelector('.luecke-zu-moment-satz')!.textContent!.trim()).toBe(
-        '4 Personen haben nach diesem Spruch gesucht und nichts gefunden. Ab jetzt finden sie deine Antwort.',
+        '4 Personen haben danach gesucht und nichts gefunden. Ab jetzt finden sie deine Antwort.',
       );
       // Fokus auf die Ueberschrift, den Satz sagt die Live-Region an, die schon vorher stand
       expect(document.activeElement).toBe(titel);
       expect(seite().querySelector('[aria-live="polite"].luecke-zu-ansage')!.textContent!.trim()).toBe(
-        '4 Personen haben nach diesem Spruch gesucht und nichts gefunden. Ab jetzt finden sie deine Antwort.',
+        '4 Personen haben danach gesucht und nichts gefunden. Ab jetzt finden sie deine Antwort.',
       );
-      // Der kleine Satz und ein zweiter Knopf "Nächste Lücke" entfallen
+      // Der kleine Satz und ein zweiter Knopf "Noch eine beantworten" entfallen
       expect(seite().querySelector('.luecke-zu')).toBeNull();
       expect(seite().querySelectorAll('.naechste-luecke').length).toBe(1);
       expect(knoepfe()).not.toContain('Noch einen Kommentar');
@@ -349,11 +349,11 @@ describe('BeitragGespeichertComponent', () => {
     it('sagt ohne Zahl einen ruhigen Satz ohne Zahl und bei einer Person den Singular', async () => {
       await oeffnen({ von: 'hier-fehlt-eine-antwort' }, aussage);
       expect(seite().querySelector('.luecke-zu-moment-satz')!.textContent!.trim()).toBe(
-        'Wer nach diesem Spruch sucht, findet ab jetzt deine Antwort.',
+        'Wer danach sucht, findet ab jetzt deine Antwort.',
       );
       expect(lueckeZuMomentSatz(0)).not.toMatch(/\d/);
       expect(lueckeZuMomentSatz(1)).toBe(
-        'Eine Person hat nach diesem Spruch gesucht und nichts gefunden. Ab jetzt findet sie deine Antwort.',
+        'Eine Person hat danach gesucht und nichts gefunden. Ab jetzt findet sie deine Antwort.',
       );
     });
 

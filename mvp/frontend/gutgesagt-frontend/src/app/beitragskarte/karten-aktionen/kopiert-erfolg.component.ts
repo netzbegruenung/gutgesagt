@@ -117,7 +117,7 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
         </div>
         <!-- Dank, oder nach einem Fehler der Hinweis, es noch einmal zu versuchen -->
         <p class="erfolg-gepostet-dank" *ngIf="sichtbar" role="status">{{ dankZeile }}</p>
-        <!-- Nach dem Dank ein nächster Schritt (UX-Review 26.11.): noch ein Spruch -->
+        <!-- Nach dem Dank ein nächster Schritt (UX-Review 26.11.): noch eine Antwort suchen -->
         <p class="erfolg-weiter" *ngIf="sichtbar && gepostet === 'gemeldet'" data-testid="gepostet-weiter">
           {{ weiter }}&ngsp;<a class="erfolg-weiter-link" [routerLink]="suche" [fragment]="suchfeld">{{ weiterLink }}</a>
         </p>
@@ -401,7 +401,7 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
     if ((changes['sichtbar'] || changes['kopierLauf']) && this.sichtbar) {
       this.insBild = true;
     }
-    // Nach „Ja, gepostet“ wächst der Kasten um den nächsten Schritt („Spruch suchen“,
+    // Nach „Ja, gepostet“ wächst der Kasten um den nächsten Schritt („Antwort suchen“,
     // „Einladung einlösen“); am Handy läge der sonst hinter der unteren Leiste (UX-Check 28.11.).
     if (changes['gepostet']?.currentValue === 'gemeldet' && this.sichtbar) {
       this.insBild = true;

@@ -19,11 +19,11 @@ function endgueltig(fehler: unknown): boolean {
 
 /**
  * Gartenansicht fuer alle (#783): je Thema eine Kachel mit Motiv und Name, der Zahl der
- * Antworten und der Zahl der Sprueche ohne Antwort. Besucher sehen nur die Zahlen; den
+ * Antworten und der Zahl der Aussagen ohne Antwort. Besucher sehen nur die Zahlen; den
  * Wortlaut zeigt wie bisher „Hier fehlt eine Antwort“, nur fuer Angemeldete.
  *
  * Ein Tipp auf die Kachel sucht nach dem Namen des Themas und zeigt so „Alles zum Thema“;
- * Angemeldete haben bei Spruechen ohne Antwort einen zweiten Link auf „Hier fehlt eine
+ * Angemeldete haben bei Aussagen ohne Antwort einen zweiten Link auf „Hier fehlt eine
  * Antwort“, gefiltert auf das Thema. Die Seite laedt selbst nach (nachladeStrom); ohne den
  * Schalter `gartenansicht` antwortet der Server 200 mit `aktiv: false` (oder fragt die
  * Seite gar nicht), dann steht ein Satz da. Geht er an, zeigt der nächste Lauf die Beete.

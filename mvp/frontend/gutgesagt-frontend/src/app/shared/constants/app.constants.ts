@@ -62,7 +62,7 @@ export const PAGE_TITLES = {
   DESTILLIEREN: 'Destillieren',
   AUSFORMULIEREN: 'Ausformulieren',
   HIER_FEHLT_EINE_ANTWORT: 'Hier fehlt eine Antwort',
-  // Gartenansicht (#783): je Thema Antworten und Sprueche ohne Antwort
+  // Gartenansicht (#783): je Thema Antworten und Aussagen ohne Antwort
   GARTEN: 'Themen im Überblick',
   // Themen-Runde (Code-Name sortierrunde): Name steht nur in sortierrunde-texte.ts
   SORTIERRUNDE: SORTIERRUNDE_NAME,

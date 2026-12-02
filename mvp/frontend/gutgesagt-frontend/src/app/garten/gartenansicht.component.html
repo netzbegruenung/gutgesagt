@@ -4,7 +4,7 @@
     <!-- Der Kopf zeigt den Titel schon; die Ueberschrift bleibt fuer Screenreader -->
     <h2 id="garten-titel" class="visually-hidden">{{ titel }}</h2>
     <p class="garten-einleitung">
-        So viele Antworten gibt es je Thema, und so viele Sprüche warten noch auf eine.
+        So viele Antworten gibt es je Thema, und so viele Aussagen warten noch auf eine.
         Jede neue Antwort macht das Netz ein Stück grüner.
     </p>
 
@@ -53,7 +53,7 @@
         </ng-template>
         @if ((angemeldet$ | async) === false) {
             <p class="garten-konto">
-                Den Wortlaut der Sprüche ohne Antwort siehst du mit Konto.
+                Den Wortlaut der Aussagen ohne Antwort siehst du mit Konto.
                 <a [routerLink]="mitKonto" [queryParams]="mitKontoParams">Das erwartet dich mit Konto</a>
             </p>
         }

@@ -25,7 +25,7 @@ import { ERSTER_SPRUCH } from './erster-spruch';
         </mat-card-title>
       </mat-card-header>
       <mat-card-content>
-        <p>Dein Konto ist bereit. Hier findest du gute Antworten auf Sprüche aus der Debatte, fertig zum Posten.</p>
+        <p>Dein Konto ist bereit. Hier findest du gute Antworten fürs Netz, fertig zum Posten.</p>
         <p>{{ ersterSpruch.satz }}</p>
         <a mat-raised-button color="primary" class="hauptknopf" data-testid="erster-spruch"
            [routerLink]="ersterSpruch.ziel" [fragment]="ersterSpruch.fragment">{{ ersterSpruch.knopfNeuesKonto }}</a>

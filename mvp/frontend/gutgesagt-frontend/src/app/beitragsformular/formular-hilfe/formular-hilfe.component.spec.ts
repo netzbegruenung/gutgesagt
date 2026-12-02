@@ -63,7 +63,7 @@ describe('FormularHilfeComponent', () => {
       expect(hilfen.join(' ')).toContain('Alltag');
     });
 
-    it('zeigt schwach und besser zu „den Spruch nicht bestätigen“', () => {
+    it('zeigt schwach und besser zu „die Aussage nicht bestätigen“', () => {
       aufklappen();
 
       expect(texte('.vorher-nachher-kopf')[0]).toContain('Die Energiewende macht den Strom teurer.');

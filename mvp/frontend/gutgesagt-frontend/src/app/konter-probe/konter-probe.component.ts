@@ -29,7 +29,7 @@ import {
 } from './konter-probe';
 
 /**
- * Konter-Probe (#786): ein Spruch, drei echte Antworten in verschiedenen Stilen. Wer
+ * Konter-Probe (#786): eine Aussage, drei echte Antworten in verschiedenen Stilen. Wer
  * spielt, tippt an, welche bei Mitlesenden am besten wirkt, und sieht danach die echte
  * Nutzung aller drei, mit den Karten zum Kopieren.
  *

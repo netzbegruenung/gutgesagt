@@ -1,7 +1,6 @@
 import { BesuchResponse } from '../services/usage-tracking.service';
 import { MEINE_TAB_PARAM } from '../services/navigation.service';
 import { PAGE_TITLES, ROUTES } from '../shared/constants/app.constants';
-import { LUECKE } from '../shared/luecke-texte';
 import { MENUE_ICONS } from '../shared/fangkorb-texte';
 
 /**
@@ -31,7 +30,7 @@ export const ZEITRAUM = 'letzte 7 Tage';
 
 /** Eine Kachel im Block: was neu ist und wohin es fuehrt. */
 export interface NeuesEintrag {
-  /** Grosse Zahl auf der Kachel, an der Grenze der Lueckenliste etwa „50+“. */
+  /** Grosse Zahl auf der Kachel, an der Grenze der Liste „Hier fehlt eine Antwort“ etwa „50+“. */
   zahl: string;
   /** Kurzer sichtbarer Text unter der Zahl. */
   wort: string;
@@ -189,7 +188,7 @@ export function neuesListe(stand: NeuesStand): NeuesEintrag[] {
       zahl,
       wort,
       // Beginnt mit dem sichtbaren Text, damit Sprachsteuerung ihn trifft (WCAG 2.5.3)
-      satz: `${zahl} ${wort}: ${eine ? LUECKE.einzahl : LUECKE.mehrzahl} in „${PAGE_TITLES.HIER_FEHLT_EINE_ANTWORT}“`,
+      satz: `${zahl} ${wort} in „${PAGE_TITLES.HIER_FEHLT_EINE_ANTWORT}“`,
       zeile: eine ? 'Aussage wartet auf eine Antwort.' : 'Aussagen warten auf eine Antwort.',
       knopf: PAGE_TITLES.HIER_FEHLT_EINE_ANTWORT,
     });
@@ -241,7 +240,7 @@ export type StartVorrang = 'offen' | 'block' | 'spruch' | 'karte';
  * an seinen Tagen der Saal-Spruch, dann der eine Vorschlag, sonst der Block mit den
  * allgemeinen Zahlen. Der Saal-Spruch verdrängt die allgemeinen Zahlen (Auftrag
  * Strategiewichtel Nr. 3, #846) und seit Rundgang 2 (28.11.2026) auch den Vorschlag: Der
- * ist eine allgemeine Aufforderung („Such den Spruch, der dich zuletzt geärgert hat“), der
+ * ist eine allgemeine Aufforderung („Was hat dich zuletzt geärgert?“), der
  * Saal-Spruch der Anlass des Tages, gerade für die am BDK-Stand neu Angemeldeten. Nichts
  * Persönliches tritt zurück. `undefined` heißt „Antwort steht noch aus“ (beim Saal-Spruch
  * 'offen': dann zeigt keine Karte etwas, höchstens START_WARTEZEIT_MS), null beim Stand

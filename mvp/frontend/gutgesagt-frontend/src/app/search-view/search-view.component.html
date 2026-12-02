@@ -56,7 +56,7 @@
      Ueberblick (#783) fuer alle, ohne Schalter. -->
 <section class="start-kacheln" aria-label="Mitmachen">
     <app-start-kachel ziel="/einwerfen" [icon]="kettenIcons.einwerfen" titel="Einwerfen"
-        satz="Spruch oder Fundstück schicken" [mitKonto]="(anonym$ | async) === true"></app-start-kachel>
+        satz="Fundstück schicken" [mitKonto]="(anonym$ | async) === true"></app-start-kachel>
     <app-start-kachel ziel="/contribute" [icon]="kettenIcons.verfassen" titel="Beitragen"
         satz="Eigene Antwort schreiben" [mitKonto]="(anonym$ | async) === true"></app-start-kachel>
     <app-start-kachel [ziel]="gartenZiel" [icon]="themenIcon" [titel]="gartenTitel"

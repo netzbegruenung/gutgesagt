@@ -73,7 +73,7 @@ describe('RouteConfigService', () => {
     }
   });
 
-  // „Ersten Spruch suchen“ führt auf /search#suchen: Das Fragment ändert die Seite nicht
+  // „Erste Antwort suchen“ führt auf /search#suchen: Das Fragment ändert die Seite nicht
   it('behandelt die Startseite mit Fragment wie die Startseite, ohne Pfeil', () => {
     for (const pfad of ['/search#suchen', '/search?x=1#suchen', '/search#recent-content']) {
       const config = service.getRouteConfig(pfad);

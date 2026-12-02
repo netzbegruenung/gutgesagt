@@ -111,10 +111,10 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
       expect(liste.map((e) => e.satz)).toEqual([
         '12 Nutzungen deiner Beiträge',
         '1 neuer Einwurf im Fangkorb',
-        '4 Aussagen ohne Antwort: Lücken in „Hier fehlt eine Antwort“',
+        '4 Aussagen ohne Antwort in „Hier fehlt eine Antwort“',
       ]);
       expect(drei(1, 0, 0)[0].satz).toBe('1 Nutzung deiner Beiträge');
-      expect(drei(0, 0, 1)[0].satz).toBe('1 Aussage ohne Antwort: Lücke in „Hier fehlt eine Antwort“');
+      expect(drei(0, 0, 1)[0].satz).toBe('1 Aussage ohne Antwort in „Hier fehlt eine Antwort“');
       liste.forEach((e) => expect(e.satz).toContain(`${e.zahl} ${e.wort}`));
 
       const mitZeitraum = neuesListe({ nutzung_seit_letztem_besuch: 0, ausformulierte_einwuerfe: 2, neue_beitraege: 5 });
@@ -143,7 +143,7 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
 
     it('zeigt an der Grenze der Liste „50+“', () => {
       expect(drei(0, 0, 50, true).map((e) => [e.zahl, e.satz, e.zeile])).toEqual([
-        ['50+', '50+ Aussagen ohne Antwort: Lücken in „Hier fehlt eine Antwort“', 'Aussagen warten auf eine Antwort.'],
+        ['50+', '50+ Aussagen ohne Antwort in „Hier fehlt eine Antwort“', 'Aussagen warten auf eine Antwort.'],
       ]);
     });
 
@@ -221,7 +221,7 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
       expect(links(fixture)).toEqual([
         '2 Nutzungen deiner Beiträge',
         '3 neue Einwürfe im Fangkorb',
-        '4 Aussagen ohne Antwort: Lücken in „Hier fehlt eine Antwort“',
+        '4 Aussagen ohne Antwort in „Hier fehlt eine Antwort“',
       ]);
       // Sichtbar: grosse Zahl und kurzer Text, das Icon ist fuer Screenreader versteckt
       const kachel: HTMLElement = nav.querySelector('a.nutzung')!;
@@ -240,7 +240,7 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
 
       (fixture.nativeElement.querySelector('a.einwuerfe') as HTMLAnchorElement).click();
       fixture.detectChanges();
-      expect(links(fixture)).toEqual(['1 Nutzung deiner Beiträge', '2 Aussagen ohne Antwort: Lücken in „Hier fehlt eine Antwort“']);
+      expect(links(fixture)).toEqual(['1 Nutzung deiner Beiträge', '2 Aussagen ohne Antwort in „Hier fehlt eine Antwort“']);
 
       info.next({ isAuthenticated: true, userId: 'bo-2' } as UserInfo);
       fixture.detectChanges();
@@ -268,7 +268,7 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
         '2 Nutzungen deiner Beiträge',
         '1 Einwurf von dir ausformuliert, letzte 7 Tage',
         '3 neue Einwürfe im Fangkorb',
-        '4 Aussagen ohne Antwort: Lücken in „Hier fehlt eine Antwort“',
+        '4 Aussagen ohne Antwort in „Hier fehlt eine Antwort“',
       ]);
       const ausformuliert: HTMLAnchorElement = liste.querySelector('a.ausformuliert')!;
       expect(ausformuliert.getAttribute('href')).toBe('/contributions?tab=einwuerfe');
