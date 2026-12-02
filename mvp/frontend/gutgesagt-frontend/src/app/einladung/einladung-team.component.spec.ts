@@ -227,7 +227,7 @@ describe('EinladungComponent mit Team', () => {
         'Willkommen im Team',
         'BDK 26 Berlin',
         'Du wärst Nr. 37',
-        'Gut gesagt: gute Antworten fürs Netz.',
+        'Gut gesagt: Grüne Antworten, gemeinsam geschärft – fürs Netz, den Stammtisch und das Familienessen.',
       ]);
       expect(held.querySelector('.team-nummer-badge')!.textContent!.trim()).toBe('Du wärst Nr. 37');
       // Der Bereich heißt nach dem Team, die Knöpfe nach der Frage
