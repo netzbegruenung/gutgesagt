@@ -3,17 +3,17 @@
     <!-- Zuerst, worauf der Beitrag antwortet, dann Titel und Text: sonst lasen sich
          Kurzfassung und Aussage wie zwei gleichrangige Saetze (#599) -->
     <ng-container *ngIf="istVoll && !zu">
-        <div class="statement" *ngIf="(antwortAufZeigen || zeigtWerte) && daten.statement as statement">
+        <div class="statement" *ngIf="(antwortAufZeigen || werteZeigen) && daten.statement as statement">
             <!-- Fuer Nutzer:innen ohne Werte und ohne Aufklapper (#640, R39): Fuer die Guete
                  gilt nach aussen nur das Siegel; die Aussage steht hier ganz -->
-            <p class="statement-zeile statement-zeile--fest" *ngIf="!zeigtWerte">
+            <p class="statement-zeile statement-zeile--fest" *ngIf="!werteZeigen">
                 <mat-icon class="statement-icon" aria-hidden="true">subdirectory_arrow_left</mat-icon>
                 <span class="statement-label">Antwort auf:</span>
                 <span class="statement-vorschau">„{{ statement.text }}“</span>
             </p>
 
             <!-- Admins: Suchuebereinstimmung und Antwortqualitaet zum Nachsehen -->
-            <ng-container *ngIf="zeigtWerte">
+            <ng-container *ngIf="werteZeigen">
                 <div class="statement-zeile" role="button" tabindex="0"
                      [attr.aria-expanded]="statementOffen"
                      (click)="statementUmschalten()"

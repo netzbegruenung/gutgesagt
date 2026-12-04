@@ -226,18 +226,21 @@ async def get_recent_content(
         # Worauf jeder Beitrag antwortet (Rueckmeldungen zur BDK: ohne die Aussage fehlte
         # der Zusammenhang). Faellt das aus, kommt die Liste ohne.
         try:
-            aussagen = await aussagen_fuers_album(
-                [uuid.UUID(str(e["id"])) for e in enriched_results],
-                statement_service,
-                themen_service,
-            )
-            for eintrag in enriched_results:
-                aussage = aussagen.get(uuid.UUID(str(eintrag["id"])))
-                eintrag["aussage"] = (
-                    {**aussage, "id": str(aussage["id"])} if aussage else None
-                )
+            aussagen = {
+                str(k): {**v, "id": str(v["id"])}
+                for k, v in (
+                    await aussagen_fuers_album(
+                        [uuid.UUID(str(e["id"])) for e in enriched_results],
+                        statement_service,
+                        themen_service,
+                    )
+                ).items()
+            }
         except Exception as e:
             logger.warning(f"Aussagen zu /recent nicht lesbar: {type(e).__name__}")
+            aussagen = {}
+        for eintrag in enriched_results:
+            eintrag["aussage"] = aussagen.get(str(eintrag["id"]))
 
         logger.info(f"/recent endpoint returning {len(enriched_results)} results")
 

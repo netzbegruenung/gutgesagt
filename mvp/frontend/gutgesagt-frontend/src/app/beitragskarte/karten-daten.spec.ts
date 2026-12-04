@@ -206,6 +206,7 @@ describe('karten-daten', () => {
       const daten = ausEinzelansicht(inhalt({ aussage: { id: 'a-1', text: 'Wärmepumpen gehen nur im Neubau' } }));
 
       expect(daten.statement?.text).toBe('Wärmepumpen gehen nur im Neubau');
+      expect(daten.statement?.ohneWerte).toBeTrue();
     });
 
     it('uebernimmt die eigene Stimme fuers Abstimmen auf der Seite', () => {

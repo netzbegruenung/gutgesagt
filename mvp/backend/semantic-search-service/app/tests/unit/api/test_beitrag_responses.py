@@ -475,5 +475,13 @@ def test_neueste_tragen_ihre_aussage(lese_client):
 
 
 @pytest.mark.unit
+def test_neueste_ohne_aussagen_wenn_das_nachschlagen_scheitert(lese_client):
+    with patch("api.v1.content.aussagen_fuers_album", side_effect=RuntimeError("weg")):
+        eintraege = _eintraege(lese_client("content/recent", FREMD).json())
+
+    assert eintraege and all(e["aussage"] is None for e in eintraege)
+
+
+@pytest.mark.unit
 def test_suchtreffer_kommentar_traegt_zweck_und_stil(such_antwort):
     assert _zweck_und_stil(such_antwort(FREMD)) == {("kommentarspalte", "sachlich")}

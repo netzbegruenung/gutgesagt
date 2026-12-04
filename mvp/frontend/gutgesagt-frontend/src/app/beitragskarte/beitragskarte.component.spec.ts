@@ -907,6 +907,17 @@ describe('BeitragskarteComponent', () => {
       expect(element('.statement-details').textContent).toContain('Suchübereinstimmung: 90%');
     });
 
+    it('zeigt Admins ohne Suchwerte (Feed, Beitragsseite) nur die Zeile, ohne 0 %', () => {
+      alsAdmin();
+      const ohne = { ...paket('commentary_result'), statement_similarity_score: 0, reply_relevance: 0 };
+      zeigen(ausSuchergebnis(ohne));
+      expect(element('.statement-zeile--fest')).not.toBeNull();
+      expect(fixture.nativeElement.textContent).not.toContain('Suchübereinstimmung');
+
+      zeigen(ausSuchergebnis(ohne), { antwortAufZeigen: false });
+      expect(element('.statement')).toBeNull();
+    });
+
     it('setzt den Titel als h3, auf Wunsch als h4', () => {
       zeigen(ausSuchergebnis(paket('commentary_result')));
       expect(element('.karte-titel').tagName).toBe('H3');

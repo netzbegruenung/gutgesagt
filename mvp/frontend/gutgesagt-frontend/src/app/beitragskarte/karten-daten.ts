@@ -48,6 +48,8 @@ export interface KartenStatement {
   aehnlichkeit: number;
   /** Prozent, 0-100. */
   antwortqualitaet: number;
+  /** Ohne Suche (Feed, Beitragsseite, Gemerkt): keine Werte, auch Admins sehen nur die Zeile. */
+  ohneWerte?: true;
   /**
    * ID und Themen der Aussage, nur wo sie bekannt sind (Album, Suche): „Beitrag ändern“ zeigt
    * die Themen dann zum Aendern, denn ein Beitrag hat keine eigenen; Teilen als Bild (#756)
@@ -316,6 +318,7 @@ function statement(paket: Suchpaket): KartenStatement | undefined {
     text,
     aehnlichkeit: Math.round((paket.statement_similarity_score ?? 0) * 100),
     antwortqualitaet: Math.round((paket.reply_relevance ?? 0) * 100),
+    ...(!paket.statement_similarity_score && !paket.reply_relevance ? { ohneWerte: true as const } : {}),
     ...(paket.themen?.length ? { themen: paket.themen } : {}),
   };
 }
