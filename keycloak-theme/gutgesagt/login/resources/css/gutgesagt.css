@@ -103,6 +103,12 @@
 .pf-v5-c-form-control.pf-m-error::before { border-color: var(--gg-fehler-text) !important; }
 .pf-v5-c-form-control:focus-within { outline: 3px solid var(--gg-fokus); outline-offset: 1px; }
 .pf-v5-c-form-control input:focus-visible { outline: none; }
+/* Passwortfeld mit Auge: Ring um Feld und Auge zusammen; das Auge selbst behält seinen eigenen Ring */
+.pf-v5-c-input-group { border-radius: 8px; }
+@supports selector(:has(*)) {
+  .pf-v5-c-input-group .pf-v5-c-form-control:focus-within { outline: none; }
+  .pf-v5-c-input-group:has(.pf-v5-c-form-control:focus-within) { outline: 3px solid var(--gg-fokus); outline-offset: 1px; }
+}
 .pf-v5-c-input-group .pf-v5-c-input-group__item.pf-m-fill .pf-v5-c-form-control { --pf-v5-c-form-control--BorderRadius: 8px 0 0 8px; border-radius: 8px 0 0 8px; }
 
 /* Knöpfe (Form und Farben des vollen Knopfs im Block „Seitenaufbau“ unten) */
