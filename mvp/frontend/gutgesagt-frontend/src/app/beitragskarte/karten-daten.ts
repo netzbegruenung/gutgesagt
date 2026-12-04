@@ -254,14 +254,15 @@ export function ausSuchergebnis(paket: Suchpaket): KartenDaten {
 /**
  * Ein Beitrag unter seiner eigenen Adresse (/content/beitrag/{id}, #300): flach wie
  * getById seines Typs, der Typ in content_type, dazu die eigene Stimme (user_vote).
- * Dieselbe Karte wie in der Suche, nur ohne Aussage, ueber die er gefunden wurde.
+ * Dieselbe Karte wie in der Suche; als Aussage die, auf die er antwortet (#603), damit
+ * die Karte "Antwort auf" zeigt (etwa unter "Gemerkt").
  */
 export function ausEinzelansicht(beitrag: BeitragAnsicht): KartenDaten {
   const typ = resolveContentType(beitrag.content_type);
   const feld = typ ? CONTENT_TYPE_REGISTRY[typ].resultField : undefined;
   return ausSuchergebnis({
     score: 1,
-    statement_text: null,
+    statement_text: beitrag.aussage?.text ?? null,
     statement_similarity_score: null,
     reply_relevance: null,
     content_type: beitrag.content_type,

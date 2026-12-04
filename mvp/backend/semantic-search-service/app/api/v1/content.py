@@ -36,7 +36,12 @@ from services.anzeigename_service import angemeldet
 from services.guete_service import als_responses_mit_guete, guete_ergaenzen
 from services.beitrag_fuer_aufrufer import Aufrufer, als_responses, fuer_aufrufer
 from services.aussage_themen_service import AussageThemenService
-from services.beitrag_kontext import BeitragKontext, kontext_laden, themen_ergaenzen
+from services.beitrag_kontext import (
+    BeitragKontext,
+    aussagen_fuers_album,
+    kontext_laden,
+    themen_ergaenzen,
+)
 from services.beitrag_laden import BeitragLader, BeitragUnlesbar
 from services.content.base_content_service import BaseContentService
 from dtos.beitrag import (
@@ -125,10 +130,15 @@ async def get_recent_content(
     settings: Settings = Depends(get_settings),
     reference_service: ReferenceService = Depends(get_reference_service),
     varianten: VariantenRepository = Depends(get_varianten_repository),
+    statement_service: StatementService = Depends(get_statement_service),
+    themen_service: AussageThemenService = Depends(get_aussage_themen_service),
 ) -> Dict[str, Any]:
     """
     Get the most recently added content items.
     Returns a mix of commentary and generictext content ordered by creation date.
+
+    Je Eintrag aussage: worauf er antwortet (ID, Text, Themen), dieselbe Wahl wie
+    auf der Beitragsseite; ohne Aussage None. Die Karte zeigt sie als "Antwort auf".
     """
     try:
         logger.info(f"=== /api/v1/content/recent endpoint called ===")
@@ -212,6 +222,22 @@ async def get_recent_content(
             {**antwort.model_dump(mode="json"), "result_type": e["result_type"]}
             for e, antwort in zip(angereichert, antworten)
         ]
+
+        # Worauf jeder Beitrag antwortet (Rueckmeldungen zur BDK: ohne die Aussage fehlte
+        # der Zusammenhang). Faellt das aus, kommt die Liste ohne.
+        try:
+            aussagen = await aussagen_fuers_album(
+                [uuid.UUID(str(e["id"])) for e in enriched_results],
+                statement_service,
+                themen_service,
+            )
+            for eintrag in enriched_results:
+                aussage = aussagen.get(uuid.UUID(str(eintrag["id"])))
+                eintrag["aussage"] = (
+                    {**aussage, "id": str(aussage["id"])} if aussage else None
+                )
+        except Exception as e:
+            logger.warning(f"Aussagen zu /recent nicht lesbar: {type(e).__name__}")
 
         logger.info(f"/recent endpoint returning {len(enriched_results)} results")
 

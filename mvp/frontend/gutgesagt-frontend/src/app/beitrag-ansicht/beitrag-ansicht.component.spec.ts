@@ -155,8 +155,20 @@ describe('BeitragAnsichtComponent', () => {
       const weitere = [{ id: 'b-2', content_type: 'commentary', titel: 'Altbau geht' }];
       await oeffnen(of(beitrag({ aussage, weitere_antworten: weitere })));
       expect(fixture.componentInstance.kontext).toEqual({ aussage, weitere });
-      expect(kontext()?.textContent).toContain('Wärmepumpen funktionieren nur im Neubau!');
-      expect(kontext()?.textContent).toContain('Altbau geht');
+      const [oben, unten] = Array.from(fixture.nativeElement.querySelectorAll('app-beitrag-kontext')) as HTMLElement[];
+      expect(oben.textContent).toContain('Wärmepumpen funktionieren nur im Neubau!');
+      expect(oben.textContent).not.toContain('Altbau geht');
+      expect(unten.textContent).toContain('Altbau geht');
+    });
+
+    it('stellt die Aussage ueber die Karte, die weiteren Antworten darunter (BDK-Rueckmeldungen)', async () => {
+      const aussage = { id: 'a-1', text: 'Wärmepumpen funktionieren nur im Neubau!' };
+      await oeffnen(of(beitrag({ aussage, weitere_antworten: [{ id: 'b-2', content_type: 'commentary', titel: 'Altbau geht' }] })));
+      const reihenfolge = Array.from(fixture.nativeElement.querySelector('.beitrag-ansicht').children as HTMLCollection)
+        .map((e) => e.tagName.toLowerCase())
+        .filter((name) => name.startsWith('app-beitrag'));
+      expect(reihenfolge).toEqual(['app-beitrag-kontext', 'app-beitragskarte', 'app-beitrag-kette', 'app-beitrag-kontext']);
+      expect(karte()?.antwortAufZeigen).toBeFalse();
     });
 
     it('kommt ohne die Felder aus (aelteres Backend)', async () => {

@@ -104,6 +104,13 @@ describe('RecentContentComponent', () => {
     ]);
   });
 
+  it('nimmt die Aussage jedes Beitrags fuer "Antwort auf" mit', () => {
+    const [mit, ohne] = eintraege(2);
+    erstellen([{ ...mit, aussage: { id: 'a-1', text: 'Wärmepumpen gehen nur im Neubau' } }, { ...ohne, aussage: null }]);
+
+    expect(component.karten.map((karte) => karte.statement?.text)).toEqual(['Wärmepumpen gehen nur im Neubau', undefined]);
+  });
+
   it('zeigt mobil eine Liste statt des Karussells', () => {
     mobil = true;
     erstellen(eintraege(3));

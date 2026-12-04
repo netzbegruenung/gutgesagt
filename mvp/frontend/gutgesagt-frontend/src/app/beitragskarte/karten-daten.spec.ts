@@ -202,6 +202,12 @@ describe('karten-daten', () => {
       expect(daten.statement).toBeUndefined();
     });
 
+    it('nimmt die Aussage, auf die der Beitrag antwortet, fuer "Antwort auf"', () => {
+      const daten = ausEinzelansicht(inhalt({ aussage: { id: 'a-1', text: 'Wärmepumpen gehen nur im Neubau' } }));
+
+      expect(daten.statement?.text).toBe('Wärmepumpen gehen nur im Neubau');
+    });
+
     it('uebernimmt die eigene Stimme fuers Abstimmen auf der Seite', () => {
       expect(ausEinzelansicht(inhalt({ user_vote: 'dislike' })).stimme).toBe('dislike');
       expect(ausEinzelansicht(inhalt({ user_vote: null })).stimme).toBeNull();

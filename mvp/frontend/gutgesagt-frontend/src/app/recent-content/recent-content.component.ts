@@ -133,7 +133,8 @@ export class RecentContentComponent implements OnInit, OnDestroy {
           .map((item) =>
             ausSuchergebnis({
               score: 1.0,
-              statement_text: '',
+              // Worauf der Beitrag antwortet; die Karte zeigt es als "Antwort auf" (BDK-Rueckmeldungen)
+              statement_text: item.aussage?.text ?? '',
               statement_similarity_score: 0,
               reply_relevance: 0,
               content_type: item.result_type,

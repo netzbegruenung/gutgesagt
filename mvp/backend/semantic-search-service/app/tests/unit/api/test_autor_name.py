@@ -29,6 +29,7 @@ from dependencies import (
     get_post_service,
     get_reference_service,
     get_settings,
+    get_statement_service,
 )
 from domain.models.base_content import BaseContentDbEntry
 from domain.models.content_type import ContentType
@@ -207,6 +208,10 @@ class TestNeueste:
         nutzung.enrich_content_with_usage.side_effect = lambda eintraege: eintraege
         app.dependency_overrides[get_settings] = lambda: MagicMock()
         app.dependency_overrides[get_reference_service] = lambda: AsyncMock()
+        # Ohne Aussagen: hier geht es um die Namen.
+        app.dependency_overrides[get_statement_service] = lambda: MagicMock(
+            zu_antworten=AsyncMock(return_value={})
+        )
         with patch(
             "api.v1.content.QdrantRepositoryFactory", return_value=factory
         ), patch("api.v1.content.get_usage_service", return_value=nutzung):

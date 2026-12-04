@@ -246,7 +246,8 @@ def lese_client(anzeigenamen_ohne_datenbank):
             get_voting_service: lambda: MagicMock(get_user_vote=lambda *_: None),
             # Ohne Aussage (#603): hier geht es um die Felder des Beitrags.
             get_statement_service: lambda: MagicMock(
-                zu_antwort=AsyncMock(return_value=[])
+                zu_antwort=AsyncMock(return_value=[]),
+                zu_antworten=AsyncMock(return_value={}),
             ),
         }
     )
@@ -452,6 +453,25 @@ def test_kommentar_traegt_zweck_und_stil(lese_client, route):
     assert _zweck_und_stil(lese_client(route, FREMD)) == {
         ("kommentarspalte", "sachlich")
     }
+
+
+@pytest.mark.unit
+def test_neueste_tragen_ihre_aussage(lese_client):
+    """/recent nennt je Beitrag die Aussage, auf die er antwortet; ohne eine None."""
+    aussage = {
+        "id": uuid.uuid4(),
+        "text": "Wärmepumpen gehen nur im Neubau",
+        "themen": [],
+    }
+
+    async def aussagen(ids, *_):
+        return {ids[0]: aussage}
+
+    with patch("api.v1.content.aussagen_fuers_album", side_effect=aussagen):
+        erster, zweiter = _eintraege(lese_client("content/recent", FREMD).json())
+
+    assert erster["aussage"] == {**aussage, "id": str(aussage["id"])}
+    assert zweiter["aussage"] is None
 
 
 @pytest.mark.unit
