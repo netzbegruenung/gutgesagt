@@ -48,6 +48,8 @@ export interface KartenStatement {
   aehnlichkeit: number;
   /** Prozent, 0-100. */
   antwortqualitaet: number;
+  /** Ohne Suche (Feed, Beitragsseite, Gemerkt): keine Werte, auch Admins sehen nur die Zeile. */
+  ohneWerte?: true;
   /**
    * ID und Themen der Aussage, nur wo sie bekannt sind (Album, Suche): „Beitrag ändern“ zeigt
    * die Themen dann zum Aendern, denn ein Beitrag hat keine eigenen; Teilen als Bild (#756)
@@ -254,14 +256,15 @@ export function ausSuchergebnis(paket: Suchpaket): KartenDaten {
 /**
  * Ein Beitrag unter seiner eigenen Adresse (/content/beitrag/{id}, #300): flach wie
  * getById seines Typs, der Typ in content_type, dazu die eigene Stimme (user_vote).
- * Dieselbe Karte wie in der Suche, nur ohne Aussage, ueber die er gefunden wurde.
+ * Dieselbe Karte wie in der Suche; als Aussage die, auf die er antwortet (#603), damit
+ * die Karte "Antwort auf" zeigt (etwa unter "Gemerkt").
  */
 export function ausEinzelansicht(beitrag: BeitragAnsicht): KartenDaten {
   const typ = resolveContentType(beitrag.content_type);
   const feld = typ ? CONTENT_TYPE_REGISTRY[typ].resultField : undefined;
   return ausSuchergebnis({
     score: 1,
-    statement_text: null,
+    statement_text: beitrag.aussage?.text ?? null,
     statement_similarity_score: null,
     reply_relevance: null,
     content_type: beitrag.content_type,
@@ -315,6 +318,7 @@ function statement(paket: Suchpaket): KartenStatement | undefined {
     text,
     aehnlichkeit: Math.round((paket.statement_similarity_score ?? 0) * 100),
     antwortqualitaet: Math.round((paket.reply_relevance ?? 0) * 100),
+    ...(!paket.statement_similarity_score && !paket.reply_relevance ? { ohneWerte: true as const } : {}),
     ...(paket.themen?.length ? { themen: paket.themen } : {}),
   };
 }

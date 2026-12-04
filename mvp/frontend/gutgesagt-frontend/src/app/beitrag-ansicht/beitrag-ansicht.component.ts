@@ -39,8 +39,8 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
  * Gesperrte und geloeschte Beitraege gibt es hier fuer niemanden (404).
  *
  * "Teilen" an der Karte selbst (B7, vorher "Link kopieren" unter ihr): so teilt sie die
- * angezeigte Fassung, zaehlt sie mit und zeigt die neue Nutzung. Unter der Karte die Aussage, auf die der
- * Beitrag antwortet, und weitere Antworten zu ihr (#603, app-beitrag-kontext); der
+ * angezeigte Fassung, zaehlt sie mit und zeigt die neue Nutzung. Ueber der Karte die Aussage, auf die der
+ * Beitrag antwortet, darunter weitere Antworten zu ihr (#603, app-beitrag-kontext); der
  * Endpunkt liefert Aussage und Antworten mit. Kommt der Beitrag aus dem Fangkorb, steht
  * fuer Angemeldete klein die Kette darunter (app-beitrag-kette): Der Titel ist dann oft
  * der Satz einer anderen Person als der Autorin.
@@ -64,12 +64,14 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
         <mat-spinner diameter="32"></mat-spinner>
       </div>
 
-      <app-beitragskarte *ngIf="karte as karte" [daten]="karte" variante="voll"
+      <!-- Die Aussage ueber der Karte, als Link zur Suche; die Karte nennt sie darum nicht noch einmal -->
+      <app-beitrag-kontext *ngIf="karte" nur="aussage" [aussage]="kontext.aussage"></app-beitrag-kontext>
+      <app-beitragskarte *ngIf="karte as karte" [daten]="karte" variante="voll" [antwortAufZeigen]="false"
                          [ansichtVerlinkt]="false" [teilbar]="true"></app-beitragskarte>
       <!-- Aus dem Fangkorb: wer gefunden, auf den Punkt gebracht und ausformuliert hat (nur angemeldet) -->
       <app-beitrag-kette *ngIf="karte as karte" [beitragId]="karte.id"
                          [autorEigen]="karte.eigen" [autorName]="karte.autorName"></app-beitrag-kette>
-      <app-beitrag-kontext *ngIf="karte" [aussage]="kontext.aussage"
+      <app-beitrag-kontext *ngIf="karte" nur="weitere" [aussage]="kontext.aussage"
                            [weitere]="kontext.weitere"></app-beitrag-kontext>
 
       <ng-container *ngIf="zustand === 'nichtDa' || zustand === 'stoerung'">

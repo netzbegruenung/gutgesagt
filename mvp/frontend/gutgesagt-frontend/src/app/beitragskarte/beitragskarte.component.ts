@@ -757,6 +757,11 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
     return this.istAdmin && !this.eigenesAlbum;
   }
 
+  /** Der Werte-Aufklapper zur Aussage: nur mit Werten aus der Suche (sonst stuende dort 0 %). */
+  get werteZeigen(): boolean {
+    return this.zeigtWerte && !this.daten.statement?.ohneWerte;
+  }
+
   /** Im eigenen Album der Knopf "Ändern": nur Kommentar und Hintergrundinfo (#299). */
   get aenderbar(): boolean {
     return istAenderbar(this.daten.typ);

@@ -11,8 +11,10 @@ export const ANTWORT_AUF = 'Antwort auf:';
 export const WEITERE_ANTWORTEN = 'Weitere Antworten zu dieser Aussage';
 
 /**
- * Unter der Karte auf /beitrag/:id (#603): die Aussage, auf die der Beitrag antwortet,
- * als Link zur Suche, und weitere Antworten zu ihr als Links auf ihre eigene Adresse.
+ * Auf /beitrag/:id (#603): die Aussage, auf die der Beitrag antwortet, als Link zur
+ * Suche, und weitere Antworten zu ihr als Links auf ihre eigene Adresse. Mit `nur`
+ * zeigt sie einen der beiden Teile: die Seite stellt die Aussage ueber die Karte, die
+ * weiteren Antworten darunter (BDK-Rueckmeldungen: unter der Karte fiel sie nicht auf).
  * Ohne Aussage zeigt die Komponente nichts. Die Daten liefert /beitrag/{id} mit.
  * Unter der Aussage ihre Themen; Angemeldete ordnen sie dort zu (app-aussage-themen).
  */
@@ -22,7 +24,9 @@ export const WEITERE_ANTWORTEN = 'Weitere Antworten zu dieser Aussage';
   imports: [CommonModule, RouterLink, AussageThemenComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section *ngIf="aussage" class="beitrag-kontext" aria-label="Aussage und weitere Antworten">
+    <section *ngIf="aussage && (nur !== 'weitere' || weitere.length)" class="beitrag-kontext"
+             [attr.aria-label]="bereich">
+      <ng-container *ngIf="nur !== 'weitere'">
       <p class="antwort-auf">
         <span class="beschriftung">{{ antwortAuf }}</span>
         <a class="aussage-link" [routerLink]="ergebnisse" [queryParams]="{ searchQuery: aussage.text }">{{
@@ -30,7 +34,8 @@ export const WEITERE_ANTWORTEN = 'Weitere Antworten zu dieser Aussage';
         }}</a>
       </p>
       <app-aussage-themen *ngIf="mitThemen" [aussage]="mitThemen"></app-aussage-themen>
-      <ng-container *ngIf="weitere.length">
+      </ng-container>
+      <ng-container *ngIf="nur !== 'aussage' && weitere.length">
         <h2 class="weitere-titel">{{ weitereAntworten }}</h2>
         <ul class="weitere">
           <li *ngFor="let antwort of weitere; trackBy: nachId">
@@ -118,6 +123,12 @@ export const WEITERE_ANTWORTEN = 'Weitere Antworten zu dieser Aussage';
 export class BeitragKontextComponent implements OnChanges {
   @Input() aussage: AussageKurz | null = null;
   @Input() weitere: WeitereAntwort[] = [];
+  /** Nur die Aussage (ueber der Karte) oder nur die weiteren Antworten; null: beides. */
+  @Input() nur: 'aussage' | 'weitere' | null = null;
+
+  get bereich(): string {
+    return this.nur === 'aussage' ? 'Aussage' : this.nur === 'weitere' ? 'Weitere Antworten' : 'Aussage und weitere Antworten';
+  }
 
   /**
    * Einmal je Aussage gebildet: app-aussage-themen aendert darin die Themen. null ohne

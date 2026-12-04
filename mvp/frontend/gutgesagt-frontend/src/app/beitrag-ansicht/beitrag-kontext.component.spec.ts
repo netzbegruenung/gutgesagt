@@ -15,7 +15,11 @@ describe('BeitragKontextComponent (#603)', () => {
     { id: 'b-3', content_type: 'generic_text', titel: 'Feldtest: Jahresarbeitszahl 3,3' },
   ];
 
-  async function zeigen(a: AussageKurz | null, w: WeitereAntwort[] = []): Promise<HTMLElement> {
+  async function zeigen(
+    a: AussageKurz | null,
+    w: WeitereAntwort[] = [],
+    nur: 'aussage' | 'weitere' | null = null,
+  ): Promise<HTMLElement> {
     await TestBed.configureTestingModule({
       imports: [BeitragKontextComponent],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -23,6 +27,7 @@ describe('BeitragKontextComponent (#603)', () => {
     fixture = TestBed.createComponent(BeitragKontextComponent);
     fixture.componentRef.setInput('aussage', a);
     fixture.componentRef.setInput('weitere', w);
+    fixture.componentRef.setInput('nur', nur);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -83,6 +88,21 @@ describe('BeitragKontextComponent (#603)', () => {
     fixture.componentRef.setInput('aussage', { id: 'a-2', text: 'Andere Aussage', themen: [] });
     fixture.detectChanges();
     expect(fixture.componentInstance.mitThemen).toEqual({ statement_id: 'a-2', themen: [] });
+  });
+
+  it('zeigt mit nur="aussage" nur die Aussage', async () => {
+    const element = await zeigen(aussage, weitere, 'aussage');
+    expect(element.querySelector('a.aussage-link')?.textContent?.trim()).toBe(aussage.text);
+    expect(element.querySelector('h2.weitere-titel')).toBeNull();
+  });
+
+  it('zeigt mit nur="weitere" nur die weiteren Antworten, ohne sie gar nichts', async () => {
+    const element = await zeigen(aussage, weitere, 'weitere');
+    expect(element.querySelector('.antwort-auf')).toBeNull();
+    expect(element.querySelectorAll('a.weitere-link').length).toBe(2);
+    fixture.componentRef.setInput('weitere', []);
+    fixture.detectChanges();
+    expect(element.querySelector('.beitrag-kontext')).toBeNull();
   });
 
   it('laesst die Ueberschrift ohne weitere Antworten weg', async () => {
