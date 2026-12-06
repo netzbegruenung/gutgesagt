@@ -131,8 +131,18 @@ export const ROUTES = {
   LOGIN: '/login',
   HELP: '/help',
   // Nach dem ersten Anmelden über eine Einladung ohne Team (einladung-anmelden)
-  WILLKOMMEN: '/willkommen'
+  WILLKOMMEN: '/willkommen',
+  EINLADUNG: '/einladung'
 };
+
+/**
+ * Ohne Kopfknopf "Anmelden" für Anonyme: auf /login* ist man schon da (#645), unter /einladung*
+ * führte er Neue in die Anmeldung statt in die Registrierung über die Einladung (BDK 05.12.).
+ */
+export function ohneAnmeldeKnopf(url: string): boolean {
+  const pfad = url.split(/[?#]/)[0];
+  return [ROUTES.LOGIN, ROUTES.EINLADUNG].some(p => pfad === p || pfad.startsWith(p + '/'));
+}
 
 export const STORAGE_KEYS = {
   USER_INFO: 'userInfo',

@@ -49,4 +49,27 @@ describe('AppComponent', () => {
     const app = fixture.componentInstance;
     expect(app.title).toEqual('Gut gesagt');
   });
+
+  // Kopfknopf "Anmelden" fuer Anonyme: nicht auf /login* (#645) und /einladung* (BDK 05.12.)
+  it('zeigt anonym auf den Einladungsseiten keinen Anmelden-Knopf im Kopf, abseits davon schon', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    const app = fixture.componentInstance;
+    fixture.detectChanges();
+    const seite = (url: string) => {
+      // Desktop-Kopf unabhaengig von der Fensterbreite des Testbrowsers
+      app.isMobile = false;
+      app.isTablet = false;
+      (app as any).updatePageTitle(url);
+      fixture.detectChanges();
+      // Nur der Desktop-Kopf; den mobilen Kopf prueft mobile-header.component.spec.ts
+      return fixture.nativeElement.querySelector('.right-header-box .anmelden-knopf');
+    };
+
+    expect(seite('/einladung#code')).toBeNull();
+    expect(seite('/einladung/anmelden')).toBeNull();
+    expect(seite('/login?returnUrl=%2Fsearch')).toBeNull();
+    expect(seite('/search')).not.toBeNull();
+    // Nur die Einladung selbst, nicht etwa die Verwaltung der Einladungen
+    expect(seite('/einladungen')).not.toBeNull();
+  });
 });

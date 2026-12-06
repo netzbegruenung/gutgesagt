@@ -26,7 +26,7 @@ import { RouteConfigService } from './shared/services/route-config.service';
 import { Subject } from 'rxjs';
 import { takeUntil, filter } from 'rxjs/operators';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
-import { PAGE_TITLES, ROUTES } from './shared/constants/app.constants';
+import { PAGE_TITLES, ohneAnmeldeKnopf } from './shared/constants/app.constants';
 import { RundgangComponent } from './rundgang/rundgang.component';
 import { RundgangBandComponent } from './rundgang/rundgang-band.component';
 import { RundgangService } from './rundgang/rundgang.service';
@@ -66,7 +66,7 @@ export class AppComponent implements OnInit, OnDestroy {
   showBackButton: boolean = false;
   /** Auf dem Start steht der Skip-Link „Zur Suche“ (#644). */
   aufStart = false;
-  /** Auf /login* fehlt der Kopfknopf "Anmelden": Man ist schon da (#645). */
+  /** Auf /login* und /einladung* fehlt der Kopfknopf "Anmelden" (#645, siehe ohneAnmeldeKnopf). */
   aufAnmeldeseite = false;
   private destroy$ = new Subject<void>();
   isMobile: boolean = false;
@@ -237,7 +237,7 @@ export class AppComponent implements OnInit, OnDestroy {
     const config = this.routeConfigService.getRouteConfig(url);
     this.pageTitle = config.pageTitle;
     this.showBackButton = config.showBackButton;
-    this.aufAnmeldeseite = url.split(/[?#]/)[0].startsWith(ROUTES.LOGIN);
+    this.aufAnmeldeseite = ohneAnmeldeKnopf(url);
     this.logger.debug(`Updated page title to: ${this.pageTitle}, showBackButton: ${this.showBackButton}`);
   }
 
