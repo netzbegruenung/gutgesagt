@@ -1,6 +1,7 @@
 import { typLabel } from '../content-type-registry';
 import { EINWERFEN_TITEL } from '../fangkorb-texte';
 import { SORTIERRUNDE_NAME } from '../../sortierrunde/sortierrunde-texte';
+import { EINLADUNG_PFAD } from '../einladung/einladung-weg';
 
 export const APP_CONSTANTS = {
   // Breakpoints (should align with CDK breakpoints)
@@ -131,8 +132,7 @@ export const ROUTES = {
   LOGIN: '/login',
   HELP: '/help',
   // Nach dem ersten Anmelden über eine Einladung ohne Team (einladung-anmelden)
-  WILLKOMMEN: '/willkommen',
-  EINLADUNG: '/einladung'
+  WILLKOMMEN: '/willkommen'
 };
 
 /**
@@ -141,7 +141,7 @@ export const ROUTES = {
  */
 export function ohneAnmeldeKnopf(url: string): boolean {
   const pfad = url.split(/[?#]/)[0];
-  return [ROUTES.LOGIN, ROUTES.EINLADUNG].some(p => pfad === p || pfad.startsWith(p + '/'));
+  return [ROUTES.LOGIN, EINLADUNG_PFAD].some(p => pfad === p || pfad.startsWith(p + '/'));
 }
 
 export const STORAGE_KEYS = {
