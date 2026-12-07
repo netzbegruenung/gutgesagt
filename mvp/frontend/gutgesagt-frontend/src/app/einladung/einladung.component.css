@@ -47,7 +47,7 @@ form .email + button {
   margin-top: 8px;
 }
 
-/* Teams: Kopf, Bildfolge und Frage über dem Formular (bzw. statt des Formulars, wenn angemeldet) */
+/* Teams: Kopf und Bildfolge über dem Formular, die Frage darin (angemeldet: Kopf und Frage statt des Formulars) */
 .team-bereich {
   margin: 0 0 24px;
 }

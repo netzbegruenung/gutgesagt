@@ -186,6 +186,8 @@ describe('EinladungComponent', () => {
     expect(nachname.getAttribute('autocomplete')).toBe('family-name');
     expect(vorname.getAttribute('aria-describedby')).toContain('name-hinweis');
     expect(nachname.getAttribute('aria-describedby')).toContain('name-hinweis');
+    // Ohne Team und ohne Navigation im Kopf: der Weg zur Anmeldung steht im Formular
+    expect(el().querySelector('[data-testid="schon-konto"] a')?.getAttribute('href')).toBe('/login');
     // Mit Datenschutz-Tipp (07.12.2026), auch ohne Team im Link
     expect(el().querySelector('#name-hinweis')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
       'Angezeigt als ‚Vorname N.‘ Datenschutz-Tipp: Dein Name muss nicht echt sein. Er steht an deinen Beiträgen, sichtbar für Angemeldete.',

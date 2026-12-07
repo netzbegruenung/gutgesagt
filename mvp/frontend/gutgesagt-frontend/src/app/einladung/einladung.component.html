@@ -206,6 +206,8 @@
       <p *ngIf="team" class="hinweis" data-testid="team-schon-konto">
         Schon ein Konto? <a href="/login" (click)="anmeldenUmBeizutreten()">Erst anmelden</a>, sonst kommt es nicht ins Team.
       </p>
+      <!-- Ohne Team: Anonym steht hier weder Navigation noch „Anmelden“ im Kopf, der Weg zum Konto bleibt hier -->
+      <p *ngIf="!team && !angemeldet" class="hinweis" data-testid="schon-konto">Hast du schon ein Konto? Dann <a routerLink="/login">melde dich an</a>.</p>
       <div class="namen">
         <mat-form-field appearance="outline">
           <mat-label>Vorname</mat-label>
@@ -236,6 +238,10 @@
                aria-labelledby="team-gruss" data-testid="team-frage-bereich">
         <ng-container [ngTemplateOutlet]="teamFrage"></ng-container>
       </section>
+      <p class="fussnote">
+        Mit dem Konto gelten die <a routerLink="/nutzungsbedingungen">Nutzungsbedingungen</a>; mehr
+        zum Umgang mit deinen Daten steht in der <a routerLink="/datenschutz">Datenschutzerklärung</a>.
+      </p>
       <ng-container *ngIf="stand === 'fehler'" [ngSwitch]="fehler">
         <p *ngSwitchCase="'adresse'" class="warnung" role="alert">
           Das sieht nicht wie eine Mail-Adresse aus. Bitte prüf sie noch einmal.
@@ -254,10 +260,6 @@
           Das hat nicht geklappt. Bitte versuch es in ein paar Minuten noch einmal.
         </p>
       </ng-container>
-      <p class="fussnote">
-        Mit dem Konto gelten die <a routerLink="/nutzungsbedingungen">Nutzungsbedingungen</a>; mehr
-        zum Umgang mit deinen Daten steht in der <a routerLink="/datenschutz">Datenschutzerklärung</a>.
-      </p>
       <p *ngIf="teamWahlFehlt" class="warnung" role="alert" data-testid="team-wahl-fehlt">
         Bitte wähl noch: mit Team oder ohne Team.
       </p>

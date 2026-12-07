@@ -238,6 +238,8 @@ test.describe('Teams über Einladungslinks', () => {
     // Keine Navigation, nur das Logo
     await expect(page.locator('app-hauptnavigation')).toHaveCount(0);
     await expect(page.getByTestId('logo-startseite')).toBeVisible();
+    // Ohne Leiste kein leerer Streifen in Leistenhöhe unter dem Inhalt
+    expect(await page.locator('main').evaluate((m) => getComputedStyle(m).paddingBottom)).toBe('0px');
     const vornameOben = (await page.getByLabel('Vorname').boundingBox())!.y;
     const frageOben = (await page.getByTestId('team-frage').boundingBox())!.y;
     expect(vornameOben).toBeLessThan(frageOben);

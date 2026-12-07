@@ -31,7 +31,7 @@ import { mitNeuversuch, voruebergehend } from '../shared/neuversuch';
 
 /**
  * Stände der Seite. Ohne Konto: eingeben … gesendet, bei einer Einladung mit Team mit dem
- * Kasten über dem Formular. Angemeldet (Teams): team_frage → tritt_bei → beigetreten oder
+ * Team-Kopf über dem Formular und der Frage darin, unter den Feldern. Angemeldet (Teams): team_frage → tritt_bei → beigetreten oder
  * beitritt_fehler; ohne_team nach „Nein“; schon_konto bei einer Einladung ohne Team;
  * kein_team nach dem Rücksprung mit „Ja“, wenn keine Mitgliedschaft entstand (zur Adresse
  * gab es schon ein Konto) und der Link inzwischen nicht mehr gilt.
@@ -187,8 +187,8 @@ export function codeAusEingabe(eingabe: string): string | null {
  * im Link (einladungslink), damit er in keinem Server-Log landet. Ohne Code, etwa ueber
  * „Einladung einlösen“ auf der Login-Seite, fragt die Seite nach dem Link.
  *
- * Teams: Liefert /pruefen ein Team, steht über dem Formular ein Kasten mit Team, Nummer und
- * der Frage, ob das Team gespeichert werden soll („Ja, speichert, dass ich im Team X bin“ /
+ * Teams: Liefert /pruefen ein Team, steht über dem Formular ein Kopf mit Team und Nummer,
+ * unter den Feldern die Frage, ob das Team gespeichert werden soll („Ja, speichert, dass ich im Team X bin“ /
  * „Nein, ohne Team weiter“, gleichwertig, nichts vorausgewählt). Gespeichert wird es erst
  * mit „Ja“: beim Anlegen des Kontos (team_einwilligung) oder, angemeldet, über /beitreten.
  * Angemeldet gibt es kein Formular. Ohne wirksamen Schalter teams liefert /pruefen kein
@@ -300,7 +300,7 @@ export class EinladungComponent implements OnInit {
     }
   }
 
-  /** Die Felder des Formulars in ihrer Reihenfolge; nach „Ja“/„Nein“ und bei Fehlendem gebraucht. */
+  /** Die Felder des Formulars in ihrer Reihenfolge; bei Fehlendem gebraucht. */
   @ViewChild('vornameFeld') private vornameFeld?: ElementRef<HTMLInputElement>;
   @ViewChild('nachnameFeld') private nachnameFeld?: ElementRef<HTMLInputElement>;
   @ViewChild('emailFeld') private emailFeld?: ElementRef<HTMLInputElement>;

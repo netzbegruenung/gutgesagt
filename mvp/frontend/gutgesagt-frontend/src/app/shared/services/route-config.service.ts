@@ -159,10 +159,9 @@ export class RouteConfigService {
         };
       case '/about':
         return { ...defaultConfig, pageTitle: PAGE_TITLES.UEBER };
-      // Einstieg über einen Link: kein Pfeil zurück, links nur das Logo (07.12.2026)
       case '/einladung':
       case '/einladung/anmelden':
-        return { ...defaultConfig, pageTitle: PAGE_TITLES.EINLADUNG, showBackButton: false };
+        return { ...defaultConfig, pageTitle: PAGE_TITLES.EINLADUNG };
       case ROUTES.WILLKOMMEN:
         return { ...defaultConfig, pageTitle: PAGE_TITLES.WILLKOMMEN };
 

@@ -231,7 +231,9 @@ describe('AppComponent - Desktop-Kopf', () => {
       const el = fixture.nativeElement as HTMLElement;
       return {
         navigationen: el.querySelectorAll('app-hauptnavigation').length,
-        unterleisteFrei: el.querySelector('main')!.classList.contains('mit-unterleiste'),
+        // Platz für die Leiste: mit-unterleiste ohne ohne-unterleiste (min-height und Safe Area bleiben)
+        unterleisteFrei: el.querySelector('main')!.classList.contains('mit-unterleiste')
+          && !el.querySelector('main')!.classList.contains('ohne-unterleiste'),
         logo: el.querySelector('[data-testid="logo-startseite"]'),
       };
     }
@@ -262,6 +264,10 @@ describe('AppComponent - Desktop-Kopf', () => {
       const handy = mitBreite(true);
       expect(handy.navigationen).toBe(1);
       expect(handy.unterleisteFrei).toBeTrue();
+      // Der Pfeil zurück bleibt für Angemeldete, am Desktop und mobil
+      expect(fixture.nativeElement.querySelector('app-mobile-header .back-button')).not.toBeNull();
+      expect(mitBreite(false).navigationen).toBe(1);
+      expect(fixture.nativeElement.querySelector('.back-button-header')).not.toBeNull();
     });
 
     for (const url of ['/einladungen', '/search']) {

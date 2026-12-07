@@ -228,3 +228,9 @@ main.mit-unterleiste {
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
 }
+
+/* Anonym auf der Einladung gibt es keine untere Leiste: nur die Safe Area unten freihalten,
+   kein leerer Streifen in Leistenhoehe (07.12.2026) */
+main.mit-unterleiste.ohne-unterleiste {
+    padding-bottom: env(safe-area-inset-bottom);
+}

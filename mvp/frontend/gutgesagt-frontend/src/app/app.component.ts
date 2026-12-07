@@ -75,19 +75,19 @@ export class AppComponent implements OnInit, OnDestroy {
   isTablet: boolean = false;
 
   /**
-   * Am Desktop steht die Marke „Gut gesagt“ im Kopf. Seiten ohne eigenen Titel (Start,
-   * Ergebnis, Admin) tragen denselben Namen: Dort nennt die Ueberschrift ihn nur dem
-   * Screenreader, statt ihn sichtbar zu wiederholen.
-   */
-  /**
-   * Ohne Konto auf der Einladung: keine Haupt- und keine untere Navigation, nur das Logo. Die
-   * Seite führt Neue ohne Ablenkung zum Konto (07.12.2026). Angemeldete (Team-Beitritt)
-   * behalten die Navigation; solange die Sitzung noch nicht geprüft ist, gilt man als anonym.
+   * Ohne Konto auf der Einladung: keine Haupt- und keine untere Navigation, kein Pfeil zurück,
+   * nur das Logo. Die Seite führt Neue ohne Ablenkung zum Konto (07.12.2026). Angemeldete
+   * (Team-Beitritt) behalten alles; solange die Sitzung noch nicht geprüft ist, gilt man als anonym.
    */
   get ohneNavigation(): boolean {
     return this.aufEinladung && !this.userInfo?.isAuthenticated;
   }
 
+  /**
+   * Am Desktop steht die Marke „Gut gesagt“ im Kopf. Seiten ohne eigenen Titel (Start,
+   * Ergebnis, Admin) tragen denselben Namen: Dort nennt die Ueberschrift ihn nur dem
+   * Screenreader, statt ihn sichtbar zu wiederholen.
+   */
   get titelNurVorgelesen(): boolean {
     return this.pageTitle === PAGE_TITLES.HOME;
   }
