@@ -538,6 +538,9 @@ describe('AppComponent - Desktop-Kopf', () => {
       return [Object.keys(localStorage), Object.keys(sessionStorage)];
     }
 
+    // Ein Rueckkehrziel aus einer anderen Spec (Reihenfolge zufaellig) wuerde der Start als
+    // Angemeldete einloesen und loeschen; "vorher" wuerde dann nicht mehr passen (CI-Lauf 2300).
+    beforeEach(() => sessionStorage.removeItem(RUECKKEHRZIEL_SCHLUESSEL));
     afterEach(() => ALTE_PROFILBILD_SCHLUESSEL.forEach((s: string) => sessionStorage.removeItem(s)));
 
     it('zeigt Besuchern das anonyme Profilbild und legt nichts im Browser ab', () => {
