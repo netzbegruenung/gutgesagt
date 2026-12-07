@@ -13,6 +13,12 @@ import { MatButtonModule } from '@angular/material/button';
   template: `
     <button mat-raised-button type="button" class="gutgesagt-primary-dark">Destillieren</button>
     <button mat-raised-button type="button" class="gutgesagt-primary">Weiter</button>
+    <!-- Such-Band der Startseite: Grund wie in search-view.component.scss, Knopf mit eigenen Farben (styles.css) -->
+    <section class="such-band" style="background-color: var(--kopf)">
+      <div class="search-button-container">
+        <button mat-raised-button type="submit" class="gutgesagt-primary-dark search-button">Suchen</button>
+      </div>
+    </section>
   `,
 })
 class KnoepfeComponent {}
@@ -50,7 +56,8 @@ function aufgeloest(farbe: string): Rgb {
 describe('Volle Markenknoepfe (custom-theme.scss)', () => {
   let fixture: ComponentFixture<KnoepfeComponent>;
 
-  const knoepfe = () => Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+  const knoepfe = () => Array.from(fixture.nativeElement.querySelectorAll('button:not(.search-button)')) as HTMLButtonElement[];
+  const suchKnopf = () => fixture.nativeElement.querySelector('.search-button') as HTMLButtonElement;
   const variable = (el: HTMLElement, name: string) => getComputedStyle(el).getPropertyValue(name).trim();
 
   /** Fuellung mit Materials Schleier im Zustand (hover, focus, pressed) gemischt. */
@@ -102,11 +109,8 @@ describe('Volle Markenknoepfe (custom-theme.scss)', () => {
     }
   });
 
-  it('zeigt den Tastaturfokus als Ring mit Abstand', () => {
-    document.documentElement.setAttribute('data-theme', 'dark');
-    erstellen();
-    const knopf = knoepfe()[0];
-
+  /** Ring (outline) nach Tastaturfokus; der Ring liegt mit Abstand auf dem Grund daneben (WCAG 1.4.11). */
+  function ringNachFokus(knopf: HTMLButtonElement): CSSStyleDeclaration {
     knopf.focus();
     // Ohne vorherigen Mausklick gilt der Fokus als Tastaturfokus
     expect(knopf.matches(':focus-visible')).toBeTrue();
@@ -114,5 +118,29 @@ describe('Volle Markenknoepfe (custom-theme.scss)', () => {
     expect(stil.outlineStyle).toBe('solid');
     expect(stil.outlineWidth).toBe('2px');
     expect(stil.outlineOffset).toBe('2px');
-  });
+    return stil;
+  }
+
+  for (const schema of ['hell', 'dunkel'] as const) {
+    it(`zeigt den Tastaturfokus ${schema} als Ring mit Abstand, mindestens 3:1 zur Seite`, () => {
+      if (schema === 'dunkel') document.documentElement.setAttribute('data-theme', 'dark');
+      erstellen();
+      const seite = aufgeloest('var(--flaeche)');
+
+      for (const knopf of knoepfe()) {
+        const ring = rgb(ringNachFokus(knopf).outlineColor);
+        expect(kontrast(ring, seite)).withContext(knopf.className).toBeGreaterThanOrEqual(3);
+      }
+    });
+
+    it(`zeigt den Fokus am Suchen-Knopf auf dem Such-Band ${schema} als Ring, mindestens 3:1 zum Band`, () => {
+      if (schema === 'dunkel') document.documentElement.setAttribute('data-theme', 'dark');
+      erstellen();
+      const knopf = suchKnopf();
+      const band = rgb(getComputedStyle(knopf.closest('.such-band')!).backgroundColor);
+
+      const ring = rgb(ringNachFokus(knopf).outlineColor);
+      expect(kontrast(ring, band)).toBeGreaterThanOrEqual(3);
+    });
+  }
 });
