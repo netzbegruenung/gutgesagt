@@ -1069,7 +1069,7 @@ class TestFragenStattArgument:
 
         frage = anmerkung(ergebnis, "fragen_statt_argument")
         assert frage.text.startswith("2 Fragen im Text.")
-        assert "Behauptung" in frage.text
+        assert "Sag die Antwort lieber direkt, statt zu fragen." in frage.text
         assert frage.zaehlt is True
 
     def test_frage_am_ende_ohne_argument(self, mit_ton):
