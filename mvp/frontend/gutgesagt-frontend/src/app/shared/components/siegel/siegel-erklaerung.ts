@@ -28,7 +28,7 @@ export const KRITERIUM_ERFUELLT: Record<Anmerkung['art'], string> = {
   haeme: 'Ohne Spott',
   floskel: 'Ohne Floskel am Anfang',
   // Regeln zum Ton (#897); die Karte meldet sie nur mit dem Schalter gegenlesen_ton.
-  fragen_statt_argument: 'Behauptet, statt zu fragen',
+  fragen_statt_argument: 'Sagt es direkt, statt zu fragen',
   urteil_gegenueber: 'Kritisiert die Aussage, nicht die Person',
 };
 

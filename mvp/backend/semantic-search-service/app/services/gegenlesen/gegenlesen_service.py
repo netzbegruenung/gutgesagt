@@ -950,7 +950,7 @@ class GegenlesenService:
                 stelle="text",
                 text=(
                     f"{anfang} Unter Gleichgesinnten passt das; für fremde "
-                    "Kommentarspalten stell eine Behauptung auf, statt zu fragen."
+                    "Kommentarspalten sag die Antwort lieber direkt, statt zu fragen."
                 ),
                 woerter=fragen,
                 zaehlt=False,
@@ -959,8 +959,8 @@ class GegenlesenService:
             art="fragen_statt_argument",
             stelle="text",
             text=(
-                f"{anfang} Wer mitliest, muss die Antwort selbst finden. Stell eine "
-                "Behauptung auf, statt zu fragen."
+                f"{anfang} Wer mitliest, muss die Antwort selbst finden. Sag die "
+                "Antwort lieber direkt, statt zu fragen."
             ),
             woerter=fragen,
         )
