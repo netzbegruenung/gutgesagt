@@ -563,8 +563,12 @@ Betriebsart einer eigenen Demo-Instanz unter eigener Adresse (Entscheidung Maint
 _Avoid_: Demo-Login, Testinstanz (das ist Test), Spielwiese
 
 **Demo-Person**:
-Eine erfundene Person im Demo-Modus, als die man nach der Rollenwahl angemeldet ist: in Stufe 1 eine für die Rolle „Mitglied“ und eine für die Rolle „Moderation“, die nur Meldungen, Sperren und die Vormoderation bearbeiten darf. Alle, die dieselbe Rolle wählen, teilen sich dieselbe Demo-Person. Sie trägt nie den Namen eines echten Menschen und hat keine zustellbare Mail-Adresse.
+Eine erfundene Person im Demo-Modus, als die man nach der Rollenwahl angemeldet ist: in Stufe 1 eine für jede Demo-Rolle. Alle, die dieselbe Rolle wählen, teilen sich dieselbe Demo-Person. Sie trägt nie den Namen eines echten Menschen und hat keine zustellbare Mail-Adresse.
 _Avoid_: Testperson, Demo-Konto, Dummy
+
+**Demo-Rolle**:
+Was man in der Rollenwahl des Demo-Modus wählt, in Stufe 1 „Mitglied“ oder „Moderation“. Demo-Rollen sind Bezeichnungen der Demo, keine Rollen von Gut gesagt: „Mitglied“ meint eine angemeldete Person, nicht die Mitgliedschaft in der Netzbegrünung, und „Moderation“ ist der Teil der Admin-Rechte, der Meldungen, Sperren und die Vormoderation betrifft; als eigene Rolle gibt es Moderation außerhalb der Demo nicht (siehe Admin).
+_Avoid_: Rolle (allein), Moderator
 
 **Demo-Pille**:
 Die ausklappbare Marke „● Demo ▾“ in der Kopfleiste, nur im Demo-Modus: aufgeklappt die Hinweise, dass alles erfunden ist, keine Mails hinausgehen und sich alle die Demo-Person teilen, dazu der Postausgang (Demo), der Rollenwechsel und der Weg zur echten Gut gesagt.
