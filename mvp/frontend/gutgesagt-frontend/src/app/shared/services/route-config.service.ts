@@ -135,10 +135,15 @@ export class RouteConfigService {
           showContributeButton: false
         };
 
-      // Vorschau fuer Besucher: Uebersicht oder Rundgang Selbst beitragen ohne Konto
+      // Vorschau fuer Besucher: Uebersicht, Selbst beitragen Bild fuer Bild oder So moderieren wir
       case '/mit-konto':
         return {
-          pageTitle: queryParams.get('ansicht') === 'rundgang' ? PAGE_TITLES.MIT_KONTO_RUNDGANG : PAGE_TITLES.MIT_KONTO,
+          pageTitle:
+            queryParams.get('ansicht') === 'rundgang'
+              ? PAGE_TITLES.MIT_KONTO_RUNDGANG
+              : queryParams.get('ansicht') === 'moderation'
+                ? PAGE_TITLES.MIT_KONTO_MODERATION
+                : PAGE_TITLES.MIT_KONTO,
           showBackButton: true,
           showContributeButton: false
         };

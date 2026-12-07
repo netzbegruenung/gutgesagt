@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ANSICHT_PARAM, VORSCHAU_SCHRITTE, ZIEL_PARAM, vorschauZiel } from './vorschau-schritte';
+import { ANSICHT_PARAM, BEISPIEL_ETIKETT, MODERATION_ANSICHT, MODERATION_SCHRITTE, MODERATION_TITEL, VORSCHAU_SCHRITTE, ZIEL_PARAM, vorschauZiel } from './vorschau-schritte';
 
 /**
  * Beschriftung des Hauptknopfs. Er führt zur Login-Auswahl mit dem Ziel, wie der Knopf im
@@ -31,6 +31,10 @@ export const GARTEN_SATZ = 'Mit Konto kannst du fehlende Antworten schreiben.';
  *
  * Beide enden mit der Anmeldung; danach geht es auf `?ziel=`. Angemeldete sehen die Seite
  * nie (mitKontoVorschauGuard).
+ *
+ * Dritte Ansicht (`?ansicht=moderation`, 07.12.2026): die Vorschau „So moderieren wir“ Bild für
+ * Bild, aus erfundenen Beispielen (MODERATION_SCHRITTE); sie endet mit „Erst mal weiter suchen“
+ * und „Über Gut gesagt“ statt mit der Anmeldung und ist auch angemeldet erreichbar.
  */
 @Component({
   selector: 'app-mit-konto',
@@ -43,21 +47,26 @@ export class MitKontoComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  readonly schritte = VORSCHAU_SCHRITTE;
   readonly weiterSuchen = WEITER_SUCHEN;
-  readonly etikett = VORSCHAU_ETIKETT;
+  readonly moderationTitel = MODERATION_TITEL;
   readonly vorschauSatz = VORSCHAU_SATZ;
   /** Gartenansicht (#783): Dort sehen Besucher nur Zahlen; der Satz sagt, was mit Konto geht. */
   readonly gartenSatz = GARTEN_SATZ;
 
   private readonly params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   readonly ziel = computed(() => vorschauZiel(this.params().get(ZIEL_PARAM)));
-  readonly rundgang = computed(() => this.params().get(ANSICHT_PARAM) === 'rundgang');
+  /** Moderation: die Vorschau „So moderieren wir“ Bild für Bild. */
+  readonly moderation = computed(() => this.params().get(ANSICHT_PARAM) === MODERATION_ANSICHT);
+  /** Bild für Bild statt Übersicht (Selbst beitragen oder Moderation). */
+  readonly rundgang = computed(() => this.params().get(ANSICHT_PARAM) === 'rundgang' || this.moderation());
+  readonly schritte = computed(() => (this.moderation() ? MODERATION_SCHRITTE : VORSCHAU_SCHRITTE));
+  /** Etikett auf dem Rahmen: erfundene Moderationsbilder heißen „Beispiel“. */
+  readonly etikett = computed(() => (this.moderation() ? BEISPIEL_ETIKETT : VORSCHAU_ETIKETT));
 
   /** Im Rundgang: das Bild, das gerade dran ist. */
   readonly index = signal(0);
-  readonly schritt = computed(() => this.schritte[this.index()]);
-  readonly letzter = computed(() => this.index() === this.schritte.length - 1);
+  readonly schritt = computed(() => this.schritte()[Math.min(this.index(), this.schritte().length - 1)]);
+  readonly letzter = computed(() => this.index() >= this.schritte().length - 1);
 
   readonly anmeldenText = ANMELDEN_KNOPF;
 

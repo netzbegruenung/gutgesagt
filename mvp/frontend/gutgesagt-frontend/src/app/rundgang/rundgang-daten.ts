@@ -7,7 +7,14 @@
 
 import { STARTBEISPIEL } from '../shared/startbeispiel';
 import { VORSCHAU_SCHRITTE } from '../mit-konto/vorschau-schritte';
-import { HOME_HINWEIS_SCHLUESSEL, MITMACHEN_SCHLUESSEL, WILLKOMMEN_SCHLUESSEL } from './rundgang-merker';
+import {
+  FANGKORB_RUNDGANG_SCHLUESSEL,
+  FORTSCHRITT_RUNDGANG_SCHLUESSEL,
+  HOME_HINWEIS_SCHLUESSEL,
+  MITMACHEN_SCHLUESSEL,
+  MODERATION_RUNDGANG_SCHLUESSEL,
+  WILLKOMMEN_SCHLUESSEL,
+} from './rundgang-merker';
 
 /** Ein Wert, der sich zwischen breitem Kopf (Desktop) und mobilem Kopf unterscheidet. */
 export type JeGeraet<T> = T | { desktop: T; mobil: T };
@@ -19,17 +26,41 @@ export function jeGeraet<T>(wert: JeGeraet<T>, mobil: boolean): T {
   return wert as T;
 }
 
+/**
+ * Selektor für einen Anker `data-rundgang="<name>"` in einem Template. Jedes Ziel eines Schritts
+ * enthält mindestens einen Anker (rundgang-logik.spec.ts); dass jeder Anker in einem Template steht
+ * und jeder dort gesetzte genutzt wird, prüft scripts/tests/test_rundgang_anker.py.
+ */
+export function anker(name: string): string {
+  return `[data-rundgang="${name}"]`;
+}
+
+/** Wer einen Schritt oder Rundgang sieht. */
+export type Rolle = 'besucher' | 'angemeldet' | 'admin';
+
 export interface RundgangSchritt {
   titel: string;
   text: JeGeraet<string>;
   /**
-   * CSS-Selektor des Elements, auf das der Schritt zeigt. Mehrere durch Komma: Der
-   * Rundgang nimmt das erste sichtbare, so deckt ein Selektor Desktop- und mobilen
-   * Kopf ab.
+   * Symbol aus dem Icon-Satz der App (Material Icons, Name der Ligatur) vor dem Titel in der
+   * Sprechblase (Erfahrung aus anderen Apps: Symbol je Schritt, 07.12.2026).
    */
-  ziel: string;
+  symbol: string;
+  /**
+   * CSS-Selektor des Elements, auf das der Schritt zeigt, gebaut mit `anker()`. Mehrere durch
+   * Komma: Der Rundgang nimmt das erste sichtbare, so deckt ein Selektor Desktop- und mobilen
+   * Kopf ab. Eine Liste nennt Ersatzziele in Rangfolge: Fehlt das erste (keine Meldung offen,
+   * Fangkorb leer), zeigt der Schritt auf das nächste, statt wegzufallen. So bleibt die
+   * Schrittzahl fest.
+   */
+  ziel: string | readonly string[];
   /** Seite, auf der das Ziel steht; ohne Angabe bleibt der Rundgang, wo er ist. */
   seite?: { pfad: string; query?: Record<string, string> };
+  /** Nur für Besucher bzw. nur angemeldet; so hat ein Rundgang je Rolle eine feste Schrittzahl. */
+  nurFuer?: 'besucher' | 'angemeldet';
+  /** Nur am Computer bzw. nur am Handy (mobiler Kopf, unter 960 px); sonst fällt der Schritt weg. */
+  nurDesktop?: boolean;
+  nurMobil?: boolean;
   /**
    * Text, den der Schritt in das Eingabefeld im Ziel schreibt, wenn es leer ist: ein
    * Beispiel zum Ausprobieren. Was jemand schon eingetippt hat, bleibt stehen.
@@ -46,7 +77,11 @@ export interface RundgangSchritt {
   nurMitTreffern?: boolean;
 }
 
-export type RundgangId = 'antwort-finden' | 'mitmachen';
+/**
+ * Die ids stehen in Startlinks (`?rundgang=<id>`) und bleiben deshalb fest, auch wenn sich
+ * der Titel ändert.
+ */
+export type RundgangId = 'antwort-finden' | 'mitmachen' | 'fangkorb' | 'fortschritt' | 'moderation';
 
 export interface Rundgang {
   id: RundgangId;
@@ -54,18 +89,40 @@ export interface Rundgang {
   name: string;
   /** Kurzname in Hilfe und Menü, etwa „Antwort finden“ (#644). */
   titel: string;
+  /** Für wen es ihn gibt: ohne Angabe alle; „angemeldet“ schließt Admins ein. */
+  fuer?: 'angemeldet' | 'admin';
+  /**
+   * Startet einmal von selbst, wenn die Person zum ersten Mal auf einer dieser Seiten ankommt
+   * (Pfadanfang); danach steht unter `schluessel` ein Vermerk im Browser. Ohne Angabe nie von selbst.
+   */
+  autostart?: { seiten: readonly string[]; schluessel: string };
   schritte: RundgangSchritt[];
 }
 
 /**
  * Wie Hilfe und Menü einen Rundgang nennen: Kurzname und Schrittzahl, damit man vorher
- * sieht, was er zeigt und wie lang er ist (#644).
+ * sieht, was er zeigt und wie lang er ist (#644). Die Zahl gilt für Rolle und Gerät.
  */
-export function rundgangBeschriftung(id: RundgangId, angemeldet = true): string {
+export function rundgangBeschriftung(id: RundgangId, angemeldet = true, mobil = false): string {
   const r = RUNDGAENGE[id];
-  // Ohne Konto ist Selbst beitragen die Bildergeschichte aus VORSCHAU_SCHRITTE (17.11.)
+  // Ohne Konto ist Selbst beitragen die Vorschau aus VORSCHAU_SCHRITTE (17.11.)
   if (id === 'mitmachen' && !angemeldet) return `${r.titel} (${VORSCHAU_SCHRITTE.length} Bilder)`;
-  return `${r.titel} (${r.schritte.length} Schritte)`;
+  const zahl = schritteFuer(r, { rolle: angemeldet ? 'angemeldet' : 'besucher', mobil }).length;
+  return `${r.titel} (${zahl} Schritte)`;
+}
+
+/**
+ * Die Schritte, die es für diese Rolle und dieses Gerät gibt. Ein Rundgang wählt sie beim
+ * Start einmal aus; so bleibt die Schrittzahl während des Rundgangs fest.
+ */
+export function schritteFuer(rundgang: Rundgang, lage: { rolle: Rolle; mobil: boolean }): RundgangSchritt[] {
+  const angemeldet = lage.rolle !== 'besucher';
+  return rundgang.schritte.filter(
+    (s) =>
+      (s.nurFuer === undefined || (s.nurFuer === 'angemeldet') === angemeldet) &&
+      !(s.nurDesktop && lage.mobil) &&
+      !(s.nurMobil && !lage.mobil),
+  );
 }
 
 /** Was der Neu-Punkt an „Beitragen“ bedeutet, als Tooltip und für Screenreader (#644). */
@@ -168,9 +225,11 @@ export const MITMACHEN_ANGEBOT: Angebot = {
   rundgang: 'mitmachen',
   schluessel: MITMACHEN_SCHLUESSEL,
   titel: 'Kurz zeigen, wie Beitragen geht?',
-  // Die drei Schritte der Kette, wie sie oben auf der Beitragen-Seite stehen (20.11.)
-  satz: 'Drei Schritte: Fundstücke einwerfen, Einwürfe destillieren und Sätze zu Beiträgen ausformulieren.',
-  // Wer hier ist, hat „Beitragen“ schon gefunden: Der Rundgang beginnt beim Einwerfen.
+  // Was der Rundgang seit 07.12.2026 zeigt; die Kette im Fangkorb hat einen eigenen Rundgang
+  satz: 'Antwort schreiben, auf Vorhandenem aufbauen, bewerten: so machst du mit.',
+  // Wer hier ist, hat „Beitragen“ schon gefunden: Der Rundgang beginnt bei „Antwort schreiben“.
+  // Meist kommt er schon beim ersten Login von selbst; das Band bleibt für den Fall, dass er
+  // dabei nicht starten konnte (offener Dialog, schon ein Rundgang in diesem Besuch).
   // Nicht auf /einwerfen: Das ist ein Formular (oft per Teilen schon gefüllt), und der
   // Rundgang spielt auf /contribute; „Zeig mir’s“ würde den Einwurf verwerfen.
   // Nur auf Beitragen: Im Fangkorb stand es zusaetzlich und sagte dasselbe wie der
@@ -222,6 +281,22 @@ export const APP_INSTALLIEREN_ANGEBOT: Angebot = {
   ab: 0,
 };
 
+
+/** Seite der Beispielsuche, auf der die Treffer-Schritte spielen (#601). */
+const BEISPIEL_TREFFER = { pfad: '/result', query: { searchQuery: STARTBEISPIEL } };
+
+/**
+ * Wo die Hilfe mit allen Rundgängen steht: ohne Konto direkt in der Navigation, angemeldet unter
+ * „Mehr“. Ein Rang mit Komma: Es zählt das erste sichtbare, ohne auf ein Ersatzziel zu warten.
+ */
+const ZUR_HILFE = `${anker('hilfe')}, ${anker('mehr')}`;
+
+/**
+ * Fünf Rundgänge mit je höchstens fünf Schritten (07.12.2026, nach den Erfahrungen aus anderen
+ * Apps: lieber fünf bis sieben kurze als viele). Die Texte nennen den Nutzen, nicht die Funktion;
+ * der letzte Schritt sagt, wo die Hilfe alle Rundgänge neu startet. Neue Texte sind Entwürfe, bis
+ * der Maintainer sie freigibt.
+ */
 export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
   'antwort-finden': {
     id: 'antwort-finden',
@@ -230,18 +305,20 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
     schritte: [
       {
         titel: 'Aussage eingeben',
+        symbol: 'search',
         text:
           'Füge den Text ein, auf den du antworten willst – einen Post oder Kommentar –, oder tippe die Aussage ein. ' +
           `Probier’s mit „${STARTBEISPIEL}“: Die nächsten Schritte zeigen, was die Suche dazu findet.`,
         // Der umrandete Kasten, nicht das ganze mat-form-field: Dessen Zeile für Hinweise darunter
         // (22 px) zog den Rahmen über den Knopf „Suchen“ (Rundgang 2, V1)
-        ziel: 'app-search.start-suche .search-field .mat-mdc-text-field-wrapper',
+        ziel: `${anker('startsuche')} .search-field .mat-mdc-text-field-wrapper`,
         seite: { pfad: '/search' },
         // Dieselbe Aussage suchen die Schritte 2 bis 4 (#601)
         vorbelegen: STARTBEISPIEL,
       },
       {
         titel: 'Passende Treffer',
+        symbol: 'checklist',
         text:
           'Hier stehen Kommentare, die auf deine Aussage antworten. Mit Kurz, Mittel und Lang ' +
           'wählst du die Fassung. Das Siegel oben rechts zeigt die Güte. Sie startet mit dem Gegenlesen nach festen Regeln. ' +
@@ -249,40 +326,55 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
         // Sätze zum Siegel: es fiel nicht auf und erklärte sich nicht selbst (Ersteindruck-Test 14.11.);
         // kürzer als der Absatz #siegel auf der Über-Seite, sagt aber dasselbe (Güte aus Regeln und Stimmen)
         // Nur Treffer: Unter „noch nichts drin“ stehen sonst andere Karten (Rundgang 2)
-        ziel: '.ergebnisse app-beitragskarte',
-        seite: { pfad: '/result', query: { searchQuery: STARTBEISPIEL } },
+        ziel: `${anker('treffer')} app-beitragskarte`,
+        seite: BEISPIEL_TREFFER,
         ohneTreffer: {
           titel: 'Noch keine Antwort',
+          symbol: 'edit',
           text:
             'Zu dieser Aussage ist noch nichts drin. Hier schreibst du die erste Antwort (mit Konto). ' +
             'Weiter unten stehen Aussagen, zu denen es schon Antworten gibt.',
-          ziel: '.unified-empty-state app-nicht-dabei',
+          ziel: `${anker('keine-treffer')} app-nicht-dabei`,
         },
       },
       {
         titel: 'Kommentar kopieren',
+        symbol: 'content_copy',
         text:
           '„Kopieren“ legt den Kommentar in deine Zwischenablage. Dann musst du ihn nur noch unter dem ' +
           'Post einfügen.',
-        ziel: '.ergebnisse app-beitragskarte .kopieren-knopf',
-        seite: { pfad: '/result', query: { searchQuery: STARTBEISPIEL } },
+        ziel: `${anker('treffer')} ${anker('kopieren')}`,
+        seite: BEISPIEL_TREFFER,
         nurMitTreffern: true,
       },
       {
         titel: 'Abstimmen',
+        symbol: 'thumb_up',
         text:
           'War der Kommentar hilfreich? Angemeldet zeigt deine Stimme anderen, welche Kommentare gut ' +
           'ankommen. Nach deiner Stimme siehst du kurz unten, ob du unter den Ersten bist.',
-        ziel: '.ergebnisse app-beitragskarte .stimmen',
-        seite: { pfad: '/result', query: { searchQuery: STARTBEISPIEL } },
+        ziel: `${anker('treffer')} ${anker('bewerten')}`,
+        seite: BEISPIEL_TREFFER,
         nurMitTreffern: true,
       },
       {
-        titel: 'Jederzeit wieder',
-        // „Mehr“ steht am Desktop oben, am Handy in der unteren Leiste (Navigation 22.11.)
-        text: 'Unter „Mehr“ startest du diesen Rundgang jederzeit neu.',
-        ziel: 'app-hauptnavigation .mehr-knopf',
+        // Ohne Konto zuletzt der Weg zum Mitmachen (07.12.2026); die Hilfe nennt der Satz
+        titel: 'Mit Konto mitmachen',
+        symbol: 'person_add',
+        text:
+          'Mit Konto schreibst du selbst Antworten und bewertest mit. Alle Rundgänge findest du in der Hilfe.',
+        ziel: [anker('anmelden'), ZUR_HILFE],
         seite: { pfad: '/search' },
+        nurFuer: 'besucher',
+      },
+      {
+        titel: 'Jederzeit wieder',
+        symbol: 'help_outline',
+        // „Mehr“ steht am Desktop oben, am Handy in der unteren Leiste (Navigation 22.11.)
+        text: 'In der Hilfe unter „Mehr“ startest du diesen und alle anderen Rundgänge jederzeit neu.',
+        ziel: ZUR_HILFE,
+        seite: { pfad: '/search' },
+        nurFuer: 'angemeldet',
       },
     ],
   },
@@ -290,42 +382,196 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
     id: 'mitmachen',
     name: 'Rundgang Selbst beitragen',
     titel: 'Selbst beitragen',
+    // Ohne Konto zeigt starten() die Vorschau auf /mit-konto (17.11.)
+    autostart: { seiten: ['/search', '/contribute'], schluessel: MITMACHEN_SCHLUESSEL },
     schritte: [
       {
         titel: 'Beitragen',
-        text: 'Hier geht es zu allem, womit du mitmachst: einwerfen, destillieren, ausformulieren oder direkt verfassen.',
-        ziel: '.beitragen-knopf, .mobile-header .contribute-button',
+        symbol: 'add_circle',
+        text: 'Dir fehlt eine gute Antwort? Hier legst du los. Alles, womit du mitmachst, findest du an dieser Stelle.',
+        ziel: anker('beitragen'),
       },
+      {
+        titel: 'Antwort schreiben',
+        symbol: 'chat',
+        text:
+          'Schreib einen Kommentar auf eine Aussage, die dir immer wieder begegnet. ' +
+          'Dann hat die nächste Person die Antwort gleich zur Hand.',
+        ziel: anker('kommentar-schreiben'),
+        seite: { pfad: '/contribute' },
+      },
+      {
+        titel: 'Darauf aufbauen',
+        symbol: 'edit_note',
+        text:
+          'Fast passend, aber nicht ganz? Nimm einen Kommentar als Vorlage und mach deine Fassung daraus. ' +
+          'Das geht schneller als von vorn.',
+        // Ohne Treffer der Hinweis „noch nichts drin“: Der Zähler bleibt fest
+        ziel: [`${anker('treffer')} ${anker('aufbauen')}`, `${anker('treffer')} app-beitragskarte`, anker('keine-treffer')],
+        seite: BEISPIEL_TREFFER,
+      },
+      {
+        titel: 'Bewerten',
+        symbol: 'thumb_up',
+        text: 'Deine Stimme hebt gute Kommentare nach oben. So finden andere schneller, was wirkt.',
+        ziel: [`${anker('treffer')} ${anker('bewerten')}`, anker('keine-treffer')],
+        seite: BEISPIEL_TREFFER,
+      },
+      {
+        titel: 'Deine Beiträge',
+        symbol: 'person',
+        text:
+          'Unter „Meine“ siehst du, was du eingestellt hast und wie oft es genutzt wurde. ' +
+          'Alle Rundgänge startest du in der Hilfe unter „Mehr“ neu.',
+        ziel: [anker('meine'), ZUR_HILFE],
+      },
+    ],
+  },
+  fangkorb: {
+    id: 'fangkorb',
+    name: 'Rundgang Fangkorb',
+    titel: 'Fangkorb',
+    fuer: 'angemeldet',
+    autostart: { seiten: ['/fangkorb'], schluessel: FANGKORB_RUNDGANG_SCHLUESSEL },
+    schritte: [
       {
         titel: 'Einwerfen',
+        symbol: 'move_to_inbox',
         text:
-          'Ein Link, ein Hinweis oder beides: Wirf ein Fundstück in den Fangkorb, ohne es schon ' +
-          'auszuarbeiten.',
-        ziel: '.einwerfen-block',
-        seite: { pfad: '/contribute' },
+          'Du hast etwas gesehen, das eine Antwort braucht? Wirf es hier ein. Ein Link oder ein Satz reicht, ' +
+          'ausarbeiten kann es später auch jemand anderes.',
+        ziel: anker('einwerfen'),
+        seite: { pfad: '/fangkorb' },
       },
-      // Destillieren und Ausformulieren je ein Schritt, wie die Kacheln der Kette; beide
-      // fuehren in ihren Tab im Fangkorb (Sebastian 20.11., vorher ein Schritt „Fangkorb“)
       {
         titel: 'Destillieren',
+        symbol: 'filter_alt',
         text:
-          'Im Fangkorb liegen die Einwürfe aller. Nimm dir einen und sag in einem Satz, was der Punkt ist.',
-        ziel: '.destillieren-block',
-        seite: { pfad: '/contribute' },
+          'Hier liegen Funde, die noch auf den Punkt gebracht werden wollen. Sag in einem Satz, worum es geht. ' +
+          'Das hilft allen, die weiterschreiben.',
+        ziel: [anker('tab-destillieren'), anker('fangkorb-liste')],
+        seite: { pfad: '/fangkorb' },
       },
       {
         titel: 'Ausformulieren',
-        text: 'Aus einem Satz wird ein Beitrag: Typ wählen, Text schreiben, Herkunft angeben.',
-        ziel: '.ausformulieren-block',
-        seite: { pfad: '/contribute' },
+        symbol: 'edit',
+        text: 'Aus einem Satz wird hier eine fertige Antwort. Die finden dann alle über die Suche.',
+        ziel: [anker('tab-ausformulieren'), anker('fangkorb-liste')],
+        seite: { pfad: '/fangkorb' },
       },
       {
-        titel: 'Meine Beiträge',
+        titel: 'Weitermachen',
+        symbol: 'touch_app',
         text:
-          'Hier siehst du, was du eingestellt hast und wie oft es genutzt wurde. Den Rundgang startest du ' +
-          'jederzeit wieder unter „Mehr“.',
-        ziel: '.beitraege-block',
-        seite: { pfad: '/contribute' },
+          'Tipp auf eine Karte, um weiterzumachen. Jeder Schritt kann von jemand anderem kommen: ' +
+          'Du musst nichts allein fertig machen.',
+        ziel: anker('fangkorb-liste'),
+        seite: { pfad: '/fangkorb' },
+      },
+      {
+        titel: 'Deine Funde',
+        symbol: 'filter_list',
+        text:
+          'Mit „Nur meine“ siehst du, was aus deinen Funden geworden ist. ' +
+          'Alle Rundgänge startest du in der Hilfe unter „Mehr“ neu.',
+        ziel: [anker('nur-meine'), ZUR_HILFE],
+        seite: { pfad: '/fangkorb' },
+      },
+    ],
+  },
+  fortschritt: {
+    id: 'fortschritt',
+    name: 'Rundgang Fortschritt und Teams',
+    titel: 'Fortschritt und Teams',
+    fuer: 'angemeldet',
+    autostart: { seiten: ['/fortschritt'], schluessel: FORTSCHRITT_RUNDGANG_SCHLUESSEL },
+    // Was davon da ist, hängt am Spielgefühl: Fehlt ein Reiter, zeigt der Schritt auf die Seite
+    schritte: [
+      {
+        titel: 'Deine Punkte',
+        symbol: 'stars',
+        text: 'Hier siehst du deine Punkte. Am meisten zählt, wenn andere deine Beiträge nutzen.',
+        ziel: [anker('punkte'), anker('fortschritt')],
+        seite: { pfad: '/fortschritt' },
+      },
+      {
+        titel: 'Rangliste',
+        symbol: 'leaderboard',
+        text:
+          'Spielst du mit, findest du dich hier in der Rangliste der Saison. ' +
+          'Wofür es Punkte gibt, steht gleich darunter.',
+        ziel: [anker('tab-rangliste'), anker('fortschritt')],
+        seite: { pfad: '/fortschritt' },
+      },
+      {
+        titel: 'Teams',
+        symbol: 'groups',
+        text: 'Im Team macht ihr gemeinsam mit. Bist du in einem, steht es hier, und du holst über „Leute einladen“ andere dazu.',
+        ziel: [anker('tab-teams'), anker('fortschritt')],
+        seite: { pfad: '/fortschritt' },
+      },
+      {
+        titel: 'Meilensteine',
+        symbol: 'emoji_events',
+        text: 'Meilensteine zeigen, was du schon geschafft hast. Ein Punkt am Reiter heißt: Da ist etwas Neues.',
+        ziel: [anker('tab-meilensteine'), anker('fortschritt')],
+        seite: { pfad: '/fortschritt' },
+      },
+      {
+        titel: 'Dein Spielgefühl',
+        symbol: 'tune',
+        text:
+          'Wie viel Spiel du willst, stellst du beim Spielgefühl ein. ' +
+          'Alle Rundgänge startest du in der Hilfe unter „Mehr“ neu.',
+        ziel: [anker('spielgefuehl'), ZUR_HILFE],
+        seite: { pfad: '/fortschritt' },
+      },
+    ],
+  },
+  moderation: {
+    id: 'moderation',
+    name: 'Rundgang Moderation',
+    titel: 'Moderation',
+    fuer: 'admin',
+    autostart: { seiten: ['/admin/moderation'], schluessel: MODERATION_RUNDGANG_SCHLUESSEL },
+    // Nur zeigen, nicht klicken: Ohne offene Meldung zeigen die Schritte 2 bis 4 auf die Liste
+    schritte: [
+      {
+        titel: 'Offene Meldungen',
+        symbol: 'inbox',
+        text: 'Hier landen neue Meldungen. Die Zahl zeigt, wie viele noch warten.',
+        ziel: anker('mod-offen'),
+        seite: { pfad: '/admin/moderation' },
+      },
+      {
+        titel: 'Erst lesen',
+        symbol: 'expand_more',
+        text: 'Klapp eine Meldung auf. Dann liest du den ganzen Beitrag, bevor du entscheidest.',
+        ziel: [anker('mod-aufklappen'), anker('mod-liste')],
+        seite: { pfad: '/admin/moderation' },
+      },
+      {
+        titel: 'Abweisen',
+        symbol: 'close',
+        text: 'Trifft die Meldung nicht zu, weist du sie ab. Der Beitrag bleibt dann stehen.',
+        ziel: [anker('mod-abweisen'), anker('mod-liste')],
+        seite: { pfad: '/admin/moderation' },
+      },
+      {
+        titel: 'Sperren',
+        symbol: 'block',
+        text: 'Verstößt ein Beitrag gegen die Regeln, sperrst du ihn. Du wählst einen Grund und begründest kurz.',
+        ziel: [anker('mod-sperren'), anker('mod-liste')],
+        seite: { pfad: '/admin/moderation' },
+      },
+      {
+        titel: 'Gesperrt',
+        symbol: 'lock_open',
+        text:
+          'Unter „Gesperrt“ steht alles Gesperrte. Klärt sich etwas, entsperrst du es dort. ' +
+          'Alle Rundgänge startest du in der Hilfe unter „Mehr“ neu.',
+        ziel: anker('mod-gesperrt'),
+        seite: { pfad: '/admin/moderation' },
       },
     ],
   },

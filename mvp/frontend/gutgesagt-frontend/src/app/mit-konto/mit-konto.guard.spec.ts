@@ -44,4 +44,9 @@ describe('mitKontoVorschauGuard', () => {
     expect(await pruefen({ ziel: '/einwerfen' }, false)).toBeTrue();
     expect(auth.setUserInfo).toHaveBeenCalledWith(jasmine.objectContaining({ isAuthenticated: false }));
   });
+
+  it('zeigt „So moderieren wir“ auch Angemeldeten und lässt ihre Anmeldedaten stehen (07.12.2026)', async () => {
+    expect(await pruefen({ ansicht: 'moderation' }, true)).toBeTrue();
+    expect(auth.setUserInfo).not.toHaveBeenCalled();
+  });
 });

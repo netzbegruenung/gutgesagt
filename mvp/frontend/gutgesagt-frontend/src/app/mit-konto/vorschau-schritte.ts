@@ -51,10 +51,60 @@ export const VORSCHAU_SCHRITTE: readonly VorschauSchritt[] = [
   },
 ];
 
+/**
+ * „So moderieren wir“ (07.12.2026): die zweite Vorschau auf /mit-konto (`?ansicht=moderation`),
+ * für alle, die sehen wollen, was mit einer Meldung passiert, ohne Admin zu sein. Nur zeigen,
+ * nicht klicken: Bilder aus dem lokalen Entwicklungsstand mit erfundenen Beiträgen, Meldungen
+ * und Namen, kein Material aus Test oder Produktion (Vorgabe Jura). Jedes Bild trägt sichtbar das
+ * Etikett „Beispiel“ (BEISPIEL_ETIKETT).
+ */
+export const MODERATION_ANSICHT = 'moderation';
+export const MODERATION_TITEL = 'So moderieren wir';
+export const BEISPIEL_ETIKETT = 'Beispiel';
+
+export const MODERATION_SCHRITTE: readonly VorschauSchritt[] = [
+  {
+    titel: 'Melden',
+    satz: 'Siehst du etwas, das nicht hierher gehört, meldest du es. Das geht auch ohne Konto.',
+    bild: 'vorschau/moderation-melden-v1.webp',
+    alt: 'Fenster „Inhalt melden“ an einem erfundenen Kommentar: Auswahl des Grunds und ein Feld für eine kurze Beschreibung.',
+    breite: 800,
+    hoehe: 600,
+  },
+  {
+    titel: 'Prüfen',
+    satz: 'Die Moderation liest den gemeldeten Beitrag ganz, bevor sie entscheidet.',
+    bild: 'vorschau/moderation-pruefen-v1.webp',
+    alt: 'Liste „Offen“ der Moderation mit einer erfundenen Meldung, aufgeklappt mit dem ganzen Text des Beitrags.',
+    breite: 800,
+    hoehe: 600,
+  },
+  {
+    titel: 'Abweisen oder sperren',
+    satz: 'Passt alles, bleibt der Beitrag stehen. Verstößt er gegen die Regeln, wird er gesperrt, mit Grund und Begründung.',
+    bild: 'vorschau/moderation-sperren-v1.webp',
+    alt: 'Fenster „Beitrag sperren“ mit einem ausgewählten Grund und einer kurzen Begründung.',
+    breite: 800,
+    hoehe: 600,
+  },
+  {
+    titel: 'Wieder freigeben',
+    satz: 'Klärt sich etwas, lässt sich ein gesperrter Beitrag wieder freigeben.',
+    bild: 'vorschau/moderation-gesperrt-v1.webp',
+    alt: 'Liste „Gesperrt“ der Moderation mit einem erfundenen Beitrag, Grund, Begründung und dem Knopf „Entsperren“.',
+    breite: 800,
+    hoehe: 600,
+  },
+];
+
 export const MIT_KONTO_PFAD = '/mit-konto';
 /** Wohin es nach der Anmeldung geht; Angemeldete landen sofort dort. */
 export const ZIEL_PARAM = 'ziel';
-/** `ansicht=rundgang`: die Bildergeschichte Schritt für Schritt statt der Übersicht. */
+/**
+ * `ansicht=rundgang`: die Vorschau „Selbst beitragen“ Bild für Bild statt der Übersicht. Der Wert
+ * bleibt „rundgang“, weil Links ihn tragen; ein Rundgang (GLOSSARY.md) ist sie seit 07.12.2026
+ * nicht mehr, sondern eine Vorschau. `ansicht=moderation`: die Vorschau „So moderieren wir“.
+ */
 export const ANSICHT_PARAM = 'ansicht';
 /** Ziel ohne Angabe: die Beitragen-Seite, dort beginnt auch der echte Rundgang. */
 export const STANDARD_ZIEL = '/contribute';

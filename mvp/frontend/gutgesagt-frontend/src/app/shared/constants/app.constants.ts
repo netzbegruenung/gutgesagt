@@ -84,6 +84,7 @@ export const PAGE_TITLES = {
   // Vorschau fuer Besucher (/mit-konto): Uebersicht bzw. Rundgang ohne Konto
   MIT_KONTO: 'Mit Konto',
   MIT_KONTO_RUNDGANG: 'Selbst beitragen',
+  MIT_KONTO_MODERATION: 'Moderation',
   HELP: 'Hilfe',
   IMPRESSUM: 'Impressum',
   DATENSCHUTZ: 'Datenschutz',

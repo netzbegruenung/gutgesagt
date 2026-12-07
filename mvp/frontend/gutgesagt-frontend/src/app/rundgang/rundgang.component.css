@@ -28,7 +28,8 @@
     position: fixed;
     z-index: 1102;
     box-sizing: border-box;
-    width: 340px;
+    width: 380px;
+    max-width: calc(100vw - 24px);
     padding: 20px;
     background: var(--flaeche);
     border-radius: 12px;
@@ -48,9 +49,23 @@
     margin-bottom: 10px;
 }
 
-.kopf img {
-    width: 40px;
-    height: 40px;
+/* Symbol des Schritts im Kreis, an der Stelle des früheren Wegweisers */
+.symbol {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--rundgang-offen);
+    color: var(--akzent-schrift);
+}
+
+.symbol mat-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+    font-size: 1.75rem;
 }
 
 .fortschritt {
@@ -75,7 +90,8 @@
 }
 
 .stand {
-    font-size: 14px;
+    font-size: 1.125rem;
+    font-variant-numeric: tabular-nums;
     color: var(--text-leise);
 }
 
@@ -83,15 +99,20 @@ h3 {
     margin: 0 0 8px;
     font-family: GrueneType, Roboto, sans-serif;
     font-weight: 400;
-    font-size: 26px;
+    font-size: 1.75rem;
     line-height: 1.1;
     color: var(--akzent-schrift);
 }
 
 p {
     margin: 0;
-    font-size: 16px;
+    font-size: 1.125rem;
     line-height: 1.5;
+}
+
+/* Knöpfe in der Blase so groß wie der Text (Erfahrung aus anderen Apps: zu kleine Schrift) */
+.blase .rundgang-knopf {
+    font-size: 1.125rem;
 }
 
 .zeile {

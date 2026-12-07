@@ -27,5 +27,13 @@ setup('anmelden', async ({ page }) => {
   expect(
     (await page.request.post('/api/v1/art9-einwilligung', { data: { wortlaut: aktueller_wortlaut.kennung } })).status(),
   ).toBe(204);
+  // Die Rundgänge, die beim ersten Öffnen ihres Bereichs von selbst starten (07.12.2026), legten
+  // sich sonst über die übrigen Tests; rundgang-angemeldet.spec.ts startet sie über den Startlink.
+  await page.evaluate((schluessel) => schluessel.forEach((s) => localStorage.setItem(s, '1')), [
+    'gutgesagt-mitmachen-angeboten',
+    'gutgesagt-rundgang-fangkorb-gesehen',
+    'gutgesagt-rundgang-fortschritt-gesehen',
+    'gutgesagt-rundgang-moderation-gesehen',
+  ]);
   await page.context().storageState({ path: SITZUNG });
 });

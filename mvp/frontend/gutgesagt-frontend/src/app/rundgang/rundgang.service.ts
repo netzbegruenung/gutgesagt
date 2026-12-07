@@ -7,7 +7,9 @@ import { Art9EinwilligungService } from '../services/art9-einwilligung.service';
 import { HOME_HINWEIS_MERKER } from '../shared/geraetespeicher-schalter';
 import { HOME_BILDSCHIRM_MOEGLICH } from './home-bildschirm';
 import { AppInstallierenService } from './app-installieren.service';
-import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, K_BEGRUESSUNG, MITMACHEN_ANGEBOT, RUNDGAENGE, Rundgang, RundgangId, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, mitBegruessung } from './rundgang-daten';
+import { MatDialog } from '@angular/material/dialog';
+import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, K_BEGRUESSUNG, MITMACHEN_ANGEBOT, RUNDGAENGE, Rundgang, RundgangId, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, mitBegruessung, schritteFuer } from './rundgang-daten';
+import { StartLage, autostartFaellig, rolleAus, startlinkAus, startlinkJetzt } from './rundgang-logik';
 import { FunktionenService } from '../services/funktionen.service';
 import { KampagnenwortService } from '../shared/kampagnenwort.service';
 import { ANSICHT_PARAM, MIT_KONTO_PFAD, STANDARD_ZIEL, ZIEL_PARAM } from '../mit-konto/vorschau-schritte';
@@ -42,6 +44,8 @@ export class RundgangService {
   private readonly homeMerkerAktiv = inject(HOME_HINWEIS_MERKER);
   private readonly homeMoeglich = inject(HOME_BILDSCHIRM_MOEGLICH);
   private readonly app = inject(AppInstallierenService);
+  /** Offene Dialoge (Hilfe, Melden …): Darüber startet kein Rundgang von selbst. */
+  private readonly dialog = inject(MatDialog, { optional: true });
   /** Für die Wegmarke „Neugier befriedigt“, erst beim letzten Schritt geholt (wegmarken-geraet.service.ts). */
   private readonly injector = inject(Injector);
 
@@ -93,6 +97,11 @@ export class RundgangService {
   private homeIos = false;
   /** Willkommen oder Mitmachen stand in diesem Besuch schon da: dann kein zweites Band danach. */
   private anderesBandGezeigt = false;
+  /**
+   * Ein Startlink (`?rundgang=<id>`), der noch wartet: auf die Anmeldedaten, die Einwilligung,
+   * eine Einladung oder einen offenen Dialog. Danach startet er.
+   */
+  private startlink: RundgangId | null = null;
 
   /** Einmal beim Start der App. */
   beobachten(destroyRef: DestroyRef): void {
@@ -119,14 +128,72 @@ export class RundgangService {
       )
       .subscribe(() => {
         this.ersteSeiteDa = true;
+        // Mit Startlink erst nach dem Wechsel auf die Adresse ohne ihn, sonst liefen zwei Navigationen
+        if (this.startlinkLesen()) return;
         this.angebotPruefen();
+        this.vonSelbstPruefen();
       });
 
     this.auth.userInfo$.pipe(takeUntilDestroyed(destroyRef)).subscribe((info) => {
       this.info = info;
       this.angebotPruefen();
+      this.vonSelbstPruefen();
     });
-    this.einwilligung.geklaert$.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.angebotPruefen());
+    this.einwilligung.geklaert$.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => {
+      this.angebotPruefen();
+      this.vonSelbstPruefen();
+    });
+    // Ein Dialog war offen: Was wartete (Startlink oder erster Besuch), kommt danach
+    // (Attrappen in Tests kennen afterAllClosed nicht immer)
+    this.dialog?.afterAllClosed?.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.vonSelbstPruefen());
+  }
+
+  /**
+   * Nimmt den Startlink aus der Adresse, damit Neuladen oder Teilen ihn nicht wiederholt, und
+   * merkt sich einen bekannten Rundgang vor. Unbekannte ids fallen still weg.
+   */
+  private startlinkLesen(): boolean {
+    const link = startlinkAus(this.router.url);
+    if (!link) return false;
+    if (link.id) this.startlink = link.id;
+    void this.router.navigateByUrl(link.ohne, { replaceUrl: true }).catch(() => false);
+    return true;
+  }
+
+  private lage(): StartLage {
+    const info = this.info;
+    const rolle = info ? rolleAus(info) : null;
+    return {
+      url: this.router.url,
+      rolle,
+      eingewilligt: rolle === 'besucher' || (!!info && this.eingewilligt(info.userId)),
+      dialogOffen: (this.dialog?.openDialogs?.length ?? 0) > 0,
+      laeuft: this.stand() !== null || this.startetGerade,
+    };
+  }
+
+  /**
+   * Startet, was wartet: zuerst einen Startlink, sonst einmal den Rundgang des Bereichs, in dem
+   * die Person zum ersten Mal ist (rundgang-logik.ts, autostartFaellig).
+   */
+  private vonSelbstPruefen(): void {
+    if (!this.ersteSeiteDa) return;
+    const lage = this.lage();
+    if (this.startlink) {
+      const was = startlinkJetzt(this.startlink, lage);
+      if (was === 'warten') return;
+      const id = this.startlink;
+      this.startlink = null;
+      if (was === 'starten') void this.starten(id);
+      return;
+    }
+    const id = autostartFaellig({
+      ...lage,
+      schonEinerImBesuch: this.rundgangGestartet(),
+      startlinkWartet: this.startlink !== null,
+      gesehen: (schluessel) => this.beantworteteAngebote.has(schluessel) || imSpeicher(schluessel),
+    });
+    if (id) void this.starten(id);
   }
 
   starten(id: RundgangId, ab = 0): Promise<void> {
@@ -142,9 +209,18 @@ export class RundgangService {
     const angebot = this.angebot();
     if (angebot?.rundgang === id) this.beantwortet(angebot);
     else if (id === MITMACHEN_ANGEBOT.rundgang && this.beitragenNeu()) this.beantwortet(MITMACHEN_ANGEBOT);
+    // Wer ihn einmal hatte, bekommt ihn nicht mehr von selbst, egal wie er startete
+    const auto = RUNDGAENGE[id].autostart;
+    if (auto) this.vermerken(auto.schluessel);
     this.rundgangGestartet.set(true);
-    return this.zuSchritt(RUNDGAENGE[id], ab);
+    // Die Schritte für Rolle und Gerät, einmal beim Start: Die Schrittzahl bleibt dann fest
+    const rundgang = { ...RUNDGAENGE[id], schritte: schritteFuer(RUNDGAENGE[id], { rolle: rolleAus(this.info), mobil: mobil() }) };
+    this.startetGerade = true;
+    return this.zuSchritt(rundgang, Math.min(ab, rundgang.schritte.length - 1)).finally(() => (this.startetGerade = false));
   }
+
+  /** Solange der erste Schritt lädt, gilt der Rundgang schon als laufend. */
+  private startetGerade = false;
 
   /**
    * Ein Knopf im Band: Rundgang starten, installieren oder ausblenden. Nach „Ausblenden“
@@ -287,8 +363,17 @@ export class RundgangService {
   }
 
   private beantwortet(angebot: Angebot): void {
-    this.beantworteteAngebote.add(angebot.schluessel);
-    speichern(angebot.schluessel);
+    this.vermerken(angebot.schluessel);
+  }
+
+  private vermerken(schluessel: string): void {
+    this.beantworteteAngebote.add(schluessel);
+    speichern(schluessel);
     this.angebotPruefen();
   }
+}
+
+/** Mobiler Kopf mit unterer Leiste, wie in app.component.ts. */
+function mobil(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 959px)').matches;
 }

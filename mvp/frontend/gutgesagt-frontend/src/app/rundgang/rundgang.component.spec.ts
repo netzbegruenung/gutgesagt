@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RundgangComponent, ZIEL_WARTEZEIT_MS } from './rundgang.component';
 import { RundgangService, RundgangStand } from './rundgang.service';
 import { Rundgang } from './rundgang-daten';
+import { ERSATZ_NACH_MS } from './rundgang-logik';
 
 /** Ein Rundgang über zwei Elemente, die der Test selbst auf die Seite legt. */
 const PROBE: Rundgang = {
@@ -11,9 +12,9 @@ const PROBE: Rundgang = {
   name: 'Rundgang Probe',
   titel: 'Probe',
   schritte: [
-    { titel: 'Erster', text: 'Text eins', ziel: '#probe-eins' },
-    { titel: 'Zweiter', text: { desktop: 'Text breit', mobil: 'Text schmal' }, ziel: '#probe-fehlt, #probe-zwei' },
-    { titel: 'Dritter', text: 'Ohne Ziel', ziel: '#gibt-es-nicht' },
+    { titel: 'Erster', symbol: 'info', text: 'Text eins', ziel: '#probe-eins' },
+    { titel: 'Zweiter', symbol: 'info', text: { desktop: 'Text breit', mobil: 'Text schmal' }, ziel: '#probe-fehlt, #probe-zwei' },
+    { titel: 'Dritter', symbol: 'info', text: 'Ohne Ziel', ziel: '#gibt-es-nicht' },
   ],
 };
 
@@ -35,7 +36,7 @@ const MIT_BEISPIEL: Rundgang = {
   id: 'antwort-finden',
   name: 'Rundgang mit Beispiel',
   titel: 'mit Beispiel',
-  schritte: [{ titel: 'Eingeben', text: 'Mit Beispiel', ziel: '#probe-feld', vorbelegen: 'Ein Beispiel' }],
+  schritte: [{ titel: 'Eingeben', symbol: 'info', text: 'Mit Beispiel', ziel: '#probe-feld', vorbelegen: 'Ein Beispiel' }],
 };
 
 class FakeRundgangService {
@@ -117,9 +118,11 @@ describe('RundgangComponent', () => {
       starten();
       expect(blase()?.querySelector('h3')?.textContent).toContain('Erster');
       expect(blase()?.textContent).toContain('Text eins');
-      expect(blase()?.textContent).toContain('Schritt 1 von 3');
-      // Wegweiser statt Daumen: der Daumen bleibt Siegel und Stimmen vorbehalten (16.11.)
-      expect(blase()?.querySelector('.kopf img')?.getAttribute('src')).toBe('marke/wegweiser.svg');
+      // Sichtbar kurz „1/3“, vorgelesen „Schritt 1 von 3“ (07.12.2026)
+      expect(blase()?.querySelector('.stand')?.textContent?.trim()).toBe('1/3');
+      expect(blase()?.querySelector('.stand')?.getAttribute('aria-hidden')).toBe('true');
+      // Symbol des Schritts statt Wegweiser; der Daumen bleibt Siegel und Stimmen vorbehalten (16.11.)
+      expect(blase()?.querySelector('.kopf .symbol mat-icon')?.textContent?.trim()).toBe('info');
       const r = (seite.querySelector('#probe-eins') as HTMLElement).getBoundingClientRect();
       const k = kegel()!.getBoundingClientRect();
       expect(k.left).toBeCloseTo(r.left - 8, 0);
@@ -132,9 +135,13 @@ describe('RundgangComponent', () => {
       const b = blase()!;
       expect(b.getAttribute('role')).toBe('dialog');
       expect(b.getAttribute('aria-modal')).toBe('true');
-      expect(b.getAttribute('aria-label')).toBe('Rundgang Probe, Schritt 1 von 3: Erster');
-      expect(document.getElementById(b.getAttribute('aria-describedby')!)?.textContent).toContain('Text eins');
-      // nicht doppelt: Den Schritt sagt der Fokus auf der Blase, die Live-Region schweigt
+      expect(b.getAttribute('aria-label')).toBe('Rundgang Probe');
+      // Den Schritt sagt die Statuszeile in der Blase, auch als Beschreibung des Dialogs
+      const status = b.querySelector('[role="status"]')!;
+      expect(status.textContent).toContain('Schritt 1 von 3: Erster');
+      expect(status.textContent).toContain('Text eins');
+      expect(b.getAttribute('aria-describedby')).toBe(status.id);
+      // Die Live-Region ausserhalb meldet nur das Ende
       expect(fixture.nativeElement.querySelector('[aria-live]').textContent.trim()).toBe('');
       flush();
     }));
@@ -178,8 +185,8 @@ describe('RundgangComponent', () => {
       const mitErsatz: Rundgang = {
         ...PROBE,
         schritte: [
-          { titel: 'Treffer', text: 't', ziel: '#gibt-es-nicht', ohneTreffer: { titel: 'Keine', text: 'k', ziel: '#probe-zwei' } },
-          { titel: 'Kopieren', text: 'c', ziel: '#gibt-es-nicht .knopf', nurMitTreffern: true },
+          { titel: 'Treffer', symbol: 'info', text: 't', ziel: '#gibt-es-nicht', ohneTreffer: { titel: 'Keine', symbol: 'info', text: 'k', ziel: '#probe-zwei' } },
+          { titel: 'Kopieren', symbol: 'info', text: 'c', ziel: '#gibt-es-nicht .knopf', nurMitTreffern: true },
         ],
       };
       const ohneTreffer = jasmine.createSpy('ohneTreffer');
@@ -360,6 +367,69 @@ describe('RundgangComponent', () => {
       expect(seite.contains(oben)).toBeFalse();
       flush();
     }));
+
+    it('setzt die Seite dahinter inert und gibt sie am Ende wieder frei (07.12.2026)', fakeAsync(() => {
+      starten();
+      expect(seite.inert).toBeTrue();
+      expect(fixture.nativeElement.inert).toBeFalse();
+      service.beenden();
+      fixture.detectChanges();
+      tick();
+      expect(seite.inert).toBeFalse();
+      flush();
+    }));
+
+    it('lässt den Fokus beim Weiterblättern auf „Weiter“ und sagt den Schritt in der Blase an', fakeAsync(() => {
+      starten();
+      const weiter = blase()!.querySelector('.weiter') as HTMLButtonElement;
+      weiter.focus();
+      weiter.click();
+      fixture.detectChanges();
+      tick();
+      expect(document.activeElement).toBe(weiter);
+      expect(blase()!.querySelector('[role="status"]')!.textContent).toContain('Schritt 2 von 3: Zweiter');
+      expect(blase()!.querySelector('.stand')!.textContent!.trim()).toBe('2/3');
+      flush();
+    }));
+  });
+
+  describe('Ersatzziele', () => {
+    beforeEach(() => {
+      matchMediaMit({ '(max-width: 599px)': false, '(max-width: 959px)': false, '(prefers-reduced-motion: reduce)': false });
+      aufbauen();
+    });
+
+    const MIT_ERSATZ: Rundgang = {
+      ...PROBE,
+      schritte: [{ titel: 'Ersatz', symbol: 'info', text: 't', ziel: ['#kommt-spaeter', '#probe-zwei'] }],
+    };
+
+    it('nimmt das Ersatzziel erst nach kurzer Wartezeit, das bessere sofort, wenn es nachlädt', fakeAsync(() => {
+      service.aktiv.set({ rundgang: MIT_ERSATZ, index: 0 });
+      fixture.detectChanges();
+      tick(ERSATZ_NACH_MS - 200);
+      expect(blase()).toBeNull();
+      const spaet = document.createElement('div');
+      spaet.id = 'kommt-spaeter';
+      spaet.setAttribute('style', 'position:absolute;left:40px;top:400px;width:100px;height:30px');
+      seite.appendChild(spaet);
+      tick(200);
+      fixture.detectChanges();
+      const r = spaet.getBoundingClientRect();
+      expect(kegel()!.getBoundingClientRect().top).toBeCloseTo(r.top - 8, 0);
+      flush();
+    }));
+
+    it('zeigt ohne besseres Ziel auf den Ersatz, statt den Schritt auszulassen', fakeAsync(() => {
+      service.aktiv.set({ rundgang: MIT_ERSATZ, index: 0 });
+      fixture.detectChanges();
+      tick(ERSATZ_NACH_MS + 200);
+      fixture.detectChanges();
+      const r = (seite.querySelector('#probe-zwei') as HTMLElement).getBoundingClientRect();
+      expect(kegel()!.getBoundingClientRect().top).toBeCloseTo(r.top - 8, 0);
+      expect(blase()!.querySelector('.stand')!.textContent!.trim()).toBe('1/1');
+      flush();
+    }));
   });
 
   describe('mobil', () => {
@@ -406,7 +476,7 @@ describe('RundgangComponent', () => {
       document.body.appendChild(haupt);
       try {
         service.aktiv.set({
-          rundgang: { ...PROBE, schritte: [{ titel: 'Unten', text: 'Am Ende', ziel: '#probe-unten' }, PROBE.schritte[0]] },
+          rundgang: { ...PROBE, schritte: [{ titel: 'Unten', symbol: 'info', text: 'Am Ende', ziel: '#probe-unten' }, PROBE.schritte[0]] },
           index: 0,
         });
         fixture.detectChanges();

@@ -326,7 +326,7 @@
                 daneben die Varianten (#356), Beitraege, die auf diesem beruhen
             -->
             <div class="karte-weiterbauen" *ngIf="aufbauenAdresse || variantenAnzeige">
-                <a class="karte-aufbauen" *ngIf="aufbauenAdresse as adresse"
+                <a class="karte-aufbauen" data-rundgang="aufbauen" *ngIf="aufbauenAdresse as adresse"
                    [routerLink]="adresse.pfad" [queryParams]="adresse.queryParams"
                    (click)="$event.stopPropagation()">
                     <mat-icon aria-hidden="true">edit_note</mat-icon>Darauf aufbauen

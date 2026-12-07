@@ -1,3 +1,4 @@
+import { MatDialog } from '@angular/material/dialog';
 import { DestroyRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, Router } from '@angular/router';
@@ -25,7 +26,12 @@ describe('RundgangService: Begrüßung nach ?k=', () => {
   const besucher: UserInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
   const angemeldet: UserInfo = { isAuthenticated: true, userId: 'u1', userName: 'Test', claims: null };
 
-  function aufsetzen(wort: string | null, info: UserInfo = besucher, geklaert: string | null = null): RundgangService {
+  function aufsetzen(
+    wort: string | null,
+    info: UserInfo = besucher,
+    geklaert: string | null = null,
+    offeneDialoge: unknown[] = [],
+  ): RundgangService {
     localStorage.removeItem(WILLKOMMEN_SCHLUESSEL);
     localStorage.removeItem(MITMACHEN_SCHLUESSEL);
     events = new Subject();
@@ -45,6 +51,7 @@ describe('RundgangService: Begrüßung nach ?k=', () => {
           useValue: { geklaert$: new BehaviorSubject(geklaert), geklaert: () => geklaert },
         },
         { provide: KampagnenwortService, useValue: { wort } },
+        { provide: MatDialog, useValue: { openDialogs: offeneDialoge, afterAllClosed: new Subject<void>() } },
         {
           provide: FunktionenService,
           useValue: {
@@ -134,7 +141,8 @@ describe('RundgangService: Begrüßung nach ?k=', () => {
   });
 
   it('begrüßt auch Angemeldete statt „In Sekunden zur Antwort“', () => {
-    const service = aufsetzen('sticker', angemeldet, 'u1');
+    // Ein offener Dialog hält Selbst beitragen zurück, das sonst beim ersten Login von selbst startet
+    const service = aufsetzen('sticker', angemeldet, 'u1', [{}]);
     schalter.set(true);
     navigiert('/search');
 

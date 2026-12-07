@@ -10,7 +10,7 @@
              schwebender Knopf, der die letzte Karte verdeckt. Eigenes Symbol statt "+": ein
              zweites "+" neben dem "+" (Beitragen) im Kopf hiess etwas anderes (UX-Review B15). -->
         <div class="einwerfen-zeile">
-            <button mat-raised-button type="button" class="gutgesagt-primary-dark einwerfen-knopf"
+            <button mat-raised-button type="button" class="gutgesagt-primary-dark einwerfen-knopf" data-rundgang="einwerfen"
                     (click)="zumEinwerfen()">
                 <mat-icon class="knopf-icon" aria-hidden="true">move_to_inbox</mat-icon>
                 <span class="knopf-wort">Einwerfen</span>
@@ -27,6 +27,7 @@
                          [attr.aria-orientation]="tabAusrichtung" (keydown)="tabTaste($event)">
                         <button *ngFor="let tab of tabs" type="button" role="tab" class="tab"
                                 [id]="'fangkorb-tab-' + tab.wert"
+                                [attr.data-rundgang]="tab.wert === 'destillieren' ? 'tab-destillieren' : 'tab-ausformulieren'"
                                 [attr.aria-controls]="'fangkorb-bereich-' + tab.wert"
                                 [class.aktiv]="filter.tab === tab.wert"
                                 [attr.aria-selected]="filter.tab === tab.wert"
@@ -61,7 +62,7 @@
         <!-- Am Handy eine Zeile, seitlich scrollbar: erst die eigenen, dann Plattformen -->
         <div class="filterleiste" role="group" aria-label="Fangkorb filtern">
             <div class="filtergruppe">
-                <button type="button" class="chip filter-chip nur-meine" [attr.aria-pressed]="filter.nurMeine"
+                <button type="button" class="chip filter-chip nur-meine" data-rundgang="nur-meine" [attr.aria-pressed]="filter.nurMeine"
                         (click)="nurMeineUmschalten()">nur meine</button>
                 <!-- Standardmaessig aus: Weggelegtes taucht sonst wieder auf -->
                 <button type="button" class="chip filter-chip verworfen" [attr.aria-pressed]="filter.verworfenSichtbar"
@@ -77,7 +78,7 @@
         </div>
     </div>
 
-    <div class="liste">
+    <div class="liste" data-rundgang="fangkorb-liste">
         <!-- Live-Region, immer im DOM: sagt den ersten Ladefehler und die Rueckkehr an -->
         <div class="visually-hidden" role="status">{{ ansage }}</div>
 

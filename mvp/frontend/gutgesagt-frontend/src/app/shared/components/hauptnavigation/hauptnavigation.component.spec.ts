@@ -10,7 +10,6 @@ import { AuthService, UserInfo } from '../../../auth/auth.service';
 import { NavigationService } from '../../../services/navigation.service';
 import { BesuchResponse, UsageTrackingService } from '../../../services/usage-tracking.service';
 import { SeitLetztemBesuchService } from '../../../seit-letztem-besuch/seit-letztem-besuch.service';
-import { RundgangService } from '../../../rundgang/rundgang.service';
 import { LeerComponent } from '../../../testing/routen-ohne-waechter';
 import { FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
 
@@ -27,7 +26,6 @@ describe('HauptnavigationComponent', () => {
   let fixture: ComponentFixture<HauptnavigationComponent>;
   let router: Router;
   let navigation: jasmine.SpyObj<NavigationService>;
-  let rundgang: jasmine.SpyObj<RundgangService>;
   let person$: BehaviorSubject<UserInfo | null>;
   let besuch$: BehaviorSubject<BesuchResponse | null>;
   let punkte$: BehaviorSubject<number | null>;
@@ -43,8 +41,6 @@ describe('HauptnavigationComponent', () => {
     navigation = jasmine.createSpyObj('NavigationService', ['navigateHome', 'navigiereZu']);
     navigation.navigateHome.and.resolveTo();
     navigation.navigiereZu.and.resolveTo();
-    rundgang = jasmine.createSpyObj('RundgangService', ['starten']);
-    rundgang.starten.and.resolveTo();
 
     await TestBed.configureTestingModule({
       imports: [HauptnavigationComponent],
@@ -60,7 +56,6 @@ describe('HauptnavigationComponent', () => {
         { provide: UsageTrackingService, useValue: { besuchStand$: besuch$ } },
         { provide: NavigationService, useValue: navigation },
         { provide: FortschrittStandService, useValue: fortschritt },
-        { provide: RundgangService, useValue: rundgang },
         { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
       ],
     }).compileComponents();
@@ -268,18 +263,19 @@ describe('HauptnavigationComponent', () => {
 
       bauen('kopf');
       expect(await mehrOeffnen()).toEqual(handy);
-      expect(handy.length).toBe(6);
+      expect(handy.length).toBe(5);
     });
 
-    it('startet einen Rundgang', async () => {
+    it('öffnet unter „Rundgänge“ die Hilfe bei der Liste aller Rundgänge (07.12.2026)', async () => {
       bauen('leiste');
       await mehrOeffnen();
 
       (Array.from(document.querySelectorAll('.mehr-menue .mehr-eintrag')) as HTMLElement[])
-        .find((e) => e.textContent!.includes('Antwort finden'))!
+        .find((e) => e.textContent!.includes('Rundgänge'))!
         .click();
 
-      expect(rundgang.starten).toHaveBeenCalledOnceWith('antwort-finden');
+      const dialog = TestBed.inject(MatDialog) as jasmine.SpyObj<MatDialog>;
+      expect(dialog.open).toHaveBeenCalledWith(jasmine.anything(), jasmine.objectContaining({ data: { abschnitt: 'rundgaenge' } }));
     });
 
     it('zeigt Admins den Admin-Eintrag, anderen nicht', async () => {

@@ -7,7 +7,7 @@ import { Art9EinwilligungService } from '../services/art9-einwilligung.service';
 import { HOME_HINWEIS_MERKER } from '../shared/geraetespeicher-schalter';
 import { HOME_BILDSCHIRM_MOEGLICH } from './home-bildschirm';
 import { RundgangService } from './rundgang.service';
-import { APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, WILLKOMMEN, WILLKOMMEN_ANGEMELDET } from './rundgang-daten';
+import { APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, WILLKOMMEN } from './rundgang-daten';
 import { ALS_APP_GESTARTET } from './app-installieren.service';
 import { installierenEreignis } from '../testing/installieren-ereignis';
 import { HOME_HINWEIS_SCHLUESSEL, MITMACHEN_SCHLUESSEL, WILLKOMMEN_SCHLUESSEL } from './rundgang-merker';
@@ -106,6 +106,8 @@ describe('RundgangService: Hinweis Home-Bildschirm', () => {
 
   it('angemeldet erst nach der Einwilligung', () => {
     willkommenErledigt();
+    // Selbst beitragen lief schon (sonst startete es jetzt von selbst und der Besuch hätte kein Band)
+    localStorage.setItem(MITMACHEN_SCHLUESSEL, '1');
     userInfo.next(angemeldet);
     const service = besuch();
     navigiert('/search');
@@ -114,12 +116,13 @@ describe('RundgangService: Hinweis Home-Bildschirm', () => {
     expect(service.band()).toBe(HOME_ANGEBOT);
   });
 
-  it('die Anmeldung allein reicht nicht: ohne Vermerk zuerst das Willkommen', () => {
+  it('die Anmeldung allein reicht nicht: ohne Vermerk startet zuerst Selbst beitragen, kein Hinweis', () => {
     userInfo.next(angemeldet);
     geklaert.next('u1');
     const service = besuch();
     navigiert('/search');
-    expect(service.band()).toBe(WILLKOMMEN_ANGEMELDET);
+    expect(service.band()).not.toBe(HOME_ANGEBOT);
+    expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBe('1');
   });
 
   it('steht nur auf der Startseite, nicht über den Treffern', () => {

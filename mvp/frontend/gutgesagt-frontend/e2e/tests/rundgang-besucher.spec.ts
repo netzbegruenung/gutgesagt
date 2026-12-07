@@ -29,9 +29,10 @@ test('Besucher: Zurück im Browser beendet den Rundgang, er lässt sich neu star
   await expect(feld).toHaveValue('Windräder töten Vögel');
   await expect(page.getByRole('button', { name: 'Rundgang (1 Min.)' })).toHaveCount(0);
 
-  // Über „Mehr“ in der unteren Leiste neu starten: wieder ab Schritt 1
+  // Über „Mehr“ → „Rundgänge“ (Hilfe bei der Liste) neu starten: wieder ab Schritt 1
   await page.locator('app-hauptnavigation .mehr-knopf').click();
-  await page.locator('.mehr-menue .mehr-eintrag', { hasText: 'Antwort finden' }).click();
+  await page.locator('.mehr-menue .mehr-rundgaenge').click();
+  await page.locator('app-help-dialog [data-rundgang-id="antwort-finden"]').click();
   await expect(page.locator('.blase h3')).toHaveText('Aussage eingeben');
 });
 
@@ -95,11 +96,12 @@ test('Besucher: Hilfe startet Selbst beitragen als Bildergeschichte', async ({ p
   await bildergeschichte(page);
 });
 
-test('Besucher: „Mehr“ startet Selbst beitragen als Bildergeschichte, nach der Anmeldung Beitragen', async ({ page }) => {
+test('Besucher: „Mehr“ → „Rundgänge“ startet Selbst beitragen als Bildergeschichte, nach der Anmeldung Beitragen', async ({ page }) => {
   await page.goto('/search');
   await page.locator('app-hauptnavigation .mehr-knopf').click();
+  await page.locator('.mehr-menue .mehr-rundgaenge').click();
 
-  const eintrag = page.locator('.mehr-menue .mehr-eintrag', { hasText: 'Selbst beitragen' });
+  const eintrag = page.locator('app-help-dialog .rundgang-mitmachen');
   await expect(eintrag).toContainText('Selbst beitragen (3 Bilder)');
   await expect(eintrag).not.toHaveAttribute('aria-disabled', 'true');
   await eintrag.scrollIntoViewIfNeeded();

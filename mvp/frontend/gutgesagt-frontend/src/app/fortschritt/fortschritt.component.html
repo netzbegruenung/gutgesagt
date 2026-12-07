@@ -1,4 +1,4 @@
-<div class="component-box fortschritt">
+<div class="component-box fortschritt" data-rundgang="fortschritt">
     <!-- Spielgefuehl aus oder offen: die Wahl oben; ohne Schalter spielgefuehl_buehne leer -->
     <app-spielgefuehl *ngIf="wahlZeigen" modus="frage"></app-spielgefuehl>
 
@@ -8,12 +8,12 @@
 
     <!-- Kopf: die Punktzahl steht hier statt am Eintrag der Navigation (Sebastian 01.12.);
          die Wahl liegt bei Spielgefuehl an in den Datenschutz-Einstellungen -->
-    <div *ngIf="reiterAn && { zahl: punkte$ | async } as punkte" class="fortschritt-kopf">
+    <div *ngIf="reiterAn && { zahl: punkte$ | async } as punkte" class="fortschritt-kopf" data-rundgang="punkte">
         <p *ngIf="punkte.zahl !== null" class="fortschritt-punkte" data-testid="fortschritt-punkte">
             Deine Punkte: <strong>{{ punkte.zahl }}</strong>
         </p>
         <p *ngIf="!wahlOben && stand" class="spielgefuehl-aendern">
-            <a [routerLink]="einstellungenPfad" [fragment]="spielgefuehlAnker" data-testid="spielgefuehl-aendern">Spielgefühl ändern</a>
+            <a [routerLink]="einstellungenPfad" [fragment]="spielgefuehlAnker" data-testid="spielgefuehl-aendern" data-rundgang="spielgefuehl">Spielgefühl ändern</a>
         </p>
     </div>
 
@@ -23,6 +23,7 @@
         <div *ngIf="mitReiterleiste" class="tabs" role="tablist" aria-label="Fortschritt" (keydown)="tabTaste($event)">
             <button *ngFor="let eintrag of tabs" type="button" role="tab" class="tab"
                     [id]="'fortschritt-tab-' + eintrag.wert"
+                    [attr.data-rundgang]="eintrag.wert === 'rangliste' ? 'tab-rangliste' : eintrag.wert === 'teams' ? 'tab-teams' : 'tab-meilensteine'"
                     [attr.aria-controls]="'fortschritt-bereich-' + eintrag.wert"
                     [attr.aria-label]="pulsiert(eintrag.wert) ? eintrag.name + ', neu' : null"
                     [class.aktiv]="aktiverTab === eintrag.wert"

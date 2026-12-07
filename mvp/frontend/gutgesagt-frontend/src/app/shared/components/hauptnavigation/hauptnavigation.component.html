@@ -3,7 +3,7 @@
         @for (ziel of ziele; track ziel.id) {
             <a class="ziel" [href]="ziel.pfad" (click)="gehe($event, ziel.pfad)"
                [class.ziel--aktiv]="aktiv(ziel)" [attr.aria-current]="aktiv(ziel) ? 'page' : null"
-               [attr.data-ziel]="ziel.id">
+               [attr.data-ziel]="ziel.id" [attr.data-rundgang]="ziel.id === 'meine' ? 'meine' : null">
                 <span class="ziel-icon-rahmen">
                     <mat-icon class="ziel-icon" aria-hidden="true">{{ ziel.icon }}</mat-icon>
                     @if (ziel.id === 'fangkorb') {
@@ -30,7 +30,7 @@
             <span class="ziel-icon-rahmen"><mat-icon class="ziel-icon" aria-hidden="true">{{ ziele[0].icon }}</mat-icon></span>
             <span class="ziel-text">{{ ziele[0].text }}</span>
         </a>
-        <button type="button" class="ziel hilfe-knopf" (click)="hilfe()" data-ziel="hilfe">
+        <button type="button" class="ziel hilfe-knopf" (click)="hilfe()" data-ziel="hilfe" data-rundgang="hilfe">
             <span class="ziel-icon-rahmen"><mat-icon class="ziel-icon" aria-hidden="true">help_outline</mat-icon></span>
             <span class="ziel-text">Hilfe</span>
         </button>
@@ -40,7 +40,7 @@
     <ng-content></ng-content>
 
     <button type="button" class="ziel mehr-knopf" [matMenuTriggerFor]="mehrMenue" aria-haspopup="menu"
-            [class.ziel--aktiv]="mehrAktiv" data-ziel="mehr">
+            [class.ziel--aktiv]="mehrAktiv" data-ziel="mehr" data-rundgang="mehr">
         @if (modus === 'leiste') {
             <span class="ziel-icon-rahmen"><mat-icon class="ziel-icon" aria-hidden="true">more_horiz</mat-icon></span>
         }
@@ -63,11 +63,9 @@
             <mat-icon aria-hidden="true">help_outline</mat-icon><span>Hilfe</span>
         </button>
     }
-    <button mat-menu-item type="button" class="mehr-eintrag" (click)="rundgangStarten('antwort-finden')">
-        <mat-icon aria-hidden="true">travel_explore</mat-icon><span>Rundgang {{ antwortFinden }}</span>
-    </button>
-    <button mat-menu-item type="button" class="mehr-eintrag" (click)="rundgangStarten('mitmachen')">
-        <mat-icon aria-hidden="true">edit_note</mat-icon><span>Rundgang {{ angemeldet ? selbstBeitragen : selbstBeitragenOhneKonto }}</span>
+    <!-- Ein Eintrag statt eines je Rundgang (seit 07.12.2026 fünf): öffnet die Hilfe bei der Liste -->
+    <button mat-menu-item type="button" class="mehr-eintrag mehr-rundgaenge" (click)="rundgaenge()">
+        <mat-icon aria-hidden="true">travel_explore</mat-icon><span>Rundgänge</span>
     </button>
     <button mat-menu-item type="button" class="mehr-eintrag" (click)="feedback()">
         <mat-icon aria-hidden="true">feedback</mat-icon><span>Feedback</span>

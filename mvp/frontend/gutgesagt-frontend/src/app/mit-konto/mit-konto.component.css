@@ -342,3 +342,8 @@
         width: 100%;
     }
 }
+
+/* „Über Gut gesagt“ am Ende der Vorschau „So moderieren wir“: ein Link im Kleid des Knopfs */
+a.mk-knopf {
+    text-decoration: none;
+}
