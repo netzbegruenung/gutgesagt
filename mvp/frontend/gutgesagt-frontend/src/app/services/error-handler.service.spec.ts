@@ -72,8 +72,23 @@ describe('GlobalErrorHandler', () => {
     expect(gezeigt()).toBe(ALLGEMEINER_FEHLER_TEXT);
   });
 
+  it('zeigt bei Werten, die keine Antwort vom Server sind, die allgemeine Meldung', () => {
+    const werte: unknown[] = [
+      null,
+      undefined,
+      'roher Text',
+      { status: 500 },
+      Object.assign(new Error('Uncaught (in promise): x'), { rejection: {} }),
+    ];
+    for (const wert of werte) {
+      snackBar.open.calls.reset();
+      expect(() => handler.handleError(wert)).not.toThrow();
+      expect(gezeigt()).withContext(String(wert)).toBe(ALLGEMEINER_FEHLER_TEXT);
+    }
+  });
+
   it('spricht bei abgelaufener Sitzung mit du an', () => {
-    handler.handleError(httpFehler(401) as unknown as Error);
+    handler.handleError(httpFehler(401));
 
     expect(gezeigt()).toBe(SITZUNG_ABGELAUFEN_TEXT);
     expect(gezeigt()).toContain('Deine Sitzung');
@@ -89,7 +104,7 @@ describe('GlobalErrorHandler', () => {
     ];
     for (const [status, text] of faelle) {
       snackBar.open.calls.reset();
-      handler.handleError(httpFehler(status) as unknown as Error);
+      handler.handleError(httpFehler(status));
       expect(gezeigt()).withContext(`Status ${status}`).toBe(text);
     }
   });

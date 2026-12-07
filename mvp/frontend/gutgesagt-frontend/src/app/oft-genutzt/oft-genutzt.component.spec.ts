@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, flush } from '@angular/core/testing';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
@@ -77,12 +77,14 @@ describe('OftGenutztComponent', () => {
     expect(fixture.nativeElement.textContent.trim()).toBe('');
   });
 
-  it('zeigt bei einer Antwort ohne Liste keinen Bereich und wirft nicht', () => {
-    expect(() => erstellen(of({} as OftGenutztAntwort))).not.toThrow();
+  // fakeAsync + flush: RxJS wirft Fehler aus subscribe erst spaeter per setTimeout.
+  it('zeigt bei einer Antwort ohne Liste keinen Bereich und wirft nicht', fakeAsync(() => {
+    erstellen(of({} as OftGenutztAntwort));
+    flush();
 
     expect(fixture.componentInstance.karten).toEqual([]);
     expect(fixture.nativeElement.querySelector('section')).toBeNull();
-  });
+  }));
 
   it('zeigt mobil eine Liste statt des Karussells', () => {
     mobil = true;

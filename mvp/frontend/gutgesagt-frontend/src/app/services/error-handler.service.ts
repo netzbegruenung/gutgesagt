@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, ErrorHandler, Injector } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { NeueVersionService, OFFLINE_TEXT, istLadefehler } from '../shared/neue-version';
@@ -24,7 +25,7 @@ export class GlobalErrorHandler implements ErrorHandler {
     private logger: LoggingService,
   ) {}
 
-  handleError(error: Error): void {
+  handleError(error: unknown): void {
     // Ein fehlender Chunk nach einem Deploy ist kein Fehler fuer die Person: neue Version laden.
     // Kommt der Fehler aus dem Router, hat der NavigationErrorHandler das schon angestossen.
     if (istLadefehler(error)) {
@@ -33,7 +34,7 @@ export class GlobalErrorHandler implements ErrorHandler {
     }
 
     // Der rohe Text samt Stack bleibt im Log, die Person sieht nur die Meldung.
-    this.logger.error('Unbehandelter Fehler', error);
+    this.logger.error('Unbehandelter Fehler', error as Error);
 
     this.showErrorMessage(this.getClientMessage(error));
   }
@@ -72,6 +73,5 @@ export class GlobalErrorHandler implements ErrorHandler {
 }
 
 function httpStatus(error: unknown): number | null {
-  const status = (error as { status?: unknown } | null)?.status;
-  return typeof status === 'number' ? status : null;
+  return error instanceof HttpErrorResponse ? error.status : null;
 }
