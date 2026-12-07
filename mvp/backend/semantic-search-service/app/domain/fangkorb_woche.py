@@ -1,5 +1,5 @@
 """
-Fangkorb diese Woche: grobe Zahlen fuer den Kasten unter "Frisch aus der Community".
+Fangkorb diese Woche: grobe Zahlen fuer den Kasten oben auf der Startseite.
 
 Ein Lebenszeichen des Fangkorbs auch fuer Besucher, ohne einen Einwurf zu zeigen
 (Jura-Grenze 07.12.2026): nur Zahlen, keine Saetze, Zitate, Links oder Namen. Die Zahlen
@@ -14,7 +14,10 @@ Zeitpunkt und das Thema verraten die Zahlen dabei nicht.
 - 3 bis 9: die Zahl
 - ab 10: auf 5 gerundet ("rund 10"), ab 100 auf 10
 
-Ein Thema bekommt einen Chip mit Anzahl erst ab ``THEMA_AB`` Einwuerfen dieser Woche.
+Ein Thema bekommt einen Chip erst ab ``THEMA_AB`` Einwuerfen dieser Woche. Unter
+``RUND_AB`` steht im Chip keine Zahl, nur das Thema ("einige"); ab ``RUND_AB`` wird
+gerundet wie oben (Jura, 08.12.2026): Je Thema sind die Zahlen klein, eine genaue Zahl
+zeigte dort jeden neuen Einwurf. Die Gesamtzahlen bleiben von 3 bis 9 genau.
 Verworfene Einwuerfe zaehlen nicht mit (``EinwurfRepository.seit_zaehlen``).
 
 "Diese Woche" heisst wie bei "Diese Woche oft genutzt" (api/v1/usage.py): die letzten
@@ -62,6 +65,13 @@ def grob(anzahl: int) -> GrobeZahl:
     return GrobeZahl("rund", (anzahl + schritt // 2) // schritt * schritt)
 
 
+def grob_thema(anzahl: int) -> GrobeZahl:
+    """Die Anzahl im Themen-Chip: unter ``RUND_AB`` ohne Zahl ("einige"), sonst ``grob``."""
+    if 0 < anzahl < RUND_AB:
+        return GrobeZahl("einige")
+    return grob(anzahl)
+
+
 @dataclass(frozen=True)
 class FangkorbWoche:
     """Was der Kasten zeigt: eingeworfen, davon wartend, Themen ab ``THEMA_AB``."""
@@ -82,7 +92,7 @@ def fangkorb_woche(
     der Themenliste stehen, fallen weg, ebenso Themen unter ``THEMA_AB``.
     """
     themen = [
-        (thema.schluessel, grob(je_thema[thema.schluessel]))
+        (thema.schluessel, grob_thema(je_thema[thema.schluessel]))
         for thema in THEMEN
         if je_thema.get(thema.schluessel, 0) >= THEMA_AB
     ]

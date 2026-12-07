@@ -39,10 +39,23 @@ def test_grobe_zahlen_und_themen_ab_drei():
                 "schluessel": "klima",
                 "name": "Klima",
                 "motiv": "themen/klima.svg",
-                "anzahl": {"art": "genau", "zahl": 4},
+                # Im Chip unter 10 keine Zahl (Jura 08.12.2026)
+                "anzahl": {"art": "einige", "zahl": None},
             }
         ],
     }
+
+
+@pytest.mark.unit
+def test_themen_chip_ab_zehn_gerundet():
+    client, _ = _client(lambda seit: (40, 9, {"klima": 13, "verkehr": 9}))
+
+    themen = client.get(URL).json()["themen"]
+
+    assert [(t["schluessel"], t["anzahl"]) for t in themen] == [
+        ("klima", {"art": "rund", "zahl": 15}),
+        ("verkehr", {"art": "einige", "zahl": None}),
+    ]
 
 
 @pytest.mark.unit

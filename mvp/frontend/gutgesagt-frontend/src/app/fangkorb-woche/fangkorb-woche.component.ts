@@ -24,19 +24,26 @@ export function grobeZahlText(zahl: GrobeZahl): string | null {
   }
 }
 
-/** Der Satz des Kastens; ohne Einwuerfe in dieser Woche null (dann gibt es keinen Kasten). */
+/**
+ * Der Satz des Kastens; ohne Einwuerfe in dieser Woche null (dann gibt es keinen Kasten).
+ * „einige“ liest sich im Satz holprig (UX-Blick 08.12.2026): Sind beide Zahlen „einige“,
+ * sagt er ohne Zahl „neue Einwürfe“, ist nur `warten` „einige“, heisst es „ein paar davon“.
+ */
 export function fangkorbSatz(woche: FangkorbWoche): string | null {
   const gefangen = grobeZahlText(woche.gefangen);
   if (gefangen === null) {
     return null;
   }
-  const warten = grobeZahlText(woche.warten);
+  const warten = woche.warten.art === 'einige' ? 'ein paar' : grobeZahlText(woche.warten);
+  if (woche.gefangen.art === 'einige' && warten !== null) {
+    return 'Diese Woche sind neue Einwürfe im Fangkorb, ein paar warten noch auf einen Beitrag.';
+  }
   const rest = warten === null ? 'keiner wartet mehr auf einen Beitrag' : `${warten} davon warten noch auf einen Beitrag`;
   return `Diese Woche ${gefangen} Einwürfe im Fangkorb, ${rest}.`;
 }
 
 /**
- * „Fangkorb diese Woche“ auf der Startseite unter „Frisch aus der Community“: ein
+ * „Fangkorb diese Woche“ oben auf der Startseite (Platz: search-view.component.html): ein
  * Lebenszeichen des Fangkorbs, auch ohne Konto. Nur grobe Zahlen und Themen ab drei
  * Einwuerfen, keine Saetze, Zitate, Links oder Namen aus Einwuerfen (Jura-Grenze
  * 07.12.2026). Mit Konto fuehrt der Kasten zum Fangkorb, ohne Konto sagt er nur, dass
@@ -65,8 +72,14 @@ export function fangkorbSatz(woche: FangkorbWoche): string | null {
                 @if (thema.motiv) {
                   <img class="thema-motiv" [src]="thema.motiv" alt="" aria-hidden="true" width="16" height="16">
                 }
-                <!-- Fuer Screenreader „Klima: 4 Einwürfe“ statt „Klima4“ (WCAG 1.3.1) -->
-                {{ thema.name }}<span class="visually-hidden">: </span><span class="thema-anzahl">{{ thema.text }}</span><span class="visually-hidden"> Einwürfe</span>
+                <!-- Fuer Screenreader „Klima: rund 10 Einwürfe“ statt „Klimarund 10“ (WCAG 1.3.1).
+                     Unter 10 kommt keine Zahl (Jura 08.12.2026): sichtbar nur das Thema,
+                     vorgelesen „Klima: einige Einwürfe“ -->
+                @if (thema.anzahl.art === 'einige') {
+                  {{ thema.name }}<span class="visually-hidden">: einige Einwürfe</span>
+                } @else {
+                  {{ thema.name }}<span class="visually-hidden">: </span><span class="thema-anzahl">{{ thema.text }}</span><span class="visually-hidden"> Einwürfe</span>
+                }
               </li>
             }
           </ul>

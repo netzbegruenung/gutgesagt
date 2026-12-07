@@ -125,6 +125,18 @@ def test_posts_und_bilder_ohne_namen_fuer_jeden(mit_posts_und_bildern, kopf):
 
 
 @pytest.mark.unit
+def test_anonym_bei_keinem_typ_ein_anzeigename(mit_posts_und_bildern):
+    """Jura 08.12.2026: ohne Anmeldung kein Anzeigename, bei allen vier Typen."""
+    antwort = mit_posts_und_bildern("content/recent", ANONYM)
+    je_typ = _je_typ(antwort)
+
+    assert set(je_typ) == {"commentary", "generictext", "post", "image"}
+    for typ, eintrag in je_typ.items():
+        assert eintrag["autor_name"] is None, typ
+    assert NAME not in antwort.text and AUTORIN not in antwort.text
+
+
+@pytest.mark.unit
 def test_kommentare_behalten_den_namen(mit_posts_und_bildern):
     je_typ = _je_typ(mit_posts_und_bildern("content/recent", FREMD))
 

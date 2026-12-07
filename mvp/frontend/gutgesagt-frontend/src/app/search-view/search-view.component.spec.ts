@@ -80,14 +80,41 @@ describe('SearchViewComponent', () => {
     expect(spruch.nextElementSibling!.tagName.toLowerCase()).toBe('app-seit-letztem-besuch');
   });
 
-  // Persona-Runde 18.11.: Der Weg ohne Konto (Community-Karten) kommt vor den Kacheln;
-  // dazwischen nur „Fangkorb diese Woche“ (07.12.2026), der zur Community gehoert
-  it('stellt die Kacheln unter "Frisch aus der Community" und den Fangkorb-Kasten', () => {
+  // Persona-Runde 18.11.: Der Weg ohne Konto (Community-Karten) kommt vor den Kacheln
+  it('stellt die Kacheln unter "Frisch aus der Community"', () => {
     const community: HTMLElement = fixture.nativeElement.querySelector('app-recent-content');
-    const fangkorb = community.nextElementSibling as HTMLElement;
 
-    expect(fangkorb.tagName.toLowerCase()).toBe('app-fangkorb-woche');
-    expect(fangkorb.nextElementSibling!.classList).toContain('start-kacheln');
+    expect(community.nextElementSibling!.classList).toContain('start-kacheln');
+  });
+
+  // UX-Blick 08.12.2026: drei Bildschirme tief sah den Kasten niemand
+  describe('Platz von "Im Fangkorb diese Woche"', () => {
+    function kaesten(): HTMLElement[] {
+      return Array.from(fixture.nativeElement.querySelectorAll('app-fangkorb-woche'));
+    }
+
+    it('steht ohne Konto direkt unter "Neu hier?" und vor "Frisch aus der Community"', () => {
+      TestBed.inject(AuthService).setUserInfo({ isAuthenticated: false, userId: null, userName: null, claims: null });
+      fixture.detectChanges();
+
+      expect(kaesten().length).toBe(1);
+      const kasten = kaesten()[0];
+      expect(kasten.previousElementSibling!.tagName.toLowerCase()).toBe('app-rundgang-band');
+      const community: HTMLElement = fixture.nativeElement.querySelector('app-recent-content');
+      expect(kasten.compareDocumentPosition(community) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('steht mit Konto direkt unter "Seit deinem letzten Besuch"', () => {
+      TestBed.inject(AuthService).setUserInfo({ isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null });
+      fixture.detectChanges();
+
+      expect(kaesten().length).toBe(1);
+      expect(kaesten()[0].previousElementSibling!.tagName.toLowerCase()).toBe('app-seit-letztem-besuch');
+    });
+
+    it('fehlt, solange die Anmeldung nicht geklaert ist', () => {
+      expect(kaesten()).toEqual([]);
+    });
   });
 
   it('laesst nur das Suchfeld auf dem Start Hot Takes vortippen (Designrunde 17.11.)', () => {

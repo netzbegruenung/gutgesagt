@@ -25,6 +25,14 @@
      Suchfeld sonst erst weit unten (Nutzerfuehrung 13.11.) -->
 <app-rundgang-band ort="start"></app-rundgang-band>
 
+<!-- Lebenszeichen des Fangkorbs, auch ohne Konto: nur grobe Zahlen (Jura-Grenze 07.12.2026);
+     ohne Einwuerfe in dieser Woche gibt es den Kasten nicht. Weit oben, sonst sieht ihn niemand
+     (UX-Blick 08.12.2026): ohne Konto direkt unter „Neu hier?“, mit Konto direkt unter „Seit
+     deinem letzten Besuch“; solange die Anmeldung nicht geklaert ist, keiner von beiden. -->
+@if ((anonym$ | async) === true) {
+    <app-fangkorb-woche></app-fangkorb-woche>
+}
+
 <!-- Saal-Spruch (Schalter saal_spruch): nur an Tagen mit Spruch; geht nur allgemeinen
      Zahlen vor, nicht eigenem Neuem oder Vorschlag; wartet auf Rundgang-Angebote -->
 <app-saal-spruch></app-saal-spruch>
@@ -32,6 +40,11 @@
 <!-- Fuer Angemeldete, nur wenn es Neues gibt (Nutzerfuehrung 13.11.); nicht beim ersten
      Besuch, neben „Dein nächster Schritt“ nur mit Neuem zu eigenen Beitraegen (Review 25.11.) -->
 <app-seit-letztem-besuch></app-seit-letztem-besuch>
+
+<!-- Fangkorb diese Woche mit Konto: direkt unter dem eigenen Neuen (siehe oben) -->
+@if ((angemeldet$ | async) === true) {
+    <app-fangkorb-woche></app-fangkorb-woche>
+}
 
 <!-- Ein Vorschlag aus dem eigenen Stand, nur fuer Angemeldete (#789, Schalter naechster_schritt);
      tritt hinter eigenes Neues im Block darueber zurueck -->
@@ -47,10 +60,6 @@
 <app-konter-probe-einstieg></app-konter-probe-einstieg>
 
 <app-recent-content id="recent-content"></app-recent-content>
-
-<!-- Lebenszeichen des Fangkorbs, auch ohne Konto: nur grobe Zahlen (Jura-Grenze 07.12.2026);
-     ohne Einwuerfe in dieser Woche gibt es den Kasten nicht -->
-<app-fangkorb-woche></app-fangkorb-woche>
 
 <!-- Drei Aktionen in einer Kachelart (Startseite 28.11.), unter den Community-Karten: Der Weg
      ohne Konto kommt zuerst (Persona-Runde 18.11.). Einwerfen und Beitragen sind geschuetzt;

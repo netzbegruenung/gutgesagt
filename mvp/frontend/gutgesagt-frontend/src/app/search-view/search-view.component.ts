@@ -67,6 +67,8 @@ export class SearchViewComponent implements AfterViewInit {
   readonly autofokus = typeof window !== 'undefined' && !!window.matchMedia?.(AUTOFOKUS_MEDIEN).matches;
   /** Erst wenn feststeht, dass niemand angemeldet ist: kein Aufblitzen fuer Angemeldete. */
   readonly anonym$ = inject(AuthService).userInfo$.pipe(map((info) => info?.isAuthenticated === false));
+  /** Erst wenn feststeht, dass jemand angemeldet ist (Platz des Fangkorb-Kastens, UX-Blick 08.12.2026). */
+  readonly angemeldet$ = inject(AuthService).userInfo$.pipe(map((info) => info?.isAuthenticated === true));
   private readonly injector = inject(Injector);
 
   constructor(

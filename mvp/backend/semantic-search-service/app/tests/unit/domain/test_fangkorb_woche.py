@@ -5,7 +5,14 @@ Fangkorb diese Woche: nur grobe Zahlen, Themen-Chips erst ab drei Einwuerfen
 
 import pytest
 
-from domain.fangkorb_woche import THEMA_AB, GrobeZahl, fangkorb_woche, grob
+from domain.fangkorb_woche import (
+    RUND_AB,
+    THEMA_AB,
+    GrobeZahl,
+    fangkorb_woche,
+    grob,
+    grob_thema,
+)
 
 
 @pytest.mark.unit
@@ -44,7 +51,7 @@ def test_thema_erst_ab_drei():
     )
 
     assert woche.themen == [
-        ("klima", GrobeZahl("genau", 3)),
+        ("klima", GrobeZahl("einige")),
         ("energie-heizen", GrobeZahl("rund", 10)),
     ]
     assert woche.gefangen == GrobeZahl("rund", 20)
@@ -61,3 +68,28 @@ def test_themen_in_der_reihenfolge_der_liste():
     woche = fangkorb_woche(10, 0, {"verkehr": 5, "klima": 4})
 
     assert [s for s, _ in woche.themen] == ["klima", "verkehr"]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "anzahl, erwartet",
+    [
+        (3, GrobeZahl("einige")),
+        (9, GrobeZahl("einige")),
+        (10, GrobeZahl("rund", 10)),
+        (13, GrobeZahl("rund", 15)),
+    ],
+)
+def test_thema_unter_rund_ab_ohne_zahl(anzahl, erwartet):
+    """Im Chip steht von 3 bis 9 keine Zahl, ab RUND_AB gerundet (Jura 08.12.2026)."""
+    assert RUND_AB == 10
+    assert grob_thema(anzahl) == erwartet
+
+
+@pytest.mark.unit
+def test_gesamtzahlen_bleiben_von_3_bis_9_genau():
+    woche = fangkorb_woche(7, 5, {"klima": 7})
+
+    assert woche.gefangen == GrobeZahl("genau", 7)
+    assert woche.warten == GrobeZahl("genau", 5)
+    assert woche.themen == [("klima", GrobeZahl("einige"))]

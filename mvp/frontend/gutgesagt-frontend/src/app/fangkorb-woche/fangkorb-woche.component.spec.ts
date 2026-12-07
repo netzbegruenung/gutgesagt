@@ -15,7 +15,7 @@ const WOCHE: FangkorbWoche = {
   gefangen: { art: 'rund', zahl: 10 },
   warten: { art: 'genau', zahl: 3 },
   themen: [
-    { schluessel: 'klima', name: 'Klima', motiv: 'themen/klima.svg', anzahl: { art: 'genau', zahl: 4 } },
+    { schluessel: 'klima', name: 'Klima', motiv: 'themen/klima.svg', anzahl: { art: 'einige' } },
     { schluessel: 'verkehr', name: 'Verkehr', motiv: 'themen/verkehr.svg', anzahl: { art: 'rund', zahl: 10 } },
   ],
 };
@@ -34,9 +34,24 @@ describe('fangkorbSatz', () => {
     expect(fangkorbSatz(WOCHE)).toBe('Diese Woche rund 10 Einwürfe im Fangkorb, 3 davon warten noch auf einen Beitrag.');
   });
 
-  it('sagt bei wenigen nur „einige“', () => {
+  it('sagt ohne Zahl „neue Einwürfe“, wenn beide Zahlen „einige“ sind', () => {
     expect(fangkorbSatz({ gefangen: { art: 'einige' }, warten: { art: 'einige' }, themen: [] })).toBe(
-      'Diese Woche einige Einwürfe im Fangkorb, einige davon warten noch auf einen Beitrag.',
+      'Diese Woche sind neue Einwürfe im Fangkorb, ein paar warten noch auf einen Beitrag.',
+    );
+  });
+
+  it('sagt „ein paar davon“, wenn nur die Wartenden „einige“ sind', () => {
+    expect(fangkorbSatz({ gefangen: { art: 'genau', zahl: 5 }, warten: { art: 'einige' }, themen: [] })).toBe(
+      'Diese Woche 5 Einwürfe im Fangkorb, ein paar davon warten noch auf einen Beitrag.',
+    );
+    expect(fangkorbSatz({ gefangen: { art: 'rund', zahl: 15 }, warten: { art: 'einige' }, themen: [] })).toBe(
+      'Diese Woche rund 15 Einwürfe im Fangkorb, ein paar davon warten noch auf einen Beitrag.',
+    );
+  });
+
+  it('sagt bei wenigen ohne Wartende „keiner wartet mehr“', () => {
+    expect(fangkorbSatz({ gefangen: { art: 'einige' }, warten: { art: 'keine' }, themen: [] })).toBe(
+      'Diese Woche einige Einwürfe im Fangkorb, keiner wartet mehr auf einen Beitrag.',
     );
   });
 
@@ -82,9 +97,26 @@ describe('FangkorbWocheComponent', () => {
 
     expect(el(fixture, 'fangkorb-woche-satz')!.textContent).toContain('rund 10 Einwürfe');
     const themen = alle(fixture, 'fangkorb-woche-thema');
-    expect(themen.map((t) => t.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Klima: 4 Einwürfe', 'Verkehr: rund 10 Einwürfe']);
+    // Screenreader-Text: unter 10 „einige“ statt einer Zahl (Jura 08.12.2026)
+    expect(themen.map((t) => t.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Klima: einige Einwürfe', 'Verkehr: rund 10 Einwürfe']);
     expect(themen[0].querySelector('img')!.getAttribute('src')).toBe('themen/klima.svg');
     expect(themen[0].querySelector('img')!.getAttribute('alt')).toBe('');
+  });
+
+  it('zeigt im Chip unter 10 sichtbar keine Zahl, nur das Thema', () => {
+    const fixture = erstellen(WOCHE);
+
+    const [klima, verkehr] = alle(fixture, 'fangkorb-woche-thema');
+    expect(klima.querySelector('.thema-anzahl')).toBeNull();
+    const sichtbar = (t: HTMLElement) =>
+      Array.from(t.childNodes)
+        .filter((n) => n.nodeType === Node.TEXT_NODE || (n instanceof HTMLElement && !n.classList.contains('visually-hidden')))
+        .map((n) => n.textContent)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    expect(sichtbar(klima)).toBe('Klima');
+    expect(sichtbar(verkehr)).toBe('Verkehr rund 10');
   });
 
   it('zeigt nichts aus Einwuerfen: keine Links ausser zum Fangkorb', () => {
