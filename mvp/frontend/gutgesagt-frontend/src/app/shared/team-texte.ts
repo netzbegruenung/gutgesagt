@@ -13,7 +13,7 @@
 
 import { PAGE_TITLES } from './constants/app.constants';
 
-/** Name der eigenen Sammlung, in „Meine Beiträge“ und in der Datenschutzerklärung. */
+/** Name der eigenen Sammlung, im Reiter „Teams“ der Seite „Fortschritt“ und in der Datenschutzerklärung. */
 export const MEINE_TEAMS_TITEL = 'Meine Teams';
 
 /** Der Widerruf der Einwilligung für ein Team; löscht die Mitgliedschaft sofort. */
