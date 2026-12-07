@@ -5,6 +5,7 @@ import {
   ALLGEMEINER_FEHLER_TEXT,
   GlobalErrorHandler,
   KEINE_BERECHTIGUNG_TEXT,
+  NICHT_ERREICHBAR_TEXT,
   NICHT_GEFUNDEN_TEXT,
   SERVERFEHLER_TEXT,
   SITZUNG_ABGELAUFEN_TEXT,
@@ -94,8 +95,9 @@ describe('GlobalErrorHandler', () => {
     expect(gezeigt()).toContain('Deine Sitzung');
   });
 
-  it('ordnet die HTTP-Status 403, 404 und 5xx ihren Meldungen zu', () => {
+  it('ordnet die HTTP-Status 0, 403, 404 und 5xx ihren Meldungen zu', () => {
     const faelle: [number, string][] = [
+      [0, NICHT_ERREICHBAR_TEXT],
       [403, KEINE_BERECHTIGUNG_TEXT],
       [404, NICHT_GEFUNDEN_TEXT],
       [500, SERVERFEHLER_TEXT],
@@ -107,6 +109,18 @@ describe('GlobalErrorHandler', () => {
       handler.handleError(httpFehler(status));
       expect(gezeigt()).withContext(`Status ${status}`).toBe(text);
     }
+  });
+
+  it('nennt bei Status 0 den Dienst und duzt', () => {
+    handler.handleError(httpFehler(0));
+
+    expect(gezeigt()).toBe('Gut gesagt ist gerade nicht erreichbar. Prüf deine Verbindung und versuch es gleich noch mal.');
+  });
+
+  it('sagt bei 404 schlicht, dass es das nicht (mehr) gibt', () => {
+    handler.handleError(httpFehler(404));
+
+    expect(gezeigt()).toBe('Das gibt es hier nicht (mehr).');
   });
 
   it('meldet ohne Netz die fehlende Verbindung mit „deine Verbindung“', () => {
@@ -124,6 +138,7 @@ describe('GlobalErrorHandler', () => {
       SITZUNG_ABGELAUFEN_TEXT,
       KEINE_BERECHTIGUNG_TEXT,
       NICHT_GEFUNDEN_TEXT,
+      NICHT_ERREICHBAR_TEXT,
       SERVERFEHLER_TEXT,
       OFFLINE_TEXT,
     ];

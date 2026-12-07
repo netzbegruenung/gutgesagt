@@ -11,7 +11,9 @@ import { LoggingService } from './logging.service';
 export const ALLGEMEINER_FEHLER_TEXT = 'Da hat etwas nicht geklappt.';
 export const SITZUNG_ABGELAUFEN_TEXT = 'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.';
 export const KEINE_BERECHTIGUNG_TEXT = 'Du hast keine Berechtigung für diese Aktion.';
-export const NICHT_GEFUNDEN_TEXT = 'Die angeforderte Ressource wurde nicht gefunden.';
+export const NICHT_GEFUNDEN_TEXT = 'Das gibt es hier nicht (mehr).';
+/** Status 0: Die Anfrage kam nie beim Server an (Netz weg, Server nicht erreichbar). */
+export const NICHT_ERREICHBAR_TEXT = 'Gut gesagt ist gerade nicht erreichbar. Prüf deine Verbindung und versuch es gleich noch mal.';
 export const SERVERFEHLER_TEXT = 'Ein Serverfehler ist aufgetreten. Bitte versuche es später erneut.';
 
 @Injectable({
@@ -47,6 +49,9 @@ export class GlobalErrorHandler implements ErrorHandler {
     // Nur Antworten vom Server tragen einen Status (HttpErrorResponse). Alles andere ist ein Fehler
     // im Code, dessen Text die Person nicht versteht.
     const status = httpStatus(error);
+    if (status === 0) {
+      return NICHT_ERREICHBAR_TEXT;
+    }
     if (status === 401) {
       return SITZUNG_ABGELAUFEN_TEXT;
     }
