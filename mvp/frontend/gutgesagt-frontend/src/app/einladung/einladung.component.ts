@@ -273,7 +273,7 @@ export class EinladungComponent implements OnInit {
   teamWahl: 'ja' | 'nein' | null = null;
   /** Zweite Frage „Team öffentlich am Namen zeigen“, Standard nein. */
   teamOeffentlich = false;
-  /** Ohne Konto „Konto anlegen“ gedrückt, ohne oben gewählt zu haben. */
+  /** Ohne Konto „Konto anlegen“ gedrückt, ohne bei der Team-Frage gewählt zu haben. */
   teamWahlFehlt = false;
   beitritt: Beitritt | null = null;
   beitrittFehler: BeitrittFehler = 'unbekannt';
@@ -305,6 +305,8 @@ export class EinladungComponent implements OnInit {
   @ViewChild('nachnameFeld') private nachnameFeld?: ElementRef<HTMLInputElement>;
   @ViewChild('emailFeld') private emailFeld?: ElementRef<HTMLInputElement>;
   @ViewChild('kontoKnopf', { read: ElementRef }) private kontoKnopf?: ElementRef<HTMLButtonElement>;
+  /** Überschrift „Ins Team?“: Ziel des Fokus, wenn beim Absenden die Wahl fehlt. */
+  @ViewChild('teamFrageUeberschrift') private teamFrageUeberschrift?: ElementRef<HTMLElement>;
 
   /**
    * Was beim Klick auf „Konto anlegen“ noch fehlte, als Namen der Felder (WCAG 3.3.1):
@@ -446,11 +448,10 @@ export class EinladungComponent implements OnInit {
   /** Einer der beiden gleichwertigen Knöpfe im Kasten. */
   wahl(antwort: 'ja' | 'nein') {
     if (!this.angemeldet) {
+      // Die Frage steht seit 07.12.2026 unter den Feldern, „Konto anlegen“ gleich darunter: Der
+      // Fokus bleibt auf dem gedrückten Knopf (aria-pressed sagt die Wahl an), kein Sprung nach oben.
       this.teamWahl = antwort;
       this.teamWahlFehlt = false;
-      // Das Formular steht weit darunter: hinscrollen und das erste leere Feld fokussieren,
-      // sonst wirkt die Wahl folgenlos (Rundgang 2, V8a)
-      afterNextRender(() => this.zumErstenLeerenFeld(), { injector: this.injector });
       return;
     }
     if (antwort === 'ja' && this.team) {
@@ -549,7 +550,7 @@ export class EinladungComponent implements OnInit {
     return vomServer || (motiv && TEAM_MOTIVE[motiv]) || '';
   }
 
-  /** Kasten mit der Frage: ohne Konto über dem Formular, angemeldet statt des Formulars. */
+  /** Kasten mit der Frage: ohne Konto im Formular unter den Feldern, angemeldet statt des Formulars. */
   get kastenZeigen(): boolean {
     if (!this.team) {
       return false;
@@ -574,7 +575,11 @@ export class EinladungComponent implements OnInit {
 
   /** Scrollt zum ersten leeren Feld (alle gefüllt: zu „Konto anlegen“) und fokussiert es. */
   private zumErstenLeerenFeld(): void {
-    const feld = (this.leereFelder()[0]?.feld ?? this.kontoKnopf)?.nativeElement;
+    this.zuFokussieren((this.leereFelder()[0]?.feld ?? this.kontoKnopf)?.nativeElement);
+  }
+
+  /** Scrollt ein Element in die Mitte (ohne Bewegung, wenn so eingestellt) und fokussiert es. */
+  private zuFokussieren(feld: HTMLElement | undefined): void {
     if (!feld) {
       return;
     }
@@ -602,7 +607,9 @@ export class EinladungComponent implements OnInit {
     }
     this.fehlendeFelder = [];
     if (this.team && this.teamWahl === null) {
+      // Neutraler Hinweis, nie ein stilles Ja; Fokus auf die Frage, damit sie als Nächstes dran ist
       this.teamWahlFehlt = true;
+      this.zuFokussieren(this.teamFrageUeberschrift?.nativeElement);
       return;
     }
     if (!nameGueltig(this.vorname) || !nameGueltig(this.nachname)) {

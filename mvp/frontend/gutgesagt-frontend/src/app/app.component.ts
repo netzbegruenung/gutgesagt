@@ -26,7 +26,7 @@ import { RouteConfigService } from './shared/services/route-config.service';
 import { Subject } from 'rxjs';
 import { takeUntil, filter } from 'rxjs/operators';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
-import { PAGE_TITLES, ohneAnmeldeKnopf } from './shared/constants/app.constants';
+import { PAGE_TITLES, aufEinladung, ohneAnmeldeKnopf } from './shared/constants/app.constants';
 import { RundgangComponent } from './rundgang/rundgang.component';
 import { RundgangBandComponent } from './rundgang/rundgang-band.component';
 import { RundgangService } from './rundgang/rundgang.service';
@@ -68,6 +68,8 @@ export class AppComponent implements OnInit, OnDestroy {
   aufStart = false;
   /** Auf /login* und /einladung* fehlt der Kopfknopf "Anmelden" (#645, siehe ohneAnmeldeKnopf). */
   aufAnmeldeseite = false;
+  /** Auf /einladung*: Anonyme sehen dort keine Navigation (siehe ohneNavigation). */
+  aufEinladung = false;
   private destroy$ = new Subject<void>();
   isMobile: boolean = false;
   isTablet: boolean = false;
@@ -77,6 +79,15 @@ export class AppComponent implements OnInit, OnDestroy {
    * Ergebnis, Admin) tragen denselben Namen: Dort nennt die Ueberschrift ihn nur dem
    * Screenreader, statt ihn sichtbar zu wiederholen.
    */
+  /**
+   * Ohne Konto auf der Einladung: keine Haupt- und keine untere Navigation, nur das Logo. Die
+   * Seite führt Neue ohne Ablenkung zum Konto (07.12.2026). Angemeldete (Team-Beitritt)
+   * behalten die Navigation; solange die Sitzung noch nicht geprüft ist, gilt man als anonym.
+   */
+  get ohneNavigation(): boolean {
+    return this.aufEinladung && !this.userInfo?.isAuthenticated;
+  }
+
   get titelNurVorgelesen(): boolean {
     return this.pageTitle === PAGE_TITLES.HOME;
   }
@@ -238,6 +249,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.pageTitle = config.pageTitle;
     this.showBackButton = config.showBackButton;
     this.aufAnmeldeseite = ohneAnmeldeKnopf(url);
+    this.aufEinladung = aufEinladung(url);
     this.logger.debug(`Updated page title to: ${this.pageTitle}, showBackButton: ${this.showBackButton}`);
   }
 

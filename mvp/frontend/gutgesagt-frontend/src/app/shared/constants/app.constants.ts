@@ -140,8 +140,20 @@ export const ROUTES = {
  * führte er Neue in die Anmeldung statt in die Registrierung über die Einladung (BDK 05.12.).
  */
 export function ohneAnmeldeKnopf(url: string): boolean {
-  const pfad = url.split(/[?#]/)[0];
-  return [ROUTES.LOGIN, EINLADUNG_PFAD].some(p => pfad === p || pfad.startsWith(p + '/'));
+  return [ROUTES.LOGIN, EINLADUNG_PFAD].some(p => unterPfad(url, p));
+}
+
+/**
+ * Auf /einladung und darunter (nicht /einladungen, die Verwaltung): Anonyme sehen dort keine
+ * Navigation, nur das Logo. Die Seite führt ohne Ablenkung zum Konto (07.12.2026).
+ */
+export function aufEinladung(url: string): boolean {
+  return unterPfad(url, EINLADUNG_PFAD);
+}
+
+function unterPfad(url: string, pfad: string): boolean {
+  const ohneZusatz = url.split(/[?#]/)[0];
+  return ohneZusatz === pfad || ohneZusatz.startsWith(pfad + '/');
 }
 
 export const STORAGE_KEYS = {

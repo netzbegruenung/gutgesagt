@@ -216,6 +216,65 @@ describe('AppComponent - Desktop-Kopf', () => {
     });
   });
 
+  // Die Einladung führt Neue ohne Ablenkung zum Konto: anonym keine Navigation, nur das Logo (07.12.2026)
+  describe('auf der Einladung', () => {
+    function aufSeite(url: string, person: UserInfo) {
+      (Object.getOwnPropertyDescriptor(router, 'url')!.get as jasmine.Spy).and.returnValue(url);
+      starten(person);
+    }
+
+    /** Desktop- und Handy-Navigation, je nach Breite; die Breite setzt der Test selbst. */
+    function mitBreite(mobil: boolean) {
+      fixture.componentInstance.isMobile = mobil;
+      fixture.componentInstance.isTablet = false;
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      return {
+        navigationen: el.querySelectorAll('app-hauptnavigation').length,
+        unterleisteFrei: el.querySelector('main')!.classList.contains('mit-unterleiste'),
+        logo: el.querySelector('[data-testid="logo-startseite"]'),
+      };
+    }
+
+    for (const url of ['/einladung', '/einladung/anmelden']) {
+      it(`zeigt anonym auf ${url} weder Kopf- noch untere Navigation, nur das Logo, und keinen Platz für die Leiste`, () => {
+        aufSeite(url, BESUCHER);
+        const desktop = mitBreite(false);
+        expect(desktop.navigationen).toBe(0);
+        expect(desktop.logo).not.toBeNull();
+        expect(kopf().querySelector('.right-header-box')).toBeNull();
+        expect(kopf().querySelectorAll('button').length).toBe(0);
+        // Einstieg über einen Link: auch kein Pfeil zurück
+        expect(fixture.nativeElement.querySelector('.back-button-header')).toBeNull();
+
+        const handy = mitBreite(true);
+        expect(handy.navigationen).toBe(0);
+        expect(handy.unterleisteFrei).toBeFalse();
+        expect(handy.logo).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('app-mobile-header .back-button')).toBeNull();
+      });
+    }
+
+    it('lässt Angemeldeten auf /einladung (Team-Beitritt) die Navigation', () => {
+      aufSeite('/einladung', ANGEMELDET);
+      expect(mitBreite(false).navigationen).toBe(1);
+      expect(navigationTexte()).toContain('Fangkorb');
+      const handy = mitBreite(true);
+      expect(handy.navigationen).toBe(1);
+      expect(handy.unterleisteFrei).toBeTrue();
+    });
+
+    for (const url of ['/einladungen', '/search']) {
+      it(`zeigt anonym auf ${url} die Navigation weiter`, () => {
+        aufSeite(url, BESUCHER);
+        expect(mitBreite(false).navigationen).toBe(1);
+        const handy = mitBreite(true);
+        expect(handy.navigationen).toBe(1);
+        expect(handy.unterleisteFrei).toBeTrue();
+      });
+    }
+  });
+
   describe('Angemeldet', () => {
     beforeEach(() => starten(ANGEMELDET));
 

@@ -186,8 +186,9 @@ describe('EinladungComponent', () => {
     expect(nachname.getAttribute('autocomplete')).toBe('family-name');
     expect(vorname.getAttribute('aria-describedby')).toContain('name-hinweis');
     expect(nachname.getAttribute('aria-describedby')).toContain('name-hinweis');
-    expect(el().querySelector('#name-hinweis')?.textContent).toContain(
-      'Angezeigt als ‚Vorname N.‘',
+    // Mit Datenschutz-Tipp (07.12.2026), auch ohne Team im Link
+    expect(el().querySelector('#name-hinweis')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Angezeigt als ‚Vorname N.‘ Datenschutz-Tipp: Dein Name muss nicht echt sein. Er steht an deinen Beiträgen, sichtbar für Angemeldete.',
     );
     const labels = Array.from(el().querySelectorAll('mat-label')).map((l) => l.textContent?.trim());
     expect(labels).toEqual(jasmine.arrayContaining(['Vorname', 'Nachname', 'Mail-Adresse']));

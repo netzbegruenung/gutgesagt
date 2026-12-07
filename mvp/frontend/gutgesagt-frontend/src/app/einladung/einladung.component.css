@@ -157,6 +157,11 @@ form .email + button {
   background: var(--emoji-grund);
 }
 
+/* Ohne Konto: die Team-Frage im Formular, mit Abstand zu Mail und Fußnote und eigenem Rahmen (.team-kasten) */
+.team-frage-im-formular {
+  margin: 24px 0;
+}
+
 .team-bereich > .team-ueberschrift {
   margin: 0 0 10px;
 }

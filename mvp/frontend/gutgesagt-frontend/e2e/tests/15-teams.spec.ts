@@ -232,8 +232,15 @@ test.describe('Teams über Einladungslinks', () => {
     const stand = await ohneStack(page);
     await page.goto(`/einladung#${CODE}`);
 
-    const kasten = page.getByTestId('team-kasten');
-    await expect(kasten.getByRole('heading', { level: 2 })).toHaveText('Ins Team?');
+    // Ohne Konto: Kopf des Teams oben, die Frage im Formular unter den Feldern (07.12.2026)
+    const kasten = page.locator('app-einladung');
+    await expect(page.getByTestId('team-frage')).toHaveText('Ins Team?');
+    // Keine Navigation, nur das Logo
+    await expect(page.locator('app-hauptnavigation')).toHaveCount(0);
+    await expect(page.getByTestId('logo-startseite')).toBeVisible();
+    const vornameOben = (await page.getByLabel('Vorname').boundingBox())!.y;
+    const frageOben = (await page.getByTestId('team-frage').boundingBox())!.y;
+    expect(vornameOben).toBeLessThan(frageOben);
     await expect(kasten.getByTestId('team-name')).toHaveText(TEAM.name);
     await expect(kasten.getByTestId('team-nummer')).toHaveText(`Du wärst Nr. ${ANDERE + 1}`);
     // Motiv groß, Name als Alt-Text
@@ -312,7 +319,7 @@ test.describe('Teams über Einladungslinks', () => {
   test('neu einlösen mit „Nein“: keine Mitgliedschaft', async ({ page, bild }) => {
     const stand = await ohneStack(page);
     await page.goto(`/einladung#${CODE}`);
-    const kasten = page.getByTestId('team-kasten');
+    const kasten = page.locator('app-einladung');
     await kasten.getByRole('button', { name: KNOPF_NEIN }).click();
     await expect(page.getByTestId('team-gewaehlt')).toContainText('ohne Team. Wir speichern nichts dazu.');
     await formularAusfuellen(page);
@@ -416,7 +423,8 @@ test.describe('Teams über Einladungslinks', () => {
     const stand = await ohneStack(page, { art: 'gruppe' });
     await page.goto(`/einladung#${CODE}`);
 
-    const kasten = page.getByTestId('team-kasten');
+    // Ohne Konto steht die Frage im Formular, nicht im Team-Kopf
+    const kasten = page.locator('app-einladung');
     const satz = kasten.getByTestId('team-gruppe');
     await expect(satz).toHaveText(GRUPPE_SATZ);
     // direkt über der Frage: danach die Sätze vor den Knöpfen
