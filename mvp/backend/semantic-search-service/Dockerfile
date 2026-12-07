@@ -6,12 +6,13 @@ RUN apt-get update && apt-get install -y \
     g++ \
     && rm -rf /var/lib/apt/lists/*
 
-# Set working directory early
-WORKDIR /app
-
-# Install dependencies - adjusted path for mvp context
-COPY backend/semantic-search-service/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Kein WORKDIR vor den Modellen: In der CI ist SOURCE_DATE_EPOCH die Commit-Zeit (so steht
+# es als Erstellzeit im Image), und BuildKit gibt dem Ordner eines WORKDIR diese Zeit. Damit
+# aenderte sich der Cache-Schluessel ab WORKDIR mit jedem Commit, und pip und alle Modelle
+# luden bei jedem Build neu (Pipeline 2264, 04.12.: ueber 1 h). COPY und RUN haengen nicht
+# davon ab (docs/CI.md, "Images and releases"; scripts/tests/test_woodpecker_images.py).
+COPY backend/semantic-search-service/requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
 RUN pip install --no-cache-dir uvicorn[standard]
 
 # Pre-download the E5 multilingual model during build
@@ -40,6 +41,8 @@ RUN python -c "from transformers import AutoModelForSequenceClassification, Auto
 # Vorlade-Schritten, damit der Build die Modelle noch herunterladen kann (#578).
 # Ein neues Modell gehoert oben in einen Vorlade-Schritt (docs/CI.md, "Model cache").
 ENV HF_HUB_OFFLINE=1
+
+WORKDIR /app
 
 # Copy application code - adjusted path for mvp context
 COPY backend/semantic-search-service/app /app

@@ -11,7 +11,9 @@ bestanden (build.yaml wartet auf ci), Integrationstests eingeschlossen.
   rot, main schon weiter) laeuft alles wie bisher. Endet immer mit 0: Ein Fehler hier darf
   nur die Abkuerzung kosten, nie den Testlauf.
 - ``quelle`` (release.yaml): schreibt je Backend-Image ein Dockerfile nach ``.release/``.
-  Traegt ``:main`` den Commit, nur ``FROM <image>@<digest>``: Das Release besteht aus
+  Baut build.yaml den Commit noch, wartet es wie ``pruefen`` darauf, mit eigener Frist:
+  ``pruefen`` kann aufgegeben haben, waehrend das langsamste Image (Semantic Search) noch
+  baut. Traegt ``:main`` den Commit, nur ``FROM <image>@<digest>``: Das Release besteht aus
   denselben Schichten wie das getestete main-Image, der Build dauert Sekunden und legt nur
   Konfiguration und Manifest neu ab. Sonst eine Kopie des echten Dockerfiles, also der volle
   Build wie bisher. Das Frontend baut immer neu (Version im Footer, APP_VERSION).
@@ -57,6 +59,13 @@ LABEL = "org.opencontainers.image.revision"
 WARTEN_NACH_COMMIT = 40 * 60
 WARTEN_HOECHSTENS = 25 * 60
 TAKT = 30
+# image-quelle laeuft erst nach ci, also oft nach Ablauf der Frist von pruefen. Semantic
+# Search baut auf main am laengsten (Modelle; ohne Cache ueber 1 h, Pipeline 2264, 04.12.);
+# ein voller Build daneben teilt sich mit ihm den Runner (Verdacht bei v0.9.14, Pipeline
+# 2066: rot, beim Neustart gruen). Daher eigene Fristen: hoechstens 30 min Warten, und nur
+# bis 90 min nach dem Commit (main danach rot oder abgebrochen).
+QUELLE_WARTEN_NACH_COMMIT = 90 * 60
+QUELLE_WARTEN_HOECHSTENS = 30 * 60
 
 _INDEX = (
     "application/vnd.oci.image.index.v1+json",
@@ -116,16 +125,17 @@ def main_image(image):
     return digest, labels.get(LABEL)
 
 
-def main_commits(lesen=main_image):
-    """Commit je ``:main``-Image; None, wenn die Registry es nicht hergibt."""
-    commits = {}
-    for name, image in IMAGES.items():
+def main_staende(lesen=main_image, namen=tuple(IMAGES)):
+    """(Digest, Commit) je ``:main``-Image; (None, None), wenn die Registry es nicht hergibt."""
+    staende = {}
+    for name in namen:
+        image = IMAGES[name]
         try:
-            commits[name] = lesen(image)[1]
+            staende[name] = lesen(image)
         except Exception as fehler:  # Netz, Registry, Format: dann kein Beleg
             print(f"{image}:main nicht lesbar: {fehler}")
-            commits[name] = None
-    return commits
+            staende[name] = (None, None)
+    return staende
 
 
 def entscheiden(sha, commits, ist_vorfahr):
@@ -159,22 +169,36 @@ def commit_zeit(sha):
     return int(lauf.stdout.strip()) if lauf.returncode == 0 else None
 
 
-def pruefen(sha, lesen, ist_vorfahr, jetzt, schlafen, zeit_des_commits):
-    """Wahr, wenn ein ``:main``-Image ``sha`` traegt, ci auf main also gruen war."""
-    beginn = jetzt()
-    frist = beginn + WARTEN_HOECHSTENS
-    if zeit_des_commits is not None:
-        frist = min(frist, zeit_des_commits + WARTEN_NACH_COMMIT)
+def warten(sha, namen, lesen, ist_vorfahr, jetzt, schlafen, frist):
+    """Liest ``:main`` der Images ``namen``, solange build.yaml ``sha`` noch bauen kann.
+
+    Endet, wenn alle ``sha`` tragen, keines mehr kommt (``entscheiden``) oder um ``frist``;
+    gibt den letzten Stand (Digest, Commit) je Image zurueck.
+    """
     while True:
-        commits = main_commits(lesen)
+        staende = main_staende(lesen, namen)
+        commits = {n: c for n, (_, c) in staende.items()}
         lage = entscheiden(sha, commits, ist_vorfahr)
         stand = ", ".join(f"{n} {(c or '?')[:12]}" for n, c in commits.items())
         print(f"main-Images: {stand}")
         if lage != "warten" or jetzt() >= frist:
-            break
+            return staende
         print(f"build.yaml fuer {sha[:12]} laeuft noch, naechster Blick in {TAKT} s")
         schlafen(TAKT)
-    return any(c == sha for c in commits.values())
+
+
+def frist_ab(jetzt, hoechstens, zeit_des_commits, nach_commit):
+    frist = jetzt + hoechstens
+    if zeit_des_commits is not None:
+        frist = min(frist, zeit_des_commits + nach_commit)
+    return frist
+
+
+def pruefen(sha, lesen, ist_vorfahr, jetzt, schlafen, zeit_des_commits):
+    """Wahr, wenn ein ``:main``-Image ``sha`` traegt, ci auf main also gruen war."""
+    frist = frist_ab(jetzt(), WARTEN_HOECHSTENS, zeit_des_commits, WARTEN_NACH_COMMIT)
+    staende = warten(sha, tuple(IMAGES), lesen, ist_vorfahr, jetzt, schlafen, frist)
+    return any(c == sha for _, c in staende.values())
 
 
 def befehl_pruefen():
@@ -227,6 +251,14 @@ def dockerfile(name, sha, lesen):
     return inhalt, f"{name}: :main traegt {(commit or '?')[:12]}, voller Build"
 
 
+def quelle(sha, lesen, ist_vorfahr, jetzt, schlafen, zeit_des_commits):
+    """(Digest, Commit) je Backend-Image, nachdem ein laufender main-Build fertig ist."""
+    frist = frist_ab(
+        jetzt(), QUELLE_WARTEN_HOECHSTENS, zeit_des_commits, QUELLE_WARTEN_NACH_COMMIT
+    )
+    return warten(sha, tuple(DOCKERFILES), lesen, ist_vorfahr, jetzt, schlafen, frist)
+
+
 def befehl_quelle():
     sha = os.environ.get("CI_COMMIT_SHA", "")
     if not _SHA.fullmatch(sha):
@@ -235,8 +267,17 @@ def befehl_quelle():
     if RELEASE_ORDNER.exists():
         shutil.rmtree(RELEASE_ORDNER)
     RELEASE_ORDNER.mkdir()
+    # Ein Fehler beim Warten kostet nur das Warten: dann liest dockerfile() einmal selbst
+    try:
+        staende = quelle(
+            sha, main_image, ist_vorfahr, time.time, time.sleep, commit_zeit(sha)
+        )
+    except Exception as fehler:
+        print(f"Warten auf main gescheitert ({fehler}), lese einmal.")
+        staende = {}
     for name in DOCKERFILES:
-        inhalt, zeile = dockerfile(name, sha, main_image)
+        lesen = (lambda image, s=staende[name]: s) if name in staende else main_image
+        inhalt, zeile = dockerfile(name, sha, lesen)
         (RELEASE_ORDNER / f"{name}.Dockerfile").write_text(inhalt, encoding="utf-8")
         print(zeile)
     return 0

@@ -14,6 +14,15 @@ when:
 
 depends_on: [ci]
 
+# Ganze Historie wie in ci.yaml: image-quelle wartet nur, solange :main einen Vorfahren des
+# Tag-Commits traegt (git merge-base), und der Standard-Klon holt nur den einen Commit.
+clone:
+  - name: clone
+    image: docker.io/woodpeckerci/plugin-git:2.10.1
+    settings:
+      partial: false
+      depth: 0
+
 steps:
   # Schreibt die Tags nach .image-tags (scripts/image_tags.py), die Build-Schritte lesen sie.
   - name: image-tags
@@ -23,7 +32,9 @@ steps:
       - python3 scripts/image_tags.py .image-tags
 
   # Schreibt .release/<image>.Dockerfile fuer die drei Backend-Images: FROM des main-Images,
-  # wenn :main diesen Commit traegt, sonst das echte Dockerfile (voller Build).
+  # wenn :main diesen Commit traegt, sonst das echte Dockerfile (voller Build). Baut main den
+  # Commit noch, wartet es darauf (hoechstens 30 min) statt voll daneben zu bauen (Verdacht
+  # bei v0.9.14, Pipeline 2066: rot, beim Neustart gruen).
   - name: image-quelle
     image: python:3.13-slim
     depends_on: []

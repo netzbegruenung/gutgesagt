@@ -15,7 +15,7 @@ import yaml
 
 import main_images
 import programme
-from main_images import dockerfile, entscheiden, pruefen
+from main_images import dockerfile, entscheiden, pruefen, quelle
 
 WURZEL = pathlib.Path(__file__).resolve().parents[2]
 PROTOKOLL = WURZEL / "scripts" / "ci-protokoll.sh"
@@ -139,6 +139,61 @@ class TestPruefen:
         assert not pruefen(SHA, lesen, nur_vorfahr, uhr.jetzt, uhr.schlafen, None)
 
 
+def lesen_je_image(folge):
+    """Liest je Durchgang den naechsten Stand {name: commit}; ein Durchgang beginnt bei bff."""
+    staende = iter(folge)
+    namen = {i: n for n, i in main_images.IMAGES.items()}
+
+    def lesen(image):
+        if image == main_images.IMAGES["bff"]:
+            lesen.stand = next(staende)
+        return DIGEST, lesen.stand[namen[image]]
+
+    return lesen
+
+
+class TestQuelle:
+    def test_wartet_auf_das_langsamste_backend_image(self):
+        # pruefen hat aufgegeben (Frist), weil Semantic Search auf main noch baute: das
+        # Release wartet, statt es voll daneben zu bauen (v0.9.14, Pipeline 2066)
+        uhr = Uhr()
+        halb = {**alle(SHA), "semantic-search": VORFAHR}
+        lesen = lesen_je_image([halb, halb, alle(SHA)])
+        staende = quelle(SHA, lesen, nur_vorfahr, uhr.jetzt, uhr.schlafen, uhr.zeit)
+        assert staende == dict.fromkeys(main_images.DOCKERFILES, (DIGEST, SHA))
+        assert uhr.schlaefe == 2
+
+    def test_frontend_zaehlt_nicht(self):
+        # Das Frontend baut das Release immer neu; ein spaeterer :main dort haelt nichts auf
+        uhr = Uhr()
+        lesen = lesen_je_image([{**alle(SHA), "frontend": VORFAHR}])
+        quelle(SHA, lesen, nur_vorfahr, uhr.jetzt, uhr.schlafen, None)
+        assert uhr.schlaefe == 0
+
+    def test_eigene_laengere_frist(self):
+        uhr = Uhr()
+        lesen = lesen_je_image([alle(VORFAHR)] * 1000)
+        staende = quelle(SHA, lesen, nur_vorfahr, uhr.jetzt, uhr.schlafen, None)
+        assert all(c == VORFAHR for _, c in staende.values())
+        gewartet = uhr.zeit - 1_000_000
+        assert main_images.WARTEN_HOECHSTENS < gewartet
+        assert gewartet <= main_images.QUELLE_WARTEN_HOECHSTENS + main_images.TAKT
+
+    def test_frist_ab_dem_commit(self):
+        uhr = Uhr()
+        alter_commit = uhr.zeit - main_images.QUELLE_WARTEN_NACH_COMMIT - 1
+        lesen = lesen_je_image([alle(VORFAHR)] * 10)
+        quelle(SHA, lesen, nur_vorfahr, uhr.jetzt, uhr.schlafen, alter_commit)
+        assert uhr.schlaefe == 0
+
+    def test_main_schon_weiter_wartet_nicht(self):
+        uhr = Uhr()
+        lesen = lesen_je_image([{**alle(SHA), "semantic-search": SPAETER}])
+        staende = quelle(SHA, lesen, nur_vorfahr, uhr.jetzt, uhr.schlafen, None)
+        assert staende["semantic-search"] == (DIGEST, SPAETER)
+        assert uhr.schlaefe == 0
+
+
 class TestDockerfile:
     def test_main_image_dieses_commits_wird_uebernommen(self):
         inhalt, zeile = dockerfile("bff", SHA, lambda image: (DIGEST, SHA))
@@ -226,6 +281,9 @@ class TestBefehle:
             "main_image",
             lambda image: (DIGEST, SHA if image == bff else VORFAHR),
         )
+        # main ist nicht Vorfahr: kein Warten, die anderen bauen voll
+        monkeypatch.setattr(main_images, "ist_vorfahr", lambda c, z: False)
+        monkeypatch.setattr(main_images, "commit_zeit", lambda sha: None)
         assert main_images.main(["quelle"]) == 0
         geschrieben = sorted(p.name for p in (tmp_path / ".release").iterdir())
         assert geschrieben == [
@@ -237,6 +295,45 @@ class TestBefehle:
         assert (tmp_path / ".release" / "postgres-app.Dockerfile").read_text() == (
             "# echt mvp/backend/postgres-app/Dockerfile\n"
         )
+
+    def test_quelle_wartet_auf_main(self, tmp_path, monkeypatch):
+        for pfad in main_images.DOCKERFILES.values():
+            ziel = tmp_path / pfad
+            ziel.parent.mkdir(parents=True, exist_ok=True)
+            ziel.write_text(f"# echt {pfad}\n")
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setenv("CI_COMMIT_SHA", SHA)
+        uhr = Uhr()
+        halb = {**alle(SHA), "semantic-search": VORFAHR}
+        monkeypatch.setattr(
+            main_images, "main_image", lesen_je_image([halb, alle(SHA)])
+        )
+        monkeypatch.setattr(main_images, "ist_vorfahr", nur_vorfahr)
+        monkeypatch.setattr(main_images, "commit_zeit", lambda sha: None)
+        monkeypatch.setattr(main_images.time, "time", uhr.jetzt)
+        monkeypatch.setattr(main_images.time, "sleep", uhr.schlafen)
+        assert main_images.main(["quelle"]) == 0
+        assert uhr.schlaefe == 1
+        for name in main_images.DOCKERFILES:
+            text = (tmp_path / ".release" / f"{name}.Dockerfile").read_text()
+            assert f"@{DIGEST}" in text, name
+
+    def test_quelle_fehler_beim_warten_liest_einmal(self, tmp_path, monkeypatch):
+        for pfad in main_images.DOCKERFILES.values():
+            ziel = tmp_path / pfad
+            ziel.parent.mkdir(parents=True, exist_ok=True)
+            ziel.write_text(f"# echt {pfad}\n")
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setenv("CI_COMMIT_SHA", SHA)
+
+        def kaputt(*argumente):
+            raise RuntimeError("unerwartet")
+
+        monkeypatch.setattr(main_images, "quelle", kaputt)
+        monkeypatch.setattr(main_images, "commit_zeit", lambda sha: None)
+        monkeypatch.setattr(main_images, "main_image", lambda image: (DIGEST, SHA))
+        assert main_images.main(["quelle"]) == 0
+        assert f"@{DIGEST}" in (tmp_path / ".release" / "bff.Dockerfile").read_text()
 
     def test_unbekannter_befehl(self):
         assert main_images.main(["bauen"]) == 2

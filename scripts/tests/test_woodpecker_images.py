@@ -107,6 +107,35 @@ def test_semantic_search_cache_aus_dem_main_image():
     assert schritt["cache_to"] == "type=inline"
 
 
+def test_semantic_search_kein_workdir_vor_den_modellen():
+    # In der CI ist SOURCE_DATE_EPOCH die Commit-Zeit; BuildKit gibt dem Ordner eines WORKDIR
+    # diese Zeit, der Cache-Schluessel aendert sich also je Commit. Davor stand WORKDIR /app,
+    # und pip und alle Modelle luden bei jedem Build neu (Pipeline 2264, 04.12.: ueber 1 h).
+    # COPY und RUN haengen nicht davon ab (lokal mit buildx 0.36 geprueft, 07.12.).
+    dockerfile = WURZEL / main_images.DOCKERFILES["semantic-search"]
+    zeilen = dockerfile.read_text().splitlines()
+    modelle = [
+        i
+        for i, z in enumerate(zeilen)
+        if "from_pretrained" in z or "SentenceTransformer(" in z
+    ]
+    befehle = [z.split()[0] for z in zeilen if z and not z[0].isspace()]
+    vor_den_modellen = [
+        z.split()[0] for z in zeilen[: max(modelle)] if z and not z[0].isspace()
+    ]
+    assert len(modelle) >= 3
+    assert "WORKDIR" not in vor_den_modellen
+    assert "WORKDIR" in befehle
+
+
+def test_release_klont_die_ganze_historie():
+    # image-quelle wartet nur auf main, wenn :main einen Vorfahren traegt (git merge-base);
+    # der Standard-Klon holt nur den Tag-Commit, dann fiele das Warten still weg
+    klon = RELEASE["clone"][0]
+    assert klon["image"] == CI["clone"][0]["image"]
+    assert klon["settings"] == {"partial": False, "depth": 0}
+
+
 def test_ein_plugin_image_mit_digest():
     images = {s["image"] for w in (BUILD, RELEASE) for s in build_schritte(w).values()}
     assert len(images) == 1
