@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from api.v1.einladungen import router as einladungen_router
 from dependencies import get_einladung_service
 from services.einladung_service import (
+    AenderungUngueltig,
     Einladung,
     UNVERAENDERT,
     EinladungUngueltig,
@@ -176,6 +177,54 @@ class TestVerwalten:
         service.aendern.assert_called_once_with(
             EINLADUNG.id, abgeschaltet=True, team=UNVERAENDERT
         )
+
+    def test_erlaubte_einloesungen_und_letzten_tag_aendern(self, client, service):
+        response = client.patch(
+            f"{BASIS}/{EINLADUNG.id}",
+            headers=ADMIN,
+            json={
+                "erlaubte_einloesungen": 80,
+                "gueltig_bis": IN_ZWEI_WOCHEN.isoformat(),
+            },
+        )
+
+        assert response.status_code == 200
+        service.aendern.assert_called_once_with(
+            EINLADUNG.id,
+            abgeschaltet=None,
+            team=UNVERAENDERT,
+            erlaubte_einloesungen=80,
+            gueltig_bis=IN_ZWEI_WOCHEN,
+        )
+
+    @pytest.mark.parametrize("zahl", [0, 1001])
+    def test_erlaubte_einloesungen_ausserhalb_des_rahmens(self, client, service, zahl):
+        response = client.patch(
+            f"{BASIS}/{EINLADUNG.id}",
+            headers=ADMIN,
+            json={"erlaubte_einloesungen": zahl},
+        )
+
+        assert response.status_code == 422
+        service.aendern.assert_not_called()
+
+    def test_grenze_des_service_kommt_als_422_mit_text(self, client, service):
+        service.aendern.side_effect = AenderungUngueltig("Schon 3-mal eingelöst")
+
+        response = client.patch(
+            f"{BASIS}/{EINLADUNG.id}",
+            headers=ADMIN,
+            json={"erlaubte_einloesungen": 2},
+        )
+
+        assert response.status_code == 422
+        assert response.json()["detail"] == "Schon 3-mal eingelöst"
+
+    def test_ohne_aenderung_wird_abgewiesen(self, client, service):
+        response = client.patch(f"{BASIS}/{EINLADUNG.id}", headers=ADMIN, json={})
+
+        assert response.status_code == 422
+        service.aendern.assert_not_called()
 
     def test_abschalten_unbekannt(self, client, service):
         service.aendern.return_value = None

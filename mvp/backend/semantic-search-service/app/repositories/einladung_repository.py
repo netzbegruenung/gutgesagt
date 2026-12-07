@@ -6,7 +6,7 @@ Was gespeichert wird und warum nicht mehr, steht in services/einladung_service.p
 
 import uuid
 from datetime import date
-from typing import List, Optional, Tuple
+from typing import Callable, List, Optional, Tuple
 
 from sqlalchemy import desc, select, update
 
@@ -108,6 +108,8 @@ class EinladungRepository:
     # Was aendern() setzen darf; Code, Notiz und Zaehler bleiben.
     AENDERBAR = (
         "abgeschaltet",
+        "erlaubte_einloesungen",
+        "gueltig_bis",
         "team_name",
         "team_motiv",
         "team_saison",
@@ -116,14 +118,26 @@ class EinladungRepository:
         "team_zustimmung_am",
     )
 
-    def aendern(self, einladung_id: uuid.UUID, **werte) -> Optional[EinladungZeile]:
+    def aendern(
+        self,
+        einladung_id: uuid.UUID,
+        pruefen: Optional[Callable[[EinladungZeile], None]] = None,
+        **werte,
+    ) -> Optional[EinladungZeile]:
+        """
+        ``pruefen`` sieht die Zeile vor dem Aendern und bricht mit einer Ausnahme ab. Die
+        Zeile ist dabei gesperrt (FOR UPDATE): Eine gleichzeitige Einloesung wartet, damit
+        die Grenze "nicht unter die schon eingeloesten" auch dann haelt.
+        """
         unbekannt = set(werte) - set(self.AENDERBAR)
         if unbekannt:
             raise ValueError(f"Not changeable: {sorted(unbekannt)}")
         with self.db.get_session() as session:
-            zeile = session.get(EinladungZeile, einladung_id)
+            zeile = session.get(EinladungZeile, einladung_id, with_for_update=True)
             if zeile is None:
                 return None
+            if pruefen is not None:
+                pruefen(zeile)
             for spalte, wert in werte.items():
                 setattr(zeile, spalte, wert)
             session.flush()

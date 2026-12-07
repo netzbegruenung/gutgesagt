@@ -21,6 +21,7 @@ from infrastructure.database.models import Base, EinladungZeile, SaisonZeile
 from repositories.einladung_repository import EinladungRepository
 from domain.interfaces.konten_im_realm import KontoErgebnis
 from services.einladung_service import (
+    AenderungUngueltig,
     EinladungService,
     EinladungUngueltig,
     EinladungZustand,
@@ -122,6 +123,35 @@ def test_abgeschaltet_und_abgelaufen_legen_kein_konto_an(neue_datenbank):
     # Am letzten Tag gilt sie noch.
     service.einloesen(einladung.code, "a@example.org", heute=LETZTER_TAG)
     assert konten.adressen == ["a@example.org"]
+
+
+def test_grenzen_nachtraeglich_aendern(neue_datenbank):
+    konten = KontenAttrappe()
+    service = _service(neue_datenbank, konten)
+    einladung = service.anlegen("Knapp", 1, LETZTER_TAG, heute=HEUTE)
+    service.einloesen(einladung.code, "a@example.org", heute=HEUTE)
+    assert service.alle()[0].zustand(HEUTE) is EinladungZustand.AUFGEBRAUCHT
+
+    neu = service.aendern(
+        einladung.id,
+        erlaubte_einloesungen=2,
+        gueltig_bis=date(2026, 12, 1),
+        heute=HEUTE,
+    )
+    assert (neu.erlaubte_einloesungen, neu.einloesungen) == (2, 1)
+    assert neu.zustand(date(2026, 11, 30)) is EinladungZustand.AKTIV
+    service.einloesen(einladung.code, "b@example.org", heute=date(2026, 11, 30))
+
+    # Unter die schon eingeloesten geht es nicht; die Zeile bleibt, wie sie war.
+    with pytest.raises(AenderungUngueltig):
+        service.aendern(einladung.id, erlaubte_einloesungen=1, heute=HEUTE)
+    assert service.alle()[0].erlaubte_einloesungen == 2
+
+    # Mehr als ein Jahr ab dem Anlegen nicht; gestern beendet sie sofort.
+    with pytest.raises(AenderungUngueltig):
+        service.aendern(einladung.id, gueltig_bis=date(2027, 11, 1), heute=HEUTE)
+    beendet = service.aendern(einladung.id, gueltig_bis=date(2026, 10, 29), heute=HEUTE)
+    assert beendet.zustand(HEUTE) is EinladungZustand.ABGELAUFEN
 
 
 def test_vorhandenes_konto_zaehlt_wie_ein_neues(neue_datenbank):

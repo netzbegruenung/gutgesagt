@@ -47,6 +47,7 @@ from domain.teams import (
 from domain.team_emoji import EMOJI_MOTIVE
 from services.anzeigename_service import angemeldet
 from services.einladung_service import (
+    AenderungUngueltig,
     EINLOESUNGEN_MAX,
     GUELTIG_TAGE_MAX,
     NOTIZ_MAX,
@@ -220,13 +221,23 @@ class EinladungAendernRequest(TeamFelder):
     """
     Alle Felder optional. Teamfelder wirken nur, wenn ``team_name`` im Request steht:
     ein Name setzt das Team, ``null`` nimmt es weg. Ohne ``team_name`` bleibt das Team.
+    Grenzen, die die gespeicherte Einladung brauchen (nicht unter die schon eingeloesten,
+    hoechstens GUELTIG_TAGE_MAX Tage ab dem Anlegen, letzter Tag nicht vor gestern),
+    prueft EinladungService.aendern und antwortet 422 mit Text.
     """
 
     abgeschaltet: Optional[bool] = None
+    erlaubte_einloesungen: Optional[int] = Field(None, ge=1, le=EINLOESUNGEN_MAX)
+    gueltig_bis: Optional[date] = None
 
     @model_validator(mode="after")
     def _etwas_aendern(self):
-        if self.abgeschaltet is None and "team_name" not in self.model_fields_set:
+        if (
+            self.abgeschaltet is None
+            and self.erlaubte_einloesungen is None
+            and self.gueltig_bis is None
+            and "team_name" not in self.model_fields_set
+        ):
             raise ValueError("Nichts zu aendern")
         return self
 
@@ -545,13 +556,24 @@ async def einladung_schalten(
     admin_user: str = Depends(require_admin),
     service: EinladungService = Depends(get_einladung_service),
 ):
-    """Abschalten oder wieder einschalten und/oder das Team setzen; der Zaehler bleibt."""
+    """
+    Abschalten oder wieder einschalten, das Team setzen, erlaubte Einloesungen oder den
+    letzten Tag aendern; der Zaehler bleibt.
+    """
     team = UNVERAENDERT
     if "team_name" in request.model_fields_set and service.teams_wirksam:
         team = request.team(service.teams)
-    einladung = service.aendern(
-        einladung_id, abgeschaltet=request.abgeschaltet, team=team
-    )
+    grenzen = {}
+    if request.erlaubte_einloesungen is not None:
+        grenzen["erlaubte_einloesungen"] = request.erlaubte_einloesungen
+    if request.gueltig_bis is not None:
+        grenzen["gueltig_bis"] = request.gueltig_bis
+    try:
+        einladung = service.aendern(
+            einladung_id, abgeschaltet=request.abgeschaltet, team=team, **grenzen
+        )
+    except AenderungUngueltig as fehler:
+        raise HTTPException(status_code=422, detail=fehler.antworttext)
     if einladung is None:
         raise HTTPException(status_code=404, detail="Invitation not found")
     return _antwort(service, einladung)

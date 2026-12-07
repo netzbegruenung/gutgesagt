@@ -180,6 +180,40 @@ td.text {
   flex: none;
 }
 
+/* Abschalten und Ändern nebeneinander, schmal untereinander */
+.aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Ändern unter der Zeile: Zahl, Tag und Knöpfe nebeneinander, schmal untereinander */
+.aendern {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 16px;
+  padding: 8px 0;
+}
+
+.aendern-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.aendern-fehler,
+.aendern-erklaerung {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.aendern-erklaerung {
+  font-size: 12px;
+}
+
 tr.inaktiv td {
   color: var(--text-leise);
 }
@@ -224,6 +258,12 @@ tr.inaktiv td {
   tr {
     padding: 8px 0;
     border-top: 1px solid var(--linie);
+  }
+
+  /* Das Ändern gehört zur Karte darüber */
+  tr.aendern-zeile {
+    border-top: none;
+    padding-top: 0;
   }
 
   td,

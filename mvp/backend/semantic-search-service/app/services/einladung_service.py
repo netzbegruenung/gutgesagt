@@ -30,9 +30,10 @@ import enum
 import secrets
 import uuid
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import List, Optional, Tuple
 
+from core.fehler import Validierungsfehler
 from core.logging import get_logger
 from domain.teams import TEAM_ART_ANLASS, TEAM_ART_GRUPPE
 from domain.interfaces.konten_im_realm import IKontenImRealm, KontoErgebnis
@@ -98,9 +99,17 @@ class OffenerTeamlink:
     plaetze: str
 
 
+class AenderungUngueltig(Validierungsfehler):
+    """Erlaubte Einloesungen oder letzter Tag ausserhalb der Grenzen; der Text sagt, warum."""
+
+
 class EinladungOhneTeam(Exception):
     """Die Einladung gehoert zu keinem Team (oder der Schalter teams wirkt nicht)."""
 
+
+LETZTER_TAG_VERGANGEN = (
+    "Der letzte Tag darf nicht in der Vergangenheit liegen. Zum Beenden: Jetzt beenden."
+)
 
 # Fuer aendern(): Team nicht anfassen.
 UNVERAENDERT = object()
@@ -239,17 +248,53 @@ class EinladungService:
         einladung_id: uuid.UUID,
         abgeschaltet: Optional[bool] = None,
         team=UNVERAENDERT,
+        erlaubte_einloesungen: Optional[int] = None,
+        gueltig_bis: Optional[date] = None,
+        heute: Optional[date] = None,
     ) -> Optional[Einladung]:
         """
-        Ab- oder einschalten und/oder das Team setzen (``None`` nimmt es weg). Der
-        Zaehler bleibt; vorhandene Mitgliedschaften behalten ihre Kopie des Teams.
-        Ohne wirksamen Schalter teams bleibt das Team unveraendert.
+        Ab- oder einschalten, das Team setzen (``None`` nimmt es weg), die Zahl erlaubter
+        Einloesungen oder den letzten Tag aendern. Der Zaehler bleibt; vorhandene
+        Mitgliedschaften behalten ihre Kopie des Teams. Ohne wirksamen Schalter teams
+        bleibt das Team unveraendert.
+
+        Grenzen (AenderungUngueltig): nicht weniger erlaubte Einloesungen als schon
+        eingeloest; der letzte Tag nicht vor gestern (gestern beendet die Einladung
+        sofort) und hoechstens GUELTIG_TAGE_MAX Tage nach dem Anlegen, wie beim Anlegen.
         """
+        heute = heute or heute_utc()
         werte: dict = {}
         if abgeschaltet is not None:
             werte["abgeschaltet"] = abgeschaltet
         if team is not UNVERAENDERT and self.teams_wirksam:
             werte.update(_team_spalten(team))
+        if erlaubte_einloesungen is not None:
+            werte["erlaubte_einloesungen"] = erlaubte_einloesungen
+        if gueltig_bis is not None:
+            if gueltig_bis < heute - timedelta(days=1):
+                raise AenderungUngueltig(LETZTER_TAG_VERGANGEN)
+            werte["gueltig_bis"] = gueltig_bis
+
+        def pruefen(zeile) -> None:
+            if (
+                erlaubte_einloesungen is not None
+                and erlaubte_einloesungen < zeile.einloesungen
+            ):
+                raise AenderungUngueltig(
+                    f"Schon {zeile.einloesungen}-mal eingelöst: "
+                    f"so viele Einlösungen sind mindestens nötig."
+                )
+            if gueltig_bis is not None and gueltig_bis > zeile.angelegt_am + timedelta(
+                days=GUELTIG_TAGE_MAX
+            ):
+                raise AenderungUngueltig(
+                    f"Eine Einladung gilt höchstens {GUELTIG_TAGE_MAX} Tage ab dem "
+                    "Anlegen. Für länger bitte eine neue anlegen."
+                )
+
+        # Die Pruefung braucht die Zeile nur, wenn sich eine Grenze aendert.
+        if erlaubte_einloesungen is not None or gueltig_bis is not None:
+            werte["pruefen"] = pruefen
         zeile = self._repository.aendern(einladung_id, **werte)
         return Einladung.aus_zeile(zeile) if zeile is not None else None
 

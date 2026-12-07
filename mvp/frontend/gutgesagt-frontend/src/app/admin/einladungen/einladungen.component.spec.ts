@@ -106,6 +106,130 @@ describe('EinladungenComponent', () => {
     expect(el().querySelectorAll('[data-testid="einladung"]').length).toBe(1);
   });
 
+  describe('Ändern', () => {
+    /** Tag nach UTC plus n Tage, wie die Komponente rechnet. */
+    function tagIn(tage: number): string {
+      const d = new Date();
+      return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + tage)).toISOString().slice(0, 10);
+    }
+
+    const LAUFEND: Einladung = { ...GRUPPE, angelegt_am: tagIn(-10), gueltig_bis: tagIn(14) };
+
+    function oeffnen() {
+      (el().querySelector('[data-testid="aendern"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+    }
+
+    function speichern(): HTMLButtonElement {
+      return el().querySelector('[data-testid="aendern-speichern"]') as HTMLButtonElement;
+    }
+
+    it('öffnet unter der Zeile mit den heutigen Werten und schließt beim zweiten Klick', () => {
+      laden([LAUFEND]);
+      expect(el().querySelector('[data-testid="aendern-zeile"]')).toBeNull();
+
+      oeffnen();
+
+      expect(el().querySelector('[data-testid="aendern-zeile"]')).not.toBeNull();
+      expect(fixture.componentInstance.neueErlaubte).toBe(50);
+      expect(fixture.componentInstance.neuerTag).toBe(LAUFEND.gueltig_bis);
+      expect(el().querySelector('[data-testid="aendern"]')!.getAttribute('aria-expanded')).toBe('true');
+
+      oeffnen();
+      expect(el().querySelector('[data-testid="aendern-zeile"]')).toBeNull();
+    });
+
+    it('schickt nur, was sich geändert hat, und übernimmt die Antwort', () => {
+      laden([LAUFEND]);
+      oeffnen();
+      fixture.componentInstance.neueErlaubte = 80;
+      fixture.detectChanges();
+
+      speichern().click();
+
+      const anfrage = http.expectOne(`${URL}/e1`);
+      expect(anfrage.request.method).toBe('PATCH');
+      expect(anfrage.request.body).toEqual({ erlaubte_einloesungen: 80 });
+      anfrage.flush({ ...LAUFEND, erlaubte_einloesungen: 80 });
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="einladung"]')!.textContent).toContain('3 von 80');
+      expect(el().querySelector('[data-testid="aendern-zeile"]')).toBeNull();
+    });
+
+    it('verlängert eine abgelaufene Einladung, ohne die Zahl mitzuschicken', () => {
+      laden([{ ...GRUPPE, angelegt_am: tagIn(-30), gueltig_bis: tagIn(-5), zustand: 'abgelaufen' }]);
+      oeffnen();
+      fixture.componentInstance.neuerTag = tagIn(30);
+      fixture.detectChanges();
+
+      speichern().click();
+
+      expect(http.expectOne(`${URL}/e1`).request.body).toEqual({ gueltig_bis: tagIn(30) });
+    });
+
+    it('lässt die Zahl nicht unter die schon eingelösten sinken', () => {
+      laden([LAUFEND]);
+      oeffnen();
+      fixture.componentInstance.neueErlaubte = 2;
+      fixture.detectChanges();
+
+      expect(speichern().disabled).toBeTrue();
+      expect(el().querySelector('[data-testid="aendern-problem"]')!.textContent).toContain('Schon 3-mal eingelöst');
+      fixture.componentInstance.aendernSpeichern(LAUFEND);
+      http.expectNone(`${URL}/e1`);
+    });
+
+    it('lässt keinen Tag in der Vergangenheit und keinen über ein Jahr ab dem Anlegen zu', () => {
+      laden([LAUFEND]);
+      oeffnen();
+      const k = fixture.componentInstance;
+
+      k.neuerTag = tagIn(-1);
+      fixture.detectChanges();
+      expect(speichern().disabled).toBeTrue();
+      expect(el().textContent).toContain('nicht in der Vergangenheit');
+
+      k.neuerTag = tagIn(-10 + 367);
+      fixture.detectChanges();
+      expect(speichern().disabled).toBeTrue();
+      expect(el().textContent).toContain('ein Jahr ab dem Anlegen');
+
+      k.neuerTag = tagIn(-10 + 366);
+      fixture.detectChanges();
+      expect(speichern().disabled).toBeFalse();
+    });
+
+    it('„Jetzt beenden“ setzt den letzten Tag auf gestern', () => {
+      laden([LAUFEND]);
+      oeffnen();
+
+      (el().querySelector('[data-testid="beenden"]') as HTMLButtonElement).click();
+
+      const anfrage = http.expectOne(`${URL}/e1`);
+      expect(anfrage.request.body).toEqual({ gueltig_bis: tagIn(-1) });
+      anfrage.flush({ ...LAUFEND, gueltig_bis: tagIn(-1), zustand: 'abgelaufen' });
+      fixture.detectChanges();
+      expect(el().querySelector('[data-testid="einladung"]')!.textContent).toContain('Abgelaufen');
+    });
+
+    it('zeigt bei 422 den Text des Servers und lässt das Ändern offen', () => {
+      laden([LAUFEND]);
+      oeffnen();
+      fixture.componentInstance.neueErlaubte = 4;
+      fixture.detectChanges();
+
+      speichern().click();
+      http
+        .expectOne(`${URL}/e1`)
+        .flush({ detail: 'Schon 5-mal eingelöst: so viele Einlösungen sind mindestens nötig.' }, { status: 422, statusText: 'Unprocessable' });
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="aendern-fehler"]')!.textContent).toContain('Schon 5-mal eingelöst');
+      expect(el().querySelector('[data-testid="aendern-zeile"]')).not.toBeNull();
+    });
+  });
+
   it('warnt, wenn Einloesen nicht eingerichtet ist', () => {
     laden([GRUPPE], false);
 

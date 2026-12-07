@@ -15,6 +15,7 @@ import pytest
 
 from domain.interfaces.konten_im_realm import KontoErgebnis
 from services.einladung_service import (
+    AenderungUngueltig,
     Einladung,
     EinladungZustand,
     EinladungService,
@@ -199,3 +200,75 @@ class TestAbschalten:
         repository.aendern.return_value = None
 
         assert EinladungService(repository, None).schalten(uuid.uuid4(), True) is None
+
+
+class TestGrenzenAendern:
+    """Erlaubte Einloesungen und letzten Tag nachtraeglich aendern (Wunsch 28.11.)."""
+
+    def _pruefen(self, repository, zeile):
+        """Ruft die Pruefung, die der Service dem Repository mitgibt, mit ``zeile`` auf."""
+        _, kwargs = repository.aendern.call_args
+        kwargs["pruefen"](zeile)
+
+    def test_erlaubte_einloesungen_und_letzter_tag_gehen_ans_repository(
+        self, repository
+    ):
+        repository.aendern.return_value = _zeile(erlaubte_einloesungen=80)
+        service = EinladungService(repository, None)
+
+        einladung = service.aendern(
+            uuid.uuid4(),
+            erlaubte_einloesungen=80,
+            gueltig_bis=date(2026, 12, 24),
+            heute=HEUTE,
+        )
+
+        assert einladung.erlaubte_einloesungen == 80
+        _, kwargs = repository.aendern.call_args
+        assert kwargs["erlaubte_einloesungen"] == 80
+        assert kwargs["gueltig_bis"] == date(2026, 12, 24)
+        assert "abgeschaltet" not in kwargs
+        self._pruefen(repository, _zeile(einloesungen=3))
+
+    def test_genau_so_viele_wie_schon_eingeloest_geht(self, repository):
+        service = EinladungService(repository, None)
+
+        service.aendern(uuid.uuid4(), erlaubte_einloesungen=3, heute=HEUTE)
+
+        self._pruefen(repository, _zeile(einloesungen=3))
+
+    def test_nicht_weniger_als_schon_eingeloest(self, repository):
+        service = EinladungService(repository, None)
+
+        service.aendern(uuid.uuid4(), erlaubte_einloesungen=2, heute=HEUTE)
+
+        with pytest.raises(AenderungUngueltig, match="Schon 3-mal"):
+            self._pruefen(repository, _zeile(einloesungen=3))
+
+    def test_gestern_beendet_die_einladung(self, repository):
+        repository.aendern.return_value = _zeile(gueltig_bis=date(2026, 10, 29))
+        service = EinladungService(repository, None)
+
+        einladung = service.aendern(
+            uuid.uuid4(), gueltig_bis=date(2026, 10, 29), heute=HEUTE
+        )
+
+        assert einladung.zustand(HEUTE) is EinladungZustand.ABGELAUFEN
+
+    def test_vor_gestern_wird_abgewiesen(self, repository):
+        service = EinladungService(repository, None)
+
+        with pytest.raises(AenderungUngueltig, match="Vergangenheit"):
+            service.aendern(uuid.uuid4(), gueltig_bis=date(2026, 10, 28), heute=HEUTE)
+        repository.aendern.assert_not_called()
+
+    def test_hoechstens_ein_jahr_ab_dem_anlegen(self, repository):
+        service = EinladungService(repository, None)
+        angelegt = date(2026, 1, 10)
+
+        service.aendern(uuid.uuid4(), gueltig_bis=date(2027, 1, 11), heute=HEUTE)
+        self._pruefen(repository, _zeile(angelegt_am=angelegt))
+
+        service.aendern(uuid.uuid4(), gueltig_bis=date(2027, 1, 12), heute=HEUTE)
+        with pytest.raises(AenderungUngueltig, match="366 Tage"):
+            self._pruefen(repository, _zeile(angelegt_am=angelegt))
