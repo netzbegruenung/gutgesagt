@@ -67,6 +67,14 @@
     gap: 8px;
 }
 
+/* Die Vorschau „So moderieren wir“ ist ein Link (eigene Seite), sieht aber aus wie die Knöpfe daneben */
+a.rundgang-knopf {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    text-decoration: none;
+}
+
 /* Dunkelmodus: Kasten bleibt Schiefer (--kopf = --kopf), hervorgehoben wird
    er gelb über die Band-Tokens wie das Such-Band (Wunsch Sebastian 17.11.). Auf #18212a:
    Überschrift #e2e88a 12,5:1; Knopf: Schrift #121312 auf #e2e88a 14,3:1, Fläche zum

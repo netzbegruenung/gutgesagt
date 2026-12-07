@@ -44,20 +44,8 @@ for (const modus of ['light', 'dark'] as const) {
         expect(Math.abs(links - rechts)).toBeLessThanOrEqual(1);
       });
 
-      test('Beitragen: Rundgang-Band fluchtet mit Kopf und Kacheln', async ({ page }) => {
-        // Das Angebot erscheint nur, solange es nicht beantwortet ist.
-        await page.addInitScript(() => localStorage.removeItem('gutgesagt-mitmachen-angeboten'));
-        await page.goto('/contribute');
-        const band = page.locator('app-rundgang-band .band');
-        await expect(band).toBeVisible();
-        const kacheln = page.locator('.typ-zeilen');
-        const [kachelnLinks] = await kanten(kacheln.locator('.typ-zeile').first());
-        const kachelnRechts = Math.max(
-          ...(await Promise.all((await kacheln.locator('.typ-zeile').all()).map(async (z) => (await kanten(z))[1]))),
-        );
-        expect(await kanten(band)).toEqual(await kanten(page.locator('.header')));
-        expect(await kanten(band)).toEqual([kachelnLinks, kachelnRechts]);
-      });
+      // Das Band „Kurz zeigen, wie Beitragen geht?“ steht seit 07.12.2026 nur noch, solange ein
+      // Dialog den Rundgang Selbst beitragen zurückhält (er startet sonst von selbst); kein Kantentest mehr.
 
       test('Beitragen: erst die Kette in einer Reihe, darunter die Typen', async ({ page }) => {
         await page.goto('/contribute');

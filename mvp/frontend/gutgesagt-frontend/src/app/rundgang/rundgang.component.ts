@@ -13,12 +13,20 @@ import {
   untracked,
 } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
+import { MatIconModule } from '@angular/material/icon';
 import { RundgangService, RundgangStand } from './rundgang.service';
 import { RundgangSchritt, jeGeraet } from './rundgang-daten';
+import { rundgangTaste, schrittAnzeige, zielSelektoren, zielWaehlen } from './rundgang-logik';
 
 /** Wie lange ein Schritt auf sein Ziel wartet (Seite laden, Suche läuft), bevor er ohne Lichtkegel erscheint. */
 export const ZIEL_WARTEZEIT_MS = 6000;
 const ZIEL_TAKT_MS = 100;
+
+/** Lage eines Elements im Fenster als Text, zum Vergleichen. */
+function lage(el: HTMLElement | null): string {
+  const r = el?.getBoundingClientRect();
+  return r ? `${r.left},${r.top},${r.width},${r.height}` : '';
+}
 /** Abstand des Lichtkegels um das Ziel und der Sprechblase zum Rand. */
 const POLSTER = 8;
 const RAND = 12;
@@ -38,6 +46,25 @@ const KOPF_MOBIL = '(max-width: 959px)';
 const RUHIG = '(prefers-reduced-motion: reduce)';
 /** „Mehr“ in der Hauptnavigation (Kopf oder untere Leiste): Dort stehen Hilfe und Rundgänge. */
 const HILFE_WEG = 'app-hauptnavigation .mehr-knopf';
+
+/**
+ * Selektoren eines Schritts in Rangfolge; mit Ersatzschritt „ohne Treffer“ zählt dessen Ziel
+ * schon im ersten Rang: Es erscheint statt des Ziels, nicht als Notlösung danach.
+ */
+function raenge(schritt: RundgangSchritt): string[] {
+  const liste = [...zielSelektoren(schritt)];
+  if (schritt.ohneTreffer) liste[0] = `${liste[0]}, ${zielSelektoren(schritt.ohneTreffer).join(', ')}`;
+  return liste;
+}
+
+/** Das erste sichtbare Element über alle Ränge, ohne Wartezeit (nach dem Neuzeichnen der Seite). */
+function ersterTreffer(schritt: RundgangSchritt): HTMLElement | null {
+  for (const selektor of raenge(schritt)) {
+    const el = sichtbaresElement(selektor);
+    if (el) return el;
+  }
+  return null;
+}
 
 /** Liegt das Element in einem festen Rahmen (etwa der unteren Leiste)? Scrollen hilft dann nicht. */
 export function liegtFest(el: HTMLElement): boolean {
@@ -60,7 +87,7 @@ function passt(query: string): boolean {
 @Component({
   selector: 'app-rundgang',
   standalone: true,
-  imports: [A11yModule],
+  imports: [A11yModule, MatIconModule],
   templateUrl: './rundgang.component.html',
   styleUrls: ['./rundgang-knoepfe.css', './rundgang.component.css'],
 })
@@ -68,6 +95,11 @@ export class RundgangComponent implements OnDestroy {
   private readonly rundgang = inject(RundgangService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly zone = inject(NgZone);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  /** Elemente, die der Rundgang inert gesetzt hat; am Ende wieder frei. */
+  private gesperrt: HTMLElement[] = [];
+  /** Startete der Rundgang, ohne dass etwas den Fokus hatte (Autostart, Startlink)? */
+  private vonSelbst = false;
 
   @ViewChild('blase') blase?: ElementRef<HTMLElement>;
 
@@ -100,6 +132,7 @@ export class RundgangComponent implements OnDestroy {
    * Listener darüber ab.
    */
   private beobachter: ResizeObserver | null = null;
+  private einfuegungen: MutationObserver | null = null;
 
   constructor() {
     effect(() => {
@@ -116,6 +149,12 @@ export class RundgangComponent implements OnDestroy {
 
   get text(): string {
     return this.schritt ? jeGeraet(this.schritt.text, this.kopfMobil) : '';
+  }
+
+  /** „2/5“ sichtbar, „Schritt 2 von 5“ für Screenreader. */
+  get anzeige(): { kurz: string; lang: string } {
+    const s = this.stand();
+    return s ? schrittAnzeige(s.index, s.rundgang.schritte.length) : { kurz: '', lang: '' };
   }
 
   get letzter(): boolean {
@@ -138,20 +177,17 @@ export class RundgangComponent implements OnDestroy {
   @HostListener('document:keydown', ['$event'])
   taste(e: KeyboardEvent): void {
     if (!this.stand()) return;
-    if (e.key === 'Escape') {
+    const aktion = rundgangTaste(e.key);
+    if (aktion === 'ende') {
       e.preventDefault();
       this.beenden();
       return;
     }
     const inBlase = !!this.blase?.nativeElement.contains(document.activeElement);
-    if (!inBlase) return;
-    if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      this.weiter();
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      this.zurueck();
-    }
+    if (!inBlase || !aktion) return;
+    e.preventDefault();
+    if (aktion === 'weiter') this.weiter();
+    else this.zurueck();
   }
 
   @HostListener('window:resize')
@@ -166,11 +202,37 @@ export class RundgangComponent implements OnDestroy {
    * mehr; dann auf den Weg, über den man die Hilfe wieder öffnet.
    */
   private fokusZurueck(): void {
-    const ziel = this.vorher?.isConnected ? this.vorher : sichtbaresElement(HILFE_WEG);
+    // Nach einem Autostart hatte meist niemand den Fokus (body): dann auf den Seiteninhalt
+    const vorher = this.vorher?.isConnected && this.vorher !== document.body ? this.vorher : null;
+    const ziel = vorher ?? (this.vonSelbst ? document.getElementById('hauptinhalt') : sichtbaresElement(HILFE_WEG));
+    if (ziel && ziel.id === 'hauptinhalt' && !ziel.hasAttribute('tabindex')) ziel.setAttribute('tabindex', '-1');
     ziel?.focus();
   }
 
+  /**
+   * Die Seite hinter der Sprechblase wird inert: Weder Tab noch Screenreader erreichen sie (der
+   * Fokus bleibt ohnehin in der Blase, cdkTrapFocus). Gesperrt werden die Geschwister aller
+   * Vorfahren dieser Komponente bis zum body, so bleibt nur sie selbst offen.
+   */
+  private seiteSperren(): void {
+    if (this.gesperrt.length) return;
+    for (let el: HTMLElement | null = this.host.nativeElement; el && el !== document.body; el = el.parentElement) {
+      for (const geschwister of Array.from(el.parentElement?.children ?? [])) {
+        if (geschwister === el || !(geschwister instanceof HTMLElement) || geschwister.inert) continue;
+        if (geschwister.tagName === 'SCRIPT' || geschwister.tagName === 'STYLE') continue;
+        geschwister.inert = true;
+        this.gesperrt.push(geschwister);
+      }
+    }
+  }
+
+  private seiteFreigeben(): void {
+    for (const el of this.gesperrt) el.inert = false;
+    this.gesperrt = [];
+  }
+
   ngOnDestroy(): void {
+    this.seiteFreigeben();
     document.removeEventListener('scroll', this.beimScrollen, true);
     this.beobachten(null);
     this.platzFreigeben();
@@ -180,12 +242,29 @@ export class RundgangComponent implements OnDestroy {
   private beobachten(ziel: HTMLElement | null): void {
     this.beobachter?.disconnect();
     this.beobachter = null;
-    if (!ziel || typeof ResizeObserver === 'undefined') return;
+    this.einfuegungen?.disconnect();
+    this.einfuegungen = null;
+    if (!ziel) return;
     this.zone.runOutsideAngular(() => {
-      this.beobachter = new ResizeObserver(() => this.ausrichten());
-      this.beobachter.observe(ziel);
-      // Der Hauptinhalt, nicht body: body ist auf die Fensterhöhe festgelegt (styles.css)
-      this.beobachter.observe(document.getElementById('hauptinhalt') ?? document.body);
+      if (typeof ResizeObserver !== 'undefined') {
+        this.beobachter = new ResizeObserver(() => this.ausrichten());
+        this.beobachter.observe(ziel);
+        // Der Hauptinhalt, nicht body: body ist auf die Fensterhöhe festgelegt (styles.css)
+        this.beobachter.observe(document.getElementById('hauptinhalt') ?? document.body);
+      }
+      // Rückt etwas über dem Ziel nach (etwa die Zeile „Zu tun“ über der Moderation), ändert sich
+      // oft keine beobachtete Größe, nur die Lage: Neue oder entfernte Elemente lösen dann aus
+      if (typeof MutationObserver !== 'undefined') {
+        let vorher = lage(ziel);
+        this.einfuegungen = new MutationObserver(() => {
+          const jetzt = lage(this.ziel);
+          if (jetzt !== vorher) {
+            vorher = jetzt;
+            this.ausrichten();
+          }
+        });
+        this.einfuegungen.observe(document.getElementById('hauptinhalt') ?? document.body, { childList: true, subtree: true });
+      }
     });
   }
 
@@ -198,6 +277,7 @@ export class RundgangComponent implements OnDestroy {
       if (this.stand()) {
         this.stand.set(null);
         this.ziel = null;
+        this.seiteFreigeben();
         this.ansage.set('Rundgang beendet.');
         this.cdr.detectChanges();
         this.fokusZurueck();
@@ -208,13 +288,14 @@ export class RundgangComponent implements OnDestroy {
     if (!this.stand() && !this.vorher && document.activeElement instanceof HTMLElement) {
       this.vorher = document.activeElement;
     }
+    if (!this.stand()) this.vonSelbst = !this.vorher || this.vorher === document.body;
     this.ruhig = passt(RUHIG);
     this.kopfMobil = passt(KOPF_MOBIL);
     const schritt = s.rundgang.schritte[s.index];
     const sonst = schritt.ohneTreffer;
-    const ziel = await this.zielFinden(sonst ? `${schritt.ziel}, ${sonst.ziel}` : schritt.ziel, lauf);
+    const ziel = await this.zielFinden(schritt, lauf);
     if (lauf !== this.lauf) return; // inzwischen weitergeklickt
-    if (sonst && ziel && !ziel.matches(schritt.ziel)) {
+    if (sonst && ziel && !ziel.matches(zielSelektoren(schritt)[0])) {
       // Keine Treffer: Der Dienst setzt den Ersatzschritt, das zeigt diese Methode erneut
       this.rundgang.ohneTreffer();
       return;
@@ -229,23 +310,31 @@ export class RundgangComponent implements OnDestroy {
     this.ziel = ziel;
     this.beobachten(ziel);
     this.stand.set(s);
-    // Den Schritt liest der Screenreader beim Fokus der Blase (Name und Beschreibung);
-    // die Live-Region meldet nur das Ende, sonst kaeme alles doppelt.
+    // Den Schrittwechsel meldet die Statuszeile in der Blase; die Live-Region ausserhalb nur das Ende
     this.ansage.set('');
     this.cdr.detectChanges();
+    this.seiteSperren();
     if (ziel) this.insBild(ziel);
     this.ausrichten();
-    this.blase?.nativeElement.focus({ preventScroll: true });
+    // Beim ersten Schritt in die Blase; danach bleibt der Fokus, wo er ist (etwa auf „Weiter“),
+    // und die Statuszeile sagt den neuen Schritt an
+    const blase = this.blase?.nativeElement;
+    if (blase && !blase.contains(document.activeElement)) blase.focus({ preventScroll: true });
   }
 
-  /** Das erste sichtbare Element zum Selektor; wartet, solange die Seite lädt. */
-  private zielFinden(selektor: string, lauf: number): Promise<HTMLElement | null> {
+  /**
+   * Das Ziel des Schritts; wartet, solange die Seite lädt. Ein Ersatzziel gilt erst, wenn das
+   * bessere nach kurzer Zeit noch fehlt (rundgang-logik.ts, zielWaehlen).
+   */
+  private zielFinden(schritt: RundgangSchritt, lauf: number): Promise<HTMLElement | null> {
+    const liste = raenge(schritt);
     return new Promise((fertig) => {
       const start = Date.now();
       const suchen = () => {
         if (lauf !== this.lauf) return fertig(null);
-        const el = sichtbaresElement(selektor);
-        if (el || Date.now() - start >= ZIEL_WARTEZEIT_MS) return fertig(el);
+        const vergangen = Date.now() - start;
+        const el = zielWaehlen(liste.map((selektor) => sichtbaresElement(selektor)), vergangen);
+        if (el || vergangen >= ZIEL_WARTEZEIT_MS) return fertig(el ?? ersterTreffer(schritt));
         setTimeout(suchen, ZIEL_TAKT_MS);
       };
       suchen();
@@ -314,7 +403,7 @@ export class RundgangComponent implements OnDestroy {
 
     if (!this.ziel?.isConnected && this.schritt) {
       // Die Seite hat das Element neu gezeichnet (etwa nach dem Laden der Treffer)
-      this.ziel = sichtbaresElement(this.schritt.ziel);
+      this.ziel = ersterTreffer(this.schritt);
       this.beobachten(this.ziel);
       if (this.ziel) this.insBild(this.ziel);
       else this.spaeterAusrichten();

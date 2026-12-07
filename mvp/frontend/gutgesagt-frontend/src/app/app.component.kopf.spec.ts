@@ -181,8 +181,7 @@ describe('AppComponent - Desktop-Kopf', () => {
 
       await klickUndWarten(mehrKnopf());
       expect(menueTexte('.mehr-menue')).toEqual([
-        jasmine.stringContaining('Rundgang Antwort finden'),
-        jasmine.stringContaining('Rundgang Selbst beitragen'),
+        'Rundgänge',
         'Feedback',
         jasmine.stringMatching(/Dunkel anzeigen|Hell anzeigen/),
       ]);
@@ -391,8 +390,7 @@ describe('AppComponent - Desktop-Kopf', () => {
       expect(menueTexte('.mehr-menue')).toEqual([
         'Hier fehlt eine Antwort',
         'Hilfe',
-        jasmine.stringContaining('Rundgang Antwort finden'),
-        jasmine.stringContaining('Rundgang Selbst beitragen'),
+        'Rundgänge',
         'Feedback',
         jasmine.stringMatching(/Dunkel anzeigen|Hell anzeigen/),
       ]);

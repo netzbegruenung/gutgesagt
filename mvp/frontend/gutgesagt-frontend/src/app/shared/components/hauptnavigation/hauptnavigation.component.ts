@@ -22,9 +22,7 @@ import { filter } from 'rxjs/operators';
 import { AuthService } from '../../../auth/auth.service';
 import { NavigationService } from '../../../services/navigation.service';
 import { FarbschemaService } from '../../../services/farbschema.service';
-import { RundgangService } from '../../../rundgang/rundgang.service';
-import { RundgangId, rundgangBeschriftung } from '../../../rundgang/rundgang-daten';
-import { hilfeOeffnen } from '../../../help-dialog/help-dialog.component';
+import { HILFE_RUNDGAENGE, hilfeOeffnen } from '../../../help-dialog/help-dialog.component';
 import { feedbackDialogOeffnen } from '../../feedback/feedback-dialog.component';
 import { OffeneMeldungenZahlComponent } from '../offene-meldungen-zahl/offene-meldungen-zahl.component';
 import { MENUE_ICONS } from '../../fangkorb-texte';
@@ -148,7 +146,6 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   private readonly router = inject(Router);
   private readonly navigation = inject(NavigationService);
   private readonly dialog = inject(MatDialog);
-  private readonly rundgang = inject(RundgangService);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly farbschema = inject(FarbschemaService);
@@ -168,9 +165,6 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
 
   protected readonly ziele = NAV_ZIELE;
   protected readonly hierFehltPfad = ROUTES.HIER_FEHLT_EINE_ANTWORT;
-  protected readonly antwortFinden = rundgangBeschriftung('antwort-finden');
-  protected readonly selbstBeitragen = rundgangBeschriftung('mitmachen');
-  protected readonly selbstBeitragenOhneKonto = rundgangBeschriftung('mitmachen', false);
   protected readonly fangkorbZusatz = fangkorbZusatz;
 
   /** Pfad der aktuellen Seite, für aria-current und die Hervorhebung. */
@@ -248,8 +242,9 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
     feedbackDialogOeffnen(this.dialog);
   }
 
-  rundgangStarten(id: RundgangId): void {
-    void this.rundgang.starten(id);
+  /** Hilfe beim Abschnitt mit allen Rundgängen. */
+  rundgaenge(): void {
+    hilfeOeffnen(this.dialog, HILFE_RUNDGAENGE);
   }
 
   /**

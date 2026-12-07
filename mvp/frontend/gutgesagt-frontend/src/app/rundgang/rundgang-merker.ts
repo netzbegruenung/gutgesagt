@@ -8,6 +8,13 @@
 export const WILLKOMMEN_SCHLUESSEL = 'gutgesagt-willkommen-gesehen';
 export const MITMACHEN_SCHLUESSEL = 'gutgesagt-mitmachen-angeboten';
 /**
+ * Die Rundgänge, die beim ersten Öffnen ihres Bereichs von selbst starten (07.12.2026): je ein
+ * Vermerk, dass der Rundgang schon einmal kam. Wie die beiden oben ohne Angaben über die Person.
+ */
+export const FANGKORB_RUNDGANG_SCHLUESSEL = 'gutgesagt-rundgang-fangkorb-gesehen';
+export const FORTSCHRITT_RUNDGANG_SCHLUESSEL = 'gutgesagt-rundgang-fortschritt-gesehen';
+export const MODERATION_RUNDGANG_SCHLUESSEL = 'gutgesagt-rundgang-moderation-gesehen';
+/**
  * Hinweis „Gut gesagt als App“ auf iPhone und iPad ausgeblendet. Nur dort im Browser
  * geschrieben und nur bei HOME_HINWEIS_MERKER (§ 25 TDDDG).
  */

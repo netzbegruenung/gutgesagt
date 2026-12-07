@@ -144,10 +144,10 @@ describe('ContributeViewComponent', () => {
       expect(fixture.nativeElement.querySelector('.meine-aussagen-kachel')).toBeNull();
     });
 
-    it('traegt jedes Ziel des Rundgangs Selbst beitragen, das auf dieser Seite spielt', () => {
+    it('traegt das Ziel des Rundgangs Selbst beitragen, das auf dieser Seite spielt', () => {
       const ziele = RUNDGAENGE['mitmachen'].schritte.filter((s) => s.seite?.pfad === '/contribute').map((s) => s.ziel);
-      expect(ziele.length).toBe(4);
-      for (const ziel of ziele) {
+      expect(ziele).toEqual(['[data-rundgang="kommentar-schreiben"]']);
+      for (const ziel of ziele as string[]) {
         expect(fixture.nativeElement.querySelector(ziel)).withContext(ziel).not.toBeNull();
       }
     });

@@ -79,7 +79,7 @@
 
     <!-- Ohne Treffer: kein leerer Kasten, sondern Antworten, aehnliche Aussagen und "Oft gesucht" -->
     <section class="content-section" *ngIf="!hatTreffer">
-        <div class="unified-empty-state">
+        <div class="unified-empty-state" data-rundgang="keine-treffer">
             <p class="search-query-info" *ngIf="!passendeThemen.length; else zumThemaOben">Zu „{{searchQuery}}“ ist noch nichts drin. Die Sammlung wächst mit jedem Beitrag.</p>
             <ng-template #zumThemaOben>
                 <p class="search-query-info">Direkt zu „{{searchQuery}}“ ist noch nichts drin. Oben stehen Aussagen zum Thema.</p>
@@ -100,7 +100,7 @@
         </div>
     </section>
 
-    <div class="ergebnisse content-section" *ngIf="hatTreffer">
+    <div class="ergebnisse content-section" *ngIf="hatTreffer" data-rundgang="treffer">
 
         <!-- Eine kleine Zeile statt Kopfband (V3, Designrunde 17.11.): als welche Aussage die Suche
              verstanden wurde (#642, R40), "Nicht gemeint?" klappt die aehnlichen Aussagen aus

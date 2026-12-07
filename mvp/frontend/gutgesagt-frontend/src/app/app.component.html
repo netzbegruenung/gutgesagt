@@ -47,7 +47,7 @@
                 <div class="right-header-box" *ngIf="!ohneNavigation">
                     <app-hauptnavigation modus="kopf">
                         @if (userInfo?.isAuthenticated) {
-                            <button mat-raised-button class="dark-green-button beitragen-knopf" (click)="navigateToContributeView()"
+                            <button mat-raised-button class="dark-green-button beitragen-knopf" data-rundgang="beitragen" (click)="navigateToContributeView()"
                                     [matTooltip]="neuHinweis" [matTooltipDisabled]="!rundgang.beitragenNeu()">
                                 <mat-icon>add</mat-icon> <span class="beitragen-text">Beitragen</span>
                                 <!-- Neu-Punkt, bis Mitmachen beantwortet ist (#587); was er heisst,
@@ -58,7 +58,7 @@
                             </button>
                         } @else if (!aufAnmeldeseite) {
                             <!-- Anonym nur "Anmelden": kein "Nicht angemeldet", kein Avatar-Platzhalter (#599) -->
-                            <button mat-raised-button class="dark-green-button anmelden-knopf" (click)="login()">
+                            <button mat-raised-button class="dark-green-button anmelden-knopf" data-rundgang="anmelden" (click)="login()">
                                 Anmelden
                             </button>
                         }

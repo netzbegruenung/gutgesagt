@@ -10,7 +10,7 @@
       [value]="selectedStatus"
       (change)="onStatusFilterChange($event.value)"
       appearance="standard">
-      <mat-button-toggle value="pending">
+      <mat-button-toggle value="pending" data-rundgang="mod-offen">
         <mat-icon>pending</mat-icon>
         <span [matBadge]="offeneMeldungen || null" matBadgeOverlap="false" matBadgeColor="warn"
               [attr.aria-label]="offeneMeldungen ? 'Offen, ' + offeneMeldungen + ' Meldungen' : null">Offen</span>
@@ -27,7 +27,7 @@
         <mat-icon>list</mat-icon>
         Alle
       </mat-button-toggle>
-      <mat-button-toggle value="gesperrt">
+      <mat-button-toggle value="gesperrt" data-rundgang="mod-gesperrt">
         <mat-icon>block</mat-icon>
         <span [matBadge]="offeneWidersprueche || null" matBadgeOverlap="false" matBadgeColor="warn"
               [attr.aria-label]="offeneWidersprueche ? 'Gesperrt, ' + offeneWidersprueche + ' offene Widersprüche' : null">Gesperrt</span>
@@ -147,19 +147,19 @@
 
   <app-suchanfragen-freigeben [aktiv]="selectedStatus === 'suchanfragen'"></app-suchanfragen-freigeben>
 
-  <div *ngIf="selectedStatus !== 'gesperrt' && !laedtSelbst && !loading && !error && !sitzungAbgelaufen && reports.length === 0" class="empty-state">
+  <div *ngIf="selectedStatus !== 'gesperrt' && !laedtSelbst && !loading && !error && !sitzungAbgelaufen && reports.length === 0" class="empty-state" data-rundgang="mod-liste">
     <mat-icon class="large-icon">check_circle</mat-icon>
     <h2>Keine Meldungen</h2>
     <p>In dieser Ansicht gibt es keine Meldungen.</p>
   </div>
 
-  <div *ngIf="selectedStatus !== 'gesperrt' && !laedtSelbst && !loading && !error && reports.length > 0" class="reports-table">
+  <div *ngIf="selectedStatus !== 'gesperrt' && !laedtSelbst && !loading && !error && reports.length > 0" class="reports-table" data-rundgang="mod-liste">
     <table mat-table [dataSource]="reports" [trackBy]="nachId" class="mat-elevation-z2" multiTemplateDataRows>
       <!-- Expand Column -->
       <ng-container matColumnDef="expand">
         <th mat-header-cell *matHeaderCellDef></th>
         <td mat-cell *matCellDef="let report">
-          <button mat-icon-button type="button" (click)="toggleExpand(report); $event.stopPropagation()"
+          <button mat-icon-button type="button" data-rundgang="mod-aufklappen" (click)="toggleExpand(report); $event.stopPropagation()"
                   [attr.aria-label]="isExpanded(report) ? 'Beitrag zuklappen' : 'Beitrag aufklappen'"
                   [attr.aria-expanded]="isExpanded(report)">
             <mat-icon>{{ isExpanded(report) ? 'expand_less' : 'expand_more' }}</mat-icon>
@@ -251,6 +251,7 @@
               mat-raised-button
               [disabled]="istErledigt(report)" disabledInteractive
               color="warn"
+              data-rundgang="mod-sperren"
               (click)="sperren(report); $event.stopPropagation()"
               matTooltip="Beitrag aus Suche und Ansicht nehmen">
               <mat-icon>block</mat-icon>
@@ -292,6 +293,7 @@
               *ngIf="report.status === 'pending' && !istGesperrt(report)"
               mat-stroked-button
               [disabled]="istErledigt(report)" disabledInteractive
+              data-rundgang="mod-abweisen"
               (click)="dismissReport(report); $event.stopPropagation()"
               matTooltip="Meldung abweisen, Beitrag bleibt sichtbar">
               <mat-icon>close</mat-icon>

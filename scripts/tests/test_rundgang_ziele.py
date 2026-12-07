@@ -1,7 +1,9 @@
 """
 Jedes Ziel der Rundgaenge (rundgang-daten.ts) steht in der Komponente, auf deren Seite der
-Schritt laeuft (Sebastian 20.11.): Wer eine Klasse umbenennt oder einen Knopf entfernt,
-merkt hier, dass ein Rundgang-Schritt ins Leere zeigt. Der Rundgang findet ein fehlendes
+Schritt laeuft (Sebastian 20.11.): Wer einen Anker umbenennt oder einen Knopf entfernt,
+merkt hier, dass ein Rundgang-Schritt ins Leere zeigt. Seit 07.12.2026 sind die Ziele Anker
+`data-rundgang="name"` (in rundgang-daten.ts `anker('name')`); dass jeder Anker irgendwo steht
+und jeder genutzt wird, prueft test_rundgang_anker.py, hier geht es um die Seite. Der Rundgang findet ein fehlendes
 Ziel erst im Browser nicht, und kein Spec rendert alle Seiten.
 
 Statisch, ohne Browser: Von der Komponente der Route (`seite.pfad`, sonst der Rahmen
@@ -90,28 +92,52 @@ def _klassen(template: str) -> set[str]:
 def _routen_selektor(pfad: str, index: dict[str, str]) -> str:
     """Selektor der Komponente, die `pfad` zeigt (loadComponent in app.routes.ts)."""
     text = ROUTEN.read_text(encoding="utf-8")
-    treffer = re.search(
-        r"path:\s*'"
-        + re.escape(pfad.strip("/"))
-        + r"',\s*loadComponent:\s*\(\)\s*=>\s*import\('([^']+)'\)",
-        text,
-    )
+    # Kindrouten (admin/moderation) stehen nur mit ihrem letzten Teil da
+    for teil in (pfad.strip("/"), pfad.strip("/").split("/")[-1]):
+        treffer = re.search(
+            r"path:\s*'"
+            + re.escape(teil)
+            + r"',\s*loadComponent:\s*\(\)\s*=>\s*import\('([^']+)'\)",
+            text,
+        )
+        if treffer:
+            break
     assert treffer, f"Keine Route fuer {pfad} in app.routes.ts"
     ts = (ROUTEN.parent / (treffer.group(1) + ".ts")).read_text(encoding="utf-8")
     return re.search(r"selector:\s*'([^']+)'", ts).group(1)
 
 
+def _anker(template: str) -> set[str]:
+    """Anker im Template: data-rundgang="x" und Texte in einer Bindung [attr.data-rundgang]."""
+    template = _ohne_kommentare(template)
+    namen = set(re.findall(r'\bdata-rundgang="([a-z0-9-]+)"', template))
+    for ausdruck in re.findall(r'\[attr\.data-rundgang\]="([^"]*)"', template):
+        namen.update(re.findall(r"'([a-z0-9-]+)'", ausdruck))
+    return namen
+
+
+# Seite der Beispielsuche und Ziel der Hilfe, als Konstanten in rundgang-daten.ts
+KONSTANTEN = {
+    "BEISPIEL_TREFFER": "pfad: '/result'",
+}
+
+
 def _schritte() -> list[tuple[str, str, str | None]]:
-    """(Rundgang-Titel des Schritts, Ziel, Pfad oder None) aus RUNDGAENGE."""
+    """(Titel des Schritts, Anker, Pfad oder None) aus RUNDGAENGE, je Anker eine Zeile."""
     text = DATEN.read_text(encoding="utf-8")
+    hilfe = re.search(r"const ZUR_HILFE = `([^`]*)`", text).group(1)
     rundgaenge = text[text.index("export const RUNDGAENGE") :]
     schritte = []
     for block in re.split(r"\n\s*\{\n\s*titel:", rundgaenge)[1:]:
         titel = re.match(r"\s*'([^']+)'", block).group(1)
+        for name, ersatz in KONSTANTEN.items():
+            block = block.replace(f"seite: {name}", f"seite: {{ {ersatz} }}")
+        block = block.replace("ZUR_HILFE", hilfe)
         pfad = re.search(r"seite:\s*\{\s*pfad:\s*'([^']+)'", block)
-        # Auch das Ziel eines Ersatzschritts (ohneTreffer) im selben Block
-        for ziel in re.findall(r"ziel:\s*'([^']+)'", block):
-            schritte.append((titel, ziel, pfad.group(1) if pfad else None))
+        # Auch die Ziele eines Ersatzschritts (ohneTreffer) im selben Block
+        for ziel in re.findall(r"ziel:\s*(.+)", block):
+            for anker in re.findall(r"anker\('([a-z0-9-]+)'\)", ziel):
+                schritte.append((titel, anker, pfad.group(1) if pfad else None))
     return schritte
 
 
@@ -142,24 +168,27 @@ def _fehlt(ziel: str, baum: dict[str, str]) -> list[str]:
 
 def test_jeder_schritt_hat_ein_ziel():
     schritte = _schritte()
-    # Antwort finden (5) und Selbst beitragen (5): faellt die Zahl, liest der Test die Datei falsch
-    assert len(schritte) >= 10, schritte
-    # Jedes `ziel:` der Rundgaenge wurde gelesen; ein Ziel in doppelten Anfuehrungszeichen,
-    # als Konstante oder zusammengesetzt fiele sonst still heraus
+    # Fuenf Rundgaenge mit je fuenf Schritten, viele mit Ersatzzielen: faellt die Zahl, liest
+    # der Test die Datei falsch
+    assert len({titel for titel, _, _ in schritte}) >= 20, schritte
+    # Jedes `ziel:` der Rundgaenge nennt einen Anker; eines ohne fiele sonst still heraus
     text = DATEN.read_text(encoding="utf-8")
     rundgaenge = text[text.index("export const RUNDGAENGE") :]
-    assert len(schritte) == rundgaenge.count("ziel:"), "Ziel nicht als '…' lesbar"
+    ziele = re.findall(r"ziel:\s*(.+)", rundgaenge)
+    ohne = [z for z in ziele if "anker(" not in z and "ZUR_HILFE" not in z]
+    assert not ohne, f"Ziele ohne anker(): {ohne}"
 
 
 def test_jedes_ziel_steht_auf_seiner_seite():
     index = _komponenten()
     fehler = []
-    for titel, ziel, pfad in _schritte():
+    for titel, anker, pfad in _schritte():
         wurzel = _routen_selektor(pfad, index) if pfad else "app-root"
         baum = _baum(wurzel, index)
         # Kopf und Menue (app.component) stehen auf jeder Seite
         baum.update(_baum("app-root", index))
-        fehler += [f"{titel} ({pfad or 'Rahmen'}): {f}" for f in _fehlt(ziel, baum)]
+        if not any(anker in _anker(t) for t in baum.values()):
+            fehler.append(f"{titel} ({pfad or 'Rahmen'}): Anker {anker!r} fehlt")
     assert not fehler, "Rundgang-Ziele ohne Gegenstueck im Template:\n" + "\n".join(
         fehler
     )
@@ -170,6 +199,15 @@ def test_findet_ein_umbenanntes_ziel():
     index = _komponenten()
     baum = _baum("app-root", index)
     baum.update(_baum(_routen_selektor("/contribute", index), index))
+    alle = set().union(*(_anker(t) for t in baum.values()))
+    assert "kommentar-schreiben" in alle and "mehr" in alle
+    assert "mod-offen" not in alle  # steht nur auf der Moderation
+    assert _anker("<b [attr.data-rundgang]=\"x === 'a' ? 'eins' : null\"></b>") >= {
+        "eins"
+    }
+    assert _anker('<!-- <p data-rundgang="kommentar"> -->') == set()
+    mod = _baum(_routen_selektor("/admin/moderation", index), index)
+    assert "mod-offen" in set().union(*(_anker(t) for t in mod.values()))
     assert _fehlt(".beitraege-block", baum) == []
     # Auskommentierte Klassen zaehlen nicht
     assert ".nur-im-kommentar" not in _klassen('<!-- <p class="nur-im-kommentar"> -->')

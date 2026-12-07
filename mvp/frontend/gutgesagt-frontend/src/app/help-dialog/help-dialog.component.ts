@@ -17,6 +17,8 @@ import { Art9EinwilligungService } from '../services/art9-einwilligung.service';
 import { RundgangService } from '../rundgang/rundgang.service';
 import { AppInstallierenService } from '../rundgang/app-installieren.service';
 import { RundgangId, rundgangBeschriftung } from '../rundgang/rundgang-daten';
+import { mobilerKopf, rolleAus, rundgaengeFuer } from '../rundgang/rundgang-logik';
+import { ANSICHT_PARAM, MIT_KONTO_PFAD, MODERATION_ANSICHT, MODERATION_SCHRITTE, MODERATION_TITEL } from '../mit-konto/vorschau-schritte';
 import { SiegelComponent } from '../shared/components/siegel/siegel.component';
 import { FunktionenService } from '../services/funktionen.service';
 import { EINLADUNG_EINLOESEN, EINLADUNG_PFAD } from '../shared/einladung/einladung-weg';
@@ -27,6 +29,9 @@ import { EINLADUNG_EINLOESEN, EINLADUNG_PFAD } from '../shared/einladung/einladu
  * selbst nicht mehr; Adressen, die ihn noch tragen, wirken weiter.
  */
 export const HILFE_PARAM = 'hilfe';
+
+/** Abschnitt mit allen Rundgängen: Ziel von „Rundgänge“ unter „Mehr“ und des letzten Schritts jedes Rundgangs. */
+export const HILFE_RUNDGAENGE = 'rundgaenge';
 
 /** Abschnitt „Mitmachen“: wie man ein Konto bekommt (Ziel der Startseite für Abgemeldete). */
 export const HILFE_MITMACHEN = 'mitmachen';
@@ -73,10 +78,19 @@ export class HelpDialogComponent implements AfterViewInit {
   readonly keineGenerativeKi = KEINE_GENERATIVE_KI;
   readonly sucheMitSprachmodellen = SUCHE_MIT_SPRACHMODELLEN;
 
-  readonly antwortFinden = rundgangBeschriftung('antwort-finden');
-  readonly angemeldet = !!inject(AuthService).getUserInfo()?.isAuthenticated;
-  /** Ohne Konto: „Selbst beitragen (3 Bilder)“, die Bildergeschichte statt der echten Oberfläche. */
-  readonly selbstBeitragen = rundgangBeschriftung('mitmachen', this.angemeldet);
+  private readonly info = inject(AuthService).getUserInfo();
+  readonly angemeldet = !!this.info?.isAuthenticated;
+  /**
+   * Alle Rundgänge für diese Rolle mit Name und Schrittzahl (#644); ohne Konto ist „Selbst
+   * beitragen (3 Bilder)“ die Vorschau in Bildern statt der echten Oberfläche.
+   */
+  readonly rundgaenge = rundgaengeFuer(rolleAus(this.info)).map((id) => ({
+    id,
+    beschriftung: rundgangBeschriftung(id, this.angemeldet, mobilerKopf()),
+  }));
+  /** Ohne Konto: die Vorschau „So moderieren wir“ in Bildern (07.12.2026). */
+  readonly moderationVorschau = `${MODERATION_TITEL} (${MODERATION_SCHRITTE.length} Bilder)`;
+  readonly helpRundgaenge = HILFE_RUNDGAENGE;
 
   private readonly rundgang = inject(RundgangService);
   private readonly dialog = inject(MatDialog);
@@ -128,6 +142,16 @@ export class HelpDialogComponent implements AfterViewInit {
    */
   zuUeber(event: MouseEvent, fragment?: string): void {
     this.schliessenUndHin(event, '/about', fragment);
+  }
+
+  /** Vorschau „So moderieren wir“: wie zuUeber erst schliessen, dann auf /mit-konto. */
+  zurModerationsVorschau(event: MouseEvent): void {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    this.dialogRef.afterClosed().subscribe(
+      () => void this.router.navigate([MIT_KONTO_PFAD], { queryParams: { [ANSICHT_PARAM]: MODERATION_ANSICHT } }),
+    );
+    this.dialogRef.close();
   }
 
   /** „Einladung einlösen“ unter „Mitmachen“: wie zuUeber erst schliessen, dann auf /einladung. */

@@ -56,6 +56,7 @@
         mat-icon-button
         (click)="onContributeClick()"
         class="contribute-button"
+        data-rundgang="beitragen"
         [matTooltip]="neuHinweis"
         [matTooltipDisabled]="!beitragenNeu"
         aria-label="Beitragen">
@@ -65,7 +66,7 @@
     </ng-container>
     <ng-template #anmeldenKnopf>
       <!-- Auf der Anmeldeseite selbst nicht: Dort fuehrte der Knopf nur auf sich selbst -->
-      <button *ngIf="!aufAnmeldung" mat-button type="button" class="anmelden-knopf" (click)="login.emit()">Anmelden</button>
+      <button *ngIf="!aufAnmeldung" mat-button type="button" class="anmelden-knopf" data-rundgang="anmelden" (click)="login.emit()">Anmelden</button>
     </ng-template>
   </div>
 </div>

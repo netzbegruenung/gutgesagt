@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { ANMELDEN_KNOPF, MitKontoComponent, VORSCHAU_ETIKETT, VORSCHAU_SATZ, WEITER_SUCHEN } from './mit-konto.component';
-import { VORSCHAU_SCHRITTE } from './vorschau-schritte';
+import { BEISPIEL_ETIKETT, MODERATION_SCHRITTE, MODERATION_TITEL, VORSCHAU_SCHRITTE } from './vorschau-schritte';
 import { signal } from '@angular/core';
 import { FunktionenService } from '../services/funktionen.service';
 
@@ -129,6 +129,34 @@ describe('MitKontoComponent', () => {
       (seite.querySelector('.mk-zurueck') as HTMLButtonElement).click();
       fixture.detectChanges();
       expect(text(seite.querySelector('.mk-geschichte .mk-schritt-titel'))).toContain(VORSCHAU_SCHRITTE[0].titel);
+    });
+  });
+
+  describe('Vorschau „So moderieren wir“ (07.12.2026)', () => {
+    it('zeigt die Beispiele Bild für Bild, jedes als „Beispiel“ gekennzeichnet, ohne Anmelden', () => {
+      const seite = starten({ ansicht: 'moderation' });
+      expect(text(seite.querySelector('.mk-titel'))).toBe(MODERATION_TITEL);
+      expect(seite.querySelector('.mk-vorschau-satz')).toBeNull();
+      MODERATION_SCHRITTE.forEach((s, i) => {
+        expect(text(seite.querySelector('.mk-geschichte .mk-schritt-titel'))).toBe(`Schritt ${i + 1} von ${MODERATION_SCHRITTE.length}: ${s.titel}`);
+        expect(text(seite.querySelector('.mk-etikett'))).toBe(BEISPIEL_ETIKETT);
+        const bild = seite.querySelector('.mk-geschichte img') as HTMLImageElement;
+        expect(bild.alt).toBe(`${BEISPIEL_ETIKETT}: ${s.alt}`);
+        expect(bild.getAttribute('src')).toBe(s.bild);
+        expect(seite.querySelector('.mk-anmelden')).toBeNull();
+        (seite.querySelector('.mk-weiter') as HTMLButtonElement | null)?.click();
+        fixture.detectChanges();
+      });
+      expect(seite.querySelector('.mk-weiter')).toBeNull();
+      expect(text(seite.querySelector('.mk-ueber'))).toBe('Über Gut gesagt');
+      expect(seite.querySelector('.mk-weiter-suchen')).not.toBeNull();
+    });
+
+    it('hat höchstens fünf Bilder, alle mit eigener Datei unter vorschau/', () => {
+      starten({ ansicht: 'moderation' });
+      expect(MODERATION_SCHRITTE.length).toBeLessThanOrEqual(5);
+      expect(new Set(MODERATION_SCHRITTE.map((s) => s.bild)).size).toBe(MODERATION_SCHRITTE.length);
+      for (const s of MODERATION_SCHRITTE) expect(s.bild).toMatch(/^vorschau\/moderation-[a-z]+-v\d+\.webp$/);
     });
   });
 });
