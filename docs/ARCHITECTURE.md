@@ -625,8 +625,8 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
 
 #### Schalter nach dem Umbau (27.11.2026)
 
-Since the switch-over before v1.0.0 there are 4 packages and 7 single switches (8 since
-`team_live`, 28.11.2026)
+Since the switch-over before v1.0.0 there are 4 packages and 10 single switches (7 at the
+switch-over, then `team_live` 28.11.2026, `sortierrunde` 01.12.2026 and `gegenlesen_ton`, #897)
 (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an upper
 bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry); the admin page shows two groups, "Pakete" and "Einzelschalter". A package

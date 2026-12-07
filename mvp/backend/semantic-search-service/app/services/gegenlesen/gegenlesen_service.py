@@ -171,6 +171,8 @@ _ZITAT = re.compile(
     r"|(?<!\w)'[^'\n]+'(?!\w)"
 )
 _VERNEINT = {"kein", "nicht", "nie", "niemals", "niemand", "niemandem"}
+#: Verneinung direkt vor einem Wertungswort, auch gebeugt ("kein Idiot", "keine Spinnerin").
+_VERNEINT_DAVOR = _VERNEINT | {"keine", "keinen", "keinem", "keiner", "keines"}
 #: Größenwörter: nach einer Ziffer eine Einheit ("3 Prozent"), nach einem Zahlwort
 #: selbst eine Zahl ("zehn Prozent").
 _GROESSENWOERTER = r"Prozent|Million(?:en)?|Milliarden?|Mio\.?|Mrd\.?"
@@ -274,12 +276,17 @@ _DU = re.compile(r"\b(?:[Dd]u|[Dd]ich|[Dd]ir|[Dd]ein\w*)\b")
 #: Anteil trafen nur sachliche Texte, die Fragen stellen und gleich beantworten ("Wer
 #: ist das? Ist die Person krank? …" in zehn Sätzen). Eine einzelne Frage am Ende
 #: zählt nur, wenn davor weniger als FRAGE_AM_ENDE_AUSSAGEN Sätze etwas aussagen: Nach
-#: einem Argument ist sie eine echte Rückfrage ("Woher hast du die Zahl?").
+#: einem Argument, schon nach einem Satz, ist sie eine echte Rückfrage ("Die
+#: Förderung hilft. Woher hast du die Zahl?"; Kalibrierung im Ticket).
 FRAGEN_AB = 2
 FRAGEN_ANTEIL = 1 / 3
-FRAGE_AM_ENDE_AUSSAGEN = 2
+FRAGE_AM_ENDE_AUSSAGEN = 1
 #: Ein Fragezeichen, auch doppelt oder mit Ausrufezeichen ("?!", "??").
 _FRAGEZEICHEN = re.compile(r"\?[?!]*")
+#: Ein Fragezeichen am Ende eines Texts ("Wer soll das bezahlen?!").
+_FRAGE_AM_SCHLUSS = re.compile(r"\?[?!]*$")
+#: Links: Ihr "?" leitet Parameter ein und ist keine Frage ("bericht?jahr=2024").
+_LINK = re.compile(r"(?:https?://|www\.)\S+")
 #: Was am Ende eines Texts nach dem letzten Satzzeichen noch stehen darf: Emoji,
 #: Klammern, Anführungszeichen, Leerraum.
 _TEXT_SCHLUSS = re.compile(r"[^\w?.!]+$")
@@ -902,11 +909,12 @@ class GegenlesenService:
         self, text: str, text_doc, gleichgesinnte: bool
     ) -> Optional[Anmerkung]:
         # Nur der Text: Den Titel als Frage merkt titel_frage an. Fragen in
-        # Anführungszeichen zitieren, im Platzhalter fragt die Person selbst.
+        # Anführungszeichen zitieren, im Platzhalter fragt die Person selbst, im Link
+        # steht ein Parameter.
         if text_doc is None:
             return None
         ohne = text
-        for muster in (_KLAMMER, _ZITAT):
+        for muster in (_KLAMMER, _ZITAT, _LINK):
             ohne = muster.sub(lambda m: " " * len(m.group()), ohne)
         fragen: List[str] = []
         aussagen = 0
@@ -929,7 +937,7 @@ class GegenlesenService:
         elif (
             fragen
             and letzte_ist_frage
-            and _TEXT_SCHLUSS.sub("", ohne).endswith("?")
+            and _FRAGE_AM_SCHLUSS.search(_TEXT_SCHLUSS.sub("", ohne))
             and aussagen < FRAGE_AM_ENDE_AUSSAGEN
         ):
             anfang = "Der Text endet mit einer Frage."
@@ -965,6 +973,9 @@ class GegenlesenService:
                 continue
             for j, token in enumerate(woerter):
                 if not self._ist_wertung(token):
+                    continue
+                # "Du bist nicht dumm", "überhaupt nicht naiv": keine Wertung.
+                if j > 0 and woerter[j - 1].lower_ in _VERNEINT_DAVOR:
                     continue
                 naechstes = min(gegenueber, key=lambda i: abs(i - j))
                 if abs(naechstes - j) > URTEIL_ABSTAND:

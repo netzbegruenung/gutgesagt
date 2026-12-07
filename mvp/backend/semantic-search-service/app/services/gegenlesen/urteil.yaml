@@ -5,7 +5,8 @@
 # Ein Eintrag je Wort in der Grundform, kleingeschrieben. Gefunden werden auch
 # gebeugte Formen ("weltfremde", "peinlicher", "Idioten"); Steigerung mit Umlaut
 # steht als eigener Stamm da ("dümm" für "dümmer", "dümmste"). Nicht hinein gehören
-# Wörter mit harmloser zweiter Bedeutung ("gestört" wie "ich habe dich gestört", "krank").
+# Wörter mit harmloser zweiter Bedeutung ("gestört" wie "ich habe dich gestört", "krank",
+# "Troll" im Märchen, "Nazi" in der Geschichte: "Weißt du, was die Nazis taten?").
 # Eigenschaften
 - sexistisch
 - rassistisch
@@ -42,7 +43,5 @@
 - heuchler
 - sexist
 - rassist
-- nazi
-- troll
 - hetzer
 - lügner

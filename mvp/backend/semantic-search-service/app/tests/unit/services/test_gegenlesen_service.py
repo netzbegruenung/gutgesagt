@@ -1082,6 +1082,15 @@ class TestFragenStattArgument:
         frage = anmerkung(ergebnis, "fragen_statt_argument")
         assert frage.text.startswith("Der Text endet mit einer Frage.")
 
+    def test_frage_am_ende_mit_ausrufezeichen(self, mit_ton):
+        ergebnis = mit_ton.gegenlesen(
+            titel="Windräder schützen das Klima",
+            text="Wer soll das bezahlen?!",
+            aussage="",
+        )
+
+        assert "fragen_statt_argument" in arten(ergebnis)
+
     def test_frage_am_ende_mit_emoji(self, mit_ton):
         ergebnis = mit_ton.gegenlesen(
             titel="Windräder schützen das Klima",
@@ -1097,6 +1106,11 @@ class TestFragenStattArgument:
             # Sachliche Antwort mit echter Rückfrage am Ende
             "Die Pumpe spart im Altbau Geld. Das zeigt die Abrechnung nach zwei "
             "Wintern. Woher hast du deine Zahl?",
+            # Schon nach einem Satz Argument ist die Frage am Ende eine Rückfrage
+            "Fakt ist, die Förderung hilft. Hast du die Zahl?",
+            # Fragezeichen in Links leiten Parameter ein
+            "Quelle: https://amt.de/bericht?jahr=2024 zeigt es. Mehr unter "
+            "https://amt.de/daten?id=7 dort.",
             # Fragen, die der Text gleich beantwortet: weniger als ein Drittel der Sätze
             "Beim Hochwasser stellen sich zwei Fragen. Woher kommt das Wasser? Und "
             "warum steigt es so schnell? Der Regen fällt oft in wenigen Stunden. "
@@ -1176,6 +1190,12 @@ class TestUrteilUeberDasGegenueber:
             "Er schrieb: „Du bist so weltfremd.“ Darauf kam keine Antwort.",
             # Anderes Wort mit gleichem Anfang
             "Ich will dir die Dummheit der Planung nicht vorhalten.",
+            # Verneint
+            "Du bist nicht dumm, die Zahlen sind nur schwer zu finden.",
+            "Ich finde dich überhaupt nicht naiv.",
+            "Du bist kein Idiot, nur schlecht informiert.",
+            # Wort mit harmloser Bedeutung steht nicht in der Liste
+            "Kennst du den Troll aus dem Märchen?",
         ],
     )
     def test_trifft_nicht(self, mit_ton, text):
