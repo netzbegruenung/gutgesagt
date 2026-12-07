@@ -17,6 +17,7 @@ from services.gegenlesen.gegenlesen_service import (
     Sprachwerkzeuge,
     lade_parteistimme,
     lade_statt_sag_liste,
+    lade_urteil_liste,
 )
 
 pytestmark = [pytest.mark.unit]
@@ -1003,3 +1004,200 @@ class TestParteistimmeErweitert:
         )
 
         assert "parteistimme" not in arten(ergebnis)
+
+
+# --- Regeln zum Ton (#897, Schalter gegenlesen_ton) ----------------------------------
+
+
+@pytest.fixture(scope="module")
+def mit_ton():
+    return GegenlesenService(
+        statt_sag=lade_statt_sag_liste(),
+        werkzeuge=Sprachwerkzeuge(),
+        ton_an=lambda: True,
+    )
+
+
+#: Ein scharfer Beitrag wie der vom 30.11. (erfunden): rhetorische Fragen und ein
+#: Urteil über das Gegenüber, sonst ohne Anmerkung.
+SCHARF = (
+    "Ernsthaft, wer soll das glauben? Merkst du nicht, wie weltfremd du klingst? "
+    "Busse fahren hier jede Stunde."
+)
+
+
+class TestTonNurMitSchalter:
+    def test_ohne_schalter_keine_ton_regeln(self, service):
+        ergebnis = service.gegenlesen(titel="Busse helfen", text=SCHARF, aussage="")
+
+        assert "fragen_statt_argument" not in arten(ergebnis)
+        assert "urteil_gegenueber" not in arten(ergebnis)
+
+    def test_ton_explizit_geht_vor_dem_schalter(self, service, mit_ton):
+        an = service.gegenlesen(titel="Busse helfen", text=SCHARF, aussage="", ton=True)
+        aus = mit_ton.gegenlesen(
+            titel="Busse helfen", text=SCHARF, aussage="", ton=False
+        )
+
+        assert {"fragen_statt_argument", "urteil_gegenueber"} <= set(arten(an))
+        assert "urteil_gegenueber" not in arten(aus)
+
+    def test_schalter_nicht_lesbar_gilt_aus(self):
+        def kaputt():
+            raise RuntimeError("Datenbank weg")
+
+        dienst = GegenlesenService(
+            statt_sag={}, werkzeuge=Sprachwerkzeuge(), ton_an=kaputt
+        )
+
+        assert dienst.ton_an() is False
+
+    def test_scharfer_beitrag_verliert_drei(self, service, mit_ton):
+        ohne = service.gegenlesen(titel="Busse helfen", text=SCHARF, aussage="")
+        mit = mit_ton.gegenlesen(titel="Busse helfen", text=SCHARF, aussage="")
+
+        assert ohne.guete - mit.guete == 3
+
+
+class TestFragenStattArgument:
+    def test_zwei_fragen(self, mit_ton):
+        ergebnis = mit_ton.gegenlesen(
+            titel="Windräder schützen das Klima",
+            text="Wer soll das bezahlen? Und wo bleibt der Strom? Das sagt dir keiner.",
+            aussage="",
+        )
+
+        frage = anmerkung(ergebnis, "fragen_statt_argument")
+        assert frage.text.startswith("2 Fragen im Text.")
+        assert "Behauptung" in frage.text
+        assert frage.zaehlt is True
+
+    def test_frage_am_ende_ohne_argument(self, mit_ton):
+        ergebnis = mit_ton.gegenlesen(
+            titel="Windräder schützen das Klima",
+            text="Wer soll das denn bezahlen?",
+            aussage="",
+        )
+
+        frage = anmerkung(ergebnis, "fragen_statt_argument")
+        assert frage.text.startswith("Der Text endet mit einer Frage.")
+
+    def test_frage_am_ende_mit_emoji(self, mit_ton):
+        ergebnis = mit_ton.gegenlesen(
+            titel="Windräder schützen das Klima",
+            text="Wer soll das denn bezahlen? 🙄",
+            aussage="",
+        )
+
+        assert "fragen_statt_argument" in arten(ergebnis)
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # Sachliche Antwort mit echter Rückfrage am Ende
+            "Die Pumpe spart im Altbau Geld. Das zeigt die Abrechnung nach zwei "
+            "Wintern. Woher hast du deine Zahl?",
+            # Fragen, die der Text gleich beantwortet: weniger als ein Drittel der Sätze
+            "Beim Hochwasser stellen sich zwei Fragen. Woher kommt das Wasser? Und "
+            "warum steigt es so schnell? Der Regen fällt oft in wenigen Stunden. "
+            "Versiegelte Flächen lassen ihn nicht versickern. So rechnet es das "
+            "Landesamt vor. Darum braucht es mehr Auen.",
+            # Eine Frage mitten im Text
+            "Was kostet eine Wärmepumpe? Mit Förderung etwa so viel wie eine "
+            "Gasheizung. Im Betrieb ist sie günstiger.",
+            # Fragen im Zitat und im Platzhalter
+            "Viele fragen: „Wer soll das bezahlen?“ Die Förderung zahlt die Hälfte. "
+            "[Hier deine Frage?]",
+            # Keine Frage
+            "Die Förderung zahlt die Hälfte. Der Rest spart sich über die Jahre ein.",
+        ],
+    )
+    def test_trifft_sachliche_antworten_nicht(self, mit_ton, text):
+        ergebnis = mit_ton.gegenlesen(
+            titel="Wärmepumpe lohnt sich", text=text, aussage=""
+        )
+
+        assert "fragen_statt_argument" not in arten(ergebnis)
+
+    def test_nur_der_text_nicht_der_titel(self, mit_ton):
+        ergebnis = mit_ton.gegenlesen(
+            titel="Wer zahlt das?",
+            text="Die Förderung zahlt die Hälfte.",
+            aussage="",
+        )
+
+        assert "titel_frage" in arten(ergebnis)
+        assert "fragen_statt_argument" not in arten(ergebnis)
+
+    def test_gleichgesinnte_ohne_abzug(self, mit_ton):
+        text = "Wer soll das bezahlen? Und wo bleibt der Strom?"
+        mit = mit_ton.gegenlesen(
+            titel="Windräder helfen", text=text, aussage="", zweck="eigene_leute"
+        )
+        ohne = mit_ton.gegenlesen(
+            titel="Windräder helfen", text="Der Strom kommt vom Feld.", aussage=""
+        )
+
+        frage = anmerkung(mit, "fragen_statt_argument")
+        assert frage.zaehlt is False
+        assert "Gleichgesinnten passt" in frage.text
+        assert mit.guete == ohne.guete
+
+
+class TestUrteilUeberDasGegenueber:
+    @pytest.mark.parametrize(
+        "text, woerter",
+        [
+            ("Du bist so weltfremd.", ["Du", "weltfremd"]),
+            ("Wie peinlich bist du eigentlich.", ["du", "peinlich"]),
+            ("Das ist echt sexistisch von dir.", ["dir", "sexistisch"]),
+            ("Ich halte dich für einen Schwurbler.", ["dich", "Schwurbler"]),
+            ("Du redest wie die dümmsten Leute.", ["Du", "dümmsten"]),
+        ],
+    )
+    def test_du_nah_bei_wertungswort(self, mit_ton, text, woerter):
+        ergebnis = mit_ton.gegenlesen(titel="Busse helfen", text=text, aussage="")
+
+        urteil = anmerkung(ergebnis, "urteil_gegenueber")
+        assert urteil.woerter == woerter
+        assert "Kritisier die Aussage, nicht die Person." in urteil.text
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # Wertung ohne Gegenüber
+            "Die Debatte ist peinlich.",
+            # Gegenüber ohne Wertung
+            "Ich verstehe dich, der Bus fährt zu selten.",
+            # Zu weit auseinander
+            "Du hast recht, dass die Busse oft zu spät und dann auch noch dumm "
+            "geplant sind.",
+            # Im Zitat
+            "Er schrieb: „Du bist so weltfremd.“ Darauf kam keine Antwort.",
+            # Anderes Wort mit gleichem Anfang
+            "Ich will dir die Dummheit der Planung nicht vorhalten.",
+        ],
+    )
+    def test_trifft_nicht(self, mit_ton, text):
+        ergebnis = mit_ton.gegenlesen(titel="Busse helfen", text=text, aussage="")
+
+        assert "urteil_gegenueber" not in arten(ergebnis)
+
+    def test_auch_im_titel(self, mit_ton):
+        ergebnis = mit_ton.gegenlesen(titel="Du bist einfach naiv", text="", aussage="")
+
+        assert anmerkung(ergebnis, "urteil_gegenueber").stelle == "titel"
+
+    def test_gleichgesinnte_mit_abzug(self, mit_ton):
+        text = "Du bist so weltfremd."
+        mit = mit_ton.gegenlesen(
+            titel="Busse helfen", text=text, aussage="", zweck="eigene_leute"
+        )
+
+        assert anmerkung(mit, "urteil_gegenueber").zaehlt is True
+
+
+def test_urteil_liste_klein_und_ohne_doppelte():
+    roh = lade_urteil_liste()
+
+    assert roh and all(w == w.lower() and w.strip() == w for w in roh)

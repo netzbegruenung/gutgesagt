@@ -40,6 +40,7 @@ EINZEL_NAMEN = {
     "danke_ohne_konto",
     "k_ankuenfte",
     "sortierrunde",
+    "gegenlesen_ton",
 }
 HEIKEL = {
     "teams_oeffentlich",
@@ -159,8 +160,9 @@ def test_obergrenze_von_haus_aus_aus(name):
 
 def test_rechtlich_freigegeben_und_wartet_auf_recht():
     """Go 27.11.: freigegeben sind Pakete, team_quests und muster_stimmen, seit der
-    Jura-Akte 28.11. auch team_live, seit der Jura-Kurzpruefung 01.12. sortierrunde;
-    nur die fuenf heiklen warten auf Recht."""
+    Jura-Akte 28.11. auch team_live, seit der Jura-Kurzpruefung 01.12. sortierrunde,
+    dazu gegenlesen_ton ohne Rechtsfrage (#897); nur die fuenf heiklen warten auf Recht.
+    """
     dienst, _, _ = _dienst()
     stand = {s.name: s for s in dienst.stand(Settings())}
 
@@ -170,6 +172,7 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "muster_stimmen",
         "team_live",
         "sortierrunde",
+        "gegenlesen_ton",
     }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == HEIKEL
     for name in HEIKEL:
@@ -191,9 +194,11 @@ def test_danke_ohne_konto_nicht_einschalten():
     assert "Variante B" in hinweis
 
 
-def test_oeffentlich_alle_ausser_aufrufe_zaehlen():
+def test_oeffentlich_alle_ausser_aufrufe_zaehlen_und_gegenlesen_ton():
+    # gegenlesen_ton wirkt nur im Server (Gegenlesen, Guete); die App fragt ihn nicht.
     assert set(oeffentliche_schalter()) == (PAKET_NAMEN | EINZEL_NAMEN) - {
-        "aufrufe_zaehlen"
+        "aufrufe_zaehlen",
+        "gegenlesen_ton",
     }
 
 

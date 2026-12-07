@@ -15,7 +15,7 @@ import re
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, Iterable, List, Literal, Optional, Tuple
+from typing import Callable, Dict, FrozenSet, Iterable, List, Literal, Optional, Tuple
 
 import yaml
 
@@ -26,6 +26,7 @@ SPACY_MODELL = "de_core_news_sm"
 
 STATT_SAG_DATEI = Path(__file__).with_name("statt_sag.yaml")
 PARTEISTIMME_DATEI = Path(__file__).with_name("parteistimme.yaml")
+URTEIL_DATEI = Path(__file__).with_name("urteil.yaml")
 
 #: Ab so vielen Wörtern gilt ein Satz als lang ("etwa 12 bis 15", docs/VISION.md).
 SATZ_MAX_WOERTER = 15
@@ -79,6 +80,8 @@ Art = Literal[
     "erlebnis",
     "haeme",
     "floskel",
+    "fragen_statt_argument",
+    "urteil_gegenueber",
 ]
 #: Wo eine Anmerkung (zuerst) zutrifft.
 Stelle = Literal["titel", "text"]
@@ -95,6 +98,8 @@ Stelle = Literal["titel", "text"]
 #: schlechter steht als gar keine Herkunft. Die Floskel am Anfang und die übrigen sind
 #: Feinschliff und ziehen einen Punkt ab. Das Erlebnis wiegt null (ZAEHLT_NIE): Ein
 #: echtes Erlebnis ist erlaubt, als Platzhalter passt es für alle.
+#: Fragen statt Argument ist Feinschliff wie die Floskel; das Urteil über das
+#: Gegenüber trifft die Person und wiegt zwei wie die Häme (#897).
 GEWICHTE: Dict[Art, int] = {
     "verneinung": 3,
     "schluesselwoerter": 2,
@@ -111,6 +116,8 @@ GEWICHTE: Dict[Art, int] = {
     "erlebnis": 0,
     "haeme": 2,
     "floskel": 1,
+    "fragen_statt_argument": 1,
+    "urteil_gegenueber": 2,
 }
 #: Arten, deren Anmerkung nie von der Güte abzieht (Gewicht null). Auf der Karte sind
 #: sie kein Kriterium (guete_service.py).
@@ -118,6 +125,10 @@ ZAEHLT_NIE = frozenset(art for art, gewicht in GEWICHTE.items() if gewicht == 0)
 #: Der Zweck „Für Gleichgesinnte“ (Zweck.EIGENE_LEUTE in domain/models/commentary.py;
 #: hier als Text, damit der Dienst ohne das Datenmodell auskommt).
 ZWECK_EIGENE_LEUTE = "eigene_leute"
+#: Die Regeln zum Ton (#897): Sie gelten nur mit dem Schalter ``gegenlesen_ton``
+#: (services/schalter_service.py). Ist er aus, prüft weder das Formular noch die Karte
+#: sie, und die Karte meldet sie nicht als erfüllt (guete_service.py).
+TON_ARTEN: FrozenSet[str] = frozenset({"fragen_statt_argument", "urteil_gegenueber"})
 GUETE_MAX = 10
 GUETE_MIN = 1
 
@@ -258,6 +269,32 @@ _NUR_ZEICHEN = re.compile(r"^[\W_]*$")
 #: Die angesprochene Person: Bei "Für Gleichgesinnte" zählt Häme nur, wenn sie trifft.
 _DU = re.compile(r"\b(?:[Dd]u|[Dd]ich|[Dd]ir|[Dd]ein\w*)\b")
 
+#: Fragen statt Argument (#897): ab so vielen Fragen im Text, wenn sie mindestens
+#: diesen Anteil der Sätze ausmachen. Kalibriert an 754 vorhandenen Kommentaren: Ohne
+#: Anteil trafen nur sachliche Texte, die Fragen stellen und gleich beantworten ("Wer
+#: ist das? Ist die Person krank? …" in zehn Sätzen). Eine einzelne Frage am Ende
+#: zählt nur, wenn davor weniger als FRAGE_AM_ENDE_AUSSAGEN Sätze etwas aussagen: Nach
+#: einem Argument ist sie eine echte Rückfrage ("Woher hast du die Zahl?").
+FRAGEN_AB = 2
+FRAGEN_ANTEIL = 1 / 3
+FRAGE_AM_ENDE_AUSSAGEN = 2
+#: Ein Fragezeichen, auch doppelt oder mit Ausrufezeichen ("?!", "??").
+_FRAGEZEICHEN = re.compile(r"\?[?!]*")
+#: Was am Ende eines Texts nach dem letzten Satzzeichen noch stehen darf: Emoji,
+#: Klammern, Anführungszeichen, Leerraum.
+_TEXT_SCHLUSS = re.compile(r"[^\w?.!]+$")
+
+#: Urteil über das Gegenüber (#897): "du", "dir", "dich" höchstens so viele Wörter
+#: von einem Wertungswort (urteil.yaml) entfernt, im selben Satz.
+URTEIL_ABSTAND = 5
+_GEGENUEBER = {"du", "dir", "dich"}
+#: Endungen, mit denen ein Wort der Liste gebeugt dasteht ("weltfremde", "Idioten",
+#: "Spinnerin", "dümmste").
+_BEUGUNG = (
+    "", "e", "em", "en", "er", "es", "n", "s", "ste", "stem", "sten", "ster", "stes",
+    "in", "innen",
+)  # fmt: skip
+
 #: Floskel am Satzanfang: "Im Alltag zeigt sich, dass …". Nur mit "dass": "Im Alltag
 #: merkst du das an der Stromrechnung" ist ein Bild mit Inhalt.
 _FLOSKEL = re.compile(
@@ -310,6 +347,12 @@ def lade_parteistimme(datei: Path = PARTEISTIMME_DATEI) -> Parteistimme:
         ],
         folgen=[tuple(klein(e["folge"])) for e in eintraege if "folge" in e],
     )
+
+
+def lade_urteil_liste(datei: Path = URTEIL_DATEI) -> FrozenSet[str]:
+    """Die Wertungswörter für das Urteil über das Gegenüber, kleingeschrieben."""
+    eintraege = yaml.safe_load(datei.read_text(encoding="utf-8")) or []
+    return frozenset(str(e).strip().lower() for e in eintraege if str(e).strip())
 
 
 def lade_statt_sag_liste(
@@ -379,12 +422,25 @@ class GegenlesenService:
         statt_sag: Dict[str, Tuple[str, List[str]]],
         werkzeuge: Sprachwerkzeuge,
         parteistimme: Optional[Parteistimme] = None,
+        urteil: Optional[FrozenSet[str]] = None,
+        ton_an: Callable[[], bool] = lambda: False,
     ):
         self._statt_sag = statt_sag
         self._werkzeuge = werkzeuge
         self._parteistimme = (
             parteistimme if parteistimme is not None else lade_parteistimme()
         )
+        self._urteil = urteil if urteil is not None else lade_urteil_liste()
+        # Schalter gegenlesen_ton (#897); von Haus aus aus.
+        self._ton_an = ton_an
+
+    def ton_an(self) -> bool:
+        """Ob die Regeln zum Ton (TON_ARTEN) gerade gelten (Schalter gegenlesen_ton)."""
+        try:
+            return self._ton_an() is True
+        except Exception:
+            # Schalterstand nicht lesbar: wie aus, das Gegenlesen selbst scheitert nicht.
+            return False
 
     def gegenlesen(
         self,
@@ -395,6 +451,7 @@ class GegenlesenService:
         hat_herkunft: Optional[bool] = None,
         herkunft_ohne_fundstelle: bool = False,
         zweck: Optional[str] = None,
+        ton: Optional[bool] = None,
     ) -> Gegengelesen:
         # Ein Post-Titel beschreibt, statt zu behaupten: dort keine Verneinungsregel
         # und keine Regel zum Titel als Frage. ``hat_herkunft`` ist None, wenn das
@@ -403,7 +460,8 @@ class GegenlesenService:
         # ``herkunft_ohne_fundstelle``: Eingetragen ist nur eine Startseite oder ein
         # lokaler Pfad (das Formular prüft das, herkunftsangaben.ts); das zählt als
         # fehlende Herkunft. ``zweck`` "eigene_leute": Parteistimme ohne
-        # Abzug, Häme nur, wenn sie die Person trifft.
+        # Abzug, Häme nur, wenn sie die Person trifft, Fragen statt Argument ohne
+        # Abzug. ``ton``: die Regeln zum Ton (TON_ARTEN) prüfen; None fragt den Schalter.
         titel, text, aussage = (
             (titel or "").strip(),
             (text or "").strip(),
@@ -412,6 +470,8 @@ class GegenlesenService:
         if not titel and not text:
             return Gegengelesen(guete=None, anmerkungen=[])
         gleichgesinnte = zweck == ZWECK_EIGENE_LEUTE
+        if ton is None:
+            ton = self.ton_an()
         # Ohne Herkunftsfeld (Post, Bild) gibt es keine Fundstelle zu prüfen.
         herkunft_ohne_fundstelle = herkunft_ohne_fundstelle and hat_herkunft is not None
         if herkunft_ohne_fundstelle:
@@ -454,6 +514,12 @@ class GegenlesenService:
                 self._erlebnis(titel, text),
                 self._haeme(saetze, gleichgesinnte),
                 self._floskel(saetze),
+                (
+                    self._fragen_statt_argument(text, text_doc, gleichgesinnte)
+                    if ton
+                    else None
+                ),
+                self._urteil_gegenueber(saetze) if ton else None,
             )
             if a is not None
         ]
@@ -832,7 +898,102 @@ class GegenlesenService:
                 )
         return None
 
+    def _fragen_statt_argument(
+        self, text: str, text_doc, gleichgesinnte: bool
+    ) -> Optional[Anmerkung]:
+        # Nur der Text: Den Titel als Frage merkt titel_frage an. Fragen in
+        # Anführungszeichen zitieren, im Platzhalter fragt die Person selbst.
+        if text_doc is None:
+            return None
+        ohne = text
+        for muster in (_KLAMMER, _ZITAT):
+            ohne = muster.sub(lambda m: " " * len(m.group()), ohne)
+        fragen: List[str] = []
+        aussagen = 0
+        letzte_ist_frage = False
+        for satz in text_doc.sents:
+            stueck = ohne[satz.start_char : satz.end_char]
+            # Ein Satz nur aus Emoji oder ein ganzes Zitat sagt nichts Eigenes.
+            if not re.search(r"\w", stueck):
+                continue
+            letzte_ist_frage = bool(_FRAGEZEICHEN.search(stueck))
+            if letzte_ist_frage:
+                fragen.append(satz.text.strip())
+            else:
+                aussagen += 1
+        if (
+            len(fragen) >= FRAGEN_AB
+            and len(fragen) >= FRAGEN_ANTEIL * (len(fragen) + aussagen) - 1e-9
+        ):
+            anfang = f"{len(fragen)} Fragen im Text."
+        elif (
+            fragen
+            and letzte_ist_frage
+            and _TEXT_SCHLUSS.sub("", ohne).endswith("?")
+            and aussagen < FRAGE_AM_ENDE_AUSSAGEN
+        ):
+            anfang = "Der Text endet mit einer Frage."
+        else:
+            return None
+        if gleichgesinnte:
+            # Für die eigenen Leute darf eine Frage aufrütteln: kein Abzug.
+            return Anmerkung(
+                art="fragen_statt_argument",
+                stelle="text",
+                text=(
+                    f"{anfang} Unter Gleichgesinnten passt das; für fremde "
+                    "Kommentarspalten stell eine Behauptung auf, statt zu fragen."
+                ),
+                woerter=fragen,
+                zaehlt=False,
+            )
+        return Anmerkung(
+            art="fragen_statt_argument",
+            stelle="text",
+            text=(
+                f"{anfang} Wer mitliest, muss die Antwort selbst finden. Stell eine "
+                "Behauptung auf, statt zu fragen."
+            ),
+            woerter=fragen,
+        )
+
+    def _urteil_gegenueber(self, saetze) -> Optional[Anmerkung]:
+        for stelle, satz in saetze:
+            woerter = [t for t in _woerter(satz) if not _im_zitat(t)]
+            gegenueber = [i for i, t in enumerate(woerter) if t.lower_ in _GEGENUEBER]
+            if not gegenueber:
+                continue
+            for j, token in enumerate(woerter):
+                if not self._ist_wertung(token):
+                    continue
+                naechstes = min(gegenueber, key=lambda i: abs(i - j))
+                if abs(naechstes - j) > URTEIL_ABSTAND:
+                    continue
+                du = woerter[naechstes].text
+                vorne, hinten = (du, token.text) if naechstes < j else (token.text, du)
+                # Für Gleichgesinnte genauso: Das Urteil trifft immer die Person.
+                return Anmerkung(
+                    art="urteil_gegenueber",
+                    stelle=stelle,
+                    text=(
+                        f"Urteil über dein Gegenüber („{vorne} … {hinten}“). "
+                        "Kritisier die Aussage, nicht die Person."
+                    ),
+                    woerter=[woerter[naechstes].text, token.text],
+                )
+        return None
+
     # --- Hilfen --------------------------------------------------------------
+
+    def _ist_wertung(self, token) -> bool:
+        """Steht das Wort, auch gebeugt, in der Liste urteil.yaml?"""
+        wort = token.lower_
+        if token.lemma_.lower() in self._urteil:
+            return True
+        return any(
+            wort.startswith(stamm) and wort[len(stamm) :] in _BEUGUNG
+            for stamm in self._urteil
+        )
 
     def _wendungen(self, satz) -> List[str]:
         """Die Wendungen der Parteistimme in einem Satz, so wie sie dort stehen."""

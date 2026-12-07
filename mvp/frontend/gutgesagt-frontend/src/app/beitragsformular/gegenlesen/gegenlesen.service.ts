@@ -24,7 +24,10 @@ export interface Anmerkung {
     | 'herkunft_ohne_fundstelle'
     | 'erlebnis'
     | 'haeme'
-    | 'floskel';
+    | 'floskel'
+    // Regeln zum Ton (#897), nur mit dem Schalter gegenlesen_ton
+    | 'fragen_statt_argument'
+    | 'urteil_gegenueber';
   stelle: 'titel' | 'text';
   text: string;
   woerter: string[];
