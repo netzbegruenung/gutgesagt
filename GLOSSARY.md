@@ -558,6 +558,22 @@ _Avoid_: Tour, Onboarding, Tutorial
 Die Seite „Das erwartet dich mit Konto“ (/mit-konto) für Besucher: drei Bilder aus der angemeldeten Oberfläche mit je einem Satz (Einwerfen, Ausformulieren, Bewerten), darunter „Anmelden“ und „Erst mal weiter suchen“. Besucher landen dort statt auf der Anmeldung, wenn sie Einwerfen, Beitragen oder den Fangkorb öffnen; nach der Anmeldung geht es zum ursprünglichen Ziel. Angemeldete sehen sie nie. Dieselben drei Bilder und Sätze zeigt der Rundgang „Selbst beitragen“ für Besucher, eines nach dem anderen (Entscheidung 17.11.).
 _Avoid_: Teaser, Paywall
 
+**Demo-Modus**:
+Betriebsart einer eigenen Demo-Instanz unter eigener Adresse (Entscheidung Maintainer 07.12.2026, `docs/DEMO_MODUS.md`): Wer sie öffnet, wählt statt der Anmeldung eine Rolle und ist ohne Passwort als Demo-Person angemeldet; alle Inhalte sind erfunden, Mails landen nur im Postausgang (Demo), und jede Nacht wird der Datensatz zurückgesetzt. Sie startet nicht, solange etwas vom echten Login oder Mailversand eingerichtet ist (Startsperre). Anders als die Vorschau mit Konto zeigt sie die echte Oberfläche zum Ausprobieren, nicht Bilder.
+_Avoid_: Demo-Login, Testinstanz (das ist Test), Spielwiese
+
+**Demo-Person**:
+Eine erfundene Person im Demo-Modus, als die man nach der Rollenwahl angemeldet ist: in Stufe 1 eine für die Rolle „Mitglied“ und eine für die Rolle „Moderation“, die nur Meldungen, Sperren und die Vormoderation bearbeiten darf. Alle, die dieselbe Rolle wählen, teilen sich dieselbe Demo-Person. Sie trägt nie den Namen eines echten Menschen und hat keine zustellbare Mail-Adresse.
+_Avoid_: Testperson, Demo-Konto, Dummy
+
+**Demo-Pille**:
+Die ausklappbare Marke „● Demo ▾“ in der Kopfleiste, nur im Demo-Modus: aufgeklappt die Hinweise, dass alles erfunden ist, keine Mails hinausgehen und sich alle die Demo-Person teilen, dazu der Postausgang (Demo), der Rollenwechsel und der Weg zur echten Gut gesagt.
+_Avoid_: Demo-Banner, Demo-Badge
+
+**Postausgang (Demo)**:
+Die Seite im Demo-Modus mit den Mails, die Gut gesagt an die Demo-Personen geschickt hätte (Empfänger, Betreff, Text, Zeitpunkt), neueste oben, etwa die Bestätigung und die Entscheidung zu einer Meldung. Der nächtliche Reset leert sie mit.
+_Avoid_: Mail-Log, Demo-Mails
+
 **Neu-Punkt**:
 Der gelbe Punkt an „Beitragen“ im Kopf (Desktop und Handy): Er erscheint nach der Art.-9-Einwilligung und bleibt, bis die Person den Rundgang „Selbst beitragen“ beantwortet hat (gestartet oder abgelehnt, #587). Sein Tooltip sagt „Neu: so geht Beitragen“ (#644). Kein eigener Vermerk im Browser; er folgt dem Vermerk des Rundgangs.
 _Avoid_: Badge, Benachrichtigungspunkt

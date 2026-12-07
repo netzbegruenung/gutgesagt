@@ -26,6 +26,8 @@ eigenen PR (`CODING_STANDARDS.md`, Rechtstexte). Begriffe: [`GLOSSARY.md`](../GL
 
 - [`CI.md`](CI.md) – Woodpecker, Prüfschritte, Image-Registry
 - [`DEPLOYMENT.md`](DEPLOYMENT.md) – Test und Produktion, Releases, Migrationen, Logs
+- [`DEMO_MODUS.md`](DEMO_MODUS.md) – Spezifikation der Demo-Instanz (Rollenwahl, Startsperre,
+  Reset), Bau ab KW 51
 - [`KEYCLOAK_REALM.md`](KEYCLOAK_REALM.md), [`keycloak/`](keycloak/) – Realm „Gut gesagt“ und
   seine Vorlage (Tests lesen die JSON)
 
