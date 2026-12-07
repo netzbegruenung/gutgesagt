@@ -77,6 +77,13 @@ describe('OftGenutztComponent', () => {
     expect(fixture.nativeElement.textContent.trim()).toBe('');
   });
 
+  it('zeigt bei einer Antwort ohne Liste keinen Bereich und wirft nicht', () => {
+    expect(() => erstellen(of({} as OftGenutztAntwort))).not.toThrow();
+
+    expect(fixture.componentInstance.karten).toEqual([]);
+    expect(fixture.nativeElement.querySelector('section')).toBeNull();
+  });
+
   it('zeigt mobil eine Liste statt des Karussells', () => {
     mobil = true;
     erstellen(of({ results: beitraege() }));
