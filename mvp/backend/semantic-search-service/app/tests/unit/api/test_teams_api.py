@@ -1178,7 +1178,7 @@ class TestSaisonPerId:
             json={
                 "notiz": "BDK",
                 "erlaubte_einloesungen": 5,
-                "gueltig_bis": "2026-12-06",
+                "gueltig_bis": (heute_utc() + timedelta(days=14)).isoformat(),
                 "team_name": "BDK",
                 "team_motiv": "waage",
                 "team_saison": saison,
