@@ -66,6 +66,15 @@ TAKT = 30
 # bis 90 min nach dem Commit (main danach rot oder abgebrochen).
 QUELLE_WARTEN_NACH_COMMIT = 90 * 60
 QUELLE_WARTEN_HOECHSTENS = 30 * 60
+# Das Warten zaehlt zum Zeitlimit des release-Workflows (Woodpeckers Standard 60 min). Nach
+# der Frist folgt der volle Build: Mit Cache aus :main (gleiches requirements.txt und
+# Basis-Image) baut Semantic Search nur die Code-Schichten neu; dafuer sind hoechstens 25 min
+# angesetzt (Annahme, am ersten Release mit vollem Build zu belegen). Ohne Cache (requirements.txt
+# oder Basis-Image geaendert) laedt es die Modelle neu, das dauert allein ueber 1 h (Pipeline
+# 2264) und reisst das Limit mit oder ohne Warten: dann erst taggen, wenn build.yaml des
+# Merges auf main gruen ist (docs/CI.md, "Releases without a second test run").
+RELEASE_ZEITLIMIT = 60 * 60
+VOLLER_BUILD_MIT_CACHE = 25 * 60
 
 _INDEX = (
     "application/vnd.oci.image.index.v1+json",

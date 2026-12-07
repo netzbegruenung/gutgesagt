@@ -522,13 +522,19 @@ built the same commit. Now (Woodpecker 3.20.1):
   the tag, `APP_VERSION`). For BFF, semantic search and postgres-app, `image-quelle`
   (`scripts/main_images.py quelle`) writes `.release/<name>.Dockerfile`: only
   `FROM <image>@<digest of :main>` when `:main` carries the commit, otherwise a copy of the
-  real Dockerfile. Before that it waits like the check while one of the three `:main`
-  still carries an ancestor, every 30 s, at most 30 min and at most until 90 min after the
-  commit. The check may already have given up (one image with the commit is enough proof),
-  while semantic search, the slowest build, was still running on `main`; without the wait
-  the release built it in full next to it on the shared runner (suspected for v0.9.14,
-  pipeline 2066: red, green on restart). The ancestor test needs the history, so
-  `release.yaml` clones it in full like `ci.yaml`. The plugin builds from that file with the same context. A `FROM`-only
+  real Dockerfile. Before that it waits like the check while every one of the three `:main`
+  that does not carry the commit still carries an ancestor, every 30 s, at most 30 min and at
+  most until 90 min after the commit. The check may already have given up (one image with the
+  commit is enough proof), while semantic search, the slowest build, was still running on
+  `main`; without the wait the release built it in full next to it on the shared runner
+  (suspected for v0.9.14, pipeline 2066: red, green on restart). The wait counts towards the
+  60 min of the `release` workflow: 30 min plus up to 25 min for a full build that finds the
+  cache of `:main` (only the code layers are new; an assumption until the first release with
+  a full build shows it). With a changed `requirements.txt` or base image the full build
+  downloads the models again and takes over an hour by itself (pipeline 2264), with or
+  without the wait: then set the tag only once `build` of the merge on `main` is green.
+  The ancestor test needs the history, so `release.yaml` clones it in full like `ci.yaml`.
+  The plugin builds from that file with the same context. A `FROM`-only
   build is expected to check only that the layers exist and push a new config and manifest:
   tried locally on 26.11. with buildx 0.36 and the `docker-container` driver, which the plugin
   also uses (`docker buildx create` without `--driver`, `plugin/docker.go`), against a

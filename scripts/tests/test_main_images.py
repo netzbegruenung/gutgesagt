@@ -179,6 +179,15 @@ class TestQuelle:
         assert main_images.WARTEN_HOECHSTENS < gewartet
         assert gewartet <= main_images.QUELLE_WARTEN_HOECHSTENS + main_images.TAKT
 
+    def test_warten_und_voller_build_bleiben_unter_dem_zeitlimit(self):
+        # Nach der Frist folgt der volle Build im selben Workflow (Woodpecker, 60 min)
+        assert (
+            main_images.QUELLE_WARTEN_HOECHSTENS
+            + main_images.TAKT
+            + main_images.VOLLER_BUILD_MIT_CACHE
+            < main_images.RELEASE_ZEITLIMIT
+        )
+
     def test_frist_ab_dem_commit(self):
         uhr = Uhr()
         alter_commit = uhr.zeit - main_images.QUELLE_WARTEN_NACH_COMMIT - 1
