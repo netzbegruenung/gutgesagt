@@ -17,7 +17,9 @@
         (contribute)="navigateToContributeView()">
     </app-mobile-header>
 
-    <main id="hauptinhalt" class="main mat-elevation-z8" [class.mit-unterleiste]="isMobile || isTablet">
+    <!-- Ohne untere Leiste (anonym auf der Einladung) auch kein Platz dafür: kein leerer Streifen -->
+    <main id="hauptinhalt" class="main mat-elevation-z8" [class.mit-unterleiste]="isMobile || isTablet"
+          [class.ohne-unterleiste]="ohneNavigation">
         <!-- Kopf am Desktop: eine Zeile mit Marke, Zielen und Konto; der Seitentitel steht darunter -->
         <div class="component-box kopf-box" *ngIf="!isMobile && !isTablet">
             <div class="header">
@@ -41,7 +43,8 @@
                     Meine Beitraege, Fortschritt (seit 01.12.), [+ Beitragen], Mehr. Das Profilbild mit Namen oeffnet
                     nur noch das Konto.
                 -->
-                <div class="right-header-box">
+                <!-- Anonym auf der Einladung nur das Logo: keine Ziele, kein Anmelden (07.12.2026) -->
+                <div class="right-header-box" *ngIf="!ohneNavigation">
                     <app-hauptnavigation modus="kopf">
                         @if (userInfo?.isAuthenticated) {
                             <button mat-raised-button class="dark-green-button beitragen-knopf" (click)="navigateToContributeView()"
@@ -81,8 +84,8 @@
             Auf dem Start und Seiten ohne eigenen Titel nennt ihn nur der Screenreader.
         -->
         @if (!isMobile && !isTablet) {
-            <div class="seitenkopf" [class.seitenkopf--leer]="!showBackButton && titelNurVorgelesen">
-                @if (showBackButton) {
+            <div class="seitenkopf" [class.seitenkopf--leer]="(!showBackButton || ohneNavigation) && titelNurVorgelesen">
+                @if (showBackButton && !ohneNavigation) {
                     <button mat-icon-button (click)="zurueck()" class="mat-elevation-z1 back-button-header"
                             aria-label="Zurück">
                         <mat-icon>arrow_back</mat-icon>
@@ -101,8 +104,9 @@
         <app-footer></app-footer>
     </main>
 
-    <!-- Untere Leiste am Handy (Variante 3), ausserhalb von main: fest am unteren Rand -->
-    @if (isMobile || isTablet) {
+    <!-- Untere Leiste am Handy (Variante 3), ausserhalb von main: fest am unteren Rand.
+         Anonym auf der Einladung keine: Die Seite fuehrt zum Konto (07.12.2026). -->
+    @if ((isMobile || isTablet) && !ohneNavigation) {
         <app-hauptnavigation modus="leiste"></app-hauptnavigation>
     }
 </div>

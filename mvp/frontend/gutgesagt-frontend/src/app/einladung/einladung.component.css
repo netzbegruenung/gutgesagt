@@ -47,7 +47,7 @@ form .email + button {
   margin-top: 8px;
 }
 
-/* Teams: Kopf, Bildfolge und Frage über dem Formular (bzw. statt des Formulars, wenn angemeldet) */
+/* Teams: Kopf und Bildfolge über dem Formular, die Frage darin (angemeldet: Kopf und Frage statt des Formulars) */
 .team-bereich {
   margin: 0 0 24px;
 }
@@ -155,6 +155,11 @@ form .email + button {
 .jetzt .team-schritt-kreis {
   border-color: var(--akzent);
   background: var(--emoji-grund);
+}
+
+/* Ohne Konto: die Team-Frage im Formular, mit Abstand zu Mail und Fußnote und eigenem Rahmen (.team-kasten) */
+.team-frage-im-formular {
+  margin: 24px 0;
 }
 
 .team-bereich > .team-ueberschrift {

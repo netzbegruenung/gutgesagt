@@ -1,6 +1,7 @@
 import { typLabel } from '../content-type-registry';
 import { EINWERFEN_TITEL } from '../fangkorb-texte';
 import { SORTIERRUNDE_NAME } from '../../sortierrunde/sortierrunde-texte';
+import { EINLADUNG_PFAD } from '../einladung/einladung-weg';
 
 export const APP_CONSTANTS = {
   // Breakpoints (should align with CDK breakpoints)
@@ -133,6 +134,27 @@ export const ROUTES = {
   // Nach dem ersten Anmelden über eine Einladung ohne Team (einladung-anmelden)
   WILLKOMMEN: '/willkommen'
 };
+
+/**
+ * Ohne Kopfknopf "Anmelden" für Anonyme: auf /login* ist man schon da (#645), unter /einladung*
+ * führte er Neue in die Anmeldung statt in die Registrierung über die Einladung (BDK 05.12.).
+ */
+export function ohneAnmeldeKnopf(url: string): boolean {
+  return [ROUTES.LOGIN, EINLADUNG_PFAD].some(p => unterPfad(url, p));
+}
+
+/**
+ * Auf /einladung und darunter (nicht /einladungen, die Verwaltung): Anonyme sehen dort keine
+ * Navigation, nur das Logo. Die Seite führt ohne Ablenkung zum Konto (07.12.2026).
+ */
+export function aufEinladung(url: string): boolean {
+  return unterPfad(url, EINLADUNG_PFAD);
+}
+
+function unterPfad(url: string, pfad: string): boolean {
+  const ohneZusatz = url.split(/[?#]/)[0];
+  return ohneZusatz === pfad || ohneZusatz.startsWith(pfad + '/');
+}
 
 export const STORAGE_KEYS = {
   USER_INFO: 'userInfo',

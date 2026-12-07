@@ -82,56 +82,67 @@
         <li class="team-schritt-pfeil" aria-hidden="true">→</li>
         <li><span class="team-schritt-kreis" aria-hidden="true">✓</span>fertig</li>
       </ol>
-      <h2 id="team-gruss" class="team-ueberschrift">Ins Team?</h2>
-      <div class="team-kasten">
-        <p *ngIf="wortlautNeu" class="team-hinweis" role="alert" data-testid="team-wortlaut-neu">
-          Der Text der Einwilligung hat sich inzwischen geändert. Gespeichert ist noch nichts: Lies ihn
-          bitte neu und entscheide noch einmal.
-        </p>
-        <p *ngIf="nochmalGefragt" class="team-hinweis" data-testid="team-nochmal">
-          Beim Anlegen wurde hier schon „Ja“ gewählt, gespeichert ist aber noch nichts: Zur Adresse
-          gab es schon ein Konto. Entscheide bitte hier mit deinem angemeldeten Konto.
-        </p>
-        <!-- Nur bei einem Team nach Gruppe, direkt über der Frage (beide Wege: neues Konto und angemeldet) -->
-        <p *ngIf="gruppeSatz(team) as satz" id="team-gruppe" class="team-gruppe" data-testid="team-gruppe">{{ satz }}</p>
-        <!-- Der Kurzwortlaut der Einwilligung (team-2026-11-28), wortgleich vom Server, ganz sichtbar vor den Knöpfen -->
-        <p id="team-erklaerung" class="team-wortlaut-text" data-testid="team-wortlaut-text">{{ team.einwilligung_text }}</p>
-        <ng-container *ngIf="team.oeffentlich_text">
-          <mat-checkbox name="teamOeffentlich" [(ngModel)]="teamOeffentlich" [disabled]="stand === 'tritt_bei' || stand === 'sendet'"
-                        aria-describedby="team-oeffentlich-text" data-testid="team-oeffentlich">
-            Team öffentlich am Namen zeigen
-          </mat-checkbox>
-          <p class="team-leise team-unter-haekchen" id="team-oeffentlich-text">
-            {{ team.oeffentlich_text }} Gilt nur zusammen mit „Ja“.
-          </p>
-        </ng-container>
-        <div class="team-knoepfe" role="group" aria-labelledby="team-gruss"
-             [attr.aria-describedby]="knoepfeBeschreibung(team)">
-          <button mat-stroked-button type="button" class="team-knopf" data-testid="team-ja"
-                  [class.gewaehlt]="teamWahl === 'ja'" [attr.aria-pressed]="angemeldet ? null : teamWahl === 'ja'"
-                  [disabled]="stand === 'tritt_bei' || stand === 'sendet'" (click)="wahl('ja')">
-            {{ team.knopf_ja }}
-          </button>
-          <button mat-stroked-button type="button" class="team-knopf" data-testid="team-nein"
-                  [class.gewaehlt]="teamWahl === 'nein'" [attr.aria-pressed]="angemeldet ? null : teamWahl === 'nein'"
-                  [disabled]="stand === 'tritt_bei' || stand === 'sendet'" (click)="wahl('nein')">
-            {{ team.knopf_nein }}
-          </button>
-        </div>
-        <p *ngIf="!angemeldet && teamWahl" class="team-gewaehlt" data-testid="team-gewaehlt">
-          <ng-container *ngIf="teamWahl === 'ja'">Gewählt: Wir speichern dein Team, sobald dein Konto angelegt ist.</ng-container>
-          <ng-container *ngIf="teamWahl === 'nein'">Gewählt: ohne Team. Wir speichern nichts dazu.</ng-container>
-        </p>
-        <p *ngIf="stand === 'tritt_bei'">Wird gespeichert …</p>
-        <p class="team-leise" data-testid="team-datenschutz">
-          Mehr dazu in der <a routerLink="/datenschutz" fragment="teams">Datenschutzerklärung</a> unter „Teams“.
-        </p>
-        <details class="team-wortlaut" data-testid="team-aufklapper">
-          <summary>{{ wortlautAufklapperTitel }}</summary>
-          <p *ngFor="let satz of wortlautAufklapper">{{ satz }}</p>
-        </details>
-      </div>
+      <!-- Angemeldet steht die Frage gleich hier, statt des Formulars; ohne Konto unter den Feldern im Formular -->
+      <ng-container *ngIf="angemeldet" [ngTemplateOutlet]="teamFrage"></ng-container>
     </section>
+
+    <!--
+      Die Frage „Ins Team?“ samt Einwilligung, Inhalt für beide Wege gleich. Ohne Konto steht sie
+      im Formular unter Namen und Mail, vor „Konto anlegen“: erst das Konto, dann das Team (07.12.2026).
+    -->
+    <ng-template #teamFrage>
+      @if (team) {
+        <h2 #teamFrageUeberschrift id="team-gruss" class="team-ueberschrift" tabindex="-1" data-testid="team-frage">Ins Team?</h2>
+        <div class="team-kasten">
+          <p *ngIf="wortlautNeu" class="team-hinweis" role="alert" data-testid="team-wortlaut-neu">
+            Der Text der Einwilligung hat sich inzwischen geändert. Gespeichert ist noch nichts: Lies ihn
+            bitte neu und entscheide noch einmal.
+          </p>
+          <p *ngIf="nochmalGefragt" class="team-hinweis" data-testid="team-nochmal">
+            Beim Anlegen wurde hier schon „Ja“ gewählt, gespeichert ist aber noch nichts: Zur Adresse
+            gab es schon ein Konto. Entscheide bitte hier mit deinem angemeldeten Konto.
+          </p>
+          <!-- Nur bei einem Team nach Gruppe, direkt über der Frage (beide Wege: neues Konto und angemeldet) -->
+          <p *ngIf="gruppeSatz(team) as satz" id="team-gruppe" class="team-gruppe" data-testid="team-gruppe">{{ satz }}</p>
+          <!-- Der Kurzwortlaut der Einwilligung (team-2026-11-28), wortgleich vom Server, ganz sichtbar vor den Knöpfen -->
+          <p id="team-erklaerung" class="team-wortlaut-text" data-testid="team-wortlaut-text">{{ team.einwilligung_text }}</p>
+          <ng-container *ngIf="team.oeffentlich_text">
+            <mat-checkbox name="teamOeffentlich" [(ngModel)]="teamOeffentlich" [disabled]="stand === 'tritt_bei' || stand === 'sendet'"
+                          aria-describedby="team-oeffentlich-text" data-testid="team-oeffentlich">
+              Team öffentlich am Namen zeigen
+            </mat-checkbox>
+            <p class="team-leise team-unter-haekchen" id="team-oeffentlich-text">
+              {{ team.oeffentlich_text }} Gilt nur zusammen mit „Ja“.
+            </p>
+          </ng-container>
+          <div class="team-knoepfe" role="group" aria-labelledby="team-gruss"
+               [attr.aria-describedby]="knoepfeBeschreibung(team)">
+            <button mat-stroked-button type="button" class="team-knopf" data-testid="team-ja"
+                    [class.gewaehlt]="teamWahl === 'ja'" [attr.aria-pressed]="angemeldet ? null : teamWahl === 'ja'"
+                    [disabled]="stand === 'tritt_bei' || stand === 'sendet'" (click)="wahl('ja')">
+              {{ team.knopf_ja }}
+            </button>
+            <button mat-stroked-button type="button" class="team-knopf" data-testid="team-nein"
+                    [class.gewaehlt]="teamWahl === 'nein'" [attr.aria-pressed]="angemeldet ? null : teamWahl === 'nein'"
+                    [disabled]="stand === 'tritt_bei' || stand === 'sendet'" (click)="wahl('nein')">
+              {{ team.knopf_nein }}
+            </button>
+          </div>
+          <p *ngIf="!angemeldet && teamWahl" class="team-gewaehlt" data-testid="team-gewaehlt">
+            <ng-container *ngIf="teamWahl === 'ja'">Gewählt: Wir speichern dein Team, sobald dein Konto angelegt ist.</ng-container>
+            <ng-container *ngIf="teamWahl === 'nein'">Gewählt: ohne Team. Wir speichern nichts dazu.</ng-container>
+          </p>
+          <p *ngIf="stand === 'tritt_bei'">Wird gespeichert …</p>
+          <p class="team-leise" data-testid="team-datenschutz">
+            Mehr dazu in der <a routerLink="/datenschutz" fragment="teams">Datenschutzerklärung</a> unter „Teams“.
+          </p>
+          <details class="team-wortlaut" data-testid="team-aufklapper">
+            <summary>{{ wortlautAufklapperTitel }}</summary>
+            <p *ngFor="let satz of wortlautAufklapper">{{ satz }}</p>
+          </details>
+        </div>
+      }
+    </ng-template>
 
     <ng-container *ngIf="stand === 'beigetreten' && beitritt">
       <h2 #ueberschrift tabindex="-1" class="team-ueberschrift" data-testid="team-ergebnis">
@@ -195,6 +206,8 @@
       <p *ngIf="team" class="hinweis" data-testid="team-schon-konto">
         Schon ein Konto? <a href="/login" (click)="anmeldenUmBeizutreten()">Erst anmelden</a>, sonst kommt es nicht ins Team.
       </p>
+      <!-- Ohne Team: Anonym steht hier weder Navigation noch „Anmelden“ im Kopf, der Weg zum Konto bleibt hier -->
+      <p *ngIf="!team && !angemeldet" class="hinweis" data-testid="schon-konto">Hast du schon ein Konto? Dann <a routerLink="/login">melde dich an</a>.</p>
       <div class="namen">
         <mat-form-field appearance="outline">
           <mat-label>Vorname</mat-label>
@@ -209,7 +222,10 @@
                  [(ngModel)]="nachname" (ngModelChange)="feldGeaendert()" required />
         </mat-form-field>
       </div>
-      <p class="hinweis" id="name-hinweis">Angezeigt als ‚Vorname N.‘</p>
+      <!-- Wortlaut 07.12.2026, geht zur kurzen Rechtsprüfung -->
+      <p class="hinweis" id="name-hinweis" data-testid="name-hinweis">
+        Angezeigt als ‚Vorname N.‘ Datenschutz-Tipp: Dein Name muss nicht echt sein. Er steht an deinen Beiträgen, sichtbar für Angemeldete.
+      </p>
       <mat-form-field appearance="outline" class="email">
         <mat-label>Mail-Adresse</mat-label>
         <input #emailFeld matInput type="email" name="email" [disabled]="stand === 'sendet'" autocomplete="email"
@@ -217,6 +233,15 @@
                aria-describedby="mail-hinweis" [(ngModel)]="email" (ngModelChange)="feldGeaendert()" required />
       </mat-form-field>
       <p class="hinweis" id="mail-hinweis">Per Mail legst du dein Passwort fest.</p>
+      <!-- Ohne Konto mit Team: die Frage unter den Feldern, Fehlermeldungen und Knopf darunter -->
+      <section *ngIf="kastenZeigen && team && !angemeldet" class="team-bereich team-frage-im-formular"
+               aria-labelledby="team-gruss" data-testid="team-frage-bereich">
+        <ng-container [ngTemplateOutlet]="teamFrage"></ng-container>
+      </section>
+      <p class="fussnote">
+        Mit dem Konto gelten die <a routerLink="/nutzungsbedingungen">Nutzungsbedingungen</a>; mehr
+        zum Umgang mit deinen Daten steht in der <a routerLink="/datenschutz">Datenschutzerklärung</a>.
+      </p>
       <ng-container *ngIf="stand === 'fehler'" [ngSwitch]="fehler">
         <p *ngSwitchCase="'adresse'" class="warnung" role="alert">
           Das sieht nicht wie eine Mail-Adresse aus. Bitte prüf sie noch einmal.
@@ -235,12 +260,8 @@
           Das hat nicht geklappt. Bitte versuch es in ein paar Minuten noch einmal.
         </p>
       </ng-container>
-      <p class="fussnote">
-        Mit dem Konto gelten die <a routerLink="/nutzungsbedingungen">Nutzungsbedingungen</a>; mehr
-        zum Umgang mit deinen Daten steht in der <a routerLink="/datenschutz">Datenschutzerklärung</a>.
-      </p>
       <p *ngIf="teamWahlFehlt" class="warnung" role="alert" data-testid="team-wahl-fehlt">
-        Bitte wähl oben zuerst: mit Team oder ohne Team.
+        Bitte wähl noch: mit Team oder ohne Team.
       </p>
       <!-- Aktiv auch mit leeren Feldern: Ein grauer Knopf sagt nicht, was fehlt (Rundgang 2, V8a) -->
       <p class="warnung" role="alert" data-testid="felder-fehlen">@if (fehlendeFelder.length) {Es fehlt noch: {{ fehlendeFelder.join(', ') }}.}</p>

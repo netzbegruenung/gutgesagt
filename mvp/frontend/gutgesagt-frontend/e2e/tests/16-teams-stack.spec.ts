@@ -147,7 +147,8 @@ test.describe('Teams gegen den echten Stack', () => {
 
   test('2 neues Konto über den Teamlink mit „Ja“', async ({ page, bild }) => {
     await page.goto(links['A']);
-    const kasten = page.getByTestId('team-kasten');
+    // Ohne Konto: Kopf im Team-Bereich, die Frage im Formular darunter (07.12.2026)
+    const kasten = page.locator('app-einladung');
     await expect(kasten.getByTestId('team-nummer')).toHaveText('Du wärst Nr. 1');
     await bild('begruessung', true);
     // Der Server liefert den geltenden Wortlaut: Kennung des Kurzwortlauts
@@ -191,7 +192,7 @@ test.describe('Teams gegen den echten Stack', () => {
 
   test('3 zweites Konto mit „Nein“: keine Zeile, Einladung gezählt', async ({ page }) => {
     await page.goto(links['A']);
-    const kasten = page.getByTestId('team-kasten');
+    const kasten = page.locator('app-einladung');
     await expect(kasten.getByTestId('team-nummer')).toHaveText('Du wärst Nr. 2');
     await kasten.getByTestId('team-nein').click();
     await formular(page, NEU2.email);

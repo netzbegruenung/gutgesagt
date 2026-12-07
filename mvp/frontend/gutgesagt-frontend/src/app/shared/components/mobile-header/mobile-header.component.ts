@@ -9,6 +9,7 @@ import { NavigationService } from '../../../services/navigation.service';
 import { RouteConfigService } from '../../services/route-config.service';
 import { UserInfo } from '../../../auth/auth.service';
 import { NEU_HINWEIS } from '../../../rundgang/rundgang-daten';
+import { aufEinladung, ohneAnmeldeKnopf } from '../../constants/app.constants';
 import { KontoMenueComponent } from '../konto-menue/konto-menue.component';
 import { Subject } from 'rxjs';
 import { takeUntil, filter } from 'rxjs/operators';
@@ -82,9 +83,14 @@ export class MobileHeaderComponent implements OnInit, OnDestroy {
     this.showContributeButton = config.showContributeButton;
   }
 
-  /** Auf /login und /login/managed steht kein Anmelden-Knopf im Kopf (#644). */
+  /** Auf /login* und /einladung* steht kein Anmelden-Knopf im Kopf (#644, siehe ohneAnmeldeKnopf). */
   get aufAnmeldung(): boolean {
-    return this.currentRoute.startsWith('/login');
+    return ohneAnmeldeKnopf(this.currentRoute);
+  }
+
+  /** Anonym auf /einladung* kein Pfeil zurück, links nur das Logo (07.12.2026); Angemeldete wie bisher. */
+  get pfeilZeigen(): boolean {
+    return this.showBackButton && !(aufEinladung(this.currentRoute) && !this.userInfo?.isAuthenticated);
   }
 
   goBack(): void {

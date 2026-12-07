@@ -214,7 +214,7 @@ describe('EinladungComponent mit Team', () => {
       expect(scheibe.querySelector('img')).toBeNull();
     });
 
-    it('zeigt Kopf, Bildfolge und Frage über dem Formular, gleichwertige Knöpfe', () => {
+    it('zeigt Kopf und Bildfolge oben, die Frage im Formular unter den Feldern, gleichwertige Knöpfe', () => {
       starten('Code123');
       pruefen({ einloesbar: true, team: team() });
 
@@ -241,7 +241,12 @@ describe('EinladungComponent mit Team', () => {
         '✓fertig',
       ]);
       expect(schritte.querySelectorAll('.team-schritt-kreis:not([aria-hidden="true"])').length).toBe(0);
-      expect(kasten.querySelector('h2')!.textContent!.trim()).toBe('Ins Team?');
+      // Die Frage steht nicht mehr im Kopf, sondern im Formular (07.12.2026)
+      expect(kasten.querySelector('[data-testid="team-frage"]')).toBeNull();
+      const frage = el().querySelector('[data-testid="team-frage"]')!;
+      expect(frage.textContent!.trim()).toBe('Ins Team?');
+      expect(frage.closest('form')).not.toBeNull();
+      expect(frage.closest('section')!.getAttribute('aria-labelledby')).toBe('team-gruss');
       // Motiv groß: Bild mit Namen als Alt-Text
       const bild = held.querySelector('img')!;
       expect(bild.getAttribute('src')).toBe('/meilensteine/vogel.svg');
@@ -261,15 +266,34 @@ describe('EinladungComponent mit Team', () => {
       expect(knopf('team-ja').className).toEqual(knopf('team-nein').className);
       expect(knopf('team-ja').getAttribute('aria-pressed')).toBe('false');
       expect(knopf('team-nein').getAttribute('aria-pressed')).toBe('false');
-      // Formular darunter, ohne zweite Frage, solange teams_oeffentlich aus ist
-      expect(kasten.compareDocumentPosition(el().querySelector('input[type="email"]')!)).toBe(
-        Node.DOCUMENT_POSITION_FOLLOWING,
-      );
+      // Reihenfolge: Kopf, Konto anlegen mit Vorname, Nachname, Mail, dann die Frage mit dem
+      // Kurzwortlaut vor Ja/Nein, dann Fußnote und „Konto anlegen“; ohne zweite Frage, solange
+      // teams_oeffentlich aus ist
+      const folge = [
+        kasten,
+        el().querySelector('.formular-ueberschrift')!,
+        el().querySelector('input[name="vorname"]')!,
+        el().querySelector('input[name="nachname"]')!,
+        el().querySelector('#name-hinweis')!,
+        el().querySelector('input[type="email"]')!,
+        frage,
+        el().querySelector('[data-testid="team-wortlaut-text"]')!,
+        knopf('team-ja'),
+        knopf('team-nein'),
+        el().querySelector('[data-testid="team-aufklapper"]')!,
+        el().querySelector('.fussnote')!,
+        el().querySelector('[data-testid="konto-anlegen"]')!,
+      ];
+      folge.slice(1).forEach((knoten, i) => {
+        expect(folge[i].compareDocumentPosition(knoten) & Node.DOCUMENT_POSITION_FOLLOWING).withContext(`Stelle ${i + 1}`).toBeTruthy();
+      });
+      // Auf dem Knopf steht nichts von Team oder Einwilligung
+      expect(el().querySelector('[data-testid="konto-anlegen"]')!.textContent!.trim()).toBe('Konto anlegen');
       expect(el().querySelector('[data-testid="team-oeffentlich"]')).toBeNull();
       expect(el().querySelector('[role="status"]')?.textContent).toContain('Einladung ins Team BDK 26 Berlin gefunden');
     });
 
-    it('legt ohne Wahl kein Konto an und bittet, oben zu wählen', () => {
+    it('legt ohne Wahl kein Konto an, bittet neutral um die Wahl und fokussiert die Frage', () => {
       starten('Code123');
       pruefen({ einloesbar: true, team: team() });
       formularAusfuellen();
@@ -277,29 +301,25 @@ describe('EinladungComponent mit Team', () => {
       fixture.detectChanges();
 
       http.expectNone(`${URL}/einloesen`);
-      expect(el().querySelector('[data-testid="team-wahl-fehlt"]')?.textContent).toContain('mit Team oder ohne Team');
+      expect(el().querySelector('[data-testid="team-wahl-fehlt"]')?.textContent?.trim()).toBe(
+        'Bitte wähl noch: mit Team oder ohne Team.',
+      );
+      // Kein stilles Ja: nichts gewählt, nichts gedrückt
+      expect(fixture.componentInstance.teamWahl).toBeNull();
+      expect(knopf('team-ja').getAttribute('aria-pressed')).toBe('false');
+      expect(document.activeElement).toBe(el().querySelector('[data-testid="team-frage"]'));
     });
 
-    it('fokussiert nach der Wahl das erste leere Feld des Formulars (Rundgang 2, V8a)', async () => {
+    it('lässt den Fokus nach der Wahl auf dem Knopf; „Konto anlegen“ steht gleich darunter', async () => {
       starten('Code123');
       pruefen({ einloesbar: true, team: team() });
+      knopf('team-ja').focus();
       klick('team-ja');
       await fixture.whenStable();
-      expect(document.activeElement).toBe(el().querySelector('input[name="vorname"]'));
-
-      fixture.componentInstance.vorname = 'Anna';
-      fixture.componentInstance.nachname = 'Beispiel';
-      fixture.detectChanges();
-      klick('team-nein');
-      await fixture.whenStable();
-      expect(document.activeElement).toBe(el().querySelector('input[name="email"]'));
-
-      // Alles ausgefüllt: weiter zu „Konto anlegen“
-      fixture.componentInstance.email = 'neu@example.org';
-      fixture.detectChanges();
-      klick('team-ja');
-      await fixture.whenStable();
-      expect(document.activeElement).toBe(el().querySelector('[data-testid="konto-anlegen"]'));
+      expect(document.activeElement).toBe(knopf('team-ja'));
+      expect(knopf('team-ja').compareDocumentPosition(el().querySelector('[data-testid="konto-anlegen"]')!)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
     });
 
     it('schickt nach „Ja“ die Einwilligung mit und merkt sich nur Code und Kennung für den Rücksprung', () => {
@@ -446,6 +466,11 @@ describe('EinladungComponent mit Team', () => {
       // Angemeldet: keine Bildfolge mit „Konto“ und kein Hinweis zur Anmeldung
       expect(el().querySelector('[data-testid="team-schritte"]')).toBeNull();
       expect(el().querySelector('[data-testid="team-schon-konto"]')).toBeNull();
+      // Die Frage steht wie bisher im Team-Bereich unter dem Kopf, kein Formular drumherum
+      const frage = el().querySelector('[data-testid="team-frage"]')!;
+      expect(frage.closest('[data-testid="team-kasten"]')).not.toBeNull();
+      expect(el().querySelector('form')).toBeNull();
+      expect(el().querySelectorAll('[data-testid="team-frage"]').length).toBe(1);
 
       klick('team-ja');
       const anfrage = http.expectOne(`${URL}/beitreten`);

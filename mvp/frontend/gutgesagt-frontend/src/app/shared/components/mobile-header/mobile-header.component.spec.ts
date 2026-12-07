@@ -25,6 +25,8 @@ describe('MobileHeaderComponent', () => {
           { path: 'search', component: LeerComponent },
           { path: 'fangkorb', component: LeerComponent },
           { path: 'login', component: LeerComponent },
+          { path: 'einladung', component: LeerComponent },
+          { path: 'einladung/anmelden', component: LeerComponent },
           { path: 'workflow/add-commentary', component: LeerComponent },
         ]),
         { provide: NavigationService, useValue: navigation },
@@ -143,6 +145,18 @@ describe('MobileHeaderComponent', () => {
     oeffnen('/login');
     expect(fixture.nativeElement.querySelector('.anmelden-knopf')).toBeNull();
     expect(fixture.nativeElement.querySelector('.mobile-header-avatar-container')).toBeNull();
+  }));
+
+  // BDK 05.12.: Neue hielten "Anmelden" fuer den Weg zum Konto und verliessen die Einladung
+  it('zeigt auf den Einladungsseiten keinen Anmelden-Knopf im Kopf, abseits davon schon', fakeAsync(() => {
+    fixture.componentInstance.userInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
+    oeffnen('/einladung#code');
+    expect(fixture.nativeElement.querySelector('.anmelden-knopf')).toBeNull();
+    oeffnen('/einladung/anmelden');
+    expect(fixture.nativeElement.querySelector('.anmelden-knopf')).toBeNull();
+
+    oeffnen('/search');
+    expect(fixture.nativeElement.querySelector('.anmelden-knopf')).not.toBeNull();
   }));
 
   it('zeigt angemeldet Profilbild und "+", keinen Anmelden-Knopf und kein Menue ☰', () => {
