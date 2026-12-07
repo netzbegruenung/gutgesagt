@@ -25,13 +25,15 @@ import { motivBild, motivEmoji } from './teams';
                           [groesse]="klein ? (istEmoji ? 12 : 11) : 15"></app-team-motiv>
         </span>
       }
-      <span class="name">{{ name }}</span>
-      @if (nummer !== null) {
-        <span class="nr"><span class="visually-hidden">, </span>Nr. {{ nummer }}</span>
-      }
-      @if (saison) {
-        <span class="saison"><span class="visually-hidden">, Saison </span>{{ saison }}</span>
-      }
+      <span class="text">
+        <span class="name">{{ name }}</span>
+        @if (nummer !== null) {
+          <span class="nr"><span class="visually-hidden">, </span>Nr. {{ nummer }}</span>
+        }
+        @if (saison) {
+          <span class="saison"><span class="visually-hidden">, Saison </span>{{ saison }}</span>
+        }
+      </span>
     </span>
   `,
   styles: [`
@@ -49,13 +51,20 @@ import { motivBild, motivEmoji } from './teams';
     }
     /* Emoji auf heller Scheibe, auch im Dunkelmodus (schwarze Symbole bleiben lesbar) */
     .medaillon.emoji { background: var(--emoji-grund); }
-    /* break-word statt anywhere: bricht nur, wenn der Platz wirklich fehlt. Mit anywhere
-       rechnete eine Tabellenspalte die Pille auf einen Buchstaben Breite herunter
-       („Sel / bstt / est“ in den Einladungen). */
+    /* Name, Nr. und Saison als umbrechende Zeile neben dem Medaillon: Wird es eng, rutschen Nr.
+       und Saison in die naechste Zeile, statt dass der Name mitten im Wort bricht. Nr. und Saison
+       bleiben am Stueck (nowrap): Ihre Mindestbreite zaehlt dann ganz, sonst rechnete eine
+       Tabellenspalte die Pille zu schmal und der Name brach („Erste Entdecke / r“ in den
+       Einladungen). break-word statt anywhere: bricht nur ein Wort, das allein nicht passt. */
+    .text {
+      display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px;
+      min-width: 0;
+    }
     .name { font-weight: 700; min-width: 0; overflow-wrap: break-word; }
-    .nr { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primaer-text); }
-    .saison { flex: none; color: var(--text-leise); font-variant-numeric: tabular-nums; }
+    .nr { flex: none; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primaer-text); }
+    .saison { flex: none; white-space: nowrap; color: var(--text-leise); font-variant-numeric: tabular-nums; }
     .klein { gap: 4px; padding: 1px 8px 1px 1px; font-size: 0.75rem; }
+    .klein .text { column-gap: 4px; }
     .klein .medaillon { width: 18px; height: 18px; }
     .klein .name { font-weight: 600; }
     /* Vergangene Saison: als Abzeichen, ohne Fuellung, Ring gestrichelt */
