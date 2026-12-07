@@ -98,6 +98,8 @@ export class RundgangComponent implements OnDestroy {
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   /** Elemente, die der Rundgang inert gesetzt hat; am Ende wieder frei. */
   private gesperrt: HTMLElement[] = [];
+  /** Startete der Rundgang, ohne dass etwas den Fokus hatte (Autostart, Startlink)? */
+  private vonSelbst = false;
 
   @ViewChild('blase') blase?: ElementRef<HTMLElement>;
 
@@ -200,7 +202,10 @@ export class RundgangComponent implements OnDestroy {
    * mehr; dann auf den Weg, über den man die Hilfe wieder öffnet.
    */
   private fokusZurueck(): void {
-    const ziel = this.vorher?.isConnected ? this.vorher : sichtbaresElement(HILFE_WEG);
+    // Nach einem Autostart hatte meist niemand den Fokus (body): dann auf den Seiteninhalt
+    const vorher = this.vorher?.isConnected && this.vorher !== document.body ? this.vorher : null;
+    const ziel = vorher ?? (this.vonSelbst ? document.getElementById('hauptinhalt') : sichtbaresElement(HILFE_WEG));
+    if (ziel && ziel.id === 'hauptinhalt' && !ziel.hasAttribute('tabindex')) ziel.setAttribute('tabindex', '-1');
     ziel?.focus();
   }
 
@@ -283,6 +288,7 @@ export class RundgangComponent implements OnDestroy {
     if (!this.stand() && !this.vorher && document.activeElement instanceof HTMLElement) {
       this.vorher = document.activeElement;
     }
+    if (!this.stand()) this.vonSelbst = !this.vorher || this.vorher === document.body;
     this.ruhig = passt(RUHIG);
     this.kopfMobil = passt(KOPF_MOBIL);
     const schritt = s.rundgang.schritte[s.index];

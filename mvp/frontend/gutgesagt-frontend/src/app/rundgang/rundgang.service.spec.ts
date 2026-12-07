@@ -27,6 +27,8 @@ const ALLE_SCHLUESSEL = [
 /** Lässt laufende Promises (Navigation, erster Schritt) durchlaufen. */
 async function ruhe(): Promise<void> {
   for (let i = 0; i < 10; i++) await Promise.resolve();
+  await new Promise((weiter) => setTimeout(weiter));
+  for (let i = 0; i < 10; i++) await Promise.resolve();
 }
 import { WegmarkenGeraetService } from '../shared/wegmarken-geraet/wegmarken-geraet.service';
 
@@ -192,12 +194,20 @@ describe('RundgangService', () => {
     });
 
     it('steht nicht neben einem Rundgang, auch nicht, solange dessen erster Schritt lädt (#585)', async () => {
-      navigiert('/search?von=teilen'); // Startseite, aber nicht genau die Adresse des ersten Schritts
+      navigiert('/search');
       expect(service.band()).toBe(WILLKOMMEN);
       router.navigateByUrl.and.returnValue(new Promise(() => undefined));
-      void service.starten('antwort-finden'); // erster Schritt auf /search, lädt noch
+      // Selbst beitragen (Vorschau ohne Konto) geht nicht; Antwort finden ab Schritt 2 lädt die Treffer
+      void service.starten('antwort-finden', 1); // Schritt auf /result, lädt noch
       expect(service.aktiv()).toBeNull();
       expect(service.band()).toBeNull();
+    });
+
+    it('bleibt auf der Seite, wenn der erste Schritt schon hier spielt; Parameter wie ?von bleiben (Review PR 920)', async () => {
+      navigiert('/search?von=teilen');
+      await service.starten('antwort-finden');
+      expect(service.aktiv()?.index).toBe(0);
+      expect(router.navigateByUrl).not.toHaveBeenCalled();
     });
 
     it('bleibt nach einem Rundgang für diesen Besuch weg, ohne als beantwortet zu gelten (#585)', async () => {
@@ -548,6 +558,26 @@ describe('RundgangService', () => {
       await ruhe();
       expect(service.aktiv()?.rundgang.id).toBe('fangkorb');
       // Und Selbst beitragen startet in diesem Besuch nicht mehr hinterher
+      service.beenden();
+      navigiert('/search');
+      await ruhe();
+      expect(service.aktiv()).toBeNull();
+    });
+
+    it('lässt die Adresse stehen, wenn der Rundgang schon auf seiner Seite startet (?tab=teams bleibt)', async () => {
+      angemeldetGeklaert();
+      navigiert('/fortschritt?tab=teams');
+      await ruhe();
+      expect(service.aktiv()?.rundgang.id).toBe('fortschritt');
+      expect(router.navigateByUrl).not.toHaveBeenCalled();
+    });
+
+    it('verwirft einen Startlink, der kommt, während ein Rundgang läuft', async () => {
+      angemeldetGeklaert();
+      localStorage.setItem(MITMACHEN_SCHLUESSEL, '1');
+      navigiert('/contributions');
+      await service.starten('antwort-finden');
+      navigiert('/search?rundgang=fangkorb');
       service.beenden();
       navigiert('/search');
       await ruhe();

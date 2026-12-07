@@ -10,7 +10,8 @@
     }
 
     <!-- Name des Dialogs ist der Rundgang; den Schritt sagt die Statuszeile in der Blase an,
-         beim Wechsel auch dann, wenn der Fokus auf „Weiter“ bleibt -->
+         beim Wechsel auch dann, wenn der Fokus auf „Weiter“ bleibt. Titel und Text sichtbar,
+         für Screenreader nur einmal: in der Statuszeile (Review PR 920) -->
     <div #blase class="blase" role="dialog" aria-modal="true" tabindex="-1"
          [attr.aria-label]="s.rundgang.name"
          aria-describedby="rundgang-status"
@@ -30,8 +31,8 @@
             <span class="stand" aria-hidden="true">{{ anzeige.kurz }}</span>
         </div>
         <p id="rundgang-status" class="cdk-visually-hidden" role="status">{{ anzeige.lang }}: {{ schritt?.titel }}. {{ text }}</p>
-        <h3 id="rundgang-titel">{{ schritt?.titel }}</h3>
-        <p id="rundgang-text">{{ text }}</p>
+        <h3 id="rundgang-titel" aria-hidden="true">{{ schritt?.titel }}</h3>
+        <p id="rundgang-text" aria-hidden="true">{{ text }}</p>
         <div class="zeile">
             <button type="button" class="rundgang-knopf text beenden" (click)="beenden()">Beenden</button>
             <span class="platz"></span>

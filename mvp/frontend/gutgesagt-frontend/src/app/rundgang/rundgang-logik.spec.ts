@@ -5,6 +5,7 @@ import {
   StartLage,
   autostartFaellig,
   liegtAuf,
+  mobilerKopf,
   rolleAus,
   rundgaengeFuer,
   rundgangErlaubt,
@@ -224,6 +225,11 @@ describe('Rundgänge: Regeln (rundgang-logik.ts)', () => {
     expect(zielWaehlen([null, 'b'], ERSATZ_NACH_MS)).toBe('b');
     expect(zielWaehlen([null, null, 'c'], ERSATZ_NACH_MS)).toBe('c');
     expect(zielWaehlen<string>([null, null], 99999)).toBeNull();
+  });
+
+  it('erkennt den mobilen Kopf an derselben Breite wie die App (unter 960 px)', () => {
+    expect(mobilerKopf((q) => q === '(max-width: 959px)')).toBeTrue();
+    expect(mobilerKopf(() => false)).toBeFalse();
   });
 
   it('zählt sichtbar kurz und für Screenreader ausgeschrieben', () => {

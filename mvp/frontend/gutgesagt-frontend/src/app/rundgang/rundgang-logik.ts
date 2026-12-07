@@ -156,6 +156,14 @@ export function zielWaehlen<T>(trefferJeRang: readonly (T | null)[], vergangenMs
   return null;
 }
 
+/** Ab hier zeigt die App den mobilen Kopf mit unterer Leiste (app.component.ts). */
+export const MOBILER_KOPF = '(max-width: 959px)';
+
+/** Mobiler Kopf: Die Schrittzahl kann dort kleiner sein (nurDesktop). */
+export function mobilerKopf(passt: (q: string) => boolean = (q) => typeof window.matchMedia === 'function' && window.matchMedia(q).matches): boolean {
+  return passt(MOBILER_KOPF);
+}
+
 /** Zähler: sichtbar kurz „2/5“, für Screenreader „Schritt 2 von 5“. */
 export function schrittAnzeige(index: number, gesamt: number): { kurz: string; lang: string } {
   return { kurz: `${index + 1}/${gesamt}`, lang: `Schritt ${index + 1} von ${gesamt}` };

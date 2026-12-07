@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
@@ -71,6 +71,14 @@ export class MitKontoComponent {
   readonly anmeldenText = ANMELDEN_KNOPF;
 
   private readonly schrittTitel = viewChild<ElementRef<HTMLElement>>('schrittTitel');
+
+  constructor() {
+    // Andere Bildfolge (etwa aus der Hilfe von Selbst beitragen zu Moderation): wieder bei Bild 1
+    effect(() => {
+      this.moderation();
+      untracked(() => this.index.set(0));
+    });
+  }
 
   /** Zur Login-Auswahl mit beiden Wegen; nach der Anmeldung geht es auf das Ziel. */
   anmelden(): void {

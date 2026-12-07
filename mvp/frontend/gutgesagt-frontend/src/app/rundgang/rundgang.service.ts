@@ -9,7 +9,7 @@ import { HOME_BILDSCHIRM_MOEGLICH } from './home-bildschirm';
 import { AppInstallierenService } from './app-installieren.service';
 import { MatDialog } from '@angular/material/dialog';
 import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, K_BEGRUESSUNG, MITMACHEN_ANGEBOT, RUNDGAENGE, Rundgang, RundgangId, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, mitBegruessung, schritteFuer } from './rundgang-daten';
-import { StartLage, autostartFaellig, rolleAus, startlinkAus, startlinkJetzt } from './rundgang-logik';
+import { StartLage, autostartFaellig, liegtAuf, mobilerKopf, rolleAus, startlinkAus, startlinkJetzt } from './rundgang-logik';
 import { FunktionenService } from '../services/funktionen.service';
 import { KampagnenwortService } from '../shared/kampagnenwort.service';
 import { ANSICHT_PARAM, MIT_KONTO_PFAD, STANDARD_ZIEL, ZIEL_PARAM } from '../mit-konto/vorschau-schritte';
@@ -145,7 +145,8 @@ export class RundgangService {
     });
     // Ein Dialog war offen: Was wartete (Startlink oder erster Besuch), kommt danach
     // (Attrappen in Tests kennen afterAllClosed nicht immer)
-    this.dialog?.afterAllClosed?.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.vonSelbstPruefen());
+    // Erst nach den afterClosed-Handlern: Startet die Hilfe beim Schließen einen Rundgang, geht der vor
+    this.dialog?.afterAllClosed?.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => setTimeout(() => this.vonSelbstPruefen()));
   }
 
   /**
@@ -155,7 +156,8 @@ export class RundgangService {
   private startlinkLesen(): boolean {
     const link = startlinkAus(this.router.url);
     if (!link) return false;
-    if (link.id) this.startlink = link.id;
+    // Während eines Rundgangs verfällt er, statt später überraschend zu starten
+    if (link.id && !this.lage().laeuft) this.startlink = link.id;
     void this.router.navigateByUrl(link.ohne, { replaceUrl: true }).catch(() => false);
     return true;
   }
@@ -168,7 +170,7 @@ export class RundgangService {
       rolle,
       eingewilligt: rolle === 'besucher' || (!!info && this.eingewilligt(info.userId)),
       dialogOffen: (this.dialog?.openDialogs?.length ?? 0) > 0,
-      laeuft: this.stand() !== null || this.startetGerade,
+      laeuft: this.stand() !== null || this.startetGerade > 0,
     };
   }
 
@@ -214,13 +216,13 @@ export class RundgangService {
     if (auto) this.vermerken(auto.schluessel);
     this.rundgangGestartet.set(true);
     // Die Schritte für Rolle und Gerät, einmal beim Start: Die Schrittzahl bleibt dann fest
-    const rundgang = { ...RUNDGAENGE[id], schritte: schritteFuer(RUNDGAENGE[id], { rolle: rolleAus(this.info), mobil: mobil() }) };
-    this.startetGerade = true;
-    return this.zuSchritt(rundgang, Math.min(ab, rundgang.schritte.length - 1)).finally(() => (this.startetGerade = false));
+    const rundgang = { ...RUNDGAENGE[id], schritte: schritteFuer(RUNDGAENGE[id], { rolle: rolleAus(this.info), mobil: mobilerKopf() }) };
+    this.startetGerade++;
+    return this.zuSchritt(rundgang, Math.min(ab, rundgang.schritte.length - 1)).finally(() => this.startetGerade--);
   }
 
-  /** Solange der erste Schritt lädt, gilt der Rundgang schon als laufend. */
-  private startetGerade = false;
+  /** Solange ein erster Schritt lädt, gilt ein Rundgang schon als laufend (Zähler: auch zwei Starts nacheinander). */
+  private startetGerade = 0;
 
   /**
    * Ein Knopf im Band: Rundgang starten, installieren oder ausblenden. Nach „Ausblenden“
@@ -289,7 +291,10 @@ export class RundgangService {
   private async zuSchritt(rundgang: Rundgang, index: number): Promise<void> {
     const wechsel = ++this.wechsel;
     const seite = rundgang.schritte[index].seite;
-    if (seite) {
+    // Schon auf der Seite und der Schritt verlangt keine eigene Query: bleiben, sonst gingen
+    // Parameter wie ?tab=teams verloren (Review PR 920)
+    const schonDa = !!seite && !seite.query && liegtAuf(this.router.url, seite.pfad);
+    if (seite && !schonDa) {
       const ziel = this.router.createUrlTree([seite.pfad], { queryParams: seite.query ?? {} });
       if (this.router.serializeUrl(ziel) !== this.router.url) {
         await this.router.navigateByUrl(ziel).catch(() => false);
@@ -371,9 +376,4 @@ export class RundgangService {
     speichern(schluessel);
     this.angebotPruefen();
   }
-}
-
-/** Mobiler Kopf mit unterer Leiste, wie in app.component.ts. */
-function mobil(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 959px)').matches;
 }

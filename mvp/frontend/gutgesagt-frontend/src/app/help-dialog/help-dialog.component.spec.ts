@@ -28,6 +28,7 @@ describe('HelpDialogComponent', () => {
   let geschlossen: Subject<void>;
   let rundgang: jasmine.SpyObj<RundgangService>;
   let angemeldet: boolean;
+  let admin: boolean;
   /** Was GET /api/v1/funktionen zu „bdk_hinweis“ meldet (Paket k_begruessung und BDK-Tage). */
   let bdkHinweis: WritableSignal<boolean>;
 
@@ -36,6 +37,7 @@ describe('HelpDialogComponent', () => {
     geschlossen = new Subject<void>();
     rundgang = jasmine.createSpyObj<RundgangService>('RundgangService', ['starten']);
     angemeldet = false;
+    admin = false;
     await TestBed.configureTestingModule({
       imports: [HelpDialogComponent, HttpClientTestingModule],
       providers: [
@@ -49,7 +51,7 @@ describe('HelpDialogComponent', () => {
           }
         },
         { provide: RundgangService, useValue: rundgang },
-        { provide: AuthService, useValue: { getUserInfo: () => ({ isAuthenticated: angemeldet }) } },
+        { provide: AuthService, useValue: { getUserInfo: () => ({ isAuthenticated: angemeldet, isAdmin: admin }) } },
         {
           provide: FunktionenService,
           useValue: {
@@ -149,6 +151,41 @@ describe('HelpDialogComponent', () => {
       expect(rundgang.starten).toHaveBeenCalledWith('mitmachen');
       expect(knopf.hasAttribute('aria-disabled')).toBeFalse();
       expect(fixture.nativeElement.querySelector('.rundgang-mitmachen-hinweis')).toBeNull();
+    });
+
+    // Alle Rundgänge der Rolle, ohne Konto dazu die Vorschau „So moderieren wir“ (07.12.2026)
+    const LISTEN: [string, boolean, boolean, string[]][] = [
+      ['ohne Konto', false, false, ['Antwort finden (5 Schritte)', 'Selbst beitragen (3 Bilder)', 'So moderieren wir (4 Bilder)']],
+      ['angemeldet', true, false, ['Antwort finden (5 Schritte)', 'Selbst beitragen (5 Schritte)', 'Fangkorb (5 Schritte)', 'Fortschritt und Teams (5 Schritte)']],
+      ['als Admin', true, true, ['Antwort finden (5 Schritte)', 'Selbst beitragen (5 Schritte)', 'Fangkorb (5 Schritte)', 'Fortschritt und Teams (5 Schritte)', 'Moderation (5 Schritte)']],
+    ];
+    for (const [name, mitKonto, alsAdmin, erwartet] of LISTEN) {
+      it(`listet ${name} genau diese Rundgänge und Vorschauen`, () => {
+        angemeldet = mitKonto;
+        admin = alsAdmin;
+        fixture = TestBed.createComponent(HelpDialogComponent);
+        fixture.detectChanges();
+        const knoepfe = Array.from(fixture.nativeElement.querySelectorAll('.rundgang-kasten-knoepfe > *')) as HTMLElement[];
+        expect(knoepfe.map((k) => k.textContent!.trim())).toEqual(erwartet);
+      });
+    }
+
+    it('startet Moderation für Admins über die Hilfe, nach dem Schliessen', () => {
+      angemeldet = true;
+      admin = true;
+      fixture = TestBed.createComponent(HelpDialogComponent);
+      fixture.detectChanges();
+      (fixture.nativeElement.querySelector('[data-rundgang-id="moderation"]') as HTMLButtonElement).click();
+      expect(rundgang.starten).toHaveBeenCalledWith('moderation');
+    });
+
+    it('führt ohne Konto zur Vorschau „So moderieren wir“, erst nach dem Schliessen der Hilfe', () => {
+      const router = TestBed.inject(Router);
+      spyOn(router, 'navigate').and.resolveTo(true);
+      const link = fixture.nativeElement.querySelector('.rundgang-moderation-vorschau') as HTMLAnchorElement;
+      expect(link.getAttribute('href')).toBe('/mit-konto?ansicht=moderation');
+      link.click();
+      expect(router.navigate).toHaveBeenCalledWith(['/mit-konto'], { queryParams: { ansicht: 'moderation' } });
     });
   });
 

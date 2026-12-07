@@ -17,7 +17,7 @@ import { Art9EinwilligungService } from '../services/art9-einwilligung.service';
 import { RundgangService } from '../rundgang/rundgang.service';
 import { AppInstallierenService } from '../rundgang/app-installieren.service';
 import { RundgangId, rundgangBeschriftung } from '../rundgang/rundgang-daten';
-import { rolleAus, rundgaengeFuer } from '../rundgang/rundgang-logik';
+import { mobilerKopf, rolleAus, rundgaengeFuer } from '../rundgang/rundgang-logik';
 import { ANSICHT_PARAM, MIT_KONTO_PFAD, MODERATION_ANSICHT, MODERATION_SCHRITTE, MODERATION_TITEL } from '../mit-konto/vorschau-schritte';
 import { SiegelComponent } from '../shared/components/siegel/siegel.component';
 import { FunktionenService } from '../services/funktionen.service';
@@ -86,7 +86,7 @@ export class HelpDialogComponent implements AfterViewInit {
    */
   readonly rundgaenge = rundgaengeFuer(rolleAus(this.info)).map((id) => ({
     id,
-    beschriftung: rundgangBeschriftung(id, this.angemeldet, mobil()),
+    beschriftung: rundgangBeschriftung(id, this.angemeldet, mobilerKopf()),
   }));
   /** Ohne Konto: die Vorschau „So moderieren wir“ in Bildern (07.12.2026). */
   readonly moderationVorschau = `${MODERATION_TITEL} (${MODERATION_SCHRITTE.length} Bilder)`;
@@ -225,9 +225,4 @@ export function hilfeNachAnmeldung(destroyRef: DestroyRef): void {
       void router.navigate([], { queryParams: { [HILFE_PARAM]: null }, queryParamsHandling: 'merge', replaceUrl: true });
       if (!dialog.openDialogs.some((d) => d.componentInstance instanceof HelpDialogComponent)) hilfeOeffnen(dialog);
     });
-}
-
-/** Mobiler Kopf (unter 960 px): Die Schrittzahl kann dort kleiner sein. */
-function mobil(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 959px)').matches;
 }

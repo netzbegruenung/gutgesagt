@@ -1,5 +1,6 @@
 import { expect, test as setup } from '@playwright/test';
 import { KONTO, SITZUNG } from './konto';
+import { RUNDGANG_VERMERKE } from './fixtures';
 
 /**
  * Einmal anmelden (Direktanmeldung, docs/DEV-SETUP.md) und die Sitzung fuer alle
@@ -29,11 +30,6 @@ setup('anmelden', async ({ page }) => {
   ).toBe(204);
   // Die Rundgänge, die beim ersten Öffnen ihres Bereichs von selbst starten (07.12.2026), legten
   // sich sonst über die übrigen Tests; rundgang-angemeldet.spec.ts startet sie über den Startlink.
-  await page.evaluate((schluessel) => schluessel.forEach((s) => localStorage.setItem(s, '1')), [
-    'gutgesagt-mitmachen-angeboten',
-    'gutgesagt-rundgang-fangkorb-gesehen',
-    'gutgesagt-rundgang-fortschritt-gesehen',
-    'gutgesagt-rundgang-moderation-gesehen',
-  ]);
+  await page.evaluate((schluessel) => schluessel.forEach((s) => localStorage.setItem(s, '1')), RUNDGANG_VERMERKE);
   await page.context().storageState({ path: SITZUNG });
 });

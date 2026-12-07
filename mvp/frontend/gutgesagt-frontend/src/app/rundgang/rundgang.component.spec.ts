@@ -331,6 +331,24 @@ describe('RundgangComponent', () => {
       flush();
     }));
 
+    it('gibt den Fokus nach einem Rundgang von selbst (nichts hatte ihn) an den Seiteninhalt', fakeAsync(() => {
+      const haupt = document.createElement('main');
+      haupt.id = 'hauptinhalt';
+      document.body.appendChild(haupt);
+      try {
+        (document.activeElement as HTMLElement | null)?.blur();
+        starten();
+        taste('Escape');
+        fixture.detectChanges();
+        tick();
+        expect(document.activeElement).toBe(haupt);
+        expect(haupt.getAttribute('tabindex')).toBe('-1');
+      } finally {
+        haupt.remove();
+      }
+      flush();
+    }));
+
     it('vergisst den Ausgangspunkt, wenn schon beim Suchen des ersten Ziels beendet wird', fakeAsync(() => {
       ausloeser.focus();
       starten(2); // Ziel fehlt, der Schritt wartet noch

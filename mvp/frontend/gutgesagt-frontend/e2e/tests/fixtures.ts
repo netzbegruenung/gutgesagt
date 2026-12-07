@@ -20,7 +20,19 @@ const zuletztGebremst = new WeakMap<Page, number>();
 /** Benannter Screenshot, im Report angehaengt; ``ganzeSeite`` statt nur des sichtbaren Ausschnitts. */
 export type Bild = (name: string, ganzeSeite?: boolean) => Promise<void>;
 
-export const test = basis.extend<{ bild: Bild; bremseMerken: void }>({
+/**
+ * Rundgänge, die beim ersten Öffnen ihres Bereichs von selbst starten (07.12.2026), legten die
+ * Seite inert und verdeckten Klicks. Für alle Specs gelten sie als gesehen, auch für die mit eigener
+ * Anmeldung; rundgang-angemeldet.spec.ts startet sie über den Startlink.
+ */
+export const RUNDGANG_VERMERKE = [
+  'gutgesagt-mitmachen-angeboten',
+  'gutgesagt-rundgang-fangkorb-gesehen',
+  'gutgesagt-rundgang-fortschritt-gesehen',
+  'gutgesagt-rundgang-moderation-gesehen',
+];
+
+export const test = basis.extend<{ bild: Bild; bremseMerken: void; rundgaengeGesehen: void }>({
   bild: async ({ page }, use, testInfo) => {
     fs.mkdirSync(SCREENSHOTS, { recursive: true });
     await use(async (name, ganzeSeite = false) => {
@@ -34,6 +46,19 @@ export const test = basis.extend<{ bild: Bild; bremseMerken: void }>({
       page.on('response', (antwort) => {
         if (antwort.status() === 429) zuletztGebremst.set(page, Date.now());
       });
+      await use();
+    },
+    { auto: true },
+  ],
+  rundgaengeGesehen: [
+    async ({ context }, use) => {
+      await context.addInitScript((vermerke) => {
+        try {
+          vermerke.forEach((s) => localStorage.setItem(s, '1'));
+        } catch {
+          // ohne Speicher: dann eben mit Rundgang
+        }
+      }, RUNDGANG_VERMERKE);
       await use();
     },
     { auto: true },
