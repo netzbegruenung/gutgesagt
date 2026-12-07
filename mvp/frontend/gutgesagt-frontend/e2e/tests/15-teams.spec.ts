@@ -241,7 +241,7 @@ test.describe('Teams über Einladungslinks', () => {
     // Vor der Frage sichtbar: der Kurzwortlaut mit Widerruf; im Aufklapper, wer es sieht
     await expect(kasten.locator('#team-erklaerung')).toContainText('„Meine Teams“ → „Team verlassen“');
     await expect(kasten.getByTestId('team-datenschutz')).toBeVisible();
-    await expect(kasten.getByTestId('team-aufklapper')).toContainText('Das siehst nur du, in „Meine Beiträge“ unter „Meine Teams“.');
+    await expect(kasten.getByTestId('team-aufklapper')).toContainText('Das siehst nur du, auf der Seite „Fortschritt“ im Reiter „Teams“.');
     // teams_oeffentlich aus: keine zweite Frage
     await expect(page.getByTestId('team-oeffentlich')).toHaveCount(0);
     // Team nach Anlass, Ort oder Saison: kein Satz zur Zustimmung einer Gruppe

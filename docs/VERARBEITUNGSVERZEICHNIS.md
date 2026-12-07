@@ -136,7 +136,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   einwerfenden Person und der Personen mit Sätzen; Kontoname des ursprünglichen Posters. Daten
   Dritter, auch deren politische Zuordnung.
 - **Empfänger:** Beiträge für alle, auch Besucher; der Anzeigename daran nur für Angemeldete;
-  Einwürfe nur für Angemeldete; wegen CC0 darf jede Person Beiträge weiterverwenden.
+  Einwürfe nur für Angemeldete; Beitragsseite für Angemeldete; wegen CC0 darf jede Person
+  Beiträge weiterverwenden.
 - **Fristen:** LK „Fristen“ (gelöschte Beiträge, Einwürfe) und LK „Zwei Wege, einen Beitrag zu
   löschen“; Beiträge ohne Frist. Bei Kontolöschung werden Beiträge anonymisiert (LK „Ablauf“,
   Schritt 3), Sätze an fremden Einwürfen bekommen einen Platzhalter, eigene Einwürfe werden

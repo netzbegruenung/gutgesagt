@@ -186,7 +186,7 @@ describe('EinladungComponent mit Team', () => {
       const aufklapper = el().querySelector<HTMLDetailsElement>('[data-testid="team-aufklapper"]')!;
       expect(aufklapper.open).toBeFalse();
       expect(Array.from(aufklapper.querySelectorAll('p')).map((p) => p.textContent!.trim())).toEqual([
-        'Das siehst nur du, in „Meine Beiträge“ unter „Meine Teams“.',
+        'Das siehst nur du, auf der Seite „Fortschritt“ im Reiter „Teams“.',
         'Was bis zum Widerruf geschah, bleibt rechtmäßig.',
       ]);
       // Der frühere Vertrauenssatz steht im Kurzwortlaut („Du zählst zur Teamsumme.“), nicht doppelt

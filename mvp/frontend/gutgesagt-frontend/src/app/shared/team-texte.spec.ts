@@ -8,9 +8,9 @@ import {
 } from './team-texte';
 
 describe('Texte der Teams', () => {
-  it('Aufklapper zum Kurzwortlaut: wortgleich aus der juristischen Prüfung vom 28.11.2026', () => {
+  it('Aufklapper zum Kurzwortlaut: wortgleich aus der juristischen Prüfung vom 28.11.2026, Ort seit dem Umzug auf „Fortschritt“', () => {
     expect(TEAM_WORTLAUT_AUFKLAPPER).toEqual([
-      'Das siehst nur du, in „Meine Beiträge“ unter „Meine Teams“.',
+      'Das siehst nur du, auf der Seite „Fortschritt“ im Reiter „Teams“.',
       'Was bis zum Widerruf geschah, bleibt rechtmäßig.',
     ]);
   });

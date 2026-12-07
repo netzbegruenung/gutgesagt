@@ -468,7 +468,8 @@ Empfänger und Ort“.
   oder eigenen Zeitpunkt (Tabelle `einwurf_themen`, geht mit dem Einwurf).
 - **Frist:** 365 Tage nach der letzten Arbeit, ausformulierte solange der Beitrag (`LK:155-156`).
 - **Risiko:** Alle Mitwirkenden sehen, wer was eingeworfen hat (`DSE:825-831`). Links zeigen oft auf
-  Profile Dritter (`DSE:835-837`).
+  Profile Dritter (`DSE:835-837`). Angemeldete sehen am fertigen Beitrag, wer ihn gefunden und auf
+  den Punkt gebracht hat.
 - **Maßnahmen:** nur angemeldet erreichbar (`DSE:828`); Kennungen nur für Admins (`DSE:831-832`);
   bei Kontolöschung Platzhalter je Satz (`LK:108-120`).
 
