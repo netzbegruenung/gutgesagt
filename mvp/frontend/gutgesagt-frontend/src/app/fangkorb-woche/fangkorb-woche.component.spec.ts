@@ -1,0 +1,145 @@
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { BehaviorSubject, of, throwError } from 'rxjs';
+
+import { AuthService, UserInfo } from '../auth/auth.service';
+import { ContentRefreshService } from '../services/content-refresh.service';
+import { ContentService, FangkorbWoche } from '../services/content.service';
+import { AUS_NACHLADEN_MS } from '../shared/selbst-nachladen';
+import { FangkorbWocheComponent, fangkorbSatz, grobeZahlText } from './fangkorb-woche.component';
+
+const ANGEMELDET: UserInfo = { isAuthenticated: true, userId: 'u', userName: 'Testperson', claims: null } as UserInfo;
+const BESUCH: UserInfo = { isAuthenticated: false, userId: null, userName: null, claims: null } as UserInfo;
+
+const WOCHE: FangkorbWoche = {
+  gefangen: { art: 'rund', zahl: 10 },
+  warten: { art: 'genau', zahl: 3 },
+  themen: [
+    { schluessel: 'klima', name: 'Klima', motiv: 'themen/klima.svg', anzahl: { art: 'genau', zahl: 4 } },
+    { schluessel: 'verkehr', name: 'Verkehr', motiv: 'themen/verkehr.svg', anzahl: { art: 'rund', zahl: 10 } },
+  ],
+};
+
+describe('grobeZahlText', () => {
+  it('sagt grob, nie genauer als der Dienst', () => {
+    expect(grobeZahlText({ art: 'keine' })).toBeNull();
+    expect(grobeZahlText({ art: 'einige' })).toBe('einige');
+    expect(grobeZahlText({ art: 'genau', zahl: 3 })).toBe('3');
+    expect(grobeZahlText({ art: 'rund', zahl: 10 })).toBe('rund 10');
+  });
+});
+
+describe('fangkorbSatz', () => {
+  it('nennt eingeworfen und wartend', () => {
+    expect(fangkorbSatz(WOCHE)).toBe('Diese Woche rund 10 Einwürfe im Fangkorb, 3 davon warten noch auf einen Beitrag.');
+  });
+
+  it('sagt bei wenigen nur „einige“', () => {
+    expect(fangkorbSatz({ gefangen: { art: 'einige' }, warten: { art: 'einige' }, themen: [] })).toBe(
+      'Diese Woche einige Einwürfe im Fangkorb, einige davon warten noch auf einen Beitrag.',
+    );
+  });
+
+  it('sagt, wenn keiner mehr wartet', () => {
+    expect(fangkorbSatz({ gefangen: { art: 'genau', zahl: 5 }, warten: { art: 'keine' }, themen: [] })).toBe(
+      'Diese Woche 5 Einwürfe im Fangkorb, keiner wartet mehr auf einen Beitrag.',
+    );
+  });
+
+  it('hat ohne Einwuerfe keinen Satz', () => {
+    expect(fangkorbSatz({ gefangen: { art: 'keine' }, warten: { art: 'keine' }, themen: [] })).toBeNull();
+  });
+});
+
+describe('FangkorbWocheComponent', () => {
+  let dienst: jasmine.SpyObj<ContentService>;
+  let info: BehaviorSubject<UserInfo | null>;
+
+  function erstellen(woche: FangkorbWoche | Error, wer: UserInfo = BESUCH) {
+    info = new BehaviorSubject<UserInfo | null>(wer);
+    dienst = jasmine.createSpyObj('ContentService', ['getFangkorbWoche']);
+    dienst.getFangkorbWoche.and.returnValue(woche instanceof Error ? throwError(() => woche) : of(woche));
+    TestBed.configureTestingModule({
+      imports: [FangkorbWocheComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ContentService, useValue: dienst },
+        { provide: AuthService, useValue: { userInfo$: info } },
+      ],
+    });
+    const fixture = TestBed.createComponent(FangkorbWocheComponent);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  const el = (fixture: { nativeElement: HTMLElement }, testid: string) =>
+    fixture.nativeElement.querySelector(`[data-testid="${testid}"]`) as HTMLElement | null;
+  const alle = (fixture: { nativeElement: HTMLElement }, testid: string) =>
+    Array.from(fixture.nativeElement.querySelectorAll(`[data-testid="${testid}"]`)) as HTMLElement[];
+
+  it('zeigt Satz und Themen mit Motiv und grober Anzahl', () => {
+    const fixture = erstellen(WOCHE);
+
+    expect(el(fixture, 'fangkorb-woche-satz')!.textContent).toContain('rund 10 Einwürfe');
+    const themen = alle(fixture, 'fangkorb-woche-thema');
+    expect(themen.map((t) => t.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Klima4', 'Verkehrrund 10']);
+    expect(themen[0].querySelector('img')!.getAttribute('src')).toBe('themen/klima.svg');
+    expect(themen[0].querySelector('img')!.getAttribute('alt')).toBe('');
+  });
+
+  it('zeigt nichts aus Einwuerfen: keine Links ausser zum Fangkorb', () => {
+    const fixture = erstellen(WOCHE, ANGEMELDET);
+
+    const links = Array.from(fixture.nativeElement.querySelectorAll('a')) as HTMLAnchorElement[];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/fangkorb']);
+  });
+
+  it('fuehrt Besucher nicht zum Fangkorb, sondern sagt, was mit Konto geht', () => {
+    const fixture = erstellen(WOCHE, BESUCH);
+
+    expect(el(fixture, 'fangkorb-woche-link')).toBeNull();
+    expect(el(fixture, 'fangkorb-woche-konto')!.textContent).toContain('Mit Konto');
+  });
+
+  it('fuehrt Angemeldete zum Fangkorb', () => {
+    const fixture = erstellen(WOCHE, ANGEMELDET);
+
+    expect(el(fixture, 'fangkorb-woche-link')!.getAttribute('href')).toBe('/fangkorb');
+    expect(el(fixture, 'fangkorb-woche-konto')).toBeNull();
+  });
+
+  it('gibt es ohne Einwuerfe in dieser Woche nicht', () => {
+    const fixture = erstellen({ gefangen: { art: 'keine' }, warten: { art: 'keine' }, themen: [] });
+
+    expect(el(fixture, 'fangkorb-woche')).toBeNull();
+  });
+
+  it('gibt es nach einem Fehler nicht', () => {
+    const fixture = erstellen(new Error('weg'));
+
+    expect(el(fixture, 'fangkorb-woche')).toBeNull();
+  });
+
+  it('laedt selbst nach, ohne Neuladen der Seite', fakeAsync(() => {
+    spyOnProperty(document, 'visibilityState', 'get').and.returnValue('visible');
+    const fixture = erstellen({ gefangen: { art: 'keine' }, warten: { art: 'keine' }, themen: [] });
+    expect(el(fixture, 'fangkorb-woche')).toBeNull();
+
+    dienst.getFangkorbWoche.and.returnValue(of(WOCHE));
+    tick(AUS_NACHLADEN_MS);
+    fixture.detectChanges();
+
+    expect(el(fixture, 'fangkorb-woche')).not.toBeNull();
+    fixture.destroy();
+  }));
+
+  it('laedt nach eigenen Handlungen sofort nach', () => {
+    const fixture = erstellen({ gefangen: { art: 'keine' }, warten: { art: 'keine' }, themen: [] });
+
+    dienst.getFangkorbWoche.and.returnValue(of(WOCHE));
+    TestBed.inject(ContentRefreshService).triggerRefresh();
+    fixture.detectChanges();
+
+    expect(el(fixture, 'fangkorb-woche')).not.toBeNull();
+  });
+});

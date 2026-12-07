@@ -1,9 +1,15 @@
 from fastapi import APIRouter, HTTPException, Depends, Query, Header, Response
-from typing import List, Optional, Dict, Any
+from typing import Any, Dict, List, Literal, Optional
+import datetime
 import logging
 import uuid
 
-from pydantic import ValidationError
+from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel, ValidationError
+
+from domain.fangkorb_woche import WOCHE_TAGE, fangkorb_woche
+from dtos.statement import ThemaDto, themen_dtos
+from repositories.einwurf_repository import EinwurfRepository, get_einwurf_repository
 
 from dependencies import (
     require_art9_einwilligung,
@@ -49,7 +55,9 @@ from dtos.beitrag import (
     BeitragResponse,
     HintergrundinfoResponse,
     KommentarResponse,
+    PostResponse,
 )
+from dtos.image import BildResponse
 from dtos.beitragstypen import ANTWORT_JE_TYP
 from services.content.reference_service import ReferenceService
 from services.content.statement_service import StatementService
@@ -77,7 +85,46 @@ logger = logging.getLogger(__name__)
 
 # Was /recent liefert, je result_type; ein Typ ohne Eintrag bekommt die allgemeine
 # Auswahl (BeitragResponse), statt die Route abzubrechen.
-NEUESTE = {"commentary": KommentarResponse, "generictext": HintergrundinfoResponse}
+NEUESTE = {
+    "commentary": KommentarResponse,
+    "generictext": HintergrundinfoResponse,
+    "post": PostResponse,
+    "image": BildResponse,
+}
+
+# Typen, die /recent fuer jeden Aufrufer so ausliefert wie die anonyme Suche: ohne
+# Anzeigenamen, Kennung und "eigener Beitrag" (Jura-Grenze 07.12.2026).
+NUR_ANONYM = frozenset({"post", "image"})
+ANONYM = Aufrufer()
+
+
+def _zeitpunkt(eintrag: Dict[str, Any]) -> datetime.datetime:
+    """created als Zeitpunkt in UTC; ohne Zeitzone gilt UTC, ohne Wert ganz alt."""
+    erstellt = eintrag.get("created")
+    if isinstance(erstellt, str):
+        try:
+            erstellt = datetime.datetime.fromisoformat(erstellt)
+        except ValueError:
+            erstellt = None
+    if not isinstance(erstellt, datetime.datetime):
+        return datetime.datetime.min.replace(tzinfo=datetime.timezone.utc)
+    if erstellt.tzinfo is None:
+        return erstellt.replace(tzinfo=datetime.timezone.utc)
+    return erstellt
+
+
+def neueste_mischen(
+    listen: List[List[Dict[str, Any]]], limit: int
+) -> List[Dict[str, Any]]:
+    """
+    Die neuesten ``limit`` Eintraege aus den Listen je Typ, neueste zuerst.
+
+    Gemischt allein nach created, ohne Quote je Typ: Die Startseite zeigt, was zuletzt
+    dazukam. Zeitstempel mit und ohne Zeitzone lassen sich vergleichen (``_zeitpunkt``).
+    """
+    alle = [eintrag for liste in listen for eintrag in liste]
+    alle.sort(key=_zeitpunkt, reverse=True)
+    return alle[:limit]
 
 
 # Der ganze Inhaltsbestand ueber alle Typen, seitenweise. Nur fuer Admins: Das
@@ -132,90 +179,79 @@ async def get_recent_content(
     varianten: VariantenRepository = Depends(get_varianten_repository),
     statement_service: StatementService = Depends(get_statement_service),
     themen_service: AussageThemenService = Depends(get_aussage_themen_service),
+    post_service: BaseContentService = Depends(get_post_service),
+    image_service: Optional[BaseContentService] = Depends(get_image_service),
 ) -> Dict[str, Any]:
     """
-    Get the most recently added content items.
-    Returns a mix of commentary and generictext content ordered by creation date.
+    Die neuesten sichtbaren Beitraege aller vier Typen, gemischt nach Zeit (neueste
+    zuerst): Kommentare, Hintergrundinfos, Posts und Bilder.
+
+    Posts und Bilder (Startseite lebendig, 07.12.2026) bekommen genau die Felder, die
+    die anonyme Suche von ihnen zeigt, auch fuer Angemeldete: kein Anzeigename, keine
+    Kennung, kein "eigener Beitrag" (Jura-Grenze, ``ANONYM``). Kommentare und
+    Hintergrundinfos bleiben wie bisher (``fuer_aufrufer``).
 
     Je Eintrag aussage: worauf er antwortet (ID, Text, Themen), dieselbe Wahl wie
     auf der Beitragsseite; ohne Aussage None. Die Karte zeigt sie als "Antwort auf".
     """
     try:
-        logger.info(f"=== /api/v1/content/recent endpoint called ===")
-        logger.debug(f"Request parameters: limit={limit}")
+        logger.debug(f"/recent: limit={limit}")
 
         repository_factory = QdrantRepositoryFactory()
-
-        # Get recent commentary items
-        logger.debug("Fetching recent commentaries from repository...")
-        commentary_repository = repository_factory.create_commentary_repository(
-            settings
-        )
-        recent_commentaries = await commentary_repository.get_recent(limit=limit)
-        logger.info(f"Found {len(recent_commentaries)} commentary items")
-
-        if logger.isEnabledFor(logging.DEBUG):
-            for idx, comm in enumerate(recent_commentaries):
-                logger.debug(
-                    f"  Commentary {idx+1}: ID={comm.id}, title={comm.title}, created={comm.created}"
-                )
-
-        # Get recent generictext items
-        logger.debug("Fetching recent generictexts from repository...")
-        generictext_repository = repository_factory.create_generic_text_repository(
-            settings
-        )
-        recent_generictexts = await generictext_repository.get_recent(limit=limit)
-        logger.info(f"Found {len(recent_generictexts)} generictext items")
-
-        if logger.isEnabledFor(logging.DEBUG):
-            for idx, gen in enumerate(recent_generictexts):
-                logger.debug(
-                    f"  Generictext {idx+1}: ID={gen.id}, title={gen.title}, created={gen.created}"
-                )
-
-        # Combine and sort by created date
-        all_recent = []
-
-        # Convert commentary items to dict with type indicator and enrich references
-        for item in recent_commentaries:
-            await reference_service.herkunft_ergaenzen(item)
-            item_dict = item.model_dump()
-            item_dict["result_type"] = "commentary"
-            all_recent.append(item_dict)
-
-        # Convert generictext items to dict with type indicator and enrich references
-        for item in recent_generictexts:
-            await reference_service.herkunft_ergaenzen(item)
-            item_dict = item.model_dump()
-            item_dict["result_type"] = "generictext"
-            all_recent.append(item_dict)
-
-        # Sort combined list by created date (newest first)
-        all_recent.sort(key=lambda x: x["created"], reverse=True)
-
-        # Take only the requested limit
-        all_recent = all_recent[:limit]
-
-        logger.debug(
-            f"Combined and sorted {len(all_recent)} total items (limited to {limit})"
+        je_typ = {
+            "commentary": await repository_factory.create_commentary_repository(
+                settings
+            ).get_recent(limit=limit),
+            "generictext": await repository_factory.create_generic_text_repository(
+                settings
+            ).get_recent(limit=limit),
+            "post": await post_service.get_recent(limit),
+            # None, solange der Suchindex nicht bereit ist (dependencies.py)
+            "image": (
+                await image_service.get_recent(limit)
+                if image_service is not None
+                else []
+            ),
+        }
+        logger.info(
+            "/recent: " + ", ".join(f"{typ} {len(l)}" for typ, l in je_typ.items())
         )
 
-        # Enrich with usage statistics
-        logger.debug("Enriching content with usage statistics...")
+        listen = []
+        for result_type, beitraege in je_typ.items():
+            liste = []
+            for item in beitraege:
+                await reference_service.herkunft_ergaenzen(item)
+                liste.append({**item.model_dump(), "result_type": result_type})
+            listen.append(liste)
+        all_recent = neueste_mischen(listen, limit)
+
         usage_service = get_usage_service()
         angereichert = usage_service.enrich_content_with_usage(all_recent)
         # Je Eintrag das Response-DTO seines Typs; result_type gehoert nicht zum
         # Beitrag und kommt danach wieder dazu.
-        antworten = fuer_aufrufer(
-            # Vor fuer_aufrufer: Die Guete laesst die Stimme des Autors aus (#427).
-            await guete_ergaenzen(
-                [
-                    NEUESTE.get(e["result_type"], BeitragResponse).model_validate(e)
-                    for e in angereichert
-                ]
-            ),
+        # Vor fuer_aufrufer: Die Guete laesst die Stimme des Autors aus (#427).
+        antworten = await guete_ergaenzen(
+            [
+                NEUESTE.get(e["result_type"], BeitragResponse).model_validate(e)
+                for e in angereichert
+            ]
+        )
+        fuer_aufrufer(
+            [
+                a
+                for a, e in zip(antworten, angereichert)
+                if e["result_type"] not in NUR_ANONYM
+            ],
             aufrufer,
+        )
+        fuer_aufrufer(
+            [
+                a
+                for a, e in zip(antworten, angereichert)
+                if e["result_type"] in NUR_ANONYM
+            ],
+            ANONYM,
         )
         varianten_ergaenzen(antworten, varianten)
         enriched_results = [
@@ -244,15 +280,72 @@ async def get_recent_content(
 
         logger.info(f"/recent endpoint returning {len(enriched_results)} results")
 
-        if logger.isEnabledFor(logging.DEBUG):
-            result_ids = [item.get("id", "unknown") for item in enriched_results]
-            logger.debug(f"Returning content IDs: {result_ids}")
-
         return {"results_count": len(enriched_results), "results": enriched_results}
 
     except Exception as e:
         logger.error(f"Error in /recent endpoint: {type(e).__name__}", exc_info=True)
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+
+
+class GrobeZahlDto(BaseModel):
+    """Eine grobe Zahl (domain/fangkorb_woche.py): ``zahl`` nur bei "genau" und "rund"."""
+
+    art: Literal["keine", "einige", "genau", "rund"]
+    zahl: Optional[int] = None
+
+
+class FangkorbThemaDto(ThemaDto):
+    anzahl: GrobeZahlDto
+
+
+class FangkorbWocheResponse(BaseModel):
+    """Fangkorb diese Woche: nur grobe Zahlen, keine Einwuerfe, keine Personen."""
+
+    gefangen: GrobeZahlDto
+    warten: GrobeZahlDto
+    themen: List[FangkorbThemaDto] = []
+
+
+def _grob_dto(zahl) -> GrobeZahlDto:
+    return GrobeZahlDto(art=zahl.art, zahl=zahl.zahl)
+
+
+# Unter /recent, weil das BFF diesen Pfad schon fuer Besucher freigibt (EndpointPolicy.cs),
+# wie /usage/trending/woche.
+@router.get("/recent/fangkorb", response_model=FangkorbWocheResponse)
+async def fangkorb_diese_woche(
+    einwuerfe: EinwurfRepository = Depends(get_einwurf_repository),
+) -> FangkorbWocheResponse:
+    """
+    Lebenszeichen des Fangkorbs fuer die Startseite, auch ohne Konto: wie viele Einwuerfe
+    in den letzten sieben Tagen dazukamen, wie viele davon noch auf einen Beitrag warten,
+    und Themen-Chips ab drei Einwuerfen je Thema. Alle Zahlen grob
+    (domain/fangkorb_woche.py); keine Saetze, Zitate, Links oder Namen aus Einwuerfen
+    (Jura-Grenze 07.12.2026).
+
+    Die Startseite fragt ohne Zutun: im Normalfall immer 200, ohne Einwuerfe mit "keine".
+    """
+    seit = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(
+        days=WOCHE_TAGE
+    )
+    try:
+        gefangen, warten, je_thema = await run_in_threadpool(
+            einwuerfe.seit_zaehlen, seit
+        )
+    except Exception as e:
+        logger.error(f"Error in /recent/fangkorb: {type(e).__name__}", exc_info=True)
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    woche = fangkorb_woche(gefangen, warten, je_thema)
+    return FangkorbWocheResponse(
+        gefangen=_grob_dto(woche.gefangen),
+        warten=_grob_dto(woche.warten),
+        themen=[
+            FangkorbThemaDto(
+                **themen_dtos([schluessel])[0].model_dump(), anzahl=_grob_dto(anzahl)
+            )
+            for schluessel, anzahl in woche.themen
+        ],
+    )
 
 
 @router.put(

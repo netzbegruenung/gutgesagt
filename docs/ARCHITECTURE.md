@@ -291,6 +291,7 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/funktionen/muster_stimmen/seit` | privacy policy page, only while `muster_stimmen` is reported on | `seit: null` (also on a read error); 404 only for names other than `muster_stimmen` |
 | `GET /api/v1/usage/users/me/punkte`, `/meilensteine`, `/abzeichen-sichtbarkeit`, `/punkte-einwilligung` | Fortschritt, Meine Beiträge (Deckel), Einwilligungen | `aktiv: false` |
 | `GET /api/v1/usage/users/me/gepostet` | after a copy, once per signed-in person until reload | `angeboten: false`; consent checked (403) only while on |
+| `GET /api/v1/content/recent/fangkorb` | start page, „Fangkorb diese Woche“ (everyone, every 5 min and after own actions) | `gefangen.art: "keine"`, no box; only rough numbers, under the public prefix `/api/v1/content/recent` |
 | `POST /api/v1/voting/votes/batch` | cards whose list sends no `user_vote` (Frisch aus der Community, Oft genutzt, Varianten, Konter-Probe), one request per list, signed in only | `{}`; also without a session (BFF lets the path through anonymously) |
 | `POST /api/v1/ankunft` | app start with `?k=<word>`, once per page load, only while `k_ankuenfte` is not surely off | `gezaehlt: false` (switch off or word not on the allow list); 429 above the throttle |
 

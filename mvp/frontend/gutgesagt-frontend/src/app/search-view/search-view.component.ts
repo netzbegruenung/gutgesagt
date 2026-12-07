@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { LoggingService } from '../services/logging.service';
 import { SHARED_IMPORTS } from '../shared/shared-imports';
 import { RecentContentComponent } from '../recent-content/recent-content.component';
+import { FangkorbWocheComponent } from '../fangkorb-woche/fangkorb-woche.component';
 import { OftGenutztComponent } from '../oft-genutzt/oft-genutzt.component';
 import { AboutTeaserComponent } from '../about-teaser/about-teaser.component';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
@@ -42,6 +43,7 @@ export const AUTOFOKUS_MEDIEN = '(min-width: 960px) and (hover: hover) and (poin
     RouterLink,
     OftGenutztComponent,
     RecentContentComponent,
+    FangkorbWocheComponent,
     AboutTeaserComponent,
     RundgangBandComponent,
     SeitLetztemBesuchComponent,

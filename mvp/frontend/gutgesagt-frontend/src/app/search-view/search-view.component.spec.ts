@@ -80,11 +80,14 @@ describe('SearchViewComponent', () => {
     expect(spruch.nextElementSibling!.tagName.toLowerCase()).toBe('app-seit-letztem-besuch');
   });
 
-  // Persona-Runde 18.11.: Der Weg ohne Konto (Community-Karten) kommt vor den Kacheln
-  it('stellt die Kacheln unter "Frisch aus der Community"', () => {
+  // Persona-Runde 18.11.: Der Weg ohne Konto (Community-Karten) kommt vor den Kacheln;
+  // dazwischen nur „Fangkorb diese Woche“ (07.12.2026), der zur Community gehoert
+  it('stellt die Kacheln unter "Frisch aus der Community" und den Fangkorb-Kasten', () => {
     const community: HTMLElement = fixture.nativeElement.querySelector('app-recent-content');
+    const fangkorb = community.nextElementSibling as HTMLElement;
 
-    expect(community.nextElementSibling!.classList).toContain('start-kacheln');
+    expect(fangkorb.tagName.toLowerCase()).toBe('app-fangkorb-woche');
+    expect(fangkorb.nextElementSibling!.classList).toContain('start-kacheln');
   });
 
   it('laesst nur das Suchfeld auf dem Start Hot Takes vortippen (Designrunde 17.11.)', () => {

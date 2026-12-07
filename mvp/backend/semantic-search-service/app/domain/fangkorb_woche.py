@@ -1,0 +1,85 @@
+"""
+Fangkorb diese Woche: grobe Zahlen fuer den Kasten unter "Frisch aus der Community".
+
+Ein Lebenszeichen des Fangkorbs auch fuer Besucher, ohne einen Einwurf zu zeigen
+(Jura-Grenze 07.12.2026): nur Zahlen, keine Saetze, Zitate, Links oder Namen. Die Zahlen
+sind grob, damit sich aus ihnen nicht ablesen laesst, ob gerade eine bestimmte Person
+etwas eingeworfen hat:
+
+- 0: keine
+- 1 und 2: "einige", ohne Zahl
+- 3 bis 9: die Zahl
+- ab 10: auf 5 gerundet ("rund 10"), ab 100 auf 10
+
+Ein Thema bekommt einen Chip mit Anzahl erst ab ``THEMA_AB`` Einwuerfen dieser Woche.
+
+"Diese Woche" heisst wie bei "Diese Woche oft genutzt" (api/v1/usage.py): die letzten
+sieben Tage.
+"""
+
+from dataclasses import dataclass
+from typing import Dict, List, Literal, Optional, Tuple
+
+from domain.themen import THEMEN
+
+WOCHE_TAGE = 7
+"""So viele Tage zaehlen als "diese Woche"."""
+
+GENAU_AB = 3
+"""Kleinere Zahlen (ausser 0) heissen nur "einige"."""
+
+RUND_AB = 10
+"""Ab hier wird gerundet."""
+
+THEMA_AB = 3
+"""Ein Thema mit weniger Einwuerfen in dieser Woche bekommt keinen Chip."""
+
+Art = Literal["keine", "einige", "genau", "rund"]
+
+
+@dataclass(frozen=True)
+class GrobeZahl:
+    """Eine Zahl, wie der Kasten sie zeigen darf: ``zahl`` nur bei "genau" und "rund"."""
+
+    art: Art
+    zahl: Optional[int] = None
+
+
+def grob(anzahl: int) -> GrobeZahl:
+    """Die grobe Form einer Anzahl (Regeln im Moduldocstring)."""
+    if anzahl <= 0:
+        return GrobeZahl("keine")
+    if anzahl < GENAU_AB:
+        return GrobeZahl("einige")
+    if anzahl < RUND_AB:
+        return GrobeZahl("genau", anzahl)
+    schritt = 10 if anzahl >= 100 else 5
+    # Halbe Schritte runden auf: 12,5 gibt es nicht, 12 -> 10, 13 -> 15.
+    return GrobeZahl("rund", (anzahl + schritt // 2) // schritt * schritt)
+
+
+@dataclass(frozen=True)
+class FangkorbWoche:
+    """Was der Kasten zeigt: eingeworfen, davon wartend, Themen ab ``THEMA_AB``."""
+
+    gefangen: GrobeZahl
+    warten: GrobeZahl
+    # (Schluessel, grobe Anzahl) in der Reihenfolge der Themenliste
+    themen: List[Tuple[str, GrobeZahl]]
+
+
+def fangkorb_woche(
+    gefangen: int, warten: int, je_thema: Dict[str, int]
+) -> FangkorbWoche:
+    """
+    Die groben Zahlen aus den genauen.
+
+    ``je_thema`` zaehlt Einwuerfe je Themenschluessel; Schluessel, die nicht (mehr) in
+    der Themenliste stehen, fallen weg, ebenso Themen unter ``THEMA_AB``.
+    """
+    themen = [
+        (thema.schluessel, grob(je_thema[thema.schluessel]))
+        for thema in THEMEN
+        if je_thema.get(thema.schluessel, 0) >= THEMA_AB
+    ]
+    return FangkorbWoche(gefangen=grob(gefangen), warten=grob(warten), themen=themen)
