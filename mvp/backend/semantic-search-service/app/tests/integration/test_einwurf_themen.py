@@ -105,7 +105,7 @@ def test_themen_setzen_unbekannter_einwurf(datenbank):  # noqa: F811
 
 
 def test_seit_zaehlen_zaehlt_nur_die_woche(datenbank):  # noqa: F811
-    """Fangkorb diese Woche: eingeworfen, davon wartend, je Thema; Aelteres nicht."""
+    """Fangkorb diese Woche: eingeworfen, davon wartend, je Thema; Aelteres und Verworfenes nicht."""
     from datetime import datetime, timedelta, timezone
 
     jetzt = datetime.now(timezone.utc)
@@ -114,7 +114,7 @@ def test_seit_zaehlen_zaehlt_nur_die_woche(datenbank):  # noqa: F811
             ("open", ["klima"], 1),
             ("in_progress", ["klima", "verkehr"], 2),
             ("processed", ["klima"], 3),
-            ("discarded", [], 4),
+            ("discarded", ["verkehr"], 4),  # verworfen: zaehlt nirgends
             ("open", ["klima"], 10),  # vor der Woche
         ]:
             einwurf = Einwurf(
@@ -130,5 +130,5 @@ def test_seit_zaehlen_zaehlt_nur_die_woche(datenbank):  # noqa: F811
         jetzt - timedelta(days=7)
     )
 
-    assert (gefangen, warten) == (4, 2)
+    assert (gefangen, warten) == (3, 2)
     assert je_thema == {"klima": 3, "verkehr": 1}

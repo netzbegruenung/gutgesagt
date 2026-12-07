@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { of, throwError } from 'rxjs';
 import {
+  FEED_NACHLADEN_MS,
   FRISCH_TAGE,
   MOBIL_ANZAHL,
   RecentContentComponent,
@@ -21,7 +22,6 @@ import { KartenlisteComponent } from '../beitragskarte/kartenliste.component';
 import { ResultCarouselComponent } from '../result-carousel/result-carousel.component';
 import { BeitragskarteStubComponent } from '../beitragskarte/beitragskarte.stub';
 import { By } from '@angular/platform-browser';
-import { NACHLADEN_MS } from '../shared/selbst-nachladen';
 
 describe('RecentContentComponent', () => {
   let component: RecentContentComponent;
@@ -221,7 +221,7 @@ describe('RecentContentComponent', () => {
       expect(component.karten.length).toBe(2);
 
       contentService.getRecentContent.and.returnValue(of({ results: eintraege(4), results_count: 4 }));
-      tick(NACHLADEN_MS);
+      tick(FEED_NACHLADEN_MS);
 
       expect(component.loading).toBeFalse();
       expect(component.karten.length).toBe(4);
@@ -229,11 +229,48 @@ describe('RecentContentComponent', () => {
       fixture.destroy();
     }));
 
+    it('fragt selten: erst nach FEED_NACHLADEN_MS, nicht schon nach 30 s', fakeAsync(() => {
+      erstellen(eintraege(2));
+      contentService.getRecentContent.calls.reset();
+
+      tick(30_000);
+      expect(contentService.getRecentContent).not.toHaveBeenCalled();
+      tick(FEED_NACHLADEN_MS - 30_000);
+      expect(contentService.getRecentContent).toHaveBeenCalledTimes(1);
+      fixture.destroy();
+    }));
+
+    it('laesst die Karten bei gleicher Antwort unangetastet', fakeAsync(() => {
+      const gleich = eintraege(2);
+      erstellen(gleich);
+      const vorher = component.karten;
+
+      contentService.getRecentContent.and.returnValue(of({ results: gleich.map((e) => ({ ...e })), results_count: 2 }));
+      tick(FEED_NACHLADEN_MS);
+
+      expect(component.karten).toBe(vorher);
+      fixture.destroy();
+    }));
+
+    it('uebernimmt einen geaenderten Inhalt auch bei gleichen IDs', fakeAsync(() => {
+      const alt = eintraege(2);
+      erstellen(alt);
+      const vorher = component.karten;
+
+      const neu = alt.map((e, i) => (i === 0 ? { ...e, title: 'Neuer Titel' } : e));
+      contentService.getRecentContent.and.returnValue(of({ results: neu, results_count: 2 }));
+      tick(FEED_NACHLADEN_MS);
+
+      expect(component.karten).not.toBe(vorher);
+      expect(component.karten.map((karte) => karte.id)).toEqual(vorher.map((karte) => karte.id));
+      fixture.destroy();
+    }));
+
     it('laesst die Karten bei einem Fehler stehen', fakeAsync(() => {
       erstellen(eintraege(2));
 
       contentService.getRecentContent.and.returnValue(throwError(() => new Error('weg')));
-      tick(NACHLADEN_MS);
+      tick(FEED_NACHLADEN_MS);
 
       expect(component.karten.length).toBe(2);
       expect(component.error).toBe('');

@@ -65,7 +65,8 @@ export function fangkorbSatz(woche: FangkorbWoche): string | null {
                 @if (thema.motiv) {
                   <img class="thema-motiv" [src]="thema.motiv" alt="" aria-hidden="true" width="16" height="16">
                 }
-                {{ thema.name }}<span class="thema-anzahl">{{ thema.text }}</span>
+                <!-- Fuer Screenreader „Klima: 4 Einwürfe“ statt „Klima4“ (WCAG 1.3.1) -->
+                {{ thema.name }}<span class="visually-hidden">: </span><span class="thema-anzahl">{{ thema.text }}</span><span class="visually-hidden"> Einwürfe</span>
               </li>
             }
           </ul>
@@ -160,7 +161,9 @@ export class FangkorbWocheComponent {
   protected readonly fangkorbPfad = ROUTES.RAW_INPUT_LIST;
   protected readonly anonym = toSignal(
     inject(AuthService).userInfo$.pipe(
-      map((info) => info?.isAuthenticated === false),
+      // Bis die Anmeldepruefung antwortet (userInfo$ startet mit null): wie ohne Konto,
+      // damit Besucher nicht kurz „Zum Fangkorb“ sehen
+      map((info) => info?.isAuthenticated !== true),
       distinctUntilChanged(),
     ),
     { initialValue: true },

@@ -169,6 +169,19 @@ async def get_all(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
 
 
+async def _neueste_oder_keine(
+    typ: str, dienst: Optional[BaseContentService], limit: int
+) -> List[Any]:
+    """Die neuesten eines Typs; ohne Dienst oder bei einem Fehler keine (geloggt)."""
+    if dienst is None:
+        return []
+    try:
+        return await dienst.get_recent(limit)
+    except Exception as e:
+        logger.warning(f"/recent ohne {typ}: {type(e).__name__}", exc_info=True)
+        return []
+
+
 # Get recent content
 @router.get("/recent")
 async def get_recent_content(
@@ -205,26 +218,41 @@ async def get_recent_content(
             "generictext": await repository_factory.create_generic_text_repository(
                 settings
             ).get_recent(limit=limit),
-            "post": await post_service.get_recent(limit),
+            # Posts und Bilder kamen erst am 07.12.2026 dazu: Faellt einer aus, kommt
+            # der Feed ohne ihn, statt ganz zu fehlen.
+            "post": await _neueste_oder_keine("post", post_service, limit),
             # None, solange der Suchindex nicht bereit ist (dependencies.py)
-            "image": (
-                await image_service.get_recent(limit)
-                if image_service is not None
-                else []
-            ),
+            "image": await _neueste_oder_keine("image", image_service, limit),
         }
         logger.info(
             "/recent: " + ", ".join(f"{typ} {len(l)}" for typ, l in je_typ.items())
         )
 
-        listen = []
-        for result_type, beitraege in je_typ.items():
-            liste = []
-            for item in beitraege:
-                await reference_service.herkunft_ergaenzen(item)
-                liste.append({**item.model_dump(), "result_type": result_type})
-            listen.append(liste)
-        all_recent = neueste_mischen(listen, limit)
+        # Erst mischen und kuerzen, dann die Herkuenfte nachladen (je Herkunft eine
+        # Abfrage): nur fuer die ``limit`` Eintraege, die der Feed zeigt.
+        gewaehlt = neueste_mischen(
+            [
+                [
+                    {
+                        "created": getattr(b, "created", None),
+                        "beitrag": b,
+                        "result_type": typ,
+                    }
+                    for b in liste
+                ]
+                for typ, liste in je_typ.items()
+            ],
+            limit,
+        )
+        all_recent = []
+        for eintrag in gewaehlt:
+            await reference_service.herkunft_ergaenzen(eintrag["beitrag"])
+            all_recent.append(
+                {
+                    **eintrag["beitrag"].model_dump(),
+                    "result_type": eintrag["result_type"],
+                }
+            )
 
         usage_service = get_usage_service()
         angereichert = usage_service.enrich_content_with_usage(all_recent)

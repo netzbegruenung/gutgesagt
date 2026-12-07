@@ -11,7 +11,14 @@ import { KartenlisteComponent } from '../beitragskarte/kartenliste.component';
 import { KartenDaten, ausSuchergebnis } from '../beitragskarte/karten-daten';
 import { LoadingSpinnerComponent } from '../shared/components/loading-spinner/loading-spinner.component';
 import { ErrorMessageComponent } from '../shared/components/error-message/error-message.component';
-import { selbstNachladen } from '../shared/selbst-nachladen';
+import { AUS_NACHLADEN_MS, selbstNachladen } from '../shared/selbst-nachladen';
+
+/**
+ * So oft laedt der Bereich still nach: selten wie Saison und Bestandszahl, denn jede Startseite
+ * fragt, auch ohne Konto, und viele teilen sich im Hallen-WLAN eine IP (docs/ARCHITECTURE.md).
+ * Eigene Handlungen laden ihn sofort nach (ContentRefreshService).
+ */
+export const FEED_NACHLADEN_MS = AUS_NACHLADEN_MS;
 
 /** So viele Beitraege zeigt der Teaser auf der Startseite. */
 export const TEASER_ANZAHL = 5;
@@ -149,32 +156,41 @@ export class RecentContentComponent implements OnInit, OnDestroy {
 
   /**
    * Still nachladen (Grundsatz 13.11.: nie „bitte neu laden“): ohne Spinner, und nur wenn
-   * sich Karten oder Stand geaendert haben, damit das Karussell nicht ohne Grund springt.
-   * Ein Fehler laesst die angezeigten Karten stehen; der naechste Takt versucht es neu.
+   * sich die Antwort geaendert hat (Stand, Karten oder ihr Inhalt), damit das Karussell nicht
+   * ohne Grund neue Eingaben bekommt. Ein Fehler laesst die angezeigten Karten stehen; der
+   * naechste Takt versucht es neu.
    */
   private stillNachladen(): void {
-    selbstNachladen(() => this.contentService.getRecentContent(TEASER_ANZAHL), this.destroyRef, {
-      next: (response) => {
-        if (this.loading) {
-          return;
-        }
-        const vorher = this.kennung();
-        const vorherFehler = this.error;
-        this.uebernehmen(response);
-        this.error = '';
-        if (this.kennung() !== vorher || vorherFehler) {
+    selbstNachladen(
+      () => this.contentService.getRecentContent(TEASER_ANZAHL),
+      this.destroyRef,
+      {
+        next: (response) => {
+          if (this.loading) {
+            return;
+          }
+          if (this.kennung(response) === this.letzteKennung && !this.error) {
+            return;
+          }
+          this.uebernehmen(response);
+          this.error = '';
           this.cdr.detectChanges();
-        }
+        },
       },
-    });
+      FEED_NACHLADEN_MS,
+    );
   }
 
-  /** Stand und Karten-IDs in einem Text, um Aenderungen zu erkennen. */
-  private kennung(): string {
-    return `${this.stand}:${this.karten.map((karte) => karte.id).join(',')}`;
+  /** Die zuletzt uebernommene Antwort als Text, um Aenderungen zu erkennen. */
+  private letzteKennung = '';
+
+  /** Alles, was die Karten zeigen: die Beitraege der Antwort (ohne fremde Typen). */
+  private kennung(response: RecentContentResponse): string {
+    return JSON.stringify(response.results.filter((item) => TEASER_TYPEN.includes(item.result_type)));
   }
 
   private uebernehmen(response: RecentContentResponse): void {
+    this.letzteKennung = this.kennung(response);
     const beitraege = response.results.filter((item) => TEASER_TYPEN.includes(item.result_type));
     // Nichts frisch: die zuletzt ergaenzten statt eines leeren Bereichs
     this.stand =

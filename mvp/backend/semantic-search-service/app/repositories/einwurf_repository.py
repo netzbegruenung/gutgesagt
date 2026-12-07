@@ -455,23 +455,28 @@ class EinwurfRepository:
         viele Einwuerfe seit ``seit`` eingeworfen wurden, wie viele davon noch offen oder
         destilliert sind (warten auf einen Beitrag) und wie viele je Thema.
 
+        Verworfene (``discarded``: angeschaut und fuer unpassend befunden, etwa Spam)
+        zaehlen nirgends mit: Sie sollen weder "gefangen" groesser wirken lassen noch
+        allein einen Themen-Chip ergeben.
+
         Liest nur Zaehler, keine Inhalte und keine Personen. Grob macht sie erst
         ``fangkorb_woche``; die genauen Zahlen gehen nie nach aussen.
         """
         wartend = [EinwurfStatus.OPEN.value, EinwurfStatus.IN_PROGRESS.value]
+        verworfen = EinwurfStatus.DISCARDED.value
         with self.db.get_session() as session:
             gefangen, warten = (
                 session.query(
                     func.count(Einwurf.id),
                     func.count(case((Einwurf.status.in_(wartend), Einwurf.id))),
                 )
-                .filter(Einwurf.created_at >= seit)
+                .filter(Einwurf.created_at >= seit, Einwurf.status != verworfen)
                 .one()
             )
             je_thema = (
                 session.query(EinwurfThemaZeile.thema, func.count())
                 .join(Einwurf, Einwurf.id == EinwurfThemaZeile.raw_input_id)
-                .filter(Einwurf.created_at >= seit)
+                .filter(Einwurf.created_at >= seit, Einwurf.status != verworfen)
                 .group_by(EinwurfThemaZeile.thema)
                 .all()
             )

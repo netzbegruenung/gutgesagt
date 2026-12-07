@@ -55,7 +55,7 @@ describe('FangkorbWocheComponent', () => {
   let dienst: jasmine.SpyObj<ContentService>;
   let info: BehaviorSubject<UserInfo | null>;
 
-  function erstellen(woche: FangkorbWoche | Error, wer: UserInfo = BESUCH) {
+  function erstellen(woche: FangkorbWoche | Error, wer: UserInfo | null = BESUCH) {
     info = new BehaviorSubject<UserInfo | null>(wer);
     dienst = jasmine.createSpyObj('ContentService', ['getFangkorbWoche']);
     dienst.getFangkorbWoche.and.returnValue(woche instanceof Error ? throwError(() => woche) : of(woche));
@@ -82,7 +82,7 @@ describe('FangkorbWocheComponent', () => {
 
     expect(el(fixture, 'fangkorb-woche-satz')!.textContent).toContain('rund 10 Einwürfe');
     const themen = alle(fixture, 'fangkorb-woche-thema');
-    expect(themen.map((t) => t.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Klima4', 'Verkehrrund 10']);
+    expect(themen.map((t) => t.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Klima: 4 Einwürfe', 'Verkehr: rund 10 Einwürfe']);
     expect(themen[0].querySelector('img')!.getAttribute('src')).toBe('themen/klima.svg');
     expect(themen[0].querySelector('img')!.getAttribute('alt')).toBe('');
   });
@@ -99,6 +99,13 @@ describe('FangkorbWocheComponent', () => {
 
     expect(el(fixture, 'fangkorb-woche-link')).toBeNull();
     expect(el(fixture, 'fangkorb-woche-konto')!.textContent).toContain('Mit Konto');
+  });
+
+  it('zeigt den Link nicht, solange die Anmeldepruefung noch nicht geantwortet hat', () => {
+    const fixture = erstellen(WOCHE, null);
+
+    expect(el(fixture, 'fangkorb-woche-link')).toBeNull();
+    expect(el(fixture, 'fangkorb-woche-konto')).not.toBeNull();
   });
 
   it('fuehrt Angemeldete zum Fangkorb', () => {

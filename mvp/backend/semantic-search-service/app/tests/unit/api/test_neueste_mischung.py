@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from api.v1.content import neueste_mischen
-from dependencies import get_image_service, get_post_service
+from dependencies import get_image_service, get_post_service, get_reference_service
 from dtos.beitrag import PostResponse
 from dtos.image import BildResponse
 from services.beitrag_fuer_aufrufer import Aufrufer, als_responses
@@ -155,3 +155,33 @@ def test_ohne_bilddienst_ohne_bilder(mit_posts_und_bildern):
     je_typ = _je_typ(mit_posts_und_bildern("content/recent", FREMD))
 
     assert "image" not in je_typ and "post" in je_typ
+
+
+@pytest.mark.unit
+def test_ein_fehler_bei_posts_laesst_den_rest_stehen(mit_posts_und_bildern):
+    lese_app.dependency_overrides[get_post_service] = lambda: AsyncMock(
+        get_recent=AsyncMock(side_effect=RuntimeError("qdrant weg"))
+    )
+
+    antwort = mit_posts_und_bildern("content/recent", FREMD)
+
+    assert antwort.status_code == 200
+    je_typ = _je_typ(antwort)
+    assert "post" not in je_typ and {"image", "commentary"} <= set(je_typ)
+
+
+@pytest.mark.unit
+def test_herkuenfte_nur_fuer_die_gezeigten(mit_posts_und_bildern):
+    referenzen = AsyncMock()
+    lese_app.dependency_overrides[get_reference_service] = lambda: referenzen
+    posts = [_jung(_post(), 3) for _ in range(8)]
+    lese_app.dependency_overrides[get_post_service] = lambda: AsyncMock(
+        get_recent=AsyncMock(return_value=posts)
+    )
+
+    eintraege = _eintraege(mit_posts_und_bildern("content/recent", FREMD).json())
+
+    # 8 Posts + Bild + Kommentar + Hintergrundinfo, gezeigt werden 6 (Standard-limit):
+    # Herkuenfte nur fuer diese 6
+    assert len(eintraege) == 6
+    assert referenzen.herkunft_ergaenzen.await_count == 6

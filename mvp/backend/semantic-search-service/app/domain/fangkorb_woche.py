@@ -3,8 +3,11 @@ Fangkorb diese Woche: grobe Zahlen fuer den Kasten unter "Frisch aus der Communi
 
 Ein Lebenszeichen des Fangkorbs auch fuer Besucher, ohne einen Einwurf zu zeigen
 (Jura-Grenze 07.12.2026): nur Zahlen, keine Saetze, Zitate, Links oder Namen. Die Zahlen
-sind grob, damit sich aus ihnen nicht ablesen laesst, ob gerade eine bestimmte Person
-etwas eingeworfen hat:
+sind grob, damit ein einzelner Einwurf bei kleinen Zahlen ("einige") und grossen
+(gerundet) nicht auffaellt. Zwischen 3 und 9 stehen sie genau da (Auftrag: "3 warten"):
+Wer den Kasten beobachtet, sieht dort jeden neuen Einwurf, auch je Thema. Mit dem Wissen,
+wer gerade etwas eingeworfen hat, liesse sich das einer Person zuordnen; mehr als den
+Zeitpunkt und das Thema verraten die Zahlen dabei nicht.
 
 - 0: keine
 - 1 und 2: "einige", ohne Zahl
@@ -12,6 +15,7 @@ etwas eingeworfen hat:
 - ab 10: auf 5 gerundet ("rund 10"), ab 100 auf 10
 
 Ein Thema bekommt einen Chip mit Anzahl erst ab ``THEMA_AB`` Einwuerfen dieser Woche.
+Verworfene Einwuerfe zaehlen nicht mit (``EinwurfRepository.seit_zaehlen``).
 
 "Diese Woche" heisst wie bei "Diese Woche oft genutzt" (api/v1/usage.py): die letzten
 sieben Tage.
