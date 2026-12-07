@@ -7,7 +7,7 @@ Bezug zwischen Einladung und Konto entsteht.
 """
 
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -272,3 +272,19 @@ class TestGrenzenAendern:
         service.aendern(uuid.uuid4(), gueltig_bis=date(2027, 1, 12), heute=HEUTE)
         with pytest.raises(AenderungUngueltig, match="366 Tage"):
             self._pruefen(repository, _zeile(angelegt_am=angelegt))
+
+    def test_beenden_setzt_gestern_nach_der_uhr_des_servers(self, repository):
+        service = EinladungService(repository, None)
+
+        service.aendern(uuid.uuid4(), beenden=True, heute=HEUTE)
+
+        _, kwargs = repository.aendern.call_args
+        assert kwargs["gueltig_bis"] == HEUTE - timedelta(days=1)
+        self._pruefen(repository, _zeile(angelegt_am=HEUTE))
+
+    def test_beenden_und_tag_zugleich_geht_nicht(self, repository):
+        service = EinladungService(repository, None)
+
+        with pytest.raises(ValueError):
+            service.aendern(uuid.uuid4(), beenden=True, gueltig_bis=HEUTE, heute=HEUTE)
+        repository.aendern.assert_not_called()

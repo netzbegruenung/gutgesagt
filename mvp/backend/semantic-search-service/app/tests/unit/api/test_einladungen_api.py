@@ -220,6 +220,37 @@ class TestVerwalten:
         assert response.status_code == 422
         assert response.json()["detail"] == "Schon 3-mal eingelöst"
 
+    def test_beenden_ueberlaesst_den_tag_dem_server(self, client, service):
+        response = client.patch(
+            f"{BASIS}/{EINLADUNG.id}", headers=ADMIN, json={"beenden": True}
+        )
+
+        assert response.status_code == 200
+        service.aendern.assert_called_once_with(
+            EINLADUNG.id, abgeschaltet=None, team=UNVERAENDERT, beenden=True
+        )
+
+    def test_beenden_mit_tag_wird_abgewiesen(self, client, service):
+        response = client.patch(
+            f"{BASIS}/{EINLADUNG.id}",
+            headers=ADMIN,
+            json={"beenden": True, "gueltig_bis": IN_ZWEI_WOCHEN.isoformat()},
+        )
+
+        assert response.status_code == 422
+        service.aendern.assert_not_called()
+
+    def test_grenzen_aendern_unbekannt(self, client, service):
+        service.aendern.return_value = None
+
+        response = client.patch(
+            f"{BASIS}/{uuid.uuid4()}",
+            headers=ADMIN,
+            json={"erlaubte_einloesungen": 5},
+        )
+
+        assert response.status_code == 404
+
     def test_ohne_aenderung_wird_abgewiesen(self, client, service):
         response = client.patch(f"{BASIS}/{EINLADUNG.id}", headers=ADMIN, json={})
 

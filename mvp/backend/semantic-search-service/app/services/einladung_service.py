@@ -251,6 +251,7 @@ class EinladungService:
         erlaubte_einloesungen: Optional[int] = None,
         gueltig_bis: Optional[date] = None,
         heute: Optional[date] = None,
+        beenden: bool = False,
     ) -> Optional[Einladung]:
         """
         Ab- oder einschalten, das Team setzen (``None`` nimmt es weg), die Zahl erlaubter
@@ -261,8 +262,14 @@ class EinladungService:
         Grenzen (AenderungUngueltig): nicht weniger erlaubte Einloesungen als schon
         eingeloest; der letzte Tag nicht vor gestern (gestern beendet die Einladung
         sofort) und hoechstens GUELTIG_TAGE_MAX Tage nach dem Anlegen, wie beim Anlegen.
+        ``beenden`` setzt den letzten Tag auf gestern nach der Uhr des Servers (UTC), damit
+        das Beenden nicht von der Uhr des Browsers abhaengt.
         """
         heute = heute or heute_utc()
+        if beenden:
+            if gueltig_bis is not None:
+                raise ValueError("Entweder beenden oder gueltig_bis, nicht beides")
+            gueltig_bis = heute - timedelta(days=1)
         werte: dict = {}
         if abgeschaltet is not None:
             werte["abgeschaltet"] = abgeschaltet

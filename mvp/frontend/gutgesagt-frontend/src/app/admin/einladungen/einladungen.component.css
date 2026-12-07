@@ -210,6 +210,11 @@ td.text {
   margin: 0;
 }
 
+/* Die Live-Region fuer den Grund bleibt leer im Baum (Screenreader), nimmt aber keine Zeile ein */
+.aendern-fehler:empty {
+  position: absolute;
+}
+
 .aendern-erklaerung {
   font-size: 12px;
 }

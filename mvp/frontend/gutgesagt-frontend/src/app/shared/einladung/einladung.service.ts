@@ -92,6 +92,8 @@ export interface EinladungGrenzen {
   erlaubte_einloesungen?: number;
   /** JJJJ-MM-TT, Tag nach UTC */
   gueltig_bis?: string;
+  /** Jetzt beenden: letzter Tag gestern nach der Uhr des Servers; nicht zusammen mit gueltig_bis. */
+  beenden?: true;
 }
 
 /**

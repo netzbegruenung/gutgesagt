@@ -107,83 +107,91 @@
           </thead>
           <tbody>
             <ng-container *ngFor="let e of einladungen">
-            <tr data-testid="einladung" [class.inaktiv]="e.zustand !== 'aktiv'">
-              <td class="text" data-label="Notiz">{{ e.notiz }}</td>
-              <td *ngIf="teamsAktiv" class="team" data-label="Team" data-testid="team">
-                <app-team-pille *ngIf="e.team; else ohneTeam" [name]="e.team.name" [motiv]="e.team.motiv"
-                                [motivName]="motivNameZu(e.team.motiv, e.team.motiv_name)"
-                                [saison]="e.team.saison" [klein]="true"></app-team-pille>
-                <span *ngIf="e.team?.art === 'gruppe'" class="hinweis team-art" data-testid="team-art-zeile">
-                  Nach Gruppe<ng-container *ngIf="e.team?.zustimmung_am">, Zustimmung vom {{ tag(e.team!.zustimmung_am!) }}</ng-container>
-                </span>
-              </td>
-              <td *ngIf="teamsAktiv" class="eng" data-label="Mitglieder" data-testid="mitglieder">
-                <ng-container *ngIf="e.team; else ohneTeam">{{ e.team.mitglieder }}</ng-container>
-              </td>
-              <td class="eng" data-label="Eingelöst">{{ e.einloesungen }} von {{ e.erlaubte_einloesungen }}</td>
-              <td class="eng" data-label="Gültig bis">{{ tag(e.gueltig_bis) }}</td>
-              <td class="eng" data-label="Zustand">{{ e.zustand | titlecase }}</td>
-              <td class="link" data-label="Link">
-                <!-- Link gekuerzt in einer Zeile: erst der Ursprung, dann der Code; ganz im Titel und beim Markieren.
-                   Der Knopf daneben, nie darueber. Zwischen den Spans kein Leerzeichen. -->
-                <div class="link-zeile">
-                  <code class="link-text" [title]="link(e)" data-testid="link-text"><span class="link-ursprung">{{ ursprung(e) }}</span><span class="link-pfad">{{ pfad(e) }}</span></code>
-                  <button mat-icon-button type="button" class="kopieren" data-testid="kopieren" (click)="kopieren(e)"
-                          [attr.aria-label]="'Link kopieren: ' + e.notiz">
-                    <mat-icon>{{ kopiert === e.id ? 'check' : 'content_copy' }}</mat-icon>
-                  </button>
-                </div>
-              </td>
-              <td class="eng">
-                <div class="aktionen">
-                  <button mat-stroked-button type="button" data-testid="schalten" (click)="schalten(e)">
-                    {{ e.abgeschaltet ? 'Einschalten' : 'Abschalten' }}
-                  </button>
-                  <button mat-stroked-button type="button" data-testid="aendern" (click)="aendernOeffnen(e)"
-                          [attr.aria-expanded]="inAenderung === e.id" [attr.aria-controls]="'aendern-' + e.id"
-                          [attr.aria-label]="'Ändern: ' + e.notiz">
-                    Ändern
-                  </button>
-                </div>
-              </td>
-            </tr>
-            <!-- Nachträglich ändern (Wunsch 28.11.): erlaubte Einlösungen und letzter Tag; Code, Notiz und Zähler bleiben -->
-            <tr *ngIf="inAenderung === e.id" class="aendern-zeile" data-testid="aendern-zeile">
-              <td [attr.colspan]="teamsAktiv ? 8 : 6">
-                <form class="aendern" [id]="'aendern-' + e.id" (ngSubmit)="aendernSpeichern(e)"
-                      [attr.aria-label]="'Einladung ändern: ' + e.notiz">
-                  <mat-form-field appearance="outline" class="zahl" subscriptSizing="dynamic">
-                    <mat-label>Erlaubte Einlösungen</mat-label>
-                    <input matInput type="number" name="neueErlaubte" [(ngModel)]="neueErlaubte"
-                           [min]="e.einloesungen > 1 ? e.einloesungen : 1" [max]="EINLOESUNGEN_MAX" required
-                           data-testid="neue-erlaubte" />
-                    <mat-hint>Schon {{ e.einloesungen }}-mal eingelöst; weniger geht nicht.</mat-hint>
-                  </mat-form-field>
-                  <mat-form-field appearance="outline" class="tag" subscriptSizing="dynamic">
-                    <mat-label>Gültig bis einschließlich</mat-label>
-                    <input matInput type="date" name="neuerTag" [(ngModel)]="neuerTag" [min]="heute"
-                           [max]="spaetesterTag(e)" required data-testid="neuer-tag" />
-                    <mat-hint>Höchstens bis {{ tag(spaetesterTag(e)) }}, ein Jahr ab dem Anlegen.</mat-hint>
-                  </mat-form-field>
-                  <div class="aendern-knoepfe">
-                    <button mat-raised-button color="primary" type="submit" data-testid="aendern-speichern"
-                            [disabled]="aendernLaeuft || !!aendernProblem(e)">
-                      Speichern
+              <tr data-testid="einladung" [class.inaktiv]="e.zustand !== 'aktiv'">
+                <td class="text" data-label="Notiz">{{ e.notiz }}</td>
+                <td *ngIf="teamsAktiv" class="team" data-label="Team" data-testid="team">
+                  <app-team-pille *ngIf="e.team; else ohneTeam" [name]="e.team.name" [motiv]="e.team.motiv"
+                                  [motivName]="motivNameZu(e.team.motiv, e.team.motiv_name)"
+                                  [saison]="e.team.saison" [klein]="true"></app-team-pille>
+                  <span *ngIf="e.team?.art === 'gruppe'" class="hinweis team-art" data-testid="team-art-zeile">
+                    Nach Gruppe<ng-container *ngIf="e.team?.zustimmung_am">, Zustimmung vom {{ tag(e.team!.zustimmung_am!) }}</ng-container>
+                  </span>
+                </td>
+                <td *ngIf="teamsAktiv" class="eng" data-label="Mitglieder" data-testid="mitglieder">
+                  <ng-container *ngIf="e.team; else ohneTeam">{{ e.team.mitglieder }}</ng-container>
+                </td>
+                <td class="eng" data-label="Eingelöst">{{ e.einloesungen }} von {{ e.erlaubte_einloesungen }}</td>
+                <td class="eng" data-label="Gültig bis">{{ tag(e.gueltig_bis) }}</td>
+                <td class="eng" data-label="Zustand">{{ e.zustand | titlecase }}</td>
+                <td class="link" data-label="Link">
+                  <!-- Link gekuerzt in einer Zeile: erst der Ursprung, dann der Code; ganz im Titel und beim Markieren.
+                     Der Knopf daneben, nie darueber. Zwischen den Spans kein Leerzeichen. -->
+                  <div class="link-zeile">
+                    <code class="link-text" [title]="link(e)" data-testid="link-text"><span class="link-ursprung">{{ ursprung(e) }}</span><span class="link-pfad">{{ pfad(e) }}</span></code>
+                    <button mat-icon-button type="button" class="kopieren" data-testid="kopieren" (click)="kopieren(e)"
+                            [attr.aria-label]="'Link kopieren: ' + e.notiz">
+                      <mat-icon>{{ kopiert === e.id ? 'check' : 'content_copy' }}</mat-icon>
                     </button>
-                    <button mat-stroked-button type="button" data-testid="beenden" (click)="beenden(e)"
-                            [disabled]="aendernLaeuft || e.zustand === 'abgelaufen'">
-                      Jetzt beenden
-                    </button>
-                    <button mat-button type="button" (click)="aendernAbbrechen()">Abbrechen</button>
                   </div>
-                  <p *ngIf="aendernProblem(e) as problem" class="warnung aendern-fehler" data-testid="aendern-problem">{{ problem }}</p>
-                  <p *ngIf="aendernFehler" class="warnung aendern-fehler" role="alert" data-testid="aendern-fehler">{{ aendernFehler }}</p>
-                  <p class="hinweis aendern-erklaerung">
-                    „Jetzt beenden“ setzt den letzten Tag auf gestern: Der Link gilt sofort nicht mehr, der Zähler bleibt.
-                  </p>
-                </form>
-              </td>
-            </tr>
+                </td>
+                <td class="eng">
+                  <div class="aktionen">
+                    <button mat-stroked-button type="button" data-testid="schalten" (click)="schalten(e)">
+                      {{ e.abgeschaltet ? 'Einschalten' : 'Abschalten' }}
+                    </button>
+                    <button mat-stroked-button type="button" data-testid="aendern" (click)="aendernOeffnen(e)"
+                            [id]="'aendern-knopf-' + e.id"
+                            [attr.aria-expanded]="inAenderung === e.id" [attr.aria-controls]="'aendern-' + e.id"
+                            [attr.aria-label]="'Ändern: ' + e.notiz">
+                      Ändern
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              <!-- Nachträglich ändern (Wunsch 28.11.): erlaubte Einlösungen und letzter Tag; Code, Notiz und Zähler bleiben -->
+              <tr *ngIf="inAenderung === e.id" class="aendern-zeile" data-testid="aendern-zeile">
+                <td [attr.colspan]="teamsAktiv ? 8 : 6">
+                  <form class="aendern" [id]="'aendern-' + e.id" (ngSubmit)="aendernSpeichern(e)"
+                        [attr.aria-label]="'Einladung ändern: ' + e.notiz">
+                    <mat-form-field appearance="outline" class="zahl" subscriptSizing="dynamic">
+                      <mat-label>Erlaubte Einlösungen</mat-label>
+                      <input matInput type="number" name="neueErlaubte" [(ngModel)]="neueErlaubte"
+                             [min]="e.einloesungen > 1 ? e.einloesungen : 1" [max]="EINLOESUNGEN_MAX" required
+                             [id]="'neue-erlaubte-' + e.id" [aria-describedby]="aendernProblem(e) ? 'aendern-problem-' + e.id : ''"
+                             data-testid="neue-erlaubte" />
+                      <mat-hint data-testid="erlaubte-hinweis">
+                        <ng-container *ngIf="e.einloesungen > 0; else nochNicht">Schon {{ e.einloesungen }}-mal eingelöst; weniger geht nicht.</ng-container>
+                        <ng-template #nochNicht>Noch nicht eingelöst; mindestens 1.</ng-template>
+                      </mat-hint>
+                    </mat-form-field>
+                    <mat-form-field appearance="outline" class="tag" subscriptSizing="dynamic">
+                      <mat-label>Gültig bis einschließlich</mat-label>
+                      <input matInput type="date" name="neuerTag" [(ngModel)]="neuerTag" [min]="heute"
+                             [max]="spaetesterTag(e)" required data-testid="neuer-tag"
+                             [aria-describedby]="aendernProblem(e) ? 'aendern-problem-' + e.id : ''" />
+                      <mat-hint>Höchstens bis {{ tag(spaetesterTag(e)) }}, ein Jahr ab dem Anlegen.</mat-hint>
+                    </mat-form-field>
+                    <div class="aendern-knoepfe">
+                      <button mat-raised-button color="primary" type="submit" data-testid="aendern-speichern"
+                              [disabled]="aendernLaeuft || !!aendernProblem(e)">
+                        Speichern
+                      </button>
+                      <button mat-stroked-button type="button" data-testid="beenden" (click)="beenden(e)"
+                              [disabled]="aendernLaeuft || e.zustand === 'abgelaufen'">
+                        Jetzt beenden
+                      </button>
+                      <button mat-button type="button" (click)="aendernAbbrechen()">Abbrechen</button>
+                    </div>
+                    <!-- Immer da, damit Screenreader den Grund ansagen, sobald Speichern grau wird (WCAG 4.1.3) -->
+                    <p class="warnung aendern-fehler" aria-live="polite" [id]="'aendern-problem-' + e.id"
+                       data-testid="aendern-problem">{{ aendernProblem(e) }}</p>
+                    <p *ngIf="aendernFehler" class="warnung aendern-fehler" role="alert" data-testid="aendern-fehler">{{ aendernFehler }}</p>
+                    <p class="hinweis aendern-erklaerung">
+                      „Jetzt beenden“ setzt den letzten Tag auf gestern: Der Link gilt sofort nicht mehr, der Zähler bleibt.
+                    </p>
+                  </form>
+                </td>
+              </tr>
             </ng-container>
           </tbody>
         </table>

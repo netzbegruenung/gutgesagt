@@ -1,3 +1,4 @@
+import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -120,6 +121,11 @@ describe('EinladungenComponent', () => {
       fixture.detectChanges();
     }
 
+    /** Wie nach einem echten Rendern: erst dann laufen die afterNextRender-Haken (Fokus). */
+    function rendern() {
+      TestBed.inject(ApplicationRef).tick();
+    }
+
     function speichern(): HTMLButtonElement {
       return el().querySelector('[data-testid="aendern-speichern"]') as HTMLButtonElement;
     }
@@ -200,17 +206,76 @@ describe('EinladungenComponent', () => {
       expect(speichern().disabled).toBeFalse();
     });
 
-    it('„Jetzt beenden“ setzt den letzten Tag auf gestern', () => {
+    it('„Jetzt beenden“ überlässt den letzten Tag (gestern) dem Server', () => {
       laden([LAUFEND]);
       oeffnen();
 
       (el().querySelector('[data-testid="beenden"]') as HTMLButtonElement).click();
 
       const anfrage = http.expectOne(`${URL}/e1`);
-      expect(anfrage.request.body).toEqual({ gueltig_bis: tagIn(-1) });
+      // Kein Datum aus der Uhr des Browsers: um Mitternacht oder bei falscher Uhr verrutschte es
+      expect(anfrage.request.body).toEqual({ beenden: true });
       anfrage.flush({ ...LAUFEND, gueltig_bis: tagIn(-1), zustand: 'abgelaufen' });
       fixture.detectChanges();
       expect(el().querySelector('[data-testid="einladung"]')!.textContent).toContain('Abgelaufen');
+    });
+
+    it('setzt beim Öffnen den Fokus ins Zahlfeld und nach dem Speichern zurück auf „Ändern“', () => {
+      laden([LAUFEND]);
+      oeffnen();
+      rendern();
+      expect(document.activeElement).toBe(el().querySelector('[data-testid="neue-erlaubte"]'));
+
+      fixture.componentInstance.neueErlaubte = 80;
+      fixture.detectChanges();
+      speichern().click();
+      http.expectOne(`${URL}/e1`).flush({ ...LAUFEND, erlaubte_einloesungen: 80 });
+      fixture.detectChanges();
+      rendern();
+
+      expect(el().querySelector('[data-testid="aendern-zeile"]')).toBeNull();
+      expect(document.activeElement).toBe(el().querySelector('[data-testid="aendern"]'));
+    });
+
+    it('setzt nach Abbrechen den Fokus zurück auf „Ändern“ dieser Zeile', () => {
+      laden([LAUFEND]);
+      oeffnen();
+      const abbrechen = Array.from(el().querySelectorAll('[data-testid="aendern-zeile"] button')).find((b) =>
+        b.textContent?.includes('Abbrechen'),
+      ) as HTMLButtonElement;
+      abbrechen.focus();
+
+      abbrechen.click();
+      fixture.detectChanges();
+      rendern();
+
+      expect(document.activeElement).toBe(el().querySelector('[data-testid="aendern"]'));
+    });
+
+    it('sagt den Grund für das graue Speichern an und verknüpft ihn mit den Feldern', () => {
+      laden([LAUFEND]);
+      oeffnen();
+      const problem = el().querySelector('[data-testid="aendern-problem"]')!;
+      const zahl = el().querySelector('[data-testid="neue-erlaubte"]')!;
+      expect(problem.getAttribute('aria-live')).toBe('polite');
+      expect(problem.textContent?.trim()).toBe('');
+      expect(zahl.getAttribute('aria-describedby') ?? '').not.toContain(problem.id);
+
+      fixture.componentInstance.neueErlaubte = 2;
+      fixture.detectChanges();
+
+      expect(problem.textContent).toContain('Schon 3-mal eingelöst');
+      expect(zahl.getAttribute('aria-describedby')).toContain(problem.id);
+      expect(el().querySelector('[data-testid="neuer-tag"]')!.getAttribute('aria-describedby')).toContain(problem.id);
+    });
+
+    it('sagt bei noch keiner Einlösung „mindestens 1“ statt „schon 0-mal“', () => {
+      laden([{ ...LAUFEND, einloesungen: 0 }]);
+      oeffnen();
+
+      const hinweis = el().querySelector('[data-testid="erlaubte-hinweis"]')!.textContent!;
+      expect(hinweis).toContain('Noch nicht eingelöst; mindestens 1.');
+      expect(hinweis).not.toContain('0-mal');
     });
 
     it('zeigt bei 422 den Text des Servers und lässt das Ändern offen', () => {

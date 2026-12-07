@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, DestroyRef, Injector, OnInit, ViewChild, afterNextRender, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { selbstNachladen } from '../../shared/selbst-nachladen';
 import { NachladeHinweisComponent } from '../../shared/components/nachlade-hinweis/nachlade-hinweis.component';
@@ -137,6 +137,7 @@ export class EinladungenComponent implements OnInit {
   private saisonVorschlag = '';
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   /** Das Formular „Einladung anlegen“: nach dem Anlegen ohne Fehleranzeige zurueckgesetzt. */
   @ViewChild('formular') private formular?: NgForm;
@@ -300,11 +301,23 @@ export class EinladungenComponent implements OnInit {
     this.inAenderung = einladung.id;
     this.neueErlaubte = einladung.erlaubte_einloesungen;
     this.neuerTag = einladung.gueltig_bis;
+    // Fokus ins erste Feld, damit Tastatur und Screenreader beim Ändern weitermachen (WCAG 2.4.3)
+    this.fokussieren('neue-erlaubte-' + einladung.id);
   }
 
+  /** Schließt das Ändern; der Fokus geht zurück auf „Ändern“ dieser Zeile, nicht an den Seitenanfang. */
   aendernAbbrechen() {
+    const id = this.inAenderung;
     this.inAenderung = null;
     this.aendernFehler = null;
+    if (id) {
+      this.fokussieren('aendern-knopf-' + id);
+    }
+  }
+
+  /** Fokus erst nach dem Rendern: Die Zeile entsteht oder verschwindet erst mit der Change Detection. */
+  private fokussieren(elementId: string) {
+    afterNextRender(() => document.getElementById(elementId)?.focus(), { injector: this.injector });
   }
 
   /** Spätester letzter Tag: ein Jahr ab dem Anlegen, wie der Server prüft. */
@@ -352,10 +365,13 @@ export class EinladungenComponent implements OnInit {
     this.senden(einladung, aenderung);
   }
 
-  /** Letzter Tag gestern: Die Einladung ist sofort abgelaufen, der Zähler bleibt. */
+  /**
+   * Letzter Tag gestern: Die Einladung ist sofort abgelaufen, der Zähler bleibt. Gestern
+   * rechnet der Server nach seiner Uhr, nicht der Browser (Mitternacht, falsch gehende Uhr).
+   */
   beenden(einladung: Einladung) {
     if (!this.aendernLaeuft) {
-      this.senden(einladung, { gueltig_bis: isoPlusTage(this.heute, -1) });
+      this.senden(einladung, { beenden: true });
     }
   }
 
@@ -366,7 +382,7 @@ export class EinladungenComponent implements OnInit {
       next: (neu) => {
         this.einladungen = (this.einladungen ?? []).map((e) => (e.id === neu.id ? neu : e));
         this.aendernLaeuft = false;
-        this.inAenderung = null;
+        this.aendernAbbrechen();
       },
       error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
         const detail = fehler?.error?.detail;

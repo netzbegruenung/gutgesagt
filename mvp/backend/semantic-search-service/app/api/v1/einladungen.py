@@ -229,13 +229,19 @@ class EinladungAendernRequest(TeamFelder):
     abgeschaltet: Optional[bool] = None
     erlaubte_einloesungen: Optional[int] = Field(None, ge=1, le=EINLOESUNGEN_MAX)
     gueltig_bis: Optional[date] = None
+    # Jetzt beenden: den letzten Tag setzt der Server auf gestern (nach seiner Uhr, UTC),
+    # nicht der Browser; sonst verrutscht es um Mitternacht oder mit falsch gehender Uhr.
+    beenden: Optional[bool] = None
 
     @model_validator(mode="after")
     def _etwas_aendern(self):
+        if self.beenden and self.gueltig_bis is not None:
+            raise ValueError("Entweder beenden oder gueltig_bis, nicht beides")
         if (
             self.abgeschaltet is None
             and self.erlaubte_einloesungen is None
             and self.gueltig_bis is None
+            and not self.beenden
             and "team_name" not in self.model_fields_set
         ):
             raise ValueError("Nichts zu aendern")
@@ -558,7 +564,7 @@ async def einladung_schalten(
 ):
     """
     Abschalten oder wieder einschalten, das Team setzen, erlaubte Einloesungen oder den
-    letzten Tag aendern; der Zaehler bleibt.
+    letzten Tag aendern (``beenden``: gestern nach der Uhr des Servers); der Zaehler bleibt.
     """
     team = UNVERAENDERT
     if "team_name" in request.model_fields_set and service.teams_wirksam:
@@ -568,6 +574,8 @@ async def einladung_schalten(
         grenzen["erlaubte_einloesungen"] = request.erlaubte_einloesungen
     if request.gueltig_bis is not None:
         grenzen["gueltig_bis"] = request.gueltig_bis
+    if request.beenden:
+        grenzen["beenden"] = True
     try:
         einladung = service.aendern(
             einladung_id, abgeschaltet=request.abgeschaltet, team=team, **grenzen
