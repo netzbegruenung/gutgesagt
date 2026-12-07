@@ -13,7 +13,7 @@
 
 import { PAGE_TITLES } from './constants/app.constants';
 
-/** Name der eigenen Sammlung, in „Meine Beiträge“ und in der Datenschutzerklärung. */
+/** Name der eigenen Sammlung, im Reiter „Teams“ der Seite „Fortschritt“ und in der Datenschutzerklärung. */
 export const MEINE_TEAMS_TITEL = 'Meine Teams';
 
 /** Der Widerruf der Einwilligung für ein Team; löscht die Mitgliedschaft sofort. */
@@ -43,10 +43,11 @@ export function teamEinladenTeilenText(team: string): string {
  * Aufklapper unter den Knöpfen, wortgleich aus der juristischen Prüfung des Kurzwortlauts
  * (28.11.2026, Kennung `team-2026-11-28`): kein Pflichtteil der ersten Ebene. Der Kurzwortlaut
  * selbst steht sichtbar vor den Knöpfen und kommt vom Server, darunter sichtbar
- * {@link TEAM_DATENSCHUTZ_HINWEIS}.
+ * {@link TEAM_DATENSCHUTZ_HINWEIS}. Ortsangabe seit dem Umzug der Teams (v1.0.3) wie in der
+ * Datenschutzerklärung: Seite „Fortschritt“, Reiter „Teams“.
  */
 export const TEAM_WORTLAUT_AUFKLAPPER: readonly string[] = [
-  `Das siehst nur du, in „Meine Beiträge“ unter „${MEINE_TEAMS_TITEL}“.`,
+  'Das siehst nur du, auf der Seite „Fortschritt“ im Reiter „Teams“.',
   'Was bis zum Widerruf geschah, bleibt rechtmäßig.',
 ];
 

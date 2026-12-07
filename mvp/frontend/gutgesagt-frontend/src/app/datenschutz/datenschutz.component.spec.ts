@@ -780,6 +780,19 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('Deine Sätze an Einwürfen anderer bleiben stehen');
       expect(text).toContain('„ehemalige Person“');
     });
+
+    /** Kette am fertigen Beitrag (seit v0.9.17): Wortlaut der juristischen Prüfung, zeichengenau. */
+    it('nennt die Kette am Beitrag direkt nach den Anzeigenamen an den Sätzen', () => {
+      const text = abschnitt('Einwürfe in den Fangkorb').replace(/\s+/g, ' ');
+
+      expect(text).toContain(
+        'jeweils mit dem Anzeigenamen der Person, die sie gespeichert hat. ' +
+          'Ist aus einem Einwurf ein Beitrag entstanden, zeigt die Seite dieses Beitrags angemeldeten ' +
+          'Mitwirkenden dieselben Anzeigenamen als Kette: wer den Einwurf gefunden, wer ihn auf den Punkt ' +
+          'gebracht und wer ihn ausformuliert hat (Artikel 9 Absatz 2 Buchstabe a DSGVO, deine Einwilligung). ' +
+          'Die Kennungen sehen nur Administratorinnen und Administratoren.',
+      );
+    });
   });
 
   describe('Kontolöschung (#278)', () => {
@@ -2036,8 +2049,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 1. Dezember 2026', () => {
-    expect(stand(seite())).toBe('1. Dezember 2026');
+  it('Stand: 7. Dezember 2026', () => {
+    expect(stand(seite())).toBe('7. Dezember 2026');
   });
 
   /** Auflösung des Widerspruchs zu „Keine Übermittlung außerhalb der EU“ u. a. (Jura 28./30.11.2026). */
