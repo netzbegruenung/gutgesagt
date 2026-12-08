@@ -179,6 +179,8 @@ def test_nur_bekannte_erklaerungstexte():
             "Falsch: windkraft zerstört die landschaft",
             "Windkraft zerstört die Landschaft",
         ),
+        # Kurz, aber gleich dem Hinweis
+        ("Nein!", "nein"),
         # Links im Hinweis zaehlen nicht
         (
             "Windkraft zerstört die Landschaft",
@@ -202,7 +204,17 @@ def test_satz_aus_dem_hinweis_erscheint_nie(satz, hinweis):
         ("Windräder schaffen Arbeitsplätze vor Ort.", None),
         # Wortgrenzen: "Wind" ist kein Stueck aus "Windkraft"
         ("Wind", "Windkraft zerstört die Landschaft."),
+        # Unter vier Woertern zaehlt nur "gleich" (Jura, Freigabe zu ffebe2b2)
+        ("Nein.", "Nein, Windkraft zerstört die Landschaft."),
+        ("Stimmt so nicht", "Das stimmt so nicht, Windkraft zerstört die Landschaft."),
+        ("Nein danke", "Nein"),
     ],
 )
 def test_eigene_worte_bleiben(satz, hinweis):
     assert not uebernimmt_hinweis(satz, hinweis)
+
+
+def test_stueck_aus_dem_hinweis_ab_vier_woertern():
+    hinweis = "Das stimmt so nicht, Windkraft zerstört die Landschaft."
+    assert not uebernimmt_hinweis("die Landschaft", hinweis)
+    assert uebernimmt_hinweis("Windkraft zerstört die Landschaft", hinweis)

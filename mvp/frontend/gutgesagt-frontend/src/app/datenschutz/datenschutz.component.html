@@ -1261,13 +1261,16 @@
            steht getrennt als eigener Absatz (Art. 21 Abs. 4 DSGVO) -->
       <p *ngIf="satzFeed()" data-testid="dse-satz-feed-dritte">
         Greift ein Satz die öffentliche Aussage eines anderen Menschen auf, zeigen wir weder
-        Namen noch Link noch Zitat. Grundlage ist unser berechtigtes Interesse, auf öffentliche
-        Aussagen zu antworten (Art. 6 Abs. 1 lit. f DSGVO), bei politischen Aussagen zusätzlich,
-        dass sie selbst öffentlich gemacht wurden (Art. 9 Abs. 2 lit. e DSGVO).
+        seinen Namen noch einen Link; Sätze, die ihn erkennbar machen oder seine Worte wörtlich
+        wiedergeben, nehmen wir vor dem Erscheinen heraus. Grundlage ist unser berechtigtes
+        Interesse, auf öffentliche Aussagen zu antworten (Art. 6 Abs. 1 lit. f DSGVO), und bei
+        politischen Aussagen, dass sie selbst öffentlich gemacht wurden (Art. 9 Abs. 2 lit. e
+        DSGVO).
       </p>
       <p *ngIf="satzFeed()" data-testid="dse-satz-feed-widerspruch">
-        <strong>Du kannst widersprechen (Art. 21 DSGVO):</strong> schreib an
-        <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>, wir nehmen den Satz herunter.
+        <strong>Du kannst dieser Verarbeitung jederzeit widersprechen (Art. 21 DSGVO):</strong>
+        Schreib an <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>, dann nehmen wir
+        den Satz herunter.
       </p>
       <p>
         <strong>Zweck:</strong> Material sammeln, aus dem später Beiträge entstehen.<br>

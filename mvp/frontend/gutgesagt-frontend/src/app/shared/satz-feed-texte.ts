@@ -42,9 +42,13 @@ export const STARTSEITE_GESPERRT_ENDE = '; du kannst dich auch an eine Streitbei
 
 /**
  * Ob der Satz den Hinweis des Einwurfs übernimmt: ohne Links, Satzzeichen und
- * Groß-/Kleinschreibung gleich, ihn enthaltend oder ein Stück aus ihm. Gleich im Backend
- * (domain/satz_feed.py, ``uebernimmt_hinweis``), das solche Sätze nie zeigt.
+ * Groß-/Kleinschreibung gleich, ihn enthaltend oder ein Stück aus ihm. Enthalten und Stück
+ * zählen erst ab STUECK_MIN_WOERTER Wörtern im Satz; bei kürzeren nur „gleich“ (sonst bekäme
+ * „Nein.“ keinen Knopf). Gleich im Backend (domain/satz_feed.py, ``uebernimmt_hinweis``),
+ * das solche Sätze nie zeigt.
  */
+export const STUECK_MIN_WOERTER = 4;
+
 export function uebernimmtHinweis(satz: string | null | undefined, hinweis: string | null | undefined): boolean {
   const normal = (text: string | null | undefined) =>
     (text ?? '')
@@ -58,6 +62,12 @@ export function uebernimmtHinweis(satz: string | null | undefined, hinweis: stri
   const s = normal(satz);
   const h = normal(hinweis);
   if (!s || !h) {
+    return false;
+  }
+  if (s === h) {
+    return true;
+  }
+  if (s.split(' ').length < STUECK_MIN_WOERTER) {
     return false;
   }
   return ` ${h} `.includes(` ${s} `) || ` ${s} `.includes(` ${h} `);

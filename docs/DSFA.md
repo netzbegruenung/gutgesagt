@@ -1098,8 +1098,8 @@ aus 8.3.
 - **Risiko:** R11.
 - **Maßnahmen:** Wartezeit vor dem Erscheinen (Admin-Einstellung `satz_feed_wartezeit_stunden`,
   Standard 24, der Server lehnt weniger ab), in der Admins alle freigegebenen Sätze in der
-  Moderation sehen; kein Satz, der den Hinweis des Einwurfs übernimmt (gleich, ihn enthaltend oder
-  ein Stück aus ihm: den Hinweis deckt die Einwilligung der Autorin nicht); Filter gegen @,
+  Moderation sehen; kein Satz, der den Hinweis des Einwurfs übernimmt (gleich, ab vier Wörtern auch ihn
+  enthaltend oder ein Stück aus ihm: den Hinweis deckt die Einwilligung der Autorin nicht); Filter gegen @,
   Links, Domains, Mail-Adressen und lange Ziffernfolgen; „Melden“ an jedem Satz (DSA Art. 16), ein
   offen oder bearbeitet gemeldeter Satz verschwindet; Admins nehmen Sätze dauerhaft heraus, auch
   ohne Meldung und auch neu geschriebene, mit einem Grund, den die Autorin am Satz mit ihren

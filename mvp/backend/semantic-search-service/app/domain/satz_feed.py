@@ -103,6 +103,10 @@ def _normalisiert(text: Optional[str]) -> str:
     return " ".join(re.sub(r"[\W_]+", " ", ohne_links).lower().split())
 
 
+# Ab so vielen Woertern im Satz zaehlt auch ein Stueck aus dem Hinweis (oder er ihn enthaelt)
+STUECK_MIN_WOERTER = 4
+
+
 def uebernimmt_hinweis(satz: str, hinweis: Optional[str]) -> bool:
     """
     Ob der Satz den Hinweis des Einwurfs uebernimmt (Jura, Diff-Pruefung 08.12.2026, MUSS):
@@ -110,9 +114,17 @@ def uebernimmt_hinweis(satz: str, hinweis: Optional[str]) -> bool:
     Vorschlag aus dem ersten Satz des Hinweises. Den Hinweis schreibt oft eine andere Person,
     und er gibt oft die Aussage Dritter wieder; die Einwilligung der Satz-Autorin deckt
     beides nicht. Solche Saetze erscheinen nie und lassen sich nicht freigeben.
+
+    Enthalten und Stueck zaehlen erst ab STUECK_MIN_WOERTER Woertern im Satz (Jura,
+    Freigabe zu ffebe2b2): Kuerzere eigene Saetze wie "Nein." stehen oft zufaellig im
+    Hinweis, bei ihnen zaehlt nur "gleich dem Hinweis".
     """
     s, h = _normalisiert(satz), _normalisiert(hinweis)
     if not s or not h:
+        return False
+    if s == h:
+        return True
+    if len(s.split()) < STUECK_MIN_WOERTER:
         return False
     return f" {s} " in f" {h} " or f" {h} " in f" {s} "
 
