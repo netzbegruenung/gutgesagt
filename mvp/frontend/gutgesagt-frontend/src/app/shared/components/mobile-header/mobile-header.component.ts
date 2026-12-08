@@ -1,4 +1,5 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, ViewChild } from '@angular/core';
+import { AfterViewChecked, Component, Input, Output, EventEmitter, OnInit, OnDestroy, ViewChild, inject } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -28,11 +29,13 @@ import { takeUntil, filter } from 'rxjs/operators';
   templateUrl: './mobile-header.component.html',
   styleUrls: ['./mobile-header.component.css']
 })
-export class MobileHeaderComponent implements OnInit, OnDestroy {
+export class MobileHeaderComponent implements OnInit, OnDestroy, AfterViewChecked {
   @Input() userInfo: UserInfo | null = null;
   @Input() selectedProfilePictureUrl: string = '';
   /** Neu-Punkt an „Beitragen“, bis Mitmachen beantwortet ist (#587). */
   @Input() beitragenNeu = false;
+  /** Ein Rundgang läuft: Dann kommt die Erklärung zum Neu-Punkt nicht von selbst dazwischen. */
+  @Input() rundgangAktiv = false;
   readonly neuHinweis = NEU_HINWEIS;
   /** So lange steht die Erklärung zum Neu-Punkt, wenn sie von selbst kommt. */
   static readonly NEU_HINWEIS_MS = 6000;
@@ -40,19 +43,29 @@ export class MobileHeaderComponent implements OnInit, OnDestroy {
   private neuHinweisGezeigt = false;
   private neuHinweisTimer?: ReturnType<typeof setTimeout>;
 
+  private neuHinweisStart?: ReturnType<typeof setTimeout>;
+  @ViewChild('neuTipp') private neuTipp?: MatTooltip;
+  private readonly dialog = inject(MatDialog);
+
   /**
    * Am Handy gibt es kein Überfahren mit der Maus, der Tooltip allein ließ den Punkt
-   * unerklärt (Persona-Test P56): Sobald der Punkt steht, zeigt sich die Erklärung
-   * einmal je App-Start für ein paar Sekunden von selbst.
+   * unerklärt (Persona-Test P56): Sobald Knopf und Punkt stehen, zeigt sich die Erklärung
+   * einmal je App-Start für ein paar Sekunden von selbst. Nach jedem Zeichnen geprüft, weil
+   * der Punkt meist erst nach dem Knopf kommt (nach der Einwilligung). Nicht, solange ein
+   * Rundgang läuft oder ein Dialog offen ist; dann beim nächsten Zeichnen.
    */
-  @ViewChild('neuTipp') set neuTipp(tipp: MatTooltip | undefined) {
+  ngAfterViewChecked(): void {
+    const tipp = this.neuTipp;
     if (!tipp || !this.beitragenNeu || this.neuHinweisGezeigt) {
+      return;
+    }
+    if (this.rundgangAktiv || this.dialog.openDialogs.length) {
       return;
     }
     this.neuHinweisGezeigt = true;
     // Nach dem Zeichnen, nicht mitten in der Änderungserkennung
     // (hide gleich nach show braeche ab: show zeigt erst im naechsten Takt)
-    setTimeout(() => {
+    this.neuHinweisStart = setTimeout(() => {
       tipp.show();
       this.neuHinweisTimer = setTimeout(() => tipp.hide(0), MobileHeaderComponent.NEU_HINWEIS_MS);
     });
@@ -133,6 +146,7 @@ export class MobileHeaderComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.neuHinweisStart);
     clearTimeout(this.neuHinweisTimer);
     this.destroy$.next();
     this.destroy$.complete();

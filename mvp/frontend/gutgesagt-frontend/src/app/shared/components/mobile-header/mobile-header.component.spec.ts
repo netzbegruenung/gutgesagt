@@ -147,6 +147,40 @@ describe('MobileHeaderComponent', () => {
     tick(1000);
   }));
 
+  it('erklärt den Punkt auch, wenn er erst nach dem Knopf kommt (nach der Einwilligung)', fakeAsync(() => {
+    const komponente = fixture.componentInstance;
+    komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
+    komponente.showContributeButton = true;
+    fixture.detectChanges();
+    tick();
+    expect(document.querySelector('.cdk-overlay-container .mat-mdc-tooltip')).toBeNull();
+
+    komponente.beitragenNeu = true;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+    expect(document.querySelector('.cdk-overlay-container .mat-mdc-tooltip')?.textContent).toContain('Neu: so geht Beitragen');
+    tick(MobileHeaderComponent.NEU_HINWEIS_MS + 500);
+  }));
+
+  it('wartet mit der Erklärung, solange ein Rundgang läuft', fakeAsync(() => {
+    const komponente = fixture.componentInstance;
+    komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
+    komponente.showContributeButton = true;
+    komponente.beitragenNeu = true;
+    komponente.rundgangAktiv = true;
+    fixture.detectChanges();
+    tick();
+    expect(document.querySelector('.cdk-overlay-container .mat-mdc-tooltip')).toBeNull();
+
+    komponente.rundgangAktiv = false;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+    expect(document.querySelector('.cdk-overlay-container .mat-mdc-tooltip')).not.toBeNull();
+    tick(MobileHeaderComponent.NEU_HINWEIS_MS + 500);
+  }));
+
   it('zeigt ohne Neu-Punkt keine Erklärung von selbst', fakeAsync(() => {
     const komponente = fixture.componentInstance;
     komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
