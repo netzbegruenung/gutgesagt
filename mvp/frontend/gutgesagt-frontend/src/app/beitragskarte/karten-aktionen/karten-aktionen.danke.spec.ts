@@ -1,3 +1,4 @@
+import { Art9EinwilligungZustand } from '../../services/art9-einwilligung-zustand';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WritableSignal, signal } from '@angular/core';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
@@ -317,11 +318,18 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
       component.alsAnregung = true;
       schalter['wirkungs_echo'].set(true);
       schalter['danke_ohne_konto'].set(true);
+      TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
     });
 
-    it('angemeldet nach dem Kopieren der Knopf', () => {
+    it('angemeldet mit Art.-9-Einwilligung nach dem Kopieren der Knopf', () => {
       kopieren();
       expect(knopf()).not.toBeNull();
+    });
+
+    it('angemeldet ohne Art.-9-Einwilligung kein Knopf', () => {
+      TestBed.inject(Art9EinwilligungZustand).setzen('fehlt');
+      kopieren();
+      expect(knopf()).toBeNull();
     });
 
     it('ohne Konto nie, auch mit danke_ohne_konto', () => {

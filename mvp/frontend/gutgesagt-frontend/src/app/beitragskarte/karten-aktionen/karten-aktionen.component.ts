@@ -35,6 +35,8 @@ import { ROUTES } from '../../shared/constants/app.constants';
 import type { Fassung } from '../../shared/fassung';
 import { kannVorlageSein, vorlageAdresse } from '../../beitragsformular/vorlage';
 import { einwilligungFehlt } from '../../services/art9-einwilligung.service';
+import { Art9EinwilligungZustand } from '../../services/art9-einwilligung-zustand';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { beitragsLink } from '../../shared/beitrags-link';
 import { TeilenService, hatGeteilt } from '../../shared/teilen.service';
 import { FunktionenService } from '../../services/funktionen.service';
@@ -154,6 +156,8 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
 
   /** „Danke an die Autorin“ nach dem Kopieren (#791, Paket Wirkungs-Echo); ohne Konto nur mit Einzelschalter. */
   readonly dankeKnopfAn = inject(FunktionenService).an('wirkungs_echo');
+  /** Anregungen (#804, Jura-Ampel 09.12.2026): Danke dort nur mit erteilter Art.-9-Einwilligung. */
+  private readonly art9 = toSignal(inject(Art9EinwilligungZustand).zustand$, { initialValue: 'unbekannt' as const });
   readonly dankeOhneKontoAn = inject(FunktionenService).an('danke_ohne_konto');
   /** „Ja, gepostet“ auch ohne Konto (#799), nur als Wochenzähler „Meldungen ohne Konto“. */
   readonly gepostetOhneKontoAn = inject(FunktionenService).an('gepostet_ohne_konto');
@@ -403,7 +407,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     }
     const angemeldet = !!this.authService.getUserInfo()?.isAuthenticated;
     if (this.alsAnregung) {
-      return angemeldet && this.dankeKnopfAn();
+      return angemeldet && this.dankeKnopfAn() && this.art9() === 'eingewilligt';
     }
     return angemeldet ? this.dankeKnopfAn() : this.dankeOhneKontoAn();
   }
