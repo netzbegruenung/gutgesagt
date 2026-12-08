@@ -90,19 +90,3 @@ export const HAEPPCHEN_GERAET = new InjectionToken<boolean>('HAEPPCHEN_GERAET', 
   providedIn: 'root',
   factory: () => HAEPPCHEN_GERAET_AKTIV,
 });
-
-/**
- * Neu-Punkt am Plus (Persona-Test P56, UX zu #947): Am Handy erklärt er sich einmal von
- * selbst. Mit Merker heißt einmal „insgesamt“: ein Vermerk im localStorage unter dem festen
- * Schlüssel NEU_HINWEIS_SCHLUESSEL, Wert „1“, ohne Angaben über die Person, wie die Vermerke
- * des Rundgangs (rundgang-merker.ts). Die Datenschutzerklärung zählt dort „fünf Vermerke“:
- * Vor dem Einschalten braucht es die Kurzprüfung (§ 25 Abs. 2 Nr. 2 TDDDG) und den
- * angepassten Absatz (eigenes Ticket, Rechtstext). Auf false: kein Lesen und Schreiben
- * dafür; die Erklärung kommt dann einmal je App-Start.
- */
-export const NEU_HINWEIS_MERKER_AKTIV = false;
-
-export const NEU_HINWEIS_MERKER = new InjectionToken<boolean>('NEU_HINWEIS_MERKER', {
-  providedIn: 'root',
-  factory: () => NEU_HINWEIS_MERKER_AKTIV,
-});

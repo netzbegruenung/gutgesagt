@@ -20,8 +20,8 @@ export const MODERATION_RUNDGANG_SCHLUESSEL = 'gutgesagt-rundgang-moderation-ges
  */
 export const HOME_HINWEIS_SCHLUESSEL = 'gutgesagt-home-hinweis-ausgeblendet';
 /**
- * Die Erklärung zum Neu-Punkt am Plus kam am Handy schon einmal von selbst. Nur bei
- * NEU_HINWEIS_MERKER (§ 25 TDDDG, geraetespeicher-schalter.ts).
+ * Die Erklärung zum Neu-Punkt am Plus („Neu: so geht Beitragen“) kam am Handy schon einmal
+ * von selbst. Wie die Vermerke oben ohne Angaben über die Person (Jura 08.12., #947).
  */
 export const NEU_HINWEIS_SCHLUESSEL = 'gutgesagt-neu-hinweis-gesehen';
 
