@@ -275,7 +275,6 @@ async def get_statistics():
             content={
                 "total_vectors": total_vectors,
                 "collection_name": settings.qdrant_collection,
-                "qdrant_url": settings.qdrant_url,
             },
             system={
                 "disk": {

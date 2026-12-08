@@ -153,7 +153,15 @@ class TestBeitreten:
             zeitpunkt=JETZT,
             heute=HEUTE,
             code=CODE,
+            nur_mit_link=False,
         )
+
+    def test_nach_kontoanlage_nur_solange_der_teamlink_den_namen_traegt(
+        self, team_repo
+    ):
+        _teams(team_repo).nach_kontoanlage("konto-1", TEAM)
+
+        assert team_repo.beitreten.call_args.kwargs["nur_mit_link"] is True
 
     def test_speichert_die_gezeigte_kennung(self, team_repo):
         _teams(team_repo).beitreten(

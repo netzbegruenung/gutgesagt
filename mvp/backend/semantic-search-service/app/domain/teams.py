@@ -73,6 +73,34 @@ def motiv_name(motiv: Optional[str]) -> Optional[str]:
 TEAM_ART_ANLASS = "anlass"
 TEAM_ART_GRUPPE = "gruppe"
 
+# Umbenennen eines Teams nach Gruppe (Jura 08.12.): Die Mitglieder haben dem Namen
+# zugestimmt, unter dem sie beigetreten sind.
+SCHREIBKORREKTUR_HOECHSTENS = 2
+
+
+def name_normalisiert(name: str) -> str:
+    """Kleinschreibung, Satzzeichen zu Leerraum, Leerraum zusammengefasst."""
+    return " ".join(re.sub(r"[^\w\s]|_", " ", name.casefold()).split())
+
+
+def gruppe_im_namen(gruppe: str, bisher: str) -> bool:
+    """Steht ``gruppe`` normalisiert als ganze Woerter im bisherigen Namen?"""
+    g = name_normalisiert(gruppe)
+    return bool(g) and f" {g} " in f" {name_normalisiert(bisher)} "
+
+
+def schreibkorrektur(alt: str, neu: str) -> bool:
+    """Unterscheiden sich die Namen normalisiert um hoechstens zwei Zeichen?"""
+    a, b = name_normalisiert(alt), name_normalisiert(neu)
+    vorher = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        jetzt = [i]
+        for j, y in enumerate(b, 1):
+            jetzt.append(min(vorher[j] + 1, jetzt[j - 1] + 1, vorher[j - 1] + (x != y)))
+        vorher = jetzt
+    return vorher[-1] <= SCHREIBKORREKTUR_HOECHSTENS
+
+
 # Hinweis fuer das Admin-Formular (Teamname).
 TEAMNAME_HINWEIS = (
     "Anlass, Ort, Saison oder öffentliche Gruppe mit schriftlicher Zustimmung; "

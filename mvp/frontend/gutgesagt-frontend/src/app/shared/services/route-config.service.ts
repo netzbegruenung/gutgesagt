@@ -110,6 +110,14 @@ export class RouteConfigService {
           showContributeButton: false
         };
 
+      // Kontern-Häppchen der Woche (Schalter haeppchen), ohne Konto
+      case ROUTES.HAEPPCHEN:
+        return {
+          pageTitle: PAGE_TITLES.HAEPPCHEN,
+          showBackButton: true,
+          showContributeButton: false
+        };
+
       // Konter-Probe (#786), ohne Konto spielbar
       case ROUTES.KONTER_PROBE:
         return {

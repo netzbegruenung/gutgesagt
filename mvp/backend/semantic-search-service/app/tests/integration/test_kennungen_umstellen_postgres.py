@@ -59,6 +59,7 @@ JE_SPALTE_EINE = {
     "raw_inputs.submitted_by": 1,
     "raw_inputs.destilled_by": 1,
     "raw_input_drafts.user_id": 1,
+    "startseite_sperren.user_id": 1,
     "raw_input_content_links.created_by": 1,
     "content_reports.reported_by_user_id": 1,
     "content_reports.reviewed_by": 1,

@@ -48,6 +48,12 @@ public static class EndpointPolicy
         // Saal-Spruch: nur der oeffentliche Text, ohne Person. Nur dieser Pfad;
         // die Pflege unter /api/v1/moderation/saal-sprueche bleibt hinter dem Gate.
         "/api/v1/saal-spruch/heute",
+        // Kontern-Haeppchen der Woche: nur oeffentlicher Uebungstext, ohne Person. Nur
+        // dieser Pfad; die Pflege unter /api/v1/moderation/haeppchen bleibt hinter dem Gate.
+        "/api/v1/haeppchen/woche",
+        // Geuebte Haeppchen (#935): +1 je Woche und Art, ohne Kennung und Tipp, auch ohne
+        // Konto. Aus oder unpassend antwortet er 200 mit gezaehlt: false, nie 404.
+        "/api/v1/haeppchen/gezaehlt",
         // Neutraler Sammelpfad (#799): Meldungen ohne Konto, die Art steht nur im Body,
         // damit Zugriffsprotokolle keinen Rueckschluss zulassen. Hinter dem Schalter
         // gepostet_ohne_konto, aus antwortet er mit 404.
@@ -116,7 +122,12 @@ public static class EndpointPolicy
         "/metrics",
         // Linkvorschau (#360): nur fuer den Frontend-nginx, der den Suchdienst im internen
         // Netz direkt aufruft. Von aussen gebraucht wird sie nicht.
-        "/api/v1/linkvorschau"
+        "/api/v1/linkvorschau",
+        // Betriebsdaten des Suchdienstes (Qdrant, Platte, Speicher, letztes Backup). Der
+        // Endpunkt im HealthController ist entfernt, niemand rief ihn auf; ohne diesen
+        // Eintrag leitete YARP den Pfad fuer Angemeldete an den Suchdienst weiter, dessen
+        // /stats keine Anmeldung prueft.
+        "/api/v1/stats"
     };
 
     /// <summary>
@@ -165,5 +176,19 @@ public static class EndpointPolicy
 
     public static bool IsAnonymousAllowed(string? path) => Matches(AllowAnonymous, path);
 
-    public static bool IsBlocked(string? path) => Matches(Blocked, path);
+    /// <summary>
+    /// Prueft den Pfad roh und dekodiert. Kestrel laesst %2F im Request.Path kodiert stehen,
+    /// uvicorn dekodiert es vor dem Routing: "/api/v1%2Fstats" ginge sonst als nicht gesperrt
+    /// durch und traefe im Suchdienst /api/v1/stats. Nur hier dekodiert, nicht bei
+    /// IsAnonymousAllowed: eine Sperre darf strenger greifen, eine Freigabe nicht weiter.
+    /// </summary>
+    public static bool IsBlocked(string? path)
+    {
+        if (Matches(Blocked, path))
+        {
+            return true;
+        }
+
+        return path is not null && path.Contains('%') && Matches(Blocked, Uri.UnescapeDataString(path));
+    }
 }

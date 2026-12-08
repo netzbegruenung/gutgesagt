@@ -3,6 +3,7 @@ Rueckmeldung "Gepostet?" nach dem Kopieren (#643): nur mit Schalter, nur angemel
 nur mit Art.-9-Einwilligung, keine Startkonten; fuer Admins die Zahl je Woche.
 """
 
+from repositories.haeppchen_zaehler_repository import get_haeppchen_zaehler_repository
 from datetime import date
 from unittest.mock import Mock
 
@@ -97,8 +98,11 @@ def test_fehler_ohne_kennung_im_log(dienst, caplog):
     assert "kim-1" not in caplog.text
 
 
-def _admin_client(dienst, an: bool = True) -> TestClient:
+def _admin_client(dienst, an: bool = True, haeppchen=None) -> TestClient:
     app = FastAPI()
+    zaehler = Mock()
+    zaehler.wochen.return_value = haeppchen or {}
+    app.dependency_overrides[get_haeppchen_zaehler_repository] = lambda: zaehler
     app.include_router(metrics_router, prefix="/api/v1/metrics")
     app.dependency_overrides[get_settings] = lambda: Settings()
     app.dependency_overrides[get_gepostet_service] = lambda: dienst
@@ -112,7 +116,7 @@ def test_admin_sieht_die_zahl_je_woche():
         GepostetWoche(date(2026, 11, 9), 0),
     ]
 
-    antwort = _admin_client(dienst).get(
+    antwort = _admin_client(dienst, haeppchen={date(2026, 11, 9): 7}).get(
         "/api/v1/metrics/gepostet?wochen=2", headers=ADMIN
     )
 
@@ -122,8 +126,19 @@ def test_admin_sieht_die_zahl_je_woche():
         # Not-Aus, Standard an (Schalter-Umbau 27.11.)
         "ohne_konto_aktiv": True,
         "woechentlich": [
-            {"woche": "2026-11-02", "personen": 3, "meldungen_ohne_konto": 0},
-            {"woche": "2026-11-09", "personen": 0, "meldungen_ohne_konto": 0},
+            {
+                "woche": "2026-11-02",
+                "personen": 3,
+                "meldungen_ohne_konto": 0,
+                "haeppchen_geuebt": 0,
+            },
+            {
+                "woche": "2026-11-09",
+                "personen": 0,
+                "meldungen_ohne_konto": 0,
+                # Geuebte Kontern-Haeppchen (#935): reine Summe je Woche
+                "haeppchen_geuebt": 7,
+            },
         ],
     }
     dienst.wochen.assert_called_once_with(2)

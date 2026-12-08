@@ -135,7 +135,10 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    gemeinsamen, weil der eindeutige Index `(raw_input_id, user_id)` zwei Sätze mit
    derselben Kennung am selben Einwurf nicht zulässt (zwei gelöschte Personen am selben
    Einwurf) und weil so auch nichts die Sätze einer Person untereinander verbindet.
-   `destilled_by` bekommt den Platzhalter des eigenen Satzes; hat die Person ihren Satz
+   Eine Freigabe für die Startseite (Satz-Feed, `startseite_freigabe_am`,
+   `startseite_wortlaut`) wird dabei geleert, ebenso beim Löschauftrag nach einem
+   Widerruf (schon der Widerruf selbst hebt sie auf); Sperren der Moderation an Sätzen der
+   Person (`startseite_sperren`) gehen ganz. `destilled_by` bekommt den Platzhalter des eigenen Satzes; hat die Person ihren Satz
    inzwischen geleert, einen eigenen, ohne Zeile in `users` — kein Codepfad zeigt einen
    Namen zu `destilled_by`. Verknüpfungen auf
    den Satz (`raw_input_content_links.draft_id`) bleiben gültig, weil die Zeile bleibt.
@@ -274,12 +277,13 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 | Einwilligung „Punkte und Meilensteine“ (`punkte_einwilligung`, #351) | solange das Konto besteht | — Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
 | Einwilligung zur Rangliste (`rangliste_einwilligung`, #793) | solange das Konto besteht | — Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2); Plätze und Punkte werden nicht gespeichert |
 | Spielgefühl (`spielgefuehl`): Kennung, Stufe, Namenswahl, Kennung des Wortlauts, Zeitpunkt, Ranglistenname | solange das Konto besteht | — Nachweis jeder gewählten Stufe (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2); ein neu gewürfelter Name ist eine neue Zeile, frühere Namen stehen nur im Nachweis. Plätze und Punkte werden nicht gespeichert |
-| Mitgliedschaften in Teams (`team_mitgliedschaften`): Kennung, Teamname, Motiv, Saison, Nummer, Tag des Beitritts, Kennung des Wortlauts und Zeitpunkt der Einwilligung | bis „Team verlassen“ (sofort gelöscht, Widerruf der Einwilligung für dieses Team) oder bis zur Löschung des Kontos | — die Einwilligung `team-2026-11-26` steht an der Mitgliedschaft und geht mit ihr; kein Bezug zur Einladung. Mit dem Konto sofort (Schritt 2), unter „Teams“ |
+| Mitgliedschaften in Teams (`team_mitgliedschaften`): Kennung, Teamname, Motiv, Saison, Nummer, Tag des Beitritts, Kennung des Wortlauts und Zeitpunkt der Einwilligung, Merker für den einmaligen Hinweis nach einer Umbenennung in ein Team nach Gruppe (gelöscht, sobald gezeigt) | bis „Team verlassen“ (sofort gelöscht, Widerruf der Einwilligung für dieses Team) oder bis zur Löschung des Kontos | — die Einwilligung `team-2026-11-26` steht an der Mitgliedschaft und geht mit ihr; kein Bezug zur Einladung. Mit dem Konto sofort (Schritt 2), unter „Teams“ |
 | Einwilligung „Team öffentlich am Namen zeigen“ (`team_oeffentlich`): Kennung, ja/nein, Kennung des Wortlauts, Zeitpunkt | solange das Konto besteht | — nur die jüngste Antwort je Konto; Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
-| Zähler je Team und Saison (`team_nummern`): Teamname, Saison, zuletzt vergebene Nummer | keine | — kein Personenbezug (keine Kennung); hält fest, dass eine Nummer nach „Team verlassen“ nicht neu vergeben wird |
+| Zähler je Team und Saison (`team_nummern`): Teamname, Saison, zuletzt vergebene Nummer | keine | — kein Personenbezug (keine Kennung); hält fest, dass eine Nummer nach „Team verlassen“ nicht neu vergeben wird. Geht mit dem Team, wenn ein Admin dessen letzten, nie eingelösten Link löscht und es keine Mitglieder hat |
 | Saisons (`saisons`, #782): Name, erster und letzter Tag, Ziel, Anlegezeitpunkt | keine | — kein Personenbezug, auch keine Kennung des Admins; löschen lässt sich eine Saison nur vor ihrem Beginn |
 | Saal-Sprüche (`saal_sprueche`, Schalter `saal_spruch`): Tag, Text, Änderungszeit | keine | — kein Personenbezug, auch keine Kennung des Admins; nur öffentlicher Text. die Admin-Seite listet und entfernt Sprüche ab heute; vergangene bleiben stehen und werden nirgends mehr gezeigt |
-| team_wochen, team_quests: ohne Personenbezug, unbefristet; entfallen mit dem Team | keine | — Wochenzähler (Teamname, Saison, Woche, Zahl der Beiträge, Bewertungen und Meldungen „Ja, gepostet“) und Team-Quests (Teamname, Saison, Woche, Thema, Ziel), ohne Kennung, ohne Beitrag, ohne Zeitpunkt; bleiben bei „Team verlassen“ und bei der Löschung des Kontos. Entdoppelt wird über einen Wochen-Prüfwert nur im Arbeitsspeicher, der mit dem Wochenwechsel verfällt. Eine Team-Löschung gibt es noch nicht; kommt sie, gehen die Zeilen mit (`TeamFortschrittRepository.team_loeschen`) |
+| team_wochen, team_quests: ohne Personenbezug, unbefristet; entfallen mit dem Team | keine | — Wochenzähler (Teamname, Saison, Woche, Zahl der Beiträge, Bewertungen und Meldungen „Ja, gepostet“) und Team-Quests (Teamname, Saison, Woche, Thema, Ziel), ohne Kennung, ohne Beitrag, ohne Zeitpunkt; bleiben bei „Team verlassen“ und bei der Löschung des Kontos. Entdoppelt wird über einen Wochen-Prüfwert nur im Arbeitsspeicher, der mit dem Wochenwechsel verfällt. Ein Team verschwindet, wenn ein Admin seinen letzten, nie eingelösten Link löscht und es keine Mitglieder hat; dann gehen die Zeilen mit (`TeamFortschrittRepository.team_loeschen`). Verlässt dagegen das letzte Mitglied ein Team, dessen Links schon gelöscht sind, bleiben die Zeilen ohne Personenbezug stehen |
+| Nachweis „Team umbenennen“ (`team_umbenennungen`): Zeitpunkt, Saison, neuer Teamname, Teamart vorher und nachher, Zahl der Mitglieder | keine | — kein Personenbezug: keine Kennung, auch nicht die des Admins, kein alter Name; unbefristet als Nachweis, dass ein Team nach Widerruf neutral umbenannt oder nach Zustimmung zum Team nach Gruppe wurde |
 | Stundenzähler des Team-Fortschritts quasi-live (`team_stunden`, Schalter `team_live`, Jura-Akte 28.11.2026): Teamname, Saison, Blockbeginn, Zahl, Stand der Vorberechnung, freigegebene Zahl, Mitgliederzahl | bis zum Wochenwechsel; sofort, wenn `team_live` nicht mehr wirkt | der Blockbeginn (`block_beginn`); gelöscht vom täglichen Task der Löschfristen, alles vor dem Montag (UTC) der laufenden Woche, danach bleibt nur der Wochenzähler. Sofort, wenn `team_live` nicht mehr wirkt (aus, ohne Obergrenze oder nach `team_live_bis`): Der stündliche Takt `live_im_takt` löscht dann alle Stundenzähler, einmal je Ausschalten. Ohne Kennung, ohne Beitrag; bleibt bei „Team verlassen“ und bei der Löschung des Kontos bis zum Wochenwechsel. Die verschiedenen Beitragenden je Stunde zählt der Dienst über HMAC-Prüfwerte nur im Arbeitsspeicher (Schlüssel je Tag); sie verfallen mit der Freigabe ihres Blocks, sonst mit dem Tag, und nach einem Neustart. Geht mit dem Team (`TeamFortschrittRepository.team_loeschen`) |
 | Admin-Einstellungen (`einstellungen`, etwa die aktuelle Saison): Wert, Zeitpunkt, Kennung des Admins | keine | — der Wert bleibt; die Kennung des Admins wird mit seinem Konto geleert (Schritt 2) |
 | Zustimmung zu den Nutzungsbedingungen in der App (`nutzungsbedingungen_zustimmungen`) | solange das Konto besteht | — Nachweis des Vertragsschlusses und des Stands, dem die Person zugestimmt hat (Art. 6 Abs. 1 lit. b DSGVO); geht mit dem Konto (Schritt 2) |
@@ -481,8 +485,13 @@ und der Ablauf oben erfasst die Tabelle nicht.
 - **Notiz:** Das Dashboard bittet, keine Namen oder Mail-Adressen einzutragen. Steht doch
   einer darin, ist das eine Einzelfallprüfung; die Notiz lässt sich in der Datenbank
   ändern.
-- **Frist:** keine. Einladungen bleiben stehen, auch abgelaufene; sie tragen keinen
-  Personenbezug.
+- **Aufbewahrung:** ohne Frist. Einladungen bleiben stehen, auch abgelaufene; sie tragen
+  keinen Personenbezug.
+- **Löschen:** Eine nie eingelöste Einladung löscht ein Admin im Dashboard mit „Löschen“
+  (`DELETE /api/v1/einladungen/{id}`), samt Notiz und Team. Eingelöste bleiben (409), sie
+  lassen sich nur beenden. Pflicht beim vorbereiteten Teamlink nach Gruppe (abgeschaltet,
+  ohne Tag der Zustimmung): Lehnt die Gruppe ab oder antwortet sie bis zur Frist nicht, löscht
+  ein Admin ihn, damit der Name der Gruppe nicht stehen bleibt (Jura 08.12.2026).
 - **Konto im Realm:** Löschen wie bisher in Keycloak; dass es über eine Einladung entstand,
   steht nirgends. Wer Keycloak-Admin ist, kann bei einem persönlichen Link aber den
   Zeitpunkt der Kontoanlage (oder einer Anfrage an `/einloesen` im Access-Log) mit dem
@@ -520,12 +529,13 @@ ausdrücklich einwilligt (Wortlaut `team-2026-11-28`, vorher `team-2026-11-26`, 
 der Mitgliedschaft). Sie trägt **keinen Bezug zur Einladung**: Welche Einladung jemand genutzt
 hat, steht weiter nirgends. Ohne Ja zählt die Einladung wie bisher nur.
 
-- **Widerruf der Zustimmung einer Gruppe (Team nach Gruppe):** Das Team wird in einen neutralen
-  Namen nach Anlass, Ort oder Saison umbenannt (in eine andere Gruppe nur mit neuer Einwilligung
-  der Mitglieder, nicht mit dem Skript), an
-  Einladungen, Mitgliedschaften und Nummernzähler zugleich (`mvp/scripts/manual/team_umbenennen.sql`);
-  die Einladungen werden zu einem Team nach Anlass, Ort oder Saison, das Datum der Zustimmung
-  wird geleert. Mitgliedschaften, Nummern und Einwilligungen bleiben.
+- **Widerruf der Zustimmung einer Gruppe (Team nach Gruppe):** Ein Admin benennt das Team im
+  Admin-Dashboard mit „Team umbenennen“ in einen neutralen Namen nach Anlass, Ort oder Saison um
+  (in eine andere Gruppe nur mit neuer Einwilligung der Mitglieder), an Einladungen,
+  Mitgliedschaften, Nummernzähler, Wochen- und Stundenzählern und Quests zugleich; die
+  Einladungen werden zu einem Team nach Anlass, Ort oder Saison, das Datum der Zustimmung wird
+  geleert. Mitgliedschaften, Nummern und Einwilligungen bleiben. Der Nachweis
+  `team_umbenennungen` hält nur den neuen Namen fest, nicht den der Gruppe.
 - **„Team verlassen“:** Die Person löscht ihre Mitgliedschaft unter „Meine Teams“ selbst; der
   Eintrag ist sofort gelöscht (`DELETE /api/v1/teams/meine/{id}`), auch bei ausgeschaltetem
   Schalter `teams`. Das ist der Widerruf der Einwilligung für dieses Team. Die Nummer wird

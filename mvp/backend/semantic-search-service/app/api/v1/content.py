@@ -8,6 +8,15 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ValidationError
 
 from domain.fangkorb_woche import WOCHE_TAGE, fangkorb_woche
+from domain.satz_feed import feed_auswahl, zeitfenster
+from repositories.art9_einwilligung_repository import (
+    Art9EinwilligungRepository,
+    get_art9_einwilligung_repository,
+)
+from services.einstellungen_service import (
+    satz_feed_wartezeit,
+)
+from services.schalter_service import schalter_wirksam
 from dtos.statement import ThemaDto, themen_dtos
 from repositories.einwurf_repository import EinwurfRepository, get_einwurf_repository
 
@@ -372,6 +381,75 @@ async def fangkorb_diese_woche(
                 **themen_dtos([schluessel])[0].model_dump(), anzahl=_grob_dto(anzahl)
             )
             for schluessel, anzahl in woche.themen
+        ],
+    )
+
+
+class FeedSatzDto(BaseModel):
+    """Ein Satz im Satz-Feed: nur Satz, Themen, Netzwerk als Wort und grobes Alter."""
+
+    # ID des Satzes, nur fuer "Melden" (content_type feed_satz)
+    id: str
+    satz: str
+    themen: List[ThemaDto] = []
+    netzwerk: Optional[str] = None
+    # Ganze Tage seit dem Erscheinen; 0 = heute
+    alter_tage: int
+
+
+class SatzFeedResponse(BaseModel):
+    """Satz-Feed; bei Schalter aus ``aktiv: false`` und keine Saetze."""
+
+    aktiv: bool
+    saetze: List[FeedSatzDto] = []
+
+
+def get_einwilligungen() -> Art9EinwilligungRepository:
+    return get_art9_einwilligung_repository()
+
+
+@router.get("/recent/fangkorb/saetze", response_model=SatzFeedResponse)
+async def satz_feed(
+    einwuerfe: EinwurfRepository = Depends(get_einwurf_repository),
+    einwilligungen: Art9EinwilligungRepository = Depends(get_einwilligungen),
+    settings: Settings = Depends(get_settings),
+) -> SatzFeedResponse:
+    """
+    Satz-Feed fuer den Kasten "Im Fangkorb diese Woche", auch ohne Konto: Saetze, die
+    ihre Autorin mit "Ja, ohne Namen auf die Startseite" freigegeben hat, nach der
+    Wartezeit hoechstens sieben Tage lang (Regeln: domain/satz_feed.py). Keine Namen,
+    Kennungen von Personen, Links, Bild-Links und kein Text aus dem Einwurf.
+
+    Automatisch abgerufen: bei Schalter ``satz_feed`` aus 200 mit ``aktiv: false``, ohne
+    die Datenbank zu fragen.
+    """
+    if not schalter_wirksam("satz_feed", settings):
+        return SatzFeedResponse(aktiv=False)
+    jetzt = datetime.datetime.now(datetime.timezone.utc)
+    wartezeit = satz_feed_wartezeit()
+    von, bis = zeitfenster(jetzt, wartezeit)
+    try:
+        kandidaten = await run_in_threadpool(einwuerfe.feed_kandidaten, von, bis)
+        zaehlende = await run_in_threadpool(
+            einwilligungen.zaehlende, [k.user_id for k in kandidaten]
+        )
+    except Exception as e:
+        logger.error(
+            f"Error in /recent/fangkorb/saetze: {type(e).__name__}", exc_info=True
+        )
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    saetze = feed_auswahl(kandidaten, zaehlende, jetzt, wartezeit)
+    return SatzFeedResponse(
+        aktiv=True,
+        saetze=[
+            FeedSatzDto(
+                id=s.id,
+                satz=s.satz,
+                themen=themen_dtos(list(s.themen)),
+                netzwerk=s.netzwerk,
+                alter_tage=s.alter_tage,
+            )
+            for s in saetze
         ],
     )
 
