@@ -1,5 +1,13 @@
+using System.Net;
+using System.Net.Http;
+using System.Text;
 using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using BFF.Controllers;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace BFF.Tests.Controllers;
@@ -46,5 +54,40 @@ public class HealthControllerTests
         using var payload = JsonDocument.Parse(JsonSerializer.Serialize(HealthController.NurStatus(antwort)));
 
         Assert.Equal("unhealthy", payload.RootElement.GetProperty("status").GetString());
+    }
+
+    private sealed class FesteAntwort(string inhalt) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(inhalt, Encoding.UTF8, "application/json")
+            });
+    }
+
+    private sealed class Fabrik(HttpMessageHandler handler) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new(handler, disposeHandler: false);
+    }
+
+    [Fact]
+    public async Task GetHealth_GibtNurStatusUndZeitpunktWeiter()
+    {
+        // Der Erfolgsweg an der Action selbst: die Antwort des Suchdienstes kommt mit 200
+        // und allen Einzelpruefungen, hinaus gehen nur status und timestamp.
+        var konfiguration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["BACKEND_URL"] = "http://suchdienst.beispiel:8000" })
+            .Build();
+        var controller = new HealthController(
+            new Fabrik(new FesteAntwort(AntwortDesSuchdienstes)),
+            konfiguration,
+            NullLogger<HealthController>.Instance);
+
+        var ergebnis = Assert.IsType<OkObjectResult>(await controller.GetHealth());
+        var text = JsonSerializer.Serialize(ergebnis.Value);
+
+        Assert.Contains("\"status\":\"degraded\"", text);
+        Assert.DoesNotContain("checks", text);
+        Assert.DoesNotContain("vectors_count", text);
     }
 }

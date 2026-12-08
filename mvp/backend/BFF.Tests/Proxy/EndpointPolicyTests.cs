@@ -87,6 +87,8 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/linkvorschau/ergebnis")]
     [InlineData("/api/v1/stats")]                // Betriebsdaten des Suchdienstes, ungenutzt
     [InlineData("/API/V1/Stats/")]
+    [InlineData("/api/v1%2Fstats")]              // kodierter Schraegstrich
+    [InlineData("/api/v1%2fseeding/reset")]
     public void IsBlocked_TrueForInternalEndpoints(string path)
     {
         Assert.True(EndpointPolicy.IsBlocked(path));

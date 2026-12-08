@@ -266,6 +266,19 @@ public class AuthGatePipelineTests
     }
 
     [Theory]
+    [InlineData("/api/v1%2Fstats")]
+    [InlineData("/api/v1%2fseeding/reset")]
+    [InlineData("/api%2Fv1%2Flinkvorschau/ergebnis")]
+    [InlineData("/%6Detrics")]
+    public async Task Sperrliste_GiltAuchFuerKodierteSchraegstriche(string path)
+    {
+        // Kestrel laesst %2F im Request.Path kodiert stehen. Ohne Dekodieren fiele
+        // "/api/v1%2Fstats" nicht unter die Sperre, Angemeldete wuerden weitergeleitet, und
+        // uvicorn dekodiert den Pfad vor dem Routing zu /api/v1/stats.
+        Assert.Equal(HttpStatusCode.NotFound, await Request(useKeycloak: true, path, authenticated: true));
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task Health_OhneBackend_NenntKeineInterna(bool useKeycloak)

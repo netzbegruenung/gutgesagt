@@ -170,5 +170,19 @@ public static class EndpointPolicy
 
     public static bool IsAnonymousAllowed(string? path) => Matches(AllowAnonymous, path);
 
-    public static bool IsBlocked(string? path) => Matches(Blocked, path);
+    /// <summary>
+    /// Prueft den Pfad roh und dekodiert. Kestrel laesst %2F im Request.Path kodiert stehen,
+    /// uvicorn dekodiert es vor dem Routing: "/api/v1%2Fstats" ginge sonst als nicht gesperrt
+    /// durch und traefe im Suchdienst /api/v1/stats. Nur hier dekodiert, nicht bei
+    /// IsAnonymousAllowed: eine Sperre darf strenger greifen, eine Freigabe nicht weiter.
+    /// </summary>
+    public static bool IsBlocked(string? path)
+    {
+        if (Matches(Blocked, path))
+        {
+            return true;
+        }
+
+        return path is not null && path.Contains('%') && Matches(Blocked, Uri.UnescapeDataString(path));
+    }
 }

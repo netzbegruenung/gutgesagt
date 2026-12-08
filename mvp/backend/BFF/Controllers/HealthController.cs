@@ -67,7 +67,8 @@ public class HealthController : ControllerBase
 
     /// <summary>
     /// Reduces the answer of the semantic search service to status and timestamp. An answer
-    /// without a readable status counts as unhealthy.
+    /// without a readable status counts as unhealthy. That answer stays HTTP 200, like the
+    /// semantic search itself, which always answers 200: monitoring reads the status field.
     /// </summary>
     public static object NurStatus(string antwortDesSuchdienstes)
     {
