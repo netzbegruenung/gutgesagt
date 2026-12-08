@@ -47,7 +47,7 @@ import { RelativeTimePipe } from '../shared/pipes/relative-time.pipe';
 import { FASSUNGEN, FASSUNG_LABEL, Fassung } from '../shared/fassung';
 import { STIL_ERKLAERUNG, STIL_LABEL, ZWECK_LABEL } from '../shared/zweck-stil';
 import { PLATTFORM_GRENZE } from '../shared/beitrag-grenzen';
-import { Plattform } from '../shared/plattform';
+import { PLATTFORMEN, Plattform } from '../shared/plattform';
 import { FremdesBildComponent } from '../shared/fremdes-bild/fremdes-bild.component';
 import { SiegelComponent } from '../shared/components/siegel/siegel.component';
 import { SiegelErklaerung, siegelErklaerung } from '../shared/components/siegel/siegel-erklaerung';
@@ -885,7 +885,10 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
   }
 
   get postHerkunft(): string {
-    return [this.daten.extra?.postAutor, this.daten.extra?.plattform].filter(Boolean).join(' · ');
+    // Bekannte Plattformen so, wie sie sich selbst schreiben („Instagram“), andere wie gespeichert
+    const plattform = this.daten.extra?.plattform;
+    const name = PLATTFORMEN.find((eintrag) => eintrag.wert === plattform)?.name ?? plattform;
+    return [this.daten.extra?.postAutor, name].filter(Boolean).join(' · ');
   }
 
   /** Die Herkunft als Domain ("lfu.bayern.de", #640, R47). */

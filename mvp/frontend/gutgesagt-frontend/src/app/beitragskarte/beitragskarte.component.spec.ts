@@ -60,7 +60,7 @@ describe('BeitragskarteComponent', () => {
     };
   }
 
-  function postPaket(rest: Record<string, unknown> = {}): any {
+  function postPaket(rest: Record<string, unknown> = {}, felder: Record<string, unknown> = {}): any {
     return paket(
       'post_result',
       {
@@ -72,6 +72,7 @@ describe('BeitragskarteComponent', () => {
         author: '@gruen',
         url: 'https://social.example/posts/1',
         engagement: 42,
+        ...felder,
       },
       { user_vote: null, ...rest },
     );
@@ -143,7 +144,16 @@ describe('BeitragskarteComponent', () => {
       expect(text).toContain('Klimapost');
       expect(text).toContain('Erneuerbare Energien konsequent ausbauen');
       expect(text).toContain('@gruen');
-      expect(text).toContain('mastodon');
+      // Die Plattform so, wie sie sich selbst schreibt (UX zu #947)
+      expect(element('.post-herkunft').textContent!.trim()).toBe('@gruen · Mastodon');
+    });
+
+    it('schreibt bekannte Plattformen gross und laesst unbekannte, wie sie sind', () => {
+      zeigen(ausSuchergebnis(postPaket({}, { platform: 'facebook' })));
+      expect(element('.post-herkunft').textContent!.trim()).toBe('@gruen · Facebook');
+
+      zeigen(ausSuchergebnis(postPaket({}, { platform: 'Pixelfed' })));
+      expect(element('.post-herkunft').textContent!.trim()).toBe('@gruen · Pixelfed');
     });
 
     it('should expose the post_result as the shared content', () => {
