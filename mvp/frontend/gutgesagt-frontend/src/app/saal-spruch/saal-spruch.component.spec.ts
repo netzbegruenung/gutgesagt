@@ -111,7 +111,7 @@ describe('Saal-Spruch (Schalter saal_spruch)', () => {
       const fixture = TestBed.createComponent(SaalSpruchComponent);
       fixture.detectChanges();
       expect(TestBed.inject(SeitLetztemBesuchService).saalSpruchDa$.value).toBeNull();
-      http.expectOne(SAAL_SPRUCH_HEUTE_URL).flush({ spruch: SPRUCH, aktiv: true });
+      http.expectOne(SAAL_SPRUCH_HEUTE_URL).flush({ spruch: SPRUCH, aktiv: true, anlass: 'bdk' });
       fixture.detectChanges();
 
       const el: HTMLElement = fixture.nativeElement;
@@ -123,6 +123,19 @@ describe('Saal-Spruch (Schalter saal_spruch)', () => {
       expect(knopf.textContent).toContain('Antworten ansehen');
       expect(knopf.getAttribute('href')).toBe(`/result?searchQuery=${encodeURIComponent(SPRUCH)}`);
       expect(TestBed.inject(SeitLetztemBesuchService).saalSpruchDa$.value).toBeTrue();
+    });
+
+    it('ohne laufenden Anlass „Aussage der Woche:“, nie „zur BDK“ (Rückkehr-Rundgang 07.12.2026)', () => {
+      einrichten(true, BESUCHER);
+      const fixture = TestBed.createComponent(SaalSpruchComponent);
+      fixture.detectChanges();
+      // Älteres Backend ohne Feld „anlass“: ebenso ohne Anlass
+      http.expectOne(SAAL_SPRUCH_HEUTE_URL).flush({ spruch: SPRUCH, aktiv: true, anlass: null });
+      fixture.detectChanges();
+
+      const titel = (fixture.nativeElement as HTMLElement).querySelector('h2')!.textContent!;
+      expect(titel).toContain('Aussage der Woche:');
+      expect(titel).not.toContain('BDK');
     });
 
     it('wartet, solange ein Rundgang-Angebot auf der Startseite steht', () => {

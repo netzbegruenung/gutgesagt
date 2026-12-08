@@ -11,6 +11,7 @@ import { environment } from '../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 import { stillerKontext } from '../shared/selbst-nachladen';
 import { SeitLetztemBesuchService } from '../seit-letztem-besuch/seit-letztem-besuch.service';
+import { UsageTrackingService } from '../services/usage-tracking.service';
 import {
   NaechsterSchrittAntwort,
   SUCHFELD_ID,
@@ -55,17 +56,14 @@ export const NAECHSTER_SCHRITT_URL = `${environment.baseUrl}/api/v1/usage/users/
           <p class="naechster-schritt-hinweis">{{ eintrag.anzeige.hinweis }}</p>
         }
         <div class="naechster-schritt-knoepfe">
-          @if (eintrag.anzeige.ziel) {
-            <!-- Hauptknopf voll wie „Antworten ansehen“, Nebenknopf Kontur (Rundgang 2, V15) -->
+          @if (eintrag.anzeige.ziel && eintrag.anzeige.knopf) {
+            <!-- Hauptknopf voll wie „Antworten ansehen“, Nebenknopf Kontur (Rundgang 2, V15);
+                 der Such-Tipp hat keinen, das Suchfeld steht direkt darüber (R26 #11) -->
             <a mat-raised-button class="gutgesagt-primary-dark naechster-schritt-los" [routerLink]="eintrag.anzeige.ziel"
                [queryParams]="eintrag.anzeige.queryParams" [fragment]="eintrag.anzeige.fragment">
               {{ eintrag.anzeige.knopf }}
               <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
             </a>
-          } @else {
-            <button mat-raised-button type="button" class="gutgesagt-primary-dark naechster-schritt-los" (click)="zurSuche()">
-              {{ eintrag.anzeige.knopf }}
-            </button>
           }
           <button mat-stroked-button type="button" class="naechster-schritt-weg" (click)="weg(eintrag.vorschlag)">
             {{ eintrag.weitere ? 'Anderer Vorschlag' : 'Ausblenden' }}
@@ -149,11 +147,15 @@ export class NaechsterSchrittComponent {
 
   private readonly vorschlaege = signal<Vorschlag[]>([]);
   private readonly weggeklickt = signal<ReturnType<typeof weggeklicktLesen>>({});
+  /** Der allererste Besuch dieses Kontos (Antwort auf den Besuch); nur dann „suchen“. */
+  private readonly ersterBesuch = signal(false);
+  /** Ob schon Vorschläge da sind (gemerkt oder geantwortet); vorher meldet die Karte nichts. */
+  private geladen = false;
   /** Für Screenreader nach dem Wegklicken. */
   readonly ansage = signal('');
 
   readonly aktuell = computed(() => {
-    const offen = offeneVorschlaege(this.vorschlaege(), this.weggeklickt());
+    const offen = offeneVorschlaege(this.vorschlaege(), this.weggeklickt(), this.ersterBesuch());
     const erster = offen[0];
     const daten = erster ? anzeige(erster) : null;
     return erster && daten ? { vorschlag: erster, anzeige: daten, weitere: offen.length > 1 } : null;
@@ -174,13 +176,29 @@ export class NaechsterSchrittComponent {
     const gemerkt = this.neues.naechsterSchrittGemerkt;
     if (gemerkt) {
       this.vorschlaege.set(gemerkt);
+      this.geladen = true;
     }
     // Aufräumen bei jedem Laden der Startseite, auch ohne Anmeldung:
     // Abgelaufenes fällt weg, damit kein Eintrag länger als sieben Tage liegt.
     this.weggeklickt.set(weggeklicktLesen());
+    // Der Besuch entscheidet über „suchen“; kommt seine Antwort nach den Vorschlägen, neu melden
+    const besuch = inject(UsageTrackingService).besuchStand$;
+    this.ersterBesuch.set(besuch.value?.erster_besuch === true);
     if (gemerkt) {
       this.melden();
     }
+    besuch
+      .pipe(
+        map((stand) => stand?.erster_besuch === true),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe((erster) => {
+        this.ersterBesuch.set(erster);
+        if (this.geladen) {
+          this.melden();
+        }
+      });
     const angemeldet$ = inject(AuthService).userInfo$.pipe(
       map((info) => info?.isAuthenticated === true),
       distinctUntilChanged(),
@@ -199,6 +217,7 @@ export class NaechsterSchrittComponent {
         takeUntilDestroyed(),
       )
       .subscribe((liste) => {
+        this.geladen = true;
         this.vorschlaege.set(liste);
         this.neues.naechsterSchrittGemerkt = liste;
         this.melden();
@@ -237,15 +256,8 @@ export class NaechsterSchrittComponent {
 
   /** Ob ein weggeklickter Vorschlag wieder gezeigt werden könnte (Rückweg im Block). */
   private holbar(): boolean {
-    const alle = offeneVorschlaege(this.vorschlaege(), {});
-    return alle.length > offeneVorschlaege(this.vorschlaege(), this.weggeklickt()).length;
-  }
-
-  /** „Zur Suche“: Fokus ins Suchfeld der Startseite, ohne die Seite zu wechseln. */
-  zurSuche(): void {
-    const feld = document.getElementById(SUCHFELD_ID);
-    feld?.scrollIntoView?.({ block: 'center' });
-    feld?.focus();
+    const alle = offeneVorschlaege(this.vorschlaege(), {}, this.ersterBesuch());
+    return alle.length > offeneVorschlaege(this.vorschlaege(), this.weggeklickt(), this.ersterBesuch()).length;
   }
 
   /** Wegklicken: nur im Browser gemerkt, dann der nächste Vorschlag oder nichts mehr. */

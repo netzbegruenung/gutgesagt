@@ -88,9 +88,10 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
   aktuelle_saison: 'Rückfall-Saisonname (nur ohne laufende Saison)',
   // Jura-Akte 28.11.2026: danach wirkt team_live nicht mehr, auch wenn er an steht
   team_live_bis: 'Team-Fortschritt quasi-live bis (BDK-Ende)',
-  // Rundgang 28.11.: Hinweis zum Einladungslink in der Hilfe, nur mit Paket k_begruessung
-  bdk_hinweis_von: 'BDK-Hinweis zum Einladungslink ab',
-  bdk_hinweis_bis: 'BDK-Hinweis zum Einladungslink bis',
+  // Rundgang 28.11.: Hinweis zum Einladungslink in der Hilfe, nur mit Paket k_begruessung; seit dem
+  // Rückkehr-Rundgang 07.12.2026 auch der Titel der Saal-Spruch-Karte („zur BDK“ nur in diesem Fenster)
+  bdk_hinweis_von: 'BDK-Zeitfenster ab (Einladungslink-Hinweis, Saal-Spruch „zur BDK“)',
+  bdk_hinweis_bis: 'BDK-Zeitfenster bis (Einladungslink-Hinweis, Saal-Spruch „zur BDK“)',
 };
 
 /**
