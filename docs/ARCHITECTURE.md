@@ -676,10 +676,10 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
 
 #### Schalter nach dem Umbau (27.11.2026)
 
-Since the switch-over before v1.0.0 there are 4 packages and 18 single switches (7 at the
+Since the switch-over before v1.0.0 there are 4 packages and 19 single switches (7 at the
 switch-over, then `team_live` 28.11.2026, `sortierrunde` 01.12.2026, `gegenlesen_ton`, #897,
 `haeppchen`, `satz_feed` 08.12.2026, `haeppchen_punkte`, `team_stand`, `detail_netz`,
-`detail_netz_gesucht`, `rangliste_fortschritt` and `k_gruss`)
+`detail_netz_gesucht`, `rangliste_fortschritt`, `k_gruss` and `anregungen` 09.12.2026)
 (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an upper
 bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry); the admin page shows two groups, "Pakete" and "Einzelschalter". A package
@@ -722,6 +722,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `detail_netz_gesucht` | single | – | `detail_netz` and emergency off `null_treffer_anzahl` (Merkmal "rund N-mal ohne Antwort gesucht" on the Aussageseite: searches without hits, from 3, rounded to tens from 10; public so the privacy page adds "und auf der Seite der Aussage") | cleared (Jura 08.12.2026: true label, DSE half-sentence) |
 | `gegenlesen_ton` | single, not public | – | – (two Gegenlesen rules on tone, #897; changes the Güte of every card at once) | no legal question (reads title and text only, stores nothing) |
 | `satz_feed` | single | – (Satz-Feed: sentences their author released, without name on the start page; waiting time in the admin setting `satz_feed_wartezeit_stunden`, default 24) | waiting (Jura file 08.12.2026: legal review of the diff before switching on) |
+| `anregungen` | single | – | – (#804, Stufe 1: page `/anregungen`, `GET /api/v1/anregungen?kniff=&limit=` anonymous at the BFF, newest visible Posts as tiles with Kniff, Lernpunkte and Kopiervorlage; the Post form gets the fields `kniffe` (≤2), `lernpunkte` (≤3 × 280) and `kopiervorlage` (≤2000), which the server drops while the switch is off; „Mach ich auch“ is the existing copy path, „Melden“ sits on every tile, new Meldegrund `original_illegal` for Posts; the moderation list names related Posts (same link or same „Gepostet von“) and blocking can take them along; the privacy policy adds the paragraph „Anregungen“) | waiting (Jura-Ampel 09.12.2026: conditions 1–7 in the PR, legal review of the diff and the TTPA question before switching on) |
 | `feedback_gestoert` | basic, emergency off | – | ends 31.12.2026 by date check; deletion run independent | – |
 | `gepostet_ohne_konto` | basic, emergency off | – | – | – |
 | `null_treffer_anzahl` | basic, emergency off | – | shown only from N ≥ 3 and only for Aussagen visible to everyone | – |

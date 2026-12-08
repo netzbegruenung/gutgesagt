@@ -1,3 +1,6 @@
+import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { FunktionenService } from '../services/funktionen.service';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -65,8 +68,11 @@ describe('RecentContentComponent', () => {
     return Array.from(fixture.nativeElement.querySelectorAll(selektor));
   }
 
+  let anregungenAn = false;
+
   beforeEach(async () => {
     mobil = false;
+    anregungenAn = false;
     contentService = jasmine.createSpyObj('ContentService', ['getRecentContent']);
     const loggingServiceSpy = jasmine.createSpyObj('LoggingService', ['info', 'error', 'debug', 'warn']);
 
@@ -76,6 +82,8 @@ describe('RecentContentComponent', () => {
         { provide: ContentService, useValue: contentService },
         { provide: LoggingService, useValue: loggingServiceSpy },
         { provide: BreakpointObserver, useValue: { observe: () => of({ matches: mobil, breakpoints: {} }) } },
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(name === 'anregungen' && anregungenAn) } },
+        provideRouter([]),
       ]
     })
       .overrideComponent(KartenlisteComponent, { set: { imports: [CommonModule, BeitragskarteStubComponent] } })
@@ -88,6 +96,16 @@ describe('RecentContentComponent', () => {
   it('should create', () => {
     erstellen();
     expect(component).toBeTruthy();
+  });
+
+  it('zeigt den Einstieg „Anregungen“ nur mit dem Schalter (#804)', () => {
+    erstellen();
+    expect(fixture.nativeElement.querySelector('[data-testid="anregungen-einstieg"]')).toBeNull();
+
+    anregungenAn = true;
+    erstellen();
+    const link = fixture.nativeElement.querySelector('[data-testid="anregungen-einstieg"] a') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/anregungen');
   });
 
   it('laedt fuer den Teaser fuenf Beitraege', () => {

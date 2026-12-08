@@ -333,6 +333,9 @@ class Settings(BaseSettings):
     # Fortschritt bis zur Rangliste (unter 10 die Zahl ab 6 fuer alle Angemeldeten, Einladung);
     # wirkt nur mit spielgefuehl_buehne.
     rangliste_fortschritt_aktiv: bool = False
+    # Anregungen Stufe 1 (#804, domain/anregung.py): Posts als Anregung mit Kniff und
+    # Lernpunkten; ohne den Schalter speichert der Server die neuen Felder nicht.
+    anregungen_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):
     # Basisfunktionen ohne Admin-Wert. Standard an; SEMANTIC_SEARCH_<NAME>_AKTIV=false

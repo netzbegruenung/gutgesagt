@@ -156,6 +156,13 @@ export const routes: Routes = [
         data: { parent: '/search' }
     },
     {
+        // Anregungen (#804, Schalter anregungen): ohne Konto lesbar, die Seite prüft den Schalter selbst
+        path: 'anregungen',
+        loadComponent: () => import('./anregungen/anregungen.component').then(m => m.AnregungenComponent),
+        canActivate: [PublicGuard],
+        data: { parent: '/search' }
+    },
+    {
         // Konter-Probe (#786): ohne Konto spielbar (Basisfunktion seit dem Schalter-Umbau).
         path: 'konter-probe',
         loadComponent: () => import('./konter-probe/konter-probe.component').then(m => m.KonterProbeComponent),

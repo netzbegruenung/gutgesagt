@@ -801,9 +801,13 @@ class QdrantBaseRepository(
             )
             return False
 
-    async def get_recent(self, limit: int = 10) -> List[TContentDbEntry]:
+    async def get_recent(
+        self, limit: int = 10, feld_gleich: Optional[Tuple[str, str]] = None
+    ) -> List[TContentDbEntry]:
         """
         Die neuesten sichtbaren Beitraege nach created ("Frisch aus der Community").
+        Mit ``feld_gleich`` (Feld, Wert) nur die, deren Payload-Feld den Wert hat; bei
+        einem Listenfeld genuegt ein gleicher Eintrag (Anregungen: ein Kniff).
 
         Qdrant scrollt ohne order_by in ID-Reihenfolge, und order_by braeuchte einen
         Payload-Index auf created. Deshalb zuerst von allen sichtbaren Punkten nur
@@ -818,6 +822,14 @@ class QdrantBaseRepository(
         client = self._shared_manager.async_client
         sammlung = self._shared_manager.collection_name
         search_filter = self._sichtbar_filter()
+        if feld_gleich is not None:
+            from qdrant_client.models import FieldCondition, MatchValue
+
+            feld, wert = feld_gleich
+            search_filter.must = [
+                *(search_filter.must or []),
+                FieldCondition(key=feld, match=MatchValue(value=wert)),
+            ]
 
         zeiten = []
         current_offset = None

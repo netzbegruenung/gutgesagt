@@ -338,8 +338,23 @@
         wie der Post, auch wenn das Konto der Person gelöscht wird, die den Post eingestellt
         hat.
         Rechtsgrundlage ist Artikel 6 Absatz 1 Buchstabe f DSGVO — unser berechtigtes
-        Interesse, zu zeigen, woher ein Post stammt. Wer findet, dass sein Konto dort nicht
+        Interesse, zu zeigen, woher ein Post stammt<ng-container *ngIf="anregungen()"><span data-testid="dse-gepostet-von-anregung"> und ihn als Anregung zu zeigen</span></ng-container>. Wer findet, dass sein Konto dort nicht
         stehen soll, kann den Post melden (siehe „Meldungen von Beiträgen“).
+      </p>
+      <!-- Anregungen (#804, Schalter anregungen): Absatz nach der Jura-Ampel vom 09.12.2026,
+           Bedingung 7, auch für Dritte (Art. 14 Abs. 5 lit. b DSGVO) -->
+      <p *ngIf="anregungen()" id="anregungen" tabindex="-1" data-testid="dse-anregungen">
+        <strong>Anregungen.</strong> Posts erscheinen zusätzlich auf der Seite „Anregungen“ als
+        Anregung zum Selbstposten, mit dem Kniff und den Lernpunkten, die die Person beim
+        Einstellen in eigenen Worten dazu schreibt, und mit Plattform, Link und „Gepostet von“
+        wie am Post selbst. Wer ihn eingestellt hat, sehen nur Angemeldete. Steht dein Konto
+        unter „Gepostet von“ und willst du nicht als Anregung gezeigt werden, kannst du
+        widersprechen, indem du den Post meldest (siehe „Meldungen von Beiträgen“); der
+        Widerspruch erfasst alle Posts mit demselben Link oder demselben „Gepostet von“. Der
+        Link öffnet die Plattform erst, wenn du darauf klickst; vorher lädt die Seite nichts
+        von dort, auch kein Vorschaubild. „Mach ich auch“ kopiert die Vorlage wie „Kopieren“ an
+        jedem Beitrag (siehe „Verwendung von Beiträgen“); eine eigene Zählung gibt es nicht,
+        auch nicht für das Ansehen oder Aufklappen einer Anregung.
       </p>
       <p>
         <strong>Zweck:</strong> Aufbau eines durchsuchbaren Bestands an Formulierungen;

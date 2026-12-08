@@ -45,6 +45,9 @@ public static class EndpointPolicy
         // Konter-Probe (#786): Proben fuer das Spiel ohne Konto, nur lesend; der Tipp
         // bleibt im Browser. Hinter dem Schalter konter_probe, aus antwortet sie mit 404.
         "/api/v1/konter-probe",
+        // Anregungen (#804): sichtbare Posts mit Kniff und Lernpunkten, nur lesend und
+        // wie die Suche ohne Namen fuer Besucher. Hinter dem Schalter anregungen, aus 404.
+        "/api/v1/anregungen",
         // Saal-Spruch: nur der oeffentliche Text, ohne Person. Nur dieser Pfad;
         // die Pflege unter /api/v1/moderation/saal-sprueche bleibt hinter dem Gate.
         "/api/v1/saal-spruch/heute",

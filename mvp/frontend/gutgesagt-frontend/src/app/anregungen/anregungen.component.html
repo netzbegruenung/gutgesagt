@@ -1,0 +1,43 @@
+<section class="anregungen" aria-labelledby="anregungen-titel">
+    <h1 id="anregungen-titel" class="anregungen-titel">{{ texte.titel }}</h1>
+    <p class="anregungen-einleitung">{{ texte.einleitung }}</p>
+
+    @if (zustand() !== 'aus') {
+        <div class="filter" role="group" [attr.aria-label]="texte.filter">
+            <button type="button" class="filter-knopf" [attr.aria-pressed]="kniff() === null" (click)="waehlen(null)">
+                {{ texte.alle }}
+            </button>
+            @for (k of kniffe; track k.wert) {
+                <button type="button" class="filter-knopf" [attr.data-kniff]="k.wert" [attr.aria-pressed]="kniff() === k.wert"
+                        (click)="waehlen(k.wert)">
+                    <mat-icon aria-hidden="true">{{ k.motiv }}</mat-icon>{{ k.name }}
+                </button>
+            }
+        </div>
+    }
+
+    @switch (zustand()) {
+        @case ('laedt') {
+            <div class="laedt"><mat-spinner diameter="32" aria-label="Lädt"></mat-spinner></div>
+        }
+        @case ('aus') {
+            <p class="satz" data-testid="anregungen-aus">{{ texte.aus }}</p>
+            <a mat-stroked-button [routerLink]="start">{{ texte.zurStartseite }}</a>
+        }
+        @case ('fehler') {
+            <p class="satz" role="alert">{{ texte.ladeFehler }}</p>
+            <button mat-stroked-button type="button" (click)="laden()">{{ texte.erneutVersuchen }}</button>
+        }
+        @case ('leer') {
+            <p class="satz" data-testid="anregungen-leer">{{ texte.leer }}</p>
+            <a mat-stroked-button [routerLink]="postFormular">{{ texte.postEinstellen }}</a>
+        }
+        @case ('liste') {
+            <ul class="raster" data-testid="anregungen-liste">
+                @for (anregung of anregungen(); track anregung.id) {
+                    <li><app-anregung-kachel [anregung]="anregung"></app-anregung-kachel></li>
+                }
+            </ul>
+        }
+    }
+</section>

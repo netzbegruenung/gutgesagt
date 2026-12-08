@@ -1,3 +1,5 @@
+import { RouterLink } from '@angular/router';
+import { FunktionenService } from '../services/funktionen.service';
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -73,7 +75,8 @@ export function istFrisch(erstellt: string | undefined, jetzt: number = Date.now
     ResultCarouselComponent,
     KartenlisteComponent,
     LoadingSpinnerComponent,
-    ErrorMessageComponent
+    ErrorMessageComponent,
+    RouterLink
   ],
   templateUrl: './recent-content.component.html',
   styleUrls: ['./recent-content.component.css']
@@ -87,6 +90,8 @@ export class RecentContentComponent implements OnInit, OnDestroy {
   istMobil = false;
   private destroy$ = new Subject<void>();
   private readonly destroyRef = inject(DestroyRef);
+  /** Einstieg „Anregungen“ (#804) nur mit dem Schalter. */
+  readonly anregungen = inject(FunktionenService).an('anregungen');
 
   get titel(): string {
     return RECENT_CONTENT_TITEL[this.stand];

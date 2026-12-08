@@ -311,4 +311,27 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
 
     expect(usage.gepostetMelden).toHaveBeenCalledOnceWith('kim', INHALT_ID);
   });
+
+  describe('an einer Anregung („Mach ich auch“, #804)', () => {
+    beforeEach(() => {
+      component.alsAnregung = true;
+      schalter['wirkungs_echo'].set(true);
+      schalter['danke_ohne_konto'].set(true);
+    });
+
+    it('angemeldet nach dem Kopieren der Knopf', () => {
+      kopieren();
+      expect(knopf()).not.toBeNull();
+    });
+
+    it('ohne Konto nie, auch mit danke_ohne_konto', () => {
+      auth.getUserInfo.and.returnValue({ isAuthenticated: false } as any);
+      kopieren();
+      expect(knopf()).toBeNull();
+    });
+
+    it('kein „Als Bild teilen“', () => {
+      expect(component.sharepicSichtbar).toBeFalse();
+    });
+  });
 });

@@ -187,6 +187,11 @@
           <div class="reason-cell">
             <strong>{{ getReasonLabel(report.reason) }}</strong>
             <p *ngIf="report.description" class="description" [title]="report.description">{{ report.description }}</p>
+            <!-- Anregungen (#804): Die Meldung erfasst Posts mit demselben Link oder „Gepostet von“ -->
+            <p *ngIf="report.verwandte_posts?.length" class="verwandte" data-testid="meldung-verwandte">
+              Erfasst auch {{ report.verwandte_posts.length === 1 ? '1 Post' : report.verwandte_posts.length + ' Posts' }}
+              mit demselben Link oder „Gepostet von“
+            </p>
           </div>
         </td>
       </ng-container>

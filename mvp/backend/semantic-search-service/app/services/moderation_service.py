@@ -37,7 +37,9 @@ from repositories.varianten_repository import (
     VariantenRepository,
     get_varianten_repository,
 )
+from domain.anregung import verwandt
 from domain.models.content_status import ContentStatus
+from domain.models.content_type import ContentType
 from domain.satz_feed import MELDE_TYP as SATZ_MELDE_TYP, FreigegebenerSatz
 from domain.models.meldegrund import MELDEGRUENDE, Meldegrund, beschreibung_fehlt
 from domain.models.meldung import (
@@ -103,6 +105,28 @@ def _autor(beitrag: Dict[str, Any]) -> Optional[str]:
     ):
         return None
     return autor
+
+
+def _verwandte(
+    beitrag: Optional[Dict[str, Any]], posts: List[Dict[str, Any]]
+) -> List[Dict[str, Any]]:
+    """Verwandte Posts zu einem Post (domain/anregung.py), ohne ihn selbst."""
+    if not beitrag:
+        return []
+    ergebnis = []
+    for post in posts:
+        if str(post.get("id")) == str(beitrag.get("id")):
+            continue
+        gruende = verwandt(beitrag, post)
+        if gruende:
+            ergebnis.append(
+                {
+                    "id": str(post["id"]),
+                    "title": post.get("title"),
+                    "gruende": sorted(gruende),
+                }
+            )
+    return ergebnis
 
 
 def _titel(beitrag: Optional[Dict[str, Any]]) -> Optional[str]:
@@ -432,6 +456,56 @@ class ModerationService:
         """
         return await self.get_reports(status="pending", limit=limit, offset=offset)
 
+    async def _posts_oder_keine(self) -> List[Dict[str, Any]]:
+        """Alle sichtbaren Posts; scheitert das, keine (die Liste kommt trotzdem)."""
+        try:
+            return await self.moderation_repo.posts_laden()
+        except Exception as e:
+            logger.warning(f"Verwandte Posts nicht lesbar: {type(e).__name__}")
+            return []
+
+    async def verwandte_posts(self, content_id: str) -> List[Dict[str, Any]]:
+        """
+        Die sichtbaren Posts mit demselben Link oder demselben "Gepostet von" wie dieser
+        (Anregungen #804, Jura-Ampel 09.12.2026): Eine Meldung oder ein Widerspruch des
+        Originalkontos erfasst sie alle. Kein Post oder unbekannt: keine.
+        """
+        beitrag = await self.moderation_repo.laden(content_id)
+        if not beitrag or beitrag.get("content_type") != ContentType.POST.value:
+            return []
+        return _verwandte(beitrag, await self.moderation_repo.posts_laden())
+
+    async def verwandte_sperren(
+        self,
+        content_id: str,
+        ids: List[str],
+        *,
+        gesperrt_von: str,
+        sperrgrund: Sperrgrund,
+        begruendung: str,
+    ) -> int:
+        """
+        Die gewaehlten verwandten Posts mit demselben Grund sperren; IDs, die nicht
+        (mehr) verwandt sind, bleiben unberuehrt. Gibt zurueck, wie viele neu gesperrt
+        wurden; schon gesperrte zaehlen nicht.
+        """
+        erlaubt = {v["id"] for v in await self.verwandte_posts(content_id)}
+        gesperrt = 0
+        for beitrag_id in dict.fromkeys(str(i) for i in ids):
+            if beitrag_id not in erlaubt:
+                continue
+            try:
+                if await self.sperren(
+                    beitrag_id,
+                    gesperrt_von=gesperrt_von,
+                    sperrgrund=sperrgrund,
+                    begruendung=begruendung,
+                ):
+                    gesperrt += 1
+            except SchonGesperrt:
+                continue
+        return gesperrt
+
     async def get_reports(
         self, status: str = "pending", limit: int = 50, offset: int = 0
     ) -> List[Dict[str, Any]]:
@@ -452,6 +526,9 @@ class ModerationService:
                 status=status, limit=limit, offset=offset
             )
 
+            # Verwandte Posts (Anregungen #804): alle Posts einmal je Liste laden
+            alle_posts: Optional[List[Dict[str, Any]]] = None
+
             # Fetch actual content for each report from Qdrant (if content still exists)
             for report in reports:
                 content_id = report.get("content_id")
@@ -470,6 +547,12 @@ class ModerationService:
                             f"Could not fetch content {content_id}: {type(e).__name__}"
                         )
                         report["content"] = None
+                if report.get("content_type") == ContentType.POST.value:
+                    if alle_posts is None:
+                        alle_posts = await self._posts_oder_keine()
+                    report["verwandte_posts"] = _verwandte(
+                        report.get("content"), alle_posts
+                    )
 
             await self._namen_anhaengen(reports)
             return reports

@@ -54,6 +54,10 @@ class TestMeldegruende:
     def test_meldegruende_kennen_rechtswidrigen_inhalt(self):
         assert "illegal_content" in MELDEGRUENDE
 
+    def test_meldegruende_kennen_rechtswidriges_original(self):
+        """Anregungen (#804, Jura-Ampel 09.12.2026): Links auf unbefugte Inhalte."""
+        assert "original_illegal" in MELDEGRUENDE
+
     @pytest.mark.skipif(
         not FRONTEND_MELDEGRUENDE.exists(), reason="Frontend nicht im Checkout"
     )
@@ -82,15 +86,17 @@ class TestReportContent:
 
         assert report_repo.create_report.call_args.kwargs["reason"] == grund
 
+    @pytest.mark.parametrize("grund", ["illegal_content", "original_illegal"])
     @pytest.mark.parametrize("beschreibung", [None, "", "   "])
     async def test_report_content_rechtswidriger_inhalt_ohne_beschreibung_wird_abgewiesen(
-        self, service, report_repo, beschreibung
+        self, service, report_repo, beschreibung, grund
     ):
-        """Art. 16 Abs. 2 lit. a DSA (#438): die Begruendung ist Pflicht."""
+        """Art. 16 Abs. 2 lit. a DSA (#438): die Begruendung ist Pflicht, auch wenn
+        das Original eines Posts rechtswidrig ist (#804)."""
         assert not await service.report_content(
             CONTENT_ID,
-            "commentary",
-            "illegal_content",
+            "post",
+            grund,
             user_id="person-1",
             description=beschreibung,
             melder=ERKLAERT,

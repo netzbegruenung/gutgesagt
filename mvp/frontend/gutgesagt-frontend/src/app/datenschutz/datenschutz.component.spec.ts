@@ -2352,3 +2352,45 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     );
   });
 });
+
+/** Anregungen (#804): Absatz nach der Jura-Ampel vom 09.12.2026, Bedingung 7, nur mit dem Schalter. */
+describe('DatenschutzComponent - Anregungen', () => {
+  function seiteMit(an: boolean): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'anregungen') } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function text(seite: HTMLElement, testid: string): string {
+    return (seite.querySelector(`[data-testid="${testid}"]`)?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  }
+
+  it('ohne Schalter weder Absatz noch erweiterter Zweck', () => {
+    const seite = seiteMit(false);
+    expect(seite.querySelector('[data-testid="dse-anregungen"]')).toBeNull();
+    expect(seite.querySelector('[data-testid="dse-gepostet-von-anregung"]')).toBeNull();
+  });
+
+  it('mit Schalter: Anregung, Zweck, Widerspruch über Melden, Link erst auf Klick, Kopieren', () => {
+    const seite = seiteMit(true);
+    const absatz = text(seite, 'dse-anregungen');
+
+    expect(absatz).toContain('Posts erscheinen zusätzlich auf der Seite „Anregungen“ als Anregung');
+    expect(absatz).toContain('Kniff und den Lernpunkten');
+    expect(absatz).toContain('widersprechen, indem du den Post meldest');
+    expect(absatz).toContain('erfasst alle Posts mit demselben Link oder demselben „Gepostet von“');
+    expect(absatz).toContain('Der Link öffnet die Plattform erst, wenn du darauf klickst');
+    expect(absatz).toContain('„Mach ich auch“ kopiert die Vorlage wie „Kopieren“');
+    expect(absatz).toContain('eine eigene Zählung gibt es nicht');
+    expect(text(seite, 'dse-gepostet-von-anregung')).toBe('und ihn als Anregung zu zeigen');
+  });
+});

@@ -42,6 +42,7 @@ GEMELDET = {
     "detail_netz_gesucht",
     "haeppchen_punkte",
     "rangliste_fortschritt",
+    "anregungen",
     "gepostet_ohne_konto",
     "null_treffer_anzahl",
     "feedback_gestoert",
@@ -68,6 +69,7 @@ ALLE_OBERGRENZEN = dict(
     haeppchen_aktiv=True,
     haeppchen_punkte_aktiv=True,
     rangliste_fortschritt_aktiv=True,
+    anregungen_aktiv=True,
 )
 
 

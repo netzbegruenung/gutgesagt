@@ -103,6 +103,18 @@ export interface ContentReport {
   content?: GemeldeterBeitrag | null;
   /** Satz-Feed (content_type feed_satz): der gemeldete Satz; null, wenn es ihn nicht mehr gibt. */
   satz?: string | null;
+  /**
+   * Nur an Posts (Anregungen #804): sichtbare Posts mit demselben Link oder demselben
+   * „Gepostet von“. Die Meldung erfasst sie mit; Sperren nimmt sie auf Wunsch mit.
+   */
+  verwandte_posts?: VerwandterPost[];
+}
+
+export interface VerwandterPost {
+  id: string;
+  title: string | null;
+  /** 'link' und/oder 'gepostet_von' */
+  gruende: string[];
 }
 
 export interface GemeldeterBeitrag {
@@ -139,6 +151,8 @@ export interface PendingReportsResponse {
 export interface SperreResponse {
   success: boolean;
   message: string;
+  /** Anregungen (#804): wie viele verwandte Posts mitgesperrt wurden. */
+  verwandte_gesperrt?: number;
 }
 
 /** Gesperrte Beiträge, auch ohne Meldung (GET /moderation/gesperrt). */
@@ -251,10 +265,17 @@ export class ModerationService {
   }
 
   /** Sperren verlangt Sperrgrund und Begründung; beides erfährt der Autor (#448). */
-  sperren(contentId: string, sperrgrund: SperrgrundWert, begruendung: string): Observable<SperreResponse> {
+  sperren(
+    contentId: string,
+    sperrgrund: SperrgrundWert,
+    begruendung: string,
+    verwandte: readonly string[] = [],
+  ): Observable<SperreResponse> {
     return this.http.put<SperreResponse>(`${this.baseUrl}/content/${contentId}/sperren`, {
       sperrgrund,
       begruendung,
+      // Verwandte Posts mit demselben Grund (#804); der Suchdienst nimmt nur wirklich verwandte
+      ...(verwandte.length ? { verwandte } : {}),
     });
   }
 

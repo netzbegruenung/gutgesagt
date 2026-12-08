@@ -189,6 +189,12 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
    * dann „Danke an Anna“ statt „Danke an die Autorin“ (Kopier-Moment 01.12.); null ohne.
    */
   @Input() autorVorname: string | null = null;
+  /**
+   * An einer Anregung (#804, „Mach ich auch“): derselbe Kopierweg, aber „Danke an …“ nur
+   * für Angemeldete (Art.-9-Einwilligung prüft der Suchdienst) und kein „Als Bild teilen“
+   * (Jura-Ampel 09.12.2026, Bedingung 3).
+   */
+  @Input() alsAnregung = false;
   /** Ein Stand für beide Stellen des Danke-Knopfs (im Erfolgskasten und unter der Leiste). */
   readonly danke = new DankeZustand(inject(UsageTrackingService), () => this.inhaltId);
 
@@ -396,6 +402,9 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
       return false;
     }
     const angemeldet = !!this.authService.getUserInfo()?.isAuthenticated;
+    if (this.alsAnregung) {
+      return angemeldet && this.dankeKnopfAn();
+    }
     return angemeldet ? this.dankeKnopfAn() : this.dankeOhneKontoAn();
   }
 
@@ -613,7 +622,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   get sharepicSichtbar(): boolean {
     const text = (this.bildText || this.kopierText).trim();
     // Vorlagen mit Platzhalter „[Hier …]“ nicht: Im Bild bliebe die Klammer stehen.
-    return !this.vorschau && !!this.inhaltId && !!text && !hatLuecke(text);
+    return !this.vorschau && !this.alsAnregung && !!this.inhaltId && !!text && !hatLuecke(text);
   }
 
   /**

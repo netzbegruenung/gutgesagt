@@ -34,6 +34,7 @@ from api.v1.statement import router as statement_router
 
 from api.v1.generic_text import router as generic_text_router
 from api.v1.post import router as post_router
+from api.v1.anregungen import router as anregungen_router
 from api.v1.image import router as image_router
 from api.v1.einwurf import router as einwurf_router
 from api.v1.seeding import router as seeding_router
@@ -438,6 +439,8 @@ app.include_router(
     generic_text_router, prefix="/api/v1/generic_text", tags=["generic_text"]
 )
 app.include_router(post_router, prefix="/api/v1/post", tags=["post"])
+# Anregungen Stufe 1 (#804): nur mit dem Schalter anregungen, sonst 404
+app.include_router(anregungen_router, prefix="/api/v1/anregungen", tags=["post"])
 app.include_router(image_router, prefix="/api/v1/image", tags=["image"])
 app.include_router(einwurf_router, prefix="/api/v1/rawinput", tags=["rawinput"])
 app.include_router(seeding_router, prefix="/api/v1", tags=["seeding"])

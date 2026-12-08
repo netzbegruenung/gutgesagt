@@ -17,6 +17,10 @@ export interface AddPostRequest extends AussageInAnfrage {
     /** Wer den Post auf der Plattform veroeffentlicht hat - nicht der Autor in Gut gesagt. */
     author?: string | null;
     url: string;
+    /** Anregungen (#804): nur mit dem Schalter `anregungen`, alles in eigenen Worten. */
+    kniffe?: string[];
+    lernpunkte?: string[];
+    kopiervorlage?: string | null;
   };
 }
 

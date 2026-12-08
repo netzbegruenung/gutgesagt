@@ -35,9 +35,14 @@
                     <mat-form-field appearance="outline" class="formular-feld">
                         <mat-label>Gepostet von (optional)</mat-label>
                         <input matInput id="author" formControlName="author" type="text"
-                               [attr.maxlength]="autorMax" placeholder="@konto" />
+                               [attr.maxlength]="autorMax" placeholder="@konto"
+                               [attr.aria-describedby]="anregungenAn() ? 'gepostet-von-regel' : null" />
                     </mat-form-field>
                 </div>
+                <!-- Anregungen (#804, Jura-Ampel 09.12.2026, Bedingung 1): wann ein Konto hier stehen darf -->
+                @if (anregungenAn()) {
+                    <p class="feld-regel" id="gepostet-von-regel" data-testid="gepostet-von-regel">{{ texte.gepostetVonRegel }}</p>
+                }
 
                 <mat-form-field appearance="outline" class="formular-feld">
                     <mat-label>Titel</mat-label>
@@ -90,6 +95,43 @@
                     </div>
                 </div>
 
+                <!-- Anregungen (#804): Kniff, Lernpunkte und Kopiervorlage, alles in eigenen Worten -->
+                @if (anregungenAn()) {
+                    <fieldset class="anregung-angaben" data-testid="anregung-angaben">
+                        <legend class="feld-beschriftung">Als Anregung (optional)</legend>
+                        <p class="feld-regel" data-testid="anregung-regel">{{ texte.personenRegel }}</p>
+
+                        <div class="kniff-wahl" role="group" aria-labelledby="kniff-beschriftung">
+                            <span class="feld-unterbeschriftung" id="kniff-beschriftung">Kniff (höchstens {{ kniffeHoechstens }})</span>
+                            <div class="kniff-knoepfe">
+                                @for (k of kniffe; track k.wert) {
+                                    <button type="button" class="kniff-knopf" [attr.aria-pressed]="kniffGewaehlt(k.wert)"
+                                            [disabled]="!kniffGewaehlt(k.wert) && kniffeVoll"
+                                            (click)="kniffUmschalten(k.wert)">
+                                        <mat-icon aria-hidden="true">{{ k.motiv }}</mat-icon>{{ k.name }}
+                                    </button>
+                                }
+                            </div>
+                        </div>
+
+                        @for (nr of lernpunktNummern; track nr) {
+                            <mat-form-field appearance="outline" class="formular-feld">
+                                <mat-label>Was man daraus lernen kann ({{ nr + 1 }})</mat-label>
+                                <input matInput [id]="'lernpunkt-' + nr" [formControlName]="'lernpunkt' + nr" type="text"
+                                       [attr.maxlength]="lernpunktMax" [placeholder]="texte.eigeneWorte" />
+                            </mat-form-field>
+                        }
+
+                        <mat-form-field appearance="outline" class="formular-feld">
+                            <mat-label>Kopiervorlage (optional)</mat-label>
+                            <textarea matInput id="kopiervorlage" formControlName="kopiervorlage"
+                                      [attr.maxlength]="kopiervorlageMax" [placeholder]="texte.eigeneWorte"
+                                      cdkTextareaAutosize cdkAutosizeMinRows="3" cdkAutosizeMaxRows="10"></textarea>
+                            <mat-hint>Mit „[Hier …]“ für das, was jede Person selbst einsetzt.</mat-hint>
+                        </mat-form-field>
+                    </fieldset>
+                }
+
                 <app-sprachhinweis [titel]="postForm.value.title" [text]="postForm.value.text"></app-sprachhinweis>
                 <p appCc0Hinweis></p>
 
@@ -114,6 +156,10 @@
                 <h3 id="vorschau-titel">Vorschau</h3>
             </div>
             <app-beitragskarte [daten]="vorschauKarte" [vorschau]="true"></app-beitragskarte>
+            @if (anregungenAn()) {
+                <h4 class="vorschau-unter">So erscheint er unter Anregungen</h4>
+                <app-anregung-kachel [anregung]="vorschauAnregung" [vorschau]="true"></app-anregung-kachel>
+            }
             <app-gegenlesen *ngIf="!einspaltig()" [titel]="postForm.value.title" [text]="postForm.value.text" [aussage]="aussage.text"
                             [titelIstBehauptung]="false"></app-gegenlesen>
         </section>
