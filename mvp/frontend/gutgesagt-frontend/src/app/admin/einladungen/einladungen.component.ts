@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, DestroyRef, Injector, OnInit, ViewChild, afterNextRender, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { selbstNachladen } from '../../shared/selbst-nachladen';
 import { NachladeHinweisComponent } from '../../shared/components/nachlade-hinweis/nachlade-hinweis.component';
@@ -11,8 +11,10 @@ import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import {
   EINLADUNG_EINLOESUNGEN_MAX,
+  EINLADUNG_GUELTIG_TAGE_MAX,
   EINLADUNG_NOTIZ_MAX,
   Einladung,
+  EinladungGrenzen,
   EinladungListe,
   EinladungService,
   EinladungTeamFelder,
@@ -46,8 +48,15 @@ function inTagen(tage: number, heute = new Date()): string {
   return `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
 }
 
+/** JJJJ-MM-TT plus n Tage, ohne Zeitzone (Rechnen in UTC). */
+function isoPlusTage(iso: string, tage: number): string {
+  const [jahr, monat, tag] = iso.split('-').map(Number);
+  return new Date(Date.UTC(jahr, monat - 1, tag + tage)).toISOString().slice(0, 10);
+}
+
 /**
- * Einladungen verwalten (#429): anlegen, abschalten, Zaehler sehen. Gruppenlink und
+ * Einladungen verwalten (#429): anlegen, abschalten, nachträglich erlaubte Einlösungen und
+ * letzten Tag ändern, Zaehler sehen. Gruppenlink und
  * persoenlicher Link sind dieselbe Einladung, nur mit anderen Zahlen; der Standard ist
  * der persoenliche (eine Einloesung, zwei Wochen).
  */
@@ -87,6 +96,14 @@ export class EinladungenComponent implements OnInit {
   speichert = false;
   kopiert: string | null = null;
 
+  /** Einladung, deren Grenzen gerade geändert werden (id), sonst null; übersteht das Nachladen. */
+  inAenderung: string | null = null;
+  neueErlaubte = 1;
+  neuerTag = '';
+  aendernLaeuft = false;
+  /** Text des Servers bei 422 (etwa: schon so oft eingelöst), sonst allgemein. */
+  aendernFehler: string | null = null;
+
   notiz = '';
   erlaubteEinloesungen = 1;
   gueltigBis = inTagen(14);
@@ -120,6 +137,7 @@ export class EinladungenComponent implements OnInit {
   private saisonVorschlag = '';
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   /** Das Formular „Einladung anlegen“: nach dem Anlegen ohne Fehleranzeige zurueckgesetzt. */
   @ViewChild('formular') private formular?: NgForm;
@@ -270,6 +288,108 @@ export class EinladungenComponent implements OnInit {
         this.einladungen = (this.einladungen ?? []).map((e) => (e.id === neu.id ? neu : e));
       },
       error: () => (this.schaltenFehler = true),
+    });
+  }
+
+  /** Öffnet das Ändern unter der Zeile mit den heutigen Werten; ein zweiter Klick schließt es. */
+  aendernOeffnen(einladung: Einladung) {
+    this.aendernFehler = null;
+    if (this.inAenderung === einladung.id) {
+      this.inAenderung = null;
+      return;
+    }
+    this.inAenderung = einladung.id;
+    this.neueErlaubte = einladung.erlaubte_einloesungen;
+    this.neuerTag = einladung.gueltig_bis;
+    // Fokus ins erste Feld, damit Tastatur und Screenreader beim Ändern weitermachen (WCAG 2.4.3)
+    this.fokussieren('neue-erlaubte-' + einladung.id);
+  }
+
+  /** Schließt das Ändern; der Fokus geht zurück auf „Ändern“ dieser Zeile, nicht an den Seitenanfang. */
+  aendernAbbrechen() {
+    const id = this.inAenderung;
+    this.inAenderung = null;
+    this.aendernFehler = null;
+    if (id) {
+      this.fokussieren('aendern-knopf-' + id);
+    }
+  }
+
+  /** Fokus erst nach dem Rendern: Die Zeile entsteht oder verschwindet erst mit der Change Detection. */
+  private fokussieren(elementId: string) {
+    afterNextRender(() => document.getElementById(elementId)?.focus(), { injector: this.injector });
+  }
+
+  /** Spätester letzter Tag: ein Jahr ab dem Anlegen, wie der Server prüft. */
+  spaetesterTag(einladung: Einladung): string {
+    return isoPlusTage(einladung.angelegt_am, EINLADUNG_GUELTIG_TAGE_MAX);
+  }
+
+  /** Warum Speichern nicht geht, oder null. Dieselben Grenzen wie der Server. */
+  aendernProblem(einladung: Einladung): string | null {
+    const zahl = Number(this.neueErlaubte);
+    if (!Number.isInteger(zahl) || zahl < 1 || zahl > this.EINLOESUNGEN_MAX) {
+      return `Erlaubte Einlösungen: 1 bis ${this.EINLOESUNGEN_MAX}.`;
+    }
+    if (zahl < einladung.einloesungen) {
+      return `Schon ${einladung.einloesungen}-mal eingelöst: so viele Einlösungen sind mindestens nötig.`;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(this.neuerTag ?? '')) {
+      return 'Bitte einen letzten Tag wählen.';
+    }
+    if (this.neuerTag !== einladung.gueltig_bis && this.neuerTag < this.heute) {
+      return 'Der letzte Tag darf nicht in der Vergangenheit liegen. Zum Beenden: Jetzt beenden.';
+    }
+    if (this.neuerTag > this.spaetesterTag(einladung)) {
+      return `Höchstens bis ${this.tag(this.spaetesterTag(einladung))}, ein Jahr ab dem Anlegen. Für länger bitte eine neue anlegen.`;
+    }
+    return null;
+  }
+
+  /** Schickt nur, was sich geändert hat; ohne Änderung schließt es nur. */
+  aendernSpeichern(einladung: Einladung) {
+    if (this.aendernLaeuft || this.aendernProblem(einladung)) {
+      return;
+    }
+    const aenderung: EinladungGrenzen = {};
+    if (Number(this.neueErlaubte) !== einladung.erlaubte_einloesungen) {
+      aenderung.erlaubte_einloesungen = Number(this.neueErlaubte);
+    }
+    if (this.neuerTag !== einladung.gueltig_bis) {
+      aenderung.gueltig_bis = this.neuerTag;
+    }
+    if (Object.keys(aenderung).length === 0) {
+      this.aendernAbbrechen();
+      return;
+    }
+    this.senden(einladung, aenderung);
+  }
+
+  /**
+   * Letzter Tag gestern: Die Einladung ist sofort abgelaufen, der Zähler bleibt. Gestern
+   * rechnet der Server nach seiner Uhr, nicht der Browser (Mitternacht, falsch gehende Uhr).
+   */
+  beenden(einladung: Einladung) {
+    if (!this.aendernLaeuft) {
+      this.senden(einladung, { beenden: true });
+    }
+  }
+
+  private senden(einladung: Einladung, aenderung: EinladungGrenzen) {
+    this.aendernLaeuft = true;
+    this.aendernFehler = null;
+    this.einladungService.aendern(einladung.id, aenderung).subscribe({
+      next: (neu) => {
+        this.einladungen = (this.einladungen ?? []).map((e) => (e.id === neu.id ? neu : e));
+        this.aendernLaeuft = false;
+        this.aendernAbbrechen();
+      },
+      error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
+        const detail = fehler?.error?.detail;
+        this.aendernFehler =
+          fehler?.status === 422 && typeof detail === 'string' ? detail : 'Die Einladung konnte nicht geändert werden.';
+        this.aendernLaeuft = false;
+      },
     });
   }
 

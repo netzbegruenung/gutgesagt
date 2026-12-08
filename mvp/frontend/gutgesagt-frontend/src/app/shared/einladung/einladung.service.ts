@@ -9,6 +9,8 @@ import { TeamArt, TeamMotivEintrag, TeamMotivKategorie } from '../teams/teams';
 // Grenzen wie im Backend (services/einladung_service.py).
 export const EINLADUNG_NOTIZ_MAX = 200;
 export const EINLADUNG_EINLOESUNGEN_MAX = 1000;
+/** GUELTIG_TAGE_MAX: so viele Tage nach dem Anlegen gilt eine Einladung höchstens. */
+export const EINLADUNG_GUELTIG_TAGE_MAX = 366;
 // Wie NAME_MAX und NAME_VERBOTEN in api/v1/einladungen.py: was das Benutzerprofil von
 // Keycloak bei Vor- und Nachnamen ablehnt, dazu "@" (kein Anzeigename in der BFF).
 export const EINLADUNG_NAME_MAX = 100;
@@ -85,6 +87,15 @@ export function einladungslink(code: string, origin = window.location.origin): s
   return `${origin}/einladung#${code}`;
 }
 
+/** Was sich an einer Einladung nachträglich ändern lässt, außer An/Aus und Team. */
+export interface EinladungGrenzen {
+  erlaubte_einloesungen?: number;
+  /** JJJJ-MM-TT, Tag nach UTC */
+  gueltig_bis?: string;
+  /** Jetzt beenden: letzter Tag gestern nach der Uhr des Servers; nicht zusammen mit gueltig_bis. */
+  beenden?: true;
+}
+
 /**
  * Einladungen (#429). Verwalten duerfen nur Admins; pruefen und einloesen jede Person
  * mit dem Link, ohne Anmeldung.
@@ -117,6 +128,15 @@ export class EinladungService {
 
   schalten(id: string, abgeschaltet: boolean): Observable<Einladung> {
     return this.http.patch<Einladung>(`${this.baseUrl}/${id}`, { abgeschaltet });
+  }
+
+  /**
+   * Erlaubte Einlösungen und/oder letzten Tag nachträglich ändern; nur was mitgeht, ändert sich.
+   * Grenzen prüft der Server (422 mit Text): nicht unter die schon eingelösten, der letzte Tag
+   * nicht vor gestern (gestern beendet die Einladung) und höchstens ein Jahr ab dem Anlegen.
+   */
+  aendern(id: string, aenderung: EinladungGrenzen): Observable<Einladung> {
+    return this.http.patch<Einladung>(`${this.baseUrl}/${id}`, aenderung);
   }
 
   /** Ob die Einladung gilt und, bei wirksamem Schalter teams, ihr Team (sonst null). */
