@@ -71,7 +71,10 @@ describe('SearchViewComponent', () => {
 
   it('stellt Willkommen und "Seit deinem letzten Besuch" unter das Suchfeld (Nutzerfuehrung 13.11.)', () => {
     const band: HTMLElement = fixture.nativeElement.querySelector('.such-band');
-    const willkommen = band.nextElementSibling as HTMLElement;
+    // Direkt unter der Suche die stille Team-Zeile (Rückkehr-Rundgang 07.12.2026, Hebel 3)
+    const team = band.nextElementSibling as HTMLElement;
+    expect(team.tagName.toLowerCase()).toBe('app-team-zeile');
+    const willkommen = team.nextElementSibling as HTMLElement;
 
     expect(willkommen.tagName.toLowerCase()).toBe('app-rundgang-band');
     // Dazwischen der Saal-Spruch (Schalter saal_spruch), nur an Tagen mit Spruch

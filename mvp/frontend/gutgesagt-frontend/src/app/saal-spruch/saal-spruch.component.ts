@@ -19,6 +19,11 @@ export function browserTag(jetzt = new Date()): string {
   return `${jetzt.getFullYear()}-${zwei(jetzt.getMonth() + 1)}-${zwei(jetzt.getDate())}`;
 }
 
+/** Titel der Karte, solange die BDK läuft (Server: `anlass` „bdk“). */
+export const TITEL_BDK = 'Heute im Netz zur BDK:';
+/** Titel ohne laufenden Anlass (Rückkehr-Rundgang 07.12.2026, Hebel 2). */
+export const TITEL_WOCHE = 'Aussage der Woche:';
+
 /**
  * Karte „Heute im Netz zur BDK:“ oben auf der Startseite (Schalter „saal_spruch“, Glossar
  * „Saal-Spruch“): der Spruch, den ein Admin für diesen Tag gewählt hat, weil er gerade unter
@@ -39,6 +44,11 @@ export function browserTag(jetzt = new Date()): string {
  * steht sie gleich (UX-Review 26.11.2026). Besucher ohne Konto sehen weder
  * Block noch Vorschlag, deshalb wartet die Karte für sie auf nichts davon.
  *
+ * Den Anlass nennt die Karte nur, solange er läuft (Server: `anlass`, das BDK-Zeitfenster der
+ * Admin-Einstellungen); sonst heißt sie „Aussage der Woche:“ und zeigt den jüngsten Spruch
+ * seit Montag. Eine Woche nach der BDK stand sonst noch „zur BDK“ da (Rückkehr-Rundgang
+ * 07.12.2026).
+ *
  * Bekannt: Kommt der Spruch erst nach START_WARTEZEIT_MS (zwei Abrufe nacheinander,
  * Schalterstand und Spruch), zeigen Angemeldete ohne Vorschlag zuerst den Block und dann
  * die Karte; wie beim Vorschlag, im Saal-WLAN nur wahrscheinlicher.
@@ -53,7 +63,7 @@ export function browserTag(jetzt = new Date()): string {
       <section class="saal-spruch" aria-labelledby="saal-spruch-titel" data-testid="saal-spruch">
         <h2 id="saal-spruch-titel" class="saal-spruch-titel">
           <mat-icon aria-hidden="true">campaign</mat-icon>
-          Heute im Netz zur BDK:
+          {{ s.anlass === 'bdk' ? titelBdk : titelWoche }}
         </h2>
         <blockquote class="saal-spruch-zitat" data-testid="saal-spruch-text">„{{ s.spruch }}“</blockquote>
         @if (s.antworten === false) {
@@ -132,6 +142,8 @@ export function browserTag(jetzt = new Date()): string {
   ],
 })
 export class SaalSpruchComponent {
+  readonly titelBdk = TITEL_BDK;
+  readonly titelWoche = TITEL_WOCHE;
   readonly ergebnisse = ROUTES.RESULT;
   readonly suche = (spruch: string) => ({ [SUCHTEXT_PARAM]: spruch });
   readonly kommentarFormular = FORMULAR_PFAD.commentary;
