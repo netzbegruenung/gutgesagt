@@ -80,7 +80,7 @@
                 <!-- Ein Menuepunkt ohne Aktion: Screenreader lesen den Text vor, statt ein leeres Menue anzusagen -->
                 <div mat-menu-item disableRipple class="siegel-erklaerung" *ngIf="erklaerung as e" (click)="$event.stopPropagation()">
                     <p class="siegel-erklaerung-kopf">{{ e.ueberschrift }}</p>
-                    <p class="siegel-erklaerung-text">Das Siegel zeigt die Güte des Beitrags. Sie startet mit dem Gegenlesen: feste Regeln, ohne KI.</p>
+                    <p class="siegel-erklaerung-text">Das Siegel zeigt die Güte des Beitrags. Sie startet mit dem Gegenlesen: feste Regeln, ohne generative KI.</p>
                     <ul *ngIf="e.kriterien.length" class="siegel-kriterien">
                         <li *ngFor="let kriterium of e.kriterien"><mat-icon aria-hidden="true">check</mat-icon>{{ kriterium }}</li>
                     </ul>
