@@ -58,8 +58,12 @@ export class AntwortenNeuService {
   }
 }
 
-/** Der Zusatz zum zugänglichen Namen des Ziels „Meine“ bei neuen Antworten. */
-export const ANTWORTEN_ZUSATZ = ', neue Antworten auf deine Aussagen';
+/** Was der zugängliche Name des Ziels „Meine“ je Art Neues sagt (Wirkungs-Echo: „öffentlich gepostet“, GLOSSARY). */
+const MEINE_NEUES = {
+  antworten: 'neue Antworten auf deine Aussagen',
+  echo: 'deine Beiträge wurden öffentlich gepostet',
+  danke: 'neues Danke für deine Beiträge',
+} as const;
 
 /**
  * Was es unter „Meine“ Neues gibt, als Zusatz zum zugänglichen Namen (der Punkt selbst ist
@@ -68,13 +72,13 @@ export const ANTWORTEN_ZUSATZ = ', neue Antworten auf deine Aussagen';
 export function meineZusatz(stand: BesuchResponse | null): string | null {
   const teile: string[] = [];
   if ((stand?.antworten_auf_eigene_aussagen ?? 0) > 0) {
-    teile.push(ANTWORTEN_ZUSATZ.slice(2));
+    teile.push(MEINE_NEUES.antworten);
   }
   if ((stand?.neu_oeffentlich_gepostet ?? 0) > 0) {
-    teile.push('deine Beiträge wurden gepostet');
+    teile.push(MEINE_NEUES.echo);
   }
   if ((stand?.neu_danke ?? 0) > 0) {
-    teile.push('Danke für deine Beiträge');
+    teile.push(MEINE_NEUES.danke);
   }
   return teile.length ? `, ${teile.join(', ')}` : null;
 }

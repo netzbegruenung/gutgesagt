@@ -336,13 +336,13 @@ describe('HauptnavigationComponent', () => {
       besuch$.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 0, neu_oeffentlich_gepostet: 2 });
       bauen('leiste');
       expect(punkt()).not.toBeNull();
-      expect(ziel('meine').textContent).toContain('deine Beiträge wurden gepostet');
+      expect(ziel('meine').textContent).toContain('deine Beiträge wurden öffentlich gepostet');
       expect(ziel('meine').textContent).not.toContain('Antworten');
 
       besuch$.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 1, neu_danke: 1 });
       fixture.detectChanges();
       expect(punkt()).not.toBeNull();
-      expect(ziel('meine').textContent).toContain('neue Antworten auf deine Aussagen, Danke für deine Beiträge');
+      expect(ziel('meine').textContent).toContain('neue Antworten auf deine Aussagen, neues Danke für deine Beiträge');
     });
 
     it('zeigt ohne Schalter (null) und ohne Neues nichts', () => {
