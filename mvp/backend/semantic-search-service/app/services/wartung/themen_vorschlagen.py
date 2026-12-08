@@ -35,8 +35,12 @@ HOECHSTENS = 1
 @dataclass
 class Bericht:
     ausgefuehrt: bool
-    # False: keine Prototypen (Modell oder Datenbank), alles steht unter von_hand.
+    # False: keine Prototypen gebaut (etwa kein Text liess sich einbetten), alles steht
+    # unter von_hand. Fehlen Modell oder Datenbank, bricht der Lauf vorher ab.
     vorschlaege_verfuegbar: bool = True
+    # Zuordnungen von Hand, aus denen die Vorschlaege lernen (Testset). Die Vorschlaege
+    # im Formular bleiben aus, bis es etwa 200 sind (core/config.py).
+    beispiele_von_hand: int = 0
     # Kandidaten insgesamt und die ohne Thema darunter
     aussagen: int = 0
     ohne_thema: int = 0
@@ -87,7 +91,8 @@ async def vorschlagen(
     bericht.ohne_thema = len(ohne)
     if ohne:
         await vorschlaeger.vorbereiten()
-    bericht.vorschlaege_verfuegbar = vorschlaeger.bereit
+        # Ohne Kandidaten fehlt nichts, auch wenn keine Prototypen gebaut wurden.
+        bericht.vorschlaege_verfuegbar = vorschlaeger.bereit
     je_thema: Counter = Counter()
     for aussage in ohne:
         themen = (

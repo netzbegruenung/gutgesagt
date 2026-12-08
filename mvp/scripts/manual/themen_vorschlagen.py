@@ -18,6 +18,14 @@ dazu. Erst nach dem Ausrollen einer Version laufen lassen, die diesen Dienstteil
 enthaelt; gegen einen Container mit aelterem Stand bricht es mit ModuleNotFoundError
 ab, ohne zu schreiben. Auf Prod vorher ein Backup ziehen (mvp/scripts/backup/backup.sh).
 
+Die Vorschlaege im Formular sind aus, bis es etwa 200 Zuordnungen von Hand gibt
+(SEMANTIC_SEARCH_THEMEN_VORSCHLAEGE, Maintainer 22.11.2026). Solange schreibt
+--ausfuehren nur zusammen mit --trotz-wenig-beispielen; "beispiele_von_hand" im Bericht
+zeigt die Zahl. Vorher Stichproben aus "vorschlaege" im Admin ansehen.
+
+Fehlen Modell, Qdrant oder PostgreSQL, bricht das Skript mit einem Fehler ab, bevor es
+schreibt.
+
 Auf Test/Prod liegt kein Repo-Checkout - das Skript herunterladen, dann ausfuehren:
 
     BASIS=https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual
@@ -101,14 +109,23 @@ async def dienste():
                 settings.themen_vorschlag_abstand_hoechstens,
             ),
         )
-        yield themen, vorschlaeger
+        yield themen, vorschlaeger, settings
     finally:
         await manager.shutdown()
 
 
-async def lauf(ausfuehren):
-    async with dienste() as (themen, vorschlaeger):
-        return await vorschlagen(themen, vorschlaeger, ausfuehren)
+async def lauf(ausfuehren, trotz_wenig_beispielen):
+    async with dienste() as (themen, vorschlaeger, settings):
+        beispiele = len(await themen.testset())
+        if ausfuehren and not (settings.themen_vorschlaege or trotz_wenig_beispielen):
+            raise WenigBeispiele(beispiele)
+        bericht = await vorschlagen(themen, vorschlaeger, ausfuehren)
+        bericht.beispiele_von_hand = beispiele
+        return bericht
+
+
+class WenigBeispiele(Exception):
+    """--ausfuehren, obwohl die Vorschlaege im Dienst noch aus sind."""
 
 
 def main(argv=None) -> int:
@@ -118,14 +135,28 @@ def main(argv=None) -> int:
         action="store_true",
         help="Vorschlaege wirklich setzen (sonst nur zeigen)",
     )
+    parser.add_argument(
+        "--trotz-wenig-beispielen",
+        action="store_true",
+        help="mit --ausfuehren setzen, obwohl SEMANTIC_SEARCH_THEMEN_VORSCHLAEGE aus ist",
+    )
     args = parser.parse_args(argv)
 
-    bericht = asyncio.run(lauf(args.ausfuehren))
+    try:
+        bericht = asyncio.run(lauf(args.ausfuehren, args.trotz_wenig_beispielen))
+    except WenigBeispiele as fehler:
+        print(
+            f"Nichts geschrieben: Die Themenvorschlaege sind aus ({fehler.args[0]} "
+            "Zuordnungen von Hand, vorgesehen sind etwa 200). Erst den Trockenlauf "
+            "pruefen, dann bewusst mit --trotz-wenig-beispielen.",
+            file=sys.stderr,
+        )
+        return 2
     json.dump(vars(bericht), sys.stdout, indent=2, ensure_ascii=False)
     sys.stdout.write("\n")
     if not bericht.vorschlaege_verfuegbar:
         print(
-            "Keine Themenvorschlaege (Modell oder Datenbank): alle unter von_hand.",
+            "Keine Prototypen fuer Themenvorschlaege: alle unter von_hand.",
             file=sys.stderr,
         )
     if not bericht.ausgefuehrt:

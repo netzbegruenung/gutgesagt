@@ -322,6 +322,15 @@ def datei_lesen(
             offenes_feld = None
             continue
         feld = _FELD.match(zeile)
+        # In einem offenen mehrzeiligen Feld ist "Thema: …" ohne ** oder Spiegelstrich
+        # Fliesstext, wie vor den Themenfeldern.
+        if (
+            feld
+            and offenes_feld
+            and feld.group("name").lower() in ("thema", "themen")
+            and not zeile.lstrip().startswith(("**", "-", "*"))
+        ):
+            feld = None
         if feld:
             name = feld.group("name").lower()
             wert = feld.group("wert").strip()

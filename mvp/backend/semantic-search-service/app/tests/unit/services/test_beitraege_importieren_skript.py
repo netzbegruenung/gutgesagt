@@ -954,6 +954,21 @@ class TestThemen:
         assert skript.anfrage(a)["themen"] == ["natur-umwelt", "energie-heizen"]
         assert "themen" not in skript.anfrage(c)
 
+    def test_thema_im_fliesstext_eines_mehrzeiligen_felds(self, skript, tmp_path):
+        quelle = (
+            "## Aussage: Windräder töten die Vögel!\n"
+            "### Kommentar: Glasscheiben sind gefährlicher\n"
+            "- mittel: Der Haupttext der Antwort.\n"
+            "Thema: das ist hier Fließtext\n"
+            "- themen: klima\n"
+        )
+
+        (k,), fehler = skript.datei_lesen(_datei(tmp_path, quelle))
+
+        assert fehler == []
+        assert k.mittel.endswith("Thema: das ist hier Fließtext")
+        assert k.themen == ["klima"]
+
     def test_trockenlauf_zeigt_die_themen(self, skript, tmp_path):
         kommentare, _ = skript.datei_lesen(_datei(tmp_path, self.QUELLE))
 

@@ -155,14 +155,17 @@ Gesetzt wird nur an Aussagen ohne Thema, nie ueberschrieben, mit Zuordnungsart
 `vorschlag`: nicht im Testset, von Hand jederzeit aenderbar. Die Ausgabe hat nur Zahlen,
 IDs und Schluessel (`ohne_thema`, `mit_vorschlag`, `je_thema`, `vorschlaege`,
 `von_hand`, mit `--ausfuehren` `gesetzt`), keine Texte. Laedt das Einbettungsmodell ein
-zweites Mal (rund 1 GB, etwa eine Minute), ohne NLI. Idempotent. Erst nach dem Ausrollen
+zweites Mal (rund 1 GB, etwa eine Minute), ohne NLI. Idempotent. Solange die
+Vorschlaege im Dienst aus sind (`SEMANTIC_SEARCH_THEMEN_VORSCHLAEGE`, bis etwa 200
+Zuordnungen von Hand; `beispiele_von_hand` im Bericht), schreibt `--ausfuehren` nur mit
+`--trotz-wenig-beispielen`: vorher Stichproben aus `vorschlaege` im Admin ansehen. Erst nach dem Ausrollen
 der Version, die das Skript mitbringt; auf Prod vorher ein Backup.
 
 ```bash
 BASIS=https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual
 curl -fsSLO "$BASIS/themen_vorschlagen.py"
 docker exec -i gutgesagt-semantic-search python -c "$(cat themen_vorschlagen.py)"
-docker exec -i gutgesagt-semantic-search python -c "$(cat themen_vorschlagen.py)" --ausfuehren
+docker exec -i gutgesagt-semantic-search python -c "$(cat themen_vorschlagen.py)" --ausfuehren --trotz-wenig-beispielen
 ```
 
 Getestet in `tests/unit/services/test_themen_vorschlagen.py` (Vorschlag, Nicht-Ueberschreiben,

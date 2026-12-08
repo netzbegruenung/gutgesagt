@@ -220,22 +220,56 @@ def skript():
     return modul
 
 
-def test_skript_trockenlauf_ist_standard(skript, monkeypatch, capsys):
-    repository = SpeicherRepository()
-
+def _skript_dienste(skript, monkeypatch, repository, vorschlaege_an):
     @contextlib.asynccontextmanager
     async def dienste():
-        yield _dienst([_aussage(A), _aussage(C)], repository), Vorschlaeger()
+        settings = SimpleNamespace(themen_vorschlaege=vorschlaege_an)
+        yield _dienst([_aussage(A), _aussage(C)], repository), Vorschlaeger(), settings
 
     monkeypatch.setattr(skript, "dienste", dienste)
+
+
+def test_skript_trockenlauf_ist_standard(skript, monkeypatch, capsys):
+    repository = SpeicherRepository()
+    _skript_dienste(skript, monkeypatch, repository, vorschlaege_an=True)
 
     assert skript.main([]) == 0
     ausgabe = capsys.readouterr().out
     bericht = json.loads(ausgabe[: ausgabe.rindex("}") + 1])
     assert (bericht["mit_vorschlag"], bericht["gesetzt"]) == (1, 0)
     assert bericht["von_hand"] == [str(C)]
+    assert bericht["beispiele_von_hand"] == 0
     assert "Trockenlauf" in ausgabe
     assert repository.zeilen == {}
 
     assert skript.main(["--ausfuehren"]) == 0
     assert repository.zeilen == {A: ["energie-heizen"]}
+
+
+def test_skript_schreibt_bei_ausgeschalteten_vorschlaegen_nur_bewusst(
+    skript, monkeypatch, capsys
+):
+    # Vorschlaege aus, bis es etwa 200 Zuordnungen von Hand gibt (core/config.py)
+    repository = SpeicherRepository()
+    _skript_dienste(skript, monkeypatch, repository, vorschlaege_an=False)
+
+    assert skript.main(["--ausfuehren"]) == 2
+    assert "Nichts geschrieben" in capsys.readouterr().err
+    assert repository.zeilen == {}
+
+    assert skript.main(["--ausfuehren", "--trotz-wenig-beispielen"]) == 0
+    assert repository.zeilen == {A: ["energie-heizen"]}
+
+
+@pytest.mark.asyncio
+async def test_ohne_kandidaten_fehlt_nichts():
+    repository = SpeicherRepository()
+    repository.zeilen[A] = ["klima"]
+    dienst = _dienst([_aussage(A)], repository)
+    vorschlaeger = Vorschlaeger(bereit=False)
+
+    bericht = await vorschlagen(dienst, vorschlaeger, ausfuehren=False)
+
+    assert bericht.ohne_thema == 0
+    assert bericht.vorschlaege_verfuegbar
+    assert not vorschlaeger.vorbereitet
