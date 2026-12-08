@@ -1,9 +1,9 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnDestroy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatTooltip, MatTooltipModule } from '@angular/material/tooltip';
 import { Router, NavigationEnd } from '@angular/router';
 import { NavigationService } from '../../../services/navigation.service';
 import { RouteConfigService } from '../../services/route-config.service';
@@ -34,6 +34,29 @@ export class MobileHeaderComponent implements OnInit, OnDestroy {
   /** Neu-Punkt an „Beitragen“, bis Mitmachen beantwortet ist (#587). */
   @Input() beitragenNeu = false;
   readonly neuHinweis = NEU_HINWEIS;
+  /** So lange steht die Erklärung zum Neu-Punkt, wenn sie von selbst kommt. */
+  static readonly NEU_HINWEIS_MS = 6000;
+  /** Die Erklärung kam in diesem App-Start schon von selbst. */
+  private neuHinweisGezeigt = false;
+  private neuHinweisTimer?: ReturnType<typeof setTimeout>;
+
+  /**
+   * Am Handy gibt es kein Überfahren mit der Maus, der Tooltip allein ließ den Punkt
+   * unerklärt (Persona-Test P56): Sobald der Punkt steht, zeigt sich die Erklärung
+   * einmal je App-Start für ein paar Sekunden von selbst.
+   */
+  @ViewChild('neuTipp') set neuTipp(tipp: MatTooltip | undefined) {
+    if (!tipp || !this.beitragenNeu || this.neuHinweisGezeigt) {
+      return;
+    }
+    this.neuHinweisGezeigt = true;
+    // Nach dem Zeichnen, nicht mitten in der Änderungserkennung
+    // (hide gleich nach show braeche ab: show zeigt erst im naechsten Takt)
+    setTimeout(() => {
+      tipp.show();
+      this.neuHinweisTimer = setTimeout(() => tipp.hide(0), MobileHeaderComponent.NEU_HINWEIS_MS);
+    });
+  }
   @Output() login = new EventEmitter<void>();
   @Output() contribute = new EventEmitter<void>();
 
@@ -110,6 +133,7 @@ export class MobileHeaderComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.neuHinweisTimer);
     this.destroy$.next();
     this.destroy$.complete();
   }

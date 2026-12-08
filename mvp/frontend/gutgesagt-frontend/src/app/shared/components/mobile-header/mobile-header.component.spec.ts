@@ -121,6 +121,42 @@ describe('MobileHeaderComponent', () => {
     expect(knopf.getAttribute('aria-label')).toBe('Beitragen');
   });
 
+  it('erklärt den Neu-Punkt einmal von selbst, nach ein paar Sekunden weg (Persona-Test P56)', fakeAsync(() => {
+    const komponente = fixture.componentInstance;
+    komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
+    komponente.showContributeButton = true;
+    komponente.beitragenNeu = true;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+    const tooltip = () => document.querySelector('.cdk-overlay-container .mat-mdc-tooltip');
+    expect(tooltip()?.textContent).toContain('Neu: so geht Beitragen');
+
+    tick(MobileHeaderComponent.NEU_HINWEIS_MS + 500);
+    fixture.detectChanges();
+    expect(tooltip()).toBeNull();
+
+    // Neu aufgebaut (anderer Bildschirm, Knopf kommt wieder): nicht noch einmal
+    komponente.showContributeButton = false;
+    fixture.detectChanges();
+    komponente.showContributeButton = true;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+    expect(tooltip()).toBeNull();
+    tick(1000);
+  }));
+
+  it('zeigt ohne Neu-Punkt keine Erklärung von selbst', fakeAsync(() => {
+    const komponente = fixture.componentInstance;
+    komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
+    komponente.showContributeButton = true;
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+    expect(document.querySelector('.cdk-overlay-container .mat-mdc-tooltip')).toBeNull();
+  }));
+
   // R58 (#644): Anonym wirkte der graue Avatar wie ein Konto, "+" fuehrte nur zur Anmeldung
   it('zeigt anonym einen Text-Knopf "Anmelden" statt Avatar und ohne "+"', () => {
     const komponente = fixture.componentInstance;
