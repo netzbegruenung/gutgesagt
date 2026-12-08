@@ -1,3 +1,4 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { Observable, Subject, of } from 'rxjs';
 
@@ -61,6 +62,26 @@ describe('PunkteComponent (#352)', () => {
     // Seit 20.11.2026 stecken auch die Punkte fuers Bewerten in dieser Stufe.
     expect(element.querySelector('[data-stufe="tun"]')?.textContent).toContain('Bewertungen');
     expect(element.querySelector('.punkte-hinweis')?.textContent).toContain('Nur du siehst deine Punkte');
+  });
+
+  // Prod-Screenshot 08.12.: oben 48 Punkte, darunter in der Rangliste 20 in dieser Saison. Die
+  // Aufschluesselung zaehlt seit Beginn (GLOSSARY „Punkte“), die Rangliste nur die Saison
+  // („Rangliste“); die Ueberschrift muss das sagen, sonst wirkt es wie ein Rechenfehler.
+  it('sagt in der Überschrift, dass die Aufschlüsselung alle Punkte seit Beginn zählt', () => {
+    const element = erstellen(stand({ tun: 23, bewertungen: 4, wirkung: 25, gesamt: 48 }));
+
+    expect(titel(element)?.replace(/\s+/g, ' ')).toContain('deine 48 Punkte insgesamt');
+  });
+
+  it('sagt bei der Rangliste, dass dort nur die Punkte der laufenden Saison zählen', () => {
+    const element = erstellen(stand());
+    fixture.componentInstance.stufe = 'rangliste';
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+
+    const hinweis = element.querySelector('.punkte-hinweis')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(hinweis).toContain('In der Rangliste zählen nur deine Punkte der laufenden Saison');
+    expect(hinweis).not.toContain('Nur du siehst deine Punkte');
   });
 
   it('zeigt 0 Punkte, wenn das Konto sammelt, aber noch nichts hat', () => {

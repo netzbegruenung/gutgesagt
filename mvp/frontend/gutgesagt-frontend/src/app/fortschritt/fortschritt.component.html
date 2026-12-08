@@ -10,7 +10,7 @@
          die Wahl liegt bei Spielgefuehl an in den Datenschutz-Einstellungen -->
     <div *ngIf="reiterAn && { zahl: punkte$ | async } as punkte" class="fortschritt-kopf" data-rundgang="punkte">
         <p *ngIf="punkte.zahl !== null" class="fortschritt-punkte" data-testid="fortschritt-punkte">
-            Deine Punkte: <strong>{{ punkte.zahl }}</strong>
+            Deine Punkte insgesamt: <strong>{{ punkte.zahl }}</strong>
         </p>
         <p *ngIf="!wahlOben && stand" class="spielgefuehl-aendern">
             <a [routerLink]="einstellungenPfad" [fragment]="spielgefuehlAnker" data-testid="spielgefuehl-aendern" data-rundgang="spielgefuehl">Spielgefühl ändern</a>

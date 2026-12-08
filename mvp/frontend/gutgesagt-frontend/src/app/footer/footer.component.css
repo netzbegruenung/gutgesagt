@@ -24,11 +24,15 @@
  * Ohne Trennpunkte, die beim Umbruch am Zeilenende haengen blieben (#512). Jeder
  * Link bleibt 44 px hoch (Tippziel). Der Satz "Ein Projekt von ..." darf umbrechen,
  * sonst laeuft er bei 360 px ueber den Rand.
+ * Kaum Abstand nach oben: Jeder Seiteninhalt endet schon mit eigenem Abstand, und die
+ * 44 px hohen Links tragen oben noch einmal rund 12 px Luft. Mit 24 px Rand und 12 px
+ * Polster stand am Handy eine Luecke von rund 80 px vor dem Fuss (Fortschritt,
+ * Screenshot 08.12.); jetzt rund 50 px.
  */
 @media (max-width: 599px) {
     .footer {
-        margin-top: 24px;
-        padding: 12px 16px;
+        margin-top: 8px;
+        padding: 0 16px 12px;
         gap: 4px;
         font-size: 15px;
     }

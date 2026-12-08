@@ -172,11 +172,11 @@ describe('FortschrittComponent', () => {
 
     punkte$.next(0);
     fixture.detectChanges();
-    expect(element('[data-testid="fortschritt-punkte"]')?.textContent).toContain('Deine Punkte: 0');
+    expect(element('[data-testid="fortschritt-punkte"]')?.textContent).toContain('Deine Punkte insgesamt: 0');
 
     punkte$.next(128);
     fixture.detectChanges();
-    expect(element('[data-testid="fortschritt-punkte"]')?.textContent).toContain('Deine Punkte: 128');
+    expect(element('[data-testid="fortschritt-punkte"]')?.textContent).toContain('Deine Punkte insgesamt: 128');
   });
 
   it('zeigt bei „Nur für mich“ die Punkte und statt der Rangliste, wie man mitspielt', async () => {
