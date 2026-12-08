@@ -6,6 +6,12 @@ import { FormsModule, NgForm } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { filter } from 'rxjs';
+import {
+  BestaetigungsDialogComponent,
+  BestaetigungsDialogDaten,
+} from '../../shared/components/bestaetigungs-dialog/bestaetigungs-dialog.component';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -73,6 +79,7 @@ function isoPlusTage(iso: string, tage: number): string {
     MatButtonModule,
     MatCardModule,
     MatCheckboxModule,
+    MatDialogModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -96,6 +103,7 @@ export class EinladungenComponent implements OnInit {
   schaltenFehler = false;
   /** Text des Servers bei 422, etwa: ein Team nach Gruppe ohne Tag der Zustimmung. */
   schaltenFehlerText: string | null = null;
+  loeschenFehler: string | null = null;
   kopierenFehler = false;
   anlegenFehler = false;
   /** Text des Servers bei 422 (etwa: diese Saison gibt es nicht), sonst null. */
@@ -164,6 +172,7 @@ export class EinladungenComponent implements OnInit {
   private saisonVorschlag = '';
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = inject(MatDialog);
   private readonly injector = inject(Injector);
 
   /** Das Formular „Einladung anlegen“: nach dem Anlegen ohne Fehleranzeige zurueckgesetzt. */
@@ -345,6 +354,36 @@ export class EinladungenComponent implements OnInit {
         this.schaltenFehlerText = fehler?.status === 422 && typeof detail === 'string' ? detail : null;
       },
     });
+  }
+
+  /**
+   * Löscht eine nie eingelöste Einladung nach Bestätigung, etwa einen vorbereiteten Teamlink,
+   * wenn die Gruppe ablehnt oder bis zur Frist nicht antwortet (Jura 08.12.).
+   */
+  loeschen(einladung: Einladung) {
+    this.loeschenFehler = null;
+    const frage: BestaetigungsDialogDaten = {
+      titel: 'Einladung löschen?',
+      text: `„${einladung.notiz}“ wird sofort gelöscht, mit Notiz und Team. Das lässt sich nicht rückgängig machen.`,
+      ja: 'Löschen',
+      nein: 'Abbrechen',
+    };
+    this.dialog
+      .open(BestaetigungsDialogComponent, { data: frage, autoFocus: 'dialog' })
+      .afterClosed()
+      .pipe(filter((ja) => ja === true))
+      .subscribe(() => {
+        this.einladungService.loeschen(einladung.id).subscribe({
+          next: () => {
+            this.einladungen = (this.einladungen ?? []).filter((e) => e.id !== einladung.id);
+          },
+          error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
+            const detail = fehler?.error?.detail;
+            this.loeschenFehler =
+              fehler?.status === 409 && typeof detail === 'string' ? detail : 'Die Einladung konnte nicht gelöscht werden.';
+          },
+        });
+      });
   }
 
   /** Ein vorbereiteter Teamlink ohne Tag lässt sich noch nicht einschalten: Der Knopf führt zum Tag. */

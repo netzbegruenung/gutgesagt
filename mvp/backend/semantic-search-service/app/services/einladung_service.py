@@ -103,6 +103,10 @@ class AenderungUngueltig(Validierungsfehler):
     """Erlaubte Einloesungen oder letzter Tag ausserhalb der Grenzen; der Text sagt, warum."""
 
 
+class EinladungSchonEingeloest(Exception):
+    """Loeschen geht nur, solange niemand die Einladung eingeloest hat."""
+
+
 class EinladungOhneTeam(Exception):
     """Die Einladung gehoert zu keinem Team (oder der Schalter teams wirkt nicht)."""
 
@@ -264,6 +268,18 @@ class EinladungService:
             **spalten,
         )
         return Einladung.aus_zeile(zeile)
+
+    def loeschen(self, einladung_id: uuid.UUID) -> bool:
+        """
+        Loescht eine nie eingeloeste Einladung samt Notiz und Team, etwa einen
+        vorbereiteten Teamlink, wenn die Gruppe ablehnt oder bis zur Frist nicht
+        antwortet (Jura 08.12.2026). False: unbekannt. Eingeloeste bleiben
+        (EinladungSchonEingeloest); sie lassen sich beenden.
+        """
+        geloescht = self._repository.loeschen(einladung_id)
+        if geloescht is False:
+            raise EinladungSchonEingeloest()
+        return geloescht is True
 
     def alle(self) -> List[Einladung]:
         return [Einladung.aus_zeile(z) for z in self._repository.alle()]

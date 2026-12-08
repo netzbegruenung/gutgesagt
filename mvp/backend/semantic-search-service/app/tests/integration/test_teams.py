@@ -1001,3 +1001,36 @@ def test_teamlink_auch_fuer_team_nach_gruppe(db):
     link = einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE)
 
     assert link.code == code and link.plaetze == "viele"
+
+
+# --- Loeschen eines nie eingeloesten Links (Jura 08.12.) ----------------------
+
+
+def test_letzten_link_loeschen_nimmt_die_zaehler_des_teams_mit(db):
+    einladungen, _ = _dienste(db)
+    einladungen.anlegen("Erster", 5, LETZTER_TAG, heute=HEUTE, team=ANLASS)
+    zweiter = einladungen.anlegen("Zweiter", 5, LETZTER_TAG, heute=HEUTE, team=ANLASS)
+    _zaehler_fuellen(db, ANLASS.name)
+    erster = next(e for e in einladungen.alle() if e.notiz == "Erster")
+
+    # Es gibt noch einen Link: Das Team bleibt mit seinen Zaehlern
+    assert einladungen.loeschen(erster.id) is True
+    assert _zeilen(db, "team_wochen", ANLASS.name) == 1
+
+    # Der letzte Link, ohne Mitglieder: Das Team verschwindet samt Zaehlern
+    assert einladungen.loeschen(zweiter.id) is True
+    for tabelle in ("team_wochen", "team_quests", "team_stunden"):
+        assert _zeilen(db, tabelle, ANLASS.name) == 0
+
+
+def test_link_loeschen_laesst_ein_team_mit_mitgliedern_stehen(db):
+    einladungen, _ = _dienste(db)
+    benutzt = _teamlink(einladungen, team=ANLASS)
+    einladungen.beitreten(benutzt, "konto-a", heute=HEUTE)
+    [e] = einladungen.alle()
+    einladungen.aendern(e.id, team=None, heute=HEUTE)
+    neu = einladungen.anlegen("Neu", 5, LETZTER_TAG, heute=HEUTE, team=ANLASS)
+    _zaehler_fuellen(db, ANLASS.name)
+
+    assert einladungen.loeschen(neu.id) is True
+    assert _zeilen(db, "team_wochen", ANLASS.name) == 1

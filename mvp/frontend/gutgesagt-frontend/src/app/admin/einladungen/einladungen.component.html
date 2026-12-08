@@ -92,6 +92,7 @@
     <p *ngIf="anlegenFehler" class="warnung" role="alert">Die Einladung konnte nicht angelegt werden.<ng-container *ngIf="anlegenFehlerText"> {{ anlegenFehlerText }}</ng-container></p>
 
     <app-nachlade-hinweis [fehler]="fehler" [geladen]="einladungen !== null" was="Einladungen"></app-nachlade-hinweis>
+    <p *ngIf="loeschenFehler" class="warnung" role="alert" data-testid="loeschen-fehler">{{ loeschenFehler }}</p>
     <p *ngIf="schaltenFehler" class="warnung" role="alert">Die Einladung konnte nicht umgeschaltet werden.<ng-container *ngIf="schaltenFehlerText"> {{ schaltenFehlerText }}</ng-container></p>
     <p class="unsichtbar" role="status">{{ kopiert ? 'Link kopiert' : '' }}</p>
     <p class="hinweis umbenannt-ansage" role="status" data-testid="umbenannt-ansage">{{ umbenanntAnsage }}</p>
@@ -126,6 +127,9 @@
                   <span *ngIf="e.team?.art === 'gruppe'" class="hinweis team-art" data-testid="team-art-zeile">
                     Nach Gruppe<ng-container *ngIf="e.team?.zustimmung_am; else ohneZustimmung">, Zustimmung vom {{ tag(e.team!.zustimmung_am!) }}</ng-container>
                     <ng-template #ohneZustimmung>, Zustimmung fehlt noch</ng-template>
+                  </span>
+                  <span *ngIf="e.team?.art === 'gruppe' && !e.team?.zustimmung_am" class="hinweis team-art" data-testid="ablauf-hinweis">
+                    Lehnt die Gruppe ab oder antwortet nicht bis zur Frist, lösche diesen Link.
                   </span>
                 </td>
                 <td *ngIf="teamsAktiv" class="eng" data-label="Mitglieder" data-testid="mitglieder">
@@ -163,6 +167,10 @@
                             [attr.aria-expanded]="inUmbenennung === e.id" [attr.aria-controls]="'umbenennen-' + e.id"
                             [attr.aria-label]="'Team umbenennen: ' + e.team.name">
                       Team umbenennen
+                    </button>
+                    <button *ngIf="e.einloesungen === 0" mat-stroked-button type="button" data-testid="loeschen"
+                            (click)="loeschen(e)" [attr.aria-label]="'Löschen: ' + e.notiz">
+                      Löschen
                     </button>
                   </div>
                 </td>

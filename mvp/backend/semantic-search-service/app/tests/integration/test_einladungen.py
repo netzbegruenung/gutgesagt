@@ -21,6 +21,7 @@ from infrastructure.database.models import Base, EinladungZeile, SaisonZeile
 from repositories.einladung_repository import EinladungRepository
 from domain.interfaces.konten_im_realm import KontoErgebnis
 from services.einladung_service import (
+    EinladungSchonEingeloest,
     AenderungUngueltig,
     EinladungService,
     EinladungUngueltig,
@@ -289,3 +290,21 @@ def test_migration_legt_die_tabelle_an_und_darf_zweimal_laufen(postgres_url):
         service.einloesen(code, "a@example.org", heute=HEUTE)
 
         assert service.alle()[0].einloesungen == 1
+
+
+def test_loeschen_nur_ohne_einloesung(neue_datenbank):
+    """Jura 08.12.: Lehnt die Gruppe ab oder antwortet nicht bis zur Frist, loescht ein
+    Admin den vorbereiteten Link. Eingeloeste Einladungen bleiben (der Zaehler)."""
+    service = _service(neue_datenbank, KontenAttrappe())
+    vorbereitet = service.anlegen(
+        "Vorbereitet", 30, LETZTER_TAG, heute=HEUTE, abgeschaltet=True
+    )
+    benutzt = service.anlegen("Benutzt", 3, LETZTER_TAG, heute=HEUTE)
+    service.einloesen(benutzt.code, "a@example.org", heute=HEUTE)
+
+    assert service.loeschen(vorbereitet.id) is True
+    assert [e.id for e in service.alle()] == [benutzt.id]
+    with pytest.raises(EinladungSchonEingeloest):
+        service.loeschen(benutzt.id)
+    assert service.loeschen(vorbereitet.id) is False
+    assert not service.ist_einloesbar(vorbereitet.code, heute=HEUTE)

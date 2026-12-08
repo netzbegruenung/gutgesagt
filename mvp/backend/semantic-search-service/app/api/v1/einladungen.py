@@ -54,6 +54,7 @@ from services.einladung_service import (
     UNVERAENDERT,
     Einladung,
     EinladungOhneTeam,
+    EinladungSchonEingeloest,
     EinladungService,
     EinladungUngueltig,
     EinladungZustand,
@@ -653,6 +654,27 @@ async def einladung_anlegen(
     except AenderungUngueltig as fehler:
         raise HTTPException(status_code=422, detail=fehler.antworttext)
     return _antwort(service, einladung)
+
+
+SCHON_EINGELOEST = (
+    "Diese Einladung wurde schon eingelöst und lässt sich nicht löschen. "
+    "„Jetzt beenden“ beendet sie, der Zähler bleibt."
+)
+
+
+@router.delete("/{einladung_id}", status_code=204)
+async def einladung_loeschen(
+    einladung_id: uuid.UUID,
+    admin_user: str = Depends(require_admin),
+    service: EinladungService = Depends(get_einladung_service),
+):
+    """Eine nie eingeloeste Einladung loeschen (409, sobald eingeloest)."""
+    try:
+        geloescht = service.loeschen(einladung_id)
+    except EinladungSchonEingeloest:
+        raise HTTPException(status_code=409, detail=SCHON_EINGELOEST)
+    if not geloescht:
+        raise HTTPException(status_code=404, detail="Invitation not found")
 
 
 @router.patch("/{einladung_id}", response_model=EinladungResponse)

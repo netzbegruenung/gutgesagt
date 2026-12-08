@@ -12,7 +12,8 @@ from sqlalchemy import desc, or_, select, update
 
 from domain.teams import TEAM_ART_GRUPPE
 from infrastructure.database.connection import get_app_database
-from infrastructure.database.models import EinladungZeile
+from infrastructure.database.models import EinladungZeile, TeamMitgliedschaftZeile
+from repositories.team_fortschritt_repository import TeamFortschrittRepository
 
 
 def mit_nachweis():
@@ -160,6 +161,46 @@ class EinladungRepository:
             session.refresh(zeile)
             session.expunge(zeile)
             return zeile
+
+    def loeschen(self, einladung_id: uuid.UUID) -> Optional[bool]:
+        """
+        Loescht eine Einladung, die noch nie eingeloest wurde: True; eingeloest False
+        (der Zaehler bleibt); unbekannt None. Die Zeile ist dabei gesperrt, damit keine
+        gleichzeitige Einloesung dazwischenkommt.
+        """
+        with self.db.get_session() as session:
+            zeile = session.execute(
+                select(EinladungZeile)
+                .where(EinladungZeile.id == einladung_id)
+                .with_for_update()
+            ).scalar_one_or_none()
+            if zeile is None:
+                return None
+            if zeile.einloesungen > 0:
+                return False
+            team = (zeile.team_name, zeile.team_saison)
+            session.delete(zeile)
+            session.flush()
+            if team[0] and not self._team_da(session, *team):
+                # Der letzte Link eines Teams ohne Mitglieder: Das Team verschwindet,
+                # seine Wochen- und Stundenzaehler und Quests gehen mit
+                # (docs/LOESCHKONZEPT.md).
+                TeamFortschrittRepository(self.db).team_loeschen(*team, session=session)
+            return True
+
+    @staticmethod
+    def _team_da(session, team_name: str, saison: str) -> bool:
+        for tabelle, spalte in (
+            (EinladungZeile, EinladungZeile.team_saison),
+            (TeamMitgliedschaftZeile, TeamMitgliedschaftZeile.saison),
+        ):
+            if session.execute(
+                select(tabelle.id)
+                .where(tabelle.team_name == team_name, spalte == saison)
+                .limit(1)
+            ).first():
+                return True
+        return False
 
     def einloesung_zaehlen(self, code: str, heute: date) -> bool:
         """

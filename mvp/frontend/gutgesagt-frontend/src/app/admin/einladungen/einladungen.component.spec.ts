@@ -3,6 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { MatDialog } from '@angular/material/dialog';
+import { of } from 'rxjs';
 import { EinladungenComponent } from './einladungen.component';
 import { Einladung } from '../../shared/einladung/einladung.service';
 import { environment } from '../../../environments/environment';
@@ -24,12 +26,16 @@ const GRUPPE: Einladung = {
 describe('EinladungenComponent', () => {
   let fixture: ComponentFixture<EinladungenComponent>;
   let http: HttpTestingController;
+  let dialog: jasmine.SpyObj<MatDialog>;
 
   beforeEach(async () => {
+    dialog = jasmine.createSpyObj('MatDialog', ['open']);
     await TestBed.configureTestingModule({
       imports: [EinladungenComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations()],
-    }).compileComponents();
+    })
+      .overrideProvider(MatDialog, { useValue: dialog })
+      .compileComponents();
 
     fixture = TestBed.createComponent(EinladungenComponent);
     http = TestBed.inject(HttpTestingController);
@@ -618,6 +624,47 @@ describe('EinladungenComponent', () => {
       fixture.detectChanges();
 
       expect(el().textContent).toContain('Erst den Tag der schriftlichen Zustimmung eintragen.');
+    });
+
+    it('sagt bei fehlender Zustimmung, wann der Link zu löschen ist (Jura 08.12.)', () => {
+      mitTeams([VORBEREITET]);
+
+      expect(el().querySelector('[data-testid="ablauf-hinweis"]')!.textContent).toContain(
+        'Lehnt die Gruppe ab oder antwortet nicht bis zur Frist, lösche diesen Link.'
+      );
+    });
+
+    it('löscht einen nie eingelösten Link nach Bestätigung', () => {
+      mitTeams([VORBEREITET, TEAMLINK]);
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+
+      // Nur ohne Einlösung gibt es den Knopf
+      expect(el().querySelectorAll('[data-testid="loeschen"]').length).toBe(1);
+      (el().querySelector('[data-testid="loeschen"]') as HTMLButtonElement).click();
+
+      expect(dialog.open).toHaveBeenCalled();
+      const anfrage = http.expectOne(`${URL}/v1`);
+      expect(anfrage.request.method).toBe('DELETE');
+      anfrage.flush(null, { status: 204, statusText: 'No Content' });
+      fixture.detectChanges();
+      expect(el().querySelectorAll('[data-testid="einladung"]').length).toBe(1);
+    });
+
+    it('löscht nichts ohne Bestätigung und zeigt den Grund bei 409', () => {
+      mitTeams([VORBEREITET]);
+      dialog.open.and.returnValue({ afterClosed: () => of(false) } as any);
+      (el().querySelector('[data-testid="loeschen"]') as HTMLButtonElement).click();
+      http.expectNone((r) => r.method === 'DELETE');
+
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+      (el().querySelector('[data-testid="loeschen"]') as HTMLButtonElement).click();
+      http
+        .expectOne(`${URL}/v1`)
+        .flush({ detail: 'Diese Einladung wurde schon eingelöst.' }, { status: 409, statusText: 'Conflict' });
+      fixture.detectChanges();
+
+      expect(el().textContent).toContain('Diese Einladung wurde schon eingelöst.');
+      expect(el().querySelectorAll('[data-testid="einladung"]').length).toBe(1);
     });
 
     it('trägt den Tag der Zustimmung nach, danach lässt er sich einschalten', () => {

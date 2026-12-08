@@ -16,6 +16,7 @@ from api.v1.einladungen import router as einladungen_router
 from dependencies import get_einladung_service
 from services.einladung_service import (
     AenderungUngueltig,
+    EinladungSchonEingeloest,
     Einladung,
     UNVERAENDERT,
     EinladungUngueltig,
@@ -462,3 +463,33 @@ class TestEinloesen:
 
         assert response.status_code == 429
         assert service.einloesen.call_count == erlaubt
+
+
+class TestLoeschen:
+    def test_loeschen(self, client, service):
+        service.loeschen.return_value = True
+        einladung_id = uuid.uuid4()
+
+        response = client.delete(f"{BASIS}/{einladung_id}", headers=ADMIN)
+
+        assert response.status_code == 204
+        service.loeschen.assert_called_once_with(einladung_id)
+
+    def test_unbekannt_404(self, client, service):
+        service.loeschen.return_value = False
+
+        assert (
+            client.delete(f"{BASIS}/{uuid.uuid4()}", headers=ADMIN).status_code == 404
+        )
+
+    def test_eingeloest_409_mit_text(self, client, service):
+        service.loeschen.side_effect = EinladungSchonEingeloest()
+
+        response = client.delete(f"{BASIS}/{uuid.uuid4()}", headers=ADMIN)
+
+        assert response.status_code == 409
+        assert "eingelöst" in response.json()["detail"]
+
+    def test_nur_admins(self, client, service):
+        assert client.delete(f"{BASIS}/{uuid.uuid4()}").status_code in (401, 403)
+        service.loeschen.assert_not_called()
