@@ -1332,6 +1332,34 @@ class TestTeamUmbenennen:
         assert antwort.status_code == 422
         assert antwort.json()["detail"] == "Name, Teamart und Datum sind unverändert."
 
+    @pytest.mark.parametrize(
+        "fehler, text",
+        [
+            ("NeutralerNameNoetig", "Nach einem Widerruf braucht das Team einen neuen"),
+            ("AndereGruppe", "Ein Team nach Gruppe lässt sich nicht nach einer"),
+        ],
+    )
+    def test_widerruf_ohne_neuen_namen_und_andere_gruppe_422(
+        self, einladung_repo, team_repo, fehler, text
+    ):
+        import repositories.team_repository as repo_modul
+
+        team_repo.umbenennen.side_effect = getattr(repo_modul, fehler)()
+        antwort = _client(einladung_repo, team_repo).post(
+            self.PFAD, headers=ADMIN, json=self._anfrage()
+        )
+
+        assert antwort.status_code == 422
+        assert antwort.json()["detail"].startswith(text)
+
+    def test_ohne_anmeldung_401(self, einladung_repo, team_repo, umbenennen):
+        antwort = _client(einladung_repo, team_repo).post(
+            self.PFAD, json=self._anfrage()
+        )
+
+        assert antwort.status_code == 401
+        umbenennen.assert_not_called()
+
     def test_geht_auch_bei_ausgeschaltetem_schalter(
         self, einladung_repo, team_repo, umbenennen
     ):

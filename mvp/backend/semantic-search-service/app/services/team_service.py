@@ -46,7 +46,9 @@ from domain.teams import (
     wortlaut_pruefen,
 )
 from repositories.team_repository import (
+    AndereGruppe,
     Mitgliedschaft,
+    NeutralerNameNoetig,
     NichtsZuAendern,
     NichtEinloesbar,
     OeffentlichAntwort,
@@ -71,6 +73,8 @@ __all__ = [
     "OeffentlichAus",
     "SaisonUnbekannt",
     "NichtsZuAendern",
+    "NeutralerNameNoetig",
+    "AndereGruppe",
     "TeamNameVergeben",
     "TeamNichtGefunden",
     "Umbenennung",
@@ -223,6 +227,7 @@ class TeamService:
         code: Optional[str] = None,
         heute: Optional[date] = None,
         einwilligung_kennung: Optional[str] = None,
+        nur_mit_link: bool = False,
     ) -> Tuple[Mitgliedschaft, bool]:
         """
         Speichert die Mitgliedschaft mit Einwilligung: Kennung des Wortlauts, den die
@@ -245,6 +250,7 @@ class TeamService:
             zeitpunkt=self._uhr(),
             heute=heute or heute_utc(),
             code=code,
+            nur_mit_link=nur_mit_link,
         )
         if neu:
             logger.info(f"Team joined by {log_pseudonym(konto)}")
@@ -264,7 +270,15 @@ class TeamService:
         Person kann ueber den Link angemeldet beitreten.
         """
         try:
-            self.beitreten(konto, team, einwilligung_kennung=einwilligung_kennung)
+            # Nur, solange es den Teamlink unter diesem Namen noch gibt: Hat ein Admin
+            # das Team inzwischen umbenannt, entsteht kein Team unter dem alten Namen
+            # (die Person kann angemeldet ueber den Link beitreten).
+            self.beitreten(
+                konto,
+                team,
+                einwilligung_kennung=einwilligung_kennung,
+                nur_mit_link=True,
+            )
             if oeffentlich and self.oeffentlich_wirksam():
                 self.oeffentlich_antworten(
                     konto, True, oeffentlich_kennung or OEFFENTLICH_KENNUNG

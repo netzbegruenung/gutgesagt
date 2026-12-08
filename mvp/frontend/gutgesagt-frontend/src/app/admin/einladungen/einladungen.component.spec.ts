@@ -899,6 +899,27 @@ describe('EinladungenComponent', () => {
         expect(el().querySelector('[data-testid="umbenennen-zeile"]')).not.toBeNull();
       });
 
+      it('nach einem Widerruf nur mit neuem Namen, und nie in eine andere Gruppe', () => {
+        mitTeams([
+          {
+            ...ANLASS,
+            team: { ...ANLASS.team!, name: 'Initiative Sonnenfeld', art: 'gruppe', zustimmung_am: '2026-11-30' },
+          },
+        ]);
+        oeffnen();
+        const k = fixture.componentInstance;
+        k.umbenennenArt = 'anlass';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeTrue();
+        expect(el().querySelector('[data-testid="umbenennen-problem"]')!.textContent).toContain('neuen, neutralen Namen');
+
+        k.umbenennenArt = 'gruppe';
+        k.umbenennenName = 'Verein Talblick';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeTrue();
+        expect(el().querySelector('[data-testid="umbenennen-problem"]')!.textContent).toContain('neu einwilligen');
+      });
+
       it('sperrt verbotene Zeichen wie beim Anlegen', () => {
         mitTeams([ANLASS]);
         oeffnen();

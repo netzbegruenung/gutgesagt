@@ -61,6 +61,8 @@ from services.einladung_service import (
     EinloesenNichtEingerichtet,
 )
 from services.team_service import (
+    AndereGruppe,
+    NeutralerNameNoetig,
     NichtsZuAendern,
     SaisonUnbekannt,
     Team,
@@ -305,6 +307,14 @@ TEAM_NAME_VERGEBEN = (
     "Namen wählen."
 )
 NICHTS_ZU_AENDERN = "Name, Teamart und Datum sind unverändert."
+NEUTRALER_NAME_NOETIG = (
+    "Nach einem Widerruf braucht das Team einen neuen, neutralen Namen nach Anlass, "
+    "Ort oder Saison."
+)
+ANDERE_GRUPPE = (
+    "Ein Team nach Gruppe lässt sich nicht nach einer anderen Gruppe benennen: Dafür "
+    "müssten die Mitglieder neu einwilligen. Lege dafür einen neuen Teamlink an."
+)
 
 
 class TeamAdminResponse(BaseModel):
@@ -675,6 +685,10 @@ async def team_umbenennen(
         raise HTTPException(status_code=409, detail=TEAM_NAME_VERGEBEN)
     except NichtsZuAendern:
         raise HTTPException(status_code=422, detail=NICHTS_ZU_AENDERN)
+    except NeutralerNameNoetig:
+        raise HTTPException(status_code=422, detail=NEUTRALER_NAME_NOETIG)
+    except AndereGruppe:
+        raise HTTPException(status_code=422, detail=ANDERE_GRUPPE)
     return TeamUmbenennenResponse(
         name=request.neuer_name,
         saison=request.saison,

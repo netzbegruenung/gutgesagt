@@ -448,8 +448,15 @@ export class EinladungenComponent implements OnInit {
     ) {
       return 'Erst umbenennen, wenn die schriftliche Zustimmung da ist: Datum eintragen, höchstens heute.';
     }
+    const name = this.umbenennenName.trim().replace(/\s+/g, ' ');
+    if (team.art === 'gruppe' && this.umbenennenArt === 'anlass' && name === team.name) {
+      return 'Nach einem Widerruf braucht das Team einen neuen, neutralen Namen nach Anlass, Ort oder Saison.';
+    }
+    if (team.art === 'gruppe' && this.umbenennenArt === 'gruppe' && name !== team.name) {
+      return 'Nach einer anderen Gruppe benennen geht nicht: Die Mitglieder müssten neu einwilligen. Leg dafür einen neuen Teamlink an.';
+    }
     const gleich =
-      this.umbenennenName.trim().replace(/\s+/g, ' ') === team.name &&
+      name === team.name &&
       this.umbenennenArt === (team.art ?? 'anlass') &&
       (this.umbenennenArt === 'anlass' || this.umbenennenZustimmungAm === (team.zustimmung_am ?? ''));
     return gleich ? 'Noch nichts geändert.' : null;

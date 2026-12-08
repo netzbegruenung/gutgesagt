@@ -529,8 +529,15 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     name, art before and after, number of members; no old name, no Kennung). Known limits: a
     join that commits during the rename may land under the old name, and the in-memory check
     values of the current week are keyed by name, so one event per person may count again for
-    the renamed team that week. Renaming into another group needs new consent of the members
-    (GLOSSARY "Team"); the admin form says so.
+    the renamed team that week, and the live state releases hour blocks more cautiously for
+    the rest of the day (fewer distinct contributors seen). Rules: `gruppe` → `anlass` needs a
+    new name, and a `gruppe` team cannot get another group's name (422 with text; that needs
+    new consent of the members, GLOSSARY "Team"). Both renames lock both names of the Saison
+    (advisory lock), so two renames onto the same name give one 409. A membership after
+    account creation (`nach_kontoanlage`) is only written while a link still carries the team
+    name (`FOR SHARE`), so nobody lands under a name that was just renamed. The admin page
+    shows teams, and so the rename, only while the switch `teams` is on; the endpoint itself
+    also works with it off.
   - Redeeming: `POST /api/v1/einladungen/pruefen` returns `team` with the greeting, the next
     number, `art` (with `gruppe` the greeting shows the sentence that the team is named after the
     group with its consent; `zustimmung_am` is never sent here) and the consent wording

@@ -42,6 +42,8 @@ from services.einladung_service import (
     KeinEigenesTeam,
 )
 from services.team_service import (
+    AndereGruppe,
+    NeutralerNameNoetig,
     NichtsZuAendern,
     Team,
     TeamNameVergeben,
@@ -665,6 +667,87 @@ def test_unbekanntes_team_und_nichts_zu_aendern(db):
         teams.umbenennen(
             "2026", "Team Lindenhof 26", "Team Lindenhof 26", "gruppe", ZUSTIMMUNG
         )
+
+
+def test_widerruf_braucht_einen_neuen_namen_und_keine_andere_gruppe(db):
+    einladungen, teams = _dienste(db)
+    code = _teamlink(einladungen, team=ANLASS)
+    einladungen.beitreten(code, "konto-a", heute=HEUTE)
+    teams.umbenennen(
+        "2026", "Team Lindenhof 26", "Initiative Sonnenfeld", "gruppe", ZUSTIMMUNG
+    )
+
+    with pytest.raises(NeutralerNameNoetig):
+        teams.umbenennen(
+            "2026", "Initiative Sonnenfeld", "Initiative Sonnenfeld", "anlass"
+        )
+    with pytest.raises(AndereGruppe):
+        teams.umbenennen(
+            "2026", "Initiative Sonnenfeld", "Verein Talblick", "gruppe", ZUSTIMMUNG
+        )
+
+    e = einladungen.nach_code(code)
+    assert (e.team_name, e.team_art) == ("Initiative Sonnenfeld", "gruppe")
+
+
+def test_nach_widerruf_nennt_kein_nachweis_mehr_den_gruppennamen(db):
+    einladungen, teams = _dienste(db)
+    _teamlink(einladungen, team=ANLASS)
+    teams.umbenennen(
+        "2026", "Team Lindenhof 26", "Initiative Sonnenfeld", "gruppe", ZUSTIMMUNG
+    )
+    teams.umbenennen("2026", "Initiative Sonnenfeld", "Team Winter 26", "anlass")
+
+    with db.engine.connect() as c:
+        namen = c.execute(text("SELECT neuer_name FROM team_umbenennungen")).scalars()
+        assert set(namen) == {"Team Winter 26"}
+
+
+def test_gemischte_teamart_an_den_links_gilt_als_gruppe(db):
+    einladungen, teams = _dienste(db)
+    _teamlink(einladungen, team=ANLASS)
+    _teamlink(
+        einladungen,
+        team=Team(
+            "Team Lindenhof 26", "vogel", "2026", art="gruppe", zustimmung_am=ZUSTIMMUNG
+        ),
+    )
+
+    ergebnis = teams.umbenennen("2026", "Team Lindenhof 26", "Team Winter 26", "anlass")
+
+    assert ergebnis.art_vorher == "gruppe"
+
+
+def test_beitritt_nach_kontoanlage_nicht_unter_einem_umbenannten_namen(db):
+    """Das Team stand schon vor der Kontoanlage fest; inzwischen heisst es anders."""
+    einladungen, teams = _dienste(db)
+    _teamlink(einladungen, team=ANLASS)
+    teams.umbenennen("2026", "Team Lindenhof 26", "Team Winter 26", "anlass")
+
+    teams.nach_kontoanlage("konto-neu", ANLASS)
+
+    assert teams.meine("konto-neu") == []
+    assert _zeilen(db, "team_nummern", "Team Lindenhof 26") == 0
+
+
+def test_gleichzeitige_umbenennungen_auf_denselben_namen_ergeben_ein_409(db):
+    einladungen, teams = _dienste(db)
+    _teamlink(einladungen, team=ANLASS)
+    _teamlink(einladungen, team=Team("Team Talblick 26", "vogel", "2026"))
+
+    def umbenennen(alt):
+        try:
+            teams.umbenennen("2026", alt, "Team Winter 26", "anlass")
+            return "ok"
+        except TeamNameVergeben:
+            return "409"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        ergebnisse = sorted(
+            pool.map(umbenennen, ["Team Lindenhof 26", "Team Talblick 26"])
+        )
+
+    assert ergebnisse == ["409", "ok"]
 
 
 def test_migration_team_umbenennen_auf_bestehender_tabelle(postgres_url):

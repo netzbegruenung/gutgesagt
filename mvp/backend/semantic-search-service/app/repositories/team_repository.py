@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-from sqlalchemy import delete, func, select, tuple_, update
+from sqlalchemy import delete, func, select, text, tuple_, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 
@@ -49,6 +49,14 @@ class TeamNichtGefunden(LookupError):
 
 class NichtsZuAendern(ValueError):
     """Derselbe Name, dieselbe Teamart und (bei Gruppe) derselbe Tag der Zustimmung."""
+
+
+class NeutralerNameNoetig(ValueError):
+    """Nach einem Widerruf (Gruppe -> Anlass) braucht das Team einen neuen Namen."""
+
+
+class AndereGruppe(ValueError):
+    """Ein Team nach Gruppe in einen anderen Gruppennamen: braucht neue Einwilligungen."""
 
 
 class TeamNameVergeben(Exception):
@@ -192,9 +200,14 @@ class TeamRepository:
         zeitpunkt: datetime,
         heute: date,
         code: Optional[str] = None,
+        nur_mit_link: bool = False,
     ) -> Tuple[Mitgliedschaft, bool]:
         """
         Legt die Mitgliedschaft mit der naechsten Nummer an, in einer Transaktion.
+        ``nur_mit_link`` (ohne ``code``, nach der Kontoanlage): nur, solange es einen
+        Teamlink mit diesem Namen und dieser Saison gibt; die Zeile bleibt bis zum Ende
+        gesperrt (FOR SHARE). So landet niemand unter einem Namen, den ein Admin gerade
+        umbenannt hat (``umbenennen`` sperrt die Links FOR UPDATE); sonst NichtEinloesbar.
         Mit ``code`` zaehlt dieselbe Transaktion die Einloesung (nur, solange die
         Einladung aktiv ist und noch zu diesem Team gehoert; sonst NichtEinloesbar).
         Ist die Person schon im Team, aendert sich nichts und nichts wird gezaehlt:
@@ -208,6 +221,12 @@ class TeamRepository:
                     return vorhanden, False
                 if code is not None and not self._einloesung_zaehlen(
                     session, code, team_name, saison, heute
+                ):
+                    raise NichtEinloesbar()
+                if (
+                    code is None
+                    and nur_mit_link
+                    and not self._link_da(session, team_name, saison)
                 ):
                     raise NichtEinloesbar()
                 nummer = self._naechste_nummer(session, team_name, saison)
@@ -264,6 +283,21 @@ class TeamRepository:
             .values(einloesungen=EinladungZeile.einloesungen + 1)
         )
         return ergebnis.rowcount == 1
+
+    @staticmethod
+    def _link_da(session, team_name: str, saison: str) -> bool:
+        return (
+            session.execute(
+                select(EinladungZeile.id)
+                .where(
+                    EinladungZeile.team_name == team_name,
+                    EinladungZeile.team_saison == saison,
+                )
+                .limit(1)
+                .with_for_update(read=True)
+            ).first()
+            is not None
+        )
 
     @staticmethod
     def _naechste_nummer(session, team_name: str, saison: str) -> int:
@@ -327,102 +361,133 @@ class TeamRepository:
         Dazu ein Nachweis in team_umbenennungen ohne Personendaten.
 
         NichtsZuAendern: Name, Teamart und Tag der Zustimmung bleiben gleich.
+        NeutralerNameNoetig: Gruppe -> Anlass ohne neuen Namen (Widerruf).
+        AndereGruppe: Gruppe -> Gruppe unter anderem Namen (neue Einwilligungen noetig,
+        GLOSSARY.md "Team").
         TeamNichtGefunden: kein Teamlink und keine Mitgliedschaft unter ``alt``.
         TeamNameVergeben: ``neu`` gibt es in der Saison schon (irgendwo).
         """
         with self.db.get_session() as session:
-            # Die Teamlinks des Teams sperren: Eine gleichzeitige Einloesung ueber einen
-            # dieser Links wartet und zaehlt danach nicht mehr fuer den alten Namen.
-            links = (
+            # Beide Namen der Saison sperren, in fester Reihenfolge: Zwei Umbenennungen auf
+            # denselben neuen Namen oder desselben Teams laufen nacheinander.
+            for name in sorted({alt, neu}):
                 session.execute(
-                    select(EinladungZeile)
-                    .where(
-                        EinladungZeile.team_name == alt,
-                        EinladungZeile.team_saison == saison,
-                    )
-                    .with_for_update()
+                    text("SELECT pg_advisory_xact_lock(hashtext(:schluessel))"),
+                    {"schluessel": f"team-umbenennen|{saison}|{name}"},
                 )
-                .scalars()
-                .all()
-            )
-            mitglieder = session.execute(
-                select(func.count()).where(
-                    TeamMitgliedschaftZeile.team_name == alt,
-                    TeamMitgliedschaftZeile.saison == saison,
+            try:
+                return self._umbenennen(
+                    session, saison, alt, neu, art, zustimmung_am, zeitpunkt
                 )
-            ).scalar_one()
-            if not links and not mitglieder:
-                raise TeamNichtGefunden(alt)
-            if neu != alt and self._name_vergeben(session, neu, saison):
+            except IntegrityError:
+                # Ein Rennen mit einem Beitritt oder Link unter dem neuen Namen
                 raise TeamNameVergeben(neu)
-            # Ein Team nach Gruppe, wenn einer seiner Links so angelegt ist
-            art_vorher = (
-                TEAM_ART_GRUPPE
-                if any(z.team_art == TEAM_ART_GRUPPE for z in links)
-                else TEAM_ART_ANLASS
-            )
-            if (
-                neu == alt
-                and art == art_vorher
-                and (
-                    art == TEAM_ART_ANLASS
-                    or all(z.team_zustimmung_am == zustimmung_am for z in links)
-                )
-            ):
-                raise NichtsZuAendern()
+
+    def _umbenennen(
+        self, session, saison, alt, neu, art, zustimmung_am, zeitpunkt
+    ) -> Umbenennung:
+        # Die Teamlinks des Teams sperren: Eine gleichzeitige Einloesung ueber einen
+        # dieser Links wartet und zaehlt danach nicht mehr fuer den alten Namen.
+        links = (
             session.execute(
-                update(EinladungZeile)
+                select(EinladungZeile)
                 .where(
                     EinladungZeile.team_name == alt,
                     EinladungZeile.team_saison == saison,
                 )
-                .values(
-                    team_name=neu,
-                    team_art=art,
-                    team_zustimmung_am=(
-                        zustimmung_am if art == TEAM_ART_GRUPPE else None
-                    ),
-                )
+                .with_for_update()
             )
-            for tabelle in TEAM_TABELLEN:
-                session.execute(
-                    update(tabelle)
-                    .where(tabelle.team_name == alt, tabelle.saison == saison)
-                    .values(team_name=neu)
-                )
-            if art == TEAM_ART_GRUPPE:
-                if neu != alt or art_vorher != TEAM_ART_GRUPPE:
-                    hinweis = True
-                else:
-                    hinweis = None  # nur der Tag der Zustimmung: nichts Neues zu sagen
+            .scalars()
+            .all()
+        )
+        mitglieder = session.execute(
+            select(func.count()).where(
+                TeamMitgliedschaftZeile.team_name == alt,
+                TeamMitgliedschaftZeile.saison == saison,
+            )
+        ).scalar_one()
+        if not links and not mitglieder:
+            raise TeamNichtGefunden(alt)
+        if neu != alt and self._name_vergeben(session, neu, saison):
+            raise TeamNameVergeben(neu)
+        # Ein Team nach Gruppe, wenn einer seiner Links so angelegt ist
+        art_vorher = (
+            TEAM_ART_GRUPPE
+            if any(z.team_art == TEAM_ART_GRUPPE for z in links)
+            else TEAM_ART_ANLASS
+        )
+        if (
+            neu == alt
+            and art == art_vorher
+            and (
+                art == TEAM_ART_ANLASS
+                or all(z.team_zustimmung_am == zustimmung_am for z in links)
+            )
+        ):
+            raise NichtsZuAendern()
+        if art_vorher == TEAM_ART_GRUPPE and art == TEAM_ART_ANLASS and neu == alt:
+            raise NeutralerNameNoetig()
+        if art_vorher == TEAM_ART_GRUPPE and art == TEAM_ART_GRUPPE and neu != alt:
+            raise AndereGruppe()
+        session.execute(
+            update(EinladungZeile)
+            .where(
+                EinladungZeile.team_name == alt,
+                EinladungZeile.team_saison == saison,
+            )
+            .values(
+                team_name=neu,
+                team_art=art,
+                team_zustimmung_am=(zustimmung_am if art == TEAM_ART_GRUPPE else None),
+            )
+        )
+        for tabelle in TEAM_TABELLEN:
+            session.execute(
+                update(tabelle)
+                .where(tabelle.team_name == alt, tabelle.saison == saison)
+                .values(team_name=neu)
+            )
+        if art == TEAM_ART_GRUPPE:
+            if neu != alt or art_vorher != TEAM_ART_GRUPPE:
+                hinweis = True
             else:
-                hinweis = False
-            if hinweis is not None:
-                session.execute(
-                    update(TeamMitgliedschaftZeile)
-                    .where(
-                        TeamMitgliedschaftZeile.team_name == neu,
-                        TeamMitgliedschaftZeile.saison == saison,
-                    )
-                    .values(umbenennung_hinweis=hinweis)
+                hinweis = None  # nur der Tag der Zustimmung: nichts Neues zu sagen
+        else:
+            hinweis = False
+        if hinweis is not None:
+            session.execute(
+                update(TeamMitgliedschaftZeile)
+                .where(
+                    TeamMitgliedschaftZeile.team_name == neu,
+                    TeamMitgliedschaftZeile.saison == saison,
                 )
-            session.add(
-                TeamUmbenennungZeile(
-                    id=uuid.uuid4(),
-                    umbenannt_am=zeitpunkt,
-                    saison=saison,
-                    neuer_name=neu,
-                    art_vorher=art_vorher,
-                    art_nachher=art,
-                    mitglieder=mitglieder,
-                )
+                .values(umbenennung_hinweis=hinweis)
             )
-            try:
-                session.flush()
-            except IntegrityError:
-                # Ein Rennen: Genau jetzt entstand ein Team mit dem neuen Namen
-                raise TeamNameVergeben(neu)
-            return Umbenennung(art_vorher=art_vorher, mitglieder=mitglieder)
+        if art == TEAM_ART_ANLASS and art_vorher == TEAM_ART_GRUPPE:
+            # Kein Nachweis soll das neutrale Team mit dem Gruppennamen verbinden:
+            # Eine fruehere Zeile, die den Gruppennamen als neuen Namen traegt, nennt
+            # danach den neutralen.
+            session.execute(
+                update(TeamUmbenennungZeile)
+                .where(
+                    TeamUmbenennungZeile.saison == saison,
+                    TeamUmbenennungZeile.neuer_name == alt,
+                )
+                .values(neuer_name=neu)
+            )
+        session.add(
+            TeamUmbenennungZeile(
+                id=uuid.uuid4(),
+                umbenannt_am=zeitpunkt,
+                saison=saison,
+                neuer_name=neu,
+                art_vorher=art_vorher,
+                art_nachher=art,
+                mitglieder=mitglieder,
+            )
+        )
+        session.flush()
+        return Umbenennung(art_vorher=art_vorher, mitglieder=mitglieder)
 
     @staticmethod
     def _name_vergeben(session, name: str, saison: str) -> bool:
