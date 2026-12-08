@@ -214,6 +214,25 @@ def test_scheitert_das_gegenlesen_an_einem_text_bleibt_nur_diese_karte_neu():
     assert heil.guete == 9
 
 
+def test_regeln_zum_ton_nur_mit_schalter():
+    # Schalter gegenlesen_ton (#897): aus, prüft die Karte die Regeln nicht und
+    # meldet sie auch nicht als erfüllt.
+    gegenlesen = _gegenlesen(arten=())
+    gegenlesen.ton_an.return_value = False
+    service, _ = _service(gegenlesen)
+    [beitrag] = service.ergaenzen([_beitrag()])
+    assert gegenlesen.gegenlesen.call_args.kwargs["ton"] is False
+    assert "fragen_statt_argument" not in beitrag.guete_erfuellt
+    assert "urteil_gegenueber" not in beitrag.guete_erfuellt
+
+    gegenlesen.ton_an.return_value = True
+    [beitrag] = service.ergaenzen([_beitrag()])
+    assert gegenlesen.gegenlesen.call_args.kwargs["ton"] is True
+    assert {"fragen_statt_argument", "urteil_gegenueber"} <= set(beitrag.guete_erfuellt)
+    # Umschalten liest neu, statt das Ergebnis von vorher zu nehmen.
+    assert gegenlesen.gegenlesen.call_count == 2
+
+
 def test_gegenlesen_wird_je_text_zwischengehalten():
     gegenlesen = _gegenlesen()
     service, _ = _service(gegenlesen)

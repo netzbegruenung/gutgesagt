@@ -6,8 +6,10 @@ Aussage: Ein Beitrag kann auf mehrere Aussagen antworten, die Güte gehört aber
 Beitrag. Die Regel „übernommene Schlüsselwörter“ prüft deshalb nur das Formular, das
 die Aussage kennt, ebenso „Zahl ohne Herkunft“ und „Herkunft ohne Fundstelle“, die die
 eingetragene Herkunft kennen müssen. Der Zweck des Kommentars geht mit wie im Formular:
-Für Gleichgesinnte zieht die Parteistimme nicht ab. Das Ergebnis des Gegenlesens wird
-nicht gespeichert, nur im Arbeitsspeicher je Titel, Text und Zweck zwischengehalten.
+Für Gleichgesinnte zieht die Parteistimme nicht ab. Die Regeln zum Ton (#897) prüft
+die Karte nur mit dem Schalter ``gegenlesen_ton``, wie das Formular. Das Ergebnis des Gegenlesens wird
+nicht gespeichert, nur im Arbeitsspeicher je Titel, Text, Zweck und Schalterstand
+zwischengehalten.
 
 Gezählt werden die Stimmen anderer: ohne Startkonten (#352) und ohne die Stimme der
 Person, die den Beitrag geschrieben hat; dieselben Summen zeigen die Zähler an den
@@ -29,6 +31,7 @@ from domain.models.content_type import ContentType
 from domain.models.vote import VoteType
 from services.gegenlesen.gegenlesen_service import (
     GEWICHTE,
+    TON_ARTEN,
     ZAEHLT_NIE,
     GegenlesenService,
 )
@@ -85,7 +88,7 @@ class GueteService:
         self._gewichte = gewichte
         self._lock = threading.Lock()
         self._zwischenspeicher: (
-            "OrderedDict[Tuple[str, str, bool, Optional[str]], Kriterien]"
+            "OrderedDict[Tuple[str, str, bool, Optional[str], bool], Kriterien]"
         ) = OrderedDict()
         self._modell_fehlt_geloggt = False
 
@@ -93,7 +96,16 @@ class GueteService:
         self, titel: str, text: str, behauptung: bool, zweck: Optional[str] = None
     ) -> Kriterien:
         """Kriterienanteil und die erfüllten Kriterien; (None, []) ohne Text oder Modell."""
-        schluessel = ((titel or "").strip(), (text or "").strip(), behauptung, zweck)
+        # Der Schalterstand gehört zum Schlüssel: Schaltet ein Admin die Regeln zum Ton
+        # um, gilt das ab dem nächsten Abruf, ohne den Zwischenspeicher zu leeren.
+        ton = self._gegenlesen.ton_an() is True
+        schluessel = (
+            (titel or "").strip(),
+            (text or "").strip(),
+            behauptung,
+            zweck,
+            ton,
+        )
         with self._lock:
             if schluessel in self._zwischenspeicher:
                 self._zwischenspeicher.move_to_end(schluessel)
@@ -105,6 +117,7 @@ class GueteService:
                 None,
                 titel_ist_behauptung=behauptung,
                 zweck=zweck,
+                ton=ton,
             )
         except (ImportError, OSError) as fehler:
             # Sprachmodell nicht installiert: Karten bleiben ohne Kriterienanteil.
@@ -128,7 +141,9 @@ class GueteService:
             erfuellt = [
                 art
                 for art in _KARTEN_ARTEN
-                if art not in gefunden and (behauptung or art not in _NUR_BEHAUPTUNG)
+                if art not in gefunden
+                and (behauptung or art not in _NUR_BEHAUPTUNG)
+                and (ton or art not in TON_ARTEN)
             ]
             kriterien = (ergebnis.guete, erfuellt)
         with self._lock:
