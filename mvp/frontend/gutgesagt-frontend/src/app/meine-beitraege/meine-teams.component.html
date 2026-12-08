@@ -93,12 +93,22 @@
                 <p *ngIf="!wirkung.waechst_noch && vorBeitritt(wirkung.woche, team)" class="team-waechst" data-testid="team-erste-woche">{{ ersteWoche }}</p>
                 <ng-container *ngIf="!wirkung.waechst_noch && !vorBeitritt(wirkung.woche, team)">
                     <h3 class="team-fortschritt-titel" [id]="'wirkung-' + team.id">{{ wocheTitel(wirkung.woche) }}</h3>
+                    <!-- Team-Stand (team_stand): alle drei unter 10, dann ein Satz statt dreier gleicher Zeilen (Jura-Fassung 08.12.2026) -->
+                    <ng-container *ngIf="wirkung.alle_unter_zehn; else zahlen">
+                    <p class="team-unter-zehn" data-testid="team-unter-zehn">{{ alleUnterZehn }}</p>
+                    <!-- Häppchen (haeppchen_punkte) bleiben als eigene Zeile neben dem Satz; der Server prüft sie in alle_unter_zehn mit -->
+                    <dl *ngIf="wirkung.haeppchen" class="team-zahlen" [attr.aria-labelledby]="'wirkung-' + team.id" data-testid="team-zahlen">
+                        <div data-testid="team-haeppchen"><dt>Häppchen geübt</dt><dd>{{ wirkung.haeppchen }}</dd></div>
+                    </dl>
+                    </ng-container>
+                    <ng-template #zahlen>
                     <dl class="team-zahlen" [attr.aria-labelledby]="'wirkung-' + team.id" data-testid="team-zahlen">
                         <div><dt>Beiträge</dt><dd>{{ wirkung.beitraege }}</dd></div>
                         <div><dt>Bewertungen</dt><dd>{{ wirkung.bewertungen }}</dd></div>
                         <div><dt>„Ja, gepostet“</dt><dd>{{ wirkung.gepostet }}</dd></div>
                         <div *ngIf="wirkung.haeppchen" data-testid="team-haeppchen"><dt>Häppchen geübt</dt><dd>{{ wirkung.haeppchen }}</dd></div>
                     </dl>
+                    </ng-template>
                 </ng-container>
             </ng-container>
             <!-- Eigenes Wochenziel für Kontern-Häppchen (#936), neben der Team-Quest -->
@@ -117,6 +127,8 @@
                         <a routerLink="/hier-fehlt-eine-antwort">Hier fehlt eine Antwort</a>
                     </ng-container>
                 </p>
+                <!-- Team-Stand (team_stand): was mitzählt und wann der Stand kommt; nie ein laufender Stand, mit team_live stehen dort die Drittel -->
+                <p *ngIf="teamStandAn() && quest.ziel && !team.live" class="team-quest-stand" data-testid="quest-stand">{{ questStand }}</p>
             </ng-container>
         </div>
     </ng-template>

@@ -209,6 +209,11 @@
   font-weight: 500;
 }
 
+/* Team-Stand (team_stand): Satz statt dreier Zeilen und Hinweis unter dem Wochenziel */
+.team-fortschritt .team-quest-stand {
+  color: var(--text-leise);
+}
+
 /* Thema wie in „Hier fehlt eine Antwort“: Motiv und Name, Tanne auf Hellgruen 8,2:1 */
 .team-quest-thema {
   display: inline-flex;

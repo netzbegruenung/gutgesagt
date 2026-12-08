@@ -129,6 +129,22 @@ export function teamQuestZiel(ziel: number): string {
   return `Euer Wochenziel: gemeinsam ${ziel}-mal beitragen, bewerten oder „Ja, gepostet“ melden.`;
 }
 
+/**
+ * Statt dreimal „weniger als 10“ (Schalter `team_stand`, ux-offen „Kleines Team“): wortgleich
+ * aus der Jura-Fassung vom 08.12.2026, nur für die abgeschlossene Woche und ab 5 Mitgliedern
+ * (beides prüft der Server, `alle_unter_zehn`). Ist eine Art ab 10, bleiben die drei Zeilen.
+ */
+export const TEAM_ALLE_UNTER_ZEHN =
+  'Bei Beiträgen, Bewertungen und „Ja, gepostet“ seid ihr letzte Woche noch unter 10. Jeder Beitrag, jede Bewertung und jedes „Ja, gepostet“ bringt euch der ersten Zahl näher.';
+
+/**
+ * Unter dem Wochenziel (Schalter `team_stand`, ux-offen „Quest ohne Stand“): wann der Stand
+ * kommt; was mitzählt, sagt schon das Wochenziel. Einen laufenden Stand gibt es nur aus abgeschlossenen Wochen (Jura-Linie
+ * 08.12.2026); mit dem Live-Stand (`team_live`) steht der Satz nicht, dort stehen die Drittel.
+ */
+export const TEAM_QUEST_STAND =
+  'Euren Stand dieser Woche seht ihr am Montag hier, als Summe ohne Namen.';
+
 /** Nach Wochenende, nur wenn geschafft; ein verfehltes Ziel erwähnt nichts. */
 export function teamQuestGeschafft(thema: string | null): string {
   const ort = thema ? ` im Beet ${thema}` : '';

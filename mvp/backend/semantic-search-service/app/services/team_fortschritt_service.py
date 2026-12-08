@@ -105,6 +105,7 @@ from domain.team_fortschritt import (
     ZEITZONE,
     Art,
     Wochenzaehlung,
+    alle_unter_rundung,
     anzeige,
     bis_stunde,
     blockbeginn,
@@ -297,6 +298,10 @@ class TeamWirkung:
     beitraege: Optional[str] = None
     bewertungen: Optional[str] = None
     gepostet: Optional[str] = None
+    # Nur mit Schalter team_stand (sonst None): ob alle Texte "weniger als 10"
+    # sind (mit wirksamem haeppchen_punkte auch die Haeppchen); dann zeigt "Meine Teams" den Satz der Jura-Fassung vom 08.12.2026 statt
+    # dreier gleicher Zeilen. Verraet nichts, was die drei Texte nicht schon sagen.
+    alle_unter_zehn: Optional[bool] = None
     # Nur mit wirksamem Schalter haeppchen_punkte (sonst None, nichts zeigen)
     haeppchen: Optional[str] = None
 
@@ -401,6 +406,9 @@ class TeamFortschrittService:
     def live_wirksam(self) -> bool:
         return schalter_wirksam("team_live", self._settings)
 
+    def stand_wirksam(self) -> bool:
+        return schalter_wirksam("team_stand", self._settings)
+
     def _haeppchen_wirksam(self) -> bool:
         # Wie POST /geuebt: Schalter haeppchen_punkte samt haeppchen und Spielgefuehl-Modell,
         # sonst zeigte "Meine Teams" ein Ziel, das nie zaehlt
@@ -501,6 +509,7 @@ class TeamFortschrittService:
                 [t for t in teams if t.schluessel in grosse], quests
             )
 
+        stand_an = self.stand_wirksam()
         staende: Dict[TeamSchluessel, TeamStand] = {}
         for s in schluessel:
             if s not in grosse:
@@ -516,6 +525,18 @@ class TeamFortschrittService:
                     beitraege=anzeige(z.beitraege),
                     bewertungen=anzeige(z.bewertungen),
                     gepostet=anzeige(z.gepostet),
+                    alle_unter_zehn=(
+                        alle_unter_rundung(
+                            z.beitraege,
+                            z.bewertungen,
+                            z.gepostet,
+                            # Haeppchen nur, wenn die App sie zeigt: sonst verschwaende
+                            # ein "rund 10" hinter dem Satz fuer kleine Teams
+                            *((z.haeppchen,) if haeppchen_an else ()),
+                        )
+                        if stand_an
+                        else None
+                    ),
                     haeppchen=anzeige(z.haeppchen) if haeppchen_an else None,
                 ),
                 quests.get(s),
@@ -863,19 +884,21 @@ def team_fortschritt_service_setzen(service: Optional[TeamFortschrittService]) -
     _service = service
 
 
-def team_zaehlen(kennung: Optional[str], art: Art, gegenstand: str = "") -> None:
+def team_zaehlen(kennung: Optional[str], art: Art, gegenstand: str = "") -> int:
     """
     Fuer die Endpunkte: zaehlen und jeden Fehler nur loggen. Der Wochenzaehler ist
-    Beiwerk; ein Beitrag, eine Stimme oder "Ja, gepostet" gilt auch ohne ihn.
+    Beiwerk; ein Beitrag, eine Stimme oder "Ja, gepostet" gilt auch ohne ihn. Gibt
+    zurueck, fuer wie viele Teams gerade gezaehlt wurde (0 bei einem Fehler).
     """
     try:
-        get_team_fortschritt_service().zaehlen(kennung, art, gegenstand)
+        return get_team_fortschritt_service().zaehlen(kennung, art, gegenstand)
     except Exception as e:
         logger.error(f"Team week counter not raised: {type(e).__name__}")
+        return 0
 
 
 async def team_zaehlen_async(
     kennung: Optional[str], art: Art, gegenstand: str = ""
-) -> None:
+) -> int:
     """Wie team_zaehlen, aus einem async-Endpunkt (die Abfragen laufen im Thread)."""
-    await asyncio.to_thread(team_zaehlen, kennung, art, gegenstand)
+    return await asyncio.to_thread(team_zaehlen, kennung, art, gegenstand)

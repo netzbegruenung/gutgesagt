@@ -82,6 +82,7 @@ class TestWirkungsEcho:
             "personen_diese_woche": 7,
             "beitrag_nennen": True,
             "angeboten": True,
+            "teams_gezaehlt": None,
         }
         gepostet.melden.assert_called_once_with("kim-1")
         (person, beitrag), _ = wirkung.gepostet_melden.call_args
@@ -94,6 +95,7 @@ class TestWirkungsEcho:
             "personen_diese_woche": 7,
             "beitrag_nennen": False,
             "angeboten": True,
+            "teams_gezaehlt": None,
         }
         wirkung.gepostet_melden.assert_not_called()
 

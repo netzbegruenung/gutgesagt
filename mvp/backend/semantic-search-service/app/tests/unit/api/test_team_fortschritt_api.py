@@ -100,6 +100,8 @@ def test_wirkung_der_abgeschlossenen_woche_gerundet():
         "beitraege": "rund 25",
         "bewertungen": "weniger als 10",
         "gepostet": "rund 40",
+        # Nur mit Schalter team_stand
+        "alle_unter_zehn": None,
         # Haeppchen nur mit Schalter haeppchen_punkte
         "haeppchen": None,
     }
@@ -317,6 +319,50 @@ def test_staende_als_datenklassen():
     assert teams_module._quest_response(stand).thema is None
 
 
+# --- Team-Stand (Schalter team_stand, Jura-Linie 08.12.2026) -------------------------
+
+STAND_AN = Settings(teams_aktiv=True, team_quests_aktiv=True, team_stand_aktiv=True)
+
+
+@pytest.mark.parametrize(
+    "zaehler, erwartet",
+    [
+        # Kleines Team: alle drei unter 10, auch bei null (ux-offen "Kleines Team")
+        ({"beitraege": 3, "bewertungen": 0, "gepostet": 0}, True),
+        ({}, True),
+        ({"beitraege": 9, "bewertungen": 9, "gepostet": 9}, True),
+        # Eine Art ab 10: die drei Zeilen bleiben
+        ({"beitraege": 10, "bewertungen": 0, "gepostet": 0}, False),
+        ({"beitraege": 0, "bewertungen": 0, "gepostet": 12}, False),
+    ],
+)
+def test_alle_unter_zehn_mit_team_stand(zaehler, erwartet):
+    speicher = Speicher(_team(7))
+    speicher.zaehler[(TEAM, VORIGE)] = zaehler
+
+    wirkung = _team_json(_client(speicher, settings=STAND_AN))["wirkung"]
+
+    assert wirkung["alle_unter_zehn"] is erwartet
+    # Die drei Texte bleiben gerundet daneben stehen, keine genaue Zahl
+    assert wirkung["beitraege"] in ("weniger als 10", "rund 10")
+
+
+def test_alle_unter_zehn_ohne_schalter_nicht_gesetzt():
+    speicher = Speicher(_team(7))
+
+    assert _team_json(_client(speicher))["wirkung"]["alle_unter_zehn"] is None
+
+
+def test_alle_unter_zehn_nicht_unter_der_schwelle():
+    """Unter 5 Mitgliedern mit Einwilligung gibt es keine Zahl und keinen Satz."""
+    speicher = Speicher(_team(4))
+
+    wirkung = _team_json(_client(speicher, settings=STAND_AN))["wirkung"]
+
+    assert wirkung["waechst_noch"] is True
+    assert wirkung["alle_unter_zehn"] is None
+
+
 HAEPPCHEN_AN = Settings(
     teams_aktiv=True,
     team_quests_aktiv=True,
@@ -381,3 +427,51 @@ def test_haeppchen_wochenziel_nicht_unter_der_schwelle():
 
     assert team["wirkung"]["waechst_noch"] is True
     assert team["haeppchen_ziel"] is None
+
+
+# --- Team-Stand und Haeppchen zusammen ----------------------------------------------
+
+STAND_UND_HAEPPCHEN = Settings(
+    teams_aktiv=True,
+    team_quests_aktiv=True,
+    team_stand_aktiv=True,
+    haeppchen_aktiv=True,
+    haeppchen_punkte_aktiv=True,
+    spielgefuehl_buehne_aktiv=True,
+)
+
+
+@pytest.mark.parametrize(
+    "haeppchen, erwartet",
+    [
+        # Alle vier unter 10: ein Satz, die Haeppchen-Zeile steht daneben
+        (4, True),
+        (0, True),
+        # Haeppchen ab 10: die Zeilen bleiben, sonst verschwaende "rund 10" hinter dem Satz
+        (10, False),
+    ],
+)
+def test_alle_unter_zehn_prueft_haeppchen_mit(haeppchen, erwartet):
+    speicher = Speicher(_team(7))
+    speicher.zaehler[(TEAM, VORIGE)] = {
+        "beitraege": 3,
+        "bewertungen": 0,
+        "gepostet": 0,
+        "haeppchen": haeppchen,
+    }
+
+    wirkung = _team_json(_client(speicher, settings=STAND_UND_HAEPPCHEN))["wirkung"]
+
+    assert wirkung["alle_unter_zehn"] is erwartet
+    assert wirkung["haeppchen"] in ("weniger als 10", "rund 10")
+
+
+def test_alle_unter_zehn_ohne_haeppchen_schalter_ignoriert_haeppchen():
+    """Ohne haeppchen_punkte zeigt die App keine Haeppchen, also zaehlen sie nicht mit."""
+    speicher = Speicher(_team(7))
+    speicher.zaehler[(TEAM, VORIGE)] = {"beitraege": 3, "haeppchen": 20}
+
+    wirkung = _team_json(_client(speicher, settings=STAND_AN))["wirkung"]
+
+    assert wirkung["alle_unter_zehn"] is True
+    assert wirkung["haeppchen"] is None

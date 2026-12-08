@@ -288,6 +288,10 @@ class Settings(BaseSettings):
     # Beitragenden in Teams ab 20 Mitgliedern; nur fuer Veranstaltungen wie die BDK
     # einschalten, danach wieder aus. Wirkt nur mit teams.
     team_live_aktiv: bool = False
+    # Team-Stand (Jura-Linie 08.12.2026): Satz statt dreimal "weniger als 10", Hinweis
+    # zum Stand der Quest und "zaehlt auch fuer dein Team" nach "Ja, gepostet"; nur
+    # Wortlaute, keine neuen Zahlen. Wartet auf die Jura-Pruefung; wirkt nur mit teams.
+    team_stand_aktiv: bool = False
     muster_stimmen_aktiv: bool = False
     # Teams oeffentlich am Namen (eigene Einwilligung, domain/teams.py): aus, bis die
     # Datenschutzbeauftragte geraten hat.

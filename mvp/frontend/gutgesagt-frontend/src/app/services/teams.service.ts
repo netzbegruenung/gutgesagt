@@ -17,6 +17,11 @@ export interface TeamWirkung {
   beitraege: string | null;
   bewertungen: string | null;
   gepostet: string | null;
+  /**
+   * Nur mit Schalter team_stand (fehlt oder null: wie bisher drei Zeilen): alle Texte
+   * sind „weniger als 10“ (mit haeppchen_punkte auch die Häppchen); dann steht ein Satz statt dreier gleicher Zeilen.
+   */
+  alle_unter_zehn?: boolean | null;
   /** Geübte Kontern-Häppchen (Schalter haeppchen_punkte); fehlt oder null: nichts zeigen. */
   haeppchen?: string | null;
 }

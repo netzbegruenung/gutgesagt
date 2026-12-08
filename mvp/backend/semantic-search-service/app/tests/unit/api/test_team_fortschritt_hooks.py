@@ -300,6 +300,42 @@ class TestGepostet:
 
         assert antwort.status_code == 200
         zaehler.zaehlen.assert_called_once_with("person-1", Art.GEPOSTET, "")
+        # Ohne Schalter team_stand sagt die Antwort nichts ueber Teams
+        assert antwort.json()["teams_gezaehlt"] is None
+
+    @pytest.mark.parametrize("gezaehlt", [0, 1, 2])
+    def test_team_stand_meldet_die_gezaehlten_teams(
+        self, app, zaehler, gepostet, gezaehlt
+    ):
+        """
+        Mit Schalter team_stand nennt die Antwort, fuer wie viele Teams der Server diese
+        Meldung gerade gezaehlt hat (0 auch beim zweiten Melden derselben Woche); das
+        Frontend haengt nur dann "zaehlt auch fuer dein Team" an den Dank.
+        """
+        zaehler.zaehlen.return_value = gezaehlt
+        app.dependency_overrides[get_settings] = lambda: Settings(
+            teams_aktiv=True, team_stand_aktiv=True
+        )
+
+        antwort = TestClient(app).post(
+            "/api/v1/usage/users/me/gepostet", headers=PERSON
+        )
+
+        assert antwort.status_code == 200
+        assert antwort.json()["teams_gezaehlt"] == gezaehlt
+
+    def test_team_stand_zaehlerfehler_heisst_null(self, app, zaehler, gepostet):
+        zaehler.zaehlen.side_effect = RuntimeError("db")
+        app.dependency_overrides[get_settings] = lambda: Settings(
+            teams_aktiv=True, team_stand_aktiv=True
+        )
+
+        antwort = TestClient(app).post(
+            "/api/v1/usage/users/me/gepostet", headers=PERSON
+        )
+
+        assert antwort.status_code == 200
+        assert antwort.json()["teams_gezaehlt"] == 0
 
     def test_ohne_art9_einwilligung_403_und_nichts_gezaehlt(
         self, app, zaehler, gepostet, art9_einwilligung_ohne_datenbank
