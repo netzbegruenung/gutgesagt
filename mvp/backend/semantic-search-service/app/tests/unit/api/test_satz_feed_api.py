@@ -163,9 +163,9 @@ def test_freigeben_ohne_eigenen_satz_404(schalter):
     assert antwort.status_code == 404
 
 
-@pytest.mark.parametrize("ergebnis", [Freigabe.ANDERER_TEXT, Freigabe.GESPERRT])
-def test_freigeben_anderer_text_oder_gesperrt_409(schalter, ergebnis):
-    """Anderer Text als gesehen (Race) oder von der Moderation gesperrt: 409."""
+@pytest.mark.parametrize("ergebnis", [Freigabe.ANDERER_TEXT, Freigabe.AUS_DEM_HINWEIS])
+def test_freigeben_anderer_text_oder_aus_dem_hinweis_409_mit_grund(schalter, ergebnis):
+    """Anderer Text als gesehen (Race) oder der Hinweis des Einwurfs: 409 mit Satz."""
     client, repository = _client(True)
     repository.startseite_freigeben.return_value = ergebnis
 
@@ -176,6 +176,50 @@ def test_freigeben_anderer_text_oder_gesperrt_409(schalter, ergebnis):
     )
 
     assert antwort.status_code == 409
+    assert antwort.json()["detail"]
+
+
+def test_freigeben_gesperrt_409_mit_sperrgrund(schalter):
+    """Von der Moderation genommen: 409 mit dem Grund, nie ohne (Art. 17 DSA)."""
+    client, repository = _client(True)
+    repository.startseite_freigeben.return_value = Freigabe.GESPERRT
+    repository.startseite_sperrgrund.return_value = "personendaten_dritter"
+
+    antwort = client.put(
+        f"/api/v1/rawinput/{uuid.uuid4()}/draft/startseite",
+        json={"wortlaut": "startseite-satz-2026-12-08", "sentence": SATZ},
+        headers={"X-User": "alice"},
+    )
+
+    assert antwort.status_code == 409
+    assert antwort.json()["detail"] == {"gesperrt": "personendaten_dritter"}
+
+
+def test_aus_dem_feed_ohne_grund_422(schalter):
+    from unittest.mock import AsyncMock
+
+    from api.v1.moderation import router as moderation_router
+    from dependencies import get_moderation_service
+
+    app = FastAPI()
+    app.include_router(moderation_router, prefix="/api/v1/moderation")
+    service = MagicMock()
+    service.satz_aus_dem_feed_nehmen = AsyncMock(return_value=True)
+    app.dependency_overrides[get_moderation_service] = lambda: service
+    app.dependency_overrides[get_settings] = lambda: Settings()
+    admin = {"X-User": "admin-1", "X-Is-Admin": "true"}
+    pfad = f"/api/v1/moderation/feed-satz/{uuid.uuid4()}/aus-dem-feed"
+
+    assert TestClient(app).put(pfad, json={}, headers=admin).status_code == 422
+    assert (
+        TestClient(app)
+        .put(pfad, json={"grund": "personendaten_dritter"}, headers=admin)
+        .status_code
+        == 200
+    )
+    assert (
+        service.satz_aus_dem_feed_nehmen.await_args.args[2] == "personendaten_dritter"
+    )
 
 
 def test_freigeben_ohne_satz_422(schalter):

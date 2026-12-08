@@ -463,9 +463,11 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   network as a word, age in days; one per Einwurf, at most six (`domain/satz_feed.py`). Reports
   use `content_type` `feed_satz` with the id of a released Satz; a pending or reviewed report hides
   it. `GET /api/v1/moderation/feed-saetze` (admins) lists released sentences, waiting or shown;
-  `PUT /api/v1/moderation/feed-satz/{id}/aus-dem-feed` (admins) clears the release, adds a row to
-  `startseite_sperren` (per Einwurf and person, so a rewritten Satz stays out) and marks its reports
-  reviewed. The release needs the Satz text the person saw (409 otherwise). Withdrawing is always
+  `PUT /api/v1/moderation/feed-satz/{id}/aus-dem-feed` (admins, body `grund`: a Sperrgrund) clears
+  the release, adds a row to `startseite_sperren` (per Einwurf and person, so a rewritten Satz stays
+  out; the author sees the reason with her remedies, Art. 17 DSA) and marks its reports reviewed.
+  The release needs the Satz text the person saw and fails for a Satz that takes over the Einwurf's
+  Hinweis (409 each). The waiting time is at least 24 hours. Withdrawing is always
   possible, also while off; withdrawing the Art. 9 consent clears all releases.
 - `SEMANTIC_SEARCH_MERKLISTE_AKTIV` - upper bound of the Schalter `merkliste` (#758, default
   `false` until a consent wording, a DSFA section and a privacy policy paragraph name it);

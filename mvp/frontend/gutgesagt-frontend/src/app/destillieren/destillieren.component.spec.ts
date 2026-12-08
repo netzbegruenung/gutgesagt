@@ -1394,6 +1394,62 @@ describe('DestillierenComponent', () => {
       expect(freigabe()!.querySelector('[role="status"]')!.textContent).toContain('Freigegeben');
     }));
 
+    it('bietet keinen Knopf, wenn der Satz den Hinweis des Einwurfs übernimmt (Jura 08.12.2026)', async () => {
+      await erstellen(
+        'id-1',
+        einwurf({ content: 'Windkraft zerstört die Landschaft! https://example.org/x', own_draft: 'windkraft zerstört die Landschaft.' }),
+        satzFeed(true),
+      );
+
+      expect(freigabe()!.querySelector('[data-testid="startseite-freigeben"]')).toBeNull();
+      expect(freigabe()!.querySelector('[data-testid="startseite-aus-dem-hinweis"]')!.textContent).toContain(
+        'mit eigenen Worten',
+      );
+
+      component.satz.setValue('Windräder schaffen Arbeitsplätze vor Ort.');
+      fixture.detectChanges();
+      expect(freigabe()!.querySelector('[data-testid="startseite-freigeben"]')).not.toBeNull();
+    });
+
+    it('zeigt nach dem Herausnehmen durch die Moderation Grund und Rechtsbehelfe statt Knopf (Art. 17 DSA)', async () => {
+      await erstellen(
+        'id-1',
+        einwurf({ own_draft: 'Mein Satz', own_startseite_gesperrt: 'personendaten_dritter' }),
+        satzFeed(true),
+      );
+
+      const stelle = freigabe()!;
+      expect(stelle.querySelector('button')).toBeNull();
+      const text = stelle.querySelector('[data-testid="startseite-gesperrt"]')!.textContent!.replace(/\s+/g, ' ').trim();
+      expect(text).toMatch(
+        /^Die Moderation hat diesen Satz von der Startseite genommen: Personenbezogene Daten Dritter\. Nicht einverstanden\? Schreib an \S+@\S+; du kannst dich auch an eine Streitbeilegungsstelle oder ein Gericht wenden\.$/,
+      );
+      expect(stelle.querySelector('a[href^="mailto:"]')).not.toBeNull();
+    });
+
+    it('zeigt den Grund auch, wenn die Sperre erst beim Freigeben auffällt (409)', async () => {
+      einwurfService.startseiteFreigeben.and.returnValue(
+        throwError(() => ({ status: 409, error: { detail: { gesperrt: 'rechtswidrig' } } })),
+      );
+      await erstellen('id-1', einwurf({ own_draft: 'Mein Satz' }), satzFeed(true));
+
+      component.startseiteFreigeben();
+      fixture.detectChanges();
+
+      expect(freigabe()!.querySelector('[data-testid="startseite-gesperrt"]')!.textContent).toContain('Rechtswidriger Inhalt');
+    });
+
+    it('zeigt bei offener Meldung „Gemeldet, wird geprüft.“ statt „Freigegeben“', async () => {
+      await erstellen(
+        'id-1',
+        einwurf({ own_draft: 'Mein Satz', own_startseite: true, own_startseite_gemeldet: true }),
+        satzFeed(true),
+      );
+
+      expect(freigabe()!.querySelector('[role="status"]')!.textContent!.trim()).toBe('Gemeldet, wird geprüft.');
+      expect(freigabe()!.querySelector('[data-testid="startseite-zuruecknehmen"]')).not.toBeNull();
+    });
+
     it('ein geänderter Satz ist nicht mehr freigegeben, bis er neu freigegeben wird', async () => {
       await erstellen('id-1', einwurf({ own_draft: 'Mein Satz', own_startseite: true }), satzFeed(true));
 

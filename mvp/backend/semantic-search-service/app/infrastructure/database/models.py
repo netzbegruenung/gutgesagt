@@ -991,7 +991,8 @@ class StartseiteSperre(Base):
     Satz-Feed: Ein Admin hat den Satz dieser Person zu diesem Einwurf mit "Aus dem
     Feed nehmen" von der Startseite genommen. Haengt an (Einwurf, Person) und nicht an
     der Satz-ID: Leert die Autorin den Satz und schreibt ihn neu, bekommt er eine neue
-    ID, die Sperre gilt weiter. Im Fangkorb bleibt der Satz. Geht mit dem Einwurf
+    ID, die Sperre gilt weiter. Im Fangkorb bleibt der Satz. Die Autorin sieht am Satz
+    den Grund und ihre Rechtsbehelfe (Art. 17 DSA). Geht mit dem Einwurf
     (CASCADE) und mit der Person (Loeschkommando, Loeschauftrag).
     """
 
@@ -1006,6 +1007,9 @@ class StartseiteSperre(Base):
     gesperrt_am = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    # Sperrgrund (domain/models/sperrgrund.py); die Autorin sieht ihn am Satz
+    # (Art. 17 DSA, Jura-Diff-Pruefung 08.12.2026)
+    grund = Column(String(40), nullable=False)
 
     __table_args__ = (Index("idx_startseite_sperren_user_id", "user_id"),)
 

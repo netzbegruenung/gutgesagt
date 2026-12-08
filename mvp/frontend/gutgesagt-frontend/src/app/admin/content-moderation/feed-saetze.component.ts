@@ -11,18 +11,8 @@ import { Subject, Subscription } from 'rxjs';
 import { filter, switchMap } from 'rxjs/operators';
 import { FreigegebenerFeedSatz, ModerationService } from '../../services/moderation.service';
 import { SITZUNG_ABGELAUFEN, nachladeStrom, ohneRechte } from '../../shared/selbst-nachladen';
-import {
-  BestaetigungsDialogComponent,
-  BestaetigungsDialogDaten,
-} from '../../shared/components/bestaetigungs-dialog/bestaetigungs-dialog.component';
-
-/** Rückfrage vor „Aus dem Feed nehmen“: Die Sperre gilt dauerhaft, auch für einen neu geschriebenen Satz. */
-export const AUS_DEM_FEED_FRAGE: BestaetigungsDialogDaten = {
-  titel: 'Aus dem Feed nehmen?',
-  text: 'Der Satz erscheint dann nie mehr auf der Startseite, auch nicht nach einer neuen Freigabe. Im Fangkorb bleibt er.',
-  ja: 'Aus dem Feed nehmen',
-  nein: 'Abbrechen',
-};
+import { SperrgrundWert } from '../../shared/sperrgruende';
+import { AusDemFeedDialogComponent } from './aus-dem-feed-dialog.component';
 
 /**
  * „Startseite“ in der Moderation (Satz-Feed): alle Sätze, die ihre Autorin für die Startseite
@@ -158,14 +148,17 @@ export class FeedSaetzeComponent implements OnChanges {
     const id = satz.satz_id;
     this.nimmt.add(id);
     this.dialog
-      .open(BestaetigungsDialogComponent, { data: AUS_DEM_FEED_FRAGE, autoFocus: 'dialog' })
+      .open<AusDemFeedDialogComponent, unknown, SperrgrundWert>(AusDemFeedDialogComponent, {
+        data: { satz: satz.satz },
+        autoFocus: 'dialog',
+      })
       .afterClosed()
       .pipe(
-        filter((ja) => {
-          if (ja !== true) this.nimmt.delete(id);
-          return ja === true;
+        filter((grund): grund is SperrgrundWert => {
+          if (!grund) this.nimmt.delete(id);
+          return !!grund;
         }),
-        switchMap(() => this.service.satzAusDemFeed(id)),
+        switchMap((grund) => this.service.satzAusDemFeed(id, grund)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({

@@ -18,6 +18,7 @@ from domain.satz_feed import (
     feed_auswahl,
     netzwerk,
     satz_zeigbar,
+    uebernimmt_hinweis,
 )
 
 pytestmark = pytest.mark.unit
@@ -33,6 +34,7 @@ def _k(
     satz_id="s1",
     person="alice",
     url=None,
+    hinweis=None,
 ):
     return Kandidat(
         satz_id=satz_id,
@@ -41,6 +43,7 @@ def _k(
         user_id=person,
         freigegeben_am=JETZT - vor,
         url=url,
+        hinweis=hinweis,
         themen=["klima"],
     )
 
@@ -160,3 +163,46 @@ def test_nur_bekannte_erklaerungstexte():
     assert adapter.validate_python("startseite-satz-2026-12-08")
     with pytest.raises(ValidationError):
         adapter.validate_python("erfunden")
+
+
+@pytest.mark.parametrize(
+    "satz, hinweis",
+    [
+        ("Windkraft zerstört die Landschaft.", "Windkraft zerstört die Landschaft!"),
+        # Unveraenderter Vorschlag: der erste Satz eines langen Hinweises
+        (
+            "Windkraft zerstört die Landschaft.",
+            "Windkraft zerstört die Landschaft. " + "x " * 80,
+        ),
+        # Satz enthaelt den Hinweis
+        (
+            "Falsch: windkraft zerstört die landschaft",
+            "Windkraft zerstört die Landschaft",
+        ),
+        # Links im Hinweis zaehlen nicht
+        (
+            "Windkraft zerstört die Landschaft",
+            "https://example.org/a Windkraft zerstört die Landschaft",
+        ),
+    ],
+)
+def test_satz_aus_dem_hinweis_erscheint_nie(satz, hinweis):
+    """Jura 08.12.2026 MUSS: Den Hinweis deckt die Einwilligung der Autorin nicht."""
+    assert uebernimmt_hinweis(satz, hinweis)
+    assert _auswahl(_k(satz=satz, hinweis=hinweis)) == []
+
+
+@pytest.mark.parametrize(
+    "satz, hinweis",
+    [
+        (
+            "Windräder schaffen Arbeitsplätze vor Ort.",
+            "Windkraft zerstört die Landschaft.",
+        ),
+        ("Windräder schaffen Arbeitsplätze vor Ort.", None),
+        # Wortgrenzen: "Wind" ist kein Stueck aus "Windkraft"
+        ("Wind", "Windkraft zerstört die Landschaft."),
+    ],
+)
+def test_eigene_worte_bleiben(satz, hinweis):
+    assert not uebernimmt_hinweis(satz, hinweis)

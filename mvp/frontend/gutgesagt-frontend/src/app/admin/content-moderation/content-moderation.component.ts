@@ -18,7 +18,7 @@ import { ModerationService, ContentReport, GemeldeterBeitrag } from '../../servi
 import { ContentStatus } from '../../services/dtos/content-status-enum';
 import { typLabel } from '../../shared/content-type-registry';
 import { meldegrundLabel } from '../../shared/meldegruende';
-import { sperrgrundLabel } from '../../shared/sperrgruende';
+import { sperrgrundLabel, SperrgrundWert } from '../../shared/sperrgruende';
 import { meldungsstatusLabel } from '../../shared/meldungsstatus';
 import { SperrenDialogComponent, SperrenDialogDaten, SperrenDialogErgebnis } from './sperren-dialog.component';
 import { AbweisenDialogComponent, AbweisenDialogDaten } from './abweisen-dialog.component';
@@ -32,6 +32,7 @@ import { AUSSAGE_NICHT_ENTFERNT, entfernenFrage } from '../../shared/aussagekart
 import { LoeschauftraegeComponent } from './loeschauftraege.component';
 import { SuchanfragenFreigebenComponent } from './suchanfragen-freigeben.component';
 import { FeedSaetzeComponent } from './feed-saetze.component';
+import { AusDemFeedDialogComponent } from './aus-dem-feed-dialog.component';
 import { FunktionenService } from '../../services/funktionen.service';
 import { MELDUNGEN_GRENZE, ZuTunService } from '../../services/zu-tun.service';
 import { EMPTY, Observable, Subject, merge } from 'rxjs';
@@ -712,14 +713,24 @@ export class ContentModerationComponent implements OnInit {
   /** Satz-Feed: den Satz dauerhaft von der Startseite nehmen; im Fangkorb bleibt er. */
   satzAusDemFeed(report: ContentReport) {
     if (this.erledigtMelden(report)) return;
-    this.generation++;
-    this.moderationService.satzAusDemFeed(report.content_id).subscribe({
-      next: () => {
-        this.snackBar.open('Satz von der Startseite genommen', 'OK', { duration: 3000 });
-        this.nachAktion();
-      },
-      error: () => this.snackBar.open('Fehler beim Herausnehmen des Satzes', 'OK', { duration: 5000 }),
-    });
+    // Der Grund geht an die Autorin (Art. 17 DSA); ohne Grund passiert nichts.
+    this.dialog
+      .open<AusDemFeedDialogComponent, unknown, SperrgrundWert>(AusDemFeedDialogComponent, {
+        data: { satz: report.satz ?? '' },
+        autoFocus: 'dialog',
+      })
+      .afterClosed()
+      .subscribe((grund) => {
+        if (!grund) return;
+        this.generation++;
+        this.moderationService.satzAusDemFeed(report.content_id, grund).subscribe({
+          next: () => {
+            this.snackBar.open('Satz von der Startseite genommen', 'OK', { duration: 3000 });
+            this.nachAktion();
+          },
+          error: () => this.snackBar.open('Fehler beim Herausnehmen des Satzes', 'OK', { duration: 5000 }),
+        });
+      });
   }
 
   /** Eine gemeldete Aussage (content_type "statement"): Sie laesst sich endgueltig entfernen. */

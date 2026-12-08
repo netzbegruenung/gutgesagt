@@ -87,18 +87,29 @@
             <!-- Satz-Feed (Schalter satz_feed, Jura-Akte 08.12.2026): Freigabe je Satz, nur unter dem
                  eigenen; Erklärung in Ich-Form direkt über dem Knopf -->
             <div *ngIf="startseiteMoeglich" class="startseite" data-testid="startseite">
-                <!-- Die Statusregion bleibt im DOM, damit Screenreader den Wechsel ansagen (WCAG 4.1.3) -->
-                <p class="startseite-erklaerung startseite-status" role="status"
-                   [class.leer]="!startseiteFreigegeben && !startseiteFehler">{{ startseiteFreigegeben ? startseiteFreigegebenText : startseiteFehler }}</p>
-                <ng-container *ngIf="!startseiteFreigegeben; else freigegeben">
-                    <p class="startseite-erklaerung" id="startseite-erklaerung">{{ startseiteErklaerung }}</p>
-                    <button mat-stroked-button type="button" class="startseite-knopf" data-testid="startseite-freigeben"
-                            aria-describedby="startseite-erklaerung"
-                            [disabled]="startseiteArbeitet || arbeitet" (click)="startseiteFreigeben()">{{ startseiteKnopf }}</button>
-                </ng-container>
-                <ng-template #freigegeben>
-                    <button mat-stroked-button type="button" class="startseite-knopf" data-testid="startseite-zuruecknehmen"
-                            [disabled]="startseiteArbeitet || arbeitet" (click)="startseiteZuruecknehmen()">{{ startseiteZurueckKnopf }}</button>
+                <!-- Von der Moderation genommen: Grund und Rechtsbehelfe statt Knopf (Art. 17 DSA) -->
+                <p *ngIf="startseiteGesperrt; else nichtGesperrt" class="startseite-erklaerung" role="status"
+                   data-testid="startseite-gesperrt">{{ startseiteGesperrtVor }}{{ startseiteGesperrtGrund }}{{ startseiteGesperrtNach }}<a
+                   href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>{{ startseiteGesperrtEnde }}</p>
+                <ng-template #nichtGesperrt>
+                    <!-- Die Statusregion bleibt im DOM, damit Screenreader den Wechsel ansagen (WCAG 4.1.3) -->
+                    <p class="startseite-erklaerung startseite-status" role="status"
+                       [class.leer]="!startseiteFreigegeben && !startseiteFehler">{{ startseiteFreigegeben ? startseiteFreigegebenText : startseiteFehler }}</p>
+                    <ng-container *ngIf="!startseiteFreigegeben; else freigegeben">
+                        <!-- Übernimmt der Satz den Hinweis, kein Knopf (Jura 08.12.2026) -->
+                        <p *ngIf="satzAusDemHinweis; else knopf" class="startseite-erklaerung"
+                           data-testid="startseite-aus-dem-hinweis">{{ startseiteAusDemHinweis }}</p>
+                        <ng-template #knopf>
+                            <p class="startseite-erklaerung" id="startseite-erklaerung">{{ startseiteErklaerung }}</p>
+                            <button mat-stroked-button type="button" class="startseite-knopf" data-testid="startseite-freigeben"
+                                    aria-describedby="startseite-erklaerung"
+                                    [disabled]="startseiteArbeitet || arbeitet" (click)="startseiteFreigeben()">{{ startseiteKnopf }}</button>
+                        </ng-template>
+                    </ng-container>
+                    <ng-template #freigegeben>
+                        <button mat-stroked-button type="button" class="startseite-knopf" data-testid="startseite-zuruecknehmen"
+                                [disabled]="startseiteArbeitet || arbeitet" (click)="startseiteZuruecknehmen()">{{ startseiteZurueckKnopf }}</button>
+                    </ng-template>
                 </ng-template>
             </div>
             <div class="knoepfe">

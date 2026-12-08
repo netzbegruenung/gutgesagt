@@ -413,14 +413,17 @@ class TestGetById:
     ):
         zeile = _zeile()
         self._query_kette(session, zeile)
+        stand = {"own_startseite_gesperrt": None, "own_startseite_gemeldet": False}
         with patch.object(
             EinwurfRepository,
             "_mit_saetzen_und_ausformuliert_in",
             return_value=[{"id": "x"}],
-        ) as anhaengen:
+        ) as anhaengen, patch.object(
+            EinwurfRepository, "_startseite_stand", return_value=stand
+        ):
             ergebnis = repository.get_by_id(zeile.id, "alice")
 
-        assert ergebnis == {"id": "x"}
+        assert ergebnis == {"id": "x", **stand}
         assert anhaengen.call_args.args[1:] == ([zeile], "alice")
 
 

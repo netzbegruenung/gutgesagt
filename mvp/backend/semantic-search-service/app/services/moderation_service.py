@@ -364,12 +364,15 @@ class ModerationService:
 
         await _hoechstens_mail_frist(alle_verschicken)
 
-    async def satz_aus_dem_feed_nehmen(self, satz_id: str, admin: str) -> bool:
+    async def satz_aus_dem_feed_nehmen(
+        self, satz_id: str, admin: str, grund: Sperrgrund
+    ) -> bool:
         """
         Satz-Feed: einen Satz dauerhaft von der Startseite nehmen, mit oder ohne
         Meldung. Die Freigabe geht, und eine Sperre je Einwurf und Autorin
         (EinwurfRepository.startseite_sperren) haelt ihn auch nach einer neuen Freigabe
-        oder einem neu geschriebenen Satz heraus. Im Fangkorb bleibt er. Meldungen dazu
+        oder einem neu geschriebenen Satz heraus; die Autorin sieht am Satz den Grund
+        und ihre Rechtsbehelfe (Art. 17 DSA). Im Fangkorb bleibt er. Meldungen dazu
         stehen danach auf bearbeitet, die meldenden Personen bekommen die Mail "von der
         Startseite genommen".
 
@@ -380,7 +383,11 @@ class ModerationService:
             satz_uuid = UUID(satz_id)
         except ValueError:
             return False
-        text = await asyncio.to_thread(self._einwuerfe().startseite_sperren, satz_uuid)
+        if grund not in SPERRGRUENDE:
+            raise SperreUngueltig("Unbekannter Sperrgrund")
+        text = await asyncio.to_thread(
+            self._einwuerfe().startseite_sperren, satz_uuid, grund
+        )
         if text is None:
             return False
         adressen: List[MelderAdresse] = []

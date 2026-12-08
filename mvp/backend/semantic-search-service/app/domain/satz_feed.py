@@ -61,8 +61,11 @@ FEED_MAX = 6
 # Erscheinen nach der Wartezeit.
 ANZEIGE_TAGE = 7
 
-# Standard der Wartezeit vor dem Erscheinen, in Stunden (Admin-Einstellung).
+# Standard der Wartezeit vor dem Erscheinen, in Stunden (Admin-Einstellung). Kuerzer als
+# WARTEZEIT_MIN_STUNDEN lehnt der Server ab: Moderation vor dem Erscheinen ist Bedingung
+# (Jura, Diff-Pruefung 08.12.2026).
 WARTEZEIT_STANDARD_STUNDEN = 24
+WARTEZEIT_MIN_STUNDEN = 24
 WARTEZEIT_MAX_STUNDEN = 720
 
 # Was ein Satz nicht enthalten darf, um zu erscheinen: @ (Handles, Adressen, auch "(at)"), Links und
@@ -88,6 +91,30 @@ def _bekannte_erklaerung(kennung: Optional[str]) -> Optional[str]:
 
 
 StartseiteWortlaut = Annotated[str, AfterValidator(_bekannte_erklaerung)]
+
+
+_LINK = re.compile(r"https?://\S+", re.IGNORECASE)
+
+
+def _normalisiert(text: Optional[str]) -> str:
+    """Ohne Links, Satzzeichen und Gross-/Kleinschreibung, Leerraum zusammengefasst.
+    Gleich im Frontend (shared/satz-feed-texte.ts, ``uebernimmtHinweis``)."""
+    ohne_links = _LINK.sub(" ", text or "")
+    return " ".join(re.sub(r"[\W_]+", " ", ohne_links).lower().split())
+
+
+def uebernimmt_hinweis(satz: str, hinweis: Optional[str]) -> bool:
+    """
+    Ob der Satz den Hinweis des Einwurfs uebernimmt (Jura, Diff-Pruefung 08.12.2026, MUSS):
+    normalisiert gleich, ihn enthaltend oder ein Stueck aus ihm, etwa der unveraenderte
+    Vorschlag aus dem ersten Satz des Hinweises. Den Hinweis schreibt oft eine andere Person,
+    und er gibt oft die Aussage Dritter wieder; die Einwilligung der Satz-Autorin deckt
+    beides nicht. Solche Saetze erscheinen nie und lassen sich nicht freigeben.
+    """
+    s, h = _normalisiert(satz), _normalisiert(hinweis)
+    if not s or not h:
+        return False
+    return f" {s} " in f" {h} " or f" {h} " in f" {s} "
 
 
 def satz_zeigbar(satz: str) -> bool:
@@ -146,6 +173,8 @@ class Freigabe(str, Enum):
     ANDERER_TEXT = "anderer_text"
     # Ein Admin hat den Satz dieser Person zu diesem Einwurf aus dem Feed genommen
     GESPERRT = "gesperrt"
+    # Der Satz ist (normalisiert) der Hinweis des Einwurfs, enthaelt ihn oder steht in ihm
+    AUS_DEM_HINWEIS = "aus_dem_hinweis"
 
 
 @dataclass(frozen=True)
@@ -168,6 +197,8 @@ class Kandidat:
     freigegeben_am: datetime
     url: Optional[str]
     themen: Sequence[str] = ()
+    # Der Hinweis des Einwurfs, nur fuer ``uebernimmt_hinweis``; verlaesst den Server nie
+    hinweis: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -213,7 +244,11 @@ def feed_auswahl(
         freigabe = _utc(k.freigegeben_am)
         if not (von <= freigabe <= bis):
             continue
-        if k.user_id not in zaehlende or not satz_zeigbar(k.satz):
+        if (
+            k.user_id not in zaehlende
+            or not satz_zeigbar(k.satz)
+            or uebernimmt_hinweis(k.satz, k.hinweis)
+        ):
             continue
         je_einwurf.setdefault(k.einwurf_id, k)
     neueste = sorted(

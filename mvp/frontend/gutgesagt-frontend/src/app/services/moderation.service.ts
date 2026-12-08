@@ -345,9 +345,9 @@ export class ModerationService {
     return this.http.get<FreigegebenerFeedSatz[]>(`${this.baseUrl}/feed-saetze`);
   }
 
-  /** Satz-Feed: einen Satz dauerhaft von der Startseite nehmen, mit oder ohne Meldung. */
-  satzAusDemFeed(satzId: string): Observable<unknown> {
-    return this.http.put(`${this.baseUrl}/feed-satz/${encodeURIComponent(satzId)}/aus-dem-feed`, {});
+  /** Satz-Feed: einen Satz dauerhaft von der Startseite nehmen, mit oder ohne Meldung; der Grund geht an die Autorin. */
+  satzAusDemFeed(satzId: string, grund: SperrgrundWert): Observable<unknown> {
+    return this.http.put(`${this.baseUrl}/feed-satz/${encodeURIComponent(satzId)}/aus-dem-feed`, { grund });
   }
 
   meldungSchliessen(reportId: string): Observable<unknown> {

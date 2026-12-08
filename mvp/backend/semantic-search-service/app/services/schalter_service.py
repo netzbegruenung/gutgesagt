@@ -335,7 +335,7 @@ EINZEL_SCHALTER = (
         einschalt_hinweis=(
             "Aus lassen, bis Jura den Diff geprüft hat (Akte 08.12.2026): Knopf mit "
             "Erklärungstext je Satz, DSE-Sätze hinter diesem Schalter, DSFA-Risiko Feed, "
-            "VVT-Empfänger; Wartezeit vor dem Erscheinen nicht unter 24 Stunden"
+            "VVT-Empfänger"
         ),
         # Die Datenschutzerklaerung blendet ihre Saetze danach ein, die Destillier-Ansicht
         # den Knopf, die Startseite den Feed

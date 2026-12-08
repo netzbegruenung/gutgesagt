@@ -23,7 +23,11 @@ from datetime import date, timedelta
 from typing import Callable, Dict, List, Optional
 
 from core.logging import get_logger
-from domain.satz_feed import WARTEZEIT_MAX_STUNDEN, WARTEZEIT_STANDARD_STUNDEN
+from domain.satz_feed import (
+    WARTEZEIT_MAX_STUNDEN,
+    WARTEZEIT_MIN_STUNDEN,
+    WARTEZEIT_STANDARD_STUNDEN,
+)
 from domain.teams import SAISON_MAX, SAISON_VERBOTEN
 from utils.utc_tag import heute_utc
 
@@ -42,7 +46,9 @@ BDK_HINWEIS_VON_STANDARD = "2026-12-04"
 BDK_HINWEIS_BIS_STANDARD = "2026-12-06"
 SATZ_FEED_WARTEZEIT = "satz_feed_wartezeit_stunden"
 # Einstellungen, deren Wert eine ganze Zahl in diesen Grenzen ist
-ZAHL_EINSTELLUNGEN = {SATZ_FEED_WARTEZEIT: (0, WARTEZEIT_MAX_STUNDEN)}
+ZAHL_EINSTELLUNGEN = {
+    SATZ_FEED_WARTEZEIT: (WARTEZEIT_MIN_STUNDEN, WARTEZEIT_MAX_STUNDEN)
+}
 # Einstellungen, deren Wert ein Tag JJJJ-MM-TT ist
 DATUMS_EINSTELLUNGEN = frozenset({TEAM_LIVE_BIS, BDK_HINWEIS_VON, BDK_HINWEIS_BIS})
 _DATUM = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -117,7 +123,7 @@ EINSTELLUNGEN: Dict[str, Einstellungsart] = {
             erklaerung=(
                 "Satz-Feed: So viele Stunden nach der Freigabe erscheint ein Satz auf der "
                 "Startseite; in der Zeit sehen Admins ihn in der Moderation und können ihn "
-                "herausnehmen. Ganze Zahl von 0 bis 720."
+                "herausnehmen. Ganze Zahl von 24 bis 720."
             ),
             max_laenge=3,
             standard=lambda: str(WARTEZEIT_STANDARD_STUNDEN),
@@ -281,10 +287,12 @@ def saison_vorschlag() -> str:
 
 
 def satz_feed_wartezeit() -> timedelta:
-    """Satz-Feed: die Wartezeit vor dem Erscheinen (Admin-Einstellung, Standard 24 h)."""
-    return timedelta(
-        hours=stunden_lesen(
-            get_einstellungen_service().wert(SATZ_FEED_WARTEZEIT),
-            WARTEZEIT_STANDARD_STUNDEN,
-        )
+    """
+    Satz-Feed: die Wartezeit vor dem Erscheinen (Admin-Einstellung, Standard 24 h). Nie
+    kuerzer als WARTEZEIT_MIN_STUNDEN, auch nicht mit einem Wert von vor dieser Grenze.
+    """
+    stunden = stunden_lesen(
+        get_einstellungen_service().wert(SATZ_FEED_WARTEZEIT),
+        WARTEZEIT_STANDARD_STUNDEN,
     )
+    return timedelta(hours=max(stunden, WARTEZEIT_MIN_STUNDEN))

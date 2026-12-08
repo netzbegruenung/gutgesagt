@@ -307,6 +307,10 @@ class EinwurfResponse(BaseModel):
     own_draft: Optional[str] = None
     # Satz-Feed: eigener Satz fuer die Startseite freigegeben (nur der eigene)
     own_startseite: bool = False
+    # Satz-Feed, nur fuer die Autorin: Sperrgrund, wenn die Moderation ihren Satz von der
+    # Startseite genommen hat (Art. 17 DSA), und ob er gerade gemeldet ist
+    own_startseite_gesperrt: Optional[str] = None
+    own_startseite_gemeldet: bool = False
     processed_content_id: Optional[str] = None
     processed_by: Optional[str] = None
     processed_at: Optional[datetime.datetime] = None

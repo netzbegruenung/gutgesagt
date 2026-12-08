@@ -408,7 +408,10 @@ KEIN_EIGENER_SATZ = "Zu diesem Einwurf hast du keinen Satz gespeichert."
 ANDERER_SATZ = (
     "Dein Satz hat sich inzwischen geändert. Sieh ihn dir an und gib ihn neu frei."
 )
-SATZ_GESPERRT = "Diesen Satz hat die Moderation von der Startseite genommen."
+SATZ_AUS_DEM_HINWEIS = (
+    "Dieser Satz übernimmt den Hinweis des Einwurfs. Formuliere ihn mit eigenen "
+    "Worten, dann kannst du ihn für die Startseite freigeben."
+)
 
 
 @router.put(
@@ -427,7 +430,8 @@ async def startseite_freigeben(
     Satz-Feed: "Ja, ohne Namen auf die Startseite" am eigenen Satz (Jura-Akte
     08.12.2026). Speichert Zeitpunkt und Kennung des Erklaerungstexts als Nachweis; nur
     die Autorin selbst, nur fuer ihren Satz und nur den Text, den sie gesehen hat
-    (sonst 409). Hat ein Admin den Satz aus dem Feed genommen: 409. Bei Schalter
+    (sonst 409). Uebernimmt der Satz den Hinweis des Einwurfs: 409. Hat ein Admin den
+    Satz aus dem Feed genommen: 409 mit dem Sperrgrund. Bei Schalter
     ``satz_feed`` aus 404 (eine Handlung, kein automatischer Abruf).
     """
     person = _angemeldete_person(aufrufer.kennung)
@@ -453,8 +457,14 @@ async def startseite_freigeben(
         raise HTTPException(status_code=404, detail=KEIN_EIGENER_SATZ)
     if ergebnis is Freigabe.ANDERER_TEXT:
         raise HTTPException(status_code=409, detail=ANDERER_SATZ)
+    if ergebnis is Freigabe.AUS_DEM_HINWEIS:
+        raise HTTPException(status_code=409, detail=SATZ_AUS_DEM_HINWEIS)
     if ergebnis is Freigabe.GESPERRT:
-        raise HTTPException(status_code=409, detail=SATZ_GESPERRT)
+        # Den Grund und die Rechtsbehelfe zeigt die App am Satz (own_startseite_gesperrt)
+        grund = await run_in_threadpool(
+            repository.startseite_sperrgrund, einwurf_id, person
+        )
+        raise HTTPException(status_code=409, detail={"gesperrt": grund})
     return StartseiteResponse(freigegeben=True)
 
 

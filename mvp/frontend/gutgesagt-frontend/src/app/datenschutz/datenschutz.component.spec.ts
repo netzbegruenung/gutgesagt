@@ -1534,7 +1534,19 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     const seite = seiteMit('satz_feed');
     const fangkorb = normalisiert(abschnittIn(seite, 'Einwürfe in den Fangkorb'));
     expect(fangkorb).toContain('‚Ja, ohne Namen auf die Startseite‘ gewählt hat');
-    expect(fangkorb).toContain('Die Startseite zeigt einen Satz höchstens sieben Tage.');
+    expect(fangkorb).toContain('Die Startseite zeigt einen Satz nach jeder Freigabe höchstens sieben Tage.');
+    // Dritte: zwei Sätze, der Widerspruch getrennt als eigener Absatz (Art. 21 Abs. 4 DSGVO)
+    const dritte = normalisiert(seite.querySelector('[data-testid="dse-satz-feed-dritte"]')!.textContent);
+    expect(dritte).toBe(
+      'Greift ein Satz die öffentliche Aussage eines anderen Menschen auf, zeigen wir weder Namen noch Link noch Zitat. ' +
+        'Grundlage ist unser berechtigtes Interesse, auf öffentliche Aussagen zu antworten (Art. 6 Abs. 1 lit. f DSGVO), ' +
+        'bei politischen Aussagen zusätzlich, dass sie selbst öffentlich gemacht wurden (Art. 9 Abs. 2 lit. e DSGVO).',
+    );
+    const widerspruch = seite.querySelector('[data-testid="dse-satz-feed-widerspruch"]')!;
+    expect(widerspruch.tagName).toBe('P');
+    expect(normalisiert(widerspruch.textContent)).toMatch(
+      /^Du kannst widersprechen \(Art\. 21 DSGVO\): schreib an \S+@\S+, wir nehmen den Satz herunter\.$/,
+    );
     expect(fangkorb).toContain('Artikel 9 Absatz 2 Buchstabe a DSGVO');
     expect(fangkorb).not.toContain('die Startseite zeigt nur grobe Wochenzahlen');
     expect(normalisiert(seite.textContent)).toContain('und einzelne Sätze (siehe „Einwürfe in den Fangkorb“)');
@@ -1544,6 +1556,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     const text = normalisiert(seiteMit().textContent);
     expect(text).toContain('die Startseite zeigt nur grobe Wochenzahlen');
     expect(text).not.toContain('Ja, ohne Namen auf die Startseite');
+    expect(text).not.toContain('Art. 21 DSGVO): schreib an');
   });
 
   // Team-Fortschritt quasi-live: Wortlaute der Jura-Akte vom 28.11.2026, nur mit team_live

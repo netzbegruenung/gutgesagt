@@ -4,7 +4,8 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
-import { AUS_DEM_FEED_FRAGE, FeedSaetzeComponent } from './feed-saetze.component';
+import { FeedSaetzeComponent } from './feed-saetze.component';
+import { AusDemFeedDialogComponent } from './aus-dem-feed-dialog.component';
 import { FreigegebenerFeedSatz, ModerationService } from '../../services/moderation.service';
 
 function satz(id: string, text: string, erscheintInStunden: number): FreigegebenerFeedSatz {
@@ -21,7 +22,7 @@ describe('FeedSaetzeComponent', () => {
   let fixture: ComponentFixture<FeedSaetzeComponent>;
   let service: jasmine.SpyObj<ModerationService>;
   let dialog: jasmine.SpyObj<MatDialog>;
-  let antwort: boolean | undefined;
+  let antwort: string | undefined;
 
   function element(): HTMLElement {
     return fixture.nativeElement as HTMLElement;
@@ -38,7 +39,7 @@ describe('FeedSaetzeComponent', () => {
     service = jasmine.createSpyObj('ModerationService', ['feedSaetze', 'satzAusDemFeed']);
     service.feedSaetze.and.returnValue(of([satz('a', 'Wartet noch', 5), satz('b', 'Steht schon da', -2)]));
     service.satzAusDemFeed.and.returnValue(of({}));
-    antwort = true;
+    antwort = 'personendaten_dritter';
     dialog = jasmine.createSpyObj('MatDialog', ['open']);
     dialog.open.and.callFake(() => ({ afterClosed: () => of(antwort) }) as any);
     TestBed.configureTestingModule({
@@ -67,19 +68,20 @@ describe('FeedSaetzeComponent', () => {
     expect(zeilen[1].textContent).toContain('auf der Startseite seit');
   });
 
-  it('nimmt nach der Rückfrage heraus, auch ohne Meldung', () => {
+  it('nimmt mit dem gewählten Grund heraus, auch ohne Meldung', () => {
     erzeugen();
 
     (element().querySelector('[data-testid="feed-satz-admin"] button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(dialog.open.calls.mostRecent().args[1]?.data).toBe(AUS_DEM_FEED_FRAGE);
-    expect(service.satzAusDemFeed).toHaveBeenCalledOnceWith('a');
+    expect(dialog.open.calls.mostRecent().args[0]).toBe(AusDemFeedDialogComponent);
+    expect(dialog.open.calls.mostRecent().args[1]?.data).toEqual({ satz: 'Wartet noch' });
+    expect(service.satzAusDemFeed).toHaveBeenCalledOnceWith('a', 'personendaten_dritter');
     expect(element().querySelectorAll('[data-testid="feed-satz-admin"]').length).toBe(1);
   });
 
-  it('ohne Bestätigung passiert nichts', () => {
-    antwort = false;
+  it('ohne Grund (abgebrochen) passiert nichts', () => {
+    antwort = undefined;
     erzeugen();
 
     (element().querySelector('[data-testid="feed-satz-admin"] button') as HTMLButtonElement).click();

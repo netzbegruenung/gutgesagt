@@ -241,6 +241,12 @@ class AngabenGeloeschtResponse(BaseModel):
     angaben_entfernt: int
 
 
+class AusDemFeedRequest(BaseModel):
+    """Warum ein Admin einen Satz von der Startseite nimmt (Sperrgrund, Art. 17 DSA)."""
+
+    grund: Sperrgrund
+
+
 class FreigegebenerSatzDto(BaseModel):
     """Satz-Feed fuer Admins: ein freigegebener Satz, ohne Kennung der Autorin."""
 
@@ -800,16 +806,20 @@ async def meldung_schliessen(
 @router.put("/feed-satz/{satz_id}/aus-dem-feed", response_model=DismissReportResponse)
 async def satz_aus_dem_feed(
     satz_id: str,
+    request: AusDemFeedRequest,
     admin_user: str = Depends(require_admin),
     moderation_service: ModerationService = Depends(get_moderation_service),
 ):
     """
     Einen Satz dauerhaft aus dem Satz-Feed der Startseite nehmen (nur Admins, Jura-Akte
-    08.12.2026 f), mit oder ohne Meldung. Meldungen dazu stehen danach auf bearbeitet;
-    im Fangkorb bleibt der Satz.
+    08.12.2026 f), mit oder ohne Meldung, mit einem Sperrgrund: Den sieht die Autorin
+    am Satz mit ihren Rechtsbehelfen (Art. 17 DSA). Meldungen dazu stehen danach auf
+    bearbeitet; im Fangkorb bleibt der Satz.
     """
     try:
-        if not await moderation_service.satz_aus_dem_feed_nehmen(satz_id, admin_user):
+        if not await moderation_service.satz_aus_dem_feed_nehmen(
+            satz_id, admin_user, request.grund
+        ):
             raise HTTPException(status_code=404, detail="Satz not found")
         return DismissReportResponse(success=True, message="Aus dem Feed genommen")
     except HTTPException:

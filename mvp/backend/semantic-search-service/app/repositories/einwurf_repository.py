@@ -30,7 +30,13 @@ from domain.models.einwurf import (
     status_ohne_saetze,
     uebergang_erlaubt,
 )
-from domain.satz_feed import MELDE_TYP, Freigabe, FreigegebenerSatz, Kandidat
+from domain.satz_feed import (
+    MELDE_TYP,
+    Freigabe,
+    FreigegebenerSatz,
+    Kandidat,
+    uebernimmt_hinweis,
+)
 from domain.themen import THEMEN
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import (
@@ -283,14 +289,61 @@ class EinwurfRepository:
                 )
                 if row is None:
                     return None
-                return self._mit_saetzen_und_ausformuliert_in(
+                ergebnis = self._mit_saetzen_und_ausformuliert_in(
                     session, [row], current_user
                 )[0]
+                if current_user is not None:
+                    ergebnis.update(
+                        self._startseite_stand(session, raw_input_id, current_user)
+                    )
+                return ergebnis
         except Exception as e:
             logger.error(
                 f"Fehler beim Lesen eines Einwurfs: {type(e).__name__}", exc_info=True
             )
             raise
+
+    def startseite_sperrgrund(
+        self, raw_input_id: uuid.UUID, user_id: str
+    ) -> Optional[str]:
+        """Der Sperrgrund am Satz dieser Person zu diesem Einwurf; None ohne Sperre."""
+        with self.db.get_session() as session:
+            return self._startseite_stand(session, raw_input_id, user_id)[
+                "own_startseite_gesperrt"
+            ]
+
+    @staticmethod
+    def _startseite_stand(
+        session, raw_input_id: uuid.UUID, user_id: str
+    ) -> Dict[str, Any]:
+        """
+        Satz-Feed, nur fuer die Autorin selbst: der Sperrgrund, wenn ein Admin ihren Satz
+        aus dem Feed genommen hat (Art. 17 DSA), und ob ihr Satz gerade gemeldet ist.
+        """
+        grund = (
+            session.query(StartseiteSperre.grund)
+            .filter(
+                StartseiteSperre.raw_input_id == raw_input_id,
+                StartseiteSperre.user_id == user_id,
+            )
+            .scalar()
+        )
+        gemeldet = (
+            session.query(ContentReport.id)
+            .join(Satz, ContentReport.content_id == Satz.id)
+            .filter(
+                Satz.raw_input_id == raw_input_id,
+                Satz.user_id == user_id,
+                ContentReport.content_type == MELDE_TYP,
+                ContentReport.status == "pending",
+            )
+            .first()
+            is not None
+        )
+        return {
+            "own_startseite_gesperrt": grund,
+            "own_startseite_gemeldet": gemeldet,
+        }
 
     def zu_beitrag(
         self,
@@ -598,6 +651,13 @@ class EinwurfRepository:
                 return Freigabe.GESPERRT
             if zeile.sentence != satz:
                 return Freigabe.ANDERER_TEXT
+            hinweis = (
+                session.query(Einwurf.content)
+                .filter(Einwurf.id == raw_input_id)
+                .scalar()
+            )
+            if uebernimmt_hinweis(zeile.sentence, hinweis):
+                return Freigabe.AUS_DEM_HINWEIS
             zeile.startseite_freigabe_am = func.now()
             zeile.startseite_wortlaut = wortlaut
             session.commit()
@@ -620,11 +680,12 @@ class EinwurfRepository:
             session.commit()
         return bool(geaendert)
 
-    def startseite_sperren(self, satz_id: uuid.UUID) -> Optional[str]:
+    def startseite_sperren(self, satz_id: uuid.UUID, grund: str) -> Optional[str]:
         """
         "Aus dem Feed nehmen" (Admin): Freigabe aufheben und den Satz dieser Person zu
         diesem Einwurf fuer die Startseite sperren (StartseiteSperre), auch ohne
-        Meldung. Gibt den Text des Satzes zurueck, None ohne Satz.
+        Meldung, mit dem Sperrgrund, den die Autorin am Satz sieht. Ist er schon
+        gesperrt, gilt der neue Grund. Gibt den Text des Satzes zurueck, None ohne Satz.
         """
         with self.db.get_session() as session:
             zeile = session.query(Satz).filter(Satz.id == satz_id).first()
@@ -633,10 +694,14 @@ class EinwurfRepository:
             text_ = zeile.sentence
             zeile.startseite_freigabe_am = None
             zeile.startseite_wortlaut = None
+            einfuegen = insert(StartseiteSperre).values(
+                raw_input_id=zeile.raw_input_id, user_id=zeile.user_id, grund=grund
+            )
             session.execute(
-                insert(StartseiteSperre)
-                .values(raw_input_id=zeile.raw_input_id, user_id=zeile.user_id)
-                .on_conflict_do_nothing()
+                einfuegen.on_conflict_do_update(
+                    index_elements=["raw_input_id", "user_id"],
+                    set_={"grund": einfuegen.excluded.grund},
+                )
             )
             session.commit()
         return text_
@@ -703,6 +768,7 @@ class EinwurfRepository:
                     Satz.user_id,
                     Satz.startseite_freigabe_am,
                     Einwurf.url,
+                    Einwurf.content,
                 )
                 .join(Einwurf, Einwurf.id == Satz.raw_input_id)
                 .filter(
@@ -728,6 +794,7 @@ class EinwurfRepository:
                 freigegeben_am=z.startseite_freigabe_am,
                 url=z.url,
                 themen=_themen_sortiert(themen.get(z.raw_input_id, [])),
+                hinweis=z.content,
             )
             for z in zeilen
         ]

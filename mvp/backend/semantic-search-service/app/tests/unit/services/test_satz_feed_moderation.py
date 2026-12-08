@@ -44,9 +44,16 @@ async def test_aus_dem_feed_nehmen_sperrt_und_bearbeitet_alle_meldungen():
 
     report_repo.update_reports_by_content_id.side_effect = melder
 
-    assert await service.satz_aus_dem_feed_nehmen(SATZ_ID, "admin-1") is True
+    assert (
+        await service.satz_aus_dem_feed_nehmen(
+            SATZ_ID, "admin-1", "personendaten_dritter"
+        )
+        is True
+    )
 
-    einwuerfe.startseite_sperren.assert_called_once_with(uuid.UUID(SATZ_ID))
+    einwuerfe.startseite_sperren.assert_called_once_with(
+        uuid.UUID(SATZ_ID), "personendaten_dritter"
+    )
 
     aufruf = report_repo.update_reports_by_content_id.call_args.kwargs
     assert aufruf["content_id"] == uuid.UUID(SATZ_ID)
@@ -63,7 +70,12 @@ async def test_aus_dem_feed_ohne_meldung_sperrt_ohne_mail():
     report_repo.update_reports_by_content_id.return_value = 0
     service._entscheidung_mitteilen = AsyncMock()
 
-    assert await service.satz_aus_dem_feed_nehmen(SATZ_ID, "admin-1") is True
+    assert (
+        await service.satz_aus_dem_feed_nehmen(
+            SATZ_ID, "admin-1", "personendaten_dritter"
+        )
+        is True
+    )
 
     einwuerfe.startseite_sperren.assert_called_once()
     service._entscheidung_mitteilen.assert_not_called()
@@ -72,7 +84,12 @@ async def test_aus_dem_feed_ohne_meldung_sperrt_ohne_mail():
 async def test_aus_dem_feed_ohne_satz_false():
     service, report_repo, _, _ = _service(text=None)
 
-    assert await service.satz_aus_dem_feed_nehmen(SATZ_ID, "admin-1") is False
+    assert (
+        await service.satz_aus_dem_feed_nehmen(
+            SATZ_ID, "admin-1", "personendaten_dritter"
+        )
+        is False
+    )
     report_repo.update_reports_by_content_id.assert_not_called()
 
 
@@ -97,3 +114,14 @@ async def test_satz_existiert_nur_freigegebene():
     assert await service.satz_existiert("keine-uuid") is False
     service, _, _, _ = _service(text=None)
     assert await service.satz_existiert(SATZ_ID) is False
+
+
+async def test_aus_dem_feed_nur_mit_bekanntem_grund():
+    """Der Grund geht an die Autorin (Art. 17 DSA): ohne gueltigen keine Sperre."""
+    from services.moderation_service import SperreUngueltig
+
+    service, _, _, einwuerfe = _service()
+
+    with pytest.raises(SperreUngueltig):
+        await service.satz_aus_dem_feed_nehmen(SATZ_ID, "admin-1", "erfunden")
+    einwuerfe.startseite_sperren.assert_not_called()

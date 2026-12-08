@@ -208,7 +208,9 @@ def test_admin_sperre_haelt_auch_einen_neu_geschriebenen_satz_heraus(
     freigeben(repository, einwurf)
 
     assert (
-        repository.startseite_sperren(_satz_id(datenbank, einwurf, "alice"))
+        repository.startseite_sperren(
+            _satz_id(datenbank, einwurf, "alice"), "personendaten_dritter"
+        )
         == "Ein heikler Satz"
     )
     assert repository.feed_kandidaten(*_fenster()) == []
@@ -226,7 +228,7 @@ def test_admin_sperre_haelt_auch_einen_neu_geschriebenen_satz_heraus(
 
 
 def test_sperre_ohne_satz(datenbank, repository):  # noqa: F811
-    assert repository.startseite_sperren(uuid.uuid4()) is None
+    assert repository.startseite_sperren(uuid.uuid4(), "rechtswidrig") is None
     assert _sperren(datenbank) == []
 
 
@@ -268,7 +270,7 @@ def test_loeschauftrag_hebt_freigabe_und_sperre_auf(
     freigeben(repository, fremd)
     anderer = _einwurf(datenbank)
     repository.satz_speichern(anderer, "alice", "Gesperrter Satz")
-    repository.startseite_sperren(_satz_id(datenbank, anderer, "alice"))
+    repository.startseite_sperren(_satz_id(datenbank, anderer, "alice"), "rechtswidrig")
     with datenbank.get_session() as s:
         s.add(User(user_id="alice", anzeigename="Anna B."))
     auftraege = LoeschauftragRepository(datenbank)
@@ -293,7 +295,7 @@ def test_loeschkommando_hebt_freigabe_und_sperre_auf(
     freigeben(repository, fremd)
     anderer = _einwurf(datenbank)
     repository.satz_speichern(anderer, "alice", "Gesperrter Satz")
-    repository.startseite_sperren(_satz_id(datenbank, anderer, "alice"))
+    repository.startseite_sperren(_satz_id(datenbank, anderer, "alice"), "rechtswidrig")
 
     _loeschen(datenbank, "alice")
 
@@ -303,3 +305,63 @@ def test_loeschkommando_hebt_freigabe_und_sperre_auf(
         )
         assert s.query(Satz).filter(Satz.user_id == "alice").count() == 0
     assert _sperren(datenbank) == []
+
+
+def test_satz_aus_dem_hinweis_nicht_freigebbar_und_nie_im_feed(
+    datenbank, repository  # noqa: F811
+):
+    """Jura 08.12.2026 MUSS: unveraenderter Vorschlag aus dem Hinweis."""
+    einwurf = _einwurf(datenbank)  # Hinweis "Fund mit Name"
+    repository.satz_speichern(einwurf, "alice", "Fund mit Name.")
+
+    assert freigeben(repository, einwurf) is Freigabe.AUS_DEM_HINWEIS
+    assert _freigabe(datenbank, einwurf) == (None, None)
+
+    # Auch eine Freigabe von vorher (Hinweis spaeter gleich) erscheint nicht
+    with datenbank.get_session() as s:
+        s.query(Satz).filter(Satz.raw_input_id == einwurf).update(
+            {
+                "startseite_freigabe_am": datetime.now(timezone.utc),
+                "startseite_wortlaut": WORTLAUT,
+            }
+        )
+    [kandidat] = repository.feed_kandidaten(*_fenster())
+    assert kandidat.hinweis == "Fund mit Name"
+
+
+def test_autorin_sieht_sperrgrund_und_meldung(datenbank, repository):  # noqa: F811
+    """Art. 17 DSA: Grund am eigenen Satz; fremde sehen davon nichts."""
+    einwurf = _einwurf(datenbank)
+    repository.satz_speichern(einwurf, "alice", "Ein eigener Satz")
+    freigeben(repository, einwurf)
+    with datenbank.get_session() as s:
+        s.add(
+            ContentReport(
+                content_id=_satz_id(datenbank, einwurf, "alice"),
+                content_type=MELDE_TYP,
+                reported_by_session_id="besuch",
+                reason="spam",
+                status="pending",
+            )
+        )
+
+    stand = repository.get_by_id(einwurf, "alice")
+    assert (stand["own_startseite_gemeldet"], stand["own_startseite_gesperrt"]) == (
+        True,
+        None,
+    )
+
+    repository.startseite_sperren(
+        _satz_id(datenbank, einwurf, "alice"), "personendaten_dritter"
+    )
+
+    assert (
+        repository.get_by_id(einwurf, "alice")["own_startseite_gesperrt"]
+        == "personendaten_dritter"
+    )
+    assert repository.startseite_sperrgrund(einwurf, "alice") == "personendaten_dritter"
+    fremd = repository.get_by_id(einwurf, "bob")
+    assert (fremd["own_startseite_gesperrt"], fremd["own_startseite_gemeldet"]) == (
+        None,
+        False,
+    )

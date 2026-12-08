@@ -1097,10 +1097,13 @@ aus 8.3.
   Angemeldete mit Anzeigenamen.
 - **Risiko:** R11.
 - **Maßnahmen:** Wartezeit vor dem Erscheinen (Admin-Einstellung `satz_feed_wartezeit_stunden`,
-  Standard 24), in der Admins alle freigegebenen Sätze in der Moderation sehen; Filter gegen @,
+  Standard 24, der Server lehnt weniger ab), in der Admins alle freigegebenen Sätze in der
+  Moderation sehen; kein Satz, der den Hinweis des Einwurfs übernimmt (gleich, ihn enthaltend oder
+  ein Stück aus ihm: den Hinweis deckt die Einwilligung der Autorin nicht); Filter gegen @,
   Links, Domains, Mail-Adressen und lange Ziffernfolgen; „Melden“ an jedem Satz (DSA Art. 16), ein
   offen oder bearbeitet gemeldeter Satz verschwindet; Admins nehmen Sätze dauerhaft heraus, auch
-  ohne Meldung und auch neu geschriebene; freigegeben wird nur der Text, den die Autorin über dem
+  ohne Meldung und auch neu geschriebene, mit einem Grund, den die Autorin am Satz mit ihren
+  Rechtsbehelfen liest (Art. 17 DSA); freigegeben wird nur der Text, den die Autorin über dem
   Knopf gesehen hat; höchstens ein Satz je Einwurf (der zuerst freigegebene), höchstens sechs
   zugleich; ändern nimmt die Freigabe zurück; „Von der Startseite nehmen“ jederzeit; ohne
   zählende Art.-9-Einwilligung der Autorin kein Satz; verworfene Einwürfe nicht.
@@ -1128,7 +1131,7 @@ empfiehlt sie schon vor dem Einschalten der Punkte.
 | R8 | **Rückschluss auf einzelne Stimmen** über kleine Zähler oder die Güte (V5) | M5: Summen und Stimmenanteil der Güte erst ab drei verschiedenen Stimmenden, darunter keine Zahl in der Antwort; ohne Startkonten und eigene Stimme; Gewicht der Stimmen gedeckelt (#427) | geringes Risiko |
 | R9 | **Widerruf ohne volle Folgen**: Beiträge, Einwürfe, Sätze (und ohne #658 auch Stimmen) bleiben nach dem Widerruf der Art.-9-Einwilligung mit Kennung und Anzeigenamen (V2) | R9a (#658, gebaut): Stimmen werden beim Widerruf gelöscht; R9b (#661, gebaut als Löschauftrag): ein Admin anonymisiert Beiträge, Einwürfe und Sätze wie bei der Kontolöschung binnen sieben Tagen (V2) | Risiko; geringes Risiko, wenn der Ablauf ohne Admin läuft |
 | R10 | **Teamzugehörigkeit** (V23, nicht im Betrieb): Zuordnung Person – Gruppe – Ort | eigene Einwilligung vor dem Speichern, keine Kennung der Einladung, nur selbst sichtbar, Admins nur Zahlen, Schalter aus; öffentliche Anzeige erst nach Frage 8; Team-Summe: von der Einwilligung team-2026-11-25 umfasst, nicht eingeschaltet; nur Teammitglieder, ab 5, gerundet, abgeschlossene Wochen. | Risiko, hinnehmbar, solange nur selbst sichtbar |
-| R11 | **Feed**: Sätze ohne Namen öffentlich auf der Startseite (V33, nicht im Betrieb); Angemeldete sehen denselben Satz im Fangkorb mit Namen, ein Satz kann die Aussage Dritter fast wörtlich wiedergeben und ist über Suchmaschinen auffindbar | Einwilligung je Satz mit Erklärung in Ich-Form, Standard aus, Widerruf mit einem Klick; nur Satz, Thema, Netzwerk als Wort, grobes Alter; Wartezeit vor dem Erscheinen, Filter für @ und Adressen, Melden, Admins nehmen heraus, höchstens sieben Tage; Widerspruch Dritter über die Kontaktadresse | Risiko; Namen Dritter erkennt kein Filter, dafür Wartezeit und Moderation |
+| R11 | **Feed**: Sätze ohne Namen öffentlich auf der Startseite (V33, nicht im Betrieb); Angemeldete sehen denselben Satz im Fangkorb mit Namen, ein Satz kann die Aussage Dritter fast wörtlich wiedergeben und ist über Suchmaschinen auffindbar | Einwilligung je Satz mit Erklärung in Ich-Form, Standard aus, Widerruf mit einem Klick; nur Satz, Thema, Netzwerk als Wort, grobes Alter; Wartezeit vor dem Erscheinen, Filter für @ und Adressen, Melden, Admins nehmen heraus, höchstens sieben Tage; Dritte: Satz in der DSE mit Grundlage (Art. 6 Abs. 1 lit. f, Art. 9 Abs. 2 lit. e) und Widerspruch als eigener Absatz (Art. 21), kein Satz aus dem Hinweis des Einwurfs | Risiko; Namen Dritter erkennt kein Filter, dafür Wartezeit und Moderation |
 
 ### 8.4 Risikomethode und Einstufung (DSK-Kurzpapier Nr. 18)
 

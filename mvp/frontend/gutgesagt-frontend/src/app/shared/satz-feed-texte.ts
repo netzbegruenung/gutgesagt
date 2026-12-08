@@ -25,6 +25,44 @@ export const STARTSEITE_ZURUECK_KNOPF = 'Von der Startseite nehmen';
 export const STARTSEITE_FREIGEGEBEN =
   'Freigegeben: Nach einer Wartezeit steht dein Satz ohne deinen Namen auf der Startseite. Änderst du ihn, verschwindet er dort, bis du ihn neu freigibst.';
 
+/** Steht statt „Freigegeben …“, solange eine Meldung zum Satz offen ist (Jura 08.12.2026, SOLL). */
+export const STARTSEITE_GEMELDET = 'Gemeldet, wird geprüft.';
+
+/** Statt des Knopfs, wenn der Satz den Hinweis des Einwurfs übernimmt (Jura 08.12.2026, MUSS). */
+export const STARTSEITE_AUS_DEM_HINWEIS =
+  'Dieser Satz übernimmt den Hinweis des Einwurfs. Formuliere ihn mit eigenen Worten, dann kannst du ihn für die Startseite freigeben.';
+
+/**
+ * Am Satz, wenn die Moderation ihn von der Startseite genommen hat (Art. 17 DSA, Jura
+ * 08.12.2026): Grund und Rechtsbehelfe. Davor steht der Grund, danach die Kontaktadresse.
+ */
+export const STARTSEITE_GESPERRT_VOR = 'Die Moderation hat diesen Satz von der Startseite genommen: ';
+export const STARTSEITE_GESPERRT_NACH = '. Nicht einverstanden? Schreib an ';
+export const STARTSEITE_GESPERRT_ENDE = '; du kannst dich auch an eine Streitbeilegungsstelle oder ein Gericht wenden.';
+
+/**
+ * Ob der Satz den Hinweis des Einwurfs übernimmt: ohne Links, Satzzeichen und
+ * Groß-/Kleinschreibung gleich, ihn enthaltend oder ein Stück aus ihm. Gleich im Backend
+ * (domain/satz_feed.py, ``uebernimmt_hinweis``), das solche Sätze nie zeigt.
+ */
+export function uebernimmtHinweis(satz: string | null | undefined, hinweis: string | null | undefined): boolean {
+  const normal = (text: string | null | undefined) =>
+    (text ?? '')
+      .replace(/https?:\/\/\S+/gi, ' ')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .toLowerCase()
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .join(' ');
+  const s = normal(satz);
+  const h = normal(hinweis);
+  if (!s || !h) {
+    return false;
+  }
+  return ` ${h} `.includes(` ${s} `) || ` ${s} `.includes(` ${h} `);
+}
+
 /** Grobes Alter eines Satzes im Feed: „heute“, „gestern“, „vor 3 Tagen“. */
 export function alterText(tage: number): string {
   if (tage <= 0) {

@@ -285,7 +285,11 @@ def spuren(datenbank, einwuerfe):
             )
         )
         # Satz-Feed: ein Admin hat den Satz der Person aus dem Feed genommen.
-        s.add(StartseiteSperre(raw_input_id=einwuerfe.fremd, user_id=PERSON))
+        s.add(
+            StartseiteSperre(
+                raw_input_id=einwuerfe.fremd, user_id=PERSON, grund="rechtswidrig"
+            )
+        )
         # Ein gemerkter Beitrag (#758).
         s.add(
             MerklisteZeile(

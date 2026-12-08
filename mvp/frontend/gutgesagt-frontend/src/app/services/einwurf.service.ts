@@ -123,6 +123,10 @@ export interface Einwurf {
   own_draft?: string | null;
   /** Satz-Feed: der eigene Satz ist für die Startseite freigegeben; fehlt bei älteren Antworten. */
   own_startseite?: boolean;
+  /** Satz-Feed, nur die Autorin: Sperrgrund, wenn die Moderation den Satz von der Startseite genommen hat. */
+  own_startseite_gesperrt?: string | null;
+  /** Satz-Feed, nur die Autorin: Eine Meldung zum Satz ist offen. */
+  own_startseite_gemeldet?: boolean;
   /** Erste Verknuepfung mit einem Beitrag, falls ausformuliert. */
   processed_content_id?: string | null;
   /** Nur fuer Admins. */

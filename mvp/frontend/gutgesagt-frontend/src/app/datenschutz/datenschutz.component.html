@@ -1237,14 +1237,12 @@
         zeigt grobe Wochenzahlen und einzelne Sätze, bei denen die Person, die sie gespeichert hat,
         ‚Ja, ohne Namen auf die Startseite‘ gewählt hat: nur den Satz, sein Thema, das Netzwerk und
         wie alt er ungefähr ist, ohne Namen, Link oder Einwurf. Lesen können ihn alle im Internet,
-        auch Suchmaschinen. Die Startseite zeigt einen Satz höchstens sieben Tage. Grundlage ist
+        auch Suchmaschinen. Die Startseite zeigt einen Satz nach jeder Freigabe höchstens sieben
+        Tage. Grundlage ist
         deine Einwilligung für diesen Satz (Artikel 9 Absatz 2 Buchstabe a DSGVO). Du nimmst ihn
         mit ‚Von der Startseite nehmen‘ jederzeit wieder herunter; Kopien oder Suchtreffer, die
         bis dahin entstanden sind, erreicht das nicht. Änderst du den Satz, verschwindet er von
-        der Startseite, bis du ihn neu freigibst. Gibt ein solcher Satz die Aussage eines anderen
-        Menschen wieder und möchte dieser das nicht, schreib an
-        <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>; wir nehmen den Satz dann
-        herunter.</span></ng-container>
+        der Startseite, bis du ihn neu freigibst.</span></ng-container>
         Sichtbar ist {{ satzFeed() ? 'im Fangkorb' : 'dort' }} der
         ganze Einwurf: Link, Hinweis und der Anzeigename der einwerfenden Person sowie die
         Sätze, die beim Destillieren dazu entstehen, jeweils mit dem Anzeigenamen der Person,
@@ -1258,6 +1256,18 @@
         Einwürfe enthalten häufig Angaben über <strong>andere Menschen</strong> — etwa einen
         Link auf einen fremden Beitrag oder ein fremdes Profil. Bitte wirf nur ein, was du
         auch weitergeben darfst.
+      </p>
+      <!-- Satz-Feed: Dritte (Jura-Akte 08.12.2026, Diff-Prüfung, Fachfrage 3); der Widerspruch
+           steht getrennt als eigener Absatz (Art. 21 Abs. 4 DSGVO) -->
+      <p *ngIf="satzFeed()" data-testid="dse-satz-feed-dritte">
+        Greift ein Satz die öffentliche Aussage eines anderen Menschen auf, zeigen wir weder
+        Namen noch Link noch Zitat. Grundlage ist unser berechtigtes Interesse, auf öffentliche
+        Aussagen zu antworten (Art. 6 Abs. 1 lit. f DSGVO), bei politischen Aussagen zusätzlich,
+        dass sie selbst öffentlich gemacht wurden (Art. 9 Abs. 2 lit. e DSGVO).
+      </p>
+      <p *ngIf="satzFeed()" data-testid="dse-satz-feed-widerspruch">
+        <strong>Du kannst widersprechen (Art. 21 DSGVO):</strong> schreib an
+        <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>, wir nehmen den Satz herunter.
       </p>
       <p>
         <strong>Zweck:</strong> Material sammeln, aus dem später Beiträge entstehen.<br>

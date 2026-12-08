@@ -12,7 +12,8 @@
 -- Vorhandene Saetze behalten NULL: Bestand ist nie freigegeben.
 --
 -- startseite_sperren: "Aus dem Feed nehmen" durch einen Admin, je Einwurf und Person,
--- damit ein geleerter und neu geschriebener Satz (neue ID) gesperrt bleibt.
+-- damit ein geleerter und neu geschriebener Satz (neue ID) gesperrt bleibt; mit dem
+-- Sperrgrund, den die Autorin am Satz sieht (Art. 17 DSA).
 --
 -- Anwenden: siehe README.md in diesem Verzeichnis.
 
@@ -28,6 +29,7 @@ CREATE TABLE IF NOT EXISTS startseite_sperren (
   raw_input_id UUID NOT NULL REFERENCES raw_inputs (id) ON DELETE CASCADE,
   user_id VARCHAR(255) NOT NULL,
   gesperrt_am TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+  grund VARCHAR(40) NOT NULL,
   PRIMARY KEY (raw_input_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS idx_startseite_sperren_user_id ON startseite_sperren (user_id);
