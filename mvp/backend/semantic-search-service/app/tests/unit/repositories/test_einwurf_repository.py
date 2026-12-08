@@ -60,6 +60,7 @@ def _satz(user_id, sentence, einwurf=None):
         user_id=user_id,
         sentence=sentence,
         updated_at=AM,
+        startseite_freigabe_am=None,
     )
 
 

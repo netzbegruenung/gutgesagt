@@ -295,6 +295,7 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/usage/users/me/gepostet` | after a copy, once per signed-in person until reload | `angeboten: false`; consent checked (403) only while on |
 | `GET /api/v1/content/recent` | start page, „Frisch aus der Community“ (everyone, every 5 min and after own actions; all four types, references loaded only for the entries shown) | `results: []`, the section shows its start; a failing type (post, image) is left out, not the whole list |
 | `GET /api/v1/content/recent/fangkorb` | start page, „Fangkorb diese Woche“ (everyone, every 5 min and after own actions) | `gefangen.art: "keine"`, no box; only rough numbers, under the public prefix `/api/v1/content/recent` |
+| `GET /api/v1/content/recent/fangkorb/saetze` | start page, Satz-Feed inside „Fangkorb diese Woche“ (everyone, every 5 min and after own actions, only while `satz_feed` is not surely off) | `aktiv: false`, `saetze: []` without touching the database |
 | `POST /api/v1/voting/votes/batch` | cards whose list sends no `user_vote` (Frisch aus der Community, Oft genutzt, Varianten, Konter-Probe), one request per list, signed in only | `{}`; also without a session (BFF lets the path through anonymously) |
 | `POST /api/v1/ankunft` | app start with `?k=<word>`, once per page load, only while `k_ankuenfte` is not surely off | `gezaehlt: false` (switch off or word not on the allow list); 429 above the throttle |
 
@@ -452,6 +453,17 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   semantic service to arbitrary hosts; only http/https, every resolved address must be global,
   also after redirects, IPv4 embedded in IPv6 included (`utils/sicherer_abruf.py`). No proxy
   from the environment is used. Switched off, the hourly task empties the table once.
+- `SEMANTIC_SEARCH_SATZ_FEED_AKTIV` - upper bound of the Schalter `satz_feed` (default `false`
+  until the legal review of the diff, Jura file 08.12.2026). On, the Destillieren view shows under
+  one's own Satz the button „Ja, ohne Namen auf die Startseite“ with the declaration text above it
+  (`PUT`/`DELETE /api/v1/rawinput/{id}/draft/startseite`, columns `startseite_freigabe_am` and
+  `startseite_wortlaut` on `raw_input_drafts`; changing the Satz clears both), and
+  `GET /api/v1/content/recent/fangkorb/saetze` returns released sentences after the waiting time
+  (admin setting `satz_feed_wartezeit_stunden`, default 24) for at most seven days: Satz, Themen,
+  network as a word, age in days; one per Einwurf, at most six (`domain/satz_feed.py`). Reports
+  use `content_type` `feed_satz` with the Satz id; a pending or reviewed report hides the Satz,
+  `PUT /api/v1/moderation/feed-satz/{id}/aus-dem-feed` (admins) marks all its reports reviewed.
+  Withdrawing is always possible, also while off.
 - `SEMANTIC_SEARCH_MERKLISTE_AKTIV` - upper bound of the Schalter `merkliste` (#758, default
   `false` until a consent wording, a DSFA section and a privacy policy paragraph name it);
   takes effect only when an admin switches it on too. Then signed-in persons with the Art. 9
@@ -629,8 +641,9 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
 
 #### Schalter nach dem Umbau (27.11.2026)
 
-Since the switch-over before v1.0.0 there are 4 packages and 10 single switches (7 at the
-switch-over, then `team_live` 28.11.2026, `sortierrunde` 01.12.2026 and `gegenlesen_ton`, #897)
+Since the switch-over before v1.0.0 there are 4 packages and 11 single switches (7 at the
+switch-over, then `team_live` 28.11.2026, `sortierrunde` 01.12.2026, `gegenlesen_ton`, #897, and
+`satz_feed` 08.12.2026)
 (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an upper
 bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry); the admin page shows two groups, "Pakete" and "Einzelschalter". A package
@@ -665,6 +678,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `k_ankuenfte` | single | – | – | waiting (§ 25 TDDDG) |
 | `sortierrunde` | single | – | – (no points; points need a new Spielgefühl wording) | cleared (Jura short check 01.12.2026, DSE sentence behind the switch) |
 | `gegenlesen_ton` | single, not public | – | – (two Gegenlesen rules on tone, #897; changes the Güte of every card at once) | no legal question (reads title and text only, stores nothing) |
+| `satz_feed` | single | – (Satz-Feed: sentences their author released, without name on the start page; waiting time in the admin setting `satz_feed_wartezeit_stunden`, default 24) | waiting (Jura file 08.12.2026: legal review of the diff before switching on) |
 | `feedback_gestoert` | basic, emergency off | – | ends 31.12.2026 by date check; deletion run independent | – |
 | `gepostet_ohne_konto` | basic, emergency off | – | – | – |
 | `null_treffer_anzahl` | basic, emergency off | – | shown only from N ≥ 3 and only for Aussagen visible to everyone | – |

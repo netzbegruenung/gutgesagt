@@ -1,4 +1,5 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { SATZ_MELDE_TYP } from '../../shared/satz-feed-texte';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -696,6 +697,24 @@ export class ContentModerationComponent implements OnInit {
     });
   }
 
+  /** Ein gemeldeter Satz aus dem Satz-Feed der Startseite (content_type "feed_satz"). */
+  istFeedSatz(report: ContentReport): boolean {
+    return report.content_type === SATZ_MELDE_TYP;
+  }
+
+  /** Satz-Feed: den Satz dauerhaft von der Startseite nehmen; im Fangkorb bleibt er. */
+  satzAusDemFeed(report: ContentReport) {
+    if (this.erledigtMelden(report)) return;
+    this.generation++;
+    this.moderationService.satzAusDemFeed(report.content_id).subscribe({
+      next: () => {
+        this.snackBar.open('Satz von der Startseite genommen', 'OK', { duration: 3000 });
+        this.nachAktion();
+      },
+      error: () => this.snackBar.open('Fehler beim Herausnehmen des Satzes', 'OK', { duration: 5000 }),
+    });
+  }
+
   /** Eine gemeldete Aussage (content_type "statement"): Sie laesst sich endgueltig entfernen. */
   istAussage(report: ContentReport): boolean {
     return report.content_type === 'statement';
@@ -792,7 +811,7 @@ export class ContentModerationComponent implements OnInit {
   }
 
   getContentTypeLabel(type: string): string {
-    return typLabel(type);
+    return type === SATZ_MELDE_TYP ? 'Satz auf der Startseite' : typLabel(type);
   }
 
   /** Datum als Tag (mit Komma) und Uhrzeit, damit die Tabelle nur zwischen beiden umbricht. */

@@ -1076,6 +1076,32 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
 Keine der Verarbeitungen V24 bis V27 und V32 braucht eine Einwilligung oder hebt ein Risiko
 aus 8.3.
 
+#### V33 Satz-Feed auf der Startseite (Entwurf 08.12.2026; Schalter `satz_feed` aus)
+
+- **Zweck:** Die Startseite zeigt, woran die Community arbeitet: einzelne Sätze aus dem Fangkorb
+  ohne Namen (GLOSSARY.md „Satz-Feed“, Jura-Akte 08.12.2026).
+- **Rechtsgrundlage:** Art. 9 Abs. 2 lit. a, eine Einwilligung je Satz: Unter dem eigenen Satz
+  steht nur für die Autorin der Knopf „Ja, ohne Namen auf die Startseite“ mit der Erklärung in
+  Ich-Form darüber; Standard aus, keine Runde für alle, Bestand nur nach eigenem Klick.
+- **Daten:** am Satz Zeitpunkt der Freigabe und Kennung des Erklärungstexts
+  (`raw_input_drafts.startseite_freigabe_am`, `startseite_wortlaut`; die Kennung der Person steht
+  schon in `user_id`). Öffentlich nur Satz, Themen, Netzwerk als Wort und Alter in Tagen; kein
+  Name, keine Kennung einer Person, kein Link, Bild-Link oder Text aus dem Einwurf
+  (`ss/domain/satz_feed.py`). Die ID des Satzes geht für „Melden“ mit.
+- **Frist:** Ein Satz steht höchstens sieben Tage nach der Wartezeit auf der Startseite; die
+  Freigabe bleibt am Satz, bis die Autorin ihn ändert oder herunternimmt, und geht mit dem Satz
+  (LK wie V4).
+- **Empfänger:** alle im Internet, auch Suchmaschinen (nur der Satz); im Fangkorb weiter
+  Angemeldete mit Anzeigenamen.
+- **Risiko:** R11.
+- **Maßnahmen:** Wartezeit vor dem Erscheinen (Admin-Einstellung `satz_feed_wartezeit_stunden`,
+  Standard 24), Filter gegen @, Links, Domains, Mail-Adressen und lange Ziffernfolgen; „Melden“ an
+  jedem Satz (DSA Art. 16), ein offen oder bearbeitet gemeldeter Satz verschwindet; Admins nehmen
+  Sätze dauerhaft heraus; höchstens ein Satz je Einwurf (der zuerst freigegebene), höchstens sechs
+  zugleich; ändern nimmt die Freigabe zurück; „Von der Startseite nehmen“ jederzeit; ohne
+  zählende Art.-9-Einwilligung der Autorin kein Satz; verworfene Einwürfe nicht.
+- **Ergebnis:** Risiko (R11).
+
 #### Nicht gebaut
 
 Ranglisten, Quests, Level, Krone und Wochenthema (`docs/VISION.md:99-103`,
@@ -1098,6 +1124,7 @@ empfiehlt sie schon vor dem Einschalten der Punkte.
 | R8 | **Rückschluss auf einzelne Stimmen** über kleine Zähler oder die Güte (V5) | M5: Summen und Stimmenanteil der Güte erst ab drei verschiedenen Stimmenden, darunter keine Zahl in der Antwort; ohne Startkonten und eigene Stimme; Gewicht der Stimmen gedeckelt (#427) | geringes Risiko |
 | R9 | **Widerruf ohne volle Folgen**: Beiträge, Einwürfe, Sätze (und ohne #658 auch Stimmen) bleiben nach dem Widerruf der Art.-9-Einwilligung mit Kennung und Anzeigenamen (V2) | R9a (#658, gebaut): Stimmen werden beim Widerruf gelöscht; R9b (#661, gebaut als Löschauftrag): ein Admin anonymisiert Beiträge, Einwürfe und Sätze wie bei der Kontolöschung binnen sieben Tagen (V2) | Risiko; geringes Risiko, wenn der Ablauf ohne Admin läuft |
 | R10 | **Teamzugehörigkeit** (V23, nicht im Betrieb): Zuordnung Person – Gruppe – Ort | eigene Einwilligung vor dem Speichern, keine Kennung der Einladung, nur selbst sichtbar, Admins nur Zahlen, Schalter aus; öffentliche Anzeige erst nach Frage 8; Team-Summe: von der Einwilligung team-2026-11-25 umfasst, nicht eingeschaltet; nur Teammitglieder, ab 5, gerundet, abgeschlossene Wochen. | Risiko, hinnehmbar, solange nur selbst sichtbar |
+| R11 | **Feed**: Sätze ohne Namen öffentlich auf der Startseite (V33, nicht im Betrieb); Angemeldete sehen denselben Satz im Fangkorb mit Namen, ein Satz kann die Aussage Dritter fast wörtlich wiedergeben und ist über Suchmaschinen auffindbar | Einwilligung je Satz mit Erklärung in Ich-Form, Standard aus, Widerruf mit einem Klick; nur Satz, Thema, Netzwerk als Wort, grobes Alter; Wartezeit vor dem Erscheinen, Filter für @ und Adressen, Melden, Admins nehmen heraus, höchstens sieben Tage; Widerspruch Dritter über die Kontaktadresse | Risiko; Namen Dritter erkennt kein Filter, dafür Wartezeit und Moderation |
 
 ### 8.4 Risikomethode und Einstufung (DSK-Kurzpapier Nr. 18)
 

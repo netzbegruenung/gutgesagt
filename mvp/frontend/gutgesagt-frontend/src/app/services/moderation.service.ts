@@ -101,6 +101,8 @@ export interface ContentReport {
   // Der gemeldete Beitrag, wie die Moderation ihn liest -- auch gesperrt.
   // null, wenn er nicht mehr existiert.
   content?: GemeldeterBeitrag | null;
+  /** Satz-Feed (content_type feed_satz): der gemeldete Satz; null, wenn es ihn nicht mehr gibt. */
+  satz?: string | null;
 }
 
 export interface GemeldeterBeitrag {
@@ -329,6 +331,11 @@ export class ModerationService {
    * Eine offene Meldung zu einem schon gesperrten Beitrag schließen: Sie steht danach auf
    * bearbeitet, die meldende Person bekommt die Mail „gesperrt“; keine neue Sperre.
    */
+  /** Satz-Feed: einen gemeldeten Satz dauerhaft von der Startseite nehmen (alle Meldungen bearbeitet). */
+  satzAusDemFeed(satzId: string): Observable<unknown> {
+    return this.http.put(`${this.baseUrl}/feed-satz/${encodeURIComponent(satzId)}/aus-dem-feed`, {});
+  }
+
   meldungSchliessen(reportId: string): Observable<unknown> {
     return this.http.put(`${this.baseUrl}/reports/${encodeURIComponent(reportId)}/schliessen`, {});
   }

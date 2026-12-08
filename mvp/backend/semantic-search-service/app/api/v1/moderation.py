@@ -27,6 +27,7 @@ from domain.models.meldung import (
     MelderSuche,
 )
 from domain.models.sperrgrund import Sperrgrund
+from domain.satz_feed import MELDE_TYP as SATZ_MELDE_TYP
 from services.moderation_service import (
     ModerationService,
     SchonGesperrt,
@@ -364,7 +365,12 @@ async def report_content(
         # Existenz pruefen, bevor irgendetwas angelegt wird. Vorher genuegte ein
         # gueltiges UUID-Format, sodass Meldungen zu nie existierenden Kennungen
         # im Posteingang landeten.
-        if not await moderation_service.content_exists(request.content_id):
+        # Ein Satz im Satz-Feed liegt nicht in Qdrant, sondern in PostgreSQL.
+        if request.content_type == SATZ_MELDE_TYP:
+            gibt_es = await moderation_service.satz_existiert(request.content_id)
+        else:
+            gibt_es = await moderation_service.content_exists(request.content_id)
+        if not gibt_es:
             raise HTTPException(status_code=404, detail="Content not found")
 
         logger.info(f"Content report received: {request.content_id} - {request.reason}")
@@ -775,6 +781,31 @@ async def meldung_schliessen(
     except Exception as e:
         logger.error(
             f"Error in meldung_schliessen endpoint: {type(e).__name__}", exc_info=True
+        )
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+
+# Admin Endpoint - Satz aus dem Satz-Feed nehmen
+@router.put("/feed-satz/{satz_id}/aus-dem-feed", response_model=DismissReportResponse)
+async def satz_aus_dem_feed(
+    satz_id: str,
+    admin_user: str = Depends(require_admin),
+    moderation_service: ModerationService = Depends(get_moderation_service),
+):
+    """
+    Einen Satz dauerhaft aus dem Satz-Feed der Startseite nehmen (nur Admins, Jura-Akte
+    08.12.2026 f). Alle Meldungen dazu stehen danach auf bearbeitet; im Fangkorb bleibt
+    der Satz.
+    """
+    try:
+        if not await moderation_service.satz_aus_dem_feed_nehmen(satz_id, admin_user):
+            raise HTTPException(status_code=404, detail="Satz not found")
+        return DismissReportResponse(success=True, message="Aus dem Feed genommen")
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(
+            f"Error in satz_aus_dem_feed endpoint: {type(e).__name__}", exc_info=True
         )
         raise HTTPException(status_code=500, detail="Internal server error")
 

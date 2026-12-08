@@ -510,11 +510,19 @@
         berechnen wir beim Aufruf aus den öffentlichen Beiträgen; dafür speichern wir nichts.
       </p>
       <!-- Fangkorb diese Woche (Wortlaut Jura 08.12.2026) -->
-      <p data-testid="dse-fangkorb-woche">
+      <p *ngIf="!satzFeed()" data-testid="dse-fangkorb-woche">
         Außerdem zeigt die Startseite auch ohne Anmeldung grob, wie viele Einwürfe in den letzten
         sieben Tagen in den Fangkorb kamen und wie viele davon noch auf eine Antwort warten, dazu
         Themen mit mindestens drei Einwürfen. Einzelne Einwürfe, Sätze, Links oder Namen
         erscheinen dort nicht; auch dafür speichern wir nichts.
+      </p>
+      <!-- Satz-Feed (Schalter satz_feed), Halbsatz der Jura-Akte 08.12.2026 -->
+      <p *ngIf="satzFeed()" data-testid="dse-fangkorb-woche-satz-feed">
+        Außerdem zeigt die Startseite auch ohne Anmeldung grob, wie viele Einwürfe in den letzten
+        sieben Tagen in den Fangkorb kamen und wie viele davon noch auf eine Antwort warten, dazu
+        Themen mit mindestens drei Einwürfen und einzelne Sätze (siehe „Einwürfe in den
+        Fangkorb“). Einzelne Einwürfe, Links oder Namen erscheinen dort nicht; für die Zahlen
+        speichern wir nichts.
       </p>
 
       <h3>Suchvorgänge</h3>
@@ -1221,8 +1229,23 @@
         <strong>Wer einen Einwurf gemacht hat, sehen alle Mitwirkenden</strong>, nicht nur du
         selbst und nicht nur die Administration: Der Fangkorb ist eine gemeinsame Liste, und
         in ihr steht bei jedem Einwurf dein Anzeigename (siehe „Beiträge, die du
-        einstellst"). Ohne Anmeldung ist der Fangkorb nicht erreichbar; die Startseite zeigt nur
-        grobe Wochenzahlen (siehe ‚Startseite‘). Sichtbar ist dort der
+        einstellst").
+        <ng-container *ngIf="!satzFeed()">Ohne Anmeldung ist der Fangkorb nicht erreichbar; die Startseite zeigt nur
+        grobe Wochenzahlen (siehe ‚Startseite‘).</ng-container>
+        <!-- Satz-Feed (Schalter satz_feed): Wortlaut der Jura-Akte 08.12.2026, Dauer sieben Tage -->
+        <ng-container *ngIf="satzFeed()"><span data-testid="dse-satz-feed">Ohne Anmeldung ist der Fangkorb nicht erreichbar. Die Startseite
+        zeigt grobe Wochenzahlen und einzelne Sätze, bei denen die Person, die sie gespeichert hat,
+        ‚Ja, ohne Namen auf die Startseite‘ gewählt hat: nur den Satz, sein Thema, das Netzwerk und
+        wie alt er ungefähr ist, ohne Namen, Link oder Einwurf. Lesen können ihn alle im Internet,
+        auch Suchmaschinen. Die Startseite zeigt einen Satz höchstens sieben Tage. Grundlage ist
+        deine Einwilligung für diesen Satz (Artikel 9 Absatz 2 Buchstabe a DSGVO). Du nimmst ihn
+        mit ‚Von der Startseite nehmen‘ jederzeit wieder herunter; Kopien oder Suchtreffer, die
+        bis dahin entstanden sind, erreicht das nicht. Änderst du den Satz, verschwindet er von
+        der Startseite, bis du ihn neu freigibst. Gibt ein solcher Satz die Aussage eines anderen
+        Menschen wieder und möchte dieser das nicht, schreib an
+        <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>; wir nehmen den Satz dann
+        herunter.</span></ng-container>
+        Sichtbar ist {{ satzFeed() ? 'im Fangkorb' : 'dort' }} der
         ganze Einwurf: Link, Hinweis und der Anzeigename der einwerfenden Person sowie die
         Sätze, die beim Destillieren dazu entstehen, jeweils mit dem Anzeigenamen der Person,
         die sie gespeichert hat. Ist aus einem Einwurf ein Beitrag entstanden, zeigt die Seite

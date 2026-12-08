@@ -3,7 +3,7 @@ import { FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatRadioModule } from '@angular/material/radio';
 import { firstValueFrom, Observable, of, Subject, throwError } from 'rxjs';
-import { debounceTime, map, takeUntil, tap } from 'rxjs/operators';
+import { debounceTime, map, switchMap, takeUntil, tap } from 'rxjs/operators';
 
 import { SHARED_IMPORTS } from '../shared/shared-imports';
 import {
@@ -51,6 +51,13 @@ import { einwilligungFehlt } from '../services/art9-einwilligung.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { satzVorschlagAusHinweis } from '../shared/vorschlag/vorschlag';
 import { VorschlagHinweisComponent } from '../shared/vorschlag/vorschlag-hinweis.component';
+import { FunktionenService } from '../services/funktionen.service';
+import {
+  STARTSEITE_ERKLAERUNG,
+  STARTSEITE_FREIGEGEBEN,
+  STARTSEITE_KNOPF,
+  STARTSEITE_ZURUECK_KNOPF,
+} from '../shared/satz-feed-texte';
 
 /** Wie lange nach dem letzten Tastendruck der Satz gespeichert wird. */
 export const AUTOSAVE_VERZOEGERUNG_MS = 1000;
@@ -111,6 +118,20 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   readonly satzLimit = SATZ_LIMIT;
   readonly typen = TYPEN;
   readonly consentHinweis = CONSENT_HINWEIS_SATZ;
+  /** Satz-Feed (Schalter satz_feed): Freigabe des eigenen Satzes für die Startseite. */
+  readonly satzFeedAn = inject(FunktionenService).an('satz_feed');
+  readonly startseiteErklaerung = STARTSEITE_ERKLAERUNG.text;
+  readonly startseiteKnopf = STARTSEITE_KNOPF;
+  readonly startseiteZurueckKnopf = STARTSEITE_ZURUECK_KNOPF;
+  readonly startseiteFreigegebenText = STARTSEITE_FREIGEGEBEN;
+  /**
+   * Der Satz, so wie er für die Startseite freigegeben ist; null ohne Freigabe. Der Server
+   * nimmt die Freigabe beim Speichern eines geänderten Satzes zurück, deshalb gilt sie hier
+   * nur, solange der gespeicherte Satz derselbe ist (startseiteFreigegeben).
+   */
+  private startseiteSatz: string | null = null;
+  /** Freigeben oder Herunternehmen läuft. */
+  startseiteArbeitet = false;
 
   satz = new FormControl('', {
     nonNullable: true,
@@ -472,8 +493,71 @@ export class DestillierenComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  /** Ob der eigene, gespeicherte Satz für die Startseite freigegeben ist. */
+  get startseiteFreigegeben(): boolean {
+    return this.startseiteSatz !== null && this.startseiteSatz === this.zuletztGespeichert;
+  }
+
+  /**
+   * Ob die Freigabe-Stelle unter dem eigenen Satz steht: Schalter an, eigener Satz im Feld
+   * (kein Vorschlag), mit Einwilligung. Fremde Sätze bekommen keinen Knopf.
+   */
+  get startseiteMoeglich(): boolean {
+    return (
+      this.satzFeedAn() &&
+      !!this.satz.value.trim() &&
+      !this.zeigtVorschlag &&
+      this.einwilligungZustand.wert !== 'fehlt'
+    );
+  }
+
+  /** „Ja, ohne Namen auf die Startseite“: erst speichern, dann freigeben. */
+  startseiteFreigeben(): void {
+    const einwurf = this.einwurf;
+    if (!einwurf || this.startseiteArbeitet) {
+      return;
+    }
+    this.startseiteArbeitet = true;
+    this.fehler = null;
+    this.speichernWennGeaendert()
+      .pipe(switchMap(() => this.einwurfService.startseiteFreigeben(einwurf.id)))
+      .subscribe({
+        next: () => {
+          this.startseiteSatz = this.zuletztGespeichert;
+          this.startseiteArbeitet = false;
+        },
+        error: (error) => {
+          this.logger.warn('Satz nicht freigegeben', error);
+          this.fehler = 'Das hat nicht geklappt. Versuch es bitte noch einmal.';
+          this.startseiteArbeitet = false;
+        },
+      });
+  }
+
+  /** „Von der Startseite nehmen“. */
+  startseiteZuruecknehmen(): void {
+    const einwurf = this.einwurf;
+    if (!einwurf || this.startseiteArbeitet) {
+      return;
+    }
+    this.startseiteArbeitet = true;
+    this.fehler = null;
+    this.einwurfService.startseiteZuruecknehmen(einwurf.id).subscribe({
+      next: () => {
+        this.startseiteSatz = null;
+        this.startseiteArbeitet = false;
+      },
+      error: (error) => {
+        this.logger.warn('Satz nicht heruntergenommen', error);
+        this.fehler = 'Das hat nicht geklappt. Versuch es bitte noch einmal.';
+        this.startseiteArbeitet = false;
+      },
+    });
+  }
+
   private laden(id: string | null): void {
     this.einwurf = null;
+    this.startseiteSatz = null;
     this.schritt = 'satz';
     this.gewaehlterSatz = null;
     this.typ = 'commentary';
@@ -500,6 +584,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
       next: (einwurf) => {
         this.einwurf = einwurf;
         this.zuletztGespeichert = einwurf.own_draft ?? '';
+        this.startseiteSatz = einwurf.own_startseite ? this.zuletztGespeichert : null;
         // Ohne eigenen Satz steht der Hinweis als Vorschlag im Feld (Vorbelegen).
         const vorschlag = this.zuletztGespeichert.trim() ? '' : satzVorschlagAusHinweis(einwurf.content, SATZ_LIMIT);
         this.satzVorschlag = vorschlag || null;

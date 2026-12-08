@@ -41,6 +41,7 @@ EINZEL_NAMEN = {
     "k_ankuenfte",
     "sortierrunde",
     "gegenlesen_ton",
+    "satz_feed",
 }
 HEIKEL = {
     "teams_oeffentlich",
@@ -48,6 +49,8 @@ HEIKEL = {
     "aufrufe_zaehlen",
     "danke_ohne_konto",
     "k_ankuenfte",
+    # Satz-Feed: aus, bis Jura den Diff geprueft hat (Akte 08.12.2026)
+    "satz_feed",
 }
 # Die 21 Basisfunktionen (Liste Sebastian/Jura 27.11.) und abzeichen_sichtbar sowie
 # die frueheren Teile der Pakete: kein Schalter mehr.
@@ -161,7 +164,7 @@ def test_obergrenze_von_haus_aus_aus(name):
 def test_rechtlich_freigegeben_und_wartet_auf_recht():
     """Go 27.11.: freigegeben sind Pakete, team_quests und muster_stimmen, seit der
     Jura-Akte 28.11. auch team_live, seit der Jura-Kurzpruefung 01.12. sortierrunde,
-    dazu gegenlesen_ton ohne Rechtsfrage (#897); nur die fuenf heiklen warten auf Recht.
+    dazu gegenlesen_ton ohne Rechtsfrage (#897); nur die sechs heiklen warten auf Recht.
     """
     dienst, _, _ = _dienst()
     stand = {s.name: s for s in dienst.stand(Settings())}

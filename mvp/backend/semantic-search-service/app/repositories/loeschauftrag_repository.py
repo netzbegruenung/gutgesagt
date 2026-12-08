@@ -268,7 +268,13 @@ class LoeschauftragRepository:
             for satz in saetze:
                 ersatz = _platzhalter()
                 session.execute(
-                    update(Satz).where(Satz.id == satz.id).values(user_id=ersatz)
+                    update(Satz).where(Satz.id == satz.id)
+                    # Satz-Feed: eine Freigabe fuer die Startseite endet mit dem Widerruf
+                    .values(
+                        user_id=ersatz,
+                        startseite_freigabe_am=None,
+                        startseite_wortlaut=None,
+                    )
                 )
                 session.add(User(user_id=ersatz, anzeigename=EHEMALIGE_PERSON_NAME))
                 session.execute(

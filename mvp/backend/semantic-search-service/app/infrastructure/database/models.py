@@ -961,9 +961,16 @@ class Satz(Base):
     updated_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    # Satz-Feed (domain/satz_feed.py): Freigabe der Autorin "Ja, ohne Namen auf die
+    # Startseite", Zeitpunkt und Kennung des Erklaerungstexts als Nachweis (Art. 7 Abs. 1
+    # DSGVO; die Nutzerkennung steht in user_id). NULL: nicht freigegeben. Aendern des
+    # Satzes oder "Von der Startseite nehmen" setzt beides auf NULL.
+    startseite_freigabe_am = Column(DateTime(timezone=True), nullable=True)
+    startseite_wortlaut = Column(String(64), nullable=True)
 
     __table_args__ = (
         Index("idx_raw_input_drafts_user_id", "user_id"),
+        Index("idx_raw_input_drafts_startseite", "startseite_freigabe_am"),
         # Genau ein Satz je Person und Einwurf - der Upsert haengt daran.
         Index(
             "idx_raw_input_drafts_unique",

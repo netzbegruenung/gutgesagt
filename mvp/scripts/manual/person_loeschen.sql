@@ -36,7 +36,9 @@ DELETE FROM raw_inputs       WHERE submitted_by        = :'uid';
 CREATE TEMP TABLE loeschung_saetze AS
 SELECT id, raw_input_id, 'ehemalige-person-' || gen_random_uuid() AS ersatz
 FROM raw_input_drafts WHERE user_id = :'uid';
-UPDATE raw_input_drafts AS d SET user_id = s.ersatz
+-- Satz-Feed: eine Freigabe fuer die Startseite endet mit der Person
+UPDATE raw_input_drafts AS d SET user_id = s.ersatz,
+  startseite_freigabe_am = NULL, startseite_wortlaut = NULL
 FROM loeschung_saetze AS s WHERE d.id = s.id;
 INSERT INTO users (user_id, anzeigename)
 SELECT ersatz, 'ehemalige Person' FROM loeschung_saetze;

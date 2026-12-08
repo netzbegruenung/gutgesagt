@@ -8,7 +8,8 @@ wirkt (Jura-Akte 28.11.2026, BDK-Ende); danach wirkt er nicht mehr, auch wenn er
 steht (services/schalter_service.py, ``ENDDATUM``). Und ``bdk_hinweis_von`` /
 ``bdk_hinweis_bis``: das Zeitfenster (deutsche Zeit, je einschliesslich) des Hinweises zum
 Einladungslink in der Hilfe, Abschnitt „Mitmachen“ (services/bdk_hinweis.py, Rundgang
-28.11.2026).
+28.11.2026). Und ``satz_feed_wartezeit_stunden``: so viele Stunden nach der Freigabe
+erscheint ein Satz im Satz-Feed (domain/satz_feed.py), Standard 24.
 
 Gelesen wird mit kurzem Cache wie bei den Schaltern; ist die Datenbank nicht
 erreichbar, gilt der Standard.
@@ -22,6 +23,7 @@ from datetime import date
 from typing import Callable, Dict, List, Optional
 
 from core.logging import get_logger
+from domain.satz_feed import WARTEZEIT_MAX_STUNDEN, WARTEZEIT_STANDARD_STUNDEN
 from domain.teams import SAISON_MAX, SAISON_VERBOTEN
 from utils.utc_tag import heute_utc
 
@@ -38,6 +40,9 @@ BDK_HINWEIS_BIS = "bdk_hinweis_bis"
 # BDK 04.-06.12.2026
 BDK_HINWEIS_VON_STANDARD = "2026-12-04"
 BDK_HINWEIS_BIS_STANDARD = "2026-12-06"
+SATZ_FEED_WARTEZEIT = "satz_feed_wartezeit_stunden"
+# Einstellungen, deren Wert eine ganze Zahl in diesen Grenzen ist
+ZAHL_EINSTELLUNGEN = {SATZ_FEED_WARTEZEIT: (0, WARTEZEIT_MAX_STUNDEN)}
 # Einstellungen, deren Wert ein Tag JJJJ-MM-TT ist
 DATUMS_EINSTELLUNGEN = frozenset({TEAM_LIVE_BIS, BDK_HINWEIS_VON, BDK_HINWEIS_BIS})
 _DATUM = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -107,6 +112,16 @@ EINSTELLUNGEN: Dict[str, Einstellungsart] = {
             max_laenge=10,
             standard=lambda: BDK_HINWEIS_BIS_STANDARD,
         ),
+        Einstellungsart(
+            name=SATZ_FEED_WARTEZEIT,
+            erklaerung=(
+                "Satz-Feed: So viele Stunden nach der Freigabe erscheint ein Satz auf der "
+                "Startseite; in der Zeit können Admins ihn prüfen und nach einer Meldung "
+                "herausnehmen. Ganze Zahl von 0 bis 720."
+            ),
+            max_laenge=3,
+            standard=lambda: str(WARTEZEIT_STANDARD_STUNDEN),
+        ),
     )
 }
 
@@ -133,7 +148,16 @@ def wert_bereinigen(name: str, wert: str) -> str:
         raise UngueltigerWert(name)
     if name in DATUMS_EINSTELLUNGEN and datum_lesen(wert) is None:
         raise UngueltigerWert(name)
+    if name in ZAHL_EINSTELLUNGEN:
+        unten, oben = ZAHL_EINSTELLUNGEN[name]
+        if not wert.isdigit() or not unten <= int(wert) <= oben:
+            raise UngueltigerWert(name)
     return wert
+
+
+def stunden_lesen(wert: str, standard: int) -> int:
+    """Eine Zahl-Einstellung als int; unlesbar der Standard."""
+    return int(wert) if (wert or "").isdigit() else standard
 
 
 def datum_lesen(wert: str) -> "date | None":

@@ -18,6 +18,7 @@ from domain.cc0_hinweis import Cc0Wortlaut
 from domain.models.content_status import ZustandAmEinwurf
 from domain.models.content_type import ContentType
 from domain.models.einwurf import EinwurfWeg, EinwurfStatus
+from domain.satz_feed import StartseiteWortlaut
 from domain.themen import ThemenDesEinwurfs
 from dtos.statement import ThemaDto, themen_dtos
 from utils.url_validator import validate_url_security
@@ -158,6 +159,22 @@ class SatzSpeichernRequest(BaseModel):
         return _normalisieren(value) if isinstance(value, str) else value
 
 
+class StartseiteFreigebenRequest(BaseModel):
+    """
+    Satz-Feed: "Ja, ohne Namen auf die Startseite" am eigenen Satz. ``wortlaut`` ist die
+    Kennung des Erklaerungstexts, den die Person ueber dem Knopf gesehen hat
+    (domain/satz_feed.py); eine unbekannte gibt 422.
+    """
+
+    wortlaut: StartseiteWortlaut
+
+
+class StartseiteResponse(BaseModel):
+    """Ob der eigene Satz jetzt fuer die Startseite freigegeben ist."""
+
+    freigegeben: bool
+
+
 class EinwurfStatusRequest(BaseModel):
     """
     Statuswechsel aus dem Destillier-Ablauf.
@@ -281,6 +298,8 @@ class EinwurfResponse(BaseModel):
     created_at: datetime.datetime
     destilled_by: Optional[str] = None
     own_draft: Optional[str] = None
+    # Satz-Feed: eigener Satz fuer die Startseite freigegeben (nur der eigene)
+    own_startseite: bool = False
     processed_content_id: Optional[str] = None
     processed_by: Optional[str] = None
     processed_at: Optional[datetime.datetime] = None

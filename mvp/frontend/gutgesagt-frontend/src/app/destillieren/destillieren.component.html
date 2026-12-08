@@ -84,6 +84,21 @@
             <p *ngIf="fehler" class="fehler" role="alert">{{ fehler }}</p>
 
             <p appCc0Hinweis [hinweis]="consentHinweis"></p>
+            <!-- Satz-Feed (Schalter satz_feed, Jura-Akte 08.12.2026): Freigabe je Satz, nur unter dem
+                 eigenen; Erklärung in Ich-Form direkt über dem Knopf -->
+            <div *ngIf="startseiteMoeglich" class="startseite" data-testid="startseite">
+                <ng-container *ngIf="!startseiteFreigegeben; else freigegeben">
+                    <p class="startseite-erklaerung" id="startseite-erklaerung">{{ startseiteErklaerung }}</p>
+                    <button mat-stroked-button type="button" class="startseite-knopf" data-testid="startseite-freigeben"
+                            aria-describedby="startseite-erklaerung"
+                            [disabled]="startseiteArbeitet || arbeitet" (click)="startseiteFreigeben()">{{ startseiteKnopf }}</button>
+                </ng-container>
+                <ng-template #freigegeben>
+                    <p class="startseite-erklaerung" role="status">{{ startseiteFreigegebenText }}</p>
+                    <button mat-stroked-button type="button" class="startseite-knopf" data-testid="startseite-zuruecknehmen"
+                            [disabled]="startseiteArbeitet || arbeitet" (click)="startseiteZuruecknehmen()">{{ startseiteZurueckKnopf }}</button>
+                </ng-template>
+            </div>
             <div class="knoepfe">
                 <button mat-raised-button color="primary" type="button" class="weiter"
                         [disabled]="!kannWeiter" (click)="weiter()">Ausformulieren</button>

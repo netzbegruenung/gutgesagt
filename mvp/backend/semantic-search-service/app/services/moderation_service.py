@@ -38,6 +38,7 @@ from repositories.varianten_repository import (
     get_varianten_repository,
 )
 from domain.models.content_status import ContentStatus
+from domain.satz_feed import MELDE_TYP as SATZ_MELDE_TYP
 from domain.models.meldegrund import MELDEGRUENDE, Meldegrund, beschreibung_fehlt
 from domain.models.meldung import (
     MELDUNG_FEHLGESCHLAGEN,
@@ -363,6 +364,40 @@ class ModerationService:
 
         await _hoechstens_mail_frist(alle_verschicken)
 
+    async def satz_aus_dem_feed_nehmen(self, satz_id: str, admin: str) -> bool:
+        """
+        Satz-Feed: einen gemeldeten Satz dauerhaft von der Startseite nehmen. Alle
+        Meldungen zum Satz stehen danach auf bearbeitet; eine bearbeitete Meldung haelt
+        den Satz aus dem Feed (EinwurfRepository.feed_kandidaten), auch wenn die Autorin
+        ihn neu freigibt. Im Fangkorb bleibt er. Die meldenden Personen bekommen die
+        Mail "von der Startseite genommen".
+
+        Returns:
+            bool: False, wenn es den Satz nicht gibt
+        """
+        try:
+            satz_uuid = UUID(satz_id)
+        except ValueError:
+            return False
+        text = await asyncio.to_thread(self._einwuerfe().satz_text, satz_uuid)
+        if text is None:
+            return False
+        adressen: List[MelderAdresse] = []
+        anzahl = await asyncio.to_thread(
+            lambda: self.report_repo.update_reports_by_content_id(
+                content_id=satz_uuid,
+                status="reviewed",
+                reviewed_by=admin,
+                resolution_notes="Aus dem Feed genommen",
+                melder_adressen=adressen,
+            )
+        )
+        logger.info(
+            f"Satz {satz_id} aus dem Feed genommen, {anzahl} Meldungen bearbeitet"
+        )
+        await self._entscheidung_mitteilen(adressen, Entscheidung.AUS_DEM_FEED, text)
+        return True
+
     async def get_pending_reports(
         self, limit: int = 50, offset: int = 0
     ) -> List[Dict[str, Any]]:
@@ -401,7 +436,12 @@ class ModerationService:
             # Fetch actual content for each report from Qdrant (if content still exists)
             for report in reports:
                 content_id = report.get("content_id")
-                if content_id:
+                if content_id and report.get("content_type") == SATZ_MELDE_TYP:
+                    # Satz-Feed: kein Beitrag in Qdrant, sondern ein Satz in PostgreSQL;
+                    # die Admin-Liste zeigt seinen Text.
+                    report["content"] = None
+                    report["satz"] = await self._satz_text(content_id)
+                elif content_id:
                     try:
                         content = await self.moderation_repo.laden(content_id)
                         report["content"] = content
@@ -451,6 +491,28 @@ class ModerationService:
         return await asyncio.to_thread(
             self.report_repo.angaben_loeschen, suche, list(meldung_ids)
         )
+
+    async def _satz_text(self, satz_id: str) -> Optional[str]:
+        """Text eines Satzes im Satz-Feed; None ohne Satz oder bei Fehler."""
+        try:
+            return await asyncio.to_thread(self._einwuerfe().satz_text, UUID(satz_id))
+        except Exception as e:
+            logger.debug(f"Satz {satz_id} nicht lesbar: {type(e).__name__}")
+            return None
+
+    async def satz_existiert(self, satz_id: str) -> bool:
+        """Fuer Meldungen zum Satz-Feed: gibt es den Satz? Im Zweifel ja (wie
+        ``content_exists``)."""
+        try:
+            return (
+                await asyncio.to_thread(self._einwuerfe().satz_text, UUID(satz_id))
+                is not None
+            )
+        except ValueError:
+            return False
+        except Exception as e:
+            logger.error(f"Satz nicht pruefbar: {type(e).__name__}")
+            return True
 
     async def _beitrag_laden(self, content_id: str) -> Optional[Dict[str, Any]]:
         """Payload eines Beitrags, auch gesperrt; None, wenn es ihn nicht gibt."""

@@ -1,0 +1,185 @@
+"""
+Satz-Feed ueber die API: /content/recent/fangkorb/saetze (auch ohne Konto) und die
+Freigabe am eigenen Satz (/rawinput/{id}/draft/startseite).
+"""
+
+import uuid
+from datetime import datetime, timedelta, timezone
+from unittest.mock import MagicMock
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from api.v1.content import get_einwilligungen, router as content_router
+from api.v1.einwurf import router as einwurf_router
+from core.config import Settings
+from dependencies import get_settings, require_art9_einwilligung
+from domain.satz_feed import Kandidat
+from repositories.einwurf_repository import get_einwurf_repository
+from services.einstellungen_service import (
+    EinstellungenService,
+    einstellungen_service_setzen,
+)
+from services.schalter_service import SchalterService, schalter_service_setzen
+
+pytestmark = pytest.mark.unit
+
+URL = "/api/v1/content/recent/fangkorb/saetze"
+
+
+@pytest.fixture
+def schalter():
+    """Admin-Wert satz_feed an; die Obergrenze setzt jeder Test ueber Settings."""
+    schalter_service_setzen(
+        SchalterService(lambda: {"satz_feed": True}, lambda *a: None)
+    )
+    # Wartezeit: Standard (24 h), ohne Datenbank
+    einstellungen_service_setzen(EinstellungenService(lambda: {}, lambda *a: None))
+    yield
+    schalter_service_setzen(None)
+    einstellungen_service_setzen(None)
+
+
+def _client(an: bool, kandidaten=(), zaehlende=("alice",)):
+    app = FastAPI()
+    app.include_router(content_router, prefix="/api/v1/content")
+    app.include_router(einwurf_router, prefix="/api/v1/rawinput")
+    repository = MagicMock()
+    repository.feed_kandidaten.return_value = list(kandidaten)
+    repository.startseite_setzen.return_value = True
+    einwilligungen = MagicMock()
+    einwilligungen.zaehlende.return_value = set(zaehlende)
+    app.dependency_overrides[get_einwurf_repository] = lambda: repository
+    app.dependency_overrides[get_einwilligungen] = lambda: einwilligungen
+    app.dependency_overrides[get_settings] = lambda: Settings(satz_feed_aktiv=an)
+    app.dependency_overrides[require_art9_einwilligung] = lambda: None
+    return TestClient(app), repository
+
+
+def _kandidat(**werte):
+    standard = dict(
+        satz_id="s1",
+        einwurf_id="e1",
+        satz="Windkraft schafft Jobs vor Ort",
+        user_id="alice",
+        freigegeben_am=datetime.now(timezone.utc) - timedelta(days=2),
+        url="https://www.instagram.com/p/abc/",
+        themen=["klima"],
+    )
+    standard.update(werte)
+    return Kandidat(**standard)
+
+
+def test_schalter_aus_nur_zahlen(schalter):
+    """Aus: 200 mit aktiv false, ohne die Datenbank zu fragen (automatischer Abruf)."""
+    client, repository = _client(False, [_kandidat()])
+
+    antwort = client.get(URL, headers={"X-User": "anonymous"})
+
+    assert antwort.status_code == 200
+    assert antwort.json() == {"aktiv": False, "saetze": []}
+    repository.feed_kandidaten.assert_not_called()
+
+
+def test_an_nur_satz_thema_netzwerk_alter(schalter):
+    client, _ = _client(True, [_kandidat()])
+
+    body = client.get(URL, headers={"X-User": "anonymous"}).json()
+
+    assert body["aktiv"] is True
+    [satz] = body["saetze"]
+    assert set(satz) == {"id", "satz", "themen", "netzwerk", "alter_tage"}
+    assert satz["satz"] == "Windkraft schafft Jobs vor Ort"
+    assert satz["netzwerk"] == "Instagram"
+    assert [t["schluessel"] for t in satz["themen"]] == ["klima"]
+    # Keine Kennung, kein Link, kein Bild-Link irgendwo in der Antwort
+    text = str(body)
+    for verboten in ("alice", "instagram.com", "http", "e1"):
+        assert verboten not in text
+
+
+def test_ohne_einwilligung_nicht(schalter):
+    client, _ = _client(True, [_kandidat(user_id="carla")])
+
+    assert client.get(URL).json()["saetze"] == []
+
+
+def test_freigeben_speichert_die_kennung_des_texts(schalter):
+    client, repository = _client(True)
+    einwurf = uuid.uuid4()
+
+    antwort = client.put(
+        f"/api/v1/rawinput/{einwurf}/draft/startseite",
+        json={"wortlaut": "startseite-satz-2026-12-08"},
+        headers={"X-User": "alice"},
+    )
+
+    assert antwort.status_code == 200
+    assert antwort.json() == {"freigegeben": True}
+    repository.startseite_setzen.assert_called_once_with(
+        einwurf, "alice", "startseite-satz-2026-12-08"
+    )
+
+
+def test_freigeben_mit_unbekanntem_text_422(schalter):
+    client, repository = _client(True)
+
+    antwort = client.put(
+        f"/api/v1/rawinput/{uuid.uuid4()}/draft/startseite",
+        json={"wortlaut": "erfunden"},
+        headers={"X-User": "alice"},
+    )
+
+    assert antwort.status_code == 422
+    repository.startseite_setzen.assert_not_called()
+
+
+def test_freigeben_bei_schalter_aus_404(schalter):
+    client, repository = _client(False)
+
+    antwort = client.put(
+        f"/api/v1/rawinput/{uuid.uuid4()}/draft/startseite",
+        json={"wortlaut": "startseite-satz-2026-12-08"},
+        headers={"X-User": "alice"},
+    )
+
+    assert antwort.status_code == 404
+    repository.startseite_setzen.assert_not_called()
+
+
+def test_freigeben_ohne_eigenen_satz_404(schalter):
+    client, repository = _client(True)
+    repository.startseite_setzen.return_value = False
+
+    antwort = client.put(
+        f"/api/v1/rawinput/{uuid.uuid4()}/draft/startseite",
+        json={"wortlaut": "startseite-satz-2026-12-08"},
+        headers={"X-User": "bob"},
+    )
+
+    assert antwort.status_code == 404
+
+
+def test_herunternehmen_geht_auch_bei_schalter_aus(schalter):
+    client, repository = _client(False)
+    einwurf = uuid.uuid4()
+
+    antwort = client.delete(
+        f"/api/v1/rawinput/{einwurf}/draft/startseite", headers={"X-User": "alice"}
+    )
+
+    assert antwort.status_code == 200
+    assert antwort.json() == {"freigegeben": False}
+    repository.startseite_setzen.assert_called_once_with(einwurf, "alice", None)
+
+
+def test_herunternehmen_ohne_anmeldung_401(schalter):
+    client, _ = _client(True)
+
+    antwort = client.delete(
+        f"/api/v1/rawinput/{uuid.uuid4()}/draft/startseite",
+        headers={"X-User": "anonymous"},
+    )
+
+    assert antwort.status_code == 401

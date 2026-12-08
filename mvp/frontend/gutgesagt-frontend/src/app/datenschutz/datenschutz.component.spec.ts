@@ -1529,6 +1529,23 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(normalisiert(seiteMit().textContent)).not.toContain('Themen-Runde');
   });
 
+  // Satz-Feed: Wortlaut der Jura-Akte vom 08.12.2026, nur mit satz_feed
+  it('satz_feed an: Sätze ohne Namen unter „Einwürfe in den Fangkorb“ und Halbsatz unter „Startseite“', () => {
+    const seite = seiteMit('satz_feed');
+    const fangkorb = normalisiert(abschnittIn(seite, 'Einwürfe in den Fangkorb'));
+    expect(fangkorb).toContain('‚Ja, ohne Namen auf die Startseite‘ gewählt hat');
+    expect(fangkorb).toContain('Die Startseite zeigt einen Satz höchstens sieben Tage.');
+    expect(fangkorb).toContain('Artikel 9 Absatz 2 Buchstabe a DSGVO');
+    expect(fangkorb).not.toContain('die Startseite zeigt nur grobe Wochenzahlen');
+    expect(normalisiert(seite.textContent)).toContain('und einzelne Sätze (siehe „Einwürfe in den Fangkorb“)');
+  });
+
+  it('ohne satz_feed: Text wie bisher, kein Satz-Feed', () => {
+    const text = normalisiert(seiteMit().textContent);
+    expect(text).toContain('die Startseite zeigt nur grobe Wochenzahlen');
+    expect(text).not.toContain('Ja, ohne Namen auf die Startseite');
+  });
+
   // Team-Fortschritt quasi-live: Wortlaute der Jura-Akte vom 28.11.2026, nur mit team_live
   const TEAM_LIVE =
     'Diese Summe sehen nur Mitglieder des Teams, erst wenn mindestens fünf Mitglieder eingewilligt haben, ' +
