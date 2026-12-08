@@ -120,7 +120,7 @@
                         <mat-form-field appearance="outline" class="formular-feld stil-feld">
                             <mat-label>Stil (optional)</mat-label>
                             <mat-select formControlName="stil">
-                                <mat-option [value]="null">Ohne</mat-option>
+                                <mat-option [value]="null">Kein bestimmter Stil</mat-option>
                                 <mat-option *ngFor="let stil of stile" [value]="stil">{{ stilLabel[stil] }}</mat-option>
                             </mat-select>
                             <mat-hint *ngIf="commentaryForm.value.zweck !== 'eigene_leute'">„deutlich“ nur für Gleichgesinnte</mat-hint>
