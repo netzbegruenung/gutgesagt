@@ -1,0 +1,154 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, of, throwError } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
+
+import { environment } from '../../environments/environment';
+import { stillerKontext } from '../shared/selbst-nachladen';
+import { FunktionenService } from './funktionen.service';
+
+/** Schalter des Kontern-Häppchens (services/schalter_service.py, EINZEL_SCHALTER). */
+export const HAEPPCHEN_SCHALTER = 'haeppchen';
+
+export const HAEPPCHEN_WOCHE_URL = `${environment.baseUrl}/api/v1/haeppchen/woche`;
+
+/** Die drei Arten in der Reihenfolge der App (services/haeppchen_service.py ARTEN). */
+export const HAEPPCHEN_ARTEN = ['antworten', 'nachfragen', 'einladen'] as const;
+export type HaeppchenArt = (typeof HAEPPCHEN_ARTEN)[number];
+
+export type Buchstabe = 'a' | 'b' | 'c';
+
+export interface HaeppchenAntwort {
+  text: string;
+  /** Kurzurteil, etwa „wirkt“ oder „klingt nach Befehl“ */
+  urteil: string;
+  /** Bei Nachfragen die Art der Frage, etwa „↩️ Gegenfrage“ */
+  etikett?: string | null;
+  mit_quelle?: boolean;
+}
+
+/** Was ein Admin je Woche und Art pflegt (HaeppchenInhalt im Suchdienst). */
+export interface HaeppchenInhalt {
+  kontext: string;
+  aussage: string;
+  antworten: HaeppchenAntwort[];
+  beste: Buchstabe;
+  restsatz?: string | null;
+  regel: string;
+  beispiel: string;
+  warum_begriff: string;
+  /** Absätze, getrennt durch eine Leerzeile */
+  warum: string;
+  /** Nur der Werktitel */
+  quelle: string;
+}
+
+export interface Haeppchen {
+  /** Montag der Woche, JJJJ-MM-TT */
+  woche: string;
+  art: HaeppchenArt;
+  inhalt: HaeppchenInhalt;
+  /** Nur in der Admin-Liste: Entwurf (false) oder freigegeben. Öffentlich gibt es nur Freigegebene. */
+  freigegeben?: boolean;
+}
+
+/** Die Häppchen dieser Woche; null, solange der Schalter aus ist. */
+export interface HaeppchenWoche {
+  woche: string;
+  haeppchen: Haeppchen[];
+  /** Verschiedene Regeln aller Häppchen bis heute (Spickzettel „N von M“) */
+  regeln_gesamt: number;
+}
+
+export interface HaeppchenAdminListe {
+  haeppchen: Haeppchen[];
+  schalter_wirksam: boolean;
+  /** Montag dieser Woche; früher lässt sich nichts festlegen */
+  woche: string;
+  arten: HaeppchenArt[];
+  grenzen: Record<string, number>;
+  vorlagen: Record<HaeppchenArt, HaeppchenInhalt>;
+}
+
+function istArt(art: unknown): art is HaeppchenArt {
+  return (HAEPPCHEN_ARTEN as readonly unknown[]).includes(art);
+}
+
+/**
+ * Kontern-Häppchen der Woche (Schalter „haeppchen“, Glossar „Kontern-Häppchen“): die
+ * Häppchen dieser Woche für Startseite und Übung, die Pflege für Admins (Seite „Schalter“).
+ */
+@Injectable({ providedIn: 'root' })
+export class HaeppchenService {
+  private readonly http = inject(HttpClient);
+  private readonly funktionen = inject(FunktionenService);
+  private readonly admin = `${environment.baseUrl}/api/v1/moderation/haeppchen`;
+
+  /**
+   * Die Häppchen dieser Woche; null bei Schalter aus. Meldet FunktionenService den
+   * Schalter sicher aus, fragt die App den Endpunkt gar nicht; sonst antwortet er auch bei
+   * Schalter aus mit 200 (`aktiv: false`), nie 404 (Gateway-fail2ban). Ein 404 käme nur
+   * von einem älteren Suchdienst und gilt ebenso als aus. Unbekannte Arten fallen weg.
+   */
+  woche(): Observable<HaeppchenWoche | null> {
+    return this.funktionen.stand$(HAEPPCHEN_SCHALTER).pipe(
+      switchMap((an) =>
+        an === false
+          ? of(null)
+          : this.http
+              .get<{ aktiv?: boolean; woche?: string | null; haeppchen?: Haeppchen[]; regeln_gesamt?: number }>(
+                HAEPPCHEN_WOCHE_URL,
+                { context: stillerKontext() },
+              )
+              .pipe(
+                map((antwort) =>
+                  antwort?.aktiv === false || !antwort?.woche
+                    ? null
+                    : {
+                        woche: antwort.woche,
+                        haeppchen: (antwort.haeppchen ?? []).filter((h) => istArt(h?.art)),
+                        regeln_gesamt: antwort.regeln_gesamt ?? 0,
+                      },
+                ),
+                catchError((fehler: { status?: number }) =>
+                  fehler?.status === 404 ? of(null) : throwError(() => fehler),
+                ),
+              ),
+      ),
+    );
+  }
+
+  /**
+   * Messung (#935): ein geübtes Häppchen zählen, mit oder ohne Konto. Nur Woche und Art,
+   * kein Tipp, keine Kennung; still, Fehler zählen einfach nicht.
+   */
+  gezaehlt(woche: string, art: HaeppchenArt): Observable<void> {
+    return this.http
+      .post<unknown>(HAEPPCHEN_WOCHE_URL.replace(/\/woche$/, '/gezaehlt'), { woche, art }, { context: stillerKontext() })
+      .pipe(
+        map(() => undefined),
+        catchError(() => of(undefined)),
+      );
+  }
+
+  /** Admin: Häppchen ab dieser Woche mit Grenzen und Vorlagen; ``still`` für das Nachladen. */
+  liste(still = false): Observable<HaeppchenAdminListe> {
+    return this.http.get<HaeppchenAdminListe>(this.admin, still ? { context: stillerKontext() } : {});
+  }
+
+  festlegen(woche: string, art: HaeppchenArt, inhalt: HaeppchenInhalt): Observable<HaeppchenAdminListe> {
+    return this.http.put<HaeppchenAdminListe>(`${this.admin}/${woche}/${art}`, inhalt);
+  }
+
+  /**
+   * Der eine Klick (#933): ein Entwurf erscheint ab jetzt. Mit dem Inhalt, den der Admin
+   * vor sich hat; hat ihn inzwischen jemand ersetzt, antwortet der Server 409.
+   */
+  freigeben(woche: string, art: HaeppchenArt, inhalt: HaeppchenInhalt): Observable<HaeppchenAdminListe> {
+    return this.http.post<HaeppchenAdminListe>(`${this.admin}/${woche}/${art}/freigabe`, { inhalt });
+  }
+
+  entfernen(woche: string, art: HaeppchenArt): Observable<void> {
+    return this.http.delete<void>(`${this.admin}/${woche}/${art}`);
+  }
+}

@@ -12,6 +12,7 @@ import { Einstellung, ModerationService, Schalter, SchalterListe } from '../../s
 import { ohneRechte, selbstNachladen } from '../../shared/selbst-nachladen';
 import { SaisonsComponent } from '../saisons/saisons.component';
 import { SaalSpruecheComponent } from '../saal-sprueche/saal-sprueche.component';
+import { HaeppchenPflegeComponent } from '../haeppchen-pflege/haeppchen-pflege.component';
 
 /**
  * Anzeigenamen der Schalter (Schalter-Umbau 27.11.: vier Pakete, acht Einzelschalter);
@@ -32,6 +33,7 @@ const TITEL: Record<string, string> = {
   aufrufe_zaehlen: 'Aufrufe und Besucher pro Tag',
   danke_ohne_konto: 'Danke-Knopf ohne Konto',
   k_ankuenfte: 'Ankünfte je Kampagnenwort und Tag',
+  haeppchen: 'Kontern-Häppchen der Woche',
 };
 
 /**
@@ -115,6 +117,7 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
     MatSnackBarModule,
     SaisonsComponent,
     SaalSpruecheComponent,
+    HaeppchenPflegeComponent,
   ],
   template: `
     <h2>Schalter</h2>
@@ -257,6 +260,8 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
       <app-saisons></app-saisons>
       <!-- Saal-Sprüche je Tag (Paket k_begruessung) -->
       <app-saal-sprueche></app-saal-sprueche>
+      <!-- Kontern-Häppchen je Woche und Art (Schalter haeppchen) -->
+      <app-haeppchen-pflege></app-haeppchen-pflege>
     </ng-container>
   `,
   styles: [`

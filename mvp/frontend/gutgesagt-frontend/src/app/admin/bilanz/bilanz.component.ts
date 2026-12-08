@@ -114,6 +114,12 @@ export class BilanzComponent implements OnInit, OnDestroy {
     return eintrag ? this.zahl(eintrag.personen) : '–';
   }
 
+  /** Geübte Kontern-Häppchen der Woche (#935): reine Summe, ohne Personenbezug. */
+  haeppchen(w: BilanzWoche): string {
+    const eintrag = this.nordstern.get(w.woche_ab);
+    return eintrag ? this.zahl(eintrag.haeppchen_geuebt ?? 0) : '–';
+  }
+
   woche(w: BilanzWoche): string {
     // Als UTC lesen: woche_ab ist ein Datum ohne Uhrzeit.
     const montag = new Date(`${w.woche_ab}T00:00:00Z`).toLocaleDateString('de-DE', {

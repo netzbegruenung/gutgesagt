@@ -166,6 +166,8 @@ export class DatenschutzComponent {
    * rangliste fragt die Seite nicht mehr, ihre Absätze hängen am Paket.
    */
   readonly spielgefuehlBuehne = this.funktionen.an('spielgefuehl_buehne');
+  /** Kontern-Häppchen (Schalter haeppchen): der Absatz zum Browser-Speicher steht nur, wenn es an ist. */
+  readonly haeppchen = this.funktionen.an('haeppchen');
   readonly spielgefuehlTitel = DSE_SPIELGEFUEHL_TITEL;
   readonly spielgefuehlEinleitung = DSE_SPIELGEFUEHL_EINLEITUNG;
   readonly spielgefuehlAus = DSE_SPIELGEFUEHL_AUS;
