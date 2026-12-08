@@ -61,6 +61,10 @@ _STEUERZEICHEN = re.compile(r"[\x00-\x08\x0b-\x1f\x7f​-‏‪-‮⁦-⁩﻿]")
 _STEUERZEICHEN_OHNE_UMBRUCH = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f​-‏‪-‮⁦-⁩﻿]")
 
 
+class HaeppchenInzwischenGeaendert(Validierungsfehler):
+    """Freigabe eines Inhalts, den inzwischen jemand ersetzt hat (409)."""
+
+
 class HaeppchenUngueltig(Validierungsfehler):
     """Inhalt unvollstaendig, zu lang, mit Steuerzeichen, unbekannte Art oder eine
     vergangene Woche; der Text ist fuer den Admin formuliert (``antworttext``)."""
@@ -217,8 +221,9 @@ class Haeppchen:
     woche: date
     art: str
     inhalt: HaeppchenInhalt
-    # Entwurf (False) oder freigegeben; nur Freigegebene erscheinen (#933)
-    freigegeben: bool = True
+    # Entwurf (False) oder freigegeben; nur Freigegebene erscheinen (#933). Oeffentlich
+    # liefern fuer_woche/regeln_bis nur Freigegebene, ``aktuelle`` setzt es deshalb.
+    freigegeben: bool = False
 
 
 class HaeppchenService:
@@ -231,7 +236,9 @@ class HaeppchenService:
         loeschen: Callable[[date, str], None],
         heute: Callable[[], date] = heute_berlin,
         freigegebene_ab: Optional[Callable[[date], Set[Tuple[date, str]]]] = None,
-        freigeben: Optional[Callable[[date, str], bool]] = None,
+        freigeben: Optional[
+            Callable[[date, str, Optional[Dict[str, Any]]], Optional[bool]]
+        ] = None,
         cache_sekunden: float = CACHE_SEKUNDEN,
         uhr: Callable[[], float] = time.monotonic,
     ):
@@ -275,8 +282,9 @@ class HaeppchenService:
                 return self._cache[1], self._cache[2]
             try:
                 roh = self._fuer_woche(woche)
+                # fuer_woche liefert nur Freigegebene
                 liste = [
-                    h
+                    replace(h, freigegeben=True)
                     for art in ARTEN
                     if art in roh
                     for h in [_haeppchen(woche, art, roh[art])]
@@ -307,18 +315,34 @@ class HaeppchenService:
         liste = [_haeppchen(w, a, i) for w, a, i in zeilen]
         return sorted(
             [
-                replace(h, freigegeben=frei is None or (h.woche, h.art) in frei)
+                replace(h, freigegeben=frei is not None and (h.woche, h.art) in frei)
                 for h in liste
                 if h is not None
             ],
             key=lambda h: (h.woche, ARTEN.index(h.art)),
         )
 
-    def freigeben(self, woche: date, art: str) -> None:
-        """Der eine Klick: das Haeppchen fuer Woche und Art erscheint ab jetzt (#933)."""
+    def freigeben(
+        self, woche: date, art: str, gesehen: Optional[Dict[str, Any]] = None
+    ) -> None:
+        """
+        Der eine Klick: das Haeppchen fuer Woche und Art erscheint ab jetzt (#933). Mit
+        ``gesehen`` (dem Inhalt, den der Admin vor sich hatte) nur, wenn ihn inzwischen
+        niemand ersetzt hat, etwa ein Skript mit einem neuen Entwurf.
+        """
         self._pruefen(woche, art)
-        if self._freigeben is None or not self._freigeben(woche, art):
+        ergebnis = (
+            self._freigeben(woche, art, gesehen)
+            if self._freigeben is not None
+            else None
+        )
+        if ergebnis is None:
             raise HaeppchenUngueltig("Für diese Woche und Art gibt es kein Häppchen.")
+        if ergebnis is False:
+            raise HaeppchenInzwischenGeaendert(
+                "Das Häppchen wurde inzwischen geändert. Bitte die Liste ansehen und "
+                "erneut freigeben."
+            )
         self._vergessen()
 
     def setzen(self, woche: date, art: str, roh: Dict[str, Any]) -> HaeppchenInhalt:
@@ -481,7 +505,7 @@ def get_haeppchen_service() -> HaeppchenService:
             setzen=lambda w, a, i: get_haeppchen_repository().setzen(w, a, i),
             loeschen=lambda w, a: get_haeppchen_repository().loeschen(w, a),
             freigegebene_ab=lambda w: get_haeppchen_repository().freigegebene_ab(w),
-            freigeben=lambda w, a: get_haeppchen_repository().freigeben(w, a),
+            freigeben=lambda w, a, g: get_haeppchen_repository().freigeben(w, a, g),
         )
     return _service
 

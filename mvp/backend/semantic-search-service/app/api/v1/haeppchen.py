@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict
 
 from core.fehler import INTERNER_FEHLER, UNGUELTIGE_ANFRAGE
 from core.logging import get_logger, log_pseudonym
-from dependencies import get_ereignis_rate_limiter, require_admin
+from dependencies import get_haeppchen_rate_limiter, require_admin
 from repositories.haeppchen_zaehler_repository import (
     HaeppchenZaehlerRepository,
     get_haeppchen_zaehler_repository,
@@ -34,6 +34,7 @@ from services.haeppchen_service import (
     STARTINHALT,
     Haeppchen,
     HaeppchenService,
+    HaeppchenInzwischenGeaendert,
     HaeppchenUngueltig,
     get_haeppchen_service,
 )
@@ -141,14 +142,14 @@ async def gezaehlt(
     body: GezaehltRequest,
     service: HaeppchenService = Depends(_service),
     zaehler: HaeppchenZaehlerRepository = Depends(_zaehler),
-    limiter: RateLimiter = Depends(get_ereignis_rate_limiter),
+    limiter: RateLimiter = Depends(get_haeppchen_rate_limiter),
 ) -> GezaehltResponse:
     """
     Messung (#935): ein geuebtes Haeppchen zaehlen, mit oder ohne Konto. Nur +1 fuer
     Woche und Art; keine Kennung, kein Tipp, keine Richtigkeit, nichts geloggt zur
     Person. Nur fuer ein freigegebenes Haeppchen dieser Woche, sonst ``gezaehlt``
     false (nie 404, wie ``/woche``). Entdoppelt wird im Browser; gegen Missbrauch die
-    Drosselung im Sekundenfenster ohne Adresse (dependencies.get_ereignis_rate_limiter).
+    Drosselung im Sekundenfenster ohne Adresse (dependencies.get_haeppchen_rate_limiter).
     """
     if not await asyncio.to_thread(schalter_wirksam, SCHALTER):
         return GezaehltResponse(gezaehlt=False)
@@ -208,16 +209,26 @@ async def festlegen(
     return ergebnis
 
 
+class FreigabeRequest(BaseModel):
+    # Der Inhalt, den der Admin vor sich hatte; anders als gespeichert: 409
+    inhalt: Optional[Dict[str, Any]] = None
+
+
 @admin_router.post("/{woche}/{art}/freigabe", response_model=AdminListeResponse)
 async def freigeben(
     woche: date,
     art: str,
+    body: Optional[FreigabeRequest] = None,
     admin_user: str = Depends(require_admin),
     service: HaeppchenService = Depends(_service),
 ) -> AdminListeResponse:
     """Der eine Klick (#933): ein Entwurf erscheint ab jetzt."""
     try:
-        await asyncio.to_thread(service.freigeben, woche, art)
+        await asyncio.to_thread(
+            service.freigeben, woche, art, body.inhalt if body else None
+        )
+    except HaeppchenInzwischenGeaendert as e:
+        raise HTTPException(status_code=409, detail=e.antworttext)
     except HaeppchenUngueltig as e:
         raise HTTPException(status_code=422, detail=e.antworttext)
     except Exception as e:

@@ -39,6 +39,7 @@ export class PublicEndpoints {
     '/api/v1/saisons/aktuell',     // Saisonbalken, ohne Anmeldung lesbar (#782)
     '/api/v1/konter-probe',        // Konter-Probe ohne Konto (#786)
     '/api/v1/haeppchen/woche',     // Kontern-Häppchen der Woche, nur Übungstext
+    '/api/v1/haeppchen/gezaehlt',  // Wochenzahl geübter Häppchen, ohne Kennung (#935)
     '/api/v1/ereignis',            // Meldungen ohne Konto, neutraler Sammelpfad (#799)
     '/api/v1/ankunft',             // Ankunft mit Kampagnenwort, ohne Kennung
     '/api/v1/content/recent',   // oeffentlich am BFF; fehlte hier, ein anonymer

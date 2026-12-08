@@ -59,16 +59,29 @@ class HaeppchenRepository:
             ).all()
             return {(z.woche, z.art) for z in zeilen}
 
-    def freigeben(self, woche: date, art: str) -> bool:
-        """Gibt das Haeppchen frei; False, wenn es keines gibt."""
+    def freigeben(
+        self, woche: date, art: str, gesehen: Optional[Dict[str, Any]] = None
+    ) -> Optional[bool]:
+        """
+        Gibt das Haeppchen frei. None, wenn es keines gibt; False, wenn ``gesehen``
+        nicht mehr dem gespeicherten Inhalt entspricht (inzwischen geaendert).
+        """
         with self.db.get_session() as session:
-            return bool(
-                session.execute(
-                    update(HaeppchenZeile)
-                    .where(HaeppchenZeile.woche == woche, HaeppchenZeile.art == art)
-                    .values(freigegeben=True)
-                ).rowcount
+            inhalt = session.execute(
+                select(HaeppchenZeile.inhalt)
+                .where(HaeppchenZeile.woche == woche, HaeppchenZeile.art == art)
+                .with_for_update()
+            ).scalar_one_or_none()
+            if inhalt is None:
+                return None
+            if gesehen is not None and gesehen != inhalt:
+                return False
+            session.execute(
+                update(HaeppchenZeile)
+                .where(HaeppchenZeile.woche == woche, HaeppchenZeile.art == art)
+                .values(freigegeben=True)
             )
+            return True
 
     def setzen(self, woche: date, art: str, inhalt: Dict[str, Any]) -> None:
         """Legt das Haeppchen als Entwurf an oder ersetzt es; ersetzt wird es wieder Entwurf."""

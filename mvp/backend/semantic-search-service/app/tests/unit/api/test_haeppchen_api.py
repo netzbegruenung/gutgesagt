@@ -38,8 +38,10 @@ class Daten(dict):
         self[(w, a)] = i
         self.frei.discard((w, a))
 
-    def freigeben(self, w, a):
+    def freigeben(self, w, a, gesehen=None):
         if (w, a) not in self:
+            return None
+        if gesehen is not None and gesehen != self[(w, a)]:
             return False
         self.frei.add((w, a))
         return True
@@ -263,7 +265,7 @@ def _zaehl_client(an: bool, zaehler, gedrosselt=False):
     limiter = Mock()
     limiter.is_rate_limited = AsyncMock(return_value=gedrosselt)
     client.app.dependency_overrides[modul._zaehler] = lambda: zaehler
-    client.app.dependency_overrides[modul.get_ereignis_rate_limiter] = lambda: limiter
+    client.app.dependency_overrides[modul.get_haeppchen_rate_limiter] = lambda: limiter
     return schalter, client
 
 
@@ -329,3 +331,38 @@ def test_gezaehlt_gedrosselt_429_und_keine_fremden_felder(speicher):
             == 422
         )
     assert zaehler.zahlen == {}
+
+
+def test_freigabe_nur_fuer_den_gesehenen_inhalt(speicher):
+    schalter, client = _client(True)
+    with schalter:
+        client.put(
+            f"{ADMIN_URL}/2026-12-07/antworten",
+            json=STARTINHALT["antworten"],
+            headers=ADMIN,
+        )
+        gesehen = client.get(ADMIN_URL, headers=ADMIN).json()["haeppchen"][0]["inhalt"]
+        # Inzwischen schreibt ein Skript einen neuen Entwurf
+        client.put(
+            f"{ADMIN_URL}/2026-12-07/antworten",
+            json={**STARTINHALT["antworten"], "kontext": "Neu"},
+            headers=ADMIN,
+        )
+        alt = client.post(
+            f"{ADMIN_URL}/2026-12-07/antworten/freigabe",
+            json={"inhalt": gesehen},
+            headers=ADMIN,
+        )
+        assert alt.status_code == 409
+        assert "inzwischen geändert" in alt.json()["detail"]
+        assert client.get(WOCHE_URL).json()["haeppchen"] == []
+
+        neu = client.get(ADMIN_URL, headers=ADMIN).json()["haeppchen"][0]["inhalt"]
+        assert (
+            client.post(
+                f"{ADMIN_URL}/2026-12-07/antworten/freigabe",
+                json={"inhalt": neu},
+                headers=ADMIN,
+            ).status_code
+            == 200
+        )

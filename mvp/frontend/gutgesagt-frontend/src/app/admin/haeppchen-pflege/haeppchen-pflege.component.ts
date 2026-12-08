@@ -87,7 +87,7 @@ function leererInhalt(): HaeppchenInhalt {
           @for (h of l.haeppchen; track h.woche + h.art) {
             <li data-testid="haeppchen-eintrag">
               <strong>{{ wocheText(h.woche) }} · {{ artName[h.art] }}</strong>@if (h.woche === l.woche) {<span class="leise"> · diese Woche</span>}
-              <span class="status" [class.frei]="h.freigegeben" data-testid="haeppchen-status">{{ h.freigegeben ? 'Freigegeben' : 'Entwurf' }}</span>
+              <span class="status" [class.frei]="h.freigegeben" data-testid="haeppchen-status" tabindex="-1" [attr.id]="'haeppchen-status-' + h.woche + '-' + h.art">{{ h.freigegeben ? 'Freigegeben' : 'Entwurf' }}</span>
               <br />„{{ h.inhalt.aussage }}“ · {{ h.inhalt.regel }}
               <span class="knoepfe">
                 @if (!h.freigegeben) {
@@ -325,15 +325,21 @@ export class HaeppchenPflegeComponent implements OnInit {
       return;
     }
     this.speichernd = true;
-    this.service.freigeben(h.woche, h.art).subscribe({
+    this.service.freigeben(h.woche, h.art, h.inhalt).subscribe({
       next: (daten) => {
         this.speichernd = false;
         this.uebernehmen(daten);
         this.snackBar.open(`Häppchen ${ART_NAME[h.art]} für ${wocheText(h.woche)} freigegeben.`, 'OK', { duration: 4000 });
+        // Der Knopf ist weg: Fokus auf den neuen Status derselben Zeile statt auf die Seite
+        setTimeout(() => document.getElementById(`haeppchen-status-${h.woche}-${h.art}`)?.focus());
       },
       error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
         this.speichernd = false;
         this.snackBar.open(this.fehlertext(fehler), 'OK', { duration: 8000 });
+        // 409: inzwischen geändert, die Liste zeigt den neuen Entwurf
+        if (fehler?.status === 409) {
+          this.service.liste().subscribe({ next: (daten) => this.uebernehmen(daten), error: () => undefined });
+        }
       },
     });
   }
@@ -382,7 +388,7 @@ export class HaeppchenPflegeComponent implements OnInit {
 
   private fehlertext(fehler: { status?: number; error?: { detail?: unknown } }): string {
     const detail = fehler?.error?.detail;
-    if (fehler?.status === 422 && typeof detail === 'string') {
+    if ((fehler?.status === 422 || fehler?.status === 409) && typeof detail === 'string') {
       return detail;
     }
     return 'Das hat nicht geklappt. Bitte gleich noch einmal versuchen.';

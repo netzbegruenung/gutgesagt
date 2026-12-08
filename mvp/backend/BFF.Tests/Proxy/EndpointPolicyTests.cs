@@ -27,6 +27,7 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/konter-probe")]         // Konter-Probe ohne Konto (#786)
     [InlineData("/api/v1/saal-spruch/heute")]    // Saal-Spruch, nur Text
     [InlineData("/api/v1/haeppchen/woche")]      // Kontern-Haeppchen, nur Uebungstext
+    [InlineData("/api/v1/haeppchen/gezaehlt")]   // Wochenzahl geuebter Haeppchen (#935)
     [InlineData("/api/v1/moderation/report")]
     [InlineData("/api/v1/metrics/getmetrics")]   // Bestandszaehler der Startseite
     [InlineData("/api/v1/metrics/getMetrics")]   // Schreibweise darf keine Rolle spielen
@@ -69,7 +70,7 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/saal-spruch")]            // nur /heute ist offen
     [InlineData("/api/v1/saal-spruch/heutex")]     // Segmentgrenze
     [InlineData("/api/v1/moderation/saal-sprueche")]  // Pflege der Saal-Sprueche, admin-only
-    [InlineData("/api/v1/haeppchen")]              // nur /woche ist offen
+    [InlineData("/api/v1/haeppchen")]              // nur /woche und /gezaehlt sind offen
     [InlineData("/api/v1/haeppchen/wochex")]       // Segmentgrenze
     [InlineData("/api/v1/moderation/haeppchen")]   // Pflege der Haeppchen, admin-only
     [InlineData("/api/v1/voting/content/33333333-3333-3333-3333-333333333333/like")]  // Abstimmen nur angemeldet

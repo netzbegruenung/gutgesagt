@@ -59,7 +59,7 @@ describe('HaeppchenPflegeComponent: Häppchen je Woche und Art', () => {
     expect(el.querySelector('[data-testid="haeppchen-status"]')?.textContent?.trim()).toBe('Entwurf');
     (el.querySelector('[data-testid="haeppchen-freigeben"]') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(service.freigeben).toHaveBeenCalledWith(WOCHE, 'antworten');
+    expect(service.freigeben).toHaveBeenCalledWith(WOCHE, 'antworten', jasmine.objectContaining({ regel: '🌱 Sag, wofür du bist.' }));
     expect(el.querySelector('[data-testid="haeppchen-status"]')?.textContent?.trim()).toBe('Freigegeben');
     expect(el.querySelector('[data-testid="haeppchen-freigeben"]')).toBeNull();
     fixture.destroy();

@@ -34,6 +34,10 @@ CREATE TABLE IF NOT EXISTS haeppchen (
     CONSTRAINT ck_haeppchen_montag CHECK (EXTRACT(ISODOW FROM woche) = 1)
 );
 
+-- Fuer Datenbanken, in denen haeppchen schon ohne Freigabe-Spalte steht (fruehere
+-- Testlaeufe dieses Zweigs); create_all ergaenzt keine Spalten
+ALTER TABLE haeppchen ADD COLUMN IF NOT EXISTS freigegeben BOOLEAN NOT NULL DEFAULT false;
+
 CREATE TABLE IF NOT EXISTS haeppchen_wochen (
     woche DATE NOT NULL,
     art VARCHAR(20) NOT NULL,

@@ -140,9 +140,12 @@ export class HaeppchenService {
     return this.http.put<HaeppchenAdminListe>(`${this.admin}/${woche}/${art}`, inhalt);
   }
 
-  /** Der eine Klick (#933): ein Entwurf erscheint ab jetzt. */
-  freigeben(woche: string, art: HaeppchenArt): Observable<HaeppchenAdminListe> {
-    return this.http.post<HaeppchenAdminListe>(`${this.admin}/${woche}/${art}/freigabe`, {});
+  /**
+   * Der eine Klick (#933): ein Entwurf erscheint ab jetzt. Mit dem Inhalt, den der Admin
+   * vor sich hat; hat ihn inzwischen jemand ersetzt, antwortet der Server 409.
+   */
+  freigeben(woche: string, art: HaeppchenArt, inhalt: HaeppchenInhalt): Observable<HaeppchenAdminListe> {
+    return this.http.post<HaeppchenAdminListe>(`${this.admin}/${woche}/${art}/freigabe`, { inhalt });
   }
 
   entfernen(woche: string, art: HaeppchenArt): Observable<void> {

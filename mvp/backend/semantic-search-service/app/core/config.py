@@ -338,6 +338,9 @@ class Settings(BaseSettings):
     # Drosselung von POST /api/v1/ankunft: hoechstens so viele Ankuenfte je Sekunde fuer
     # alle zusammen, nur im Arbeitsspeicher, ohne Adresse (wie ereignis_je_sekunde).
     ankunft_je_sekunde: int = Field(default=20, ge=1)
+    # Drosselung von POST /api/v1/haeppchen/gezaehlt (#935): niedrig, weil die Zahl eine
+    # Erfolgsgrenze traegt; fuer alle zusammen, nur im Arbeitsspeicher, ohne Adresse.
+    haeppchen_zaehlen_je_sekunde: int = Field(default=2, ge=1)
 
     def kampagnenwoerter(self) -> frozenset:
         """Die erlaubten Kampagnenwoerter, klein geschrieben; laengere als 20 Zeichen
