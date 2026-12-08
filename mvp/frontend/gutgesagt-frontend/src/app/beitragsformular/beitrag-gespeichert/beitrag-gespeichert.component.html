@@ -74,6 +74,7 @@
                        [abstimmenSichtbar]="false">
     </app-beitragskarte>
 
+    <p *ngIf="karte" class="gespeichert-hinweis loeschen-hinweis">{{ texte.loeschen }}</p>
     <p *ngIf="nichtLadbar" class="gespeichert-hinweis">{{ texte.nichtLadbar }}</p>
 
     <div class="gespeichert-knoepfe" [ngSwitch]="herkunft">

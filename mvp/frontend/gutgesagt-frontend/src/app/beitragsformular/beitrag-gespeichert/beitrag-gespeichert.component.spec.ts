@@ -164,6 +164,20 @@ describe('BeitragGespeichertComponent', () => {
     expect(seite().querySelector('.gespeichert-karte')!.textContent).toContain('Wärmepumpe lohnt sich');
   });
 
+  it('sagt unter dem Beitrag, dass Löschen jederzeit geht (ux-offen P2 P36)', async () => {
+    await oeffnen();
+
+    expect(seite().querySelector('.loeschen-hinweis')!.textContent!.trim()).toBe(
+      'Passt was nicht? Löschen kannst du ihn jederzeit unter „Meine Beiträge“.',
+    );
+  });
+
+  it('sagt das Löschen beim Bild in der passenden Form', async () => {
+    await oeffnen({}, undefined, true, 'image');
+
+    expect(seite().querySelector('.loeschen-hinweis')!.textContent).toContain('Löschen kannst du es jederzeit');
+  });
+
   it('zeigt den gespeicherten Post und bietet noch einen an', async () => {
     await oeffnen({}, undefined, true, 'post');
     const navigieren = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);

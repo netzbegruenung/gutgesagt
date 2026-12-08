@@ -42,27 +42,35 @@ import { FUND_MOMENT_TITEL, FundZeile, fundKette, fundMomentAnsage } from './fun
 /** Beitragstypen, fuer die es die Ergebnisseite gibt. */
 export type GespeichertTyp = FormularTyp;
 
-/** Die Saetze der Seite je Typ - der Kommentar, die Hintergrundinfo, der Post, das Bild. */
-const TEXTE: Record<GespeichertTyp, { gespeichert: string; nochEiner: string; nichtLadbar: string }> = {
+/**
+ * Die Saetze der Seite je Typ - der Kommentar, die Hintergrundinfo, der Post, das Bild.
+ * „loeschen“ nimmt die Angst, sich mit dem ersten Beitrag zu blamieren (ux-offen P2 P36):
+ * Unter „Meine Beiträge“ lässt sich jeder eigene Beitrag löschen (#250).
+ */
+const TEXTE: Record<GespeichertTyp, { gespeichert: string; nochEiner: string; nichtLadbar: string; loeschen: string }> = {
   commentary: {
     gespeichert: 'Dein Kommentar ist gespeichert.',
     nochEiner: 'Noch einen Kommentar',
     nichtLadbar: 'Er lässt sich gerade nicht anzeigen – unter „Meine Beiträge“ findest du ihn.',
+    loeschen: 'Passt was nicht? Löschen kannst du ihn jederzeit unter „Meine Beiträge“.',
   },
   generictext: {
     gespeichert: 'Deine Hintergrundinfo ist gespeichert.',
     nochEiner: 'Noch eine Hintergrundinfo',
     nichtLadbar: 'Sie lässt sich gerade nicht anzeigen – unter „Meine Beiträge“ findest du sie.',
+    loeschen: 'Passt was nicht? Löschen kannst du sie jederzeit unter „Meine Beiträge“.',
   },
   post: {
     gespeichert: 'Dein Post ist gespeichert.',
     nochEiner: 'Noch einen Post',
     nichtLadbar: 'Er lässt sich gerade nicht anzeigen – unter „Meine Beiträge“ findest du ihn.',
+    loeschen: 'Passt was nicht? Löschen kannst du ihn jederzeit unter „Meine Beiträge“.',
   },
   image: {
     gespeichert: 'Dein Bild ist gespeichert.',
     nochEiner: 'Noch ein Bild',
     nichtLadbar: 'Es lässt sich gerade nicht anzeigen – unter „Meine Beiträge“ findest du es.',
+    loeschen: 'Passt was nicht? Löschen kannst du es jederzeit unter „Meine Beiträge“.',
   },
 };
 
