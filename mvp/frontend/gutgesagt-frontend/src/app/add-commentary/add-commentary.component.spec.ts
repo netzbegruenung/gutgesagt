@@ -1469,6 +1469,18 @@ describe('AddCommentaryComponent', () => {
       expect(component.commentaryForm.valid).toBeTrue();
     });
 
+    it('nennt die leere Stil-Wahl „Kein bestimmter Stil“, nicht „Ohne“ (Persona-Test P39)', fakeAsync(() => {
+      component.zeigtMehrAngaben = true;
+      fixture.detectChanges();
+      (seite().querySelector('.stil-feld .mat-mdc-select-trigger') as HTMLElement).click();
+      fixture.detectChanges();
+      flush();
+
+      const optionen = Array.from(document.querySelectorAll('.cdk-overlay-container mat-option')).map((o) => o.textContent!.trim());
+      expect(optionen[0]).toBe('Kein bestimmter Stil');
+      expect(optionen).not.toContain('Ohne');
+    }));
+
     it('schickt ohne Wahl keinen Stil und den Zweck Kommentarspalte', fakeAsync(() => {
       const hinzufuegen = speichernMit();
       ausfuellen();
@@ -1833,6 +1845,13 @@ describe('AddCommentaryComponent', () => {
       expect(seite().querySelector('.vorlage-hinweis')!.textContent).toContain(
         'Variante von „Wärmepumpen lohnen sich auch im Altbau“',
       );
+    });
+
+    it('übernimmt die Herkunft des Originals und zeigt sie unter "Mehr Angaben" (Persona-Test P41)', () => {
+      alsVorlage({ zweck: 'kommentarspalte', stil: null, herkunft: [{ reference_string: 'https://example.org/studie' }] });
+
+      expect(component.commentaryForm.value.references).toEqual([{ reference_string: 'https://example.org/studie' }]);
+      expect(component.zeigtMehrAngaben).toBeTrue();
     });
 
     it('klappt "Mehr Angaben" auch fuer einen Stil oder Zweck allein auf', () => {

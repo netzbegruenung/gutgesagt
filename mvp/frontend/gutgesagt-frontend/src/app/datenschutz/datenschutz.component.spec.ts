@@ -970,10 +970,10 @@ describe('DatenschutzComponent', () => {
       );
     });
 
-    it('Gerätespeicher: Willkommen und Rundgänge als fünf Vermerke ohne Übertragung (#516, Jura 07.12.)', () => {
+    it('Gerätespeicher: Willkommen, Rundgänge und Neu-Hinweis als sechs Vermerke ohne Übertragung (#516, Jura 07.12., Jura 08.12. #947)', () => {
       const text = abschnitt('Weitere Einträge');
 
-      expect(text.replace(/\s+/g, ' ')).toContain('Damit das Willkommen beim ersten Besuch, das Angebot des Rundgangs „Mitmachen“ nach deiner ersten Anmeldung und die Rundgänge beim ersten Öffnen von Fangkorb, Fortschritt und Moderation nicht jedes Mal von selbst kommen, merkt sich dein Browser, welche davon du schon gesehen hast. Das sind fünf Vermerke ohne Angaben über dich. Sie bleiben auch über das Schließen hinaus, bis du die Websitedaten dieser Seite löschst. Sie gehen nicht an uns und werden nicht gezählt.');
+      expect(text.replace(/\s+/g, ' ')).toContain('Damit das Willkommen beim ersten Besuch, das Angebot des Rundgangs „Mitmachen“ nach deiner ersten Anmeldung, die Rundgänge beim ersten Öffnen von Fangkorb, Fortschritt und Moderation und auf dem Handy der Hinweis „Neu: so geht Beitragen“ nicht jedes Mal von selbst kommen, merkt sich dein Browser, welche davon du schon gesehen hast. Das sind sechs Vermerke ohne Angaben über dich. Sie bleiben auch über das Schließen hinaus, bis du die Websitedaten dieser Seite löschst. Sie gehen nicht an uns und werden nicht gezählt.');
     });
 
 
@@ -1141,16 +1141,16 @@ describe('DatenschutzComponent', () => {
       return normalisiert((fixture.nativeElement as HTMLElement).textContent);
     }
 
-    it('Schalter aus: kein Absatz, die fünf Vermerke wie bisher', () => {
+    it('Schalter aus: kein Absatz, die sechs Vermerke wie bisher', () => {
       const text = mitMerker(false);
       expect(text).not.toContain('Auf iPhone und iPad zeigen wir einen Hinweis');
-      expect(text).toContain('schon gesehen hast. Das sind fünf Vermerke ohne Angaben über dich.');
+      expect(text).toContain('schon gesehen hast. Das sind sechs Vermerke ohne Angaben über dich.');
     });
 
-    it('Schalter an: der Absatz im freigegebenen Wortlaut, der Satz zu den fünf Vermerken bleibt', () => {
+    it('Schalter an: der Absatz im freigegebenen Wortlaut, der Satz zu den sechs Vermerken bleibt', () => {
       const text = mitMerker(true);
       expect(text).toContain(ABSATZ);
-      expect(text).toContain('schon gesehen hast. Das sind fünf Vermerke ohne Angaben über dich.');
+      expect(text).toContain('schon gesehen hast. Das sind sechs Vermerke ohne Angaben über dich.');
     });
   });
 

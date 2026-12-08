@@ -332,8 +332,21 @@ describe('HauptnavigationComponent', () => {
       expect(ziel('meine').textContent).toContain('neue Antworten auf deine Aussagen');
     });
 
+    it('zeigt auch Echo und Danke als Punkt, im zugänglichen Namen benannt (ux-offen RK 3)', () => {
+      besuch$.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 0, neu_oeffentlich_gepostet: 2 });
+      bauen('leiste');
+      expect(punkt()).not.toBeNull();
+      expect(ziel('meine').textContent).toContain('deine Beiträge wurden öffentlich gepostet');
+      expect(ziel('meine').textContent).not.toContain('Antworten');
+
+      besuch$.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 1, neu_danke: 1 });
+      fixture.detectChanges();
+      expect(punkt()).not.toBeNull();
+      expect(ziel('meine').textContent).toContain('neue Antworten auf deine Aussagen, neues Danke für deine Beiträge');
+    });
+
     it('zeigt ohne Schalter (null) und ohne Neues nichts', () => {
-      besuch$.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: null });
+      besuch$.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: null, neu_oeffentlich_gepostet: null, neu_danke: null });
       bauen('kopf');
       expect(punkt()).toBeNull();
       expect(ziel('meine').textContent).not.toContain('Antworten');

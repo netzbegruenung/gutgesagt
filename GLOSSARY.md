@@ -33,7 +33,7 @@ Der optionale Freitext an einem Einwurf, mit dem der Einwerfer anderen sagt, was
 _Avoid_: Notiz, Kommentar, Beschreibung
 
 **Plattform**:
-Das soziale Netzwerk oder die Website, aus der der Link eines Einwurfs oder eines Posts stammt (etwa Instagram, YouTube, TikTok oder Web). Ebenso heißt das Netzwerk, in dem eine Aussage gefallen ist; dort meldet man kleine Accounts, statt ihnen zu antworten (Rat auf der Ergebnisseite).
+Das soziale Netzwerk oder die Website, aus der der Link eines Einwurfs oder eines Posts stammt (etwa Instagram, Facebook, YouTube, TikTok oder Web). Ebenso heißt das Netzwerk, in dem eine Aussage gefallen ist; dort meldet man kleine Accounts, statt ihnen zu antworten (Rat auf der Ergebnisseite).
 _Avoid_: Kanal, Quelle
 
 **Weg**:
@@ -401,7 +401,7 @@ Ein Beitrag, der in den letzten sieben Tagen (nicht der Kalenderwoche) mehrfach 
 _Avoid_: Trending, Trend, beliebt, Top-Beiträge
 
 **Frisch aus der Community**:
-Der Bereich auf der Startseite mit den neuesten Beiträgen aller vier Typen (Kommentare, Hintergrundinfos, Posts und Bilder, gemischt nach Zeit; Posts und Bilder seit 07.12.2026), für alle sichtbar. Posts und Bilder zeigt er mit genau den Feldern der Suche ohne Konto, auch Angemeldeten: ohne Anzeigenamen. Frisch heißt wie bei der Kachel unter „Seit deinem letzten Besuch“: in den letzten 7 Tagen ergänzt. Ist mindestens einer der neuesten frisch, zeigt er bis zu fünf (mobil drei); ist keiner frisch, heißt er „Zuletzt ergänzt“ und zeigt die drei zuletzt ergänzten jeden Alters. Leer ist er nie; nur ganz ohne Beiträge steht dort ein Anfang („Hier wächst bald was“), der Weg dazu ist die Kachel „Beitragen“ darunter (Entscheidung 26.11.2026). Neueste heißt nach dem Datum der Karte über alle sichtbaren Beiträge. Gesperrte und gelöschte Beiträge stehen dort nie.
+Der Bereich auf der Startseite mit den neuesten Beiträgen aller vier Typen (Kommentare, Hintergrundinfos, Posts und Bilder, gemischt nach Zeit; Posts und Bilder seit 07.12.2026), für alle sichtbar. Posts und Bilder zeigt er mit genau den Feldern der Suche ohne Konto, auch Angemeldeten: ohne Anzeigenamen. Frisch heißt wie bei der Kachel unter „Seit deinem letzten Besuch“: in den letzten 7 Tagen ergänzt. Ist mindestens einer der neuesten frisch, zeigt er bis zu fünf (mobil drei, darunter mindestens eine Antwort, wenn unter den fünf eine ist); ist keiner frisch, heißt er „Zuletzt ergänzt“ und zeigt die drei zuletzt ergänzten jeden Alters. Leer ist er nie; nur ganz ohne Beiträge steht dort ein Anfang („Hier wächst bald was“), der Weg dazu ist die Kachel „Beitragen“ darunter (Entscheidung 26.11.2026). Neueste heißt nach dem Datum der Karte über alle sichtbaren Beiträge. Gesperrte und gelöschte Beiträge stehen dort nie.
 
 **Fangkorb diese Woche**:
 Der Kasten oben auf der Startseite, auch ohne Konto: mit Konto direkt unter „Seit deinem letzten Besuch“, ohne Konto direkt unter „Neu hier?“ und vor „Frisch aus der Community“. Er zeigt, wie viele Einwürfe in den letzten 7 Tagen in den Fangkorb kamen und wie viele davon noch auf einen Beitrag warten (offen oder destilliert), dazu Themen ab drei Einwürfen je Thema. Verworfene Einwürfe zählen nicht mit, weder insgesamt noch je Thema. Nur grobe Zahlen: 1 und 2 heißen „einige“, 3 bis 9 genau, ab 10 gerundet („rund 10“); zwischen 3 und 9 sieht, wer zuschaut, also jeden neuen Einwurf. Im Themen-Chip steht unter 10 keine Zahl, nur das Thema, ab 10 gerundet wie oben (Jura, 08.12.2026). Nie ein Satz, Zitat, Link oder Name aus einem Einwurf (Entscheidung 07.12.2026). Mit Konto führt er zum Fangkorb; ohne Einwürfe in der Woche gibt es ihn nicht.
@@ -578,7 +578,7 @@ Die Seite „Das erwartet dich mit Konto“ (/mit-konto) für Besucher: drei Bil
 _Avoid_: Teaser, Paywall, Rundgang (für die Bilder)
 
 **Neu-Punkt**:
-Der gelbe Punkt an „Beitragen“ im Kopf (Desktop und Handy): Er erscheint nach der Art.-9-Einwilligung und bleibt, bis die Person den Rundgang „Selbst beitragen“ beantwortet hat (gestartet oder abgelehnt, #587). Sein Tooltip sagt „Neu: so geht Beitragen“ (#644). Kein eigener Vermerk im Browser; er folgt dem Vermerk des Rundgangs.
+Der gelbe Punkt an „Beitragen“ im Kopf (Desktop und Handy): Er erscheint nach der Art.-9-Einwilligung und bleibt, bis die Person den Rundgang „Selbst beitragen“ beantwortet hat (gestartet oder abgelehnt, #587). Sein Tooltip sagt „Neu: so geht Beitragen“ (#644); am Handy, wo es kein Überfahren mit der Maus gibt, erscheint er einmal insgesamt 6 Sekunden lang von selbst, nicht während eines Rundgangs oder offenen Dialogs; dafür merkt sich der Browser einen Vermerk ohne Angaben über die Person (`gutgesagt-neu-hinweis-gesehen`, Jura 08.12.2026, in der Datenschutzerklärung bei den Vermerken des Rundgangs). Der Punkt selbst folgt dem Vermerk des Rundgangs.
 _Avoid_: Badge, Benachrichtigungspunkt
 
 **Punkte**:
@@ -674,7 +674,7 @@ Der Tab in „Meine Beiträge“, in dem eine Person ihre eigenen Einwürfe mit 
 _Avoid_: Meine Funde, Mein Fangkorb, Eingereichtes
 
 **Meine Aussagen**:
-Der dritte Tab in „Meine Beiträge“: die Aussagen, die eine Person selbst angelegt hat, je mit den Beiträgen, die darauf antworten. Antworten anderer aus den letzten sieben Tagen tragen „Neu“; ihre Zahl steht als Kachel unter „Seit deinem letzten Besuch“, und ein Punkt am Ziel „Meine“ der Hauptnavigation zeigt sie an, bis „Meine Beiträge“ offen war. Wer geantwortet hat, steht nicht da, nur ob es die Person selbst war (#760).
+Der dritte Tab in „Meine Beiträge“: die Aussagen, die eine Person selbst angelegt hat, je mit den Beiträgen, die darauf antworten. Antworten anderer aus den letzten sieben Tagen tragen „Neu“; ihre Zahl steht als Kachel unter „Seit deinem letzten Besuch“, und ein Punkt am Ziel „Meine“ der Hauptnavigation zeigt sie an, bis „Meine Beiträge“ offen war; denselben Punkt setzen neues Wirkungs-Echo und neues Danke, deren Kacheln ebenfalls nach „Meine Beiträge“ führen. Wer geantwortet hat, steht nicht da, nur ob es die Person selbst war (#760).
 _Avoid_: Meine Behauptungen, Meine Fragen
 
 **Nutzungsstatistik**:

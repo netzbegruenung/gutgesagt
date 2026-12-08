@@ -136,6 +136,9 @@ describe('AboutComponent', () => {
     expect(text).not.toContain('KI hilft');
     expect(ki).toContain(KEINE_GENERATIVE_KI);
     expect(ki).toContain(SUCHE_MIT_SPRACHMODELLEN);
+    // Persona-Test P65: die Überschrift wiederholte den Satz („Keine generative KI: … keine generative KI“)
+    expect(ki.match(/generative KI/g)!.length).toBe(1);
+    expect(einzeilig(seite.querySelector('.technik-ki strong')!)).toBe('Sprachmodelle helfen beim Finden:');
     expect(modelle).toContain('multilingual-e5-base');
     expect(modelle).toContain('mDeBERTa-v3');
     // Der Bestaetiger (NLI_BESTAETIGER_MODELL, core/config.py) liegt im Image und ist zuschaltbar

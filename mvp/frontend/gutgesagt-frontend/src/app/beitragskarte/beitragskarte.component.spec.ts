@@ -60,7 +60,7 @@ describe('BeitragskarteComponent', () => {
     };
   }
 
-  function postPaket(rest: Record<string, unknown> = {}): any {
+  function postPaket(rest: Record<string, unknown> = {}, felder: Record<string, unknown> = {}): any {
     return paket(
       'post_result',
       {
@@ -72,6 +72,7 @@ describe('BeitragskarteComponent', () => {
         author: '@gruen',
         url: 'https://social.example/posts/1',
         engagement: 42,
+        ...felder,
       },
       { user_vote: null, ...rest },
     );
@@ -143,7 +144,16 @@ describe('BeitragskarteComponent', () => {
       expect(text).toContain('Klimapost');
       expect(text).toContain('Erneuerbare Energien konsequent ausbauen');
       expect(text).toContain('@gruen');
-      expect(text).toContain('mastodon');
+      // Die Plattform so, wie sie sich selbst schreibt (UX zu #947)
+      expect(element('.post-herkunft').textContent!.trim()).toBe('@gruen · Mastodon');
+    });
+
+    it('schreibt bekannte Plattformen gross und laesst unbekannte, wie sie sind', () => {
+      zeigen(ausSuchergebnis(postPaket({}, { platform: 'facebook' })));
+      expect(element('.post-herkunft').textContent!.trim()).toBe('@gruen · Facebook');
+
+      zeigen(ausSuchergebnis(postPaket({}, { platform: 'Pixelfed' })));
+      expect(element('.post-herkunft').textContent!.trim()).toBe('@gruen · Pixelfed');
     });
 
     it('should expose the post_result as the shared content', () => {
@@ -736,7 +746,13 @@ describe('BeitragskarteComponent', () => {
       zeigen(ausSuchergebnis(paket('commentary_result', { created: vor12Stunden })));
 
       expect(component.istNeu).toBeTrue();
-      expect(element('.badge-neu')).toBeTruthy();
+      // Das Alter, nicht „neu“ (am Siegel: ohne Güte) und nicht „frisch“ (7 Tage) (ux-offen R26 #20)
+      expect(element('.badge-neu').textContent!.trim()).toBe('vor 12 Std.');
+    });
+
+    it('sagt unter einer Stunde „gerade eben“', () => {
+      zeigen(ausSuchergebnis(paket('commentary_result', { created: new Date(Date.now() - 5 * 60 * 1000).toISOString() })));
+      expect(element('.badge-neu').textContent!.trim()).toBe('gerade eben');
     });
 
     it('should not show new badge for content older than 24 hours', () => {
@@ -995,14 +1011,14 @@ describe('BeitragskarteComponent', () => {
       expect(aktionen().kopierText).toBe('Langfassung');
     });
 
-    it('beschriftet die Reiter mit Fassung und Zeichenzahl (#641)', () => {
+    it('beschriftet die Reiter nur mit der Fassung, die Zeichenzahl hoeren nur Screenreader (09.12.)', () => {
       zeigen(ausSuchergebnis(paket('commentary_result', { short_text: 'Kurzfassung', long_text: 'Langfassung' })));
       const knoepfe = Array.from(fixture.nativeElement.querySelectorAll('.textlaenge mat-button-toggle')) as HTMLElement[];
 
       expect(knoepfe.map((knopf) => knopf.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
-        'Kurz · 11',
-        'Mittel · 9',
-        'Lang · 11',
+        'Kurz',
+        'Mittel',
+        'Lang',
       ]);
       expect(knoepfe[0].querySelector('button')!.getAttribute('aria-label')).toBe('Kurz, 11 Zeichen');
     });
@@ -1013,7 +1029,7 @@ describe('BeitragskarteComponent', () => {
         (knopf) => (knopf as HTMLElement).textContent!.replace(/\s+/g, ' ').trim(),
       );
 
-      expect(beschriftungen).toEqual(['Mittel · 9', 'Lang · 11']);
+      expect(beschriftungen).toEqual(['Mittel', 'Lang']);
     });
 
     it('waehlt die kuerzeste Fassung vor, die auf X passt (#641)', () => {
@@ -1142,9 +1158,8 @@ describe('BeitragskarteComponent', () => {
         }),
       );
 
-    it('laesst schlicht Zeichenzahl, "passt auf Mastodon/Bluesky/X", 📚, Datum und den Teilen-Knopf weg', () => {
+    it('laesst schlicht "passt auf Mastodon/Bluesky/X", 📚, Datum und den Teilen-Knopf weg', () => {
       zeigen(voll());
-      expect(element('.reiter-zeichen')).toBeTruthy();
       expect(element('.fassung-marke')).toBeTruthy();
       expect(element('.quelle-icon')).toBeTruthy();
       expect(element('.quelle').textContent).toContain('Herkunft:');
@@ -1154,7 +1169,6 @@ describe('BeitragskarteComponent', () => {
 
       zeigen(voll(), { schlicht: true });
       expect(element('.karte--schlicht')).toBeTruthy();
-      expect(element('.reiter-zeichen')).toBeNull();
       expect(element('.fassung-marke')).toBeNull();
       expect(element('.quelle-icon')).toBeNull();
       expect(element('.quelle-wort').textContent!.trim()).toBe('Quelle:');
@@ -1168,6 +1182,22 @@ describe('BeitragskarteComponent', () => {
       expect(element('.stimmen')).toBeTruthy();
       expect(element('.kopieren-knopf')).toBeTruthy();
       expect(element('.menue-knopf')).toBeTruthy();
+    });
+
+    it('kürzt den Titel schlicht nicht, auch eingeklappt (Persona-Test P16)', () => {
+      zeigen(voll(), { schlicht: true });
+      expect(getComputedStyle(element('.karte-titel')).getPropertyValue('-webkit-line-clamp')).toBe('none');
+
+      zeigen(voll(), { schlicht: true, aufklappbar: true, titelEbene: 4 });
+      expect(getComputedStyle(element('.aufklapp-titel')).getPropertyValue('-webkit-line-clamp')).toBe('none');
+
+      zeigen(voll());
+      expect(getComputedStyle(element('.karte-titel')).getPropertyValue('-webkit-line-clamp')).toBe('3');
+    });
+
+    it('zeigt Autor und Datum in mindestens 13 px (Persona-Test P18)', () => {
+      zeigen(voll());
+      expect(parseFloat(getComputedStyle(element('.karte-meta')).fontSize)).toBeGreaterThanOrEqual(13);
     });
 
     it('zeigt eingeklappt nur Symbol, Titel und Pfeil im Knopf; die volle Karte erst aufgeklappt', () => {
