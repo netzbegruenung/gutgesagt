@@ -107,6 +107,8 @@ export class RundgangComponent implements OnDestroy {
   readonly stand = signal<RundgangStand | null>(null);
   readonly kegel = signal<Kasten | null>(null);
   readonly blasenOrt = signal<{ left?: number; top?: number }>({});
+  /** Schritt zum Tun: Wo die Hand tippt (Mitte von `tunZiel` oder des Ziels). */
+  readonly hand = signal<{ x: number; y: number } | null>(null);
   readonly pfeil = signal<{ seite: 'oben' | 'links' | 'unten'; versatz: number } | null>(null);
   /** Mobil: Karte oben statt unten, weil das Ziel fest unten steht (untere Leiste, „Mehr“). */
   readonly karteOben = signal(false);
@@ -174,6 +176,17 @@ export class RundgangComponent implements OnDestroy {
     this.rundgang.beenden();
   }
 
+  /**
+   * Tipp auf die gesperrte Seite: Im Lichtkegel eines Schritts zum Tun ist das die Handlung
+   * selbst (wie „Suchen“ im Knopf), sonst bleibt er ohne Wirkung. Die Seite darunter bleibt
+   * gesperrt; der Rundgang führt die Handlung mit dem nächsten Schritt aus.
+   */
+  sperreTipp(e: MouseEvent): void {
+    const k = this.kegel();
+    if (!this.schritt?.tun || !k) return;
+    if (e.clientX >= k.x && e.clientX <= k.x + k.w && e.clientY >= k.y && e.clientY <= k.y + k.h) this.weiter();
+  }
+
   @HostListener('document:keydown', ['$event'])
   taste(e: KeyboardEvent): void {
     if (!this.stand()) return;
@@ -236,6 +249,13 @@ export class RundgangComponent implements OnDestroy {
     document.removeEventListener('scroll', this.beimScrollen, true);
     this.beobachten(null);
     this.platzFreigeben();
+  }
+
+  /** Puls und Hand fangen je Schritt von vorn an; Kegel und Puls bleiben dieselben Elemente. */
+  private bewegungNeu(): void {
+    for (const el of Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('.puls, .hand'))) {
+      if (typeof el.getAnimations === 'function') el.getAnimations().forEach((a) => (a.currentTime = 0));
+    }
   }
 
   /** Beobachtet Ziel und Seite auf Größenänderungen; null hört auf. */
@@ -316,6 +336,7 @@ export class RundgangComponent implements OnDestroy {
     this.seiteSperren();
     if (ziel) this.insBild(ziel);
     this.ausrichten();
+    this.bewegungNeu();
     // Beim ersten Schritt in die Blase; danach bleibt der Fokus, wo er ist (etwa auf „Weiter“),
     // und die Statuszeile sagt den neuen Schritt an
     const blase = this.blase?.nativeElement;
@@ -409,6 +430,7 @@ export class RundgangComponent implements OnDestroy {
       else this.spaeterAusrichten();
     }
     this.karteOben.set(false);
+    this.hand.set(null);
     if (!this.ziel) {
       this.kegel.set(null);
       this.pfeil.set(null);
@@ -418,6 +440,10 @@ export class RundgangComponent implements OnDestroy {
     }
 
     const r = this.ziel.getBoundingClientRect();
+    if (this.schritt?.tun) {
+      const tipp = (this.schritt.tunZiel && this.ziel.querySelector(this.schritt.tunZiel)?.getBoundingClientRect()) || r;
+      this.hand.set({ x: tipp.left + tipp.width / 2, y: tipp.top + tipp.height / 2 });
+    }
     const k: Kasten = { x: r.left - POLSTER, y: r.top - POLSTER, w: r.width + 2 * POLSTER, h: r.height + 2 * POLSTER };
 
     if (this.schmal) {

@@ -67,6 +67,36 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
     }
   });
 
+  // Zeigen statt erklären (Spiel-Tutorial, 08.12.2026): Das Bild ist das echte Element im
+  // Lichtkegel, der Text höchstens ein Satz
+  it('sagt je Schritt höchstens einen Satz', () => {
+    for (const id of IDS) {
+      for (const s of RUNDGAENGE[id].schritte.flatMap((x) => (x.ohneTreffer ? [x, x.ohneTreffer] : [x]))) {
+        const texte = typeof s.text === 'string' ? [s.text] : [s.text.desktop, s.text.mobil];
+        for (const t of texte) {
+          const saetze = t.trim().split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ„])/);
+          expect(saetze.length).withContext(`${id}: ${s.titel}: ${t}`).toBe(1);
+        }
+      }
+    }
+  });
+
+  it('Passende Treffer zeigt nur Treffer und Siegel; Kurz, Mittel, Lang entdeckt man selbst (ux-offen R26 #17)', () => {
+    const schritt = RUNDGAENGE['antwort-finden'].schritte[1];
+    expect(schritt.titel).toBe('Passende Treffer');
+    expect(schritt.text).toContain('Siegel');
+    expect(schritt.text).not.toMatch(/Kurz|Mittel|Lang/);
+  });
+
+  it('lässt die Schritte, die nur einen Seitenwechsel auslösen, selbst tun: Suchen und Beitragen', () => {
+    const tun = IDS.flatMap((id) => RUNDGAENGE[id].schritte.filter((s) => s.tun).map((s) => `${id}: ${s.titel} → ${s.tun}`));
+    expect(tun).toEqual(['antwort-finden: Aussage eingeben → Suchen', 'mitmachen: Beitragen → Beitragen']);
+    // Der nächste Schritt wechselt die Seite: Der Knopf löst nur aus, was „Weiter“ ohnehin täte,
+    // und schreibt nichts (keine Stimme, keine Kopie, die als Nutzung zählt)
+    expect(RUNDGAENGE['antwort-finden'].schritte[1].seite?.pfad).toBe('/result');
+    expect(RUNDGAENGE.mitmachen.schritte[1].seite?.pfad).toBe('/contribute');
+  });
+
   it('Antwort finden endet ohne Konto beim Mitmachen, angemeldet bei der Hilfe, je fünf Schritte', () => {
     const titel = (rolle: Rolle) => schritteFuer(RUNDGAENGE['antwort-finden'], { rolle, mobil: false }).map((s) => s.titel);
     expect(titel('besucher')).toEqual(['Aussage eingeben', 'Passende Treffer', 'Kommentar kopieren', 'Abstimmen', 'Mit Konto mitmachen']);

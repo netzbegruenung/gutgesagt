@@ -8,7 +8,7 @@ import { HOME_HINWEIS_MERKER } from '../shared/geraetespeicher-schalter';
 import { HOME_BILDSCHIRM_MOEGLICH } from './home-bildschirm';
 import { AppInstallierenService } from './app-installieren.service';
 import { MatDialog } from '@angular/material/dialog';
-import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, K_BEGRUESSUNG, MITMACHEN_ANGEBOT, RUNDGAENGE, Rundgang, RundgangId, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, mitBegruessung, schritteFuer } from './rundgang-daten';
+import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, K_BEGRUESSUNG, MITMACHEN_ANGEBOT, RUNDGAENGE, Rundgang, RundgangId, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, WILLKOMMEN_GETEILT, mitBegruessung, schritteFuer } from './rundgang-daten';
 import { StartLage, autostartFaellig, liegtAuf, mobilerKopf, rolleAus, startlinkAus, startlinkJetzt } from './rundgang-logik';
 import { FunktionenService } from '../services/funktionen.service';
 import { KampagnenwortService } from '../shared/kampagnenwort.service';
@@ -332,8 +332,10 @@ export class RundgangService {
     // Angemeldet ohne den Satz „Ein Konto brauchst du nicht“ (Review Spielgefühl 25.11.), und nur
     // beim ersten Besuch des Kontos: Wer zurückkehrt, ist nicht „neu hier“ (08.12.2026)
     const willkommenPasst = !info.isAuthenticated || this.besuch.value?.erster_besuch === true;
-    if (willkommenPasst && !this.gesehen(WILLKOMMEN) && !this.gesehen(MITMACHEN_ANGEBOT) && hier(WILLKOMMEN)) {
-      return info.isAuthenticated ? WILLKOMMEN_ANGEMELDET : WILLKOMMEN;
+    if (willkommenPasst && !this.gesehen(WILLKOMMEN) && !this.gesehen(MITMACHEN_ANGEBOT)) {
+      if (hier(WILLKOMMEN)) return info.isAuthenticated ? WILLKOMMEN_ANGEMELDET : WILLKOMMEN;
+      // Geteilter Link: oben eine Zeile, wo man ist (ux-offen P2 P02, 08.12.2026)
+      if (hier(WILLKOMMEN_GETEILT)) return WILLKOMMEN_GETEILT;
     }
     // Zuletzt und nie zugleich mit einem anderen: Es gibt nur ein Band
     // iPhone und iPad: Anleitung. Sonst nur mit Angebot des Browsers (nicht in Firefox,

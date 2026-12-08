@@ -32,6 +32,17 @@ class ProbeSucheComponent {
 }
 
 /** Ein Schritt, der ein Beispiel in das Feld im Ziel schreibt. */
+/** Ein Schritt, den man selbst tut: Knopf und Tippen in den Lichtkegel lösen ihn aus. */
+const ZUM_TUN: Rundgang = {
+  id: 'antwort-finden',
+  name: 'Rundgang zum Tun',
+  titel: 'zum Tun',
+  schritte: [
+    { titel: 'Suchen', symbol: 'search', text: 'Tipp auf Suchen.', ziel: '#probe-eins', tun: 'Suchen' },
+    { titel: 'Danach', symbol: 'info', text: 'Text zwei', ziel: '#probe-zwei' },
+  ],
+};
+
 const MIT_BEISPIEL: Rundgang = {
   id: 'antwort-finden',
   name: 'Rundgang mit Beispiel',
@@ -248,6 +259,77 @@ describe('RundgangComponent', () => {
       fixture.detectChanges();
       tick();
       expect(feld.value).toBe('Eigener Text');
+      flush();
+    }));
+
+    it('zeigt auf das Ziel mit einem Puls, je Schritt neu (zeigen statt erklären, 08.12.2026)', fakeAsync(() => {
+      starten();
+      const puls = fixture.nativeElement.querySelector('.puls') as HTMLElement;
+      expect(puls).not.toBeNull();
+      expect(puls.getAttribute('aria-hidden')).toBe('true');
+      expect(getComputedStyle(puls).animationName).toContain('puls');
+      expect(puls.style.left).toBe(kegel()!.style.left);
+      // Beim nächsten Schritt läuft die Animation neu an
+      const neu = spyOn(puls, 'getAnimations').and.callThrough();
+      service.aktiv.set({ rundgang: PROBE, index: 1 });
+      fixture.detectChanges();
+      tick(ERSATZ_NACH_MS + 200);
+      fixture.detectChanges();
+      expect(neu).toHaveBeenCalled();
+      expect(puls.style.left).toBe(kegel()!.style.left);
+      flush();
+    }));
+
+    it('beschriftet einen Schritt zum Tun mit der Handlung und zeigt die Hand', fakeAsync(() => {
+      service.aktiv.set({ rundgang: ZUM_TUN, index: 0 });
+      fixture.detectChanges();
+      tick();
+      expect(blase()?.querySelector('.weiter')?.textContent?.trim()).toBe('Suchen');
+      expect(fixture.nativeElement.querySelector('.hand')).not.toBeNull();
+      service.aktiv.set({ rundgang: ZUM_TUN, index: 1 });
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.hand')).toBeNull();
+      flush();
+    }));
+
+    it('lässt die Hand auf das Element tippen, das die Handlung auslöst (tunZiel)', fakeAsync(() => {
+      const knopf = document.createElement('button');
+      knopf.className = 'probe-knopf';
+      knopf.style.cssText = 'position:absolute;left:150px;top:5px;width:40px;height:20px';
+      const eins = seite.querySelector('#probe-eins') as HTMLElement;
+      eins.appendChild(knopf);
+      const schritt = { ...ZUM_TUN.schritte[0], tunZiel: '.probe-knopf' };
+      service.aktiv.set({ rundgang: { ...ZUM_TUN, schritte: [schritt, ZUM_TUN.schritte[1]] }, index: 0 });
+      fixture.detectChanges();
+      tick();
+      const r = knopf.getBoundingClientRect();
+      const hand = fixture.nativeElement.querySelector('.hand') as HTMLElement;
+      expect(parseFloat(hand.style.left)).toBeCloseTo(r.left + r.width / 2, 0);
+      expect(parseFloat(hand.style.top)).toBeCloseTo(r.top + r.height / 2, 0);
+      flush();
+    }));
+
+    it('ein Tipp in den Lichtkegel tut den Schritt, daneben nicht', fakeAsync(() => {
+      service.aktiv.set({ rundgang: ZUM_TUN, index: 0 });
+      fixture.detectChanges();
+      tick();
+      const sperre = fixture.nativeElement.querySelector('.sperre') as HTMLElement;
+      const r = (seite.querySelector('#probe-eins') as HTMLElement).getBoundingClientRect();
+      sperre.dispatchEvent(new MouseEvent('click', { clientX: r.right + 200, clientY: r.bottom + 200, bubbles: true }));
+      expect(service.weiter).not.toHaveBeenCalled();
+      sperre.dispatchEvent(new MouseEvent('click', { clientX: r.left + 10, clientY: r.top + 10, bubbles: true }));
+      expect(service.weiter).toHaveBeenCalledTimes(1);
+      flush();
+    }));
+
+    it('ohne Handlung führt ein Tipp in den Lichtkegel nicht weiter', fakeAsync(() => {
+      starten();
+      const r = (seite.querySelector('#probe-eins') as HTMLElement).getBoundingClientRect();
+      const sperre = fixture.nativeElement.querySelector('.sperre') as HTMLElement;
+      sperre.dispatchEvent(new MouseEvent('click', { clientX: r.left + 10, clientY: r.top + 10, bubbles: true }));
+      expect(service.weiter).not.toHaveBeenCalled();
       flush();
     }));
 
@@ -527,6 +609,19 @@ describe('RundgangComponent', () => {
       expect(fixture.nativeElement.classList).toContain('ruhig');
       expect(getComputedStyle(kegel()!).transitionDuration).toBe('0s');
       expect(getComputedStyle(blase()!).animationName).toBe('none');
+      flush();
+    }));
+
+    it('zeigt statt Puls und tippender Hand einen festen Ring und eine ruhende Hand', fakeAsync(() => {
+      service.aktiv.set({ rundgang: ZUM_TUN, index: 0 });
+      fixture.detectChanges();
+      tick();
+      const puls = fixture.nativeElement.querySelector('.puls') as HTMLElement;
+      const hand = fixture.nativeElement.querySelector('.hand') as HTMLElement;
+      expect(getComputedStyle(puls).animationName).toBe('none');
+      // Fester Zustand: der Ring bleibt sichtbar
+      expect(getComputedStyle(puls).opacity).toBe('1');
+      expect(getComputedStyle(hand).animationName).toBe('none');
       flush();
     }));
   });

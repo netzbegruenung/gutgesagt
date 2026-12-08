@@ -5,7 +5,7 @@ import { BehaviorSubject, Subject } from 'rxjs';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { Art9EinwilligungService } from '../services/art9-einwilligung.service';
 import { RundgangService } from './rundgang.service';
-import { MITMACHEN_ANGEBOT, RUNDGAENGE, WILLKOMMEN, WILLKOMMEN_ANGEMELDET } from './rundgang-daten';
+import { MITMACHEN_ANGEBOT, RUNDGAENGE, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, WILLKOMMEN_GETEILT } from './rundgang-daten';
 import { HOT_TAKES, STARTBEISPIEL } from '../shared/startbeispiel';
 import {
   FANGKORB_RUNDGANG_SCHLUESSEL,
@@ -228,6 +228,41 @@ describe('RundgangService', () => {
       const naechster = neuerBesuch();
       navigiert('/search');
       expect(naechster.band()).toBe(WILLKOMMEN);
+    });
+  });
+
+  describe('Geteilter Link (ux-offen P2 P02, 08.12.2026)', () => {
+    it('begrüßt auf einer geteilten Beitragsseite mit einer Zeile, die sagt, wo man ist', () => {
+      for (const seite of ['/beitrag/abc', '/varianten/abc']) {
+        navigiert(seite);
+        expect(service.band()).withContext(seite).toBe(WILLKOMMEN_GETEILT);
+      }
+      expect(WILLKOMMEN_GETEILT.schlank).toBeTrue();
+      expect(WILLKOMMEN_GETEILT.imInhalt).toBeFalsy();
+      expect(`${WILLKOMMEN_GETEILT.titel} ${WILLKOMMEN_GETEILT.satz}`).toContain('Gut gesagt');
+    });
+
+    it('ein Schlüssel mit dem Willkommen: Wer es auf der Startseite ausgeblendet hat, sieht es hier nicht', () => {
+      navigiert('/search');
+      service.bandBeantworten(false);
+      navigiert('/beitrag/abc');
+      expect(service.band()).toBeNull();
+    });
+
+    it('nicht für Konten, die zurückkehren', () => {
+      besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: false } as BesuchResponse);
+      userInfo.next(angemeldet);
+      geklaert.next('u1');
+      navigiert('/beitrag/abc');
+      expect(service.band()).toBeNull();
+    });
+
+    it('startet mit dem Link den Rundgang Antwort finden', async () => {
+      navigiert('/beitrag/abc');
+      service.bandBeantworten(true);
+      await ruhe();
+      expect(service.aktiv()?.rundgang.id).toBe('antwort-finden');
+      expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBe('1');
     });
   });
 
