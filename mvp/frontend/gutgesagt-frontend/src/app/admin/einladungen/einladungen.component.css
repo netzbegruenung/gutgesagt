@@ -23,6 +23,15 @@
   width: 260px;
 }
 
+/* Vorbereiten: Kästchen mit Hinweis darunter, eine eigene Zeile vor dem Knopf */
+.vorbereiten {
+  flex: 1 1 100%;
+}
+
+.vorbereiten .hinweis {
+  margin: 0 0 0 40px;
+}
+
 /* Die Tabelle richtet sich nach ihrer eigenen Breite, nicht nach dem Fenster: neben der
    Admin-Navigation ist sie auf dem Tablet schmaler als das Fenster. Unter 900 px Karten,
    darueber Tabelle; wird es doch zu eng, scrollt nur sie. */
@@ -301,4 +310,14 @@ tr.inaktiv td {
   .link-pfad {
     overflow: visible;
   }
+}
+
+/* Team umbenennen: Erklärung und Hinweis je über die ganze Breite */
+.umbenennen > .hinweis {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.umbenannt-ansage:empty {
+  margin: 0;
 }

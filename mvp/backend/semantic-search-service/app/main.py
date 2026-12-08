@@ -54,6 +54,8 @@ from api.v1.ankunft import admin_router as ankuenfte_admin_router
 from api.v1.ankunft import router as ankunft_router
 from api.v1.saisons import admin_router as saisons_admin_router
 from api.v1.saisons import router as saisons_router
+from api.v1.haeppchen import admin_router as haeppchen_admin_router
+from api.v1.haeppchen import router as haeppchen_router
 from api.v1.saal_spruch import admin_router as saal_spruch_admin_router
 from api.v1.saal_spruch import router as saal_spruch_router
 from api.v1.rangliste import router as rangliste_router
@@ -481,6 +483,13 @@ app.include_router(saal_spruch_router, prefix="/api/v1/saal-spruch", tags=["spie
 app.include_router(
     saal_spruch_admin_router,
     prefix="/api/v1/moderation/saal-sprueche",
+    tags=["moderation"],
+)
+# Kontern-Haeppchen: Haeppchen der Woche ohne Anmeldung, Pflege nur Admins
+app.include_router(haeppchen_router, prefix="/api/v1/haeppchen", tags=["spiel"])
+app.include_router(
+    haeppchen_admin_router,
+    prefix="/api/v1/moderation/haeppchen",
     tags=["moderation"],
 )
 # Konter-Probe (#786), ohne Anmeldung, nur lesend; der Tipp bleibt im Browser

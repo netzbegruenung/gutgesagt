@@ -1,6 +1,11 @@
 <!-- Titel und Untertitel auf Weiss, direkt darunter die Suche im schmalen gelben
      Band: auf dem Handy soll das Suchfeld ohne Scrollen dastehen. -->
 <!-- Ohne Markenzeile darueber: Das Logo im Kopf nennt den Namen schon (Startseite 16.11.) -->
+<!-- Trichter für Rückkehrende (#934): Häppchen der Woche zuerst, die Suche darunter -->
+@if ((trichter$ | async) === true) {
+    <app-haeppchen-einstieg trichter></app-haeppchen-einstieg>
+}
+
 <section class="start-hero">
     <div class="hero-title">
         Nie wieder sprachlos
@@ -14,9 +19,14 @@
         <!-- Ohne Erklaerzeile darueber: Die Beschriftung des Feldes sagt, was hinein gehoert (Startseite 16.11.) -->
         <!-- Statt „Beispiel probieren“: Das Feld tippt Hot Takes vor (Designrunde 17.11.);
              das Startbeispiel zeigt auch der Rundgang -->
-        <app-search class="start-suche" data-rundgang="startsuche" feldId="suche" [autofokus]="autofokus" [beispielAnimation]="true"></app-search>
+        <app-search class="start-suche" data-rundgang="startsuche" feldId="suche" [autofokus]="autofokus" [beispielAnimation]="true"
+                    [ohneBeispiel]="(trichter$ | async) === true"></app-search>
     </div>
 </section>
+
+<!-- Das eigene Team als stille Zeile direkt unter der Suche, ohne Zahl (Rueckkehr-Rundgang
+     07.12.2026, Hebel 3); nur mit Team der laufenden Saison -->
+<app-team-zeile></app-team-zeile>
 
 <!-- Reihenfolge und Vorrang der Karten: docs/ARCHITECTURE.md, „Start page: order and priority
      of the cards“. Pro Besuch hoechstens eine Karte mit neuer Richtung (Review 25.11.). -->
@@ -55,6 +65,12 @@
 
 <!-- Entfaellt ganz, solange zu wenig genutzt wurde (#364). -->
 <app-oft-genutzt></app-oft-genutzt>
+
+<!-- Kontern-Häppchen der Woche (Schalter haeppchen): Aussage der Woche mit einem Knopf, nur
+     mit Häppchen für diese Woche; neben der Konter-Probe, weil beides Üben ist -->
+@if ((trichter$ | async) !== true) {
+    <app-haeppchen-einstieg></app-haeppchen-einstieg>
+}
 
 <!-- Konter-Probe (#786): nur mit Schalter und passender Aussage -->
 <app-konter-probe-einstieg></app-konter-probe-einstieg>

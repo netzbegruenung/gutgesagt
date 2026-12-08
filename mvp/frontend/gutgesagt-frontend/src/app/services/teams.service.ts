@@ -18,10 +18,18 @@ export interface TeamWirkung {
   bewertungen: string | null;
   gepostet: string | null;
   /**
-   * Nur mit Schalter team_stand (fehlt oder null: wie bisher drei Zeilen): alle drei Texte
-   * sind „weniger als 10“; dann steht ein Satz statt dreier gleicher Zeilen.
+   * Nur mit Schalter team_stand (fehlt oder null: wie bisher drei Zeilen): alle Texte
+   * sind „weniger als 10“ (mit haeppchen_punkte auch die Häppchen); dann steht ein Satz statt dreier gleicher Zeilen.
    */
   alle_unter_zehn?: boolean | null;
+  /** Geübte Kontern-Häppchen (Schalter haeppchen_punkte); fehlt oder null: nichts zeigen. */
+  haeppchen?: string | null;
+}
+
+/** Zweites Wochenziel nur für Häppchen (#936): „🎯 N Häppchen“, ohne Stand der laufenden Woche. */
+export interface TeamHaeppchenZiel {
+  ziel: number;
+  vorige_geschafft: boolean;
 }
 
 /** Team-Quest: das Ziel der laufenden Woche ohne Stand und ob die vorige geschafft ist. */
@@ -76,6 +84,13 @@ export interface MeinTeam {
   quest?: TeamQuest | null;
   /** Nur mit Schalter team_live und ab 20 Mitgliedern; fehlt oder null: nichts zeigen. */
   live?: TeamLive | null;
+  /** Nur mit Schalter haeppchen_punkte und ab 5 Mitgliedern; fehlt oder null: nichts zeigen. */
+  haeppchen_ziel?: TeamHaeppchenZiel | null;
+  /**
+   * Ein Admin hat das Team in ein Team nach Gruppe umbenannt: einmal den Hinweis zeigen
+   * (teamUmbenennungHinweis), dann {@link TeamsService.umbenennungGesehen}. Fehlt: false.
+   */
+  umbenennung_hinweis?: boolean;
 }
 
 export interface MeineTeams {
@@ -127,6 +142,13 @@ export class TeamsService {
   /** „Team verlassen“: löscht die eigene Mitgliedschaft sofort (Widerruf). */
   verlassen(id: string): Observable<unknown> {
     return this.http.delete(`${this.baseUrl}/meine/${encodeURIComponent(id)}`);
+  }
+
+  /** Der Hinweis nach einer Umbenennung ist gezeigt; der Server löscht ihn (immer 204). */
+  umbenennungGesehen(id: string): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/meine/${encodeURIComponent(id)}/umbenennung-gesehen`, null, {
+      context: stillerKontext(),
+    });
   }
 
   /** „Leute einladen“: ein offener Teamlink des eigenen Teams (404: keine eigene Mitgliedschaft). */

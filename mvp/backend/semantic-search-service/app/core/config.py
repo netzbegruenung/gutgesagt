@@ -309,10 +309,17 @@ class Settings(BaseSettings):
     # Angemeldete ordnen drei Aussagen ohne Thema Themen zu; gespeichert wird nur die
     # Zuordnung, nicht, wer sie gewaehlt hat. Ohne Punkte (Entscheidung Maintainer 01.12.).
     sortierrunde_aktiv: bool = False
+    # Satz-Feed (domain/satz_feed.py): Saetze, die ihre Autorin freigegeben hat, ohne
+    # Namen auf der Startseite. Aus, bis Jura den Diff geprueft hat.
+    satz_feed_aktiv: bool = False
     # Gegenlesen: Regeln zum Ton (#897, services/gegenlesen/gegenlesen_service.py
     # TON_ARTEN): "Fragen statt Argument" und "Urteil ueber das Gegenueber". Aendert
     # die Guete auf Karten; nichts wird gespeichert.
     gegenlesen_ton_aktiv: bool = False
+    # Kontern-Haeppchen der Woche (services/haeppchen_service.py): Uebung in drei
+    # Schritten, Inhalt je Woche und Art vom Admin; Tipp und Fortschritt nur im Browser.
+    haeppchen_aktiv: bool = False
+    haeppchen_punkte_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):
     # Basisfunktionen ohne Admin-Wert. Standard an; SEMANTIC_SEARCH_<NAME>_AKTIV=false
@@ -339,6 +346,9 @@ class Settings(BaseSettings):
     # Drosselung von POST /api/v1/ankunft: hoechstens so viele Ankuenfte je Sekunde fuer
     # alle zusammen, nur im Arbeitsspeicher, ohne Adresse (wie ereignis_je_sekunde).
     ankunft_je_sekunde: int = Field(default=20, ge=1)
+    # Drosselung von POST /api/v1/haeppchen/gezaehlt (#935): niedrig, weil die Zahl eine
+    # Erfolgsgrenze traegt; fuer alle zusammen, nur im Arbeitsspeicher, ohne Adresse.
+    haeppchen_zaehlen_je_sekunde: int = Field(default=2, ge=1)
 
     def kampagnenwoerter(self) -> frozenset:
         """Die erlaubten Kampagnenwoerter, klein geschrieben; laengere als 20 Zeichen
@@ -370,6 +380,11 @@ class Settings(BaseSettings):
     # Deckel fuers Tun, damit Abstimmen das Schreiben nicht verdraengt.
     punkte_bewertung: int = Field(default=1, ge=0)
     punkte_deckel_bewertungen_je_tag: int = Field(default=3, ge=0)
+    # Kontern-Haeppchen (Schalter haeppchen_punkte, #931, Entscheidung 08.12.2026): je
+    # Woche und Art hoechstens eines; die beste Wahl beim ersten Tipp bringt mehr als das
+    # Dranbleiben nach einem Tipp daneben oder ohne Tipp.
+    punkte_haeppchen_beste: int = Field(default=15, ge=0)
+    punkte_haeppchen_dranbleiben: int = Field(default=5, ge=0)
     # Nutzung ohne Anmeldung (Gamification-Check 26.11., Befund 9, Entscheidung
     # Maintainer): je Beitrag und UTC-Tag zaehlen hoechstens so viele entdoppelt, global
     # und ohne Merkmal der Besuchenden. Die Datenschutzerklaerung nennt die Zahl

@@ -166,6 +166,10 @@ export class DatenschutzComponent {
    * rangliste fragt die Seite nicht mehr, ihre Absätze hängen am Paket.
    */
   readonly spielgefuehlBuehne = this.funktionen.an('spielgefuehl_buehne');
+  /** Kontern-Häppchen (Schalter haeppchen): der Absatz zum Browser-Speicher steht nur, wenn es an ist. */
+  readonly haeppchen = this.funktionen.an('haeppchen');
+  /** Häppchen-Punkte (Schalter haeppchen_punkte, #931): Woche, Art, Punkte je Person. */
+  readonly haeppchenPunkte = this.funktionen.an('haeppchen_punkte');
   readonly spielgefuehlTitel = DSE_SPIELGEFUEHL_TITEL;
   readonly spielgefuehlEinleitung = DSE_SPIELGEFUEHL_EINLEITUNG;
   readonly spielgefuehlAus = DSE_SPIELGEFUEHL_AUS;
@@ -212,6 +216,11 @@ export class DatenschutzComponent {
   /** Themen-Runde (Schalter sortierrunde): ein Satz unter „Beiträge, die du einstellst“. */
   readonly sortierrunde = this.funktionen.an('sortierrunde');
   readonly sortierrundeSatz = dseSortierrunde();
+  /**
+   * Satz-Feed (Schalter satz_feed): Sätze ohne Namen auf der Startseite; Wortlaut der
+   * Jura-Akte 08.12.2026 unter „Einwürfe in den Fangkorb“ und Halbsatz unter „Startseite“.
+   */
+  readonly satzFeed = this.funktionen.an('satz_feed');
   /** Team-Quests (#792): Absatz unter „Teams“; wirkt nur mit dem Paket teams. */
   readonly teamQuests = this.funktionen.an('team_quests');
   /**

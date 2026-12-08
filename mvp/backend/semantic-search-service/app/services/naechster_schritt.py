@@ -15,6 +15,11 @@ Wegklicken den naechsten):
 1. Noch nichts getan (kein Einwurf, keine Stimme, kein Beitrag) -> suchen. Ob jemand
    schon kopiert hat, weiss der Server nicht: Nutzungen speichern keine Kennung
    (ADR 0004, #446). "Noch nie kopiert" naehert deshalb "noch nichts getan" an.
+   Das Frontend zeigt "suchen" nur beim allerersten Besuch (``erster_besuch`` aus dem
+   Besuch, naechster-schritt.ts ``offeneVorschlaege``), als Tipp ohne Knopf: Wer
+   wiederkommt, bekam sonst auch nach dem Kontern wieder "Was hat dich zuletzt
+   geaergert?" (Rueckkehr-Rundgang 07.12.2026). Dieser GET weiss nicht, ob der Besuch
+   gerade erst angelegt wurde.
 2. Noch kein Einwurf -> einwerfen.
 3. Weniger als ``stimmen_mindestens`` Stimmen -> bewerten, aber nur, wenn es so viele
    frische Antworten anderer gibt; der Satz nennt die Zahl. Haengt nicht an der

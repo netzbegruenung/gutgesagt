@@ -54,6 +54,18 @@ class TeamWirkungResponse(BaseModel):
     gepostet: Optional[str] = None
     # Nur mit Schalter team_stand: alle drei "weniger als 10" (dann ein Satz statt drei Zeilen)
     alle_unter_zehn: Optional[bool] = None
+    # Erledigte Kontern-Haeppchen; nur mit wirksamem Schalter haeppchen_punkte
+    haeppchen: Optional[str] = None
+
+
+class TeamHaeppchenZielResponse(BaseModel):
+    """
+    Zweites Wochenziel fuer Kontern-Haeppchen (#936): "🎯 N Haeppchen" der laufenden Woche
+    ohne Stand und ob die vorige Woche es geschafft hat. Nur mit Schalter haeppchen_punkte.
+    """
+
+    ziel: int
+    vorige_geschafft: bool
 
 
 class TeamQuestResponse(BaseModel):
@@ -112,6 +124,12 @@ class MeinTeamResponse(BaseModel):
     quest: Optional[TeamQuestResponse] = None
     # Nur mit Schalter team_live und ab 20 Mitgliedern mit Einwilligung, sonst null
     live: Optional[TeamLiveResponse] = None
+    # Nur mit Schalter haeppchen_punkte und ab der Schwelle, sonst null (#936)
+    haeppchen_ziel: Optional[TeamHaeppchenZielResponse] = None
+    # Ein Admin hat das Team in ein Team nach Gruppe umbenannt: einmal den Hinweis
+    # zeigen (Wortlaut im Frontend, shared/team-texte.ts), dann
+    # POST /api/v1/teams/meine/{id}/umbenennung-gesehen
+    umbenennung_hinweis: bool = False
 
 
 class MeineTeamsResponse(BaseModel):
@@ -164,6 +182,14 @@ def _live_response(stand: Optional[TeamStand]) -> Optional[TeamLiveResponse]:
     if stand is None or stand.live is None:
         return None
     return TeamLiveResponse(**vars(stand.live))
+
+
+def _haeppchen_ziel_response(
+    stand: Optional[TeamStand],
+) -> Optional[TeamHaeppchenZielResponse]:
+    if stand is None or stand.haeppchen_ziel is None:
+        return None
+    return TeamHaeppchenZielResponse(**vars(stand.haeppchen_ziel))
 
 
 def _quest_response(stand: Optional[TeamStand]) -> Optional[TeamQuestResponse]:
@@ -246,6 +272,10 @@ async def meine_teams(
                 ),
                 quest=_quest_response(staende.get((t.team_name, t.saison))),
                 live=_live_response(staende.get((t.team_name, t.saison))),
+                haeppchen_ziel=_haeppchen_ziel_response(
+                    staende.get((t.team_name, t.saison))
+                ),
+                umbenennung_hinweis=t.umbenennung_hinweis,
             )
             for t in teams
         ],
@@ -264,6 +294,23 @@ async def team_verlassen(
     """
     if not await asyncio.to_thread(service.verlassen, user_id, mitgliedschaft_id):
         raise HTTPException(status_code=404, detail="Not found")
+    return Response(status_code=204)
+
+
+@router.post("/meine/{mitgliedschaft_id}/umbenennung-gesehen", status_code=204)
+async def umbenennung_gesehen(
+    mitgliedschaft_id: uuid.UUID,
+    user_id: str = Depends(require_user),
+    service: TeamService = Depends(_service),
+):
+    """
+    Der einmalige Hinweis nach einer Umbenennung in ein Team nach Gruppe ist gezeigt;
+    er kommt danach nicht wieder. Immer 204, auch ohne eigene Mitgliedschaft oder
+    offenen Hinweis: Das Frontend ruft es ohne Zutun der Person (Gateway-fail2ban).
+    """
+    await asyncio.to_thread(
+        service.umbenennung_hinweis_gesehen, user_id, mitgliedschaft_id
+    )
     return Response(status_code=204)
 
 

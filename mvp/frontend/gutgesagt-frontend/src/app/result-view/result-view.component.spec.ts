@@ -527,6 +527,49 @@ describe('ResultViewComponent: Nicht dabei?', () => {
     expect(navigate).toHaveBeenCalledWith(['/einwerfen']);
   });
 
+  // Persona-Test 2, P23: erst „ob“ antworten, dann „wie“; der Rat steht vor den Knöpfen
+  it('stellt ohne Treffer den Rat „Nicht jede Aussage braucht eine Antwort“ vor die Knöpfe', () => {
+    const seite = oeffnen(false, false);
+    const bereich = seite.querySelector<HTMLElement>('.unified-empty-state')!;
+    const rat = bereich.querySelector('.keine-antwort-noetig')!;
+    const knoepfe = bereich.querySelector('app-nicht-dabei')!;
+    expect(rat.compareDocumentPosition(knoepfe) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // P23: Ohne Konto führen die Knöpfe zur Anmeldung; das steht vorher da
+  it('sagt ohne Konto unter den Knöpfen, dass Schreiben ein Konto braucht', () => {
+    const seite = oeffnen(false, false);
+    TestBed.inject(AuthService).setUserInfo({ isAuthenticated: false, userId: null, userName: null, claims: null });
+    fixture.detectChanges();
+    const zeile = seite.querySelector('.unified-empty-state .mit-konto')!;
+    expect(zeile.textContent).toContain('Antworten und Hintergrundinfos schreibst du mit Konto.');
+    // Screenreader hören den Hinweis an beiden Knöpfen (Review #943, O1)
+    const knoepfe = seite.querySelectorAll('.unified-empty-state app-nicht-dabei .action-buttons-top button');
+    knoepfe.forEach((k) => expect(k.getAttribute('aria-describedby')).toBe(zeile.id));
+  });
+
+  // Review #943, S3: solange der Anmeldestand noch nicht da ist, kein Hinweis (sonst springt er bei Angemeldeten)
+  it('sagt nichts vom Konto, solange der Anmeldestand unbekannt ist', () => {
+    const seite = oeffnen(false, false);
+    TestBed.inject(AuthService).setUserInfo(null as any);
+    fixture.detectChanges();
+    expect(seite.querySelector('.mit-konto')).toBeNull();
+    expect(seite.querySelector('.action-buttons-top button')!.getAttribute('aria-describedby')).toBeNull();
+  });
+
+  it('sagt angemeldet nichts vom Konto', () => {
+    const seite = oeffnen(false, false);
+    expect(seite.querySelector('.mit-konto')).toBeNull();
+  });
+
+  // Review #943, S2: Der Baustein „Nicht dabei?“ steht auch bei Nächstbeste mit Treffern; dort kein Hinweis
+  it('sagt ohne Konto bei Treffern nichts vom Konto', () => {
+    const seite = oeffnen(false, true);
+    TestBed.inject(AuthService).setUserInfo({ isAuthenticated: false, userId: null, userName: null, claims: null });
+    fixture.detectChanges();
+    expect(seite.querySelector('.mit-konto')).toBeNull();
+  });
+
   it('sagt ohne Treffer mit Schalter an, wie oft schon danach gesucht wurde (#362, Jura 26.11.)', () => {
     const seite = oeffnen(true, false, [SCHON_DA, AEHNLICH], 3, true);
     const zeile = seite.querySelector('.unified-empty-state .schon-gesucht')?.textContent ?? '';

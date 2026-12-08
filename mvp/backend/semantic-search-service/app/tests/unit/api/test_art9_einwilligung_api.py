@@ -569,6 +569,17 @@ class TestWiderrufen:
         assert antwort.status_code == 500
         repository.widerrufen.assert_called_once()
 
+    def test_widerruf_loescht_geuebte_haeppchen(
+        self, client, repository, stimmen, haeppchen_geuebt_ohne_datenbank
+    ):
+        TestClient(client.app, raise_server_exceptions=False).delete(
+            BASIS, headers=PERSON
+        )
+
+        haeppchen_geuebt_ohne_datenbank.loeschen_fuer.assert_called_once_with(
+            "user-001"
+        )
+
 
 @pytest.fixture
 def gesperrt_client():
@@ -665,6 +676,8 @@ GESPERRT = {
     ("PUT", "/api/v1/content/{beitrag_id}"),
     ("POST", "/api/v1/rawinput/addRawInput"),
     ("PUT", "/api/v1/rawinput/{einwurf_id}/draft"),
+    # Satz-Feed: den eigenen Satz fuer die Startseite freigeben (Herunternehmen geht immer)
+    ("PUT", "/api/v1/rawinput/{einwurf_id}/draft/startseite"),
     ("PUT", "/api/v1/voting/content/{content_id}/like"),
     ("PUT", "/api/v1/voting/content/{content_id}/dislike"),
     # "Ja, gepostet" (#643): oeffentlich gekontert zu haben verraet die politische
@@ -678,6 +691,8 @@ GESPERRT = {
     # Themen-Runde: Zuordnen in der Runde ist Mitwirkung (Entscheidung Maintainer
     # 01.12.), auch wenn nur die Zuordnung ohne Person gespeichert wird.
     ("POST", "/api/v1/statement/themen/sortierrunde/zuordnen"),
+    # Kontern-Haeppchen geuebt (Schalter haeppchen_punkte): zaehlt fuer Punkte und Team
+    ("POST", "/api/v1/haeppchen/geuebt"),
 }
 
 
@@ -727,6 +742,8 @@ OFFEN = {
     # Ankuenfte je Kampagnenwort und Tag: nur eine Zahl je Wort und Tag, der Endpunkt
     # liest keine Kennung; nichts verknuepft sie mit einem Konto oder Beitrag
     ("POST", "/api/v1/ankunft"),
+    # Geuebte Kontern-Haeppchen (#935): nur eine Zahl je Woche und Art, keine Kennung
+    ("POST", "/api/v1/haeppchen/gezaehlt"),
     ("POST", "/api/v1/usage/users/me/besuch"),
     ("POST", "/api/v1/statement/addReplysuggestionToStatement"),
     ("PUT", "/api/v1/statement/themen/zuordnen"),
@@ -740,6 +757,8 @@ OFFEN = {
     ("POST", "/api/v1/moderation/report"),
     ("POST", "/api/v1/moderation/melder/meldungen"),
     ("POST", "/api/v1/moderation/melder/angaben-loeschen"),
+    # Satz-Feed: ein Admin nimmt einen gemeldeten Satz von der Startseite
+    ("PUT", "/api/v1/moderation/feed-satz/{satz_id}/aus-dem-feed"),
     # Loeschauftrag ausfuehren (Admin, nach dem Widerruf einer anderen Person)
     ("POST", "/api/v1/moderation/loeschauftraege/{auftrag_id}/ausfuehren"),
     # Schalter setzen (Admin, #708): keine Daten von Nutzenden
@@ -749,6 +768,9 @@ OFFEN = {
     ("PUT", "/api/v1/moderation/saisons/{saison_id}"),
     # Saal-Sprueche pflegen (Admin): oeffentlicher Text, keine Daten von Nutzenden
     ("PUT", "/api/v1/moderation/saal-sprueche/{datum}"),
+    # Kontern-Haeppchen pflegen (Admin): oeffentlicher Uebungstext, keine Daten von Nutzenden
+    ("PUT", "/api/v1/moderation/haeppchen/{woche}/{art}"),
+    ("POST", "/api/v1/moderation/haeppchen/{woche}/{art}/freigabe"),
     # Herkunft pruefen anstossen (Admin, #759): keine Daten von Nutzenden
     ("POST", "/api/v1/herkunft-pruefen/lauf"),
     ("POST", "/api/v1/sperren/{sperre_id}/widerspruch"),
@@ -762,6 +784,10 @@ OFFEN = {
     # (domain/teams.py); die aktuelle Saison setzt ein Admin.
     ("POST", "/api/v1/einladungen/beitreten"),
     ("PUT", "/api/v1/teams/oeffentlich"),
+    # Team umbenennen (Admin): Teamnamen, keine Daten von Nutzenden; der Hinweis
+    # danach loescht nur einen Merker an der eigenen Mitgliedschaft
+    ("POST", "/api/v1/einladungen/teams/umbenennen"),
+    ("POST", "/api/v1/teams/meine/{mitgliedschaft_id}/umbenennung-gesehen"),
     ("PUT", "/api/v1/moderation/schalter/einstellungen/{name}"),
     ("PATCH", "/api/v1/feedback/{feedback_id}"),
     ("PATCH", "/api/v1/suchrueckmeldung/{rueckmeldung_id}"),

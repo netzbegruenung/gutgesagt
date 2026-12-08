@@ -12,6 +12,7 @@
  */
 
 import { PAGE_TITLES } from './constants/app.constants';
+import { ORGANISATION } from './organisation';
 
 /** Name der eigenen Sammlung, im Reiter „Teams“ der Seite „Fortschritt“ und in der Datenschutzerklärung. */
 export const MEINE_TEAMS_TITEL = 'Meine Teams';
@@ -60,6 +61,21 @@ export const TEAM_WORTLAUT_AUFKLAPPER_TITEL = 'Wer sieht das? Was gilt nach dem 
  */
 export function teamGruppeSatz(gruppe: string): string {
   return `Dieses Team ist mit Zustimmung von ${gruppe} nach ihr benannt. Verantwortlich für Gut gesagt ist allein die Netzbegrünung; ${gruppe} bekommt keine Daten über dich.`;
+}
+
+/**
+ * Einmaliger Hinweis in „Meine Teams“, nachdem ein Admin das Team in ein Team nach Gruppe
+ * umbenannt hat (wörtlich aus der juristischen Nachfrage vom 08.12.2026); ``gruppe`` ist der
+ * neue Teamname. Danach erscheint er nicht wieder. Den Halbsatz „und gilt für die ganze Saison“
+ * nur bei einem Team der laufenden Saison (Jura 08.12.2026).
+ */
+export function teamUmbenennungHinweis(gruppe: string, aktuelleSaison = true): string {
+  const saison = aktuelleSaison ? ', und gilt für die ganze Saison' : '';
+  return (
+    `Dein Team heißt jetzt ‚${gruppe}‘, mit Zustimmung der Gruppe${saison}. ` +
+    `Verantwortlich ist allein die ${ORGANISATION.name}; die Gruppe bekommt keine Daten über dich. ` +
+    `Du kannst jederzeit ‚${TEAM_VERLASSEN}‘.`
+  );
 }
 
 /** Verweis unter den Knöpfen auf den Abschnitt der Datenschutzerklärung. */

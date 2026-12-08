@@ -12,7 +12,7 @@ Schema kommen aus ``conftest.py`` (siehe ``postgres.py``).
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 from sqlalchemy import inspect, text
@@ -21,12 +21,14 @@ from infrastructure.database.models import Base, EinladungZeile, SaisonZeile
 from repositories.einladung_repository import EinladungRepository
 from domain.interfaces.konten_im_realm import KontoErgebnis
 from services.einladung_service import (
+    EinladungSchonEingeloest,
     AenderungUngueltig,
     EinladungService,
     EinladungUngueltig,
     EinladungZustand,
     KontoAnlegenFehlgeschlagen,
 )
+from services.team_service import Team
 from tests.integration import postgres
 from tests.integration.postgres import Datenbank
 
@@ -154,6 +156,62 @@ def test_grenzen_nachtraeglich_aendern(neue_datenbank):
     assert beendet.zustand(HEUTE) is EinladungZustand.ABGELAUFEN
 
 
+def test_teamlink_fuer_eine_gruppe_vorbereiten(neue_datenbank):
+    """Abgeschaltet anlegen, ohne Tag nicht einschalten, Tag nachtragen, einschalten."""
+    teams = Mock()
+    teams.wirksam.return_value = True
+    konten = KontenAttrappe()
+    service = EinladungService(_repository(neue_datenbank), konten, teams)
+    gruppe = Team("Die grüne Welle", "🌱", "Winter 26/27", art="gruppe")
+
+    einladung = service.anlegen(
+        "Gruppe, Zustimmung angefragt",
+        30,
+        LETZTER_TAG,
+        heute=HEUTE,
+        team=gruppe,
+        abgeschaltet=True,
+    )
+    assert einladung.zustand(HEUTE) is EinladungZustand.ABGESCHALTET
+    with pytest.raises(EinladungUngueltig):
+        service.einloesen(einladung.code, "a@example.org", heute=HEUTE)
+
+    # Ohne Tag bleibt sie aus; die Zeile bleibt, wie sie war.
+    with pytest.raises(AenderungUngueltig):
+        service.aendern(einladung.id, abgeschaltet=False, heute=HEUTE)
+    assert service.alle()[0].abgeschaltet is True
+
+    neu = service.aendern(
+        einladung.id, abgeschaltet=False, zustimmung_am=HEUTE, heute=HEUTE
+    )
+    assert neu.zustand(HEUTE) is EinladungZustand.AKTIV
+    assert (neu.team_art, neu.team_zustimmung_am) == ("gruppe", HEUTE)
+    # Der Tag bleibt als Nachweis stehen
+    with pytest.raises(AenderungUngueltig):
+        service.aendern(einladung.id, zustimmung_am=HEUTE, heute=HEUTE)
+
+
+def test_gruppe_ohne_tag_zaehlt_auch_eingeschaltet_nicht(neue_datenbank):
+    """Kam eine solche Zeile an EinladungService vorbei in die Tabelle (Handarbeit,
+    Wiederherstellung), loest sie trotzdem nichts ein und gilt nicht als offen."""
+    repository = _repository(neue_datenbank)
+    zeile = repository.anlegen(
+        code="VonHandOhneTag00000001",
+        notiz="Gruppe ohne Tag",
+        erlaubte_einloesungen=30,
+        gueltig_bis=LETZTER_TAG,
+        angelegt_am=HEUTE,
+        team_name="Die grüne Welle",
+        team_motiv="🌱",
+        team_saison="Winter 26/27",
+        team_art="gruppe",
+        abgeschaltet=False,
+    )
+
+    assert not repository.einloesung_zaehlen(zeile.code, HEUTE)
+    assert repository.offener_teamlink("Die grüne Welle", "Winter 26/27", HEUTE) is None
+
+
 def test_vorhandenes_konto_zaehlt_wie_ein_neues(neue_datenbank):
     service = _service(neue_datenbank, KontenAttrappe(KontoErgebnis.VORHANDEN))
     code = service.anlegen("Eine Einloesung", 1, LETZTER_TAG, heute=HEUTE).code
@@ -232,3 +290,21 @@ def test_migration_legt_die_tabelle_an_und_darf_zweimal_laufen(postgres_url):
         service.einloesen(code, "a@example.org", heute=HEUTE)
 
         assert service.alle()[0].einloesungen == 1
+
+
+def test_loeschen_nur_ohne_einloesung(neue_datenbank):
+    """Jura 08.12.: Lehnt die Gruppe ab oder antwortet nicht bis zur Frist, loescht ein
+    Admin den vorbereiteten Link. Eingeloeste Einladungen bleiben (der Zaehler)."""
+    service = _service(neue_datenbank, KontenAttrappe())
+    vorbereitet = service.anlegen(
+        "Vorbereitet", 30, LETZTER_TAG, heute=HEUTE, abgeschaltet=True
+    )
+    benutzt = service.anlegen("Benutzt", 3, LETZTER_TAG, heute=HEUTE)
+    service.einloesen(benutzt.code, "a@example.org", heute=HEUTE)
+
+    assert service.loeschen(vorbereitet.id) is True
+    assert [e.id for e in service.alle()] == [benutzt.id]
+    with pytest.raises(EinladungSchonEingeloest):
+        service.loeschen(benutzt.id)
+    assert service.loeschen(vorbereitet.id) is False
+    assert not service.ist_einloesbar(vorbereitet.code, heute=HEUTE)

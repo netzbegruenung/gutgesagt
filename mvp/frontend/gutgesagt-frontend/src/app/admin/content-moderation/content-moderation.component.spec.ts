@@ -7,6 +7,7 @@ import { ContentReport, ModerationService, PendingReportsResponse } from '../../
 import { MELDEGRUENDE } from '../../shared/meldegruende';
 import { SperreFuerAdmins } from '../../services/moderation.service';
 import { SperrenDialogErgebnis } from './sperren-dialog.component';
+import { AusDemFeedDialogComponent } from './aus-dem-feed-dialog.component';
 import { kurzeKennung } from './kennung';
 import { ENTSPERREN_FRAGE, MELDUNG_ERLEDIGT } from './content-moderation.component';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -73,7 +74,7 @@ describe('ContentModerationComponent', () => {
   }
 
   beforeEach(() => {
-    moderation = jasmine.createSpyObj('ModerationService', ['getReports', 'getGesperrte', 'sperren', 'entsperren', 'sperreBestaetigen', 'dismissReport', 'getLoeschauftraege', 'loeschauftragAusfuehren', 'meldungSchliessen', 'aussageEntfernen']);
+    moderation = jasmine.createSpyObj('ModerationService', ['getReports', 'getGesperrte', 'sperren', 'entsperren', 'sperreBestaetigen', 'dismissReport', 'getLoeschauftraege', 'loeschauftragAusfuehren', 'meldungSchliessen', 'aussageEntfernen', 'satzAusDemFeed']);
     moderation.sperren.and.returnValue(of({ success: true, message: '' }));
     moderation.entsperren.and.returnValue(of({ success: true, message: '' }));
     moderation.sperreBestaetigen.and.returnValue(of({ success: true, message: '' }));
@@ -187,6 +188,38 @@ describe('ContentModerationComponent', () => {
       knopf('Aussage entfernen')!.click();
 
       expect(moderation.aussageEntfernen).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('gemeldeter Satz im Feed (Art. 17 DSA)', () => {
+    const SATZ = () =>
+      meldung({ content_id: 'satz-1', content_type: 'feed_satz', satz: 'Windräder schaffen Arbeit', content: null } as Partial<ContentReport>);
+
+    function feedKnopf(): HTMLButtonElement {
+      return fixture.nativeElement.querySelector('button.satz-aus-dem-feed') as HTMLButtonElement;
+    }
+
+    it('nimmt mit dem gewählten Grund heraus und lädt neu', () => {
+      moderation.satzAusDemFeed.and.returnValue(of({}));
+      dialog.open.and.returnValue({ afterClosed: () => of('personendaten_dritter') } as any);
+      mitMeldungen([SATZ()]);
+
+      feedKnopf().click();
+
+      expect(dialog.open.calls.mostRecent().args[0]).toBe(AusDemFeedDialogComponent);
+      expect(dialog.open.calls.mostRecent().args[1]!.data).toEqual({ satz: 'Windräder schaffen Arbeit' });
+      expect(moderation.satzAusDemFeed).toHaveBeenCalledOnceWith('satz-1', 'personendaten_dritter');
+      expect(moderation.getReports.calls.allArgs().filter((args) => args[3] !== true).length).toBe(2);
+    });
+
+    it('nimmt ohne Grund (abgebrochen) nichts heraus', () => {
+      dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as any);
+      mitMeldungen([SATZ()]);
+
+      feedKnopf().click();
+
+      expect(dialog.open).toHaveBeenCalled();
+      expect(moderation.satzAusDemFeed).not.toHaveBeenCalled();
     });
   });
 

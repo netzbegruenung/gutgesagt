@@ -50,6 +50,7 @@ import {
   teamQuestGeschafft,
   teamQuestStufe,
   teamQuestZiel,
+  teamUmbenennungHinweis,
   teamWocheTitel,
   wocheVorBeitritt,
 } from '../shared/team-texte';
@@ -180,6 +181,13 @@ export class MeineTeamsComponent implements OnInit {
   readonly teamStandAn = inject(FunktionenService).an('team_stand');
   /** Teams, unter denen in dieser Karte der Hinweis an Bestandsmitglieder steht. */
   readonly hinweisFuer = new Set<string>();
+  readonly umbenennungHinweis = teamUmbenennungHinweis;
+  /**
+   * Teams, unter denen in dieser Karte der Hinweis nach einer Umbenennung in ein Team nach Gruppe
+   * steht. Der Server zeigt ihn nur einmal: Sobald er hier steht, meldet die Karte ihn als gesehen,
+   * er bleibt aber stehen, bis die Karte geschlossen wird.
+   */
+  readonly umbenennungFuer = new Set<string>();
 
   private readonly teamsService = inject(TeamsService);
   private readonly dialog = inject(MatDialog);
@@ -227,6 +235,11 @@ export class MeineTeamsComponent implements OnInit {
    */
   private hinweiseMerken(stand: MeineTeams | null): void {
     for (const team of stand?.teams ?? []) {
+      if (team.umbenennung_hinweis && !this.umbenennungFuer.has(team.id)) {
+        this.umbenennungFuer.add(team.id);
+        // Scheitert die Meldung, kommt der Hinweis beim nächsten Besuch noch einmal: lieber zweimal als nie.
+        this.teamsService.umbenennungGesehen(team.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => undefined });
+      }
       if (team.aktuelle_saison && team.live?.hinweis_neu && this.hinweisMerker.erstmals(team.id)) {
         this.hinweisFuer.add(team.id);
       }

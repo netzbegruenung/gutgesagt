@@ -12,6 +12,7 @@ from sqlalchemy import (
     Column,
     String,
     Integer,
+    SmallInteger,
     Date,
     DateTime,
     ForeignKey,
@@ -542,6 +543,13 @@ class TeamMitgliedschaftZeile(Base):
     eingetreten_am = Column(Date, nullable=False)
     einwilligung_kennung = Column(String(64), nullable=False)
     einwilligung_zeitpunkt = Column(DateTime(timezone=True), nullable=False)
+    # Einmaliger Hinweis in "Meine Teams", nachdem ein Admin das Team in ein Team nach
+    # Gruppe umbenannt hat (repositories/team_repository.py ``umbenennen``); die Person
+    # sieht ihn einmal, dann wird er geloescht. Spalte aus
+    # postgres-app/migrations/2026-12-08-team-umbenennen.sql.
+    umbenennung_hinweis = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
 
     __table_args__ = (
         UniqueConstraint(
@@ -571,6 +579,27 @@ class TeamNummerZeile(Base):
     team_name = Column(String(40), primary_key=True)
     saison = Column(String(20), primary_key=True)
     letzte_nummer = Column(Integer, nullable=False)
+
+
+class TeamUmbenennungZeile(Base):
+    """
+    Nachweis, dass ein Admin ein Team umbenannt hat (Admin -> Einladungen, "Team
+    umbenennen"): wann, in welcher Saison, der neue Name, die Teamart vorher und
+    nachher und wie viele Mitglieder mitgingen. Ohne Personendaten: keine Kennung, auch
+    nicht die des Admins. Der alte Name steht bewusst nicht hier: Nach dem Widerruf
+    einer Gruppe soll keine Zeile mehr das neutrale Team mit ihrem Namen verbinden.
+    Ohne Frist, weil ohne Personenbezug (docs/LOESCHKONZEPT.md).
+    """
+
+    __tablename__ = "team_umbenennungen"
+
+    id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    umbenannt_am = Column(DateTime(timezone=True), nullable=False)
+    saison = Column(String(20), nullable=False)
+    neuer_name = Column(String(40), nullable=False)
+    art_vorher = Column(String(16), nullable=False)
+    art_nachher = Column(String(16), nullable=False)
+    mitglieder = Column(Integer, nullable=False)
 
 
 class TeamOeffentlichZeile(Base):
@@ -609,6 +638,9 @@ class TeamWocheZeile(Base):
     beitraege = Column(Integer, nullable=False, server_default=text("0"))
     bewertungen = Column(Integer, nullable=False, server_default=text("0"))
     gepostet = Column(Integer, nullable=False, server_default=text("0"))
+    # Geuebte Kontern-Haeppchen der Mitglieder (Schalter haeppchen_punkte), je Person,
+    # Woche und Art einmal; Spalte aus postgres-app/migrations/2026-12-08-haeppchenpunkte.sql.
+    haeppchen = Column(Integer, nullable=False, server_default=text("0"))
 
 
 class TeamStundeZeile(Base):
@@ -961,9 +993,21 @@ class Satz(Base):
     updated_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    # Satz-Feed (domain/satz_feed.py): Freigabe der Autorin "Ja, ohne Namen auf die
+    # Startseite", Zeitpunkt und Kennung des Erklaerungstexts als Nachweis (Art. 7 Abs. 1
+    # DSGVO; die Nutzerkennung steht in user_id). NULL: nicht freigegeben. Aendern des
+    # Satzes oder "Von der Startseite nehmen" setzt beides auf NULL.
+    startseite_freigabe_am = Column(DateTime(timezone=True), nullable=True)
+    startseite_wortlaut = Column(String(64), nullable=True)
 
     __table_args__ = (
         Index("idx_raw_input_drafts_user_id", "user_id"),
+        # Fast alle Saetze sind nicht freigegeben: nur die freigegebenen im Index
+        Index(
+            "idx_raw_input_drafts_startseite",
+            "startseite_freigabe_am",
+            postgresql_where=text("startseite_freigabe_am IS NOT NULL"),
+        ),
         # Genau ein Satz je Person und Einwurf - der Upsert haengt daran.
         Index(
             "idx_raw_input_drafts_unique",
@@ -972,6 +1016,34 @@ class Satz(Base):
             unique=True,
         ),
     )
+
+
+class StartseiteSperre(Base):
+    """
+    Satz-Feed: Ein Admin hat den Satz dieser Person zu diesem Einwurf mit "Aus dem
+    Feed nehmen" von der Startseite genommen. Haengt an (Einwurf, Person) und nicht an
+    der Satz-ID: Leert die Autorin den Satz und schreibt ihn neu, bekommt er eine neue
+    ID, die Sperre gilt weiter. Im Fangkorb bleibt der Satz. Die Autorin sieht am Satz
+    den Grund und ihre Rechtsbehelfe (Art. 17 DSA). Geht mit dem Einwurf
+    (CASCADE) und mit der Person (Loeschkommando, Loeschauftrag).
+    """
+
+    __tablename__ = "startseite_sperren"
+
+    raw_input_id = Column(
+        SQLUUID(as_uuid=True),
+        ForeignKey("raw_inputs.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    user_id = Column(String(255), primary_key=True)
+    gesperrt_am = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    # Sperrgrund (domain/models/sperrgrund.py); die Autorin sieht ihn am Satz
+    # (Art. 17 DSA, Jura-Diff-Pruefung 08.12.2026)
+    grund = Column(String(40), nullable=False)
+
+    __table_args__ = (Index("idx_startseite_sperren_user_id", "user_id"),)
 
 
 class User(Base):
@@ -1366,6 +1438,83 @@ class SaalSpruchZeile(Base):
     datum = Column(Date, primary_key=True)
     text = Column(String(SAAL_SPRUCH_MAX), nullable=False)
     geaendert_am = Column(DateTime(timezone=True), nullable=False)
+
+
+# Arten des Kontern-Haeppchens (services/haeppchen_service.py ARTEN, Spalte art)
+HAEPPCHEN_ARTEN = ("antworten", "nachfragen", "einladen")
+
+
+class HaeppchenWoche(Base):
+    """
+    Wochenzaehler der geuebten Kontern-Haeppchen (#935, Messung "Haeppchen pro Woche"):
+    je Woche (Montag) und Art nur die Zahl. Keine Kennung, kein Tipp, keine Richtigkeit,
+    keine Adresse; die Admin-Bilanz zeigt die Summe je Woche.
+    """
+
+    __tablename__ = "haeppchen_wochen"
+
+    woche = Column(Date, primary_key=True)
+    art = Column(String(20), primary_key=True)
+    geuebt = Column(Integer, nullable=False)
+
+
+class HaeppchenZeile(Base):
+    """
+    Ein Kontern-Haeppchen (services/haeppchen_service.py, Schalter ``haeppchen``): je
+    Woche (ihr Montag, Europe/Berlin) und Art hoechstens eines, von einem Admin gepflegt.
+    Der Inhalt (Aussage, drei Antworten mit Kurzurteil, die beste, Regel, Beispiel,
+    Erklaerung, Quelle) steht als JSON, geprueft von ``HaeppchenInhalt``. Nichts zur
+    Person, auch nicht, welcher Admin es gepflegt hat; wer uebt, steht hier nicht.
+    Erscheinen darf nur ein freigegebenes (``freigegeben``, #933).
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-08-haeppchen.sql dokumentiert das Schema.
+    """
+
+    __tablename__ = "haeppchen"
+
+    woche = Column(Date, primary_key=True)
+    art = Column(String(20), primary_key=True)
+    inhalt = Column(JSON, nullable=False)
+    geaendert_am = Column(DateTime(timezone=True), nullable=False)
+    # Entwurf (false) oder freigegeben: Erscheinen darf nur ein freigegebenes; jede
+    # Aenderung am Inhalt macht es wieder zum Entwurf (#933, "Wichtel-Entwurf, du nickst").
+    freigegeben = Column(Boolean, nullable=False, server_default=text("false"))
+
+    __table_args__ = (
+        CheckConstraint(
+            "art IN ('antworten', 'nachfragen', 'einladen')", name="ck_haeppchen_art"
+        ),
+        CheckConstraint("EXTRACT(ISODOW FROM woche) = 1", name="ck_haeppchen_montag"),
+    )
+
+
+class HaeppchenGeuebtZeile(Base):
+    """
+    Geuebte Kontern-Haeppchen einer Person (Schalter ``haeppchen_punkte``,
+    services/haeppchen_punkte_service.py): je Kennung, Woche (ihr Montag) und Art
+    hoechstens eine Zeile mit Woche, Art und den gutgeschriebenen Punkten (15 fuer die
+    beste Wahl, 5 fuers Dranbleiben, #931), nie der Tipp selbst. Nur ab Spielgefuehl "Nur
+    fuer mich"; daraus rechnet der Punktestand die Haeppchen-Punkte und den Meilenstein
+    "Drei Haeppchen".
+
+    Loeschen: nach HAEPPCHEN_GEUEBT_TAGE (Loeschfristen), bei Spielgefuehl "Aus" und
+    mit dem Konto (docs/LOESCHKONZEPT.md, Schritt 2).
+    """
+
+    __tablename__ = "haeppchen_geuebt"
+
+    user_id = Column(String(255), primary_key=True)
+    woche = Column(Date, primary_key=True, index=True)
+    art = Column(String(20), primary_key=True)
+    punkte = Column(SmallInteger, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "art IN ('antworten', 'nachfragen', 'einladen')",
+            name="ck_haeppchen_geuebt_art",
+        ),
+    )
 
 
 class HerkunftPruefungZeile(Base):

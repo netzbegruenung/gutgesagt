@@ -39,6 +39,8 @@
         <!-- Der Name des Motivs steht sichtbar daneben (visuell lesbar), nicht nur als Titel -->
         <span *ngIf="team.motiv_name" class="team-motiv-name" data-testid="team-motiv-name">Motiv: {{ team.motiv_name }}</span>
         <span class="team-seit">seit {{ tag(team.eingetreten_am) }}</span>
+        <!-- Einmal nach der Umbenennung in ein Team nach Gruppe (Jura-Nachfrage 08.12.2026); danach nicht wieder -->
+        <p *ngIf="umbenennungFuer.has(team.id)" class="team-umbenennung-hinweis" data-testid="team-umbenennung-hinweis">{{ umbenennungHinweis(team.team_name, team.aktuelle_saison) }}</p>
         <button mat-button type="button" class="team-verlassen" data-testid="verlassen" [disabled]="laeuft"
                 [attr.aria-label]="verlassenText + ': ' + team.team_name + ', Saison ' + team.saison"
                 (click)="verlassen(team)">{{ verlassenText }}</button>
@@ -73,7 +75,7 @@
         <!-- Team-Fortschritt und Team-Quest: nur fuer die aktuelle Saison, nur was der Server
              gerundet liefert; nie Team gegen Team. Quasi-live nur mit team_live, aus Stundenbloecken,
              die der Server vorberechnet (Jura-Akte 28.11.2026) -->
-        <div *ngIf="team.aktuelle_saison && (team.wirkung || team.quest || team.live)" class="team-fortschritt" data-testid="team-fortschritt">
+        <div *ngIf="team.aktuelle_saison && (team.wirkung || team.quest || team.live || team.haeppchen_ziel)" class="team-fortschritt" data-testid="team-fortschritt">
             <p *ngIf="hinweisFuer.has(team.id)" class="team-live-hinweis" data-testid="team-live-hinweis">
                 {{ liveHinweis }} <a routerLink="/datenschutz" fragment="teams">{{ liveHinweisMehr }}</a>
             </p>
@@ -92,16 +94,28 @@
                 <ng-container *ngIf="!wirkung.waechst_noch && !vorBeitritt(wirkung.woche, team)">
                     <h3 class="team-fortschritt-titel" [id]="'wirkung-' + team.id">{{ wocheTitel(wirkung.woche) }}</h3>
                     <!-- Team-Stand (team_stand): alle drei unter 10, dann ein Satz statt dreier gleicher Zeilen (Jura-Fassung 08.12.2026) -->
-                    <p *ngIf="wirkung.alle_unter_zehn; else zahlen" class="team-unter-zehn" data-testid="team-unter-zehn">{{ alleUnterZehn }}</p>
+                    <ng-container *ngIf="wirkung.alle_unter_zehn; else zahlen">
+                    <p class="team-unter-zehn" data-testid="team-unter-zehn">{{ alleUnterZehn }}</p>
+                    <!-- Häppchen (haeppchen_punkte) bleiben als eigene Zeile neben dem Satz; der Server prüft sie in alle_unter_zehn mit -->
+                    <dl *ngIf="wirkung.haeppchen" class="team-zahlen" [attr.aria-labelledby]="'wirkung-' + team.id" data-testid="team-zahlen">
+                        <div data-testid="team-haeppchen"><dt>Häppchen geübt</dt><dd>{{ wirkung.haeppchen }}</dd></div>
+                    </dl>
+                    </ng-container>
                     <ng-template #zahlen>
                     <dl class="team-zahlen" [attr.aria-labelledby]="'wirkung-' + team.id" data-testid="team-zahlen">
                         <div><dt>Beiträge</dt><dd>{{ wirkung.beitraege }}</dd></div>
                         <div><dt>Bewertungen</dt><dd>{{ wirkung.bewertungen }}</dd></div>
                         <div><dt>„Ja, gepostet“</dt><dd>{{ wirkung.gepostet }}</dd></div>
+                        <div *ngIf="wirkung.haeppchen" data-testid="team-haeppchen"><dt>Häppchen geübt</dt><dd>{{ wirkung.haeppchen }}</dd></div>
                     </dl>
                     </ng-template>
                 </ng-container>
             </ng-container>
+            <!-- Eigenes Wochenziel für Kontern-Häppchen (#936), neben der Team-Quest -->
+            <p *ngIf="team.haeppchen_ziel as hz" class="team-quest" data-testid="haeppchen-ziel">
+                <ng-container *ngIf="hz.vorige_geschafft && team.wirkung && !vorBeitritt(team.wirkung.woche, team)"><span class="team-stempel" aria-hidden="true">✓</span>Letzte Woche Häppchen-Ziel geschafft. </ng-container>
+                <span aria-hidden="true">🎯</span> Diese Woche zusammen {{ hz.ziel }} Häppchen: <a routerLink="/haeppchen">In 1 Minute kontern üben</a>
+            </p>
             <ng-container *ngIf="team.quest as quest">
                 <p *ngIf="quest.vorige_geschafft && !vorigeVorBeitritt(quest.woche, team)" class="team-quest-geschafft" data-testid="quest-geschafft">
                     <span class="team-stempel" aria-hidden="true">✓</span>{{ questGeschafft(quest.vorige_thema_name) }}

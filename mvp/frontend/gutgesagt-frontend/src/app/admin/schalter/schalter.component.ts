@@ -12,6 +12,7 @@ import { Einstellung, ModerationService, Schalter, SchalterListe } from '../../s
 import { ohneRechte, selbstNachladen } from '../../shared/selbst-nachladen';
 import { SaisonsComponent } from '../saisons/saisons.component';
 import { SaalSpruecheComponent } from '../saal-sprueche/saal-sprueche.component';
+import { HaeppchenPflegeComponent } from '../haeppchen-pflege/haeppchen-pflege.component';
 
 /**
  * Anzeigenamen der Schalter (Schalter-Umbau 27.11.: vier Pakete, acht Einzelschalter);
@@ -33,6 +34,7 @@ const TITEL: Record<string, string> = {
   aufrufe_zaehlen: 'Aufrufe und Besucher pro Tag',
   danke_ohne_konto: 'Danke-Knopf ohne Konto',
   k_ankuenfte: 'Ankünfte je Kampagnenwort und Tag',
+  haeppchen: 'Kontern-Häppchen der Woche',
 };
 
 /**
@@ -88,9 +90,10 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
   aktuelle_saison: 'Rückfall-Saisonname (nur ohne laufende Saison)',
   // Jura-Akte 28.11.2026: danach wirkt team_live nicht mehr, auch wenn er an steht
   team_live_bis: 'Team-Fortschritt quasi-live bis (BDK-Ende)',
-  // Rundgang 28.11.: Hinweis zum Einladungslink in der Hilfe, nur mit Paket k_begruessung
-  bdk_hinweis_von: 'BDK-Hinweis zum Einladungslink ab',
-  bdk_hinweis_bis: 'BDK-Hinweis zum Einladungslink bis',
+  // Rundgang 28.11.: Hinweis zum Einladungslink in der Hilfe, nur mit Paket k_begruessung; seit dem
+  // Rückkehr-Rundgang 07.12.2026 auch der Titel der Saal-Spruch-Karte („zur BDK“ nur in diesem Fenster)
+  bdk_hinweis_von: 'BDK-Zeitfenster ab (Einladungslink-Hinweis, Saal-Spruch „zur BDK“)',
+  bdk_hinweis_bis: 'BDK-Zeitfenster bis (Einladungslink-Hinweis, Saal-Spruch „zur BDK“)',
 };
 
 /**
@@ -117,6 +120,7 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
     MatSnackBarModule,
     SaisonsComponent,
     SaalSpruecheComponent,
+    HaeppchenPflegeComponent,
   ],
   template: `
     <h2>Schalter</h2>
@@ -259,6 +263,8 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
       <app-saisons></app-saisons>
       <!-- Saal-Sprüche je Tag (Paket k_begruessung) -->
       <app-saal-sprueche></app-saal-sprueche>
+      <!-- Kontern-Häppchen je Woche und Art (Schalter haeppchen) -->
+      <app-haeppchen-pflege></app-haeppchen-pflege>
     </ng-container>
   `,
   styles: [`

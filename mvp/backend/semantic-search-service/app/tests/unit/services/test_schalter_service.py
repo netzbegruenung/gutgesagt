@@ -42,6 +42,9 @@ EINZEL_NAMEN = {
     "sortierrunde",
     "gegenlesen_ton",
     "team_stand",
+    "satz_feed",
+    "haeppchen",
+    "haeppchen_punkte",
 }
 HEIKEL = {
     "teams_oeffentlich",
@@ -49,9 +52,13 @@ HEIKEL = {
     "aufrufe_zaehlen",
     "danke_ohne_konto",
     "k_ankuenfte",
+    # Satz-Feed: aus, bis Jura den Diff geprueft hat (Akte 08.12.2026)
+    "satz_feed",
 }
 # Wartet auf die Jura-Pruefung der Wortlaute im PR (Team-Stand, 08.12.2026)
 WARTET_AUF_JURA = {"team_stand"}
+# Wartet wie die heiklen auf Recht, aber auf eine Kurzpruefung, nicht auf "aus lassen"
+WARTET_AUF_KURZPRUEFUNG = {"haeppchen"}
 # Die 21 Basisfunktionen (Liste Sebastian/Jura 27.11.) und abzeichen_sichtbar sowie
 # die frueheren Teile der Pakete: kein Schalter mehr.
 BASISFUNKTIONEN = {
@@ -164,7 +171,8 @@ def test_obergrenze_von_haus_aus_aus(name):
 def test_rechtlich_freigegeben_und_wartet_auf_recht():
     """Go 27.11.: freigegeben sind Pakete, team_quests und muster_stimmen, seit der
     Jura-Akte 28.11. auch team_live, seit der Jura-Kurzpruefung 01.12. sortierrunde,
-    dazu gegenlesen_ton ohne Rechtsfrage (#897); nur die fuenf heiklen warten auf Recht.
+    dazu gegenlesen_ton ohne Rechtsfrage (#897); die sechs heiklen und haeppchen
+    warten auf Recht.
     """
     dienst, _, _ = _dienst()
     stand = {s.name: s for s in dienst.stand(Settings())}
@@ -176,11 +184,13 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "team_live",
         "sortierrunde",
         "gegenlesen_ton",
+        # Kein Gate durch Jura, Einschalten entscheidet der Maintainer (08.12.2026)
+        "haeppchen_punkte",
     }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == (
-        HEIKEL | WARTET_AUF_JURA
+        HEIKEL | WARTET_AUF_JURA | WARTET_AUF_KURZPRUEFUNG
     )
-    for name in HEIKEL:
+    for name in HEIKEL | WARTET_AUF_KURZPRUEFUNG:
         assert stand[name].dsfa_hinweis
 
 

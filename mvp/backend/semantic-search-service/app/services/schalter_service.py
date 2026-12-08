@@ -14,9 +14,9 @@ Datenbank nicht erreichbar, gilt aus (wie ohne Eintrag), bis der naechste Versuc
 gelingt.
 
 Seit dem Schalter-Umbau (27.11.2026, docs/ARCHITECTURE.md "Schalter nach dem Umbau")
-gibt es nur noch vier Pakete (PAKET_SCHALTER) und elf Einzelschalter
+gibt es nur noch vier Pakete (PAKET_SCHALTER) und vierzehn Einzelschalter
 (EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
-gegenlesen_ton, #897, team_stand). Die frueheren Schalter der
+gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte und team_stand). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -161,9 +161,9 @@ PAKET_SCHALTER = (
 )
 
 
-# Einzelschalter, von Haus aus aus. Die fuenf heiklen (teams_oeffentlich, merkliste,
-# aufrufe_zaehlen, danke_ohne_konto, k_ankuenfte) warten auf Recht; ihr Hinweis sagt,
-# was fehlt.
+# Einzelschalter, von Haus aus aus. Die sechs heiklen (teams_oeffentlich, merkliste,
+# aufrufe_zaehlen, danke_ohne_konto, k_ankuenfte, satz_feed) und haeppchen warten auf Recht;
+# ihr Hinweis sagt, was fehlt.
 EINZEL_SCHALTER = (
     Schalterart(
         name="team_quests",
@@ -340,6 +340,27 @@ EINZEL_SCHALTER = (
         oeffentlich=True,
     ),
     Schalterart(
+        name="satz_feed",
+        feld="satz_feed_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_SATZ_FEED_AKTIV",
+        erklaerung=(
+            "Satz-Feed: Unter dem eigenen Satz im Fangkorb gibt es den Knopf „Ja, ohne "
+            "Namen auf die Startseite“. Freigegebene Sätze stehen nach der Wartezeit "
+            "(Einstellung satz_feed_wartezeit_stunden) bis zu sieben Tage im Kasten „Im "
+            "Fangkorb diese Woche“: nur Satz, Thema, Netzwerk als Wort und grobes Alter, "
+            "höchstens einer je Einwurf, mit „Melden“. Aus: nur die Wochenzahlen."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Aus lassen, bis Jura den Diff geprüft hat (Akte 08.12.2026): Knopf mit "
+            "Erklärungstext je Satz, DSE-Sätze hinter diesem Schalter, DSFA-Risiko Feed, "
+            "VVT-Empfänger"
+        ),
+        # Die Datenschutzerklaerung blendet ihre Saetze danach ein, die Destillier-Ansicht
+        # den Knopf, die Startseite den Feed
+        oeffentlich=True,
+    ),
+    Schalterart(
         name="gegenlesen_ton",
         # Keine Rechtsfrage: liest wie jede Regel des Gegenlesens nur Titel und Text,
         # speichert nichts; der Hinweis sagt, was vor dem Einschalten zu pruefen ist.
@@ -356,6 +377,47 @@ EINZEL_SCHALTER = (
             "Ändert die Güte bestehender Beiträge auf den Karten sofort; vorher die "
             "Vorher/Nachher-Verteilung im PR zu #897 ansehen"
         ),
+    ),
+    Schalterart(
+        name="haeppchen",
+        feld="haeppchen_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_HAEPPCHEN_AKTIV",
+        erklaerung=(
+            "Kontern-Häppchen der Woche: auf der Startseite die Aussage der Woche mit "
+            "„In 1 Minute kontern üben“; drei Antworten wählen, verstehen, warum eine "
+            "wirkt, die Regel merken. Inhalt je Woche und Art pflegt ein Admin (unten). "
+            "Tipp, Spickzettel und „Später“ bleiben nur im Browser; keine Punkte."
+        ),
+        einschalt_hinweis=(
+            "Vor dem Einschalten: Kurzprüfung Jura zum Fortschritt im Browser "
+            "(localStorage „gutgesagt-haeppchen“, fester Schlüssel ohne Person, § 25 Abs. 2 "
+            "Nr. 2 TDDDG) und DSE-Satz dazu; Freigabe der Urheber für die "
+            "Spickzettel-Kurzfassungen der Cheatsheets"
+        ),
+        # Die Startseite fragt ihren Endpunkt nur, wenn der Schalter nicht sicher aus ist
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="haeppchen_punkte",
+        feld="haeppchen_punkte_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_HAEPPCHEN_PUNKTE_AKTIV",
+        erklaerung=(
+            "Punkte fürs Kontern-Häppchen als gedeckelte Quest: 15 für die beste Wahl, 5 "
+            "fürs Dranbleiben, je Woche und Art höchstens einmal, ab Spielgefühl „Nur für "
+            "mich“; Meilenstein „Drei Häppchen“, Mini-Rangliste am Ende (nur mit "
+            "Saison-Rangliste). Teams ab 5 Mitgliedern bekommen ein eigenes Wochenziel "
+            "„🎯 N Häppchen“. Gespeichert werden Woche, Art und Punkte (400 Tage), nie der "
+            "Tipp. "
+            "Wirkt nur mit den Schaltern haeppchen und spielgefuehl_buehne."
+        ),
+        einschalt_hinweis=(
+            "Einschalten entscheidet der Maintainer (08.12.2026: ohne Zusatzknöpfe unter der "
+            "heutigen Spielgefühl- und Team-Einwilligung, kalkuliertes Risiko, Jura-Akte "
+            "08.12.2026; ADR 0004, Ergänzung 08.12.2026: Häppchen als gedeckelte Quest)"
+        ),
+        # Kein Gate durch Jura mehr (Entscheidung Maintainer 08.12.2026)
+        rechtlich_freigegeben=True,
+        oeffentlich=True,
     ),
 )
 
@@ -581,6 +643,8 @@ VORAUSSETZUNG: Dict[str, str] = {
     "team_stand": "teams",
     # Ohne Danke-Knopf (Paket Wirkungs-Echo) kein Danke ohne Konto
     "danke_ohne_konto": "wirkungs_echo",
+    # Punkte nur zur Uebung selbst
+    "haeppchen_punkte": "haeppchen",
 }
 
 

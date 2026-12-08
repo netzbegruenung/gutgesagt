@@ -76,6 +76,7 @@ from repositories.loeschauftrag_repository import get_loeschauftrag_repository
 from repositories.schalter_repository import get_schalter_repository
 from repositories.team_repository import get_team_repository
 from repositories.team_fortschritt_repository import get_team_fortschritt_repository
+from repositories.haeppchen_geuebt_repository import get_haeppchen_geuebt_repository
 from repositories.ankunft_repository import get_ankunft_repository
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger
@@ -342,6 +343,7 @@ def get_punkte_service(
 ) -> PunkteService:
     from repositories.punkte_repository import get_punkte_repository
     from repositories.usage_tracking_repository import get_usage_repository
+    from services.haeppchen_punkte_service import get_haeppchen_punkte_service
     from services.team_fortschritt_service import get_team_fortschritt_service
 
     return PunkteService(
@@ -352,6 +354,9 @@ def get_punkte_service(
         # Team-Quests (#792): Der Dienst fragt seinen Schalter selbst.
         quest_tage=get_team_fortschritt_service().quest_tage,
         quests_wirksam=get_team_fortschritt_service().quests_wirksam,
+        # Kontern-Haeppchen: Der Dienst fragt seinen Schalter selbst.
+        # Erst beim Abruf: ohne wirksamen Schalter keine Datenbank
+        haeppchen_je_tag=lambda k: get_haeppchen_punkte_service().punkte_je_tag(k),
     )
 
 
@@ -500,6 +505,22 @@ def get_ereignis_rate_limiter() -> RateLimiter:
     return _ereignis_rate_limiter
 
 
+_haeppchen_rate_limiter: Optional[RateLimiter] = None
+
+
+def get_haeppchen_rate_limiter() -> RateLimiter:
+    """
+    Drosselung von POST /api/v1/haeppchen/gezaehlt (#935): ein Schluessel fuer alle,
+    Fenster eine Sekunde, nur im Arbeitsspeicher; keine Adresse.
+    """
+    global _haeppchen_rate_limiter
+    if _haeppchen_rate_limiter is None:
+        _haeppchen_rate_limiter = RateLimiter(
+            max_requests=settings.haeppchen_zaehlen_je_sekunde, window_seconds=1
+        )
+    return _haeppchen_rate_limiter
+
+
 _ankunft_rate_limiter: Optional[RateLimiter] = None
 
 
@@ -618,6 +639,8 @@ def get_loeschfristen_service() -> LoeschfristenService:
         ankuenfte=get_ankunft_repository(),
         # Stundenzaehler des Team-Fortschritts quasi-live mit dem Wochenwechsel.
         team_stunden=get_team_fortschritt_repository(),
+        # Geuebte Kontern-Haeppchen nach 400 Tagen.
+        haeppchen_geuebt=get_haeppchen_geuebt_repository(),
     )
 
 
