@@ -166,17 +166,95 @@ describe('FortschrittComponent', () => {
     expect(link.getAttribute('href')).toBe('/einwilligung#spielgefuehl');
   });
 
+  // Prod-Screenshot 08.12.: Wer am Handy scrollt, schob die Reiter halb unter den festen Kopf.
+  // Mit festem Kopf (app-mobile-header) klebt die Leiste direkt darunter (--kopf-klebt,
+  // styles.css); main ist dafür auf dieser Seite kein Scroll-Container (overflow: clip), und
+  // was per Tastatur in den Blick scrollt, landet unter Kopf und Leiste (WCAG 2.4.11).
+  describe('Reiterleiste klebt unter dem festen Kopf am Handy', () => {
+    let zusatz: HTMLElement[] = [];
+
+    function dazu<T extends HTMLElement>(e: T): T {
+      document.body.appendChild(e);
+      zusatz.push(e);
+      return e;
+    }
+
+    afterEach(() => {
+      zusatz.forEach((e) => e.remove());
+      zusatz = [];
+      document.documentElement.style.removeProperty('--kopf-klebt');
+    });
+
+    it('klebt mit top in Kopfhöhe und liegt unter dem Kopf, über dem Inhalt', async () => {
+      dazu(document.createElement('app-mobile-header'));
+      document.documentElement.style.setProperty('--kopf-klebt', '57px');
+      await erstellen(stand('rangliste'));
+
+      const stil = getComputedStyle(element('[role="tablist"]')!);
+      expect(stil.position).toBe('sticky');
+      expect(stil.top).toBe('57px');
+      expect(Number(stil.zIndex)).toBeGreaterThan(0);
+      expect(Number(stil.zIndex)).toBeLessThan(100);
+    });
+
+    it('klebt ohne festen Kopf (Desktop) nicht', async () => {
+      await erstellen(stand('rangliste'));
+
+      expect(getComputedStyle(element('[role="tablist"]')!).position).not.toBe('sticky');
+    });
+
+    it('hält Fokus frei: scroll-padding-top reicht unter Kopf und gemessene Leiste', async () => {
+      dazu(document.createElement('app-mobile-header'));
+      document.documentElement.style.setProperty('--kopf-klebt', '57px');
+      await erstellen(stand('rangliste'));
+      await new Promise((fertig) => requestAnimationFrame(() => requestAnimationFrame(fertig)));
+
+      const leiste = element('[role="tablist"]')!.getBoundingClientRect().height;
+      expect(leiste).toBeGreaterThan(0);
+      const abstand = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      expect(abstand).toBeGreaterThanOrEqual(57 + leiste);
+    });
+
+    it('räumt die gemessene Höhe beim Verlassen der Seite weg', async () => {
+      await erstellen(stand('rangliste'));
+      await new Promise((fertig) => requestAnimationFrame(() => requestAnimationFrame(fertig)));
+      expect(document.documentElement.style.getPropertyValue('--reiter-hoehe')).not.toBe('');
+
+      fixture.destroy();
+      expect(document.documentElement.style.getPropertyValue('--reiter-hoehe')).toBe('');
+    });
+
+    it('schlägt mit overflow: clip die gekapselte Regel main[_ngcontent-…] { overflow: hidden }', async () => {
+      dazu(document.createElement('app-mobile-header'));
+      // Nachbau von app.component.css samt Kapselung, damit die Spezifität mitgeprüft ist
+      const regel = dazu(document.createElement('style'));
+      regel.textContent = 'main[_ngcontent-test] { overflow: hidden; }';
+      const rahmen = dazu(document.createElement('main'));
+      rahmen.id = 'hauptinhalt';
+      rahmen.setAttribute('_ngcontent-test', '');
+      const seite = rahmen.appendChild(document.createElement('div'));
+      seite.className = 'fortschritt';
+      seite.dataset['rundgang'] = 'fortschritt';
+      seite.appendChild(document.createElement('div')).className = 'tabs';
+      expect(getComputedStyle(rahmen).overflowY).toBe('clip');
+
+      // Ohne Reiterleiste bleibt der Seitenrahmen wie überall
+      seite.replaceChildren();
+      expect(getComputedStyle(rahmen).overflowY).toBe('hidden');
+    });
+  });
+
   it('nennt die Punktzahl im Kopf der Seite, auch 0; ohne Punkte keine Zeile', async () => {
     await erstellen(stand('fuer_mich'));
     expect(element('[data-testid="fortschritt-punkte"]')).toBeNull();
 
     punkte$.next(0);
     fixture.detectChanges();
-    expect(element('[data-testid="fortschritt-punkte"]')?.textContent).toContain('Deine Punkte: 0');
+    expect(element('[data-testid="fortschritt-punkte"]')?.textContent).toContain('Deine Punkte insgesamt: 0');
 
     punkte$.next(128);
     fixture.detectChanges();
-    expect(element('[data-testid="fortschritt-punkte"]')?.textContent).toContain('Deine Punkte: 128');
+    expect(element('[data-testid="fortschritt-punkte"]')?.textContent).toContain('Deine Punkte insgesamt: 128');
   });
 
   it('zeigt bei „Nur für mich“ die Punkte und statt der Rangliste, wie man mitspielt', async () => {
