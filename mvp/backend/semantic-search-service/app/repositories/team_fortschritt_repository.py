@@ -385,9 +385,9 @@ class TeamFortschrittRepository:
     def team_loeschen(self, team_name: str, saison: str, session=None) -> int:
         """
         Wochenzaehler, Stundenzaehler und Quests eines Teams loeschen ("entfallen mit dem Team",
-        docs/LOESCHKONZEPT.md). Eine Team-Loeschung gibt es noch nicht; wer sie baut
-        (etwa ueber team_nummern oder die Einladungen), uebergibt seine ``session``,
-        damit alles in einer Transaktion geht; ohne sie eine eigene.
+        docs/LOESCHKONZEPT.md), etwa wenn EinladungRepository.loeschen den letzten Link
+        eines Teams ohne Mitglieder loescht. Mit ``session`` des Loeschenden geht alles in
+        einer Transaktion; ohne sie eine eigene.
         tests/unit/test_team_loeschung_nimmt_zaehler_mit.py erinnert daran. Gibt die
         Zahl der geloeschten Zeilen zurueck.
         """

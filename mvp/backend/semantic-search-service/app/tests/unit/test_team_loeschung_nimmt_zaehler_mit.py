@@ -1,9 +1,10 @@
 """
 Wochenzaehler und Quests "entfallen mit dem Team" (docs/LOESCHKONZEPT.md, #813).
 
-Ein Team ist Teamname plus Saison. Eine Team-Loeschung gibt es noch nicht: Einladungen
-lassen sich nur abschalten oder aendern, Mitgliedschaften gehen einzeln ("Team
-verlassen", Kontoloeschung), team_nummern bleibt. Damit eine kuenftige Team-Loeschung
+Ein Team ist Teamname plus Saison. Es verschwindet, wenn ein Admin den letzten, nie
+eingeloesten Link eines Teams ohne Mitglieder loescht (EinladungRepository.loeschen);
+Mitgliedschaften gehen einzeln ("Team verlassen", Kontoloeschung), team_nummern bleibt.
+Damit jede Team-Loeschung
 die Zeilen in team_wochen und team_quests nicht vergisst, sucht dieser Test jede Stelle
 im Code und in den SQL-Skripten, die Einladungen oder den Nummernzaehler eines Teams
 loescht, und verlangt dort auch team_wochen und team_quests (ein Aufruf von
@@ -87,12 +88,6 @@ def test_jede_team_loeschung_nimmt_wochenzaehler_und_quests_mit():
         "Ein Team verschwindet hier; team_wochen und team_quests muessen mit "
         "(TeamFortschrittRepository.team_loeschen, docs/LOESCHKONZEPT.md)."
     )
-
-
-def test_heute_gibt_es_keine_team_loeschung():
-    # Kommt eine, faellt dieser Test auch bei richtiger Loeschung auf: dann ARCHITECTURE
-    # und Loeschkonzept nachziehen und diesen Test entfernen; der erste bleibt.
-    assert [n for n, t in _dateien() if loescht_team(t)] == []
 
 
 @pytest.mark.parametrize(

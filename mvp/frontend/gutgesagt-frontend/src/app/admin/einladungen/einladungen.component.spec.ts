@@ -3,6 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { MatDialog } from '@angular/material/dialog';
+import { of } from 'rxjs';
 import { EinladungenComponent } from './einladungen.component';
 import { Einladung } from '../../shared/einladung/einladung.service';
 import { environment } from '../../../environments/environment';
@@ -24,12 +26,16 @@ const GRUPPE: Einladung = {
 describe('EinladungenComponent', () => {
   let fixture: ComponentFixture<EinladungenComponent>;
   let http: HttpTestingController;
+  let dialog: jasmine.SpyObj<MatDialog>;
 
   beforeEach(async () => {
+    dialog = jasmine.createSpyObj('MatDialog', ['open']);
     await TestBed.configureTestingModule({
       imports: [EinladungenComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations()],
-    }).compileComponents();
+    })
+      .overrideProvider(MatDialog, { useValue: dialog })
+      .compileComponents();
 
     fixture = TestBed.createComponent(EinladungenComponent);
     http = TestBed.inject(HttpTestingController);
@@ -78,6 +84,33 @@ describe('EinladungenComponent', () => {
 
     expect(el().querySelectorAll('[data-testid="einladung"]').length).toBe(1);
     expect(el().textContent).toContain('0 von 1');
+  });
+
+  it('legt eine Einladung abgeschaltet an, zum Vorbereiten', () => {
+    laden([]);
+    const komponente = fixture.componentInstance;
+    komponente.notiz = 'Vorbereitet';
+    komponente.erlaubteEinloesungen = 30;
+    komponente.gueltigBis = '2026-11-13';
+    komponente.abgeschaltetAnlegen = true;
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid="abgeschaltet-anlegen"]')).not.toBeNull();
+
+    komponente.anlegen();
+
+    const anfrage = http.expectOne((r) => r.method === 'POST' && r.url === URL);
+    expect(anfrage.request.body).toEqual({
+      notiz: 'Vorbereitet',
+      erlaubte_einloesungen: 30,
+      gueltig_bis: '2026-11-13',
+      abgeschaltet: true,
+    });
+    anfrage.flush({ ...GRUPPE, id: 'e2', notiz: 'Vorbereitet', abgeschaltet: true, zustand: 'abgeschaltet' });
+    fixture.detectChanges();
+
+    expect(komponente.abgeschaltetAnlegen).toBeFalse();
+    expect(el().querySelector('[data-testid="einladung"]')!.textContent).toContain('Abgeschaltet');
+    expect(el().querySelector('[data-testid="schalten"]')!.textContent).toContain('Einschalten');
   });
 
   it('schaltet eine Einladung ab', () => {
@@ -327,6 +360,18 @@ describe('EinladungenComponent', () => {
       team: { name: 'BDK 26 Berlin', motiv: 'vogel', saison: '2026', mitglieder: 36 },
     };
 
+    const VORBEREITET: Einladung = {
+      ...GRUPPE,
+      id: 'v1',
+      notiz: 'Gruppe, Zustimmung angefragt',
+      einloesungen: 0,
+      gueltig_bis: '2999-12-31',
+      angelegt_am: '2999-01-01',
+      abgeschaltet: true,
+      zustand: 'abgeschaltet',
+      team: { name: 'Netzfeuerwehr', motiv: '🌱', saison: '2026', art: 'gruppe', zustimmung_am: null, mitglieder: 0 },
+    };
+
     function mitTeams(einladungen: Einladung[], aktiv = true, saisonVorschlag?: string) {
       http.expectOne(URL).flush({
         einloesen_eingerichtet: true,
@@ -517,6 +562,169 @@ describe('EinladungenComponent', () => {
       expect(k.teamZustimmungAm).toBe('');
     });
 
+    it('Team nach Gruppe ohne Zustimmung: nur abgeschaltet anlegen, ohne Datum', () => {
+      mitTeams([]);
+      const k = fixture.componentInstance;
+      k.notiz = 'Gruppe, Zustimmung angefragt';
+      k.teamName = 'Netzfeuerwehr';
+      k.teamArt = 'gruppe';
+      fixture.detectChanges();
+      expect(k.kannAnlegen).toBeFalse();
+      expect(el().querySelector('[data-testid="team-zustimmung-fehlt"]')!.textContent).toContain('abgeschaltet anlegen');
+
+      k.abgeschaltetAnlegen = true;
+      fixture.detectChanges();
+      expect(k.kannAnlegen).toBeTrue();
+      expect(el().querySelector('[data-testid="team-zustimmung-fehlt"]')).toBeNull();
+      k.anlegen();
+
+      const anfrage = http.expectOne((r) => r.method === 'POST' && r.url === URL);
+      expect(anfrage.request.body.abgeschaltet).toBeTrue();
+      expect(anfrage.request.body.team_art).toBe('gruppe');
+      expect('team_zustimmung_am' in anfrage.request.body).toBeFalse();
+      anfrage.flush(VORBEREITET);
+    });
+
+    it('zeigt an einem vorbereiteten Teamlink „Zustimmung fehlt noch“', () => {
+      mitTeams([VORBEREITET]);
+
+      expect(el().querySelector('[data-testid="team-art-zeile"]')!.textContent).toContain(
+        'Nach Gruppe, Zustimmung fehlt noch'
+      );
+    });
+
+    it('„Tag eintragen“ statt Einschalten öffnet das Ändern mit dem Datumsfeld, ohne zu schicken', () => {
+      mitTeams([VORBEREITET]);
+
+      const knopf = el().querySelector('[data-testid="schalten"]') as HTMLButtonElement;
+      expect(knopf.textContent).toContain('Tag eintragen');
+      expect(knopf.getAttribute('aria-expanded')).toBe('false');
+      knopf.click();
+      fixture.detectChanges();
+      TestBed.inject(ApplicationRef).tick();
+
+      http.expectNone((r) => r.method === 'PATCH');
+      const feld = el().querySelector('[data-testid="neue-zustimmung"]') as HTMLInputElement;
+      expect(feld).not.toBeNull();
+      expect(document.activeElement).toBe(feld);
+      expect(el().querySelector('[data-testid="aendern-fehler"]')!.textContent).toContain(
+        'Erst den Tag der Zustimmung eintragen'
+      );
+      expect(feld.getAttribute('aria-describedby')).toContain('aendern-fehler-');
+      expect(knopf.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('zeigt beim Umschalten den Grund des Servers', () => {
+      mitTeams([{ ...VORBEREITET, team: null }]);
+
+      (el().querySelector('[data-testid="schalten"]') as HTMLButtonElement).click();
+      http
+        .expectOne(`${URL}/v1`)
+        .flush({ detail: 'Erst den Tag der schriftlichen Zustimmung eintragen.' }, { status: 422, statusText: 'x' });
+      fixture.detectChanges();
+
+      expect(el().textContent).toContain('Erst den Tag der schriftlichen Zustimmung eintragen.');
+    });
+
+    it('sagt bei fehlender Zustimmung, wann der Link zu löschen ist (Jura 08.12.)', () => {
+      mitTeams([VORBEREITET]);
+
+      expect(el().querySelector('[data-testid="ablauf-hinweis"]')!.textContent).toContain(
+        'Lehnt die Gruppe ab oder antwortet nicht bis zur Frist, lösche diesen Link.'
+      );
+    });
+
+    it('löscht einen nie eingelösten Link nach Bestätigung', () => {
+      mitTeams([VORBEREITET, TEAMLINK]);
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+
+      // Nur ohne Einlösung gibt es den Knopf
+      expect(el().querySelectorAll('[data-testid="loeschen"]').length).toBe(1);
+      (el().querySelector('[data-testid="loeschen"]') as HTMLButtonElement).click();
+
+      expect(dialog.open).toHaveBeenCalled();
+      expect((dialog.open.calls.mostRecent().args[1] as any).data.warnung).toBeTrue();
+      const anfrage = http.expectOne(`${URL}/v1`);
+      expect(anfrage.request.method).toBe('DELETE');
+      anfrage.flush(null, { status: 204, statusText: 'No Content' });
+      fixture.detectChanges();
+      TestBed.inject(ApplicationRef).tick();
+      expect(el().querySelectorAll('[data-testid="einladung"]').length).toBe(1);
+      expect(el().querySelector('[data-testid="loesch-ansage"]')!.textContent).toContain('gelöscht');
+      expect(document.activeElement?.id).toBe('aendern-knopf-t1');
+    });
+
+    it('nimmt eine schon gelöschte Einladung (404) aus der Liste', () => {
+      mitTeams([VORBEREITET]);
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+
+      (el().querySelector('[data-testid="loeschen"]') as HTMLButtonElement).click();
+      http.expectOne(`${URL}/v1`).flush({ detail: 'Invitation not found' }, { status: 404, statusText: 'Not Found' });
+      fixture.detectChanges();
+
+      expect(el().querySelectorAll('[data-testid="einladung"]').length).toBe(0);
+    });
+
+    it('zeigt den Satz zur Frist nicht, wenn die Zustimmung da ist', () => {
+      mitTeams([{ ...VORBEREITET, team: { ...VORBEREITET.team!, zustimmung_am: '2026-12-01' } }, TEAMLINK]);
+
+      expect(el().querySelector('[data-testid="ablauf-hinweis"]')).toBeNull();
+    });
+
+    it('löscht nichts ohne Bestätigung und zeigt den Grund bei 409', () => {
+      mitTeams([VORBEREITET]);
+      dialog.open.and.returnValue({ afterClosed: () => of(false) } as any);
+      (el().querySelector('[data-testid="loeschen"]') as HTMLButtonElement).click();
+      http.expectNone((r) => r.method === 'DELETE');
+
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+      (el().querySelector('[data-testid="loeschen"]') as HTMLButtonElement).click();
+      http
+        .expectOne(`${URL}/v1`)
+        .flush({ detail: 'Diese Einladung wurde schon eingelöst.' }, { status: 409, statusText: 'Conflict' });
+      fixture.detectChanges();
+
+      expect(el().textContent).toContain('Diese Einladung wurde schon eingelöst.');
+      // Die Liste kommt frisch vom Server: jetzt mit Einlösung, ohne „Löschen“
+      http.expectOne(URL).flush({
+        einloesen_eingerichtet: true,
+        einladungen: [{ ...VORBEREITET, einloesungen: 1 }],
+        teams_aktiv: true,
+        aktuelle_saison: '2026',
+        motive: MOTIVE,
+        motiv_kategorien: KATEGORIEN,
+        teamname_hinweis: 'x',
+      });
+      fixture.detectChanges();
+      expect(el().querySelector('[data-testid="loeschen"]')).toBeNull();
+    });
+
+    it('trägt den Tag der Zustimmung nach, danach lässt er sich einschalten', () => {
+      mitTeams([VORBEREITET]);
+      (el().querySelector('[data-testid="aendern"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      const k = fixture.componentInstance;
+
+      k.neueZustimmung = '2999-01-01';
+      fixture.detectChanges();
+      expect(k.aendernProblem(VORBEREITET)).toContain('Zukunft');
+
+      k.neueZustimmung = '2026-12-01';
+      fixture.detectChanges();
+      (el().querySelector('[data-testid="aendern-speichern"]') as HTMLButtonElement).click();
+      const anfrage = http.expectOne(`${URL}/v1`);
+      expect(anfrage.request.body).toEqual({ team_zustimmung_nachtragen: '2026-12-01' });
+      anfrage.flush({ ...VORBEREITET, team: { ...VORBEREITET.team!, zustimmung_am: '2026-12-01' } });
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="team-art-zeile"]')!.textContent).toContain('Zustimmung vom 01.12.2026');
+      expect(el().querySelector('[data-testid="schalten"]')!.textContent).toContain('Einschalten');
+      (el().querySelector('[data-testid="schalten"]') as HTMLButtonElement).click();
+      const schalten = http.expectOne(`${URL}/v1`);
+      expect(schalten.request.body).toEqual({ abgeschaltet: false });
+      schalten.flush({ ...VORBEREITET, abgeschaltet: false, zustand: 'aktiv' });
+    });
+
     it('Team nach Anlass schickt kein Datum mit, auch wenn eines eingetragen war', () => {
       mitTeams([]);
       const k = fixture.componentInstance;
@@ -639,6 +847,7 @@ describe('EinladungenComponent', () => {
       expect(k.teamSaison).toBe('Winter 26/27');
       expect(k.teamMotiv).toBe('🌱');
       expect(k.teamArt).toBe('anlass');
+      expect(k.abgeschaltetAnlegen).toBeFalse();
       const notiz = el().querySelector('input[name="notiz"]') as HTMLInputElement;
       expect(notiz.value).toBe('');
       expect(notiz.getAttribute('aria-invalid')).not.toBe('true');
