@@ -29,6 +29,8 @@ function lage(el: HTMLElement | null): string {
 }
 /** Abstand des Lichtkegels um das Ziel und der Sprechblase zum Rand. */
 const POLSTER = 8;
+/** Breite des Rands um den Lichtkegel (rundgang.component.css, .kegel); bleibt im Fenster. */
+const KEGEL_RAND = 4;
 const RAND = 12;
 const ABSTAND = 16;
 
@@ -107,6 +109,8 @@ export class RundgangComponent implements OnDestroy {
   readonly stand = signal<RundgangStand | null>(null);
   readonly kegel = signal<Kasten | null>(null);
   readonly blasenOrt = signal<{ left?: number; top?: number }>({});
+  /** Schritt zum Tun: Wo die Hand tippt (Mitte von `tunZiel` oder des Ziels). */
+  readonly hand = signal<{ x: number; y: number } | null>(null);
   readonly pfeil = signal<{ seite: 'oben' | 'links' | 'unten'; versatz: number } | null>(null);
   /** Mobil: Karte oben statt unten, weil das Ziel fest unten steht (untere Leiste, „Mehr“). */
   readonly karteOben = signal(false);
@@ -174,6 +178,17 @@ export class RundgangComponent implements OnDestroy {
     this.rundgang.beenden();
   }
 
+  /**
+   * Tipp auf die gesperrte Seite: Im Lichtkegel eines Schritts zum Tun ist das die Handlung
+   * selbst (wie „Suchen“ im Knopf), sonst bleibt er ohne Wirkung. Die Seite darunter bleibt
+   * gesperrt; der Rundgang führt die Handlung mit dem nächsten Schritt aus.
+   */
+  sperreTipp(e: MouseEvent): void {
+    const k = this.kegel();
+    if (!this.schritt?.tun || !k) return;
+    if (e.clientX >= k.x && e.clientX <= k.x + k.w && e.clientY >= k.y && e.clientY <= k.y + k.h) this.weiter();
+  }
+
   @HostListener('document:keydown', ['$event'])
   taste(e: KeyboardEvent): void {
     if (!this.stand()) return;
@@ -236,6 +251,18 @@ export class RundgangComponent implements OnDestroy {
     document.removeEventListener('scroll', this.beimScrollen, true);
     this.beobachten(null);
     this.platzFreigeben();
+  }
+
+  /**
+   * Puls und Hand fangen je Schritt von vorn an; Kegel und Puls bleiben dieselben Elemente. Eine
+   * abgelaufene CSS-Animation lässt sich nicht zurückspulen: kurz abschalten und neu setzen.
+   */
+  private bewegungNeu(): void {
+    for (const el of Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('.puls, .hand'))) {
+      el.style.animation = 'none';
+      void el.offsetWidth; // Stil anwenden, sonst bleibt es dieselbe Animation
+      el.style.animation = '';
+    }
   }
 
   /** Beobachtet Ziel und Seite auf Größenänderungen; null hört auf. */
@@ -316,6 +343,7 @@ export class RundgangComponent implements OnDestroy {
     this.seiteSperren();
     if (ziel) this.insBild(ziel);
     this.ausrichten();
+    this.bewegungNeu();
     // Beim ersten Schritt in die Blase; danach bleibt der Fokus, wo er ist (etwa auf „Weiter“),
     // und die Statuszeile sagt den neuen Schritt an
     const blase = this.blase?.nativeElement;
@@ -409,6 +437,7 @@ export class RundgangComponent implements OnDestroy {
       else this.spaeterAusrichten();
     }
     this.karteOben.set(false);
+    this.hand.set(null);
     if (!this.ziel) {
       this.kegel.set(null);
       this.pfeil.set(null);
@@ -418,7 +447,21 @@ export class RundgangComponent implements OnDestroy {
     }
 
     const r = this.ziel.getBoundingClientRect();
+    if (this.schritt?.tun) {
+      const tipp = (this.schritt.tunZiel && this.ziel.querySelector(this.schritt.tunZiel)?.getBoundingClientRect()) || r;
+      // Fingerspitze im unteren Drittel: Die Beschriftung des Knopfs bleibt lesbar
+      this.hand.set({ x: tipp.left + tipp.width / 2, y: tipp.top + (tipp.height * 2) / 3 });
+    }
     const k: Kasten = { x: r.left - POLSTER, y: r.top - POLSTER, w: r.width + 2 * POLSTER, h: r.height + 2 * POLSTER };
+    // Am Fensterrand (etwa „Anmelden“ im Kopf) nicht über den Rand hinaus: Der 4-px-Rand des
+    // Kegels bliebe sonst abgeschnitten (UX 08.12.2026); das Polster reicht als Abstand zum Ziel
+    const innen = (a: number, l: number, max: number): [number, number] => {
+      const anfang = Math.max(a, KEGEL_RAND);
+      const ende = Math.min(a + l, max - KEGEL_RAND);
+      return [anfang, Math.max(ende - anfang, 0)];
+    };
+    [k.x, k.w] = innen(k.x, k.w, vw);
+    [k.y, k.h] = innen(k.y, k.h, vh);
 
     if (this.schmal) {
       // Die Karte steht unten; der Kegel endet über ihr. Steht das Ziel fest in der

@@ -32,6 +32,24 @@ export const TEASER_ANZAHL = 5;
  */
 export const MOBIL_ANZAHL = 3;
 
+/** Antworten auf Aussagen; Posts und Bilder zeigen Fremdes, sie antworten nicht selbst. */
+const ANTWORT_TYPEN = ['commentary', 'generictext'];
+
+/**
+ * Die Karten am Handy: die neuesten MOBIL_ANZAHL, aber mindestens eine Antwort, wenn eine
+ * geladen ist (UX-Rundgang 08.12.: nach vier Posts zeigte der Feed keine Antwort mehr, und
+ * Antworten sind, wofür man Gut gesagt aufmacht). Dann weicht die letzte der drei der
+ * neuesten Antwort; die Reihenfolge bleibt nach Zeit.
+ */
+export function mobilAuswahl(karten: KartenDaten[]): KartenDaten[] {
+  const neueste = karten.slice(0, MOBIL_ANZAHL);
+  if (neueste.length < MOBIL_ANZAHL || neueste.some((karte) => ANTWORT_TYPEN.includes(karte.typ ?? ''))) {
+    return neueste;
+  }
+  const antwort = karten.slice(MOBIL_ANZAHL).find((karte) => ANTWORT_TYPEN.includes(karte.typ ?? ''));
+  return antwort ? [...neueste.slice(0, MOBIL_ANZAHL - 1), antwort] : neueste;
+}
+
 /**
  * /recent mischt alle vier Typen nach Zeit (api/v1/content.py, Startseite lebendig 07.12.2026);
  * Posts und Bilder mit genau den Feldern der anonymen Suche, ohne Anzeigenamen.
@@ -97,9 +115,9 @@ export class RecentContentComponent implements OnInit, OnDestroy {
     return RECENT_CONTENT_TITEL[this.stand];
   }
 
-  /** Mobil die neuesten drei, ab 600 px alle im Karussell. */
+  /** Mobil drei, mindestens eine Antwort darunter (mobilAuswahl); ab 600 px alle im Karussell. */
   get angezeigteKarten(): KartenDaten[] {
-    return this.istMobil ? this.karten.slice(0, MOBIL_ANZAHL) : this.karten;
+    return this.istMobil ? mobilAuswahl(this.karten) : this.karten;
   }
 
   constructor(

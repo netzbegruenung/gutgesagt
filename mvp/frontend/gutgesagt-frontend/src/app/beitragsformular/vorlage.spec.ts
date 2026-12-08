@@ -57,6 +57,20 @@ describe('vorlage (#356)', () => {
     });
   });
 
+  it('uebernimmt die Herkunft mit Notiz, ohne leere Adressen (Persona-Test P41)', () => {
+    const references = [
+      { reference_id: 'r-1', created: '', reference_text: 'https://example.org/studie', description: 'Seite 4' },
+      { reference_id: 'r-2', created: '', reference_text: 'https://example.org/zweite' },
+      { reference_id: 'r-3', created: '' },
+    ];
+
+    expect(vorlageAusKommentar({ id: 'k-1', title: 'T', text: 'X', references } as any).herkunft).toEqual([
+      { reference_string: 'https://example.org/studie', description: 'Seite 4' },
+      { reference_string: 'https://example.org/zweite' },
+    ]);
+    expect(vorlageAusHintergrundinfo({ id: 'g-1', title: 'T', text: 'X', references } as any).herkunft!.length).toBe(2);
+  });
+
   describe('VorlageAusAdresse', () => {
     const vorlage = (id: string): Vorlage => ({ id, titel: `Titel ${id}`, text: '' });
 

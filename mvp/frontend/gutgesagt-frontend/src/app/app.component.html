@@ -14,6 +14,7 @@
         [selectedProfilePictureUrl]="selectedProfilePictureUrl"
         (login)="login()"
         [beitragenNeu]="rundgang.beitragenNeu()"
+        [rundgangAktiv]="!!rundgang.aktiv()"
         (contribute)="navigateToContributeView()">
     </app-mobile-header>
 
