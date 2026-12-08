@@ -15,6 +15,7 @@ import { tabMitTasteWaehlen } from '../shared/tab-tasten';
 import { FORTSCHRITT_TAB_PARAM, FortschrittStandService, FortschrittTab, fortschrittTabAus } from './fortschritt-navigation';
 import { MeineTeamsComponent } from '../meine-beitraege/meine-teams.component';
 import { TeamsService } from '../services/teams.service';
+import { ROUTES } from '../shared/constants/app.constants';
 
 /** Höhe der klebenden Reiterleiste am <html>, für scroll-padding-top (styles.css, WCAG 2.4.11). */
 export const REITER_HOEHE_VARIABLE = '--reiter-hoehe';
@@ -89,6 +90,9 @@ export class FortschrittComponent implements OnInit {
   }
 
   readonly einstellungenPfad = EINWILLIGUNG_PFAD;
+  readonly fortschrittPfad = ROUTES.FORTSCHRITT;
+  /** Die Rangliste zeigt ihre Einladung (Schalter rangliste_fortschritt): kein eigener Hinweis. */
+  ranglisteLaedtEin = false;
   /** Punkte gesamt für den Kopf der Seite; null, wenn sie mit dem Spielgefühl nicht zählen. */
   readonly punkte$ = this.fortschritt.punkte$;
   readonly spielgefuehlAnker = SPIELGEFUEHL_ANKER;
@@ -194,6 +198,20 @@ export class FortschrittComponent implements OnInit {
   /** Ohne Spielgefühl-Schalter, ohne Punkte und ohne Teams: ein Satz statt einer leeren Seite. */
   get nichtsEingeschaltet(): boolean {
     return this.stand === null && this.punkteBekannt && !this.punkteAn && !this.teamsDa;
+  }
+
+  /**
+   * Spielgefühl „Aus“ mit der Wahl oben: darunter die Rangliste, die dann nur Fortschritt und
+   * Einladung zeigt. Nicht bei noch offener Wahl (keine Einladung neben der Frage) und nicht,
+   * sobald die Reiter stehen (dort ist die Rangliste schon).
+   */
+  get einladungUnterWahl(): boolean {
+    return this.wahlOben && this.stand?.stufe === 'aus' && !this.reiterAn;
+  }
+
+  einladungGemeldet(sichtbar: boolean): void {
+    this.ranglisteLaedtEin = sichtbar;
+    this.cdr.markForCheck();
   }
 
   /** Stufe „Nur für mich“: Statt der Rangliste steht, wie man mitspielt. */

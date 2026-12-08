@@ -15,6 +15,7 @@ import {
   DSE_SPIELGEFUEHL_NUR_FUER_MICH,
   DSE_SPIELGEFUEHL_OHNE_RANGLISTE,
   DSE_SPIELGEFUEHL_RANGLISTE,
+  DSE_SPIELGEFUEHL_RANGLISTE_FORTSCHRITT,
   DSE_SPIELGEFUEHL_SCHLUSS,
   DSE_SPIELGEFUEHL_SOCKEL,
   DSE_SPIELGEFUEHL_TITEL,
@@ -181,6 +182,7 @@ export class DatenschutzComponent {
   readonly spielgefuehlAus = DSE_SPIELGEFUEHL_AUS;
   readonly spielgefuehlNurFuerMich = DSE_SPIELGEFUEHL_NUR_FUER_MICH;
   readonly spielgefuehlRangliste = DSE_SPIELGEFUEHL_RANGLISTE;
+  readonly spielgefuehlRanglisteFortschritt = DSE_SPIELGEFUEHL_RANGLISTE_FORTSCHRITT;
   readonly spielgefuehlOhneRangliste = DSE_SPIELGEFUEHL_OHNE_RANGLISTE;
   readonly spielgefuehlSchluss = DSE_SPIELGEFUEHL_SCHLUSS;
   readonly spielgefuehlSockel = DSE_SPIELGEFUEHL_SOCKEL;
@@ -235,6 +237,8 @@ export class DatenschutzComponent {
    * Mitgliederzahl und Quest-Satz.
    */
   readonly teamLive = this.funktionen.an('team_live');
+  /** Fortschritt bis zur Rangliste (rangliste_fortschritt, Jura 08.12.2026): ein Satz an der Stufe Rangliste. */
+  readonly ranglisteFortschritt = this.funktionen.an('rangliste_fortschritt');
   /**
    * Paket Wirkungs-Echo (#790, #791): dritte gespeicherte Zahl, der Zählerstand des Echos und
    * die Sätze zum Danke und zum Tages-Prüfwert.

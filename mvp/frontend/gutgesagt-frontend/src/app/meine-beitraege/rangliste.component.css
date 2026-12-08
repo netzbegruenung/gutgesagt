@@ -164,3 +164,32 @@
   font-size: 12px;
   color: var(--text-leise);
 }
+
+/* Fortschritt bis zur Rangliste (Schalter rangliste_fortschritt): wie der Balken der Meilensteine */
+.rangliste-fortschritt {
+  margin: 0 0 8px;
+}
+
+.rangliste-fortschritt .rangliste-hinweis {
+  margin-bottom: 4px;
+}
+
+.rangliste-leiste {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--linie);
+  overflow: hidden;
+}
+
+.rangliste-leiste-fuellung {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--akzent-tanne);
+}
+
+.rangliste-einladung {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
