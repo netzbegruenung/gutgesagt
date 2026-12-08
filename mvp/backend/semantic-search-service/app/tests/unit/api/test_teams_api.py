@@ -292,6 +292,29 @@ class TestAdmin:
             "mitglieder",
         }
 
+    def test_gruppe_ohne_tag_abgeschaltet_vorbereiten(self, einladung_repo, team_repo):
+        antwort = _client(einladung_repo, team_repo).post(
+            "/api/v1/einladungen",
+            headers=ADMIN,
+            json={
+                "notiz": "Gruppe, Zustimmung angefragt",
+                "erlaubte_einloesungen": 30,
+                "gueltig_bis": (heute_utc() + timedelta(days=14)).isoformat(),
+                "team_name": "Die grüne Welle",
+                "team_motiv": "vogel",
+                "team_art": "gruppe",
+                "abgeschaltet": True,
+            },
+        )
+
+        assert antwort.status_code == 201
+        werte = einladung_repo.anlegen.call_args.kwargs
+        assert werte["abgeschaltet"] is True
+        assert werte["team_art"] == "gruppe"
+        assert werte["team_zustimmung_am"] is None
+        assert antwort.json()["zustand"] == "abgeschaltet"
+        assert antwort.json()["team"]["zustimmung_am"] is None
+
     def test_anlegen_ohne_schalter_ignoriert_teamfelder(
         self, einladung_repo, team_repo
     ):
@@ -503,16 +526,26 @@ class TestAdmin:
             2026, 11, 20
         )
 
-        antwort = client.patch(
-            url,
-            headers=ADMIN,
-            json={
-                "team_name": "Netzfeuerwehr",
-                "team_motiv": "waage",
-                "team_art": "gruppe",
-            },
-        )
+        # Team nach Gruppe ohne Tag: an einer eingeschalteten Einladung nicht, an einer
+        # abgeschalteten (vorbereiteten) schon. Die Pruefung laeuft wie im Repository.
+        def aendern_mit_pruefung(einladung_id, pruefen=None, **w):
+            if pruefen is not None:
+                pruefen(_zeile())
+            return _zeile(**w)
+
+        einladung_repo.aendern.side_effect = aendern_mit_pruefung
+        ohne_tag = {
+            "team_name": "Netzfeuerwehr",
+            "team_motiv": "waage",
+            "team_art": "gruppe",
+        }
+        antwort = client.patch(url, headers=ADMIN, json=ohne_tag)
         assert antwort.status_code == 422
+        assert "abgeschaltet" in antwort.json()["detail"]
+        antwort = client.patch(
+            url, headers=ADMIN, json={**ohne_tag, "abgeschaltet": True}
+        )
+        assert antwort.status_code == 200
 
         antwort = client.patch(url, headers=ADMIN, json={"team_name": None})
         assert antwort.status_code == 200

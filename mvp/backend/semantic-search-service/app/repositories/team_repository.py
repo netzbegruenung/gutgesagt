@@ -15,6 +15,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 
 from infrastructure.database.connection import AppDatabase, get_app_database
+from repositories.einladung_repository import mit_nachweis
 from domain.teams import (
     TEAM_ART_ANLASS,
     TEAM_ART_GRUPPE,
@@ -290,6 +291,7 @@ class TeamRepository:
                 EinladungZeile.team_name == team_name,
                 EinladungZeile.team_saison == saison,
                 EinladungZeile.abgeschaltet.is_(False),
+                mit_nachweis(),
                 EinladungZeile.gueltig_bis >= heute,
                 EinladungZeile.einloesungen < EinladungZeile.erlaubte_einloesungen,
             )
