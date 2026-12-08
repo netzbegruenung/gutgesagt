@@ -30,6 +30,7 @@ from pydantic import BaseModel, ValidationError, field_validator, model_validato
 
 from core.fehler import Validierungsfehler
 from core.logging import get_logger
+from domain.team_emoji import EMOJI_MOTIVE
 from infrastructure.database.models import HAEPPCHEN_ARTEN
 
 logger = get_logger(__name__)
@@ -53,7 +54,14 @@ GRENZEN: Dict[str, int] = {
     # Kurz halten (Designblick 08.12.2026): zwei Sätze, keine Textwand
     "warum": 300,
     "quelle": 200,
+    # Die Masche der Aussage in wenigen Worten, etwa "Angst vor Kosten" (UX-Recherche Nr. 2)
+    "masche": 40,
+    # Hilfe beim zweiten Versuch, ohne Urteil (UX-Recherche Nr. 6)
+    "hilfe": 120,
 }
+
+# Motiv der Masche: nur aus der festen Emoji-Liste der Team-Motive (domain/team_emoji.py)
+MASCHE_MOTIVE = frozenset(zeichen for zeichen, _n, _k, _s in EMOJI_MOTIVE)
 
 # ASCII-Steuerzeichen sowie Nullbreiten- und Bidi-Steuerzeichen (wie beim Saal-Spruch);
 # Zeilenumbrueche erlaubt nur ``warum`` (Absaetze), dort getrennt geprueft.
@@ -142,6 +150,11 @@ class HaeppchenInhalt(BaseModel):
     warum_begriff: str
     warum: str
     quelle: str
+    # Optional: welche Masche die Aussage nutzt, mit Motiv aus MASCHE_MOTIVE, und die
+    # Hilfe beim zweiten Versuch (ohne: die App nimmt einen allgemeinen Satz je Art)
+    masche: Optional[str] = None
+    masche_motiv: Optional[str] = None
+    hilfe: Optional[str] = None
 
     @field_validator(
         "kontext",
@@ -161,6 +174,20 @@ class HaeppchenInhalt(BaseModel):
     def _restsatz(cls, v: Any) -> Optional[str]:
         return _zeile(v, "restsatz", pflicht=False)
 
+    @field_validator("masche", "hilfe", mode="before")
+    @classmethod
+    def _optional(cls, v: Any, info) -> Optional[str]:
+        return _zeile(v, info.field_name, pflicht=False)
+
+    @field_validator("masche_motiv", mode="before")
+    @classmethod
+    def _motiv(cls, v: Any) -> Optional[str]:
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return None
+        if not isinstance(v, str) or v.strip() not in MASCHE_MOTIVE:
+            raise ValueError("masche_motiv: nur aus der Motivliste")
+        return v.strip()
+
     @field_validator("warum", mode="before")
     @classmethod
     def _warum(cls, v: Any) -> str:
@@ -170,6 +197,8 @@ class HaeppchenInhalt(BaseModel):
     def _drei(self) -> "HaeppchenInhalt":
         if len(self.antworten) != 3:
             raise ValueError("antworten: genau drei (A, B, C)")
+        if self.masche_motiv and not self.masche:
+            raise ValueError("masche_motiv: nur mit Masche")
         return self
 
 
@@ -226,6 +255,23 @@ class Haeppchen:
     freigegeben: bool = False
 
 
+@dataclass(frozen=True)
+class Auffrischen:
+    """
+    Eine Frage zum Auffrischen (UX-Recherche Nr. 4): die Aussage eines Haeppchens der
+    Vorwoche, seine Masche und eine zweite Masche aus frueheren Haeppchen zur Wahl, dazu
+    die Regel fuer den Spickzettel. Nur oeffentlicher Uebungstext.
+    """
+
+    art: str
+    aussage: str
+    masche: str
+    masche_motiv: Optional[str]
+    regel: str
+    andere_masche: str
+    andere_motiv: Optional[str]
+
+
 class HaeppchenService:
     def __init__(
         self,
@@ -261,6 +307,8 @@ class HaeppchenService:
         self._uhr = uhr
         # (Woche, Haeppchen der Woche, Zahl der Regeln, gelesen um)
         self._cache: Optional[Tuple[date, List[Haeppchen], int, float]] = None
+        # (Woche, Fragen zum Auffrischen, gelesen um); eigener Cache, erst bei Bedarf
+        self._auffrischen_cache: Optional[Tuple[date, List[Auffrischen], float]] = None
         self._sperre = threading.Lock()
 
     def diese_woche(self) -> date:
@@ -304,6 +352,87 @@ class HaeppchenService:
                 liste, regeln = [], 0
             self._cache = (woche, liste, regeln, self._uhr())
             return liste, regeln
+
+    def auffrischen(self) -> List[Auffrischen]:
+        """
+        Fragen zum Auffrischen aus der Vorwoche in der Reihenfolge von ARTEN: nur
+        Haeppchen mit Masche, und nur, wenn es eine zweite, andere Masche zur Wahl gibt
+        (zuerst aus der Vorwoche, sonst aus aelteren Wochen, nie eine dieser Woche).
+        Fehler beim Lesen gelten als keine.
+        """
+        woche = self.diese_woche()
+        with self._sperre:
+            c = self._auffrischen_cache
+            if (
+                c is not None
+                and c[0] == woche
+                and self._uhr() - c[2] < self._cache_sekunden
+            ):
+                return c[1]
+            try:
+                fragen = self._auffrischen_lesen(woche)
+            except Exception as e:
+                logger.error(
+                    f"Haeppchen der Vorwoche nicht gelesen: {type(e).__name__}"
+                )
+                fragen = []
+            self._auffrischen_cache = (woche, fragen, self._uhr())
+            return fragen
+
+    def _auffrischen_lesen(self, woche: date) -> List[Auffrischen]:
+        vorwoche = woche - timedelta(days=7)
+        roh = self._fuer_woche(vorwoche)
+        vorige = [
+            h
+            for art in ARTEN
+            if art in roh
+            for h in [_haeppchen(vorwoche, art, roh[art])]
+            if h is not None and h.inhalt.masche
+        ]
+        if not vorige:
+            return []
+        diese = {
+            _regel_schluessel(i.get("masche"))
+            for i in self._fuer_woche(woche).values()
+            if isinstance(i, dict) and i.get("masche")
+        }
+        # Aeltere Maschen (alle freigegebenen bis zur Vorwoche), sortiert fuer eine feste Wahl
+        aeltere: Dict[str, Tuple[str, Optional[str]]] = {}
+        for i in self._regeln_bis(vorwoche):
+            h = _haeppchen(vorwoche, "antworten", i)
+            if h is not None and h.inhalt.masche:
+                aeltere.setdefault(
+                    _regel_schluessel(h.inhalt.masche),
+                    (h.inhalt.masche, h.inhalt.masche_motiv),
+                )
+        kandidaten = [(h.inhalt.masche, h.inhalt.masche_motiv) for h in vorige] + [
+            aeltere[k] for k in sorted(aeltere)
+        ]
+        fragen = []
+        for h in vorige:
+            eigene = _regel_schluessel(h.inhalt.masche)
+            andere = next(
+                (
+                    (m, motiv)
+                    for m, motiv in kandidaten
+                    if _regel_schluessel(m) not in (eigene, *diese)
+                ),
+                None,
+            )
+            if andere is None:
+                continue
+            fragen.append(
+                Auffrischen(
+                    art=h.art,
+                    aussage=h.inhalt.aussage,
+                    masche=h.inhalt.masche or "",
+                    masche_motiv=h.inhalt.masche_motiv,
+                    regel=h.inhalt.regel,
+                    andere_masche=andere[0],
+                    andere_motiv=andere[1],
+                )
+            )
+        return fragen
 
     def kommende(self) -> List[Haeppchen]:
         """Haeppchen ab dieser Woche, nach Woche und Art, mit Status (Admin-Seite)."""
@@ -372,6 +501,22 @@ class HaeppchenService:
     def _vergessen(self) -> None:
         with self._sperre:
             self._cache = None
+            self._auffrischen_cache = None
+
+
+def inhalt_gleich(a: Any, b: Any) -> bool:
+    """
+    Zwei rohe Inhalte gleich, wobei ein leeres optionales Feld (None) wie ein fehlendes
+    zaehlt: ein Entwurf von vor Masche und Hilfe bleibt so freigebbar (Freigabe mit dem
+    gesehenen Inhalt, #933).
+    """
+    if not isinstance(a, dict) or not isinstance(b, dict):
+        return a == b
+
+    def ohne_leere(d: Dict[str, Any]) -> Dict[str, Any]:
+        return {k: v for k, v in d.items() if v is not None}
+
+    return ohne_leere(a) == ohne_leere(b)
 
 
 def _regel_schluessel(regel: Any) -> str:
@@ -417,6 +562,9 @@ STARTINHALT: Dict[str, Dict[str, Any]] = {
             "Cheatsheet Kommunikationspsychologie Grundlagen, Abschnitt Emotionale "
             "Ansprache"
         ),
+        "masche": "Angst vor Kosten",
+        "masche_motiv": "💸",
+        "hilfe": "Achte darauf, wer hier Angst macht und was man gewinnt.",
     },
     "nachfragen": {
         "kontext": "👪 Familienchat",
@@ -451,6 +599,9 @@ STARTINHALT: Dict[str, Dict[str, Any]] = {
             "Cheatsheet Kommunikationspsychologie Grundlagen, Abschnitt Konflikt- und "
             "Abwehrmanagement; Forschung zur Illusion der Erklärtiefe"
         ),
+        "masche": "Das weiß doch jeder",
+        "masche_motiv": "📣",
+        "hilfe": "Achte darauf, welche Frage wirklich wissen will, wie es gemeint ist.",
     },
     "einladen": {
         "kontext": "👥 Deine Gruppe",
@@ -486,6 +637,9 @@ STARTINHALT: Dict[str, Dict[str, Any]] = {
             "Cheatsheet Kommunikationspsychologie Grundlagen, Abschnitt Barrieren und "
             "Abwehr"
         ),
+        "masche": "Druck mit „Ihr müsst“",
+        "masche_motiv": "📢",
+        "hilfe": "Achte darauf, welche Antwort die Wahl bei den anderen lässt.",
     },
 }
 

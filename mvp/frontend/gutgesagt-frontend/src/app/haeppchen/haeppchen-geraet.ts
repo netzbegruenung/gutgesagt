@@ -191,6 +191,12 @@ export function naechsteArt(
   return reihe.find((a) => a !== jetzt && !erledigt.includes(a)) ?? null;
 }
 
+/** Der Montag der Vorwoche (JJJJ-MM-TT), ohne Zeitzone. */
+export function vorwoche(woche: string): string {
+  const [j, m, t] = woche.split('-').map(Number);
+  return new Date(Date.UTC(j, m - 1, t - 7)).toISOString().slice(0, 10);
+}
+
 /** Beim Abmelden: den Eintrag entfernen (geteilte Geräte, Jura 08.12.2026). Nur removeItem. */
 export function haeppchenGeraetEntfernen(): void {
   try {

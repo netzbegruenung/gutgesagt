@@ -232,3 +232,145 @@ def test_loeschen_nicht_fuer_vergangene_wochen(speicher):
     with pytest.raises(HaeppchenUngueltig, match="vergangene"):
         _dienst(speicher).loeschen(alt, "antworten")
     assert (alt, "antworten") in speicher.daten
+
+
+# Masche, Hilfe und Auffrischen (UX-Recherche Nr. 2, 4, 6; Entscheidung 08.12.2026)
+
+VORWOCHE = date(2026, 11, 30)
+
+
+def test_masche_und_hilfe_sind_optional():
+    roh = _inhalt()
+    for feld in ("masche", "masche_motiv", "hilfe"):
+        roh.pop(feld, None)
+    inhalt = inhalt_pruefen(roh)
+    assert inhalt.masche is None
+    assert inhalt.masche_motiv is None
+    assert inhalt.hilfe is None
+
+
+def test_masche_bereinigt_mit_motiv_aus_der_liste():
+    inhalt = inhalt_pruefen(
+        _inhalt(
+            masche="  Angst  vor Kosten ", masche_motiv="🎭", hilfe=" Achte  drauf. "
+        )
+    )
+    assert inhalt.masche == "Angst vor Kosten"
+    assert inhalt.masche_motiv == "🎭"
+    assert inhalt.hilfe == "Achte drauf."
+
+
+@pytest.mark.parametrize(
+    "anders, teil",
+    [
+        ({"masche": "x" * 41}, "masche: höchstens 40 Zeichen"),
+        ({"hilfe": "x" * 121}, "hilfe: höchstens 120 Zeichen"),
+        (
+            {"masche": "Angst", "masche_motiv": "😱"},
+            "masche_motiv: nur aus der Motivliste",
+        ),
+        ({"masche": None, "masche_motiv": "🎭"}, "masche_motiv: nur mit Masche"),
+    ],
+)
+def test_masche_und_hilfe_ungueltig(anders, teil):
+    with pytest.raises(HaeppchenUngueltig) as fehler:
+        inhalt_pruefen(_inhalt(**anders))
+    assert teil in fehler.value.antworttext
+
+
+def test_startinhalt_hat_masche_motiv_und_hilfe():
+    for roh in STARTINHALT.values():
+        inhalt = inhalt_pruefen(roh)
+        assert inhalt.masche and inhalt.masche_motiv and inhalt.hilfe
+
+
+def _mit_masche(art, masche, motiv="🎭"):
+    return {**copy.deepcopy(STARTINHALT[art]), "masche": masche, "masche_motiv": motiv}
+
+
+def test_auffrischen_aus_der_vorwoche_mit_zweiter_masche(speicher):
+    speicher.daten[(VORWOCHE, "antworten")] = _mit_masche(
+        "antworten", "Angst vor Kosten"
+    )
+    speicher.daten[(VORWOCHE, "nachfragen")] = _mit_masche(
+        "nachfragen", "Alle wissen das", "📣"
+    )
+    speicher.daten[(MONTAG, "antworten")] = _mit_masche("antworten", "Neid")
+
+    fragen = _dienst(speicher).auffrischen()
+
+    assert [f.art for f in fragen] == ["antworten", "nachfragen"]
+    erste = fragen[0]
+    assert erste.aussage == STARTINHALT["antworten"]["aussage"]
+    assert (erste.masche, erste.masche_motiv) == ("Angst vor Kosten", "🎭")
+    assert erste.regel == STARTINHALT["antworten"]["regel"]
+    # Die zweite Masche zur Wahl: aus früheren Häppchen, nie die dieser Woche
+    assert (erste.andere_masche, erste.andere_motiv) == ("Alle wissen das", "📣")
+    assert fragen[1].andere_masche == "Angst vor Kosten"
+
+
+def test_auffrischen_ohne_vorwoche_oder_ohne_zweite_masche_leer(speicher):
+    # Keine Vorwoche
+    speicher.daten[(MONTAG, "antworten")] = _mit_masche("antworten", "Neid")
+    assert _dienst(speicher).auffrischen() == []
+    # Vorwoche nur mit einer Masche und keiner älteren: nichts zur Wahl
+    speicher.daten[(VORWOCHE, "antworten")] = _mit_masche(
+        "antworten", "Angst vor Kosten"
+    )
+    assert _dienst(speicher).auffrischen() == []
+    # Ohne Masche gibt es nichts aufzufrischen
+    speicher.daten[(VORWOCHE, "einladen")] = {
+        **STARTINHALT["einladen"],
+        "masche": None,
+        "masche_motiv": None,
+    }
+    assert [f.art for f in _dienst(speicher).auffrischen()] == []
+
+
+def test_auffrischen_nimmt_aeltere_maschen_und_ohne_motiv_masken(speicher):
+    speicher.daten[(date(2026, 11, 23), "einladen")] = {
+        **copy.deepcopy(STARTINHALT["einladen"]),
+        "masche": "Befehlston",
+        "masche_motiv": None,
+    }
+    speicher.daten[(VORWOCHE, "antworten")] = _mit_masche(
+        "antworten", "Angst vor Kosten"
+    )
+
+    fragen = _dienst(speicher).auffrischen()
+
+    assert len(fragen) == 1
+    assert fragen[0].andere_masche == "Befehlston"
+    assert fragen[0].andere_motiv is None
+
+
+def test_auffrischen_mit_cache_und_lesefehler_leer(speicher):
+    speicher.daten[(VORWOCHE, "antworten")] = _mit_masche(
+        "antworten", "Angst vor Kosten"
+    )
+    speicher.daten[(VORWOCHE, "nachfragen")] = _mit_masche(
+        "nachfragen", "Alle wissen das"
+    )
+    dienst = _dienst(speicher)
+    assert len(dienst.auffrischen()) == 2
+    lesungen = speicher.lesungen
+    assert len(dienst.auffrischen()) == 2
+    assert speicher.lesungen == lesungen
+
+    speicher.fehler = True
+    assert _dienst(speicher).auffrischen() == []
+
+
+def test_inhalt_gleich_leeres_optionales_feld_wie_fehlend():
+    from services.haeppchen_service import inhalt_gleich
+
+    # Gespeichert wird model_dump(); ein Entwurf von vorher hat die drei Felder nicht
+    alt = inhalt_pruefen(
+        {**STARTINHALT["einladen"], "masche": None, "masche_motiv": None, "hilfe": None}
+    ).model_dump()
+    gesehen = copy.deepcopy(alt)
+    for feld in ("masche", "masche_motiv", "hilfe"):
+        alt.pop(feld)
+    assert gesehen["masche"] is None
+    assert inhalt_gleich(gesehen, alt)
+    assert not inhalt_gleich({**gesehen, "masche": "Neid"}, alt)
