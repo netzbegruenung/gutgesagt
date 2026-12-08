@@ -14,8 +14,14 @@
  * Kürzungsvorschlag sagen dasselbe kurz: „ohne generative KI“.
  */
 
-/** Der Kernsatz: keine generative KI, die Beiträge schreiben Menschen. */
-export const KEINE_GENERATIVE_KI = 'Gut gesagt nutzt keine generative KI: Alle Beiträge schreiben Menschen.';
+/**
+ * Der Kernsatz: Gut gesagt selbst nutzt keine generative KI. Über die Beiträge sagt er nur,
+ * was gilt: Ein Mensch veröffentlicht und verantwortet sie. „Alle Beiträge schreiben
+ * Menschen“ versprach mehr, als die Nutzungsbedingungen regeln (Persona-Test 2, P63); ob
+ * und wie generierte Beiträge erlaubt sind, regeln die Nutzungsbedingungen (eigenes Ticket).
+ */
+export const KEINE_GENERATIVE_KI =
+  'Gut gesagt nutzt keine generative KI und schreibt keine Texte. Hinter jedem Beitrag steht ein Mensch, der ihn veröffentlicht.';
 
 /** Was die Suche stattdessen nutzt, ohne Fachbegriffe. */
 export const SUCHE_MIT_SPRACHMODELLEN =

@@ -57,6 +57,8 @@
                 <mat-icon>add</mat-icon> Hintergrundinfo hinzufügen
             </button>
         </div>
+        <!-- Ohne Konto führen beide Knöpfe zur Anmeldung: vorher sagen (P23) -->
+        <p *ngIf="!angemeldet" class="mit-konto">Antworten und Hintergrundinfos schreibst du mit Konto.</p>
         <!-- Dritter, niedrigschwelliger Weg: nur einen Link in den Fangkorb (UX-Review B13) -->
         <p class="nur-link">Nur einen Link dazu?
             <button type="button" class="ergaenzen-link" (click)="zumEinwerfen()">Einwerfen</button>
@@ -87,9 +89,10 @@
             <!-- Nur die Zahl, erst ab drei, auch fuer Besucher, hinter dem Schalter null_treffer_anzahl (#362, Jura vorlaeufig 26.11.) -->
             <p class="schon-gesucht" *ngIf="schonGesuchtAnzahl as anzahl">Danach wurde in den letzten vier Wochen schon {{ anzahl }}-mal gesucht.</p>
 
-            <ng-container *ngTemplateOutlet="nichtDabeiOhneTreffer"></ng-container>
-
+            <!-- Erst ob, dann wie (Persona-Test 2, P23): der Rat vor den Knöpfen -->
             <ng-container *ngTemplateOutlet="keineAntwortNoetig"></ng-container>
+
+            <ng-container *ngTemplateOutlet="nichtDabeiOhneTreffer"></ng-container>
 
             <div class="suggestions">
                 <!-- Gesucht wird nach Aussagen: ein Tipp, der dazu passt (#617, offen aus #362) -->

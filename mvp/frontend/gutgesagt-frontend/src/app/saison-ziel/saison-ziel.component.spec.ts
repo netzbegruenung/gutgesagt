@@ -79,14 +79,17 @@ describe('SaisonZielComponent', () => {
     expect(bereich()).toBeNull();
   });
 
-  it('zeigt Widerspruchs-Wochen ehrlich, nie Menschen', () => {
+  // R26 #14: eine Einheit statt zwei („N-mal widersprochen“ und „N Widerspruchs-Wochen“)
+  it('zählt in einer Einheit, ehrlich, nie Menschen', () => {
     fixture.detectChanges();
     http.expectOne(URL).flush({ balken: { name: 'Frühjahr 27', ziel: 1000, erreicht: 312 } });
     fixture.detectChanges();
 
     expect(bereich()).not.toBeNull();
-    expect(text()).toContain('Saison Frühjahr 27: Woche für Woche zusammen 312-mal öffentlich widersprochen.');
-    expect(text()).toContain('312 von 1.000 Widerspruchs-Wochen');
+    expect(text()).toContain('Saison Frühjahr 27: zusammen schon 312-mal öffentlich widersprochen.');
+    expect(text()).toContain('312 von 1.000, unser gemeinsames Ziel.');
+    expect(text()).not.toContain('Widerspruchs-Wochen');
+    expect(text()).not.toContain('Woche für Woche');
     expect(text()).not.toContain('Menschen');
     const balken: HTMLProgressElement = fixture.nativeElement.querySelector('progress');
     expect(balken.max).toBe(1000);
@@ -106,7 +109,7 @@ describe('SaisonZielComponent', () => {
     );
     // Ehrlich: ohne Konto zählt nichts, und je Person nur einmal je Woche
     expect(text()).toContain(
-      'Wer nach dem Kopieren mit Konto „Ja, gepostet“ meldet, zählt diese Woche fürs gemeinsame Ziel: 500 Widerspruchs-Wochen.',
+      'Wer nach dem Kopieren mit Konto „Ja, gepostet“ meldet, zählt diese Woche fürs gemeinsame Ziel: 500-mal öffentlich widersprechen.',
     );
     expect(text()).not.toMatch(/Jedes „Ja, gepostet“/);
     expect(text()).not.toMatch(/\b0-mal|\b0 von/);
@@ -125,7 +128,7 @@ describe('SaisonZielComponent', () => {
     tick(SAISON_NACHLADEN_MS);
     http.expectOne(URL).flush({ balken: { name: 'Winter 26/27', ziel: 500, erreicht: 1 } });
     fixture.detectChanges();
-    expect(text()).toContain('Woche für Woche zusammen 1-mal öffentlich widersprochen.');
+    expect(text()).toContain('zusammen schon 1-mal öffentlich widersprochen.');
     const balken: HTMLProgressElement = fixture.nativeElement.querySelector('progress');
     expect(balken.value).toBe(1);
     fixture.destroy();
@@ -144,7 +147,8 @@ describe('SaisonZielComponent', () => {
     fixture.detectChanges();
     const balken: HTMLProgressElement = fixture.nativeElement.querySelector('progress');
     expect(balken.value).toBe(100);
-    expect(text()).toContain('Gemeinsames Ziel geschafft');
+    expect(text()).toContain('Gemeinsames Ziel geschafft: 100-mal öffentlich widersprochen.');
+    expect(text()).not.toContain('Widerspruchs-Wochen');
   });
 
   it('lädt selbst nach: Einschalten kommt ohne Neuladen an', fakeAsync(() => {

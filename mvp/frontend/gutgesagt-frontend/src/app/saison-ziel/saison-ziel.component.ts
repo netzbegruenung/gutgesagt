@@ -13,7 +13,9 @@ const zahl = (wert: number): string => wert.toLocaleString('de-DE');
  *
  * Für alle, auch ohne Konto, aber erst ab der Schwelle (das entscheidet der Server). Gezählt
  * werden Widerspruchs-Wochen: je Woche jede Person einmal, die nach dem Kopieren „Ja,
- * gepostet“ meldet. Darum heißt es „N-mal widersprochen“, nie „N Menschen“. Kein Ende, keine
+ * gepostet“ meldet. Darum heißt es „N-mal widersprochen“, nie „N Menschen“, und überall in
+ * dieser einen Einheit (R26 #14: „N-mal widersprochen“ neben „N Widerspruchs-Wochen“ las sich
+ * wie zwei verschiedene Zahlen; die Erklärzeile sagt, wie gezählt wird). Kein Ende, keine
  * Frist: Die Saison nennt nur ihren Namen. Kommt nichts, gibt es den Bereich nicht. Steht die
  * Zahl noch bei 0 (Saisonstart; die Schwelle kann aus Wochen vor der Saison stammen), lädt ein
  * Startsatz ein statt „0-mal“ und leerem Balken.
@@ -28,7 +30,7 @@ const zahl = (wert: number): string => wert.toLocaleString('de-DE');
         <h2 id="saison-ziel-titel">Gemeinsam widersprechen, Antwort für Antwort</h2>
         @if (b.erreicht > 0) {
           <p class="satz" data-testid="saison-ziel-satz">
-            Saison {{ b.name }}: Woche für Woche zusammen <strong>{{ zahl(b.erreicht) }}-mal</strong> öffentlich
+            Saison {{ b.name }}: zusammen schon <strong>{{ zahl(b.erreicht) }}-mal</strong> öffentlich
             widersprochen.
           </p>
           <progress
@@ -39,9 +41,9 @@ const zahl = (wert: number): string => wert.toLocaleString('de-DE');
           ></progress>
           <p id="saison-ziel-stand" class="stand" data-testid="saison-ziel-stand">
             @if (b.erreicht >= b.ziel) {
-              Gemeinsames Ziel geschafft: {{ zahl(b.ziel) }} Widerspruchs-Wochen. Danke an alle, die mitmachen!
+              Gemeinsames Ziel geschafft: {{ zahl(b.ziel) }}-mal öffentlich widersprochen. Danke an alle, die mitmachen!
             } @else {
-              {{ zahl(b.erreicht) }} von {{ zahl(b.ziel) }} Widerspruchs-Wochen, unser gemeinsames Ziel.
+              {{ zahl(b.erreicht) }} von {{ zahl(b.ziel) }}, unser gemeinsames Ziel.
             }
           </p>
         } @else {
@@ -51,7 +53,7 @@ const zahl = (wert: number): string => wert.toLocaleString('de-DE');
           </p>
           <p class="stand" data-testid="saison-ziel-stand">
             Wer nach dem Kopieren mit Konto „Ja, gepostet“ meldet, zählt diese Woche fürs gemeinsame Ziel:
-            {{ zahl(b.ziel) }} Widerspruchs-Wochen.
+            {{ zahl(b.ziel) }}-mal öffentlich widersprechen.
           </p>
         }
         <p class="erklaerung">

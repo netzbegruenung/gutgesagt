@@ -527,6 +527,30 @@ describe('ResultViewComponent: Nicht dabei?', () => {
     expect(navigate).toHaveBeenCalledWith(['/einwerfen']);
   });
 
+  // Persona-Test 2, P23: erst „ob“ antworten, dann „wie“; der Rat steht vor den Knöpfen
+  it('stellt ohne Treffer den Rat „Nicht jede Aussage braucht eine Antwort“ vor die Knöpfe', () => {
+    const seite = oeffnen(false, false);
+    const bereich = seite.querySelector<HTMLElement>('.unified-empty-state')!;
+    const rat = bereich.querySelector('.keine-antwort-noetig')!;
+    const knoepfe = bereich.querySelector('app-nicht-dabei')!;
+    expect(rat.compareDocumentPosition(knoepfe) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // P23: Ohne Konto führen die Knöpfe zur Anmeldung; das steht vorher da
+  it('sagt ohne Konto unter den Knöpfen, dass Schreiben ein Konto braucht', () => {
+    const seite = oeffnen(false, false);
+    TestBed.inject(AuthService).setUserInfo({ isAuthenticated: false, userId: null, userName: null, claims: null });
+    fixture.detectChanges();
+    expect(seite.querySelector('.unified-empty-state .mit-konto')?.textContent).toContain(
+      'Antworten und Hintergrundinfos schreibst du mit Konto.',
+    );
+  });
+
+  it('sagt angemeldet nichts vom Konto', () => {
+    const seite = oeffnen(false, false);
+    expect(seite.querySelector('.mit-konto')).toBeNull();
+  });
+
   it('sagt ohne Treffer mit Schalter an, wie oft schon danach gesucht wurde (#362, Jura 26.11.)', () => {
     const seite = oeffnen(true, false, [SCHON_DA, AEHNLICH], 3, true);
     const zeile = seite.querySelector('.unified-empty-state .schon-gesucht')?.textContent ?? '';
