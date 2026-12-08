@@ -80,13 +80,7 @@ const KARTE_RADIUS = 36;
 const SCHRIFT = 'PTSans, Roboto, sans-serif';
 const SCHRIFT_FETT = 'PTSans-bold, Roboto, sans-serif';
 const SCHRIFT_MARKE = 'GrueneType, Roboto, sans-serif';
-/**
- * Die leise Zeile im Fuß des Stils „tanne“. Früher „von Menschen geschrieben“; das stimmt für
- * den Startbestand nicht (Jura 08.12.2026), deshalb derselbe Satz wie im KI-Kernsatz.
- */
-export const SHAREPIC_TANNE_FUSSZEILE = 'Hinter jedem Beitrag steht ein Mensch';
-
-/** Deckkraft der Aussage und der Fußzeile im Stil „tanne“. */
+/** Deckkraft der Aussage und der Zeile „von Menschen geschrieben“ im Stil „tanne“. */
 export const SHAREPIC_TANNE_DECKKRAFT = { aussage: 0.9, leise: 0.85 } as const;
 // Das App-Symbol als PNG: Es traegt das Logo auf demselben Gelb wie der Grund. Ein SVG
 // ohne eigene Breite und Hoehe (logo-v2.svg) malt Firefox nicht auf ein Canvas.
@@ -585,7 +579,7 @@ function tanneMalen(
     y += 16;
   }
 
-  // Fuß: gelber Strich, Adresse, SHAREPIC_TANNE_FUSSZEILE
+  // Fuß: gelber Strich, Adresse, „von Menschen geschrieben“
   const fussHoehe = 104;
   const fussY = hoehe - rand - fussHoehe;
   ctx.fillStyle = farben.band;
@@ -600,7 +594,7 @@ function tanneMalen(
   ctx.fillText(adresse, RAND, fussY + 26, innen);
   ctx.font = schrift(26);
   ctx.globalAlpha = SHAREPIC_TANNE_DECKKRAFT.leise;
-  ctx.fillText(SHAREPIC_TANNE_FUSSZEILE, RAND, fussY + 72, innen);
+  ctx.fillText('von Menschen geschrieben', RAND, fussY + 72);
   ctx.globalAlpha = 1;
 
   // Titel und Text dazwischen, größte passende Schrift
