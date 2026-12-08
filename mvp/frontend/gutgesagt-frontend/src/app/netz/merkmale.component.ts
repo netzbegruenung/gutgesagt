@@ -6,10 +6,16 @@ import { HERKUNFT, Merkmal } from './merkmale';
 
 let laufendeNummer = 0;
 
+/** So viele Abzeichen und Werte stehen auf einen Blick, der Rest hinter "Mehr" (Sebastian 08.12.). */
+export const ABZEICHEN_SICHTBAR = 3;
+export const WERTE_SICHTBAR = 4;
+
 /**
- * Merkmale als Reihe kleiner Knoepfe (GLOSSARY.md "Merkmal"): Art, Wert und ein Zeichen
- * fuer die Herkunft (✋ von Menschen, 📐 feste Regel, 📈 gezaehlt). Ein Klick oeffnet
- * darunter die Erklaerung, Escape oder × schliesst sie und gibt den Fokus zurueck.
+ * Merkmale wie eine Sammelkarte (GLOSSARY.md "Merkmal", Sebastian 08.12.): oben farbige
+ * Abzeichen fuer die Art (Thema, Typ, Stil), darunter eine Werteleiste (Guete, Nutzung,
+ * Herkuenfte, Laenge). Je Merkmal genau ein Symbol. Die Herkunft (✋ von Menschen, 📐 feste
+ * Regel, 📈 gezaehlt) steht in der Erklaerung, die ein Klick darunter oeffnet; Escape oder ×
+ * schliesst sie und gibt den Fokus zurueck.
  */
 @Component({
   selector: 'app-merkmale',
@@ -19,57 +25,101 @@ let laufendeNummer = 0;
   template: `
     <div class="merkmale" *ngIf="merkmale.length">
       <h2 *ngIf="titel" class="m-titel">{{ titel }}</h2>
-      <ul class="m-reihe" role="list">
-        <li *ngFor="let m of merkmale; trackBy: nachSchluessel">
-          <button type="button" class="merkmal" [class.offen]="offen === m.schluessel"
+      <ul *ngIf="abzeichen.length" class="m-abzeichen" role="list">
+        <li *ngFor="let m of abzeichenSichtbar; trackBy: nachSchluessel">
+          <button type="button" class="abzeichen" [class.offen]="offen === m.schluessel" [style.--ton]="m.ton || null"
                   [attr.data-merkmal]="m.schluessel" [attr.aria-expanded]="offen === m.schluessel"
                   [attr.aria-controls]="offen === m.schluessel ? erklaerungId : null" (click)="umschalten(m.schluessel)">
-            <span class="m-zeichen" aria-hidden="true">
-              <img *ngIf="m.motiv; else ohneMotiv" [src]="m.motiv" alt="" width="20" height="20">
-              <ng-template #ohneMotiv>
-                <app-siegel *ngIf="m.siegel !== undefined; else zeichen" [guete]="m.siegel ?? null"></app-siegel>
-                <ng-template #zeichen>{{ m.zeichen }}</ng-template>
-              </ng-template>
+            <span class="a-symbol" aria-hidden="true">
+              <img *ngIf="m.motiv; else zeichen" [src]="m.motiv" alt="" width="22" height="22">
+              <ng-template #zeichen>{{ m.zeichen }}</ng-template>
             </span>
-            <span class="m-text"><span class="m-art">{{ m.art }}</span><span class="m-wert">{{ m.wert }}</span></span>
-            <span class="m-herkunft" aria-hidden="true">{{ herkunft[m.herkunft].zeichen }}</span>
-            <span class="cdk-visually-hidden">, {{ herkunft[m.herkunft].satz }}</span>
+            <span class="a-name"><span class="cdk-visually-hidden">{{ m.art }}: </span>{{ m.wert }}</span>
           </button>
         </li>
       </ul>
+      <ul *ngIf="werte.length" class="m-werte" role="list">
+        <li *ngFor="let m of werteSichtbar; trackBy: nachSchluessel">
+          <button type="button" class="wert" [class.offen]="offen === m.schluessel"
+                  [attr.data-merkmal]="m.schluessel" [attr.aria-expanded]="offen === m.schluessel"
+                  [attr.aria-controls]="offen === m.schluessel ? erklaerungId : null" (click)="umschalten(m.schluessel)">
+            <span class="w-zahl">
+              <span class="w-symbol" aria-hidden="true">
+                <app-siegel *ngIf="m.siegel !== undefined; else zeichen" [guete]="m.siegel ?? null"></app-siegel>
+                <ng-template #zeichen>{{ m.zeichen }}</ng-template>
+              </span>
+              <span class="w-wert">{{ m.kurz ?? m.wert }}</span>
+            </span>
+            <span class="w-art">{{ m.art }}</span>
+            <span *ngIf="m.kurz" class="cdk-visually-hidden">: {{ m.wert }}</span>
+          </button>
+        </li>
+      </ul>
+      <button *ngIf="versteckt" type="button" class="m-mehr" [attr.aria-expanded]="alle" (click)="alleUmschalten()">
+        {{ alle ? 'Weniger' : 'Mehr (' + versteckt + ')' }}
+      </button>
       <div *ngIf="offenes as m" class="m-erklaerung" [id]="erklaerungId" role="region" [attr.aria-label]="m.art + ': ' + m.wert">
         <div>
           <p class="e-titel"><strong>{{ m.art }}:</strong> {{ m.wert }}</p>
           <p class="e-satz">{{ m.erklaerung }}</p>
-          <p class="e-herkunft"><span aria-hidden="true">{{ herkunft[m.herkunft].zeichen }}</span> {{ herkunft[m.herkunft].satz }}</p>
+          <p class="e-herkunft" data-testid="merkmal-herkunft">
+            <span aria-hidden="true">{{ herkunft[m.herkunft].zeichen }}</span> Woher: {{ herkunft[m.herkunft].satz }}
+          </p>
         </div>
         <button type="button" class="e-zu" aria-label="Erklärung schließen" (click)="schliessen()">×</button>
       </div>
-      <p *ngIf="legende" class="m-legende">
-        <span aria-hidden="true">✋</span> von Menschen · <span aria-hidden="true">📐</span> feste Regel ·
-        <span aria-hidden="true">📈</span> gezählt
-      </p>
+      <p *ngIf="legende" class="m-hinweis">Antippen erklärt ein Merkmal und sagt, woher es kommt.</p>
     </div>
   `,
   styles: [
     `
-      .merkmale { display: flex; flex-direction: column; gap: 8px; }
+      .merkmale { display: flex; flex-direction: column; gap: 10px; }
       .m-titel { margin: 0; font-size: 0.875rem; font-weight: 600; color: var(--text-leise); font-family: inherit; font-style: normal; }
-      .m-reihe { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-      .merkmal {
-        display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 10px 4px 8px;
-        border: 1.5px solid var(--linie); border-radius: 12px; background: var(--flaeche); color: var(--text);
-        font: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, transform 0.15s;
+      ul { margin: 0; padding: 0; list-style: none; }
+
+      /* Abzeichen: farbige Pille mit einem Symbol und kurzem Namen */
+      .m-abzeichen { display: flex; flex-wrap: wrap; gap: 8px; }
+      .abzeichen {
+        --ton: var(--mulde);
+        display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px 4px 4px;
+        border: 1.5px solid transparent; border-radius: 999px; background: var(--ton); color: var(--text);
+        font: inherit; font-weight: 700; font-size: 1rem; line-height: 1.2; text-align: left; cursor: pointer;
+        transition: transform 0.15s, border-color 0.15s;
       }
-      .merkmal:hover { border-color: var(--feldrand); transform: translateY(-1px); }
-      .merkmal:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
-      .merkmal.offen { border-color: var(--akzent-tanne); }
-      .m-zeichen { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; font-size: 18px; }
-      .m-zeichen app-siegel { display: block; width: 24px; height: 24px; }
-      .m-text { display: flex; flex-direction: column; line-height: 1.15; }
-      .m-art { font-size: 0.75rem; color: var(--text-leise); }
-      .m-wert { font-weight: 600; font-size: 0.9375rem; }
-      .m-herkunft { font-size: 13px; opacity: 0.85; }
+      .abzeichen:hover { border-color: var(--feldrand); transform: translateY(-1px); }
+      .a-symbol {
+        display: inline-flex; flex: none; width: 36px; height: 36px; align-items: center; justify-content: center;
+        border-radius: 50%; background: var(--flaeche); font-size: 20px;
+      }
+
+      /* Werte: kompakte Leiste wie Kartenwerte, ein Symbol, der Wert, darunter klein die Art */
+      .m-werte {
+        display: flex; flex-wrap: wrap; gap: 1px; width: fit-content; max-width: 100%;
+        border: 1px solid var(--linie); border-radius: 14px; background: var(--linie); overflow: hidden;
+      }
+      /* Trennlinien ueber den Spalt, auch wenn die Leiste am Handy umbricht */
+      .m-werte li { flex: 1 1 84px; min-width: 84px; background: var(--flaeche); }
+      .wert {
+        display: flex; flex-direction: column; justify-content: center; gap: 2px; width: 100%; height: 100%;
+        min-height: 56px; padding: 8px 10px; border: 0; background: none; color: var(--text);
+        font: inherit; text-align: left; cursor: pointer;
+      }
+      .wert:hover { background: var(--mulde); }
+      .w-zahl { display: flex; align-items: center; gap: 6px; }
+      .w-symbol { display: inline-flex; flex: none; width: 20px; height: 20px; align-items: center; justify-content: center; font-size: 16px; }
+      .w-symbol app-siegel { display: block; width: 20px; height: 20px; }
+      .w-wert { font-weight: 700; font-size: 1.125rem; line-height: 1.2; }
+      .w-art { font-size: 0.75rem; color: var(--text-leise); }
+
+      .abzeichen:focus-visible, .wert:focus-visible, .m-mehr:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+      .wert:focus-visible { outline-offset: -3px; }
+      .abzeichen.offen { border-color: var(--akzent-tanne); }
+      .wert.offen { box-shadow: inset 0 -3px 0 var(--akzent-tanne); }
+
+      .m-mehr {
+        align-self: flex-start; min-height: 44px; padding: 0 4px; border: 0; background: none;
+        color: var(--primaer-text); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer;
+      }
       .m-erklaerung {
         display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 12px;
         border: 1.5px solid var(--akzent-tanne); background: var(--flaeche);
@@ -81,10 +131,10 @@ let laufendeNummer = 0;
         font-size: 22px; cursor: pointer; border-radius: 8px;
       }
       .e-zu:focus-visible { outline: 3px solid var(--text); }
-      .m-legende { margin: 0; font-size: 0.8125rem; color: var(--text-leise); }
+      .m-hinweis { margin: 0; font-size: 0.8125rem; color: var(--text-leise); }
       @media (prefers-reduced-motion: reduce) {
-        .merkmal { transition: none; }
-        .merkmal:hover { transform: none; }
+        .abzeichen { transition: none; }
+        .abzeichen:hover { transform: none; }
       }
     `,
   ],
@@ -92,14 +142,36 @@ let laufendeNummer = 0;
 export class MerkmaleComponent implements OnChanges {
   @Input() merkmale: Merkmal[] = [];
   @Input() titel = '';
-  /** Die Zeile, was ✋ 📐 📈 heissen; einmal je Seite. */
+  /** Der leise Hinweis, dass Antippen die Herkunft zeigt; einmal je Seite. */
   @Input() legende = false;
 
   offen: string | null = null;
+  alle = false;
   readonly herkunft = HERKUNFT;
   readonly erklaerungId = `merkmal-erklaerung-${++laufendeNummer}`;
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly cdr = inject(ChangeDetectorRef);
+
+  get abzeichen(): Merkmal[] {
+    return this.merkmale.filter((m) => m.stufe === 'abzeichen');
+  }
+
+  get werte(): Merkmal[] {
+    return this.merkmale.filter((m) => m.stufe !== 'abzeichen');
+  }
+
+  get abzeichenSichtbar(): Merkmal[] {
+    return this.alle ? this.abzeichen : this.abzeichen.slice(0, ABZEICHEN_SICHTBAR);
+  }
+
+  get werteSichtbar(): Merkmal[] {
+    return this.alle ? this.werte : this.werte.slice(0, WERTE_SICHTBAR);
+  }
+
+  /** Wie viele hinter "Mehr" stehen; 0 = kein Knopf. */
+  get versteckt(): number {
+    return Math.max(0, this.abzeichen.length - ABZEICHEN_SICHTBAR) + Math.max(0, this.werte.length - WERTE_SICHTBAR);
+  }
 
   get offenes(): Merkmal | null {
     return this.merkmale.find((m) => m.schluessel === this.offen) ?? null;
@@ -117,6 +189,14 @@ export class MerkmaleComponent implements OnChanges {
 
   umschalten(schluessel: string): void {
     this.offen = this.offen === schluessel ? null : schluessel;
+  }
+
+  alleUmschalten(): void {
+    this.alle = !this.alle;
+    // Eine offene Erklaerung zu einem nun versteckten Merkmal schliesst mit
+    if (!this.alle && this.offen && ![...this.abzeichenSichtbar, ...this.werteSichtbar].some((m) => m.schluessel === this.offen)) {
+      this.offen = null;
+    }
   }
 
   schliessen(): void {

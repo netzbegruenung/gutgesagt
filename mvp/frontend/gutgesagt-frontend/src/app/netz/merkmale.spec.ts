@@ -54,6 +54,7 @@ describe('Merkmale', () => {
       ]);
       expect(liste[0].motiv).toBe('themen/energie.svg');
       expect(liste[3].wert).toBe('3 Antworten');
+      expect(liste.map((m) => m.stufe)).toEqual(['abzeichen', 'abzeichen', 'abzeichen', 'wert']);
     });
 
     it('nennt "gesucht" nur mit Zahl, ab zehn als "rund"', () => {
@@ -83,11 +84,21 @@ describe('Merkmale', () => {
         }),
       );
 
-      expect(liste.map((m) => m.schluessel)).toEqual(['typ', 'stil', 'laenge', 'herkunft', 'guete', 'nutzung']);
+      // Erst die Abzeichen (Art), dann die Werte, das Wichtigste zuerst
+      expect(liste.map((m) => [m.schluessel, m.stufe])).toEqual([
+        ['typ', 'abzeichen'],
+        ['stil', 'abzeichen'],
+        ['guete', 'wert'],
+        ['nutzung', 'wert'],
+        ['herkunft', 'wert'],
+        ['laenge', 'wert'],
+      ]);
       expect(liste.find((m) => m.schluessel === 'stil')?.wert).toBe('freundlich');
       expect(liste.find((m) => m.schluessel === 'laenge')?.wert).toBe('Kurz · Mittel');
       expect(liste.find((m) => m.schluessel === 'herkunft')?.wert).toBe('1 Herkunft');
       expect(liste.find((m) => m.schluessel === 'guete')?.siegel).toBe(8);
+      expect(liste.find((m) => m.schluessel === 'guete')?.kurz).toBe('8/10');
+      expect(liste.find((m) => m.schluessel === 'herkunft')?.kurz).toBe('1');
     });
 
     it('erkennt eine Antwort mit einer Frage an der kurzen Fassung', () => {
@@ -105,6 +116,7 @@ describe('Merkmale', () => {
     it('laesst Laenge bei anderen Typen und Nutzung ohne Zahl weg', () => {
       const liste = beitragMerkmale(karte({ typ: 'generictext', nutzung: null }));
       expect(liste.map((m) => m.schluessel)).toEqual(['typ', 'herkunft']);
+      expect(liste[0].ton).toBeTruthy();
     });
   });
 });
