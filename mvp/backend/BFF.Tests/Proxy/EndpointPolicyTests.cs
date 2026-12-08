@@ -16,6 +16,7 @@ public class EndpointPolicyTests
     [Theory]
     [InlineData("/api/v1/search/searchbytext")]
     [InlineData("/api/v1/content/recent")]
+    [InlineData("/api/v1/content/recent/fangkorb")]  // Fangkorb diese Woche, nur grobe Zahlen
     [InlineData("/api/v1/content/beitrag/33333333-3333-3333-3333-333333333333")]  // eigene Adresse (#300)
     [InlineData("/api/v1/usage/content/abc/usage")]
     [InlineData("/api/v1/usage/trending")]

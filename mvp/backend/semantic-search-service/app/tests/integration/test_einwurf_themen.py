@@ -102,3 +102,33 @@ def test_themen_setzen_laesst_stufe_und_saetze_stehen(datenbank):  # noqa: F811
 def test_themen_setzen_unbekannter_einwurf(datenbank):  # noqa: F811
     with pytest.raises(EinwurfNichtGefunden):
         _repository(datenbank).themen_setzen(uuid.uuid4(), ["klima"])
+
+
+def test_seit_zaehlen_zaehlt_nur_die_woche(datenbank):  # noqa: F811
+    """Fangkorb diese Woche: eingeworfen, davon wartend, je Thema; Aelteres und Verworfenes nicht."""
+    from datetime import datetime, timedelta, timezone
+
+    jetzt = datetime.now(timezone.utc)
+    with datenbank.get_session() as s:
+        for status, themen, alter in [
+            ("open", ["klima"], 1),
+            ("in_progress", ["klima", "verkehr"], 2),
+            ("processed", ["klima"], 3),
+            ("discarded", ["verkehr"], 4),  # verworfen: zaehlt nirgends
+            ("open", ["klima"], 10),  # vor der Woche
+        ]:
+            einwurf = Einwurf(
+                content="Fund", status=status, created_at=jetzt - timedelta(days=alter)
+            )
+            s.add(einwurf)
+            s.flush()
+            s.add_all(
+                EinwurfThemaZeile(raw_input_id=einwurf.id, thema=t) for t in themen
+            )
+
+    gefangen, warten, je_thema = EinwurfRepository(datenbank).seit_zaehlen(
+        jetzt - timedelta(days=7)
+    )
+
+    assert (gefangen, warten) == (3, 2)
+    assert je_thema == {"klima": 3, "verkehr": 1}

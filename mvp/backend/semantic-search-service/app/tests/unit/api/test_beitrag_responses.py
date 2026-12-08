@@ -219,6 +219,8 @@ def _dienst(einzeln, treffer_klasse):
     dienst.get = AsyncMock(side_effect=lambda i: einzeln(i))
     dienst.get_all = AsyncMock(side_effect=lambda **_: [einzeln(), einzeln()])
     dienst.count = AsyncMock(return_value=2)
+    # /recent: Posts und Bilder prueft test_neueste_mischung.py
+    dienst.get_recent = AsyncMock(return_value=[])
     dienst.search = AsyncMock(
         side_effect=lambda *_: [einzeln(klasse=treffer_klasse, score=0.9)]
     )

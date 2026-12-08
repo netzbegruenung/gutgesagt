@@ -767,6 +767,14 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('die Kennung der Person, die den Einwurf mit einem Beitrag verknüpft hat');
     });
 
+    it('sagt, dass der Fangkorb ohne Anmeldung nicht erreichbar ist und die Startseite nur grobe Wochenzahlen zeigt', () => {
+      const text = abschnitt('Einwürfe in den Fangkorb').replace(/\s+/g, ' ');
+
+      expect(text).toContain(
+        'Ohne Anmeldung ist der Fangkorb nicht erreichbar; die Startseite zeigt nur grobe Wochenzahlen (siehe ‚Startseite‘).',
+      );
+    });
+
     it('nennt die Zeitpunkte an Sätzen und an der Verknüpfung', () => {
       const text = abschnitt('Einwürfe in den Fangkorb');
 
@@ -1417,6 +1425,11 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   const BESTANDSZAHL =
     'Wie viele Antworten es gibt und wie viele in den letzten sieben Tagen dazukamen, berechnen wir beim ' +
     'Aufruf aus den öffentlichen Beiträgen; dafür speichern wir nichts.';
+  /** Fangkorb diese Woche auf der Startseite (Wortlaut Jura 08.12.2026, zeichengenau). */
+  const FANGKORB_WOCHE =
+    'Außerdem zeigt die Startseite auch ohne Anmeldung grob, wie viele Einwürfe in den letzten sieben Tagen ' +
+    'in den Fangkorb kamen und wie viele davon noch auf eine Antwort warten, dazu Themen mit mindestens drei ' +
+    'Einwürfen. Einzelne Einwürfe, Sätze, Links oder Namen erscheinen dort nicht; auch dafür speichern wir nichts.';
 
   function seiteMit(...namen: string[]): HTMLElement {
     TestBed.configureTestingModule({
@@ -1714,7 +1727,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   });
 
   it('bestandszahl_zuwachs: eigener Unterabschnitt „Startseite“ ohne Schalter', () => {
-    expect(abschnittIn(seiteMit(), 'Startseite')).toBe(BESTANDSZAHL);
+    expect(abschnittIn(seiteMit(), 'Startseite')).toBe(`${BESTANDSZAHL} ${FANGKORB_WOCHE}`);
   });
 });
 
@@ -2045,8 +2058,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 7. Dezember 2026', () => {
-    expect(stand(seite())).toBe('7. Dezember 2026');
+  it('Stand: 8. Dezember 2026', () => {
+    expect(stand(seite())).toBe('8. Dezember 2026');
   });
 
   /** Auflösung des Widerspruchs zu „Keine Übermittlung außerhalb der EU“ u. a. (Jura 28./30.11.2026). */
