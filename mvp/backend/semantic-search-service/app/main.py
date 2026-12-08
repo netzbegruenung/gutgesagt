@@ -69,6 +69,7 @@ from api.v1.teams import router as teams_router
 from api.v1.gegenlesen import router as gegenlesen_router
 from api.v1.spracherkennung import router as spracherkennung_router
 from api.v1.varianten import router as varianten_router
+from api.v1.nachbarn import router as nachbarn_router
 from api.v1.linkvorschau import router as linkvorschau_router
 from api.v1.kuerzungsvorschlag import router as kuerzungsvorschlag_router
 from api.v1.art9_einwilligung import router as art9_einwilligung_router
@@ -507,6 +508,8 @@ app.include_router(
 app.include_router(teams_router, prefix="/api/v1/teams", tags=["teams"])
 app.include_router(gegenlesen_router, prefix="/api/v1/gegenlesen", tags=["gegenlesen"])
 app.include_router(varianten_router, prefix="/api/v1/varianten", tags=["varianten"])
+# Netz auf Aussage- und Beitragsseite (Schalter detail_netz)
+app.include_router(nachbarn_router, prefix="/api/v1/nachbarn", tags=["nachbarn"])
 # Nur fuer den nginx im Frontend-Image (#360); am BFF gesperrt (EndpointPolicy.Blocked).
 app.include_router(
     linkvorschau_router, prefix="/api/v1/linkvorschau", tags=["linkvorschau"]

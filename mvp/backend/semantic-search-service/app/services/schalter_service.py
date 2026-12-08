@@ -357,6 +357,40 @@ EINZEL_SCHALTER = (
         # Die Startseite fragt ihren Endpunkt nur, wenn der Schalter nicht sicher aus ist
         oeffentlich=True,
     ),
+    Schalterart(
+        name="detail_netz",
+        # Keine Rechtsfrage: zeigt nur, was oeffentlich schon an anderer Stelle steht
+        # (Antworten, Varianten, aehnliche Aussagen, Themen), und speichert nichts.
+        rechtlich_freigegeben=True,
+        feld="detail_netz_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_DETAIL_NETZ_AKTIV",
+        erklaerung=(
+            "Netz und Merkmale: eine eigene Seite je Aussage (/aussage/…) mit der besten "
+            "Antwort, und auf ihr wie auf der Beitragsseite das Netz der verbundenen "
+            "Aussagen und Antworten (Antwort, Variante, ähnlich, gleiches Thema) mit "
+            "Merkmalen wie Thema, Stil, Länge, Herkünfte und Güte."
+        ),
+        einschalt_hinweis=(
+            "Vor dem Einschalten: Bilder im PR ansehen; die Zahl „gesucht“ hängt am "
+            "eigenen Schalter detail_netz_gesucht"
+        ),
+        # Die Seiten fragen den Endpunkt nur, wenn der Schalter nicht sicher aus ist
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="detail_netz_gesucht",
+        feld="detail_netz_gesucht_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_DETAIL_NETZ_GESUCHT_AKTIV",
+        erklaerung=(
+            "Auf der Aussageseite das Merkmal „schon rund N-mal gesucht“ (Suchen ohne "
+            "Treffer der letzten Wochen, ab drei, ab zehn gerundet); wirkt nur mit "
+            "detail_netz."
+        ),
+        einschalt_hinweis=(
+            "Vor dem Einschalten: Jura-Kurzprüfung, weil die Zahl bisher nur nach einer "
+            "eigenen Suche erschien und hier zu jeder Aussage ohne Suche lesbar wird"
+        ),
+    ),
 )
 
 
@@ -579,6 +613,8 @@ VORAUSSETZUNG: Dict[str, str] = {
     "team_live": "teams",
     # Ohne Danke-Knopf (Paket Wirkungs-Echo) kein Danke ohne Konto
     "danke_ohne_konto": "wirkungs_echo",
+    # Die Zahl steht nur auf der Aussageseite, die es nur mit dem Netz gibt
+    "detail_netz_gesucht": "detail_netz",
 }
 
 

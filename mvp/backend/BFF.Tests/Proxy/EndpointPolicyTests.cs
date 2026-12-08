@@ -37,6 +37,8 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/einladungen/einloesen")]
     [InlineData("/api/v1/varianten/0b8f6c1e-3d2a-4f5b-9c7e-1a2b3c4d5e6f")]  // "N Varianten" (#356)
     [InlineData("/api/v1/statement/aehnliche")]  // "Nicht dabei?" auch fuer Besucher (#642)
+    [InlineData("/api/v1/nachbarn/aussage/33333333-3333-3333-3333-333333333333")]  // Netz (detail_netz)
+    [InlineData("/api/v1/nachbarn/beitrag/33333333-3333-3333-3333-333333333333")]
     [InlineData("/api/v1/voting/votes/batch")]   // eigene Stimmen der Karten, ohne Anmeldung {}
     public void IsAnonymousAllowed_TrueForPublicPaths(string path)
     {
@@ -47,6 +49,7 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/statement/addstatement")]
     [InlineData("/api/v1/statement/searchStatements")]  // nur /aehnliche ist offen (#642)
     [InlineData("/api/v1/statement/aehnlichesuche")]    // Segmentgrenze
+    [InlineData("/api/v1/nachbarnliste")]               // Segmentgrenze des Netzes
     [InlineData("/api/v1/contribution/getcontributionsofuser")]
     [InlineData("/api/v1/moderation/reports")]   // Plural: Admin-Liste, nicht /report
     [InlineData("/api/v1/usage/cleanup/run")]

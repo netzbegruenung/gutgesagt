@@ -10,6 +10,7 @@ import { BeitragAnsicht, ContentService } from '../services/content.service';
 import { LoggingService } from '../services/logging.service';
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { BeitragskarteStubComponent } from '../beitragskarte/beitragskarte.stub';
+import { NachbarnService, NetzNachbar } from '../netz/netz';
 
 describe('BeitragAnsichtComponent', () => {
   let fixture: ComponentFixture<BeitragAnsichtComponent>;
@@ -28,7 +29,13 @@ describe('BeitragAnsichtComponent', () => {
     } as BeitragAnsicht;
   }
 
-  async function oeffnen(antwort: Observable<BeitragAnsicht>, id = 'b-1'): Promise<void> {
+  async function oeffnen(
+    antwort: Observable<BeitragAnsicht>,
+    id = 'b-1',
+    nachbarn: NetzNachbar[] | null = null,
+  ): Promise<void> {
+    const nachbarnService = jasmine.createSpyObj('NachbarnService', ['beitrag']);
+    nachbarnService.beitrag.and.returnValue(of(nachbarn));
     contentService = jasmine.createSpyObj('ContentService', ['beitragLaden']);
     contentService.beitragLaden.and.returnValue(antwort);
     params = new BehaviorSubject(convertToParamMap({ id }));
@@ -42,6 +49,7 @@ describe('BeitragAnsichtComponent', () => {
         provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { paramMap: params.asObservable() } },
         { provide: ContentService, useValue: contentService },
+        { provide: NachbarnService, useValue: nachbarnService },
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['warn', 'error']) },
       ],
     })
@@ -103,6 +111,25 @@ describe('BeitragAnsichtComponent', () => {
       params.next(convertToParamMap({ id: 'b-2' }));
 
       expect(contentService.beitragLaden).toHaveBeenCalledWith('b-2');
+    });
+  });
+
+  describe('Netz (Schalter detail_netz)', () => {
+    it('zeigt ohne Nachbarn (Schalter aus) weder Netz noch Merkmale', async () => {
+      await oeffnen(of(beitrag()), 'b-1', null);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('app-netz')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-merkmale')).toBeNull();
+    });
+
+    it('zeigt mit Nachbarn das Netz und die Merkmale des Beitrags', async () => {
+      await oeffnen(of(beitrag()), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('app-netz')).not.toBeNull();
+      expect(text()).toContain('Kommentar');
+      expect(text()).toContain('Die Aussage');
     });
   });
 

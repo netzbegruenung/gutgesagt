@@ -224,6 +224,10 @@ _Avoid_: Content-Typ, Inhaltsart, Kategorie
 Eine Behauptung oder Frage aus der Debatte, auf die man eine gute Antwort braucht, etwa ein Vorwurf gegen grüne Politik oder „Wie erkläre ich die Wärmepumpe?“. In der Oberfläche heißt sie „Aussage“ (Entscheidung 01.12.2026); wo das Wort steif wirkt, steht die Aufforderung ohne Substantiv („Was hat dich zuletzt geärgert?“, „Antwort suchen“). Werbung darf umgangssprachlich „Spruch“ sagen; der Name „Saal-Spruch“ bleibt.
 _Avoid_: Statement, These, Angriff, Spruch (in der App; nur in Werbung)
 
+**Aussageseite**:
+Die eigene Seite einer Aussage unter `/aussage/…` (Schalter `detail_netz`): oben die Aussage mit ihren Merkmalen, darunter die beste Antwort als Karte mit „Antwort verwenden“, die weiteren Antworten und das Netz. Die beste Antwort ist ein Kommentar vor anderen Typen, dann die meistgenutzte. Eine unbeantwortete Suchanfrage hat keine Aussageseite. Ohne Schalter ist die Aussage weiter die Ergebnisseite ihrer Suche.
+_Avoid_: Detailseite, Aussage-Detail
+
 **Aussagekarte**:
 Eine unbeantwortete Aussage als Karte, im Stil der Karte eines Beitrags: das Kopfband mit der Aussage, darunter die Nachfrage als Marke und die Themen, im Fuß „Antworten“ und ein Menü mit „Aussage melden“ (Angemeldete) und „Aussage entfernen“ (nur Admins, endgültig, nach Rückfrage). Sie steht in „Hier fehlt eine Antwort“ und im leeren Zustand von „Meine Beiträge“. Inhalte erscheinen als Karten: Beiträge und Einwürfe als Karte, Aussagen als Aussagekarte.
 _Avoid_: Aussagezeile, Statement-Karte
@@ -405,6 +409,14 @@ Der Kasten oben auf der Startseite, auch ohne Konto: mit Konto direkt unter „S
 **Stimme**:
 Die Zustimmung oder Ablehnung einer angemeldeten Person zu einem Beitrag. Ein Qualitätssignal, keine Nutzung. Sie gilt der Behauptung im Titel: Ändert die Autorin den Titel so, dass er nach der NLI-Stufe etwas anderes behauptet, verfallen die Stimmen, ebenso bei einem ganz anderen Text (nur mit der Prüfung auf dieselbe Aussage); kleine Korrekturen, Ergänzungen und Umformulierungen lassen sie stehen. Ein geändertes Urteil im Text (Gegenteil, anderer Standpunkt) erkennt die Prüfung nicht.
 _Avoid_: Vote, Like, Daumen
+
+**Merkmal**:
+Eine Eigenschaft einer Aussage oder eines Beitrags, als kleiner Knopf auf Aussageseite und Beitragsseite (Schalter `detail_netz`): Art und Wert („Stil: freundlich“), ein Klick erklärt sie. Jedes Merkmal sagt, woher es kommt: ✋ von Menschen zugeordnet (Thema, Typ, Stil), 📐 aus einer festen Regel ohne KI (pauschal, als Frage, Güte) oder 📈 gezählt (Antworten, Länge, Herkünfte, Nutzung, Nachfrage). Automatisch erkannte Merkmale (✨) gibt es noch nicht; Masche, Tonlage und Bedürfnis kommen erst von Hand, automatisch erst nach Messung und rechtlicher Prüfung (Entscheidung Sebastian 08.12.2026). Merkmale nennen nie Personen; „aus dem Fangkorb“ steht ohne Namen.
+_Avoid_: Badge, Tag, Label
+
+**Netz**:
+Auf Aussageseite und Beitragsseite (Schalter `detail_netz`): der Inhalt in der Mitte, um ihn herum die verbundenen Aussagen und Beiträge; ein Klick rückt einen Nachbarn in die Mitte und öffnet seine Seite. Verbindungen gibt es nur aus vorhandenen Daten: **Antwort** (Beitrag antwortet auf Aussage), **Variante** (beruht auf), **ähnlich** (ähnliche Aussagen wie unter „Nicht dabei?“) und **gleiches Thema** (meistgenutzte Aussagen eines gemeinsamen Themas). Jede Art hat ein eigenes Zeichen und eine eigene Linie, nicht nur eine Farbe; daneben dieselben Verbindungen als Liste. Der Weg durch das Netz bleibt nur im Speicher des Tabs.
+_Avoid_: Graph, Netzwerk, Mindmap
 
 **Siegel**:
 Das Zeichen auf einer Karte, das die Güte eines Beitrags zeigt: die kleine Fassung des Logos, eine Sprechblase mit Daumen. Ohne Güte ist es grau und waagrecht; mit steigender Güte dreht der Daumen nach oben und wird über Gelb tannengrün. Nach unten zeigt es nie, rot wird es nie. Glanz ist ein eigenes Abzeichen am Siegel, keine Stufe der Güte, und kann bei jeder Güte auftreten: Der Beitrag hat viel Wirkung (ab 25 Nutzungen am Zähler der Karte, auch für Besucher, #351). Eine Krone für die Person trägt das Siegel nicht mehr: Sie beschrieb die Autorin, nicht den Beitrag (Entscheidung 14.11.); die Meilensteine stehen als Abzeichen am Anzeigenamen. Das Siegel ist kein Knopf: Stimmen gibt man über die Stimm-Knöpfe, runde Knöpfe mit schlanken Umriss-Daumen ohne Sprechblase (#641).

@@ -1,0 +1,172 @@
+"""
+Das Netz (Schalter detail_netz, services/nachbarn_service.py): Nachbarn nur aus
+vorhandenen Verknuepfungen, nur Sichtbares.
+"""
+
+import uuid
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
+
+from domain.models.content_type import ContentType
+from domain.models.statement import AntwortKurz
+from domain.themen import NACH_SCHLUESSEL
+from services.nachbarn_service import (
+    AEHNLICH,
+    ANTWORT,
+    AUSSAGE,
+    NETZ_ANTWORTEN,
+    THEMA,
+    VARIANTE,
+    NachbarnService,
+    beste_zuerst,
+)
+
+pytestmark = [pytest.mark.unit, pytest.mark.asyncio]
+
+A = uuid.UUID("00000000-0000-4000-8000-0000000000a1")
+A2 = uuid.UUID("00000000-0000-4000-8000-0000000000a2")
+A3 = uuid.UUID("00000000-0000-4000-8000-0000000000a3")
+K1 = uuid.UUID("00000000-0000-4000-8000-0000000000b1")
+K2 = uuid.UUID("00000000-0000-4000-8000-0000000000b2")
+H1 = uuid.UUID("00000000-0000-4000-8000-0000000000c1")
+THEMA_1 = next(iter(NACH_SCHLUESSEL))
+
+
+def _aussage(id_, text, antworten=()):
+    return SimpleNamespace(
+        id=id_,
+        text=text,
+        replysuggestions=[SimpleNamespace(id=a, relevance=r) for a, r in antworten],
+    )
+
+
+def _kurz(id_, typ=ContentType.COMMENTARY, titel="Titel"):
+    return AntwortKurz(id=id_, content_type=typ, titel=titel)
+
+
+def _service(
+    kuratiert=(),
+    sichtbar=(),
+    treffer=(),
+    themen=None,
+    meistgenutzt=(),
+    nutzung=None,
+    zu_antwort=(),
+    original=None,
+    varianten=(),
+):
+    aussagen = MagicMock()
+    aussagen.settings = SimpleNamespace(aussage_vorschlag_schwelle=0.885)
+    aussagen.kuratierte = AsyncMock(return_value=list(kuratiert))
+    sichtbar_ids = {s.id: s for s in sichtbar}
+    aussagen.sichtbare_antworten = AsyncMock(
+        side_effect=lambda ids: [sichtbar_ids[i] for i in ids if i in sichtbar_ids]
+    )
+    aussagen.search_filtered = AsyncMock(return_value=list(treffer))
+    aussagen.ohne_widerspruch = AsyncMock(
+        side_effect=lambda text, t, hoechstens=None: list(t)
+    )
+    aussagen.zu_antwort = AsyncMock(return_value=list(zu_antwort))
+    themen = themen or {}
+    var = MagicMock()
+    var.original_von.return_value = original
+    var.varianten_von.return_value = list(varianten)
+    return NachbarnService(
+        aussagen,
+        lambda ids: {i: themen.get(i, []) for i in ids},
+        AsyncMock(return_value=list(meistgenutzt)),
+        lambda ids: nutzung or {},
+        var,
+    )
+
+
+async def test_nicht_kuratierte_aussage_gibt_es_nicht():
+    assert await _service().aussage(A) is None
+
+
+async def test_aussage_mit_antworten_aehnlichen_und_thema():
+    service = _service(
+        kuratiert=[_aussage(A, " Die Waermepumpe ist teuer. ", [(H1, 0.9), (K1, 0.8)])],
+        sichtbar=[_kurz(H1, ContentType.GENERIC_TEXT), _kurz(K1)],
+        treffer=[_aussage(A, "selbst"), _aussage(A2, "Strom ist zu teuer")],
+        themen={A: [THEMA_1], A2: [THEMA_1]},
+        meistgenutzt=[
+            SimpleNamespace(statement_id=A, text="selbst"),
+            SimpleNamespace(statement_id=A2, text="schon da"),
+            SimpleNamespace(statement_id=A3, text="Windraeder bringen nichts"),
+        ],
+        nutzung={str(H1): 50, str(K1): 3},
+    )
+
+    netz = await service.aussage(A)
+
+    assert netz.text == "Die Waermepumpe ist teuer."
+    assert netz.themen == [THEMA_1]
+    # Kommentare zuerst, auch wenn die Hintergrundinfo mehr genutzt ist
+    assert [a.id for a in netz.antworten] == [K1, H1]
+    kanten = [(n.id, n.kante, n.art) for n in netz.nachbarn]
+    assert kanten == [
+        (K1, ANTWORT, "commentary"),
+        (H1, ANTWORT, "generic_text"),
+        (A2, AEHNLICH, AUSSAGE),
+        (A3, THEMA, AUSSAGE),
+    ]
+    # Aussagen tragen das Motiv ihres ersten Themas, die Themen-Kante ihr Thema
+    assert netz.nachbarn[2].motiv == NACH_SCHLUESSEL[THEMA_1].motiv
+    assert netz.nachbarn[3].thema == THEMA_1
+
+
+async def test_aehnliche_wie_nicht_dabei_gefiltert():
+    service = _service(kuratiert=[_aussage(A, "Text")])
+    await service.aussage(A)
+    aufruf = service._aussagen.search_filtered.await_args
+    assert aufruf.kwargs["nur_kuratiert"] is True
+    assert aufruf.kwargs["min_similarity"] == 0.885
+    service._aussagen.ohne_widerspruch.assert_awaited()
+
+
+async def test_hoechstens_vier_antworten_im_netz_alle_in_der_liste():
+    ids = [uuid.UUID(int=i + 100) for i in range(7)]
+    service = _service(
+        kuratiert=[_aussage(A, "Text", [(i, 0.5) for i in ids])],
+        sichtbar=[_kurz(i) for i in ids],
+    )
+    netz = await service.aussage(A)
+    assert len(netz.antworten) == 7
+    assert len([n for n in netz.nachbarn if n.kante == ANTWORT]) == NETZ_ANTWORTEN
+
+
+async def test_unsichtbare_antworten_fehlen():
+    service = _service(
+        kuratiert=[_aussage(A, "Text", [(K1, 0.9), (K2, 0.8)])], sichtbar=[_kurz(K2)]
+    )
+    netz = await service.aussage(A)
+    assert [a.id for a in netz.antworten] == [K2]
+
+
+def test_beste_zuerst_bei_gleichstand_bleibt_reihenfolge():
+    reihe = beste_zuerst([_kurz(K1), _kurz(K2)], {})
+    assert [a.id for a in reihe] == [K1, K2]
+
+
+async def test_unsichtbarer_beitrag_gibt_es_nicht():
+    assert await _service().beitrag(K1) is None
+
+
+async def test_beitrag_mit_aussage_original_und_variante():
+    service = _service(
+        sichtbar=[_kurz(K1), _kurz(K2, titel="Original"), _kurz(H1)],
+        zu_antwort=[_aussage(A, "Aussage")],
+        themen={A: [THEMA_1]},
+        original=K2,
+        varianten=[H1, uuid.UUID(int=999)],
+    )
+    nachbarn = await service.beitrag(K1)
+    assert [(n.id, n.kante, n.art) for n in nachbarn] == [
+        (A, ANTWORT, AUSSAGE),
+        (K2, VARIANTE, "commentary"),
+        (H1, VARIANTE, "commentary"),
+    ]
+    assert nachbarn[0].motiv == NACH_SCHLUESSEL[THEMA_1].motiv

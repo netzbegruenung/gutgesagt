@@ -81,6 +81,9 @@ public static class EndpointPolicy
         // Besucher. Nur dieser Pfad, nur lesend; /searchStatements und Anlegen bleiben
         // hinter dem Gate.
         "/api/v1/statement/aehnliche",
+        // Netz auf Aussage- und Beitragsseite (Schalter detail_netz): nur lesend, ohne
+        // Person; aus antwortet es 200 mit aktiv: false.
+        "/api/v1/nachbarn/",
         // Nur dieser eine Metrics-Endpunkt, nicht das ganze Praefix: /getMetrics
         // liefert Bestandszaehler fuer die Startseite, die uebrigen sechs sind
         // Kennzahlen fuer Admins und im Backend admin-only. Der frueher hier stehende

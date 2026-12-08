@@ -42,6 +42,8 @@ EINZEL_NAMEN = {
     "sortierrunde",
     "gegenlesen_ton",
     "haeppchen",
+    "detail_netz",
+    "detail_netz_gesucht",
 }
 HEIKEL = {
     "teams_oeffentlich",
@@ -51,7 +53,7 @@ HEIKEL = {
     "k_ankuenfte",
 }
 # Wartet wie die heiklen auf Recht, aber auf eine Kurzpruefung, nicht auf "aus lassen"
-WARTET_AUF_KURZPRUEFUNG = {"haeppchen"}
+WARTET_AUF_KURZPRUEFUNG = {"haeppchen", "detail_netz_gesucht"}
 # Die 21 Basisfunktionen (Liste Sebastian/Jura 27.11.) und abzeichen_sichtbar sowie
 # die frueheren Teile der Pakete: kein Schalter mehr.
 BASISFUNKTIONEN = {
@@ -118,7 +120,7 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 # --- Bestand nach dem Umbau ----------------------------------------------------
 
 
-def test_genau_vier_pakete_und_neun_einzelschalter():
+def test_genau_vier_pakete_und_die_einzelschalter():
     assert len(BASISFUNKTIONEN) == 21
     assert {n for n, a in SCHALTER.items() if a.gruppe == PAKETE} == PAKET_NAMEN
     assert {n for n, a in SCHALTER.items() if a.gruppe == EINZELSCHALTER} == (
@@ -177,6 +179,7 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "team_live",
         "sortierrunde",
         "gegenlesen_ton",
+        "detail_netz",
     }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == (
         HEIKEL | WARTET_AUF_KURZPRUEFUNG
@@ -205,6 +208,8 @@ def test_oeffentlich_alle_ausser_aufrufe_zaehlen_und_gegenlesen_ton():
     assert set(oeffentliche_schalter()) == (PAKET_NAMEN | EINZEL_NAMEN) - {
         "aufrufe_zaehlen",
         "gegenlesen_ton",
+        # nur im Server: der Endpunkt laesst die Zahl weg
+        "detail_netz_gesucht",
     }
 
 

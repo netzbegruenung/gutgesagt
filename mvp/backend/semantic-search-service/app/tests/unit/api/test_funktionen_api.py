@@ -35,6 +35,7 @@ GEMELDET = {
     "k_ankuenfte",
     "sortierrunde",
     "haeppchen",
+    "detail_netz",
     "gepostet_ohne_konto",
     "null_treffer_anzahl",
     "feedback_gestoert",
