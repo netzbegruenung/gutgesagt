@@ -955,6 +955,17 @@ html:has(app-mobile-header) {
     scroll-padding-top: calc(var(--kopf-klebt) + var(--spacing-sm, 8px));
 }
 
+/*
+ * Fortschritt: Die Reiterleiste klebt unter dem Kopf (fortschritt.component.css). An
+ * overflow: hidden von main (app.component.css) haengt position: sticky und wirkt nicht;
+ * clip schneidet genauso ab, ohne Scroll-Container zu sein. Nur auf dieser Seite, damit
+ * anderswo nichts ungeplant zu kleben beginnt. Browser ohne clip behalten hidden. Die id
+ * ist noetig, sonst gewinnt die gekapselte Regel main[_ngcontent-…] (app.component.css).
+ */
+main#hauptinhalt:has(app-fortschritt) {
+    overflow: clip;
+}
+
 /* Fokus nicht verdeckt (WCAG 2.4.11): Was per Tastatur in den Blick scrollt, bleibt unter der klebenden Suche sichtbar. */
 html:has(app-album .suche) {
     scroll-padding-top: calc(180px + var(--kopf-klebt, 0px));

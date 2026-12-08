@@ -166,6 +166,39 @@ describe('FortschrittComponent', () => {
     expect(link.getAttribute('href')).toBe('/einwilligung#spielgefuehl');
   });
 
+  // Prod-Screenshot 08.12.: Wer am Handy scrollt, schob die Reiter halb unter den festen Kopf.
+  // Die Leiste klebt deshalb direkt unter ihm (--kopf-klebt, styles.css), und main darf dafür
+  // kein Scroll-Container sein (overflow: clip statt hidden, nur auf dieser Seite).
+  describe('Reiterleiste klebt unter dem Kopf', () => {
+    let rahmen: HTMLElement;
+
+    afterEach(() => {
+      rahmen?.remove();
+      document.documentElement.style.removeProperty('--kopf-klebt');
+    });
+
+    it('klebt mit top in Kopfhöhe und liegt über dem Inhalt', async () => {
+      document.documentElement.style.setProperty('--kopf-klebt', '57px');
+      await erstellen(stand('rangliste'));
+
+      const leiste = element('[role="tablist"]')!;
+      const stil = getComputedStyle(leiste);
+      expect(stil.position).toBe('sticky');
+      expect(stil.top).toBe('57px');
+      expect(Number(stil.zIndex)).toBeGreaterThan(0);
+    });
+
+    it('macht main auf dieser Seite nicht zum Scroll-Container, sonst wirkt sticky nicht', () => {
+      // Globale Regel in styles.css, geprüft am nachgebauten Rahmen wie in app.component.html
+      rahmen = document.createElement('main');
+      rahmen.id = 'hauptinhalt';
+      rahmen.appendChild(document.createElement('app-fortschritt'));
+      document.body.appendChild(rahmen);
+
+      expect(getComputedStyle(rahmen).overflowY).toBe('clip');
+    });
+  });
+
   it('nennt die Punktzahl im Kopf der Seite, auch 0; ohne Punkte keine Zeile', async () => {
     await erstellen(stand('fuer_mich'));
     expect(element('[data-testid="fortschritt-punkte"]')).toBeNull();
