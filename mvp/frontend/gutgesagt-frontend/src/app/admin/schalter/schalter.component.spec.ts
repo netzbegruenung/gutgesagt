@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { SchalterComponent } from './schalter.component';
 import { SaisonsComponent } from '../saisons/saisons.component';
+import { HaeppchenPflegeComponent } from '../haeppchen-pflege/haeppchen-pflege.component';
 import { SaalSpruecheComponent } from '../saal-sprueche/saal-sprueche.component';
 import { Einstellung, Schalter } from '../../services/moderation.service';
 import { environment } from '../../../environments/environment';
@@ -33,6 +34,10 @@ class SaisonsStubComponent {}
 @Component({ selector: 'app-saal-sprueche', standalone: true, template: '' })
 class SaalSpruecheStubComponent {}
 
+/** Die Häppchen-Pflege ebenso. */
+@Component({ selector: 'app-haeppchen-pflege', standalone: true, template: '' })
+class HaeppchenPflegeStubComponent {}
+
 const DSFA = 'Vor dem Einschalten auf Prod: DSFA beschlossen (docs/DSFA.md Abschnitt 7)';
 
 describe('SchalterComponent', () => {
@@ -45,8 +50,8 @@ describe('SchalterComponent', () => {
       providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations()],
     })
       .overrideComponent(SchalterComponent, {
-        remove: { imports: [SaisonsComponent, SaalSpruecheComponent] },
-        add: { imports: [SaisonsStubComponent, SaalSpruecheStubComponent] },
+        remove: { imports: [SaisonsComponent, SaalSpruecheComponent, HaeppchenPflegeComponent] },
+        add: { imports: [SaisonsStubComponent, SaalSpruecheStubComponent, HaeppchenPflegeStubComponent] },
       })
       .compileComponents();
 

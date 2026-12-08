@@ -32,6 +32,11 @@ export const NEUES_AB_MONTAG = 'Neues Häppchen ab Montag';
 export const ZUR_STARTSEITE = 'Zur Startseite';
 export const QUELLE = 'Quelle:';
 export const MIT_QUELLE = 'mit Quelle';
+/** „🥨 3 Häppchen geübt“, aus den gemerkten Wochen im Browser. */
+export function geuebtZeile(n: number): string {
+  return n === 1 ? '1 Häppchen geübt' : `${n} Häppchen geübt`;
+}
+
 export const LEER =
   'Gerade gibt es hier kein Häppchen. Komm gern wieder, wann du magst.';
 export const LADEFEHLER = 'Das Häppchen konnte gerade nicht geladen werden. Die Seite versucht es weiter.';

@@ -136,6 +136,9 @@
             @case ('weiter') {
                 <h1 class="visually-hidden" #kopf tabindex="-1">Wie geht's weiter?</h1>
                 <div class="ende">
+                    @if (geuebt() > 0) {
+                        <p class="geuebt" data-testid="geuebt"><span aria-hidden="true">🥨</span> {{ T.geuebtZeile(geuebt()) }}</p>
+                    }
                     @if (nochEins(); as naechste) {
                         <button mat-stroked-button type="button" class="gross breit zweit" data-testid="noch-eins" (click)="nochEinsUeben(naechste)">
                             {{ T.nochEins(naechste) }}

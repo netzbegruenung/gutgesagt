@@ -97,6 +97,8 @@ export class HaeppchenComponent implements OnInit {
   readonly regelnGesamt = computed(() => Math.max(this.woche()?.regeln_gesamt ?? 0, this.spickN()));
   /** „Noch eins?“: nächste Art dieser Woche, die noch nicht geübt ist */
   readonly nochEins = signal<HaeppchenArt | null>(null);
+  /** „X Häppchen geübt“, nur aus dem Browser (8 Wochen). */
+  readonly geuebt = signal(0);
 
   private readonly kopf = viewChild<ElementRef<HTMLElement>>('kopf');
   private readonly ende$ = new Subject<void>();
@@ -175,6 +177,7 @@ export class HaeppchenComponent implements OnInit {
     this.spickNeu.set(this.geraet.regelMerken(h.inhalt.regel));
     this.spickN.set(this.geraet.regelnImSpickzettel());
     this.geraet.geschafft(woche.woche, h.art);
+    this.geuebt.set(this.geraet.geuebt());
     this.nochEins.set(naechsteArt(woche.haeppchen.map((x) => x.art), this.geraet.erledigt(woche.woche), h.art));
     this.zeigen('merken');
   }

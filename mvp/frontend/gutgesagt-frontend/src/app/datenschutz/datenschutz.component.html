@@ -1432,6 +1432,17 @@
         du deine Einwilligung widerrufst. Gleich löschen kannst du ihn mit den Websitedaten dieser
         Seite. Ohne Anmeldung oder ohne Spielgefühl speichern wir dafür nichts.
       </p>
+      <!-- Kontern-Haeppchen im Browser (Schalter haeppchen, Jura-Akte 08.12.2026: DSE-Satz zum Browser-Speicher); Entwurf zur Pruefung durch Jura -->
+      <p *ngIf="haeppchen()" data-testid="dse-haeppchen-geraet">
+        Übst du ein Kontern-Häppchen, merkt sich dein Browser unter dem festen Schlüssel
+        „gutgesagt-haeppchen“ die Regeln in deinem Spickzettel, welche Häppchen-Arten du in den
+        letzten <strong>acht Wochen</strong> geübt hast und, wenn du „Später“ wählst, an welcher
+        Stelle du warst. Daraus zählt das Häppchen auch, wie viele Häppchen du geübt hast. Welche
+        Antwort du getippt hast, wertet nur dein Browser aus. Der Eintrag enthält keine Kennung und
+        keinen Prüfwert, geht nicht an uns und zählt nicht für Punkte, Rangliste oder Team. Ältere
+        Wochen fallen beim nächsten Üben weg; den ganzen Eintrag löschen wir beim Abmelden. Gleich
+        löschen kannst du ihn mit den Websitedaten dieser Seite.
+      </p>
       <p *ngIf="meilensteinMerker">
         Damit ein Hinweis zu deinen Meilensteinen nur einmal erscheint, merkt sich dein
         Browser, welche du schon gesehen hast. Der Vermerk enthält keine Angaben über dich,

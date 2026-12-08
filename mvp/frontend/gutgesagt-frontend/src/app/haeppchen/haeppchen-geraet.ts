@@ -72,6 +72,14 @@ export class HaeppchenGeraet {
     return this.lesen().erledigt[woche] ?? [];
   }
 
+  /**
+   * „X Häppchen geübt“: nur aus den schon gemerkten WOCHEN_GEMERKT Wochen gezählt, ohne
+   * etwas Neues zu speichern (Jura 08.12.2026); zählt nicht für Punkte, Rangliste oder Team.
+   */
+  geuebt(): number {
+    return Object.values(this.lesen().erledigt).reduce((summe, arten) => summe + arten.length, 0);
+  }
+
   /** Merkt die Art als geübt; ältere Wochen als WOCHEN_GEMERKT fallen weg. Löscht „Später“. */
   geschafft(woche: string, art: HaeppchenArt): void {
     const daten = this.lesen();
@@ -176,4 +184,13 @@ export function naechsteArt(
   const start = verfuegbar.indexOf(jetzt);
   const reihe = [...verfuegbar.slice(start + 1), ...verfuegbar.slice(0, Math.max(start, 0))];
   return reihe.find((a) => a !== jetzt && !erledigt.includes(a)) ?? null;
+}
+
+/** Beim Abmelden: den Eintrag entfernen (geteilte Geräte, Jura 08.12.2026). Nur removeItem. */
+export function haeppchenGeraetEntfernen(): void {
+  try {
+    localStorage.removeItem(HAEPPCHEN_SCHLUESSEL);
+  } catch {
+    // Ohne Speicher gibt es nichts zu entfernen.
+  }
 }

@@ -528,3 +528,10 @@ a.gross {
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent-tanne) 35%, transparent);
   }
 }
+
+.geuebt {
+  margin: 0 0 14px;
+  font: 18px PTSans-bold, sans-serif;
+  color: var(--akzent-schrift);
+  text-align: center;
+}
