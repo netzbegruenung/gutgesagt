@@ -45,6 +45,8 @@ EINZEL_NAMEN = {
     "team_stand",
     "satz_feed",
     "haeppchen",
+    "detail_netz",
+    "detail_netz_gesucht",
     "haeppchen_punkte",
 }
 HEIKEL = {
@@ -125,7 +127,7 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 # --- Bestand nach dem Umbau ----------------------------------------------------
 
 
-def test_genau_vier_pakete_und_neun_einzelschalter():
+def test_genau_vier_pakete_und_die_einzelschalter():
     assert len(BASISFUNKTIONEN) == 21
     assert {n for n, a in SCHALTER.items() if a.gruppe == PAKETE} == PAKET_NAMEN
     assert {n for n, a in SCHALTER.items() if a.gruppe == EINZELSCHALTER} == (
@@ -186,6 +188,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "gegenlesen_ton",
         "k_ankuenfte",
         "k_gruss",
+        "detail_netz",
+        "detail_netz_gesucht",
         # Kein Gate durch Jura, Einschalten entscheidet der Maintainer (08.12.2026)
         "haeppchen_punkte",
     }

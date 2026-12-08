@@ -72,6 +72,17 @@ class VariantenRepository:
         with self.db.get_session() as session:
             return list(session.execute(abfrage).scalars().all())
 
+    def original_von(self, variante_id: UUID) -> Optional[UUID]:
+        """Das Original, auf dem die Variante beruht; None, wenn sie keine Variante ist."""
+        abfrage = (
+            select(VarianteZeile.original_id)
+            .where(VarianteZeile.variante_id == variante_id)
+            .order_by(VarianteZeile.original_id)
+            .limit(1)
+        )
+        with self.db.get_session() as session:
+            return session.execute(abfrage).scalars().first()
+
     def verknuepfungen_entfernen(self, beitrag_id: UUID) -> int:
         """
         Die Verknuepfungen eines Beitrags loesen, der geloescht oder entfernt wird: als

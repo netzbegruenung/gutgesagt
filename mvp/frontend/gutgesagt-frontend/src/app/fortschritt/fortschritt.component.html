@@ -10,7 +10,7 @@
          die Wahl liegt bei Spielgefuehl an in den Datenschutz-Einstellungen -->
     <div *ngIf="reiterAn && { zahl: punkte$ | async } as punkte" class="fortschritt-kopf" data-rundgang="punkte">
         <p *ngIf="punkte.zahl !== null" class="fortschritt-punkte" data-testid="fortschritt-punkte">
-            Deine Punkte: <strong>{{ punkte.zahl }}</strong>
+            Deine Punkte insgesamt: <strong>{{ punkte.zahl }}</strong>
         </p>
         <p *ngIf="!wahlOben && stand" class="spielgefuehl-aendern">
             <a [routerLink]="einstellungenPfad" [fragment]="spielgefuehlAnker" data-testid="spielgefuehl-aendern" data-rundgang="spielgefuehl">Spielgefühl ändern</a>
@@ -20,7 +20,7 @@
     <ng-container *ngIf="tabs.length">
         <!-- Tab-Muster nach WAI-ARIA: ein Tab-Stopp, Pfeiltasten wechseln den Tab. Nur ein Bereich
              (Spielgefuehl nicht wirksam, nur Teams): ohne Leiste -->
-        <div *ngIf="mitReiterleiste" class="tabs" role="tablist" aria-label="Fortschritt" (keydown)="tabTaste($event)">
+        <div *ngIf="mitReiterleiste" #reiterleiste class="tabs" role="tablist" aria-label="Fortschritt" (keydown)="tabTaste($event)">
             <button *ngFor="let eintrag of tabs" type="button" role="tab" class="tab"
                     [id]="'fortschritt-tab-' + eintrag.wert"
                     [attr.data-rundgang]="eintrag.wert === 'rangliste' ? 'tab-rangliste' : eintrag.wert === 'teams' ? 'tab-teams' : 'tab-meilensteine'"

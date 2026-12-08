@@ -168,6 +168,12 @@ export class DatenschutzComponent {
   readonly spielgefuehlBuehne = this.funktionen.an('spielgefuehl_buehne');
   /** Kontern-Häppchen (Schalter haeppchen): der Absatz zum Browser-Speicher steht nur, wenn es an ist. */
   readonly haeppchen = this.funktionen.an('haeppchen');
+  /**
+   * Merkmal „rund N-mal ohne Antwort gesucht“ auf der Aussageseite (Schalter
+   * detail_netz_gesucht, Jura 08.12.2026): der Halbsatz „und auf der Seite der Aussage“ und
+   * der Satz zur gerundeten Zahl stehen nur, wenn es an ist.
+   */
+  readonly detailNetzGesucht = this.funktionen.an('detail_netz_gesucht');
   /** Häppchen-Punkte (Schalter haeppchen_punkte, #931): Woche, Art, Punkte je Person. */
   readonly haeppchenPunkte = this.funktionen.an('haeppchen_punkte');
   readonly spielgefuehlTitel = DSE_SPIELGEFUEHL_TITEL;

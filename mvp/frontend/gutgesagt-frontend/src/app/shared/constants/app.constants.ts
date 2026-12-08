@@ -72,6 +72,7 @@ export const PAGE_TITLES = {
   KONTER_PROBE: 'Konter-Probe',
   HAEPPCHEN: HAEPPCHEN_NAME,
   BEITRAG: 'Beitrag',
+  AUSSAGE: 'Aussage',
   SHARE_TARGET: 'Geteilter Inhalt',
   // Typnamen aus der Registry
   COMMENTARY: typLabel('commentary'),
@@ -132,6 +133,7 @@ export const ROUTES = {
   KONTER_PROBE: '/konter-probe',
   HAEPPCHEN: '/haeppchen',
   BEITRAG: '/beitrag',
+  AUSSAGE: '/aussage',
   SHARE_TARGET: '/teilen',
   LOGIN: '/login',
   HELP: '/help',

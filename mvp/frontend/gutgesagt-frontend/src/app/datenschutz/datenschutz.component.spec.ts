@@ -1328,6 +1328,30 @@ describe('DatenschutzComponent: Suchen ohne Treffer, Anzahl auf der Ergebnisseit
     expect(text).not.toContain('schon n Personen gesucht');
   });
 
+  it('nennt die Seite der Aussage nur mit dem Schalter detail_netz_gesucht (Jura 08.12.)', () => {
+    function mit(schalter: string[]): string {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [DatenschutzComponent],
+        providers: [
+          provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+          { provide: FunktionenService, useValue: { an: (name: string) => signal(schalter.includes(name)) } },
+        ],
+      });
+      const fixture = TestBed.createComponent(DatenschutzComponent);
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
+    }
+
+    const an = mit(['null_treffer_anzahl', 'detail_netz_gesucht']);
+    expect(an).toContain('auf der Seite ohne Treffer und auf der Seite der Aussage');
+    expect(an).toContain('„rund n-mal ohne Antwort gesucht“');
+
+    const aus = mit(['null_treffer_anzahl']);
+    expect(aus).toContain('sobald es mindestens dreimal war. Die Zahl');
+    expect(aus).not.toContain('auf der Seite der Aussage');
+  });
+
   it('steht auch, wenn der Dienst null_treffer_anzahl als aus meldet (Not-Aus)', () => {
     const text = abschnittIn(seiteMit(false), 'Suchen ohne Treffer');
 

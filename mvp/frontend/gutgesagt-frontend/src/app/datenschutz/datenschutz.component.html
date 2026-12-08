@@ -643,7 +643,7 @@
       </ul>
       <p data-testid="dse-null-treffer-kurz">
         Findest du zu einer Aussage keine Antwort, zeigen wir, wie oft schon danach gesucht wurde,
-        sobald es mindestens dreimal war. Die Zahl führen wir an der Aussage mit; wer gesucht
+        sobald es mindestens dreimal war<ng-container *ngIf="detailNetzGesucht()">, auf der Seite ohne Treffer und auf der Seite der Aussage</ng-container>. Die Zahl führen wir an der Aussage mit; wer gesucht
         hat, zeigen wir nicht (Einzelheiten im Absatz darunter).
       </p>
       <!-- „nichts Passendes“ (#898): Wortlaut der juristischen Prüfung vom 30.11.2026 -->
@@ -656,6 +656,9 @@
         je Pseudonym und Tag; die Zahl sagt deshalb nicht, wie viele verschiedene Menschen
         gesucht haben. Wer gesucht hat, erfährst du nicht; gespeichert wird dafür nichts
         zusätzlich.
+        <ng-container *ngIf="detailNetzGesucht()"><span data-testid="dse-null-treffer-aussageseite">Dieselbe Zahl steht
+        auch auf der Seite der Aussage, ab zehn auf Zehner gerundet: „rund n-mal ohne Antwort
+        gesucht“; dort ohne deine Suche.</span></ng-container>
       </p>
       <p>
         Wer gesucht hat, sieht niemand. Legt eine angemeldete Person auf „Hier fehlt eine
