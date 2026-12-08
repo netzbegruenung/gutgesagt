@@ -475,6 +475,29 @@ describe('MeineTeamsComponent', () => {
       http.expectNone(`${URL}/meine/m1/umbenennung-gesehen`);
     });
 
+    it('lässt bei einem Team einer vergangenen Saison „und gilt für die ganze Saison“ weg', () => {
+      laden(
+        stand({
+          teams: [
+            team({
+              id: 'm1',
+              team_name: 'Initiative Sonnenfeld',
+              saison: '2025',
+              aktuelle_saison: false,
+              umbenennung_hinweis: true,
+            }),
+          ],
+        }),
+      );
+
+      expect(el().querySelector('[data-testid="team-umbenennung-hinweis"]')!.textContent!.trim()).toBe(
+        'Dein Team heißt jetzt ‚Initiative Sonnenfeld‘, mit Zustimmung der Gruppe. ' +
+          'Verantwortlich ist allein die Netzbegrünung; die Gruppe bekommt keine Daten über dich. ' +
+          'Du kannst jederzeit ‚Team verlassen‘.',
+      );
+      http.expectOne(`${URL}/meine/m1/umbenennung-gesehen`).flush(null, { status: 204, statusText: 'No Content' });
+    });
+
     it('fehlt ohne Meldung des Servers', () => {
       laden(umbenannt(false));
 

@@ -40,7 +40,7 @@
         <span *ngIf="team.motiv_name" class="team-motiv-name" data-testid="team-motiv-name">Motiv: {{ team.motiv_name }}</span>
         <span class="team-seit">seit {{ tag(team.eingetreten_am) }}</span>
         <!-- Einmal nach der Umbenennung in ein Team nach Gruppe (Jura-Nachfrage 08.12.2026); danach nicht wieder -->
-        <p *ngIf="umbenennungFuer.has(team.id)" class="team-umbenennung-hinweis" data-testid="team-umbenennung-hinweis">{{ umbenennungHinweis(team.team_name) }}</p>
+        <p *ngIf="umbenennungFuer.has(team.id)" class="team-umbenennung-hinweis" data-testid="team-umbenennung-hinweis">{{ umbenennungHinweis(team.team_name, team.aktuelle_saison) }}</p>
         <button mat-button type="button" class="team-verlassen" data-testid="verlassen" [disabled]="laeuft"
                 [attr.aria-label]="verlassenText + ': ' + team.team_name + ', Saison ' + team.saison"
                 (click)="verlassen(team)">{{ verlassenText }}</button>

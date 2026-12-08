@@ -43,8 +43,10 @@ from services.einladung_service import (
 )
 from services.team_service import (
     AndereGruppe,
+    GruppeNichtImNamen,
     NeutralerNameNoetig,
     NichtsZuAendern,
+    SchreibweiseBestaetigen,
     Team,
     TeamNameVergeben,
     TeamNichtGefunden,
@@ -464,10 +466,10 @@ def test_migration_nach_gruppe_setzt_vorhandene_teams_auf_anlass(postgres_url):
 
 
 # --- Team umbenennen (Admin -> Einladungen) -------------------------------------
-# Erfundene Namen; "Team Lindenhof 26" steht fuer ein Team nach Anlass mit dem Namen
+# Erfundene Namen; "Initiative Sonnenfeld Sommer 26" steht fuer ein Team nach Anlass mit dem Namen
 # einer Gruppe darin, "Initiative Sonnenfeld" fuer den oeffentlichen Gruppennamen.
 
-ANLASS = Team("Team Lindenhof 26", "vogel", "2026")
+ANLASS = Team("Initiative Sonnenfeld Sommer 26", "vogel", "2026")
 ZUSTIMMUNG = date(2026, 11, 30)
 UHR = datetime(2026, 12, 8, 9, 0, tzinfo=timezone.utc)
 
@@ -515,12 +517,16 @@ def test_umbenennen_in_gruppe_stellt_alle_zeilen_um_und_nummern_bleiben(db):
     for konto in ("konto-a", "konto-b"):
         einladungen.beitreten(code, konto, heute=HEUTE)
     einladungen.beitreten(anderes, "konto-a", heute=HEUTE)
-    _zaehler_fuellen(db, "Team Lindenhof 26")
+    _zaehler_fuellen(db, "Initiative Sonnenfeld Sommer 26")
     # Dasselbe Team in einer anderen Saison bleibt, wie es ist
-    _zaehler_fuellen(db, "Team Lindenhof 26", saison="2025")
+    _zaehler_fuellen(db, "Initiative Sonnenfeld Sommer 26", saison="2025")
 
     ergebnis = teams.umbenennen(
-        "2026", "Team Lindenhof 26", "Initiative Sonnenfeld", "gruppe", ZUSTIMMUNG
+        "2026",
+        "Initiative Sonnenfeld Sommer 26",
+        "Initiative Sonnenfeld",
+        "gruppe",
+        ZUSTIMMUNG,
     )
 
     assert (ergebnis.art_vorher, ergebnis.mitglieder) == ("anlass", 2)
@@ -538,11 +544,11 @@ def test_umbenennen_in_gruppe_stellt_alle_zeilen_um_und_nummern_bleiben(db):
         True,
     )
     for tabelle in ("team_mitgliedschaften", "team_nummern"):
-        assert _zeilen(db, tabelle, "Team Lindenhof 26") == 0
+        assert _zeilen(db, tabelle, "Initiative Sonnenfeld Sommer 26") == 0
     for tabelle in ("team_wochen", "team_stunden", "team_quests"):
         assert _zeilen(db, tabelle, "Initiative Sonnenfeld") == 1
         # nur die Zeile der Saison 2025 bleibt unter dem alten Namen
-        assert _zeilen(db, tabelle, "Team Lindenhof 26") == 1
+        assert _zeilen(db, tabelle, "Initiative Sonnenfeld Sommer 26") == 1
     # Das andere Team bleibt unberuehrt
     assert einladungen.nach_code(anderes).team_name == "BDK 26 Berlin"
     # Nachweis ohne Personendaten und ohne alten Namen
@@ -566,7 +572,11 @@ def test_nach_dem_umbenennen_landen_neue_beitritte_im_umbenannten_team(db):
     einladungen.beitreten(code, "konto-b", heute=HEUTE)
 
     teams.umbenennen(
-        "2026", "Team Lindenhof 26", "Initiative Sonnenfeld", "gruppe", ZUSTIMMUNG
+        "2026",
+        "Initiative Sonnenfeld Sommer 26",
+        "Initiative Sonnenfeld",
+        "gruppe",
+        ZUSTIMMUNG,
     )
     _, neu, ist_neu = einladungen.beitreten(code, "konto-c", heute=HEUTE)
 
@@ -587,7 +597,11 @@ def test_hinweis_einmal_und_nur_an_der_eigenen_mitgliedschaft(db):
     einladungen.beitreten(code, "konto-a", heute=HEUTE)
     einladungen.beitreten(code, "konto-b", heute=HEUTE)
     teams.umbenennen(
-        "2026", "Team Lindenhof 26", "Initiative Sonnenfeld", "gruppe", ZUSTIMMUNG
+        "2026",
+        "Initiative Sonnenfeld Sommer 26",
+        "Initiative Sonnenfeld",
+        "gruppe",
+        ZUSTIMMUNG,
     )
     [a] = teams.meine("konto-a")
 
@@ -603,7 +617,11 @@ def test_widerruf_benennt_neutral_um_und_nimmt_den_hinweis_zurueck(db):
     code = _teamlink(einladungen, team=ANLASS)
     einladungen.beitreten(code, "konto-a", heute=HEUTE)
     teams.umbenennen(
-        "2026", "Team Lindenhof 26", "Initiative Sonnenfeld", "gruppe", ZUSTIMMUNG
+        "2026",
+        "Initiative Sonnenfeld Sommer 26",
+        "Initiative Sonnenfeld",
+        "gruppe",
+        ZUSTIMMUNG,
     )
 
     ergebnis = teams.umbenennen(
@@ -633,10 +651,14 @@ def test_umbenennen_in_einen_vergebenen_namen_aendert_nichts(db):
     _zaehler_fuellen(db, "BDK 26 Berlin")
 
     with pytest.raises(TeamNameVergeben):
-        teams.umbenennen("2026", "Team Lindenhof 26", "BDK 26 Berlin", "anlass")
+        teams.umbenennen(
+            "2026", "Initiative Sonnenfeld Sommer 26", "BDK 26 Berlin", "anlass"
+        )
 
-    assert einladungen.nach_code(code).team_name == "Team Lindenhof 26"
-    assert [m.team_name for m in teams.meine("konto-a")] == ["Team Lindenhof 26"]
+    assert einladungen.nach_code(code).team_name == "Initiative Sonnenfeld Sommer 26"
+    assert [m.team_name for m in teams.meine("konto-a")] == [
+        "Initiative Sonnenfeld Sommer 26"
+    ]
     with db.engine.connect() as c:
         assert c.execute(text("SELECT count(*) FROM team_umbenennungen")).scalar() == 0
 
@@ -646,7 +668,9 @@ def test_derselbe_name_in_anderer_saison_ist_kein_konflikt(db):
     _teamlink(einladungen, team=ANLASS)
     _zaehler_fuellen(db, "Team Winter 26", saison="2025")
 
-    teams.umbenennen("2026", "Team Lindenhof 26", "Team Winter 26", "anlass")
+    teams.umbenennen(
+        "2026", "Initiative Sonnenfeld Sommer 26", "Team Winter 26", "anlass"
+    )
 
     assert _zeilen(db, "team_wochen", "Team Winter 26") == 1
 
@@ -656,17 +680,98 @@ def test_unbekanntes_team_und_nichts_zu_aendern(db):
     _teamlink(einladungen, team=ANLASS)
 
     with pytest.raises(TeamNichtGefunden):
-        teams.umbenennen("2025", "Team Lindenhof 26", "Team Winter 26", "anlass")
+        teams.umbenennen(
+            "2025", "Initiative Sonnenfeld Sommer 26", "Team Winter 26", "anlass"
+        )
     with pytest.raises(NichtsZuAendern):
-        teams.umbenennen("2026", "Team Lindenhof 26", "Team Lindenhof 26", "anlass")
+        teams.umbenennen(
+            "2026",
+            "Initiative Sonnenfeld Sommer 26",
+            "Initiative Sonnenfeld Sommer 26",
+            "anlass",
+        )
     # Nur die Teamart wechseln geht ohne neuen Namen
     teams.umbenennen(
-        "2026", "Team Lindenhof 26", "Team Lindenhof 26", "gruppe", ZUSTIMMUNG
+        "2026",
+        "Initiative Sonnenfeld Sommer 26",
+        "Initiative Sonnenfeld Sommer 26",
+        "gruppe",
+        ZUSTIMMUNG,
     )
     with pytest.raises(NichtsZuAendern):
         teams.umbenennen(
-            "2026", "Team Lindenhof 26", "Team Lindenhof 26", "gruppe", ZUSTIMMUNG
+            "2026",
+            "Initiative Sonnenfeld Sommer 26",
+            "Initiative Sonnenfeld Sommer 26",
+            "gruppe",
+            ZUSTIMMUNG,
         )
+
+
+def test_in_eine_gruppe_nur_mit_einem_namen_aus_dem_bisherigen(db):
+    """Jura 08.12.: Die Mitglieder stimmten nur dem Namen zu, unter dem sie beitraten."""
+    einladungen, teams = _dienste(db)
+    code = _teamlink(einladungen, team=ANLASS)
+
+    for fremd in ("Netzfeuerwehr", "Initiative Sonnen", "Sonnenfeld Initiative"):
+        with pytest.raises(GruppeNichtImNamen):
+            teams.umbenennen(
+                "2026", "Initiative Sonnenfeld Sommer 26", fremd, "gruppe", ZUSTIMMUNG
+            )
+    # Gross/klein, Leerraum und Satzzeichen zaehlen nicht
+    teams.umbenennen(
+        "2026",
+        "Initiative Sonnenfeld Sommer 26",
+        "INITIATIVE  Sonnenfeld!",
+        "gruppe",
+        ZUSTIMMUNG,
+    )
+
+    assert einladungen.nach_code(code).team_name == "INITIATIVE  Sonnenfeld!"
+
+
+def test_schreibkorrektur_einer_gruppe_eng_und_ohne_neuen_hinweis(db):
+    einladungen, teams = _dienste(db)
+    code = _teamlink(einladungen, team=ANLASS)
+    einladungen.beitreten(code, "konto-a", heute=HEUTE)
+    teams.umbenennen(
+        "2026",
+        "Initiative Sonnenfeld Sommer 26",
+        "Initiative Sonnenfeld",
+        "gruppe",
+        ZUSTIMMUNG,
+    )
+    [a] = teams.meine("konto-a")
+    teams.umbenennung_hinweis_gesehen("konto-a", a.id)
+
+    with pytest.raises(SchreibweiseBestaetigen):
+        teams.umbenennen(
+            "2026",
+            "Initiative Sonnenfeld",
+            "Initiative Sonnen-Feld",
+            "gruppe",
+            ZUSTIMMUNG,
+        )
+    with pytest.raises(AndereGruppe):  # 3 Zeichen: keine Schreibkorrektur mehr
+        teams.umbenennen(
+            "2026",
+            "Initiative Sonnenfeld",
+            "Initiative Sonnental",
+            "gruppe",
+            ZUSTIMMUNG,
+            nur_schreibweise=True,
+        )
+    teams.umbenennen(
+        "2026",
+        "Initiative Sonnenfeld",
+        "Initiative Sonnen-Feld",
+        "gruppe",
+        ZUSTIMMUNG,
+        nur_schreibweise=True,
+    )
+
+    [a] = teams.meine("konto-a")
+    assert (a.team_name, a.umbenennung_hinweis) == ("Initiative Sonnen-Feld", False)
 
 
 def test_widerruf_braucht_einen_neuen_namen_und_keine_andere_gruppe(db):
@@ -674,7 +779,11 @@ def test_widerruf_braucht_einen_neuen_namen_und_keine_andere_gruppe(db):
     code = _teamlink(einladungen, team=ANLASS)
     einladungen.beitreten(code, "konto-a", heute=HEUTE)
     teams.umbenennen(
-        "2026", "Team Lindenhof 26", "Initiative Sonnenfeld", "gruppe", ZUSTIMMUNG
+        "2026",
+        "Initiative Sonnenfeld Sommer 26",
+        "Initiative Sonnenfeld",
+        "gruppe",
+        ZUSTIMMUNG,
     )
 
     with pytest.raises(NeutralerNameNoetig):
@@ -694,7 +803,11 @@ def test_nach_widerruf_nennt_kein_nachweis_mehr_den_gruppennamen(db):
     einladungen, teams = _dienste(db)
     _teamlink(einladungen, team=ANLASS)
     teams.umbenennen(
-        "2026", "Team Lindenhof 26", "Initiative Sonnenfeld", "gruppe", ZUSTIMMUNG
+        "2026",
+        "Initiative Sonnenfeld Sommer 26",
+        "Initiative Sonnenfeld",
+        "gruppe",
+        ZUSTIMMUNG,
     )
     teams.umbenennen("2026", "Initiative Sonnenfeld", "Team Winter 26", "anlass")
 
@@ -709,11 +822,17 @@ def test_gemischte_teamart_an_den_links_gilt_als_gruppe(db):
     _teamlink(
         einladungen,
         team=Team(
-            "Team Lindenhof 26", "vogel", "2026", art="gruppe", zustimmung_am=ZUSTIMMUNG
+            "Initiative Sonnenfeld Sommer 26",
+            "vogel",
+            "2026",
+            art="gruppe",
+            zustimmung_am=ZUSTIMMUNG,
         ),
     )
 
-    ergebnis = teams.umbenennen("2026", "Team Lindenhof 26", "Team Winter 26", "anlass")
+    ergebnis = teams.umbenennen(
+        "2026", "Initiative Sonnenfeld Sommer 26", "Team Winter 26", "anlass"
+    )
 
     assert ergebnis.art_vorher == "gruppe"
 
@@ -722,12 +841,14 @@ def test_beitritt_nach_kontoanlage_nicht_unter_einem_umbenannten_namen(db):
     """Das Team stand schon vor der Kontoanlage fest; inzwischen heisst es anders."""
     einladungen, teams = _dienste(db)
     _teamlink(einladungen, team=ANLASS)
-    teams.umbenennen("2026", "Team Lindenhof 26", "Team Winter 26", "anlass")
+    teams.umbenennen(
+        "2026", "Initiative Sonnenfeld Sommer 26", "Team Winter 26", "anlass"
+    )
 
     teams.nach_kontoanlage("konto-neu", ANLASS)
 
     assert teams.meine("konto-neu") == []
-    assert _zeilen(db, "team_nummern", "Team Lindenhof 26") == 0
+    assert _zeilen(db, "team_nummern", "Initiative Sonnenfeld Sommer 26") == 0
 
 
 def test_gleichzeitige_umbenennungen_auf_denselben_namen_ergeben_ein_409(db):
@@ -744,7 +865,9 @@ def test_gleichzeitige_umbenennungen_auf_denselben_namen_ergeben_ein_409(db):
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         ergebnisse = sorted(
-            pool.map(umbenennen, ["Team Lindenhof 26", "Team Talblick 26"])
+            pool.map(
+                umbenennen, ["Initiative Sonnenfeld Sommer 26", "Team Talblick 26"]
+            )
         )
 
     assert ergebnisse == ["409", "ok"]

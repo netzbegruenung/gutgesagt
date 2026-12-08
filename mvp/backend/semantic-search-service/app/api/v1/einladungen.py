@@ -62,7 +62,9 @@ from services.einladung_service import (
 )
 from services.team_service import (
     AndereGruppe,
+    GruppeNichtImNamen,
     NeutralerNameNoetig,
+    SchreibweiseBestaetigen,
     NichtsZuAendern,
     SaisonUnbekannt,
     Team,
@@ -272,6 +274,8 @@ class TeamUmbenennenRequest(BaseModel):
     neuer_name: str = Field(..., max_length=TEAM_NAME_MAX)
     art: Literal["anlass", "gruppe"]
     zustimmung_am: Optional[date] = None
+    # Gruppe -> Gruppe: "gleiche Gruppe, nur Schreibweise" (Pflicht-Haekchen im Dialog)
+    nur_schreibweise: bool = False
 
     @field_validator("neuer_name")
     @classmethod
@@ -312,8 +316,17 @@ NEUTRALER_NAME_NOETIG = (
     "Ort oder Saison."
 )
 ANDERE_GRUPPE = (
-    "Ein Team nach Gruppe lässt sich nicht nach einer anderen Gruppe benennen: Dafür "
-    "müssten die Mitglieder neu einwilligen. Lege dafür einen neuen Teamlink an."
+    "Für eine andere Gruppe einen neuen Teamlink anlegen: Die Mitglieder haben nur dem "
+    "Namen zugestimmt, unter dem sie beigetreten sind. Erlaubt ist nur eine "
+    "Schreibkorrektur (höchstens 2 Zeichen)."
+)
+GRUPPE_NICHT_IM_NAMEN = (
+    "Für eine andere Gruppe einen neuen Teamlink anlegen: Die Mitglieder haben nur dem "
+    "Namen zugestimmt, unter dem sie beigetreten sind. Der Gruppenname muss schon im "
+    "bisherigen Teamnamen stehen."
+)
+SCHREIBWEISE_BESTAETIGEN = (
+    "Bitte bestätigen: gleiche Gruppe, nur die Schreibweise ändert sich."
 )
 
 
@@ -678,6 +691,7 @@ async def team_umbenennen(
             neu=request.neuer_name,
             art=request.art,
             zustimmung_am=request.zustimmung_am,
+            nur_schreibweise=request.nur_schreibweise,
         )
     except TeamNichtGefunden:
         raise HTTPException(status_code=404, detail="Team not found")
@@ -689,6 +703,10 @@ async def team_umbenennen(
         raise HTTPException(status_code=422, detail=NEUTRALER_NAME_NOETIG)
     except AndereGruppe:
         raise HTTPException(status_code=422, detail=ANDERE_GRUPPE)
+    except GruppeNichtImNamen:
+        raise HTTPException(status_code=422, detail=GRUPPE_NICHT_IM_NAMEN)
+    except SchreibweiseBestaetigen:
+        raise HTTPException(status_code=422, detail=SCHREIBWEISE_BESTAETIGEN)
     return TeamUmbenennenResponse(
         name=request.neuer_name,
         saison=request.saison,

@@ -231,6 +231,10 @@
                              [max]="heute" required />
                       <mat-hint>Erst umbenennen, wenn sie da ist. Nur als Nachweis für Admins, keine Namen.</mat-hint>
                     </mat-form-field>
+                    <mat-checkbox *ngIf="umbenennenSchreibkorrektur(e)" name="umbenennenNurSchreibweise"
+                                  [(ngModel)]="umbenennenNurSchreibweise" data-testid="umbenennen-nur-schreibweise">
+                      Gleiche Gruppe, nur die Schreibweise ändert sich
+                    </mat-checkbox>
                     <p *ngIf="umbenennenMitHinweis(e)" class="hinweis" data-testid="umbenennen-mitglieder-hinweis">
                       Nur für die Gruppe, die schon im bisherigen Namen steht. Die Mitglieder sehen unter „Meine Teams“ einmal, dass ihr Team jetzt
                       mit Zustimmung der Gruppe so heißt, und dass sie es jederzeit verlassen können.

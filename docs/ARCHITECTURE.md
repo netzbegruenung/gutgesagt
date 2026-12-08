@@ -530,9 +530,12 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     join that commits during the rename may land under the old name, and the in-memory check
     values of the current week are keyed by name, so one event per person may count again for
     the renamed team that week, and the live state releases hour blocks more cautiously for
-    the rest of the day (fewer distinct contributors seen). Rules: `gruppe` → `anlass` needs a
-    new name, and a `gruppe` team cannot get another group's name (422 with text; that needs
-    new consent of the members, GLOSSARY "Team"). Both renames lock both names of the Saison
+    the rest of the day (fewer distinct contributors seen). Rules (Jura 08.12., `domain/teams.py`, mirrored in
+    `shared/teams/teams.ts`): `gruppe` → `anlass` needs a new name; `anlass` → `gruppe` only if
+    the group name, normalised (case, whitespace, punctuation), stands as whole words in the old
+    name; `gruppe` → `gruppe` with another name only as a spelling fix (normalised Levenshtein
+    ≤ 2) with `nur_schreibweise: true`, and without a new member notice. Otherwise 422 with
+    text (another group needs new consent of the members, GLOSSARY "Team"). Both renames lock both names of the Saison
     (advisory lock), so two renames onto the same name give one 409. A membership after
     account creation (`nach_kontoanlage`) is only written while a link still carries the team
     name (`FOR SHARE`), so nobody lands under a name that was just renamed. The admin page

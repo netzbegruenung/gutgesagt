@@ -772,8 +772,8 @@ describe('EinladungenComponent', () => {
       const ANLASS: Einladung = {
         ...GRUPPE,
         id: 'u1',
-        notiz: 'Stand Lindenhof',
-        team: { name: 'Team Lindenhof 26', motiv: 'vogel', saison: '2026', art: 'anlass', mitglieder: 12 },
+        notiz: 'Stand Sommerfest',
+        team: { name: 'Initiative Sonnenfeld Sommer 26', motiv: 'vogel', saison: '2026', art: 'anlass', mitglieder: 12 },
       };
       const UMBENENNEN = `${URL}/teams/umbenennen`;
       const heute = () => new Date().toISOString().slice(0, 10);
@@ -803,7 +803,7 @@ describe('EinladungenComponent', () => {
         const zeile = el().querySelector('[data-testid="umbenennen-zeile"]')!;
         expect(zeile.textContent).toContain('alle 12 Mitglieder');
         expect(zeile.textContent).toContain('Die Mitglieder gehen mit, ihre Nummern bleiben.');
-        expect(fixture.componentInstance.umbenennenName).toBe('Team Lindenhof 26');
+        expect(fixture.componentInstance.umbenennenName).toBe('Initiative Sonnenfeld Sommer 26');
         expect(fixture.componentInstance.umbenennenArt).toBe('anlass');
         // Unverändert geht nicht
         expect(speichern().disabled).toBeTrue();
@@ -835,7 +835,7 @@ describe('EinladungenComponent', () => {
         const anfrage = http.expectOne((r) => r.method === 'POST' && r.url === UMBENENNEN);
         expect(anfrage.request.body).toEqual({
           saison: '2026',
-          alter_name: 'Team Lindenhof 26',
+          alter_name: 'Initiative Sonnenfeld Sommer 26',
           neuer_name: 'Initiative Sonnenfeld',
           art: 'gruppe',
           zustimmung_am: heute(),
@@ -917,7 +917,70 @@ describe('EinladungenComponent', () => {
         k.umbenennenName = 'Verein Talblick';
         fixture.detectChanges();
         expect(speichern().disabled).toBeTrue();
-        expect(el().querySelector('[data-testid="umbenennen-problem"]')!.textContent).toContain('neu einwilligen');
+        expect(el().querySelector('[data-testid="umbenennen-problem"]')!.textContent).toContain(
+          'Für eine andere Gruppe einen neuen Teamlink anlegen',
+        );
+      });
+
+      it('in eine Gruppe nur, wenn der Gruppenname schon im bisherigen Namen steht', () => {
+        mitTeams([ANLASS]);
+        oeffnen();
+        const k = fixture.componentInstance;
+        k.umbenennenArt = 'gruppe';
+        k.umbenennenZustimmungAm = heute();
+        k.umbenennenName = 'Netzfeuerwehr';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeTrue();
+        expect(el().querySelector('[data-testid="umbenennen-problem"]')!.textContent).toContain(
+          'Für eine andere Gruppe einen neuen Teamlink anlegen',
+        );
+
+        // Groß/klein, Leerraum und Satzzeichen zählen nicht
+        k.umbenennenName = 'INITIATIVE  sonnenfeld!';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeFalse();
+      });
+
+      it('Schreibkorrektur einer Gruppe: höchstens 2 Zeichen, nur mit Häkchen, ohne neuen Hinweis', () => {
+        mitTeams([
+          {
+            ...ANLASS,
+            team: { ...ANLASS.team!, name: 'Initiative Sonnenfeld', art: 'gruppe', zustimmung_am: '2026-11-30' },
+          },
+        ]);
+        oeffnen();
+        const k = fixture.componentInstance;
+        const problem = () => el().querySelector('[data-testid="umbenennen-problem"]')!.textContent!;
+        expect(el().querySelector('[data-testid="umbenennen-nur-schreibweise"]')).toBeNull();
+
+        k.umbenennenName = 'Initiative Sonnental';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeTrue();
+        expect(problem()).toContain('höchstens 2 Zeichen');
+
+        k.umbenennenName = 'Initiative Sonnen-Feld';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeTrue();
+        expect(problem()).toContain('Bitte bestätigen');
+        expect(el().querySelector('[data-testid="umbenennen-nur-schreibweise"]')).not.toBeNull();
+        expect(el().querySelector('[data-testid="umbenennen-mitglieder-hinweis"]')).toBeNull();
+
+        k.umbenennenNurSchreibweise = true;
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeFalse();
+        speichern().click();
+
+        const anfrage = http.expectOne(UMBENENNEN);
+        expect(anfrage.request.body).toEqual({
+          saison: '2026',
+          alter_name: 'Initiative Sonnenfeld',
+          neuer_name: 'Initiative Sonnen-Feld',
+          art: 'gruppe',
+          zustimmung_am: '2026-11-30',
+          nur_schreibweise: true,
+        });
+        anfrage.flush({ name: 'Initiative Sonnen-Feld', saison: '2026', art: 'gruppe', zustimmung_am: '2026-11-30', mitglieder: 12 });
+        http.expectOne(URL).flush({ einloesen_eingerichtet: true, einladungen: [] });
       });
 
       it('sperrt verbotene Zeichen wie beim Anlegen', () => {

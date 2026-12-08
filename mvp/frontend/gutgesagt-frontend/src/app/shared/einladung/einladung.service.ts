@@ -107,6 +107,8 @@ export interface TeamUmbenennen {
   neuer_name: string;
   art: TeamArt;
   zustimmung_am?: string;
+  /** Gruppe → Gruppe: „gleiche Gruppe, nur Schreibweise“ (Pflicht, prüft auch der Server). */
+  nur_schreibweise?: boolean;
 }
 
 /** Antwort auf „Team umbenennen“: nur die Zahl der Mitglieder, die mitgingen, nie wer. */

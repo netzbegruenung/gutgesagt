@@ -1211,7 +1211,7 @@ class TestTeamUmbenennen:
     def _anfrage(**werte):
         anfrage = {
             "saison": "2026",
-            "alter_name": "Team Lindenhof 26",
+            "alter_name": "Initiative Sonnenfeld Sommer 26",
             "neuer_name": "Initiative Sonnenfeld",
             "art": "gruppe",
             "zustimmung_am": (heute_utc() - timedelta(days=1)).isoformat(),
@@ -1248,11 +1248,22 @@ class TestTeamUmbenennen:
         }
         aufruf = umbenennen.call_args.kwargs
         assert (aufruf["alt"], aufruf["neu"], aufruf["art"]) == (
-            "Team Lindenhof 26",
+            "Initiative Sonnenfeld Sommer 26",
             "Initiative Sonnenfeld",
             "gruppe",
         )
         assert aufruf["zustimmung_am"] == gestern
+        assert aufruf["nur_schreibweise"] is False
+
+    def test_reicht_die_bestaetigung_nur_schreibweise_durch(
+        self, einladung_repo, team_repo, umbenennen
+    ):
+        antwort = _client(einladung_repo, team_repo).post(
+            self.PFAD, headers=ADMIN, json=self._anfrage(nur_schreibweise=True)
+        )
+
+        assert antwort.status_code == 200
+        assert umbenennen.call_args.kwargs["nur_schreibweise"] is True
 
     def test_nur_admin(self, einladung_repo, team_repo, umbenennen):
         antwort = _client(einladung_repo, team_repo).post(
@@ -1336,7 +1347,12 @@ class TestTeamUmbenennen:
         "fehler, text",
         [
             ("NeutralerNameNoetig", "Nach einem Widerruf braucht das Team einen neuen"),
-            ("AndereGruppe", "Ein Team nach Gruppe lässt sich nicht nach einer"),
+            ("AndereGruppe", "Für eine andere Gruppe einen neuen Teamlink anlegen"),
+            (
+                "GruppeNichtImNamen",
+                "Für eine andere Gruppe einen neuen Teamlink anlegen",
+            ),
+            ("SchreibweiseBestaetigen", "Bitte bestätigen: gleiche Gruppe"),
         ],
     )
     def test_widerruf_ohne_neuen_namen_und_andere_gruppe_422(

@@ -5,6 +5,7 @@ import { NachladeHinweisComponent } from '../../shared/components/nachlade-hinwe
 import { FormsModule, NgForm } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -35,7 +36,9 @@ import {
   TeamMotivEintrag,
   TeamMotivKategorie,
   motivName,
+  gruppeImNamen,
   teamSaisonGueltig,
+  teamSchreibkorrektur,
   teamTextGueltig,
 } from '../../shared/teams/teams';
 
@@ -69,6 +72,7 @@ function isoPlusTage(iso: string, tage: number): string {
     FormsModule,
     MatButtonModule,
     MatCardModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -113,6 +117,8 @@ export class EinladungenComponent implements OnInit {
   umbenennenName = '';
   umbenennenArt: TeamArt = 'anlass';
   umbenennenZustimmungAm = '';
+  /** Gruppe → Gruppe: Pflicht-Häkchen „gleiche Gruppe, nur Schreibweise“. */
+  umbenennenNurSchreibweise = false;
   umbenennenLaeuft = false;
   /** Text des Servers bei 409/422 (etwa: den Namen gibt es schon), sonst allgemein. */
   umbenennenFehler: string | null = null;
@@ -421,6 +427,7 @@ export class EinladungenComponent implements OnInit {
     this.umbenennenName = einladung.team.name;
     this.umbenennenArt = einladung.team.art ?? 'anlass';
     this.umbenennenZustimmungAm = einladung.team.zustimmung_am ?? '';
+    this.umbenennenNurSchreibweise = false;
     this.fokussieren('umbenennen-name-' + einladung.id);
   }
 
@@ -452,8 +459,16 @@ export class EinladungenComponent implements OnInit {
     if (team.art === 'gruppe' && this.umbenennenArt === 'anlass' && name === team.name) {
       return 'Nach einem Widerruf braucht das Team einen neuen, neutralen Namen nach Anlass, Ort oder Saison.';
     }
-    if (team.art === 'gruppe' && this.umbenennenArt === 'gruppe' && name !== team.name) {
-      return 'Nach einer anderen Gruppe benennen geht nicht: Die Mitglieder müssten neu einwilligen. Leg dafür einen neuen Teamlink an.';
+    if (team.art !== 'gruppe' && this.umbenennenArt === 'gruppe' && !gruppeImNamen(name, team.name)) {
+      return 'Für eine andere Gruppe einen neuen Teamlink anlegen: Der Gruppenname muss schon im bisherigen Teamnamen stehen, denn nur diesem Namen haben die Mitglieder zugestimmt.';
+    }
+    if (this.umbenennenSchreibkorrektur(einladung)) {
+      if (!teamSchreibkorrektur(team.name, name)) {
+        return 'Für eine andere Gruppe einen neuen Teamlink anlegen: Erlaubt ist nur eine Schreibkorrektur (höchstens 2 Zeichen).';
+      }
+      if (!this.umbenennenNurSchreibweise) {
+        return 'Bitte bestätigen: gleiche Gruppe, nur die Schreibweise ändert sich.';
+      }
     }
     const gleich =
       name === team.name &&
@@ -462,14 +477,21 @@ export class EinladungenComponent implements OnInit {
     return gleich ? 'Noch nichts geändert.' : null;
   }
 
-  /** Wird das Team (neu) ein Team nach Gruppe, sehen die Mitglieder einmal einen Hinweis. */
-  umbenennenMitHinweis(einladung: Einladung): boolean {
+  /** Gruppe bleibt Gruppe, nur der Name ändert sich: höchstens eine Schreibkorrektur. */
+  umbenennenSchreibkorrektur(einladung: Einladung): boolean {
     const team = einladung.team;
     return (
       !!team &&
+      team.art === 'gruppe' &&
       this.umbenennenArt === 'gruppe' &&
-      (team.art !== 'gruppe' || this.umbenennenName.trim().replace(/\s+/g, ' ') !== team.name)
+      this.umbenennenName.trim().replace(/\s+/g, ' ') !== team.name
     );
+  }
+
+  /** Wird das Team neu ein Team nach Gruppe, sehen die Mitglieder einmal einen Hinweis (nicht bei einer Schreibkorrektur). */
+  umbenennenMitHinweis(einladung: Einladung): boolean {
+    const team = einladung.team;
+    return !!team && this.umbenennenArt === 'gruppe' && team.art !== 'gruppe';
   }
 
   umbenennenSpeichern(einladung: Einladung) {
@@ -483,6 +505,7 @@ export class EinladungenComponent implements OnInit {
       neuer_name: this.umbenennenName.trim(),
       art: this.umbenennenArt,
       ...(this.umbenennenArt === 'gruppe' ? { zustimmung_am: this.umbenennenZustimmungAm } : {}),
+      ...(this.umbenennenSchreibkorrektur(einladung) ? { nur_schreibweise: this.umbenennenNurSchreibweise } : {}),
     };
     this.umbenennenLaeuft = true;
     this.umbenennenFehler = null;

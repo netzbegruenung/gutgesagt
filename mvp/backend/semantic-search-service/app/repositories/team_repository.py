@@ -15,7 +15,12 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 
 from infrastructure.database.connection import AppDatabase, get_app_database
-from domain.teams import TEAM_ART_ANLASS, TEAM_ART_GRUPPE
+from domain.teams import (
+    TEAM_ART_ANLASS,
+    TEAM_ART_GRUPPE,
+    gruppe_im_namen,
+    schreibkorrektur,
+)
 from infrastructure.database.models import (
     EinladungZeile,
     TeamMitgliedschaftZeile,
@@ -53,6 +58,14 @@ class NichtsZuAendern(ValueError):
 
 class NeutralerNameNoetig(ValueError):
     """Nach einem Widerruf (Gruppe -> Anlass) braucht das Team einen neuen Namen."""
+
+
+class GruppeNichtImNamen(ValueError):
+    """Anlass -> Gruppe: Der Gruppenname steht nicht im bisherigen Namen."""
+
+
+class SchreibweiseBestaetigen(ValueError):
+    """Gruppe -> Gruppe als Schreibkorrektur: ohne Bestaetigung "nur Schreibweise"."""
 
 
 class AndereGruppe(ValueError):
@@ -348,6 +361,7 @@ class TeamRepository:
         art: str,
         zustimmung_am: Optional[date],
         zeitpunkt: datetime,
+        nur_schreibweise: bool = False,
     ) -> Umbenennung:
         """
         Benennt das Team (``alt``, ``saison``) in ``neu`` um, in einer Transaktion: alle
@@ -362,8 +376,12 @@ class TeamRepository:
 
         NichtsZuAendern: Name, Teamart und Tag der Zustimmung bleiben gleich.
         NeutralerNameNoetig: Gruppe -> Anlass ohne neuen Namen (Widerruf).
-        AndereGruppe: Gruppe -> Gruppe unter anderem Namen (neue Einwilligungen noetig,
-        GLOSSARY.md "Team").
+        GruppeNichtImNamen: Anlass -> Gruppe, aber der neue Name steht normalisiert nicht
+        als ganze Woerter im bisherigen (die Mitglieder stimmten nur diesem Namen zu).
+        AndereGruppe: Gruppe -> Gruppe unter anderem Namen, mehr als eine
+        Schreibkorrektur (normalisiert hoechstens 2 Zeichen; GLOSSARY.md "Team").
+        SchreibweiseBestaetigen: Schreibkorrektur ohne ``nur_schreibweise``. Bei einer
+        Schreibkorrektur sehen die Mitglieder keinen neuen Hinweis.
         TeamNichtGefunden: kein Teamlink und keine Mitgliedschaft unter ``alt``.
         TeamNameVergeben: ``neu`` gibt es in der Saison schon (irgendwo).
         """
@@ -377,14 +395,21 @@ class TeamRepository:
                 )
             try:
                 return self._umbenennen(
-                    session, saison, alt, neu, art, zustimmung_am, zeitpunkt
+                    session,
+                    saison,
+                    alt,
+                    neu,
+                    art,
+                    zustimmung_am,
+                    zeitpunkt,
+                    nur_schreibweise,
                 )
             except IntegrityError:
                 # Ein Rennen mit einem Beitritt oder Link unter dem neuen Namen
                 raise TeamNameVergeben(neu)
 
     def _umbenennen(
-        self, session, saison, alt, neu, art, zustimmung_am, zeitpunkt
+        self, session, saison, alt, neu, art, zustimmung_am, zeitpunkt, nur_schreibweise
     ) -> Umbenennung:
         # Die Teamlinks des Teams sperren: Eine gleichzeitige Einloesung ueber einen
         # dieser Links wartet und zaehlt danach nicht mehr fuer den alten Namen.
@@ -427,8 +452,14 @@ class TeamRepository:
             raise NichtsZuAendern()
         if art_vorher == TEAM_ART_GRUPPE and art == TEAM_ART_ANLASS and neu == alt:
             raise NeutralerNameNoetig()
+        if art_vorher == TEAM_ART_ANLASS and art == TEAM_ART_GRUPPE:
+            if not gruppe_im_namen(neu, alt):
+                raise GruppeNichtImNamen()
         if art_vorher == TEAM_ART_GRUPPE and art == TEAM_ART_GRUPPE and neu != alt:
-            raise AndereGruppe()
+            if not schreibkorrektur(alt, neu):
+                raise AndereGruppe()
+            if not nur_schreibweise:
+                raise SchreibweiseBestaetigen()
         session.execute(
             update(EinladungZeile)
             .where(
@@ -448,10 +479,11 @@ class TeamRepository:
                 .values(team_name=neu)
             )
         if art == TEAM_ART_GRUPPE:
-            if neu != alt or art_vorher != TEAM_ART_GRUPPE:
+            if art_vorher != TEAM_ART_GRUPPE:
                 hinweis = True
             else:
-                hinweis = None  # nur der Tag der Zustimmung: nichts Neues zu sagen
+                # Schreibkorrektur oder nur der Tag der Zustimmung: nichts Neues zu sagen
+                hinweis = None
         else:
             hinweis = False
         if hinweis is not None:

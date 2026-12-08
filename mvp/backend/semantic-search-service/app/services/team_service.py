@@ -47,9 +47,11 @@ from domain.teams import (
 )
 from repositories.team_repository import (
     AndereGruppe,
+    GruppeNichtImNamen,
     Mitgliedschaft,
     NeutralerNameNoetig,
     NichtsZuAendern,
+    SchreibweiseBestaetigen,
     NichtEinloesbar,
     OeffentlichAntwort,
     TeamNameVergeben,
@@ -75,6 +77,8 @@ __all__ = [
     "NichtsZuAendern",
     "NeutralerNameNoetig",
     "AndereGruppe",
+    "GruppeNichtImNamen",
+    "SchreibweiseBestaetigen",
     "TeamNameVergeben",
     "TeamNichtGefunden",
     "Umbenennung",
@@ -320,6 +324,7 @@ class TeamService:
         neu: str,
         art: str,
         zustimmung_am: Optional[date] = None,
+        nur_schreibweise: bool = False,
     ) -> Umbenennung:
         """
         Ein Team (Name und Saison) umbenennen, auch mit Wechsel der Teamart (GLOSSARY.md
@@ -338,6 +343,7 @@ class TeamService:
             art=art,
             zustimmung_am=zustimmung_am,
             zeitpunkt=self._uhr(),
+            nur_schreibweise=nur_schreibweise,
         )
         logger.info(
             f"Team renamed by admin: {ergebnis.art_vorher} -> {art}, "
