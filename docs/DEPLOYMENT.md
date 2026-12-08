@@ -516,7 +516,10 @@ alert rules and alert routing are run by the operators, outside this repository.
 
 Disk, RAM and container restarts of the hosts come from host monitoring, not from the
 application. `/api/v1/health` also reports disk and memory, but only as seen from the
-semantic search container.
+semantic search container. Through the BFF (`/api/v1/health` there, reachable without login)
+only `status` and `timestamp` come back, never the individual checks or a connection error;
+`/api/v1/stats` (internal Qdrant address, number of voters, last backup) is blocked at the BFF
+like `/metrics` and answers 404.
 
 ---
 

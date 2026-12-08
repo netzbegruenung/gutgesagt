@@ -54,6 +54,7 @@ from services.einladung_service import (
     UNVERAENDERT,
     Einladung,
     EinladungOhneTeam,
+    EinladungSchonEingeloest,
     EinladungService,
     EinladungUngueltig,
     EinladungZustand,
@@ -125,9 +126,10 @@ class TeamFelder(BaseModel):
     """
     Team an der Einladung: Name, Motiv, Saison und Teamart. ``team_art`` ist "anlass"
     (Team nach Anlass, Ort oder Saison; Standard) oder "gruppe" (Team nach Gruppe).
-    Bei "gruppe" ist ``team_zustimmung_am`` Pflicht: der Tag, an dem die schriftliche
+    Bei "gruppe" gehoert ``team_zustimmung_am`` dazu: der Tag, an dem die schriftliche
     Zustimmung der Gruppenleitung vorlag, nicht in der Zukunft. Gespeichert nur als
-    Nachweis fuer Admins, ohne Namen; bei "anlass" gibt es kein Datum.
+    Nachweis fuer Admins, ohne Namen; bei "anlass" gibt es kein Datum. Ohne den Tag
+    bleibt die Einladung abgeschaltet (vorbereitet); das prueft EinladungService.
     """
 
     team_name: Optional[str] = Field(None, max_length=TEAM_NAME_MAX)
@@ -175,12 +177,10 @@ class TeamFelder(BaseModel):
         if self.team_art is None:
             self.team_art = TEAM_ART_ANLASS
         if self.team_art == TEAM_ART_GRUPPE:
-            if self.team_zustimmung_am is None:
-                raise ValueError(
-                    "Ein Team nach Gruppe braucht das Datum der schriftlichen "
-                    "Zustimmung der Gruppenleitung"
-                )
-            if self.team_zustimmung_am > heute_utc():
+            if (
+                self.team_zustimmung_am is not None
+                and self.team_zustimmung_am > heute_utc()
+            ):
                 raise ValueError("Das Datum der Zustimmung liegt in der Zukunft")
         elif self.team_zustimmung_am is not None:
             raise ValueError("Ein Datum der Zustimmung nur bei einem Team nach Gruppe")
@@ -209,6 +209,9 @@ class EinladungAnlegenRequest(TeamFelder):
     notiz: str = Field(..., max_length=NOTIZ_MAX)
     erlaubte_einloesungen: int = Field(..., ge=1, le=EINLOESUNGEN_MAX)
     gueltig_bis: date
+    # Vorbereiten: abgeschaltet anlegen und spaeter einschalten, etwa einen Teamlink
+    # fuer eine Gruppe, bevor ihre Zustimmung da ist.
+    abgeschaltet: bool = False
 
     @field_validator("notiz")
     @classmethod
@@ -244,16 +247,25 @@ class EinladungAendernRequest(TeamFelder):
     # Jetzt beenden: den letzten Tag setzt der Server auf gestern (nach seiner Uhr, UTC),
     # nicht der Browser; sonst verrutscht es um Mitternacht oder mit falsch gehender Uhr.
     beenden: Optional[bool] = None
+    # Tag der Zustimmung an einem vorbereiteten Team nach Gruppe nachtragen, ohne das
+    # Team neu zu schicken; geht nur, solange noch keiner steht (EinladungService).
+    team_zustimmung_nachtragen: Optional[date] = None
 
     @model_validator(mode="after")
     def _etwas_aendern(self):
         if self.beenden and self.gueltig_bis is not None:
             raise ValueError("Entweder beenden oder gueltig_bis, nicht beides")
         if (
+            self.team_zustimmung_nachtragen is not None
+            and "team_name" in self.model_fields_set
+        ):
+            raise ValueError("Den Tag nachtragen oder das Team setzen, nicht beides")
+        if (
             self.abgeschaltet is None
             and self.erlaubte_einloesungen is None
             and self.gueltig_bis is None
             and not self.beenden
+            and self.team_zustimmung_nachtragen is None
             and "team_name" not in self.model_fields_set
         ):
             raise ValueError("Nichts zu aendern")
@@ -631,10 +643,38 @@ async def einladung_anlegen(
     team = None
     if service.teams_wirksam:
         team = request.team(service.teams)
-    einladung = service.anlegen(
-        request.notiz, request.erlaubte_einloesungen, request.gueltig_bis, team=team
-    )
+    try:
+        einladung = service.anlegen(
+            request.notiz,
+            request.erlaubte_einloesungen,
+            request.gueltig_bis,
+            team=team,
+            abgeschaltet=request.abgeschaltet,
+        )
+    except AenderungUngueltig as fehler:
+        raise HTTPException(status_code=422, detail=fehler.antworttext)
     return _antwort(service, einladung)
+
+
+SCHON_EINGELOEST = (
+    "Diese Einladung wurde schon eingelöst und lässt sich nicht löschen. "
+    "„Jetzt beenden“ beendet sie, der Zähler bleibt."
+)
+
+
+@router.delete("/{einladung_id}", status_code=204)
+async def einladung_loeschen(
+    einladung_id: uuid.UUID,
+    admin_user: str = Depends(require_admin),
+    service: EinladungService = Depends(get_einladung_service),
+):
+    """Eine nie eingeloeste Einladung loeschen (409, sobald eingeloest)."""
+    try:
+        geloescht = service.loeschen(einladung_id)
+    except EinladungSchonEingeloest:
+        raise HTTPException(status_code=409, detail=SCHON_EINGELOEST)
+    if not geloescht:
+        raise HTTPException(status_code=404, detail="Invitation not found")
 
 
 @router.patch("/{einladung_id}", response_model=EinladungResponse)
@@ -646,7 +686,8 @@ async def einladung_schalten(
 ):
     """
     Abschalten oder wieder einschalten, das Team setzen, erlaubte Einloesungen oder den
-    letzten Tag aendern (``beenden``: gestern nach der Uhr des Servers); der Zaehler bleibt.
+    letzten Tag aendern (``beenden``: gestern nach der Uhr des Servers), den Tag der
+    Zustimmung nachtragen; der Zaehler bleibt.
     """
     team = UNVERAENDERT
     if "team_name" in request.model_fields_set and service.teams_wirksam:
@@ -658,6 +699,8 @@ async def einladung_schalten(
         grenzen["gueltig_bis"] = request.gueltig_bis
     if request.beenden:
         grenzen["beenden"] = True
+    if request.team_zustimmung_nachtragen is not None:
+        grenzen["zustimmung_am"] = request.team_zustimmung_nachtragen
     try:
         einladung = service.aendern(
             einladung_id, abgeschaltet=request.abgeschaltet, team=team, **grenzen

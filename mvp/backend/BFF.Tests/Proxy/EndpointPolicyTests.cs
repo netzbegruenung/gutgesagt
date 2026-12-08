@@ -90,6 +90,10 @@ public class EndpointPolicyTests
     [InlineData("/METRICS")]
     [InlineData("/api/v1/linkvorschau/beitrag/33333333-3333-3333-3333-333333333333")]  // #360
     [InlineData("/api/v1/linkvorschau/ergebnis")]
+    [InlineData("/api/v1/stats")]                // Betriebsdaten des Suchdienstes, ungenutzt
+    [InlineData("/API/V1/Stats/")]
+    [InlineData("/api/v1%2Fstats")]              // kodierter Schraegstrich
+    [InlineData("/api/v1%2fseeding/reset")]
     public void IsBlocked_TrueForInternalEndpoints(string path)
     {
         Assert.True(EndpointPolicy.IsBlocked(path));
@@ -101,6 +105,8 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/health")]
     [InlineData("/api/v1/metrics/getMetrics")]   // fachliche Kennzahlen, nicht /metrics
     [InlineData("/metricsfoo")]                  // Segmentgrenze
+    [InlineData("/api/v1/statsx")]               // Segmentgrenze
+    [InlineData("/api/v1/moderation/stats")]     // Meldungszahlen, admin-only im Suchdienst
     [InlineData("/api/v1/content/beitrag/33333333-3333-3333-3333-333333333333")]  // die Ansicht selbst
     public void IsBlocked_FalseForRegularEndpoints(string path)
     {

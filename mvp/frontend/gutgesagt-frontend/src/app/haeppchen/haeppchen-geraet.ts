@@ -20,6 +20,12 @@ export interface SpaeterStand {
   schritt: HaeppchenSchritt;
   /** null: übersprungen oder noch nicht getippt */
   tipp: Buchstabe | null;
+  /**
+   * Der erste Tipp, wenn er daneben lag (zweiter Versuch, UX-Recherche Nr. 6); sonst null.
+   * Gleiche Art Angabe wie ``tipp``, im selben Eintrag; nur damit der erste Treffer nach
+   * „Später“ der erste bleibt.
+   */
+  erster?: Buchstabe | null;
 }
 
 interface Gespeichert {
@@ -34,6 +40,10 @@ function leer(): Gespeichert {
 
 function schluessel(regel: string): string {
   return regel.split(/\s+/).join(' ').trim().toLowerCase();
+}
+
+function istTipp(x: unknown): x is Buchstabe | null {
+  return x === null || x === 'a' || x === 'b' || x === 'c';
 }
 
 function istArt(x: unknown): x is HaeppchenArt {
@@ -144,8 +154,8 @@ export class HaeppchenGeraet {
         typeof s.woche === 'string' &&
         istArt(s.art) &&
         (s.schritt === 'waehlen' || s.schritt === 'verstehen') &&
-        (s.tipp === null || s.tipp === 'a' || s.tipp === 'b' || s.tipp === 'c')
-          ? { woche: s.woche, art: s.art, schritt: s.schritt, tipp: s.tipp }
+        istTipp(s.tipp)
+          ? { woche: s.woche, art: s.art, schritt: s.schritt, tipp: s.tipp, erster: istTipp(s.erster) ? s.erster : null }
           : null;
       return { regeln, erledigt, spaeter };
     } catch {
@@ -189,6 +199,12 @@ export function naechsteArt(
   const start = verfuegbar.indexOf(jetzt);
   const reihe = [...verfuegbar.slice(start + 1), ...verfuegbar.slice(0, Math.max(start, 0))];
   return reihe.find((a) => a !== jetzt && !erledigt.includes(a)) ?? null;
+}
+
+/** Der Montag der Vorwoche (JJJJ-MM-TT), ohne Zeitzone. */
+export function vorwoche(woche: string): string {
+  const [j, m, t] = woche.split('-').map(Number);
+  return new Date(Date.UTC(j, m - 1, t - 7)).toISOString().slice(0, 10);
 }
 
 /** Beim Abmelden: den Eintrag entfernen (geteilte Geräte, Jura 08.12.2026). Nur removeItem. */

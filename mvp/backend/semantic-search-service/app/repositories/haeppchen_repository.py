@@ -11,6 +11,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import HaeppchenZeile
+from services.haeppchen_service import inhalt_gleich
 
 
 class HaeppchenRepository:
@@ -74,7 +75,7 @@ class HaeppchenRepository:
             ).scalar_one_or_none()
             if inhalt is None:
                 return None
-            if gesehen is not None and gesehen != inhalt:
+            if gesehen is not None and not inhalt_gleich(gesehen, inhalt):
                 return False
             session.execute(
                 update(HaeppchenZeile)

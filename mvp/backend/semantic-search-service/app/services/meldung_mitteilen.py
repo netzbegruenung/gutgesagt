@@ -63,6 +63,9 @@ class Entscheidung(Enum):
     # Die Loeschfrist hat den Beitrag entfernt (etwa nachdem sein Autor ihn
     # geloescht hat); niemand hat ueber die Meldung entschieden.
     NICHT_MEHR_DA = "nicht_mehr_da"
+    # Ein Admin hat einen Satz aus dem Satz-Feed genommen (domain/satz_feed.py); im
+    # Fangkorb steht er weiter.
+    AUS_DEM_FEED = "aus_dem_feed"
 
 
 ERGEBNIS = {
@@ -79,6 +82,10 @@ ERGEBNIS = {
     ),
     Entscheidung.ENTFERNT: (
         f"wir haben den Beitrag geprüft und endgültig von {DIENST} entfernt."
+    ),
+    Entscheidung.AUS_DEM_FEED: (
+        "wir haben den Satz geprüft und von der Startseite genommen. Dort ist er nicht "
+        "mehr zu sehen."
     ),
     Entscheidung.NICHT_MEHR_DA: (
         f"der Beitrag ist inzwischen nicht mehr auf {DIENST}; er wurde gelöscht, "
