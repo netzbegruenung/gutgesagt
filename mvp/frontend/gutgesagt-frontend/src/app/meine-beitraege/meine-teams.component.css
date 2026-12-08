@@ -202,12 +202,7 @@
 }
 
 /* Team-Stand (team_stand): Satz statt dreier Zeilen und Hinweis unter dem Wochenziel */
-.team-unter-zehn {
-  margin: 0 0 4px;
-}
-
-.team-quest-stand {
-  margin: 2px 0 0;
+.team-fortschritt .team-quest-stand {
   color: var(--text-leise);
 }
 

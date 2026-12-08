@@ -16,8 +16,8 @@ describe('gepostetDank (#643)', () => {
 
 describe('gepostetTeamSatz (Schalter team_stand)', () => {
   it('nennt das eigene Team ohne Namen und ohne Zahl', () => {
-    expect(gepostetTeamSatz(1)).toBe('Diese Woche zählst du damit auch für dein Team.');
-    expect(gepostetTeamSatz(2)).toBe('Diese Woche zählst du damit auch für deine Teams.');
+    expect(gepostetTeamSatz(1)).toBe('Dein „Ja, gepostet“ zählt diese Woche auch für dein Team.');
+    expect(gepostetTeamSatz(2)).toBe('Dein „Ja, gepostet“ zählt diese Woche auch für deine Teams.');
   });
 
   it('ohne zählendes Team nichts', () => {

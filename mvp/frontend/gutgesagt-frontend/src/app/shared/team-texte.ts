@@ -122,12 +122,12 @@ export const TEAM_ALLE_UNTER_ZEHN =
   'Bei Beiträgen, Bewertungen und „Ja, gepostet“ seid ihr letzte Woche noch unter 10. Jeder Beitrag, jede Bewertung und jedes „Ja, gepostet“ bringt euch der ersten Zahl näher.';
 
 /**
- * Unter dem Wochenziel (Schalter `team_stand`, ux-offen „Quest ohne Stand“): was mitzählt und
- * wann der Stand kommt. Einen laufenden Stand gibt es nur aus abgeschlossenen Wochen (Jura-Linie
+ * Unter dem Wochenziel (Schalter `team_stand`, ux-offen „Quest ohne Stand“): wann der Stand
+ * kommt; was mitzählt, sagt schon das Wochenziel. Einen laufenden Stand gibt es nur aus abgeschlossenen Wochen (Jura-Linie
  * 08.12.2026); mit dem Live-Stand (`team_live`) steht der Satz nicht, dort stehen die Drittel.
  */
 export const TEAM_QUEST_STAND =
-  'Auch jedes „Ja, gepostet“ zählt mit. Euren Stand dieser Woche seht ihr am Montag hier, als Summe ohne Namen.';
+  'Euren Stand dieser Woche seht ihr am Montag hier, als Summe ohne Namen.';
 
 /** Nach Wochenende, nur wenn geschafft; ein verfehltes Ziel erwähnt nichts. */
 export function teamQuestGeschafft(thema: string | null): string {

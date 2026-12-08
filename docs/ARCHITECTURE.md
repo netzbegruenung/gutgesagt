@@ -664,7 +664,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `danke_ohne_konto` | single | – | `wirkungs_echo` | waiting (not Variante B) |
 | `k_ankuenfte` | single | – | – | waiting (§ 25 TDDDG) |
 | `sortierrunde` | single | – | – (no points; points need a new Spielgefühl wording) | cleared (Jura short check 01.12.2026, DSE sentence behind the switch) |
-| `team_stand` | single | – | `teams`; sentences only, no new number: one sentence instead of three times „weniger als 10“ (`alle_unter_zehn`, completed week, from 5 members), a line under the team quest saying what counts and that the stand comes on Monday (not with `team_live`), and „zählt auch für dein Team“ after „Ja, gepostet“ (own teams only, no team name) | waiting (Jura checks the wording in the PR; the small-team sentence is the Jura wording of 08.12.2026) |
+| `team_stand` | single | – | `teams`; sentences only, no new number: one sentence instead of three times „weniger als 10“ (`alle_unter_zehn`, completed week, from 5 members), a line under the team quest saying that the stand of the week comes on Monday (not while the team shows a live stand, `team_live` from 20 members), and „Dein „Ja, gepostet“ zählt diese Woche auch für dein Team.“ after „Ja, gepostet“ (own teams it counts for, no team name) | waiting (Jura checks the wording in the PR; the small-team sentence is the Jura wording of 08.12.2026) |
 | `gegenlesen_ton` | single, not public | – | – (two Gegenlesen rules on tone, #897; changes the Güte of every card at once) | no legal question (reads title and text only, stores nothing) |
 | `feedback_gestoert` | basic, emergency off | – | ends 31.12.2026 by date check; deletion run independent | – |
 | `gepostet_ohne_konto` | basic, emergency off | – | – | – |

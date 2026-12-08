@@ -403,7 +403,7 @@ describe('MeineTeamsComponent', () => {
 
         const hinweis = el().querySelector('[data-testid="quest-stand"]')!;
         expect(hinweis.textContent!.trim()).toBe(
-          'Auch jedes „Ja, gepostet“ zählt mit. Euren Stand dieser Woche seht ihr am Montag hier, als Summe ohne Namen.',
+          'Euren Stand dieser Woche seht ihr am Montag hier, als Summe ohne Namen.',
         );
         expect(hinweis.textContent).not.toMatch(/\d/);
       });

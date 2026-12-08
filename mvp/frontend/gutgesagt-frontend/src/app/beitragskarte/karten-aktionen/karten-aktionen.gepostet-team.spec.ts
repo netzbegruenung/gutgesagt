@@ -1,11 +1,11 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { WritableSignal, signal } from '@angular/core';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 
 import { KartenAktionenComponent } from './karten-aktionen.component';
 import { AuthService } from '../../auth/auth.service';
@@ -64,6 +64,9 @@ describe('KartenAktionenComponent - Ja, gepostet zählt fürs Team (team_stand)'
     usage = jasmine.createSpyObj('UsageTrackingService', ['trackContentUsage', 'gepostetAngeboten', 'gepostetBekannt', 'gepostetMelden']);
     usage.gepostetBekannt.and.returnValue(true);
     usage.gepostetMelden.and.returnValue(of(4));
+    // Ohne eigene Stimmen; die Leiste fragt sie mit einer Verzögerung ab (fakeAsync)
+    const voting = jasmine.createSpyObj('VotingService', ['setLike', 'getUserVotesBatch']);
+    voting.getUserVotesBatch.and.returnValue(of({}));
     teams = jasmine.createSpyObj('TeamsService', ['meine']);
     teams.meine.and.returnValue(of(stand([team()])));
     const auth = jasmine.createSpyObj('AuthService', ['getUserInfo', 'login']);
@@ -71,7 +74,7 @@ describe('KartenAktionenComponent - Ja, gepostet zählt fürs Team (team_stand)'
     await TestBed.configureTestingModule({
       imports: [KartenAktionenComponent, NoopAnimationsModule],
       providers: [
-        { provide: VotingService, useValue: jasmine.createSpyObj('VotingService', ['setLike']) },
+        { provide: VotingService, useValue: voting },
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['logInteraction', 'error']) },
         { provide: MatSnackBar, useValue: jasmine.createSpyObj('MatSnackBar', ['open']) },
         { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', ['copy']) },
@@ -121,7 +124,7 @@ describe('KartenAktionenComponent - Ja, gepostet zählt fürs Team (team_stand)'
 
     expect(teams.meine).toHaveBeenCalledOnceWith(true);
     expect(dank()).toBe(`${gepostetDank(4)} ${gepostetTeamSatz(1)}`);
-    expect(dank()).toContain('Diese Woche zählst du damit auch für dein Team.');
+    expect(dank()).toContain('Dein „Ja, gepostet“ zählt diese Woche auch für dein Team.');
     expect(dank()).not.toContain('Stand Süd');
   });
 
@@ -131,7 +134,7 @@ describe('KartenAktionenComponent - Ja, gepostet zählt fürs Team (team_stand)'
 
     jaGepostetTippen();
 
-    expect(dank()).toContain('Diese Woche zählst du damit auch für deine Teams.');
+    expect(dank()).toContain('Dein „Ja, gepostet“ zählt diese Woche auch für deine Teams.');
   });
 
   it('nur Teams, für die die Meldung zählt: nicht unter 5, nicht ohne deckende Einwilligung, nicht vergangene Saison', () => {
@@ -159,6 +162,17 @@ describe('KartenAktionenComponent - Ja, gepostet zählt fürs Team (team_stand)'
 
     expect(dank()).toBe(gepostetDank(4));
   });
+
+  it('Teams antworten nicht: nach 3 s der Dank allein', fakeAsync(() => {
+    schalter['team_stand'].set(true);
+    teams.meine.and.returnValue(NEVER);
+
+    jaGepostetTippen();
+    tick(3000);
+    fixture.detectChanges();
+
+    expect(dank()).toBe(gepostetDank(4));
+  }));
 
   it('nicht gezählt: keine Abfrage der Teams, der Hinweis wie bisher', () => {
     schalter['team_stand'].set(true);

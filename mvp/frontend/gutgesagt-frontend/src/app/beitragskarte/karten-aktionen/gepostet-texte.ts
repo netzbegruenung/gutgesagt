@@ -71,7 +71,7 @@ export function gepostetTeamSatz(teams: number): string | null {
   if (teams <= 0) {
     return null;
   }
-  return `Diese Woche zählst du damit auch für ${teams === 1 ? 'dein Team' : 'deine Teams'}.`;
+  return `Dein „Ja, gepostet“ zählt diese Woche auch für ${teams === 1 ? 'dein Team' : 'deine Teams'}.`;
 }
 
 /**
