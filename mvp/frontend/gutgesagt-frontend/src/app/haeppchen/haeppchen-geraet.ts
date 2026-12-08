@@ -20,6 +20,12 @@ export interface SpaeterStand {
   schritt: HaeppchenSchritt;
   /** null: übersprungen oder noch nicht getippt */
   tipp: Buchstabe | null;
+  /**
+   * Der erste Tipp, wenn er daneben lag (zweiter Versuch, UX-Recherche Nr. 6); sonst null.
+   * Gleiche Art Angabe wie ``tipp``, im selben Eintrag; nur damit der erste Treffer nach
+   * „Später“ der erste bleibt.
+   */
+  erster?: Buchstabe | null;
 }
 
 interface Gespeichert {
@@ -34,6 +40,10 @@ function leer(): Gespeichert {
 
 function schluessel(regel: string): string {
   return regel.split(/\s+/).join(' ').trim().toLowerCase();
+}
+
+function istTipp(x: unknown): x is Buchstabe | null {
+  return x === null || x === 'a' || x === 'b' || x === 'c';
 }
 
 function istArt(x: unknown): x is HaeppchenArt {
@@ -144,8 +154,8 @@ export class HaeppchenGeraet {
         typeof s.woche === 'string' &&
         istArt(s.art) &&
         (s.schritt === 'waehlen' || s.schritt === 'verstehen') &&
-        (s.tipp === null || s.tipp === 'a' || s.tipp === 'b' || s.tipp === 'c')
-          ? { woche: s.woche, art: s.art, schritt: s.schritt, tipp: s.tipp }
+        istTipp(s.tipp)
+          ? { woche: s.woche, art: s.art, schritt: s.schritt, tipp: s.tipp, erster: istTipp(s.erster) ? s.erster : null }
           : null;
       return { regeln, erledigt, spaeter };
     } catch {

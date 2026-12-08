@@ -396,7 +396,7 @@ class HaeppchenService:
             for i in self._fuer_woche(woche).values()
             if isinstance(i, dict) and i.get("masche")
         }
-        # Aeltere Maschen (alle freigegebenen bis zur Vorwoche), sortiert fuer eine feste Wahl
+        # Aeltere Maschen (alle freigegebenen bis zur Vorwoche)
         aeltere: Dict[str, Tuple[str, Optional[str]]] = {}
         for i in self._regeln_bis(vorwoche):
             h = _haeppchen(vorwoche, "antworten", i)
@@ -405,8 +405,12 @@ class HaeppchenService:
                     _regel_schluessel(h.inhalt.masche),
                     (h.inhalt.masche, h.inhalt.masche_motiv),
                 )
+        # Aeltere reihum je Woche (Review PR #945): fest und testbar, aber nicht immer dieselbe
+        vorig = {_regel_schluessel(h.inhalt.masche) for h in vorige}
+        reihe = sorted(k for k in aeltere if k not in vorig)
+        start = (woche.toordinal() // 7) % len(reihe) if reihe else 0
         kandidaten = [(h.inhalt.masche, h.inhalt.masche_motiv) for h in vorige] + [
-            aeltere[k] for k in sorted(aeltere)
+            aeltere[k] for k in reihe[start:] + reihe[:start]
         ]
         fragen = []
         for h in vorige:

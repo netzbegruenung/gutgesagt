@@ -4,7 +4,7 @@ Haeppchen dieser Woche mit Cache, Zahl der Regeln, Pflege. Speicher als Attrappe
 """
 
 import copy
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -374,3 +374,23 @@ def test_inhalt_gleich_leeres_optionales_feld_wie_fehlend():
     assert gesehen["masche"] is None
     assert inhalt_gleich(gesehen, alt)
     assert not inhalt_gleich({**gesehen, "masche": "Neid"}, alt)
+
+
+def test_auffrischen_aeltere_maschen_reihum_je_woche():
+    def andere(heute):
+        speicher = Speicher()
+        for i, masche in enumerate(["Befehlston", "Neid", "Schwarzmalen"]):
+            speicher.daten[(date(2026, 10, 5) + timedelta(days=7 * i), "einladen")] = {
+                **copy.deepcopy(STARTINHALT["einladen"]),
+                "masche": masche,
+                "masche_motiv": None,
+            }
+        vorwoche = montag(heute) - timedelta(days=7)
+        speicher.daten[(vorwoche, "antworten")] = _mit_masche(
+            "antworten", "Angst vor Kosten"
+        )
+        return _dienst(speicher, heute=heute).auffrischen()[0].andere_masche
+
+    gewaehlt = {andere(date(2026, 12, 9) + timedelta(days=7 * n)) for n in range(3)}
+    # Fest je Woche, aber reihum: in drei Wochen alle drei
+    assert gewaehlt == {"Befehlston", "Neid", "Schwarzmalen"}

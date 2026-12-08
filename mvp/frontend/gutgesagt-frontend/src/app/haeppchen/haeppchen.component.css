@@ -559,7 +559,7 @@ a.gross {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: -6px 0 14px;
+  margin: -2px 0 12px;
   font: 15px PTSans, sans-serif;
   color: var(--text);
 }

@@ -94,8 +94,9 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(text(el, '[data-testid="hilfe"]')).toBe(
       '🧭 Tipp: Achte darauf, welche Antwort zeigt, was man gewinnt. Versuch’s noch mal.',
     );
-    // In einer Live-Region, die schon da ist: die Hilfe wird angesagt
-    expect(el.querySelector('[data-testid="hilfe"]')?.closest('[role="status"]')).not.toBeNull();
+    // Fokus statt Live-Region (sonst zweimal angesagt): fokussierbar, ohne role="status"
+    expect(el.querySelector('[data-testid="hilfe"]')?.getAttribute('tabindex')).toBe('-1');
+    expect(el.querySelector('[data-testid="hilfe"]')?.closest('[role="status"]')).toBeNull();
     const probiert = el.querySelectorAll('[data-testid="kandidat"]')[nr('c')] as HTMLButtonElement;
     expect(probiert.disabled).toBeTrue();
     expect(probiert.textContent).toContain('schon probiert');
@@ -158,7 +159,10 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     starten();
     const masche = el.querySelector('[data-testid="masche"]') as HTMLElement;
     expect(text(el, '[data-testid="masche"]')).toBe('💸 Masche: Angst vor Kosten');
+    // Nach der Überschrift (Fokus), vor den Antworten
+    const kopf = el.querySelector('h1') as HTMLElement;
     const liste = el.querySelector('.kandidaten') as HTMLElement;
+    expect(kopf.compareDocumentPosition(masche) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(masche.compareDocumentPosition(liste) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -265,13 +269,53 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     klick('[data-testid="spaeter"]');
     expect(router.navigateByUrl).toHaveBeenCalled();
     expect(snack.open).toHaveBeenCalledWith('Gemerkt. Du machst genau da weiter, wo du warst.', 'OK', jasmine.any(Object));
-    expect(TestBed.inject(HaeppchenGeraet).spaeter(WOCHE)).toEqual({ woche: WOCHE, art: 'antworten', schritt: 'verstehen', tipp: 'a' });
+    expect(TestBed.inject(HaeppchenGeraet).spaeter(WOCHE)).toEqual({ woche: WOCHE, art: 'antworten', schritt: 'verstehen', tipp: 'a', erster: 'c' });
 
     fixture.destroy();
     fixture = TestBed.createComponent(HaeppchenComponent);
     el = fixture.nativeElement;
     fixture.detectChanges();
     expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe(`🤔Knapp daneben: ${zeichen('b')} wirkt besser`);
+  });
+
+  it('„Später“ nach Treffer im zweiten Versuch: nach dem Zurückkommen kein erster Treffer', () => {
+    starten();
+    spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    klick('[data-testid="kandidat"]', nr('c'));
+    klick('[data-testid="kandidat"]', nr('b'));
+    klick('[data-testid="spaeter"]');
+    fixture.destroy();
+    fixture = TestBed.createComponent(HaeppchenComponent);
+    el = fixture.nativeElement;
+    fixture.detectChanges();
+    expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe(`✅Genau: ${zeichen('b')} wirkt`);
+    expect(fixture.componentInstance.richtig()).toBeFalse();
+    expect(el.querySelectorAll('[data-testid="ergebnis"]')[nr('c')].textContent).toContain('1. Versuch');
+  });
+
+  it('„Später“ im zweiten Versuch: zurück mit Hilfe, die probierte Antwort bleibt gesperrt', () => {
+    starten();
+    spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    klick('[data-testid="kandidat"]', nr('c'));
+    klick('[data-testid="spaeter"]');
+    expect(TestBed.inject(HaeppchenGeraet).spaeter(WOCHE)).toEqual({ woche: WOCHE, art: 'antworten', schritt: 'waehlen', tipp: null, erster: 'c' });
+    fixture.destroy();
+    fixture = TestBed.createComponent(HaeppchenComponent);
+    el = fixture.nativeElement;
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="hilfe"]')).not.toBeNull();
+    expect((el.querySelectorAll('[data-testid="kandidat"]')[nr('c')] as HTMLButtonElement).disabled).toBeTrue();
+    klick('[data-testid="kandidat"]', nr('b'));
+    expect(fixture.componentInstance.richtig()).toBeFalse();
+  });
+
+  it('Überspringen im zweiten Versuch: neutral, kein Treffer, keine Versuchsmarke', () => {
+    starten();
+    klick('[data-testid="kandidat"]', nr('c'));
+    klick('[data-testid="ueberspringen"]');
+    expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe(`💡${zeichen('b')} wirkt am besten`);
+    expect(fixture.componentInstance.richtig()).toBeFalse();
+    expect(el.textContent).not.toContain('1. Versuch');
   });
 
   it('Art aus der Adresse', () => {
@@ -347,6 +391,17 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
       art = 'antworten';
       starten();
       expect(text(el, 'h1')).toBe('🔁 Erkennst du die Masche noch?');
+    });
+
+    it('entfällt bei gemerktem Stand nach „Später“, auch für eine andere Art', () => {
+      mitFrage({ [VORWOCHE]: ['antworten'] });
+      localStorage.setItem(
+        HAEPPCHEN_SCHLUESSEL,
+        JSON.stringify({ regeln: [], erledigt: { [VORWOCHE]: ['antworten'] }, spaeter: { woche: WOCHE, art: 'nachfragen', schritt: 'waehlen', tipp: null } }),
+      );
+      art = 'antworten';
+      starten();
+      expect(text(el, 'h1')).toBe('Was wirkt?');
     });
 
     it('überspringbar', () => {

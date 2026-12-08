@@ -89,26 +89,27 @@
                         <p class="blase" data-testid="aussage">„{{ h.inhalt.aussage }}“</p>
                     </div>
                 }
-                <!-- Masche benennen (UX-Recherche Nr. 2): eine Zeile mit Motiv über den Antworten -->
-                @if (h.inhalt.masche) {
-                    <p class="masche" data-testid="masche">
-                        <span class="motiv" aria-hidden="true">{{ maschenMotiv() }}</span>{{ ' ' }}<span class="masche-wort">{{ T.MASCHE }}</span> {{ h.inhalt.masche }}
-                    </p>
-                }
                 <div class="frage-kopf">
                     <h1 id="haeppchen-frage" #kopf tabindex="-1">{{ texte().frage }}</h1>
                     @if (texte().hinweis) {
                         <span class="kontext">{{ texte().hinweis }}</span>
                     }
                 </div>
-                <!-- Daneben (UX-Recherche Nr. 6): erst Hilfe ohne Urteil, dann der zweite Versuch -->
-                <div role="status" class="hilfe-platz">
-                    @if (zweiterVersuch()) {
-                        <p class="hilfe" data-testid="hilfe" tabindex="-1" #hilfeBox>
-                            <span aria-hidden="true">🧭</span>{{ ' ' }}<b>{{ T.HILFE_KOPF }}</b> {{ hilfe() }} {{ T.NOCH_EIN_VERSUCH }}
-                        </p>
-                    }
-                </div>
+                <!-- Masche benennen (UX-Recherche Nr. 2): eine Zeile mit Motiv über den Antworten,
+                     nach der Überschrift, damit sie nach dem Fokus auf die Überschrift gelesen wird -->
+                @if (h.inhalt.masche) {
+                    <p class="masche" data-testid="masche">
+                        <span class="motiv" aria-hidden="true">{{ maschenMotiv() }}</span>{{ ' ' }}<span class="masche-wort">{{ T.MASCHE }}</span> {{ h.inhalt.masche }}
+                    </p>
+                }
+                <!-- Daneben (UX-Recherche Nr. 6): erst Hilfe ohne Urteil, dann der zweite Versuch.
+                     Der Fokus geht auf die Hilfe (der Knopf ist dann gesperrt); ohne Live-Region,
+                     sonst läse ein Screenreader sie zweimal -->
+                @if (zweiterVersuch()) {
+                    <p class="hilfe" data-testid="hilfe" tabindex="-1" #hilfeBox>
+                        <span aria-hidden="true">🧭</span>{{ ' ' }}<b>{{ T.HILFE_KOPF }}</b> {{ hilfe() }} {{ T.NOCH_EIN_VERSUCH }}
+                    </p>
+                }
                 <ul class="kandidaten" aria-labelledby="haeppchen-frage">
                     <!-- Reihe fest je Woche und Art gemischt, Buchstabe nach der Stelle; kein 🔗,
                          es verriet die beste Antwort (UX-Rundgang 08.12.2026) -->

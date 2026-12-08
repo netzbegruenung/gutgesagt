@@ -199,13 +199,13 @@ export class HaeppchenComponent implements OnInit {
     this.art.set(art);
     if (spaeter && spaeter.art === art) {
       this.tipp.set(spaeter.tipp);
-      this.ersterTipp.set(spaeter.tipp);
+      this.ersterTipp.set(spaeter.erster ?? spaeter.tipp);
       this.bildschirm.set(spaeter.schritt);
     } else {
       this.tipp.set(null);
       this.ersterTipp.set(null);
       // Auch mit Art aus der Adresse: der Einstieg der Startseite setzt sie immer
-      const frage = this.auffrischenFrage(woche);
+      const frage = spaeter ? null : this.auffrischenFrage(woche);
       this.auffrischen.set(frage);
       this.auffrischenWahl.set(null);
       this.bildschirm.set(frage ? 'auffrischen' : 'waehlen');
@@ -295,7 +295,9 @@ export class HaeppchenComponent implements OnInit {
     const art = this.art();
     const schritt = this.bildschirm();
     if (woche && art && (schritt === 'waehlen' || schritt === 'verstehen')) {
-      this.geraet.spaeterMerken({ woche: woche.woche, art, schritt, tipp: schritt === 'waehlen' ? null : this.tipp() });
+      // Der erste Tipp daneben bleibt gemerkt: kein neuer erster Versuch, kein erster Treffer
+      const erster = this.ersterTipp() !== null && this.ersterTipp() !== this.beste() ? this.ersterTipp() : null;
+      this.geraet.spaeterMerken({ woche: woche.woche, art, schritt, tipp: schritt === 'waehlen' ? null : this.tipp(), erster });
       this.snackBar.open(T.SPAETER_GEMERKT, 'OK', { duration: 6000 });
     }
     this.router.navigateByUrl(ROUTES.HOME);
