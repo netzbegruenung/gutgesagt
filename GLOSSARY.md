@@ -381,7 +381,7 @@ Das Wort hinter `?k=` in einem Link oder QR-Code, mit dem jemand Gut gesagt öff
 _Avoid_: Kampagnen-ID, UTM, Tracking-Parameter (es folgt keiner Person)
 
 **Ankunft**:
-Ein Öffnen der App mit einem Kampagnenwort der Positivliste: einmal je geöffneter Seite +1 auf die Zahl dieses Worts und UTC-Tags (`ankuenfte_je_tag`). Ohne Kennung, Konto, Adresse und Beitrag; nichts verknüpft eine Ankunft mit einer Person oder einem Beitrag (vorläufige Jura-Einschätzung 26.11.2026, Jura-Akte 08.12.2026). Ankünfte sind keine Menschen: Wer neu lädt oder den Link weitergibt, zählt erneut, und wer will, kann die Zahl aufblähen; sie sind nur Richtwerte. Admins sehen die Zahlen der letzten 30 Tage in der Übersicht; nach zwölf Monaten werden sie gelöscht. Schalter `k_ankuenfte`.
+Ein Öffnen der App mit einem Kampagnenwort der Positivliste: einmal je geöffneter Seite +1 auf die Zahl dieses Worts und UTC-Tags (`ankuenfte_je_tag`). Ohne Kennung, Konto, Adresse und Beitrag; nichts verknüpft eine Ankunft mit einer Person oder einem Beitrag (vorläufige Jura-Einschätzung 26.11.2026, Jura-Akte 08.12.2026). Ankünfte sind keine Menschen: Wer den Link weitergibt oder ihn erneut öffnet, zählt erneut (Neuladen nicht: Die App nimmt `?k=` nach dem Lesen aus der Adresse), und wer will, kann die Zahl aufblähen; sie sind nur Richtwerte. Admins sehen die Zahlen der letzten 30 Tage in der Übersicht; nach zwölf Monaten werden sie gelöscht. Schalter `k_ankuenfte`.
 _Avoid_: Besucher, Besuch, Conversion (es zählt keine Person)
 
 **Wirkungs-Echo**:

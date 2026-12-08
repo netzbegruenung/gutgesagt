@@ -1428,6 +1428,11 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     'dieses Worts an diesem Tag, ohne Kennung, ohne Adresse und ohne Bezug zu dir oder dazu, was du danach tust. ' +
     'So sehen wir, welche Wege zu Gut gesagt führen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen wir nach ' +
     'zwölf Monaten.';
+  // Wörtlich von Jura 08.12.2026 (Kurzadresse der Sticker-QRs), erste Fassung
+  const KURZADRESSE =
+    'QR-Codes auf unseren Stickern führen über die Kurzadresse gutgesagt.net, die nur auf diese Seite ' +
+    'weiterleitet. Dabei verarbeitet der Server dieser Adresse kurz deine IP-Adresse und deinen Browsertyp, ' +
+    'um die Weiterleitung auszuliefern; gespeichert wird dort nichts.';
   const BESTANDSZAHL =
     'Wie viele Antworten es gibt und wie viele in den letzten sieben Tagen dazukamen, berechnen wir beim ' +
     'Aufruf aus den öffentlichen Beiträgen; dafür speichern wir nichts.';
@@ -1769,13 +1774,15 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(abschnittIn(seiteMit('k_gruss'), 'Messung der Nutzung')).toContain(KAMPAGNENWORT);
   });
 
-  it('k_ankuenfte: der Satz der Jura-Akte 08.12. wörtlich, nach dem Begrüßungssatz', () => {
+  it('k_ankuenfte: der Satz der Jura-Akte 08.12. wörtlich, nach dem Begrüßungssatz, dann die Kurzadresse', () => {
     const text = abschnittIn(seiteMit('k_gruss', 'k_ankuenfte'), 'Messung der Nutzung');
-    expect(text).toContain(`${KAMPAGNENWORT} ${ANKUENFTE}`);
+    expect(text).toContain(`${KAMPAGNENWORT} ${ANKUENFTE} ${KURZADRESSE}`);
   });
 
-  it('k_ankuenfte aus: kein Satz zum Zählen, auch mit Begrüßung', () => {
-    expect(normalisiert(seiteMit('k_begruessung', 'k_gruss').textContent)).not.toContain(ANKUENFTE.slice(0, 40));
+  it('k_ankuenfte aus: kein Satz zum Zählen und keiner zur Kurzadresse, auch mit Begrüßung', () => {
+    const ganz = normalisiert(seiteMit('k_begruessung', 'k_gruss').textContent);
+    expect(ganz).not.toContain(ANKUENFTE.slice(0, 40));
+    expect(ganz).not.toContain(KURZADRESSE.slice(0, 40));
   });
 
   it('Protokolldateien nennen die aufgerufene Adresse (Jura-Akte 08.12., Bedingung c)', () => {

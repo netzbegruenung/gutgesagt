@@ -813,7 +813,10 @@ bound default `false`; like every switch they also need the admin value.
   (`FunktionenService.liste`); the browser compares the word itself, so the word never goes to the
   server for the greeting. Once per page load: closing it or leaving the start page ends it until
   the app is opened again via the link; nothing in browser storage. The list is separate from
-  `SEMANTIC_SEARCH_K_WOERTER`, so groups (`g1`) or `sticker`/`bdk` are not greeted twice.
+  `SEMANTIC_SEARCH_K_WOERTER`, so groups (`g1`) or `sticker`/`bdk` are not greeted twice. To also
+  count a greeted word, put it into `SEMANTIC_SEARCH_K_WOERTER` as well; setting that variable
+  replaces the default, so repeat the old words. Prefix entries (`m3-*`) only work for the
+  greeting; counting needs every word spelled out.
 - `k_ankuenfte`: once per page load `POST /api/v1/ankunft` with `{"k": "<word>"}` in the body
   (unknown fields 422), only when `/api/v1/funktionen` reports the switch on; an unknown state
   (older server, failed request) sends nothing, so a mixed rollout cannot produce 401/404. The service counts only words of `SEMANTIC_SEARCH_K_WOERTER` (default
@@ -824,7 +827,9 @@ bound default `false`; like every switch they also need the admin value.
   (`nginx.protokoll.conf`), like `/api/v1/ereignis`. The upstream web server outside this
   repository may still log the page request `GET /?k=<word>` with address and time; the privacy policy
   covers this in „Protokolldateien“ („die aufgerufene Adresse“, Jura file 08.12.2026, J4 c). Counts are
-  indicative only: reloads count again and anyone can inflate them within the throttle. Admins see the last 30 days under
+  indicative only: opening the link again counts again (a reload does not: after reading,
+  `KampagnenwortService.ausAdresseNehmen` drops `k` from the address with `replaceUrl`, so it also
+  never travels in the return URL of a sign-in) and anyone can inflate them within the throttle. Admins see the last 30 days under
   Admin → Übersicht (`GET /api/v1/ankuenfte`, `{"aktiv": false, "tage": []}` while off);
   rows are deleted 365 days after their day (`docs/LOESCHKONZEPT.md`).
 

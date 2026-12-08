@@ -368,7 +368,7 @@ class Settings(BaseSettings):
         return frozenset(
             w
             for w in (e.strip().lower() for e in self.k_gruss_woerter.split(","))
-            if re.fullmatch(r"[a-z0-9-]{1,20}\*?", w)
+            if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,19}\*?", w)
         )
 
     # Saison und Gemeinschaftsziel (#782, domain/saisons.py): Den Balken sehen alle erst,

@@ -511,6 +511,28 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   aus. Höchstens ein Danke je Person, Beitrag und Tag; eigene Beiträge und Startkonten zählen
   nicht; Rate-Limit; keine Punkte für Danke.
 
+### T20 Ankünfte je Kampagnenwort (gebaut, ausgeschaltet)
+
+- **Zweck:** sehen, welche Wege zu Gut gesagt führen, etwa welches Sticker-Motiv (`?k=m1`) wie
+  oft geöffnet wird (Sticker-Aktion München, Dezember 2026).
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f (DSE „Messung der Nutzung“, Satz der Jura-Akte
+  08.12.2026, J4). § 25 TDDDG: Restrisiko gegen die Linie des EDPB (Leitlinien 2/2023), von
+  Sebastian am 08.12.2026 entschieden („Ja“).
+- **Betroffene:** alle, die die App über einen Link oder QR-Code mit einem Kampagnenwort der
+  Positivliste öffnen.
+- **Daten:** je Wort und UTC-Tag eine Zahl (`ankuenfte_je_tag`); keine Kennung, kein Konto,
+  keine Adresse, kein Beitrag. Das Wort nennt nur Motiv, Ort-Typ, Stadtteil oder Welle, nie
+  einen Menschen. Die App nimmt `?k=` nach dem Lesen aus der Adresse, damit es nicht im
+  Rückkehrziel einer Anmeldung zum Server geht. Der Gruß zur Sticker-Aktion (`k_gruss`) und die
+  Begrüßung (`k_begruessung`) zeigen nur an und speichern nichts. Die Kurzadresse der Sticker
+  (gutgesagt.net) leitet nur weiter und speichert nichts (DSE, Jura 08.12.2026).
+- **Empfänger:** Admins (Übersicht, letzte 30 Tage).
+- **Fristen:** LK „Fristen“: zwölf Monate ab dem Tag; Zugriffsprotokoll des vorgelagerten
+  Webservers 14 Tage (T10).
+- **TOM:** Schalter `k_ankuenfte`, Obergrenze Standard aus; Positivliste
+  `SEMANTIC_SEARCH_K_WOERTER`, Jura sieht sie vor dem Einschalten; Drosselung nur im
+  Arbeitsspeicher; der Frontend-nginx schreibt für `POST /api/v1/ankunft` keine Zeile.
+
 ## Offen
 
 Gesammelt in DSFA 8.6: AV-Vertrag (F1), SMTP-Server (F2), Verschlüsselung der Sicherungen (F3),
