@@ -244,6 +244,10 @@ export class RouteConfigService {
       };
     }
 
+    // Die Aussageseite (Schalter detail_netz): /aussage/:id
+    if (route.startsWith(`${ROUTES.AUSSAGE}/`)) {
+      return { ...defaultConfig, pageTitle: PAGE_TITLES.AUSSAGE };
+    }
     // Die eigene Adresse eines Beitrags (#300): /beitrag/:id
     if (route.startsWith(`${ROUTES.BEITRAG}/`)) {
       return { ...defaultConfig, pageTitle: PAGE_TITLES.BEITRAG };

@@ -15,6 +15,10 @@ import { BeitragKontextComponent } from './beitrag-kontext.component';
 import { BeitragKetteComponent } from './beitrag-kette.component';
 import { LoggingService } from '../services/logging.service';
 import { ROUTES } from '../shared/constants/app.constants';
+import { MerkmaleComponent } from '../netz/merkmale.component';
+import { Merkmal, beitragMerkmale } from '../netz/merkmale';
+import { NachbarnService, NetzNachbar } from '../netz/netz';
+import { NetzComponent, NetzZentrum } from '../netz/netz.component';
 
 type Zustand = 'laedt' | 'da' | 'nichtDa' | 'stoerung';
 
@@ -56,23 +60,39 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
     BeitragskarteComponent,
     BeitragKontextComponent,
     BeitragKetteComponent,
+    MerkmaleComponent,
+    NetzComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="beitrag-ansicht inhalt-spalte">
+    <!-- Mit Merkmalen (Schalter detail_netz) am Desktop zweispaltig (Sebastian 08.12.): links die
+         Karte, rechts Analyse und Metainfos, darunter das Netz vollbreit; ohne Schalter unveraendert -->
+    <div class="beitrag-ansicht inhalt-spalte" [class.zweispaltig]="karte && nachbarn">
       <div *ngIf="zustand === 'laedt'" class="laedt">
         <mat-spinner diameter="32"></mat-spinner>
       </div>
 
+      <!-- Links Aussage, Karte und Kette, rechts Merkmale und weitere Antworten: am Desktop mit
+           Schalter zwei Spalten, sonst ohne eigene Box (display: contents), also wie bisher -->
+      <div class="links">
       <!-- Die Aussage ueber der Karte, als Link zur Suche; die Karte nennt sie darum nicht noch einmal -->
       <app-beitrag-kontext *ngIf="karte" nur="aussage" [aussage]="kontext.aussage"></app-beitrag-kontext>
       <app-beitragskarte *ngIf="karte as karte" [daten]="karte" variante="voll" [antwortAufZeigen]="false"
                          [ansichtVerlinkt]="false" [teilbar]="true"></app-beitragskarte>
       <!-- Aus dem Fangkorb: wer gefunden, auf den Punkt gebracht und ausformuliert hat (nur angemeldet) -->
       <app-beitrag-kette *ngIf="karte as karte" [beitragId]="karte.id"
-                         [autorEigen]="karte.eigen" [autorName]="karte.autorName"></app-beitrag-kette>
+                         [autorEigen]="karte.eigen" [autorName]="karte.autorName"
+                         (ausFangkorb)="fangkorbGemeldet($event)"></app-beitrag-kette>
+      </div>
+      <div class="rechts">
+      <!-- Schalter detail_netz: Merkmale und Netz; ohne Antwort des Endpunkts nichts davon -->
+      <app-merkmale *ngIf="karte && nachbarn" class="merkmale" [merkmale]="merkmale" titel="Was diesen Beitrag ausmacht"
+                    [legende]="true"></app-merkmale>
       <app-beitrag-kontext *ngIf="karte" nur="weitere" [aussage]="kontext.aussage"
                            [weitere]="kontext.weitere"></app-beitrag-kontext>
+      </div>
+      <app-netz *ngIf="karte && nachbarn?.length && zentrum" class="netz" [zentrum]="zentrum" [nachbarn]="nachbarn ?? []"
+                (zumKopf)="zumAnfang()"></app-netz>
 
       <ng-container *ngIf="zustand === 'nichtDa' || zustand === 'stoerung'">
         <p class="hinweis" role="status">{{ zustand === 'nichtDa' ? nichtVerfuegbar : nichtAnzeigbar }}</p>
@@ -82,6 +102,11 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
   `,
   styles: [
     `
+      .links,
+      .rechts {
+        display: contents;
+      }
+
       .beitrag-ansicht {
         display: flex;
         flex-direction: column;
@@ -103,6 +128,31 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
         width: 100%;
       }
 
+      @media (min-width: 1024px) {
+        .beitrag-ansicht.zweispaltig {
+          --inhalt-breite: 1040px;
+          display: grid;
+          grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+          column-gap: 40px;
+          row-gap: 24px;
+          align-items: start;
+        }
+        .zweispaltig > .links,
+        .zweispaltig > .rechts {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          min-width: 0;
+        }
+        .zweispaltig > .netz { grid-column: 1 / -1; width: 100%; }
+      }
+
+      /* Das Netz braucht Platz: breiter als die Spalte der Karte, soweit der Bildschirm reicht */
+      .netz {
+        width: min(720px, calc(100vw - 2 * var(--page-margin-mobile, 16px)));
+        align-self: center;
+      }
+
       .laedt {
         padding: 24px 0;
       }
@@ -119,6 +169,11 @@ export class BeitragAnsichtComponent implements OnInit {
   zustand: Zustand = 'laedt';
   karte: KartenDaten | null = null;
   kontext: Kontext = OHNE_KONTEXT;
+  /** Schalter detail_netz: die Nachbarn; null = aus oder (noch) nicht da. */
+  nachbarn: NetzNachbar[] | null = null;
+  zentrum: NetzZentrum | null = null;
+  merkmale: Merkmal[] = [];
+  private ausFangkorb = false;
 
   readonly nichtVerfuegbar = NICHT_VERFUEGBAR;
   readonly nichtAnzeigbar = NICHT_ANZEIGBAR;
@@ -127,6 +182,7 @@ export class BeitragAnsichtComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private contentService: ContentService,
+    private nachbarnService: NachbarnService,
     private logger: LoggingService,
     private cdr: ChangeDetectorRef,
     private destroyRef: DestroyRef,
@@ -139,6 +195,8 @@ export class BeitragAnsichtComponent implements OnInit {
         tap((id) => {
           this.zustand = 'laedt';
           this.karte = null;
+          this.nachbarn = null;
+          this.ausFangkorb = false;
           this.cdr.markForCheck();
         }),
         switchMap((id) => this.laden(id)),
@@ -148,6 +206,42 @@ export class BeitragAnsichtComponent implements OnInit {
         this.zustand = zustand;
         this.karte = karte;
         this.kontext = kontext;
+        this.merkmaleSetzen();
+        this.cdr.markForCheck();
+        this.nachbarnLaden(karte);
+      });
+  }
+
+  fangkorbGemeldet(ja: boolean): void {
+    this.ausFangkorb = ja;
+    this.merkmaleSetzen();
+    this.cdr.markForCheck();
+  }
+
+  zumAnfang(): void {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0 });
+    }
+  }
+
+  private merkmaleSetzen(): void {
+    this.merkmale = this.karte ? beitragMerkmale(this.karte, this.ausFangkorb) : [];
+  }
+
+  private nachbarnLaden(karte: KartenDaten | null): void {
+    if (!karte) {
+      return;
+    }
+    this.nachbarnService
+      .beitrag(karte.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((nachbarn) => {
+        // Die Seite hat inzwischen einen anderen Beitrag geladen
+        if (this.karte?.id !== karte.id) {
+          return;
+        }
+        this.nachbarn = nachbarn;
+        this.zentrum = nachbarn ? { id: karte.id, art: karte.typ ?? 'commentary', text: karte.titel ?? karte.text ?? '' } : null;
         this.cdr.markForCheck();
       });
   }

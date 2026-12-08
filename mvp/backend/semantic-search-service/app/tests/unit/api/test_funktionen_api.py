@@ -37,6 +37,8 @@ GEMELDET = {
     "team_stand",
     "satz_feed",
     "haeppchen",
+    "detail_netz",
+    "detail_netz_gesucht",
     "haeppchen_punkte",
     "gepostet_ohne_konto",
     "null_treffer_anzahl",

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, Input, OnChanges, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, Input, OnChanges, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, combineLatest, of } from 'rxjs';
@@ -89,6 +89,8 @@ export class BeitragKetteComponent implements OnInit, OnChanges {
   @Input({ required: true }) beitragId!: string;
   @Input() autorEigen: boolean | null | undefined = null;
   @Input() autorName: string | null | undefined = null;
+  /** Ob es eine Kette gibt: fuer das Merkmal "aus dem Fangkorb" (Netz), ohne Namen. */
+  @Output() ausFangkorb = new EventEmitter<boolean>();
 
   zeilen: FundZeile[] | null = null;
   readonly ansage = ketteAnsage;
@@ -122,6 +124,7 @@ export class BeitragKetteComponent implements OnInit, OnChanges {
       )
       .subscribe((zeilen) => {
         this.zeilen = zeilen;
+        this.ausFangkorb.emit(!!zeilen);
         this.cdr.markForCheck();
       });
   }

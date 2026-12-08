@@ -1,0 +1,118 @@
+<section class="netz" aria-labelledby="netz-titel">
+  <div class="netz-kopf">
+    <h2 id="netz-titel" class="netz-titel">Verbunden</h2>
+    <button type="button" class="ansicht" [attr.aria-pressed]="liste" (click)="ansichtWechseln()">
+      <span aria-hidden="true">{{ liste ? '🕸️' : '☰' }}</span> {{ liste ? 'Als Netz anzeigen' : 'Als Liste anzeigen' }}
+    </button>
+  </div>
+
+  <!-- Der Weg bisher, nur in diesem Tab -->
+  <nav *ngIf="bisher.length > 1" class="pfad" aria-label="Dein Weg durch das Netz">
+    <ol>
+      <li *ngFor="let e of bisher; let letzte = last; trackBy: nachId">
+        <span *ngIf="letzte; else link" class="pfad-jetzt" aria-current="location">
+          <span aria-hidden="true">{{ artZeichen(e.art) }}</span> {{ e.text }}
+        </span>
+        <ng-template #link>
+          <a class="pfad-link" [routerLink]="wegZu(e)" (click)="imNetzWeiter()"><span aria-hidden="true">{{ artZeichen(e.art) }}</span> {{ e.text }}</a>
+        </ng-template>
+      </li>
+    </ol>
+  </nav>
+
+  <details class="filter" [open]="filterOffen" (toggle)="filterOffen = $any($event.target).open">
+    <summary>Verbindungen filtern ({{ anFilter }} von {{ arten.length }} an)</summary>
+    <div class="legende" role="group" aria-label="Arten der Verbindung">
+      <button *ngFor="let art of arten" type="button" class="leg" [ngClass]="'ka-' + art"
+              [attr.aria-pressed]="!aus.has(art)" [disabled]="!anzahl(art)" (click)="umschalten(art)">
+        <svg width="34" height="12" aria-hidden="true">
+          <path class="k-linie" [class.k-doppel-aussen]="art === 'variante'" d="M1,6 L33,6" />
+          <path *ngIf="art === 'variante'" class="k-doppel-innen" d="M1,6 L33,6" />
+        </svg>
+        <span aria-hidden="true">{{ kante[art].zeichen }}</span> {{ kante[art].name }}
+        <span class="leg-zahl">({{ anzahl(art) }})</span>
+        <span class="leg-haken" aria-hidden="true">{{ aus.has(art) ? '' : '✓' }}</span>
+      </button>
+    </div>
+  </details>
+
+  <div #buehne class="buehne" [hidden]="liste">
+    <svg class="graf" [attr.viewBox]="'0 0 ' + breite + ' ' + hoehe" [attr.width]="breite" [attr.height]="hoehe"
+         role="group" aria-label="Netz der Verbindungen. Pfeiltasten wandern, Enter öffnet.">
+      <defs>
+        <radialGradient id="netz-glanz" cx="50%" cy="50%" r="60%">
+          <stop offset="0%" class="glanz-stop" stop-opacity=".4" />
+          <stop offset="100%" class="glanz-stop" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+      <circle *ngIf="knoten[0] as mitte" class="hof" r="120" [attr.cx]="mitte.lage.x" [attr.cy]="mitte.lage.y"
+              fill="url(#netz-glanz)" />
+
+      <g class="kanten" aria-hidden="true" [class.sichtbar]="bereit && !wandert">
+        <g *ngFor="let k of kanten; trackBy: nachId" class="kante" [ngClass]="'ka-' + k.art">
+          <path class="k-linie" [class.k-doppel-aussen]="k.art === 'variante'" [attr.d]="k.d" />
+          <path *ngIf="k.art === 'variante'" class="k-doppel-innen" [attr.d]="k.d" />
+          <g class="k-chip" [attr.transform]="'translate(' + k.chip.x + ',' + k.chip.y + ')'">
+            <circle r="11" />
+            <image *ngIf="k.motiv; else zeichen" [attr.href]="k.motiv" x="-8" y="-8" width="16" height="16" />
+            <ng-template #zeichen><text text-anchor="middle" y="5">{{ kante[k.art].zeichen }}</text></ng-template>
+          </g>
+        </g>
+      </g>
+
+      <g class="knoten-ebene">
+        <g *ngFor="let k of knoten; trackBy: nachId" class="knoten" role="link" [attr.tabindex]="tabStopp(k)"
+           [attr.data-knoten]="k.id" [attr.aria-label]="k.ansage"
+           [class.k-aussage]="k.art === 'aussage'" [class.k-beitrag]="k.art !== 'aussage'"
+           [class.ist-zentrum]="k.zentrum" [class.wandert]="wandert === k.id"
+           [class.blass]="!!wandert && wandert !== k.id && !k.zentrum"
+           [class.unsichtbar]="!bereit && !k.zentrum"
+           [style.transform]="stelle(k)"
+           (click)="aktivieren(k)" (keydown)="taste($event, k)"
+           (mouseenter)="zeigen(k)" (focus)="zeigen(k); fokusKnoten = k.id" (mouseleave)="zeigen(null)" (blur)="zeigen(null)">
+          <circle class="k-ring" r="36" />
+          <ng-container *ngIf="k.art === 'aussage'; else beitrag">
+            <path class="k-flaeche" d="M0,-26 a26,26 0 1,1 -15,47.3 l-12,5 l4,-12.5 A26,26 0 0,1 0,-26 z" />
+            <image *ngIf="k.motiv; else aussageZeichen" [attr.href]="k.motiv" x="-14" y="-14" width="28" height="28" />
+            <ng-template #aussageZeichen><text class="k-em" text-anchor="middle" y="8">💭</text></ng-template>
+          </ng-container>
+          <ng-template #beitrag>
+            <rect class="k-flaeche" x="-24" y="-24" width="48" height="48" rx="14" />
+            <text class="k-em" text-anchor="middle" y="8">{{ artZeichen(k.art) }}</text>
+          </ng-template>
+          <rect class="k-pille" rx="8" [attr.x]="k.pille.x" [attr.y]="k.pille.y" [attr.width]="k.pille.w"
+                [attr.height]="k.pille.h" />
+          <text class="k-label" text-anchor="middle">
+            <tspan *ngFor="let z of k.zeilen; let i = index" x="0" [attr.y]="k.pille.y + 13 + i * 15">{{ z }}</tspan>
+          </text>
+        </g>
+      </g>
+    </svg>
+    <p class="vorschau" aria-hidden="true">{{ vorschau }}</p>
+    <button *ngIf="weitere > 0" type="button" class="weitere" (click)="zurListe()">
+      +{{ weitere }} weitere Verbindungen in der Liste ansehen
+    </button>
+  </div>
+
+  <div class="liste" [hidden]="!liste">
+    <p *ngIf="!gruppen.length" class="leer">Keine Verbindungen sichtbar. Blende oben Arten ein.</p>
+    <ng-container *ngFor="let g of gruppen">
+      <h3 class="l-titel" [ngClass]="'ka-' + g.art">
+        <span class="l-zeichen" aria-hidden="true">{{ kante[g.art].zeichen }}</span> {{ kante[g.art].name }}
+        <span class="l-zahl">({{ g.nachbarn.length }})</span>
+      </h3>
+      <ul>
+        <li *ngFor="let n of g.nachbarn; trackBy: nachId">
+          <a class="l-zeile" [routerLink]="wegZu(n)" (click)="imNetzWeiter()">
+            <span class="l-typ" aria-hidden="true">{{ artZeichen(n.art) }}</span>
+            <span class="l-text">
+              <span class="cdk-visually-hidden">{{ artName(n.art) }}: </span>{{ n.text }}
+              <small>{{ kantenSatz(n, zentrumIstAussage) }}</small>
+            </span>
+            <span class="l-pfeil" aria-hidden="true">→</span>
+          </a>
+        </li>
+      </ul>
+    </ng-container>
+  </div>
+</section>

@@ -398,6 +398,42 @@ EINZEL_SCHALTER = (
         oeffentlich=True,
     ),
     Schalterart(
+        name="detail_netz",
+        # Keine Rechtsfrage: zeigt nur, was oeffentlich schon an anderer Stelle steht
+        # (Antworten, Varianten, aehnliche Aussagen, Themen), und speichert nichts.
+        rechtlich_freigegeben=True,
+        feld="detail_netz_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_DETAIL_NETZ_AKTIV",
+        erklaerung=(
+            "Netz und Merkmale: eine eigene Seite je Aussage (/aussage/…) mit der besten "
+            "Antwort, und auf ihr wie auf der Beitragsseite das Netz der verbundenen "
+            "Aussagen und Antworten (Antwort, Variante, ähnlich, gleiches Thema) mit "
+            "Merkmalen wie Thema, Stil, Länge, Herkünfte und Güte."
+        ),
+        einschalt_hinweis=(
+            "Vor dem Einschalten: Bilder im PR ansehen; die Zahl „gesucht“ hängt am "
+            "eigenen Schalter detail_netz_gesucht. Jura 08.12.: Das Merkmal „aus dem "
+            "Fangkorb“ ist nur als Ja/Nein frei; mehr (Einwurf-Text, Zeitpunkt, Kette) "
+            "vorher zu Jura"
+        ),
+        # Die Seiten fragen den Endpunkt nur, wenn der Schalter nicht sicher aus ist
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="detail_netz_gesucht",
+        feld="detail_netz_gesucht_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_DETAIL_NETZ_GESUCHT_AKTIV",
+        erklaerung=(
+            "Auf der Aussageseite das Merkmal „rund N-mal ohne Antwort gesucht“ (Suchen "
+            "ohne Treffer der letzten vier Wochen, ab drei, ab zehn gerundet); wirkt nur "
+            "mit detail_netz. Die Datenschutzerklärung nennt dann die Seite der Aussage."
+        ),
+        # Jura 08.12.2026: frei mit wahrer Beschriftung und dem DSE-Halbsatz
+        rechtlich_freigegeben=True,
+        # Die Datenschutzerklärung fragt ihn für ihren Halbsatz
+        oeffentlich=True,
+    ),
+    Schalterart(
         name="haeppchen_punkte",
         feld="haeppchen_punkte_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_HAEPPCHEN_PUNKTE_AKTIV",
@@ -643,6 +679,8 @@ VORAUSSETZUNG: Dict[str, str] = {
     "team_stand": "teams",
     # Ohne Danke-Knopf (Paket Wirkungs-Echo) kein Danke ohne Konto
     "danke_ohne_konto": "wirkungs_echo",
+    # Die Zahl steht nur auf der Aussageseite, die es nur mit dem Netz gibt
+    "detail_netz_gesucht": "detail_netz",
     # Punkte nur zur Uebung selbst
     "haeppchen_punkte": "haeppchen",
 }

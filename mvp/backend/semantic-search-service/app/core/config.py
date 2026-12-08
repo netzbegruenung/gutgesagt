@@ -319,6 +319,12 @@ class Settings(BaseSettings):
     # Kontern-Haeppchen der Woche (services/haeppchen_service.py): Uebung in drei
     # Schritten, Inhalt je Woche und Art vom Admin; Tipp und Fortschritt nur im Browser.
     haeppchen_aktiv: bool = False
+    # Netz auf Aussage- und Beitragsseite (services/nachbarn_service.py): Nachbarn aus
+    # vorhandenen Verknuepfungen und Merkmale; nichts wird erhoben oder gespeichert.
+    detail_netz_aktiv: bool = False
+    # Merkmal "rund N-mal ohne Antwort gesucht" auf der Aussageseite; wirkt nur mit detail_netz
+    # und dem Not-Aus null_treffer_anzahl.
+    detail_netz_gesucht_aktiv: bool = False
     haeppchen_punkte_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):

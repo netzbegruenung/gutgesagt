@@ -76,8 +76,8 @@ def test_liste_ohne_eintrag_aus(werte):
     assert stand["merkliste"]["wartet_auf_recht"] is True
     # Nur noch Pakete und Einzelschalter (Schalter-Umbau 27.11., team_live seit 28.11.,
     # sortierrunde seit 01.12., gegenlesen_ton seit #897, haeppchen, satz_feed seit 08.12.,
-    # haeppchen_punkte, team_stand)
-    assert len(stand) == 18
+    # haeppchen_punkte, team_stand, detail_netz und detail_netz_gesucht)
+    assert len(stand) == 20
     assert "punkte" not in stand and "sharepic" not in stand
 
 

@@ -52,7 +52,8 @@ export class PublicEndpoints {
     '/api/v1/einladungen/pruefen',   // Einladung oeffnen, noch ohne Konto (#429)
     '/api/v1/einladungen/einloesen',
     '/api/v1/varianten/',            // "N Varianten" auch fuer Besucher (#356)
-    '/api/v1/statement/aehnliche'    // "Nicht dabei?" auch fuer Besucher (#642)
+    '/api/v1/statement/aehnliche',   // "Nicht dabei?" auch fuer Besucher (#642)
+    '/api/v1/nachbarn/'              // Netz auf Aussage- und Beitragsseite (detail_netz)
   ];
 
   /**

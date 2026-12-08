@@ -1,0 +1,140 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+
+import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
+import { BeitragskarteStubComponent } from '../beitragskarte/beitragskarte.stub';
+import { BeitragAnsicht, ContentService } from '../services/content.service';
+import { LoggingService } from '../services/logging.service';
+import { ANTWORT_VERWENDEN, AussageAnsichtComponent } from './aussage-ansicht.component';
+import { AussageNetz, NachbarnService } from './netz';
+
+describe('AussageAnsichtComponent', () => {
+  let fixture: ComponentFixture<AussageAnsichtComponent>;
+  let contentService: jasmine.SpyObj<ContentService>;
+  let nachbarn: jasmine.SpyObj<NachbarnService>;
+  let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+
+  function netz(felder: Partial<AussageNetz> = {}): AussageNetz {
+    return {
+      aussage: {
+        id: 'a-1',
+        text: 'Alle Windräder sind laut',
+        themen: [{ schluessel: 'energie', name: 'Energie', motiv: 'themen/energie.svg' }],
+      },
+      antworten: [
+        { id: 'k-1', content_type: 'commentary', titel: 'Moderne Anlagen sind leise', nutzung: 9 },
+        { id: 'k-2', content_type: 'generic_text', titel: 'Messwerte im Vergleich', nutzung: 2 },
+      ],
+      nachbarn: [{ id: 'k-1', art: 'commentary', text: 'Moderne Anlagen sind leise', kante: 'antwort' }],
+      gesucht: null,
+      mehr_antworten: false,
+      ...felder,
+    };
+  }
+
+  async function oeffnen(antwort: Observable<AussageNetz | null>): Promise<void> {
+    nachbarn = jasmine.createSpyObj('NachbarnService', ['aussage']);
+    nachbarn.aussage.and.returnValue(antwort);
+    contentService = jasmine.createSpyObj('ContentService', ['beitragLaden']);
+    contentService.beitragLaden.and.returnValue(
+      of({
+        id: 'k-1',
+        content_type: 'commentary',
+        title: 'Moderne Anlagen sind leise',
+        text: 'Text',
+        created: '2026-11-01T12:00:00Z',
+        references: [],
+      } as unknown as BeitragAnsicht),
+    );
+    params = new BehaviorSubject(convertToParamMap({ id: 'a-1' }));
+
+    await TestBed.configureTestingModule({
+      imports: [AussageAnsichtComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { paramMap: params.asObservable() } },
+        { provide: NachbarnService, useValue: nachbarn },
+        { provide: ContentService, useValue: contentService },
+        { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['warn', 'error']) },
+      ],
+    })
+      .overrideComponent(AussageAnsichtComponent, {
+        remove: { imports: [BeitragskarteComponent] },
+        add: { imports: [BeitragskarteStubComponent] },
+      })
+      .compileComponents();
+
+    fixture = TestBed.createComponent(AussageAnsichtComponent);
+    fixture.detectChanges();
+  }
+
+  function text(): string {
+    return (fixture.nativeElement as HTMLElement).textContent ?? '';
+  }
+
+  function karte(): BeitragskarteStubComponent | null {
+    return fixture.debugElement.query((d) => d.componentInstance instanceof BeitragskarteStubComponent)?.componentInstance ?? null;
+  }
+
+  it('zeigt die Aussage als Ueberschrift mit Merkmalen', async () => {
+    await oeffnen(of(netz()));
+
+    const h1 = (fixture.nativeElement as HTMLElement).querySelector('h1');
+    expect(h1?.textContent).toContain('Alle Windräder sind laut');
+    expect(text()).toContain('Energie');
+    expect(text()).toContain('pauschal');
+    expect(text()).toContain('2 Antworten');
+  });
+
+  it('laedt die beste Antwort als Karte mit "Antwort verwenden"', async () => {
+    await oeffnen(of(netz()));
+
+    expect(contentService.beitragLaden).toHaveBeenCalledWith('k-1');
+    expect(karte()?.kopierWort).toBe(ANTWORT_VERWENDEN);
+    expect(text()).toContain('Die beste Antwort');
+  });
+
+  it('haelt oben die Lesereihenfolge: Aussage, Merkmale, beste Antwort, deren Merkmale, weitere', async () => {
+    await oeffnen(of(netz()));
+
+    const oben = (fixture.nativeElement as HTMLElement).querySelector('.oben')!;
+    const reihe = Array.from(oben.children).map((e) => e.classList[0] ?? e.tagName.toLowerCase());
+    expect(reihe).toEqual(['kopf', 'merkmale-aussage', 'beste', 'merkmale-beste', 'weitere']);
+    // Das Netz steht danach ueber die volle Breite, nicht in den Spalten
+    expect(oben.querySelector('app-netz')).toBeNull();
+  });
+
+  it('listet die weiteren Antworten als Links', async () => {
+    await oeffnen(of(netz()));
+
+    const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('.weitere a'));
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/beitrag/k-2']);
+  });
+
+  it('zeigt ohne Antwort keinen Kartenabruf und fuehrt zur Suche', async () => {
+    await oeffnen(of(netz({ antworten: [] })));
+
+    expect(contentService.beitragLaden).not.toHaveBeenCalled();
+    expect(text()).toContain('Noch keine Antwort');
+  });
+
+  it('sagt bei Schalter aus, dass es die Aussage nicht gibt', async () => {
+    await oeffnen(of(null));
+
+    expect(text()).toContain('Diese Aussage ist nicht verfügbar.');
+  });
+
+  it('unterscheidet 404 von einer Stoerung', async () => {
+    await oeffnen(throwError(() => new HttpErrorResponse({ status: 404 })));
+    expect(text()).toContain('Diese Aussage ist nicht verfügbar.');
+
+    TestBed.resetTestingModule();
+    await oeffnen(throwError(() => new HttpErrorResponse({ status: 500 })));
+    expect(text()).toContain('Die Aussage lässt sich gerade nicht anzeigen.');
+  });
+});

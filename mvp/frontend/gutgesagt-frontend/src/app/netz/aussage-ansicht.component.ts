@@ -1,0 +1,264 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { Observable, of } from 'rxjs';
+import { catchError, map, switchMap, tap } from 'rxjs/operators';
+
+import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
+import { KartenDaten, ausEinzelansicht } from '../beitragskarte/karten-daten';
+import { ContentService } from '../services/content.service';
+import { LoggingService } from '../services/logging.service';
+import { typEmoji, typLabel } from '../shared/content-type-registry';
+import { ROUTES } from '../shared/constants/app.constants';
+import { MerkmaleComponent } from './merkmale.component';
+import { Merkmal, aussageMerkmale, beitragMerkmale } from './merkmale';
+import { AussageNetz, NachbarnService, NetzAntwort } from './netz';
+import { NetzComponent, NetzZentrum } from './netz.component';
+
+type Zustand = 'laedt' | 'da' | 'nichtDa' | 'stoerung';
+
+export const AUSSAGE_NICHT_VERFUEGBAR = 'Diese Aussage ist nicht verfügbar.';
+export const AUSSAGE_NICHT_ANZEIGBAR = 'Die Aussage lässt sich gerade nicht anzeigen.';
+export const ANTWORT_VERWENDEN = 'Antwort verwenden';
+
+interface Stand {
+  zustand: Zustand;
+  netz: AussageNetz | null;
+}
+
+/**
+ * Die Aussageseite /aussage/:id (Schalter detail_netz, GLOSSARY.md "Aussageseite"): die
+ * Aussage mit ihren Merkmalen, darunter die beste Antwort zum Verwenden, die weiteren
+ * Antworten und das Netz. Bei Schalter aus, fuer eine Aussage ohne eigene Seite
+ * (unbeantwortete Suchanfrage, gesperrt) und fuer eine unbekannte ID: "nicht verfuegbar".
+ *
+ * Die beste Antwort laedt die Seite wie /beitrag/:id (GET /beitrag/{id}), damit die Karte
+ * dieselbe ist wie ueberall; ist sie nicht ladbar, bleibt die Seite ohne Karte.
+ */
+@Component({
+  selector: 'app-aussage-ansicht',
+  standalone: true,
+  imports: [CommonModule, RouterLink, MatButtonModule, MatProgressSpinnerModule, BeitragskarteComponent, MerkmaleComponent, NetzComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="aussage-ansicht inhalt-spalte">
+      <div *ngIf="zustand === 'laedt'" class="laedt"><mat-spinner diameter="32"></mat-spinner></div>
+
+      <ng-container *ngIf="netz as n">
+        <!-- Am Desktop (Sebastian 08.12.): oben die Aussage, darunter zweispaltig links die
+             Karte, rechts Analyse und Metainfos (Merkmale, weitere Antworten), dann das Netz
+             über die volle Breite. Die Reihenfolge im DOM ist die am Handy und die
+             Lesereihenfolge: Aussage, ihre Merkmale, beste Antwort, deren Merkmale, weitere. -->
+        <div class="oben">
+        <header class="kopf">
+          <p class="kopf-art">
+            <span aria-hidden="true">💭</span> Aussage
+            <a class="kopf-suche" [routerLink]="ergebnisse" [queryParams]="{ searchQuery: n.aussage.text }">in der Suche öffnen</a>
+          </p>
+          <h1 #kopf class="kopf-titel" tabindex="-1">„{{ n.aussage.text }}“</h1>
+        </header>
+        <app-merkmale class="merkmale-aussage" [merkmale]="aussageMerkmale" [legende]="true"></app-merkmale>
+
+        <section class="beste" aria-labelledby="beste-titel">
+          <h2 id="beste-titel" class="abschnitt">{{ n.antworten.length ? 'Die beste Antwort' : 'Noch keine Antwort' }}</h2>
+          <ng-container *ngIf="karte as k">
+            <app-beitragskarte [daten]="k" variante="voll" [antwortAufZeigen]="false" [teilbar]="true"
+                               [kopierWort]="verwenden"></app-beitragskarte>
+          </ng-container>
+          <p *ngIf="!n.antworten.length" class="hinweis-links">
+            Hier fehlt noch eine Antwort. In der Suche kannst du die erste schreiben.
+            <a mat-stroked-button [routerLink]="ergebnisse" [queryParams]="{ searchQuery: n.aussage.text }">Zur Suche</a>
+          </p>
+        </section>
+        <app-merkmale *ngIf="karte" class="merkmale-beste" [merkmale]="besteMerkmale"
+                      titel="Was diese Antwort ausmacht"></app-merkmale>
+
+        <section *ngIf="n.antworten.length > 1" class="weitere" aria-labelledby="weitere-titel">
+          <h2 id="weitere-titel" class="abschnitt">Weitere Antworten</h2>
+          <ul>
+            <li *ngFor="let a of n.antworten.slice(1); trackBy: nachId">
+              <a class="weitere-zeile" [routerLink]="[beitragPfad, a.id]">
+                <span aria-hidden="true">{{ emoji(a.content_type) }}</span>
+                <span class="w-titel"><span class="cdk-visually-hidden">{{ label(a.content_type) }}: </span>{{ a.titel }}</span>
+                <span class="w-meta">{{ a.nutzung }}× genutzt</span>
+              </a>
+            </li>
+          </ul>
+        </section>
+        </div>
+
+        <app-netz *ngIf="n.nachbarn.length" [zentrum]="zentrum!" [nachbarn]="n.nachbarn" (zumKopf)="fokusKopf()"></app-netz>
+      </ng-container>
+
+      <ng-container *ngIf="zustand === 'nichtDa' || zustand === 'stoerung'">
+        <p class="hinweis" role="status">{{ zustand === 'nichtDa' ? nichtVerfuegbar : nichtAnzeigbar }}</p>
+        <a mat-stroked-button class="zur-suche" [routerLink]="suche">Zur Suche</a>
+      </ng-container>
+    </div>
+  `,
+  styles: [
+    `
+      .aussage-ansicht {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        --inhalt-breite: 720px;
+        padding-top: 16px;
+        padding-bottom: 32px;
+      }
+      .laedt, .zur-suche { align-self: center; }
+      .laedt { padding: 24px 0; }
+      .oben { display: flex; flex-direction: column; gap: 12px; }
+      .kopf { display: flex; flex-direction: column; gap: 10px; }
+      .kopf-art { margin: 0; color: var(--text-leise); display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+      .kopf-suche { font-size: 0.875rem; }
+      .kopf-titel { margin: 0; font-size: 1.5rem; line-height: 1.3; }
+      .kopf-titel:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
+      .abschnitt { margin: 0 0 8px; font-family: inherit; font-style: normal; font-size: 1.125rem; font-weight: 600; }
+      .beste { display: flex; flex-direction: column; gap: 12px; }
+      app-beitragskarte { display: block; width: 100%; max-width: 560px; }
+      .weitere ul { margin: 0; padding: 0; list-style: none; }
+      .weitere-zeile {
+        display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 6px 8px;
+        border-radius: 10px; color: var(--text); text-decoration: none;
+      }
+      .weitere-zeile:hover { background: var(--kopf); }
+      .weitere-zeile:focus-visible { outline: 3px solid var(--text); }
+      .w-titel { flex: 1; }
+      .w-meta { color: var(--text-leise); font-size: 0.875rem; white-space: nowrap; }
+      .hinweis-links { margin: 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+      .hinweis { margin: 0; color: var(--text-leise); text-align: center; }
+      @media (max-width: 599px) {
+        .kopf-titel { font-size: 1.25rem; }
+      }
+      /* Desktop: links die Karte, rechts Analyse und Metainfos, das Netz darunter vollbreit */
+      @media (min-width: 1024px) {
+        .aussage-ansicht { --inhalt-breite: 1040px; }
+        .oben {
+          display: grid;
+          grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+          grid-template-rows: auto auto auto auto 1fr;
+          grid-template-areas:
+            'kopf kopf'
+            'beste merkmale-aussage'
+            'beste merkmale-beste'
+            'beste weitere'
+            'beste .';
+          column-gap: 40px;
+          row-gap: 20px;
+          align-items: start;
+        }
+        .kopf { grid-area: kopf; }
+        .merkmale-aussage { grid-area: merkmale-aussage; }
+        .beste { grid-area: beste; }
+        .merkmale-beste { grid-area: merkmale-beste; }
+        .weitere { grid-area: weitere; }
+      }
+    `,
+  ],
+})
+export class AussageAnsichtComponent implements OnInit {
+  zustand: Zustand = 'laedt';
+  netz: AussageNetz | null = null;
+  karte: KartenDaten | null = null;
+  zentrum: NetzZentrum | null = null;
+  aussageMerkmale: Merkmal[] = [];
+  besteMerkmale: Merkmal[] = [];
+
+  @ViewChild('kopf') kopf?: ElementRef<HTMLElement>;
+
+  readonly nichtVerfuegbar = AUSSAGE_NICHT_VERFUEGBAR;
+  readonly nichtAnzeigbar = AUSSAGE_NICHT_ANZEIGBAR;
+  readonly verwenden = ANTWORT_VERWENDEN;
+  readonly suche = ROUTES.SEARCH;
+  readonly ergebnisse = ROUTES.RESULT;
+  readonly beitragPfad = ROUTES.BEITRAG;
+
+  constructor(
+    private route: ActivatedRoute,
+    private nachbarn: NachbarnService,
+    private contentService: ContentService,
+    private logger: LoggingService,
+    private cdr: ChangeDetectorRef,
+    private destroyRef: DestroyRef,
+  ) {}
+
+  ngOnInit(): void {
+    let erstes = true;
+    this.route.paramMap
+      .pipe(
+        map((params) => params.get('id') ?? ''),
+        tap(() => {
+          this.zustand = 'laedt';
+          this.netz = null;
+          this.karte = null;
+          this.cdr.markForCheck();
+        }),
+        switchMap((id) => this.laden(id)),
+        switchMap((stand) => this.besteLaden(stand)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ zustand, netz, karte }) => {
+        this.zustand = zustand;
+        this.netz = netz;
+        this.karte = karte;
+        this.zentrum = netz
+          ? { id: netz.aussage.id, art: 'aussage', text: netz.aussage.text, motiv: netz.aussage.themen[0]?.motiv ?? null }
+          : null;
+        this.aussageMerkmale = netz
+          ? aussageMerkmale(netz.aussage.text, netz.aussage.themen, netz.antworten.length, netz.gesucht, netz.mehr_antworten)
+          : [];
+        this.besteMerkmale = karte ? beitragMerkmale(karte) : [];
+        this.cdr.markForCheck();
+        // Nach einem Sprung im Netz geht der Fokus auf den neuen Kopf, nicht beim ersten Laden
+        if (!erstes && netz) {
+          setTimeout(() => this.fokusKopf());
+        }
+        erstes = false;
+      });
+  }
+
+  fokusKopf(): void {
+    this.kopf?.nativeElement.focus({ preventScroll: false });
+  }
+
+  nachId(_: number, a: NetzAntwort): string {
+    return a.id;
+  }
+
+  emoji(typ: string): string {
+    return typEmoji(typ);
+  }
+
+  label(typ: string): string {
+    return typLabel(typ);
+  }
+
+  private laden(id: string): Observable<Stand> {
+    return this.nachbarn.aussage(id).pipe(
+      map((netz) => ({ zustand: (netz ? 'da' : 'nichtDa') as Zustand, netz })),
+      catchError((fehler: HttpErrorResponse) => {
+        if (fehler?.status === 404 || fehler?.status === 422) {
+          return of({ zustand: 'nichtDa' as Zustand, netz: null });
+        }
+        this.logger.warn('Aussage zur Adresse nicht ladbar', fehler);
+        return of({ zustand: 'stoerung' as Zustand, netz: null });
+      }),
+    );
+  }
+
+  private besteLaden(stand: Stand): Observable<Stand & { karte: KartenDaten | null }> {
+    const beste = stand.netz?.antworten[0];
+    if (!beste) {
+      return of({ ...stand, karte: null });
+    }
+    return this.contentService.beitragLaden(beste.id).pipe(
+      map((beitrag) => ({ ...stand, karte: ausEinzelansicht(beitrag) })),
+      catchError(() => of({ ...stand, karte: null })),
+    );
+  }
+}
