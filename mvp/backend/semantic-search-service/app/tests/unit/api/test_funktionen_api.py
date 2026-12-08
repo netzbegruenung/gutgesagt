@@ -36,6 +36,7 @@ GEMELDET = {
     "sortierrunde",
     "haeppchen",
     "detail_netz",
+    "detail_netz_gesucht",
     "gepostet_ohne_konto",
     "null_treffer_anzahl",
     "feedback_gestoert",

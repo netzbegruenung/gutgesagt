@@ -58,8 +58,8 @@ describe('Merkmale', () => {
 
     it('nennt "gesucht" nur mit Zahl, ab zehn als "rund"', () => {
       expect(aussageMerkmale('Text', [], 1, null).some((m) => m.schluessel === 'gesucht')).toBeFalse();
-      expect(aussageMerkmale('Text', [], 1, 4).find((m) => m.schluessel === 'gesucht')?.wert).toBe('4-mal gesucht');
-      expect(aussageMerkmale('Text', [], 1, 30).find((m) => m.schluessel === 'gesucht')?.wert).toBe('rund 30-mal gesucht');
+      expect(aussageMerkmale('Text', [], 1, 4).find((m) => m.schluessel === 'gesucht')?.wert).toBe('4-mal ohne Antwort gesucht');
+      expect(aussageMerkmale('Text', [], 1, 30).find((m) => m.schluessel === 'gesucht')?.wert).toBe('rund 30-mal ohne Antwort gesucht');
     });
 
     it('sagt "mehr als", wenn die Seite nicht alle Antworten nachschlaegt', () => {

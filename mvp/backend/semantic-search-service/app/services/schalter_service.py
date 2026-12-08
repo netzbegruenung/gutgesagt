@@ -372,7 +372,9 @@ EINZEL_SCHALTER = (
         ),
         einschalt_hinweis=(
             "Vor dem Einschalten: Bilder im PR ansehen; die Zahl „gesucht“ hängt am "
-            "eigenen Schalter detail_netz_gesucht"
+            "eigenen Schalter detail_netz_gesucht. Jura 08.12.: Das Merkmal „aus dem "
+            "Fangkorb“ ist nur als Ja/Nein frei; mehr (Einwurf-Text, Zeitpunkt, Kette) "
+            "vorher zu Jura"
         ),
         # Die Seiten fragen den Endpunkt nur, wenn der Schalter nicht sicher aus ist
         oeffentlich=True,
@@ -382,14 +384,14 @@ EINZEL_SCHALTER = (
         feld="detail_netz_gesucht_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_DETAIL_NETZ_GESUCHT_AKTIV",
         erklaerung=(
-            "Auf der Aussageseite das Merkmal „schon rund N-mal gesucht“ (Suchen ohne "
-            "Treffer der letzten Wochen, ab drei, ab zehn gerundet); wirkt nur mit "
-            "detail_netz."
+            "Auf der Aussageseite das Merkmal „rund N-mal ohne Antwort gesucht“ (Suchen "
+            "ohne Treffer der letzten vier Wochen, ab drei, ab zehn gerundet); wirkt nur "
+            "mit detail_netz. Die Datenschutzerklärung nennt dann die Seite der Aussage."
         ),
-        einschalt_hinweis=(
-            "Vor dem Einschalten: Jura-Kurzprüfung, weil die Zahl bisher nur nach einer "
-            "eigenen Suche erschien und hier zu jeder Aussage ohne Suche lesbar wird"
-        ),
+        # Jura 08.12.2026: frei mit wahrer Beschriftung und dem DSE-Halbsatz
+        rechtlich_freigegeben=True,
+        # Die Datenschutzerklärung fragt ihn für ihren Halbsatz
+        oeffentlich=True,
     ),
 )
 

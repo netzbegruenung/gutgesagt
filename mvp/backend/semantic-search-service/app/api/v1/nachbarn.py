@@ -76,8 +76,8 @@ class AussageNetzResponse(BaseModel):
     # Mehr Antworten, als die Seite nachschlaegt (ANTWORTEN_HOECHSTENS): "mehr als N"
     mehr_antworten: bool = False
     nachbarn: List[NachbarDto] = []
-    # "schon rund N-mal gesucht": nur mit detail_netz_gesucht, ab drei, ab zehn auf
-    # Zehner gerundet; sonst None
+    # "rund N-mal ohne Antwort gesucht": nur mit detail_netz_gesucht, ab drei, ab zehn
+    # auf Zehner gerundet; sonst None
     gesucht: Optional[int] = None
 
 

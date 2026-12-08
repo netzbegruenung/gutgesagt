@@ -672,7 +672,7 @@ their variable as an **emergency off**, joined on 30.11. by the new basic functi
 leaderboard of the Spielgefühl package.
 
 `GET /api/v1/funktionen` reports the 4 packages, the public single switches (all except
-`aufrufe_zaehlen`, `gegenlesen_ton` and `detail_netz_gesucht`) and the emergency-off functions `gepostet_ohne_konto`, `null_treffer_anzahl`,
+`aufrufe_zaehlen` and `gegenlesen_ton`) and the emergency-off functions `gepostet_ohne_konto`, `null_treffer_anzahl`,
 `suche_rueckmeldung`, `feedback_gestoert` (the latter also `false` from 31.12.2026), plus the derived `bdk_hinweis`
 (package `k_begruessung` on and today, German time, between the admin settings `bdk_hinweis_von`
 and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis.py`).
@@ -693,8 +693,8 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `k_ankuenfte` | single | – | – | waiting (§ 25 TDDDG) |
 | `sortierrunde` | single | – | – (no points; points need a new Spielgefühl wording) | cleared (Jura short check 01.12.2026, DSE sentence behind the switch) |
 | `haeppchen` | single | – | – (no points; points are a separate switch `haeppchen_punkte`). Admins create a Häppchen as a draft (also via the admin API, e.g. a script) and release it with one click (`POST /api/v1/moderation/haeppchen/{woche}/{art}/freigabe`, #933); only released ones appear | waiting (short legal check: progress in the browser, § 25 TDDDG, DSE sentence; authors' consent for the Spickzettel summaries) |
-| `detail_netz` | single | – | – (Aussageseite `/aussage/:id`, Netz and Merkmale on Aussage and Beitrag pages; neighbours only from existing links: Antwort, Variante, ähnlich, gleiches Thema; `api/v1/nachbarn.py`) | no legal question (shows only what is public elsewhere, stores nothing) |
-| `detail_netz_gesucht` | single, not public | – | `detail_netz` and emergency off `null_treffer_anzahl` (Merkmal "rund N-mal gesucht" on the Aussageseite, from 3, rounded to tens from 10) | waiting (short legal check: the count so far appeared only after one's own search) |
+| `detail_netz` | single | – | – (Aussageseite `/aussage/:id`, Netz and Merkmale on Aussage and Beitrag pages; neighbours only from existing links: Antwort, Variante, ähnlich, gleiches Thema; `api/v1/nachbarn.py`) | cleared (Jura 08.12.2026); the Merkmal "aus dem Fangkorb" only as yes/no, anything more (Einwurf text, time, chain) goes to Jura first |
+| `detail_netz_gesucht` | single | – | `detail_netz` and emergency off `null_treffer_anzahl` (Merkmal "rund N-mal ohne Antwort gesucht" on the Aussageseite: searches without hits, from 3, rounded to tens from 10; public so the privacy page adds "und auf der Seite der Aussage") | cleared (Jura 08.12.2026: true label, DSE half-sentence) |
 | `gegenlesen_ton` | single, not public | – | – (two Gegenlesen rules on tone, #897; changes the Güte of every card at once) | no legal question (reads title and text only, stores nothing) |
 | `feedback_gestoert` | basic, emergency off | – | ends 31.12.2026 by date check; deletion run independent | – |
 | `gepostet_ohne_konto` | basic, emergency off | – | – | – |

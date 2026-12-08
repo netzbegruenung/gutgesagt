@@ -53,7 +53,7 @@ HEIKEL = {
     "k_ankuenfte",
 }
 # Wartet wie die heiklen auf Recht, aber auf eine Kurzpruefung, nicht auf "aus lassen"
-WARTET_AUF_KURZPRUEFUNG = {"haeppchen", "detail_netz_gesucht"}
+WARTET_AUF_KURZPRUEFUNG = {"haeppchen"}
 # Die 21 Basisfunktionen (Liste Sebastian/Jura 27.11.) und abzeichen_sichtbar sowie
 # die frueheren Teile der Pakete: kein Schalter mehr.
 BASISFUNKTIONEN = {
@@ -180,6 +180,7 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "sortierrunde",
         "gegenlesen_ton",
         "detail_netz",
+        "detail_netz_gesucht",
     }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == (
         HEIKEL | WARTET_AUF_KURZPRUEFUNG
@@ -208,8 +209,6 @@ def test_oeffentlich_alle_ausser_aufrufe_zaehlen_und_gegenlesen_ton():
     assert set(oeffentliche_schalter()) == (PAKET_NAMEN | EINZEL_NAMEN) - {
         "aufrufe_zaehlen",
         "gegenlesen_ton",
-        # nur im Server: der Endpunkt laesst die Zahl weg
-        "detail_netz_gesucht",
     }
 
 

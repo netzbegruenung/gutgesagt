@@ -106,11 +106,12 @@ export function aussageMerkmale(
     liste.push({
       schluessel: 'gesucht',
       art: 'Nachfrage',
-      wert: gesucht >= 10 ? `rund ${gesucht}-mal gesucht` : `${gesucht}-mal gesucht`,
+      // Jura 08.12.2026: wahr beschriften, gezaehlt werden nur Suchen ohne Treffer
+      wert: gesucht >= 10 ? `rund ${gesucht}-mal ohne Antwort gesucht` : `${gesucht}-mal ohne Antwort gesucht`,
       zeichen: '🔎',
       herkunft: 'zahl',
       erklaerung:
-        'So oft wurde in den letzten Wochen danach gesucht, ohne passende Antwort; ab zehn gerundet. Wer gesucht hat, steht nirgends.',
+        'So oft wurde in den letzten vier Wochen danach gesucht, ohne dass die Suche eine Antwort fand; ab zehn gerundet. Wer gesucht hat, steht nirgends.',
     });
   }
   return liste;
@@ -210,6 +211,8 @@ export function beitragMerkmale(karte: KartenDaten, ausFangkorb = false): Merkma
       erklaerung: 'So oft wurde die Antwort kopiert oder geteilt.',
     });
   }
+  // Jura 08.12.2026: freigegeben nur als Ja/Nein. Mehr aus dem Fangkorb (Text des
+  // Einwurfs, Zeitpunkt, Kette) muss vor dem Zeigen zu Jura.
   if (ausFangkorb) {
     liste.push({
       schluessel: 'fangkorb',
