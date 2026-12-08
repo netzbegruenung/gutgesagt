@@ -37,6 +37,10 @@
         <span [matBadge]="zuPruefendeSuchanfragen || null" matBadgeOverlap="false" matBadgeColor="warn"
               [attr.aria-label]="zuPruefendeSuchanfragen ? 'Suchanfragen, ' + zuPruefendeSuchanfragen + ' warten auf Freigabe' : null">Suchanfragen</span>
       </mat-button-toggle>
+      <mat-button-toggle *ngIf="satzFeedAn()" value="feed" data-testid="ansicht-feed">
+        <mat-icon>home</mat-icon>
+        Startseite
+      </mat-button-toggle>
       <mat-button-toggle value="person">
         <mat-icon>person_search</mat-icon>
         Nach Person
@@ -146,6 +150,7 @@
                        (anzahl)="loeschauftraegeGezaehlt($event)"></app-loeschauftraege>
 
   <app-suchanfragen-freigeben [aktiv]="selectedStatus === 'suchanfragen'"></app-suchanfragen-freigeben>
+  <app-feed-saetze [aktiv]="selectedStatus === 'feed'"></app-feed-saetze>
 
   <div *ngIf="selectedStatus !== 'gesperrt' && !laedtSelbst && !loading && !error && !sitzungAbgelaufen && reports.length === 0" class="empty-state" data-rundgang="mod-liste">
     <mat-icon class="large-icon">check_circle</mat-icon>
@@ -257,6 +262,18 @@
               <mat-icon>block</mat-icon>
               Sperren
             </button>
+            <!-- Satz-Feed: gemeldeter Satz, dauerhaft von der Startseite nehmen (bleibt im Fangkorb) -->
+            <button
+              *ngIf="istFeedSatz(report) && report.status === 'pending'"
+              mat-raised-button
+              color="warn"
+              class="satz-aus-dem-feed"
+              [disabled]="istErledigt(report)" disabledInteractive
+              (click)="satzAusDemFeed(report); $event.stopPropagation()"
+              matTooltip="Satz dauerhaft von der Startseite nehmen; im Fangkorb bleibt er">
+              <mat-icon>block</mat-icon>
+              Aus dem Feed nehmen
+            </button>
             <!-- Gemeldete Aussage: auch endgueltig entfernen, wie aus der Aussagekarte -->
             <button
               *ngIf="report.content && istAussage(report)"
@@ -307,6 +324,14 @@
       <ng-container matColumnDef="expandedContent">
         <td mat-cell *matCellDef="let report" [attr.colspan]="displayedColumns.length">
           <div class="content-preview" [@expandCollapse]="isExpanded(report) ? 'expanded' : 'collapsed'">
+            <div *ngIf="isExpanded(report) && istFeedSatz(report)" class="content-display" data-testid="feed-satz-meldung">
+              <h3>Gemeldeter Satz auf der Startseite:</h3>
+              <div class="content-wrapper">
+                <div class="content-item">
+                  <p>{{ report.satz ?? 'Den Satz gibt es nicht mehr.' }}</p>
+                </div>
+              </div>
+            </div>
             <div *ngIf="isExpanded(report) && report.content" class="content-display">
               <h3>Gemeldeter Beitrag:</h3>
               <div class="content-info">

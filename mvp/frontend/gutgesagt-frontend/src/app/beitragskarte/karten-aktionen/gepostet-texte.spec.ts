@@ -1,4 +1,4 @@
-import { GEPOSTET_NICHT_GEZAEHLT, gepostetDank } from './gepostet-texte';
+import { GEPOSTET_NICHT_GEZAEHLT, gepostetDank, gepostetTeamSatz } from './gepostet-texte';
 
 describe('gepostetDank (#643)', () => {
   it('nennt die erste Person der Woche', () => {
@@ -11,5 +11,16 @@ describe('gepostetDank (#643)', () => {
 
   it('dankt auch, wenn das Zählen scheitert, ohne eine Zahl', () => {
     expect(gepostetDank(null)).toBe(GEPOSTET_NICHT_GEZAEHLT);
+  });
+});
+
+describe('gepostetTeamSatz (Schalter team_stand)', () => {
+  it('nennt das eigene Team ohne Namen und ohne Zahl', () => {
+    expect(gepostetTeamSatz(1)).toBe('Dein „Ja, gepostet“ zählt diese Woche auch für dein Team.');
+    expect(gepostetTeamSatz(2)).toBe('Dein „Ja, gepostet“ zählt diese Woche auch für deine Teams.');
+  });
+
+  it('ohne zählendes Team nichts', () => {
+    expect(gepostetTeamSatz(0)).toBeNull();
   });
 });

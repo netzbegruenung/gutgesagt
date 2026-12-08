@@ -28,6 +28,12 @@ export interface SaalSpruchHeute {
    * gescheitert), die Karte bleibt beim Ansehen.
    */
   antworten: boolean | null;
+  /**
+   * Der Anlass, solange er läuft („bdk“ im BDK-Zeitfenster der Admin-Einstellungen); dann
+   * heißt die Karte „Heute im Netz zur BDK:“. Fehlt oder null: „Aussage der Woche:“, und der
+   * Spruch ist der jüngste seit Montag (Rückkehr-Rundgang 07.12.2026).
+   */
+  anlass?: string | null;
 }
 
 export interface SaalSpruchListe {
@@ -64,13 +70,13 @@ export class SaalSpruchService {
         an === false
           ? of(null)
           : this.http
-              .get<{ spruch: string | null; aktiv?: boolean; antworten?: boolean | null }>(SAAL_SPRUCH_HEUTE_URL, {
+              .get<{ spruch: string | null; aktiv?: boolean; antworten?: boolean | null; anlass?: string | null }>(SAAL_SPRUCH_HEUTE_URL, {
                 context: stillerKontext(),
               })
               .pipe(
                 map((antwort) => {
                   const spruch = antwort?.aktiv === false ? null : antwort?.spruch?.trim() || null;
-                  return spruch ? { spruch, antworten: antwort.antworten ?? null } : null;
+                  return spruch ? { spruch, antworten: antwort.antworten ?? null, anlass: antwort.anlass ?? null } : null;
                 }),
                 catchError((fehler: { status?: number }) =>
                   fehler?.status === 404 ? of(null) : throwError(() => fehler),

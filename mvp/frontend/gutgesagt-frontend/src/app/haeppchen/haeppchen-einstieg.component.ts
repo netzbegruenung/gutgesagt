@@ -111,27 +111,12 @@ import { SpickzettelComponent } from './spickzettel.component';
         }
       }
 
-      /* Trichter für Rückkehrende (#934): am Handy füllt die Karte den ersten Bildschirm,
-         die Suche folgt darunter; am Desktop steht sie nur über der Suche, die sichtbar bleibt */
+      /* Trichter für Rückkehrende (#934): die Karte steht als Erstes, kompakt mit normalem
+         Abstand zum Kopf; „Nie wieder sprachlos“ und die Suche folgen direkt darunter. Keine
+         Mindesthöhe und kein Zentrieren: sonst blieb am Handy rund ein halber Bildschirm leer
+         (Sebastian 08.12.2026). Bei 360 x 740 beginnt das Suchfeld noch im ersten Bildschirm. */
       .diese-woche.trichter {
         margin-top: var(--spacing-md, 16px);
-      }
-
-      @media (max-width: 959px) {
-        .diese-woche.trichter {
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          min-height: calc(100svh - 160px - var(--unterleiste-sichtbar, 0px));
-          /* Als erster Bildschirm ohne Kartenrahmen, wie der Kopf der Startseite */
-          border: 0;
-          box-shadow: none;
-          background: transparent;
-        }
-
-        .diese-woche.trichter .aussage-gross {
-          font-size: clamp(26px, 7vw, 34px);
-        }
       }
     `,
   ],

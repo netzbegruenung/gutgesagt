@@ -137,7 +137,9 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Dritter, auch deren politische Zuordnung.
 - **Empfänger:** Beiträge für alle, auch Besucher; der Anzeigename daran nur für Angemeldete;
   Einwürfe nur für Angemeldete; Beitragsseite für Angemeldete; wegen CC0 darf jede Person
-  Beiträge weiterverwenden.
+  Beiträge weiterverwenden. Satz-Feed (Schalter `satz_feed`, gebaut, ausgeschaltet):
+  Besucher:innen (nur Satz), wenn die Autorin ihn freigegeben hat, ohne Namen, Link oder
+  Einwurf (DSFA V33).
 - **Fristen:** LK „Fristen“ (gelöschte Beiträge, Einwürfe) und LK „Zwei Wege, einen Beitrag zu
   löschen“; Beiträge ohne Frist. Bei Kontolöschung werden Beiträge anonymisiert (LK „Ablauf“,
   Schritt 3), Sätze an fremden Einwürfen bekommen einen Platzhalter, eigene Einwürfe werden
@@ -397,7 +399,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   „Aus“). Punkte, Plätze und Abzeichen werden nicht gespeichert, sondern bei jedem Abruf
   berechnet: aus der Nutzung der eigenen Beiträge (`usage_events`), aus Zustimmung anderer,
   eigenen Beiträgen, Einwürfen und Bewertungen fremder Beiträge (Richtung zählt nicht, höchstens
-  3 je Tag (Standardwert der Konfiguration)) und aus Team-Quests (T17). Die Kombination kann politische Haltung und Aktivität
+  3 je Tag (Standardwert der Konfiguration)) und aus Team-Quests (T17), mit Schalter `haeppchen_punkte` auch aus geübten Kontern-Häppchen (`haeppchen_geuebt`: Woche, Art und 15 oder 5 Punkte, der Tipp nie; 400 Tage, bei „Aus“, beim Art.-9-Widerruf und mit dem Konto sofort; daraus lesbar, ob der erste Tipp passte). Die Kombination kann politische Haltung und Aktivität
   erkennen lassen (Art. 9).
 - **Empfänger:** Punkte nur die Person selbst. Rangliste (Name, Platz, Punkte, Abzeichen) nur
   angemeldete Mitspielende der Stufe 3, erst ab 10 Teilnehmenden, kein Abruf ohne Anmeldung.
@@ -441,7 +443,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Einwilligung; mit `team_live` dazu, dass in einer Stunde weniger als 10 Mitglieder aktiv
   waren, und das Beitrittsfenster einer beobachteten Person auf etwa eine Stunde.
 - **Fristen:** LK „Fristen“: `team_wochen` und `team_quests` ohne Personenbezug, unbefristet,
-  gehen mit dem Team (eine Team-Löschung gibt es noch nicht). `team_stunden` mit dem
+  gehen mit dem Team (wenn ein Admin dessen letzten, nie eingelösten Link löscht und es keine Mitglieder hat). `team_stunden` mit dem
   Wochenwechsel, sofort, wenn `team_live` nicht mehr wirkt; die Prüfwerte der Stunden verfallen mit ihrer Freigabe, sonst mit dem Tag. Prüfwerte verfallen mit dem
   Wochenwechsel. „Team verlassen“ und die Kontolöschung lassen die Zähler stehen; das geht, weil
   sie keiner Person zugeordnet sind.

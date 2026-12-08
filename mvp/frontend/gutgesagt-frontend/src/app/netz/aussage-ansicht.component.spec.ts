@@ -99,6 +99,16 @@ describe('AussageAnsichtComponent', () => {
     expect(text()).toContain('Die beste Antwort');
   });
 
+  it('haelt oben die Lesereihenfolge: Aussage, Merkmale, beste Antwort, deren Merkmale, weitere', async () => {
+    await oeffnen(of(netz()));
+
+    const oben = (fixture.nativeElement as HTMLElement).querySelector('.oben')!;
+    const reihe = Array.from(oben.children).map((e) => e.classList[0] ?? e.tagName.toLowerCase());
+    expect(reihe).toEqual(['kopf', 'merkmale-aussage', 'beste', 'merkmale-beste', 'weitere']);
+    // Das Netz steht danach ueber die volle Breite, nicht in den Spalten
+    expect(oben.querySelector('app-netz')).toBeNull();
+  });
+
   it('listet die weiteren Antworten als Links', async () => {
     await oeffnen(of(netz()));
 

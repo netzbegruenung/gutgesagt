@@ -12,6 +12,7 @@
         </div>
     } @else {
     @if (haeppchen(); as h) {
+        @if (bildschirm() !== 'auffrischen') {
         <div class="pfad-leiste">
             <ol class="pfad" [attr.aria-label]="'Schritt ' + schrittNr() + ' von 3'">
                 @for (s of schritte; track s; let i = $index) {
@@ -26,8 +27,53 @@
                 </button>
             }
         </div>
+        }
 
         @switch (bildschirm()) {
+            @case ('auffrischen') {
+                <!-- Auffrischen (UX-Recherche Nr. 4): eine Frage aus der Vorwoche, ohne Punkte -->
+                @if (auffrischen(); as f) {
+                    <span class="kontext">{{ T.AUFFRISCHEN_KONTEXT }}</span>
+                    <h1 id="auffrischen-frage" class="auffrischen-kopf" #kopf tabindex="-1"><span aria-hidden="true">🔁</span> {{ T.AUFFRISCHEN_FRAGE }}</h1>
+                    <div class="blase-zeile">
+                        <div class="avatar" aria-hidden="true">👤</div>
+                        <p class="blase" data-testid="auffrischen-aussage">„{{ f.aussage }}“</p>
+                    </div>
+                    @if (auffrischenWahl() === null) {
+                        <ul class="masken" aria-labelledby="auffrischen-frage">
+                            @for (c of auffrischenChips(); track c.masche) {
+                                <li>
+                                    <button type="button" class="maske" data-testid="auffrischen-chip" (click)="maskeWaehlen(c.masche)">
+                                        <span class="motiv" aria-hidden="true">{{ c.motiv }}</span>{{ c.masche }}
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                        <div class="unter-karten">
+                            <button type="button" class="ueberspringen" data-testid="auffrischen-ueberspringen" (click)="auffrischenFertig()">{{ T.UEBERSPRINGEN }}<span aria-hidden="true">→</span></button>
+                        </div>
+                    }
+                    <div role="status" class="auffrischen-status">
+                        @if (auffrischenWahl() !== null) {
+                            <p class="auffrischen-ergebnis" data-testid="auffrischen-ergebnis">
+                                @if (auffrischenWahl() === f.masche) {
+                                    <span aria-hidden="true">✅</span> {{ T.AUFFRISCHEN_GENAU }}
+                                } @else {
+                                    <span aria-hidden="true">💡</span> {{ T.AUFFRISCHEN_WAR }}
+                                }
+                                <span class="maske gewaehlt"><span class="motiv" aria-hidden="true">{{ f.masche_motiv || T.MASCHE_MOTIV }}</span> {{ f.masche }}</span>
+                            </p>
+                            <p class="auffrischen-regel" data-testid="auffrischen-regel"><span aria-hidden="true">📌</span> {{ T.AUS_DEM_SPICKZETTEL }} {{ f.regel }}</p>
+                        }
+                    </div>
+                    @if (auffrischenWahl() !== null) {
+                        <div class="unten">
+                            <button mat-flat-button color="primary" type="button" class="gross breit" data-testid="auffrischen-weiter" (click)="auffrischenFertig()">{{ T.ZUM_NEUEN_HAEPPCHEN }}</button>
+                        </div>
+                    }
+                }
+            }
+
             @case ('waehlen') {
                 <span class="kontext">{{ h.inhalt.kontext }}</span>
                 @if (texte().eigenerEntwurf) {
@@ -49,12 +95,28 @@
                         <span class="kontext">{{ texte().hinweis }}</span>
                     }
                 </div>
+                <!-- Masche benennen (UX-Recherche Nr. 2): eine Zeile mit Motiv über den Antworten,
+                     nach der Überschrift, damit sie nach dem Fokus auf die Überschrift gelesen wird -->
+                @if (h.inhalt.masche) {
+                    <p class="masche" data-testid="masche">
+                        <span class="motiv" aria-hidden="true">{{ maschenMotiv() }}</span>{{ ' ' }}<span class="masche-wort">{{ T.MASCHE }}</span> {{ h.inhalt.masche }}
+                    </p>
+                }
+                <!-- Daneben (UX-Recherche Nr. 6): erst Hilfe ohne Urteil, dann der zweite Versuch.
+                     Der Fokus geht auf die Hilfe (der Knopf ist dann gesperrt); ohne Live-Region,
+                     sonst läse ein Screenreader sie zweimal -->
+                @if (zweiterVersuch()) {
+                    <p class="hilfe" data-testid="hilfe" tabindex="-1" #hilfeBox>
+                        <span aria-hidden="true">🧭</span>{{ ' ' }}<b>{{ T.HILFE_KOPF }}</b> {{ hilfe() }} {{ T.NOCH_EIN_VERSUCH }}
+                    </p>
+                }
                 <ul class="kandidaten" aria-labelledby="haeppchen-frage">
                     <!-- Reihe fest je Woche und Art gemischt, Buchstabe nach der Stelle; kein 🔗,
                          es verriet die beste Antwort (UX-Rundgang 08.12.2026) -->
                     @for (b of reihe(); track b) {
                         <li>
-                            <button type="button" class="kandidat" data-testid="kandidat" (click)="tippen(b)">
+                            <button type="button" class="kandidat" data-testid="kandidat" (click)="tippen(b)"
+                                    [class.probiert]="zweiterVersuch() && ersterTipp() === b" [disabled]="zweiterVersuch() && ersterTipp() === b">
                                 <span class="buchstabe" aria-hidden="true">{{ zeichen(b) }}</span>
                                 <span>
                                     <span class="visually-hidden">{{ zeichen(b) }}: </span>
@@ -62,6 +124,9 @@
                                         <span class="etikett">{{ antwort(h, b).etikett }}</span>
                                     }
                                     „{{ antwort(h, b).text }}“
+                                    @if (zweiterVersuch() && ersterTipp() === b) {
+                                        <span class="probiert-marke"><span aria-hidden="true">👆 </span>{{ T.SCHON_PROBIERT }}</span>
+                                    }
                                 </span>
                             </button>
                         </li>
@@ -73,7 +138,7 @@
             }
 
             @case ('verstehen') {
-                <h1 class="ergebnis-kopf" #kopf tabindex="-1" data-testid="ergebnis-kopf">
+                <h1 class="ergebnis-kopf" [class.daneben]="daneben()" #kopf tabindex="-1" data-testid="ergebnis-kopf">
                     <span class="em" aria-hidden="true">{{ ergebnisKopf().em }}</span><span>{{ ergebnisKopf().text }}</span>
                 </h1>
                 @if (h.inhalt.restsatz) {
@@ -86,6 +151,8 @@
                             <span>@if (istBeste(b)) {<span aria-hidden="true">✅ </span>}{{ antwort(h, b).urteil }}</span>
                             @if (tipp() === b) {
                                 <span class="dein"><span aria-hidden="true">👆 </span>{{ T.DEIN_TIPP }}</span>
+                            } @else if (tipp() !== null && ersterTipp() === b) {
+                                <span class="dein erster">{{ T.ERSTER_VERSUCH }}</span>
                             }
                         </li>
                     }
@@ -116,7 +183,12 @@
             @case ('merken') {
                 <div class="geschafft">
                     <h1 #kopf tabindex="-1"><span aria-hidden="true">🥨</span> {{ T.GESCHAFFT }}</h1>
+                    @if (belohnung.stand()?.punkte_dazu; as dazu) {
+                        <span class="punkte-chip" data-testid="punkte-chip" aria-hidden="true"><span class="stern">⭐</span>+{{ dazu }} Punkte</span>
+                    }
                 </div>
+                <!-- Einmal angesagt, nicht bei jedem Neuzeichnen -->
+                <p class="visually-hidden" aria-live="polite" data-testid="punkte-laut">@if (belohnung.stand(); as s) {@if (s.punkte_dazu) {{{ T.punkteLaut(s.punkte_dazu, s.punkte_woche, s.meilenstein_neu ? s.meilenstein_name : null) }}}}</p>
                 <article class="mitnehmen" aria-label="Das nimmst du mit">
                     <div class="kk">
                         <app-spickzettel [zeile]="T.spickzettelZeile(spickNeu(), spickN(), regelnGesamt())"></app-spickzettel>
@@ -131,7 +203,7 @@
                      (Designblick 08.12.2026); Bild 2 nur, wenn es mehr zu zeigen gibt -->
                 @if (zweiterBildschirm()) {
                     <div class="unten">
-                        <button mat-flat-button color="primary" type="button" class="gross breit" data-testid="weiter" (click)="weiter()">{{ T.WEITER }}</button>
+                        <button mat-flat-button color="primary" type="button" class="gross breit" data-testid="weiter" (click)="weiter()">{{ belohnung.team() ? T.WEITER_ZUM_TEAM : T.WEITER }}</button>
                     </div>
                 } @else {
                     <ng-container [ngTemplateOutlet]="endeBlock"></ng-container>
@@ -139,8 +211,62 @@
             }
 
             @case ('weiter') {
-                <h1 class="visually-hidden" #kopf tabindex="-1">Wie geht's weiter?</h1>
+                @if (belohnung.team()) {
+                    <h1 class="bild2-titel" #kopf tabindex="-1"><span aria-hidden="true">🥨</span> {{ T.TEAM_ZAEHLT }}</h1>
+                } @else {
+                    <h1 class="visually-hidden" #kopf tabindex="-1">Wie geht's weiter?</h1>
+                }
+                @if (belohnung.team(); as t) {
+                    <section class="team-karte" aria-labelledby="haeppchen-team-titel" data-testid="team-karte">
+                        <div class="kopf" id="haeppchen-team-titel">
+                            <app-team-pille [name]="t.team_name" [motiv]="t.motiv" [motivName]="t.motiv_name"></app-team-pille>
+                            @if (t.haeppchen_ziel; as hz) {
+                                <span class="ziel" data-testid="team-ziel"><span aria-hidden="true">🎯</span> {{ T.teamZiel(hz.ziel) }}</span>
+                            }
+                        </div>
+                        @if (t.wirkung?.waechst_noch) {
+                            <p class="leise" data-testid="team-waechst">{{ T.TEAM_WAECHST }}</p>
+                        } @else if (!vorigeGilt(t)) {
+                        } @else if (t.haeppchen_ziel?.vorige_geschafft) {
+                            <p data-testid="team-vorige"><span aria-hidden="true">✅</span> {{ T.teamVorigeGeschafft(t.wirkung?.haeppchen) }}</p>
+                        } @else if (t.wirkung?.haeppchen) {
+                            <p data-testid="team-vorige">{{ T.teamVorige(t.wirkung!.haeppchen!) }}</p>
+                        }
+                        <p class="leise">{{ T.TEAM_ERST_NACH_SONNTAG }}</p>
+                    </section>
+                }
+                @if (belohnung.stand(); as s) {
+                    @if (s.sammelt) {
+                        <section class="medaille-block" aria-label="Deine Punkte" data-testid="meilenstein">
+                            <div class="medaille" [class.neu]="s.meilenstein_neu">
+                                <div class="rund" aria-hidden="true">🥨</div>
+                                <div>
+                                    <b>{{ T.meilensteinTitel(s.meilenstein_name, s.meilenstein_neu) }}</b>
+                                    <small>{{ T.meilensteinStand(s.haeppchen_gesamt, s.meilenstein_schwelle) }}@if (s.punkte_woche !== null) { · <span aria-hidden="true">⭐</span> {{ T.punkteWoche(s.punkte_woche) }}}</small>
+                                </div>
+                            </div>
+                            <div class="balken" role="img" [attr.aria-label]="T.meilensteinBalken(s.meilenstein_name, s.haeppchen_gesamt, s.meilenstein_schwelle)">
+                                <span [style.width.%]="balken(s)"></span>
+                            </div>
+                        </section>
+                    }
+                }
                 <ng-container [ngTemplateOutlet]="endeBlock"></ng-container>
+                <!-- Nach dem Hauptknopf: freiwillige Saison-Rangliste, nicht in der Team-Karte (UX-Check 08.12.2026) -->
+                @if (belohnung.rang(); as r) {
+                    <section class="rang-block" aria-labelledby="haeppchen-rang-titel" data-testid="rang-mini">
+                        <h2 id="haeppchen-rang-titel">{{ T.RANG_TITEL }}</h2>
+                        <ol class="rang-mini">
+                            @for (p of r.oben; track p.platz + p.name) {
+                                <li [class.du]="p.ich"><span class="platz">{{ p.platz }}.</span><span>@if (p.ich) {<b>{{ p.name }}</b> (du)} @else {{{ p.name }}}</span><span class="pkt">{{ T.punkteZahl(p.punkte) }}</span></li>
+                            }
+                            @if (r.eigener; as e) {
+                                <li class="luecke" aria-hidden="true">⋮</li>
+                                <li class="du"><span class="platz">{{ e.platz }}.</span><span><b>{{ e.name }}</b> (du)</span><span class="pkt">{{ T.punkteZahl(e.punkte) }}</span></li>
+                            }
+                        </ol>
+                    </section>
+                }
             }
         }
     } @else {
@@ -154,7 +280,7 @@
 
 <ng-template #endeBlock>
 <div class="ende">
-    @if (geuebt() > 0) {
+    @if (geuebt() > 0 && !belohnung.sammelt()) {
         <p class="geuebt" data-testid="geuebt"><span aria-hidden="true">🥨</span> {{ T.geuebtZeile(geuebt()) }}</p>
     }
     @if (nochEins(); as naechste) {

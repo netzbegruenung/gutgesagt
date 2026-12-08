@@ -21,7 +21,7 @@ from domain.art9_einwilligung import (
 from api.v1.nutzungsbedingungen import NbStandResponse, nb_stand
 from services import art9_einwilligung_service
 from services.abzeichen_service import get_abzeichen_service
-from services import rangliste_service, spielgefuehl_service
+from services import haeppchen_punkte_service, rangliste_service, spielgefuehl_service
 from services.art9_einwilligung_service import UnbekannterWortlaut, WortlautGiltNicht
 
 logger = get_logger(__name__)
@@ -167,6 +167,16 @@ def widerrufen(user_id: str = Depends(require_user)) -> Response:
         zuruecknehmen_fehlgeschlagen = True
         logger.error(
             f"Spielgefuehl von {log_pseudonym(user_id)} nicht zurueckgenommen: {type(e).__name__}",
+            exc_info=True,
+        )
+    # Geuebte Kontern-Haeppchen (haeppchen_punkte) setzen die Art.-9-Einwilligung voraus
+    # und gehen mit ihr
+    try:
+        haeppchen_punkte_service.vergessen(user_id)
+    except Exception as e:
+        zuruecknehmen_fehlgeschlagen = True
+        logger.error(
+            f"Haeppchen von {log_pseudonym(user_id)} nicht geloescht: {type(e).__name__}",
             exc_info=True,
         )
     # Der Widerruf loescht alle Stimmen der Person: Muster-Hinweise aus Zustimmungen

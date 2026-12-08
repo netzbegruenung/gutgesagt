@@ -49,27 +49,33 @@ interface Stand {
       <div *ngIf="zustand === 'laedt'" class="laedt"><mat-spinner diameter="32"></mat-spinner></div>
 
       <ng-container *ngIf="netz as n">
+        <!-- Am Desktop (Sebastian 08.12.): oben die Aussage, darunter zweispaltig links die
+             Karte, rechts Analyse und Metainfos (Merkmale, weitere Antworten), dann das Netz
+             über die volle Breite. Die Reihenfolge im DOM ist die am Handy und die
+             Lesereihenfolge: Aussage, ihre Merkmale, beste Antwort, deren Merkmale, weitere. -->
+        <div class="oben">
         <header class="kopf">
           <p class="kopf-art">
             <span aria-hidden="true">💭</span> Aussage
             <a class="kopf-suche" [routerLink]="ergebnisse" [queryParams]="{ searchQuery: n.aussage.text }">in der Suche öffnen</a>
           </p>
           <h1 #kopf class="kopf-titel" tabindex="-1">„{{ n.aussage.text }}“</h1>
-          <app-merkmale [merkmale]="aussageMerkmale" [legende]="true"></app-merkmale>
         </header>
+        <app-merkmale class="merkmale-aussage" [merkmale]="aussageMerkmale" [legende]="true"></app-merkmale>
 
         <section class="beste" aria-labelledby="beste-titel">
           <h2 id="beste-titel" class="abschnitt">{{ n.antworten.length ? 'Die beste Antwort' : 'Noch keine Antwort' }}</h2>
           <ng-container *ngIf="karte as k">
             <app-beitragskarte [daten]="k" variante="voll" [antwortAufZeigen]="false" [teilbar]="true"
                                [kopierWort]="verwenden"></app-beitragskarte>
-            <app-merkmale [merkmale]="besteMerkmale" titel="Was diese Antwort ausmacht"></app-merkmale>
           </ng-container>
           <p *ngIf="!n.antworten.length" class="hinweis-links">
             Hier fehlt noch eine Antwort. In der Suche kannst du die erste schreiben.
             <a mat-stroked-button [routerLink]="ergebnisse" [queryParams]="{ searchQuery: n.aussage.text }">Zur Suche</a>
           </p>
         </section>
+        <app-merkmale *ngIf="karte" class="merkmale-beste" [merkmale]="besteMerkmale"
+                      titel="Was diese Antwort ausmacht"></app-merkmale>
 
         <section *ngIf="n.antworten.length > 1" class="weitere" aria-labelledby="weitere-titel">
           <h2 id="weitere-titel" class="abschnitt">Weitere Antworten</h2>
@@ -83,6 +89,7 @@ interface Stand {
             </li>
           </ul>
         </section>
+        </div>
 
         <app-netz *ngIf="n.nachbarn.length" [zentrum]="zentrum!" [nachbarn]="n.nachbarn" (zumKopf)="fokusKopf()"></app-netz>
       </ng-container>
@@ -105,6 +112,7 @@ interface Stand {
       }
       .laedt, .zur-suche { align-self: center; }
       .laedt { padding: 24px 0; }
+      .oben { display: flex; flex-direction: column; gap: 12px; }
       .kopf { display: flex; flex-direction: column; gap: 10px; }
       .kopf-art { margin: 0; color: var(--text-leise); display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
       .kopf-suche { font-size: 0.875rem; }
@@ -126,6 +134,29 @@ interface Stand {
       .hinweis { margin: 0; color: var(--text-leise); text-align: center; }
       @media (max-width: 599px) {
         .kopf-titel { font-size: 1.25rem; }
+      }
+      /* Desktop: links die Karte, rechts Analyse und Metainfos, das Netz darunter vollbreit */
+      @media (min-width: 1024px) {
+        .aussage-ansicht { --inhalt-breite: 1040px; }
+        .oben {
+          display: grid;
+          grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+          grid-template-rows: auto auto auto auto 1fr;
+          grid-template-areas:
+            'kopf kopf'
+            'beste merkmale-aussage'
+            'beste merkmale-beste'
+            'beste weitere'
+            'beste .';
+          column-gap: 40px;
+          row-gap: 20px;
+          align-items: start;
+        }
+        .kopf { grid-area: kopf; }
+        .merkmale-aussage { grid-area: merkmale-aussage; }
+        .beste { grid-area: beste; }
+        .merkmale-beste { grid-area: merkmale-beste; }
+        .weitere { grid-area: weitere; }
       }
     `,
   ],

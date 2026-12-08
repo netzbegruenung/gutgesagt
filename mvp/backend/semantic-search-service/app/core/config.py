@@ -288,6 +288,10 @@ class Settings(BaseSettings):
     # Beitragenden in Teams ab 20 Mitgliedern; nur fuer Veranstaltungen wie die BDK
     # einschalten, danach wieder aus. Wirkt nur mit teams.
     team_live_aktiv: bool = False
+    # Team-Stand (Jura-Linie 08.12.2026): Satz statt dreimal "weniger als 10", Hinweis
+    # zum Stand der Quest und "zaehlt auch fuer dein Team" nach "Ja, gepostet"; nur
+    # Wortlaute, keine neuen Zahlen. Wartet auf die Jura-Pruefung; wirkt nur mit teams.
+    team_stand_aktiv: bool = False
     muster_stimmen_aktiv: bool = False
     # Teams oeffentlich am Namen (eigene Einwilligung, domain/teams.py): aus, bis die
     # Datenschutzbeauftragte geraten hat.
@@ -305,6 +309,9 @@ class Settings(BaseSettings):
     # Angemeldete ordnen drei Aussagen ohne Thema Themen zu; gespeichert wird nur die
     # Zuordnung, nicht, wer sie gewaehlt hat. Ohne Punkte (Entscheidung Maintainer 01.12.).
     sortierrunde_aktiv: bool = False
+    # Satz-Feed (domain/satz_feed.py): Saetze, die ihre Autorin freigegeben hat, ohne
+    # Namen auf der Startseite. Aus, bis Jura den Diff geprueft hat.
+    satz_feed_aktiv: bool = False
     # Gegenlesen: Regeln zum Ton (#897, services/gegenlesen/gegenlesen_service.py
     # TON_ARTEN): "Fragen statt Argument" und "Urteil ueber das Gegenueber". Aendert
     # die Guete auf Karten; nichts wird gespeichert.
@@ -318,6 +325,7 @@ class Settings(BaseSettings):
     # Merkmal "rund N-mal ohne Antwort gesucht" auf der Aussageseite; wirkt nur mit detail_netz
     # und dem Not-Aus null_treffer_anzahl.
     detail_netz_gesucht_aktiv: bool = False
+    haeppchen_punkte_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):
     # Basisfunktionen ohne Admin-Wert. Standard an; SEMANTIC_SEARCH_<NAME>_AKTIV=false
@@ -378,6 +386,11 @@ class Settings(BaseSettings):
     # Deckel fuers Tun, damit Abstimmen das Schreiben nicht verdraengt.
     punkte_bewertung: int = Field(default=1, ge=0)
     punkte_deckel_bewertungen_je_tag: int = Field(default=3, ge=0)
+    # Kontern-Haeppchen (Schalter haeppchen_punkte, #931, Entscheidung 08.12.2026): je
+    # Woche und Art hoechstens eines; die beste Wahl beim ersten Tipp bringt mehr als das
+    # Dranbleiben nach einem Tipp daneben oder ohne Tipp.
+    punkte_haeppchen_beste: int = Field(default=15, ge=0)
+    punkte_haeppchen_dranbleiben: int = Field(default=5, ge=0)
     # Nutzung ohne Anmeldung (Gamification-Check 26.11., Befund 9, Entscheidung
     # Maintainer): je Beitrag und UTC-Tag zaehlen hoechstens so viele entdoppelt, global
     # und ohne Merkmal der Besuchenden. Die Datenschutzerklaerung nennt die Zahl

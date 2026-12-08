@@ -7,6 +7,10 @@ Kontern-Haeppchen der Woche (services/haeppchen_service.py, Schalter ``haeppchen
   sperrte am Gateway ein ganzes Saal-WLAN (docs/ARCHITECTURE.md). Nur oeffentlicher
   Uebungstext, nichts zur Person; der Tipp wird nur im Browser ausgewertet.
   ``POST /gezaehlt`` zaehlt ein geuebtes Haeppchen als reine Wochenzahl (#935).
+- Mit Schalter ``haeppchen_punkte`` (services/haeppchen_punkte_service.py), nur
+  angemeldet: ``POST /geuebt`` meldet ein zu Ende geuebtes Haeppchen (Woche, Art und ob
+  der erste Tipp der beste war; nie der Tipp selbst) und antwortet mit dem eigenen
+  Stand; ohne wirksamen Schalter mit 200 und ``aktiv: false``.
 - ``admin_router`` unter /api/v1/moderation/haeppchen, nur Admins: Haeppchen ab dieser
   Woche mit Status lesen, je Woche und Art als Entwurf festlegen (auch ein Skript, das
   Entwuerfe schreibt), mit einem Klick freigeben (``POST .../freigabe``) und entfernen,
@@ -22,21 +26,35 @@ from pydantic import BaseModel, ConfigDict
 
 from core.fehler import INTERNER_FEHLER, UNGUELTIGE_ANFRAGE
 from core.logging import get_logger, log_pseudonym
-from dependencies import get_haeppchen_rate_limiter, require_admin
+from dependencies import (
+    get_haeppchen_rate_limiter,
+    require_admin,
+    require_art9_einwilligung,
+    require_user,
+)
 from repositories.haeppchen_zaehler_repository import (
     HaeppchenZaehlerRepository,
     get_haeppchen_zaehler_repository,
 )
 from utils.rate_limiter import RateLimiter
+from domain.team_emoji import EMOJI_KATEGORIEN, EMOJI_MOTIVE
 from services.haeppchen_service import (
     ARTEN,
     GRENZEN,
     STARTINHALT,
+    Auffrischen,
     Haeppchen,
     HaeppchenService,
     HaeppchenInzwischenGeaendert,
     HaeppchenUngueltig,
     get_haeppchen_service,
+)
+from services.haeppchen_punkte_service import (
+    MEILENSTEIN_NAME,
+    MEILENSTEIN_SCHWELLE,
+    HaeppchenPunkteService,
+    Haeppchenstand,
+    get_haeppchen_punkte_service,
 )
 from services.schalter_service import schalter_wirksam
 
@@ -71,6 +89,32 @@ class WocheResponse(BaseModel):
     haeppchen: List[HaeppchenEintrag] = []
     # Verschiedene Regeln aller Haeppchen bis heute (Spickzettel "N von M")
     regeln_gesamt: int = 0
+    # Fragen zum Auffrischen aus der Vorwoche (UX-Recherche Nr. 4); leer ohne Vorwoche
+    auffrischen: List["AuffrischenEintrag"] = []
+
+
+class AuffrischenEintrag(BaseModel):
+    art: str
+    aussage: str
+    masche: str
+    masche_motiv: Optional[str] = None
+    # Fuer den Spickzettel: die Regel des Haeppchens der Vorwoche
+    regel: str
+    # Die zweite Masche zur Wahl, aus frueheren Haeppchen
+    andere_masche: str
+    andere_motiv: Optional[str] = None
+
+
+class MotivEintrag(BaseModel):
+    schluessel: str
+    name: str
+    kategorie: str
+    stichworte: str = ""
+
+
+class MotivKategorie(BaseModel):
+    schluessel: str
+    name: str
 
 
 class AdminListeResponse(BaseModel):
@@ -82,6 +126,9 @@ class AdminListeResponse(BaseModel):
     grenzen: Dict[str, int]
     # Startinhalt je Art (Klickdummy 08.12.2026) zum Uebernehmen ins Formular
     vorlagen: Dict[str, Dict[str, Any]]
+    # Motive fuer die Masche: die feste Emoji-Liste der Team-Motive
+    motive: List[MotivEintrag] = []
+    motiv_kategorien: List[MotivKategorie] = []
 
 
 def _service() -> HaeppchenService:
@@ -105,6 +152,27 @@ def _liste(service: HaeppchenService) -> AdminListeResponse:
         arten=list(ARTEN),
         grenzen=dict(GRENZEN),
         vorlagen=STARTINHALT,
+        motive=_MOTIVE,
+        motiv_kategorien=_KATEGORIEN,
+    )
+
+
+_MOTIVE = [
+    MotivEintrag(schluessel=z, name=n, kategorie=k, stichworte=st)
+    for z, n, k, st in EMOJI_MOTIVE
+]
+_KATEGORIEN = [MotivKategorie(schluessel=k, name=n) for k, n in EMOJI_KATEGORIEN]
+
+
+def _auffrischen(a: Auffrischen) -> AuffrischenEintrag:
+    return AuffrischenEintrag(
+        art=a.art,
+        aussage=a.aussage,
+        masche=a.masche,
+        masche_motiv=a.masche_motiv,
+        regel=a.regel,
+        andere_masche=a.andere_masche,
+        andere_motiv=a.andere_motiv,
     )
 
 
@@ -115,10 +183,13 @@ async def woche(service: HaeppchenService = Depends(_service)) -> WocheResponse:
         return WocheResponse(aktiv=False)
     # aktuelle() faengt Lesefehler selbst ab: dann keine Haeppchen statt 500
     liste, regeln = await asyncio.to_thread(service.aktuelle)
+    # auffrischen() faengt Lesefehler ebenso ab; ohne Haeppchen diese Woche keins
+    fragen = await asyncio.to_thread(service.auffrischen) if liste else []
     return WocheResponse(
         woche=service.diese_woche(),
         haeppchen=[_eintrag(h) for h in liste],
         regeln_gesamt=regeln,
+        auffrischen=[_auffrischen(a) for a in fragen],
     )
 
 
@@ -254,3 +325,78 @@ async def entfernen(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     logger.info(f"Haeppchen {art} entfernt von {log_pseudonym(admin_user)}")
     return Response(status_code=204)
+
+
+# --- Punkte (Schalter haeppchen_punkte) ------------------------------------------
+
+
+class GeuebtRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Montag der laufenden Woche, die Art und ob der erste Tipp die beste Antwort war
+    # (15 statt 5 Punkte, #931); den Tipp selbst erfaehrt der Server nicht
+    woche: date
+    art: str
+    beste: bool = False
+
+
+class StandResponse(BaseModel):
+    # false: Schalter haeppchen_punkte wirkt nicht (statt 404, die Startseite fragt)
+    aktiv: bool = True
+    # false: keine Punkte (Startkonto, Spielgefuehl "Aus" oder nie gefragt)
+    sammelt: bool = False
+    # Mit diesem Haeppchen neu gutgeschrieben; 0: schon gezaehlt oder sammelt nicht
+    punkte_dazu: int = 0
+    # Alle eigenen Punkte dieser Woche; null: nicht lesbar oder sammelt nicht
+    punkte_woche: Optional[int] = None
+    # Was ein Haeppchen bringt (#931): beste Wahl und Dranbleiben; 0, wenn nicht gesammelt
+    punkte_beste: int = 0
+    punkte_dranbleiben: int = 0
+    haeppchen_gesamt: int = 0
+    meilenstein_name: str = MEILENSTEIN_NAME
+    meilenstein_schwelle: int = MEILENSTEIN_SCHWELLE
+    meilenstein_neu: bool = False
+    # Arten, die diese Woche schon fuer die Punkte zaehlen
+    erledigt_diese_woche: List[str] = []
+
+
+def _punkte_service() -> HaeppchenPunkteService:
+    return get_haeppchen_punkte_service()
+
+
+def _stand(dienst: HaeppchenPunkteService, stand: Haeppchenstand) -> StandResponse:
+    return StandResponse(
+        sammelt=stand.sammelt,
+        punkte_dazu=stand.punkte_dazu,
+        punkte_woche=stand.punkte_woche,
+        punkte_beste=dienst.punkte_fuer(True) if stand.sammelt else 0,
+        punkte_dranbleiben=dienst.punkte_fuer(False) if stand.sammelt else 0,
+        haeppchen_gesamt=stand.haeppchen_gesamt,
+        meilenstein_neu=stand.meilenstein_neu,
+        erledigt_diese_woche=stand.erledigt_diese_woche,
+    )
+
+
+@router.post(
+    "/geuebt",
+    response_model=StandResponse,
+    # Geuebt zu haben, verraet wie jede Mitwirkung die Haltung: nur mit Art.-9-Einwilligung
+    dependencies=[Depends(require_art9_einwilligung)],
+)
+async def geuebt(
+    anfrage: GeuebtRequest,
+    current_user: str = Depends(require_user),
+    dienst: HaeppchenPunkteService = Depends(_punkte_service),
+) -> StandResponse:
+    if not await asyncio.to_thread(dienst.wirksam):
+        return StandResponse(aktiv=False)
+    try:
+        stand = await dienst.erledigt(
+            current_user, anfrage.woche, anfrage.art, anfrage.beste
+        )
+    except HaeppchenUngueltig as e:
+        raise HTTPException(status_code=422, detail=e.antworttext)
+    except Exception as e:
+        logger.error(f"Haeppchen not recorded: {type(e).__name__}")
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    return _stand(dienst, stand)

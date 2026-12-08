@@ -553,3 +553,267 @@ a.gross {
 .zur-suche:hover {
   color: var(--text);
 }
+
+/* Masche benennen (UX-Recherche Nr. 2): eine Zeile mit Motiv über den Antworten */
+.masche {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -2px 0 12px;
+  font: 15px PTSans, sans-serif;
+  color: var(--text);
+}
+
+.masche-wort {
+  font-family: PTSans-bold, sans-serif;
+  color: var(--akzent-schrift);
+}
+
+.motiv {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  /* Helle Scheibe wie bei den Team-Motiven: dunkle Zeichen bleiben im Dunkelmodus lesbar */
+  background: var(--emoji-grund);
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* Daneben: Hilfe ohne Urteil, warm wie die Regel-Karte, nie rot */
+.hilfe {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--hinweis-tint);
+  border: 1px dashed var(--hinweis-rand);
+  color: var(--text);
+}
+
+/* Fokus nur gesetzt, damit Tastatur und Screenreader folgen: kein Ring (wie die Überschriften) */
+.hilfe:focus {
+  outline: none;
+}
+
+.kandidat.probiert,
+.kandidat:disabled {
+  border-style: dashed;
+  border-color: var(--hinweis-rand);
+  background: var(--mulde);
+  color: var(--text-leise);
+  cursor: default;
+}
+
+.probiert-marke {
+  display: block;
+  margin-top: 4px;
+  font: 12px PTSans-bold, sans-serif;
+  color: var(--text-leise);
+}
+
+/* Erst nach zwei Tipps daneben: „Knapp daneben“ in Amber, ohne Abzug */
+.ergebnis-kopf.daneben {
+  color: var(--hinweis-text);
+}
+
+.ergebnis .dein.erster {
+  border-style: dashed;
+  border-color: var(--hinweis-rand);
+  color: var(--text-leise);
+}
+
+/* Auffrischen (UX-Recherche Nr. 4): zwei Masken-Chips, sofort aufgelöst */
+.auffrischen-kopf {
+  margin: 10px 0 4px;
+}
+
+.masken {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.maske {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 6px 14px 6px 6px;
+  border-radius: 999px;
+  border: 2px solid var(--linie);
+  background: var(--flaeche);
+  color: var(--text);
+  font: 15.5px PTSans-bold, sans-serif;
+}
+
+button.maske {
+  cursor: pointer;
+}
+
+button.maske:hover {
+  border-color: var(--akzent-tanne);
+}
+
+button.maske:focus-visible {
+  outline: 2px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
+.maske.gewaehlt {
+  border-color: var(--akzent-tanne);
+  background: var(--primaer-tint);
+  color: var(--akzent-schrift);
+}
+
+.auffrischen-ergebnis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 8px;
+  font: 17px PTSans-bold, sans-serif;
+}
+
+.auffrischen-regel {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--hinweis-tint);
+  border: 1px dashed var(--hinweis-rand);
+}
+
+/* --- Punkte, Team, Meilenstein (Schalter haeppchen_punkte) --- */
+.punkte-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--primaer-tint);
+  border: 2px solid var(--akzent-tanne);
+  color: var(--akzent-schrift);
+  font-family: PTSans-bold, sans-serif;
+  font-size: 18px;
+  animation: punkte-pop 600ms ease-out;
+}
+
+@keyframes punkte-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .punkte-chip { animation: none; }
+}
+
+.rang-block {
+  margin-top: 24px;
+}
+
+.team-karte,
+.medaille-block,
+.rang-block {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--kachel-rand, var(--linie-tanne));
+  border-radius: 14px;
+  background: var(--flaeche);
+}
+
+.team-karte .kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: PTSans-bold, sans-serif;
+}
+
+.team-karte p {
+  margin: 8px 0 0;
+}
+
+.team-karte .leise {
+  color: var(--text-leise);
+  font-size: 15px;
+}
+
+.rang-mini {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rang-mini li {
+  display: grid;
+  grid-template-columns: 2.5em 1fr auto;
+  padding: 4px 0;
+}
+
+.rang-mini li.du {
+  margin: 0 -8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--primaer-tint);
+  color: var(--akzent-schrift);
+}
+
+.rang-mini li.luecke {
+  display: block;
+  text-align: center;
+  color: var(--text-leise);
+}
+
+.medaille {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.medaille .rund {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--primaer-tint);
+  font-size: 22px;
+}
+
+.medaille small {
+  display: block;
+  color: var(--text-leise);
+}
+
+.bild2-titel {
+  margin: 0 0 12px;
+  font-family: PTSans-bold, sans-serif;
+  font-size: 22px;
+}
+
+.rang-block h2 {
+  margin: 0;
+  font-size: 16px;
+  font-family: PTSans-bold, sans-serif;
+}
+
+.balken {
+  height: 8px;
+  margin-top: 10px;
+  border-radius: 4px;
+  background: var(--feldrand);
+  overflow: hidden;
+}
+
+.balken span {
+  display: block;
+  height: 100%;
+  background: var(--akzent-tanne);
+}

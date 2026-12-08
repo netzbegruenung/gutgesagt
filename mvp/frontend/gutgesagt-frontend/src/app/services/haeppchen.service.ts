@@ -6,6 +6,7 @@ import { catchError, map, switchMap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { stillerKontext } from '../shared/selbst-nachladen';
 import { FunktionenService } from './funktionen.service';
+import { TeamMotivEintrag, TeamMotivKategorie } from '../shared/teams/teams';
 
 /** Schalter des Kontern-Häppchens (services/schalter_service.py, EINZEL_SCHALTER). */
 export const HAEPPCHEN_SCHALTER = 'haeppchen';
@@ -41,6 +42,43 @@ export interface HaeppchenInhalt {
   warum: string;
   /** Nur der Werktitel */
   quelle: string;
+  /** Welche Masche die Aussage nutzt, etwa „Angst vor Kosten“ (optional) */
+  masche?: string | null;
+  /** Motiv der Masche aus der festen Emoji-Liste (ohne: 🎭) */
+  masche_motiv?: string | null;
+  /** Hilfe beim zweiten Versuch, ohne Urteil (ohne: allgemeiner Satz je Art) */
+  hilfe?: string | null;
+}
+
+/** Eine Frage zum Auffrischen aus der Vorwoche: Aussage, ihre Masche und eine zweite zur Wahl. */
+export interface AuffrischenFrage {
+  art: HaeppchenArt;
+  aussage: string;
+  masche: string;
+  masche_motiv?: string | null;
+  /** Die Regel des Häppchens der Vorwoche (Spickzettel) */
+  regel: string;
+  andere_masche: string;
+  andere_motiv?: string | null;
+}
+
+/** Stand nach einem geübten Häppchen (POST /api/v1/haeppchen/geuebt, #931). */
+export interface HaeppchenStand {
+  /** false: Schalter haeppchen_punkte wirkt nicht */
+  aktiv?: boolean;
+  /** false: keine Punkte (Spielgefühl „Aus“, Startkonto) */
+  sammelt: boolean;
+  /** Mit diesem Häppchen neu; 0: diese Woche und Art schon gezählt */
+  punkte_dazu: number;
+  /** Alle eigenen Punkte dieser Woche; null: nicht lesbar */
+  punkte_woche: number | null;
+  punkte_beste: number;
+  punkte_dranbleiben: number;
+  haeppchen_gesamt: number;
+  meilenstein_name: string;
+  meilenstein_schwelle: number;
+  meilenstein_neu: boolean;
+  erledigt_diese_woche: HaeppchenArt[];
 }
 
 export interface Haeppchen {
@@ -58,6 +96,8 @@ export interface HaeppchenWoche {
   haeppchen: Haeppchen[];
   /** Verschiedene Regeln aller Häppchen bis heute (Spickzettel „N von M“) */
   regeln_gesamt: number;
+  /** Fragen zum Auffrischen aus der Vorwoche; leer ohne Vorwoche */
+  auffrischen?: AuffrischenFrage[];
 }
 
 export interface HaeppchenAdminListe {
@@ -68,6 +108,9 @@ export interface HaeppchenAdminListe {
   arten: HaeppchenArt[];
   grenzen: Record<string, number>;
   vorlagen: Record<HaeppchenArt, HaeppchenInhalt>;
+  /** Motive für die Masche: die feste Emoji-Liste der Team-Motive */
+  motive?: TeamMotivEintrag[];
+  motiv_kategorien?: TeamMotivKategorie[];
 }
 
 function istArt(art: unknown): art is HaeppchenArt {
@@ -83,6 +126,7 @@ export class HaeppchenService {
   private readonly http = inject(HttpClient);
   private readonly funktionen = inject(FunktionenService);
   private readonly admin = `${environment.baseUrl}/api/v1/moderation/haeppchen`;
+  private readonly punkteUrl = `${environment.baseUrl}/api/v1/haeppchen`;
 
   /**
    * Die Häppchen dieser Woche; null bei Schalter aus. Meldet FunktionenService den
@@ -96,7 +140,13 @@ export class HaeppchenService {
         an === false
           ? of(null)
           : this.http
-              .get<{ aktiv?: boolean; woche?: string | null; haeppchen?: Haeppchen[]; regeln_gesamt?: number }>(
+              .get<{
+                aktiv?: boolean;
+                woche?: string | null;
+                haeppchen?: Haeppchen[];
+                regeln_gesamt?: number;
+                auffrischen?: AuffrischenFrage[];
+              }>(
                 HAEPPCHEN_WOCHE_URL,
                 { context: stillerKontext() },
               )
@@ -108,6 +158,7 @@ export class HaeppchenService {
                         woche: antwort.woche,
                         haeppchen: (antwort.haeppchen ?? []).filter((h) => istArt(h?.art)),
                         regeln_gesamt: antwort.regeln_gesamt ?? 0,
+                        auffrischen: (antwort.auffrischen ?? []).filter((f) => istArt(f?.art)),
                       },
                 ),
                 catchError((fehler: { status?: number }) =>
@@ -128,6 +179,21 @@ export class HaeppchenService {
       .pipe(
         map(() => undefined),
         catchError(() => of(undefined)),
+      );
+  }
+
+  /**
+   * Punkte (Schalter `haeppchen_punkte`, #931): ein zu Ende geübtes Häppchen melden, mit
+   * Woche, Art und ob der erste Tipp der beste war (15 statt 5 Punkte); den Tipp selbst
+   * nicht. Antwortet bei Schalter aus mit `aktiv: false`. Fehler: null, das Häppchen bleibt
+   * auch ohne Punkte geschafft.
+   */
+  geuebt(woche: string, art: HaeppchenArt, beste: boolean): Observable<HaeppchenStand | null> {
+    return this.http
+      .post<HaeppchenStand>(`${this.punkteUrl}/geuebt`, { woche, art, beste }, { context: stillerKontext() })
+      .pipe(
+        map((stand) => (stand?.aktiv === false ? null : stand)),
+        catchError(() => of(null)),
       );
   }
 

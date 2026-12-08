@@ -134,3 +134,63 @@ def test_loeschen():
 
     assert service.heute() is None
     assert service.kommende() == []
+
+
+# Aussage der Woche (Rueckkehr-Rundgang 07.12.2026, Hebel 2): ausserhalb eines Anlasses gilt
+# der juengste Spruch seit Montag, nicht nur der von heute.
+MONTAG = date(2026, 11, 30)
+VORWOCHE_SONNTAG = date(2026, 11, 29)
+
+
+def test_diese_woche_juengster_spruch_seit_montag():
+    speicher = Speicher()
+    speicher.daten[VORWOCHE_SONNTAG] = "aus der Vorwoche"
+    speicher.daten[MONTAG] = "vom Montag"
+    speicher.daten[date(2026, 12, 2)] = "vom Mittwoch"
+    # Ein Spruch fuer spaeter gilt noch nicht
+    speicher.daten[SAMSTAG] = "erst Samstag"
+    service, _ = _service(speicher)
+
+    assert service.diese_woche() == "vom Mittwoch"
+
+
+def test_diese_woche_heute_geht_vor_und_vorwoche_gilt_nicht():
+    speicher = Speicher()
+    speicher.daten[VORWOCHE_SONNTAG] = "aus der Vorwoche"
+    service, tag = _service(speicher)
+
+    assert service.diese_woche() is None
+
+    speicher.daten[MONTAG] = "vom Montag"
+    speicher.daten[FREITAG] = "von heute"
+    service.loeschen(date(2000, 1, 1))  # leert den Cache wie jede Pflege
+    assert service.diese_woche() == "von heute"
+
+    # Am naechsten Montag beginnt eine neue Woche
+    tag["wert"] = date(2026, 12, 7)
+    assert service.diese_woche() is None
+
+
+def test_diese_woche_mit_cache_und_lesefehler():
+    speicher = Speicher()
+    speicher.daten[MONTAG] = "vom Montag"
+    zeit = {"t": 0.0}
+    aufrufe = {"n": 0}
+    ab = speicher.ab
+
+    def zaehlendes_ab(t):
+        aufrufe["n"] += 1
+        if speicher.fehler:
+            raise ConnectionError("weg")
+        return ab(t)
+
+    speicher.ab = zaehlendes_ab
+    service, _ = _service(speicher, uhr=lambda: zeit["t"])
+
+    assert service.diese_woche() == "vom Montag"
+    assert service.diese_woche() == "vom Montag"
+    assert aufrufe["n"] == 1
+
+    speicher.fehler = True
+    zeit["t"] = 61.0
+    assert service.diese_woche() is None

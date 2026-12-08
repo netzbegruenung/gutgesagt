@@ -131,6 +131,7 @@ class LoeschfristenService:
         teams: Optional[TeamRepository] = None,
         ankuenfte: Optional[AnkunftRepository] = None,
         team_stunden: Optional[TeamFortschrittRepository] = None,
+        haeppchen_geuebt: Optional[Any] = None,
     ):
         self._meldungen = meldungen
         self._einwuerfe = einwuerfe
@@ -144,6 +145,8 @@ class LoeschfristenService:
         self._teams = teams
         self._ankuenfte = ankuenfte
         self._team_stunden = team_stunden
+        # Geuebte Kontern-Haeppchen (haeppchen_geuebt): nach HAEPPCHEN_GEUEBT_TAGE
+        self._haeppchen_geuebt = haeppchen_geuebt
         # True, wenn der letzte Lauf Suchereignisse nicht verdichten konnte.
         self.verdichten_offen = False
 
@@ -201,6 +204,14 @@ class LoeschfristenService:
                     wochenbeginn(heute), time.min, tzinfo=ZoneInfo("Europe/Berlin")
                 ).astimezone(timezone.utc),
                 "team hour counters of past weeks",
+            )
+        if self._haeppchen_geuebt is not None:
+            from services.haeppchen_punkte_service import HAEPPCHEN_GEUEBT_TAGE
+
+            await self._frist_anwenden(
+                self._haeppchen_geuebt.loeschen_vor,
+                _grenze(heute, HAEPPCHEN_GEUEBT_TAGE),
+                "practised Kontern-Haeppchen",
             )
         if self._konten is not None:
             await self._nie_benutzte_konten(heute)

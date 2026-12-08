@@ -65,11 +65,16 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="beitrag-ansicht inhalt-spalte">
+    <!-- Mit Merkmalen (Schalter detail_netz) am Desktop zweispaltig (Sebastian 08.12.): links die
+         Karte, rechts Analyse und Metainfos, darunter das Netz vollbreit; ohne Schalter unveraendert -->
+    <div class="beitrag-ansicht inhalt-spalte" [class.zweispaltig]="karte && nachbarn">
       <div *ngIf="zustand === 'laedt'" class="laedt">
         <mat-spinner diameter="32"></mat-spinner>
       </div>
 
+      <!-- Links Aussage, Karte und Kette, rechts Merkmale und weitere Antworten: am Desktop mit
+           Schalter zwei Spalten, sonst ohne eigene Box (display: contents), also wie bisher -->
+      <div class="links">
       <!-- Die Aussage ueber der Karte, als Link zur Suche; die Karte nennt sie darum nicht noch einmal -->
       <app-beitrag-kontext *ngIf="karte" nur="aussage" [aussage]="kontext.aussage"></app-beitrag-kontext>
       <app-beitragskarte *ngIf="karte as karte" [daten]="karte" variante="voll" [antwortAufZeigen]="false"
@@ -78,11 +83,14 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
       <app-beitrag-kette *ngIf="karte as karte" [beitragId]="karte.id"
                          [autorEigen]="karte.eigen" [autorName]="karte.autorName"
                          (ausFangkorb)="fangkorbGemeldet($event)"></app-beitrag-kette>
+      </div>
+      <div class="rechts">
       <!-- Schalter detail_netz: Merkmale und Netz; ohne Antwort des Endpunkts nichts davon -->
-      <app-merkmale *ngIf="karte && nachbarn" [merkmale]="merkmale" titel="Was diesen Beitrag ausmacht"
+      <app-merkmale *ngIf="karte && nachbarn" class="merkmale" [merkmale]="merkmale" titel="Was diesen Beitrag ausmacht"
                     [legende]="true"></app-merkmale>
       <app-beitrag-kontext *ngIf="karte" nur="weitere" [aussage]="kontext.aussage"
                            [weitere]="kontext.weitere"></app-beitrag-kontext>
+      </div>
       <app-netz *ngIf="karte && nachbarn?.length && zentrum" class="netz" [zentrum]="zentrum" [nachbarn]="nachbarn ?? []"
                 (zumKopf)="zumAnfang()"></app-netz>
 
@@ -94,6 +102,11 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
   `,
   styles: [
     `
+      .links,
+      .rechts {
+        display: contents;
+      }
+
       .beitrag-ansicht {
         display: flex;
         flex-direction: column;
@@ -113,6 +126,25 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
       app-beitragskarte {
         display: block;
         width: 100%;
+      }
+
+      @media (min-width: 1024px) {
+        .beitrag-ansicht.zweispaltig {
+          --inhalt-breite: 1040px;
+          display: grid;
+          grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+          column-gap: 40px;
+          row-gap: 24px;
+          align-items: start;
+        }
+        .zweispaltig > .links,
+        .zweispaltig > .rechts {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          min-width: 0;
+        }
+        .zweispaltig > .netz { grid-column: 1 / -1; width: 100%; }
       }
 
       /* Das Netz braucht Platz: breiter als die Spalte der Karte, soweit der Bildschirm reicht */

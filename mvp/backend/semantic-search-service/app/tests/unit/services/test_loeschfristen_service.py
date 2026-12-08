@@ -503,3 +503,22 @@ class TestTakt:
             5 * 60,
             24 * 60 * 60 - 300,
         ]
+
+
+async def test_geuebte_haeppchen_nach_400_tagen(
+    meldungen, einwuerfe, beitraege, moderation, sperren
+):
+    """Kontern-Haeppchen mit Punkten (#931): Zeilen, deren Montag 400 Tage zurueckliegt."""
+    from services.haeppchen_punkte_service import HAEPPCHEN_GEUEBT_TAGE
+
+    haeppchen = Mock(**{"loeschen_vor.return_value": 2})
+    service = LoeschfristenService(
+        meldungen, einwuerfe, beitraege, moderation, sperren, haeppchen_geuebt=haeppchen
+    )
+
+    await service.fristen_anwenden(HEUTE)
+
+    assert HAEPPCHEN_GEUEBT_TAGE == 400
+    haeppchen.loeschen_vor.assert_called_once_with(
+        datetime(2025, 9, 24, tzinfo=timezone.utc)
+    )

@@ -62,6 +62,19 @@ export const GEPOSTET_WEITER_LINK = 'Antwort suchen';
 export const GEPOSTET_EINLADUNG = 'Schon einen Einladungslink? Mit Konto schreibst du selbst Antworten.';
 
 /**
+ * Nach dem Dank, nur mit Schalter `team_stand` (R26 Idee 1, ux-offen „Kein Bezug zum eigenen
+ * Team“): ob die Meldung diese Woche auch fürs eigene Team zählt. ``teams``: wie viele eigene
+ * Teams sie zählen (aktuelle Saison, Einwilligung deckt die Summe, ab 5 Mitgliedern). Ohne
+ * Teamnamen und ohne Zahl; der Server zählt je Person, Team und Woche einmal.
+ */
+export function gepostetTeamSatz(teams: number): string | null {
+  if (teams <= 0) {
+    return null;
+  }
+  return `Dein „Ja, gepostet“ zählt diese Woche auch für ${teams === 1 ? 'dein Team' : 'deine Teams'}.`;
+}
+
+/**
  * Der Dank nach „Ja, gepostet“; ``personen`` schließt die Person selbst ein. Die Zahl
  * ist eine Selbstauskunft, deshalb „gemeldet“.
  */

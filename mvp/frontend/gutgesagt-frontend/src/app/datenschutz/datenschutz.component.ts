@@ -174,6 +174,8 @@ export class DatenschutzComponent {
    * der Satz zur gerundeten Zahl stehen nur, wenn es an ist.
    */
   readonly detailNetzGesucht = this.funktionen.an('detail_netz_gesucht');
+  /** Häppchen-Punkte (Schalter haeppchen_punkte, #931): Woche, Art, Punkte je Person. */
+  readonly haeppchenPunkte = this.funktionen.an('haeppchen_punkte');
   readonly spielgefuehlTitel = DSE_SPIELGEFUEHL_TITEL;
   readonly spielgefuehlEinleitung = DSE_SPIELGEFUEHL_EINLEITUNG;
   readonly spielgefuehlAus = DSE_SPIELGEFUEHL_AUS;
@@ -220,6 +222,11 @@ export class DatenschutzComponent {
   /** Themen-Runde (Schalter sortierrunde): ein Satz unter „Beiträge, die du einstellst“. */
   readonly sortierrunde = this.funktionen.an('sortierrunde');
   readonly sortierrundeSatz = dseSortierrunde();
+  /**
+   * Satz-Feed (Schalter satz_feed): Sätze ohne Namen auf der Startseite; Wortlaut der
+   * Jura-Akte 08.12.2026 unter „Einwürfe in den Fangkorb“ und Halbsatz unter „Startseite“.
+   */
+  readonly satzFeed = this.funktionen.an('satz_feed');
   /** Team-Quests (#792): Absatz unter „Teams“; wirkt nur mit dem Paket teams. */
   readonly teamQuests = this.funktionen.an('team_quests');
   /**

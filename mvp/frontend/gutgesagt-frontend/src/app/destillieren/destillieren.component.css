@@ -75,6 +75,25 @@
   color: var(--fehler);
 }
 
+/* Satz-Feed: Freigabe des eigenen Satzes, ruhig wie die fremden Saetze */
+.startseite {
+  margin: 8px 0 4px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--akzent);
+  border-radius: 4px;
+  background: var(--mulde);
+}
+
+.startseite-erklaerung {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.startseite-knopf {
+  min-height: 44px;
+}
+
 /* Schrift kommt aus der globalen .submit-hint, siehe styles.css. */
 .satz .submit-hint {
   margin: 0;
@@ -181,4 +200,9 @@
 .text-link:focus-visible {
   outline: 2px solid var(--akzent-tanne);
   outline-offset: 2px;
+}
+
+/* Leer, aber im DOM: Screenreader sagen eine Live-Region nur an, wenn sie schon da war */
+.startseite-status.leer {
+  margin: 0;
 }
