@@ -73,6 +73,8 @@ class AussageNetzResponse(BaseModel):
     aussage: Optional[AussageDto] = None
     # Alle sichtbaren Antworten, die beste zuerst
     antworten: List[AntwortDto] = []
+    # Mehr Antworten, als die Seite nachschlaegt (ANTWORTEN_HOECHSTENS): "mehr als N"
+    mehr_antworten: bool = False
     nachbarn: List[NachbarDto] = []
     # "schon rund N-mal gesucht": nur mit detail_netz_gesucht, ab drei, ab zehn auf
     # Zehner gerundet; sonst None
@@ -173,6 +175,7 @@ async def aussage_netz(aussage_id: uuid.UUID) -> AussageNetzResponse:
             for a in netz.antworten
         ],
         nachbarn=[_nachbar(n) for n in netz.nachbarn],
+        mehr_antworten=netz.mehr_antworten,
         gesucht=gesucht,
     )
 

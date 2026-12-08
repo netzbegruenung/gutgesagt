@@ -14,7 +14,7 @@
           <span aria-hidden="true">{{ artZeichen(e.art) }}</span> {{ e.text }}
         </span>
         <ng-template #link>
-          <a class="pfad-link" [routerLink]="wegZu(e)"><span aria-hidden="true">{{ artZeichen(e.art) }}</span> {{ e.text }}</a>
+          <a class="pfad-link" [routerLink]="wegZu(e)" (click)="imNetzWeiter()"><span aria-hidden="true">{{ artZeichen(e.art) }}</span> {{ e.text }}</a>
         </ng-template>
       </li>
     </ol>
@@ -61,7 +61,7 @@
       </g>
 
       <g class="knoten-ebene">
-        <g *ngFor="let k of knoten; trackBy: nachId" class="knoten" role="link" tabindex="0"
+        <g *ngFor="let k of knoten; trackBy: nachId" class="knoten" role="link" [attr.tabindex]="tabStopp(k)"
            [attr.data-knoten]="k.id" [attr.aria-label]="k.ansage"
            [class.k-aussage]="k.art === 'aussage'" [class.k-beitrag]="k.art !== 'aussage'"
            [class.ist-zentrum]="k.zentrum" [class.wandert]="wandert === k.id"
@@ -69,7 +69,7 @@
            [class.unsichtbar]="!bereit && !k.zentrum"
            [style.transform]="stelle(k)"
            (click)="aktivieren(k)" (keydown)="taste($event, k)"
-           (mouseenter)="zeigen(k)" (focus)="zeigen(k)" (mouseleave)="zeigen(null)" (blur)="zeigen(null)">
+           (mouseenter)="zeigen(k)" (focus)="zeigen(k); fokusKnoten = k.id" (mouseleave)="zeigen(null)" (blur)="zeigen(null)">
           <circle class="k-ring" r="36" />
           <ng-container *ngIf="k.art === 'aussage'; else beitrag">
             <path class="k-flaeche" d="M0,-26 a26,26 0 1,1 -15,47.3 l-12,5 l4,-12.5 A26,26 0 0,1 0,-26 z" />
@@ -103,7 +103,7 @@
       </h3>
       <ul>
         <li *ngFor="let n of g.nachbarn; trackBy: nachId">
-          <a class="l-zeile" [routerLink]="wegZu(n)">
+          <a class="l-zeile" [routerLink]="wegZu(n)" (click)="imNetzWeiter()">
             <span class="l-typ" aria-hidden="true">{{ artZeichen(n.art) }}</span>
             <span class="l-text">
               <span class="cdk-visually-hidden">{{ artName(n.art) }}: </span>{{ n.text }}

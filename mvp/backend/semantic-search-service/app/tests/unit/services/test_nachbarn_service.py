@@ -12,6 +12,7 @@ import pytest
 from domain.models.content_type import ContentType
 from domain.models.statement import AntwortKurz
 from domain.themen import NACH_SCHLUESSEL
+from services import nachbarn_service
 from services.nachbarn_service import (
     AEHNLICH,
     ANTWORT,
@@ -21,9 +22,18 @@ from services.nachbarn_service import (
     VARIANTE,
     NachbarnService,
     beste_zuerst,
+    zwischenspeicher_leeren,
 )
 
 pytestmark = [pytest.mark.unit, pytest.mark.asyncio]
+
+
+@pytest.fixture(autouse=True)
+def leerer_zwischenspeicher():
+    zwischenspeicher_leeren()
+    yield
+    zwischenspeicher_leeren()
+
 
 A = uuid.UUID("00000000-0000-4000-8000-0000000000a1")
 A2 = uuid.UUID("00000000-0000-4000-8000-0000000000a2")
@@ -59,7 +69,10 @@ def _service(
 ):
     aussagen = MagicMock()
     aussagen.settings = SimpleNamespace(aussage_vorschlag_schwelle=0.885)
-    aussagen.kuratierte = AsyncMock(return_value=list(kuratiert))
+    kuratiert_ids = {k.id: k for k in kuratiert}
+    aussagen.kuratierte = AsyncMock(
+        side_effect=lambda ids: [kuratiert_ids[i] for i in ids if i in kuratiert_ids]
+    )
     sichtbar_ids = {s.id: s for s in sichtbar}
     aussagen.sichtbare_antworten = AsyncMock(
         side_effect=lambda ids: [sichtbar_ids[i] for i in ids if i in sichtbar_ids]
@@ -170,3 +183,69 @@ async def test_beitrag_mit_aussage_original_und_variante():
         (H1, VARIANTE, "commentary"),
     ]
     assert nachbarn[0].motiv == NACH_SCHLUESSEL[THEMA_1].motiv
+
+
+async def test_aehnliche_gemerkt_aber_sichtbarkeit_frisch():
+    service = _service(
+        kuratiert=[_aussage(A, "Text"), _aussage(A2, "Zwei"), _aussage(A3, "Drei")],
+        treffer=[_aussage(A2, "Zwei"), _aussage(A3, "Drei")],
+    )
+    erst = await service.aussage(A)
+    assert [n.id for n in erst.nachbarn if n.kante == AEHNLICH] == [A2, A3]
+
+    # A3 ist inzwischen gesperrt: kein neuer Suchlauf, aber A3 faellt heraus
+    texte = {A: "Text", A2: "Zwei"}
+    service._aussagen.kuratierte.side_effect = lambda ids: [
+        _aussage(i, texte[i]) for i in ids if i in texte
+    ]
+    zweit = await service.aussage(A)
+    assert service._aussagen.search_filtered.await_count == 1
+    assert [n.id for n in zweit.nachbarn if n.kante == AEHNLICH] == [A2]
+
+
+async def test_aehnliche_neu_nach_ablauf(monkeypatch):
+    service = _service(kuratiert=[_aussage(A, "Text")])
+    await service.aussage(A)
+    jetzt = nachbarn_service._uhr()
+    monkeypatch.setattr(
+        nachbarn_service,
+        "_uhr",
+        lambda: jetzt + nachbarn_service.ZWISCHENSPEICHER_SEKUNDEN + 1,
+    )
+    await service.aussage(A)
+    assert service._aussagen.search_filtered.await_count == 2
+
+
+async def test_gleiches_thema_ueber_mehrere_themen_hoechstens_drei():
+    zweites = list(NACH_SCHLUESSEL)[1]
+    ids = [uuid.UUID(int=500 + i) for i in range(5)]
+    meist = {
+        THEMA_1: [SimpleNamespace(statement_id=ids[0], text="a")],
+        zweites: [SimpleNamespace(statement_id=i, text="b") for i in ids[1:]],
+    }
+    service = _service(kuratiert=[_aussage(A, "Text")], themen={A: [THEMA_1, zweites]})
+    service._meistgenutzte = AsyncMock(side_effect=lambda t, h: meist[t])
+    netz = await service.aussage(A)
+    thema = [n for n in netz.nachbarn if n.kante == THEMA]
+    assert [n.id for n in thema] == ids[:3]
+    assert [n.thema for n in thema] == [THEMA_1, zweites, zweites]
+
+
+async def test_verstecktes_original_und_versteckte_varianten_belegen_keinen_platz():
+    sichtbare = [uuid.UUID(int=700 + i) for i in range(6)]
+    service = _service(
+        sichtbar=[_kurz(K1)] + [_kurz(v) for v in sichtbare],
+        original=K2,  # nicht sichtbar
+        varianten=[uuid.UUID(int=999)] + sichtbare,
+    )
+    nachbarn = await service.beitrag(K1)
+    assert [n.id for n in nachbarn] == sichtbare[:5]
+
+
+async def test_mehr_antworten_als_nachgeschlagen():
+    ids = [
+        uuid.UUID(int=1000 + i)
+        for i in range(nachbarn_service.ANTWORTEN_HOECHSTENS + 1)
+    ]
+    service = _service(kuratiert=[_aussage(A, "Text", [(i, 0.5) for i in ids])])
+    assert (await service.aussage(A)).mehr_antworten is True

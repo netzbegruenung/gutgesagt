@@ -131,6 +131,14 @@ describe('BeitragAnsichtComponent', () => {
       expect(text()).toContain('Kommentar');
       expect(text()).toContain('Die Aussage');
     });
+
+    it('zeigt "aus dem Fangkorb", sobald die Kette es meldet, ohne Namen', async () => {
+      await oeffnen(of(beitrag()), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
+      fixture.componentInstance.fangkorbGemeldet(true);
+      fixture.detectChanges();
+
+      expect(text()).toContain('aus dem Fangkorb');
+    });
   });
 
   describe('Nicht da', () => {

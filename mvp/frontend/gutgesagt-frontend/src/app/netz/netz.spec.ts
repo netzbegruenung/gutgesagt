@@ -83,6 +83,12 @@ describe('Netz', () => {
     ).toBe('Gleiches Thema: Energie');
   });
 
+  it('stellt einen einzelnen Nachbarn ueber die Mitte, nicht auf ihre Beschriftung', () => {
+    const { zentrum, nachbarn } = kreisLage(1, 600, 460);
+    expect(nachbarn[0].y).toBeLessThan(zentrum.y - 60);
+    expect(Math.abs(nachbarn[0].x - zentrum.x)).toBeLessThan(1);
+  });
+
   it('legt die Nachbarn im Kreis um die Mitte, den ersten oben', () => {
     const { zentrum, nachbarn } = kreisLage(4, 600, 460);
     expect(nachbarn.length).toBe(4);
@@ -105,10 +111,14 @@ describe('Netz', () => {
   describe('Verlauf', () => {
     it('kuerzt den Weg, wenn man auf einen frueheren Knoten zurueckkommt', () => {
       const verlauf = new VerlaufService();
+      const schritt = (id: string) => {
+        verlauf.sprungAusDemNetz();
+        verlauf.merken({ id, art: 'aussage', text: id });
+      };
       verlauf.merken({ id: 'a', art: 'aussage', text: 'A' });
-      verlauf.merken({ id: 'b', art: 'commentary', text: 'B' });
-      verlauf.merken({ id: 'c', art: 'aussage', text: 'C' });
-      verlauf.merken({ id: 'b', art: 'commentary', text: 'B' });
+      schritt('b');
+      schritt('c');
+      schritt('b');
 
       expect(verlauf.eintraege().map((e) => e.id)).toEqual(['a', 'b']);
       expect(verlauf.vorheriger()?.id).toBe('a');

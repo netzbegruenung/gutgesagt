@@ -84,7 +84,7 @@ interface Stand {
           </ul>
         </section>
 
-        <app-netz [zentrum]="zentrum!" [nachbarn]="n.nachbarn" (zumKopf)="fokusKopf()"></app-netz>
+        <app-netz *ngIf="n.nachbarn.length" [zentrum]="zentrum!" [nachbarn]="n.nachbarn" (zumKopf)="fokusKopf()"></app-netz>
       </ng-container>
 
       <ng-container *ngIf="zustand === 'nichtDa' || zustand === 'stoerung'">
@@ -179,7 +179,7 @@ export class AussageAnsichtComponent implements OnInit {
           ? { id: netz.aussage.id, art: 'aussage', text: netz.aussage.text, motiv: netz.aussage.themen[0]?.motiv ?? null }
           : null;
         this.aussageMerkmale = netz
-          ? aussageMerkmale(netz.aussage.text, netz.aussage.themen, netz.antworten.length, netz.gesucht)
+          ? aussageMerkmale(netz.aussage.text, netz.aussage.themen, netz.antworten.length, netz.gesucht, netz.mehr_antworten)
           : [];
         this.besteMerkmale = karte ? beitragMerkmale(karte) : [];
         this.cdr.markForCheck();

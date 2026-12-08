@@ -57,6 +57,7 @@ export function aussageMerkmale(
   themen: NetzThema[],
   antworten: number,
   gesucht: number | null,
+  mehrAntworten = false,
 ): Merkmal[] {
   const liste: Merkmal[] = themen.map((thema) => ({
     schluessel: `thema-${thema.schluessel}`,
@@ -90,7 +91,11 @@ export function aussageMerkmale(
   liste.push({
     schluessel: 'antworten',
     art: 'Antworten',
-    wert: antworten ? anzahl(antworten, 'Antwort', 'Antworten') : 'noch keine',
+    wert: mehrAntworten
+      ? `mehr als ${antworten} Antworten`
+      : antworten
+        ? anzahl(antworten, 'Antwort', 'Antworten')
+        : 'noch keine',
     zeichen: '💬',
     herkunft: 'zahl',
     erklaerung: antworten

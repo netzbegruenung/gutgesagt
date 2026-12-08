@@ -23,7 +23,7 @@ let laufendeNummer = 0;
         <li *ngFor="let m of merkmale; trackBy: nachSchluessel">
           <button type="button" class="merkmal" [class.offen]="offen === m.schluessel"
                   [attr.data-merkmal]="m.schluessel" [attr.aria-expanded]="offen === m.schluessel"
-                  [attr.aria-controls]="erklaerungId" (click)="umschalten(m.schluessel)">
+                  [attr.aria-controls]="offen === m.schluessel ? erklaerungId : null" (click)="umschalten(m.schluessel)">
             <span class="m-zeichen" aria-hidden="true">
               <img *ngIf="m.motiv; else ohneMotiv" [src]="m.motiv" alt="" width="20" height="20">
               <ng-template #ohneMotiv>

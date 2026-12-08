@@ -57,6 +57,8 @@ export interface AussageNetz {
   antworten: NetzAntwort[];
   nachbarn: NetzNachbar[];
   gesucht: number | null;
+  /** Es gibt mehr Antworten, als die Seite nachschlaegt: "mehr als N". */
+  mehr_antworten: boolean;
 }
 
 /** Der Weg zu einem Knoten: Aussagen haben ihre eigene Seite, Beitraege ihre. */
@@ -104,6 +106,7 @@ export class NachbarnService {
                 antworten: antwort.antworten ?? [],
                 nachbarn: (antwort.nachbarn ?? []).filter((n) => istKante(n?.kante)),
                 gesucht: antwort.gesucht ?? null,
+                mehr_antworten: antwort.mehr_antworten === true,
               },
         ),
       ),
@@ -143,8 +146,8 @@ export interface Punkt {
 }
 
 /**
- * Die Lage im Netz: das Zentrum in der Mitte, die Nachbarn auf einer Ellipse, der
- * erste oben. Wenige Nachbarn ruecken auf breiten Buehnen naeher, damit die
+ * Die Lage im Netz: das Zentrum in der Mitte, die Nachbarn auf einer Ellipse, ab dem
+ * ersten oben rechts im Uhrzeigersinn; ein einzelner steht oben. Wenige Nachbarn ruecken auf breiten Buehnen naeher, damit die
  * Beschriftungen nicht am Rand kleben.
  */
 export function kreisLage(anzahl: number, breite: number, hoehe: number): { zentrum: Punkt; nachbarn: Punkt[] } {
@@ -154,7 +157,9 @@ export function kreisLage(anzahl: number, breite: number, hoehe: number): { zent
   const rx = Math.min(breite / 2 - (schmal ? 64 : 90), 300) * naeher;
   const ry = (hoehe / 2 - 72) * naeher;
   const nachbarn = Array.from({ length: anzahl }, (_, i) => {
-    const winkel = -Math.PI / 2 + (i + 0.5) * ((2 * Math.PI) / Math.max(anzahl, 1));
+    // Ein einzelner Nachbar steht oben, nicht unten auf der Beschriftung der Mitte
+    const versatz = anzahl === 1 ? 0 : 0.5;
+    const winkel = -Math.PI / 2 + (i + versatz) * ((2 * Math.PI) / Math.max(anzahl, 1));
     return { x: zentrum.x + rx * Math.cos(winkel), y: zentrum.y + ry * Math.sin(winkel) };
   });
   return { zentrum, nachbarn };

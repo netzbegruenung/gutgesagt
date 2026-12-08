@@ -41,11 +41,11 @@ describe('NetzComponent', () => {
     return Array.from(element().querySelectorAll<SVGGElement>('.knoten'));
   }
 
-  it('zeigt die Mitte zuerst, dann die Nachbarn, alle mit Tastatur erreichbar', () => {
+  it('zeigt die Mitte zuerst, dann die Nachbarn; ein Tab-Stopp, die Pfeile wandern', () => {
     const alle = knoten();
     expect(alle.length).toBe(4);
     expect(alle[0].classList).toContain('ist-zentrum');
-    expect(alle.every((k) => k.getAttribute('tabindex') === '0')).toBeTrue();
+    expect(alle.map((k) => k.getAttribute('tabindex'))).toEqual(['0', '-1', '-1', '-1']);
     expect(alle[1].getAttribute('aria-label')).toContain('Antwort darauf');
   });
 
@@ -82,6 +82,17 @@ describe('NetzComponent', () => {
     alle[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
 
     expect(document.activeElement).toBe(alle[0]);
+    alle[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    fixture.detectChanges();
+    expect(knoten()[1].getAttribute('tabindex')).toBe('0');
+    expect(knoten()[0].getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('springt mit reduzierter Bewegung sofort', () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
+    knoten()[1].dispatchEvent(new MouseEvent('click'));
+
+    expect(router.navigate).toHaveBeenCalledWith(['/beitrag', 'k-1']);
   });
 
   it('zeigt dieselben Verbindungen als Liste mit Links', () => {
@@ -106,8 +117,16 @@ describe('NetzComponent', () => {
     expect(knoten().length).toBe(3);
   });
 
+  it('beginnt den Weg neu, wenn man nicht aus dem Netz kommt', () => {
+    fixture.componentRef.setInput('zentrum', { id: 'a-9', art: 'aussage', text: 'Ganz woanders' });
+    fixture.detectChanges();
+
+    expect(element().querySelector('.pfad')).toBeNull();
+  });
+
   it('merkt sich den Weg und zeigt ihn ab dem zweiten Knoten', () => {
     expect(element().querySelector('.pfad')).toBeNull();
+    fixture.componentInstance.imNetzWeiter();
     fixture.componentRef.setInput('zentrum', { id: 'a-2', art: 'aussage', text: 'Strom ist zu teuer' });
     fixture.detectChanges();
 

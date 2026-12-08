@@ -16,9 +16,10 @@ sichtbar ist. "Widerspricht" (zwischen Aussagen nicht gespeichert) gibt es hier 
 """
 
 import asyncio
+import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Awaitable, Callable, Dict, Iterable, List, Optional, Protocol
+from typing import Awaitable, Callable, Dict, Iterable, List, Optional, Protocol, Tuple
 
 from domain.models.statement import AntwortKurz, StatementDbEntry
 from domain.themen import NACH_SCHLUESSEL
@@ -30,6 +31,22 @@ NETZ_ANTWORTEN = 4
 """So viele Antworten stehen als Nachbarn im Netz; alle stehen in der Liste der Seite."""
 
 AEHNLICHE_HOECHSTENS = 3
+ZWISCHENSPEICHER_SEKUNDEN = 300
+"""
+So lange haelt der Prozess die aehnlichen Aussagen je Aussage: Sie kosten eine
+Vektorsuche und die NLI-Stufe, und die Seite ist ohne Anmeldung aufrufbar. Bei jedem
+Aufruf prueft der Dienst die gemerkten Aussagen erneut auf Sichtbarkeit (eine Abfrage
+in PostgreSQL), so fallen gesperrte sofort heraus.
+"""
+_uhr = time.monotonic
+_aehnliche_gemerkt: Dict[uuid.UUID, Tuple[float, str, List[Tuple[uuid.UUID, str]]]] = {}
+
+
+def zwischenspeicher_leeren() -> None:
+    """Fuer Tests: die gemerkten aehnlichen Aussagen vergessen."""
+    _aehnliche_gemerkt.clear()
+
+
 THEMA_HOECHSTENS = 3
 VARIANTEN_HOECHSTENS = 4
 
@@ -69,6 +86,8 @@ class AussageNetz:
     # nach Nutzung, dann nach Relevanz an der Aussage)
     antworten: List[AntwortMitNutzung]
     nachbarn: List[Nachbar] = field(default_factory=list)
+    # Die Aussage hat mehr Antwortvorschlaege, als die Seite nachschlaegt
+    mehr_antworten: bool = False
 
 
 class _Aussagen(Protocol):
@@ -147,7 +166,8 @@ class NachbarnService:
             return None
 
         vorschlaege = sorted(aussage.replysuggestions, key=lambda v: -v.relevance)
-        ids = list(dict.fromkeys(v.id for v in vorschlaege))[:ANTWORTEN_HOECHSTENS]
+        alle_ids = list(dict.fromkeys(v.id for v in vorschlaege))
+        ids = alle_ids[:ANTWORTEN_HOECHSTENS]
         sichtbar = await self._aussagen.sichtbare_antworten(ids) if ids else []
         nutzung = (
             await asyncio.to_thread(self._nutzung, [a.id for a in sichtbar])
@@ -160,7 +180,11 @@ class NachbarnService:
             aussage.id, []
         )
         netz = AussageNetz(
-            id=aussage.id, text=aussage.text.strip(), themen=themen, antworten=antworten
+            id=aussage.id,
+            text=aussage.text.strip(),
+            themen=themen,
+            antworten=antworten,
+            mehr_antworten=len(alle_ids) > ANTWORTEN_HOECHSTENS,
         )
         netz.nachbarn = [
             Nachbar(id=a.id, art=a.content_type, text=a.titel, kante=ANTWORT)
@@ -180,6 +204,33 @@ class NachbarnService:
         return netz
 
     async def _aehnliche(self, aussage: StatementDbEntry, schon: set) -> List[Nachbar]:
+        eintrag = _aehnliche_gemerkt.get(aussage.id)
+        if eintrag and eintrag[0] > _uhr() and eintrag[1] == aussage.text:
+            gemerkt = eintrag[2]
+            if gemerkt:
+                noch = {
+                    a.id
+                    for a in await self._aussagen.kuratierte([i for i, _ in gemerkt])
+                }
+                gemerkt = [(i, t) for i, t in gemerkt if i in noch]
+        else:
+            gemerkt = await self._aehnliche_suchen(aussage)
+            _aehnliche_gemerkt[aussage.id] = (
+                _uhr() + ZWISCHENSPEICHER_SEKUNDEN,
+                aussage.text,
+                gemerkt,
+            )
+        ergebnis = []
+        for id_, text in gemerkt:
+            if id_ in schon or len(ergebnis) >= AEHNLICHE_HOECHSTENS:
+                continue
+            schon.add(id_)
+            ergebnis.append(Nachbar(id=id_, art=AUSSAGE, text=text, kante=AEHNLICH))
+        return ergebnis
+
+    async def _aehnliche_suchen(
+        self, aussage: StatementDbEntry
+    ) -> List[Tuple[uuid.UUID, str]]:
         # Wie POST /statement/aehnliche (vorschlaege, nur_kuratiert): dieselbe Auswahl.
         schwelle = getattr(self._aussagen.settings, "aussage_vorschlag_schwelle", None)
         treffer = await self._aussagen.search_filtered(
@@ -193,15 +244,7 @@ class NachbarnService:
         treffer = await self._aussagen.ohne_widerspruch(
             aussage.text, treffer, hoechstens=AEHNLICHE_HOECHSTENS
         )
-        ergebnis = []
-        for t in treffer:
-            if t.id in schon or len(ergebnis) >= AEHNLICHE_HOECHSTENS:
-                continue
-            schon.add(t.id)
-            ergebnis.append(
-                Nachbar(id=t.id, art=AUSSAGE, text=t.text.strip(), kante=AEHNLICH)
-            )
-        return ergebnis
+        return [(t.id, t.text.strip()) for t in treffer]
 
     async def _gleiches_thema(self, themen: List[str], schon: set) -> List[Nachbar]:
         ergebnis: List[Nachbar] = []
@@ -252,8 +295,10 @@ class NachbarnService:
             await self._aussagen.sichtbare_antworten(kandidaten) if kandidaten else []
         )
         je_id = {s.id: s for s in sichtbar}
-        for vid in kandidaten[: VARIANTEN_HOECHSTENS + 1]:
-            s = je_id.get(vid)
+        # Erst nach Sichtbarkeit filtern, dann kuerzen: Versteckte belegen keinen Platz
+        for s in [je_id[v] for v in kandidaten if v in je_id][
+            : VARIANTEN_HOECHSTENS + 1
+        ]:
             if s is not None:
                 nachbarn.append(
                     Nachbar(

@@ -129,7 +129,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   /** Der Knoten, der gerade in die Mitte wandert, bevor die Seite wechselt. */
   wandert: string | null = null;
   vorschau = '';
-  filterOffen = true;
+  /** Die Legende ist am Handy zugeklappt, sonst offen. */
+  filterOffen = typeof window === 'undefined' || !window.matchMedia?.('(max-width: 599px)').matches;
 
   readonly verlauf = inject(VerlaufService);
   private readonly router = inject(Router);
@@ -167,15 +168,13 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     this.verlauf.merken({ id: this.zentrum.id, art: this.zentrum.art, text: this.zentrum.text });
     this.wandert = null;
     this.bereit = false;
+    this.fokusKnoten = null;
     this.legen();
     this.anstossen();
   }
 
   ngAfterViewInit(): void {
     const buehne = this.buehne?.nativeElement;
-    if (typeof window !== 'undefined') {
-      this.filterOffen = !window.matchMedia?.('(max-width: 599px)').matches;
-    }
     if (!buehne || typeof ResizeObserver === 'undefined') {
       return;
     }
@@ -296,6 +295,19 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     return `translate(${ziel.x.toFixed(1)}px, ${ziel.y.toFixed(1)}px) scale(${skala})`;
   }
 
+  /** Roving tabindex: nur ein Knoten ist Tab-Stopp, die Pfeiltasten wandern weiter. */
+  fokusKnoten: string | null = null;
+
+  tabStopp(k: Knoten): number {
+    const aktiv = this.fokusKnoten && this.knoten.some((x) => x.id === this.fokusKnoten) ? this.fokusKnoten : this.knoten[0]?.id;
+    return k.id === aktiv ? 0 : -1;
+  }
+
+  /** Klick auf einen Link in Liste oder Weg: Der Weg geht weiter. */
+  imNetzWeiter(): void {
+    this.verlauf.sprungAusDemNetz();
+  }
+
   nachId(_: number, k: { id: string }): string {
     return k.id;
   }
@@ -306,6 +318,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       return;
     }
     const weg = wegZu(k.nachbar!);
+    this.verlauf.sprungAusDemNetz();
     if (this.reduziert || typeof setTimeout === 'undefined') {
       this.router.navigate(weg);
       return;
@@ -330,6 +343,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     const i = this.knoten.findIndex((x) => x.id === k.id);
     const n = this.knoten.length;
     const naechster = this.knoten[(i + (vor ? 1 : -1) + n) % n];
+    this.fokusKnoten = naechster.id;
+    this.cdr.detectChanges();
     (this.host.nativeElement as HTMLElement).querySelector<SVGGElement>(`[data-knoten="${naechster.id}"]`)?.focus();
   }
 

@@ -30,6 +30,7 @@ describe('AussageAnsichtComponent', () => {
       ],
       nachbarn: [{ id: 'k-1', art: 'commentary', text: 'Moderne Anlagen sind leise', kante: 'antwort' }],
       gesucht: null,
+      mehr_antworten: false,
       ...felder,
     };
   }

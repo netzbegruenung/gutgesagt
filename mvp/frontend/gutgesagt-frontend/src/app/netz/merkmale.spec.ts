@@ -62,6 +62,12 @@ describe('Merkmale', () => {
       expect(aussageMerkmale('Text', [], 1, 30).find((m) => m.schluessel === 'gesucht')?.wert).toBe('rund 30-mal gesucht');
     });
 
+    it('sagt "mehr als", wenn die Seite nicht alle Antworten nachschlaegt', () => {
+      expect(aussageMerkmale('Text', [], 50, null, true).find((m) => m.schluessel === 'antworten')?.wert).toBe(
+        'mehr als 50 Antworten',
+      );
+    });
+
     it('sagt ohne Antwort "noch keine"', () => {
       expect(aussageMerkmale('Text', [], 0, null).find((m) => m.schluessel === 'antworten')?.wert).toBe('noch keine');
     });
