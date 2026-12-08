@@ -123,6 +123,18 @@ describe('GlobalErrorHandler', () => {
     expect(gezeigt()).toBe('Das gibt es hier nicht (mehr).');
   });
 
+  it('zeigt den allgemeinen Fehler mit der Einladung, es noch mal zu versuchen', () => {
+    handler.handleError(new Error('egal'));
+
+    expect(gezeigt()).toBe('Da hat etwas nicht geklappt. Versuch es einfach noch mal.');
+  });
+
+  it('sagt bei 5xx, dass Gut gesagt gerade hakt', () => {
+    handler.handleError(httpFehler(502));
+
+    expect(gezeigt()).toBe('Gut gesagt hakt gerade. Versuch es in einer Minute noch mal.');
+  });
+
   it('meldet ohne Netz die fehlende Verbindung mit „deine Verbindung“', () => {
     online = false;
 

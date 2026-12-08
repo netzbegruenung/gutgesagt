@@ -6,15 +6,15 @@ import { LoggingService } from './logging.service';
 
 /**
  * Meldung fuer jeden Fehler ohne HTTP-Status. Der rohe JS-Text geht nie an die Person, nur ins Log.
- * Ohne Versprechen: Niemand versucht nach einem unbehandelten Fehler etwas erneut.
+ * Ohne Versprechen: Niemand versucht nach einem unbehandelten Fehler etwas erneut, die Person darf es.
  */
-export const ALLGEMEINER_FEHLER_TEXT = 'Da hat etwas nicht geklappt.';
+export const ALLGEMEINER_FEHLER_TEXT = 'Da hat etwas nicht geklappt. Versuch es einfach noch mal.';
 export const SITZUNG_ABGELAUFEN_TEXT = 'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.';
 export const KEINE_BERECHTIGUNG_TEXT = 'Du hast keine Berechtigung für diese Aktion.';
 export const NICHT_GEFUNDEN_TEXT = 'Das gibt es hier nicht (mehr).';
 /** Status 0: Die Anfrage kam nie beim Server an (Netz weg, Server nicht erreichbar). */
 export const NICHT_ERREICHBAR_TEXT = 'Gut gesagt ist gerade nicht erreichbar. Prüf deine Verbindung und versuch es gleich noch mal.';
-export const SERVERFEHLER_TEXT = 'Ein Serverfehler ist aufgetreten. Bitte versuche es später erneut.';
+export const SERVERFEHLER_TEXT = 'Gut gesagt hakt gerade. Versuch es in einer Minute noch mal.';
 
 @Injectable({
   providedIn: 'root'
