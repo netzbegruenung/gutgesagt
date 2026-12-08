@@ -1,9 +1,19 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BFF.Controllers;
 
 /// <summary>
-/// Health check and statistics controller that proxies requests to the semantic search service.
+/// Health check that proxies to the semantic search service.
+///
+/// Reachable without login, for monitoring from outside. It therefore passes on only the overall
+/// status and the timestamp: the individual checks (disk, memory, number of vectors) and any
+/// connection error stay internal. The full answer is at /api/v1/health on the semantic search
+/// service, inside the internal network (docs/DEPLOYMENT.md, "Monitoring").
+///
+/// The former GET /api/v1/stats is gone: nothing called it, and it handed out the internal Qdrant
+/// address, the number of voters, disk, memory and the last backup to anyone.
+/// EndpointPolicy.Blocked keeps the path closed, so YARP does not forward it either.
 /// </summary>
 [ApiController]
 [Route("api/v1")]
@@ -23,10 +33,6 @@ public class HealthController : ControllerBase
         _logger = logger;
     }
 
-    /// <summary>
-    /// Comprehensive health check endpoint.
-    /// Proxies to the semantic search service health endpoint.
-    /// </summary>
     [HttpGet("health")]
     public async Task<IActionResult> GetHealth()
     {
@@ -42,86 +48,48 @@ public class HealthController : ControllerBase
             if (!response.IsSuccessStatusCode)
             {
                 _logger.LogWarning("Health check returned status code: {StatusCode}", response.StatusCode);
-                return StatusCode((int)response.StatusCode, new
-                {
-                    status = "unhealthy",
-                    message = "Backend health check failed",
-                    statusCode = (int)response.StatusCode
-                });
+                return StatusCode((int)response.StatusCode, new { status = "unhealthy" });
             }
 
-            var content = await response.Content.ReadAsStringAsync();
-            return Content(content, "application/json");
+            return Ok(NurStatus(await response.Content.ReadAsStringAsync()));
         }
         catch (HttpRequestException ex)
         {
             _logger.LogError(ex, "Failed to connect to backend health endpoint");
-            return StatusCode(503, new
-            {
-                status = "unhealthy",
-                message = "Cannot connect to backend service",
-                error = ex.Message
-            });
+            return StatusCode(503, new { status = "unhealthy" });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unexpected error during health check");
-            return StatusCode(500, new
-            {
-                status = "unhealthy",
-                message = "Internal server error during health check",
-                error = ex.Message
-            });
+            return StatusCode(500, new { status = "unhealthy" });
         }
     }
 
     /// <summary>
-    /// System statistics endpoint.
-    /// Proxies to the semantic search service stats endpoint.
+    /// Reduces the answer of the semantic search service to status and timestamp. An answer
+    /// without a readable status counts as unhealthy.
     /// </summary>
-    [HttpGet("stats")]
-    public async Task<IActionResult> GetStats()
+    public static object NurStatus(string antwortDesSuchdienstes)
     {
         try
         {
-            var backendUrl = GetBackendUrl();
-            _logger.LogDebug("Proxying stats request to: {BackendUrl}/api/v1/stats", backendUrl);
-
-            var client = _httpClientFactory.CreateClient();
-            client.Timeout = TimeSpan.FromSeconds(10);
-            var response = await client.GetAsync($"{backendUrl}/api/v1/stats");
-
-            if (!response.IsSuccessStatusCode)
+            using var payload = JsonDocument.Parse(antwortDesSuchdienstes);
+            var root = payload.RootElement;
+            if (root.ValueKind == JsonValueKind.Object
+                && root.TryGetProperty("status", out var status)
+                && status.ValueKind == JsonValueKind.String)
             {
-                _logger.LogWarning("Stats request returned status code: {StatusCode}", response.StatusCode);
-                return StatusCode((int)response.StatusCode, new
-                {
-                    message = "Failed to retrieve statistics",
-                    statusCode = (int)response.StatusCode
-                });
+                var timestamp = root.TryGetProperty("timestamp", out var zeit) && zeit.ValueKind == JsonValueKind.String
+                    ? zeit.GetString()
+                    : null;
+                return new { status = status.GetString(), timestamp };
             }
+        }
+        catch (JsonException)
+        {
+        }
 
-            var content = await response.Content.ReadAsStringAsync();
-            return Content(content, "application/json");
-        }
-        catch (HttpRequestException ex)
-        {
-            _logger.LogError(ex, "Failed to connect to backend stats endpoint");
-            return StatusCode(503, new
-            {
-                message = "Cannot connect to backend service",
-                error = ex.Message
-            });
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Unexpected error retrieving statistics");
-            return StatusCode(500, new
-            {
-                message = "Internal server error retrieving statistics",
-                error = ex.Message
-            });
-        }
+        return new { status = "unhealthy", timestamp = (string?)null };
     }
 
     private string GetBackendUrl()

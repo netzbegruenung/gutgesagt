@@ -116,7 +116,12 @@ public static class EndpointPolicy
         "/metrics",
         // Linkvorschau (#360): nur fuer den Frontend-nginx, der den Suchdienst im internen
         // Netz direkt aufruft. Von aussen gebraucht wird sie nicht.
-        "/api/v1/linkvorschau"
+        "/api/v1/linkvorschau",
+        // Betriebsdaten des Suchdienstes (Qdrant, Platte, Speicher, letztes Backup). Der
+        // Endpunkt im HealthController ist entfernt, niemand rief ihn auf; ohne diesen
+        // Eintrag leitete YARP den Pfad fuer Angemeldete an den Suchdienst weiter, dessen
+        // /stats keine Anmeldung prueft.
+        "/api/v1/stats"
     };
 
     /// <summary>
