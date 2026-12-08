@@ -83,7 +83,7 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
                     [legende]="true"></app-merkmale>
       <app-beitrag-kontext *ngIf="karte" nur="weitere" [aussage]="kontext.aussage"
                            [weitere]="kontext.weitere"></app-beitrag-kontext>
-      <app-netz *ngIf="karte && nachbarn?.length && zentrum" class="netz" [zentrum]="zentrum" [nachbarn]="nachbarn"
+      <app-netz *ngIf="karte && nachbarn?.length && zentrum" class="netz" [zentrum]="zentrum" [nachbarn]="nachbarn ?? []"
                 (zumKopf)="zumAnfang()"></app-netz>
 
       <ng-container *ngIf="zustand === 'nichtDa' || zustand === 'stoerung'">
