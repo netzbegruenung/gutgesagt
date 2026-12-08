@@ -315,6 +315,7 @@ class Settings(BaseSettings):
     # Kontern-Haeppchen der Woche (services/haeppchen_service.py): Uebung in drei
     # Schritten, Inhalt je Woche und Art vom Admin; Tipp und Fortschritt nur im Browser.
     haeppchen_aktiv: bool = False
+    haeppchen_punkte_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):
     # Basisfunktionen ohne Admin-Wert. Standard an; SEMANTIC_SEARCH_<NAME>_AKTIV=false
@@ -375,6 +376,11 @@ class Settings(BaseSettings):
     # Deckel fuers Tun, damit Abstimmen das Schreiben nicht verdraengt.
     punkte_bewertung: int = Field(default=1, ge=0)
     punkte_deckel_bewertungen_je_tag: int = Field(default=3, ge=0)
+    # Kontern-Haeppchen (Schalter haeppchen_punkte, #931, Entscheidung 08.12.2026): je
+    # Woche und Art hoechstens eines; die beste Wahl beim ersten Tipp bringt mehr als das
+    # Dranbleiben nach einem Tipp daneben oder ohne Tipp.
+    punkte_haeppchen_beste: int = Field(default=15, ge=0)
+    punkte_haeppchen_dranbleiben: int = Field(default=5, ge=0)
     # Nutzung ohne Anmeldung (Gamification-Check 26.11., Befund 9, Entscheidung
     # Maintainer): je Beitrag und UTC-Tag zaehlen hoechstens so viele entdoppelt, global
     # und ohne Merkmal der Besuchenden. Die Datenschutzerklaerung nennt die Zahl

@@ -113,6 +113,7 @@ from domain.team_fortschritt import (
     live_zeigbar,
     mitglieder_anzeige,
     quest_stufe,
+    haeppchen_ziel,
     quest_ziel,
     tagesbeginn,
     wochenbeginn_live,
@@ -296,6 +297,8 @@ class TeamWirkung:
     beitraege: Optional[str] = None
     bewertungen: Optional[str] = None
     gepostet: Optional[str] = None
+    # Nur mit wirksamem Schalter haeppchen_punkte (sonst None, nichts zeigen)
+    haeppchen: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -308,10 +311,24 @@ class TeamQuestStand:
 
 
 @dataclass(frozen=True)
+class TeamHaeppchenZiel:
+    """
+    Zweites Wochenziel nur fuer Kontern-Haeppchen (#936): das Ziel der laufenden Woche
+    ohne Stand (nie live) und ob die vorige Woche es geschafft hat; nie verfehlt, nie
+    ein Vergleich mit anderen Teams.
+    """
+
+    ziel: int
+    vorige_geschafft: bool
+
+
+@dataclass(frozen=True)
 class TeamStand:
     wirkung: TeamWirkung
     quest: Optional[TeamQuestStand] = None
     live: Optional[TeamLive] = None
+    # Nur mit wirksamem Schalter haeppchen_punkte und ab der Schwelle
+    haeppchen_ziel: Optional[TeamHaeppchenZiel] = None
 
 
 def bedarf_aus(themen_je_aussage: Iterable[Sequence[str]]) -> Tuple[Optional[str], int]:
@@ -384,6 +401,13 @@ class TeamFortschrittService:
     def live_wirksam(self) -> bool:
         return schalter_wirksam("team_live", self._settings)
 
+    def _haeppchen_wirksam(self) -> bool:
+        # Wie POST /geuebt: Schalter haeppchen_punkte samt haeppchen und Spielgefuehl-Modell,
+        # sonst zeigte "Meine Teams" ein Ziel, das nie zaehlt
+        from services.haeppchen_punkte_service import haeppchen_punkte_wirksam
+
+        return haeppchen_punkte_wirksam(self._settings)
+
     def _aktuelle(self, teams):
         saison = self._saison()
         return [t for t in teams if t.saison == saison]
@@ -419,7 +443,10 @@ class TeamFortschrittService:
         ]
         if zu_zaehlen:
             self._repository.erhoehen(zu_zaehlen, woche, art)
-            self._stunde_zaehlen(kennung, zu_zaehlen, groessen)
+            # Haeppchen zaehlen nur in der Woche, nie im Live-Stand oder der Quest-Stufe
+            # (#936: Team-Quest unveraendert; DSE: erst nach Ende der Woche)
+            if art != Art.HAEPPCHEN:
+                self._stunde_zaehlen(kennung, zu_zaehlen, groessen)
         return len(zu_zaehlen)
 
     def _stunde_zaehlen(
@@ -480,6 +507,8 @@ class TeamFortschrittService:
                 staende[s] = TeamStand(TeamWirkung(woche=vorige, waechst_noch=True))
                 continue
             z = zaehler.get(s, Wochenzaehlung())
+            haeppchen_an = self._haeppchen_wirksam()
+            ziel = haeppchen_ziel(groessen.get(s, 0))
             staende[s] = TeamStand(
                 TeamWirkung(
                     woche=vorige,
@@ -487,9 +516,15 @@ class TeamFortschrittService:
                     beitraege=anzeige(z.beitraege),
                     bewertungen=anzeige(z.bewertungen),
                     gepostet=anzeige(z.gepostet),
+                    haeppchen=anzeige(z.haeppchen) if haeppchen_an else None,
                 ),
                 quests.get(s),
                 live.get(s),
+                (
+                    TeamHaeppchenZiel(ziel=ziel, vorige_geschafft=z.haeppchen >= ziel)
+                    if haeppchen_an
+                    else None
+                ),
             )
         return staende
 

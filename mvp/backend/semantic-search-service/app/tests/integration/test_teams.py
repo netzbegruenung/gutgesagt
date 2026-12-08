@@ -488,7 +488,8 @@ def _zaehler_fuellen(db, name: str, saison: str = "2026") -> None:
         c.execute(
             text(
                 "INSERT INTO team_wochen (team_name, saison, woche, beitraege, "
-                "bewertungen, gepostet) VALUES (:n, :s, '2026-11-30', 3, 2, 1)"
+                "bewertungen, gepostet, haeppchen) "
+                "VALUES (:n, :s, '2026-11-30', 3, 2, 1, 4)"
             ),
             werte,
         )
@@ -549,6 +550,19 @@ def test_umbenennen_in_gruppe_stellt_alle_zeilen_um_und_nummern_bleiben(db):
         assert _zeilen(db, tabelle, "Initiative Sonnenfeld") == 1
         # nur die Zeile der Saison 2025 bleibt unter dem alten Namen
         assert _zeilen(db, tabelle, "Initiative Sonnenfeld Sommer 26") == 1
+    # Die Haeppchen-Zahl der Woche (#936) zieht mit der Zeile um; haeppchen_geuebt
+    # traegt keinen Teamnamen
+    with db.engine.connect() as c:
+        assert (
+            c.execute(
+                text(
+                    "SELECT haeppchen FROM team_wochen WHERE team_name = :n "
+                    "AND saison = '2026'"
+                ),
+                {"n": "Initiative Sonnenfeld"},
+            ).scalar_one()
+            == 4
+        )
     # Das andere Team bleibt unberuehrt
     assert einladungen.nach_code(anderes).team_name == "BDK 26 Berlin"
     # Nachweis ohne Personendaten und ohne alten Namen

@@ -280,6 +280,17 @@ def test_zuruecknehmen_bis_aus(speicher):
     assert speicher.lesen("ida") is None
 
 
+def test_aus_loescht_die_geuebten_haeppchen(speicher, haeppchen_geuebt_ohne_datenbank):
+    """Spielgefuehl "Aus": die Zeilen der Haeppchen-Punkte gehen mit (haeppchen_punkte)."""
+    speicher.antworten("kim", Stufe.FUER_MICH, False, AKTUELLER_WORTLAUT)
+    speicher.antworten("bo", Stufe.RANGLISTE, True, AKTUELLER_WORTLAUT, "X")
+
+    zuruecknehmen("kim", speicher, bis=Stufe.AUS)
+    zuruecknehmen("bo", speicher, bis=Stufe.FUER_MICH)
+
+    haeppchen_geuebt_ohne_datenbank.loeschen_fuer.assert_called_once_with("kim")
+
+
 def test_alt_zuruecknehmen_schreibt_nur_neins(monkeypatch):
     """Herabstufen haelt fruehere Ja-Antworten im bisherigen Modell als Nein fest."""
     from repositories.abzeichen_sichtbarkeit_repository import Sichtbarkeit

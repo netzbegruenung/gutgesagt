@@ -1,6 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { reihenfolge } from './haeppchen-reihe';
 import { SpickzettelComponent } from './spickzettel.component';
+import { HaeppchenBelohnung } from './haeppchen-belohnung';
+import { TeamPilleComponent } from '../shared/teams/team-pille.component';
+import { wocheVorBeitritt } from '../shared/team-texte';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -45,7 +48,8 @@ export type Bildschirm = 'auffrischen' | 'waehlen' | 'verstehen' | 'merken' | 'w
  * (welche wirkt, Regel mit „Warum wirkt das?“), merken (die Regel kommt in den Spickzettel),
  * dann „Noch eins?“. Der Tipp wird nur hier ausgewertet und geht an keinen Server; der
  * Spickzettel, die geübten Arten und der Stand nach „Später“ bleiben im Browser
- * (HaeppchenGeraet). Keine Punkte, keine Serie, kein Countdown, keine Erinnerung.
+ * (HaeppchenGeraet). Mit Schalter haeppchen_punkte meldet das Ende Woche, Art und ob der
+ * erste Tipp passte (HaeppchenBelohnung); keine Serie, kein Countdown, keine Erinnerung.
  *
  * Daneben getippt gibt es erst eine Hilfe ohne Urteil und einen zweiten Versuch; „Knapp
  * daneben“ kommt erst danach (UX-Recherche Nr. 6). Als erster Treffer (``richtig``) zählt nur
@@ -57,7 +61,8 @@ export type Bildschirm = 'auffrischen' | 'waehlen' | 'verstehen' | 'merken' | 'w
   selector: 'app-haeppchen',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatProgressSpinnerModule, SpickzettelComponent],
+  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatProgressSpinnerModule, SpickzettelComponent, TeamPilleComponent],
+  providers: [HaeppchenBelohnung],
   templateUrl: './haeppchen.component.html',
   styleUrls: ['./haeppchen.component.css'],
 })
@@ -144,7 +149,11 @@ export class HaeppchenComponent implements OnInit {
    * Bild 2 („Wie geht's weiter?“) nur, wenn es dort mehr gibt als „Noch eins?“ (Team,
    * Meilenstein: Schalter haeppchen_punkte); sonst steht „Noch eins?“ unter der Merke-Karte.
    */
-  readonly zweiterBildschirm = signal(false);
+  readonly zweiterBildschirm = computed(
+    () => this.belohnung.laedt() || !!this.belohnung.team() || this.belohnung.sammelt(),
+  );
+  /** Punkte, Team, Meilenstein, Mini-Rangliste (Schalter haeppchen_punkte, #931, #936) */
+  readonly belohnung = inject(HaeppchenBelohnung);
   /** „X Häppchen geübt“, nur aus dem Browser (8 Wochen). */
   readonly geuebt = signal(0);
 
@@ -270,6 +279,8 @@ export class HaeppchenComponent implements OnInit {
     if (!this.geraet.erledigt(woche.woche).includes(h.art)) {
       this.service.gezaehlt(woche.woche, h.art).subscribe();
     }
+    // Punkte und Team: der Server zählt je Woche und Art einmal; nur ob der erste Tipp passte
+    this.belohnung.melden(woche.woche, h.art, this.richtig());
     this.geraet.geschafft(woche.woche, h.art);
     this.geuebt.set(this.geraet.geuebt());
     this.nochEins.set(naechsteArt(woche.haeppchen.map((x) => x.art), this.geraet.erledigt(woche.woche), h.art));
@@ -301,6 +312,16 @@ export class HaeppchenComponent implements OnInit {
       this.snackBar.open(T.SPAETER_GEMERKT, 'OK', { duration: 6000 });
     }
     this.router.navigateByUrl(ROUTES.HOME);
+  }
+
+  /** Die gezeigte Vorwoche gilt nur, wenn die Person vor ihrem Ende beigetreten ist (wie „Meine Teams“). */
+  vorigeGilt(t: { eingetreten_am: string; wirkung?: { woche: string } | null }): boolean {
+    return !!t.wirkung && !wocheVorBeitritt(t.wirkung.woche, t.eingetreten_am);
+  }
+
+  /** Füllung des Meilenstein-Balkens in Prozent */
+  balken(s: { haeppchen_gesamt: number; meilenstein_schwelle: number }): number {
+    return Math.min(100, Math.round((100 * s.haeppchen_gesamt) / Math.max(1, s.meilenstein_schwelle)));
   }
 
   /** Der angezeigte Buchstabe (A bis C) nach der Stelle in der Reihe. */

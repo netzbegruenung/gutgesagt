@@ -32,6 +32,7 @@ _SPALTE = {
     Art.BEITRAG: "beitraege",
     Art.BEWERTUNG: "bewertungen",
     Art.GEPOSTET: "gepostet",
+    Art.HAEPPCHEN: "haeppchen",
 }
 
 
@@ -180,14 +181,15 @@ class TeamFortschrittRepository:
             TeamWocheZeile.beitraege,
             TeamWocheZeile.bewertungen,
             TeamWocheZeile.gepostet,
+            TeamWocheZeile.haeppchen,
         ).where(
             tuple_(TeamWocheZeile.team_name, TeamWocheZeile.saison).in_(teams),
             TeamWocheZeile.woche == woche,
         )
         with self.db.get_session() as session:
             return {
-                (n, s): Wochenzaehlung(b, w, g)
-                for n, s, b, w, g in session.execute(abfrage).all()
+                (n, s): Wochenzaehlung(b, w, g, h)
+                for n, s, b, w, g, h in session.execute(abfrage).all()
             }
 
     # --- Stundenzaehler (team_live) ---------------------------------------------

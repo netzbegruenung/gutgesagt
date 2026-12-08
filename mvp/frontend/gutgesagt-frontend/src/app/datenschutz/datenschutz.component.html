@@ -236,7 +236,7 @@
       </p>
       <p>
         Mit derselben Einwilligung darf die Zahl deiner Beiträge, Bewertungen und Kommentare und
-        deiner Meldungen „Ja, gepostet“ in eine Summe deines Teams eingehen.<!-- Ohne team_live der bisherige Satz; mit team_live der Wortlaut der Jura-Akte vom 28.11.2026 -->
+        deiner Meldungen „Ja, gepostet“ in eine Summe deines Teams eingehen.<!-- Haeppchen-Punkte (#936), Jura SOLL 08.12.2026 --><span *ngIf="haeppchenPunkte()" data-testid="dse-team-haeppchen"> Geübte Kontern-Häppchen zählen in einer eigenen Wochenzahl deines Teams mit (siehe ‚Kontern-Häppchen‘).</span><!-- Ohne team_live der bisherige Satz; mit team_live der Wortlaut der Jura-Akte vom 28.11.2026 -->
         <ng-container *ngIf="!teamLive()"> Diese Summe sehen nur Mitglieder des Teams, nur für
         abgeschlossene Wochen, erst wenn mindestens fünf Mitglieder eingewilligt haben, gerundet
         und nie mit einzelnen Namen.</ng-container><span *ngIf="teamLive()" data-testid="dse-team-live"> Diese Summe sehen nur Mitglieder des Teams, erst wenn mindestens fünf Mitglieder eingewilligt haben, gerundet und nie mit einzelnen Namen: für abgeschlossene Wochen und, in Teams mit mindestens 20 Mitgliedern mit Einwilligung, auch für den laufenden Tag bis zur letzten vollen Stunde. Eine Stunde zählt dort erst mit, wenn in ihr mindestens zehn verschiedene Mitglieder beigetragen haben; sonst kommt sie mit der nächsten dazu. Diese Tageszahl runden wir auf zehn ab und zeigen sie nur, während wir sie für eine Veranstaltung eingeschaltet haben. Die Stundenzahlen löschen wir mit Ende der Woche, danach bleibt nur die Wochensumme.<span data-testid="dse-team-live-mitglieder"> In diesen Teams sehen Mitglieder auch, wie viele dabei sind, auf zehn gerundet und zur vollen Stunde aktualisiert.</span></span><!-- Juristische Vorgabe vom 27.11. (vorläufig) --><span data-testid="dse-team-summe-verlassen"> Was schon in die Summe deines Teams eingegangen ist, bleibt nach ‚Team verlassen‘ als Zahl ohne Namen stehen; wir können es dir dann nicht mehr zuordnen.</span><ng-container *ngIf="!teams()"> Die Team-Summe ist noch nicht eingeschaltet.</ng-container>
@@ -1484,6 +1484,19 @@
         Art, ohne Kennung, ohne deinen Tipp und ohne Angabe, ob er passte. Ältere
         Wochen fallen beim nächsten Üben weg; den ganzen Eintrag löschen wir beim Abmelden. Gleich
         löschen kannst du ihn mit den Websitedaten dieser Seite.
+      </p>
+      <!-- Haeppchen-Punkte (Schalter haeppchen_punkte, #931/#936, Entscheidung Maintainer 08.12.2026: unter der Spielgefuehl-Einwilligung) -->
+      <p *ngIf="haeppchenPunkte()" data-testid="dse-haeppchen-punkte">
+        Bist du angemeldet und hast das Spielgefühl ab „Nur für mich“ an, speichern wir zu
+        deiner Kennung für jedes zu Ende geübte Häppchen die Woche, die Art und die Punkte:
+        15, wenn dein erster Tipp die beste Antwort war, sonst 5, je Woche und Art höchstens
+        einmal. Deinen Tipp speichern wir nicht; an den Punkten lässt sich aber ablesen, ob er
+        passte. Die Punkte siehst nur du, in der Saison-Rangliste zählen sie mit, wenn du dort
+        mitspielst. Wir löschen die Zeilen nach <strong>400 Tagen</strong>, sofort, wenn du das
+        Spielgefühl ausschaltest oder deine Einwilligung zu besonderen Daten widerrufst, und mit
+        deinem Konto. Bist du in einem Team, zählt ein
+        geübtes Häppchen in der Wochenzahl deines Teams mit: nur als Zahl, ohne Kennung, erst ab
+        5 Mitgliedern, gerundet und erst nach Ende der Woche.
       </p>
       <p *ngIf="meilensteinMerker">
         Damit ein Hinweis zu deinen Meilensteinen nur einmal erscheint, merkt sich dein
