@@ -52,8 +52,8 @@ const zahl = (wert: number): string => wert.toLocaleString('de-DE');
             Saison {{ b.name }} hat begonnen: Jede gepostete Antwort zeigt öffentlich, dass jemand widerspricht.
           </p>
           <p class="stand" data-testid="saison-ziel-stand">
-            Wer nach dem Kopieren mit Konto „Ja, gepostet“ meldet, zählt diese Woche fürs gemeinsame Ziel:
-            {{ zahl(b.ziel) }}-mal öffentlich widersprechen.
+            Wer nach dem Kopieren mit Konto „Ja, gepostet“ meldet, zählt diese Woche mit. Unser gemeinsames
+            Ziel: {{ zahl(b.ziel) }}-mal öffentlich widersprechen.
           </p>
         }
         <p class="erklaerung">

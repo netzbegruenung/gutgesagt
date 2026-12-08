@@ -358,8 +358,12 @@ export class ResultViewComponent implements OnInit, OnDestroy {
    * Suche beginnt leer. "nichts" steht fuer "Nichts Passendes dabei".
    */
   gemeldet: ReadonlySet<string> = new Set();
-  /** Ohne Konto sagt der Bereich ohne Treffer, dass Schreiben ein Konto braucht (P23). */
-  angemeldet = false;
+  /**
+   * Sicher ohne Konto: Dann sagt der Bereich ohne Treffer, dass Schreiben ein Konto braucht
+   * (P23). Solange der Anmeldestand unbekannt ist (null), false: sonst sähen Angemeldete den
+   * Hinweis kurz aufblitzen (Review #943).
+   */
+  ohneKonto = false;
   private readonly authService = inject(AuthService);
 
   constructor(
@@ -381,7 +385,7 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     this.authService.userInfo$
       .pipe(takeUntil(this.destroy$))
       .subscribe((info) => {
-        this.angemeldet = !!info?.isAuthenticated;
+        this.ohneKonto = !!info && !info.isAuthenticated;
         this.cdr.markForCheck();
       });
     this.breakpointObserver.observe(['(max-width: 599px)'])

@@ -50,15 +50,18 @@
     <app-nicht-dabei [suchtext]="searchQuery" [bekannteAussagen]="bekannteAussagen" [ohneTreffer]="true">
         <p class="neu-anlegen-satz">Schreib den ersten Kommentar zu dieser Aussage.</p>
         <div class="action-buttons-top">
-            <button mat-raised-button class="gutgesagt-primary-dark" (click)="navigateToContribute('commentary')">
+            <button mat-raised-button class="gutgesagt-primary-dark" (click)="navigateToContribute('commentary')"
+                    [attr.aria-describedby]="ohneKonto && !hatTreffer ? 'mit-konto-hinweis' : null">
                 <mat-icon>add</mat-icon> Antworten
             </button>
-            <button mat-stroked-button (click)="navigateToContribute('generictext')">
+            <button mat-stroked-button (click)="navigateToContribute('generictext')"
+                    [attr.aria-describedby]="ohneKonto && !hatTreffer ? 'mit-konto-hinweis' : null">
                 <mat-icon>add</mat-icon> Hintergrundinfo hinzufügen
             </button>
         </div>
-        <!-- Ohne Konto führen beide Knöpfe zur Anmeldung: vorher sagen (P23) -->
-        <p *ngIf="!angemeldet" class="mit-konto">Antworten und Hintergrundinfos schreibst du mit Konto.</p>
+        <!-- Ohne Konto führen beide Knöpfe zur Anmeldung: vorher sagen (P23); nur ohne Treffer,
+             der Baustein steht auch bei Nächstbeste (Review #943) -->
+        <p *ngIf="ohneKonto && !hatTreffer" id="mit-konto-hinweis" class="mit-konto">Antworten und Hintergrundinfos schreibst du mit Konto.</p>
         <!-- Dritter, niedrigschwelliger Weg: nur einen Link in den Fangkorb (UX-Review B13) -->
         <p class="nur-link">Nur einen Link dazu?
             <button type="button" class="ergaenzen-link" (click)="zumEinwerfen()">Einwerfen</button>

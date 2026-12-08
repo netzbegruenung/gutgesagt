@@ -541,13 +541,32 @@ describe('ResultViewComponent: Nicht dabei?', () => {
     const seite = oeffnen(false, false);
     TestBed.inject(AuthService).setUserInfo({ isAuthenticated: false, userId: null, userName: null, claims: null });
     fixture.detectChanges();
-    expect(seite.querySelector('.unified-empty-state .mit-konto')?.textContent).toContain(
-      'Antworten und Hintergrundinfos schreibst du mit Konto.',
-    );
+    const zeile = seite.querySelector('.unified-empty-state .mit-konto')!;
+    expect(zeile.textContent).toContain('Antworten und Hintergrundinfos schreibst du mit Konto.');
+    // Screenreader hören den Hinweis an beiden Knöpfen (Review #943, O1)
+    const knoepfe = seite.querySelectorAll('.unified-empty-state app-nicht-dabei .action-buttons-top button');
+    knoepfe.forEach((k) => expect(k.getAttribute('aria-describedby')).toBe(zeile.id));
+  });
+
+  // Review #943, S3: solange der Anmeldestand noch nicht da ist, kein Hinweis (sonst springt er bei Angemeldeten)
+  it('sagt nichts vom Konto, solange der Anmeldestand unbekannt ist', () => {
+    const seite = oeffnen(false, false);
+    TestBed.inject(AuthService).setUserInfo(null as any);
+    fixture.detectChanges();
+    expect(seite.querySelector('.mit-konto')).toBeNull();
+    expect(seite.querySelector('.action-buttons-top button')!.getAttribute('aria-describedby')).toBeNull();
   });
 
   it('sagt angemeldet nichts vom Konto', () => {
     const seite = oeffnen(false, false);
+    expect(seite.querySelector('.mit-konto')).toBeNull();
+  });
+
+  // Review #943, S2: Der Baustein „Nicht dabei?“ steht auch bei Nächstbeste mit Treffern; dort kein Hinweis
+  it('sagt ohne Konto bei Treffern nichts vom Konto', () => {
+    const seite = oeffnen(false, true);
+    TestBed.inject(AuthService).setUserInfo({ isAuthenticated: false, userId: null, userName: null, claims: null });
+    fixture.detectChanges();
     expect(seite.querySelector('.mit-konto')).toBeNull();
   });
 

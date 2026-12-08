@@ -109,7 +109,7 @@ describe('SaisonZielComponent', () => {
     );
     // Ehrlich: ohne Konto zählt nichts, und je Person nur einmal je Woche
     expect(text()).toContain(
-      'Wer nach dem Kopieren mit Konto „Ja, gepostet“ meldet, zählt diese Woche fürs gemeinsame Ziel: 500-mal öffentlich widersprechen.',
+      'Wer nach dem Kopieren mit Konto „Ja, gepostet“ meldet, zählt diese Woche mit. Unser gemeinsames Ziel: 500-mal öffentlich widersprechen.',
     );
     expect(text()).not.toMatch(/Jedes „Ja, gepostet“/);
     expect(text()).not.toMatch(/\b0-mal|\b0 von/);
