@@ -412,7 +412,7 @@ STARTINHALT: Dict[str, Dict[str, Any]] = {
         "regel": "🌱 Sag, wofür du bist.",
         "beispiel": "„Mit Wärmepumpe ist dir der Gaspreis egal.“",
         "warum_begriff": "Hoffnung statt Kritik",
-        "warum": "B zeigt, was du gewinnst, und weckt weniger Abwehr.",
+        "warum": "Die beste Antwort zeigt, was du gewinnst, und weckt weniger Abwehr.",
         "quelle": (
             "Cheatsheet Kommunikationspsychologie Grundlagen, Abschnitt Emotionale "
             "Ansprache"
@@ -479,8 +479,8 @@ STARTINHALT: Dict[str, Dict[str, Any]] = {
         "beispiel": "„Probier's eine Woche“ statt „Ihr müsst“.",
         "warum_begriff": "Reaktanz",
         "warum": (
-            "„Du musst …“ weckt Trotz. B lädt ein und lässt die Entscheidung bei den "
-            "anderen."
+            "„Du musst …“ weckt Trotz. Die beste Antwort lädt ein und lässt die "
+            "Entscheidung bei den anderen."
         ),
         "quelle": (
             "Cheatsheet Kommunikationspsychologie Grundlagen, Abschnitt Barrieren und "

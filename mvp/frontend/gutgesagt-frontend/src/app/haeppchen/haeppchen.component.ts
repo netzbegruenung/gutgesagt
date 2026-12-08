@@ -1,4 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
+import { reihenfolge } from './haeppchen-reihe';
+import { SpickzettelComponent } from './spickzettel.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -45,7 +47,7 @@ export type Bildschirm = 'waehlen' | 'verstehen' | 'merken' | 'weiter';
   selector: 'app-haeppchen',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatProgressSpinnerModule],
+  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatProgressSpinnerModule, SpickzettelComponent],
   templateUrl: './haeppchen.component.html',
   styleUrls: ['./haeppchen.component.css'],
 })
@@ -81,8 +83,10 @@ export class HaeppchenComponent implements OnInit {
   readonly beste = computed(() => this.haeppchen()?.inhalt.beste ?? 'b');
   readonly richtig = computed(() => this.tipp() !== null && this.tipp() === this.beste());
   readonly daneben = computed(() => this.tipp() !== null && this.tipp() !== this.beste());
+  /** Anzeige-Reihe der Antworten, fest je Woche und Art gemischt (haeppchen-reihe.ts). */
+  readonly reihe = computed(() => reihenfolge(this.woche()?.woche ?? '', this.art() ?? 'antworten'));
   readonly ergebnisKopf = computed(() => {
-    const b = T.grossBuchstabe(this.beste());
+    const b = this.zeichen(this.beste());
     if (this.tipp() === null) {
       return { em: '💡', text: this.texte().beste(b) };
     }
@@ -214,6 +218,15 @@ export class HaeppchenComponent implements OnInit {
       this.snackBar.open(T.SPAETER_GEMERKT, 'OK', { duration: 6000 });
     }
     this.router.navigateByUrl(ROUTES.HOME);
+  }
+
+  /** Der angezeigte Buchstabe (A bis C) nach der Stelle in der Reihe. */
+  zeichen(b: Buchstabe): string {
+    return T.grossBuchstabe(T.BUCHSTABEN[Math.max(0, this.reihe().indexOf(b))]);
+  }
+
+  antwort(h: Haeppchen, b: Buchstabe) {
+    return h.inhalt.antworten[T.BUCHSTABEN.indexOf(b)];
   }
 
   istBeste(b: Buchstabe): boolean {

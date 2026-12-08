@@ -51,6 +51,11 @@ export class HaeppchenGeraet {
   private readonly aktiv = inject(HAEPPCHEN_GERAET);
 
   /** Die Zahl der Regeln im Spickzettel. */
+  /** Die Regeln im Spickzettel, älteste zuerst (nur aus dem Browser). */
+  regeln(): string[] {
+    return [...this.lesen().regeln];
+  }
+
   regelnImSpickzettel(): number {
     return this.lesen().regeln.length;
   }

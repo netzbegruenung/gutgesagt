@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { of, throwError } from 'rxjs';
 
 import { HaeppchenPflegeComponent, tagePlus, wocheText } from './haeppchen-pflege.component';
@@ -23,6 +24,7 @@ describe('HaeppchenPflegeComponent: Häppchen je Woche und Art', () => {
   let fixture: ComponentFixture<HaeppchenPflegeComponent>;
   let service: jasmine.SpyObj<HaeppchenService>;
   let snack: jasmine.SpyObj<MatSnackBar>;
+  let dialog: jasmine.SpyObj<MatDialog>;
 
   beforeEach(() => {
     service = jasmine.createSpyObj<HaeppchenService>('HaeppchenService', ['liste', 'festlegen', 'entfernen', 'freigeben']);
@@ -33,6 +35,8 @@ describe('HaeppchenPflegeComponent: Häppchen je Woche und Art', () => {
       providers: [provideNoopAnimations(), { provide: HaeppchenService, useValue: service }],
     });
     TestBed.overrideProvider(MatSnackBar, { useValue: snack });
+    dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
+    TestBed.overrideProvider(MatDialog, { useValue: dialog });
     fixture = TestBed.createComponent(HaeppchenPflegeComponent);
   });
 
@@ -62,6 +66,20 @@ describe('HaeppchenPflegeComponent: Häppchen je Woche und Art', () => {
     expect(service.freigeben).toHaveBeenCalledWith(WOCHE, 'antworten', jasmine.objectContaining({ regel: '🌱 Sag, wofür du bist.' }));
     expect(el.querySelector('[data-testid="haeppchen-status"]')?.textContent?.trim()).toBe('Freigegeben');
     expect(el.querySelector('[data-testid="haeppchen-freigeben"]')).toBeNull();
+    fixture.destroy();
+    tick(60_000);
+  }));
+
+  it('Entfernen erst nach Rückfrage', fakeAsync(() => {
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    service.entfernen.and.returnValue(of(undefined));
+    dialog.open.and.returnValue({ afterClosed: () => of(false) } as unknown as MatDialogRef<unknown>);
+    c.entfernen(c.liste!.haeppchen[0]);
+    expect(service.entfernen).not.toHaveBeenCalled();
+    dialog.open.and.returnValue({ afterClosed: () => of(true) } as unknown as MatDialogRef<unknown>);
+    c.entfernen(c.liste!.haeppchen[0]);
+    expect(service.entfernen).toHaveBeenCalledWith(WOCHE, 'antworten');
     fixture.destroy();
     tick(60_000);
   }));

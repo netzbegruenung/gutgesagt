@@ -1,5 +1,11 @@
 import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgForm } from '@angular/forms';
+import { MatDialog } from '@angular/material/dialog';
+import { filter } from 'rxjs/operators';
+import {
+  BestaetigungsDialogComponent,
+  BestaetigungsDialogDaten,
+} from '../../shared/components/bestaetigungs-dialog/bestaetigungs-dialog.component';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -104,7 +110,7 @@ function leererInhalt(): HaeppchenInhalt {
           }
         </ul>
 
-        <form class="formular" (ngSubmit)="speichern()" data-testid="haeppchen-formular">
+        <form class="formular" #formular="ngForm" (ngSubmit)="speichern()" data-testid="haeppchen-formular">
           <h4>Häppchen festlegen</h4>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>Woche</mat-label>
@@ -187,7 +193,7 @@ function leererInhalt(): HaeppchenInhalt {
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="breit">
             <mat-label>Warum wirkt das?</mat-label>
             <textarea matInput name="warum" rows="5" [(ngModel)]="inhalt.warum" [maxlength]="l.grenzen['warum']" required></textarea>
-            <mat-hint>Absätze mit einer Leerzeile trennen</mat-hint>
+            <mat-hint>Höchstens zwei Sätze; keine Buchstaben A bis C nennen, die Reihe wird gemischt</mat-hint>
           </mat-form-field>
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="breit">
             <mat-label>Quelle</mat-label>
@@ -256,6 +262,8 @@ export class HaeppchenPflegeComponent implements OnInit {
 
   private readonly service = inject(HaeppchenService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
+  @ViewChild('formular') private formular?: NgForm;
   private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
@@ -310,6 +318,9 @@ export class HaeppchenPflegeComponent implements OnInit {
         this.speichernd = false;
         this.inhalt = leererInhalt();
         this.uebernehmen(daten);
+        // Leeres Formular ohne rote Pflichtfelder: Abschicken und Berühren zurücksetzen,
+        // nachdem ngModel die leeren Werte übernommen hat (UX-Rundgang 08.12.2026)
+        setTimeout(() => this.formular?.resetForm(this.formular.value));
         this.snackBar.open(`Häppchen ${ART_NAME[art]} für ${wocheText(woche)} als Entwurf gespeichert. Erscheinen darf es erst nach „Freigeben“.`, 'OK', { duration: 4000 });
       },
       error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
@@ -344,7 +355,27 @@ export class HaeppchenPflegeComponent implements OnInit {
     });
   }
 
+  /** Entfernen erst nach Rückfrage (UX-Rundgang 08.12.2026). */
   entfernen(h: Haeppchen): void {
+    if (this.speichernd) {
+      return;
+    }
+    this.dialog
+      .open(BestaetigungsDialogComponent, {
+        data: {
+          titel: 'Häppchen entfernen?',
+          text: `${ART_NAME[h.art]}, ${wocheText(h.woche)}: Das Häppchen wird gelöscht. Das lässt sich nicht rückgängig machen.`,
+          ja: 'Entfernen',
+          nein: 'Abbrechen',
+        } satisfies BestaetigungsDialogDaten,
+        autoFocus: 'dialog',
+      })
+      .afterClosed()
+      .pipe(filter((ja) => ja === true))
+      .subscribe(() => this.entfernenBestaetigt(h));
+  }
+
+  private entfernenBestaetigt(h: Haeppchen): void {
     if (this.speichernd) {
       return;
     }

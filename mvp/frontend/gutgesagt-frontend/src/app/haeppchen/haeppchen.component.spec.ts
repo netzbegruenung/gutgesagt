@@ -1,3 +1,4 @@
+import { reihenfolge } from './haeppchen-reihe';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -7,7 +8,7 @@ import { HaeppchenComponent } from './haeppchen.component';
 import { HaeppchenEinstiegComponent } from './haeppchen-einstieg.component';
 import { HAEPPCHEN_SCHLUESSEL, HaeppchenGeraet } from './haeppchen-geraet';
 import { WOCHE, woche } from './haeppchen-test-daten';
-import { HaeppchenService, HaeppchenWoche } from '../services/haeppchen.service';
+import { HAEPPCHEN_ARTEN, HaeppchenArt, HaeppchenService, HaeppchenWoche } from '../services/haeppchen.service';
 import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
 
 function text(el: HTMLElement, selektor: string): string {
@@ -52,22 +53,33 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
   });
   afterEach(() => localStorage.removeItem(HAEPPCHEN_SCHLUESSEL));
 
+  /** Stelle und angezeigter Buchstabe eines Inhaltsschlüssels in der gemischten Reihe */
+  const nr = (b: 'a' | 'b' | 'c', a: HaeppchenArt = 'antworten') => reihenfolge(WOCHE, a).indexOf(b);
+  const zeichen = (b: 'a' | 'b' | 'c', a: HaeppchenArt = 'antworten') => 'ABC'[nr(b, a)];
+
+  it('mischt die Reihe fest je Woche und Art, je Art an anderer Stelle', () => {
+    const stellen = HAEPPCHEN_ARTEN.map((a) => reihenfolge(WOCHE, a).indexOf('b'));
+    expect(new Set(stellen).size).toBe(3);
+    expect(reihenfolge(WOCHE, 'antworten')).toEqual(reihenfolge(WOCHE, 'antworten'));
+  });
+
   it('zeigt beim Wählen Aussage, Frage und drei Antworten, Schritt 1 von 3', () => {
     starten();
     expect(text(el, '[data-testid="aussage"]')).toBe('„Die Wärmepumpe ist ein teurer Zwang.“');
     expect(text(el, 'h1')).toBe('Was wirkt?');
     expect(el.querySelectorAll('[data-testid="kandidat"]').length).toBe(3);
     expect(el.querySelector('.pfad')?.getAttribute('aria-label')).toBe('Schritt 1 von 3');
-    expect(el.querySelector('.quelle-marke')?.getAttribute('aria-label')).toBe('mit Quelle');
+    // Kein 🔗: es verriet die beste Antwort
+    expect(el.querySelector('.quelle-marke')).toBeNull();
   });
 
   it('richtig getippt: „Genau“, beste grün, Knopf „Weiter“', () => {
     starten();
-    klick('[data-testid="kandidat"]', 1);
-    expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe('✅Genau: B wirkt');
+    klick('[data-testid="kandidat"]', nr('b'));
+    expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe(`✅Genau: ${zeichen('b')} wirkt`);
     const zeilen = el.querySelectorAll('[data-testid="ergebnis"]');
-    expect(zeilen[1].classList).toContain('beste');
-    expect(zeilen[1].textContent).toContain('dein Tipp');
+    expect(zeilen[nr('b')].classList).toContain('beste');
+    expect(zeilen[nr('b')].textContent).toContain('dein Tipp');
     expect(el.querySelector('.daneben')).toBeNull();
     expect(text(el, '[data-testid="weiter"]')).toBe('Weiter');
     expect(el.querySelector('.pfad')?.getAttribute('aria-label')).toBe('Schritt 2 von 3');
@@ -75,12 +87,12 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
 
   it('daneben getippt: ehrlich, eigene Karte gestrichelt, „Verstanden, weiter“, kein Jubel', () => {
     starten();
-    klick('[data-testid="kandidat"]', 2);
-    expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe('🤔Knapp daneben: B wirkt besser');
+    klick('[data-testid="kandidat"]', nr('c'));
+    expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe(`🤔Knapp daneben: ${zeichen('b')} wirkt besser`);
     const zeilen = el.querySelectorAll('[data-testid="ergebnis"]');
-    expect(zeilen[2].classList).toContain('daneben');
-    expect(zeilen[2].textContent).toContain('dein Tipp');
-    expect(zeilen[1].classList).toContain('beste');
+    expect(zeilen[nr('c')].classList).toContain('daneben');
+    expect(zeilen[nr('c')].textContent).toContain('dein Tipp');
+    expect(zeilen[nr('b')].classList).toContain('beste');
     expect(text(el, '[data-testid="weiter"]')).toBe('Verstanden, weiter');
     expect(el.textContent).not.toContain('falsch');
   });
@@ -88,13 +100,13 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
   it('überspringen: neutral, ohne Tipp', () => {
     starten();
     klick('[data-testid="ueberspringen"]');
-    expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe('💡B wirkt am besten');
+    expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe(`💡${zeichen('b')} wirkt am besten`);
     expect(el.textContent).not.toContain('dein Tipp');
   });
 
   it('„Warum wirkt das?“ klappt Erklärung mit Begriff und Quelle auf', () => {
     starten();
-    klick('[data-testid="kandidat"]', 1);
+    klick('[data-testid="kandidat"]', nr('b'));
     const warum = el.querySelector('[data-testid="warum"]') as HTMLDetailsElement;
     expect(warum.open).toBeFalse();
     expect(text(el, '.warum-knopf')).toBe('💡 Warum wirkt das?');
@@ -108,10 +120,14 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
 
   it('merken: Regel in den Spickzettel, N von M, „So klingt das“ mit der besten Antwort', () => {
     starten();
-    klick('[data-testid="kandidat"]', 0);
+    klick('[data-testid="kandidat"]', nr('a'));
     klick('[data-testid="weiter"]');
     expect(text(el, 'h1')).toBe('🥨 Geschafft');
-    expect(text(el, '[data-testid="spickzettel"]')).toBe('📌 Neu im Spickzettel · 1 von 6');
+    expect(text(el, '[data-testid="spickzettel"]')).toContain('📌 Neu im Spickzettel · 1 von 6');
+    // Antippbar: öffnet die geübten Regeln aus dem Browser
+    klick('[data-testid="spickzettel"]');
+    expect(text(el, '[data-testid="spickzettel-liste"]')).toBe('🌱 Sag, wofür du bist.');
+    expect(el.querySelector('[data-testid="zur-suche"]')?.getAttribute('href')).toBe('/#suchen');
     expect(el.textContent).toContain('So klingt das: „Hält warm. Mit Förderung oft billiger als Gas.“');
     expect(TestBed.inject(HaeppchenGeraet).erledigt(WOCHE)).toEqual(['antworten']);
     // Messung (#935): genau einmal je Woche und Art, nur Woche und Art
@@ -125,7 +141,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     localStorage.setItem(HAEPPCHEN_SCHLUESSEL, JSON.stringify({ regeln: [], erledigt: { [WOCHE]: ['antworten'] }, spaeter: null }));
     art = 'antworten';
     starten();
-    klick('[data-testid="kandidat"]', 0);
+    klick('[data-testid="kandidat"]', nr('a'));
     klick('[data-testid="weiter"]');
     expect(gezaehlt).not.toHaveBeenCalled();
   });
@@ -134,7 +150,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     starten();
     const router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);
-    klick('[data-testid="kandidat"]', 1);
+    klick('[data-testid="kandidat"]', nr('b'));
     klick('[data-testid="weiter"]');
     expect(text(el, 'h1')).toBe('🥨 Geschafft');
     expect(el.querySelector('[data-testid="weiter"]')).toBeNull();
@@ -148,7 +164,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
   it('ohne weitere Art: zur Startseite', () => {
     antwort = of(woche('antworten'));
     starten();
-    klick('[data-testid="kandidat"]', 1);
+    klick('[data-testid="kandidat"]', nr('b'));
     klick('[data-testid="weiter"]');
     expect(el.querySelector('[data-testid="noch-eins"]')).toBeNull();
     expect(el.querySelector('[data-testid="zur-startseite"]')).not.toBeNull();
@@ -165,7 +181,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     starten();
     const router = TestBed.inject(Router);
     spyOn(router, 'navigateByUrl').and.resolveTo(true);
-    klick('[data-testid="kandidat"]', 2);
+    klick('[data-testid="kandidat"]', nr('c'));
     klick('[data-testid="spaeter"]');
     expect(router.navigateByUrl).toHaveBeenCalled();
     expect(snack.open).toHaveBeenCalledWith('Gemerkt. Du machst genau da weiter, wo du warst.', 'OK', jasmine.any(Object));
@@ -175,7 +191,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     fixture = TestBed.createComponent(HaeppchenComponent);
     el = fixture.nativeElement;
     fixture.detectChanges();
-    expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe('🤔Knapp daneben: B wirkt besser');
+    expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe(`🤔Knapp daneben: ${zeichen('b')} wirkt besser`);
   });
 
   it('Art aus der Adresse', () => {
@@ -201,6 +217,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
 });
 
 describe('HaeppchenEinstiegComponent: Aussage der Woche auf der Startseite', () => {
+  let zuletzt: ComponentFixture<HaeppchenEinstiegComponent>;
   let antwort: Observable<HaeppchenWoche | null>;
 
   function starten(): HTMLElement {
@@ -214,6 +231,7 @@ describe('HaeppchenEinstiegComponent: Aussage der Woche auf der Startseite', () 
     });
     const fixture = TestBed.createComponent(HaeppchenEinstiegComponent);
     fixture.detectChanges();
+    zuletzt = fixture;
     return fixture.nativeElement;
   }
 
@@ -237,6 +255,23 @@ describe('HaeppchenEinstiegComponent: Aussage der Woche auf der Startseite', () 
     expect(knoepfe.length).toBe(1);
     expect(text(el, '[data-testid="haeppchen-knopf"]')).toBe('🥨 In 1 Minute kontern üben');
     expect(knoepfe[0].getAttribute('href')).toBe('/haeppchen?art=antworten');
+    TestBed.resetTestingModule();
+    tick(10 * 60_000);
+  }));
+
+  it('alles geübt: „Diese Woche geschafft“ mit Spickzettel, kein Neustart', fakeAsync(() => {
+    antwort = of(woche());
+    localStorage.setItem(
+      HAEPPCHEN_SCHLUESSEL,
+      JSON.stringify({ regeln: ['🌱 Sag, wofür du bist.'], erledigt: { [WOCHE]: ['antworten', 'nachfragen'] }, spaeter: null }),
+    );
+    const el = starten();
+    expect(el.querySelector('[data-testid="haeppchen-knopf"]')).toBeNull();
+    expect(text(el, 'h2')).toBe('✅ Diese Woche geschafft');
+    expect(el.textContent).toContain('Neues Häppchen ab Montag');
+    (el.querySelector('[data-testid="spickzettel"]') as HTMLButtonElement).click();
+    zuletzt.detectChanges();
+    expect(text(el, '[data-testid="spickzettel-liste"]')).toBe('🌱 Sag, wofür du bist.');
     TestBed.resetTestingModule();
     tick(10 * 60_000);
   }));

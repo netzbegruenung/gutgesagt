@@ -538,3 +538,18 @@ a.gross {
   color: var(--akzent-schrift);
   text-align: center;
 }
+
+.zur-suche {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-top: 4px;
+  color: var(--text-leise);
+  font-size: 15px;
+}
+
+.zur-suche:hover {
+  color: var(--text);
+}

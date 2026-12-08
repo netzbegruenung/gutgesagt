@@ -50,19 +50,18 @@
                     }
                 </div>
                 <ul class="kandidaten" aria-labelledby="haeppchen-frage">
-                    @for (b of buchstaben; track b; let i = $index) {
+                    <!-- Reihe fest je Woche und Art gemischt, Buchstabe nach der Stelle; kein 🔗,
+                         es verriet die beste Antwort (UX-Rundgang 08.12.2026) -->
+                    @for (b of reihe(); track b) {
                         <li>
                             <button type="button" class="kandidat" data-testid="kandidat" (click)="tippen(b)">
-                                <span class="buchstabe" aria-hidden="true">{{ T.grossBuchstabe(b) }}</span>
+                                <span class="buchstabe" aria-hidden="true">{{ zeichen(b) }}</span>
                                 <span>
-                                    <span class="visually-hidden">{{ T.grossBuchstabe(b) }}: </span>
-                                    @if (h.inhalt.antworten[i].etikett) {
-                                        <span class="etikett">{{ h.inhalt.antworten[i].etikett }}</span>
+                                    <span class="visually-hidden">{{ zeichen(b) }}: </span>
+                                    @if (antwort(h, b).etikett) {
+                                        <span class="etikett">{{ antwort(h, b).etikett }}</span>
                                     }
-                                    „{{ h.inhalt.antworten[i].text }}“
-                                    @if (h.inhalt.antworten[i].mit_quelle) {
-                                        <span class="quelle-marke" role="img" [attr.aria-label]="T.MIT_QUELLE">🔗</span>
-                                    }
+                                    „{{ antwort(h, b).text }}“
                                 </span>
                             </button>
                         </li>
@@ -81,10 +80,10 @@
                     <p class="restsatz">{{ h.inhalt.restsatz }}</p>
                 }
                 <ul class="ergebnis" [attr.aria-label]="texte().alleDrei">
-                    @for (b of buchstaben; track b; let i = $index) {
+                    @for (b of reihe(); track b) {
                         <li [class.beste]="istBeste(b)" [class.daneben]="tipp() === b && !istBeste(b)" data-testid="ergebnis">
-                            <span class="buchstabe">{{ T.grossBuchstabe(b) }}</span>
-                            <span>@if (istBeste(b)) {<span aria-hidden="true">✅ </span>}{{ h.inhalt.antworten[i].urteil }}</span>
+                            <span class="buchstabe">{{ zeichen(b) }}</span>
+                            <span>@if (istBeste(b)) {<span aria-hidden="true">✅ </span>}{{ antwort(h, b).urteil }}</span>
                             @if (tipp() === b) {
                                 <span class="dein"><span aria-hidden="true">👆 </span>{{ T.DEIN_TIPP }}</span>
                             }
@@ -120,7 +119,7 @@
                 </div>
                 <article class="mitnehmen" aria-label="Das nimmst du mit">
                     <div class="kk">
-                        <span data-testid="spickzettel"><span aria-hidden="true">📌</span> {{ T.spickzettelZeile(spickNeu(), spickN(), regelnGesamt()) }}</span>
+                        <app-spickzettel [zeile]="T.spickzettelZeile(spickNeu(), spickN(), regelnGesamt())"></app-spickzettel>
                         <span>{{ texte().karteArt }}</span>
                     </div>
                     <div class="rumpf">
@@ -166,5 +165,7 @@
         <a mat-stroked-button class="gross breit zweit" data-testid="zur-startseite" [routerLink]="start">{{ T.ZUR_STARTSEITE }}</a>
     }
     <p class="naechste-zeile"><span aria-hidden="true">📅</span> {{ T.NEUES_AB_MONTAG }}</p>
+    <!-- Leiser Weg zur echten Suche (UX-Rundgang 08.12.2026) -->
+    <a class="zur-suche" data-testid="zur-suche" [routerLink]="start" fragment="suchen"><span aria-hidden="true">🔍</span> {{ T.ZUR_SUCHE }}</a>
 </div>
 </ng-template>

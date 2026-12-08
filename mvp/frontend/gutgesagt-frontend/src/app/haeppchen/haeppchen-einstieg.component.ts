@@ -9,7 +9,8 @@ import { LadeWiederholung } from '../shared/lade-wiederholung';
 import { AUS_NACHLADEN_MS } from '../shared/selbst-nachladen';
 import { HaeppchenService, HaeppchenWoche } from '../services/haeppchen.service';
 import { HaeppchenGeraet, einstiegsArt } from './haeppchen-geraet';
-import { ART_TEXTE, EINSTIEG_FRAGE, EINSTIEG_KNOPF, weiterUebenKnopf } from './haeppchen-texte';
+import { ART_TEXTE, DIESE_WOCHE_GESCHAFFT, EINSTIEG_FRAGE, EINSTIEG_KNOPF, NEUES_AB_MONTAG, weiterUebenKnopf } from './haeppchen-texte';
+import { SpickzettelComponent } from './spickzettel.component';
 
 /**
  * Einstieg ins Kontern-Häppchen auf der Startseite (Schalter „haeppchen“): die Aussage der
@@ -23,9 +24,17 @@ import { ART_TEXTE, EINSTIEG_FRAGE, EINSTIEG_KNOPF, weiterUebenKnopf } from './h
   selector: 'app-haeppchen-einstieg',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule],
+  imports: [RouterLink, MatButtonModule, SpickzettelComponent],
   template: `
-    @if (karte(); as k) {
+    @if (geschafft()) {
+      <!-- Alles geübt: keine Wiederholung von vorn (UX-Rundgang 08.12.2026) -->
+      <section class="diese-woche" [class.trichter]="trichter()" aria-labelledby="haeppchen-geschafft" data-testid="haeppchen-geschafft">
+        <h2 id="haeppchen-geschafft" class="geschafft-titel"><span aria-hidden="true">✅</span> {{ T.DIESE_WOCHE_GESCHAFFT }}</h2>
+        <app-spickzettel></app-spickzettel>
+        <p class="naechste"><span aria-hidden="true">📅</span> {{ T.NEUES_AB_MONTAG }}</p>
+      </section>
+    } @else {
+      @if (karte(); as k) {
       <section class="diese-woche" [class.trichter]="trichter()" aria-labelledby="haeppchen-einstieg-aussage" data-testid="haeppchen-einstieg">
         <p class="etikett">{{ k.etikett }}</p>
         <h2 id="haeppchen-einstieg-aussage" class="aussage-gross">„{{ k.aussage }}“</h2>
@@ -33,6 +42,7 @@ import { ART_TEXTE, EINSTIEG_FRAGE, EINSTIEG_KNOPF, weiterUebenKnopf } from './h
         <a mat-flat-button color="primary" class="knopf-breit" data-testid="haeppchen-knopf"
            [routerLink]="ziel" [queryParams]="{ art: k.art }">{{ k.knopf }}</a>
       </section>
+      }
     }
   `,
   styles: [
@@ -66,6 +76,17 @@ import { ART_TEXTE, EINSTIEG_FRAGE, EINSTIEG_KNOPF, weiterUebenKnopf } from './h
         line-height: 1.2;
         color: var(--text);
         overflow-wrap: anywhere;
+      }
+
+      .geschafft-titel {
+        margin: 0 0 4px;
+        font-family: PTSans-bold, sans-serif;
+        font-size: 22px;
+      }
+
+      .naechste {
+        margin: 4px 0 0;
+        color: var(--text-leise);
       }
 
       .nachfrage {
@@ -122,6 +143,17 @@ export class HaeppchenEinstiegComponent {
   /** Trichter für Rückkehrende (#934): erster Bildschirm der Startseite, die Suche darunter. */
   readonly trichter = input(false, { transform: booleanAttribute });
   readonly frage = EINSTIEG_FRAGE;
+  readonly T = { DIESE_WOCHE_GESCHAFFT, NEUES_AB_MONTAG };
+
+  /** Alle Häppchen dieser Woche geübt und nichts für später gemerkt. */
+  readonly geschafft = computed(() => {
+    const woche = this.woche();
+    if (!woche || woche.haeppchen.length === 0 || this.geraet.spaeter(woche.woche)) {
+      return false;
+    }
+    const erledigt = this.geraet.erledigt(woche.woche);
+    return woche.haeppchen.every((h) => erledigt.includes(h.art));
+  });
   readonly ziel = ROUTES.HAEPPCHEN;
   readonly woche = signal<HaeppchenWoche | null>(null);
 
