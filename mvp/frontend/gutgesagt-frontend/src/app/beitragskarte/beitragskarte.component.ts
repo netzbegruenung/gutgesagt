@@ -69,6 +69,7 @@ const BELIEBT_TOOLTIP = `Mindestens ${BELIEBT_AB}-mal genutzt`;
 /** Symbol je Plattform vor der Quelle der Einwurf-Karte (quellenSymbol). */
 const QUELLEN_SYMBOLE: Record<Plattform, string> = {
   instagram: 'photo_camera',
+  facebook: 'groups',
   youtube: 'smart_display',
   tiktok: 'music_note',
   threads: 'forum',

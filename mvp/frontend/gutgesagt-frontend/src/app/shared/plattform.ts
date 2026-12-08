@@ -5,11 +5,13 @@
  * stammt, und der Filter waehlt danach aus. Benannt sind die Plattformen, von
  * denen haeufig eingeworfen wird; alles andere ist "Web".
  */
-export type Plattform = 'instagram' | 'youtube' | 'tiktok' | 'threads' | 'x' | 'bluesky' | 'mastodon' | 'web';
+export type Plattform = 'instagram' | 'facebook' | 'youtube' | 'tiktok' | 'threads' | 'x' | 'bluesky' | 'mastodon' | 'web';
 
 /** Alle Plattformen in Anzeigereihenfolge. */
 export const PLATTFORMEN: ReadonlyArray<{ wert: Plattform; name: string }> = [
   { wert: 'instagram', name: 'Instagram' },
+  // Facebook-Gruppen sind bei Ortsverbaenden haeufig (UX-Rundgang 08.12.)
+  { wert: 'facebook', name: 'Facebook' },
   { wert: 'youtube', name: 'YouTube' },
   { wert: 'tiktok', name: 'TikTok' },
   { wert: 'threads', name: 'Threads' },
@@ -21,6 +23,7 @@ export const PLATTFORMEN: ReadonlyArray<{ wert: Plattform; name: string }> = [
 
 const DOMAINS: ReadonlyArray<[Plattform, string[]]> = [
   ['instagram', ['instagram.com']],
+  ['facebook', ['facebook.com', 'fb.com', 'fb.watch', 'fb.me']],
   ['youtube', ['youtube.com', 'youtu.be']],
   ['tiktok', ['tiktok.com']],
   ['threads', ['threads.net', 'threads.com']],
