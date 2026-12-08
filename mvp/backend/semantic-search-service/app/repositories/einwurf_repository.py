@@ -335,6 +335,8 @@ class EinwurfRepository:
                 Satz.raw_input_id == raw_input_id,
                 Satz.user_id == user_id,
                 ContentReport.content_type == MELDE_TYP,
+                # Nur offene: eine bearbeitete feed_satz-Meldung entsteht beim
+                # Herausnehmen, dann gilt die Sperre mit Grund
                 ContentReport.status == "pending",
             )
             .first()

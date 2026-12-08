@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from domain.satz_feed import MELDE_TYP, Freigabe
+from domain.satz_feed import MELDE_TYP, Freigabe, feed_auswahl
 from infrastructure.database.models import (
     ContentReport,
     Einwurf,
@@ -327,6 +327,15 @@ def test_satz_aus_dem_hinweis_nicht_freigebbar_und_nie_im_feed(
         )
     [kandidat] = repository.feed_kandidaten(*_fenster())
     assert kandidat.hinweis == "Fund mit Name"
+    assert (
+        feed_auswahl(
+            [kandidat],
+            {"alice"},
+            kandidat.freigegeben_am + timedelta(days=2),
+            timedelta(hours=24),
+        )
+        == []
+    )
 
 
 def test_autorin_sieht_sperrgrund_und_meldung(datenbank, repository):  # noqa: F811

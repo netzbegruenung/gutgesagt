@@ -89,7 +89,7 @@
             <div *ngIf="startseiteMoeglich" class="startseite" data-testid="startseite">
                 <!-- Von der Moderation genommen: Grund und Rechtsbehelfe statt Knopf (Art. 17 DSA) -->
                 <p *ngIf="startseiteGesperrt; else nichtGesperrt" class="startseite-erklaerung" role="status"
-                   data-testid="startseite-gesperrt">{{ startseiteGesperrtVor }}{{ startseiteGesperrtGrund }}{{ startseiteGesperrtNach }}<a
+                   tabindex="-1" data-testid="startseite-gesperrt">{{ startseiteGesperrtVor }}{{ startseiteGesperrtGrund }}{{ startseiteGesperrtNach }}<a
                    href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>{{ startseiteGesperrtEnde }}</p>
                 <ng-template #nichtGesperrt>
                     <!-- Die Statusregion bleibt im DOM, damit Screenreader den Wechsel ansagen (WCAG 4.1.3) -->
@@ -97,7 +97,7 @@
                        [class.leer]="!startseiteFreigegeben && !startseiteFehler">{{ startseiteFreigegeben ? startseiteFreigegebenText : startseiteFehler }}</p>
                     <ng-container *ngIf="!startseiteFreigegeben; else freigegeben">
                         <!-- Übernimmt der Satz den Hinweis, kein Knopf (Jura 08.12.2026) -->
-                        <p *ngIf="satzAusDemHinweis; else knopf" class="startseite-erklaerung"
+                        <p *ngIf="satzAusDemHinweis; else knopf" class="startseite-erklaerung" aria-live="polite"
                            data-testid="startseite-aus-dem-hinweis">{{ startseiteAusDemHinweis }}</p>
                         <ng-template #knopf>
                             <p class="startseite-erklaerung" id="startseite-erklaerung">{{ startseiteErklaerung }}</p>

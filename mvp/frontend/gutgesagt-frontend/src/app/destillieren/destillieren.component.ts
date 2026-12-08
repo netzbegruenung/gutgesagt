@@ -579,8 +579,10 @@ export class DestillierenComponent implements OnInit, OnDestroy {
           this.logger.warn('Satz nicht freigegeben', error);
           const grund = error?.status === 409 ? error?.error?.detail : null;
           if (grund && typeof grund === 'object' && typeof grund.gesperrt === 'string') {
-            // Inzwischen von der Moderation genommen: Grund und Rechtsbehelfe statt Knopf
+            // Inzwischen von der Moderation genommen: Grund und Rechtsbehelfe statt Knopf.
+            // Die Statusregion entsteht dabei neu, daher Fokus darauf, damit sie angesagt wird.
             this.startseiteGesperrt = grund.gesperrt;
+            this.fokusAuf('startseite-gesperrt');
           } else {
             this.startseiteFehler = typeof grund === 'string' && grund ? grund : STARTSEITE_FEHLER;
           }
