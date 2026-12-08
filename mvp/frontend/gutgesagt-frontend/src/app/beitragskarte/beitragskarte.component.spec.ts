@@ -1171,6 +1171,22 @@ describe('BeitragskarteComponent', () => {
       expect(element('.menue-knopf')).toBeTruthy();
     });
 
+    it('kürzt den Titel schlicht nicht, auch eingeklappt (Persona-Test P16)', () => {
+      zeigen(voll(), { schlicht: true });
+      expect(getComputedStyle(element('.karte-titel')).getPropertyValue('-webkit-line-clamp')).toBe('none');
+
+      zeigen(voll(), { schlicht: true, aufklappbar: true, titelEbene: 4 });
+      expect(getComputedStyle(element('.aufklapp-titel')).getPropertyValue('-webkit-line-clamp')).toBe('none');
+
+      zeigen(voll());
+      expect(getComputedStyle(element('.karte-titel')).getPropertyValue('-webkit-line-clamp')).toBe('3');
+    });
+
+    it('zeigt Autor und Datum in mindestens 13 px (Persona-Test P18)', () => {
+      zeigen(voll());
+      expect(parseFloat(getComputedStyle(element('.karte-meta')).fontSize)).toBeGreaterThanOrEqual(13);
+    });
+
     it('zeigt eingeklappt nur Symbol, Titel und Pfeil im Knopf; die volle Karte erst aufgeklappt', () => {
       zeigen(voll(), { schlicht: true, aufklappbar: true, titelEbene: 4 });
       const knopf = element<HTMLButtonElement>('h4.karte-titel button.aufklapp-knopf');
