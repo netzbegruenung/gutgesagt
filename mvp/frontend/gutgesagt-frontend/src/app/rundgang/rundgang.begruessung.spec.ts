@@ -10,6 +10,7 @@ import { KampagnenwortService } from '../shared/kampagnenwort.service';
 import { RundgangService } from './rundgang.service';
 import { K_BEGRUESSUNG, MITMACHEN_ANGEBOT, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, mitBegruessung } from './rundgang-daten';
 import { MITMACHEN_SCHLUESSEL, WILLKOMMEN_SCHLUESSEL } from './rundgang-merker';
+import { UsageTrackingService } from '../services/usage-tracking.service';
 
 /**
  * Begrüßung nach dem Kampagnenwort (?k=, Schalter `k_begruessung`): Mit Schalter an ersetzt sie
@@ -45,6 +46,7 @@ describe('RundgangService: Begrüßung nach ?k=', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: Router, useValue: router },
+        { provide: UsageTrackingService, useValue: { besuchStand$: new BehaviorSubject({ erster_besuch: true }) } },
         { provide: AuthService, useValue: { userInfo$: userInfo, getUserInfo: () => userInfo.value } },
         {
           provide: Art9EinwilligungService,

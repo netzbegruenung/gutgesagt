@@ -15,6 +15,7 @@ import { KampagnenwortService } from '../shared/kampagnenwort.service';
 import { ANSICHT_PARAM, MIT_KONTO_PFAD, STANDARD_ZIEL, ZIEL_PARAM } from '../mit-konto/vorschau-schritte';
 import { gesehen as imSpeicher, merken as speichern } from './rundgang-merker';
 import { WegmarkenGeraetService } from '../shared/wegmarken-geraet/wegmarken-geraet.service';
+import { UsageTrackingService } from '../services/usage-tracking.service';
 
 export interface RundgangStand {
   rundgang: Rundgang;
@@ -29,7 +30,8 @@ export interface RundgangStand {
  * Gestaffelt, kein Fenster (#587): Das Willkommen steht als Band über
  * Startseite und Treffern. Nach der Anmeldung kommt nur die Art.-9-Einwilligung;
  * Mitmachen bietet erst das Band auf Beitragen oder Fangkorb an, wenn die Person dort
- * zum ersten Mal ankommt. Bis dahin trägt „Beitragen“ im Kopf einen Neu-Punkt.
+ * zum ersten Mal ankommt. Bis dahin trägt „Beitragen“ im Kopf einen Neu-Punkt. Von selbst
+ * startet Selbst beitragen nur beim ersten Besuch des Kontos (08.12.2026).
  * Ein Band bleibt, bis die Person darauf reagiert; nach einem Rundgang ist es für
  * diesen Besuch weg. Kein Band auf Formularen, Einladung, Anmeldung, Einwilligung
  * oder Rechtstexten. Dasselbe Band trägt auf iPhone und iPad den Hinweis „Gut gesagt
@@ -44,6 +46,8 @@ export class RundgangService {
   private readonly homeMerkerAktiv = inject(HOME_HINWEIS_MERKER);
   private readonly homeMoeglich = inject(HOME_BILDSCHIRM_MOEGLICH);
   private readonly app = inject(AppInstallierenService);
+  /** Antwort auf den Besuch (RueckmeldungService): `erster_besuch` erlaubt Selbst beitragen von selbst. */
+  private readonly besuch = inject(UsageTrackingService).besuchStand$;
   /** Offene Dialoge (Hilfe, Melden …): Darüber startet kein Rundgang von selbst. */
   private readonly dialog = inject(MatDialog, { optional: true });
   /** Für die Wegmarke „Neugier befriedigt“, erst beim letzten Schritt geholt (wegmarken-geraet.service.ts). */
@@ -143,6 +147,11 @@ export class RundgangService {
       this.angebotPruefen();
       this.vonSelbstPruefen();
     });
+    // Die Antwort auf den Besuch kommt nach den Anmeldedaten: erst dann steht fest, ob erster Besuch
+    this.besuch.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => {
+      this.angebotPruefen();
+      this.vonSelbstPruefen();
+    });
     // Ein Dialog war offen: Was wartete (Startlink oder erster Besuch), kommt danach
     // (Attrappen in Tests kennen afterAllClosed nicht immer)
     // Erst nach den afterClosed-Handlern: Startet die Hilfe beim Schließen einen Rundgang, geht der vor
@@ -194,6 +203,7 @@ export class RundgangService {
       schonEinerImBesuch: this.rundgangGestartet(),
       startlinkWartet: this.startlink !== null,
       gesehen: (schluessel) => this.beantworteteAngebote.has(schluessel) || imSpeicher(schluessel),
+      ersterBesuch: this.besuch.value ? !!this.besuch.value.erster_besuch : null,
     });
     if (id) void this.starten(id);
   }
@@ -319,8 +329,10 @@ export class RundgangService {
       if (this.mitmachenFaellig(info) && hier(MITMACHEN_ANGEBOT)) return MITMACHEN_ANGEBOT;
     }
     // Wer Mitmachen schon hatte, braucht kein Willkommen mehr
-    // Angemeldet ohne den Satz „Ein Konto brauchst du nicht“ (Review Spielgefühl 25.11.)
-    if (!this.gesehen(WILLKOMMEN) && !this.gesehen(MITMACHEN_ANGEBOT) && hier(WILLKOMMEN)) {
+    // Angemeldet ohne den Satz „Ein Konto brauchst du nicht“ (Review Spielgefühl 25.11.), und nur
+    // beim ersten Besuch des Kontos: Wer zurückkehrt, ist nicht „neu hier“ (08.12.2026)
+    const willkommenPasst = !info.isAuthenticated || this.besuch.value?.erster_besuch === true;
+    if (willkommenPasst && !this.gesehen(WILLKOMMEN) && !this.gesehen(MITMACHEN_ANGEBOT) && hier(WILLKOMMEN)) {
       return info.isAuthenticated ? WILLKOMMEN_ANGEMELDET : WILLKOMMEN;
     }
     // Zuletzt und nie zugleich mit einem anderen: Es gibt nur ein Band
