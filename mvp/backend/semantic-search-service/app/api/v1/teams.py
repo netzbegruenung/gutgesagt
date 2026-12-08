@@ -124,6 +124,10 @@ class MeinTeamResponse(BaseModel):
     live: Optional[TeamLiveResponse] = None
     # Nur mit Schalter haeppchen_punkte und ab der Schwelle, sonst null (#936)
     haeppchen_ziel: Optional[TeamHaeppchenZielResponse] = None
+    # Ein Admin hat das Team in ein Team nach Gruppe umbenannt: einmal den Hinweis
+    # zeigen (Wortlaut im Frontend, shared/team-texte.ts), dann
+    # POST /api/v1/teams/meine/{id}/umbenennung-gesehen
+    umbenennung_hinweis: bool = False
 
 
 class MeineTeamsResponse(BaseModel):
@@ -269,6 +273,7 @@ async def meine_teams(
                 haeppchen_ziel=_haeppchen_ziel_response(
                     staende.get((t.team_name, t.saison))
                 ),
+                umbenennung_hinweis=t.umbenennung_hinweis,
             )
             for t in teams
         ],
@@ -287,6 +292,23 @@ async def team_verlassen(
     """
     if not await asyncio.to_thread(service.verlassen, user_id, mitgliedschaft_id):
         raise HTTPException(status_code=404, detail="Not found")
+    return Response(status_code=204)
+
+
+@router.post("/meine/{mitgliedschaft_id}/umbenennung-gesehen", status_code=204)
+async def umbenennung_gesehen(
+    mitgliedschaft_id: uuid.UUID,
+    user_id: str = Depends(require_user),
+    service: TeamService = Depends(_service),
+):
+    """
+    Der einmalige Hinweis nach einer Umbenennung in ein Team nach Gruppe ist gezeigt;
+    er kommt danach nicht wieder. Immer 204, auch ohne eigene Mitgliedschaft oder
+    offenen Hinweis: Das Frontend ruft es ohne Zutun der Person (Gateway-fail2ban).
+    """
+    await asyncio.to_thread(
+        service.umbenennung_hinweis_gesehen, user_id, mitgliedschaft_id
+    )
     return Response(status_code=204)
 
 

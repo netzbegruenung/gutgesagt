@@ -336,8 +336,10 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Datenschutzbeauftragte geraten hat. Teamnamen nach Anlass, Ort oder Saison oder, als Team
   nach Gruppe, nach einer Gruppe, die öffentlich unter diesem Namen auftritt, mit vorheriger
   schriftlicher, widerruflicher Zustimmung der Gruppenleitung (Tag der Zustimmung an der
-  Einladung, nur für Admins; nach Widerruf wird das Team umbenannt,
-  `mvp/scripts/manual/team_umbenennen.sql`); die Gruppe bekommt nie Namen, Listen oder
+  Einladung, nur für Admins; nach Widerruf wird das Team neutral umbenannt, im Admin-Dashboard
+  mit „Team umbenennen“; ein Team nach Anlass mit dem Namen der Gruppe wird nach ihrer
+  Zustimmung ohne neue Ja-Frage zum Team nach Gruppe, die Mitglieder sehen einmal einen Hinweis);
+  die Gruppe bekommt nie Namen, Listen oder
   eigene Zahlen und steuert nichts; keine Namen, die eine weitere besondere Kategorie erkennen
   lassen (Hinweis im Admin-Formular, GLOSSARY „Team“). Keine Nummer am Namen.
 
