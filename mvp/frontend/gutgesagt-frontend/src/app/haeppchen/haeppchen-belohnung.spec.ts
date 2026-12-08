@@ -60,6 +60,15 @@ describe('HaeppchenBelohnung: Punkte, Team und Mini-Rangliste nach einem Häppch
     expect(b.laedt()).toBeFalse();
   });
 
+  it('Meldung nicht angenommen (null): kein Team, „zählt fürs Team“ stünde falsch', () => {
+    haeppchen.geuebt.and.returnValue(of(null));
+    const b = belohnung();
+    b.melden('2026-12-07', 'antworten', true);
+    expect(teams.meine).not.toHaveBeenCalled();
+    expect(b.team()).toBeNull();
+    expect(b.laedt()).toBeFalse();
+  });
+
   it('Spielgefühl Aus: keine Rangliste, Stand ohne Punkte', () => {
     haeppchen.geuebt.and.returnValue(of(stand(false)));
     const b = belohnung();

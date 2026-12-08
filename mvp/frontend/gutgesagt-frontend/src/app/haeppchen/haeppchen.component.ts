@@ -3,6 +3,7 @@ import { reihenfolge } from './haeppchen-reihe';
 import { SpickzettelComponent } from './spickzettel.component';
 import { HaeppchenBelohnung } from './haeppchen-belohnung';
 import { TeamPilleComponent } from '../shared/teams/team-pille.component';
+import { wocheVorBeitritt } from '../shared/team-texte';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -228,6 +229,11 @@ export class HaeppchenComponent implements OnInit {
       this.snackBar.open(T.SPAETER_GEMERKT, 'OK', { duration: 6000 });
     }
     this.router.navigateByUrl(ROUTES.HOME);
+  }
+
+  /** Die gezeigte Vorwoche gilt nur, wenn die Person vor ihrem Ende beigetreten ist (wie „Meine Teams“). */
+  vorigeGilt(t: { eingetreten_am: string; wirkung?: { woche: string } | null }): boolean {
+    return !!t.wirkung && !wocheVorBeitritt(t.wirkung.woche, t.eingetreten_am);
   }
 
   /** Füllung des Meilenstein-Balkens in Prozent */

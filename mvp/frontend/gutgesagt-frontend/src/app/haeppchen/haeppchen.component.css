@@ -579,8 +579,13 @@ a.gross {
   .punkte-chip { animation: none; }
 }
 
+.rang-block {
+  margin-top: 24px;
+}
+
 .team-karte,
-.medaille-block {
+.medaille-block,
+.rang-block {
   margin: 0 0 16px;
   padding: 14px 16px;
   border: 1px solid var(--kachel-rand, var(--linie-tanne));
@@ -619,6 +624,10 @@ a.gross {
 }
 
 .rang-mini li.du {
+  margin: 0 -8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--primaer-tint);
   color: var(--akzent-schrift);
 }
 
@@ -649,13 +658,16 @@ a.gross {
   color: var(--text-leise);
 }
 
-.neu-marke {
-  margin-left: 6px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--akzent-tanne);
-  color: #fff;
-  font-size: 12px;
+.bild2-titel {
+  margin: 0 0 12px;
+  font-family: PTSans-bold, sans-serif;
+  font-size: 22px;
+}
+
+.rang-block h2 {
+  margin: 0;
+  font-size: 16px;
+  font-family: PTSans-bold, sans-serif;
 }
 
 .balken {

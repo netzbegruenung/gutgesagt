@@ -131,15 +131,29 @@ export function punkteLaut(dazu: number, woche: number | null, meilenstein: stri
 }
 
 export function teamZiel(ziel: number): string {
-  return `${ziel} Häppchen`;
+  return `Ziel diese Woche: ${ziel} Häppchen`;
+}
+
+export const WEITER_ZUM_TEAM = 'Weiter zu deinem Team';
+export const RANG_TITEL = 'Saison-Rangliste (du spielst mit)';
+
+export function punkteZahl(n: number): string {
+  return `${n} Punkte`;
+}
+
+export function meilensteinTitel(name: string, neu: boolean): string {
+  return neu ? `Meilenstein geschafft: ${name}` : `Meilenstein: ${name}`;
+}
+
+export function meilensteinStand(n: number, von: number): string {
+  return `${Math.min(n, von)} von ${von}`;
 }
 
 /** Der Name steht schon in der Pille darüber */
 export const TEAM_ZAEHLT = 'Dein Häppchen zählt fürs Team.';
 
 export const TEAM_WAECHST = 'Euer Team wächst noch, ab 5 zeigen wir eure gemeinsame Wirkung.';
-export const TEAM_ERST_NACH_SONNTAG =
-  'Wie weit ihr diese Woche seid, zeigen wir erst nach Sonntag. Ihr seid ein Team, kein Gegner für andere Teams.';
+export const TEAM_ERST_NACH_SONNTAG = 'Euren Stand zeigen wir ab Montag, nie gegen andere Teams.';
 
 export function teamVorigeGeschafft(haeppchen: string | null | undefined): string {
   return haeppchen ? `Letzte Woche Häppchen-Ziel geschafft: ${haeppchen} Häppchen.` : 'Letzte Woche Häppchen-Ziel geschafft.';
@@ -150,7 +164,7 @@ export function teamVorige(haeppchen: string): string {
 }
 
 export function punkteWoche(n: number): string {
-  return `${n} diese Woche`;
+  return `${n} Punkte diese Woche`;
 }
 
 export function meilensteinBalken(name: string, n: number, von: number): string {

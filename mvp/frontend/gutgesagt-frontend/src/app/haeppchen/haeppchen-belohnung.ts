@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { forkJoin, of } from 'rxjs';
-import { catchError, filter, map, switchMap, take } from 'rxjs/operators';
+import { of } from 'rxjs';
+import { catchError, filter, finalize, map, switchMap, take, timeout } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
 import { FunktionenService } from '../services/funktionen.service';
@@ -40,22 +40,27 @@ export class HaeppchenBelohnung {
       .pipe(
         filter((info) => info !== null),
         take(1),
-        switchMap((info) =>
-          info?.isAuthenticated
-            ? forkJoin({
-                stand: this.service.geuebt(woche, art, beste),
-                team: this.teams.meine(true).pipe(
-                  map((m) => m.teams.find((t) => t.aktuelle_saison && (t.haeppchen_ziel || t.wirkung)) ?? null),
-                  catchError(() => of(null)),
-                ),
-              })
-            : of({ stand: null, team: null }),
+        // Team erst nach angenommener Meldung: sonst stünde „zählt fürs Team“ auch, wenn
+        // der Server nichts gezählt hat (Schalter, Art.-9-Einwilligung, Netz)
+        switchMap((info) => (info?.isAuthenticated ? this.service.geuebt(woche, art, beste) : of(null))),
+        switchMap((stand) =>
+          stand === null
+            ? of({ stand: null, team: null })
+            : this.teams.meine(true).pipe(
+                map((m) => m.teams.find((t) => t.aktuelle_saison && (t.haeppchen_ziel || t.wirkung)) ?? null),
+                catchError(() => of(null)),
+                map((team) => ({ stand, team })),
+              ),
         ),
         switchMap(({ stand, team }) =>
           (stand?.sammelt ? this.rangliste.laden(true).pipe(catchError(() => of(null))) : of(null)).pipe(
             map((r) => ({ stand, team, r })),
           ),
         ),
+        // Hängt etwas, bleibt „Noch eins?“ nicht hinter einem leeren Bild 2 stehen
+        timeout(8000),
+        catchError(() => of({ stand: null, team: null, r: null })),
+        finalize(() => this.laedt.set(false)),
       )
       .subscribe(({ stand, team, r }) => {
         this.stand.set(stand);

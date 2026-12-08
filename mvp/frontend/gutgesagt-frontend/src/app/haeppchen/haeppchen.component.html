@@ -117,7 +117,7 @@
                 <div class="geschafft">
                     <h1 #kopf tabindex="-1"><span aria-hidden="true">🥨</span> {{ T.GESCHAFFT }}</h1>
                     @if (belohnung.stand()?.punkte_dazu; as dazu) {
-                        <span class="punkte-chip" data-testid="punkte-chip" aria-hidden="true"><span class="stern">⭐</span>+{{ dazu }}</span>
+                        <span class="punkte-chip" data-testid="punkte-chip" aria-hidden="true"><span class="stern">⭐</span>+{{ dazu }} Punkte</span>
                     }
                 </div>
                 <!-- Einmal angesagt, nicht bei jedem Neuzeichnen -->
@@ -136,7 +136,7 @@
                      (Designblick 08.12.2026); Bild 2 nur, wenn es mehr zu zeigen gibt -->
                 @if (zweiterBildschirm()) {
                     <div class="unten">
-                        <button mat-flat-button color="primary" type="button" class="gross breit" data-testid="weiter" (click)="weiter()">{{ T.WEITER }}</button>
+                        <button mat-flat-button color="primary" type="button" class="gross breit" data-testid="weiter" (click)="weiter()">{{ belohnung.team() ? T.WEITER_ZUM_TEAM : T.WEITER }}</button>
                     </div>
                 } @else {
                     <ng-container [ngTemplateOutlet]="endeBlock"></ng-container>
@@ -144,35 +144,28 @@
             }
 
             @case ('weiter') {
-                <h1 class="visually-hidden" #kopf tabindex="-1">Wie geht's weiter?</h1>
+                @if (belohnung.team()) {
+                    <h1 class="bild2-titel" #kopf tabindex="-1"><span aria-hidden="true">🥨</span> {{ T.TEAM_ZAEHLT }}</h1>
+                } @else {
+                    <h1 class="visually-hidden" #kopf tabindex="-1">Wie geht's weiter?</h1>
+                }
                 @if (belohnung.team(); as t) {
                     <section class="team-karte" aria-labelledby="haeppchen-team-titel" data-testid="team-karte">
                         <div class="kopf" id="haeppchen-team-titel">
-                            <app-team-pille [name]="t.team_name" [motiv]="t.motiv" [motivName]="t.motiv_name" [nummer]="t.nummer"></app-team-pille>
+                            <app-team-pille [name]="t.team_name" [motiv]="t.motiv" [motivName]="t.motiv_name"></app-team-pille>
                             @if (t.haeppchen_ziel; as hz) {
-                                <span class="ziel" data-testid="team-ziel"><span aria-hidden="true">🎯</span> {{ T.teamZiel(hz.ziel) }}<span class="visually-hidden"> ist das Team-Ziel diese Woche</span></span>
+                                <span class="ziel" data-testid="team-ziel"><span aria-hidden="true">🎯</span> {{ T.teamZiel(hz.ziel) }}</span>
                             }
                         </div>
-                        <p>{{ T.TEAM_ZAEHLT }}</p>
                         @if (t.wirkung?.waechst_noch) {
                             <p class="leise" data-testid="team-waechst">{{ T.TEAM_WAECHST }}</p>
+                        } @else if (!vorigeGilt(t)) {
                         } @else if (t.haeppchen_ziel?.vorige_geschafft) {
                             <p data-testid="team-vorige"><span aria-hidden="true">✅</span> {{ T.teamVorigeGeschafft(t.wirkung?.haeppchen) }}</p>
                         } @else if (t.wirkung?.haeppchen) {
                             <p data-testid="team-vorige">{{ T.teamVorige(t.wirkung!.haeppchen!) }}</p>
                         }
                         <p class="leise">{{ T.TEAM_ERST_NACH_SONNTAG }}</p>
-                        @if (belohnung.rang(); as r) {
-                            <ol class="rang-mini" aria-label="Saison-Rangliste, Ausschnitt" data-testid="rang-mini">
-                                @for (p of r.oben; track p.platz + p.name) {
-                                    <li [class.du]="p.ich"><span class="platz">{{ p.platz }}</span><span>@if (p.ich) {<b>{{ p.name }}</b> (du)} @else {{{ p.name }}}</span><span class="pkt">{{ p.punkte }}</span></li>
-                                }
-                                @if (r.eigener; as e) {
-                                    <li class="luecke" aria-hidden="true">⋮</li>
-                                    <li class="du"><span class="platz">{{ e.platz }}</span><span><b>{{ e.name }}</b> (du)</span><span class="pkt">{{ e.punkte }}</span></li>
-                                }
-                            </ol>
-                        }
                     </section>
                 }
                 @if (belohnung.stand(); as s) {
@@ -181,10 +174,8 @@
                             <div class="medaille" [class.neu]="s.meilenstein_neu">
                                 <div class="rund" aria-hidden="true">🥨</div>
                                 <div>
-                                    <b>{{ s.meilenstein_name }}@if (s.meilenstein_neu) {<span class="visually-hidden">, </span><span class="neu-marke">neu</span>}</b>
-                                    @if (s.punkte_woche !== null) {
-                                        <small><span aria-hidden="true">⭐</span> {{ T.punkteWoche(s.punkte_woche) }}</small>
-                                    }
+                                    <b>{{ T.meilensteinTitel(s.meilenstein_name, s.meilenstein_neu) }}</b>
+                                    <small>{{ T.meilensteinStand(s.haeppchen_gesamt, s.meilenstein_schwelle) }}@if (s.punkte_woche !== null) { · <span aria-hidden="true">⭐</span> {{ T.punkteWoche(s.punkte_woche) }}}</small>
                                 </div>
                             </div>
                             <div class="balken" role="img" [attr.aria-label]="T.meilensteinBalken(s.meilenstein_name, s.haeppchen_gesamt, s.meilenstein_schwelle)">
@@ -194,6 +185,21 @@
                     }
                 }
                 <ng-container [ngTemplateOutlet]="endeBlock"></ng-container>
+                <!-- Nach dem Hauptknopf: freiwillige Saison-Rangliste, nicht in der Team-Karte (UX-Check 08.12.2026) -->
+                @if (belohnung.rang(); as r) {
+                    <section class="rang-block" aria-labelledby="haeppchen-rang-titel" data-testid="rang-mini">
+                        <h2 id="haeppchen-rang-titel">{{ T.RANG_TITEL }}</h2>
+                        <ol class="rang-mini">
+                            @for (p of r.oben; track p.platz + p.name) {
+                                <li [class.du]="p.ich"><span class="platz">{{ p.platz }}.</span><span>@if (p.ich) {<b>{{ p.name }}</b> (du)} @else {{{ p.name }}}</span><span class="pkt">{{ T.punkteZahl(p.punkte) }}</span></li>
+                            }
+                            @if (r.eigener; as e) {
+                                <li class="luecke" aria-hidden="true">⋮</li>
+                                <li class="du"><span class="platz">{{ e.platz }}.</span><span><b>{{ e.name }}</b> (du)</span><span class="pkt">{{ T.punkteZahl(e.punkte) }}</span></li>
+                            }
+                        </ol>
+                    </section>
+                }
             }
         }
     } @else {
@@ -207,7 +213,7 @@
 
 <ng-template #endeBlock>
 <div class="ende">
-    @if (geuebt() > 0) {
+    @if (geuebt() > 0 && !belohnung.sammelt()) {
         <p class="geuebt" data-testid="geuebt"><span aria-hidden="true">🥨</span> {{ T.geuebtZeile(geuebt()) }}</p>
     }
     @if (nochEins(); as naechste) {

@@ -6,9 +6,10 @@ Punkte in drei Stufen (ADR 0004, Ergaenzung 28.10.2026; GLOSSARY.md "Punkte", #3
   Wartezeit seit dem 28.11.2026; eine Sperre nimmt die Punkte wieder). Dazu
   kommt seit dem 20.11.2026 ein kleiner Punkt je Stimme zu einem fremden Beitrag, mit
   eigenem Tagesdeckel (ADR 0004, Ergaenzung 20.11.2026).
-- Abgeschlossene Quests bringen mehr, ebenfalls je Tag gedeckelt. Dazu zaehlen
-  Kontern-Haeppchen (Schalter haeppchen_punkte, ADR 0004 Ergaenzung als Vorschlag), je
-  Woche und Art eines.
+- Abgeschlossene Quests bringen mehr, ebenfalls je Tag gedeckelt. Kontern-Haeppchen
+  (Schalter haeppchen_punkte, ADR 0004, Ergaenzung 08.12.2026) sind eigene Quests mit
+  eigenem Deckel: je Woche und Art eines, hoechstens 45 je Woche, gezaehlt am Montag der
+  Woche, nicht im Tagesdeckel der Quests.
 - Die Wirkung bei anderen bringt die grossen Punkte: entdoppelte Nutzung und Zustimmung
   durch andere. Ablehnung zieht nichts ab.
 

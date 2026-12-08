@@ -98,10 +98,17 @@ HAEPPCHEN_MINDESTZIEL = 3
 
 
 def haeppchen_ziel(einwilligende_mitglieder: int) -> int:
-    """Das Haeppchen-Wochenziel eines Teams: Mitglieder / 2 aufgerundet, mindestens 3."""
+    """
+    Das Haeppchen-Wochenziel eines Teams: die auf 10 abgerundete Mitgliederzahl halbiert,
+    mindestens 3. Gerundet, damit das Ziel nicht mit jedem zweiten Beitritt oder Austritt
+    springt und so Mitgliederwechsel verraet (wie die Mitgliederzahl im Live-Stand, DSFA
+    V29). Rest: Die vorige Woche misst sich am heutigen Ziel; wechselt die Zehnerstufe,
+    kann "geschafft" nachtraeglich kippen.
+    """
+    gerundet = (einwilligende_mitglieder // 10) * 10
     return max(
         HAEPPCHEN_MINDESTZIEL,
-        math.ceil(einwilligende_mitglieder / HAEPPCHEN_MITGLIEDER_JE_HAEPPCHEN),
+        math.ceil(gerundet / HAEPPCHEN_MITGLIEDER_JE_HAEPPCHEN),
     )
 
 

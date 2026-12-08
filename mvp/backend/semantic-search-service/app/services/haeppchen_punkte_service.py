@@ -1,8 +1,8 @@
 """
 Punkte fuers Kontern-Haeppchen (Schalter ``haeppchen_punkte``, wirkt nur mit
 ``haeppchen`` und dem Spielgefuehl-Modell ``spielgefuehl_buehne``; GLOSSARY.md
-"Kontern-Haeppchen", ADR 0004 Ergaenzung als Vorschlag). Laeuft unter der Einwilligung
-zum Spielgefuehl und der zum Team, ohne eigene Knoepfe (Entscheidung Sebastian
+"Kontern-Haeppchen", ADR 0004, Ergaenzung 08.12.2026). Laeuft unter der Einwilligung
+zum Spielgefuehl und der zum Team, ohne eigene Knoepfe (Entscheidung Maintainer
 08.12.2026, "Ohne Zusatzknoepfe", kalkuliertes Risiko; Jura-Akte 08.12.2026).
 
 Wer angemeldet ein Haeppchen bis zum Ende uebt, meldet Woche, Art und ob der erste Tipp
@@ -18,14 +18,16 @@ die beste Antwort war (``erledigt``); den Tipp selbst erfaehrt der Server nie. D
   ``punkte_haeppchen_dranbleiben`` (5) fuers Dranbleiben nach einem Tipp daneben oder
   ohne Tipp; also hoechstens 45 je Woche. Gespeichert werden die Punkte, nicht der Tipp;
   aus 15 oder 5 folgt aber, ob der erste Tipp passte. Kein Abzug, keine Serie. Uebung ist
-  eine gedeckelte Quest, keine Wirkung (docs/adr/0004-...-ergaenzung-haeppchen.md). Die Punkte
+  eine gedeckelte Quest, keine Wirkung (docs/adr/0004-punkte-aus-wirkung-bei-anderen.md, Ergaenzung 08.12.2026). Die Punkte
   rechnet der Punktestand bei jedem Abruf aus den Zeilen (``punkte_je_tag``, Stufe
   Quests, gezaehlt am Montag der Woche), wie alle Punkte nicht gespeichert.
 - Meilenstein "Drei Haeppchen": ab drei erledigten Haeppchen, nur im Haeppchen gezeigt.
 
 Was der Server nicht erfaehrt: den Tipp selbst, die Regeln im Spickzettel,
-"Spaeter". Die Zeilen gehen nach HAEPPCHEN_GEUEBT_TAGE, bei Spielgefuehl "Aus" und mit
-dem Konto.
+"Spaeter". Die Zeilen gehen nach HAEPPCHEN_GEUEBT_TAGE, bei Spielgefuehl "Aus", beim
+Widerruf der Art.-9-Einwilligung und mit dem Konto. ``beste`` meldet der Browser; wer neu
+laedt und dann die beste waehlt, bekommt 15 statt 5 (Preis, ADR 0004 Ergaenzung 08.12.2026),
+der Deckel von 45 je Woche haelt.
 """
 
 import asyncio

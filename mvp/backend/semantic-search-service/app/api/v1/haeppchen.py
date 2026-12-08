@@ -9,9 +9,8 @@ Kontern-Haeppchen der Woche (services/haeppchen_service.py, Schalter ``haeppchen
   ``POST /gezaehlt`` zaehlt ein geuebtes Haeppchen als reine Wochenzahl (#935).
 - Mit Schalter ``haeppchen_punkte`` (services/haeppchen_punkte_service.py), nur
   angemeldet: ``POST /geuebt`` meldet ein zu Ende geuebtes Haeppchen (Woche, Art und ob
-  der erste Tipp der beste war; nie der Tipp selbst), ``GET /mein-stand`` den eigenen
-  Stand fuer die Startseite. Beide
-  antworten ohne wirksamen Schalter mit 200 und ``aktiv: false``.
+  der erste Tipp der beste war; nie der Tipp selbst) und antwortet mit dem eigenen
+  Stand; ohne wirksamen Schalter mit 200 und ``aktiv: false``.
 - ``admin_router`` unter /api/v1/moderation/haeppchen, nur Admins: Haeppchen ab dieser
   Woche mit Status lesen, je Woche und Art als Entwurf festlegen (auch ein Skript, das
   Entwuerfe schreibt), mit einem Klick freigeben (``POST .../freigabe``) und entfernen,
@@ -321,20 +320,6 @@ def _stand(dienst: HaeppchenPunkteService, stand: Haeppchenstand) -> StandRespon
         meilenstein_neu=stand.meilenstein_neu,
         erledigt_diese_woche=stand.erledigt_diese_woche,
     )
-
-
-@router.get("/mein-stand", response_model=StandResponse)
-async def mein_stand(
-    current_user: str = Depends(require_user),
-    dienst: HaeppchenPunkteService = Depends(_punkte_service),
-) -> StandResponse:
-    if not await asyncio.to_thread(dienst.wirksam):
-        return StandResponse(aktiv=False)
-    try:
-        return _stand(dienst, await dienst.stand(current_user))
-    except Exception as e:
-        logger.error(f"Haeppchen stand not read: {type(e).__name__}")
-        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
 
 
 @router.post(

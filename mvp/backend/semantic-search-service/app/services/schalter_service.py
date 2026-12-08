@@ -371,12 +371,11 @@ EINZEL_SCHALTER = (
             "Wirkt nur mit den Schaltern haeppchen und spielgefuehl_buehne."
         ),
         einschalt_hinweis=(
-            "Einschalten entscheidet Sebastian (08.12.2026: ohne Zusatzknöpfe unter der "
+            "Einschalten entscheidet der Maintainer (08.12.2026: ohne Zusatzknöpfe unter der "
             "heutigen Spielgefühl- und Team-Einwilligung, kalkuliertes Risiko, Jura-Akte "
-            "08.12.2026); vorher die Ergänzung von ADR 0004 (Häppchen als gedeckelte "
-            "Quest) annehmen"
+            "08.12.2026; ADR 0004, Ergänzung 08.12.2026: Häppchen als gedeckelte Quest)"
         ),
-        # Kein Gate durch Jura mehr (Entscheidung Sebastian 08.12.2026)
+        # Kein Gate durch Jura mehr (Entscheidung Maintainer 08.12.2026)
         rechtlich_freigegeben=True,
         oeffentlich=True,
     ),

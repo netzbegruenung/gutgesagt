@@ -90,15 +90,37 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     belohnung.rang.set({ oben: [{ platz: 1, name: 'Flinke Amsel 42', punkte: 410, ich: false }], eigener: { platz: 18, name: 'Dachs 5', punkte: 125, ich: true } });
     klick('[data-testid="weiter"]');
     expect(belohnung.melden).toHaveBeenCalledWith(WOCHE, 'antworten', true);
-    expect(text(el, '[data-testid="punkte-chip"]')).toBe('⭐+15');
+    expect(text(el, '[data-testid="punkte-chip"]')).toBe('⭐+15 Punkte');
     expect(text(el, '[data-testid="punkte-laut"]')).toBe('15 Punkte dazu, diese Woche 55. Neuer Meilenstein: Drei Häppchen.');
     klick('[data-testid="weiter"]');
-    expect(text(el, '[data-testid="team-ziel"]')).toContain('🎯 6 Häppchen');
+    expect(text(el, '[data-testid="team-ziel"]')).toContain('🎯 Ziel diese Woche: 6 Häppchen');
     expect(text(el, '[data-testid="team-vorige"]')).toContain('Letzte Woche Häppchen-Ziel geschafft: rund 10 Häppchen.');
-    expect(el.textContent).toContain('kein Gegner für andere Teams');
+    expect(el.textContent).toContain('nie gegen andere Teams');
     expect(el.querySelectorAll('[data-testid="rang-mini"] li').length).toBe(3);
-    expect(text(el, '[data-testid="meilenstein"]')).toContain('Drei Häppchen, neu');
+    expect(text(el, '[data-testid="meilenstein"]')).toContain('Meilenstein geschafft: Drei Häppchen');
+    expect(text(el, 'h1')).toContain('Dein Häppchen zählt fürs Team.');
+    expect(text(el, '[data-testid="rang-mini"] h2')).toContain('Saison-Rangliste');
+    expect(el.querySelector('[data-testid="team-karte"] [data-testid="rang-mini"]')).toBeNull();
+    expect(el.querySelector('[data-testid="geuebt"]')).toBeNull();
     expect(el.querySelector('[data-testid="noch-eins"]')).not.toBeNull();
+  });
+
+  it('Team-Ziel der Vorwoche nicht für Neue, die erst diese Woche beigetreten sind', () => {
+    starten();
+    klick('[data-testid="kandidat"]', nr('b'));
+    belohnung.stand.set({
+      sammelt: false, punkte_dazu: 0, punkte_woche: null, punkte_beste: 0, punkte_dranbleiben: 0, haeppchen_gesamt: 0,
+      meilenstein_name: 'Drei Häppchen', meilenstein_schwelle: 3, meilenstein_neu: false, erledigt_diese_woche: [],
+    });
+    belohnung.team.set({
+      id: 't1', team_name: 'Bayreuth', motiv: null, motiv_name: null, saison: '2026', nummer: 3, eingetreten_am: '2026-12-08',
+      aktuelle_saison: true, wirkung: { woche: '2026-11-30', waechst_noch: false, beitraege: null, bewertungen: null, gepostet: null, haeppchen: 'rund 10' },
+      haeppchen_ziel: { ziel: 3, vorige_geschafft: true },
+    });
+    klick('[data-testid="weiter"]');
+    klick('[data-testid="weiter"]');
+    expect(el.querySelector('[data-testid="team-vorige"]')).toBeNull();
+    expect(el.querySelector('[data-testid="team-ziel"]')).not.toBeNull();
   });
 
   it('Spielgefühl Aus, aber im Team: keine Punkte, Bild 2 mit Team', () => {

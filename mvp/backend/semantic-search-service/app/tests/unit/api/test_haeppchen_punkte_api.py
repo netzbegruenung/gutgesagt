@@ -38,16 +38,13 @@ def _client(wirksam=True):
 
 def test_schalter_aus_200_aktiv_false():
     client, dienst = _client(wirksam=False)
-    for antwort in (
-        client.get(f"{URL}/mein-stand", headers=KIM),
-        client.post(
-            f"{URL}/geuebt",
-            json={"woche": "2026-12-07", "art": "antworten"},
-            headers=KIM,
-        ),
-    ):
-        assert antwort.status_code == 200
-        assert antwort.json()["aktiv"] is False
+    antwort = client.post(
+        f"{URL}/geuebt",
+        json={"woche": "2026-12-07", "art": "antworten"},
+        headers=KIM,
+    )
+    assert antwort.status_code == 200
+    assert antwort.json()["aktiv"] is False
     dienst.erledigt.assert_not_called()
 
 

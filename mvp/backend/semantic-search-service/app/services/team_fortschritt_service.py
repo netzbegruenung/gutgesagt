@@ -402,8 +402,11 @@ class TeamFortschrittService:
         return schalter_wirksam("team_live", self._settings)
 
     def _haeppchen_wirksam(self) -> bool:
-        # Erledigte Kontern-Haeppchen zeigt "Meine Teams" nur mit ihrem Schalter
-        return schalter_wirksam("haeppchen_punkte", self._settings)
+        # Wie POST /geuebt: Schalter haeppchen_punkte samt haeppchen und Spielgefuehl-Modell,
+        # sonst zeigte "Meine Teams" ein Ziel, das nie zaehlt
+        from services.haeppchen_punkte_service import haeppchen_punkte_wirksam
+
+        return haeppchen_punkte_wirksam(self._settings)
 
     def _aktuelle(self, teams):
         saison = self._saison()
@@ -440,7 +443,10 @@ class TeamFortschrittService:
         ]
         if zu_zaehlen:
             self._repository.erhoehen(zu_zaehlen, woche, art)
-            self._stunde_zaehlen(kennung, zu_zaehlen, groessen)
+            # Haeppchen zaehlen nur in der Woche, nie im Live-Stand oder der Quest-Stufe
+            # (#936: Team-Quest unveraendert; DSE: erst nach Ende der Woche)
+            if art != Art.HAEPPCHEN:
+                self._stunde_zaehlen(kennung, zu_zaehlen, groessen)
         return len(zu_zaehlen)
 
     def _stunde_zaehlen(
