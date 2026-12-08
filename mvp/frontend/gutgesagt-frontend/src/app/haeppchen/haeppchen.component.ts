@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -44,7 +45,7 @@ export type Bildschirm = 'waehlen' | 'verstehen' | 'merken' | 'weiter';
   selector: 'app-haeppchen',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatProgressSpinnerModule],
+  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatProgressSpinnerModule],
   templateUrl: './haeppchen.component.html',
   styleUrls: ['./haeppchen.component.css'],
 })
@@ -97,6 +98,11 @@ export class HaeppchenComponent implements OnInit {
   readonly regelnGesamt = computed(() => Math.max(this.woche()?.regeln_gesamt ?? 0, this.spickN()));
   /** „Noch eins?“: nächste Art dieser Woche, die noch nicht geübt ist */
   readonly nochEins = signal<HaeppchenArt | null>(null);
+  /**
+   * Bild 2 („Wie geht's weiter?“) nur, wenn es dort mehr gibt als „Noch eins?“ (Team,
+   * Meilenstein: Schalter haeppchen_punkte); sonst steht „Noch eins?“ unter der Merke-Karte.
+   */
+  readonly zweiterBildschirm = signal(false);
   /** „X Häppchen geübt“, nur aus dem Browser (8 Wochen). */
   readonly geuebt = signal(0);
 
@@ -176,6 +182,10 @@ export class HaeppchenComponent implements OnInit {
     }
     this.spickNeu.set(this.geraet.regelMerken(h.inhalt.regel));
     this.spickN.set(this.geraet.regelnImSpickzettel());
+    // Messung (#935): nur beim ersten Mal je Woche und Art auf diesem Gerät, nur +1
+    if (!this.geraet.erledigt(woche.woche).includes(h.art)) {
+      this.service.gezaehlt(woche.woche, h.art).subscribe();
+    }
     this.geraet.geschafft(woche.woche, h.art);
     this.geuebt.set(this.geraet.geuebt());
     this.nochEins.set(naechsteArt(woche.haeppchen.map((x) => x.art), this.geraet.erledigt(woche.woche), h.art));

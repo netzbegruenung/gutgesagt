@@ -91,6 +91,7 @@ visit at most one card that points the person somewhere new (review Spielgefühl
 
 | # | Card | Who sees it | Shown when |
 |---|------|-------------|------------|
+| 0 | Trichter: Kontern-Häppchen der Woche as the first screen (`app-haeppchen-einstieg trichter`, #934); the search follows below, on phones on the second screen | signed in and not the very first visit (`erster_besuch` false) | a released Häppchen this week; then card 6 drops the Häppchen. New visitors see the search first as before |
 | 1 | Hero and search; the subtitle carries the Bestandszahl (`app-hero-unterzeile`, `/getMetrics`, no Schalter) and its growth („diese Woche“, last seven days); the closing question „ist deine die nächste?“ links to Beitragen (Rundgang 28.11.) | everyone | always; without a number the plain subtitle |
 | 2 | Rundgang line (`app-rundgang-band`, Willkommen) | everyone | until answered; signed in without „Ein Konto brauchst du nicht“ (`WILLKOMMEN_ANGEMELDET`) |
 | 2b | „Im Fangkorb diese Woche“ (`app-fangkorb-woche`, rough numbers only) | signed out | there were Einwürfe in the last seven days; directly below „Neu hier?“ (card 2), before the Saal-Spruch and „Frisch aus der Community“ (UX review 08.12.2026); not while sign-in is still unknown |
@@ -99,7 +100,7 @@ visit at most one card that points the person somewhere new (review Spielgefühl
 | 3a | „Im Fangkorb diese Woche“ (same box as 2b, with a link to the Fangkorb) | signed in | there were Einwürfe in the last seven days; directly below card 3 |
 | 4 | „Dein nächster Schritt“ | signed in, Schalter `naechster_schritt` | has a suggestion, card 3 shows no own news and there is no Saal-Spruch today (card 2a), or the person fetched one through the tile in card 3 |
 | 5 | Saison goal | everyone, Schalter `saison_ziel` | from the threshold (#782) |
-| 6 | Oft genutzt, Kontern-Häppchen der Woche (`app-haeppchen-einstieg`, Schalter `haeppchen`, only with a Häppchen this week; the Aussage der Woche with one button), Konter-Probe, Frisch aus der Community, the action tiles Einwerfen, Beitragen and Themen im Überblick (one tile kind, `app-start-kachel`; three side by side from 720 px), „Was hat dich gestört?“ as a text line below them (Schalter `feedback_gestoert`), About as the quiet closing card | everyone | as each card decides |
+| 6 | Oft genutzt, Kontern-Häppchen der Woche (`app-haeppchen-einstieg`, Schalter `haeppchen`, only with a Häppchen this week; the Aussage der Woche with one button), Konter-Probe (Häppchen not when card 0 shows it), Frisch aus der Community, the action tiles Einwerfen, Beitragen and Themen im Überblick (one tile kind, `app-start-kachel`; three side by side from 720 px), „Was hat dich gestört?“ as a text line below them (Schalter `feedback_gestoert`), About as the quiet closing card | everyone | as each card decides |
 
 Cards 2a, 3 and 4 are never shown together: own news wins (it is what the person caused), then
 on its days the Saal-Spruch (the occasion of the day, above all for people who just signed up at
@@ -283,7 +284,8 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/saisons/aktuell` | start page, every 5 min | `balken: null`, `aktiv: false` |
 | `GET /api/v1/metrics/getMetrics` | start page (Bestandszahl in the subtitle), every 5 min | always 200 with counts; 0 on a failed count (the last number stays); `zuwachs` always (basic function, no switch), `null` only when the growth query fails |
 | `GET /api/v1/konter-probe` | start page, page Konter-Probe | `proben: []`, `aktiv: false` |
-| `GET /api/v1/haeppchen/woche` | start page (every 5 min), page Kontern-Häppchen, only while `haeppchen` is not surely off | `haeppchen: []`, `aktiv: false`, `woche: null` |
+| `GET /api/v1/haeppchen/woche` | start page (every 5 min), page Kontern-Häppchen, only while `haeppchen` is not surely off; only released Häppchen (#933) | `haeppchen: []`, `aktiv: false`, `woche: null` |
+| `POST /api/v1/haeppchen/gezaehlt` | page Kontern-Häppchen, once per device, week and art when a Häppchen is finished (#935): +1 for week and art, no identifier, no tip | `gezaehlt: false` |
 | `GET /api/v1/search/garten` | page Gartenansicht, every 30 s | `beete: []`, `aktiv: false` |
 | `GET /api/v1/usage/users/me/naechster-schritt` | start page (signed in) | `vorschlaege: []`, `aktiv: false` |
 | `GET /api/v1/statement/themen/sortierrunde` | page Themen-Runde (`/sortieren`, signed in), on load and on "Noch eine Runde?" | `aussagen: []`, `aktiv: false`, nothing asked |
@@ -665,7 +667,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `danke_ohne_konto` | single | – | `wirkungs_echo` | waiting (not Variante B) |
 | `k_ankuenfte` | single | – | – | waiting (§ 25 TDDDG) |
 | `sortierrunde` | single | – | – (no points; points need a new Spielgefühl wording) | cleared (Jura short check 01.12.2026, DSE sentence behind the switch) |
-| `haeppchen` | single | – | – (no points; points are a separate switch with its own legal gate) | waiting (short legal check: progress in the browser, § 25 TDDDG, DSE sentence; authors' consent for the Spickzettel summaries) |
+| `haeppchen` | single | – | – (no points; points are a separate switch `haeppchen_punkte`). Admins create a Häppchen as a draft (also via the admin API, e.g. a script) and release it with one click (`POST /api/v1/moderation/haeppchen/{woche}/{art}/freigabe`, #933); only released ones appear | waiting (short legal check: progress in the browser, § 25 TDDDG, DSE sentence; authors' consent for the Spickzettel summaries) |
 | `gegenlesen_ton` | single, not public | – | – (two Gegenlesen rules on tone, #897; changes the Güte of every card at once) | no legal question (reads title and text only, stores nothing) |
 | `feedback_gestoert` | basic, emergency off | – | ends 31.12.2026 by date check; deletion run independent | – |
 | `gepostet_ohne_konto` | basic, emergency off | – | – | – |

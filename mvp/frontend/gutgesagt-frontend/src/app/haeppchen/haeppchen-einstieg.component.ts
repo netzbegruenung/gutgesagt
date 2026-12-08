@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, booleanAttribute, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { Subject, Subscription, timer } from 'rxjs';
@@ -15,7 +15,8 @@ import { ART_TEXTE, EINSTIEG_FRAGE, EINSTIEG_KNOPF, weiterUebenKnopf } from './h
  * Einstieg ins Kontern-Häppchen auf der Startseite (Schalter „haeppchen“): die Aussage der
  * Woche groß, darunter genau ein Knopf. Ohne Häppchen für die Woche gibt es die Karte nicht,
  * auch keinen Platzhalter. Nach „Später“ führt derselbe Knopf an die gemerkte Stelle
- * („Weiterüben: noch N Schritte“). Fragt alle AUS_NACHLADEN_MS neu, damit ein Einschalten
+ * („Weiterüben: noch N Schritte“). Als Trichter (`trichter`, #934) steht sie für Angemeldete,
+ * die wiederkommen, ganz oben. Fragt alle AUS_NACHLADEN_MS neu, damit ein Einschalten
  * oder das Häppchen ab Montag ohne Neuladen ankommt.
  */
 @Component({
@@ -25,7 +26,7 @@ import { ART_TEXTE, EINSTIEG_FRAGE, EINSTIEG_KNOPF, weiterUebenKnopf } from './h
   imports: [RouterLink, MatButtonModule],
   template: `
     @if (karte(); as k) {
-      <section class="diese-woche" aria-labelledby="haeppchen-einstieg-aussage" data-testid="haeppchen-einstieg">
+      <section class="diese-woche" [class.trichter]="trichter()" aria-labelledby="haeppchen-einstieg-aussage" data-testid="haeppchen-einstieg">
         <p class="etikett">{{ k.etikett }}</p>
         <h2 id="haeppchen-einstieg-aussage" class="aussage-gross">„{{ k.aussage }}“</h2>
         <p class="nachfrage">{{ frage }}</p>
@@ -88,6 +89,29 @@ import { ART_TEXTE, EINSTIEG_FRAGE, EINSTIEG_KNOPF, weiterUebenKnopf } from './h
           padding: 18px 16px;
         }
       }
+
+      /* Trichter für Rückkehrende (#934): am Handy füllt die Karte den ersten Bildschirm,
+         die Suche folgt darunter; am Desktop steht sie nur über der Suche, die sichtbar bleibt */
+      .diese-woche.trichter {
+        margin-top: var(--spacing-md, 16px);
+      }
+
+      @media (max-width: 959px) {
+        .diese-woche.trichter {
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          min-height: calc(100svh - 160px - var(--unterleiste-sichtbar, 0px));
+          /* Als erster Bildschirm ohne Kartenrahmen, wie der Kopf der Startseite */
+          border: 0;
+          box-shadow: none;
+          background: transparent;
+        }
+
+        .diese-woche.trichter .aussage-gross {
+          font-size: clamp(26px, 7vw, 34px);
+        }
+      }
     `,
   ],
 })
@@ -95,6 +119,8 @@ export class HaeppchenEinstiegComponent {
   private readonly service = inject(HaeppchenService);
   private readonly geraet = inject(HaeppchenGeraet);
 
+  /** Trichter für Rückkehrende (#934): erster Bildschirm der Startseite, die Suche darunter. */
+  readonly trichter = input(false, { transform: booleanAttribute });
   readonly frage = EINSTIEG_FRAGE;
   readonly ziel = ROUTES.HAEPPCHEN;
   readonly woche = signal<HaeppchenWoche | null>(null);

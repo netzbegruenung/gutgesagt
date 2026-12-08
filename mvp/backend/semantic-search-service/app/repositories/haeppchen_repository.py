@@ -4,9 +4,9 @@ Kontern-Haeppchen (services/haeppchen_service.py).
 """
 
 from datetime import date
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from infrastructure.database.connection import AppDatabase, get_app_database
@@ -18,11 +18,11 @@ class HaeppchenRepository:
         self.db = db if db is not None else get_app_database()
 
     def fuer_woche(self, woche: date) -> Dict[str, Dict[str, Any]]:
-        """Art -> Inhalt der Woche."""
+        """Art -> Inhalt der freigegebenen Haeppchen der Woche."""
         with self.db.get_session() as session:
             zeilen = session.execute(
                 select(HaeppchenZeile.art, HaeppchenZeile.inhalt).where(
-                    HaeppchenZeile.woche == woche
+                    HaeppchenZeile.woche == woche, HaeppchenZeile.freigegeben.is_(True)
                 )
             ).all()
             return {zeile.art: zeile.inhalt for zeile in zeilen}
@@ -38,19 +38,47 @@ class HaeppchenRepository:
             return [(z.woche, z.art, z.inhalt) for z in zeilen]
 
     def inhalte_bis(self, woche: date) -> List[Dict[str, Any]]:
-        """Die Inhalte aller Wochen bis einschliesslich dieser (wenige Zeilen je Jahr)."""
+        """Die freigegebenen Inhalte aller Wochen bis einschliesslich dieser."""
         with self.db.get_session() as session:
             return list(
                 session.execute(
-                    select(HaeppchenZeile.inhalt).where(HaeppchenZeile.woche <= woche)
+                    select(HaeppchenZeile.inhalt).where(
+                        HaeppchenZeile.woche <= woche,
+                        HaeppchenZeile.freigegeben.is_(True),
+                    )
                 ).scalars()
             )
 
+    def freigegebene_ab(self, woche: date) -> Set[Tuple[date, str]]:
+        """(Woche, Art) der freigegebenen Haeppchen ab dieser Woche (Admin-Liste)."""
+        with self.db.get_session() as session:
+            zeilen = session.execute(
+                select(HaeppchenZeile.woche, HaeppchenZeile.art).where(
+                    HaeppchenZeile.woche >= woche, HaeppchenZeile.freigegeben.is_(True)
+                )
+            ).all()
+            return {(z.woche, z.art) for z in zeilen}
+
+    def freigeben(self, woche: date, art: str) -> bool:
+        """Gibt das Haeppchen frei; False, wenn es keines gibt."""
+        with self.db.get_session() as session:
+            return bool(
+                session.execute(
+                    update(HaeppchenZeile)
+                    .where(HaeppchenZeile.woche == woche, HaeppchenZeile.art == art)
+                    .values(freigegeben=True)
+                ).rowcount
+            )
+
     def setzen(self, woche: date, art: str, inhalt: Dict[str, Any]) -> None:
-        """Legt das Haeppchen fuer Woche und Art an oder ersetzt es."""
+        """Legt das Haeppchen als Entwurf an oder ersetzt es; ersetzt wird es wieder Entwurf."""
         with self.db.get_session() as session:
             einfuegen = pg_insert(HaeppchenZeile).values(
-                woche=woche, art=art, inhalt=inhalt, geaendert_am=func.now()
+                woche=woche,
+                art=art,
+                inhalt=inhalt,
+                geaendert_am=func.now(),
+                freigegeben=False,
             )
             session.execute(
                 einfuegen.on_conflict_do_update(
@@ -58,6 +86,7 @@ class HaeppchenRepository:
                     set_={
                         "inhalt": einfuegen.excluded.inhalt,
                         "geaendert_am": einfuegen.excluded.geaendert_am,
+                        "freigegeben": False,
                     },
                 )
             )

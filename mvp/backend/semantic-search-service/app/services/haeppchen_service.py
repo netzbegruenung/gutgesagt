@@ -7,6 +7,11 @@ Beispiel, eine Erklaerung und die Quelle (nur der Werktitel). Ein Admin pflegt j
 und Art (``ARTEN``) hoechstens ein Haeppchen; die Woche ist ihr Montag in deutscher
 Zeit, ab Montag gilt das neue.
 
+Ein neues oder geaendertes Haeppchen ist ein Entwurf (etwa von einem Skript ueber die
+Admin-Schnittstelle); erscheinen darf es erst, wenn ein Admin es mit einem Klick freigibt
+(#933, "Wichtel-Entwurf, du nickst"). Ohne freigegebenes Haeppchen gibt es in der Woche
+keinen Einstieg.
+
 Gespeichert wird nur der Inhalt (Tabelle ``haeppchen``), nichts zur Person: Wer uebt,
 was getippt wurde und welche Regeln im Spickzettel stehen, bleibt im Browser. Gelesen
 wird die laufende Woche mit kurzem Cache, weil die Startseite bei jedem Aufruf fragt;
@@ -16,9 +21,9 @@ ist die Datenbank nicht erreichbar, gibt es diese Woche kein Haeppchen.
 import re
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
+from typing import Any, Callable, Dict, List, Literal, Optional, Set, Tuple
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ValidationError, field_validator, model_validator
@@ -45,7 +50,8 @@ GRENZEN: Dict[str, int] = {
     "regel": 60,
     "beispiel": 120,
     "warum_begriff": 60,
-    "warum": 1200,
+    # Kurz halten (Designblick 08.12.2026): zwei Sätze, keine Textwand
+    "warum": 300,
     "quelle": 200,
 }
 
@@ -211,6 +217,8 @@ class Haeppchen:
     woche: date
     art: str
     inhalt: HaeppchenInhalt
+    # Entwurf (False) oder freigegeben; nur Freigegebene erscheinen (#933)
+    freigegeben: bool = True
 
 
 class HaeppchenService:
@@ -222,6 +230,8 @@ class HaeppchenService:
         setzen: Callable[[date, str, Dict[str, Any]], None],
         loeschen: Callable[[date, str], None],
         heute: Callable[[], date] = heute_berlin,
+        freigegebene_ab: Optional[Callable[[date], Set[Tuple[date, str]]]] = None,
+        freigeben: Optional[Callable[[date, str], bool]] = None,
         cache_sekunden: float = CACHE_SEKUNDEN,
         uhr: Callable[[], float] = time.monotonic,
     ):
@@ -235,6 +245,10 @@ class HaeppchenService:
         self._regeln_bis = regeln_bis
         self._setzen = setzen
         self._loeschen = loeschen
+        # Freigabe (#933): ``fuer_woche`` und ``regeln_bis`` liefern nur Freigegebene;
+        # ``freigegebene_ab`` sagt der Admin-Liste, welche es sind.
+        self._freigegebene_ab = freigegebene_ab
+        self._freigeben = freigeben
         self._heute = heute
         self._cache_sekunden = cache_sekunden
         self._uhr = uhr
@@ -284,16 +298,31 @@ class HaeppchenService:
             return liste, regeln
 
     def kommende(self) -> List[Haeppchen]:
-        """Haeppchen ab dieser Woche, nach Woche und Art (Admin-Seite)."""
-        zeilen = self._ab(self.diese_woche())
+        """Haeppchen ab dieser Woche, nach Woche und Art, mit Status (Admin-Seite)."""
+        woche = self.diese_woche()
+        zeilen = self._ab(woche)
+        frei = (
+            self._freigegebene_ab(woche) if self._freigegebene_ab is not None else None
+        )
         liste = [_haeppchen(w, a, i) for w, a, i in zeilen]
         return sorted(
-            [h for h in liste if h is not None],
+            [
+                replace(h, freigegeben=frei is None or (h.woche, h.art) in frei)
+                for h in liste
+                if h is not None
+            ],
             key=lambda h: (h.woche, ARTEN.index(h.art)),
         )
 
+    def freigeben(self, woche: date, art: str) -> None:
+        """Der eine Klick: das Haeppchen fuer Woche und Art erscheint ab jetzt (#933)."""
+        self._pruefen(woche, art)
+        if self._freigeben is None or not self._freigeben(woche, art):
+            raise HaeppchenUngueltig("Für diese Woche und Art gibt es kein Häppchen.")
+        self._vergessen()
+
     def setzen(self, woche: date, art: str, roh: Dict[str, Any]) -> HaeppchenInhalt:
-        """Haeppchen fuer Woche und Art festlegen oder ersetzen."""
+        """Haeppchen fuer Woche und Art als Entwurf festlegen oder ersetzen (dann wieder Entwurf)."""
         self._pruefen(woche, art)
         inhalt = inhalt_pruefen(roh)
         self._setzen(woche, art, inhalt.model_dump())
@@ -359,13 +388,7 @@ STARTINHALT: Dict[str, Dict[str, Any]] = {
         "regel": "🌱 Sag, wofür du bist.",
         "beispiel": "„Mit Wärmepumpe ist dir der Gaspreis egal.“",
         "warum_begriff": "Hoffnung statt Kritik",
-        "warum": (
-            "Zeig, was man gewinnt, statt Vorwürfe zu machen. B zeigt, was du gewinnst "
-            "(warm, günstig, unabhängig vom Gaspreis), und weckt so weniger Abwehr als "
-            "jeder Widerspruch. Regel: Sag, wofür du bist, nicht nur, wogegen.\n\n"
-            "A: „Erst informieren“ klingt nach Befehl (Reaktanz). C: verteidigt, statt "
-            "zu zeigen, was besser wird."
-        ),
+        "warum": "B zeigt, was du gewinnst, und weckt weniger Abwehr.",
         "quelle": (
             "Cheatsheet Kommunikationspsychologie Grundlagen, Abschnitt Emotionale "
             "Ansprache"
@@ -397,18 +420,8 @@ STARTINHALT: Dict[str, Dict[str, Any]] = {
         "beispiel": "„Wie genau?“ statt „Warum?“",
         "warum_begriff": "Frag nach dem Wie, nicht nach dem Warum",
         "warum": (
-            "Ein Wie lässt die Person selbst merken, wo ihr Wissen endet, ein Warum lädt "
-            "nur zur Rechtfertigung ein. Beispiel: „Wie genau führt das Gesetz dazu, dass "
-            "Betriebe schließen?“ statt „Warum glaubst du das?“\n\n"
-            "Dann beim Punkt bleiben. Springt die Person zum nächsten Vorwurf, hol sie "
-            "freundlich zurück: „Bevor wir weitergehen: Wie genau trifft es den Bäcker um "
-            "die Ecke?“\n\n"
-            "Frage ist nicht gleich Frage. Im eigenen Post an Mitlesende ist eine "
-            "rhetorische Frage schwach, sag die Antwort lieber direkt. Im Gespräch mit der "
-            "Person ist eine echte Frage stark, sie muss selbst nachdenken.\n\n"
-            "A (Gegenfrage): gut, wenn jemand nur eine Seite rechnet, hier lenkt sie ab. "
-            "C (Woher?): gut bei Zahlen, hier lädt es zur Rechtfertigung ein statt zum "
-            "Erklären."
+            "Ein Wie lässt die Person selbst merken, wo ihr Wissen endet; ein Warum lädt "
+            "nur zur Rechtfertigung ein."
         ),
         "quelle": (
             "Cheatsheet Kommunikationspsychologie Grundlagen, Abschnitt Konflikt- und "
@@ -442,11 +455,8 @@ STARTINHALT: Dict[str, Dict[str, Any]] = {
         "beispiel": "„Probier's eine Woche“ statt „Ihr müsst“.",
         "warum_begriff": "Reaktanz",
         "warum": (
-            "„Du musst …“ weckt Trotz; lad lieber ein, dann bleibt die Entscheidung bei "
-            "den anderen. B lädt ein und zeigt, was man davon hat. Regel: Sag, wofür du "
-            "bist, nicht nur, wogegen.\n\n"
-            "A bleibt eine Forderung: „Pflicht“ weckt Trotz. C urteilt über Menschen: "
-            "Abwehr statt Gespräch."
+            "„Du musst …“ weckt Trotz. B lädt ein und lässt die Entscheidung bei den "
+            "anderen."
         ),
         "quelle": (
             "Cheatsheet Kommunikationspsychologie Grundlagen, Abschnitt Barrieren und "
@@ -470,6 +480,8 @@ def get_haeppchen_service() -> HaeppchenService:
             regeln_bis=lambda w: get_haeppchen_repository().inhalte_bis(w),
             setzen=lambda w, a, i: get_haeppchen_repository().setzen(w, a, i),
             loeschen=lambda w, a: get_haeppchen_repository().loeschen(w, a),
+            freigegebene_ab=lambda w: get_haeppchen_repository().freigegebene_ab(w),
+            freigeben=lambda w, a: get_haeppchen_repository().freigeben(w, a),
         )
     return _service
 

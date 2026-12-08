@@ -6,9 +6,11 @@ Kontern-Haeppchen der Woche (services/haeppchen_service.py, Schalter ``haeppchen
   nicht wirkt. Nie 404: Die Startseite fragt bei jedem Aufruf, und ein 404 je Aufruf
   sperrte am Gateway ein ganzes Saal-WLAN (docs/ARCHITECTURE.md). Nur oeffentlicher
   Uebungstext, nichts zur Person; der Tipp wird nur im Browser ausgewertet.
+  ``POST /gezaehlt`` zaehlt ein geuebtes Haeppchen als reine Wochenzahl (#935).
 - ``admin_router`` unter /api/v1/moderation/haeppchen, nur Admins: Haeppchen ab dieser
-  Woche lesen, je Woche und Art festlegen und entfernen, dazu der Startinhalt als
-  Vorlage. Das geht auch bei Schalter aus, damit die Haeppchen vorher bereitstehen.
+  Woche mit Status lesen, je Woche und Art als Entwurf festlegen (auch ein Skript, das
+  Entwuerfe schreibt), mit einem Klick freigeben (``POST .../freigabe``) und entfernen,
+  dazu der Startinhalt als Vorlage. Das geht auch bei Schalter aus, damit die Haeppchen vorher bereitstehen.
 """
 
 import asyncio
@@ -16,11 +18,16 @@ from datetime import date
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from core.fehler import INTERNER_FEHLER, UNGUELTIGE_ANFRAGE
 from core.logging import get_logger, log_pseudonym
-from dependencies import require_admin
+from dependencies import get_ereignis_rate_limiter, require_admin
+from repositories.haeppchen_zaehler_repository import (
+    HaeppchenZaehlerRepository,
+    get_haeppchen_zaehler_repository,
+)
+from utils.rate_limiter import RateLimiter
 from services.haeppchen_service import (
     ARTEN,
     GRENZEN,
@@ -42,11 +49,16 @@ admin_router = APIRouter()
 # Grobe Grenze gegen sehr grosse Anfragen; die genaue Pruefung macht HaeppchenInhalt
 ANFRAGE_MAX_BYTES = 16 * 1024
 
+# Eigener Schluessel der Drosselung fuer das Zaehlen, ohne Adresse und Person
+DROSSEL_SCHLUESSEL = "haeppchen"
+
 
 class HaeppchenEintrag(BaseModel):
     woche: date
     art: str
     inhalt: Dict[str, Any]
+    # Nur in der Admin-Liste aussagekraeftig: Entwurf (false) oder freigegeben
+    freigegeben: bool = True
 
 
 class WocheResponse(BaseModel):
@@ -76,7 +88,12 @@ def _service() -> HaeppchenService:
 
 
 def _eintrag(h: Haeppchen) -> HaeppchenEintrag:
-    return HaeppchenEintrag(woche=h.woche, art=h.art, inhalt=h.inhalt.model_dump())
+    return HaeppchenEintrag(
+        woche=h.woche,
+        art=h.art,
+        inhalt=h.inhalt.model_dump(),
+        freigegeben=h.freigegeben,
+    )
 
 
 def _liste(service: HaeppchenService) -> AdminListeResponse:
@@ -102,6 +119,50 @@ async def woche(service: HaeppchenService = Depends(_service)) -> WocheResponse:
         haeppchen=[_eintrag(h) for h in liste],
         regeln_gesamt=regeln,
     )
+
+
+class GezaehltRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    woche: date
+    art: str
+
+
+class GezaehltResponse(BaseModel):
+    gezaehlt: bool
+
+
+def _zaehler() -> HaeppchenZaehlerRepository:
+    return get_haeppchen_zaehler_repository()
+
+
+@router.post("/gezaehlt", response_model=GezaehltResponse)
+async def gezaehlt(
+    body: GezaehltRequest,
+    service: HaeppchenService = Depends(_service),
+    zaehler: HaeppchenZaehlerRepository = Depends(_zaehler),
+    limiter: RateLimiter = Depends(get_ereignis_rate_limiter),
+) -> GezaehltResponse:
+    """
+    Messung (#935): ein geuebtes Haeppchen zaehlen, mit oder ohne Konto. Nur +1 fuer
+    Woche und Art; keine Kennung, kein Tipp, keine Richtigkeit, nichts geloggt zur
+    Person. Nur fuer ein freigegebenes Haeppchen dieser Woche, sonst ``gezaehlt``
+    false (nie 404, wie ``/woche``). Entdoppelt wird im Browser; gegen Missbrauch die
+    Drosselung im Sekundenfenster ohne Adresse (dependencies.get_ereignis_rate_limiter).
+    """
+    if not await asyncio.to_thread(schalter_wirksam, SCHALTER):
+        return GezaehltResponse(gezaehlt=False)
+    liste, _ = await asyncio.to_thread(service.aktuelle)
+    if body.woche != service.diese_woche() or body.art not in {h.art for h in liste}:
+        return GezaehltResponse(gezaehlt=False)
+    if await limiter.is_rate_limited(DROSSEL_SCHLUESSEL):
+        raise HTTPException(status_code=429, detail="Too many requests. Please wait.")
+    try:
+        await asyncio.to_thread(zaehler.zaehlen, body.woche, body.art)
+    except Exception as e:
+        logger.error(f"Haeppchen nicht gezaehlt: {type(e).__name__}")
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    return GezaehltResponse(gezaehlt=True)
 
 
 @admin_router.get("", response_model=AdminListeResponse)
@@ -145,6 +206,25 @@ async def festlegen(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     logger.info(f"Haeppchen {art} festgelegt von {log_pseudonym(admin_user)}")
     return ergebnis
+
+
+@admin_router.post("/{woche}/{art}/freigabe", response_model=AdminListeResponse)
+async def freigeben(
+    woche: date,
+    art: str,
+    admin_user: str = Depends(require_admin),
+    service: HaeppchenService = Depends(_service),
+) -> AdminListeResponse:
+    """Der eine Klick (#933): ein Entwurf erscheint ab jetzt."""
+    try:
+        await asyncio.to_thread(service.freigeben, woche, art)
+    except HaeppchenUngueltig as e:
+        raise HTTPException(status_code=422, detail=e.antworttext)
+    except Exception as e:
+        logger.error(f"Haeppchen nicht freigegeben: {type(e).__name__}", exc_info=True)
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    logger.info(f"Haeppchen {art} freigegeben von {log_pseudonym(admin_user)}")
+    return await asyncio.to_thread(_liste, service)
 
 
 @admin_router.delete("/{woche}/{art}", status_code=204)

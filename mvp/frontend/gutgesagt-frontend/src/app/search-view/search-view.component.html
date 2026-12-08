@@ -1,6 +1,11 @@
 <!-- Titel und Untertitel auf Weiss, direkt darunter die Suche im schmalen gelben
      Band: auf dem Handy soll das Suchfeld ohne Scrollen dastehen. -->
 <!-- Ohne Markenzeile darueber: Das Logo im Kopf nennt den Namen schon (Startseite 16.11.) -->
+<!-- Trichter für Rückkehrende (#934): Häppchen der Woche zuerst, die Suche darunter -->
+@if ((trichter$ | async) === true) {
+    <app-haeppchen-einstieg trichter></app-haeppchen-einstieg>
+}
+
 <section class="start-hero">
     <div class="hero-title">
         Nie wieder sprachlos
@@ -58,7 +63,9 @@
 
 <!-- Kontern-Häppchen der Woche (Schalter haeppchen): Aussage der Woche mit einem Knopf, nur
      mit Häppchen für diese Woche; neben der Konter-Probe, weil beides Üben ist -->
-<app-haeppchen-einstieg></app-haeppchen-einstieg>
+@if ((trichter$ | async) !== true) {
+    <app-haeppchen-einstieg></app-haeppchen-einstieg>
+}
 
 <!-- Konter-Probe (#786): nur mit Schalter und passender Aussage -->
 <app-konter-probe-einstieg></app-konter-probe-einstieg>

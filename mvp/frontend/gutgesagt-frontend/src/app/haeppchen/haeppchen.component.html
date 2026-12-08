@@ -69,7 +69,7 @@
                     }
                 </ul>
                 <div class="unter-karten">
-                    <button type="button" class="ueberspringen" data-testid="ueberspringen" (click)="ueberspringen()">{{ T.UEBERSPRINGEN }}</button>
+                    <button type="button" class="ueberspringen" data-testid="ueberspringen" (click)="ueberspringen()">{{ T.UEBERSPRINGEN }}<span aria-hidden="true">→</span></button>
                 </div>
             }
 
@@ -128,26 +128,20 @@
                         <p class="beispiel">{{ T.SO_KLINGT_DAS }} „{{ besteAntwort()?.text }}“</p>
                     </div>
                 </article>
-                <div class="unten">
-                    <button mat-flat-button color="primary" type="button" class="gross breit" data-testid="weiter" (click)="weiter()">{{ T.WEITER }}</button>
-                </div>
+                <!-- Ohne Team und Meilenstein wäre Bild 2 fast leer: dann „Noch eins?“ gleich hier
+                     (Designblick 08.12.2026); Bild 2 nur, wenn es mehr zu zeigen gibt -->
+                @if (zweiterBildschirm()) {
+                    <div class="unten">
+                        <button mat-flat-button color="primary" type="button" class="gross breit" data-testid="weiter" (click)="weiter()">{{ T.WEITER }}</button>
+                    </div>
+                } @else {
+                    <ng-container [ngTemplateOutlet]="endeBlock"></ng-container>
+                }
             }
 
             @case ('weiter') {
                 <h1 class="visually-hidden" #kopf tabindex="-1">Wie geht's weiter?</h1>
-                <div class="ende">
-                    @if (geuebt() > 0) {
-                        <p class="geuebt" data-testid="geuebt"><span aria-hidden="true">🥨</span> {{ T.geuebtZeile(geuebt()) }}</p>
-                    }
-                    @if (nochEins(); as naechste) {
-                        <button mat-stroked-button type="button" class="gross breit zweit" data-testid="noch-eins" (click)="nochEinsUeben(naechste)">
-                            {{ T.nochEins(naechste) }}
-                        </button>
-                    } @else {
-                        <a mat-stroked-button class="gross breit zweit" data-testid="zur-startseite" [routerLink]="start">{{ T.ZUR_STARTSEITE }}</a>
-                    }
-                    <p class="naechste-zeile"><span aria-hidden="true">📅</span> {{ T.NEUES_AB_MONTAG }}</p>
-                </div>
+                <ng-container [ngTemplateOutlet]="endeBlock"></ng-container>
             }
         }
     } @else {
@@ -158,3 +152,19 @@
     }
     }
 </div>
+
+<ng-template #endeBlock>
+<div class="ende">
+    @if (geuebt() > 0) {
+        <p class="geuebt" data-testid="geuebt"><span aria-hidden="true">🥨</span> {{ T.geuebtZeile(geuebt()) }}</p>
+    }
+    @if (nochEins(); as naechste) {
+        <button mat-stroked-button type="button" class="gross breit zweit" data-testid="noch-eins" (click)="nochEinsUeben(naechste)">
+            {{ T.nochEins(naechste) }}
+        </button>
+    } @else {
+        <a mat-stroked-button class="gross breit zweit" data-testid="zur-startseite" [routerLink]="start">{{ T.ZUR_STARTSEITE }}</a>
+    }
+    <p class="naechste-zeile"><span aria-hidden="true">📅</span> {{ T.NEUES_AB_MONTAG }}</p>
+</div>
+</ng-template>

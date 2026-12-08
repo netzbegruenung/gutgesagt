@@ -21,7 +21,7 @@ export const SPAETER_GEMERKT = 'Gemerkt. Du machst genau da weiter, wo du warst.
 /** Die drei Schritte der Leiste (nicht „posten“: die Übung endet mit der Regel). */
 export const SCHRITTE: readonly string[] = ['🗨️ wählen', '💡 verstehen', '📌 merken'];
 
-export const UEBERSPRINGEN = 'Überspringen →';
+export const UEBERSPRINGEN = 'Überspringen';
 export const WARUM_KNOPF = 'Warum wirkt das?';
 export const WEITER = 'Weiter';
 export const VERSTANDEN_WEITER = 'Verstanden, weiter';
@@ -79,7 +79,7 @@ export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
     genau: (b) => `Genau: ${b} wirkt`,
     daneben: (b) => `Knapp daneben: ${b} wirkt besser`,
     alleDrei: 'So wirken alle drei',
-    karteArt: '💬 Kommentar',
+    karteArt: '💬 Antworten',
     ueben: '💬 Antworten üben',
   },
   nachfragen: {
@@ -90,7 +90,7 @@ export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
     genau: (b) => `Genau: ${b} öffnet`,
     daneben: (b) => `Knapp daneben: ${b} öffnet mehr`,
     alleDrei: 'So passen alle drei',
-    karteArt: '❓ Nachfrage',
+    karteArt: '❓ Nachfragen',
     ueben: '❓ Nachfragen üben',
   },
   einladen: {
@@ -101,7 +101,7 @@ export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
     genau: (b) => `Genau: ${b} lädt ein`,
     daneben: (b) => `Knapp daneben: ${b} lädt besser ein`,
     alleDrei: 'So passen alle drei',
-    karteArt: '🤝 Einladung',
+    karteArt: '🤝 Einladen',
     ueben: '🤝 Einladen üben',
   },
 };

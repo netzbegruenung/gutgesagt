@@ -20,13 +20,14 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
   let antwort: Observable<HaeppchenWoche | null>;
   let snack: jasmine.SpyObj<MatSnackBar>;
   let art: string | null;
+  let gezaehlt: jasmine.Spy;
 
   function starten(): void {
     TestBed.configureTestingModule({
       imports: [HaeppchenComponent],
       providers: [
         provideRouter([]),
-        { provide: HaeppchenService, useValue: { woche: () => antwort } },
+        { provide: HaeppchenService, useValue: { woche: () => antwort, gezaehlt } },
         { provide: MatSnackBar, useValue: snack },
         { provide: HAEPPCHEN_GERAET, useValue: true },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(art ? { art } : {}) } } },
@@ -47,6 +48,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     antwort = of(woche());
     snack = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     art = null;
+    gezaehlt = jasmine.createSpy('gezaehlt').and.returnValue(of(undefined));
   });
   afterEach(() => localStorage.removeItem(HAEPPCHEN_SCHLUESSEL));
 
@@ -112,18 +114,30 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(text(el, '[data-testid="spickzettel"]')).toBe('📌 Neu im Spickzettel · 1 von 6');
     expect(el.textContent).toContain('So klingt das: „Hält warm. Mit Förderung oft billiger als Gas.“');
     expect(TestBed.inject(HaeppchenGeraet).erledigt(WOCHE)).toEqual(['antworten']);
+    // Messung (#935): genau einmal je Woche und Art, nur Woche und Art
+    expect(gezaehlt).toHaveBeenCalledOnceWith(WOCHE, 'antworten');
     // Kein Kopieren und kein Posten im Häppchen
     expect(el.textContent).not.toContain('Kopieren');
     expect(el.querySelector('.spaeter')).toBeNull();
   });
 
-  it('Bild 2: „Noch eins?“ zur nächsten Art und „Neues Häppchen ab Montag“', () => {
+  it('Messung: ein zweites Mal dieselbe Art zählt nicht noch einmal', () => {
+    localStorage.setItem(HAEPPCHEN_SCHLUESSEL, JSON.stringify({ regeln: [], erledigt: { [WOCHE]: ['antworten'] }, spaeter: null }));
+    art = 'antworten';
+    starten();
+    klick('[data-testid="kandidat"]', 0);
+    klick('[data-testid="weiter"]');
+    expect(gezaehlt).not.toHaveBeenCalled();
+  });
+
+  it('ohne Bild 2: „Noch eins?“ unter der Merke-Karte und „Neues Häppchen ab Montag“', () => {
     starten();
     const router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);
     klick('[data-testid="kandidat"]', 1);
     klick('[data-testid="weiter"]');
-    klick('[data-testid="weiter"]');
+    expect(text(el, 'h1')).toBe('🥨 Geschafft');
+    expect(el.querySelector('[data-testid="weiter"]')).toBeNull();
     expect(text(el, '[data-testid="noch-eins"]')).toBe('Noch eins? ❓ Nachfragen üben');
     expect(el.textContent).toContain('Neues Häppchen ab Montag');
     klick('[data-testid="noch-eins"]');
@@ -131,11 +145,10 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(router.navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { art: 'nachfragen' } }));
   });
 
-  it('Bild 2 ohne weitere Art: zur Startseite', () => {
+  it('ohne weitere Art: zur Startseite', () => {
     antwort = of(woche('antworten'));
     starten();
     klick('[data-testid="kandidat"]', 1);
-    klick('[data-testid="weiter"]');
     klick('[data-testid="weiter"]');
     expect(el.querySelector('[data-testid="noch-eins"]')).toBeNull();
     expect(el.querySelector('[data-testid="zur-startseite"]')).not.toBeNull();

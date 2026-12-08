@@ -4,7 +4,7 @@ aus leer mit ``aktiv: false``; Pflege nur fuer Admins, auch bei Schalter aus.
 """
 
 from datetime import date
-from unittest.mock import patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from fastapi import FastAPI
@@ -27,18 +27,42 @@ WOCHE_URL = "/api/v1/haeppchen/woche"
 ADMIN_URL = "/api/v1/moderation/haeppchen"
 
 
+class Daten(dict):
+    """Inhalt je (Woche, Art); ``frei`` die freigegebenen wie in der Tabelle."""
+
+    def __init__(self):
+        super().__init__()
+        self.frei = set()
+
+    def setzen(self, w, a, i):
+        self[(w, a)] = i
+        self.frei.discard((w, a))
+
+    def freigeben(self, w, a):
+        if (w, a) not in self:
+            return False
+        self.frei.add((w, a))
+        return True
+
+
 @pytest.fixture
 def speicher():
-    daten = {}
+    daten = Daten()
     haeppchen_service_setzen(
         HaeppchenService(
-            fuer_woche=lambda w: {a: i for (x, a), i in daten.items() if x == w},
+            fuer_woche=lambda w: {
+                a: i for (x, a), i in daten.items() if x == w and (x, a) in daten.frei
+            },
             ab=lambda w: [(x, a, i) for (x, a), i in sorted(daten.items()) if x >= w],
-            regeln_bis=lambda w: [i for (x, _a), i in daten.items() if x <= w],
-            setzen=lambda w, a, i: daten.__setitem__((w, a), i),
+            regeln_bis=lambda w: [
+                i for k, i in daten.items() if k[0] <= w and k in daten.frei
+            ],
+            setzen=daten.setzen,
             loeschen=lambda w, a: daten.pop((w, a), None),
             heute=lambda: date(2026, 12, 9),
             cache_sekunden=0,
+            freigegebene_ab=lambda w: {k for k in daten.frei if k[0] >= w},
+            freigeben=daten.freigeben,
         )
     )
     yield daten
@@ -81,10 +105,13 @@ def test_schalter_an_ohne_haeppchen_leer(speicher):
 def test_schalter_an_haeppchen_der_woche(speicher):
     speicher[(MONTAG, "nachfragen")] = STARTINHALT["nachfragen"]
     speicher[(MONTAG, "antworten")] = STARTINHALT["antworten"]
+    speicher[(MONTAG, "einladen")] = STARTINHALT["einladen"]
+    speicher.frei |= {(MONTAG, "nachfragen"), (MONTAG, "antworten")}
     schalter, client = _client(True)
     with schalter:
         daten = client.get(WOCHE_URL).json()
 
+    # Der Entwurf (einladen) erscheint nicht (#933)
     assert [h["art"] for h in daten["haeppchen"]] == ["antworten", "nachfragen"]
     assert daten["haeppchen"][0]["inhalt"]["beste"] == "b"
     assert daten["regeln_gesamt"] == 2
@@ -176,3 +203,129 @@ def test_festlegen_zu_gross_413(speicher):
             headers=ADMIN,
         )
     assert antwort.status_code == 413
+
+
+def test_entwurf_freigeben_mit_einem_klick(speicher):
+    schalter, client = _client(True)
+    with schalter:
+        liste = client.put(
+            f"{ADMIN_URL}/2026-12-07/antworten",
+            json=STARTINHALT["antworten"],
+            headers=ADMIN,
+        ).json()
+        assert liste["haeppchen"][0]["freigegeben"] is False
+        assert client.get(WOCHE_URL).json()["haeppchen"] == []
+
+        antwort = client.post(
+            f"{ADMIN_URL}/2026-12-07/antworten/freigabe", headers=ADMIN
+        )
+        assert antwort.status_code == 200
+        assert antwort.json()["haeppchen"][0]["freigegeben"] is True
+        assert [h["art"] for h in client.get(WOCHE_URL).json()["haeppchen"]] == [
+            "antworten"
+        ]
+
+        # Jede Aenderung macht es wieder zum Entwurf
+        client.put(
+            f"{ADMIN_URL}/2026-12-07/antworten",
+            json={**STARTINHALT["antworten"], "kontext": "Anders"},
+            headers=ADMIN,
+        )
+        assert client.get(WOCHE_URL).json()["haeppchen"] == []
+
+
+def test_freigabe_nur_admins_und_nur_vorhandene(speicher):
+    schalter, client = _client(True)
+    with schalter:
+        assert (
+            client.post(
+                f"{ADMIN_URL}/2026-12-07/antworten/freigabe", headers=PERSON
+            ).status_code
+            == 403
+        )
+        antwort = client.post(
+            f"{ADMIN_URL}/2026-12-07/antworten/freigabe", headers=ADMIN
+        )
+    assert antwort.status_code == 422
+    assert "kein Häppchen" in antwort.json()["detail"]
+
+
+class Zaehler:
+    def __init__(self):
+        self.zahlen = {}
+
+    def zaehlen(self, woche, art):
+        self.zahlen[(woche, art)] = self.zahlen.get((woche, art), 0) + 1
+
+
+def _zaehl_client(an: bool, zaehler, gedrosselt=False):
+    schalter, client = _client(an)
+    limiter = Mock()
+    limiter.is_rate_limited = AsyncMock(return_value=gedrosselt)
+    client.app.dependency_overrides[modul._zaehler] = lambda: zaehler
+    client.app.dependency_overrides[modul.get_ereignis_rate_limiter] = lambda: limiter
+    return schalter, client
+
+
+def test_gezaehlt_nur_freigegebene_dieser_woche_ohne_anmeldung(speicher):
+    speicher[(MONTAG, "antworten")] = STARTINHALT["antworten"]
+    speicher[(MONTAG, "einladen")] = STARTINHALT["einladen"]
+    speicher.frei.add((MONTAG, "antworten"))
+    zaehler = Zaehler()
+    schalter, client = _zaehl_client(True, zaehler)
+    with schalter:
+        ja = client.post(
+            f"{WOCHE_URL[:-6]}/gezaehlt",
+            json={"woche": "2026-12-07", "art": "antworten"},
+        )
+        entwurf = client.post(
+            f"{WOCHE_URL[:-6]}/gezaehlt",
+            json={"woche": "2026-12-07", "art": "einladen"},
+        )
+        alt = client.post(
+            f"{WOCHE_URL[:-6]}/gezaehlt",
+            json={"woche": "2026-11-30", "art": "antworten"},
+        )
+    assert ja.json() == {"gezaehlt": True}
+    assert entwurf.json() == {"gezaehlt": False}
+    assert alt.json() == {"gezaehlt": False}
+    assert zaehler.zahlen == {(MONTAG, "antworten"): 1}
+
+
+def test_gezaehlt_schalter_aus_nie_404_und_nichts_gezaehlt(speicher):
+    speicher[(MONTAG, "antworten")] = STARTINHALT["antworten"]
+    speicher.frei.add((MONTAG, "antworten"))
+    zaehler = Zaehler()
+    schalter, client = _zaehl_client(False, zaehler)
+    with schalter:
+        antwort = client.post(
+            f"{WOCHE_URL[:-6]}/gezaehlt",
+            json={"woche": "2026-12-07", "art": "antworten"},
+        )
+    assert antwort.status_code == 200
+    assert antwort.json() == {"gezaehlt": False}
+    assert zaehler.zahlen == {}
+
+
+def test_gezaehlt_gedrosselt_429_und_keine_fremden_felder(speicher):
+    speicher[(MONTAG, "antworten")] = STARTINHALT["antworten"]
+    speicher.frei.add((MONTAG, "antworten"))
+    zaehler = Zaehler()
+    schalter, client = _zaehl_client(True, zaehler, gedrosselt=True)
+    with schalter:
+        assert (
+            client.post(
+                f"{WOCHE_URL[:-6]}/gezaehlt",
+                json={"woche": "2026-12-07", "art": "antworten"},
+            ).status_code
+            == 429
+        )
+        # Kein Tipp, keine Richtigkeit: fremde Felder lehnt der Endpunkt ab
+        assert (
+            client.post(
+                f"{WOCHE_URL[:-6]}/gezaehlt",
+                json={"woche": "2026-12-07", "art": "antworten", "tipp": "a"},
+            ).status_code
+            == 422
+        )
+    assert zaehler.zahlen == {}

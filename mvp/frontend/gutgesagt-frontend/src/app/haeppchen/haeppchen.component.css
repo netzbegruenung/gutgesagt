@@ -54,7 +54,8 @@ h1:focus {
   display: block;
   height: 8px;
   border-radius: 4px;
-  background: var(--rundgang-offen, var(--karte-kommentar));
+  /* Offene Segmente hell wie dunkel mit --feldrand (Designblick 08.12.2026) */
+  background: var(--feldrand);
 }
 
 .pfad li.an i {
@@ -93,7 +94,9 @@ h1:focus {
 }
 
 .ueberspringen {
+  gap: 4px;
   font-size: 15px;
+  line-height: 1;
 }
 
 .spaeter:hover,

@@ -25,7 +25,7 @@ describe('HaeppchenPflegeComponent: Häppchen je Woche und Art', () => {
   let snack: jasmine.SpyObj<MatSnackBar>;
 
   beforeEach(() => {
-    service = jasmine.createSpyObj<HaeppchenService>('HaeppchenService', ['liste', 'festlegen', 'entfernen']);
+    service = jasmine.createSpyObj<HaeppchenService>('HaeppchenService', ['liste', 'festlegen', 'entfernen', 'freigeben']);
     service.liste.and.returnValue(of(liste()));
     snack = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     TestBed.configureTestingModule({
@@ -47,6 +47,21 @@ describe('HaeppchenPflegeComponent: Häppchen je Woche und Art', () => {
     expect(el.querySelectorAll('[data-testid="haeppchen-eintrag"]').length).toBe(1);
     expect(el.textContent).toContain('Schalter: aus');
     expect(fixture.componentInstance.wochen.length).toBe(8);
+    fixture.destroy();
+    tick(60_000);
+  }));
+
+  it('Entwurf: Status und genau ein Klick zum Freigeben (#933)', fakeAsync(() => {
+    service.liste.and.returnValue(of(liste({ haeppchen: [{ woche: WOCHE, art: 'antworten', inhalt: inhalt(), freigegeben: false }] })));
+    service.freigeben.and.returnValue(of(liste({ haeppchen: [{ woche: WOCHE, art: 'antworten', inhalt: inhalt(), freigegeben: true }] })));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('[data-testid="haeppchen-status"]')?.textContent?.trim()).toBe('Entwurf');
+    (el.querySelector('[data-testid="haeppchen-freigeben"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(service.freigeben).toHaveBeenCalledWith(WOCHE, 'antworten');
+    expect(el.querySelector('[data-testid="haeppchen-status"]')?.textContent?.trim()).toBe('Freigegeben');
+    expect(el.querySelector('[data-testid="haeppchen-freigeben"]')).toBeNull();
     fixture.destroy();
     tick(60_000);
   }));

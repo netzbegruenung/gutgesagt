@@ -82,8 +82,8 @@ describe('BilanzComponent', () => {
     fixture.detectChanges();
 
     expect(zeilen()).toEqual([
-      ['ab 26.10.2026 (laufend, 4 Tage)', '–', '2,5', '12', '37,5 %', '0,3', '40'],
-      ['ab 19.10.2026', '–', '0', '–', '–', '–', '0'],
+      ['ab 26.10.2026 (laufend, 4 Tage)', '–', '–', '2,5', '12', '37,5 %', '0,3', '40'],
+      ['ab 19.10.2026', '–', '–', '0', '–', '–', '–', '0'],
     ]);
     const kopf = element().querySelector('thead')?.textContent ?? '';
     expect(kopf).toContain('Personen pro Tag, die suchen');
@@ -106,6 +106,21 @@ describe('BilanzComponent', () => {
     // Woche ohne Eintrag: nicht bekannt, nicht 0; Klicks ohne Konto sind keine Menschen
     expect(zeilen().map((z) => z[1])).toEqual(['7', '–']);
     expect(element().textContent).toContain('verschiedene Personen mit Konto');
+  });
+
+  it('zeigt „Häppchen geübt“ als reine Summe direkt neben dem Nordstern (#935)', () => {
+    http.expectOne(URL).flush(ANTWORT);
+    http.expectOne(`${environment.baseUrl}/api/v1/metrics/gepostet?wochen=8`).flush({
+      aktiv: true,
+      ohne_konto_aktiv: true,
+      woechentlich: [{ woche: '2026-10-26', personen: 7, meldungen_ohne_konto: 30, haeppchen_geuebt: 23 }],
+    });
+    fixture.detectChanges();
+
+    const kopf = Array.from(element().querySelectorAll('thead th')).map((th) => th.textContent?.trim());
+    expect(kopf[2]).toBe('Häppchen geübt');
+    expect(zeilen().map((z) => z[2])).toEqual(['23', '–']);
+    expect(element().textContent).toContain('Unter 20 je Woche nach sechs Wochen');
   });
 
   it('zeigt die Bilanz auch, wenn der Nordstern nicht lädt', () => {

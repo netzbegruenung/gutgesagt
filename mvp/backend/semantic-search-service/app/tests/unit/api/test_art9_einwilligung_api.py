@@ -727,6 +727,8 @@ OFFEN = {
     # Ankuenfte je Kampagnenwort und Tag: nur eine Zahl je Wort und Tag, der Endpunkt
     # liest keine Kennung; nichts verknuepft sie mit einem Konto oder Beitrag
     ("POST", "/api/v1/ankunft"),
+    # Geuebte Kontern-Haeppchen (#935): nur eine Zahl je Woche und Art, keine Kennung
+    ("POST", "/api/v1/haeppchen/gezaehlt"),
     ("POST", "/api/v1/usage/users/me/besuch"),
     ("POST", "/api/v1/statement/addReplysuggestionToStatement"),
     ("PUT", "/api/v1/statement/themen/zuordnen"),
@@ -751,6 +753,7 @@ OFFEN = {
     ("PUT", "/api/v1/moderation/saal-sprueche/{datum}"),
     # Kontern-Haeppchen pflegen (Admin): oeffentlicher Uebungstext, keine Daten von Nutzenden
     ("PUT", "/api/v1/moderation/haeppchen/{woche}/{art}"),
+    ("POST", "/api/v1/moderation/haeppchen/{woche}/{art}/freigabe"),
     # Herkunft pruefen anstossen (Admin, #759): keine Daten von Nutzenden
     ("POST", "/api/v1/herkunft-pruefen/lauf"),
     ("POST", "/api/v1/sperren/{sperre_id}/widerspruch"),

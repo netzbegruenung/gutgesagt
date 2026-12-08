@@ -87,8 +87,14 @@ function leererInhalt(): HaeppchenInhalt {
           @for (h of l.haeppchen; track h.woche + h.art) {
             <li data-testid="haeppchen-eintrag">
               <strong>{{ wocheText(h.woche) }} · {{ artName[h.art] }}</strong>@if (h.woche === l.woche) {<span class="leise"> · diese Woche</span>}
+              <span class="status" [class.frei]="h.freigegeben" data-testid="haeppchen-status">{{ h.freigegeben ? 'Freigegeben' : 'Entwurf' }}</span>
               <br />„{{ h.inhalt.aussage }}“ · {{ h.inhalt.regel }}
               <span class="knoepfe">
+                @if (!h.freigegeben) {
+                  <button mat-flat-button color="primary" type="button" (click)="freigeben(h)" [disabled]="speichernd"
+                          data-testid="haeppchen-freigeben"
+                          [attr.aria-label]="'Häppchen ' + artName[h.art] + ', ' + wocheText(h.woche) + ' freigeben'">Freigeben</button>
+                }
                 <button mat-stroked-button type="button" (click)="bearbeiten(h)"
                         [attr.aria-label]="'Häppchen ' + artName[h.art] + ', ' + wocheText(h.woche) + ' ändern'">Ändern</button>
                 <button mat-stroked-button type="button" (click)="entfernen(h)" [disabled]="speichernd"
@@ -200,6 +206,22 @@ function leererInhalt(): HaeppchenInhalt {
   `,
   styles: [
     `
+      .status {
+        display: inline-block;
+        margin-left: 8px;
+        padding: 0 8px;
+        border-radius: 999px;
+        border: 1px dashed var(--hinweis-rand);
+        color: var(--hinweis-text);
+        background: var(--hinweis-tint);
+        font-size: 13px;
+      }
+      .status.frei {
+        border: 1px solid var(--akzent-tanne);
+        color: var(--akzent-schrift);
+        background: var(--primaer-tint);
+      }
+
       .haeppchen-pflege { overflow: hidden; padding: 0 0 12px; margin-bottom: 12px; overflow-wrap: anywhere; background: var(--flaeche); }
       .haeppchen-pflege > p { margin: 4px 16px; }
       .kopf { display: flex; align-items: center; min-height: 48px; margin-bottom: 8px; padding: 4px 8px 4px 16px; background: var(--karte-kommentar); }
@@ -288,7 +310,26 @@ export class HaeppchenPflegeComponent implements OnInit {
         this.speichernd = false;
         this.inhalt = leererInhalt();
         this.uebernehmen(daten);
-        this.snackBar.open(`Häppchen ${ART_NAME[art]} für ${wocheText(woche)} gespeichert.`, 'OK', { duration: 4000 });
+        this.snackBar.open(`Häppchen ${ART_NAME[art]} für ${wocheText(woche)} als Entwurf gespeichert. Erscheinen darf es erst nach „Freigeben“.`, 'OK', { duration: 4000 });
+      },
+      error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
+        this.speichernd = false;
+        this.snackBar.open(this.fehlertext(fehler), 'OK', { duration: 8000 });
+      },
+    });
+  }
+
+  /** Der eine Klick (#933): erst danach erscheint das Häppchen. */
+  freigeben(h: Haeppchen): void {
+    if (this.speichernd) {
+      return;
+    }
+    this.speichernd = true;
+    this.service.freigeben(h.woche, h.art).subscribe({
+      next: (daten) => {
+        this.speichernd = false;
+        this.uebernehmen(daten);
+        this.snackBar.open(`Häppchen ${ART_NAME[h.art]} für ${wocheText(h.woche)} freigegeben.`, 'OK', { duration: 4000 });
       },
       error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
         this.speichernd = false;

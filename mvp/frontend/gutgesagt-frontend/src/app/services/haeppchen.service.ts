@@ -48,6 +48,8 @@ export interface Haeppchen {
   woche: string;
   art: HaeppchenArt;
   inhalt: HaeppchenInhalt;
+  /** Nur in der Admin-Liste: Entwurf (false) oder freigegeben. Öffentlich gibt es nur Freigegebene. */
+  freigegeben?: boolean;
 }
 
 /** Die Häppchen dieser Woche; null, solange der Schalter aus ist. */
@@ -116,6 +118,19 @@ export class HaeppchenService {
     );
   }
 
+  /**
+   * Messung (#935): ein geübtes Häppchen zählen, mit oder ohne Konto. Nur Woche und Art,
+   * kein Tipp, keine Kennung; still, Fehler zählen einfach nicht.
+   */
+  gezaehlt(woche: string, art: HaeppchenArt): Observable<void> {
+    return this.http
+      .post<unknown>(HAEPPCHEN_WOCHE_URL.replace(/\/woche$/, '/gezaehlt'), { woche, art }, { context: stillerKontext() })
+      .pipe(
+        map(() => undefined),
+        catchError(() => of(undefined)),
+      );
+  }
+
   /** Admin: Häppchen ab dieser Woche mit Grenzen und Vorlagen; ``still`` für das Nachladen. */
   liste(still = false): Observable<HaeppchenAdminListe> {
     return this.http.get<HaeppchenAdminListe>(this.admin, still ? { context: stillerKontext() } : {});
@@ -123,6 +138,11 @@ export class HaeppchenService {
 
   festlegen(woche: string, art: HaeppchenArt, inhalt: HaeppchenInhalt): Observable<HaeppchenAdminListe> {
     return this.http.put<HaeppchenAdminListe>(`${this.admin}/${woche}/${art}`, inhalt);
+  }
+
+  /** Der eine Klick (#933): ein Entwurf erscheint ab jetzt. */
+  freigeben(woche: string, art: HaeppchenArt): Observable<HaeppchenAdminListe> {
+    return this.http.post<HaeppchenAdminListe>(`${this.admin}/${woche}/${art}/freigabe`, {});
   }
 
   entfernen(woche: string, art: HaeppchenArt): Observable<void> {
