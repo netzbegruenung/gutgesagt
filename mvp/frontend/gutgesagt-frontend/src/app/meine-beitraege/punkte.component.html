@@ -2,10 +2,10 @@
     <!-- „insgesamt“: Die Aufschluesselung zaehlt seit Beginn (GLOSSARY „Punkte“), die Rangliste
          darunter nur die laufende Saison (GLOSSARY „Rangliste“); ohne das Wort wirkten 48 und 20
          wie ein Rechenfehler (Prod-Screenshot 08.12.) -->
-    <h2 id="punkte-titel">So setzen sich deine <span class="punkte-zahl">{{ punkte.gesamt }}</span> {{ punkte.gesamt === 1 ? 'Punkt' : 'Punkte' }} insgesamt zusammen</h2>
+    <h2 id="punkte-titel"><ng-container *ngIf="punkte.gesamt !== 1">So setzen sich deine <span class="punkte-zahl">{{ punkte.gesamt }}</span> Punkte insgesamt zusammen</ng-container><ng-container *ngIf="punkte.gesamt === 1">So kommt dein <span class="punkte-zahl">1</span> Punkt zustande</ng-container></h2>
     <p class="punkte-hinweis">
         <ng-container *ngIf="stufe !== 'rangliste'">Nur du siehst deine Punkte.</ng-container>
-        <ng-container *ngIf="stufe === 'rangliste'">In der Rangliste zählen nur deine Punkte der laufenden Saison. Stehst du dort unter den ersten zehn, sehen die anderen Mitspielenden sie.</ng-container>
+        <ng-container *ngIf="stufe === 'rangliste'">In der Rangliste zählen nur deine Punkte der jeweiligen Saison. Stehst du dort unter den ersten zehn, sehen die anderen Mitspielenden sie.</ng-container>
         Die meisten gibt es, wenn andere deine Beiträge nutzen oder ihnen zustimmen.
     </p>
     <!-- Aufschluesselung des eigenen Stands (Sebastian 01.12.): nur Teilsummen, die der Server schon rechnet -->

@@ -1,9 +1,9 @@
-import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { Observable, Subject, of } from 'rxjs';
 
 import { PUNKTE_NACHLADEN_MS, PUNKTE_PLATZHALTER_MS, PunkteComponent } from './punkte.component';
 import { PUNKTE_NICHT_GELADEN, Punktestand, UsageTrackingService } from '../services/usage-tracking.service';
+import { SpielgefuehlService, SpielgefuehlStufe } from '../services/spielgefuehl.service';
 
 type Antwort = Punktestand | null | typeof PUNKTE_NICHT_GELADEN;
 
@@ -23,6 +23,20 @@ describe('PunkteComponent (#352)', () => {
     TestBed.configureTestingModule({
       imports: [PunkteComponent],
       providers: [{ provide: UsageTrackingService, useValue: { getEigenePunkte: holen } }],
+    });
+    fixture = TestBed.createComponent(PunkteComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function erstellenMitStufe(stufe: SpielgefuehlStufe, antwort: Antwort): HTMLElement {
+    holen = jasmine.createSpy('getEigenePunkte').and.returnValue(of(antwort));
+    TestBed.configureTestingModule({
+      imports: [PunkteComponent],
+      providers: [
+        { provide: UsageTrackingService, useValue: { getEigenePunkte: holen } },
+        { provide: SpielgefuehlService, useValue: { stufe$: of(stufe) } },
+      ],
     });
     fixture = TestBed.createComponent(PunkteComponent);
     fixture.detectChanges();
@@ -73,15 +87,19 @@ describe('PunkteComponent (#352)', () => {
     expect(titel(element)?.replace(/\s+/g, ' ')).toContain('deine 48 Punkte insgesamt');
   });
 
-  it('sagt bei der Rangliste, dass dort nur die Punkte der laufenden Saison zählen', () => {
-    const element = erstellen(stand());
-    fixture.componentInstance.stufe = 'rangliste';
-    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
-    fixture.detectChanges();
+  it('sagt bei der Rangliste, dass dort nur die Punkte einer Saison zählen, auch ohne laufende', () => {
+    const mitRangliste = erstellenMitStufe('rangliste', stand());
 
-    const hinweis = element.querySelector('.punkte-hinweis')?.textContent?.replace(/\s+/g, ' ') ?? '';
-    expect(hinweis).toContain('In der Rangliste zählen nur deine Punkte der laufenden Saison');
+    const hinweis = mitRangliste.querySelector('.punkte-hinweis')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(hinweis).toContain('In der Rangliste zählen nur deine Punkte der jeweiligen Saison');
+    expect(hinweis).not.toContain('laufenden');
     expect(hinweis).not.toContain('Nur du siehst deine Punkte');
+  });
+
+  it('spricht bei einem Punkt in der Einzahl', () => {
+    const element = erstellen(stand({ tun: 1, wirkung: 0, gesamt: 1 }));
+
+    expect(titel(element)?.replace(/\s+/g, ' ')).toContain('So kommt dein 1 Punkt zustande');
   });
 
   it('zeigt 0 Punkte, wenn das Konto sammelt, aber noch nichts hat', () => {
