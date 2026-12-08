@@ -188,6 +188,10 @@ class BaseContentService(
         )
         return await self._repository.get(item_id)
 
+    async def get_recent(self, limit: int) -> List[TContentDbEntry]:
+        """Die neuesten sichtbaren Beitraege dieses Typs ("Frisch aus der Community")."""
+        return await self._repository.get_recent(limit=limit)
+
     async def add(self, input_db_entry: TContentDbEntry) -> uuid.UUID:
         """
         Public, type-agnostic ingestion entry point for a fully-formed entry.

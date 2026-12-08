@@ -26,6 +26,7 @@ from api.v1.einwurf import router as einwurf_router
 from dependencies import (
     get_commentary_service,
     get_generic_text_service,
+    get_image_service,
     get_post_service,
     get_reference_service,
     get_settings,
@@ -212,6 +213,10 @@ class TestNeueste:
         app.dependency_overrides[get_statement_service] = lambda: MagicMock(
             zu_antworten=AsyncMock(return_value={})
         )
+        # Posts und Bilder kommen ohne Namen (test_neueste_mischung.py); hier keine.
+        ohne = lambda: MagicMock(get_recent=AsyncMock(return_value=[]))  # noqa: E731
+        app.dependency_overrides[get_post_service] = ohne
+        app.dependency_overrides[get_image_service] = ohne
         with patch(
             "api.v1.content.QdrantRepositoryFactory", return_value=factory
         ), patch("api.v1.content.get_usage_service", return_value=nutzung):

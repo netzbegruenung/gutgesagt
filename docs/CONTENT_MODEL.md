@@ -256,7 +256,8 @@ Paths below `app/` are in `mvp/backend/semantic-search-service/app/`, frontend p
    `<Type>Response(BeitragResponse)` and `<Type>Treffer` in `dtos/beitrag.py`, an allowlist of
    fields, never the DbEntry, so no Kennung leaks (#333); build them with
    `als_responses`/`fuer_aufrufer` (`services/beitrag_fuer_aufrufer.py`). If the type shows up in
-   `/content/recent`, add it to `NEUESTE` in `api/v1/content.py`. `ANTWORT_JE_TYP` in
+   `/content/recent`, add it to `NEUESTE` in `api/v1/content.py`; a type that must look the same
+   for everyone as in the anonymous search (Post, Bild) also goes into `NUR_ANONYM` there. `ANTWORT_JE_TYP` in
    `dtos/beitragstypen.py` maps every type to its response for „Diese Woche oft genutzt“
    (`api/v1/usage.py`) and the Beitrag's own address; add the type there. The Beitrag's own
    address (`/beitrag/:id`, #300) also needs its service in `beitrag_ansehen` in

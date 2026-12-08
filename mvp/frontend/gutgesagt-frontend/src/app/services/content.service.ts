@@ -7,6 +7,7 @@ import { LoggingService } from './logging.service';
 import { throwError } from 'rxjs';
 import { BaseContentResult } from './dtos/commonDtos';
 import { Thema } from './dtos/themenDtos';
+import { stillerKontext } from '../shared/selbst-nachladen';
 
 /** Die Aussage, auf die ein Beitrag antwortet (#603). */
 export interface AussageKurz {
@@ -36,6 +37,27 @@ export type BeitragAnsicht = BaseContentResult &
     aussage?: AussageKurz | null;
     weitere_antworten?: WeitereAntwort[];
   };
+
+/**
+ * Eine grobe Zahl aus „Fangkorb diese Woche“ (domain/fangkorb_woche.py im Suchdienst):
+ * 0 heisst „keine“, 1 und 2 „einige“ (ohne Zahl), 3 bis 9 genau, ab 10 gerundet.
+ */
+export interface GrobeZahl {
+  art: 'keine' | 'einige' | 'genau' | 'rund';
+  zahl?: number | null;
+}
+
+/** Ein Thema mit grober Anzahl; der Dienst liefert nur Themen ab drei Einwuerfen. */
+export interface FangkorbThema extends Thema {
+  anzahl: GrobeZahl;
+}
+
+/** Fangkorb diese Woche (/content/recent/fangkorb): nur grobe Zahlen, nie ein Einwurf. */
+export interface FangkorbWoche {
+  gefangen: GrobeZahl;
+  warten: GrobeZahl;
+  themen: FangkorbThema[];
+}
 
 export interface RecentContentResponse {
   results_count: number;
@@ -142,5 +164,13 @@ export class ContentService {
         return throwError(() => error);
       })
     );
+  }
+
+  /**
+   * Fangkorb diese Woche fuer die Startseite, auch ohne Konto. Still: Die Seite fragt ohne
+   * Zutun, ein Fehler leitet nicht auf die Anmeldung um.
+   */
+  getFangkorbWoche(): Observable<FangkorbWoche> {
+    return this.http.get<FangkorbWoche>(`${this.baseUrl}/recent/fangkorb`, { context: stillerKontext() });
   }
 }

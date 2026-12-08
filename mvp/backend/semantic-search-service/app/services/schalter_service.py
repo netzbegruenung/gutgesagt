@@ -14,8 +14,9 @@ Datenbank nicht erreichbar, gilt aus (wie ohne Eintrag), bis der naechste Versuc
 gelingt.
 
 Seit dem Schalter-Umbau (27.11.2026, docs/ARCHITECTURE.md "Schalter nach dem Umbau")
-gibt es nur noch vier Pakete (PAKET_SCHALTER) und neun Einzelschalter
-(EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde). Die frueheren Schalter der
+gibt es nur noch vier Pakete (PAKET_SCHALTER) und zehn Einzelschalter
+(EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
+gegenlesen_ton, #897). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -318,6 +319,24 @@ EINZEL_SCHALTER = (
         ),
         # Die Datenschutzerklaerung blendet ihren Satz danach ein, die Startseite die Karte
         oeffentlich=True,
+    ),
+    Schalterart(
+        name="gegenlesen_ton",
+        # Keine Rechtsfrage: liest wie jede Regel des Gegenlesens nur Titel und Text,
+        # speichert nichts; der Hinweis sagt, was vor dem Einschalten zu pruefen ist.
+        rechtlich_freigegeben=True,
+        feld="gegenlesen_ton_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_GEGENLESEN_TON_AKTIV",
+        erklaerung=(
+            "Zwei Regeln zum Ton im Gegenlesen: „Fragen statt Argument“ (viele "
+            "Fragen im Text oder eine Frage am Ende ohne Argument davor) und „Urteil "
+            "über das Gegenüber“ („du“ nah bei einem Wertungswort wie „weltfremd“). "
+            "Beide ziehen von der Güte ab, im Formular wie auf allen Karten."
+        ),
+        einschalt_hinweis=(
+            "Ändert die Güte bestehender Beiträge auf den Karten sofort; vorher die "
+            "Vorher/Nachher-Verteilung im PR zu #897 ansehen"
+        ),
     ),
 )
 

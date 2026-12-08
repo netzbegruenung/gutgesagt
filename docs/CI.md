@@ -454,7 +454,20 @@ Actions on the mirror used, so deployment and Renovate keep working (#327). Both
   `cache_to: type=inline` (the cache metadata travel inside the image, no extra cache image).
   Without it every build pushed about 4 GB of new layers (the models), even for a code change;
   with it the layers up to the model downloads stay the same blobs as long as the base image
-  and `requirements.txt` do, so building it on every merge costs little. The frontend and BFF
+  and `requirements.txt` do, so building it on every merge costs little.
+  **No `WORKDIR` before the models.** In CI, `SOURCE_DATE_EPOCH` is the commit time (it is the
+  `created` time of every `:main`), and BuildKit gives the directory of a `WORKDIR` that time,
+  so its cache key changes with every commit. Until 07.12. the Dockerfile had `WORKDIR /app`
+  right after `apt-get`: every build missed the cache from there and ran pip and all three
+  model downloads again (the release images 0.9.0 to 0.9.17 each have their own pip and model layers;
+  the inline cache of `:main` from 07.12. holds `apt-get` from 25.11., everything after it
+  from that day). Pipeline 2264 (04.12.) needed 836 s for the E5 model alone and over an hour
+  in total, so the clone token of the waiting `ci-image` workflow had expired ("could not
+  read Username"). `COPY` and `RUN` do not depend on the epoch (checked locally with buildx
+  0.36, 07.12.), so `requirements.txt` is copied to `/app/requirements.txt` directly and
+  `WORKDIR /app` follows the models; `scripts/tests/test_woodpecker_images.py` keeps it there.
+  The first build after the change builds the layers from `apt-get` on once more. A change
+  to `requirements.txt` or the base image still downloads the models again. The frontend and BFF
   images build from scratch: they are multi-stage, and an inline cache holds only the layers
   of the final stage, not the expensive `npm install` or `dotnet restore` of the build stage;
   a separate cache image would cost registry space again.
@@ -509,7 +522,19 @@ built the same commit. Now (Woodpecker 3.20.1):
   the tag, `APP_VERSION`). For BFF, semantic search and postgres-app, `image-quelle`
   (`scripts/main_images.py quelle`) writes `.release/<name>.Dockerfile`: only
   `FROM <image>@<digest of :main>` when `:main` carries the commit, otherwise a copy of the
-  real Dockerfile. The plugin builds from that file with the same context. A `FROM`-only
+  real Dockerfile. Before that it waits like the check while every one of the three `:main`
+  that does not carry the commit still carries an ancestor, every 30 s, at most 30 min and at
+  most until 90 min after the commit. The check may already have given up (one image with the
+  commit is enough proof), while semantic search, the slowest build, was still running on
+  `main`; without the wait the release built it in full next to it on the shared runner
+  (suspected for v0.9.14, pipeline 2066: red, green on restart). The wait counts towards the
+  60 min of the `release` workflow: 30 min plus up to 25 min for a full build that finds the
+  cache of `:main` (only the code layers are new; an assumption until the first release with
+  a full build shows it). With a changed `requirements.txt` or base image the full build
+  downloads the models again and takes over an hour by itself (pipeline 2264), with or
+  without the wait: then set the tag only once `build` of the merge on `main` is green.
+  The ancestor test needs the history, so `release.yaml` clones it in full like `ci.yaml`.
+  The plugin builds from that file with the same context. A `FROM`-only
   build is expected to check only that the layers exist and push a new config and manifest:
   tried locally on 26.11. with buildx 0.36 and the `docker-container` driver, which the plugin
   also uses (`docker buildx create` without `--driver`, `plugin/docker.go`), against a

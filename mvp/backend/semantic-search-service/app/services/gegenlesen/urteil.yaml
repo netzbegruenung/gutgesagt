@@ -1,0 +1,47 @@
+# Wertungswörter für die Regel „Urteil über das Gegenüber“ im Gegenlesen (#897):
+# Steht eines davon nah bei „du“, „dir“ oder „dich“, urteilt der Beitrag über die
+# Person statt über ihre Aussage. Gepflegt per Pull Request, wie statt_sag.yaml.
+#
+# Ein Eintrag je Wort in der Grundform, kleingeschrieben. Gefunden werden auch
+# gebeugte Formen ("weltfremde", "peinlicher", "Idioten"); Steigerung mit Umlaut
+# steht als eigener Stamm da ("dümm" für "dümmer", "dümmste"). Nicht hinein gehören
+# Wörter mit harmloser zweiter Bedeutung ("gestört" wie "ich habe dich gestört", "krank",
+# "Troll" im Märchen, "Nazi" in der Geschichte: "Weißt du, was die Nazis taten?").
+# Eigenschaften
+- sexistisch
+- rassistisch
+- weltfremd
+- dumm
+- dümm
+- dämlich
+- blöd
+- doof
+- peinlich
+- lächerlich
+- naiv
+- ahnungslos
+- unwissend
+- ignorant
+- verblendet
+- verbohrt
+- hysterisch
+- erbärmlich
+- armselig
+- heuchlerisch
+- verlogen
+- unverschämt
+- primitiv
+- rückständig
+- engstirnig
+- bescheuert
+# Bezeichnungen
+- idiot
+- depp
+- trottel
+- spinner
+- schwurbler
+- heuchler
+- sexist
+- rassist
+- hetzer
+- lügner

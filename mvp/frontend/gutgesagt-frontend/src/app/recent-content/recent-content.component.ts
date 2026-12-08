@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { ContentService, RecentContentResponse } from '../services/content.service';
@@ -11,6 +11,14 @@ import { KartenlisteComponent } from '../beitragskarte/kartenliste.component';
 import { KartenDaten, ausSuchergebnis } from '../beitragskarte/karten-daten';
 import { LoadingSpinnerComponent } from '../shared/components/loading-spinner/loading-spinner.component';
 import { ErrorMessageComponent } from '../shared/components/error-message/error-message.component';
+import { AUS_NACHLADEN_MS, selbstNachladen } from '../shared/selbst-nachladen';
+
+/**
+ * So oft laedt der Bereich still nach: selten wie Saison und Bestandszahl, denn jede Startseite
+ * fragt, auch ohne Konto, und viele teilen sich im Hallen-WLAN eine IP (docs/ARCHITECTURE.md).
+ * Eigene Handlungen laden ihn sofort nach (ContentRefreshService).
+ */
+export const FEED_NACHLADEN_MS = AUS_NACHLADEN_MS;
 
 /** So viele Beitraege zeigt der Teaser auf der Startseite. */
 export const TEASER_ANZAHL = 5;
@@ -22,8 +30,11 @@ export const TEASER_ANZAHL = 5;
  */
 export const MOBIL_ANZAHL = 3;
 
-/** /recent liefert nur diese beiden Typen (api/v1/content.py). */
-const TEASER_TYPEN = ['commentary', 'generictext'];
+/**
+ * /recent mischt alle vier Typen nach Zeit (api/v1/content.py, Startseite lebendig 07.12.2026);
+ * Posts und Bilder mit genau den Feldern der anonymen Suche, ohne Anzeigenamen.
+ */
+export const TEASER_TYPEN = ['commentary', 'generictext', 'post', 'image'];
 
 /**
  * Frisch heisst: in den letzten 7 Tagen ergaenzt, wie die Kachel „Frisch aus der Community“
@@ -75,6 +86,7 @@ export class RecentContentComponent implements OnInit, OnDestroy {
   /** Bis 599 px eine Liste, darueber das Karussell. */
   istMobil = false;
   private destroy$ = new Subject<void>();
+  private readonly destroyRef = inject(DestroyRef);
 
   get titel(): string {
     return RECENT_CONTENT_TITEL[this.stand];
@@ -103,6 +115,7 @@ export class RecentContentComponent implements OnInit, OnDestroy {
       });
 
     this.loadRecentContent();
+    this.stillNachladen();
 
     this.contentRefreshService.refresh$
       .pipe(takeUntil(this.destroy$))
@@ -125,22 +138,7 @@ export class RecentContentComponent implements OnInit, OnDestroy {
 
     this.contentService.getRecentContent(TEASER_ANZAHL).subscribe({
       next: (response: RecentContentResponse) => {
-        const beitraege = response.results.filter((item) => TEASER_TYPEN.includes(item.result_type));
-        // Nichts frisch: die zuletzt ergaenzten statt eines leeren Bereichs
-        this.stand =
-          beitraege.length === 0 ? 'anfang' : beitraege.some((item) => istFrisch(item.created)) ? 'frisch' : 'zuletzt';
-        this.karten = (this.stand === 'zuletzt' ? beitraege.slice(0, ZULETZT_ANZAHL) : beitraege)
-          .map((item) =>
-            ausSuchergebnis({
-              score: 1.0,
-              // Worauf der Beitrag antwortet; die Karte zeigt es als "Antwort auf" (BDK-Rueckmeldungen)
-              statement_text: item.aussage?.text ?? '',
-              statement_similarity_score: 0,
-              reply_relevance: 0,
-              content_type: item.result_type,
-              [`${item.result_type}_result`]: item,
-            }),
-          );
+        this.uebernehmen(response);
         this.logger.info(`Neueste Inhalte (${this.stand}): ${this.karten.length} Karten`, this.karten.map((karte) => karte.id));
         this.loading = false;
         this.cdr.detectChanges();
@@ -154,6 +152,60 @@ export class RecentContentComponent implements OnInit, OnDestroy {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  /**
+   * Still nachladen (Grundsatz 13.11.: nie „bitte neu laden“): ohne Spinner, und nur wenn
+   * sich die Antwort geaendert hat (Stand, Karten oder ihr Inhalt), damit das Karussell nicht
+   * ohne Grund neue Eingaben bekommt. Ein Fehler laesst die angezeigten Karten stehen; der
+   * naechste Takt versucht es neu.
+   */
+  private stillNachladen(): void {
+    selbstNachladen(
+      () => this.contentService.getRecentContent(TEASER_ANZAHL),
+      this.destroyRef,
+      {
+        next: (response) => {
+          if (this.loading) {
+            return;
+          }
+          if (this.kennung(response) === this.letzteKennung && !this.error) {
+            return;
+          }
+          this.uebernehmen(response);
+          this.error = '';
+          this.cdr.detectChanges();
+        },
+      },
+      FEED_NACHLADEN_MS,
+    );
+  }
+
+  /** Die zuletzt uebernommene Antwort als Text, um Aenderungen zu erkennen. */
+  private letzteKennung = '';
+
+  /** Alles, was die Karten zeigen: die Beitraege der Antwort (ohne fremde Typen). */
+  private kennung(response: RecentContentResponse): string {
+    return JSON.stringify(response.results.filter((item) => TEASER_TYPEN.includes(item.result_type)));
+  }
+
+  private uebernehmen(response: RecentContentResponse): void {
+    this.letzteKennung = this.kennung(response);
+    const beitraege = response.results.filter((item) => TEASER_TYPEN.includes(item.result_type));
+    // Nichts frisch: die zuletzt ergaenzten statt eines leeren Bereichs
+    this.stand =
+      beitraege.length === 0 ? 'anfang' : beitraege.some((item) => istFrisch(item.created)) ? 'frisch' : 'zuletzt';
+    this.karten = (this.stand === 'zuletzt' ? beitraege.slice(0, ZULETZT_ANZAHL) : beitraege).map((item) =>
+      ausSuchergebnis({
+        score: 1.0,
+        // Worauf der Beitrag antwortet; die Karte zeigt es als "Antwort auf" (BDK-Rueckmeldungen)
+        statement_text: item.aussage?.text ?? '',
+        statement_similarity_score: 0,
+        reply_relevance: 0,
+        content_type: item.result_type,
+        [`${item.result_type}_result`]: item,
+      }),
+    );
   }
 
   retryLoad = () => {

@@ -305,6 +305,10 @@ class Settings(BaseSettings):
     # Angemeldete ordnen drei Aussagen ohne Thema Themen zu; gespeichert wird nur die
     # Zuordnung, nicht, wer sie gewaehlt hat. Ohne Punkte (Entscheidung Maintainer 01.12.).
     sortierrunde_aktiv: bool = False
+    # Gegenlesen: Regeln zum Ton (#897, services/gegenlesen/gegenlesen_service.py
+    # TON_ARTEN): "Fragen statt Argument" und "Urteil ueber das Gegenueber". Aendert
+    # die Guete auf Karten; nichts wird gespeichert.
+    gegenlesen_ton_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):
     # Basisfunktionen ohne Admin-Wert. Standard an; SEMANTIC_SEARCH_<NAME>_AKTIV=false

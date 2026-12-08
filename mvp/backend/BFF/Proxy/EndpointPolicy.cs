@@ -24,7 +24,9 @@ public static class EndpointPolicy
     public static readonly string[] AllowAnonymous =
     {
         "/api/v1/search/",
-        "/api/v1/content/recent",        // anonymer Zugriff auf neue Inhalte
+        // anonymer Zugriff auf neue Inhalte; deckt auch /recent/fangkorb ab (Fangkorb
+        // diese Woche: nur grobe Zahlen, ohne Einwurf und ohne Person)
+        "/api/v1/content/recent",
         // Ein Beitrag unter seiner eigenen Adresse (/beitrag/:id, #300), lesbar wie in
         // der Suche. Nur dieses Praefix: Loeschen (DELETE /api/v1/content/{id}) bleibt
         // hinter dem Gate.

@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { CommonModule } from '@angular/common';
@@ -6,10 +6,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { of, throwError } from 'rxjs';
 import {
+  FEED_NACHLADEN_MS,
   FRISCH_TAGE,
   MOBIL_ANZAHL,
   RecentContentComponent,
   TEASER_ANZAHL,
+  TEASER_TYPEN,
   ZULETZT_ANZAHL,
   istFrisch,
 } from './recent-content.component';
@@ -155,6 +157,125 @@ describe('RecentContentComponent', () => {
     expect(alle('app-result-carousel').length).toBe(1);
     expect(alle('app-kartenliste').length).toBe(0);
     expect(alle('app-beitragskarte').length).toBe(3);
+  });
+
+  // Startseite lebendig (07.12.2026): Posts und Bilder im selben Feed, gemischt nach Zeit
+  describe('alle vier Typen', () => {
+    const post = {
+      id: 'p-1',
+      result_type: 'post',
+      content_type: 'post',
+      title: 'Unser Solarpark ist am Netz',
+      text: 'Posttext',
+      platform: 'mastodon',
+      created: vorTagen(1),
+      usage_count: 0,
+    };
+    const bild = {
+      id: 'b-1',
+      result_type: 'image',
+      content_type: 'image',
+      title: 'Solardach auf der Schule',
+      text: 'Ein Solardach auf einer Grundschule',
+      image_url: 'https://example.org/solar.jpg',
+      created: vorTagen(2),
+      usage_count: 0,
+    };
+
+    it('nimmt Kommentar, Hintergrundinfo, Post und Bild', () => {
+      expect(TEASER_TYPEN).toEqual(['commentary', 'generictext', 'post', 'image']);
+    });
+
+    it('baut aus Post und Bild Karten ihres Typs, in der Reihenfolge des Dienstes', () => {
+      erstellen([post, ...eintraege(1), bild]);
+
+      expect(component.karten.map((karte) => [karte.id, karte.typ])).toEqual([
+        ['p-1', 'post'],
+        ['c-0', 'commentary'],
+        ['b-1', 'image'],
+      ]);
+    });
+
+    it('zeigt am Bild das Vorschaubild wie in der Suche, am Post keins', () => {
+      erstellen([post, bild]);
+
+      const [postKarte, bildKarte] = component.karten;
+      expect(bildKarte.bildUrl).toBe('https://example.org/solar.jpg');
+      expect(postKarte.bildUrl).toBeUndefined();
+    });
+
+    it('laesst unbekannte Typen weg', () => {
+      erstellen([{ ...post, id: 'x', result_type: 'statement' }, bild]);
+
+      expect(component.karten.map((karte) => karte.id)).toEqual(['b-1']);
+    });
+  });
+
+  describe('laedt selbst nach', () => {
+    beforeEach(() => {
+      spyOnProperty(document, 'visibilityState', 'get').and.returnValue('visible');
+    });
+
+    it('zeigt neue Beitraege ohne Neuladen und ohne Spinner', fakeAsync(() => {
+      erstellen(eintraege(2));
+      expect(component.karten.length).toBe(2);
+
+      contentService.getRecentContent.and.returnValue(of({ results: eintraege(4), results_count: 4 }));
+      tick(FEED_NACHLADEN_MS);
+
+      expect(component.loading).toBeFalse();
+      expect(component.karten.length).toBe(4);
+      expect(alle('app-beitragskarte').length).toBe(4);
+      fixture.destroy();
+    }));
+
+    it('fragt selten: erst nach FEED_NACHLADEN_MS, nicht schon nach 30 s', fakeAsync(() => {
+      erstellen(eintraege(2));
+      contentService.getRecentContent.calls.reset();
+
+      tick(30_000);
+      expect(contentService.getRecentContent).not.toHaveBeenCalled();
+      tick(FEED_NACHLADEN_MS - 30_000);
+      expect(contentService.getRecentContent).toHaveBeenCalledTimes(1);
+      fixture.destroy();
+    }));
+
+    it('laesst die Karten bei gleicher Antwort unangetastet', fakeAsync(() => {
+      const gleich = eintraege(2);
+      erstellen(gleich);
+      const vorher = component.karten;
+
+      contentService.getRecentContent.and.returnValue(of({ results: gleich.map((e) => ({ ...e })), results_count: 2 }));
+      tick(FEED_NACHLADEN_MS);
+
+      expect(component.karten).toBe(vorher);
+      fixture.destroy();
+    }));
+
+    it('uebernimmt einen geaenderten Inhalt auch bei gleichen IDs', fakeAsync(() => {
+      const alt = eintraege(2);
+      erstellen(alt);
+      const vorher = component.karten;
+
+      const neu = alt.map((e, i) => (i === 0 ? { ...e, title: 'Neuer Titel' } : e));
+      contentService.getRecentContent.and.returnValue(of({ results: neu, results_count: 2 }));
+      tick(FEED_NACHLADEN_MS);
+
+      expect(component.karten).not.toBe(vorher);
+      expect(component.karten.map((karte) => karte.id)).toEqual(vorher.map((karte) => karte.id));
+      fixture.destroy();
+    }));
+
+    it('laesst die Karten bei einem Fehler stehen', fakeAsync(() => {
+      erstellen(eintraege(2));
+
+      contentService.getRecentContent.and.returnValue(throwError(() => new Error('weg')));
+      tick(FEED_NACHLADEN_MS);
+
+      expect(component.karten.length).toBe(2);
+      expect(component.error).toBe('');
+      fixture.destroy();
+    }));
   });
 
   // Entscheidung 26.11.: der Bereich zeigt nie „Noch keine neuen Beiträge.“

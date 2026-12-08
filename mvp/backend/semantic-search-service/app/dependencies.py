@@ -60,6 +60,7 @@ from services.gegenlesen.gegenlesen_service import (
     GegenlesenService,
     lade_parteistimme,
     lade_statt_sag_liste,
+    lade_urteil_liste,
 )
 from services.kuerzungsvorschlag_service import KuerzungsvorschlagService
 from services.loeschfristen_service import LoeschfristenService
@@ -517,16 +518,25 @@ def get_ankunft_rate_limiter() -> RateLimiter:
 
 
 def get_gegenlesen_service() -> GegenlesenService:
-    """Einmal je Prozess: die Listen "statt X sag Y" und Parteistimme werden beim
-    ersten Aufruf gelesen."""
+    """Einmal je Prozess: die Listen "statt X sag Y", Parteistimme und Urteil werden
+    beim ersten Aufruf gelesen."""
     global _gegenlesen_service
     if _gegenlesen_service is None:
         _gegenlesen_service = GegenlesenService(
             statt_sag=lade_statt_sag_liste(),
             werkzeuge=SPRACHWERKZEUGE,
             parteistimme=lade_parteistimme(),
+            urteil=lade_urteil_liste(),
+            # Regeln zum Ton (#897) nur mit dem Schalter; der Dienst cacht ihn kurz.
+            ton_an=_gegenlesen_ton_an,
         )
     return _gegenlesen_service
+
+
+def _gegenlesen_ton_an() -> bool:
+    from services.schalter_service import schalter_wirksam
+
+    return schalter_wirksam("gegenlesen_ton")
 
 
 _guete_service = None
