@@ -97,6 +97,7 @@ def test_zaehlung_und_entdoppelung(datenbank):  # noqa: F811
             "beitraege": 1,
             "bewertungen": 2,
             "gepostet": 1,
+            "haeppchen": 0,
         }
     ]
 
@@ -220,6 +221,7 @@ def test_zaehler_ohne_personenbezug(datenbank):  # noqa: F811
         "beitraege",
         "bewertungen",
         "gepostet",
+        "haeppchen",
     }
     assert spalten["team_quests"] == {"team_name", "saison", "woche", "thema", "ziel"}
 

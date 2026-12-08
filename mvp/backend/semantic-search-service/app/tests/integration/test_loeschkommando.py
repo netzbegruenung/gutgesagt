@@ -28,6 +28,7 @@ from infrastructure.database.models import (
     Base,
     ContentReport,
     GeseheneNutzung,
+    HaeppchenGeuebtZeile,
     LoeschauftragZeile,
     MerklisteZeile,
     StartseiteSperre,
@@ -334,6 +335,12 @@ def spuren(datenbank, einwuerfe):
                 wortlaut="spielgefuehl-2026-11-26",
                 beantwortet_am=datetime.now(timezone.utc),
                 ranglistenname="Kluge Eule 11",
+            )
+        )
+        # Ein geuebtes Kontern-Haeppchen (#931).
+        s.add(
+            HaeppchenGeuebtZeile(
+                user_id=PERSON, woche=date(2026, 11, 23), art="antworten", punkte=15
             )
         )
         # Die Zustimmung zu den Nutzungsbedingungen in der App.
