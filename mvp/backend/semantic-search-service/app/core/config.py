@@ -309,6 +309,9 @@ class Settings(BaseSettings):
     # TON_ARTEN): "Fragen statt Argument" und "Urteil ueber das Gegenueber". Aendert
     # die Guete auf Karten; nichts wird gespeichert.
     gegenlesen_ton_aktiv: bool = False
+    # Kontern-Haeppchen der Woche (services/haeppchen_service.py): Uebung in drei
+    # Schritten, Inhalt je Woche und Art vom Admin; Tipp und Fortschritt nur im Browser.
+    haeppchen_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):
     # Basisfunktionen ohne Admin-Wert. Standard an; SEMANTIC_SEARCH_<NAME>_AKTIV=false
@@ -335,6 +338,9 @@ class Settings(BaseSettings):
     # Drosselung von POST /api/v1/ankunft: hoechstens so viele Ankuenfte je Sekunde fuer
     # alle zusammen, nur im Arbeitsspeicher, ohne Adresse (wie ereignis_je_sekunde).
     ankunft_je_sekunde: int = Field(default=20, ge=1)
+    # Drosselung von POST /api/v1/haeppchen/gezaehlt (#935): niedrig, weil die Zahl eine
+    # Erfolgsgrenze traegt; fuer alle zusammen, nur im Arbeitsspeicher, ohne Adresse.
+    haeppchen_zaehlen_je_sekunde: int = Field(default=2, ge=1)
 
     def kampagnenwoerter(self) -> frozenset:
         """Die erlaubten Kampagnenwoerter, klein geschrieben; laengere als 20 Zeichen

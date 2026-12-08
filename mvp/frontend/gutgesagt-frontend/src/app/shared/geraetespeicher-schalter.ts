@@ -75,3 +75,18 @@ export const WEGMARKEN_GERAET = new InjectionToken<boolean>('WEGMARKEN_GERAET', 
   providedIn: 'root',
   factory: () => WEGMARKEN_GERAET_AKTIV,
 });
+
+/**
+ * Kontern-Häppchen (haeppchen/haeppchen-geraet.ts): Spickzettel (die geübten Regeln),
+ * welche Arten diese Woche geübt sind und der Stand nach „Später“, nur im Browser unter dem
+ * festen Schlüssel „gutgesagt-haeppchen“, ohne Kennung, ohne Konto, ohne Tipp-Verlauf. Nur
+ * wirksam mit dem Schalter „haeppchen“, der bis zur Kurzprüfung (§ 25 Abs. 2 Nr. 2 TDDDG)
+ * und dem DSE-Satz aus bleibt (einschalt_hinweis). Auf false: kein Lesen und Schreiben
+ * dafür; das Häppchen läuft dann ohne Spickzettel-Zahl und ohne „Später“.
+ */
+export const HAEPPCHEN_GERAET_AKTIV = true;
+
+export const HAEPPCHEN_GERAET = new InjectionToken<boolean>('HAEPPCHEN_GERAET', {
+  providedIn: 'root',
+  factory: () => HAEPPCHEN_GERAET_AKTIV,
+});

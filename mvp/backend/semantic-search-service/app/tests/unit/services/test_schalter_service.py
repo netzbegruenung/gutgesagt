@@ -41,6 +41,7 @@ EINZEL_NAMEN = {
     "k_ankuenfte",
     "sortierrunde",
     "gegenlesen_ton",
+    "haeppchen",
 }
 HEIKEL = {
     "teams_oeffentlich",
@@ -49,6 +50,8 @@ HEIKEL = {
     "danke_ohne_konto",
     "k_ankuenfte",
 }
+# Wartet wie die heiklen auf Recht, aber auf eine Kurzpruefung, nicht auf "aus lassen"
+WARTET_AUF_KURZPRUEFUNG = {"haeppchen"}
 # Die 21 Basisfunktionen (Liste Sebastian/Jura 27.11.) und abzeichen_sichtbar sowie
 # die frueheren Teile der Pakete: kein Schalter mehr.
 BASISFUNKTIONEN = {
@@ -161,7 +164,8 @@ def test_obergrenze_von_haus_aus_aus(name):
 def test_rechtlich_freigegeben_und_wartet_auf_recht():
     """Go 27.11.: freigegeben sind Pakete, team_quests und muster_stimmen, seit der
     Jura-Akte 28.11. auch team_live, seit der Jura-Kurzpruefung 01.12. sortierrunde,
-    dazu gegenlesen_ton ohne Rechtsfrage (#897); nur die fuenf heiklen warten auf Recht.
+    dazu gegenlesen_ton ohne Rechtsfrage (#897); die fuenf heiklen und haeppchen
+    warten auf Recht.
     """
     dienst, _, _ = _dienst()
     stand = {s.name: s for s in dienst.stand(Settings())}
@@ -174,8 +178,10 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "sortierrunde",
         "gegenlesen_ton",
     }
-    assert {n for n, s in stand.items() if s.wartet_auf_recht} == HEIKEL
-    for name in HEIKEL:
+    assert {n for n, s in stand.items() if s.wartet_auf_recht} == (
+        HEIKEL | WARTET_AUF_KURZPRUEFUNG
+    )
+    for name in HEIKEL | WARTET_AUF_KURZPRUEFUNG:
         assert stand[name].dsfa_hinweis
 
 

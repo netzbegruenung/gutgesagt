@@ -2197,3 +2197,31 @@ describe('DatenschutzComponent: Anker #antworten-ausserhalb unter dem klebenden 
     fixture.nativeElement.remove();
   });
 });
+
+/** Kontern-Häppchen (Schalter haeppchen, Jura-Akte 08.12.2026): der Browser-Speicher. */
+describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
+  function seiteMit(an: boolean): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'haeppchen') } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('an: Schlüssel, acht Wochen, nichts an uns, nicht für Punkte, Löschen beim Abmelden', () => {
+    const absatz = seiteMit(true).querySelector('[data-testid="dse-haeppchen-geraet"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(absatz).toContain('„gutgesagt-haeppchen“');
+    expect(absatz).toContain('acht Wochen');
+    expect(absatz).toContain('geht nicht an uns und zählt nicht für Punkte, Rangliste oder Team');
+    expect(absatz).toContain('den ganzen Eintrag löschen wir beim Abmelden');
+  });
+
+  it('aus: kein Absatz', () => {
+    expect(seiteMit(false).querySelector('[data-testid="dse-haeppchen-geraet"]')).toBeNull();
+  });
+});

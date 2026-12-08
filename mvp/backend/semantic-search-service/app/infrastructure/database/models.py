@@ -1396,6 +1396,55 @@ class SaalSpruchZeile(Base):
     geaendert_am = Column(DateTime(timezone=True), nullable=False)
 
 
+# Arten des Kontern-Haeppchens (services/haeppchen_service.py ARTEN, Spalte art)
+HAEPPCHEN_ARTEN = ("antworten", "nachfragen", "einladen")
+
+
+class HaeppchenWoche(Base):
+    """
+    Wochenzaehler der geuebten Kontern-Haeppchen (#935, Messung "Haeppchen pro Woche"):
+    je Woche (Montag) und Art nur die Zahl. Keine Kennung, kein Tipp, keine Richtigkeit,
+    keine Adresse; die Admin-Bilanz zeigt die Summe je Woche.
+    """
+
+    __tablename__ = "haeppchen_wochen"
+
+    woche = Column(Date, primary_key=True)
+    art = Column(String(20), primary_key=True)
+    geuebt = Column(Integer, nullable=False)
+
+
+class HaeppchenZeile(Base):
+    """
+    Ein Kontern-Haeppchen (services/haeppchen_service.py, Schalter ``haeppchen``): je
+    Woche (ihr Montag, Europe/Berlin) und Art hoechstens eines, von einem Admin gepflegt.
+    Der Inhalt (Aussage, drei Antworten mit Kurzurteil, die beste, Regel, Beispiel,
+    Erklaerung, Quelle) steht als JSON, geprueft von ``HaeppchenInhalt``. Nichts zur
+    Person, auch nicht, welcher Admin es gepflegt hat; wer uebt, steht hier nicht.
+    Erscheinen darf nur ein freigegebenes (``freigegeben``, #933).
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-08-haeppchen.sql dokumentiert das Schema.
+    """
+
+    __tablename__ = "haeppchen"
+
+    woche = Column(Date, primary_key=True)
+    art = Column(String(20), primary_key=True)
+    inhalt = Column(JSON, nullable=False)
+    geaendert_am = Column(DateTime(timezone=True), nullable=False)
+    # Entwurf (false) oder freigegeben: Erscheinen darf nur ein freigegebenes; jede
+    # Aenderung am Inhalt macht es wieder zum Entwurf (#933, "Wichtel-Entwurf, du nickst").
+    freigegeben = Column(Boolean, nullable=False, server_default=text("false"))
+
+    __table_args__ = (
+        CheckConstraint(
+            "art IN ('antworten', 'nachfragen', 'einladen')", name="ck_haeppchen_art"
+        ),
+        CheckConstraint("EXTRACT(ISODOW FROM woche) = 1", name="ck_haeppchen_montag"),
+    )
+
+
 class HerkunftPruefungZeile(Base):
     """
     Ergebnis von "Herkunft pruefen" (#759) je Herkunft mit Link: zuletzt gesehener
