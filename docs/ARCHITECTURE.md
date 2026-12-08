@@ -675,10 +675,10 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
 
 #### Schalter nach dem Umbau (27.11.2026)
 
-Since the switch-over before v1.0.0 there are 4 packages and 16 single switches (7 at the
+Since the switch-over before v1.0.0 there are 4 packages and 17 single switches (7 at the
 switch-over, then `team_live` 28.11.2026, `sortierrunde` 01.12.2026, `gegenlesen_ton`, #897,
-`haeppchen`, `satz_feed` 08.12.2026, `haeppchen_punkte`, `team_stand`, `detail_netz` and
-`detail_netz_gesucht`)
+`haeppchen`, `satz_feed` 08.12.2026, `haeppchen_punkte`, `team_stand`, `detail_netz`,
+`detail_netz_gesucht` and `rangliste_fortschritt`)
 (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an upper
 bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry); the admin page shows two groups, "Pakete" and "Einzelschalter". A package
@@ -715,6 +715,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `team_stand` | single | – | `teams`; sentences only, no new number: one sentence instead of three times „weniger als 10“ (`alle_unter_zehn`, completed week, from 5 members; with `haeppchen_punkte` the Häppchen count too and their row stays next to the sentence), a line under the team quest saying that the stand of the week comes on Monday (not while the team shows a live stand, `team_live` from 20 members), and „Dein „Ja, gepostet“ zählt diese Woche auch für dein Team.“ after „Ja, gepostet“ when `POST /users/me/gepostet` reports `teams_gezaehlt` ≥ 1 (teams the server counted this report for, once per person, team and week; no team name) | waiting (Jura checks the wording in the PR; the small-team sentence is the Jura wording of 08.12.2026) |
 | `haeppchen` | single | – | – (no points; points are a separate switch `haeppchen_punkte`). Admins create a Häppchen as a draft (also via the admin API, e.g. a script) and release it with one click (`POST /api/v1/moderation/haeppchen/{woche}/{art}/freigabe`, #933); only released ones appear | waiting (short legal check: progress in the browser, § 25 TDDDG, DSE sentence; authors' consent for the Spickzettel summaries) |
 | `haeppchen_punkte` | single | – | `haeppchen`, `spielgefuehl_buehne`; points as a capped Quest (15 best choice, 5 staying on, once per week and art, ADR 0004 addendum 08.12.2026), milestone „Drei Häppchen“, mini leaderboard only with Saison-Rangliste, team goal „🎯 N Häppchen“ from 5 members (#936, max(3, half the members), completed weeks only); stores week, art and points per person (`haeppchen_geuebt`, 400 days) | cleared by the maintainer (08.12.2026, under today's Spielgefühl and team consent, no extra buttons); switching on is his call |
+| `rangliste_fortschritt` | single | – | `spielgefuehl_buehne`; below 10 participants `GET /api/v1/rangliste` returns `fortschritt` to every signed-in person: the count of participants, counted like the list (prerequisites and season points, same cache), only from 6 (`FORTSCHRITT_AB`), no names, cached 120 s, left out if counting fails; the page shows „N von 10 machen schon mit“ with a bar; people who do not take part get an invitation to the Spielgefühl choice (below 6 „Die Rangliste startet ab 10. Mach mit, wenn du magst.“), participants below 6 keep „Die Rangliste erscheint, sobald 10 mitmachen.“; the privacy policy adds one sentence | cleared (Jura 08.12.2026, consent wording unchanged) |
 | `detail_netz` | single | – | – (Aussageseite `/aussage/:id`, Netz and Merkmale on Aussage and Beitrag pages; neighbours only from existing links: Antwort, Variante, ähnlich, gleiches Thema; `api/v1/nachbarn.py`) | cleared (Jura 08.12.2026); the Merkmal "aus dem Fangkorb" only as yes/no, anything more (Einwurf text, time, chain) goes to Jura first |
 | `detail_netz_gesucht` | single | – | `detail_netz` and emergency off `null_treffer_anzahl` (Merkmal "rund N-mal ohne Antwort gesucht" on the Aussageseite: searches without hits, from 3, rounded to tens from 10; public so the privacy page adds "und auf der Seite der Aussage") | cleared (Jura 08.12.2026: true label, DSE half-sentence) |
 | `gegenlesen_ton` | single, not public | – | – (two Gegenlesen rules on tone, #897; changes the Güte of every card at once) | no legal question (reads title and text only, stores nothing) |
@@ -889,7 +890,9 @@ others wait for it. Neither points nor places are stored.
 - `GET /api/v1/rangliste` (signed in; while `rangliste` is not effective 200 with `aktiv: false`
   and nothing asked, never 404; a yes via `PUT` answers 409 then): own answer, random
   Ranglistenname, and for participants the top 10 plus the own place (only from 10 participants)
-  and past seasons as own sums (only seasons that started within the retention). If the own points
+  and past seasons as own sums (only seasons that started within the retention). With the switch
+  `rangliste_fortschritt` and below 10 participants also `fortschritt` `{teilnehmende, ab}` for
+  every signed-in person, participant or not: the count only from `ab` (6), else null. If the own points
 cannot be computed, the request fails with 500 instead of showing a list without the person.
 - `PUT /api/v1/rangliste/einwilligung` `{teilnehmen, mit_anzeigename, wortlaut}`: yes only to the
   current wording and only while the question is offered (else 409); no always, to any known

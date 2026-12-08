@@ -36,6 +36,14 @@ export const DSE_SPIELGEFUEHL_RANGLISTE =
   'Zufallsnamen würfeln wir beim ersten Mal und auf deinen Wunsch neu; den Namen kannst du ' +
   'in den Datenschutz-Einstellungen jederzeit umstellen.';
 
+/**
+ * Nur mit Schalter `rangliste_fortschritt`, hinter DSE_SPIELGEFUEHL_RANGLISTE: Wortlaut Jura
+ * 08.12.2026 (Fortschritt bis zur Rangliste), die Untergrenze auf sechs angepasst.
+ */
+export const DSE_SPIELGEFUEHL_RANGLISTE_FORTSCHRITT =
+  'Solange weniger als zehn mitspielen, sehen Angemeldete auf der Seite ‚Fortschritt‘ nur, ' +
+  'wie viele schon mitmachen, ab sechs und ohne Namen.';
+
 export const DSE_SPIELGEFUEHL_OHNE_RANGLISTE =
   'Die Stufe ‚In der Saison-Rangliste mitspielen‘ bieten wir gerade nicht an.';
 

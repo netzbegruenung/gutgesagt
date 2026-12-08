@@ -47,6 +47,7 @@ EINZEL_NAMEN = {
     "detail_netz",
     "detail_netz_gesucht",
     "haeppchen_punkte",
+    "rangliste_fortschritt",
 }
 HEIKEL = {
     "teams_oeffentlich",
@@ -190,6 +191,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "detail_netz_gesucht",
         # Kein Gate durch Jura, Einschalten entscheidet der Maintainer (08.12.2026)
         "haeppchen_punkte",
+        # Jura 08.12.2026: Zahl unter zehn fuer alle Angemeldeten, ab sechs, ohne Namen
+        "rangliste_fortschritt",
     }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == (
         HEIKEL | WARTET_AUF_JURA | WARTET_AUF_KURZPRUEFUNG
