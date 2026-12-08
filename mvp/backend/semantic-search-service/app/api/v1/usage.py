@@ -319,6 +319,11 @@ class GepostetResponse(BaseModel):
     # Nur GET: false ohne Schalter gepostet und fuer Startkonten (statt 404); dann
     # bietet das Frontend "Ja, gepostet" nicht an
     angeboten: bool = True
+    # Nur POST und nur mit Schalter team_stand (sonst None): fuer wie viele eigene Teams
+    # diese Meldung gerade gezaehlt wurde, je Person, Team und Woche einmal (0 auch beim
+    # zweiten Melden der Woche). Ohne Teamnamen; ab 1 sagt das Frontend "zaehlt diese
+    # Woche auch fuer dein Team".
+    teams_gezaehlt: Optional[int] = None
 
 
 class GepostetRequest(BaseModel):
@@ -1378,7 +1383,7 @@ async def gepostet_melden(
         anzahl = await asyncio.to_thread(dienst.melden, current_user)
         # Fuer die Teams der Person (Team-Fortschritt, #784), nur mit Art.-9-
         # Einwilligung (prueft der Dienst selbst noch einmal); Fehler nur im Log.
-        await team_zaehlen_async(current_user, TeamArt.GEPOSTET)
+        teams = await team_zaehlen_async(current_user, TeamArt.GEPOSTET)
     except Exception as e:
         logger.error(
             f"Gepostet von {log_pseudonym(current_user)} nicht gemerkt: {type(e).__name__}",
@@ -1388,7 +1393,11 @@ async def gepostet_melden(
     echo = schalter_wirksam("wirkungs_echo", settings)
     if echo and body is not None and body.content_id:
         await _echo_zaehlen(current_user, body.content_id, laden)
-    return GepostetResponse(personen_diese_woche=anzahl, beitrag_nennen=echo)
+    return GepostetResponse(
+        personen_diese_woche=anzahl,
+        beitrag_nennen=echo,
+        teams_gezaehlt=teams if schalter_wirksam("team_stand", settings) else None,
+    )
 
 
 async def _echo_zaehlen(person: str, content_id: str, laden: BeitragLader) -> None:

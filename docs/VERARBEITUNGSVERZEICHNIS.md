@@ -137,7 +137,9 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Dritter, auch deren politische Zuordnung.
 - **Empfänger:** Beiträge für alle, auch Besucher; der Anzeigename daran nur für Angemeldete;
   Einwürfe nur für Angemeldete; Beitragsseite für Angemeldete; wegen CC0 darf jede Person
-  Beiträge weiterverwenden.
+  Beiträge weiterverwenden. Satz-Feed (Schalter `satz_feed`, gebaut, ausgeschaltet):
+  Besucher:innen (nur Satz), wenn die Autorin ihn freigegeben hat, ohne Namen, Link oder
+  Einwurf (DSFA V33).
 - **Fristen:** LK „Fristen“ (gelöschte Beiträge, Einwürfe) und LK „Zwei Wege, einen Beitrag zu
   löschen“; Beiträge ohne Frist. Bei Kontolöschung werden Beiträge anonymisiert (LK „Ablauf“,
   Schritt 3), Sätze an fremden Einwürfen bekommen einen Platzhalter, eigene Einwürfe werden
@@ -397,7 +399,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   „Aus“). Punkte, Plätze und Abzeichen werden nicht gespeichert, sondern bei jedem Abruf
   berechnet: aus der Nutzung der eigenen Beiträge (`usage_events`), aus Zustimmung anderer,
   eigenen Beiträgen, Einwürfen und Bewertungen fremder Beiträge (Richtung zählt nicht, höchstens
-  3 je Tag (Standardwert der Konfiguration)) und aus Team-Quests (T17). Die Kombination kann politische Haltung und Aktivität
+  3 je Tag (Standardwert der Konfiguration)) und aus Team-Quests (T17), mit Schalter `haeppchen_punkte` auch aus geübten Kontern-Häppchen (`haeppchen_geuebt`: Woche, Art und 15 oder 5 Punkte, der Tipp nie; 400 Tage, bei „Aus“, beim Art.-9-Widerruf und mit dem Konto sofort; daraus lesbar, ob der erste Tipp passte). Die Kombination kann politische Haltung und Aktivität
   erkennen lassen (Art. 9).
 - **Empfänger:** Punkte nur die Person selbst. Rangliste (Name, Platz, Punkte, Abzeichen) nur
   angemeldete Mitspielende der Stufe 3, erst ab 10 Teilnehmenden, kein Abruf ohne Anmeldung.
@@ -441,7 +443,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Einwilligung; mit `team_live` dazu, dass in einer Stunde weniger als 10 Mitglieder aktiv
   waren, und das Beitrittsfenster einer beobachteten Person auf etwa eine Stunde.
 - **Fristen:** LK „Fristen“: `team_wochen` und `team_quests` ohne Personenbezug, unbefristet,
-  gehen mit dem Team (eine Team-Löschung gibt es noch nicht). `team_stunden` mit dem
+  gehen mit dem Team (wenn ein Admin dessen letzten, nie eingelösten Link löscht und es keine Mitglieder hat). `team_stunden` mit dem
   Wochenwechsel, sofort, wenn `team_live` nicht mehr wirkt; die Prüfwerte der Stunden verfallen mit ihrer Freigabe, sonst mit dem Tag. Prüfwerte verfallen mit dem
   Wochenwechsel. „Team verlassen“ und die Kontolöschung lassen die Zähler stehen; das geht, weil
   sie keiner Person zugeordnet sind.
@@ -508,6 +510,28 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 - **TOM:** DSFA-Nachtrag V31. Schalter `wirkungs_echo` und `danke_knopf`, nur zusammen, Standard
   aus. Höchstens ein Danke je Person, Beitrag und Tag; eigene Beiträge und Startkonten zählen
   nicht; Rate-Limit; keine Punkte für Danke.
+
+### T20 Ankünfte je Kampagnenwort (gebaut, ausgeschaltet)
+
+- **Zweck:** sehen, welche Wege zu Gut gesagt führen, etwa welches Sticker-Motiv (`?k=m1`) wie
+  oft geöffnet wird (Sticker-Aktion München, Dezember 2026).
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f (DSE „Messung der Nutzung“, Satz der Jura-Akte
+  08.12.2026, J4). § 25 TDDDG: Restrisiko gegen die Linie des EDPB (Leitlinien 2/2023), vom
+  Maintainer am 08.12.2026 entschieden („Ja“).
+- **Betroffene:** alle, die die App über einen Link oder QR-Code mit einem Kampagnenwort der
+  Positivliste öffnen.
+- **Daten:** je Wort und UTC-Tag eine Zahl (`ankuenfte_je_tag`); keine Kennung, kein Konto,
+  keine Adresse, kein Beitrag. Das Wort nennt nur Motiv, Ort-Typ, Stadtteil oder Welle, nie
+  einen Menschen. Die App nimmt `?k=` nach dem Lesen aus der Adresse, damit es nicht im
+  Rückkehrziel einer Anmeldung zum Server geht. Der Gruß zur Sticker-Aktion (`k_gruss`) und die
+  Begrüßung (`k_begruessung`) zeigen nur an und speichern nichts. Die Kurzadresse der Sticker
+  (gutgesagt.net) leitet nur weiter und speichert nichts (DSE, Jura 08.12.2026).
+- **Empfänger:** Admins (Übersicht, letzte 30 Tage).
+- **Fristen:** LK „Fristen“: zwölf Monate ab dem Tag; Zugriffsprotokoll des vorgelagerten
+  Webservers 14 Tage (T10).
+- **TOM:** Schalter `k_ankuenfte`, Obergrenze Standard aus; Positivliste
+  `SEMANTIC_SEARCH_K_WOERTER`, Jura sieht sie vor dem Einschalten; Drosselung nur im
+  Arbeitsspeicher; der Frontend-nginx schreibt für `POST /api/v1/ankunft` keine Zeile.
 
 ## Offen
 

@@ -19,12 +19,21 @@
         <!-- Ohne Erklaerzeile darueber: Die Beschriftung des Feldes sagt, was hinein gehoert (Startseite 16.11.) -->
         <!-- Statt „Beispiel probieren“: Das Feld tippt Hot Takes vor (Designrunde 17.11.);
              das Startbeispiel zeigt auch der Rundgang -->
-        <app-search class="start-suche" data-rundgang="startsuche" feldId="suche" [autofokus]="autofokus" [beispielAnimation]="true"></app-search>
+        <app-search class="start-suche" data-rundgang="startsuche" feldId="suche" [autofokus]="autofokus" [beispielAnimation]="true"
+                    [ohneBeispiel]="(trichter$ | async) === true"></app-search>
     </div>
 </section>
 
+<!-- Das eigene Team als stille Zeile direkt unter der Suche, ohne Zahl (Rueckkehr-Rundgang
+     07.12.2026, Hebel 3); nur mit Team der laufenden Saison -->
+<app-team-zeile></app-team-zeile>
+
 <!-- Reihenfolge und Vorrang der Karten: docs/ARCHITECTURE.md, „Start page: order and priority
      of the cards“. Pro Besuch hoechstens eine Karte mit neuer Richtung (Review 25.11.). -->
+
+<!-- Gruß zur Sticker-Aktion (Schalter k_gruss): nur mit einem Wort aus SEMANTIC_SEARCH_K_GRUSS_WOERTER,
+     einmal je geöffneter Seite, direkt unter dem Suchfeld, auf das er zeigt -->
+<app-k-gruss></app-k-gruss>
 
 <!-- Willkommen beim ersten Besuch unter dem Suchfeld statt darueber: Mobil stand das
      Suchfeld sonst erst weit unten (Nutzerfuehrung 13.11.) -->

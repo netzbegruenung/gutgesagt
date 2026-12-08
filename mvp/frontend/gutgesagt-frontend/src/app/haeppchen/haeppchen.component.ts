@@ -1,6 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { reihenfolge } from './haeppchen-reihe';
 import { SpickzettelComponent } from './spickzettel.component';
+import { HaeppchenBelohnung } from './haeppchen-belohnung';
+import { TeamPilleComponent } from '../shared/teams/team-pille.component';
+import { wocheVorBeitritt } from '../shared/team-texte';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -23,17 +26,21 @@ import { Subject, Subscription } from 'rxjs';
 import { ROUTES } from '../shared/constants/app.constants';
 import { LadeWiederholung } from '../shared/lade-wiederholung';
 import {
+  AuffrischenFrage,
   Buchstabe,
   Haeppchen,
   HaeppchenArt,
   HaeppchenService,
   HaeppchenWoche,
 } from '../services/haeppchen.service';
-import { HaeppchenGeraet, einstiegsArt, naechsteArt } from './haeppchen-geraet';
+import { HaeppchenGeraet, einstiegsArt, naechsteArt, vorwoche } from './haeppchen-geraet';
 import * as T from './haeppchen-texte';
 
-/** Die Bildschirme: wählen, verstehen, merken (Bild 1), danach „Noch eins?“ (Bild 2). */
-export type Bildschirm = 'waehlen' | 'verstehen' | 'merken' | 'weiter';
+/**
+ * Die Bildschirme: davor auf Wunsch auffrischen (eine Frage aus der Vorwoche), dann wählen,
+ * verstehen, merken (Bild 1), danach „Noch eins?“ (Bild 2).
+ */
+export type Bildschirm = 'auffrischen' | 'waehlen' | 'verstehen' | 'merken' | 'weiter';
 
 /**
  * Kontern-Häppchen der Woche (Schalter „haeppchen“, Glossar „Kontern-Häppchen“, Klickdummy
@@ -41,13 +48,21 @@ export type Bildschirm = 'waehlen' | 'verstehen' | 'merken' | 'weiter';
  * (welche wirkt, Regel mit „Warum wirkt das?“), merken (die Regel kommt in den Spickzettel),
  * dann „Noch eins?“. Der Tipp wird nur hier ausgewertet und geht an keinen Server; der
  * Spickzettel, die geübten Arten und der Stand nach „Später“ bleiben im Browser
- * (HaeppchenGeraet). Keine Punkte, keine Serie, kein Countdown, keine Erinnerung.
+ * (HaeppchenGeraet). Mit Schalter haeppchen_punkte meldet das Ende Woche, Art und ob der
+ * erste Tipp passte (HaeppchenBelohnung); keine Serie, kein Countdown, keine Erinnerung.
+ *
+ * Daneben getippt gibt es erst eine Hilfe ohne Urteil und einen zweiten Versuch; „Knapp
+ * daneben“ kommt erst danach (UX-Recherche Nr. 6). Als erster Treffer (``richtig``) zählt nur
+ * der erste Tipp. Über den Antworten steht die Masche der Aussage (Nr. 2). Wer in der Vorwoche
+ * auf diesem Gerät geübt hat, beginnt die Woche mit einer Frage zur Masche von damals, ohne
+ * Punkte und überspringbar (Nr. 4); das kommt nur aus dem Browser-Stand und den Häppchen.
  */
 @Component({
   selector: 'app-haeppchen',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatProgressSpinnerModule, SpickzettelComponent],
+  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatProgressSpinnerModule, SpickzettelComponent, TeamPilleComponent],
+  providers: [HaeppchenBelohnung],
   templateUrl: './haeppchen.component.html',
   styleUrls: ['./haeppchen.component.css'],
 })
@@ -71,6 +86,11 @@ export class HaeppchenComponent implements OnInit {
   readonly bildschirm = signal<Bildschirm>('waehlen');
   /** Der Tipp; null nach „Überspringen“. Nur hier, nie an den Server. */
   readonly tipp = signal<Buchstabe | null>(null);
+  /** Der erste Tipp; daneben: Hilfe und zweiter Versuch. Nur hier, nie an den Server. */
+  readonly ersterTipp = signal<Buchstabe | null>(null);
+  /** Auffrischen: die Frage aus der Vorwoche und die gewählte Masche (null: noch offen) */
+  readonly auffrischen = signal<AuffrischenFrage | null>(null);
+  readonly auffrischenWahl = signal<string | null>(null);
   /** Merkkarte: neu im Spickzettel, und N von M */
   readonly spickNeu = signal(true);
   readonly spickN = signal(0);
@@ -81,7 +101,27 @@ export class HaeppchenComponent implements OnInit {
   });
   readonly texte = computed(() => T.ART_TEXTE[this.art() ?? 'antworten']);
   readonly beste = computed(() => this.haeppchen()?.inhalt.beste ?? 'b');
-  readonly richtig = computed(() => this.tipp() !== null && this.tipp() === this.beste());
+  /** Erster Treffer: nur der erste Tipp zählt (Punkte in Teil 2). */
+  readonly richtig = computed(() => this.tipp() !== null && this.ersterTipp() === this.beste());
+  /** Daneben im ersten Versuch, zweiter Versuch offen: die Hilfe steht über den Antworten */
+  readonly zweiterVersuch = computed(
+    () => this.bildschirm() === 'waehlen' && this.ersterTipp() !== null && this.ersterTipp() !== this.beste(),
+  );
+  readonly hilfe = computed(() => this.haeppchen()?.inhalt.hilfe || this.texte().hilfe);
+  readonly maschenMotiv = computed(() => this.haeppchen()?.inhalt.masche_motiv || T.MASCHE_MOTIV);
+  /** Die zwei Masken-Chips beim Auffrischen, fest je Woche gemischt */
+  readonly auffrischenChips = computed(() => {
+    const f = this.auffrischen();
+    if (!f) {
+      return [];
+    }
+    const chips = [
+      { masche: f.masche, motiv: f.masche_motiv || T.MASCHE_MOTIV, richtig: true },
+      { masche: f.andere_masche, motiv: f.andere_motiv || T.MASCHE_MOTIV, richtig: false },
+    ];
+    const r = reihenfolge(this.woche()?.woche ?? '', f.art);
+    return r.indexOf('a') < r.indexOf('b') ? chips : chips.reverse();
+  });
   readonly daneben = computed(() => this.tipp() !== null && this.tipp() !== this.beste());
   /** Anzeige-Reihe der Antworten, fest je Woche und Art gemischt (haeppchen-reihe.ts). */
   readonly reihe = computed(() => reihenfolge(this.woche()?.woche ?? '', this.art() ?? 'antworten'));
@@ -90,7 +130,10 @@ export class HaeppchenComponent implements OnInit {
     if (this.tipp() === null) {
       return { em: '💡', text: this.texte().beste(b) };
     }
-    return this.richtig() ? { em: '✅', text: this.texte().genau(b) } : { em: '🤔', text: this.texte().daneben(b) };
+    // Auch im zweiten Versuch „Genau“; „Knapp daneben“ erst nach zwei Tipps daneben
+    return this.tipp() === this.beste()
+      ? { em: '✅', text: this.texte().genau(b) }
+      : { em: '🤔', text: this.texte().daneben(b) };
   });
   readonly besteAntwort = computed(() => {
     const h = this.haeppchen();
@@ -98,7 +141,7 @@ export class HaeppchenComponent implements OnInit {
   });
   readonly warumAbsaetze = computed(() => (this.haeppchen()?.inhalt.warum ?? '').split(/\n\s*\n/));
   /** 1 bis 3: wie weit die Leiste gefüllt ist */
-  readonly schrittNr = computed(() => ({ waehlen: 1, verstehen: 2, merken: 3, weiter: 3 })[this.bildschirm()]);
+  readonly schrittNr = computed(() => ({ auffrischen: 0, waehlen: 1, verstehen: 2, merken: 3, weiter: 3 })[this.bildschirm()]);
   readonly regelnGesamt = computed(() => Math.max(this.woche()?.regeln_gesamt ?? 0, this.spickN()));
   /** „Noch eins?“: nächste Art dieser Woche, die noch nicht geübt ist */
   readonly nochEins = signal<HaeppchenArt | null>(null);
@@ -106,11 +149,16 @@ export class HaeppchenComponent implements OnInit {
    * Bild 2 („Wie geht's weiter?“) nur, wenn es dort mehr gibt als „Noch eins?“ (Team,
    * Meilenstein: Schalter haeppchen_punkte); sonst steht „Noch eins?“ unter der Merke-Karte.
    */
-  readonly zweiterBildschirm = signal(false);
+  readonly zweiterBildschirm = computed(
+    () => this.belohnung.laedt() || !!this.belohnung.team() || this.belohnung.sammelt(),
+  );
+  /** Punkte, Team, Meilenstein, Mini-Rangliste (Schalter haeppchen_punkte, #931, #936) */
+  readonly belohnung = inject(HaeppchenBelohnung);
   /** „X Häppchen geübt“, nur aus dem Browser (8 Wochen). */
   readonly geuebt = signal(0);
 
   private readonly kopf = viewChild<ElementRef<HTMLElement>>('kopf');
+  private readonly hilfeBox = viewChild<ElementRef<HTMLElement>>('hilfeBox');
   private readonly ende$ = new Subject<void>();
   private readonly wiederholung = new LadeWiederholung(this.ende$);
   private anfrage: Subscription | null = null;
@@ -160,14 +208,55 @@ export class HaeppchenComponent implements OnInit {
     this.art.set(art);
     if (spaeter && spaeter.art === art) {
       this.tipp.set(spaeter.tipp);
+      this.ersterTipp.set(spaeter.erster ?? spaeter.tipp);
       this.bildschirm.set(spaeter.schritt);
     } else {
       this.tipp.set(null);
-      this.bildschirm.set('waehlen');
+      this.ersterTipp.set(null);
+      // Auch mit Art aus der Adresse: der Einstieg der Startseite setzt sie immer
+      const frage = spaeter ? null : this.auffrischenFrage(woche);
+      this.auffrischen.set(frage);
+      this.auffrischenWahl.set(null);
+      this.bildschirm.set(frage ? 'auffrischen' : 'waehlen');
     }
   }
 
+  /**
+   * Auffrischen nur zu Beginn der Woche (noch nichts geübt, kein „Später“) und nur zu einer
+   * Art, die dieses Gerät in der Vorwoche geübt hat; sonst entfällt der Schritt.
+   */
+  private auffrischenFrage(woche: HaeppchenWoche): AuffrischenFrage | null {
+    if (this.geraet.erledigt(woche.woche).length > 0) {
+      return null;
+    }
+    const geuebt = this.geraet.erledigt(vorwoche(woche.woche));
+    return (woche.auffrischen ?? []).find((f) => geuebt.includes(f.art)) ?? null;
+  }
+
+  /** Auffrischen: sofort auflösen, ohne Punkte und ohne Server. */
+  maskeWaehlen(masche: string): void {
+    this.auffrischenWahl.set(masche);
+    this.fokusAufKopf();
+  }
+
+  /** Auffrischen beendet oder übersprungen: weiter zum Häppchen dieser Woche. */
+  auffrischenFertig(): void {
+    this.auffrischen.set(null);
+    this.zeigen('waehlen');
+  }
+
+  /**
+   * Erster Tipp daneben: noch keine Auflösung, sondern die Hilfe und ein zweiter Versuch.
+   * Sonst (Treffer oder zweiter Versuch) weiter zum Verstehen.
+   */
   tippen(b: Buchstabe): void {
+    if (this.ersterTipp() === null) {
+      this.ersterTipp.set(b);
+      if (b !== this.beste()) {
+        afterNextRender(() => this.hilfeBox()?.nativeElement.focus(), { injector: this.injector });
+        return;
+      }
+    }
     this.tipp.set(b);
     this.zeigen('verstehen');
   }
@@ -190,6 +279,8 @@ export class HaeppchenComponent implements OnInit {
     if (!this.geraet.erledigt(woche.woche).includes(h.art)) {
       this.service.gezaehlt(woche.woche, h.art).subscribe();
     }
+    // Punkte und Team: der Server zählt je Woche und Art einmal; nur ob der erste Tipp passte
+    this.belohnung.melden(woche.woche, h.art, this.richtig());
     this.geraet.geschafft(woche.woche, h.art);
     this.geuebt.set(this.geraet.geuebt());
     this.nochEins.set(naechsteArt(woche.haeppchen.map((x) => x.art), this.geraet.erledigt(woche.woche), h.art));
@@ -204,6 +295,7 @@ export class HaeppchenComponent implements OnInit {
   nochEinsUeben(art: HaeppchenArt): void {
     this.art.set(art);
     this.tipp.set(null);
+    this.ersterTipp.set(null);
     this.router.navigate([], { relativeTo: this.route, queryParams: { art }, replaceUrl: true });
     this.zeigen('waehlen');
   }
@@ -214,10 +306,22 @@ export class HaeppchenComponent implements OnInit {
     const art = this.art();
     const schritt = this.bildschirm();
     if (woche && art && (schritt === 'waehlen' || schritt === 'verstehen')) {
-      this.geraet.spaeterMerken({ woche: woche.woche, art, schritt, tipp: schritt === 'waehlen' ? null : this.tipp() });
+      // Der erste Tipp daneben bleibt gemerkt: kein neuer erster Versuch, kein erster Treffer
+      const erster = this.ersterTipp() !== null && this.ersterTipp() !== this.beste() ? this.ersterTipp() : null;
+      this.geraet.spaeterMerken({ woche: woche.woche, art, schritt, tipp: schritt === 'waehlen' ? null : this.tipp(), erster });
       this.snackBar.open(T.SPAETER_GEMERKT, 'OK', { duration: 6000 });
     }
     this.router.navigateByUrl(ROUTES.HOME);
+  }
+
+  /** Die gezeigte Vorwoche gilt nur, wenn die Person vor ihrem Ende beigetreten ist (wie „Meine Teams“). */
+  vorigeGilt(t: { eingetreten_am: string; wirkung?: { woche: string } | null }): boolean {
+    return !!t.wirkung && !wocheVorBeitritt(t.wirkung.woche, t.eingetreten_am);
+  }
+
+  /** Füllung des Meilenstein-Balkens in Prozent */
+  balken(s: { haeppchen_gesamt: number; meilenstein_schwelle: number }): number {
+    return Math.min(100, Math.round((100 * s.haeppchen_gesamt) / Math.max(1, s.meilenstein_schwelle)));
   }
 
   /** Der angezeigte Buchstabe (A bis C) nach der Stelle in der Reihe. */
@@ -235,7 +339,11 @@ export class HaeppchenComponent implements OnInit {
 
   private zeigen(b: Bildschirm): void {
     this.bildschirm.set(b);
-    // Neuer Bildschirm: Fokus auf die Überschrift, damit Tastatur und Screenreader folgen
+    this.fokusAufKopf();
+  }
+
+  /** Neuer Bildschirm: Fokus auf die Überschrift, damit Tastatur und Screenreader folgen */
+  private fokusAufKopf(): void {
     afterNextRender(
       () => {
         window.scrollTo?.(0, 0);

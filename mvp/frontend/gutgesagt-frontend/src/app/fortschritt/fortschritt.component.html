@@ -1,6 +1,9 @@
 <div class="component-box fortschritt" data-rundgang="fortschritt">
     <!-- Spielgefuehl aus oder offen: die Wahl oben; ohne Schalter spielgefuehl_buehne leer -->
-    <app-spielgefuehl *ngIf="wahlZeigen" modus="frage"></app-spielgefuehl>
+    <app-spielgefuehl *ngIf="wahlZeigen" modus="frage" id="spielgefuehl-wahl"></app-spielgefuehl>
+    <!-- Spielgefuehl „Aus“: darunter, wie viele schon in der Rangliste mitspielen, und die Einladung
+         zur Wahl oben (Schalter rangliste_fortschritt; ohne ihn zeigt die Karte nichts) -->
+    <app-rangliste *ngIf="einladungUnterWahl" [wahlPfad]="fortschrittPfad" wahlAnker="spielgefuehl-wahl"></app-rangliste>
 
     <p *ngIf="nichtsEingeschaltet" class="fortschritt-aus" data-testid="fortschritt-aus">
         Punkte, Meilensteine und Rangliste sind gerade nicht eingeschaltet.
@@ -10,7 +13,7 @@
          die Wahl liegt bei Spielgefuehl an in den Datenschutz-Einstellungen -->
     <div *ngIf="reiterAn && { zahl: punkte$ | async } as punkte" class="fortschritt-kopf" data-rundgang="punkte">
         <p *ngIf="punkte.zahl !== null" class="fortschritt-punkte" data-testid="fortschritt-punkte">
-            Deine Punkte: <strong>{{ punkte.zahl }}</strong>
+            Deine Punkte insgesamt: <strong>{{ punkte.zahl }}</strong>
         </p>
         <p *ngIf="!wahlOben && stand" class="spielgefuehl-aendern">
             <a [routerLink]="einstellungenPfad" [fragment]="spielgefuehlAnker" data-testid="spielgefuehl-aendern" data-rundgang="spielgefuehl">Spielgefühl ändern</a>
@@ -20,7 +23,7 @@
     <ng-container *ngIf="tabs.length">
         <!-- Tab-Muster nach WAI-ARIA: ein Tab-Stopp, Pfeiltasten wechseln den Tab. Nur ein Bereich
              (Spielgefuehl nicht wirksam, nur Teams): ohne Leiste -->
-        <div *ngIf="mitReiterleiste" class="tabs" role="tablist" aria-label="Fortschritt" (keydown)="tabTaste($event)">
+        <div *ngIf="mitReiterleiste" #reiterleiste class="tabs" role="tablist" aria-label="Fortschritt" (keydown)="tabTaste($event)">
             <button *ngFor="let eintrag of tabs" type="button" role="tab" class="tab"
                     [id]="'fortschritt-tab-' + eintrag.wert"
                     [attr.data-rundgang]="eintrag.wert === 'rangliste' ? 'tab-rangliste' : eintrag.wert === 'teams' ? 'tab-teams' : 'tab-meilensteine'"
@@ -43,12 +46,13 @@
                  hinter einem anderen Reiter nicht nach (#352) -->
             <app-punkte *ngIf="offen('rangliste')"></app-punkte>
             <!-- Bei „Nur fuer mich“ keine Rangliste: nur der Weg dorthin, ohne eigene Frage -->
-            <p *ngIf="ohneRangliste" class="rangliste-hinweis" data-testid="rangliste-hinweis">
+            <p *ngIf="ohneRangliste && !ranglisteLaedtEin" class="rangliste-hinweis" data-testid="rangliste-hinweis">
                 In der Rangliste stehst du, wenn du beim Spielgefühl „In der Saison-Rangliste mitspielen“ wählst.
                 <a [routerLink]="einstellungenPfad" [fragment]="spielgefuehlAnker">Spielgefühl ändern</a>
             </p>
-            <!-- Rangliste der Saison mit eigener Einwilligung (#793) -->
-            <app-rangliste *ngIf="!ohneRangliste && offen('rangliste')"></app-rangliste>
+            <!-- Rangliste der Saison mit eigener Einwilligung (#793); bei „Nur für mich“ nur ihre
+                 Einladung (Schalter rangliste_fortschritt), die dann den Hinweis darüber ersetzt -->
+            <app-rangliste *ngIf="offen('rangliste')" (einladungSichtbar)="einladungGemeldet($event)"></app-rangliste>
         </div>
         <div *ngIf="da('teams')" id="fortschritt-bereich-teams"
              [attr.role]="mitReiterleiste ? 'tabpanel' : null"

@@ -30,6 +30,7 @@ from infrastructure.database.models import (
     AusformuliertIn,
     Einwurf,
     LoeschauftragZeile,
+    StartseiteSperre,
     Satz,
     Sperre,
     User,
@@ -268,7 +269,13 @@ class LoeschauftragRepository:
             for satz in saetze:
                 ersatz = _platzhalter()
                 session.execute(
-                    update(Satz).where(Satz.id == satz.id).values(user_id=ersatz)
+                    update(Satz).where(Satz.id == satz.id)
+                    # Satz-Feed: eine Freigabe fuer die Startseite endet mit dem Widerruf
+                    .values(
+                        user_id=ersatz,
+                        startseite_freigabe_am=None,
+                        startseite_wortlaut=None,
+                    )
                 )
                 session.add(User(user_id=ersatz, anzeigename=EHEMALIGE_PERSON_NAME))
                 session.execute(
@@ -301,6 +308,10 @@ class LoeschauftragRepository:
                 delete(Art9OhneEinwilligungZeile).where(
                     Art9OhneEinwilligungZeile.user_id == uid
                 )
+            )
+            # Satz-Feed: Sperren der Moderation an Saetzen der Person
+            session.execute(
+                delete(StartseiteSperre).where(StartseiteSperre.user_id == uid)
             )
             session.execute(
                 update(LoeschauftragZeile)

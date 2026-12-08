@@ -211,6 +211,11 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
    * Kopieren; ohne "Von: Du" (es sind alles die eigenen) und ohne die Werte der Suche.
    */
   @Input() eigenesAlbum = false;
+  /**
+   * Das Wort am Kopier-Knopf statt "Kopieren", etwa "Antwort verwenden" auf der
+   * Aussageseite; null: wie sonst.
+   */
+  @Input() kopierWort: string | null = null;
 
   /** Primaerknopf oder Menueeintrag auf einer Einwurf-Karte. */
   @Output() aktion = new EventEmitter<EinwurfAktion>();
@@ -815,6 +820,9 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
   }
 
   get kopierBeschriftung(): string {
+    if (this.kopierWort) {
+      return this.kopierWort;
+    }
     return this.daten.typ === 'image' ? 'Bildunterschrift kopieren' : 'Kopieren';
   }
 

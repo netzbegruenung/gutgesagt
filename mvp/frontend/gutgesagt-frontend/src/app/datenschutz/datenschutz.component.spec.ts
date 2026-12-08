@@ -1328,6 +1328,30 @@ describe('DatenschutzComponent: Suchen ohne Treffer, Anzahl auf der Ergebnisseit
     expect(text).not.toContain('schon n Personen gesucht');
   });
 
+  it('nennt die Seite der Aussage nur mit dem Schalter detail_netz_gesucht (Jura 08.12.)', () => {
+    function mit(schalter: string[]): string {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [DatenschutzComponent],
+        providers: [
+          provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+          { provide: FunktionenService, useValue: { an: (name: string) => signal(schalter.includes(name)) } },
+        ],
+      });
+      const fixture = TestBed.createComponent(DatenschutzComponent);
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
+    }
+
+    const an = mit(['null_treffer_anzahl', 'detail_netz_gesucht']);
+    expect(an).toContain('auf der Seite ohne Treffer und auf der Seite der Aussage');
+    expect(an).toContain('„rund n-mal ohne Antwort gesucht“');
+
+    const aus = mit(['null_treffer_anzahl']);
+    expect(aus).toContain('sobald es mindestens dreimal war. Die Zahl');
+    expect(aus).not.toContain('auf der Seite der Aussage');
+  });
+
   it('steht auch, wenn der Dienst null_treffer_anzahl als aus meldet (Not-Aus)', () => {
     const text = abschnittIn(seiteMit(false), 'Suchen ohne Treffer');
 
@@ -1422,6 +1446,17 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   const KAMPAGNENWORT =
     'Öffnest du Gut gesagt über einen Link oder QR-Code mit einem Kampagnenwort, etwa von einem Sticker, ' +
     'begrüßen wir dich passend dazu; das geschieht nur in deinem Browser.';
+  // Wörtlich aus der Jura-Akte 08.12.2026, J4 (Entscheidung Maintainer 08.12.: zählen)
+  const ANKUENFTE =
+    'Steht das Kampagnenwort auf unserer Liste, zählen wir außerdem einmal je geöffneter Seite eins zur Zahl ' +
+    'dieses Worts an diesem Tag, ohne Kennung, ohne Adresse und ohne Bezug zu dir oder dazu, was du danach tust. ' +
+    'So sehen wir, welche Wege zu Gut gesagt führen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen wir nach ' +
+    'zwölf Monaten.';
+  // Wörtlich von Jura 08.12.2026 (Kurzadresse der Sticker-QRs), erste Fassung
+  const KURZADRESSE =
+    'QR-Codes auf unseren Stickern führen über die Kurzadresse gutgesagt.net, die nur auf diese Seite ' +
+    'weiterleitet. Dabei verarbeitet der Server dieser Adresse kurz deine IP-Adresse und deinen Browsertyp, ' +
+    'um die Weiterleitung auszuliefern; gespeichert wird dort nichts.';
   const BESTANDSZAHL =
     'Wie viele Antworten es gibt und wie viele in den letzten sieben Tagen dazukamen, berechnen wir beim ' +
     'Aufruf aus den öffentlichen Beiträgen; dafür speichern wir nichts.';
@@ -1529,6 +1564,37 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(normalisiert(seiteMit().textContent)).not.toContain('Themen-Runde');
   });
 
+  // Satz-Feed: Wortlaut der Jura-Akte vom 08.12.2026, nur mit satz_feed
+  it('satz_feed an: Sätze ohne Namen unter „Einwürfe in den Fangkorb“ und Halbsatz unter „Startseite“', () => {
+    const seite = seiteMit('satz_feed');
+    const fangkorb = normalisiert(abschnittIn(seite, 'Einwürfe in den Fangkorb'));
+    expect(fangkorb).toContain('‚Ja, ohne Namen auf die Startseite‘ gewählt hat');
+    expect(fangkorb).toContain('Die Startseite zeigt einen Satz nach jeder Freigabe höchstens sieben Tage.');
+    // Dritte: zwei Sätze, der Widerspruch getrennt als eigener Absatz (Art. 21 Abs. 4 DSGVO)
+    const dritte = normalisiert(seite.querySelector('[data-testid="dse-satz-feed-dritte"]')!.textContent);
+    expect(dritte).toBe(
+      'Greift ein Satz die öffentliche Aussage eines anderen Menschen auf, zeigen wir weder seinen Namen noch einen Link; ' +
+        'Sätze, die ihn erkennbar machen oder seine Worte wörtlich wiedergeben, nehmen wir vor dem Erscheinen heraus. ' +
+        'Grundlage ist unser berechtigtes Interesse, auf öffentliche Aussagen zu antworten (Art. 6 Abs. 1 lit. f DSGVO), ' +
+        'und bei politischen Aussagen, dass sie selbst öffentlich gemacht wurden (Art. 9 Abs. 2 lit. e DSGVO).',
+    );
+    const widerspruch = seite.querySelector('[data-testid="dse-satz-feed-widerspruch"]')!;
+    expect(widerspruch.tagName).toBe('P');
+    expect(normalisiert(widerspruch.textContent)).toMatch(
+      /^Du kannst dieser Verarbeitung jederzeit widersprechen \(Art\. 21 DSGVO\): Schreib an \S+@\S+, dann nehmen wir den Satz herunter\.$/,
+    );
+    expect(fangkorb).toContain('Artikel 9 Absatz 2 Buchstabe a DSGVO');
+    expect(fangkorb).not.toContain('die Startseite zeigt nur grobe Wochenzahlen');
+    expect(normalisiert(seite.textContent)).toContain('und einzelne Sätze (siehe „Einwürfe in den Fangkorb“)');
+  });
+
+  it('ohne satz_feed: Text wie bisher, kein Satz-Feed', () => {
+    const text = normalisiert(seiteMit().textContent);
+    expect(text).toContain('die Startseite zeigt nur grobe Wochenzahlen');
+    expect(text).not.toContain('Ja, ohne Namen auf die Startseite');
+    expect(text).not.toContain('Art. 21 DSGVO): Schreib an');
+  });
+
   // Team-Fortschritt quasi-live: Wortlaute der Jura-Akte vom 28.11.2026, nur mit team_live
   const TEAM_LIVE =
     'Diese Summe sehen nur Mitglieder des Teams, erst wenn mindestens fünf Mitglieder eingewilligt haben, ' +
@@ -1613,6 +1679,19 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
 
   it('ohne Paket Spielgefühl: im Abschnitt „Punkte“ der alte Satz', () => {
     expect(abschnittIn(seiteMit(), 'Punkte')).toContain('Deinen Punktestand siehst nur du. Wir speichern ihn nicht,');
+  });
+
+  // Fortschritt bis zur Rangliste (Schalter rangliste_fortschritt), Wortlaut Jura 08.12.2026, auf sechs angepasst
+  const RANGLISTE_FORTSCHRITT =
+    'Solange weniger als zehn mitspielen, sehen Angemeldete auf der Seite ‚Fortschritt‘ nur, wie viele schon mitmachen, ab sechs und ohne Namen.';
+
+  it('rangliste_fortschritt: der Satz von Jura an der Stufe Rangliste, nur mit dem Schalter', () => {
+    const mit = seiteMit('spielgefuehl_buehne', 'rangliste_fortschritt');
+    expect(normalisiert(mit.querySelector('[data-testid="dse-spielgefuehl-stufe-rangliste"]')!.textContent)).toContain(RANGLISTE_FORTSCHRITT);
+    TestBed.resetTestingModule();
+
+    const ohne = seiteMit('spielgefuehl_buehne');
+    expect(normalisiert(ohne.textContent)).not.toContain('wie viele schon mitmachen');
   });
 
   // Im alten Modell stand mit dem Schalter rangliste ohne spielgefuehl_buehne ein eigener Absatz
@@ -1723,7 +1802,28 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   });
 
   it('k_begruessung: nur der Begrüßungssatz unter „Messung der Nutzung“', () => {
-    expect(abschnittIn(seiteMit('k_begruessung'), 'Messung der Nutzung')).toContain(KAMPAGNENWORT);
+    const text = abschnittIn(seiteMit('k_begruessung'), 'Messung der Nutzung');
+    expect(text).toContain(KAMPAGNENWORT);
+    expect(text).not.toContain(ANKUENFTE.slice(0, 40));
+  });
+
+  it('k_gruss: derselbe Begrüßungssatz', () => {
+    expect(abschnittIn(seiteMit('k_gruss'), 'Messung der Nutzung')).toContain(KAMPAGNENWORT);
+  });
+
+  it('k_ankuenfte: der Satz der Jura-Akte 08.12. wörtlich, nach dem Begrüßungssatz, dann die Kurzadresse', () => {
+    const text = abschnittIn(seiteMit('k_gruss', 'k_ankuenfte'), 'Messung der Nutzung');
+    expect(text).toContain(`${KAMPAGNENWORT} ${ANKUENFTE} ${KURZADRESSE}`);
+  });
+
+  it('k_ankuenfte aus: kein Satz zum Zählen und keiner zur Kurzadresse, auch mit Begrüßung', () => {
+    const ganz = normalisiert(seiteMit('k_begruessung', 'k_gruss').textContent);
+    expect(ganz).not.toContain(ANKUENFTE.slice(0, 40));
+    expect(ganz).not.toContain(KURZADRESSE.slice(0, 40));
+  });
+
+  it('Protokolldateien nennen die aufgerufene Adresse (Jura-Akte 08.12., Bedingung c)', () => {
+    expect(abschnittIn(seiteMit(), 'Zugriffe auf den vorgelagerten Webserver')).toContain('die aufgerufene Adresse');
   });
 
   it('bestandszahl_zuwachs: eigener Unterabschnitt „Startseite“ ohne Schalter', () => {
@@ -2217,11 +2317,38 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     const absatz = seiteMit(true).querySelector('[data-testid="dse-haeppchen-geraet"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
     expect(absatz).toContain('„gutgesagt-haeppchen“');
     expect(absatz).toContain('acht Wochen');
+    // Jura 08.12.2026 (#945): „Später“ merkt auch den ersten Tipp
+    expect(absatz).toContain('wenn du „Später“ wählst, an welcher Stelle du warst und was du schon getippt hast.');
     expect(absatz).toContain('geht nicht an uns und zählt nicht für Punkte, Rangliste oder Team');
     expect(absatz).toContain('den ganzen Eintrag löschen wir beim Abmelden');
   });
 
   it('aus: kein Absatz', () => {
     expect(seiteMit(false).querySelector('[data-testid="dse-haeppchen-geraet"]')).toBeNull();
+    TestBed.resetTestingModule();
+    const ohnePunkte = seiteMit(true);
+    expect(ohnePunkte.querySelector('[data-testid="dse-haeppchen-punkte"]')).toBeNull();
+    expect(ohnePunkte.querySelector('[data-testid="dse-team-haeppchen"]')).toBeNull();
+  });
+
+  it('Punkte (Schalter haeppchen_punkte): Woche, Art, Punkte, 400 Tage, Tipp nicht, Rückschluss genannt', () => {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(name === 'haeppchen' || name === 'haeppchen_punkte') } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    const absatz = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-haeppchen-punkte"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(absatz).toContain('die Woche, die Art und die Punkte');
+    expect(absatz).toContain('Deinen Tipp speichern wir nicht; an den Punkten lässt sich aber ablesen, ob er passte.');
+    expect(absatz).toContain('400 Tagen');
+    expect(absatz).toContain('erst ab 5 Mitgliedern');
+    // Verweis im Abschnitt „Teams“ (Jura SOLL 08.12.2026)
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-team-haeppchen"]')?.textContent?.trim()).toBe(
+      'Geübte Kontern-Häppchen zählen in einer eigenen Wochenzahl deines Teams mit (siehe ‚Kontern-Häppchen‘).',
+    );
   });
 });

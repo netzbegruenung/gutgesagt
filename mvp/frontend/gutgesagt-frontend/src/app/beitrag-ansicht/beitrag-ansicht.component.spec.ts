@@ -10,6 +10,7 @@ import { BeitragAnsicht, ContentService } from '../services/content.service';
 import { LoggingService } from '../services/logging.service';
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { BeitragskarteStubComponent } from '../beitragskarte/beitragskarte.stub';
+import { NachbarnService, NetzNachbar } from '../netz/netz';
 
 describe('BeitragAnsichtComponent', () => {
   let fixture: ComponentFixture<BeitragAnsichtComponent>;
@@ -28,7 +29,13 @@ describe('BeitragAnsichtComponent', () => {
     } as BeitragAnsicht;
   }
 
-  async function oeffnen(antwort: Observable<BeitragAnsicht>, id = 'b-1'): Promise<void> {
+  async function oeffnen(
+    antwort: Observable<BeitragAnsicht>,
+    id = 'b-1',
+    nachbarn: NetzNachbar[] | null = null,
+  ): Promise<void> {
+    const nachbarnService = jasmine.createSpyObj('NachbarnService', ['beitrag']);
+    nachbarnService.beitrag.and.returnValue(of(nachbarn));
     contentService = jasmine.createSpyObj('ContentService', ['beitragLaden']);
     contentService.beitragLaden.and.returnValue(antwort);
     params = new BehaviorSubject(convertToParamMap({ id }));
@@ -42,6 +49,7 @@ describe('BeitragAnsichtComponent', () => {
         provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { paramMap: params.asObservable() } },
         { provide: ContentService, useValue: contentService },
+        { provide: NachbarnService, useValue: nachbarnService },
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['warn', 'error']) },
       ],
     })
@@ -106,6 +114,44 @@ describe('BeitragAnsichtComponent', () => {
     });
   });
 
+  describe('Netz (Schalter detail_netz)', () => {
+    it('zeigt ohne Nachbarn (Schalter aus) weder Netz noch Merkmale', async () => {
+      await oeffnen(of(beitrag()), 'b-1', null);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('app-netz')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-merkmale')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.zweispaltig')).toBeNull();
+    });
+
+    it('zeigt mit Nachbarn das Netz und die Merkmale des Beitrags', async () => {
+      await oeffnen(of(beitrag()), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('app-netz')).not.toBeNull();
+      // Am Desktop zweispaltig; die Merkmale stehen im DOM nach der Karte (Lesereihenfolge)
+      const seite = fixture.nativeElement.querySelector('.beitrag-ansicht.zweispaltig') as HTMLElement;
+      expect(seite).not.toBeNull();
+      const reihe = Array.from(seite.querySelectorAll('app-beitragskarte, app-merkmale, app-netz')).map((e) =>
+        e.tagName.toLowerCase(),
+      );
+      expect(reihe).toEqual(['app-beitragskarte', 'app-merkmale', 'app-netz']);
+      expect(seite.querySelector('.links app-beitragskarte')).not.toBeNull();
+      expect(seite.querySelector('.rechts app-merkmale')).not.toBeNull();
+      expect(seite.querySelector(':scope > app-netz')).not.toBeNull();
+      expect(text()).toContain('Kommentar');
+      expect(text()).toContain('Die Aussage');
+    });
+
+    it('zeigt "aus dem Fangkorb", sobald die Kette es meldet, ohne Namen', async () => {
+      await oeffnen(of(beitrag()), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
+      fixture.componentInstance.fangkorbGemeldet(true);
+      fixture.detectChanges();
+
+      expect(text()).toContain('aus dem Fangkorb');
+    });
+  });
+
   describe('Nicht da', () => {
     it('sagt bei 404, dass es den Beitrag nicht gibt, und zeigt keine Karte', async () => {
       await oeffnen(fehler(404));
@@ -164,9 +210,10 @@ describe('BeitragAnsichtComponent', () => {
     it('stellt die Aussage ueber die Karte, die weiteren Antworten darunter (BDK-Rueckmeldungen)', async () => {
       const aussage = { id: 'a-1', text: 'Wärmepumpen funktionieren nur im Neubau!' };
       await oeffnen(of(beitrag({ aussage, weitere_antworten: [{ id: 'b-2', content_type: 'commentary', titel: 'Altbau geht' }] })));
-      const reihenfolge = Array.from(fixture.nativeElement.querySelector('.beitrag-ansicht').children as HTMLCollection)
-        .map((e) => e.tagName.toLowerCase())
-        .filter((name) => name.startsWith('app-beitrag'));
+      // In Dokumentreihenfolge: die Huellen .links/.rechts (Desktop-Spalten) aendern sie nicht
+      const reihenfolge = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('app-beitrag-kontext, app-beitragskarte, app-beitrag-kette'),
+      ).map((e) => e.tagName.toLowerCase());
       expect(reihenfolge).toEqual(['app-beitrag-kontext', 'app-beitragskarte', 'app-beitrag-kette', 'app-beitrag-kontext']);
       expect(karte()?.antwortAufZeigen).toBeFalse();
     });

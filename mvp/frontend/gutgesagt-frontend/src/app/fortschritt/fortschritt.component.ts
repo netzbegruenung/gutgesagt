@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -14,6 +15,10 @@ import { tabMitTasteWaehlen } from '../shared/tab-tasten';
 import { FORTSCHRITT_TAB_PARAM, FortschrittStandService, FortschrittTab, fortschrittTabAus } from './fortschritt-navigation';
 import { MeineTeamsComponent } from '../meine-beitraege/meine-teams.component';
 import { TeamsService } from '../services/teams.service';
+import { ROUTES } from '../shared/constants/app.constants';
+
+/** Höhe der klebenden Reiterleiste am <html>, für scroll-padding-top (styles.css, WCAG 2.4.11). */
+export const REITER_HOEHE_VARIABLE = '--reiter-hoehe';
 
 /** Anker der Spielgefühl-Karte in den Datenschutz-Einstellungen. */
 export const SPIELGEFUEHL_ANKER = 'spielgefuehl';
@@ -61,8 +66,33 @@ export class FortschrittComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
+  private beobachter?: ResizeObserver;
+
+  /**
+   * Die Reiterleiste klebt am Handy unter dem Kopf (styles.css). Ihre Höhe steht als
+   * --reiter-hoehe am <html>, damit Fokus darunter nicht verdeckt wird, auch wenn die
+   * Reiter bei großer Schrift umbrechen. Kommt und geht mit der Leiste.
+   */
+  @ViewChild('reiterleiste')
+  set reiterleiste(ref: ElementRef<HTMLElement> | undefined) {
+    this.beobachter?.disconnect();
+    this.beobachter = undefined;
+    const wurzel = this.document.documentElement;
+    if (!ref || typeof ResizeObserver === 'undefined') {
+      wurzel.style.removeProperty(REITER_HOEHE_VARIABLE);
+      return;
+    }
+    this.beobachter = new ResizeObserver(() => {
+      wurzel.style.setProperty(REITER_HOEHE_VARIABLE, `${Math.ceil(ref.nativeElement.getBoundingClientRect().height)}px`);
+    });
+    this.beobachter.observe(ref.nativeElement);
+  }
 
   readonly einstellungenPfad = EINWILLIGUNG_PFAD;
+  readonly fortschrittPfad = ROUTES.FORTSCHRITT;
+  /** Die Rangliste zeigt ihre Einladung (Schalter rangliste_fortschritt): kein eigener Hinweis. */
+  ranglisteLaedtEin = false;
   /** Punkte gesamt für den Kopf der Seite; null, wenn sie mit dem Spielgefühl nicht zählen. */
   readonly punkte$ = this.fortschritt.punkte$;
   readonly spielgefuehlAnker = SPIELGEFUEHL_ANKER;
@@ -92,6 +122,10 @@ export class FortschrittComponent implements OnInit {
   private readonly geoeffnet = new Set<FortschrittTab>();
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => {
+      this.beobachter?.disconnect();
+      this.document.documentElement.style.removeProperty(REITER_HOEHE_VARIABLE);
+    });
     // Auch auf der Seite selbst (etwa „Ansehen“ in der Snackbar): der Reiter aus der Adresse
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const gewuenscht = fortschrittTabAus(params.get(FORTSCHRITT_TAB_PARAM));
@@ -164,6 +198,20 @@ export class FortschrittComponent implements OnInit {
   /** Ohne Spielgefühl-Schalter, ohne Punkte und ohne Teams: ein Satz statt einer leeren Seite. */
   get nichtsEingeschaltet(): boolean {
     return this.stand === null && this.punkteBekannt && !this.punkteAn && !this.teamsDa;
+  }
+
+  /**
+   * Spielgefühl „Aus“ mit der Wahl oben: darunter die Rangliste, die dann nur Fortschritt und
+   * Einladung zeigt. Nicht bei noch offener Wahl (keine Einladung neben der Frage) und nicht,
+   * sobald die Reiter stehen (dort ist die Rangliste schon).
+   */
+  get einladungUnterWahl(): boolean {
+    return this.wahlOben && this.stand?.stufe === 'aus' && !this.reiterAn;
+  }
+
+  einladungGemeldet(sichtbar: boolean): void {
+    this.ranglisteLaedtEin = sichtbar;
+    this.cdr.markForCheck();
   }
 
   /** Stufe „Nur für mich“: Statt der Rangliste steht, wie man mitspielt. */

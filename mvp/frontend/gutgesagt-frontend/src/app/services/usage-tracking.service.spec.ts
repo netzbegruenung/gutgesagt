@@ -387,6 +387,19 @@ describe('UsageTrackingService', () => {
       expect(ergebnis).toBe(7);
     });
 
+    it('merkt sich, für wie viele Teams der Server die Meldung gezählt hat (team_stand)', () => {
+      expect(service.gepostetTeamsGezaehlt('kim-1')).toBeNull();
+
+      service.gepostetMelden('kim-1').subscribe();
+      http.expectOne(GEPOSTET).flush({ personen_diese_woche: 7, teams_gezaehlt: 2 });
+      expect(service.gepostetTeamsGezaehlt('kim-1')).toBe(2);
+
+      // Ohne Schalter fehlt das Feld: dann nichts
+      service.gepostetMelden('kim-1').subscribe();
+      http.expectOne(GEPOSTET).flush({ personen_diese_woche: 7 });
+      expect(service.gepostetTeamsGezaehlt('kim-1')).toBeNull();
+    });
+
     it('„Ja, gepostet“ ist ein Gewinn fürs Einwilligungs-Budget, ein Fehler nicht (#788)', () => {
       const budget = TestBed.inject(EinwilligungsBudgetService);
       spyOn(budget, 'gewinn');

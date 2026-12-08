@@ -18,7 +18,7 @@
     <form class="anlegen" #formular="ngForm" (ngSubmit)="anlegen()">
       <mat-form-field appearance="outline" class="notiz" subscriptSizing="dynamic">
         <mat-label>Notiz</mat-label>
-        <input matInput name="notiz" [(ngModel)]="notiz" [maxlength]="NOTIZ_MAX" required />
+        <input matInput id="neue-notiz" name="notiz" [(ngModel)]="notiz" [maxlength]="NOTIZ_MAX" required />
         <mat-hint>Wofür der Link ist. Keine Namen oder Mail-Adressen.</mat-hint>
       </mat-form-field>
       <mat-form-field appearance="outline" class="zahl" subscriptSizing="dynamic">
@@ -53,8 +53,8 @@
                         subscriptSizing="dynamic" data-testid="team-zustimmung">
           <mat-label>{{ zustimmungLabel }}</mat-label>
           <input matInput type="date" name="teamZustimmungAm" [(ngModel)]="teamZustimmungAm" [max]="heute"
-                 [required]="mitTeam" [attr.aria-invalid]="teamZustimmungFehlt" />
-          <mat-hint>Nur als Nachweis für Admins. Keine Namen.</mat-hint>
+                 [required]="mitTeam && !abgeschaltetAnlegen" [attr.aria-invalid]="teamZustimmungFehlt" />
+          <mat-hint>Nur als Nachweis für Admins. Keine Namen. Noch keine Zustimmung? Unten „Abgeschaltet anlegen“ wählen, den Tag später eintragen.</mat-hint>
         </mat-form-field>
         <mat-form-field appearance="outline" class="team-saison" subscriptSizing="dynamic">
           <mat-label>Saison</mat-label>
@@ -66,7 +66,8 @@
           Teamname und Saison dürfen nicht leer sein und keine der Zeichen &lt; &gt; &amp; " \ enthalten, der Teamname auch kein /.
         </p>
         <p *ngIf="teamZustimmungFehlt" class="warnung team-fehler" role="alert" data-testid="team-zustimmung-fehlt">
-          Bei einem Team nach Gruppe ist das Datum der schriftlichen Zustimmung Pflicht, höchstens heute.
+          Bei einem Team nach Gruppe gehört das Datum der schriftlichen Zustimmung dazu, höchstens heute. Ist sie noch
+          nicht da: abgeschaltet anlegen und den Tag später eintragen.
         </p>
         <!-- Motiv aus der festen Emoji-Liste: Suche mit Vorschlägen, gruppiert nach Kategorien -->
         <app-motiv-auswahl class="motiv-wahl" [motive]="motive" [kategorien]="motivKategorien"
@@ -76,6 +77,14 @@
           ob das Team gespeichert werden darf; hier steht später nur die Zahl der Mitglieder, nie wer.
         </p>
       </fieldset>
+      <!-- Vorbereiten (Folge zu #924): erst später einschalten, etwa wenn die Zustimmung einer Gruppe da ist -->
+      <div class="vorbereiten">
+        <mat-checkbox name="abgeschaltetAnlegen" [(ngModel)]="abgeschaltetAnlegen" data-testid="abgeschaltet-anlegen"
+                      aria-describedby="vorbereiten-hinweis">
+          Abgeschaltet anlegen
+        </mat-checkbox>
+        <p id="vorbereiten-hinweis" class="hinweis">Zum Vorbereiten: Der Link gilt erst, wenn du ihn einschaltest.</p>
+      </div>
       <button mat-raised-button color="primary" type="submit" [disabled]="!kannAnlegen">
         Einladung anlegen
       </button>
@@ -83,8 +92,10 @@
     <p *ngIf="anlegenFehler" class="warnung" role="alert">Die Einladung konnte nicht angelegt werden.<ng-container *ngIf="anlegenFehlerText"> {{ anlegenFehlerText }}</ng-container></p>
 
     <app-nachlade-hinweis [fehler]="fehler" [geladen]="einladungen !== null" was="Einladungen"></app-nachlade-hinweis>
-    <p *ngIf="schaltenFehler" class="warnung" role="alert">Die Einladung konnte nicht umgeschaltet werden.</p>
+    <p *ngIf="loeschenFehler" class="warnung" role="alert" data-testid="loeschen-fehler">{{ loeschenFehler }}</p>
+    <p *ngIf="schaltenFehler" class="warnung" role="alert">Die Einladung konnte nicht umgeschaltet werden.<ng-container *ngIf="schaltenFehlerText"> {{ schaltenFehlerText }}</ng-container></p>
     <p class="unsichtbar" role="status">{{ kopiert ? 'Link kopiert' : '' }}</p>
+    <p class="unsichtbar" role="status" data-testid="loesch-ansage">{{ loeschAnsage }}</p>
     <p class="hinweis umbenannt-ansage" role="status" data-testid="umbenannt-ansage">{{ umbenanntAnsage }}</p>
     <p *ngIf="kopierenFehler" class="warnung" role="alert">
       Kopieren ging nicht. Den Link bitte von Hand markieren und kopieren.
@@ -115,7 +126,11 @@
                                   [motivName]="motivNameZu(e.team.motiv, e.team.motiv_name)"
                                   [saison]="e.team.saison" [klein]="true"></app-team-pille>
                   <span *ngIf="e.team?.art === 'gruppe'" class="hinweis team-art" data-testid="team-art-zeile">
-                    Nach Gruppe<ng-container *ngIf="e.team?.zustimmung_am">, Zustimmung vom {{ tag(e.team!.zustimmung_am!) }}</ng-container>
+                    Nach Gruppe<ng-container *ngIf="e.team?.zustimmung_am; else ohneZustimmung">, Zustimmung vom {{ tag(e.team!.zustimmung_am!) }}</ng-container>
+                    <ng-template #ohneZustimmung>, Zustimmung fehlt noch</ng-template>
+                  </span>
+                  <span *ngIf="e.team?.art === 'gruppe' && !e.team?.zustimmung_am" class="hinweis team-art" data-testid="ablauf-hinweis">
+                    Lehnt die Gruppe ab oder antwortet nicht bis zur Frist, lösche diesen Link.
                   </span>
                 </td>
                 <td *ngIf="teamsAktiv" class="eng" data-label="Mitglieder" data-testid="mitglieder">
@@ -137,8 +152,10 @@
                 </td>
                 <td class="eng">
                   <div class="aktionen">
-                    <button mat-stroked-button type="button" data-testid="schalten" (click)="schalten(e)">
-                      {{ e.abgeschaltet ? 'Einschalten' : 'Abschalten' }}
+                    <button mat-stroked-button type="button" data-testid="schalten" (click)="schalten(e)"
+                            [attr.aria-expanded]="tagEintragen(e) ? inAenderung === e.id : null"
+                            [attr.aria-controls]="tagEintragen(e) ? 'aendern-' + e.id : null">
+                      {{ tagEintragen(e) ? 'Tag eintragen' : e.abgeschaltet ? 'Einschalten' : 'Abschalten' }}
                     </button>
                     <button mat-stroked-button type="button" data-testid="aendern" (click)="aendernOeffnen(e)"
                             [id]="'aendern-knopf-' + e.id"
@@ -151,6 +168,10 @@
                             [attr.aria-expanded]="inUmbenennung === e.id" [attr.aria-controls]="'umbenennen-' + e.id"
                             [attr.aria-label]="'Team umbenennen: ' + e.team.name">
                       Team umbenennen
+                    </button>
+                    <button *ngIf="e.einloesungen === 0" mat-stroked-button type="button" data-testid="loeschen"
+                            (click)="loeschen(e)" [attr.aria-label]="'Löschen: ' + e.notiz">
+                      Löschen
                     </button>
                   </div>
                 </td>
@@ -178,6 +199,14 @@
                              [aria-describedby]="aendernProblem(e) ? 'aendern-problem-' + e.id : ''" />
                       <mat-hint>Höchstens bis {{ tag(spaetesterTag(e)) }}, ein Jahr ab dem Anlegen.</mat-hint>
                     </mat-form-field>
+                    <!-- Vorbereiteter Teamlink einer Gruppe: erst mit dem Tag der Zustimmung lässt er sich einschalten -->
+                    <mat-form-field *ngIf="zustimmungFehlt(e)" appearance="outline" class="tag" subscriptSizing="dynamic">
+                      <mat-label>{{ zustimmungLabel }}</mat-label>
+                      <input matInput type="date" name="neueZustimmung" [(ngModel)]="neueZustimmung" [max]="heute"
+                             [id]="'neue-zustimmung-' + e.id" data-testid="neue-zustimmung"
+                             [aria-describedby]="aendernProblem(e) ? 'aendern-problem-' + e.id : (aendernFehler ? 'aendern-fehler-' + e.id : '')" />
+                      <mat-hint>Erst mit diesem Tag lässt sich der Link einschalten. Nur als Nachweis für Admins.</mat-hint>
+                    </mat-form-field>
                     <div class="aendern-knoepfe">
                       <button mat-raised-button color="primary" type="submit" data-testid="aendern-speichern"
                               [disabled]="aendernLaeuft || !!aendernProblem(e)">
@@ -192,7 +221,7 @@
                     <!-- Immer da, damit Screenreader den Grund ansagen, sobald Speichern grau wird (WCAG 4.1.3) -->
                     <p class="warnung aendern-fehler" aria-live="polite" [id]="'aendern-problem-' + e.id"
                        data-testid="aendern-problem">{{ aendernProblem(e) }}</p>
-                    <p *ngIf="aendernFehler" class="warnung aendern-fehler" role="alert" data-testid="aendern-fehler">{{ aendernFehler }}</p>
+                    <p *ngIf="aendernFehler" class="warnung aendern-fehler" role="alert" data-testid="aendern-fehler" [id]="'aendern-fehler-' + e.id">{{ aendernFehler }}</p>
                     <p class="hinweis aendern-erklaerung">
                       „Jetzt beenden“ setzt den letzten Tag auf gestern: Der Link gilt sofort nicht mehr, der Zähler bleibt.
                     </p>

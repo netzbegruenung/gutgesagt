@@ -8,10 +8,30 @@ import uuid
 from datetime import date
 from typing import Callable, List, Optional, Tuple
 
-from sqlalchemy import desc, select, update
+from sqlalchemy import delete, desc, or_, select, text, update
+from sqlalchemy.orm import Session
 
+from domain.teams import TEAM_ART_GRUPPE
 from infrastructure.database.connection import get_app_database
-from infrastructure.database.models import EinladungZeile
+from infrastructure.database.models import (
+    EinladungZeile,
+    TeamMitgliedschaftZeile,
+    TeamNummerZeile,
+)
+from repositories.team_fortschritt_repository import TeamFortschrittRepository
+
+
+def mit_nachweis():
+    """
+    Bedingung fuer jede Einloesung: Ein Team nach Gruppe braucht den Tag der
+    Zustimmung. Das Schreiben haelt solche Links schon abgeschaltet
+    (EinladungService); hier zaehlt es auch beim Lesen, falls eine Zeile auf einem
+    anderen Weg (Handarbeit, Wiederherstellung) so in die Tabelle kam.
+    """
+    return or_(
+        EinladungZeile.team_art.is_distinct_from(TEAM_ART_GRUPPE),
+        EinladungZeile.team_zustimmung_am.isnot(None),
+    )
 
 
 class EinladungRepository:
@@ -32,15 +52,20 @@ class EinladungRepository:
         team_saison_id: Optional[uuid.UUID] = None,
         team_art: Optional[str] = None,
         team_zustimmung_am: Optional[date] = None,
+        abgeschaltet: bool = False,
+        vorher: Optional[Callable[[Session], None]] = None,
     ) -> EinladungZeile:
+        """``vorher`` laeuft zuerst in derselben Transaktion (Sperre und Pruefung)."""
         with self.db.get_session() as session:
+            if vorher is not None:
+                vorher(session)
             zeile = EinladungZeile(
                 code=code,
                 notiz=notiz,
                 erlaubte_einloesungen=erlaubte_einloesungen,
                 einloesungen=0,
                 gueltig_bis=gueltig_bis,
-                abgeschaltet=False,
+                abgeschaltet=abgeschaltet,
                 angelegt_am=angelegt_am,
                 team_name=team_name,
                 team_motiv=team_motiv,
@@ -90,6 +115,7 @@ class EinladungRepository:
                 EinladungZeile.team_name == team_name,
                 EinladungZeile.team_saison == saison,
                 EinladungZeile.abgeschaltet.is_(False),
+                mit_nachweis(),
                 EinladungZeile.gueltig_bis >= heute,
                 EinladungZeile.einloesungen < EinladungZeile.erlaubte_einloesungen,
             )
@@ -122,17 +148,22 @@ class EinladungRepository:
         self,
         einladung_id: uuid.UUID,
         pruefen: Optional[Callable[[EinladungZeile], None]] = None,
+        vorher: Optional[Callable[[Session], None]] = None,
         **werte,
     ) -> Optional[EinladungZeile]:
         """
         ``pruefen`` sieht die Zeile vor dem Aendern und bricht mit einer Ausnahme ab. Die
         Zeile ist dabei gesperrt (FOR UPDATE): Eine gleichzeitige Einloesung wartet, damit
-        die Grenze "nicht unter die schon eingeloesten" auch dann haelt.
+        die Grenze "nicht unter die schon eingeloesten" auch dann haelt. ``vorher`` laeuft
+        in derselben Transaktion noch vor dieser Sperre (wie beim Umbenennen erst die
+        Sperre des Teamnamens, dann die Zeilen).
         """
         unbekannt = set(werte) - set(self.AENDERBAR)
         if unbekannt:
             raise ValueError(f"Not changeable: {sorted(unbekannt)}")
         with self.db.get_session() as session:
+            if vorher is not None:
+                vorher(session)
             zeile = session.get(EinladungZeile, einladung_id, with_for_update=True)
             if zeile is None:
                 return None
@@ -144,6 +175,66 @@ class EinladungRepository:
             session.refresh(zeile)
             session.expunge(zeile)
             return zeile
+
+    def loeschen(self, einladung_id: uuid.UUID) -> Optional[bool]:
+        """
+        Loescht eine Einladung, die noch nie eingeloest wurde: True; eingeloest False
+        (der Zaehler bleibt); unbekannt None. Die Zeile ist dabei gesperrt, damit keine
+        gleichzeitige Einloesung dazwischenkommt. Bei einem Teamlink sperrt es vorher den
+        Teamnamen wie "Team umbenennen" (erst Name, dann Zeile, wie dort).
+        """
+        with self.db.get_session() as session:
+            vorab = session.get(EinladungZeile, einladung_id)
+            if vorab is not None and vorab.team_name:
+                session.execute(
+                    text("SELECT pg_advisory_xact_lock(hashtext(:schluessel))"),
+                    {
+                        "schluessel": (
+                            f"team-umbenennen|{vorab.team_saison}|{vorab.team_name}"
+                        )
+                    },
+                )
+                session.expire(vorab)
+            zeile = session.execute(
+                select(EinladungZeile)
+                .where(EinladungZeile.id == einladung_id)
+                .with_for_update()
+            ).scalar_one_or_none()
+            if zeile is None:
+                return None
+            if zeile.einloesungen > 0:
+                return False
+            team = (zeile.team_name, zeile.team_saison)
+            session.delete(zeile)
+            session.flush()
+            if team[0] and not self._team_da(session, *team):
+                # Der letzte Link eines Teams ohne Mitglieder: Das Team verschwindet,
+                # seine Wochen- und Stundenzaehler, Quests und der Nummernzaehler gehen
+                # mit, damit der Name nicht stehen bleibt (docs/LOESCHKONZEPT.md). Ein
+                # neues Team gleichen Namens zaehlt wieder ab 1; eine alte Nummer haelt
+                # niemand mehr.
+                TeamFortschrittRepository(self.db).team_loeschen(*team, session=session)
+                session.execute(
+                    delete(TeamNummerZeile).where(
+                        TeamNummerZeile.team_name == team[0],
+                        TeamNummerZeile.saison == team[1],
+                    )
+                )
+            return True
+
+    @staticmethod
+    def _team_da(session, team_name: str, saison: str) -> bool:
+        for tabelle, spalte in (
+            (EinladungZeile, EinladungZeile.team_saison),
+            (TeamMitgliedschaftZeile, TeamMitgliedschaftZeile.saison),
+        ):
+            if session.execute(
+                select(tabelle.id)
+                .where(tabelle.team_name == team_name, spalte == saison)
+                .limit(1)
+            ).first():
+                return True
+        return False
 
     def einloesung_zaehlen(self, code: str, heute: date) -> bool:
         """
@@ -157,6 +248,7 @@ class EinladungRepository:
                 .where(
                     EinladungZeile.code == code,
                     EinladungZeile.abgeschaltet.is_(False),
+                    mit_nachweis(),
                     EinladungZeile.gueltig_bis >= heute,
                     EinladungZeile.einloesungen < EinladungZeile.erlaubte_einloesungen,
                 )

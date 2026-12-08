@@ -32,6 +32,7 @@ _SPALTE = {
     Art.BEITRAG: "beitraege",
     Art.BEWERTUNG: "bewertungen",
     Art.GEPOSTET: "gepostet",
+    Art.HAEPPCHEN: "haeppchen",
 }
 
 
@@ -180,14 +181,15 @@ class TeamFortschrittRepository:
             TeamWocheZeile.beitraege,
             TeamWocheZeile.bewertungen,
             TeamWocheZeile.gepostet,
+            TeamWocheZeile.haeppchen,
         ).where(
             tuple_(TeamWocheZeile.team_name, TeamWocheZeile.saison).in_(teams),
             TeamWocheZeile.woche == woche,
         )
         with self.db.get_session() as session:
             return {
-                (n, s): Wochenzaehlung(b, w, g)
-                for n, s, b, w, g in session.execute(abfrage).all()
+                (n, s): Wochenzaehlung(b, w, g, h)
+                for n, s, b, w, g, h in session.execute(abfrage).all()
             }
 
     # --- Stundenzaehler (team_live) ---------------------------------------------
@@ -383,9 +385,9 @@ class TeamFortschrittRepository:
     def team_loeschen(self, team_name: str, saison: str, session=None) -> int:
         """
         Wochenzaehler, Stundenzaehler und Quests eines Teams loeschen ("entfallen mit dem Team",
-        docs/LOESCHKONZEPT.md). Eine Team-Loeschung gibt es noch nicht; wer sie baut
-        (etwa ueber team_nummern oder die Einladungen), uebergibt seine ``session``,
-        damit alles in einer Transaktion geht; ohne sie eine eigene.
+        docs/LOESCHKONZEPT.md), etwa wenn EinladungRepository.loeschen den letzten Link
+        eines Teams ohne Mitglieder loescht. Mit ``session`` des Loeschenden geht alles in
+        einer Transaktion; ohne sie eine eigene.
         tests/unit/test_team_loeschung_nimmt_zaehler_mit.py erinnert daran. Gibt die
         Zahl der geloeschten Zeilen zurueck.
         """

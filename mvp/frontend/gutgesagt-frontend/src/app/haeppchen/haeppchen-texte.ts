@@ -35,6 +35,25 @@ export const SPICKZETTEL_LEER = 'Noch keine Regel im Spickzettel.';
 export const ZUR_SUCHE = 'Zur Suche';
 export const ZUR_STARTSEITE = 'Zur Startseite';
 export const QUELLE = 'Quelle:';
+
+/** Daneben getippt (UX-Recherche Nr. 6): erst die Hilfe, ohne Urteil, dann ein zweiter Versuch. */
+export const HILFE_KOPF = 'Tipp:';
+export const NOCH_EIN_VERSUCH = 'Versuch’s noch mal.';
+export const SCHON_PROBIERT = 'schon probiert';
+export const ERSTER_VERSUCH = '1. Versuch';
+
+/** Masche benennen (UX-Recherche Nr. 2): eine Zeile mit Motiv über den Antworten. */
+export const MASCHE = 'Masche:';
+/** Ohne gepflegtes Motiv: 🎭 Masken (aus der festen Emoji-Liste) */
+export const MASCHE_MOTIV = '🎭';
+
+/** Auffrischen (UX-Recherche Nr. 4): eine Frage aus der Vorwoche, ohne Punkte, überspringbar. */
+export const AUFFRISCHEN_FRAGE = 'Erkennst du die Masche noch?';
+export const AUFFRISCHEN_KONTEXT = '📅 Aus der Vorwoche';
+export const AUFFRISCHEN_GENAU = 'Genau:';
+export const AUFFRISCHEN_WAR = 'Die Masche war:';
+export const AUS_DEM_SPICKZETTEL = 'Aus deinem Spickzettel:';
+export const ZUM_NEUEN_HAEPPCHEN = 'Zum neuen Häppchen';
 export const MIT_QUELLE = 'mit Quelle';
 /** „🥨 3 Häppchen geübt“, aus den gemerkten Wochen im Browser. */
 export function geuebtZeile(n: number): string {
@@ -65,6 +84,8 @@ export interface ArtTexte {
   genau: (b: string) => string;
   /** Daneben getippt: ehrlich, ohne Strafe */
   daneben: (b: string) => string;
+  /** Hilfe beim zweiten Versuch, wenn das Häppchen keine eigene hat */
+  hilfe: string;
   /** Beschriftung der Liste „So wirken alle drei“ */
   alleDrei: string;
   /** Etikett der Merkkarte */
@@ -82,6 +103,7 @@ export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
     beste: (b) => `${b} wirkt am besten`,
     genau: (b) => `Genau: ${b} wirkt`,
     daneben: (b) => `Knapp daneben: ${b} wirkt besser`,
+    hilfe: 'Achte darauf, welche Antwort zeigt, was man gewinnt.',
     alleDrei: 'So wirken alle drei',
     karteArt: '💬 Antworten',
     ueben: '💬 Antworten üben',
@@ -93,6 +115,7 @@ export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
     beste: (b) => `${b} öffnet am besten`,
     genau: (b) => `Genau: ${b} öffnet`,
     daneben: (b) => `Knapp daneben: ${b} öffnet mehr`,
+    hilfe: 'Achte darauf, welche Frage wirklich wissen will, wie es gemeint ist.',
     alleDrei: 'So passen alle drei',
     karteArt: '❓ Nachfragen',
     ueben: '❓ Nachfragen üben',
@@ -104,6 +127,7 @@ export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
     beste: (b) => `${b} lädt am besten ein`,
     genau: (b) => `Genau: ${b} lädt ein`,
     daneben: (b) => `Knapp daneben: ${b} lädt besser ein`,
+    hilfe: 'Achte darauf, welche Antwort die Wahl bei den anderen lässt.',
     alleDrei: 'So passen alle drei',
     karteArt: '🤝 Einladen',
     ueben: '🤝 Einladen üben',
@@ -118,4 +142,55 @@ export function grossBuchstabe(b: Buchstabe): string {
 
 export function nochEins(art: HaeppchenArt): string {
   return `Noch eins? ${ART_TEXTE[art].ueben}`;
+}
+
+// --- Punkte, Team, Meilenstein (Schalter haeppchen_punkte, #931, #936) ---
+
+export function punkteLaut(dazu: number, woche: number | null, meilenstein: string | null): string {
+  const teile = [`${dazu} Punkte dazu`];
+  if (woche !== null) {
+    teile.push(`diese Woche ${woche}`);
+  }
+  return teile.join(', ') + '.' + (meilenstein ? ` Neuer Meilenstein: ${meilenstein}.` : '');
+}
+
+export function teamZiel(ziel: number): string {
+  return `Ziel diese Woche: ${ziel} Häppchen`;
+}
+
+export const WEITER_ZUM_TEAM = 'Weiter zu deinem Team';
+export const RANG_TITEL = 'Saison-Rangliste (du spielst mit)';
+
+export function punkteZahl(n: number): string {
+  return `${n} Punkte`;
+}
+
+export function meilensteinTitel(name: string, neu: boolean): string {
+  return neu ? `Meilenstein geschafft: ${name}` : `Meilenstein: ${name}`;
+}
+
+export function meilensteinStand(n: number, von: number): string {
+  return `${Math.min(n, von)} von ${von}`;
+}
+
+/** Der Name steht schon in der Pille darüber */
+export const TEAM_ZAEHLT = 'Dein Häppchen zählt fürs Team.';
+
+export const TEAM_WAECHST = 'Euer Team wächst noch, ab 5 zeigen wir eure gemeinsame Wirkung.';
+export const TEAM_ERST_NACH_SONNTAG = 'Euren Stand zeigen wir ab Montag, nie gegen andere Teams.';
+
+export function teamVorigeGeschafft(haeppchen: string | null | undefined): string {
+  return haeppchen ? `Letzte Woche Häppchen-Ziel geschafft: ${haeppchen} Häppchen.` : 'Letzte Woche Häppchen-Ziel geschafft.';
+}
+
+export function teamVorige(haeppchen: string): string {
+  return `Letzte Woche: ${haeppchen} Häppchen.`;
+}
+
+export function punkteWoche(n: number): string {
+  return `${n} Punkte diese Woche`;
+}
+
+export function meilensteinBalken(name: string, n: number, von: number): string {
+  return `Meilenstein ${name}: ${Math.min(n, von)} von ${von}`;
 }

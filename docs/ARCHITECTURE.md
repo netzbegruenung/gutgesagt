@@ -93,12 +93,14 @@ visit at most one card that points the person somewhere new (review Spielgefühl
 |---|------|-------------|------------|
 | 0 | Trichter: Kontern-Häppchen der Woche as the first screen (`app-haeppchen-einstieg trichter`, #934); the search follows below, on phones on the second screen | signed in and not the very first visit (`erster_besuch` false) | a released Häppchen this week; then card 6 drops the Häppchen. New visitors see the search first as before |
 | 1 | Hero and search; the subtitle carries the Bestandszahl (`app-hero-unterzeile`, `/getMetrics`, no Schalter) and its growth („diese Woche“, last seven days); the closing question „ist deine die nächste?“ links to Beitragen (Rundgang 28.11.) | everyone | always; without a number the plain subtitle |
+| 1a | Team line „Dein Team: [Pille] →“, one link to Meine Teams (`app-team-zeile`, no number, no Jura needed; Rückkehr-Rundgang 07.12.2026) | signed in with a team of the current season (`GET /teams/meine`) | always for them; a quiet text line directly below the search, no card |
+| 1b | Greeting of the sticker campaign (`app-k-gruss`, Schalter `k_gruss`): one slim line pointing at the search above („Servus! …“), with a close button | everyone who opened the app with a Kampagnenwort of the campaign (words only in `SEMANTIC_SEARCH_K_GRUSS_WOERTER`, text in `K_GRUSS`, `search-view/k-gruss.component.ts`) | once per page load: gone after closing or after leaving the start page, nothing stored in the browser; displaces no other card |
 | 2 | Rundgang line (`app-rundgang-band`, Willkommen) | everyone | until answered; signed in without „Ein Konto brauchst du nicht“ (`WILLKOMMEN_ANGEMELDET`) |
 | 2b | „Im Fangkorb diese Woche“ (`app-fangkorb-woche`, rough numbers only) | signed out | there were Einwürfe in the last seven days; directly below „Neu hier?“ (card 2), before the Saal-Spruch and „Frisch aus der Community“ (UX review 08.12.2026); not while sign-in is still unknown |
-| 2a | „Heute im Netz zur BDK:“ (`app-saal-spruch`) | everyone, Schalter `saal_spruch` | an admin has set a Saal-Spruch for today (Europe/Berlin); not while a Rundgang offer (`imInhalt`: Willkommen, home screen, app install) is on the start page, except the slim Willkommen line („Neu hier?“, or its Kampagnenwort greeting such as „Von der BDK?“); signed in only when card 3 shows no own news (it also wins over a suggestion of card 4, Rundgang 2, 28.11.2026); without hits for the Spruch (`antworten: false` from `GET /saal-spruch/heute`) the button reads „Antwort beitragen“ and opens the Kommentar form; the flag is counted in the background (at most every 5 min per Spruch, stale-while-revalidate), so `/heute` never waits for a search |
+| 2a | „Heute im Netz zur BDK:“ while the BDK window runs (`anlass: "bdk"`, admin settings `bdk_hinweis_von`/`bdk_hinweis_bis`), otherwise „Aussage der Woche:“ (`app-saal-spruch`, Rückkehr-Rundgang 07.12.2026) | everyone, Schalter `saal_spruch` | during the BDK window an admin has set a Saal-Spruch for today (Europe/Berlin), otherwise the latest Saal-Spruch since Monday, but not in a week with a released Kontern-Häppchen (card 0/6 carries the Aussage der Woche then); not while a Rundgang offer (`imInhalt`: Willkommen, home screen, app install) is on the start page, except the slim Willkommen line („Neu hier?“, or its Kampagnenwort greeting such as „Von der BDK?“); signed in only when card 3 shows no own news (it also wins over a suggestion of card 4, Rundgang 2, 28.11.2026); without hits for the Spruch (`antworten: false` from `GET /saal-spruch/heute`) the button reads „Antwort beitragen“ and opens the Kommentar form; the flag is counted in the background (at most every 5 min per Spruch, stale-while-revalidate), so `/heute` never waits for a search |
 | 3 | „Seit deinem letzten Besuch“ | signed in | not on the very first visit (`erster_besuch` from `POST /users/me/besuch`); next to a suggestion of card 4 only with news about the person's own Beiträge (`EIGENES_NEUES`: answers, uses, Wirkungs-Echo, ausformulierte Einwürfe). Extra tile „Nächster Schritt · Vorschlag holen“ when card 4 has a suggestion the person clicked away (`naechsterSchrittHolbar$`); a click clears the browser entry and lets card 4 win for this App-Start (`vorschlagGewuenscht$`) |
 | 3a | „Im Fangkorb diese Woche“ (same box as 2b, with a link to the Fangkorb) | signed in | there were Einwürfe in the last seven days; directly below card 3 |
-| 4 | „Dein nächster Schritt“ | signed in, Schalter `naechster_schritt` | has a suggestion, card 3 shows no own news and there is no Saal-Spruch today (card 2a), or the person fetched one through the tile in card 3 |
+| 4 | „Dein nächster Schritt“ | signed in, Schalter `naechster_schritt` | has a suggestion (the search tip `suchen` only on the very first visit, `erster_besuch`; Rückkehr-Rundgang 07.12.2026), card 3 shows no own news and there is no Saal-Spruch today (card 2a), or the person fetched one through the tile in card 3 |
 | 5 | Saison goal | everyone, Schalter `saison_ziel` | from the threshold (#782) |
 | 6 | Oft genutzt, Kontern-Häppchen der Woche (`app-haeppchen-einstieg`, Schalter `haeppchen`, only with a Häppchen this week; the Aussage der Woche with one button), Konter-Probe (Häppchen not when card 0 shows it), Frisch aus der Community, the action tiles Einwerfen, Beitragen and Themen im Überblick (one tile kind, `app-start-kachel`; three side by side from 720 px), „Was hat dich gestört?“ as a text line below them (Schalter `feedback_gestoert`), About as the quiet closing card | everyone | as each card decides |
 
@@ -285,7 +287,10 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/metrics/getMetrics` | start page (Bestandszahl in the subtitle), every 5 min | always 200 with counts; 0 on a failed count (the last number stays); `zuwachs` always (basic function, no switch), `null` only when the growth query fails |
 | `GET /api/v1/konter-probe` | start page, page Konter-Probe | `proben: []`, `aktiv: false` |
 | `GET /api/v1/haeppchen/woche` | start page (every 5 min), page Kontern-Häppchen, only while `haeppchen` is not surely off; only released Häppchen (#933) | `haeppchen: []`, `aktiv: false`, `woche: null` |
+| `POST /api/v1/haeppchen/geuebt` | page Kontern-Häppchen, signed in with Art. 9 consent, once per finished Häppchen when `haeppchen_punkte` is on (#931): week, art and whether the first tip was best; 15 or 5 points once per week and art | `aktiv: false` |
 | `POST /api/v1/haeppchen/gezaehlt` | page Kontern-Häppchen, once per device, week and art when a Häppchen is finished (#935): +1 for week and art, no identifier, no tip | `gezaehlt: false` |
+| `GET /api/v1/nachbarn/aussage/{id}` | Aussageseite `/aussage/:id`, only while `detail_netz` is not surely off; 404 for an Aussage that is not curated | `aktiv: false` (page says "nicht verfügbar") |
+| `GET /api/v1/nachbarn/beitrag/{id}` | Beitragsseite, only while `detail_netz` is not surely off; 404 for a hidden Beitrag | `nachbarn: []`, `aktiv: false` |
 | `GET /api/v1/search/garten` | page Gartenansicht, every 30 s | `beete: []`, `aktiv: false` |
 | `GET /api/v1/usage/users/me/naechster-schritt` | start page (signed in) | `vorschlaege: []`, `aktiv: false` |
 | `GET /api/v1/statement/themen/sortierrunde` | page Themen-Runde (`/sortieren`, signed in), on load and on "Noch eine Runde?" | `aussagen: []`, `aktiv: false`, nothing asked |
@@ -298,6 +303,7 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/usage/users/me/gepostet` | after a copy, once per signed-in person until reload | `angeboten: false`; consent checked (403) only while on |
 | `GET /api/v1/content/recent` | start page, „Frisch aus der Community“ (everyone, every 5 min and after own actions; all four types, references loaded only for the entries shown) | `results: []`, the section shows its start; a failing type (post, image) is left out, not the whole list |
 | `GET /api/v1/content/recent/fangkorb` | start page, „Fangkorb diese Woche“ (everyone, every 5 min and after own actions) | `gefangen.art: "keine"`, no box; only rough numbers, under the public prefix `/api/v1/content/recent` |
+| `GET /api/v1/content/recent/fangkorb/saetze` | start page, Satz-Feed inside „Fangkorb diese Woche“ (everyone, every 5 min and after own actions, only while `satz_feed` is not surely off) | `aktiv: false`, `saetze: []` without touching the database |
 | `POST /api/v1/voting/votes/batch` | cards whose list sends no `user_vote` (Frisch aus der Community, Oft genutzt, Varianten, Konter-Probe), one request per list, signed in only | `{}`; also without a session (BFF lets the path through anonymously) |
 | `POST /api/v1/ankunft` | app start with `?k=<word>`, once per page load, only while `k_ankuenfte` is not surely off | `gezaehlt: false` (switch off or word not on the allow list); 429 above the throttle |
 
@@ -455,6 +461,22 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   semantic service to arbitrary hosts; only http/https, every resolved address must be global,
   also after redirects, IPv4 embedded in IPv6 included (`utils/sicherer_abruf.py`). No proxy
   from the environment is used. Switched off, the hourly task empties the table once.
+- `SEMANTIC_SEARCH_SATZ_FEED_AKTIV` - upper bound of the Schalter `satz_feed` (default `false`
+  until the legal review of the diff, Jura file 08.12.2026). On, the Destillieren view shows under
+  one's own Satz the button „Ja, ohne Namen auf die Startseite“ with the declaration text above it
+  (`PUT`/`DELETE /api/v1/rawinput/{id}/draft/startseite`, columns `startseite_freigabe_am` and
+  `startseite_wortlaut` on `raw_input_drafts`; changing the Satz clears both), and
+  `GET /api/v1/content/recent/fangkorb/saetze` returns released sentences after the waiting time
+  (admin setting `satz_feed_wartezeit_stunden`, default 24) for at most seven days: Satz, Themen,
+  network as a word, age in days; one per Einwurf, at most six (`domain/satz_feed.py`). Reports
+  use `content_type` `feed_satz` with the id of a released Satz; a pending or reviewed report hides
+  it. `GET /api/v1/moderation/feed-saetze` (admins) lists released sentences, waiting or shown;
+  `PUT /api/v1/moderation/feed-satz/{id}/aus-dem-feed` (admins, body `grund`: a Sperrgrund) clears
+  the release, adds a row to `startseite_sperren` (per Einwurf and person, so a rewritten Satz stays
+  out; the author sees the reason with her remedies, Art. 17 DSA) and marks its reports reviewed.
+  The release needs the Satz text the person saw and fails for a Satz that takes over the Einwurf's
+  Hinweis (409 each). The waiting time is at least 24 hours. Withdrawing is always
+  possible, also while off; withdrawing the Art. 9 consent clears all releases.
 - `SEMANTIC_SEARCH_MERKLISTE_AKTIV` - upper bound of the Schalter `merkliste` (#758, default
   `false` until a consent wording, a DSFA section and a privacy policy paragraph name it);
   takes effect only when an admin switches it on too. Then signed-in persons with the Art. 9
@@ -654,8 +676,10 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
 
 #### Schalter nach dem Umbau (27.11.2026)
 
-Since the switch-over before v1.0.0 there are 4 packages and 11 single switches (7 at the
-switch-over, then `team_live` 28.11.2026, `sortierrunde` 01.12.2026, `gegenlesen_ton`, #897, and `haeppchen`)
+Since the switch-over before v1.0.0 there are 4 packages and 18 single switches (7 at the
+switch-over, then `team_live` 28.11.2026, `sortierrunde` 01.12.2026, `gegenlesen_ton`, #897,
+`haeppchen`, `satz_feed` 08.12.2026, `haeppchen_punkte`, `team_stand`, `detail_netz`,
+`detail_netz_gesucht`, `rangliste_fortschritt` and `k_gruss`)
 (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an upper
 bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry); the admin page shows two groups, "Pakete" and "Einzelschalter". A package
@@ -687,10 +711,17 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `merkliste` | single | – | – | waiting |
 | `aufrufe_zaehlen` | single, not public | – | – | waiting (§ 25 TDDDG) |
 | `danke_ohne_konto` | single | – | `wirkungs_echo` | waiting (not Variante B) |
-| `k_ankuenfte` | single | – | – | waiting (§ 25 TDDDG) |
+| `k_ankuenfte` | single | – | – | cleared (Jura file 08.12.2026, J4, decision of the maintainer 08.12.; DSE sentence behind the switch; show the word list to legal before switching on) |
+| `k_gruss` | single | – | – (greeting of the sticker campaign, display only) | cleared (display only, nothing stored) |
 | `sortierrunde` | single | – | – (no points; points need a new Spielgefühl wording) | cleared (Jura short check 01.12.2026, DSE sentence behind the switch) |
+| `team_stand` | single | – | `teams`; sentences only, no new number: one sentence instead of three times „weniger als 10“ (`alle_unter_zehn`, completed week, from 5 members; with `haeppchen_punkte` the Häppchen count too and their row stays next to the sentence), a line under the team quest saying that the stand of the week comes on Monday (not while the team shows a live stand, `team_live` from 20 members), and „Dein „Ja, gepostet“ zählt diese Woche auch für dein Team.“ after „Ja, gepostet“ when `POST /users/me/gepostet` reports `teams_gezaehlt` ≥ 1 (teams the server counted this report for, once per person, team and week; no team name) | waiting (Jura checks the wording in the PR; the small-team sentence is the Jura wording of 08.12.2026) |
 | `haeppchen` | single | – | – (no points; points are a separate switch `haeppchen_punkte`). Admins create a Häppchen as a draft (also via the admin API, e.g. a script) and release it with one click (`POST /api/v1/moderation/haeppchen/{woche}/{art}/freigabe`, #933); only released ones appear | waiting (short legal check: progress in the browser, § 25 TDDDG, DSE sentence; authors' consent for the Spickzettel summaries) |
+| `haeppchen_punkte` | single | – | `haeppchen`, `spielgefuehl_buehne`; points as a capped Quest (15 best choice, 5 staying on, once per week and art, ADR 0004 addendum 08.12.2026), milestone „Drei Häppchen“, mini leaderboard only with Saison-Rangliste, team goal „🎯 N Häppchen“ from 5 members (#936, max(3, half the members), completed weeks only); stores week, art and points per person (`haeppchen_geuebt`, 400 days) | cleared by the maintainer (08.12.2026, under today's Spielgefühl and team consent, no extra buttons); switching on is his call |
+| `rangliste_fortschritt` | single | – | `spielgefuehl_buehne`; below 10 participants `GET /api/v1/rangliste` returns `fortschritt` to every signed-in person: the count of participants, counted like the list (prerequisites and season points, same cache), only from 6 (`FORTSCHRITT_AB`), no names, cached 120 s, left out if counting fails; the page shows „N von 10 machen schon mit“ with a bar; people who do not take part get an invitation to the Spielgefühl choice (below 6 „Die Rangliste startet ab 10. Mach mit, wenn du magst.“), participants below 6 keep „Die Rangliste erscheint, sobald 10 mitmachen.“; the privacy policy adds one sentence | cleared (Jura 08.12.2026, consent wording unchanged) |
+| `detail_netz` | single | – | – (Aussageseite `/aussage/:id`, Netz and Merkmale on Aussage and Beitrag pages; neighbours only from existing links: Antwort, Variante, ähnlich, gleiches Thema; `api/v1/nachbarn.py`) | cleared (Jura 08.12.2026); the Merkmal "aus dem Fangkorb" only as yes/no, anything more (Einwurf text, time, chain) goes to Jura first |
+| `detail_netz_gesucht` | single | – | `detail_netz` and emergency off `null_treffer_anzahl` (Merkmal "rund N-mal ohne Antwort gesucht" on the Aussageseite: searches without hits, from 3, rounded to tens from 10; public so the privacy page adds "und auf der Seite der Aussage") | cleared (Jura 08.12.2026: true label, DSE half-sentence) |
 | `gegenlesen_ton` | single, not public | – | – (two Gegenlesen rules on tone, #897; changes the Güte of every card at once) | no legal question (reads title and text only, stores nothing) |
+| `satz_feed` | single | – (Satz-Feed: sentences their author released, without name on the start page; waiting time in the admin setting `satz_feed_wartezeit_stunden`, default 24) | waiting (Jura file 08.12.2026: legal review of the diff before switching on) |
 | `feedback_gestoert` | basic, emergency off | – | ends 31.12.2026 by date check; deletion run independent | – |
 | `gepostet_ohne_konto` | basic, emergency off | – | – | – |
 | `null_treffer_anzahl` | basic, emergency off | – | shown only from N ≥ 3 and only for Aussagen visible to everyone | – |
@@ -745,7 +776,7 @@ officer has advised.
 #### Saal-Spruch
 
 On BDK days an admin picks each morning the saying currently circulating under BDK posts
-online (card „Heute im Netz zur BDK:“; the name Saal-Spruch stays for switch, paths and table).
+online (card „Heute im Netz zur BDK:“ during the BDK, otherwise „Aussage der Woche:“; the name Saal-Spruch stays for switch, paths and table).
 Table `saal_sprueche` (day in Europe/Berlin, text up to 200 characters, time of the last change;
 no personal data, not even which admin set it), `repositories/saal_spruch_repository.py`,
 `services/saal_spruch_service.py` (today's text cached 60 s; a read error means no Saal-Spruch).
@@ -770,20 +801,32 @@ on the short wording and on the folded sentence.
 #### Kampagnenwort ?k= (preliminary legal assessment 26.11.2026)
 
 The app reads `?k=<word>` once at start (`shared/kampagnenwort.service.ts`), lower case,
-`[a-z0-9-]{1,20}`, and keeps it in memory only. Two switches in `K_SCHALTER`
-(`services/schalter_service.py`), group Grundfunktionen, both public, upper bound default
-`false`; like every switch they also need the admin value.
+`[a-z0-9-]{1,20}`, and keeps it in memory only. Three switches in `services/schalter_service.py`
+(the package `k_begruessung`, the single switches `k_gruss` and `k_ankuenfte`), all public, upper
+bound default `false`; like every switch they also need the admin value.
 
 | Schalter | Upper bound | Default | Public | Condition for switching on |
 |----------|-------------|---------|--------|----------------------------|
 | `k_begruessung` | `SEMANTIC_SEARCH_K_BEGRUESSUNG_AKTIV` | off | yes | final legal OK; display only, nothing stored |
-| `k_ankuenfte` | `SEMANTIC_SEARCH_K_ANKUENFTE_AKTIV` | off | yes | legal: only arrivals per word and day, never linked to an account or Beitrag |
+| `k_ankuenfte` | `SEMANTIC_SEARCH_K_ANKUENFTE_AKTIV` | off | yes | legal: only arrivals per word and day, never linked to an account or Beitrag; words name only motif, district, kind of place or wave, never a person (Jura file 08.12.2026) |
+| `k_gruss` | `SEMANTIC_SEARCH_K_GRUSS_AKTIV` | off | yes | display only, nothing stored |
 
 - `k_begruessung`: for `sticker` and `bdk` the Willkommen line shows a matching greeting
   (`K_BEGRUESSUNG` in `rundgang/rundgang-daten.ts`) instead of "Neu hier?"; same tour, same
   browser entry, same "Ausblenden". Other words change nothing. During the BDK window
   (`bdk_hinweis`, see above) the help section „Mitmachen“ (`#mitmachen`) says where to get an
   invitation link (`BDK_EINLADUNG_HINWEIS`), for everyone, not only with `?k=bdk`.
+- `k_gruss`: for words of `SEMANTIC_SEARCH_K_GRUSS_WOERTER` (comma separated, lower case; an entry
+  ending in `*` is a prefix, e.g. `m1-*`; no word is in the code) the start page shows one slim line
+  below the search field, independent of the Willkommen line and of its browser entry. While the
+  switch is effective, `GET /api/v1/funktionen` also returns the list as `listen.k_gruss`
+  (`FunktionenService.liste`); the browser compares the word itself, so the word never goes to the
+  server for the greeting. Once per page load: closing it or leaving the start page ends it until
+  the app is opened again via the link; nothing in browser storage. The list is separate from
+  `SEMANTIC_SEARCH_K_WOERTER`, so groups (`g1`) or `sticker`/`bdk` are not greeted twice. To also
+  count a greeted word, put it into `SEMANTIC_SEARCH_K_WOERTER` as well; setting that variable
+  replaces the default, so repeat the old words. Prefix entries (`m3-*`) only work for the
+  greeting; counting needs every word spelled out.
 - `k_ankuenfte`: once per page load `POST /api/v1/ankunft` with `{"k": "<word>"}` in the body
   (unknown fields 422), only when `/api/v1/funktionen` reports the switch on; an unknown state
   (older server, failed request) sends nothing, so a mixed rollout cannot produce 401/404. The service counts only words of `SEMANTIC_SEARCH_K_WOERTER` (default
@@ -792,9 +835,11 @@ The app reads `?k=<word>` once at start (`shared/kampagnenwort.service.ts`), low
   second for all callers together (`SEMANTIC_SEARCH_ANKUNFT_JE_SEKUNDE`, default 20). The
   endpoint does not read the caller; the frontend nginx writes no access line for it
   (`nginx.protokoll.conf`), like `/api/v1/ereignis`. The upstream web server outside this
-  repository may still log the page request `GET /?k=<word>` with address and time; whether it
-  drops the query string is an open question for the legal check (PR #845). Counts are
-  indicative only: reloads count again and anyone can inflate them within the throttle. Admins see the last 30 days under
+  repository may still log the page request `GET /?k=<word>` with address and time; the privacy policy
+  covers this in „Protokolldateien“ („die aufgerufene Adresse“, Jura file 08.12.2026, J4 c). Counts are
+  indicative only: opening the link again counts again (a reload does not: after reading,
+  `KampagnenwortService.ausAdresseNehmen` drops `k` from the address with `replaceUrl`, so it also
+  never travels in the return URL of a sign-in) and anyone can inflate them within the throttle. Admins see the last 30 days under
   Admin → Übersicht (`GET /api/v1/ankuenfte`, `{"aktiv": false, "tage": []}` while off);
   rows are deleted 365 days after their day (`docs/LOESCHKONZEPT.md`).
 
@@ -861,7 +906,9 @@ others wait for it. Neither points nor places are stored.
 - `GET /api/v1/rangliste` (signed in; while `rangliste` is not effective 200 with `aktiv: false`
   and nothing asked, never 404; a yes via `PUT` answers 409 then): own answer, random
   Ranglistenname, and for participants the top 10 plus the own place (only from 10 participants)
-  and past seasons as own sums (only seasons that started within the retention). If the own points
+  and past seasons as own sums (only seasons that started within the retention). With the switch
+  `rangliste_fortschritt` and below 10 participants also `fortschritt` `{teilnehmende, ab}` for
+  every signed-in person, participant or not: the count only from `ab` (6), else null. If the own points
 cannot be computed, the request fails with 500 instead of showing a list without the person.
 - `PUT /api/v1/rangliste/einwilligung` `{teilnehmen, mit_anzeigename, wortlaut}`: yes only to the
   current wording and only while the question is offered (else 409); no always, to any known

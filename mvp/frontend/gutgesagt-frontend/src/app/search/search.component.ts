@@ -93,6 +93,16 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
    * Tippen, nur das Beispiel.
    */
   @Input() beispielAnimation = false;
+  /**
+   * Angemeldete Rückkehrende kennen die Suche: kein Vortippen, der Knopf heißt gleich „Suchen“
+   * (UX-Blick 08.12.2026). Kann nach dem ersten Zeichnen kommen (Antwort auf den Besuch); dann
+   * endet die Vorführung wie bei eigener Eingabe.
+   */
+  @Input() set ohneBeispiel(ohne: boolean) {
+    if (ohne) {
+      this.beispielBeenden();
+    }
+  }
   beispielText = '';
   private beispielAus = false;
   private beispielTimer?: ReturnType<typeof setTimeout>;
@@ -146,7 +156,7 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.ruhig = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (this.beispielAnimation && this.ruhig) {
+    if (this.beispielAnimation && this.ruhig && !this.beispielAus) {
       this.beispielText = HOT_TAKES[0].text;
     }
     this.breakpointObserver.observe(SCHMAL).pipe(takeUntil(this.destroy$)).subscribe((stand) => {
@@ -231,7 +241,7 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.autofokus) {
       this.feld?.nativeElement.focus({ preventScroll: true });
     }
-    if (this.beispielAnimation && !this.ruhig) {
+    if (this.beispielAnimation && !this.ruhig && !this.beispielAus) {
       // Erst nach dem ersten Zeichnen anfangen, ausserhalb der Zone
       this.zone.runOutsideAngular(() => {
         this.beispielTimer = setTimeout(() => this.tippen(0, 0, 0));

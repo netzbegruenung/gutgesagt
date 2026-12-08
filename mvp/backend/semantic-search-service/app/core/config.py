@@ -1,5 +1,6 @@
 import os
 import logging
+import re
 from pathlib import Path
 from pydantic_settings import BaseSettings
 from pydantic import AliasChoices, Field
@@ -288,6 +289,10 @@ class Settings(BaseSettings):
     # Beitragenden in Teams ab 20 Mitgliedern; nur fuer Veranstaltungen wie die BDK
     # einschalten, danach wieder aus. Wirkt nur mit teams.
     team_live_aktiv: bool = False
+    # Team-Stand (Jura-Linie 08.12.2026): Satz statt dreimal "weniger als 10", Hinweis
+    # zum Stand der Quest und "zaehlt auch fuer dein Team" nach "Ja, gepostet"; nur
+    # Wortlaute, keine neuen Zahlen. Wartet auf die Jura-Pruefung; wirkt nur mit teams.
+    team_stand_aktiv: bool = False
     muster_stimmen_aktiv: bool = False
     # Teams oeffentlich am Namen (eigene Einwilligung, domain/teams.py): aus, bis die
     # Datenschutzbeauftragte geraten hat.
@@ -301,10 +306,16 @@ class Settings(BaseSettings):
     danke_ohne_konto_aktiv: bool = False
     # Ankuenfte je Kampagnenwort und Tag (services/ankunft_service.py)
     k_ankuenfte_aktiv: bool = False
+    # Gruss zur Sticker-Aktion (GLOSSARY.md "Kampagnenwort"): eine Zeile auf der Startseite
+    # fuer Woerter mit dem Praefix der Aktion; nur Anzeige im Browser.
+    k_gruss_aktiv: bool = False
     # Themen-Runde (services/aussage_themen_service.py zum_sortieren):
     # Angemeldete ordnen drei Aussagen ohne Thema Themen zu; gespeichert wird nur die
     # Zuordnung, nicht, wer sie gewaehlt hat. Ohne Punkte (Entscheidung Maintainer 01.12.).
     sortierrunde_aktiv: bool = False
+    # Satz-Feed (domain/satz_feed.py): Saetze, die ihre Autorin freigegeben hat, ohne
+    # Namen auf der Startseite. Aus, bis Jura den Diff geprueft hat.
+    satz_feed_aktiv: bool = False
     # Gegenlesen: Regeln zum Ton (#897, services/gegenlesen/gegenlesen_service.py
     # TON_ARTEN): "Fragen statt Argument" und "Urteil ueber das Gegenueber". Aendert
     # die Guete auf Karten; nichts wird gespeichert.
@@ -312,6 +323,16 @@ class Settings(BaseSettings):
     # Kontern-Haeppchen der Woche (services/haeppchen_service.py): Uebung in drei
     # Schritten, Inhalt je Woche und Art vom Admin; Tipp und Fortschritt nur im Browser.
     haeppchen_aktiv: bool = False
+    # Netz auf Aussage- und Beitragsseite (services/nachbarn_service.py): Nachbarn aus
+    # vorhandenen Verknuepfungen und Merkmale; nichts wird erhoben oder gespeichert.
+    detail_netz_aktiv: bool = False
+    # Merkmal "rund N-mal ohne Antwort gesucht" auf der Aussageseite; wirkt nur mit detail_netz
+    # und dem Not-Aus null_treffer_anzahl.
+    detail_netz_gesucht_aktiv: bool = False
+    haeppchen_punkte_aktiv: bool = False
+    # Fortschritt bis zur Rangliste (unter 10 die Zahl ab 6 fuer alle Angemeldeten, Einladung);
+    # wirkt nur mit spielgefuehl_buehne.
+    rangliste_fortschritt_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):
     # Basisfunktionen ohne Admin-Wert. Standard an; SEMANTIC_SEARCH_<NAME>_AKTIV=false
@@ -335,6 +356,10 @@ class Settings(BaseSettings):
     # Kampagnenwort ?k= (GLOSSARY.md "Kampagnenwort"): Gezaehlt werden nur Woerter aus
     # k_woerter (kommagetrennt, klein); andere zaehlen nicht.
     k_woerter: str = "vorhut,g1,g2,g3,g4,bdk,sticker,karte,technik"
+    # Woerter des Grusses zur Sticker-Aktion (Schalter k_gruss), kommagetrennt, klein; ein
+    # Eintrag mit "*" am Ende gilt als Praefix ("m1-*"). Nur Konfiguration, kein Wort im
+    # Code. Oeffentlich (GET /api/v1/funktionen), solange k_gruss wirkt.
+    k_gruss_woerter: str = ""
     # Drosselung von POST /api/v1/ankunft: hoechstens so viele Ankuenfte je Sekunde fuer
     # alle zusammen, nur im Arbeitsspeicher, ohne Adresse (wie ereignis_je_sekunde).
     ankunft_je_sekunde: int = Field(default=20, ge=1)
@@ -349,6 +374,15 @@ class Settings(BaseSettings):
             w.strip().lower()
             for w in self.k_woerter.split(",")
             if w.strip() and len(w.strip()) <= 20
+        )
+
+    def k_gruss_woerter_liste(self) -> frozenset:
+        """Die Woerter des Grusses: wie ein Kampagnenwort ([a-z0-9-], 1 bis 20 Zeichen),
+        als Praefix mit "*" am Ende; alles andere faellt weg."""
+        return frozenset(
+            w
+            for w in (e.strip().lower() for e in self.k_gruss_woerter.split(","))
+            if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,19}\*?", w)
         )
 
     # Saison und Gemeinschaftsziel (#782, domain/saisons.py): Den Balken sehen alle erst,
@@ -372,6 +406,11 @@ class Settings(BaseSettings):
     # Deckel fuers Tun, damit Abstimmen das Schreiben nicht verdraengt.
     punkte_bewertung: int = Field(default=1, ge=0)
     punkte_deckel_bewertungen_je_tag: int = Field(default=3, ge=0)
+    # Kontern-Haeppchen (Schalter haeppchen_punkte, #931, Entscheidung 08.12.2026): je
+    # Woche und Art hoechstens eines; die beste Wahl beim ersten Tipp bringt mehr als das
+    # Dranbleiben nach einem Tipp daneben oder ohne Tipp.
+    punkte_haeppchen_beste: int = Field(default=15, ge=0)
+    punkte_haeppchen_dranbleiben: int = Field(default=5, ge=0)
     # Nutzung ohne Anmeldung (Gamification-Check 26.11., Befund 9, Entscheidung
     # Maintainer): je Beitrag und UTC-Tag zaehlen hoechstens so viele entdoppelt, global
     # und ohne Merkmal der Besuchenden. Die Datenschutzerklaerung nennt die Zahl

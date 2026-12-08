@@ -14,9 +14,9 @@ Datenbank nicht erreichbar, gilt aus (wie ohne Eintrag), bis der naechste Versuc
 gelingt.
 
 Seit dem Schalter-Umbau (27.11.2026, docs/ARCHITECTURE.md "Schalter nach dem Umbau")
-gibt es nur noch vier Pakete (PAKET_SCHALTER) und elf Einzelschalter
+gibt es nur noch vier Pakete (PAKET_SCHALTER) und achtzehn Einzelschalter
 (EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
-gegenlesen_ton, #897, und haeppchen). Die frueheren Schalter der
+gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte, team_stand, rangliste_fortschritt und k_gruss). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -162,8 +162,8 @@ PAKET_SCHALTER = (
 
 
 # Einzelschalter, von Haus aus aus. Die fuenf heiklen (teams_oeffentlich, merkliste,
-# aufrufe_zaehlen, danke_ohne_konto, k_ankuenfte) und haeppchen warten auf Recht; ihr
-# Hinweis sagt, was fehlt.
+# aufrufe_zaehlen, danke_ohne_konto, satz_feed) und haeppchen warten auf Recht; ihr
+# Hinweis sagt, was fehlt. k_ankuenfte ist seit der Jura-Akte 08.12. freigegeben.
 EINZEL_SCHALTER = (
     Schalterart(
         name="team_quests",
@@ -203,6 +203,25 @@ EINZEL_SCHALTER = (
             "Tag in der Einstellung team_live_bis (BDK-Ende)"
         ),
         # Die Datenschutzerklaerung blendet ihre Saetze danach ein
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="team_stand",
+        feld="team_stand_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_TEAM_STAND_AKTIV",
+        erklaerung=(
+            "Team-Stand: Liegen Beiträge, Bewertungen und „Ja, gepostet“ der letzten "
+            "Woche alle unter 10, steht unter „Meine Teams“ ein Satz statt dreimal "
+            "„weniger als 10“; unter dem Wochenziel steht, was mitzählt und wann der "
+            "Stand kommt; nach „Ja, gepostet“ steht „zählt auch für dein Team“. Keine "
+            "neue Zahl, nur abgeschlossene Wochen, ab 5 Mitgliedern, keine Namen. "
+            "Wirkt nur zusammen mit dem Paket Teams."
+        ),
+        einschalt_hinweis=(
+            "Vor dem Einschalten: Jura prüft die Wortlaute im PR (Abschnitt Fachfrage); "
+            "der Satz für kleine Teams ist wortgleich mit der Jura-Fassung vom 08.12.2026"
+        ),
+        # Die App blendet die Saetze danach ein
         oeffentlich=True,
     ),
     Schalterart(
@@ -294,10 +313,28 @@ EINZEL_SCHALTER = (
             "Positivliste und Tag; ohne Kennung, Konto, Adresse oder Beitrag. Die "
             "Zahlen stehen in der Übersicht."
         ),
+        # Jura-Akte 08.12.2026 (J4), Entscheidung Maintainer 08.12.: zaehlen, mit DSE-Satz
+        rechtlich_freigegeben=True,
         einschalt_hinweis=(
-            "Aus lassen (Jura 26.11.): zusätzliche Anfrage aus dem Browser, § 25 "
-            "TDDDG offen; kein DSE-Absatz"
+            "Jura 08.12. (Maintainer: ja): Wortliste vor dem Einschalten Jura zeigen; "
+            "im Wort nur Motiv, Stadtteil, Ort-Typ oder Welle, nie Namen oder einen "
+            "einzelnen Menschen; der DSE-Satz steht hinter diesem Schalter"
         ),
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="k_gruss",
+        # Nur Anzeige im Browser, speichert nichts (Jura-Akte 08.12.2026, J4)
+        rechtlich_freigegeben=True,
+        feld="k_gruss_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_K_GRUSS_AKTIV",
+        erklaerung=(
+            "Gruß zur Sticker-Aktion: Wer über ?k= mit einem Wort aus "
+            "SEMANTIC_SEARCH_K_GRUSS_WOERTER kommt (ein Eintrag mit * am Ende gilt "
+            "als Präfix), liest auf der Startseite einmal eine Zeile unter dem "
+            "Suchfeld. Nur Anzeige, speichert nichts; das Wort bleibt im Browser."
+        ),
+        einschalt_hinweis="Nur Anzeige, nichts gespeichert (Jura 08.12.)",
         oeffentlich=True,
     ),
     Schalterart(
@@ -318,6 +355,27 @@ EINZEL_SCHALTER = (
             "Spielgefühl-Wortlauts"
         ),
         # Die Datenschutzerklaerung blendet ihren Satz danach ein, die Startseite die Karte
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="satz_feed",
+        feld="satz_feed_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_SATZ_FEED_AKTIV",
+        erklaerung=(
+            "Satz-Feed: Unter dem eigenen Satz im Fangkorb gibt es den Knopf „Ja, ohne "
+            "Namen auf die Startseite“. Freigegebene Sätze stehen nach der Wartezeit "
+            "(Einstellung satz_feed_wartezeit_stunden) bis zu sieben Tage im Kasten „Im "
+            "Fangkorb diese Woche“: nur Satz, Thema, Netzwerk als Wort und grobes Alter, "
+            "höchstens einer je Einwurf, mit „Melden“. Aus: nur die Wochenzahlen."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Aus lassen, bis Jura den Diff geprüft hat (Akte 08.12.2026): Knopf mit "
+            "Erklärungstext je Satz, DSE-Sätze hinter diesem Schalter, DSFA-Risiko Feed, "
+            "VVT-Empfänger"
+        ),
+        # Die Datenschutzerklaerung blendet ihre Saetze danach ein, die Destillier-Ansicht
+        # den Knopf, die Startseite den Feed
         oeffentlich=True,
     ),
     Schalterart(
@@ -355,6 +413,83 @@ EINZEL_SCHALTER = (
             "Spickzettel-Kurzfassungen der Cheatsheets"
         ),
         # Die Startseite fragt ihren Endpunkt nur, wenn der Schalter nicht sicher aus ist
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="detail_netz",
+        # Keine Rechtsfrage: zeigt nur, was oeffentlich schon an anderer Stelle steht
+        # (Antworten, Varianten, aehnliche Aussagen, Themen), und speichert nichts.
+        rechtlich_freigegeben=True,
+        feld="detail_netz_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_DETAIL_NETZ_AKTIV",
+        erklaerung=(
+            "Netz und Merkmale: eine eigene Seite je Aussage (/aussage/…) mit der besten "
+            "Antwort, und auf ihr wie auf der Beitragsseite das Netz der verbundenen "
+            "Aussagen und Antworten (Antwort, Variante, ähnlich, gleiches Thema) mit "
+            "Merkmalen wie Thema, Stil, Länge, Herkünfte und Güte."
+        ),
+        einschalt_hinweis=(
+            "Vor dem Einschalten: Bilder im PR ansehen; die Zahl „gesucht“ hängt am "
+            "eigenen Schalter detail_netz_gesucht. Jura 08.12.: Das Merkmal „aus dem "
+            "Fangkorb“ ist nur als Ja/Nein frei; mehr (Einwurf-Text, Zeitpunkt, Kette) "
+            "vorher zu Jura"
+        ),
+        # Die Seiten fragen den Endpunkt nur, wenn der Schalter nicht sicher aus ist
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="detail_netz_gesucht",
+        feld="detail_netz_gesucht_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_DETAIL_NETZ_GESUCHT_AKTIV",
+        erklaerung=(
+            "Auf der Aussageseite das Merkmal „rund N-mal ohne Antwort gesucht“ (Suchen "
+            "ohne Treffer der letzten vier Wochen, ab drei, ab zehn gerundet); wirkt nur "
+            "mit detail_netz. Die Datenschutzerklärung nennt dann die Seite der Aussage."
+        ),
+        # Jura 08.12.2026: frei mit wahrer Beschriftung und dem DSE-Halbsatz
+        rechtlich_freigegeben=True,
+        # Die Datenschutzerklärung fragt ihn für ihren Halbsatz
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="haeppchen_punkte",
+        feld="haeppchen_punkte_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_HAEPPCHEN_PUNKTE_AKTIV",
+        erklaerung=(
+            "Punkte fürs Kontern-Häppchen als gedeckelte Quest: 15 für die beste Wahl, 5 "
+            "fürs Dranbleiben, je Woche und Art höchstens einmal, ab Spielgefühl „Nur für "
+            "mich“; Meilenstein „Drei Häppchen“, Mini-Rangliste am Ende (nur mit "
+            "Saison-Rangliste). Teams ab 5 Mitgliedern bekommen ein eigenes Wochenziel "
+            "„🎯 N Häppchen“. Gespeichert werden Woche, Art und Punkte (400 Tage), nie der "
+            "Tipp. "
+            "Wirkt nur mit den Schaltern haeppchen und spielgefuehl_buehne."
+        ),
+        einschalt_hinweis=(
+            "Einschalten entscheidet der Maintainer (08.12.2026: ohne Zusatzknöpfe unter der "
+            "heutigen Spielgefühl- und Team-Einwilligung, kalkuliertes Risiko, Jura-Akte "
+            "08.12.2026; ADR 0004, Ergänzung 08.12.2026: Häppchen als gedeckelte Quest)"
+        ),
+        # Kein Gate durch Jura mehr (Entscheidung Maintainer 08.12.2026)
+        rechtlich_freigegeben=True,
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="rangliste_fortschritt",
+        feld="rangliste_fortschritt_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_RANGLISTE_FORTSCHRITT_AKTIV",
+        erklaerung=(
+            "Fortschritt bis zur Rangliste: Solange weniger als 10 in der "
+            "Saison-Rangliste mitspielen, sehen alle Angemeldeten auf „Fortschritt“ "
+            "„N von 10 machen schon mit“ mit einer Leiste (die Zahl erst ab 6, ohne "
+            "Namen) und, wer noch nicht mitspielt, eine Einladung mit Link zur "
+            "Spielgefühl-Wahl. Wirkt nur mit dem Paket Spielgefühl."
+        ),
+        einschalt_hinweis=(
+            "Jura 08.12.2026: frei, Einwilligung bleibt; die Zahl ab 6 und ohne Namen, "
+            "der DSE-Satz steht mit dem Schalter"
+        ),
+        rechtlich_freigegeben=True,
+        # Die Datenschutzerklärung fragt ihn für ihren Satz
         oeffentlich=True,
     ),
 )
@@ -577,8 +712,16 @@ VORAUSSETZUNG: Dict[str, str] = {
     "team_quests": "teams",
     # Live-Stand nur zur Summe des Teams (Jura-Akte 28.11.2026)
     "team_live": "teams",
+    # Saetze zur Summe des Teams nur mit Teams
+    "team_stand": "teams",
     # Ohne Danke-Knopf (Paket Wirkungs-Echo) kein Danke ohne Konto
     "danke_ohne_konto": "wirkungs_echo",
+    # Die Zahl steht nur auf der Aussageseite, die es nur mit dem Netz gibt
+    "detail_netz_gesucht": "detail_netz",
+    # Punkte nur zur Uebung selbst
+    "haeppchen_punkte": "haeppchen",
+    # Die Rangliste gehoert zum Paket Spielgefuehl
+    "rangliste_fortschritt": "spielgefuehl_buehne",
 }
 
 

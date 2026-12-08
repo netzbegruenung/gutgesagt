@@ -18,6 +18,7 @@ from domain.cc0_hinweis import Cc0Wortlaut
 from domain.models.content_status import ZustandAmEinwurf
 from domain.models.content_type import ContentType
 from domain.models.einwurf import EinwurfWeg, EinwurfStatus
+from domain.satz_feed import StartseiteWortlaut
 from domain.themen import ThemenDesEinwurfs
 from dtos.statement import ThemaDto, themen_dtos
 from utils.url_validator import validate_url_security
@@ -158,6 +159,29 @@ class SatzSpeichernRequest(BaseModel):
         return _normalisieren(value) if isinstance(value, str) else value
 
 
+class StartseiteFreigebenRequest(BaseModel):
+    """
+    Satz-Feed: "Ja, ohne Namen auf die Startseite" am eigenen Satz. ``wortlaut`` ist die
+    Kennung des Erklaerungstexts, den die Person ueber dem Knopf gesehen hat
+    (domain/satz_feed.py); eine unbekannte gibt 422. ``sentence`` ist der Satz, den sie
+    dabei gesehen hat: Freigegeben wird nur, wenn genau er gespeichert ist (sonst 409).
+    """
+
+    wortlaut: StartseiteWortlaut
+    sentence: str = Field(min_length=1, max_length=SATZ_LIMIT)
+
+    @field_validator("sentence", mode="before")
+    @classmethod
+    def leerraum_abschneiden(cls, value):
+        return _normalisieren(value) if isinstance(value, str) else value
+
+
+class StartseiteResponse(BaseModel):
+    """Ob der eigene Satz jetzt fuer die Startseite freigegeben ist."""
+
+    freigegeben: bool
+
+
 class EinwurfStatusRequest(BaseModel):
     """
     Statuswechsel aus dem Destillier-Ablauf.
@@ -281,6 +305,12 @@ class EinwurfResponse(BaseModel):
     created_at: datetime.datetime
     destilled_by: Optional[str] = None
     own_draft: Optional[str] = None
+    # Satz-Feed: eigener Satz fuer die Startseite freigegeben (nur der eigene)
+    own_startseite: bool = False
+    # Satz-Feed, nur fuer die Autorin: Sperrgrund, wenn die Moderation ihren Satz von der
+    # Startseite genommen hat (Art. 17 DSA), und ob er gerade gemeldet ist
+    own_startseite_gesperrt: Optional[str] = None
+    own_startseite_gemeldet: bool = False
     processed_content_id: Optional[str] = None
     processed_by: Optional[str] = None
     processed_at: Optional[datetime.datetime] = None

@@ -236,7 +236,7 @@
       </p>
       <p>
         Mit derselben Einwilligung darf die Zahl deiner Beiträge, Bewertungen und Kommentare und
-        deiner Meldungen „Ja, gepostet“ in eine Summe deines Teams eingehen.<!-- Ohne team_live der bisherige Satz; mit team_live der Wortlaut der Jura-Akte vom 28.11.2026 -->
+        deiner Meldungen „Ja, gepostet“ in eine Summe deines Teams eingehen.<!-- Haeppchen-Punkte (#936), Jura SOLL 08.12.2026 --><span *ngIf="haeppchenPunkte()" data-testid="dse-team-haeppchen"> Geübte Kontern-Häppchen zählen in einer eigenen Wochenzahl deines Teams mit (siehe ‚Kontern-Häppchen‘).</span><!-- Ohne team_live der bisherige Satz; mit team_live der Wortlaut der Jura-Akte vom 28.11.2026 -->
         <ng-container *ngIf="!teamLive()"> Diese Summe sehen nur Mitglieder des Teams, nur für
         abgeschlossene Wochen, erst wenn mindestens fünf Mitglieder eingewilligt haben, gerundet
         und nie mit einzelnen Namen.</ng-container><span *ngIf="teamLive()" data-testid="dse-team-live"> Diese Summe sehen nur Mitglieder des Teams, erst wenn mindestens fünf Mitglieder eingewilligt haben, gerundet und nie mit einzelnen Namen: für abgeschlossene Wochen und, in Teams mit mindestens 20 Mitgliedern mit Einwilligung, auch für den laufenden Tag bis zur letzten vollen Stunde. Eine Stunde zählt dort erst mit, wenn in ihr mindestens zehn verschiedene Mitglieder beigetragen haben; sonst kommt sie mit der nächsten dazu. Diese Tageszahl runden wir auf zehn ab und zeigen sie nur, während wir sie für eine Veranstaltung eingeschaltet haben. Die Stundenzahlen löschen wir mit Ende der Woche, danach bleibt nur die Wochensumme.<span data-testid="dse-team-live-mitglieder"> In diesen Teams sehen Mitglieder auch, wie viele dabei sind, auf zehn gerundet und zur vollen Stunde aktualisiert.</span></span><!-- Juristische Vorgabe vom 27.11. (vorläufig) --><span data-testid="dse-team-summe-verlassen"> Was schon in die Summe deines Teams eingegangen ist, bleibt nach ‚Team verlassen‘ als Zahl ohne Namen stehen; wir können es dir dann nicht mehr zuordnen.</span><ng-container *ngIf="!teams()"> Die Team-Summe ist noch nicht eingeschaltet.</ng-container>
@@ -499,11 +499,26 @@
         selben Anschluss kommen. Das ist
         weniger als ein Name, aber mehr als anonym — deshalb steht es hier.
       </p>
-      <!-- Kampagnenwort ?k= (Schalter k_begruessung, Jura vorläufig 26.11.): nur der Begrüßungssatz;
-           Ankünfte je Wort (k_ankuenfte) bleiben aus und stehen deshalb nicht hier -->
-      <p *ngIf="kBegruessung()" data-testid="dse-kampagnenwort">
-        Öffnest du Gut gesagt über einen Link oder QR-Code mit einem Kampagnenwort, etwa von einem
-        Sticker, begrüßen wir dich passend dazu; das geschieht nur in deinem Browser.
+      <!-- Kampagnenwort ?k= (Jura vorläufig 26.11.): der Begrüßungssatz mit k_begruessung oder
+           k_gruss; der Satz zu den Ankünften (k_ankuenfte) wörtlich aus der Jura-Akte 08.12.2026,
+           J4, nach dem Begrüßungssatz. Die aufgerufene Adresse samt ?k= nennt „Protokolldateien“. -->
+      <p *ngIf="kBegruessung() || kGruss() || kAnkuenfte()" data-testid="dse-kampagnenwort">
+        <ng-container *ngIf="kBegruessung() || kGruss()">
+          Öffnest du Gut gesagt über einen Link oder QR-Code mit einem Kampagnenwort, etwa von einem
+          Sticker, begrüßen wir dich passend dazu; das geschieht nur in deinem Browser.
+        </ng-container>
+        <ng-container *ngIf="kAnkuenfte()">
+          <span data-testid="dse-ankuenfte">Steht das Kampagnenwort auf unserer Liste, zählen wir außerdem
+          einmal je geöffneter Seite eins zur Zahl dieses Worts an diesem Tag, ohne Kennung, ohne Adresse
+          und ohne Bezug zu dir oder dazu, was du danach tust. So sehen wir, welche Wege zu Gut gesagt
+          führen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen wir nach zwölf Monaten.</span>&ngsp;
+          <!-- Kurzadresse der Sticker-QRs (gutgesagt.net/1, /2, /9 → 302 auf ?k=m1/m2/m9), Wortlaut
+               Jura 08.12.2026, erste Fassung (Hoster speichert keine Zugriffe) -->
+          <span data-testid="dse-kurzadresse">QR-Codes auf unseren Stickern führen über die Kurzadresse
+          gutgesagt.net, die nur auf diese Seite weiterleitet. Dabei verarbeitet der Server dieser Adresse
+          kurz deine IP-Adresse und deinen Browsertyp, um die Weiterleitung auszuliefern; gespeichert wird
+          dort nichts.</span>
+        </ng-container>
       </p>
 
       <!-- Bestandszahl samt Zuwachs (Basisfunktion, Jura vorläufig 26.11.); die
@@ -514,11 +529,19 @@
         berechnen wir beim Aufruf aus den öffentlichen Beiträgen; dafür speichern wir nichts.
       </p>
       <!-- Fangkorb diese Woche (Wortlaut Jura 08.12.2026) -->
-      <p data-testid="dse-fangkorb-woche">
+      <p *ngIf="!satzFeed()" data-testid="dse-fangkorb-woche">
         Außerdem zeigt die Startseite auch ohne Anmeldung grob, wie viele Einwürfe in den letzten
         sieben Tagen in den Fangkorb kamen und wie viele davon noch auf eine Antwort warten, dazu
         Themen mit mindestens drei Einwürfen. Einzelne Einwürfe, Sätze, Links oder Namen
         erscheinen dort nicht; auch dafür speichern wir nichts.
+      </p>
+      <!-- Satz-Feed (Schalter satz_feed), Halbsatz der Jura-Akte 08.12.2026 -->
+      <p *ngIf="satzFeed()" data-testid="dse-fangkorb-woche-satz-feed">
+        Außerdem zeigt die Startseite auch ohne Anmeldung grob, wie viele Einwürfe in den letzten
+        sieben Tagen in den Fangkorb kamen und wie viele davon noch auf eine Antwort warten, dazu
+        Themen mit mindestens drei Einwürfen und einzelne Sätze (siehe „Einwürfe in den
+        Fangkorb“). Einzelne Einwürfe, Links oder Namen erscheinen dort nicht; für die Zahlen
+        speichern wir nichts.
       </p>
 
       <h3>Suchvorgänge</h3>
@@ -620,7 +643,7 @@
       </ul>
       <p data-testid="dse-null-treffer-kurz">
         Findest du zu einer Aussage keine Antwort, zeigen wir, wie oft schon danach gesucht wurde,
-        sobald es mindestens dreimal war. Die Zahl führen wir an der Aussage mit; wer gesucht
+        sobald es mindestens dreimal war<ng-container *ngIf="detailNetzGesucht()">, auf der Seite ohne Treffer und auf der Seite der Aussage</ng-container>. Die Zahl führen wir an der Aussage mit; wer gesucht
         hat, zeigen wir nicht (Einzelheiten im Absatz darunter).
       </p>
       <!-- „nichts Passendes“ (#898): Wortlaut der juristischen Prüfung vom 30.11.2026 -->
@@ -633,6 +656,9 @@
         je Pseudonym und Tag; die Zahl sagt deshalb nicht, wie viele verschiedene Menschen
         gesucht haben. Wer gesucht hat, erfährst du nicht; gespeichert wird dafür nichts
         zusätzlich.
+        <ng-container *ngIf="detailNetzGesucht()"><span data-testid="dse-null-treffer-aussageseite">Dieselbe Zahl steht
+        auch auf der Seite der Aussage, ab zehn auf Zehner gerundet: „rund n-mal ohne Antwort
+        gesucht“; dort ohne deine Suche.</span></ng-container>
       </p>
       <p>
         Wer gesucht hat, sieht niemand. Legt eine angemeldete Person auf „Hier fehlt eine
@@ -881,7 +907,7 @@
         <ul>
           <li>{{ spielgefuehlAus }}</li>
           <li>{{ spielgefuehlNurFuerMich }}</li>
-          <li *ngIf="spielgefuehlBuehne()" data-testid="dse-spielgefuehl-stufe-rangliste">{{ spielgefuehlRangliste }}</li>
+          <li *ngIf="spielgefuehlBuehne()" data-testid="dse-spielgefuehl-stufe-rangliste">{{ spielgefuehlRangliste }}<ng-container *ngIf="ranglisteFortschritt()"> {{ spielgefuehlRanglisteFortschritt }}</ng-container></li>
         </ul>
         <p><ng-container *ngIf="!spielgefuehlBuehne()">{{ spielgefuehlOhneRangliste }} </ng-container>{{ spielgefuehlSchluss }}</p>
       </div>
@@ -1225,8 +1251,21 @@
         <strong>Wer einen Einwurf gemacht hat, sehen alle Mitwirkenden</strong>, nicht nur du
         selbst und nicht nur die Administration: Der Fangkorb ist eine gemeinsame Liste, und
         in ihr steht bei jedem Einwurf dein Anzeigename (siehe „Beiträge, die du
-        einstellst"). Ohne Anmeldung ist der Fangkorb nicht erreichbar; die Startseite zeigt nur
-        grobe Wochenzahlen (siehe ‚Startseite‘). Sichtbar ist dort der
+        einstellst").
+        <ng-container *ngIf="!satzFeed()">Ohne Anmeldung ist der Fangkorb nicht erreichbar; die Startseite zeigt nur
+        grobe Wochenzahlen (siehe ‚Startseite‘).</ng-container>
+        <!-- Satz-Feed (Schalter satz_feed): Wortlaut der Jura-Akte 08.12.2026, Dauer sieben Tage -->
+        <ng-container *ngIf="satzFeed()"><span data-testid="dse-satz-feed">Ohne Anmeldung ist der Fangkorb nicht erreichbar. Die Startseite
+        zeigt grobe Wochenzahlen und einzelne Sätze, bei denen die Person, die sie gespeichert hat,
+        ‚Ja, ohne Namen auf die Startseite‘ gewählt hat: nur den Satz, sein Thema, das Netzwerk und
+        wie alt er ungefähr ist, ohne Namen, Link oder Einwurf. Lesen können ihn alle im Internet,
+        auch Suchmaschinen. Die Startseite zeigt einen Satz nach jeder Freigabe höchstens sieben
+        Tage. Grundlage ist
+        deine Einwilligung für diesen Satz (Artikel 9 Absatz 2 Buchstabe a DSGVO). Du nimmst ihn
+        mit ‚Von der Startseite nehmen‘ jederzeit wieder herunter; Kopien oder Suchtreffer, die
+        bis dahin entstanden sind, erreicht das nicht. Änderst du den Satz, verschwindet er von
+        der Startseite, bis du ihn neu freigibst.</span></ng-container>
+        Sichtbar ist {{ satzFeed() ? 'im Fangkorb' : 'dort' }} der
         ganze Einwurf: Link, Hinweis und der Anzeigename der einwerfenden Person sowie die
         Sätze, die beim Destillieren dazu entstehen, jeweils mit dem Anzeigenamen der Person,
         die sie gespeichert hat. Ist aus einem Einwurf ein Beitrag entstanden, zeigt die Seite
@@ -1239,6 +1278,21 @@
         Einwürfe enthalten häufig Angaben über <strong>andere Menschen</strong> — etwa einen
         Link auf einen fremden Beitrag oder ein fremdes Profil. Bitte wirf nur ein, was du
         auch weitergeben darfst.
+      </p>
+      <!-- Satz-Feed: Dritte (Jura-Akte 08.12.2026, Diff-Prüfung, Fachfrage 3); der Widerspruch
+           steht getrennt als eigener Absatz (Art. 21 Abs. 4 DSGVO) -->
+      <p *ngIf="satzFeed()" data-testid="dse-satz-feed-dritte">
+        Greift ein Satz die öffentliche Aussage eines anderen Menschen auf, zeigen wir weder
+        seinen Namen noch einen Link; Sätze, die ihn erkennbar machen oder seine Worte wörtlich
+        wiedergeben, nehmen wir vor dem Erscheinen heraus. Grundlage ist unser berechtigtes
+        Interesse, auf öffentliche Aussagen zu antworten (Art. 6 Abs. 1 lit. f DSGVO), und bei
+        politischen Aussagen, dass sie selbst öffentlich gemacht wurden (Art. 9 Abs. 2 lit. e
+        DSGVO).
+      </p>
+      <p *ngIf="satzFeed()" data-testid="dse-satz-feed-widerspruch">
+        <strong>Du kannst dieser Verarbeitung jederzeit widersprechen (Art. 21 DSGVO):</strong>
+        Schreib an <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>, dann nehmen wir
+        den Satz herunter.
       </p>
       <p>
         <strong>Zweck:</strong> Material sammeln, aus dem später Beiträge entstehen.<br>
@@ -1443,13 +1497,26 @@
         Übst du ein Kontern-Häppchen, merkt sich dein Browser unter dem festen Schlüssel
         „gutgesagt-haeppchen“ die Regeln in deinem Spickzettel, welche Häppchen-Arten du in den
         letzten <strong>acht Wochen</strong> geübt hast und, wenn du „Später“ wählst, an welcher
-        Stelle du warst. Daraus zählt das Häppchen auch, wie viele Häppchen du geübt hast. Welche
+        Stelle du warst und was du schon getippt hast. Daraus zählt das Häppchen auch, wie viele Häppchen du geübt hast. Welche
         Antwort du getippt hast, wertet nur dein Browser aus. Der Eintrag enthält keine Kennung und
         keinen Prüfwert, geht nicht an uns und zählt nicht für Punkte, Rangliste oder Team. Hast
         du ein Häppchen zu Ende geübt, zählen wir auf unserem Server nur eins dazu, je Woche und
         Art, ohne Kennung, ohne deinen Tipp und ohne Angabe, ob er passte. Ältere
         Wochen fallen beim nächsten Üben weg; den ganzen Eintrag löschen wir beim Abmelden. Gleich
         löschen kannst du ihn mit den Websitedaten dieser Seite.
+      </p>
+      <!-- Haeppchen-Punkte (Schalter haeppchen_punkte, #931/#936, Entscheidung Maintainer 08.12.2026: unter der Spielgefuehl-Einwilligung) -->
+      <p *ngIf="haeppchenPunkte()" data-testid="dse-haeppchen-punkte">
+        Bist du angemeldet und hast das Spielgefühl ab „Nur für mich“ an, speichern wir zu
+        deiner Kennung für jedes zu Ende geübte Häppchen die Woche, die Art und die Punkte:
+        15, wenn dein erster Tipp die beste Antwort war, sonst 5, je Woche und Art höchstens
+        einmal. Deinen Tipp speichern wir nicht; an den Punkten lässt sich aber ablesen, ob er
+        passte. Die Punkte siehst nur du, in der Saison-Rangliste zählen sie mit, wenn du dort
+        mitspielst. Wir löschen die Zeilen nach <strong>400 Tagen</strong>, sofort, wenn du das
+        Spielgefühl ausschaltest oder deine Einwilligung zu besonderen Daten widerrufst, und mit
+        deinem Konto. Bist du in einem Team, zählt ein
+        geübtes Häppchen in der Wochenzahl deines Teams mit: nur als Zahl, ohne Kennung, erst ab
+        5 Mitgliedern, gerundet und erst nach Ende der Woche.
       </p>
       <p *ngIf="meilensteinMerker">
         Damit ein Hinweis zu deinen Meilensteinen nur einmal erscheint, merkt sich dein

@@ -257,6 +257,12 @@ describe('HelpDialogComponent', () => {
     expect(text).toBe('Passt ein Beitrag nicht hierher? Melde ihn über „Melden“ an der Karte, das geht auch ohne Konto.');
   });
 
+  // Persona-Test 2, P64: überall dasselbe Wort, „ohne generative KI“
+  it('nennt das Gegenlesen „ohne generative KI“', () => {
+    const text = (fixture.nativeElement.querySelector('.hilfe-bewerten') as HTMLElement).textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('dem Gegenlesen ohne generative KI');
+  });
+
   // Persona-Test Gerd: die Antwort auf „Nutzt Gut gesagt KI?“ bleibt, kurz, mit den Sätzen der Über-Seite
   it('beantwortet „Nutzt Gut gesagt KI?“ kurz mit den Sätzen der Über-Seite und verlinkt die Technik', () => {
     const ki = fixture.nativeElement.querySelector('.hilfe-ki') as HTMLElement;

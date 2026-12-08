@@ -9,7 +9,9 @@ nicht (409).
 
 - ``GET ""``: Antwort der Person, ihr Ranglistenname und, wenn sie selbst
   teilnimmt, die Rangliste der laufenden Saison (Top 10 und eigener Platz, erst ab
-  zehn Teilnehmenden) und vergangene Saisons als Summe.
+  zehn Teilnehmenden) und vergangene Saisons als Summe. Mit Schalter
+  ``rangliste_fortschritt`` unter zehn fuer alle Angemeldeten ``fortschritt``: wie viele
+  schon mitspielen, erst ab sechs (``FORTSCHRITT_AB``), ohne Namen.
 - ``PUT /einwilligung``: Ja oder Nein und die Wahl des Anzeigenamens, jederzeit; ein
   Ja nur mit wirksamem Schalter und nicht im Spielgefuehl-Modell.
 
@@ -30,6 +32,7 @@ from core.logging import get_logger, log_pseudonym
 from dependencies import get_settings, require_user
 from domain.rangliste import (
     AKTUELLER_WORTLAUT,
+    FORTSCHRITT_AB,
     MIN_TEILNEHMENDE,
     WORTLAUTE,
     Platz,
@@ -77,6 +80,12 @@ class VergangeneResponse(BaseModel):
     punkte: int
 
 
+class FortschrittResponse(BaseModel):
+    # Wie viele schon mitspielen; null unter ``ab``
+    teilnehmende: Optional[int]
+    ab: int = FORTSCHRITT_AB
+
+
 class StandResponse(BaseModel):
     # false: Schalter rangliste aus; dann ist nichts gefragt und nichts zu zeigen
     aktiv: bool = True
@@ -100,6 +109,8 @@ class StandResponse(BaseModel):
     # Spielgefuehl-Modell (Schalter spielgefuehl_buehne): Teilnahme und Name waehlt
     # die Person dort (/api/v1/usage/users/me/spielgefuehl), nicht hier
     buehne: bool = False
+    # Schalter rangliste_fortschritt: unter min_teilnehmende fuer alle Angemeldeten
+    fortschritt: Optional[FortschrittResponse] = None
 
 
 class EinwilligungRequest(BaseModel):
@@ -169,7 +180,10 @@ async def stand(
     if dienst is None:
         return _aus()
     try:
-        stand = await dienst.stand(current_user)
+        stand = await dienst.stand(
+            current_user,
+            mit_fortschritt=schalter_wirksam("rangliste_fortschritt", settings),
+        )
     except Exception as e:
         logger.error(
             f"Rangliste fuer {log_pseudonym(current_user)} nicht berechnet: {type(e).__name__}",
@@ -206,6 +220,11 @@ async def stand(
         ],
         aktueller_wortlaut=_wortlaut(),
         buehne=buehne_aktiv(settings),
+        fortschritt=(
+            FortschrittResponse(teilnehmende=stand.fortschritt.teilnehmende)
+            if stand.fortschritt
+            else None
+        ),
     )
 
 

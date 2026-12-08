@@ -52,6 +52,7 @@ import { LadeWiederholung } from '../shared/lade-wiederholung';
 import { NOCHMAL_SUCHEN, suchFehlerTitel } from '../services/suchfehler';
 import { TESTEINGABE_AUFRUF, TESTEINGABE_BEISPIEL, testeingabeArt, testeingabeText } from '../shared/testeingabe';
 import { MatDialog } from '@angular/material/dialog';
+import { AuthService } from '../auth/auth.service';
 import {
   GezeigteKarte,
   SUCH_RUECKMELDUNG_SCHALTER,
@@ -357,6 +358,13 @@ export class ResultViewComponent implements OnInit, OnDestroy {
    * Suche beginnt leer. "nichts" steht fuer "Nichts Passendes dabei".
    */
   gemeldet: ReadonlySet<string> = new Set();
+  /**
+   * Sicher ohne Konto: Dann sagt der Bereich ohne Treffer, dass Schreiben ein Konto braucht
+   * (P23). Solange der Anmeldestand unbekannt ist (null), false: sonst sähen Angemeldete den
+   * Hinweis kurz aufblitzen (Review #943).
+   */
+  ohneKonto = false;
+  private readonly authService = inject(AuthService);
 
   constructor(
     private searchService: SearchService,
@@ -374,6 +382,12 @@ export class ResultViewComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.authService.userInfo$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((info) => {
+        this.ohneKonto = !!info && !info.isAuthenticated;
+        this.cdr.markForCheck();
+      });
     this.breakpointObserver.observe(['(max-width: 599px)'])
       .pipe(takeUntil(this.destroy$))
       .subscribe(result => {

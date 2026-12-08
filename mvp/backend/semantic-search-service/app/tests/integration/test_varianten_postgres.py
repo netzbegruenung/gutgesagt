@@ -33,6 +33,9 @@ class TestVariantenRepository:
         }
         assert set(repo.varianten_von(original)) == {erste, zweite}
         assert repo.varianten_von(ohne) == []
+        # Andersherum: das Original einer Variante (Netz, detail_netz)
+        assert repo.original_von(erste) == original
+        assert repo.original_von(original) is None
 
     def test_gesperrte_variante_zaehlt_erst_nach_aufheben_wieder(
         self, datenbank  # noqa: F811

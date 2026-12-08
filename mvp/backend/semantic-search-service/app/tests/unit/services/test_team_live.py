@@ -104,6 +104,7 @@ class Speicher:
             Art.BEITRAG: "beitraege",
             Art.BEWERTUNG: "bewertungen",
             Art.GEPOSTET: "gepostet",
+            Art.HAEPPCHEN: "haeppchen",
         }[art]
         for t in teams:
             zeile = self.zaehler.setdefault((t, woche), {})
@@ -275,6 +276,16 @@ class TestZaehlen:
         dienst.zaehlen(konten(1)[0], Art.BEITRAG, "derselbe")
 
         assert team.zeile(utc(12))["anzahl"] == 1
+
+    def test_haeppchen_nur_im_wochenzaehler_nie_stuendlich(self, team, uhr):
+        """#936: Haeppchen zaehlen nicht in Live-Stand, Tagessumme oder Quest-Stufe."""
+        dienst = _dienst(team, uhr)
+        uhr.jetzt = utc(12, 10)
+        for konto in konten(12):
+            dienst.zaehlen(konto, Art.HAEPPCHEN, "2026-11-30|antworten")
+
+        assert team.stunden_zeilen == {}
+        assert sum(z.get("haeppchen", 0) for z in team.zaehler.values()) == 12
 
     @pytest.mark.parametrize("settings", [LIVE_AUS, TEAMS_AUS])
     def test_schalter_aus_kein_stundenzaehler(self, team, uhr, settings):

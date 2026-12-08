@@ -21,7 +21,8 @@ export function saalTag(iso: string): string {
 /**
  * Saal-Sprüche auf der Seite „Schalter“ (Paket „k_begruessung“, Glossar „Saal-Spruch“): je
  * Tag ein öffentlicher Spruch, der gerade unter Beiträgen zur BDK im Netz kursiert; die
- * Startseite zeigt ihn an diesem Tag als „Heute im Netz zur BDK:“. Festlegen, ersetzen und
+ * Startseite zeigt ihn an diesem Tag als „Heute im Netz zur BDK:“, außerhalb des
+ * BDK-Zeitfensters als „Aussage der Woche:“ bis Sonntag (Rückkehr-Rundgang 07.12.2026). Festlegen, ersetzen und
  * entfernen geht auch bei Schalter aus, damit die Sprüche vor dem Einschalten bereitstehen. Nur Text, nichts zur Person. Lädt selbst nach.
  */
 @Component({
@@ -34,8 +35,10 @@ export function saalTag(iso: string): string {
       <p>
         Jeden Morgen den Spruch wählen, der gerade unter Beiträgen zur BDK im Netz kursiert. Die Startseite zeigt
         ihn an diesem Tag oben als „Heute im Netz zur BDK:“, mit dem Knopf „Antworten ansehen“; findet die Suche
-        dazu nichts, heißt der Knopf „Antwort beitragen“. Nur öffentlicher Text, keine Namen. Der Tag gilt in
-        deutscher Zeit.
+        dazu nichts, heißt der Knopf „Antwort beitragen“. Außerhalb des BDK-Zeitfensters heißt die Karte
+        „Aussage der Woche:“, und ein Spruch gilt bis Sonntag, bis ein neuerer kommt; in einer Woche mit
+        freigegebenem Kontern-Häppchen entfällt sie, das Häppchen ist dann die Aussage der Woche. Nur öffentlicher Text,
+        keine Namen. Der Tag gilt in deutscher Zeit.
       </p>
       @if (liste; as l) {
         <p class="zustand" data-testid="saal-sprueche-zustand">

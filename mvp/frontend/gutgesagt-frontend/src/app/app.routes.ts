@@ -141,6 +141,14 @@ export const routes: Routes = [
         data: { parent: '/search' }
     },
     {
+        // Die eigene Seite einer Aussage mit bester Antwort, Merkmalen und Netz (Schalter
+        // detail_netz); bei Schalter aus "nicht verfuegbar". Oeffentlich wie die Suche.
+        path: 'aussage/:id',
+        loadComponent: () => import('./netz/aussage-ansicht.component').then(m => m.AussageAnsichtComponent),
+        canActivate: [PublicGuard],
+        data: { parent: '/search' }
+    },
+    {
         // Kontern-Häppchen der Woche (Schalter haeppchen): ohne Konto, Tipp nur im Browser.
         path: 'haeppchen',
         loadComponent: () => import('./haeppchen/haeppchen.component').then(m => m.HaeppchenComponent),

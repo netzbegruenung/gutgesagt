@@ -15,6 +15,7 @@ import {
   DSE_SPIELGEFUEHL_NUR_FUER_MICH,
   DSE_SPIELGEFUEHL_OHNE_RANGLISTE,
   DSE_SPIELGEFUEHL_RANGLISTE,
+  DSE_SPIELGEFUEHL_RANGLISTE_FORTSCHRITT,
   DSE_SPIELGEFUEHL_SCHLUSS,
   DSE_SPIELGEFUEHL_SOCKEL,
   DSE_SPIELGEFUEHL_TITEL,
@@ -168,11 +169,20 @@ export class DatenschutzComponent {
   readonly spielgefuehlBuehne = this.funktionen.an('spielgefuehl_buehne');
   /** Kontern-Häppchen (Schalter haeppchen): der Absatz zum Browser-Speicher steht nur, wenn es an ist. */
   readonly haeppchen = this.funktionen.an('haeppchen');
+  /**
+   * Merkmal „rund N-mal ohne Antwort gesucht“ auf der Aussageseite (Schalter
+   * detail_netz_gesucht, Jura 08.12.2026): der Halbsatz „und auf der Seite der Aussage“ und
+   * der Satz zur gerundeten Zahl stehen nur, wenn es an ist.
+   */
+  readonly detailNetzGesucht = this.funktionen.an('detail_netz_gesucht');
+  /** Häppchen-Punkte (Schalter haeppchen_punkte, #931): Woche, Art, Punkte je Person. */
+  readonly haeppchenPunkte = this.funktionen.an('haeppchen_punkte');
   readonly spielgefuehlTitel = DSE_SPIELGEFUEHL_TITEL;
   readonly spielgefuehlEinleitung = DSE_SPIELGEFUEHL_EINLEITUNG;
   readonly spielgefuehlAus = DSE_SPIELGEFUEHL_AUS;
   readonly spielgefuehlNurFuerMich = DSE_SPIELGEFUEHL_NUR_FUER_MICH;
   readonly spielgefuehlRangliste = DSE_SPIELGEFUEHL_RANGLISTE;
+  readonly spielgefuehlRanglisteFortschritt = DSE_SPIELGEFUEHL_RANGLISTE_FORTSCHRITT;
   readonly spielgefuehlOhneRangliste = DSE_SPIELGEFUEHL_OHNE_RANGLISTE;
   readonly spielgefuehlSchluss = DSE_SPIELGEFUEHL_SCHLUSS;
   readonly spielgefuehlSockel = DSE_SPIELGEFUEHL_SOCKEL;
@@ -214,6 +224,11 @@ export class DatenschutzComponent {
   /** Themen-Runde (Schalter sortierrunde): ein Satz unter „Beiträge, die du einstellst“. */
   readonly sortierrunde = this.funktionen.an('sortierrunde');
   readonly sortierrundeSatz = dseSortierrunde();
+  /**
+   * Satz-Feed (Schalter satz_feed): Sätze ohne Namen auf der Startseite; Wortlaut der
+   * Jura-Akte 08.12.2026 unter „Einwürfe in den Fangkorb“ und Halbsatz unter „Startseite“.
+   */
+  readonly satzFeed = this.funktionen.an('satz_feed');
   /** Team-Quests (#792): Absatz unter „Teams“; wirkt nur mit dem Paket teams. */
   readonly teamQuests = this.funktionen.an('team_quests');
   /**
@@ -222,6 +237,8 @@ export class DatenschutzComponent {
    * Mitgliederzahl und Quest-Satz.
    */
   readonly teamLive = this.funktionen.an('team_live');
+  /** Fortschritt bis zur Rangliste (rangliste_fortschritt, Jura 08.12.2026): ein Satz an der Stufe Rangliste. */
+  readonly ranglisteFortschritt = this.funktionen.an('rangliste_fortschritt');
   /**
    * Paket Wirkungs-Echo (#790, #791): dritte gespeicherte Zahl, der Zählerstand des Echos und
    * die Sätze zum Danke und zum Tages-Prüfwert.
@@ -229,6 +246,10 @@ export class DatenschutzComponent {
   readonly wirkungsEcho = this.funktionen.an('wirkungs_echo');
   /** Paket BDK-Begrüßung: Begrüßung nach dem Kampagnenwort ?k=. */
   readonly kBegruessung = this.funktionen.an('k_begruessung');
+  /** Gruß zur Sticker-Aktion: derselbe Begrüßungssatz. */
+  readonly kGruss = this.funktionen.an('k_gruss');
+  /** Ankünfte je Kampagnenwort und Tag: der Satz aus der Jura-Akte 08.12.2026 (J4). */
+  readonly kAnkuenfte = this.funktionen.an('k_ankuenfte');
   readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;
 
   // Der Datenschutzbeauftragte ist ueber die Vereinsadresse erreichbar, nicht privat.
