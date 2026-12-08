@@ -23,8 +23,8 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
-import { Observable, Subject, Subscription, of } from 'rxjs';
-import { catchError, debounceTime, map, switchMap, take, timeout } from 'rxjs/operators';
+import { Observable, Subject, Subscription } from 'rxjs';
+import { debounceTime, map, take } from 'rxjs/operators';
 
 import { AuthService } from '../../auth/auth.service';
 import { LoggingService } from '../../services/logging.service';
@@ -42,7 +42,6 @@ import { sharepicDialogOeffnen } from '../../shared/sharepic/sharepic-dialog.com
 import { KOPIERT_MIT_LUECKE, hatLuecke } from '../../shared/vorlagen-luecke';
 import { platzhalterDialogOeffnen } from './platzhalter-dialog.component';
 import { GEPOSTET_NICHT_GEZAEHLT, GEPOSTET_OHNE_KONTO_DANK, gepostetDank, gepostetTeamSatz } from './gepostet-texte';
-import { MeineTeams, TeamsService } from '../../services/teams.service';
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
 import { ZuletztGenutztService } from '../../shared/zuletzt-genutzt.service';
 import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
@@ -71,9 +70,6 @@ import { KopiertErfolgStelle } from './kopiert-erfolg-stelle';
  * die Vorschau soll zeigen, wie der Beitrag aussehen wird.
  */
 type Stimme = 'like' | 'dislike' | null;
-
-/** So lange wartet der Dank nach „Ja, gepostet“ höchstens auf die eigenen Teams (team_stand). */
-const TEAM_SATZ_WARTEN_MS = 3000;
 
 /** Eine zweite Art zu kopieren, als Eintrag im ⋮-Menue (#641). */
 export interface KopierVariante {
@@ -540,7 +536,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
               ergebnis === 'nicht_angeboten' ? null : ergebnis === 'gezaehlt' ? GEPOSTET_OHNE_KONTO_DANK : 'fehler',
             ),
           );
-    dank$.pipe(take(1), switchMap((dank) => (kennung ? this.mitTeamSatz(dank) : of(dank)))).subscribe((dank) => {
+    dank$.pipe(take(1), map((dank) => (kennung ? this.mitTeamSatz(dank, kennung) : dank))).subscribe((dank) => {
       if (dank === 'fehler') {
         // Nicht angekommen: Knopf wieder bereit, der Hinweis lädt zum zweiten Tippen ein.
         this.gepostetGemeldet = false;
@@ -561,28 +557,16 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   /**
-   * Mit Schalter team_stand hängt an einen echten Dank „zählt auch für dein Team“, wenn die
-   * Meldung für ein eigenes Team zählt: dieselben Bedingungen wie beim Zählen im Server
-   * (aktuelle Saison, Einwilligung deckt die Summe, sonst fehlt `wirkung`; ab 5 Mitgliedern,
-   * sonst `waechst_noch`). Erst nach dem Melden gefragt, still; scheitert die Abfrage oder
-   * dauert sie zu lange, steht der Dank allein.
+   * Mit Schalter team_stand hängt an einen echten Dank „zählt auch für dein Team“, wenn der
+   * Server diese Meldung gerade für ein eigenes Team gezählt hat (`teams_gezaehlt` der
+   * Antwort; Entscheidung Meister Gut gesagt mit Jura 08.12.2026). Kein eigener Abruf.
    */
-  private mitTeamSatz(dank: string | null | 'fehler'): Observable<string | null | 'fehler'> {
+  private mitTeamSatz(dank: string | null | 'fehler', kennung: string): string | null | 'fehler' {
     if (dank === null || dank === 'fehler' || dank === GEPOSTET_NICHT_GEZAEHLT || !this.teamStandAn()) {
-      return of(dank);
+      return dank;
     }
-    return this.injector
-      .get(TeamsService)
-      .meine(true)
-      .pipe(
-        timeout(TEAM_SATZ_WARTEN_MS),
-        map((stand: MeineTeams) => {
-          const zaehlend = stand.teams.filter((t) => t.aktuelle_saison && !!t.wirkung && !t.wirkung.waechst_noch).length;
-          const satz = gepostetTeamSatz(zaehlend);
-          return satz ? `${dank} ${satz}` : dank;
-        }),
-        catchError(() => of(dank)),
-      );
+    const satz = gepostetTeamSatz(this.usageTrackingService.gepostetTeamsGezaehlt(kennung) ?? 0);
+    return satz ? `${dank} ${satz}` : dank;
   }
 
   get teilenSichtbar(): boolean {

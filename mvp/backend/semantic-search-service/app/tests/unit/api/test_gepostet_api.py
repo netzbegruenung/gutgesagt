@@ -46,6 +46,8 @@ def test_melden_zaehlt_die_person_und_nennt_die_zahl(dienst):
         "personen_diese_woche": 7,
         "beitrag_nennen": False,
         "angeboten": True,
+        # Nur mit Schalter team_stand
+        "teams_gezaehlt": None,
     }
     dienst.melden.assert_called_once_with("kim-1")
 
@@ -58,6 +60,8 @@ def test_stand_ohne_zu_zaehlen(dienst):
         "personen_diese_woche": 6,
         "beitrag_nennen": False,
         "angeboten": True,
+        # Nur mit Schalter team_stand
+        "teams_gezaehlt": None,
     }
     dienst.melden.assert_not_called()
 

@@ -842,19 +842,21 @@ def team_fortschritt_service_setzen(service: Optional[TeamFortschrittService]) -
     _service = service
 
 
-def team_zaehlen(kennung: Optional[str], art: Art, gegenstand: str = "") -> None:
+def team_zaehlen(kennung: Optional[str], art: Art, gegenstand: str = "") -> int:
     """
     Fuer die Endpunkte: zaehlen und jeden Fehler nur loggen. Der Wochenzaehler ist
-    Beiwerk; ein Beitrag, eine Stimme oder "Ja, gepostet" gilt auch ohne ihn.
+    Beiwerk; ein Beitrag, eine Stimme oder "Ja, gepostet" gilt auch ohne ihn. Gibt
+    zurueck, fuer wie viele Teams gerade gezaehlt wurde (0 bei einem Fehler).
     """
     try:
-        get_team_fortschritt_service().zaehlen(kennung, art, gegenstand)
+        return get_team_fortschritt_service().zaehlen(kennung, art, gegenstand)
     except Exception as e:
         logger.error(f"Team week counter not raised: {type(e).__name__}")
+        return 0
 
 
 async def team_zaehlen_async(
     kennung: Optional[str], art: Art, gegenstand: str = ""
-) -> None:
+) -> int:
     """Wie team_zaehlen, aus einem async-Endpunkt (die Abfragen laufen im Thread)."""
-    await asyncio.to_thread(team_zaehlen, kennung, art, gegenstand)
+    return await asyncio.to_thread(team_zaehlen, kennung, art, gegenstand)
