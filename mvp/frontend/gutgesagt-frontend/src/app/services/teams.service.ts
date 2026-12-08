@@ -71,6 +71,11 @@ export interface MeinTeam {
   quest?: TeamQuest | null;
   /** Nur mit Schalter team_live und ab 20 Mitgliedern; fehlt oder null: nichts zeigen. */
   live?: TeamLive | null;
+  /**
+   * Ein Admin hat das Team in ein Team nach Gruppe umbenannt: einmal den Hinweis zeigen
+   * (teamUmbenennungHinweis), dann {@link TeamsService.umbenennungGesehen}. Fehlt: false.
+   */
+  umbenennung_hinweis?: boolean;
 }
 
 export interface MeineTeams {
@@ -122,6 +127,13 @@ export class TeamsService {
   /** „Team verlassen“: löscht die eigene Mitgliedschaft sofort (Widerruf). */
   verlassen(id: string): Observable<unknown> {
     return this.http.delete(`${this.baseUrl}/meine/${encodeURIComponent(id)}`);
+  }
+
+  /** Der Hinweis nach einer Umbenennung ist gezeigt; der Server löscht ihn (immer 204). */
+  umbenennungGesehen(id: string): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/meine/${encodeURIComponent(id)}/umbenennung-gesehen`, null, {
+      context: stillerKontext(),
+    });
   }
 
   /** „Leute einladen“: ein offener Teamlink des eigenen Teams (404: keine eigene Mitgliedschaft). */

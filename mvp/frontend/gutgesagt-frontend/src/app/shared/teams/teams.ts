@@ -31,6 +31,42 @@ export const TEAM_GRUPPENNAME_LABEL = 'Name der Gruppe (genau so, wie sie öffen
 export const TEAM_GRUPPENNAME_HINWEIS =
   'Ohne Zusätze wie Ort oder Jahr: Die Begrüßung nennt die Gruppe mit genau diesem Namen.';
 
+/**
+ * Umbenennen eines Teams nach Gruppe (Jura 08.12.2026; dieselben Regeln prüft der Server in
+ * domain/teams.py): Die Mitglieder haben nur dem Namen zugestimmt, unter dem sie beigetreten sind.
+ * Kleinschreibung, Satzzeichen zu Leerraum, Leerraum zusammengefasst.
+ */
+export function teamNameNormalisiert(name: string): string {
+  return name
+    .toLocaleLowerCase('de')
+    .replace(/[^\p{L}\p{N}\s]|_/gu, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** Anlass → Gruppe: Steht der Gruppenname normalisiert als ganze Wörter im bisherigen Namen? */
+export function gruppeImNamen(gruppe: string, bisher: string): boolean {
+  const g = teamNameNormalisiert(gruppe);
+  return !!g && ` ${teamNameNormalisiert(bisher)} `.includes(` ${g} `);
+}
+
+/** Gruppe → Gruppe: höchstens so viele Zeichen Unterschied (normalisiert) gelten als Schreibkorrektur. */
+export const TEAM_SCHREIBKORREKTUR_HOECHSTENS = 2;
+
+export function teamSchreibkorrektur(alt: string, neu: string): boolean {
+  const a = [...teamNameNormalisiert(alt)];
+  const b = [...teamNameNormalisiert(neu)];
+  let vorher = b.map((_, j) => j + 1);
+  vorher.unshift(0);
+  a.forEach((x, i) => {
+    const jetzt = [i + 1];
+    b.forEach((y, j) => jetzt.push(Math.min(vorher[j + 1] + 1, jetzt[j] + 1, vorher[j] + (x === y ? 0 : 1))));
+    vorher = jetzt;
+  });
+  return vorher[b.length] <= TEAM_SCHREIBKORREKTUR_HOECHSTENS;
+}
+
 /** Beschriftung des Pflichtfelds bei „Team nach Gruppe“. */
 export const TEAM_ZUSTIMMUNG_LABEL = 'Zustimmung der Gruppenleitung liegt schriftlich vor (Datum)';
 

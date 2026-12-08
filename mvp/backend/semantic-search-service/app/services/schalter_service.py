@@ -14,9 +14,9 @@ Datenbank nicht erreichbar, gilt aus (wie ohne Eintrag), bis der naechste Versuc
 gelingt.
 
 Seit dem Schalter-Umbau (27.11.2026, docs/ARCHITECTURE.md "Schalter nach dem Umbau")
-gibt es nur noch vier Pakete (PAKET_SCHALTER) und zehn Einzelschalter
+gibt es nur noch vier Pakete (PAKET_SCHALTER) und elf Einzelschalter
 (EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
-gegenlesen_ton, #897). Die frueheren Schalter der
+gegenlesen_ton, #897, und haeppchen). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -162,8 +162,8 @@ PAKET_SCHALTER = (
 
 
 # Einzelschalter, von Haus aus aus. Die fuenf heiklen (teams_oeffentlich, merkliste,
-# aufrufe_zaehlen, danke_ohne_konto, k_ankuenfte) warten auf Recht; ihr Hinweis sagt,
-# was fehlt.
+# aufrufe_zaehlen, danke_ohne_konto, k_ankuenfte) und haeppchen warten auf Recht; ihr
+# Hinweis sagt, was fehlt.
 EINZEL_SCHALTER = (
     Schalterart(
         name="team_quests",
@@ -337,6 +337,25 @@ EINZEL_SCHALTER = (
             "Ändert die Güte bestehender Beiträge auf den Karten sofort; vorher die "
             "Vorher/Nachher-Verteilung im PR zu #897 ansehen"
         ),
+    ),
+    Schalterart(
+        name="haeppchen",
+        feld="haeppchen_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_HAEPPCHEN_AKTIV",
+        erklaerung=(
+            "Kontern-Häppchen der Woche: auf der Startseite die Aussage der Woche mit "
+            "„In 1 Minute kontern üben“; drei Antworten wählen, verstehen, warum eine "
+            "wirkt, die Regel merken. Inhalt je Woche und Art pflegt ein Admin (unten). "
+            "Tipp, Spickzettel und „Später“ bleiben nur im Browser; keine Punkte."
+        ),
+        einschalt_hinweis=(
+            "Vor dem Einschalten: Kurzprüfung Jura zum Fortschritt im Browser "
+            "(localStorage „gutgesagt-haeppchen“, fester Schlüssel ohne Person, § 25 Abs. 2 "
+            "Nr. 2 TDDDG) und DSE-Satz dazu; Freigabe der Urheber für die "
+            "Spickzettel-Kurzfassungen der Cheatsheets"
+        ),
+        # Die Startseite fragt ihren Endpunkt nur, wenn der Schalter nicht sicher aus ist
+        oeffentlich=True,
     ),
 )
 

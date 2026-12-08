@@ -19,6 +19,10 @@ from dependencies import (
     get_suchen_ohne_treffer_service,
     require_admin,
 )
+from repositories.haeppchen_zaehler_repository import (
+    HaeppchenZaehlerRepository,
+    get_haeppchen_zaehler_repository,
+)
 from services.content.commentary_service import CommentaryService
 from repositories.implementations.qdrant.qdrant_repository_factory import (
     QdrantRepositoryFactory,
@@ -525,6 +529,8 @@ class GepostetWocheResponse(BaseModel):
     personen: int
     # Meldungen ohne Konto (#799): Klicks, keine Menschen; nie zu ``personen`` addieren
     meldungen_ohne_konto: int = 0
+    # Geuebte Kontern-Haeppchen (#935): reine Summe je Woche, ohne Personenbezug
+    haeppchen_geuebt: int = 0
 
 
 class GepostetResponse(BaseModel):
@@ -546,6 +552,9 @@ async def get_gepostet(
     settings: Settings = Depends(get_settings),
     dienst: GepostetService = Depends(get_gepostet_service),
     ohne_konto: GepostetOhneKontoService = Depends(get_gepostet_ohne_konto_service),
+    haeppchen_zaehler: HaeppchenZaehlerRepository = Depends(
+        get_haeppchen_zaehler_repository
+    ),
 ):
     """
     Der Nordstern (#643): je Kalenderwoche, wie viele verschiedene Personen nach dem
@@ -554,7 +563,8 @@ async def get_gepostet(
     ist immer true und bleibt fuer aeltere Frontends.
 
     Daneben getrennt die Meldungen ohne Konto (#799): Klicks je Woche, keine Menschen,
-    deshalb ein eigenes Feld und nie in ``personen``.
+    deshalb ein eigenes Feld und nie in ``personen``. Ebenso daneben die geuebten
+    Kontern-Haeppchen je Woche (#935), eine reine Summe ohne Personenbezug.
     """
     try:
         zeilen = await asyncio.to_thread(dienst.wochen, wochen)
@@ -562,6 +572,13 @@ async def get_gepostet(
             z.woche: z.meldungen
             for z in await asyncio.to_thread(ohne_konto.wochen, wochen)
         }
+        haeppchen = (
+            await asyncio.to_thread(
+                haeppchen_zaehler.wochen, zeilen[0].woche, zeilen[-1].woche
+            )
+            if zeilen
+            else {}
+        )
     except Exception as e:
         logger.error(f"Error fetching Gepostet: {type(e).__name__}", exc_info=True)
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
@@ -573,6 +590,7 @@ async def get_gepostet(
                 woche=z.woche,
                 personen=z.personen,
                 meldungen_ohne_konto=ohne.get(z.woche, 0),
+                haeppchen_geuebt=haeppchen.get(z.woche, 0),
             )
             for z in zeilen
         ],

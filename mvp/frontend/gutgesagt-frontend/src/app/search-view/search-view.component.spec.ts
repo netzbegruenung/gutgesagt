@@ -4,11 +4,14 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { SearchViewComponent } from './search-view.component';
 import { AuthService } from '../auth/auth.service';
 import { SearchComponent } from '../search/search.component';
 import { By } from '@angular/platform-browser';
+import { BesuchResponse, UsageTrackingService } from '../services/usage-tracking.service';
+import { HaeppchenService } from '../services/haeppchen.service';
+import { woche as haeppchenWoche } from '../haeppchen/haeppchen-test-daten';
 
 describe('SearchViewComponent', () => {
   let component: SearchViewComponent;
@@ -258,5 +261,55 @@ describe('SearchViewComponent mit Anker #suchen', () => {
       replaceUrl: true,
     });
     fixture.destroy();
+  });
+});
+
+describe('SearchViewComponent: Trichter für Rückkehrende (#934)', () => {
+  function seite(angemeldet: boolean, ersterBesuch: boolean): HTMLElement {
+    TestBed.configureTestingModule({
+      providers: [
+        provideAnimations(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { params: of({}), queryParams: of({}), fragment: of(null), snapshot: { params: {}, queryParams: {} } },
+        },
+        {
+          provide: AuthService,
+          useValue: { userInfo$: new BehaviorSubject({ isAuthenticated: angemeldet, userId: 'kim', userName: null, claims: null }) },
+        },
+        { provide: HaeppchenService, useValue: { woche: () => of(haeppchenWoche()) } },
+      ],
+      imports: [SearchViewComponent],
+    });
+    // Der echte Dienst für alles andere der Startseite, nur der Besuch ist vorgegeben
+    TestBed.inject(UsageTrackingService).besuchStand$.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: ersterBesuch } as BesuchResponse);
+    const fixture = TestBed.createComponent(SearchViewComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement;
+  }
+
+  const vorDerSuche = (el: HTMLElement, knoten: Element | null) =>
+    !!knoten && !!(knoten.compareDocumentPosition(el.querySelector('.such-band')!) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('wer wiederkommt, sieht zuerst das Häppchen der Woche, die Suche darunter', () => {
+    const el = seite(true, false);
+    const karte = el.querySelector('[data-testid="haeppchen-einstieg"]');
+    expect(karte?.classList).toContain('trichter');
+    expect(vorDerSuche(el, karte)).toBeTrue();
+    expect(el.querySelectorAll('[data-testid="haeppchen-einstieg"]').length).toBe(1);
+    expect(karte?.textContent).toContain('🥨 In 1 Minute kontern üben');
+  });
+
+  it('beim ersten Besuch und ohne Konto zuerst die Suche wie bisher', () => {
+    for (const [angemeldet, erster] of [[true, true], [false, false]]) {
+      TestBed.resetTestingModule();
+      const el = seite(angemeldet, erster);
+      const karte = el.querySelector('[data-testid="haeppchen-einstieg"]');
+      expect(karte?.classList).not.toContain('trichter');
+      expect(vorDerSuche(el, karte)).toBeFalse();
+    }
   });
 });

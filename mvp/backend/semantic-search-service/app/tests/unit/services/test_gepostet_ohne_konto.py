@@ -4,6 +4,7 @@ Wochenzaehler und dass Nordstern und Saison-Ziel sie nie als Menschen zaehlen.
 """
 
 import uuid
+from repositories.haeppchen_zaehler_repository import get_haeppchen_zaehler_repository
 from datetime import date, timedelta
 from unittest.mock import MagicMock, Mock
 
@@ -115,13 +116,26 @@ class TestNichtAlsMenschen:
         ]
         app.dependency_overrides[get_gepostet_service] = lambda: gepostet
         app.dependency_overrides[get_gepostet_ohne_konto_service] = lambda: ohne
+        haeppchen = Mock()
+        haeppchen.wochen.return_value = {}
+        app.dependency_overrides[get_haeppchen_zaehler_repository] = lambda: haeppchen
 
         antwort = TestClient(app).get("/api/v1/metrics/gepostet?wochen=2").json()
 
         assert antwort["ohne_konto_aktiv"] is True
         assert antwort["woechentlich"] == [
-            {"woche": "2026-11-23", "personen": 3, "meldungen_ohne_konto": 0},
-            {"woche": "2026-11-30", "personen": 5, "meldungen_ohne_konto": 40},
+            {
+                "woche": "2026-11-23",
+                "personen": 3,
+                "meldungen_ohne_konto": 0,
+                "haeppchen_geuebt": 0,
+            },
+            {
+                "woche": "2026-11-30",
+                "personen": 5,
+                "meldungen_ohne_konto": 40,
+                "haeppchen_geuebt": 0,
+            },
         ]
 
 
