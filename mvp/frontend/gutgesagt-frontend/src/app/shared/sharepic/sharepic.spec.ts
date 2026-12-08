@@ -1,4 +1,5 @@
 import {
+  SHAREPIC_TANNE_FUSSZEILE,
   SHAREPIC_FARBEN,
   SHAREPIC_MASSE,
   SHAREPIC_TANNE_DECKKRAFT,
@@ -143,7 +144,7 @@ describe('Sharepic (#756)', () => {
     expect(kontrast(f.text, f.grund)).toBeGreaterThanOrEqual(4.5); // Text, Adresse
     expect(kontrast(f.band, f.grund)).toBeGreaterThanOrEqual(4.5); // Titel
     expect(kontrast(f.grund, f.band)).toBeGreaterThanOrEqual(4.5); // „Antwort auf:“ im Band
-    // Durchscheinendes Weiß: Aussage (90 %) und „von Menschen geschrieben“ (85 %)
+    // Durchscheinendes Weiß: Aussage (90 %) und die Fußzeile (85 %)
     const aussage = gemischt(f.text, f.grund, SHAREPIC_TANNE_DECKKRAFT.aussage);
     const leise = gemischt(f.text, f.grund, SHAREPIC_TANNE_DECKKRAFT.leise);
     expect(kontrast(aussage, f.grund)).toBeGreaterThanOrEqual(4.5);
@@ -170,6 +171,16 @@ describe('Sharepic (#756)', () => {
         expect([bild.width, bild.height]).toEqual([SHAREPIC_MASSE[format].breite, SHAREPIC_MASSE[format].hoehe]);
       });
     }
+
+    // Jura 08.12.: „von Menschen geschrieben“ stimmt für den Startbestand nicht
+    it('sagt im Fuß „Hinter jedem Beitrag steht ein Mensch“, nicht „von Menschen geschrieben“', async () => {
+      expect(SHAREPIC_TANNE_FUSSZEILE).toBe('Hinter jedem Beitrag steht ein Mensch');
+      const schreiben = spyOn(CanvasRenderingContext2D.prototype, 'fillText').and.callThrough();
+      await sharepicMalen(DATEN, 'quadrat', testLader(), 3000, 'tanne');
+      const texte = schreiben.calls.allArgs().map((a) => a[0]);
+      expect(texte).toContain(SHAREPIC_TANNE_FUSSZEILE);
+      expect(texte).not.toContain('von Menschen geschrieben');
+    });
 
     it('malt Tanne als Grund, ein weisses Logo oben und das gelbe Band', async () => {
       const canvas = await sharepicMalen(DATEN, 'quadrat', testLader(), 3000, 'tanne');
