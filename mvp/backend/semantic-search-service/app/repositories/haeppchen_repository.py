@@ -1,0 +1,124 @@
+"""
+Repository fuer die Tabelle ``haeppchen``: je Woche und Art hoechstens ein
+Kontern-Haeppchen (services/haeppchen_service.py).
+"""
+
+from datetime import date
+from typing import Any, Dict, List, Optional, Set, Tuple
+
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+from infrastructure.database.connection import AppDatabase, get_app_database
+from infrastructure.database.models import HaeppchenZeile
+
+
+class HaeppchenRepository:
+    def __init__(self, db: Optional[AppDatabase] = None):
+        self.db = db if db is not None else get_app_database()
+
+    def fuer_woche(self, woche: date) -> Dict[str, Dict[str, Any]]:
+        """Art -> Inhalt der freigegebenen Haeppchen der Woche."""
+        with self.db.get_session() as session:
+            zeilen = session.execute(
+                select(HaeppchenZeile.art, HaeppchenZeile.inhalt).where(
+                    HaeppchenZeile.woche == woche, HaeppchenZeile.freigegeben.is_(True)
+                )
+            ).all()
+            return {zeile.art: zeile.inhalt for zeile in zeilen}
+
+    def ab(self, woche: date) -> List[Tuple[date, str, Dict[str, Any]]]:
+        """Alle Haeppchen ab dieser Woche (eingeschlossen), nach Woche."""
+        with self.db.get_session() as session:
+            zeilen = session.execute(
+                select(HaeppchenZeile.woche, HaeppchenZeile.art, HaeppchenZeile.inhalt)
+                .where(HaeppchenZeile.woche >= woche)
+                .order_by(HaeppchenZeile.woche)
+            ).all()
+            return [(z.woche, z.art, z.inhalt) for z in zeilen]
+
+    def inhalte_bis(self, woche: date) -> List[Dict[str, Any]]:
+        """Die freigegebenen Inhalte aller Wochen bis einschliesslich dieser."""
+        with self.db.get_session() as session:
+            return list(
+                session.execute(
+                    select(HaeppchenZeile.inhalt).where(
+                        HaeppchenZeile.woche <= woche,
+                        HaeppchenZeile.freigegeben.is_(True),
+                    )
+                ).scalars()
+            )
+
+    def freigegebene_ab(self, woche: date) -> Set[Tuple[date, str]]:
+        """(Woche, Art) der freigegebenen Haeppchen ab dieser Woche (Admin-Liste)."""
+        with self.db.get_session() as session:
+            zeilen = session.execute(
+                select(HaeppchenZeile.woche, HaeppchenZeile.art).where(
+                    HaeppchenZeile.woche >= woche, HaeppchenZeile.freigegeben.is_(True)
+                )
+            ).all()
+            return {(z.woche, z.art) for z in zeilen}
+
+    def freigeben(
+        self, woche: date, art: str, gesehen: Optional[Dict[str, Any]] = None
+    ) -> Optional[bool]:
+        """
+        Gibt das Haeppchen frei. None, wenn es keines gibt; False, wenn ``gesehen``
+        nicht mehr dem gespeicherten Inhalt entspricht (inzwischen geaendert).
+        """
+        with self.db.get_session() as session:
+            inhalt = session.execute(
+                select(HaeppchenZeile.inhalt)
+                .where(HaeppchenZeile.woche == woche, HaeppchenZeile.art == art)
+                .with_for_update()
+            ).scalar_one_or_none()
+            if inhalt is None:
+                return None
+            if gesehen is not None and gesehen != inhalt:
+                return False
+            session.execute(
+                update(HaeppchenZeile)
+                .where(HaeppchenZeile.woche == woche, HaeppchenZeile.art == art)
+                .values(freigegeben=True)
+            )
+            return True
+
+    def setzen(self, woche: date, art: str, inhalt: Dict[str, Any]) -> None:
+        """Legt das Haeppchen als Entwurf an oder ersetzt es; ersetzt wird es wieder Entwurf."""
+        with self.db.get_session() as session:
+            einfuegen = pg_insert(HaeppchenZeile).values(
+                woche=woche,
+                art=art,
+                inhalt=inhalt,
+                geaendert_am=func.now(),
+                freigegeben=False,
+            )
+            session.execute(
+                einfuegen.on_conflict_do_update(
+                    index_elements=[HaeppchenZeile.woche, HaeppchenZeile.art],
+                    set_={
+                        "inhalt": einfuegen.excluded.inhalt,
+                        "geaendert_am": einfuegen.excluded.geaendert_am,
+                        "freigegeben": False,
+                    },
+                )
+            )
+
+    def loeschen(self, woche: date, art: str) -> None:
+        """Entfernt das Haeppchen; ohne Haeppchen passiert nichts."""
+        with self.db.get_session() as session:
+            session.execute(
+                delete(HaeppchenZeile).where(
+                    HaeppchenZeile.woche == woche, HaeppchenZeile.art == art
+                )
+            )
+
+
+_repository: Optional[HaeppchenRepository] = None
+
+
+def get_haeppchen_repository() -> HaeppchenRepository:
+    global _repository
+    if _repository is None:
+        _repository = HaeppchenRepository()
+    return _repository

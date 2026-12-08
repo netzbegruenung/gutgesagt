@@ -85,6 +85,8 @@ export interface GepostetWoche {
     woche: string;
     personen: number;
     meldungen_ohne_konto: number;
+    /** Geübte Kontern-Häppchen der Woche (#935), reine Summe ohne Personenbezug; fehlt bei älteren Diensten. */
+    haeppchen_geuebt?: number;
 }
 
 export interface GepostetResponse {

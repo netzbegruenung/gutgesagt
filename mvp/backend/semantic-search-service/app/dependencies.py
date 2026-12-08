@@ -500,6 +500,22 @@ def get_ereignis_rate_limiter() -> RateLimiter:
     return _ereignis_rate_limiter
 
 
+_haeppchen_rate_limiter: Optional[RateLimiter] = None
+
+
+def get_haeppchen_rate_limiter() -> RateLimiter:
+    """
+    Drosselung von POST /api/v1/haeppchen/gezaehlt (#935): ein Schluessel fuer alle,
+    Fenster eine Sekunde, nur im Arbeitsspeicher; keine Adresse.
+    """
+    global _haeppchen_rate_limiter
+    if _haeppchen_rate_limiter is None:
+        _haeppchen_rate_limiter = RateLimiter(
+            max_requests=settings.haeppchen_zaehlen_je_sekunde, window_seconds=1
+        )
+    return _haeppchen_rate_limiter
+
+
 _ankunft_rate_limiter: Optional[RateLimiter] = None
 
 

@@ -85,6 +85,7 @@
     <app-nachlade-hinweis [fehler]="fehler" [geladen]="einladungen !== null" was="Einladungen"></app-nachlade-hinweis>
     <p *ngIf="schaltenFehler" class="warnung" role="alert">Die Einladung konnte nicht umgeschaltet werden.</p>
     <p class="unsichtbar" role="status">{{ kopiert ? 'Link kopiert' : '' }}</p>
+    <p class="hinweis umbenannt-ansage" role="status" data-testid="umbenannt-ansage">{{ umbenanntAnsage }}</p>
     <p *ngIf="kopierenFehler" class="warnung" role="alert">
       Kopieren ging nicht. Den Link bitte von Hand markieren und kopieren.
     </p>
@@ -145,6 +146,12 @@
                             [attr.aria-label]="'Ändern: ' + e.notiz">
                       Ändern
                     </button>
+                    <button *ngIf="teamsAktiv && e.team" mat-stroked-button type="button" data-testid="umbenennen"
+                            (click)="umbenennenOeffnen(e)" [id]="'umbenennen-knopf-' + e.id"
+                            [attr.aria-expanded]="inUmbenennung === e.id" [attr.aria-controls]="'umbenennen-' + e.id"
+                            [attr.aria-label]="'Team umbenennen: ' + e.team.name">
+                      Team umbenennen
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -189,6 +196,59 @@
                     <p class="hinweis aendern-erklaerung">
                       „Jetzt beenden“ setzt den letzten Tag auf gestern: Der Link gilt sofort nicht mehr, der Zähler bleibt.
                     </p>
+                  </form>
+                </td>
+              </tr>
+              <!-- Team umbenennen: gilt für das ganze Team (alle Links, alle Mitglieder) dieser Saison; Nummern bleiben -->
+              <tr *ngIf="inUmbenennung === e.id && e.team as team" class="aendern-zeile" data-testid="umbenennen-zeile">
+                <td [attr.colspan]="8">
+                  <form class="aendern umbenennen" [id]="'umbenennen-' + e.id" (ngSubmit)="umbenennenSpeichern(e)"
+                        [attr.aria-label]="'Team umbenennen: ' + team.name">
+                    <p class="hinweis umbenennen-erklaerung">
+                      Gilt für das ganze Team „{{ team.name }}“ in der Saison {{ team.saison }}: alle Links und alle
+                      {{ team.mitglieder }} Mitglieder. Die Mitglieder gehen mit, ihre Nummern bleiben.
+                    </p>
+                    <div class="art-wahl">
+                      <span [id]="'umbenennen-art-label-' + e.id" class="motiv-label">Teamart danach</span>
+                      <mat-radio-group name="umbenennenArt" [(ngModel)]="umbenennenArt"
+                                       [attr.aria-labelledby]="'umbenennen-art-label-' + e.id" class="arten">
+                        <mat-radio-button *ngFor="let a of teamArten" [value]="a.schluessel" data-testid="umbenennen-art">
+                          {{ a.name }}
+                        </mat-radio-button>
+                      </mat-radio-group>
+                    </div>
+                    <mat-form-field appearance="outline" class="team-name breit" subscriptSizing="dynamic">
+                      <mat-label>{{ umbenennenArt === 'gruppe' ? gruppennameLabel : 'Neuer Teamname' }}</mat-label>
+                      <input matInput name="umbenennenName" [(ngModel)]="umbenennenName" [maxlength]="TEAM_NAME_MAX" required
+                             [id]="'umbenennen-name-' + e.id" data-testid="umbenennen-name"
+                             [aria-describedby]="umbenennenProblem(e) ? 'umbenennen-problem-' + e.id : ''" />
+                      <mat-hint>{{ umbenennenArt === 'gruppe' ? gruppennameHinweis : 'Nach einem Widerruf: ein neutraler Name nach Anlass, Ort oder Saison.' }}</mat-hint>
+                    </mat-form-field>
+                    <mat-form-field *ngIf="umbenennenArt === 'gruppe'" appearance="outline" class="team-zustimmung"
+                                    subscriptSizing="dynamic" data-testid="umbenennen-zustimmung">
+                      <mat-label>{{ zustimmungLabel }}</mat-label>
+                      <input matInput type="date" name="umbenennenZustimmungAm" [(ngModel)]="umbenennenZustimmungAm"
+                             [max]="heute" required />
+                      <mat-hint>Erst umbenennen, wenn sie da ist. Nur als Nachweis für Admins, keine Namen.</mat-hint>
+                    </mat-form-field>
+                    <mat-checkbox *ngIf="umbenennenSchreibkorrektur(e)" name="umbenennenNurSchreibweise"
+                                  [(ngModel)]="umbenennenNurSchreibweise" data-testid="umbenennen-nur-schreibweise">
+                      Gleiche Gruppe, nur die Schreibweise ändert sich
+                    </mat-checkbox>
+                    <p *ngIf="umbenennenMitHinweis(e)" class="hinweis" data-testid="umbenennen-mitglieder-hinweis">
+                      Nur für die Gruppe, die schon im bisherigen Namen steht. Die Mitglieder sehen unter „Meine Teams“ einmal, dass ihr Team jetzt
+                      mit Zustimmung der Gruppe so heißt, und dass sie es jederzeit verlassen können.
+                    </p>
+                    <div class="aendern-knoepfe">
+                      <button mat-raised-button color="primary" type="submit" data-testid="umbenennen-speichern"
+                              [disabled]="umbenennenLaeuft || !!umbenennenProblem(e)">
+                        Umbenennen
+                      </button>
+                      <button mat-button type="button" (click)="umbenennenAbbrechen()">Abbrechen</button>
+                    </div>
+                    <p class="warnung aendern-fehler" aria-live="polite" [id]="'umbenennen-problem-' + e.id"
+                       data-testid="umbenennen-problem">{{ umbenennenProblem(e) }}</p>
+                    <p *ngIf="umbenennenFehler" class="warnung aendern-fehler" role="alert" data-testid="umbenennen-fehler">{{ umbenennenFehler }}</p>
                   </form>
                 </td>
               </tr>

@@ -91,6 +91,7 @@ visit at most one card that points the person somewhere new (review Spielgefühl
 
 | # | Card | Who sees it | Shown when |
 |---|------|-------------|------------|
+| 0 | Trichter: Kontern-Häppchen der Woche as the first screen (`app-haeppchen-einstieg trichter`, #934); the search follows below, on phones on the second screen | signed in and not the very first visit (`erster_besuch` false) | a released Häppchen this week; then card 6 drops the Häppchen. New visitors see the search first as before |
 | 1 | Hero and search; the subtitle carries the Bestandszahl (`app-hero-unterzeile`, `/getMetrics`, no Schalter) and its growth („diese Woche“, last seven days); the closing question „ist deine die nächste?“ links to Beitragen (Rundgang 28.11.) | everyone | always; without a number the plain subtitle |
 | 2 | Rundgang line (`app-rundgang-band`, Willkommen) | everyone | until answered; signed in without „Ein Konto brauchst du nicht“ (`WILLKOMMEN_ANGEMELDET`) |
 | 2b | „Im Fangkorb diese Woche“ (`app-fangkorb-woche`, rough numbers only) | signed out | there were Einwürfe in the last seven days; directly below „Neu hier?“ (card 2), before the Saal-Spruch and „Frisch aus der Community“ (UX review 08.12.2026); not while sign-in is still unknown |
@@ -99,7 +100,7 @@ visit at most one card that points the person somewhere new (review Spielgefühl
 | 3a | „Im Fangkorb diese Woche“ (same box as 2b, with a link to the Fangkorb) | signed in | there were Einwürfe in the last seven days; directly below card 3 |
 | 4 | „Dein nächster Schritt“ | signed in, Schalter `naechster_schritt` | has a suggestion, card 3 shows no own news and there is no Saal-Spruch today (card 2a), or the person fetched one through the tile in card 3 |
 | 5 | Saison goal | everyone, Schalter `saison_ziel` | from the threshold (#782) |
-| 6 | Oft genutzt, Konter-Probe, Frisch aus der Community, the action tiles Einwerfen, Beitragen and Themen im Überblick (one tile kind, `app-start-kachel`; three side by side from 720 px), „Was hat dich gestört?“ as a text line below them (Schalter `feedback_gestoert`), About as the quiet closing card | everyone | as each card decides |
+| 6 | Oft genutzt, Kontern-Häppchen der Woche (`app-haeppchen-einstieg`, Schalter `haeppchen`, only with a Häppchen this week; the Aussage der Woche with one button), Konter-Probe (Häppchen not when card 0 shows it), Frisch aus der Community, the action tiles Einwerfen, Beitragen and Themen im Überblick (one tile kind, `app-start-kachel`; three side by side from 720 px), „Was hat dich gestört?“ as a text line below them (Schalter `feedback_gestoert`), About as the quiet closing card | everyone | as each card decides |
 
 Cards 2a, 3 and 4 are never shown together: own news wins (it is what the person caused), then
 on its days the Saal-Spruch (the occasion of the day, above all for people who just signed up at
@@ -283,6 +284,8 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/saisons/aktuell` | start page, every 5 min | `balken: null`, `aktiv: false` |
 | `GET /api/v1/metrics/getMetrics` | start page (Bestandszahl in the subtitle), every 5 min | always 200 with counts; 0 on a failed count (the last number stays); `zuwachs` always (basic function, no switch), `null` only when the growth query fails |
 | `GET /api/v1/konter-probe` | start page, page Konter-Probe | `proben: []`, `aktiv: false` |
+| `GET /api/v1/haeppchen/woche` | start page (every 5 min), page Kontern-Häppchen, only while `haeppchen` is not surely off; only released Häppchen (#933) | `haeppchen: []`, `aktiv: false`, `woche: null` |
+| `POST /api/v1/haeppchen/gezaehlt` | page Kontern-Häppchen, once per device, week and art when a Häppchen is finished (#935): +1 for week and art, no identifier, no tip | `gezaehlt: false` |
 | `GET /api/v1/search/garten` | page Gartenansicht, every 30 s | `beete: []`, `aktiv: false` |
 | `GET /api/v1/usage/users/me/naechster-schritt` | start page (signed in) | `vorschlaege: []`, `aktiv: false` |
 | `GET /api/v1/statement/themen/sortierrunde` | page Themen-Runde (`/sortieren`, signed in), on load and on "Noch eine Runde?" | `aussagen: []`, `aktiv: false`, nothing asked |
@@ -514,11 +517,33 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     Mitgliedschaft carries neither. A `PATCH` with `team_name` replaces the whole team: without
     `team_art` it becomes `anlass` and the date is cleared, like a missing `team_motiv` is
     rejected. With `gruppe` the team name is exactly the group's public name (no place or
-    year, the Saison is separate); the greeting uses it as {gruppe}. Renaming a team
-    everywhere (invitations, memberships, number counter) after a group withdraws its
-    consent: `mvp/scripts/manual/team_umbenennen.sql`, only into a neutral name (requires
-    `-v art=anlass`, aborts otherwise; renaming into another group needs new consent of the
-    members).
+    year, the Saison is separate); the greeting uses it as {gruppe}. Renaming a team (name and
+    Saison) everywhere in one transaction: `POST /api/v1/einladungen/teams/umbenennen`
+    (admin, also with the switch `teams` off) with `saison`, `alter_name`, `neuer_name`, `art`
+    and, for `gruppe`, `zustimmung_am` (required, not in the future). It updates the
+    invitations (name, `team_art`, date), memberships, `team_nummern`, `team_wochen`,
+    `team_stunden` and `team_quests` (`TEAM_TABELLEN` in `repositories/team_repository.py`);
+    numbers, join days and consents stay. 409 with text if the new name exists in the Saison
+    in any of these tables, 404 for an unknown team, 422 if nothing changes. Members go along;
+    when the team becomes a `gruppe` team (new name or from `anlass`), each membership gets
+    `umbenennung_hinweis`, which `GET /api/v1/teams/meine` reports and
+    `POST /api/v1/teams/meine/{id}/umbenennung-gesehen` clears (always 204); renaming into
+    `anlass` clears it. Each rename writes a row to `team_umbenennungen` (time, Saison, new
+    name, art before and after, number of members; no old name, no Kennung). Known limits: a
+    join that commits during the rename may land under the old name, and the in-memory check
+    values of the current week are keyed by name, so one event per person may count again for
+    the renamed team that week, and the live state releases hour blocks more cautiously for
+    the rest of the day (fewer distinct contributors seen). Rules (Jura 08.12., `domain/teams.py`, mirrored in
+    `shared/teams/teams.ts`): `gruppe` → `anlass` needs a new name; `anlass` → `gruppe` only if
+    the group name, normalised (case, whitespace, punctuation), stands as whole words in the old
+    name; `gruppe` → `gruppe` with another name only as a spelling fix (normalised Levenshtein
+    ≤ 2) with `nur_schreibweise: true`, and without a new member notice. Otherwise 422 with
+    text (another group needs new consent of the members, GLOSSARY "Team"). Both renames lock both names of the Saison
+    (advisory lock), so two renames onto the same name give one 409. A membership after
+    account creation (`nach_kontoanlage`) is only written while a link still carries the team
+    name (`FOR SHARE`), so nobody lands under a name that was just renamed. The admin page
+    shows teams, and so the rename, only while the switch `teams` is on; the endpoint itself
+    also works with it off.
   - Redeeming: `POST /api/v1/einladungen/pruefen` returns `team` with the greeting, the next
     number, `art` (with `gruppe` the greeting shows the sentence that the team is named after the
     group with its consent; `zustimmung_am` is never sent here) and the consent wording
@@ -629,8 +654,8 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
 
 #### Schalter nach dem Umbau (27.11.2026)
 
-Since the switch-over before v1.0.0 there are 4 packages and 10 single switches (7 at the
-switch-over, then `team_live` 28.11.2026, `sortierrunde` 01.12.2026 and `gegenlesen_ton`, #897)
+Since the switch-over before v1.0.0 there are 4 packages and 11 single switches (7 at the
+switch-over, then `team_live` 28.11.2026, `sortierrunde` 01.12.2026, `gegenlesen_ton`, #897, and `haeppchen`)
 (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an upper
 bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry); the admin page shows two groups, "Pakete" and "Einzelschalter". A package
@@ -664,6 +689,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `danke_ohne_konto` | single | – | `wirkungs_echo` | waiting (not Variante B) |
 | `k_ankuenfte` | single | – | – | waiting (§ 25 TDDDG) |
 | `sortierrunde` | single | – | – (no points; points need a new Spielgefühl wording) | cleared (Jura short check 01.12.2026, DSE sentence behind the switch) |
+| `haeppchen` | single | – | – (no points; points are a separate switch `haeppchen_punkte`). Admins create a Häppchen as a draft (also via the admin API, e.g. a script) and release it with one click (`POST /api/v1/moderation/haeppchen/{woche}/{art}/freigabe`, #933); only released ones appear | waiting (short legal check: progress in the browser, § 25 TDDDG, DSE sentence; authors' consent for the Spickzettel summaries) |
 | `gegenlesen_ton` | single, not public | – | – (two Gegenlesen rules on tone, #897; changes the Güte of every card at once) | no legal question (reads title and text only, stores nothing) |
 | `feedback_gestoert` | basic, emergency off | – | ends 31.12.2026 by date check; deletion run independent | – |
 | `gepostet_ohne_konto` | basic, emergency off | – | – | – |
