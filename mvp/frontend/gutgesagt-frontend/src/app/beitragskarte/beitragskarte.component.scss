@@ -575,11 +575,6 @@ h4.karte-titel {
   }
 }
 
-.reiter-zeichen {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.8;
-}
-
 .post-herkunft {
   margin: 0;
   font-size: 13px;
@@ -906,17 +901,7 @@ h4.karte-titel {
   }
 
   .textlaenge ::ng-deep .mat-button-toggle-appearance-standard .mat-button-toggle-label-content {
-    line-height: 1.2;
-  }
-
-  // Zweizeilig: Fassung oben, „201 Zeichen“ klein darunter; drei Reiter passen so auf 360 px
-  .reiter-zeichen {
-    display: block;
-    font-size: 12px;
-  }
-
-  .reiter-trenner {
-    display: none;
+    line-height: 44px;
   }
 }
 

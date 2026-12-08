@@ -1011,14 +1011,14 @@ describe('BeitragskarteComponent', () => {
       expect(aktionen().kopierText).toBe('Langfassung');
     });
 
-    it('beschriftet die Reiter mit Fassung und Zeichenzahl samt Einheit (#641, ux-offen R26 #20)', () => {
+    it('beschriftet die Reiter nur mit der Fassung, die Zeichenzahl hoeren nur Screenreader (09.12.)', () => {
       zeigen(ausSuchergebnis(paket('commentary_result', { short_text: 'Kurzfassung', long_text: 'Langfassung' })));
       const knoepfe = Array.from(fixture.nativeElement.querySelectorAll('.textlaenge mat-button-toggle')) as HTMLElement[];
 
       expect(knoepfe.map((knopf) => knopf.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
-        'Kurz · 11 Zeichen',
-        'Mittel · 9 Zeichen',
-        'Lang · 11 Zeichen',
+        'Kurz',
+        'Mittel',
+        'Lang',
       ]);
       expect(knoepfe[0].querySelector('button')!.getAttribute('aria-label')).toBe('Kurz, 11 Zeichen');
     });
@@ -1029,7 +1029,7 @@ describe('BeitragskarteComponent', () => {
         (knopf) => (knopf as HTMLElement).textContent!.replace(/\s+/g, ' ').trim(),
       );
 
-      expect(beschriftungen).toEqual(['Mittel · 9 Zeichen', 'Lang · 11 Zeichen']);
+      expect(beschriftungen).toEqual(['Mittel', 'Lang']);
     });
 
     it('waehlt die kuerzeste Fassung vor, die auf X passt (#641)', () => {
@@ -1158,9 +1158,8 @@ describe('BeitragskarteComponent', () => {
         }),
       );
 
-    it('laesst schlicht Zeichenzahl, "passt auf Mastodon/Bluesky/X", 📚, Datum und den Teilen-Knopf weg', () => {
+    it('laesst schlicht "passt auf Mastodon/Bluesky/X", 📚, Datum und den Teilen-Knopf weg', () => {
       zeigen(voll());
-      expect(element('.reiter-zeichen')).toBeTruthy();
       expect(element('.fassung-marke')).toBeTruthy();
       expect(element('.quelle-icon')).toBeTruthy();
       expect(element('.quelle').textContent).toContain('Herkunft:');
@@ -1170,7 +1169,6 @@ describe('BeitragskarteComponent', () => {
 
       zeigen(voll(), { schlicht: true });
       expect(element('.karte--schlicht')).toBeTruthy();
-      expect(element('.reiter-zeichen')).toBeNull();
       expect(element('.fassung-marke')).toBeNull();
       expect(element('.quelle-icon')).toBeNull();
       expect(element('.quelle-wort').textContent!.trim()).toBe('Quelle:');

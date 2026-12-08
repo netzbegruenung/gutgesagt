@@ -85,7 +85,7 @@ const SAETZE_SICHTBAR = 3;
 /** Laufende Nummer fuer die Koerper-IDs aufklappbarer Karten. */
 let naechsteKarte = 0;
 
-/** Ein Reiter der Fassungen (#641): Name und Zeichenzahl, damit man vor dem Antippen sieht, wie lang sie ist. */
+/** Ein Reiter der Fassungen (#641): sichtbar nur der Name, die Zeichenzahl nur vorgelesen (09.12.). */
 interface FassungsReiter {
   fassung: Fassung;
   label: string;
@@ -194,8 +194,8 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
    */
   @Input() schlank = false;
   /**
-   * Schlichte Karte der Trefferseite (Designrunde 17.11., V3): Reiter ohne Kasten und ohne
-   * Zeichenzahl, ohne "passt auf Mastodon/Bluesky/X", Quelle klein als "Quelle: <Domain>",
+   * Schlichte Karte der Trefferseite (Designrunde 17.11., V3): Reiter ohne Kasten,
+   * ohne "passt auf Mastodon/Bluesky/X", Quelle klein als "Quelle: <Domain>",
    * ohne Alter, Teilen im ⋮-Menue. Andere Seiten bleiben unveraendert.
    */
   @Input() schlicht = false;
@@ -649,7 +649,7 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
     return !!(this.daten.extra?.kurz || this.daten.extra?.lang);
   }
 
-  /** Die Reiter der vorhandenen Fassungen mit Zeichenzahl ("Kurz · 180 Zeichen", #641). */
+  /** Die Reiter der vorhandenen Fassungen; vorgelesen mit Zeichenzahl ("Kurz, 180 Zeichen", #641). */
   get fassungsReiter(): FassungsReiter[] {
     return FASSUNGEN.filter((fassung) => this.fassungsText(fassung)).map((fassung) => {
       const zeichen = this.fassungsText(fassung).length;
