@@ -14,14 +14,28 @@
  * Kürzungsvorschlag sagen dasselbe kurz: „ohne generative KI“.
  */
 
+import { ORGANISATION } from './organisation';
+
 /**
  * Der Kernsatz: Gut gesagt selbst nutzt keine generative KI. Über die Beiträge sagt er nur,
  * was gilt: Ein Mensch veröffentlicht und verantwortet sie. „Alle Beiträge schreiben
  * Menschen“ versprach mehr, als die Nutzungsbedingungen regeln (Persona-Test 2, P63); ob
  * und wie generierte Beiträge erlaubt sind, regeln die Nutzungsbedingungen (eigenes Ticket).
  */
-export const KEINE_GENERATIVE_KI =
+const KERNSATZ =
   'Gut gesagt nutzt keine generative KI und schreibt keine Texte. Hinter jedem Beitrag steht ein Mensch, der ihn veröffentlicht.';
+
+/**
+ * Möglicher dritter Satz zum Startbestand, Wortlaut c) der Jura-Prüfung vom 08.12.2026 (für
+ * Über und Hilfe, ohne „wir“). Ob er dazukommt, entscheidet der Maintainer; dann nur
+ * {@link KERNSATZ_MIT_STARTBESTAND} auf true setzen.
+ */
+export const STARTBESTAND_KI_SCHREIBHILFE = `Die ersten Beiträge wurden mit KI-Schreibhilfe entworfen und vor dem Einstellen von Hand freigegeben; verantwortlich ist die ${ORGANISATION.name}.`;
+
+/** Schalter im Code für den dritten Satz (keine Laufzeit-Einstellung): false bis zur Entscheidung. */
+export const KERNSATZ_MIT_STARTBESTAND: boolean = false;
+
+export const KEINE_GENERATIVE_KI = KERNSATZ_MIT_STARTBESTAND ? `${KERNSATZ} ${STARTBESTAND_KI_SCHREIBHILFE}` : KERNSATZ;
 
 /** Was die Suche stattdessen nutzt, ohne Fachbegriffe. */
 export const SUCHE_MIT_SPRACHMODELLEN =
