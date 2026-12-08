@@ -643,11 +643,32 @@ describe('EinladungenComponent', () => {
       (el().querySelector('[data-testid="loeschen"]') as HTMLButtonElement).click();
 
       expect(dialog.open).toHaveBeenCalled();
+      expect((dialog.open.calls.mostRecent().args[1] as any).data.warnung).toBeTrue();
       const anfrage = http.expectOne(`${URL}/v1`);
       expect(anfrage.request.method).toBe('DELETE');
       anfrage.flush(null, { status: 204, statusText: 'No Content' });
       fixture.detectChanges();
+      TestBed.inject(ApplicationRef).tick();
       expect(el().querySelectorAll('[data-testid="einladung"]').length).toBe(1);
+      expect(el().querySelector('[data-testid="loesch-ansage"]')!.textContent).toContain('gelöscht');
+      expect(document.activeElement?.id).toBe('aendern-knopf-t1');
+    });
+
+    it('nimmt eine schon gelöschte Einladung (404) aus der Liste', () => {
+      mitTeams([VORBEREITET]);
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+
+      (el().querySelector('[data-testid="loeschen"]') as HTMLButtonElement).click();
+      http.expectOne(`${URL}/v1`).flush({ detail: 'Invitation not found' }, { status: 404, statusText: 'Not Found' });
+      fixture.detectChanges();
+
+      expect(el().querySelectorAll('[data-testid="einladung"]').length).toBe(0);
+    });
+
+    it('zeigt den Satz zur Frist nicht, wenn die Zustimmung da ist', () => {
+      mitTeams([{ ...VORBEREITET, team: { ...VORBEREITET.team!, zustimmung_am: '2026-12-01' } }, TEAMLINK]);
+
+      expect(el().querySelector('[data-testid="ablauf-hinweis"]')).toBeNull();
     });
 
     it('löscht nichts ohne Bestätigung und zeigt den Grund bei 409', () => {
@@ -664,7 +685,18 @@ describe('EinladungenComponent', () => {
       fixture.detectChanges();
 
       expect(el().textContent).toContain('Diese Einladung wurde schon eingelöst.');
-      expect(el().querySelectorAll('[data-testid="einladung"]').length).toBe(1);
+      // Die Liste kommt frisch vom Server: jetzt mit Einlösung, ohne „Löschen“
+      http.expectOne(URL).flush({
+        einloesen_eingerichtet: true,
+        einladungen: [{ ...VORBEREITET, einloesungen: 1 }],
+        teams_aktiv: true,
+        aktuelle_saison: '2026',
+        motive: MOTIVE,
+        motiv_kategorien: KATEGORIEN,
+        teamname_hinweis: 'x',
+      });
+      fixture.detectChanges();
+      expect(el().querySelector('[data-testid="loeschen"]')).toBeNull();
     });
 
     it('trägt den Tag der Zustimmung nach, danach lässt er sich einschalten', () => {

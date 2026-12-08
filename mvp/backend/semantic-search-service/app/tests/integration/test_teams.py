@@ -1011,6 +1011,14 @@ def test_letzten_link_loeschen_nimmt_die_zaehler_des_teams_mit(db):
     einladungen.anlegen("Erster", 5, LETZTER_TAG, heute=HEUTE, team=ANLASS)
     zweiter = einladungen.anlegen("Zweiter", 5, LETZTER_TAG, heute=HEUTE, team=ANLASS)
     _zaehler_fuellen(db, ANLASS.name)
+    with db.engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO team_nummern (team_name, saison, letzte_nummer) "
+                "VALUES (:n, '2026', 2)"
+            ),
+            {"n": ANLASS.name},
+        )
     erster = next(e for e in einladungen.alle() if e.notiz == "Erster")
 
     # Es gibt noch einen Link: Das Team bleibt mit seinen Zaehlern
@@ -1019,7 +1027,7 @@ def test_letzten_link_loeschen_nimmt_die_zaehler_des_teams_mit(db):
 
     # Der letzte Link, ohne Mitglieder: Das Team verschwindet samt Zaehlern
     assert einladungen.loeschen(zweiter.id) is True
-    for tabelle in ("team_wochen", "team_quests", "team_stunden"):
+    for tabelle in ("team_wochen", "team_quests", "team_stunden", "team_nummern"):
         assert _zeilen(db, tabelle, ANLASS.name) == 0
 
 

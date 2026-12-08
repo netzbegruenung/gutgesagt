@@ -104,6 +104,8 @@ export class EinladungenComponent implements OnInit {
   /** Text des Servers bei 422, etwa: ein Team nach Gruppe ohne Tag der Zustimmung. */
   schaltenFehlerText: string | null = null;
   loeschenFehler: string | null = null;
+  /** Ansage nach dem Löschen, für Screenreader (role="status"). */
+  loeschAnsage = '';
   kopierenFehler = false;
   anlegenFehler = false;
   /** Text des Servers bei 422 (etwa: diese Saison gibt es nicht), sonst null. */
@@ -367,6 +369,7 @@ export class EinladungenComponent implements OnInit {
       text: `„${einladung.notiz}“ wird sofort gelöscht, mit Notiz und Team. Das lässt sich nicht rückgängig machen.`,
       ja: 'Löschen',
       nein: 'Abbrechen',
+      warnung: true,
     };
     this.dialog
       .open(BestaetigungsDialogComponent, { data: frage, autoFocus: 'dialog' })
@@ -374,16 +377,31 @@ export class EinladungenComponent implements OnInit {
       .pipe(filter((ja) => ja === true))
       .subscribe(() => {
         this.einladungService.loeschen(einladung.id).subscribe({
-          next: () => {
-            this.einladungen = (this.einladungen ?? []).filter((e) => e.id !== einladung.id);
-          },
+          next: () => this.entfernt(einladung),
           error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
+            // Schon weg (ein anderer Admin war schneller): wie gelöscht
+            if (fehler?.status === 404) {
+              this.entfernt(einladung);
+              return;
+            }
             const detail = fehler?.error?.detail;
             this.loeschenFehler =
               fehler?.status === 409 && typeof detail === 'string' ? detail : 'Die Einladung konnte nicht gelöscht werden.';
+            // 409: inzwischen eingelöst; Zähler und Knöpfe frisch vom Server
+            if (fehler?.status === 409) this.laden();
           },
         });
       });
+  }
+
+  /** Nimmt die Zeile aus der Liste, sagt es an und setzt den Fokus auf die nächste Zeile. */
+  private entfernt(einladung: Einladung) {
+    const liste = this.einladungen ?? [];
+    const stelle = liste.findIndex((e) => e.id === einladung.id);
+    this.einladungen = liste.filter((e) => e.id !== einladung.id);
+    this.loeschAnsage = `Einladung „${einladung.notiz}“ gelöscht.`;
+    const naechste = this.einladungen[Math.min(stelle, this.einladungen.length - 1)];
+    this.fokussieren(naechste ? 'aendern-knopf-' + naechste.id : 'neue-notiz');
   }
 
   /** Ein vorbereiteter Teamlink ohne Tag lässt sich noch nicht einschalten: Der Knopf führt zum Tag. */

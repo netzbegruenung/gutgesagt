@@ -159,15 +159,16 @@ export class EinladungService {
     return this.http.patch<Einladung>(`${this.baseUrl}/${id}`, { abgeschaltet });
   }
 
+  /** Löscht eine nie eingelöste Einladung (409, sobald eingelöst). */
+  loeschen(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
   /**
    * Erlaubte Einlösungen und/oder letzten Tag nachträglich ändern; nur was mitgeht, ändert sich.
    * Grenzen prüft der Server (422 mit Text): nicht unter die schon eingelösten, der letzte Tag
    * nicht vor gestern (gestern beendet die Einladung) und höchstens ein Jahr ab dem Anlegen.
    */
-  /** Löscht eine nie eingelöste Einladung (409, sobald eingelöst). */
-  loeschen(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${id}`);
-  }
 
   aendern(id: string, aenderung: EinladungGrenzen): Observable<Einladung> {
     return this.http.patch<Einladung>(`${this.baseUrl}/${id}`, aenderung);

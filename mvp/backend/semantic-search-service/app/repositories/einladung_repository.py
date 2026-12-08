@@ -8,11 +8,15 @@ import uuid
 from datetime import date
 from typing import Callable, List, Optional, Tuple
 
-from sqlalchemy import desc, or_, select, update
+from sqlalchemy import delete, desc, or_, select, text, update
 
 from domain.teams import TEAM_ART_GRUPPE
 from infrastructure.database.connection import get_app_database
-from infrastructure.database.models import EinladungZeile, TeamMitgliedschaftZeile
+from infrastructure.database.models import (
+    EinladungZeile,
+    TeamMitgliedschaftZeile,
+    TeamNummerZeile,
+)
 from repositories.team_fortschritt_repository import TeamFortschrittRepository
 
 
@@ -166,9 +170,21 @@ class EinladungRepository:
         """
         Loescht eine Einladung, die noch nie eingeloest wurde: True; eingeloest False
         (der Zaehler bleibt); unbekannt None. Die Zeile ist dabei gesperrt, damit keine
-        gleichzeitige Einloesung dazwischenkommt.
+        gleichzeitige Einloesung dazwischenkommt. Bei einem Teamlink sperrt es vorher den
+        Teamnamen wie "Team umbenennen" (erst Name, dann Zeile, wie dort).
         """
         with self.db.get_session() as session:
+            vorab = session.get(EinladungZeile, einladung_id)
+            if vorab is not None and vorab.team_name:
+                session.execute(
+                    text("SELECT pg_advisory_xact_lock(hashtext(:schluessel))"),
+                    {
+                        "schluessel": (
+                            f"team-umbenennen|{vorab.team_saison}|{vorab.team_name}"
+                        )
+                    },
+                )
+                session.expire(vorab)
             zeile = session.execute(
                 select(EinladungZeile)
                 .where(EinladungZeile.id == einladung_id)
@@ -183,9 +199,17 @@ class EinladungRepository:
             session.flush()
             if team[0] and not self._team_da(session, *team):
                 # Der letzte Link eines Teams ohne Mitglieder: Das Team verschwindet,
-                # seine Wochen- und Stundenzaehler und Quests gehen mit
-                # (docs/LOESCHKONZEPT.md).
+                # seine Wochen- und Stundenzaehler, Quests und der Nummernzaehler gehen
+                # mit, damit der Name nicht stehen bleibt (docs/LOESCHKONZEPT.md). Ein
+                # neues Team gleichen Namens zaehlt wieder ab 1; eine alte Nummer haelt
+                # niemand mehr.
                 TeamFortschrittRepository(self.db).team_loeschen(*team, session=session)
+                session.execute(
+                    delete(TeamNummerZeile).where(
+                        TeamNummerZeile.team_name == team[0],
+                        TeamNummerZeile.saison == team[1],
+                    )
+                )
             return True
 
     @staticmethod

@@ -18,7 +18,7 @@
     <form class="anlegen" #formular="ngForm" (ngSubmit)="anlegen()">
       <mat-form-field appearance="outline" class="notiz" subscriptSizing="dynamic">
         <mat-label>Notiz</mat-label>
-        <input matInput name="notiz" [(ngModel)]="notiz" [maxlength]="NOTIZ_MAX" required />
+        <input matInput id="neue-notiz" name="notiz" [(ngModel)]="notiz" [maxlength]="NOTIZ_MAX" required />
         <mat-hint>Wofür der Link ist. Keine Namen oder Mail-Adressen.</mat-hint>
       </mat-form-field>
       <mat-form-field appearance="outline" class="zahl" subscriptSizing="dynamic">
@@ -95,6 +95,7 @@
     <p *ngIf="loeschenFehler" class="warnung" role="alert" data-testid="loeschen-fehler">{{ loeschenFehler }}</p>
     <p *ngIf="schaltenFehler" class="warnung" role="alert">Die Einladung konnte nicht umgeschaltet werden.<ng-container *ngIf="schaltenFehlerText"> {{ schaltenFehlerText }}</ng-container></p>
     <p class="unsichtbar" role="status">{{ kopiert ? 'Link kopiert' : '' }}</p>
+    <p class="unsichtbar" role="status" data-testid="loesch-ansage">{{ loeschAnsage }}</p>
     <p class="hinweis umbenannt-ansage" role="status" data-testid="umbenannt-ansage">{{ umbenanntAnsage }}</p>
     <p *ngIf="kopierenFehler" class="warnung" role="alert">
       Kopieren ging nicht. Den Link bitte von Hand markieren und kopieren.
