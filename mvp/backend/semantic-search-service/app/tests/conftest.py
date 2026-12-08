@@ -333,6 +333,21 @@ def merkliste_ohne_datenbank(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def haeppchen_geuebt_ohne_datenbank(monkeypatch):
+    """
+    Spielgefuehl "Aus" loescht die geuebten Kontern-Haeppchen mit (haeppchen_punkte).
+    Ohne diesen Ersatz verbaende sich ``get_haeppchen_geuebt_repository()`` mit dem
+    PostgreSQL aus den Settings (siehe anzeigenamen_ohne_datenbank).
+    """
+    import repositories.haeppchen_geuebt_repository as modul
+
+    repository = MagicMock()
+    repository.von.return_value = []
+    monkeypatch.setattr(modul, "_repository", repository)
+    yield repository
+
+
+@pytest.fixture(autouse=True)
 def art9_einwilligung_ohne_datenbank(monkeypatch):
     """
     Die schreibenden Endpunkte pruefen die Art.-9-Einwilligung (#489,

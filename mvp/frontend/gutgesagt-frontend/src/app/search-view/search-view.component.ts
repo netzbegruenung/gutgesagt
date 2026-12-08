@@ -28,6 +28,7 @@ import { KonterProbeEinstiegComponent } from '../konter-probe/konter-probe-einst
 import { HaeppchenEinstiegComponent } from '../haeppchen/haeppchen-einstieg.component';
 import { KGrussComponent } from './k-gruss.component';
 import { SUCHFELD_FOKUS_FRAGMENT, SUCHFELD_ID } from '../naechster-schritt/naechster-schritt';
+import { TeamZeileComponent } from './team-zeile.component';
 
 /**
  * Am Desktop mit Maus springt der Fokus beim Laden ins Suchfeld; auf Touch-Geraeten
@@ -52,6 +53,7 @@ export const AUTOFOKUS_MEDIEN = '(min-width: 960px) and (hover: hover) and (poin
     RundgangBandComponent,
     SeitLetztemBesuchComponent,
     NaechsterSchrittComponent,
+    TeamZeileComponent,
     SaalSpruchComponent,
     StartKachelComponent,
     GestoertEinstiegComponent,

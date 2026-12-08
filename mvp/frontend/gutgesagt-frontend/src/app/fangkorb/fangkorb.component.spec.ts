@@ -674,10 +674,16 @@ describe('FangkorbComponent', () => {
       ]);
       klicken(tabKnopf('Ausformulieren'));
 
+      // Beide Listen leer: ein Anstoß zum Einwerfen statt nur „Nichts auszuformulieren.“
+      // (Rückkehr-Rundgang 07.12.2026, Weg 5)
       expect(fixture.nativeElement.querySelector('.fangkorb-leer').textContent!.trim()).toBe(
-        'Nichts auszuformulieren.',
+        'Gerade nichts drin. Was ist dir diese Woche begegnet? Einwerfen',
       );
-      expect(fixture.nativeElement.querySelector('.leer-verweis')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.leer-verweis:not(.leer-anstoss)')).toBeNull();
+      const anstoss: HTMLButtonElement = fixture.nativeElement.querySelector('.leer-anstoss');
+      const einwerfen = spyOn(component, 'zumEinwerfen');
+      klicken(anstoss);
+      expect(einwerfen).toHaveBeenCalled();
     });
 
     it('wechselt ueber den Satz im leeren Tab in den anderen Tab', () => {
@@ -1029,6 +1035,15 @@ describe('FangkorbComponent', () => {
       erstellen([]);
 
       expect(fixture.nativeElement.textContent).toContain('Noch nichts drin');
+      expect(fixture.nativeElement.querySelector('.leer-anstoss').textContent.trim()).toBe('Einwerfen');
+    });
+
+    it('stößt nicht zum Einwerfen an, wenn nur die Filter alles ausblenden', () => {
+      erstellen([einwurf({ id: 'fremd', ist_eigener_einwurf: false })]);
+      klicken(filterKnopf('nur meine'));
+
+      expect(fixture.nativeElement.querySelector('.fangkorb-leer').textContent!.trim()).toBe('Keine Einwürfe für diese Filter.');
+      expect(fixture.nativeElement.querySelector('.leer-anstoss')).toBeNull();
     });
   });
 

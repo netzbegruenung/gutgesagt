@@ -52,6 +52,20 @@ class TeamWirkungResponse(BaseModel):
     beitraege: Optional[str] = None
     bewertungen: Optional[str] = None
     gepostet: Optional[str] = None
+    # Nur mit Schalter team_stand: alle drei "weniger als 10" (dann ein Satz statt drei Zeilen)
+    alle_unter_zehn: Optional[bool] = None
+    # Erledigte Kontern-Haeppchen; nur mit wirksamem Schalter haeppchen_punkte
+    haeppchen: Optional[str] = None
+
+
+class TeamHaeppchenZielResponse(BaseModel):
+    """
+    Zweites Wochenziel fuer Kontern-Haeppchen (#936): "🎯 N Haeppchen" der laufenden Woche
+    ohne Stand und ob die vorige Woche es geschafft hat. Nur mit Schalter haeppchen_punkte.
+    """
+
+    ziel: int
+    vorige_geschafft: bool
 
 
 class TeamQuestResponse(BaseModel):
@@ -110,6 +124,8 @@ class MeinTeamResponse(BaseModel):
     quest: Optional[TeamQuestResponse] = None
     # Nur mit Schalter team_live und ab 20 Mitgliedern mit Einwilligung, sonst null
     live: Optional[TeamLiveResponse] = None
+    # Nur mit Schalter haeppchen_punkte und ab der Schwelle, sonst null (#936)
+    haeppchen_ziel: Optional[TeamHaeppchenZielResponse] = None
     # Ein Admin hat das Team in ein Team nach Gruppe umbenannt: einmal den Hinweis
     # zeigen (Wortlaut im Frontend, shared/team-texte.ts), dann
     # POST /api/v1/teams/meine/{id}/umbenennung-gesehen
@@ -166,6 +182,14 @@ def _live_response(stand: Optional[TeamStand]) -> Optional[TeamLiveResponse]:
     if stand is None or stand.live is None:
         return None
     return TeamLiveResponse(**vars(stand.live))
+
+
+def _haeppchen_ziel_response(
+    stand: Optional[TeamStand],
+) -> Optional[TeamHaeppchenZielResponse]:
+    if stand is None or stand.haeppchen_ziel is None:
+        return None
+    return TeamHaeppchenZielResponse(**vars(stand.haeppchen_ziel))
 
 
 def _quest_response(stand: Optional[TeamStand]) -> Optional[TeamQuestResponse]:
@@ -248,6 +272,9 @@ async def meine_teams(
                 ),
                 quest=_quest_response(staende.get((t.team_name, t.saison))),
                 live=_live_response(staende.get((t.team_name, t.saison))),
+                haeppchen_ziel=_haeppchen_ziel_response(
+                    staende.get((t.team_name, t.saison))
+                ),
                 umbenennung_hinweis=t.umbenennung_hinweis,
             )
             for t in teams

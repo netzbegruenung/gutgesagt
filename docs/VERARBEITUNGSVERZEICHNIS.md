@@ -399,7 +399,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   „Aus“). Punkte, Plätze und Abzeichen werden nicht gespeichert, sondern bei jedem Abruf
   berechnet: aus der Nutzung der eigenen Beiträge (`usage_events`), aus Zustimmung anderer,
   eigenen Beiträgen, Einwürfen und Bewertungen fremder Beiträge (Richtung zählt nicht, höchstens
-  3 je Tag (Standardwert der Konfiguration)) und aus Team-Quests (T17). Die Kombination kann politische Haltung und Aktivität
+  3 je Tag (Standardwert der Konfiguration)) und aus Team-Quests (T17), mit Schalter `haeppchen_punkte` auch aus geübten Kontern-Häppchen (`haeppchen_geuebt`: Woche, Art und 15 oder 5 Punkte, der Tipp nie; 400 Tage, bei „Aus“, beim Art.-9-Widerruf und mit dem Konto sofort; daraus lesbar, ob der erste Tipp passte). Die Kombination kann politische Haltung und Aktivität
   erkennen lassen (Art. 9).
 - **Empfänger:** Punkte nur die Person selbst. Rangliste (Name, Platz, Punkte, Abzeichen) nur
   angemeldete Mitspielende der Stufe 3, erst ab 10 Teilnehmenden, kein Abruf ohne Anmeldung.

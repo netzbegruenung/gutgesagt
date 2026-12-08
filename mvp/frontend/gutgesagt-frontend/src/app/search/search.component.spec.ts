@@ -213,6 +213,34 @@ describe('SearchComponent', () => {
     const knopfText = (f: ComponentFixture<SearchComponent>) =>
       knopf(f).textContent!.replace('search', '').trim();
 
+    it('Rückkehrende (ohneBeispiel): kein Vortippen, der Knopf heißt „Suchen“ (UX 08.12.2026)', fakeAsync(() => {
+      const f = mitBeispiel(false);
+      tick(200);
+      f.componentRef.setInput('ohneBeispiel', true);
+      f.detectChanges();
+      tick(HOT_TAKES[0].text.length * 45 + 10);
+      f.detectChanges();
+
+      expect(feld(f).placeholder).toBe('');
+      expect(knopfText(f)).toBe('Suchen');
+      expect(knopf(f).getAttribute('aria-label')).toBeNull();
+      flush();
+    }));
+
+    it('ohneBeispiel schon vor dem ersten Zeichnen: Das Tippen beginnt gar nicht', fakeAsync(() => {
+      spyOn(window, 'matchMedia').and.callFake(() => ({ matches: false }) as MediaQueryList);
+      const f = TestBed.createComponent(SearchComponent);
+      f.componentRef.setInput('beispielAnimation', true);
+      f.componentRef.setInput('ohneBeispiel', true);
+      f.detectChanges();
+      tick(2000);
+      f.detectChanges();
+
+      expect(feld(f).placeholder).toBe('');
+      expect(knopfText(f)).toBe('Suchen');
+      flush();
+    }));
+
     it('heißt „Beispiel ausprobieren“ und sucht den fertig getippten Hot Take', fakeAsync(() => {
       const f = mitBeispiel(false);
       tick(HOT_TAKES[0].text.length * 45 + 10);

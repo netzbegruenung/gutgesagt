@@ -62,6 +62,25 @@ export interface AuffrischenFrage {
   andere_motiv?: string | null;
 }
 
+/** Stand nach einem geübten Häppchen (POST /api/v1/haeppchen/geuebt, #931). */
+export interface HaeppchenStand {
+  /** false: Schalter haeppchen_punkte wirkt nicht */
+  aktiv?: boolean;
+  /** false: keine Punkte (Spielgefühl „Aus“, Startkonto) */
+  sammelt: boolean;
+  /** Mit diesem Häppchen neu; 0: diese Woche und Art schon gezählt */
+  punkte_dazu: number;
+  /** Alle eigenen Punkte dieser Woche; null: nicht lesbar */
+  punkte_woche: number | null;
+  punkte_beste: number;
+  punkte_dranbleiben: number;
+  haeppchen_gesamt: number;
+  meilenstein_name: string;
+  meilenstein_schwelle: number;
+  meilenstein_neu: boolean;
+  erledigt_diese_woche: HaeppchenArt[];
+}
+
 export interface Haeppchen {
   /** Montag der Woche, JJJJ-MM-TT */
   woche: string;
@@ -107,6 +126,7 @@ export class HaeppchenService {
   private readonly http = inject(HttpClient);
   private readonly funktionen = inject(FunktionenService);
   private readonly admin = `${environment.baseUrl}/api/v1/moderation/haeppchen`;
+  private readonly punkteUrl = `${environment.baseUrl}/api/v1/haeppchen`;
 
   /**
    * Die Häppchen dieser Woche; null bei Schalter aus. Meldet FunktionenService den
@@ -159,6 +179,21 @@ export class HaeppchenService {
       .pipe(
         map(() => undefined),
         catchError(() => of(undefined)),
+      );
+  }
+
+  /**
+   * Punkte (Schalter `haeppchen_punkte`, #931): ein zu Ende geübtes Häppchen melden, mit
+   * Woche, Art und ob der erste Tipp der beste war (15 statt 5 Punkte); den Tipp selbst
+   * nicht. Antwortet bei Schalter aus mit `aktiv: false`. Fehler: null, das Häppchen bleibt
+   * auch ohne Punkte geschafft.
+   */
+  geuebt(woche: string, art: HaeppchenArt, beste: boolean): Observable<HaeppchenStand | null> {
+    return this.http
+      .post<HaeppchenStand>(`${this.punkteUrl}/geuebt`, { woche, art, beste }, { context: stillerKontext() })
+      .pipe(
+        map((stand) => (stand?.aktiv === false ? null : stand)),
+        catchError(() => of(null)),
       );
   }
 

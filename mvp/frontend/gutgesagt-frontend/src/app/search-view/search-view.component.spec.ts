@@ -74,8 +74,11 @@ describe('SearchViewComponent', () => {
 
   it('stellt Willkommen und "Seit deinem letzten Besuch" unter das Suchfeld (Nutzerfuehrung 13.11.)', () => {
     const band: HTMLElement = fixture.nativeElement.querySelector('.such-band');
-    // Direkt unter dem Suchfeld der Gruß zur Sticker-Aktion (Schalter k_gruss), dann das Willkommen
-    const gruss = band.nextElementSibling as HTMLElement;
+    // Direkt unter der Suche die stille Team-Zeile (Rückkehr-Rundgang 07.12.2026, Hebel 3)
+    const team = band.nextElementSibling as HTMLElement;
+    expect(team.tagName.toLowerCase()).toBe('app-team-zeile');
+    // Dann der Gruß zur Sticker-Aktion (Schalter k_gruss), dann das Willkommen
+    const gruss = team.nextElementSibling as HTMLElement;
     expect(gruss.tagName.toLowerCase()).toBe('app-k-gruss');
     const willkommen = gruss.nextElementSibling as HTMLElement;
 
@@ -301,6 +304,30 @@ describe('SearchViewComponent: Trichter für Rückkehrende (#934)', () => {
     expect(vorDerSuche(el, karte)).toBeTrue();
     expect(el.querySelectorAll('[data-testid="haeppchen-einstieg"]').length).toBe(1);
     expect(karte?.textContent).toContain('🥨 In 1 Minute kontern üben');
+  });
+
+  it('die Trichter-Karte ist kompakt: keine Mindesthöhe, nicht mittig im Bildschirm (Sebastian 08.12.2026)', () => {
+    seite(true, false);
+    // Unabhängig von der Fensterbreite des Testbrowsers: alle Regeln für die Trichter-Karte,
+    // auch in Media-Queries, dürfen sie weder strecken noch mittig setzen
+    const regeln: CSSStyleRule[] = [];
+    const sammeln = (liste: CSSRuleList) => {
+      for (const r of Array.from(liste)) {
+        if (r instanceof CSSStyleRule && r.selectorText.includes('.diese-woche.trichter')) {
+          regeln.push(r);
+        } else if (r instanceof CSSGroupingRule) {
+          sammeln(r.cssRules);
+        }
+      }
+    };
+    for (const blatt of Array.from(document.styleSheets)) {
+      sammeln(blatt.cssRules);
+    }
+    expect(regeln.length).toBeGreaterThan(0);
+    for (const r of regeln) {
+      expect(r.style.minHeight).withContext(r.cssText).toBe('');
+      expect(r.style.justifyContent).withContext(r.cssText).not.toBe('center');
+    }
   });
 
   it('beim ersten Besuch und ohne Konto zuerst die Suche wie bisher', () => {

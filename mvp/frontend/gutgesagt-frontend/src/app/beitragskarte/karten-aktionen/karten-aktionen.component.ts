@@ -41,7 +41,7 @@ import { FunktionenService } from '../../services/funktionen.service';
 import { sharepicDialogOeffnen } from '../../shared/sharepic/sharepic-dialog.component';
 import { KOPIERT_MIT_LUECKE, hatLuecke } from '../../shared/vorlagen-luecke';
 import { platzhalterDialogOeffnen } from './platzhalter-dialog.component';
-import { GEPOSTET_NICHT_GEZAEHLT, GEPOSTET_OHNE_KONTO_DANK, gepostetDank } from './gepostet-texte';
+import { GEPOSTET_NICHT_GEZAEHLT, GEPOSTET_OHNE_KONTO_DANK, gepostetDank, gepostetTeamSatz } from './gepostet-texte';
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
 import { ZuletztGenutztService } from '../../shared/zuletzt-genutzt.service';
 import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
@@ -157,6 +157,8 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   readonly dankeOhneKontoAn = inject(FunktionenService).an('danke_ohne_konto');
   /** „Ja, gepostet“ auch ohne Konto (#799), nur als Wochenzähler „Meldungen ohne Konto“. */
   readonly gepostetOhneKontoAn = inject(FunktionenService).an('gepostet_ohne_konto');
+  /** Nach „Ja, gepostet“ „zählt auch für dein Team“ (Schalter team_stand, wartet auf Jura). */
+  readonly teamStandAn = inject(FunktionenService).an('team_stand');
   /**
    * Schon „Ja, gepostet“ getippt, mit oder ohne Konto (#643, #799): Danach fragt diese
    * Karte nicht mehr, bis die Seite neu geladen wird. Ohne Konto ist das die einzige
@@ -534,7 +536,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
               ergebnis === 'nicht_angeboten' ? null : ergebnis === 'gezaehlt' ? GEPOSTET_OHNE_KONTO_DANK : 'fehler',
             ),
           );
-    dank$.pipe(take(1)).subscribe((dank) => {
+    dank$.pipe(take(1), map((dank) => (kennung ? this.mitTeamSatz(dank, kennung) : dank))).subscribe((dank) => {
       if (dank === 'fehler') {
         // Nicht angekommen: Knopf wieder bereit, der Hinweis lädt zum zweiten Tippen ein.
         this.gepostetGemeldet = false;
@@ -552,6 +554,19 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
       }
       this.cdr.markForCheck();
     });
+  }
+
+  /**
+   * Mit Schalter team_stand hängt an einen echten Dank „zählt auch für dein Team“, wenn der
+   * Server diese Meldung gerade für ein eigenes Team gezählt hat (`teams_gezaehlt` der
+   * Antwort; Entscheidung Meister Gut gesagt mit Jura 08.12.2026). Kein eigener Abruf.
+   */
+  private mitTeamSatz(dank: string | null | 'fehler', kennung: string): string | null | 'fehler' {
+    if (dank === null || dank === 'fehler' || dank === GEPOSTET_NICHT_GEZAEHLT || !this.teamStandAn()) {
+      return dank;
+    }
+    const satz = gepostetTeamSatz(this.usageTrackingService.gepostetTeamsGezaehlt(kennung) ?? 0);
+    return satz ? `${dank} ${satz}` : dank;
   }
 
   get teilenSichtbar(): boolean {

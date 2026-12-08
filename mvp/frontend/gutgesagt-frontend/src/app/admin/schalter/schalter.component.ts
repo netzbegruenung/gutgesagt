@@ -27,6 +27,7 @@ const TITEL: Record<string, string> = {
   // Einzelschalter
   team_quests: 'Team-Quests',
   team_live: 'Team-Fortschritt quasi-live',
+  team_stand: 'Team-Stand in Sätzen',
   muster_stimmen: 'Muster-Hinweise aus Zustimmungen',
   teams_oeffentlich: 'Teams am Anzeigenamen',
   merkliste: 'Merkliste',
@@ -45,6 +46,7 @@ const TITEL: Record<string, string> = {
 const VORAUSSETZUNG: Record<string, [string, string][]> = {
   team_quests: [['teams', 'Paket Teams']],
   team_live: [['teams', 'Paket Teams']],
+  team_stand: [['teams', 'Paket Teams']],
   teams_oeffentlich: [['teams', 'Paket Teams']],
   // Der Zweck Zustimmungen steht im Wortlaut des Spielgefühls
   muster_stimmen: [['spielgefuehl_buehne', 'Paket Spielgefühl']],
@@ -89,9 +91,10 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
   aktuelle_saison: 'Rückfall-Saisonname (nur ohne laufende Saison)',
   // Jura-Akte 28.11.2026: danach wirkt team_live nicht mehr, auch wenn er an steht
   team_live_bis: 'Team-Fortschritt quasi-live bis (BDK-Ende)',
-  // Rundgang 28.11.: Hinweis zum Einladungslink in der Hilfe, nur mit Paket k_begruessung
-  bdk_hinweis_von: 'BDK-Hinweis zum Einladungslink ab',
-  bdk_hinweis_bis: 'BDK-Hinweis zum Einladungslink bis',
+  // Rundgang 28.11.: Hinweis zum Einladungslink in der Hilfe, nur mit Paket k_begruessung; seit dem
+  // Rückkehr-Rundgang 07.12.2026 auch der Titel der Saal-Spruch-Karte („zur BDK“ nur in diesem Fenster)
+  bdk_hinweis_von: 'BDK-Zeitfenster ab (Einladungslink-Hinweis, Saal-Spruch „zur BDK“)',
+  bdk_hinweis_bis: 'BDK-Zeitfenster bis (Einladungslink-Hinweis, Saal-Spruch „zur BDK“)',
 };
 
 /**

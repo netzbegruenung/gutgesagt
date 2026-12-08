@@ -168,6 +168,8 @@ export class DatenschutzComponent {
   readonly spielgefuehlBuehne = this.funktionen.an('spielgefuehl_buehne');
   /** Kontern-Häppchen (Schalter haeppchen): der Absatz zum Browser-Speicher steht nur, wenn es an ist. */
   readonly haeppchen = this.funktionen.an('haeppchen');
+  /** Häppchen-Punkte (Schalter haeppchen_punkte, #931): Woche, Art, Punkte je Person. */
+  readonly haeppchenPunkte = this.funktionen.an('haeppchen_punkte');
   readonly spielgefuehlTitel = DSE_SPIELGEFUEHL_TITEL;
   readonly spielgefuehlEinleitung = DSE_SPIELGEFUEHL_EINLEITUNG;
   readonly spielgefuehlAus = DSE_SPIELGEFUEHL_AUS;

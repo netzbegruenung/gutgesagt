@@ -12,6 +12,7 @@ from sqlalchemy import (
     Column,
     String,
     Integer,
+    SmallInteger,
     Date,
     DateTime,
     ForeignKey,
@@ -637,6 +638,9 @@ class TeamWocheZeile(Base):
     beitraege = Column(Integer, nullable=False, server_default=text("0"))
     bewertungen = Column(Integer, nullable=False, server_default=text("0"))
     gepostet = Column(Integer, nullable=False, server_default=text("0"))
+    # Geuebte Kontern-Haeppchen der Mitglieder (Schalter haeppchen_punkte), je Person,
+    # Woche und Art einmal; Spalte aus postgres-app/migrations/2026-12-08-haeppchenpunkte.sql.
+    haeppchen = Column(Integer, nullable=False, server_default=text("0"))
 
 
 class TeamStundeZeile(Base):
@@ -1482,6 +1486,34 @@ class HaeppchenZeile(Base):
             "art IN ('antworten', 'nachfragen', 'einladen')", name="ck_haeppchen_art"
         ),
         CheckConstraint("EXTRACT(ISODOW FROM woche) = 1", name="ck_haeppchen_montag"),
+    )
+
+
+class HaeppchenGeuebtZeile(Base):
+    """
+    Geuebte Kontern-Haeppchen einer Person (Schalter ``haeppchen_punkte``,
+    services/haeppchen_punkte_service.py): je Kennung, Woche (ihr Montag) und Art
+    hoechstens eine Zeile mit Woche, Art und den gutgeschriebenen Punkten (15 fuer die
+    beste Wahl, 5 fuers Dranbleiben, #931), nie der Tipp selbst. Nur ab Spielgefuehl "Nur
+    fuer mich"; daraus rechnet der Punktestand die Haeppchen-Punkte und den Meilenstein
+    "Drei Haeppchen".
+
+    Loeschen: nach HAEPPCHEN_GEUEBT_TAGE (Loeschfristen), bei Spielgefuehl "Aus" und
+    mit dem Konto (docs/LOESCHKONZEPT.md, Schritt 2).
+    """
+
+    __tablename__ = "haeppchen_geuebt"
+
+    user_id = Column(String(255), primary_key=True)
+    woche = Column(Date, primary_key=True, index=True)
+    art = Column(String(20), primary_key=True)
+    punkte = Column(SmallInteger, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "art IN ('antworten', 'nachfragen', 'einladen')",
+            name="ck_haeppchen_geuebt_art",
+        ),
     )
 
 

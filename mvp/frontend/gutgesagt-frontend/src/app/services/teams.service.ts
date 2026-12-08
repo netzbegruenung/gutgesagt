@@ -17,6 +17,19 @@ export interface TeamWirkung {
   beitraege: string | null;
   bewertungen: string | null;
   gepostet: string | null;
+  /**
+   * Nur mit Schalter team_stand (fehlt oder null: wie bisher drei Zeilen): alle Texte
+   * sind „weniger als 10“ (mit haeppchen_punkte auch die Häppchen); dann steht ein Satz statt dreier gleicher Zeilen.
+   */
+  alle_unter_zehn?: boolean | null;
+  /** Geübte Kontern-Häppchen (Schalter haeppchen_punkte); fehlt oder null: nichts zeigen. */
+  haeppchen?: string | null;
+}
+
+/** Zweites Wochenziel nur für Häppchen (#936): „🎯 N Häppchen“, ohne Stand der laufenden Woche. */
+export interface TeamHaeppchenZiel {
+  ziel: number;
+  vorige_geschafft: boolean;
 }
 
 /** Team-Quest: das Ziel der laufenden Woche ohne Stand und ob die vorige geschafft ist. */
@@ -71,6 +84,8 @@ export interface MeinTeam {
   quest?: TeamQuest | null;
   /** Nur mit Schalter team_live und ab 20 Mitgliedern; fehlt oder null: nichts zeigen. */
   live?: TeamLive | null;
+  /** Nur mit Schalter haeppchen_punkte und ab 5 Mitgliedern; fehlt oder null: nichts zeigen. */
+  haeppchen_ziel?: TeamHaeppchenZiel | null;
   /**
    * Ein Admin hat das Team in ein Team nach Gruppe umbenannt: einmal den Hinweis zeigen
    * (teamUmbenennungHinweis), dann {@link TeamsService.umbenennungGesehen}. Fehlt: false.

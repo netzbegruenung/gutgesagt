@@ -32,6 +32,8 @@ import {
   FangkorbFilter,
   FangkorbTab,
   TABS,
+  LEER_ANSTOSS,
+  LEER_ANSTOSS_KNOPF,
   LEER_GEFISCHT,
   andererTab,
   tabAus,
@@ -301,7 +303,23 @@ export class FangkorbComponent implements OnInit, OnDestroy {
     if (this.leerVerweis) {
       return LEER_GEFISCHT;
     }
-    return TABS.find((eintrag) => eintrag.wert === this.filter.tab)!.leer;
+    return this.leerAnstoss ? LEER_ANSTOSS : TABS.find((eintrag) => eintrag.wert === this.filter.tab)!.leer;
+  }
+
+  readonly leerAnstossKnopf = LEER_ANSTOSS_KNOPF;
+
+  /**
+   * Im leeren Tab ein Knopf zum Einwerfen: wenn der Fangkorb ganz leer ist oder auch im
+   * anderen Tab nichts wartet; nicht, wenn nur die Chips alles ausblenden.
+   */
+  get leerAnstoss(): boolean {
+    if (this.sichtbar.length) {
+      return false;
+    }
+    if (this.gesamt === 0) {
+      return true;
+    }
+    return this.gefiltert.length > 0 && !this.leerVerweis;
   }
 
   /**

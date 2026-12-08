@@ -45,6 +45,20 @@ def speicher():
 
 
 @pytest.fixture(autouse=True)
+def ohne_anlass():
+    """Kein laufender Anlass (BDK-Zeitfenster), bis ein Test es anders setzt."""
+    with patch.object(modul, "_anlass", return_value=None) as attrappe:
+        yield attrappe
+
+
+@pytest.fixture(autouse=True)
+def ohne_haeppchen():
+    """Kein Kontern-Haeppchen diese Woche, bis ein Test es anders setzt."""
+    with patch.object(modul, "_haeppchen_da", return_value=False) as attrappe:
+        yield attrappe
+
+
+@pytest.fixture(autouse=True)
 def zaehler():
     """Die Suche findet zwei Treffer, bis ein Test es anders setzt; Cache je Test leer."""
     modul._treffer_cache.clear()
@@ -69,7 +83,12 @@ def test_schalter_aus_leer_und_nie_404(speicher):
         antwort = client.get(HEUTE_URL)
 
     assert antwort.status_code == 200
-    assert antwort.json() == {"spruch": None, "aktiv": False, "antworten": None}
+    assert antwort.json() == {
+        "spruch": None,
+        "aktiv": False,
+        "antworten": None,
+        "anlass": None,
+    }
 
 
 def test_schalter_an_heutiger_spruch(speicher):
@@ -84,6 +103,7 @@ def test_schalter_an_heutiger_spruch(speicher):
         "spruch": "Das bringt doch nichts",
         "aktiv": True,
         "antworten": None,
+        "anlass": None,
     }
 
 
@@ -330,7 +350,12 @@ def test_schalter_an_ohne_spruch_200_leer(speicher):
         antwort = client.get(HEUTE_URL)
 
     assert antwort.status_code == 200
-    assert antwort.json() == {"spruch": None, "aktiv": True, "antworten": None}
+    assert antwort.json() == {
+        "spruch": None,
+        "aktiv": True,
+        "antworten": None,
+        "anlass": None,
+    }
 
 
 def test_pflege_nur_fuer_admins(speicher):
@@ -396,3 +421,105 @@ def test_entfernen(speicher):
 
     assert antwort.status_code == 204
     assert liste.json()["sprueche"] == []
+
+
+# Aussage der Woche (Rueckkehr-Rundgang 07.12.2026, Hebel 2): Den Anlass nennt die Karte nur,
+# solange er laeuft; sonst gilt der juengste Spruch seit Montag.
+
+
+def test_ohne_anlass_juengster_spruch_der_woche(speicher):
+    # HEUTE ist Freitag, 04.12.2026; Montag war der 30.11.
+    speicher[date(2026, 11, 29)] = "aus der Vorwoche"
+    speicher[date(2026, 12, 1)] = "vom Dienstag"
+    schalter, client = _client(True)
+    with schalter:
+        antwort = client.get(HEUTE_URL).json()
+
+    assert antwort["spruch"] == "vom Dienstag"
+    assert antwort["anlass"] is None
+
+
+def test_waehrend_des_anlasses_nur_der_spruch_von_heute(speicher, ohne_anlass):
+    ohne_anlass.return_value = "bdk"
+    speicher[date(2026, 12, 1)] = "vom Dienstag"
+    schalter, client = _client(True)
+    with schalter:
+        gestern = client.get(HEUTE_URL).json()
+        speicher[HEUTE] = "von heute"
+        heute = client.get(HEUTE_URL).json()
+
+    # Ein Spruch von gestern hiesse sonst „Heute im Netz zur BDK:“
+    assert gestern["spruch"] is None
+    assert gestern["anlass"] == "bdk"
+    assert heute["spruch"] == "von heute"
+    assert heute["anlass"] == "bdk"
+
+
+def test_anlass_ist_das_bdk_zeitfenster():
+    with patch.object(modul, "bdk_hinweis_an", return_value=True):
+        assert modul.anlass_heute() == "bdk"
+    with patch.object(modul, "bdk_hinweis_an", return_value=False):
+        assert modul.anlass_heute() is None
+    # Ein Fehler beim Lesen der Einstellungen heisst: kein Anlass, die Karte bleibt
+    with patch.object(modul, "bdk_hinweis_an", side_effect=ConnectionError("weg")):
+        assert modul.anlass_heute() is None
+
+
+def test_haeppchen_der_woche_geht_der_aussage_der_woche_vor(speicher, ohne_haeppchen):
+    speicher[HEUTE] = "von heute"
+    ohne_haeppchen.return_value = True
+    schalter, client = _client(True)
+    with schalter:
+        antwort = client.get(HEUTE_URL).json()
+
+    # Zwei "Aussagen der Woche" auf einer Startseite: nur das Haeppchen
+    assert antwort["spruch"] is None
+    assert antwort["anlass"] is None
+
+
+def test_waehrend_des_anlasses_bleibt_der_spruch_auch_mit_haeppchen(
+    speicher, ohne_anlass, ohne_haeppchen
+):
+    ohne_anlass.return_value = "bdk"
+    ohne_haeppchen.return_value = True
+    speicher[HEUTE] = "von heute"
+    schalter, client = _client(True)
+    with schalter:
+        modul._treffer_cache["von heute"] = (2, time.monotonic())
+        antwort = client.get(HEUTE_URL).json()
+
+    assert antwort == {
+        "spruch": "von heute",
+        "aktiv": True,
+        "antworten": True,
+        "anlass": "bdk",
+    }
+
+
+def test_haeppchen_da_nur_mit_schalter_und_freigegebenem_haeppchen():
+    class Dienst:
+        def __init__(self, liste=None, fehler=False):
+            self.liste, self.fehler = liste or [], fehler
+
+        def aktuelle(self):
+            if self.fehler:
+                raise ConnectionError("weg")
+            return self.liste, 0
+
+    with patch(
+        "services.haeppchen_service.get_haeppchen_service", return_value=Dienst(["h"])
+    ):
+        with patch.object(modul, "schalter_wirksam", return_value=True):
+            assert modul.haeppchen_diese_woche() is True
+        with patch.object(modul, "schalter_wirksam", return_value=False):
+            assert modul.haeppchen_diese_woche() is False
+    with patch.object(modul, "schalter_wirksam", return_value=True):
+        with patch(
+            "services.haeppchen_service.get_haeppchen_service", return_value=Dienst()
+        ):
+            assert modul.haeppchen_diese_woche() is False
+        with patch(
+            "services.haeppchen_service.get_haeppchen_service",
+            return_value=Dienst(fehler=True),
+        ):
+            assert modul.haeppchen_diese_woche() is False

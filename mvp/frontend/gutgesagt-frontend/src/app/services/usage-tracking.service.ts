@@ -133,6 +133,11 @@ export interface GepostetAntwort {
   beitrag_nennen?: boolean;
   /** Nur GET: false ohne Schalter oder für Startkonten (statt 404, Gateway-fail2ban). */
   angeboten?: boolean;
+  /**
+   * Nur POST mit Schalter team_stand: für wie viele eigene Teams der Server diese Meldung
+   * gerade gezählt hat (je Person, Team und Woche einmal); fehlt oder null ohne Schalter.
+   */
+  teams_gezaehlt?: number | null;
 }
 
 /**
@@ -221,6 +226,9 @@ export class UsageTrackingService {
    * #790); jede Antwort des Servers schreibt es fort. Ohne Ja geht kein Beitrag mit.
    */
   private beitragNennen = new Map<string, boolean>();
+
+  /** Je Kennung, für wie viele Teams die letzte Meldung „Ja, gepostet“ zählte (team_stand). */
+  private teamsGezaehlt = new Map<string, number | null>();
 
   /**
    * Seit wann die Punkte am Server als ausgeschaltet gelten: ``punkte`` oder
@@ -545,6 +553,14 @@ export class UsageTrackingService {
   }
 
   /**
+   * Für wie viele eigene Teams der Server die letzte Meldung „Ja, gepostet“ dieser Kennung
+   * gerade gezählt hat (Schalter team_stand); null, solange er es nicht gesagt hat.
+   */
+  gepostetTeamsGezaehlt(kennung: string): number | null {
+    return this.teamsGezaehlt.get(kennung) ?? null;
+  }
+
+  /**
    * „Ja, gepostet“ melden (#643): Der Server zählt die Person einmal je
    * Kalenderwoche. Liefert die Zahl der Personen dieser Woche, bei einem Fehler null.
    * Ein 403 (Einwilligung widerrufen) oder 404 (Schalter aus) heißt: nicht mehr
@@ -560,6 +576,7 @@ export class UsageTrackingService {
     const body = inhaltId && this.beitragNennen.get(kennung) ? { content_id: inhaltId } : {};
     return this.http.post<GepostetAntwort>(`${this.apiUrl}/users/me/gepostet`, body).pipe(
       tap((antwort) => this.beitragNennen.set(kennung, antwort?.beitrag_nennen === true)),
+      tap((antwort) => this.teamsGezaehlt.set(kennung, typeof antwort?.teams_gezaehlt === 'number' ? antwort.teams_gezaehlt : null)),
       // Ein Gewinn mit Dank: Danach wartet jede Einwilligungsfrage (#788).
       tap(() => this.budget.gewinn()),
       map((antwort) => antwort.personen_diese_woche),

@@ -35,8 +35,10 @@ GEMELDET = {
     "k_ankuenfte",
     "k_gruss",
     "sortierrunde",
+    "team_stand",
     "satz_feed",
     "haeppchen",
+    "haeppchen_punkte",
     "gepostet_ohne_konto",
     "null_treffer_anzahl",
     "feedback_gestoert",
@@ -58,8 +60,10 @@ ALLE_OBERGRENZEN = dict(
     k_ankuenfte_aktiv=True,
     k_gruss_aktiv=True,
     sortierrunde_aktiv=True,
+    team_stand_aktiv=True,
     satz_feed_aktiv=True,
     haeppchen_aktiv=True,
+    haeppchen_punkte_aktiv=True,
 )
 
 

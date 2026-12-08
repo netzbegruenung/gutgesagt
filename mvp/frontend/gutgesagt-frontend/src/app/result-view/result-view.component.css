@@ -715,6 +715,13 @@ mat-sidenav-content {
   width: 100%;
 }
 
+/* Ohne Konto unter den Knöpfen: Schreiben braucht ein Konto (Persona-Test 2, P23) */
+.mit-konto {
+  margin: var(--spacing-sm) 0 0;
+  font-size: 0.9rem;
+  color: var(--text-leise);
+}
+
 /* Dritter Weg ohne Treffer: nur einen Link einwerfen (UX-Review B13) */
 .nur-link {
   margin: var(--spacing-sm) 0 0;

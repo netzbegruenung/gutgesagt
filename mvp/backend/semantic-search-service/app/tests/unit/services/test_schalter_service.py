@@ -42,8 +42,10 @@ EINZEL_NAMEN = {
     "k_gruss",
     "sortierrunde",
     "gegenlesen_ton",
+    "team_stand",
     "satz_feed",
     "haeppchen",
+    "haeppchen_punkte",
 }
 HEIKEL = {
     "teams_oeffentlich",
@@ -53,6 +55,8 @@ HEIKEL = {
     # Satz-Feed: aus, bis Jura den Diff geprueft hat (Akte 08.12.2026)
     "satz_feed",
 }
+# Wartet auf die Jura-Pruefung der Wortlaute im PR (Team-Stand, 08.12.2026)
+WARTET_AUF_JURA = {"team_stand"}
 # Wartet wie die heiklen auf Recht, aber auf eine Kurzpruefung, nicht auf "aus lassen"
 WARTET_AUF_KURZPRUEFUNG = {"haeppchen"}
 # Die 21 Basisfunktionen (Liste Sebastian/Jura 27.11.) und abzeichen_sichtbar sowie
@@ -182,9 +186,11 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "gegenlesen_ton",
         "k_ankuenfte",
         "k_gruss",
+        # Kein Gate durch Jura, Einschalten entscheidet der Maintainer (08.12.2026)
+        "haeppchen_punkte",
     }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == (
-        HEIKEL | WARTET_AUF_KURZPRUEFUNG
+        HEIKEL | WARTET_AUF_JURA | WARTET_AUF_KURZPRUEFUNG
     )
     for name in HEIKEL | WARTET_AUF_KURZPRUEFUNG:
         assert stand[name].dsfa_hinweis

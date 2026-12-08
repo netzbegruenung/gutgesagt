@@ -569,6 +569,17 @@ class TestWiderrufen:
         assert antwort.status_code == 500
         repository.widerrufen.assert_called_once()
 
+    def test_widerruf_loescht_geuebte_haeppchen(
+        self, client, repository, stimmen, haeppchen_geuebt_ohne_datenbank
+    ):
+        TestClient(client.app, raise_server_exceptions=False).delete(
+            BASIS, headers=PERSON
+        )
+
+        haeppchen_geuebt_ohne_datenbank.loeschen_fuer.assert_called_once_with(
+            "user-001"
+        )
+
 
 @pytest.fixture
 def gesperrt_client():
@@ -680,6 +691,8 @@ GESPERRT = {
     # Themen-Runde: Zuordnen in der Runde ist Mitwirkung (Entscheidung Maintainer
     # 01.12.), auch wenn nur die Zuordnung ohne Person gespeichert wird.
     ("POST", "/api/v1/statement/themen/sortierrunde/zuordnen"),
+    # Kontern-Haeppchen geuebt (Schalter haeppchen_punkte): zaehlt fuer Punkte und Team
+    ("POST", "/api/v1/haeppchen/geuebt"),
 }
 
 
