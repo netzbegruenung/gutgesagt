@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { WritableSignal, signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -11,6 +12,7 @@ import { MeineTeamsComponent, verlassenFrage } from './meine-teams.component';
 import { MeinTeam, MeineTeams, TeamLive } from '../services/teams.service';
 import { environment } from '../../environments/environment';
 import { TeilenService } from '../shared/teilen.service';
+import { FunktionenService } from '../services/funktionen.service';
 
 const URL = `${environment.baseUrl}/api/v1/teams`;
 
@@ -45,12 +47,21 @@ describe('MeineTeamsComponent', () => {
   let fixture: ComponentFixture<MeineTeamsComponent>;
   let http: HttpTestingController;
   let dialog: jasmine.SpyObj<MatDialog>;
+  /** Schalter laut FunktionenService; ohne Eintrag aus. */
+  let schalter: Record<string, WritableSignal<boolean>>;
 
   beforeEach(async () => {
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
+    schalter = { team_stand: signal(false) };
     await TestBed.configureTestingModule({
       imports: [MeineTeamsComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideNoopAnimations(),
+        provideRouter([]),
+        { provide: FunktionenService, useValue: { an: (name: string) => (schalter[name] ?? signal(false)).asReadonly() } },
+      ],
     })
       .overrideProvider(MatDialog, { useValue: dialog })
       .compileComponents();
@@ -355,6 +366,60 @@ describe('MeineTeamsComponent', () => {
       );
 
       expect(el().querySelector('[data-testid="team-fortschritt"]')).toBeNull();
+    });
+
+    describe('Team-Stand (Schalter team_stand, Jura-Linie 08.12.2026)', () => {
+      const SATZ =
+        'Bei Beiträgen, Bewertungen und „Ja, gepostet“ seid ihr letzte Woche noch unter 10. Jeder Beitrag, jede Bewertung und jedes „Ja, gepostet“ bringt euch der ersten Zahl näher.';
+      const klein = { ...wirkung, beitraege: 'weniger als 10', gepostet: 'weniger als 10', alle_unter_zehn: true };
+
+      it('kleines Team: ein Satz statt dreimal „weniger als 10“, auch bei null', () => {
+        laden(mit({ wirkung: klein }));
+
+        const block = el().querySelector('[data-testid="team-fortschritt"]')!;
+        expect(block.textContent).toContain('Letzte Woche gemeinsam (16.11. bis 22.11.)');
+        expect(el().querySelector('[data-testid="team-unter-zehn"]')!.textContent!.trim()).toBe(SATZ);
+        expect(el().querySelector('[data-testid="team-zahlen"]')).toBeNull();
+        expect(block.textContent).not.toContain('weniger als 10');
+      });
+
+      it('ist eine Art ab 10, bleiben die drei Zeilen', () => {
+        laden(mit({ wirkung: { ...wirkung, alle_unter_zehn: false } }));
+
+        expect(el().querySelector('[data-testid="team-zahlen"]')).not.toBeNull();
+        expect(el().querySelector('[data-testid="team-unter-zehn"]')).toBeNull();
+      });
+
+      it('ohne Schalter (Feld fehlt oder null) die drei Zeilen wie bisher', () => {
+        laden(mit({ wirkung: { ...klein, alle_unter_zehn: null } }));
+
+        expect(el().querySelector('[data-testid="team-zahlen"]')).not.toBeNull();
+        expect(el().querySelector('[data-testid="team-unter-zehn"]')).toBeNull();
+      });
+
+      it('nennt unter dem Wochenziel, was mitzählt und wann der Stand kommt, ohne Zahl', () => {
+        schalter['team_stand'].set(true);
+        laden(mit({ wirkung, quest }));
+
+        const hinweis = el().querySelector('[data-testid="quest-stand"]')!;
+        expect(hinweis.textContent!.trim()).toBe(
+          'Auch jedes „Ja, gepostet“ zählt mit. Euren Stand dieser Woche seht ihr am Montag hier, als Summe ohne Namen.',
+        );
+        expect(hinweis.textContent).not.toMatch(/\d/);
+      });
+
+      it('ohne Schalter kein Hinweis zum Stand', () => {
+        laden(mit({ wirkung, quest }));
+        expect(el().querySelector('[data-testid="quest-stand"]')).toBeNull();
+      });
+
+      it('mit Live-Stand (team_live) kein Hinweis „am Montag“: der Live-Stand zeigt die Drittel', () => {
+        schalter['team_stand'].set(true);
+        const live = { laeuft_noch: false, mitglieder: 20, bis: 14, tagessumme: 'rund 30', quest_stufe: 1, hinweis_neu: false };
+        laden(mit({ wirkung, quest, live }));
+
+        expect(el().querySelector('[data-testid="quest-stand"]')).toBeNull();
+      });
     });
   });
 

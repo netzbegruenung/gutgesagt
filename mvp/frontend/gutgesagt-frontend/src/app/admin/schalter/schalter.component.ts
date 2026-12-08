@@ -26,6 +26,7 @@ const TITEL: Record<string, string> = {
   // Einzelschalter
   team_quests: 'Team-Quests',
   team_live: 'Team-Fortschritt quasi-live',
+  team_stand: 'Team-Stand in Sätzen',
   muster_stimmen: 'Muster-Hinweise aus Zustimmungen',
   teams_oeffentlich: 'Teams am Anzeigenamen',
   merkliste: 'Merkliste',
@@ -42,6 +43,7 @@ const TITEL: Record<string, string> = {
 const VORAUSSETZUNG: Record<string, [string, string][]> = {
   team_quests: [['teams', 'Paket Teams']],
   team_live: [['teams', 'Paket Teams']],
+  team_stand: [['teams', 'Paket Teams']],
   teams_oeffentlich: [['teams', 'Paket Teams']],
   // Der Zweck Zustimmungen steht im Wortlaut des Spielgefühls
   muster_stimmen: [['spielgefuehl_buehne', 'Paket Spielgefühl']],

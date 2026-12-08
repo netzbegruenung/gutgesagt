@@ -629,8 +629,8 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
 
 #### Schalter nach dem Umbau (27.11.2026)
 
-Since the switch-over before v1.0.0 there are 4 packages and 10 single switches (7 at the
-switch-over, then `team_live` 28.11.2026, `sortierrunde` 01.12.2026 and `gegenlesen_ton`, #897)
+Since the switch-over before v1.0.0 there are 4 packages and 11 single switches (7 at the
+switch-over, then `team_live` 28.11.2026, `sortierrunde` 01.12.2026, `gegenlesen_ton`, #897, and `team_stand`)
 (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an upper
 bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry); the admin page shows two groups, "Pakete" and "Einzelschalter". A package
@@ -664,6 +664,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `danke_ohne_konto` | single | – | `wirkungs_echo` | waiting (not Variante B) |
 | `k_ankuenfte` | single | – | – | waiting (§ 25 TDDDG) |
 | `sortierrunde` | single | – | – (no points; points need a new Spielgefühl wording) | cleared (Jura short check 01.12.2026, DSE sentence behind the switch) |
+| `team_stand` | single | – | `teams`; sentences only, no new number: one sentence instead of three times „weniger als 10“ (`alle_unter_zehn`, completed week, from 5 members), a line under the team quest saying what counts and that the stand comes on Monday (not with `team_live`), and „zählt auch für dein Team“ after „Ja, gepostet“ (own teams only, no team name) | waiting (Jura checks the wording in the PR; the small-team sentence is the Jura wording of 08.12.2026) |
 | `gegenlesen_ton` | single, not public | – | – (two Gegenlesen rules on tone, #897; changes the Güte of every card at once) | no legal question (reads title and text only, stores nothing) |
 | `feedback_gestoert` | basic, emergency off | – | ends 31.12.2026 by date check; deletion run independent | – |
 | `gepostet_ohne_konto` | basic, emergency off | – | – | – |

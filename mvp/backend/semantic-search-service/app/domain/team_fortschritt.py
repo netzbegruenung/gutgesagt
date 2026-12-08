@@ -73,6 +73,15 @@ def anzeige(anzahl: int) -> str:
     return WENIGER_ALS if wert is None else f"rund {wert}"
 
 
+def alle_unter_rundung(*anzahlen: int) -> bool:
+    """
+    Ob jede Zahl unter RUNDUNG_AB liegt, also jede als "weniger als 10" erscheint
+    (Schalter team_stand: ein Satz statt gleicher Zeilen). Keine neue Auskunft: Das
+    Ergebnis folgt aus den gerundeten Texten allein.
+    """
+    return all(gerundet(a) is None for a in anzahlen)
+
+
 def zeigbar(einwilligende_mitglieder: int) -> bool:
     """Ob ein Team gross genug ist, dass seine Summe gezaehlt und gezeigt wird."""
     return einwilligende_mitglieder >= MINDESTMITGLIEDER

@@ -17,6 +17,11 @@ export interface TeamWirkung {
   beitraege: string | null;
   bewertungen: string | null;
   gepostet: string | null;
+  /**
+   * Nur mit Schalter team_stand (fehlt oder null: wie bisher drei Zeilen): alle drei Texte
+   * sind „weniger als 10“; dann steht ein Satz statt dreier gleicher Zeilen.
+   */
+  alle_unter_zehn?: boolean | null;
 }
 
 /** Team-Quest: das Ziel der laufenden Woche ohne Stand und ob die vorige geschafft ist. */

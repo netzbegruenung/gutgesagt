@@ -52,6 +52,8 @@ class TeamWirkungResponse(BaseModel):
     beitraege: Optional[str] = None
     bewertungen: Optional[str] = None
     gepostet: Optional[str] = None
+    # Nur mit Schalter team_stand: alle drei "weniger als 10" (dann ein Satz statt drei Zeilen)
+    alle_unter_zehn: Optional[bool] = None
 
 
 class TeamQuestResponse(BaseModel):

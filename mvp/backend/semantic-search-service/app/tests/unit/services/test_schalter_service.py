@@ -41,6 +41,7 @@ EINZEL_NAMEN = {
     "k_ankuenfte",
     "sortierrunde",
     "gegenlesen_ton",
+    "team_stand",
 }
 HEIKEL = {
     "teams_oeffentlich",
@@ -49,6 +50,8 @@ HEIKEL = {
     "danke_ohne_konto",
     "k_ankuenfte",
 }
+# Wartet auf die Jura-Pruefung der Wortlaute im PR (Team-Stand, 08.12.2026)
+WARTET_AUF_JURA = {"team_stand"}
 # Die 21 Basisfunktionen (Liste Sebastian/Jura 27.11.) und abzeichen_sichtbar sowie
 # die frueheren Teile der Pakete: kein Schalter mehr.
 BASISFUNKTIONEN = {
@@ -174,7 +177,9 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "sortierrunde",
         "gegenlesen_ton",
     }
-    assert {n for n, s in stand.items() if s.wartet_auf_recht} == HEIKEL
+    assert {n for n, s in stand.items() if s.wartet_auf_recht} == (
+        HEIKEL | WARTET_AUF_JURA
+    )
     for name in HEIKEL:
         assert stand[name].dsfa_hinweis
 

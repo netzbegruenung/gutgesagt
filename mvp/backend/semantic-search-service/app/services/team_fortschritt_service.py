@@ -105,6 +105,7 @@ from domain.team_fortschritt import (
     ZEITZONE,
     Art,
     Wochenzaehlung,
+    alle_unter_rundung,
     anzeige,
     bis_stunde,
     blockbeginn,
@@ -296,6 +297,10 @@ class TeamWirkung:
     beitraege: Optional[str] = None
     bewertungen: Optional[str] = None
     gepostet: Optional[str] = None
+    # Nur mit Schalter team_stand (sonst None): ob alle drei Texte "weniger als 10"
+    # sind; dann zeigt "Meine Teams" den Satz der Jura-Fassung vom 08.12.2026 statt
+    # dreier gleicher Zeilen. Verraet nichts, was die drei Texte nicht schon sagen.
+    alle_unter_zehn: Optional[bool] = None
 
 
 @dataclass(frozen=True)
@@ -383,6 +388,9 @@ class TeamFortschrittService:
 
     def live_wirksam(self) -> bool:
         return schalter_wirksam("team_live", self._settings)
+
+    def stand_wirksam(self) -> bool:
+        return schalter_wirksam("team_stand", self._settings)
 
     def _aktuelle(self, teams):
         saison = self._saison()
@@ -474,6 +482,7 @@ class TeamFortschrittService:
                 [t for t in teams if t.schluessel in grosse], quests
             )
 
+        stand_an = self.stand_wirksam()
         staende: Dict[TeamSchluessel, TeamStand] = {}
         for s in schluessel:
             if s not in grosse:
@@ -487,6 +496,11 @@ class TeamFortschrittService:
                     beitraege=anzeige(z.beitraege),
                     bewertungen=anzeige(z.bewertungen),
                     gepostet=anzeige(z.gepostet),
+                    alle_unter_zehn=(
+                        alle_unter_rundung(z.beitraege, z.bewertungen, z.gepostet)
+                        if stand_an
+                        else None
+                    ),
                 ),
                 quests.get(s),
                 live.get(s),
