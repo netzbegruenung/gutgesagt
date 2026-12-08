@@ -1,0 +1,171 @@
+<div class="haeppchen">
+    @if (ladefehler() && woche() === undefined) {
+        <!-- Nie "neu laden": Die Seite versucht es selbst wieder (LadeWiederholung). -->
+        <div class="hinweis-block" role="status">
+            <p>{{ T.LADEFEHLER }}</p>
+            <button mat-stroked-button type="button" (click)="laden()">Erneut versuchen</button>
+        </div>
+    } @else if (woche() === undefined) {
+        <div class="laden" role="status">
+            <mat-spinner diameter="32" aria-hidden="true"></mat-spinner>
+            <span class="visually-hidden">Lädt …</span>
+        </div>
+    } @else {
+    @if (haeppchen(); as h) {
+        <div class="pfad-leiste">
+            <ol class="pfad" [attr.aria-label]="'Schritt ' + schrittNr() + ' von 3'">
+                @for (s of schritte; track s; let i = $index) {
+                    <li [class.an]="i < schrittNr()" [attr.aria-current]="i === schrittNr() - 1 ? 'step' : null">
+                        <i aria-hidden="true"></i><span>{{ s }}</span>
+                    </li>
+                }
+            </ol>
+            @if (bildschirm() === 'waehlen' || bildschirm() === 'verstehen') {
+                <button type="button" class="spaeter" data-testid="spaeter" (click)="spaeter()">
+                    <span class="pause" aria-hidden="true"></span>{{ T.SPAETER }}
+                </button>
+            }
+        </div>
+
+        @switch (bildschirm()) {
+            @case ('waehlen') {
+                <span class="kontext">{{ h.inhalt.kontext }}</span>
+                @if (texte().eigenerEntwurf) {
+                    <div class="blase-zeile du">
+                        <div class="spalte-du">
+                            <div class="wer">Du <span aria-hidden="true">✏️</span><span class="visually-hidden">, Entwurf</span></div>
+                            <p class="blase" data-testid="aussage">„{{ h.inhalt.aussage }}“</p>
+                        </div>
+                    </div>
+                } @else {
+                    <div class="blase-zeile">
+                        <div class="avatar" aria-hidden="true">👤</div>
+                        <p class="blase" data-testid="aussage">„{{ h.inhalt.aussage }}“</p>
+                    </div>
+                }
+                <div class="frage-kopf">
+                    <h1 id="haeppchen-frage" #kopf tabindex="-1">{{ texte().frage }}</h1>
+                    @if (texte().hinweis) {
+                        <span class="kontext">{{ texte().hinweis }}</span>
+                    }
+                </div>
+                <ul class="kandidaten" aria-labelledby="haeppchen-frage">
+                    <!-- Reihe fest je Woche und Art gemischt, Buchstabe nach der Stelle; kein 🔗,
+                         es verriet die beste Antwort (UX-Rundgang 08.12.2026) -->
+                    @for (b of reihe(); track b) {
+                        <li>
+                            <button type="button" class="kandidat" data-testid="kandidat" (click)="tippen(b)">
+                                <span class="buchstabe" aria-hidden="true">{{ zeichen(b) }}</span>
+                                <span>
+                                    <span class="visually-hidden">{{ zeichen(b) }}: </span>
+                                    @if (antwort(h, b).etikett) {
+                                        <span class="etikett">{{ antwort(h, b).etikett }}</span>
+                                    }
+                                    „{{ antwort(h, b).text }}“
+                                </span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+                <div class="unter-karten">
+                    <button type="button" class="ueberspringen" data-testid="ueberspringen" (click)="ueberspringen()">{{ T.UEBERSPRINGEN }}<span aria-hidden="true">→</span></button>
+                </div>
+            }
+
+            @case ('verstehen') {
+                <h1 class="ergebnis-kopf" #kopf tabindex="-1" data-testid="ergebnis-kopf">
+                    <span class="em" aria-hidden="true">{{ ergebnisKopf().em }}</span><span>{{ ergebnisKopf().text }}</span>
+                </h1>
+                @if (h.inhalt.restsatz) {
+                    <p class="restsatz">{{ h.inhalt.restsatz }}</p>
+                }
+                <ul class="ergebnis" [attr.aria-label]="texte().alleDrei">
+                    @for (b of reihe(); track b) {
+                        <li [class.beste]="istBeste(b)" [class.daneben]="tipp() === b && !istBeste(b)" data-testid="ergebnis">
+                            <span class="buchstabe">{{ zeichen(b) }}</span>
+                            <span>@if (istBeste(b)) {<span aria-hidden="true">✅ </span>}{{ antwort(h, b).urteil }}</span>
+                            @if (tipp() === b) {
+                                <span class="dein"><span aria-hidden="true">👆 </span>{{ T.DEIN_TIPP }}</span>
+                            }
+                        </li>
+                    }
+                </ul>
+
+                <section class="regel-karte" aria-label="Regel zum Mitnehmen">
+                    <p class="gross" data-testid="regel">{{ h.inhalt.regel }}</p>
+                    <p class="beispiel">{{ h.inhalt.beispiel }}</p>
+                    <details class="warum" data-testid="warum">
+                        <summary class="warum-knopf"><span aria-hidden="true">💡</span> {{ T.WARUM_KNOPF }}</summary>
+                        <div class="innen">
+                            @for (absatz of warumAbsaetze(); track $index; let erster = $first) {
+                                <p>@if (erster) {<b>{{ h.inhalt.warum_begriff }}.</b>{{ ' ' }}}{{ absatz }}</p>
+                            }
+                            <p class="quelle">{{ T.QUELLE }} {{ h.inhalt.quelle }}</p>
+                        </div>
+                    </details>
+                </section>
+
+                <div class="unten klebt">
+                    <button mat-flat-button color="primary" type="button" class="gross breit" data-testid="weiter" (click)="merken()">
+                        {{ daneben() ? T.VERSTANDEN_WEITER : T.WEITER }}
+                    </button>
+                </div>
+                <div class="leisten-platz" aria-hidden="true"></div>
+            }
+
+            @case ('merken') {
+                <div class="geschafft">
+                    <h1 #kopf tabindex="-1"><span aria-hidden="true">🥨</span> {{ T.GESCHAFFT }}</h1>
+                </div>
+                <article class="mitnehmen" aria-label="Das nimmst du mit">
+                    <div class="kk">
+                        <app-spickzettel [zeile]="T.spickzettelZeile(spickNeu(), spickN(), regelnGesamt())"></app-spickzettel>
+                        <span>{{ texte().karteArt }}</span>
+                    </div>
+                    <div class="rumpf">
+                        <p class="regel-gross">{{ h.inhalt.regel }}</p>
+                        <p class="beispiel">{{ T.SO_KLINGT_DAS }} „{{ besteAntwort()?.text }}“</p>
+                    </div>
+                </article>
+                <!-- Ohne Team und Meilenstein wäre Bild 2 fast leer: dann „Noch eins?“ gleich hier
+                     (Designblick 08.12.2026); Bild 2 nur, wenn es mehr zu zeigen gibt -->
+                @if (zweiterBildschirm()) {
+                    <div class="unten">
+                        <button mat-flat-button color="primary" type="button" class="gross breit" data-testid="weiter" (click)="weiter()">{{ T.WEITER }}</button>
+                    </div>
+                } @else {
+                    <ng-container [ngTemplateOutlet]="endeBlock"></ng-container>
+                }
+            }
+
+            @case ('weiter') {
+                <h1 class="visually-hidden" #kopf tabindex="-1">Wie geht's weiter?</h1>
+                <ng-container [ngTemplateOutlet]="endeBlock"></ng-container>
+            }
+        }
+    } @else {
+        <div class="hinweis-block">
+            <p data-testid="leer">{{ T.LEER }}</p>
+            <a mat-stroked-button [routerLink]="start">{{ T.ZUR_STARTSEITE }}</a>
+        </div>
+    }
+    }
+</div>
+
+<ng-template #endeBlock>
+<div class="ende">
+    @if (geuebt() > 0) {
+        <p class="geuebt" data-testid="geuebt"><span aria-hidden="true">🥨</span> {{ T.geuebtZeile(geuebt()) }}</p>
+    }
+    @if (nochEins(); as naechste) {
+        <button mat-stroked-button type="button" class="gross breit zweit" data-testid="noch-eins" (click)="nochEinsUeben(naechste)">
+            {{ T.nochEins(naechste) }}
+        </button>
+    } @else {
+        <a mat-stroked-button class="gross breit zweit" data-testid="zur-startseite" [routerLink]="start">{{ T.ZUR_STARTSEITE }}</a>
+    }
+    <p class="naechste-zeile"><span aria-hidden="true">📅</span> {{ T.NEUES_AB_MONTAG }}</p>
+    <!-- Leiser Weg zur echten Suche (UX-Rundgang 08.12.2026) -->
+    <a class="zur-suche" data-testid="zur-suche" [routerLink]="start" fragment="suchen"><span aria-hidden="true">🔍</span> {{ T.ZUR_SUCHE }}</a>
+</div>
+</ng-template>

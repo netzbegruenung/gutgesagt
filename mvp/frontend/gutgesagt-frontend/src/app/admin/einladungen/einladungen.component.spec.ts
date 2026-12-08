@@ -878,5 +878,231 @@ describe('EinladungenComponent', () => {
       });
       expect(k.teamSaison).toBe('Winter');
     });
+
+    describe('Team umbenennen', () => {
+      // Erfundene Namen: ein Team nach Anlass mit dem Namen einer Gruppe darin
+      const ANLASS: Einladung = {
+        ...GRUPPE,
+        id: 'u1',
+        notiz: 'Stand Sommerfest',
+        team: { name: 'Initiative Sonnenfeld Sommer 26', motiv: 'vogel', saison: '2026', art: 'anlass', mitglieder: 12 },
+      };
+      const UMBENENNEN = `${URL}/teams/umbenennen`;
+      const heute = () => new Date().toISOString().slice(0, 10);
+
+      function oeffnen() {
+        (el().querySelector('[data-testid="umbenennen"]') as HTMLButtonElement).click();
+        fixture.detectChanges();
+      }
+
+      function speichern(): HTMLButtonElement {
+        return el().querySelector('[data-testid="umbenennen-speichern"]') as HTMLButtonElement;
+      }
+
+      it('gibt es nur an Links mit Team und nur mit Schalter teams', () => {
+        mitTeams([ANLASS, GRUPPE]);
+        expect(el().querySelectorAll('[data-testid="umbenennen"]').length).toBe(1);
+      });
+
+      it('öffnet mit dem heutigen Team, ein Ziel je Dialog: Ändern schließt sich', () => {
+        mitTeams([ANLASS]);
+        (el().querySelector('[data-testid="aendern"]') as HTMLButtonElement).click();
+        fixture.detectChanges();
+
+        oeffnen();
+
+        expect(el().querySelector('[data-testid="aendern-zeile"]:not([data-testid="umbenennen-zeile"])')).toBeNull();
+        const zeile = el().querySelector('[data-testid="umbenennen-zeile"]')!;
+        expect(zeile.textContent).toContain('alle 12 Mitglieder');
+        expect(zeile.textContent).toContain('Die Mitglieder gehen mit, ihre Nummern bleiben.');
+        expect(fixture.componentInstance.umbenennenName).toBe('Initiative Sonnenfeld Sommer 26');
+        expect(fixture.componentInstance.umbenennenArt).toBe('anlass');
+        // Unverändert geht nicht
+        expect(speichern().disabled).toBeTrue();
+      });
+
+      it('in eine Gruppe nur mit Datum der Zustimmung, höchstens heute; schickt Name, Art und Datum', () => {
+        mitTeams([ANLASS]);
+        oeffnen();
+        const k = fixture.componentInstance;
+        k.umbenennenName = '  Initiative Sonnenfeld ';
+        k.umbenennenArt = 'gruppe';
+        fixture.detectChanges();
+
+        expect(el().querySelector('[data-testid="umbenennen-zustimmung"]')).not.toBeNull();
+        expect(speichern().disabled).toBeTrue();
+        expect(el().querySelector('[data-testid="umbenennen-problem"]')!.textContent).toContain(
+          'Erst umbenennen, wenn die schriftliche Zustimmung da ist',
+        );
+        k.umbenennenZustimmungAm = '2999-01-01';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeTrue();
+
+        k.umbenennenZustimmungAm = heute();
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeFalse();
+        expect(el().querySelector('[data-testid="umbenennen-mitglieder-hinweis"]')).not.toBeNull();
+        speichern().click();
+
+        const anfrage = http.expectOne((r) => r.method === 'POST' && r.url === UMBENENNEN);
+        expect(anfrage.request.body).toEqual({
+          saison: '2026',
+          alter_name: 'Initiative Sonnenfeld Sommer 26',
+          neuer_name: 'Initiative Sonnenfeld',
+          art: 'gruppe',
+          zustimmung_am: heute(),
+        });
+        anfrage.flush({ name: 'Initiative Sonnenfeld', saison: '2026', art: 'gruppe', zustimmung_am: heute(), mitglieder: 12 });
+        fixture.detectChanges();
+
+        // Danach die Liste frisch vom Server: alle Links des Teams heißen jetzt neu
+        http.expectOne(URL).flush({ einloesen_eingerichtet: true, einladungen: [], teams_aktiv: true });
+        fixture.detectChanges();
+        expect(el().querySelector('[data-testid="umbenennen-zeile"]')).toBeNull();
+        expect(el().querySelector('[data-testid="umbenannt-ansage"]')!.textContent).toContain(
+          'Team umbenannt in Initiative Sonnenfeld; 12 Mitglieder gehen mit.',
+        );
+      });
+
+      it('nach einem Widerruf neutral ohne Datum und ohne Hinweis an die Mitglieder', () => {
+        mitTeams([
+          {
+            ...ANLASS,
+            team: { ...ANLASS.team!, name: 'Initiative Sonnenfeld', art: 'gruppe', zustimmung_am: '2026-11-30' },
+          },
+        ]);
+        oeffnen();
+        const k = fixture.componentInstance;
+        expect(k.umbenennenZustimmungAm).toBe('2026-11-30');
+        k.umbenennenArt = 'anlass';
+        k.umbenennenName = 'Team Winter 26';
+        fixture.detectChanges();
+
+        expect(el().querySelector('[data-testid="umbenennen-zustimmung"]')).toBeNull();
+        expect(el().querySelector('[data-testid="umbenennen-mitglieder-hinweis"]')).toBeNull();
+        speichern().click();
+
+        const anfrage = http.expectOne(UMBENENNEN);
+        expect(anfrage.request.body).toEqual({
+          saison: '2026',
+          alter_name: 'Initiative Sonnenfeld',
+          neuer_name: 'Team Winter 26',
+          art: 'anlass',
+        });
+        anfrage.flush({ name: 'Team Winter 26', saison: '2026', art: 'anlass', zustimmung_am: null, mitglieder: 12 });
+        http.expectOne(URL).flush({ einloesen_eingerichtet: true, einladungen: [] });
+      });
+
+      it('zeigt bei 409 den Text des Servers und lässt den Dialog offen', () => {
+        mitTeams([ANLASS]);
+        oeffnen();
+        fixture.componentInstance.umbenennenName = 'BDK 26 Berlin';
+        fixture.detectChanges();
+        speichern().click();
+
+        http
+          .expectOne(UMBENENNEN)
+          .flush({ detail: 'Ein Team mit diesem Namen gibt es in dieser Saison schon.' }, { status: 409, statusText: 'Conflict' });
+        fixture.detectChanges();
+
+        expect(el().querySelector('[data-testid="umbenennen-fehler"]')!.textContent).toContain(
+          'Ein Team mit diesem Namen gibt es in dieser Saison schon.',
+        );
+        expect(el().querySelector('[data-testid="umbenennen-zeile"]')).not.toBeNull();
+      });
+
+      it('nach einem Widerruf nur mit neuem Namen, und nie in eine andere Gruppe', () => {
+        mitTeams([
+          {
+            ...ANLASS,
+            team: { ...ANLASS.team!, name: 'Initiative Sonnenfeld', art: 'gruppe', zustimmung_am: '2026-11-30' },
+          },
+        ]);
+        oeffnen();
+        const k = fixture.componentInstance;
+        k.umbenennenArt = 'anlass';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeTrue();
+        expect(el().querySelector('[data-testid="umbenennen-problem"]')!.textContent).toContain('neuen, neutralen Namen');
+
+        k.umbenennenArt = 'gruppe';
+        k.umbenennenName = 'Verein Talblick';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeTrue();
+        expect(el().querySelector('[data-testid="umbenennen-problem"]')!.textContent).toContain(
+          'Für eine andere Gruppe einen neuen Teamlink anlegen',
+        );
+      });
+
+      it('in eine Gruppe nur, wenn der Gruppenname schon im bisherigen Namen steht', () => {
+        mitTeams([ANLASS]);
+        oeffnen();
+        const k = fixture.componentInstance;
+        k.umbenennenArt = 'gruppe';
+        k.umbenennenZustimmungAm = heute();
+        k.umbenennenName = 'Netzfeuerwehr';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeTrue();
+        expect(el().querySelector('[data-testid="umbenennen-problem"]')!.textContent).toContain(
+          'Für eine andere Gruppe einen neuen Teamlink anlegen',
+        );
+
+        // Groß/klein, Leerraum und Satzzeichen zählen nicht
+        k.umbenennenName = 'INITIATIVE  sonnenfeld!';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeFalse();
+      });
+
+      it('Schreibkorrektur einer Gruppe: höchstens 2 Zeichen, nur mit Häkchen, ohne neuen Hinweis', () => {
+        mitTeams([
+          {
+            ...ANLASS,
+            team: { ...ANLASS.team!, name: 'Initiative Sonnenfeld', art: 'gruppe', zustimmung_am: '2026-11-30' },
+          },
+        ]);
+        oeffnen();
+        const k = fixture.componentInstance;
+        const problem = () => el().querySelector('[data-testid="umbenennen-problem"]')!.textContent!;
+        expect(el().querySelector('[data-testid="umbenennen-nur-schreibweise"]')).toBeNull();
+
+        k.umbenennenName = 'Initiative Sonnental';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeTrue();
+        expect(problem()).toContain('höchstens 2 Zeichen');
+
+        k.umbenennenName = 'Initiative Sonnen-Feld';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeTrue();
+        expect(problem()).toContain('Bitte bestätigen');
+        expect(el().querySelector('[data-testid="umbenennen-nur-schreibweise"]')).not.toBeNull();
+        expect(el().querySelector('[data-testid="umbenennen-mitglieder-hinweis"]')).toBeNull();
+
+        k.umbenennenNurSchreibweise = true;
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeFalse();
+        speichern().click();
+
+        const anfrage = http.expectOne(UMBENENNEN);
+        expect(anfrage.request.body).toEqual({
+          saison: '2026',
+          alter_name: 'Initiative Sonnenfeld',
+          neuer_name: 'Initiative Sonnen-Feld',
+          art: 'gruppe',
+          zustimmung_am: '2026-11-30',
+          nur_schreibweise: true,
+        });
+        anfrage.flush({ name: 'Initiative Sonnen-Feld', saison: '2026', art: 'gruppe', zustimmung_am: '2026-11-30', mitglieder: 12 });
+        http.expectOne(URL).flush({ einloesen_eingerichtet: true, einladungen: [] });
+      });
+
+      it('sperrt verbotene Zeichen wie beim Anlegen', () => {
+        mitTeams([ANLASS]);
+        oeffnen();
+        fixture.componentInstance.umbenennenName = 'Team / Ort';
+        fixture.detectChanges();
+
+        expect(speichern().disabled).toBeTrue();
+      });
+    });
   });
 });

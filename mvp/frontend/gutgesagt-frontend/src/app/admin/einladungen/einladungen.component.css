@@ -311,3 +311,13 @@ tr.inaktiv td {
     overflow: visible;
   }
 }
+
+/* Team umbenennen: Erklärung und Hinweis je über die ganze Breite */
+.umbenennen > .hinweis {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.umbenannt-ansage:empty {
+  margin: 0;
+}

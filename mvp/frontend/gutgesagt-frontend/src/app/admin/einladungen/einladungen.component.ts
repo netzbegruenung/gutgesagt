@@ -19,6 +19,7 @@ import {
   EinladungListe,
   EinladungService,
   EinladungTeamFelder,
+  TeamUmbenennen,
   einladungslink,
 } from '../../shared/einladung/einladung.service';
 import { MotivAuswahlComponent } from '../../shared/teams/motiv-auswahl.component';
@@ -35,7 +36,9 @@ import {
   TeamMotivEintrag,
   TeamMotivKategorie,
   motivName,
+  gruppeImNamen,
   teamSaisonGueltig,
+  teamSchreibkorrektur,
   teamTextGueltig,
 } from '../../shared/teams/teams';
 
@@ -107,6 +110,22 @@ export class EinladungenComponent implements OnInit {
   aendernFehler: string | null = null;
   /** Tag der Zustimmung zum Nachtragen an einem vorbereiteten Team nach Gruppe (JJJJ-MM-TT), sonst leer. */
   neueZustimmung = '';
+
+  /**
+   * „Team umbenennen“ (ein Ziel je Dialog): die Zeile, unter der es offen ist (id), sonst null.
+   * Gilt für das ganze Team (Name und Saison), nicht nur für diesen Link.
+   */
+  inUmbenennung: string | null = null;
+  umbenennenName = '';
+  umbenennenArt: TeamArt = 'anlass';
+  umbenennenZustimmungAm = '';
+  /** Gruppe → Gruppe: Pflicht-Häkchen „gleiche Gruppe, nur Schreibweise“. */
+  umbenennenNurSchreibweise = false;
+  umbenennenLaeuft = false;
+  /** Text des Servers bei 409/422 (etwa: den Namen gibt es schon), sonst allgemein. */
+  umbenennenFehler: string | null = null;
+  /** Ansage nach dem Umbenennen, für Screenreader (role="status"). */
+  umbenanntAnsage = '';
 
   notiz = '';
   erlaubteEinloesungen = 1;
@@ -328,6 +347,7 @@ export class EinladungenComponent implements OnInit {
       this.inAenderung = null;
       return;
     }
+    this.inUmbenennung = null;
     this.inAenderung = einladung.id;
     this.neueErlaubte = einladung.erlaubte_einloesungen;
     this.neuerTag = einladung.gueltig_bis;
@@ -426,6 +446,119 @@ export class EinladungenComponent implements OnInit {
         this.aendernFehler =
           fehler?.status === 422 && typeof detail === 'string' ? detail : 'Die Einladung konnte nicht geändert werden.';
         this.aendernLaeuft = false;
+      },
+    });
+  }
+
+  /** Öffnet „Team umbenennen“ unter der Zeile mit dem heutigen Team; ein zweiter Klick schließt es. */
+  umbenennenOeffnen(einladung: Einladung) {
+    this.umbenennenFehler = null;
+    if (this.inUmbenennung === einladung.id || !einladung.team) {
+      this.inUmbenennung = null;
+      return;
+    }
+    this.inAenderung = null;
+    this.inUmbenennung = einladung.id;
+    this.umbenennenName = einladung.team.name;
+    this.umbenennenArt = einladung.team.art ?? 'anlass';
+    this.umbenennenZustimmungAm = einladung.team.zustimmung_am ?? '';
+    this.umbenennenNurSchreibweise = false;
+    this.fokussieren('umbenennen-name-' + einladung.id);
+  }
+
+  umbenennenAbbrechen() {
+    const id = this.inUmbenennung;
+    this.inUmbenennung = null;
+    this.umbenennenFehler = null;
+    if (id) {
+      this.fokussieren('umbenennen-knopf-' + id);
+    }
+  }
+
+  /** Warum Umbenennen nicht geht, oder null. Dieselben Regeln wie beim Anlegen. */
+  umbenennenProblem(einladung: Einladung): string | null {
+    const team = einladung.team;
+    if (!team) {
+      return null;
+    }
+    if (!teamTextGueltig(this.umbenennenName, TEAM_NAME_MAX)) {
+      return 'Der Teamname darf nicht leer sein und keines der Zeichen < > & " \\ / enthalten.';
+    }
+    if (
+      this.umbenennenArt === 'gruppe' &&
+      (!/^\d{4}-\d{2}-\d{2}$/.test(this.umbenennenZustimmungAm ?? '') || this.umbenennenZustimmungAm > this.heute)
+    ) {
+      return 'Erst umbenennen, wenn die schriftliche Zustimmung da ist: Datum eintragen, höchstens heute.';
+    }
+    const name = this.umbenennenName.trim().replace(/\s+/g, ' ');
+    if (team.art === 'gruppe' && this.umbenennenArt === 'anlass' && name === team.name) {
+      return 'Nach einem Widerruf braucht das Team einen neuen, neutralen Namen nach Anlass, Ort oder Saison.';
+    }
+    if (team.art !== 'gruppe' && this.umbenennenArt === 'gruppe' && !gruppeImNamen(name, team.name)) {
+      return 'Für eine andere Gruppe einen neuen Teamlink anlegen: Der Gruppenname muss schon im bisherigen Teamnamen stehen, denn nur diesem Namen haben die Mitglieder zugestimmt.';
+    }
+    if (this.umbenennenSchreibkorrektur(einladung)) {
+      if (!teamSchreibkorrektur(team.name, name)) {
+        return 'Für eine andere Gruppe einen neuen Teamlink anlegen: Erlaubt ist nur eine Schreibkorrektur (höchstens 2 Zeichen).';
+      }
+      if (!this.umbenennenNurSchreibweise) {
+        return 'Bitte bestätigen: gleiche Gruppe, nur die Schreibweise ändert sich.';
+      }
+    }
+    const gleich =
+      name === team.name &&
+      this.umbenennenArt === (team.art ?? 'anlass') &&
+      (this.umbenennenArt === 'anlass' || this.umbenennenZustimmungAm === (team.zustimmung_am ?? ''));
+    return gleich ? 'Noch nichts geändert.' : null;
+  }
+
+  /** Gruppe bleibt Gruppe, nur der Name ändert sich: höchstens eine Schreibkorrektur. */
+  umbenennenSchreibkorrektur(einladung: Einladung): boolean {
+    const team = einladung.team;
+    return (
+      !!team &&
+      team.art === 'gruppe' &&
+      this.umbenennenArt === 'gruppe' &&
+      this.umbenennenName.trim().replace(/\s+/g, ' ') !== team.name
+    );
+  }
+
+  /** Wird das Team neu ein Team nach Gruppe, sehen die Mitglieder einmal einen Hinweis (nicht bei einer Schreibkorrektur). */
+  umbenennenMitHinweis(einladung: Einladung): boolean {
+    const team = einladung.team;
+    return !!team && this.umbenennenArt === 'gruppe' && team.art !== 'gruppe';
+  }
+
+  umbenennenSpeichern(einladung: Einladung) {
+    const team = einladung.team;
+    if (!team || this.umbenennenLaeuft || this.umbenennenProblem(einladung)) {
+      return;
+    }
+    const anfrage: TeamUmbenennen = {
+      saison: team.saison,
+      alter_name: team.name,
+      neuer_name: this.umbenennenName.trim(),
+      art: this.umbenennenArt,
+      ...(this.umbenennenArt === 'gruppe' ? { zustimmung_am: this.umbenennenZustimmungAm } : {}),
+      ...(this.umbenennenSchreibkorrektur(einladung) ? { nur_schreibweise: this.umbenennenNurSchreibweise } : {}),
+    };
+    this.umbenennenLaeuft = true;
+    this.umbenennenFehler = null;
+    this.einladungService.teamUmbenennen(anfrage).subscribe({
+      next: (ergebnis) => {
+        this.umbenennenLaeuft = false;
+        this.umbenanntAnsage = `Team umbenannt in ${ergebnis.name}; ${ergebnis.mitglieder} Mitglieder gehen mit.`;
+        this.umbenennenAbbrechen();
+        // Alle Links des Teams haben jetzt den neuen Namen: die Liste frisch vom Server
+        this.laden();
+      },
+      error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
+        const detail = fehler?.error?.detail;
+        this.umbenennenFehler =
+          (fehler?.status === 409 || fehler?.status === 422) && typeof detail === 'string'
+            ? detail
+            : 'Das Team konnte nicht umbenannt werden.';
+        this.umbenennenLaeuft = false;
       },
     });
   }

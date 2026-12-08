@@ -1,6 +1,7 @@
 import { typLabel } from '../content-type-registry';
 import { EINWERFEN_TITEL } from '../fangkorb-texte';
 import { SORTIERRUNDE_NAME } from '../../sortierrunde/sortierrunde-texte';
+import { HAEPPCHEN_NAME } from '../../haeppchen/haeppchen-texte';
 import { EINLADUNG_PFAD } from '../einladung/einladung-weg';
 
 export const APP_CONSTANTS = {
@@ -69,6 +70,7 @@ export const PAGE_TITLES = {
   SORTIERRUNDE: SORTIERRUNDE_NAME,
   VARIANTEN: 'Varianten',
   KONTER_PROBE: 'Konter-Probe',
+  HAEPPCHEN: HAEPPCHEN_NAME,
   BEITRAG: 'Beitrag',
   SHARE_TARGET: 'Geteilter Inhalt',
   // Typnamen aus der Registry
@@ -128,6 +130,7 @@ export const ROUTES = {
   SORTIERRUNDE: '/sortieren',
   VARIANTEN: '/varianten',
   KONTER_PROBE: '/konter-probe',
+  HAEPPCHEN: '/haeppchen',
   BEITRAG: '/beitrag',
   SHARE_TARGET: '/teilen',
   LOGIN: '/login',

@@ -25,6 +25,7 @@
           <tr>
             <th scope="col">Woche</th>
             <th scope="col" class="zahl nordstern">Öffentlich gekontert</th>
+            <th scope="col" class="zahl">Häppchen geübt</th>
             <th scope="col" class="zahl">Personen pro Tag, die suchen</th>
             <th scope="col" class="zahl">Nutzungen</th>
             <th scope="col" class="zahl">Suchen ohne Treffer</th>
@@ -37,6 +38,7 @@
             <th scope="row">{{ woche(w) }}</th>
             <!-- data-label: Spaltenkopf in der Kartenansicht am schmalen Rahmen -->
             <td class="zahl nordstern" data-label="Öffentlich gekontert" data-testid="bilanz-nordstern">{{ widersprechen(w) }}</td>
+            <td class="zahl" data-label="Häppchen geübt" data-testid="bilanz-haeppchen">{{ haeppchen(w) }}</td>
             <td class="zahl" data-label="Personen pro Tag, die suchen">{{ zahl(w.personen_pro_tag) }}</td>
             <td class="zahl" data-label="Nutzungen">{{ zahl(w.nutzungen) }}</td>
             <td class="zahl" data-label="Suchen ohne Treffer">{{ zahl(w.anteil_ohne_treffer, ' %') }}</td>
@@ -48,7 +50,9 @@
     </div>
     <p *ngIf="daten" class="fussnote">
       Öffentlich gekontert (Nordstern): verschiedene Personen mit Konto, die in der Woche nach dem
-      Kopieren „Ja, gepostet“ gemeldet haben. Wochen beginnen montags (UTC). Die laufende Woche ist vorläufig: Der heutige Tag
+      Kopieren „Ja, gepostet“ gemeldet haben. Häppchen geübt: wie oft ein Kontern-Häppchen der Woche zu
+      Ende geübt wurde, mit oder ohne Konto, je Gerät, Woche und Art einmal; nur eine Summe, ohne Person
+      und ohne Tipp; ungeprüft, also nur ein Anhaltspunkt (gedrosselt, aber ohne Konto nicht zu entdoppeln). Unter 20 je Woche nach sechs Wochen gilt das Häppchen als gescheitert. Wochen beginnen montags (UTC). Die laufende Woche ist vorläufig: Der heutige Tag
       zählt schon als ganzer Tag, Personen pro Tag liegt dort deshalb zu niedrig. Personen pro Tag: verschiedene Tagespseudonyme je Tag,
       gemittelt über die Tage der Woche; wer sich im Laufe des Tages anmeldet, zählt doppelt.
       Nutzungen: wie oft Beiträge in der Woche genutzt wurden. Suchen ohne Treffer: Anteil an allen Suchen.

@@ -12,7 +12,9 @@ import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { ContentRefreshService } from '../services/content-refresh.service';
 import { KETTEN_ICONS } from '../shared/fangkorb-texte';
 import { AuthService } from '../auth/auth.service';
-import { map } from 'rxjs/operators';
+import { combineLatest } from 'rxjs';
+import { distinctUntilChanged, map } from 'rxjs/operators';
+import { UsageTrackingService } from '../services/usage-tracking.service';
 import { RundgangBandComponent } from '../rundgang/rundgang-band.component';
 import { SeitLetztemBesuchComponent } from '../seit-letztem-besuch/seit-letztem-besuch.component';
 import { NaechsterSchrittComponent } from '../naechster-schritt/naechster-schritt.component';
@@ -23,6 +25,7 @@ import { GestoertEinstiegComponent } from '../shared/feedback/gestoert-einstieg.
 import { SaisonZielComponent } from '../saison-ziel/saison-ziel.component';
 import { HeroUnterzeileComponent } from './hero-unterzeile.component';
 import { KonterProbeEinstiegComponent } from '../konter-probe/konter-probe-einstieg.component';
+import { HaeppchenEinstiegComponent } from '../haeppchen/haeppchen-einstieg.component';
 import { SUCHFELD_FOKUS_FRAGMENT, SUCHFELD_ID } from '../naechster-schritt/naechster-schritt';
 
 /**
@@ -54,6 +57,7 @@ export const AUTOFOKUS_MEDIEN = '(min-width: 960px) and (hover: hover) and (poin
     SaisonZielComponent,
     HeroUnterzeileComponent,
     KonterProbeEinstiegComponent,
+    HaeppchenEinstiegComponent,
   ],
   templateUrl: './search-view.component.html',
   styleUrls: ['./search-view.component.scss']
@@ -69,6 +73,16 @@ export class SearchViewComponent implements AfterViewInit {
   readonly anonym$ = inject(AuthService).userInfo$.pipe(map((info) => info?.isAuthenticated === false));
   /** Erst wenn feststeht, dass jemand angemeldet ist (Platz des Fangkorb-Kastens, UX-Blick 08.12.2026). */
   readonly angemeldet$ = inject(AuthService).userInfo$.pipe(map((info) => info?.isAuthenticated === true));
+  /**
+   * Trichter für Rückkehrende (#934, Entscheidung 08.12.2026): Wer angemeldet ist und nicht zum
+   * ersten Mal kommt (`erster_besuch` false), sieht zuerst das Häppchen der Woche, die Suche
+   * auf dem zweiten Bildschirm. Neue Besucher sehen wie bisher zuerst die Suche. Ohne
+   * freigegebenes Häppchen zeigt der Einstieg nichts, dann steht die Suche wieder oben.
+   */
+  readonly trichter$ = combineLatest([this.angemeldet$, inject(UsageTrackingService).besuchStand$]).pipe(
+    map(([angemeldet, besuch]) => angemeldet && besuch?.erster_besuch === false),
+    distinctUntilChanged(),
+  );
   private readonly injector = inject(Injector);
 
   constructor(

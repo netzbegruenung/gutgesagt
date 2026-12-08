@@ -5,6 +5,7 @@ import { environment } from '../../environments/environment';
 import { merkerEntfernen } from '../meine-beitraege/meilenstein-merker';
 import { zuletztGenutztEntfernen } from '../shared/zuletzt-genutzt-merker';
 import { wegmarkenGeraetEntfernen } from '../shared/wegmarken-geraet/wegmarken-geraet';
+import { haeppchenGeraetEntfernen } from '../haeppchen/haeppchen-geraet';
 import { kommentarEntwurfLoeschen } from '../beitragsformular/kommentar-entwurf';
 import { weggeklicktEntfernen } from '../naechster-schritt/naechster-schritt';
 import { BehaviorSubject, Observable, map, tap } from 'rxjs';
@@ -87,6 +88,8 @@ export class AuthService {
     merkerEntfernen();
     // Die Wegmarken auf dem Gerät gelten wie der Merker nur für diese Anmeldung (Jura 28.11.).
     wegmarkenGeraetEntfernen();
+    // Der Häppchen-Stand im Browser (Spickzettel, geübte Arten, „Später“), Jura 08.12.
+    haeppchenGeraetEntfernen();
     // Der Kommentar-Entwurf im Tab gehört zu dieser Anmeldung (E1).
     kommentarEntwurfLoeschen();
     // Was auf der Karte „Dein nächster Schritt“ weggeklickt ist, gehört zu dieser Anmeldung (#789).

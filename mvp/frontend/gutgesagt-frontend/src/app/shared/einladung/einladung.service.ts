@@ -99,6 +99,30 @@ export interface EinladungGrenzen {
 }
 
 /**
+ * „Team umbenennen“ (nur Admins): das Team ``alter_name`` in ``saison`` heißt danach
+ * ``neuer_name`` mit der Teamart ``art``. Bei „gruppe“ ist ``zustimmung_am`` Pflicht
+ * (Tag der schriftlichen Zustimmung, höchstens heute), bei „anlass“ geht kein Datum mit.
+ */
+export interface TeamUmbenennen {
+  saison: string;
+  alter_name: string;
+  neuer_name: string;
+  art: TeamArt;
+  zustimmung_am?: string;
+  /** Gruppe → Gruppe: „gleiche Gruppe, nur Schreibweise“ (Pflicht, prüft auch der Server). */
+  nur_schreibweise?: boolean;
+}
+
+/** Antwort auf „Team umbenennen“: nur die Zahl der Mitglieder, die mitgingen, nie wer. */
+export interface TeamUmbenannt {
+  name: string;
+  saison: string;
+  art: TeamArt;
+  zustimmung_am: string | null;
+  mitglieder: number;
+}
+
+/**
  * Einladungen (#429). Verwalten duerfen nur Admins; pruefen und einloesen jede Person
  * mit dem Link, ohne Anmeldung.
  */
@@ -142,6 +166,14 @@ export class EinladungService {
    */
   aendern(id: string, aenderung: EinladungGrenzen): Observable<Einladung> {
     return this.http.patch<Einladung>(`${this.baseUrl}/${id}`, aenderung);
+  }
+
+  /**
+   * Ein Team umbenennen, an allen Teamlinks und Mitgliedschaften zugleich; Nummern bleiben.
+   * 409 mit Text: den Namen gibt es in der Saison schon; 422 mit Text: ungültig oder unverändert.
+   */
+  teamUmbenennen(anfrage: TeamUmbenennen): Observable<TeamUmbenannt> {
+    return this.http.post<TeamUmbenannt>(`${this.baseUrl}/teams/umbenennen`, anfrage);
   }
 
   /** Ob die Einladung gilt und, bei wirksamem Schalter teams, ihr Team (sonst null). */
