@@ -326,6 +326,9 @@ class Settings(BaseSettings):
     # und dem Not-Aus null_treffer_anzahl.
     detail_netz_gesucht_aktiv: bool = False
     haeppchen_punkte_aktiv: bool = False
+    # Fortschritt bis zur Rangliste (unter 10 die Zahl ab 6 fuer alle Angemeldeten, Einladung);
+    # wirkt nur mit spielgefuehl_buehne.
+    rangliste_fortschritt_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):
     # Basisfunktionen ohne Admin-Wert. Standard an; SEMANTIC_SEARCH_<NAME>_AKTIV=false

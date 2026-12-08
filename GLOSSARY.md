@@ -590,7 +590,7 @@ Der Hinweis an Admins, dass zwei Konten sich gegenseitig nutzen: Innerhalb von s
 _Avoid_: Betrugsverdacht, Alarm, Sockenpuppen-Erkennung
 
 **Rangliste**:
-Die Reihenfolge der Mitwirkenden nach ihren Punkten in der laufenden Saison (#793, ersetzt Woche und Monat). Darin steht und sie sieht nur, wer angemeldet ist, ausdrücklich eingewilligt hat (Wortlaut `rangliste-2026-11-25`) und die Art.-9-Einwilligung und „Punkte und Meilensteine“ gegeben hat; fällt eine weg, ist die Person beim nächsten Abruf draußen. Gezeigt werden die ersten zehn Plätze und der eigene, erst ab zehn Teilnehmenden, mit dem Ranglistennamen; vergangene Saisons nur als eigene Summe. Paket `spielgefuehl_buehne` (früher Schalter `rangliste`).
+Die Reihenfolge der Mitwirkenden nach ihren Punkten in der laufenden Saison (#793, ersetzt Woche und Monat). Darin steht und sie sieht nur, wer angemeldet ist, ausdrücklich eingewilligt hat (Wortlaut `rangliste-2026-11-25`) und die Art.-9-Einwilligung und „Punkte und Meilensteine“ gegeben hat; fällt eine weg, ist die Person beim nächsten Abruf draußen. Gezeigt werden die ersten zehn Plätze und der eigene, erst ab zehn Teilnehmenden, mit dem Ranglistennamen; vergangene Saisons nur als eigene Summe. Paket `spielgefuehl_buehne` (früher Schalter `rangliste`). Solange weniger als zehn mitspielen, zeigt der Schalter `rangliste_fortschritt` allen Angemeldeten auf der Seite Fortschritt, wie weit es bis dorthin ist: ab sechs „N von 10 machen schon mit“ mit Leiste, darunter nur „Die Rangliste startet ab 10.“, ohne Namen, und wer noch nicht mitspielt, bekommt eine Einladung zur Spielgefühl-Wahl (08.12.2026).
 _Avoid_: Leaderboard, Highscore
 
 **Spielgefühl** (als Einstellung):

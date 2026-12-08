@@ -19,6 +19,12 @@ warten auf sein Ergebnis. Gespeichert werden weder Punkte noch Plaetze.
 Den zufaelligen Ranglistennamen wuerfelt das erste Ja (domain/rangliste.py,
 ``neuer_ranglistenname``); er steht in rangliste_einwilligung und bleibt der Person.
 
+Solange weniger als zehn mitspielen, zeigt der Schalter ``rangliste_fortschritt`` allen
+Angemeldeten den Fortschritt dorthin (domain/rangliste.py, ``fortschritt``): die Zahl
+erst ab sechs, keine Namen. Gezaehlt wird wie fuer die Liste, wer mitspielt und die
+Voraussetzungen erfuellt, ohne Saisonpunkte; die Zahl liegt ``CACHE_SEKUNDEN`` im
+Arbeitsspeicher. Wer selbst mitspielt, bekommt die Zahl aus seiner Liste.
+
 Vergangene Saisons gibt es nur als Summe: die eigenen Punkte der Saison, keine Liste
 mit Namen. Weil die Nutzung je Tag nur fuer die Frist der usage_events vorliegt
 (``usage_retention_days``, solange der Bereinigungsjob laeuft), erscheinen nur
@@ -51,8 +57,10 @@ from domain.rangliste import (
     AKTUELLER_WORTLAUT,
     OHNE_NAMEN,
     WORTLAUTE,
+    Fortschritt,
     Rangliste,
     UnbekannterWortlaut,
+    fortschritt,
     neuer_ranglistenname,
     rangliste_bilden,
 )
@@ -115,6 +123,8 @@ class RanglisteStand:
     # Nur fuer Teilnehmende und ab MIN_TEILNEHMENDE
     rangliste: Optional[Rangliste]
     vergangene: List[VergangeneSaison]
+    # Nur mit ``mit_fortschritt``, laufender Saison und unter MIN_TEILNEHMENDE
+    fortschritt: Optional[Fortschritt] = None
 
     @property
     def teilnehmend(self) -> bool:
@@ -166,6 +176,8 @@ class RanglisteService:
         self._liste: Dict[Tuple[str, date], Tuple[float, Dict[str, Optional[int]]]] = {}
         self._listen_sperre: Optional[asyncio.Lock] = None
         self._listen_sperre_loop: Optional[asyncio.AbstractEventLoop] = None
+        # Fortschritt: (Zeit, Anzahl der Teilnehmenden mit Voraussetzungen)
+        self._anzahl: Optional[Tuple[float, int]] = None
 
     # --- Einwilligung ---------------------------------------------------------
 
@@ -194,7 +206,13 @@ class RanglisteService:
 
     # --- Stand ----------------------------------------------------------------
 
-    async def stand(self, user_id: str) -> RanglisteStand:
+    async def stand(
+        self, user_id: str, mit_fortschritt: bool = False
+    ) -> RanglisteStand:
+        """
+        ``mit_fortschritt`` (Schalter ``rangliste_fortschritt``): unter
+        MIN_TEILNEHMENDE dazu der Fortschritt bis zur Rangliste, fuer alle.
+        """
         heute = self._heute()
         antwort, erfuellt, saisons, namen = await asyncio.gather(
             asyncio.to_thread(self._repository.lesen, user_id),
@@ -208,10 +226,18 @@ class RanglisteService:
         eigene_punkte: Optional[int] = None
         rangliste: Optional[Rangliste] = None
         vergangene: List[VergangeneSaison] = []
+        anzahl: Optional[int] = None
         if teilnehmend:
             if saison is not None:
-                rangliste, eigene_punkte = await self._rangliste(saison, user_id, heute)
+                rangliste, eigene_punkte, anzahl = await self._rangliste(
+                    saison, user_id, heute
+                )
             vergangene = await self._vergangene(saisons, user_id, heute)
+        stand_fortschritt: Optional[Fortschritt] = None
+        if mit_fortschritt and saison is not None and rangliste is None:
+            if anzahl is None:
+                anzahl = await self._anzahl_teilnehmende()
+            stand_fortschritt = fortschritt(anzahl)
         return RanglisteStand(
             antwort=antwort,
             voraussetzungen=voraussetzungen,
@@ -221,11 +247,31 @@ class RanglisteService:
             eigene_punkte=eigene_punkte,
             rangliste=rangliste,
             vergangene=vergangene,
+            fortschritt=stand_fortschritt,
         )
+
+    async def _anzahl_teilnehmende(self) -> int:
+        """Wer mitspielt und die Voraussetzungen erfuellt, ohne Punkte; kurz im Cache."""
+        jetzt = self._uhr()
+        gemerkt = self._anzahl
+        if gemerkt is not None and jetzt - gemerkt[0] < self._cache_sekunden:
+            return gemerkt[1]
+        teilnehmende = await asyncio.to_thread(self._repository.teilnehmende)
+        kennungen = list(teilnehmende)
+        erfuellt = (
+            await asyncio.to_thread(self._voraussetzungen, kennungen)
+            if kennungen
+            else set()
+        )
+        anzahl = len(erfuellt)
+        self._anzahl = (jetzt, anzahl)
+        return anzahl
 
     async def _rangliste(
         self, saison: Saison, user_id: str, heute: date
-    ) -> Tuple[Optional[Rangliste], Optional[int]]:
+    ) -> Tuple[Optional[Rangliste], Optional[int], int]:
+        """Die Liste (None unter MIN_TEILNEHMENDE), die eigenen Punkte und wie viele
+        mit Punkten darin stuenden."""
         teilnehmende = await asyncio.to_thread(self._repository.teilnehmende)
         # Je Abruf: Wer eine Voraussetzung verloren hat, faellt sofort heraus.
         andere = [k for k in teilnehmende if k != user_id]
@@ -239,7 +285,7 @@ class RanglisteService:
             raise EigenePunkteFehlen(log_pseudonym(user_id))
         punkte = {k: p for k, p in alle.items() if p is not None}
         if user_id not in punkte:
-            return None, None
+            return None, None, len(punkte)
         mit_namen = [
             k for k in punkte if k in teilnehmende and teilnehmende[k].mit_anzeigename
         ]
@@ -255,7 +301,11 @@ class RanglisteService:
                 or OHNE_NAMEN
             )
         abzeichen = await asyncio.to_thread(self._abzeichen, list(punkte))
-        return rangliste_bilden(punkte, namen, user_id, abzeichen), punkte[user_id]
+        return (
+            rangliste_bilden(punkte, namen, user_id, abzeichen),
+            punkte[user_id],
+            len(punkte),
+        )
 
     def _sperre_fuer_liste(self) -> asyncio.Lock:
         # Eine asyncio-Sperre gehoert zu einer Ereignisschleife.

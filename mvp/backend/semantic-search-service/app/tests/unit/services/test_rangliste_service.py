@@ -183,6 +183,99 @@ async def test_unter_zehn_keine_plaetze_aber_eigene_punkte():
     assert stand.eigene_punkte == 30
 
 
+def _welt_mit(anzahl: int) -> _Welt:
+    kennungen = [f"p{i}" for i in range(anzahl)]
+    return _Welt(
+        {k: False for k in kennungen}, {k: 10 * i for i, k in enumerate(kennungen)}
+    )
+
+
+# --- Fortschritt bis zur Rangliste (Schalter rangliste_fortschritt, 08.12.2026) ----
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("anzahl,zahl", [(5, None), (6, 6), (9, 9)])
+async def test_fortschritt_fuer_alle_unter_zehn_die_zahl_erst_ab_sechs(anzahl, zahl):
+    """Wer nicht mitspielt, sieht unter zehn den Fortschritt; die Zahl erst ab sechs."""
+    welt = _welt_mit(anzahl)
+
+    stand = await welt.dienst().stand("draussen", mit_fortschritt=True)
+
+    assert stand.rangliste is None
+    assert stand.fortschritt is not None
+    assert stand.fortschritt.teilnehmende == zahl
+    # Keine Saisonpunkte fuer die Zahl: nur wer mitspielt und die Voraussetzungen erfuellt
+    assert welt.aufrufe == []
+
+
+@pytest.mark.asyncio
+async def test_fortschritt_ab_zehn_entfaellt():
+    welt = _welt_mit(10)
+
+    stand = await welt.dienst().stand("draussen", mit_fortschritt=True)
+
+    assert stand.fortschritt is None
+    assert stand.rangliste is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("anzahl,zahl", [(5, None), (6, 6), (9, 9)])
+async def test_fortschritt_auch_fuer_teilnehmende_unter_zehn(anzahl, zahl):
+    welt = _welt_mit(anzahl)
+
+    stand = await welt.dienst().stand("p3", mit_fortschritt=True)
+
+    assert stand.teilnehmend
+    assert stand.rangliste is None
+    assert stand.eigene_punkte == 30
+    assert stand.fortschritt.teilnehmende == zahl
+
+
+@pytest.mark.asyncio
+async def test_fortschritt_teilnehmend_ab_zehn_die_liste_statt_fortschritt():
+    welt = _welt_mit(10)
+
+    stand = await welt.dienst().stand("p3", mit_fortschritt=True)
+
+    assert stand.rangliste.teilnehmende == 10
+    assert stand.fortschritt is None
+
+
+@pytest.mark.asyncio
+async def test_fortschritt_zaehlt_nur_mit_voraussetzungen():
+    welt = _welt_mit(7)
+    welt.ohne_voraussetzung = {"p0", "p1"}
+
+    stand = await welt.dienst().stand("draussen", mit_fortschritt=True)
+
+    assert stand.fortschritt.teilnehmende is None
+
+
+@pytest.mark.asyncio
+async def test_fortschritt_ohne_schalter_oder_ohne_saison_nicht():
+    welt = _welt_mit(8)
+
+    assert (await welt.dienst().stand("draussen")).fortschritt is None
+    welt.saisons = [VORBEI, ALT]
+    assert (
+        await welt.dienst().stand("draussen", mit_fortschritt=True)
+    ).fortschritt is None
+
+
+@pytest.mark.asyncio
+async def test_fortschritt_zahl_kurz_im_cache():
+    uhr = {"jetzt": 0.0}
+    welt = _welt_mit(6)
+    dienst = welt.dienst(uhr=lambda: uhr["jetzt"])
+
+    assert (await dienst.stand("a", mit_fortschritt=True)).fortschritt.teilnehmende == 6
+    welt.dazu("p6")
+    welt.punkte["p6"] = 1
+    assert (await dienst.stand("a", mit_fortschritt=True)).fortschritt.teilnehmende == 6
+    uhr["jetzt"] = modul.CACHE_SEKUNDEN
+    assert (await dienst.stand("a", mit_fortschritt=True)).fortschritt.teilnehmende == 7
+
+
 @pytest.mark.asyncio
 async def test_startkonto_oder_ohne_punkte_zaehlt_nicht_mit():
     welt = _zehn()

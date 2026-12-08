@@ -14,7 +14,13 @@ from fastapi.testclient import TestClient
 from api.v1.rangliste import router
 from core.config import Settings
 from dependencies import get_settings
-from domain.rangliste import AKTUELLER_WORTLAUT, Platz, Rangliste, UnbekannterWortlaut
+from domain.rangliste import (
+    AKTUELLER_WORTLAUT,
+    Fortschritt,
+    Platz,
+    Rangliste,
+    UnbekannterWortlaut,
+)
 from domain.saisons import Saison
 from repositories.rangliste_einwilligung_repository import RanglisteAntwort
 from services.rangliste_service import (
@@ -54,11 +60,14 @@ def dienst():
     rangliste_service_setzen(None)
 
 
-def _client(rangliste: bool = True, punkte: bool = True) -> TestClient:
+def _client(
+    rangliste: bool = True, punkte: bool = True, fortschritt: bool = False
+) -> TestClient:
     app = FastAPI()
     app.include_router(router, prefix=URL)
     app.dependency_overrides[get_settings] = lambda: Settings(
         spielgefuehl_buehne_aktiv=punkte,
+        rangliste_fortschritt_aktiv=fortschritt,
     )
     return TestClient(app)
 
@@ -76,7 +85,8 @@ def test_nie_gefragt(dienst):
     assert body["min_teilnehmende"] == 10
     assert body["aktueller_wortlaut"]["kennung"] == AKTUELLER_WORTLAUT
     assert body["aktueller_wortlaut"]["text"].startswith("Ich willige ausdrücklich ein")
-    dienst.stand.assert_awaited_once_with("kim-1")
+    dienst.stand.assert_awaited_once_with("kim-1", mit_fortschritt=False)
+    assert body["fortschritt"] is None
 
 
 def test_teilnehmend_mit_rangliste(dienst):
@@ -270,3 +280,25 @@ def test_spielgefuehl_modell_liste_mit_abzeichen_ohne_eigene_frage(dienst):
     )
     assert antwort.status_code == 409
     dienst.antworten.assert_not_called()
+
+
+# --- Fortschritt bis zur Rangliste (Schalter rangliste_fortschritt, 08.12.2026) ----
+
+
+@pytest.mark.parametrize("zahl", [None, 6, 9])
+def test_fortschritt_mit_schalter_fuer_alle_angemeldeten(dienst, zahl):
+    dienst.stand.return_value = _stand(fortschritt=Fortschritt(zahl))
+
+    body = _client(fortschritt=True).get(URL, headers=KIM).json()
+
+    dienst.stand.assert_awaited_once_with("kim-1", mit_fortschritt=True)
+    assert body["fortschritt"] == {"teilnehmende": zahl, "ab": 6}
+    assert body["rangliste"] is None
+
+
+def test_fortschritt_ohne_paket_spielgefuehl_nicht(dienst):
+    body = _client(punkte=False, fortschritt=True).get(URL, headers=KIM).json()
+
+    assert body["aktiv"] is False
+    assert body["fortschritt"] is None
+    dienst.stand.assert_not_called()

@@ -7,11 +7,14 @@ import pytest
 from domain.rangliste import (
     AKTUELLER_WORTLAUT,
     EIGENSCHAFTEN,
+    FORTSCHRITT_AB,
     MIN_TEILNEHMENDE,
     OHNE_NAMEN,
     PLAETZE,
     TIERE,
     WORTLAUTE,
+    Fortschritt,
+    fortschritt,
     neuer_ranglistenname,
     rangliste_bilden,
 )
@@ -145,3 +148,27 @@ def test_abzeichen_stehen_am_platz_nur_wo_vorhanden():
     assert liste.oben[1].abzeichen is None
     # Ohne Angabe (bisheriges Modell) keine Abzeichen
     assert all(p.abzeichen is None for p in rangliste_bilden(punkte, namen, "k0").oben)
+
+
+# --- Fortschritt bis zur Rangliste (Schalter rangliste_fortschritt, 08.12.2026) ----
+
+
+def test_fortschritt_grenzen():
+    """Sebastian 08.12.: die Zahl erst bei mehr als fuenf; Jura 08.12.: ohne Namen."""
+    assert FORTSCHRITT_AB == 6
+    assert MIN_TEILNEHMENDE == 10
+
+
+@pytest.mark.parametrize(
+    "anzahl,erwartet",
+    [
+        (0, Fortschritt(None)),
+        (5, Fortschritt(None)),
+        (6, Fortschritt(6)),
+        (9, Fortschritt(9)),
+        (10, None),
+        (11, None),
+    ],
+)
+def test_fortschritt_zahl_nur_von_sechs_bis_unter_zehn(anzahl, erwartet):
+    assert fortschritt(anzahl) == erwartet
