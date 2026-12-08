@@ -542,6 +542,13 @@ class TeamMitgliedschaftZeile(Base):
     eingetreten_am = Column(Date, nullable=False)
     einwilligung_kennung = Column(String(64), nullable=False)
     einwilligung_zeitpunkt = Column(DateTime(timezone=True), nullable=False)
+    # Einmaliger Hinweis in "Meine Teams", nachdem ein Admin das Team in ein Team nach
+    # Gruppe umbenannt hat (repositories/team_repository.py ``umbenennen``); die Person
+    # sieht ihn einmal, dann wird er geloescht. Spalte aus
+    # postgres-app/migrations/2026-12-08-team-umbenennen.sql.
+    umbenennung_hinweis = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
 
     __table_args__ = (
         UniqueConstraint(
@@ -571,6 +578,27 @@ class TeamNummerZeile(Base):
     team_name = Column(String(40), primary_key=True)
     saison = Column(String(20), primary_key=True)
     letzte_nummer = Column(Integer, nullable=False)
+
+
+class TeamUmbenennungZeile(Base):
+    """
+    Nachweis, dass ein Admin ein Team umbenannt hat (Admin -> Einladungen, "Team
+    umbenennen"): wann, in welcher Saison, der neue Name, die Teamart vorher und
+    nachher und wie viele Mitglieder mitgingen. Ohne Personendaten: keine Kennung, auch
+    nicht die des Admins. Der alte Name steht bewusst nicht hier: Nach dem Widerruf
+    einer Gruppe soll keine Zeile mehr das neutrale Team mit ihrem Namen verbinden.
+    Ohne Frist, weil ohne Personenbezug (docs/LOESCHKONZEPT.md).
+    """
+
+    __tablename__ = "team_umbenennungen"
+
+    id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    umbenannt_am = Column(DateTime(timezone=True), nullable=False)
+    saison = Column(String(20), nullable=False)
+    neuer_name = Column(String(40), nullable=False)
+    art_vorher = Column(String(16), nullable=False)
+    art_nachher = Column(String(16), nullable=False)
+    mitglieder = Column(Integer, nullable=False)
 
 
 class TeamOeffentlichZeile(Base):

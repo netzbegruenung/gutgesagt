@@ -767,6 +767,10 @@ OFFEN = {
     # (domain/teams.py); die aktuelle Saison setzt ein Admin.
     ("POST", "/api/v1/einladungen/beitreten"),
     ("PUT", "/api/v1/teams/oeffentlich"),
+    # Team umbenennen (Admin): Teamnamen, keine Daten von Nutzenden; der Hinweis
+    # danach loescht nur einen Merker an der eigenen Mitgliedschaft
+    ("POST", "/api/v1/einladungen/teams/umbenennen"),
+    ("POST", "/api/v1/teams/meine/{mitgliedschaft_id}/umbenennung-gesehen"),
     ("PUT", "/api/v1/moderation/schalter/einstellungen/{name}"),
     ("PATCH", "/api/v1/feedback/{feedback_id}"),
     ("PATCH", "/api/v1/suchrueckmeldung/{rueckmeldung_id}"),
