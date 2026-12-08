@@ -120,7 +120,14 @@ class QdrantModerationRepository(IModerationRepository):
                 ),
                 limit=POSTS_JE_SEITE,
                 offset=offset,
-                with_payload=["content_type", "title", "url", "author", "status"],
+                with_payload=[
+                    "content_type",
+                    "title",
+                    "url",
+                    "author",
+                    "platform",
+                    "status",
+                ],
                 with_vectors=False,
             )
             posts += [_mit_id(punkt) for punkt in punkte]

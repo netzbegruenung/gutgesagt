@@ -33,13 +33,14 @@ export interface Anregung {
 export class AnregungenService {
   private readonly http = inject(HttpClient);
 
-  liste(kniff: KniffWert | null): Observable<Anregung[]> {
+  /** null: Schalter aus (Antwort 200 mit aktiv=false, kein 404). */
+  liste(kniff: KniffWert | null): Observable<Anregung[] | null> {
     let params = new HttpParams();
     if (kniff) {
       params = params.set('kniff', kniff);
     }
     return this.http
-      .get<{ anregungen: Anregung[] }>(`${environment.baseUrl}/api/v1/anregungen`, { params })
-      .pipe(map((antwort) => antwort?.anregungen ?? []));
+      .get<{ anregungen: Anregung[]; aktiv?: boolean }>(`${environment.baseUrl}/api/v1/anregungen`, { params })
+      .pipe(map((antwort) => (antwort?.aktiv === false ? null : (antwort?.anregungen ?? []))));
   }
 }

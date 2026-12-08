@@ -195,7 +195,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   @Input() autorVorname: string | null = null;
   /**
    * An einer Anregung (#804, „Mach ich auch“): derselbe Kopierweg, aber „Danke an …“ nur
-   * für Angemeldete (Art.-9-Einwilligung prüft der Suchdienst) und kein „Als Bild teilen“
+   * für Angemeldete mit erteilter Art.-9-Einwilligung (hier im Client; der Suchdienst prüft sie beim Danke zusätzlich) und kein „Als Bild teilen“
    * (Jura-Ampel 09.12.2026, Bedingung 3).
    */
   @Input() alsAnregung = false;

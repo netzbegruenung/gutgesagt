@@ -29,7 +29,7 @@
             <button mat-stroked-button type="button" (click)="laden()">{{ texte.erneutVersuchen }}</button>
         }
         @case ('leer') {
-            <p class="satz" data-testid="anregungen-leer">{{ texte.leer }}</p>
+            <p class="satz" data-testid="anregungen-leer">{{ kniff() ? texte.leerMitKniff : texte.leer }}</p>
             <a mat-stroked-button [routerLink]="postFormular">{{ texte.postEinstellen }}</a>
         }
         @case ('liste') {

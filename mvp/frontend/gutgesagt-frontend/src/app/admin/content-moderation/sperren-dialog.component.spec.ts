@@ -69,25 +69,36 @@ describe('SperrenDialogComponent', () => {
       { id: 'p3', title: null, gruende: ['gepostet_von'] },
     ];
 
-    it('nennt sie mit Grund und sperrt sie vorausgewählt mit', () => {
+    it('nennt sie mit Grund; vorausgewählt nur gleicher Link', () => {
       const fixture = erzeugen({ art: 'sperren', titel: 'T', verwandte: VERWANDTE });
       const text = fixture.nativeElement.querySelector('[data-testid="sperren-verwandte"]')?.textContent ?? '';
-      expect(text).toContain('Auch die 2 verwandten Posts sperren');
       expect(text).toContain('„Gleicher Link“ (gleicher Link)');
       expect(text).toContain('„ohne Titel“ (gleiches „Gepostet von“)');
 
       const c = fixture.componentInstance;
       c.sperrgrund = 'rechtswidrig';
+      c.begruendung = 'Original rechtswidrig';
+      c.bestaetigen();
+
+      expect(schliessen.calls.mostRecent().args[0].verwandte).toEqual(['p2']);
+    });
+
+    it('gleiches Konto einzeln angehakt, Link abgewählt', () => {
+      const fixture = erzeugen({ art: 'sperren', titel: 'T', verwandte: VERWANDTE });
+      const c = fixture.componentInstance;
+      c.umschalten('p3', true);
+      c.umschalten('p2', false);
+      c.sperrgrund = 'rechtswidrig';
       c.begruendung = 'Widerspruch des Kontos';
       c.bestaetigen();
 
-      expect(schliessen.calls.mostRecent().args[0].verwandte).toEqual(['p2', 'p3']);
+      expect(schliessen.calls.mostRecent().args[0].verwandte).toEqual(['p3']);
     });
 
-    it('abgewählt: keine verwandten', () => {
+    it('alles abgewählt: keine verwandten', () => {
       const fixture = erzeugen({ art: 'sperren', titel: 'T', verwandte: VERWANDTE });
       const c = fixture.componentInstance;
-      c.verwandteMitsperren = false;
+      c.umschalten('p2', false);
       c.sperrgrund = 'rechtswidrig';
       c.begruendung = 'Nur dieser';
       c.bestaetigen();

@@ -82,14 +82,14 @@ export function verwandtGrund(post: VerwandterPost): string {
         Soll sie nicht bleiben: abbrechen und entsperren.
       </p>
       <!-- Anregungen (#804, Jura-Ampel 09.12.2026): Die Meldung erfasst Posts mit demselben Link oder Konto -->
-      <div *ngIf="daten.art === 'sperren' && daten.verwandte?.length" class="sperren-verwandte" data-testid="sperren-verwandte">
-        <mat-checkbox [(ngModel)]="verwandteMitsperren">
-          Auch {{ daten.verwandte!.length === 1 ? 'den verwandten Post' : 'die ' + daten.verwandte!.length + ' verwandten Posts' }} sperren
+      <fieldset *ngIf="daten.art === 'sperren' && daten.verwandte?.length" class="sperren-verwandte" data-testid="sperren-verwandte">
+        <legend>Verwandte Posts mitsperren</legend>
+        <p class="sperren-hinweis">Gleicher Link ist vorausgewählt; gleiches „Gepostet von“ (auf derselben Plattform) bitte einzeln prüfen.</p>
+        <mat-checkbox *ngFor="let post of daten.verwandte" class="verwandter" [checked]="gewaehlt.has(post.id)"
+                      (change)="umschalten(post.id, $event.checked)">
+          „{{ post.title || 'ohne Titel' }}“ ({{ grund(post) }})
         </mat-checkbox>
-        <ul>
-          <li *ngFor="let post of daten.verwandte">„{{ post.title || 'ohne Titel' }}“ ({{ grund(post) }})</li>
-        </ul>
-      </div>
+      </fieldset>
       <p class="sperren-hinweis">
         Der Autor liest {{ daten.art === 'sperren' ? 'Sperrgrund und Begründung' : 'die Begründung' }} in „Meine Beiträge“.
       </p>
@@ -119,8 +119,9 @@ export function verwandtGrund(post: VerwandterPost): string {
   styles: [
     `
       .volle-breite { width: 100%; }
-      .sperren-verwandte { margin: 0 0 12px; }
-      .sperren-verwandte ul { margin: 4px 0 0; padding-left: 20px; }
+      .sperren-verwandte { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--linie); border-radius: 4px; }
+      .sperren-verwandte legend { padding: 0 4px; font-weight: 500; }
+      .verwandter { display: block; }
       .sperren-titel { font-weight: 500; }
       .sperren-hinweis { color: var(--text-leise); }
       .sperren-zitat { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--linie); }
@@ -134,8 +135,21 @@ export class SperrenDialogComponent {
   readonly BEGRUENDUNG_MAX = BEGRUENDUNG_MAX;
   sperrgrund: SperrgrundWert | null = null;
   begruendung = '';
-  /** Vorausgewählt: Die Meldung erfasst die verwandten Posts (Jura-Ampel 09.12.2026). */
-  verwandteMitsperren = true;
+  /**
+   * Die Meldung erfasst verwandte Posts (Jura-Ampel 09.12.2026). Vorausgewählt sind nur die
+   * mit gleichem Link; gleiches „Gepostet von“ hakt der Admin einzeln an (Review #959).
+   */
+  readonly gewaehlt = new Set<string>(
+    (this.daten?.verwandte ?? []).filter((post) => post.gruende.includes('link')).map((post) => post.id),
+  );
+
+  umschalten(id: string, an: boolean): void {
+    if (an) {
+      this.gewaehlt.add(id);
+    } else {
+      this.gewaehlt.delete(id);
+    }
+  }
   readonly grund = verwandtGrund;
 
   constructor(
@@ -153,7 +167,7 @@ export class SperrenDialogComponent {
       return;
     }
     const verwandte =
-      this.daten.art === 'sperren' && this.verwandteMitsperren ? (this.daten.verwandte ?? []).map((post) => post.id) : [];
+      this.daten.art === 'sperren' ? (this.daten.verwandte ?? []).map((post) => post.id).filter((id) => this.gewaehlt.has(id)) : [];
     this.dialogRef.close({
       sperrgrund: this.sperrgrund,
       begruendung: this.begruendung.trim(),

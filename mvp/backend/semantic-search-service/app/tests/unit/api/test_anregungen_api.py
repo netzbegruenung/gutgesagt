@@ -55,17 +55,20 @@ def _client(an=True, posts=None):
     return TestClient(app), dienst
 
 
-def test_schalter_aus_404(schalter):
+def test_schalter_aus_200_leer_und_aktiv_false(schalter):
+    """Kein 404: Seitenaufrufe sollen nicht in die 404-Sperre laufen."""
     client, dienst = _client(an=False)
-    assert client.get(URL, headers=ANONYM).status_code == 404
+    antwort = client.get(URL, headers=ANONYM)
+    assert antwort.status_code == 200
+    assert antwort.json() == {"anregungen": [], "aktiv": False}
     dienst.get_recent.assert_not_called()
 
 
-def test_ohne_admin_wert_404():
+def test_ohne_admin_wert_aus():
     schalter_service_setzen(SchalterService(lambda: {}, lambda *a: None))
     try:
         client, _ = _client(an=True)
-        assert client.get(URL, headers=ANONYM).status_code == 404
+        assert client.get(URL, headers=ANONYM).json()["aktiv"] is False
     finally:
         schalter_service_setzen(None)
 

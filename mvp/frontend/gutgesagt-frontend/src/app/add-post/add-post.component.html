@@ -36,12 +36,13 @@
                         <mat-label>Gepostet von (optional)</mat-label>
                         <input matInput id="author" formControlName="author" type="text"
                                [attr.maxlength]="autorMax" placeholder="@konto"
-                               [attr.aria-describedby]="anregungenAn() ? 'gepostet-von-regel' : null" />
+                               [attr.aria-describedby]="anregungenAn() ? 'gepostet-von-regel personen-regel' : null" />
                     </mat-form-field>
                 </div>
                 <!-- Anregungen (#804, Jura-Ampel 09.12.2026, Bedingung 1): wann ein Konto hier stehen darf -->
                 @if (anregungenAn()) {
                     <p class="feld-regel" id="gepostet-von-regel" data-testid="gepostet-von-regel">{{ texte.gepostetVonRegel }}</p>
+                    <p class="feld-regel" id="personen-regel" data-testid="anregung-regel">{{ texte.personenRegel }}</p>
                 }
 
                 <mat-form-field appearance="outline" class="formular-feld">
@@ -99,7 +100,6 @@
                 @if (anregungenAn()) {
                     <fieldset class="anregung-angaben" data-testid="anregung-angaben">
                         <legend class="feld-beschriftung">Als Anregung (optional)</legend>
-                        <p class="feld-regel" data-testid="anregung-regel">{{ texte.personenRegel }}</p>
 
                         <div class="kniff-wahl" role="group" aria-labelledby="kniff-beschriftung">
                             <span class="feld-unterbeschriftung" id="kniff-beschriftung">Kniff (höchstens {{ kniffeHoechstens }})</span>

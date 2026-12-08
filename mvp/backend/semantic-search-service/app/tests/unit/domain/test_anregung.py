@@ -127,6 +127,12 @@ def test_verwandt_ueber_link_und_gepostet_von():
     assert verwandt(a, fremd) == set()
 
 
+def test_gleiches_konto_auf_anderer_plattform_nicht_verwandt():
+    a = _post(url="https://www.instagram.com/p/abc/", author="@solar")
+    auf_x = _post(url="https://x.com/solar/status/1", author="Solar", platform="X")
+    assert verwandt(a, auf_x) == set()
+
+
 def test_ohne_gepostet_von_nie_verwandt_ueber_das_konto():
     assert (
         verwandt(
@@ -139,6 +145,21 @@ def test_ohne_gepostet_von_nie_verwandt_ueber_das_konto():
 
 def test_verwandt_auch_mit_payload_der_moderation():
     assert verwandt(
-        {"url": "https://bsky.app/profile/a/post/1", "author": "@a"},
-        {"url": "https://bsky.app/profile/a/post/2", "author": "A"},
+        {
+            "url": "https://bsky.app/profile/a/post/1",
+            "author": "@a",
+            "platform": "Bluesky",
+        },
+        {
+            "url": "https://bsky.app/profile/a/post/2",
+            "author": "A",
+            "platform": "bluesky",
+        },
     ) == {"gepostet_von"}
+    assert (
+        verwandt(
+            {"url": "https://bsky.app/profile/a/post/1", "author": "@a"},
+            {"url": "https://bsky.app/profile/a/post/2", "author": "A"},
+        )
+        == set()
+    )

@@ -27,6 +27,7 @@ POSTS = [
         "title": "Solardach",
         "url": "https://www.instagram.com/p/abc/",
         "author": "@solar",
+        "platform": "Instagram",
         "status": "visible",
     },
     {
@@ -35,6 +36,7 @@ POSTS = [
         "title": "Dasselbe Dach",
         "url": "https://instagram.com/p/abc?igsh=1",
         "author": None,
+        "platform": "Instagram",
         "status": "visible",
     },
     {
@@ -43,6 +45,7 @@ POSTS = [
         "title": "Anderes Dach",
         "url": "https://www.instagram.com/p/xyz/",
         "author": "Solar",
+        "platform": "Instagram",
         "status": "visible",
     },
     {
@@ -51,6 +54,7 @@ POSTS = [
         "title": "Windrad",
         "url": "https://www.instagram.com/p/wind/",
         "author": "@wind",
+        "platform": "Instagram",
         "status": "visible",
     },
 ]

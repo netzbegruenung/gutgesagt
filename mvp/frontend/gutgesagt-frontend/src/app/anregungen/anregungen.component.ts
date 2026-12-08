@@ -21,7 +21,8 @@ export const ANREGUNGEN_TEXTE = {
   filter: 'Nach Kniff filtern',
   alle: 'Alle',
   aus: 'Anregungen gibt es hier noch nicht.',
-  leer: 'Noch keine Anregungen mit diesem Kniff.',
+  leer: 'Noch keine Anregungen.',
+  leerMitKniff: 'Noch keine Anregungen mit diesem Kniff.',
   ladeFehler: 'Die Anregungen ließen sich gerade nicht laden.',
   erneutVersuchen: 'Erneut versuchen',
   zurStartseite: 'Zur Startseite',
@@ -82,6 +83,10 @@ export class AnregungenComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (liste) => {
+          if (liste === null) {
+            this.zustand.set('aus');
+            return;
+          }
           this.anregungen.set(liste);
           this.zustand.set(liste.length ? 'liste' : 'leer');
         },

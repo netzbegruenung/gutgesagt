@@ -46,7 +46,7 @@ public static class EndpointPolicy
         // bleibt im Browser. Hinter dem Schalter konter_probe, aus antwortet sie mit 404.
         "/api/v1/konter-probe",
         // Anregungen (#804): sichtbare Posts mit Kniff und Lernpunkten, nur lesend und
-        // wie die Suche ohne Namen fuer Besucher. Hinter dem Schalter anregungen, aus 404.
+        // wie die Suche ohne Namen fuer Besucher. Hinter dem Schalter anregungen; aus: 200 mit aktiv=false.
         "/api/v1/anregungen",
         // Saal-Spruch: nur der oeffentliche Text, ohne Person. Nur dieser Pfad;
         // die Pflege unter /api/v1/moderation/saal-sprueche bleibt hinter dem Gate.

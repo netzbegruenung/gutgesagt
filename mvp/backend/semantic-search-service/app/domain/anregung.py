@@ -57,22 +57,37 @@ def gepostet_von_vergleichsform(author: Optional[str]) -> Optional[str]:
     return form or None
 
 
-def _angaben(post: Union["Post", Mapping[str, Any]]) -> Tuple[Any, Any]:
-    """Link und "Gepostet von" eines Posts oder seiner Payload (Moderation)."""
+def _angaben(post: Union["Post", Mapping[str, Any]]) -> Tuple[Any, Any, Any]:
+    """Link, "Gepostet von" und Plattform eines Posts oder seiner Payload (Moderation)."""
     if isinstance(post, Mapping):
-        return post.get("url"), post.get("author")
-    return post.url, post.author
+        return post.get("url"), post.get("author"), post.get("platform")
+    return post.url, post.author, post.platform
+
+
+def _plattform_form(plattform: Any) -> Optional[str]:
+    form = str(plattform or "").strip().casefold()
+    return form or None
 
 
 def verwandt(
     post: Union["Post", Mapping[str, Any]], anderer: Union["Post", Mapping[str, Any]]
 ) -> Set[str]:
-    """Warum zwei Posts verwandt sind: derselbe Link, dasselbe "Gepostet von", beides."""
-    (url, autor), (andere_url, anderer_autor) = _angaben(post), _angaben(anderer)
+    """Warum zwei Posts verwandt sind: derselbe Link, dasselbe "Gepostet von", beides.
+
+    Dasselbe "Gepostet von" zählt nur auf derselben Plattform: @solar auf Instagram
+    ist nicht Solar auf X (Review #959).
+    """
+    url, autor, plattform = _angaben(post)
+    andere_url, anderer_autor, andere_plattform = _angaben(anderer)
     gruende: Set[str] = set()
     if gleicher_link(url, andere_url):
         gruende.add(VERWANDT_LINK)
     konto = gepostet_von_vergleichsform(autor)
-    if konto is not None and konto == gepostet_von_vergleichsform(anderer_autor):
+    if (
+        konto is not None
+        and konto == gepostet_von_vergleichsform(anderer_autor)
+        and _plattform_form(plattform) is not None
+        and _plattform_form(plattform) == _plattform_form(andere_plattform)
+    ):
         gruende.add(VERWANDT_GEPOSTET_VON)
     return gruende

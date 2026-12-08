@@ -33,6 +33,9 @@ ANREGUNGEN_STANDARD = 30
 
 class AnregungenResponse(BaseModel):
     anregungen: List[PostResponse]
+    # Schalter aus: 200 mit aktiv=False statt 404, damit Seitenaufrufe nicht in die
+    # 404-Sperre (fail2ban) laufen (CODING_STANDARDS „Endpoints“)
+    aktiv: bool = True
 
 
 @router.get("", response_model=AnregungenResponse)
@@ -44,7 +47,7 @@ async def anregungen(
     aufrufer: Aufrufer = Depends(get_aufrufer),
 ) -> AnregungenResponse:
     if not schalter_wirksam("anregungen", settings):
-        raise HTTPException(status_code=404, detail="Not found")
+        return AnregungenResponse(anregungen=[], aktiv=False)
     try:
         # Ein Listenfeld trifft in Qdrant, wenn ein Eintrag gleich ist.
         posts = await post_service.get_recent(

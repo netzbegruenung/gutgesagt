@@ -89,7 +89,14 @@ describe('AnregungenComponent', () => {
 
     expect(filter('Humor').getAttribute('aria-pressed')).toBe('true');
     expect(filter(ANREGUNGEN_TEXTE.alle).getAttribute('aria-pressed')).toBe('false');
-    expect(element().querySelector('[data-testid="anregungen-leer"]')).not.toBeNull();
+    expect(element().querySelector('[data-testid="anregungen-leer"]')?.textContent).toContain(ANREGUNGEN_TEXTE.leerMitKniff);
+  });
+
+  it('ohne Filter und ohne Posts: allgemeiner Satz', () => {
+    fixture.detectChanges();
+    http.expectOne(URL).flush({ anregungen: [] });
+    fixture.detectChanges();
+    expect(element().querySelector('[data-testid="anregungen-leer"]')?.textContent?.trim()).toBe(ANREGUNGEN_TEXTE.leer);
   });
 
   it('Fehler: Satz und „Erneut versuchen“ lädt neu', () => {
@@ -106,9 +113,9 @@ describe('AnregungenComponent', () => {
     expect(element().querySelectorAll('[data-testid="anregungen-liste"] li').length).toBe(1);
   });
 
-  it('404 vom Server gilt als aus', () => {
+  it('aktiv=false vom Server gilt als aus', () => {
     fixture.detectChanges();
-    http.expectOne(URL).flush('', { status: 404, statusText: 'Not Found' });
+    http.expectOne(URL).flush({ anregungen: [], aktiv: false });
     fixture.detectChanges();
 
     expect(element().querySelector('[data-testid="anregungen-aus"]')).not.toBeNull();

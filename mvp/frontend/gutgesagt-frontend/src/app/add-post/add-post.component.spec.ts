@@ -369,7 +369,7 @@ describe('AddPostComponent - Anregungen', () => {
     expect(element.querySelector('[data-testid="gepostet-von-regel"]')?.textContent).toBe(
       '‚Gepostet von‘ nur bei öffentlichen Konten von Organisationen, Mandatsträger:innen oder Creators, oder wenn der Post selbst offen politisch ist. Sonst leer lassen.',
     );
-    expect(element.querySelector('#author')?.getAttribute('aria-describedby')).toBe('gepostet-von-regel');
+    expect(element.querySelector('#author')?.getAttribute('aria-describedby')).toBe('gepostet-von-regel personen-regel');
     expect(element.querySelector('[data-testid="anregung-regel"]')?.textContent).toBe(
       'Keine Konten von Kindern oder Jugendlichen; in Titel und Lernpunkten keine Namen oder Beschreibungen anderer Personen.',
     );
