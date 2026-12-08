@@ -53,6 +53,7 @@ JE_SPALTE_EINE = {
     "merkliste.user_id": 1,
     "rangliste_einwilligung.user_id": 1,
     "spielgefuehl.user_id": 1,
+    "haeppchen_geuebt.user_id": 1,
     "nutzungsbedingungen_zustimmungen.user_id": 1,
     "loeschauftraege.user_id": 1,
     "votes.user_id": 1,
