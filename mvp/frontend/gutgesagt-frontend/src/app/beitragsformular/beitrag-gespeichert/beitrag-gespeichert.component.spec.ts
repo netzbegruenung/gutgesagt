@@ -168,14 +168,14 @@ describe('BeitragGespeichertComponent', () => {
     await oeffnen();
 
     expect(seite().querySelector('.loeschen-hinweis')!.textContent!.trim()).toBe(
-      'Passt was nicht? Löschen kannst du ihn jederzeit unter „Meine Beiträge“.',
+      'Passt was nicht? Ändern oder löschen kannst du ihn jederzeit unter „Meine Beiträge“.',
     );
   });
 
-  it('sagt das Löschen beim Bild in der passenden Form', async () => {
+  it('sagt beim Bild nur Löschen, in der passenden Form (ein Bild lässt sich nicht ändern)', async () => {
     await oeffnen({}, undefined, true, 'image');
 
-    expect(seite().querySelector('.loeschen-hinweis')!.textContent).toContain('Löschen kannst du es jederzeit');
+    expect(seite().querySelector('.loeschen-hinweis')!.textContent).toContain('Passt was nicht? Löschen kannst du es jederzeit');
   });
 
   it('zeigt den gespeicherten Post und bietet noch einen an', async () => {

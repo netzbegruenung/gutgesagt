@@ -60,7 +60,7 @@ describe('PlatzhalterDialogComponent (Persona-Test Dennis)', () => {
     oeffnen(EIN);
     const vorschau = () => seite().querySelector('.platzhalter-vorschau')!;
 
-    expect(seite().querySelector('.platzhalter-vorschau-titel')!.textContent!.trim()).toBe('So wird kopiert:');
+    expect(seite().querySelector('.platzhalter-vorschau-titel')!.textContent!.trim()).toBe('Vorschau:');
     expect(vorschau().textContent).toBe(EIN);
     expect(vorschau().querySelector('.vorschau-luecke')!.textContent).toBe(
       '[Hier ein eigenes Erlebnis: Windpark in deiner Gegend]',

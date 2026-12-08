@@ -1349,7 +1349,7 @@ h4.karte-titel {
 // drei Viertel, Reiter als Textreiter ohne Kasten, Quelle klein ohne Trennlinie.
 .karte--schlicht {
   // Ganzer Titel, ohne „…“ (Persona-Test P16): Die Trefferseite stapelt die Karten, keine
-  // gleich hohen Karten nebeneinander; ein Titel hat höchstens 120 Zeichen.
+  // gleich hohen Karten nebeneinander (Kommentar-Titel bis 120 Zeichen, Bild-Titel bis 200).
   .karte-titel,
   .aufklapp-titel {
     -webkit-line-clamp: unset;

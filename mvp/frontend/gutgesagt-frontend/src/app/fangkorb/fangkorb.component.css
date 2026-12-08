@@ -114,6 +114,8 @@
      blendet aus, statt hart zu enden, das sagt „hier geht es weiter“. Der Innenabstand
      ist so breit wie der Verlauf: Am Ende der Zeile liegt nur er darunter, keine Chip. */
   padding-right: 32px;
+  /* Beim Tabben scrollt der Browser die Chip vor den Verlauf, der Fokusring bleibt ganz sichtbar */
+  scroll-padding-inline-end: 32px;
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
@@ -311,6 +313,7 @@
   overflow: visible;
   -webkit-mask-image: none;
   mask-image: none;
+  scroll-padding-inline-end: 0;
 }
 
 .fangkorb--seitenleiste .filtergruppe {

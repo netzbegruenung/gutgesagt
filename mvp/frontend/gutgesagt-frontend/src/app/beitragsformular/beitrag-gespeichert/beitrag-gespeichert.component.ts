@@ -45,20 +45,21 @@ export type GespeichertTyp = FormularTyp;
 /**
  * Die Saetze der Seite je Typ - der Kommentar, die Hintergrundinfo, der Post, das Bild.
  * „loeschen“ nimmt die Angst, sich mit dem ersten Beitrag zu blamieren (ux-offen P2 P36):
- * Unter „Meine Beiträge“ lässt sich jeder eigene Beitrag löschen (#250).
+ * Unter „Meine Beiträge“ lässt sich jeder eigene Beitrag löschen (#250), Kommentar und
+ * Hintergrundinfo auch ändern (AENDERBARE_TYPEN).
  */
 const TEXTE: Record<GespeichertTyp, { gespeichert: string; nochEiner: string; nichtLadbar: string; loeschen: string }> = {
   commentary: {
     gespeichert: 'Dein Kommentar ist gespeichert.',
     nochEiner: 'Noch einen Kommentar',
     nichtLadbar: 'Er lässt sich gerade nicht anzeigen – unter „Meine Beiträge“ findest du ihn.',
-    loeschen: 'Passt was nicht? Löschen kannst du ihn jederzeit unter „Meine Beiträge“.',
+    loeschen: 'Passt was nicht? Ändern oder löschen kannst du ihn jederzeit unter „Meine Beiträge“.',
   },
   generictext: {
     gespeichert: 'Deine Hintergrundinfo ist gespeichert.',
     nochEiner: 'Noch eine Hintergrundinfo',
     nichtLadbar: 'Sie lässt sich gerade nicht anzeigen – unter „Meine Beiträge“ findest du sie.',
-    loeschen: 'Passt was nicht? Löschen kannst du sie jederzeit unter „Meine Beiträge“.',
+    loeschen: 'Passt was nicht? Ändern oder löschen kannst du sie jederzeit unter „Meine Beiträge“.',
   },
   post: {
     gespeichert: 'Dein Post ist gespeichert.',

@@ -159,7 +159,8 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       fixture.detectChanges();
 
       expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledOnceWith(DANK_UNTER_DEN_ERSTEN.text, 'Schließen', STIMM_DANK_MS, DANK_UNTER_DEN_ERSTEN.icon);
-      // Wortlaut freigegeben 20.11.2026; das Symbol steht getrennt, damit es nicht vorgelesen wird.
+      // Wortlaut vom 20.11.2026 geschärft (ux-offen R26 #18: „zählt sie“ war unklar); das Symbol
+      // steht getrennt, damit es nicht vorgelesen wird.
       expect(DANK_UNTER_DEN_ERSTEN).toEqual({ icon: '🌱', text: 'Danke! Du bist unter den Ersten. Sobald 3 Leute abgestimmt haben, zählt deine Stimme mit.' });
       expect(DANK_ZAEHLT).toEqual({ icon: '👍', text: 'Danke! Deine Stimme zählt.' });
       expect(DANK_SCHLICHT).toEqual({ icon: '👍', text: 'Danke für deine Stimme!' });

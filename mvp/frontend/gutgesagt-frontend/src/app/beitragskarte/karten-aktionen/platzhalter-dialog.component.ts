@@ -105,8 +105,6 @@ export function vorschauStuecke(text: string, saetze: readonly string[]): Vorsch
         font-weight: 600;
       }
       .platzhalter-vorschau {
-        max-height: 12em;
-        overflow-y: auto;
         margin: 0;
         padding: 8px 12px;
         border: 1px solid var(--linie);

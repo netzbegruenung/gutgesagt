@@ -4,7 +4,7 @@ export const PLATZHALTER_TEXTE = {
   titelMehrere: 'Fülle die Platzhalter aus',
   einleitung: 'Sonst steht die eckige Klammer nachher wörtlich in deinem Post.',
   feld: 'Dein Satz',
-  vorschau: 'So wird kopiert:',
+  vorschau: 'Vorschau:',
   kopieren: 'Kopieren',
   ohne: 'Ohne Platzhalter kopieren',
   abbrechen: 'Abbrechen',
