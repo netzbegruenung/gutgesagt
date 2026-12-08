@@ -21,9 +21,10 @@ Den zufaelligen Ranglistennamen wuerfelt das erste Ja (domain/rangliste.py,
 
 Solange weniger als zehn mitspielen, zeigt der Schalter ``rangliste_fortschritt`` allen
 Angemeldeten den Fortschritt dorthin (domain/rangliste.py, ``fortschritt``): die Zahl
-erst ab sechs, keine Namen. Gezaehlt wird wie fuer die Liste, wer mitspielt und die
-Voraussetzungen erfuellt, ohne Saisonpunkte; die Zahl liegt ``CACHE_SEKUNDEN`` im
-Arbeitsspeicher. Wer selbst mitspielt, bekommt die Zahl aus seiner Liste.
+erst ab sechs, keine Namen. Gezaehlt wird wie fuer die Liste: wer mitspielt, die
+Voraussetzungen erfuellt und Saisonpunkte sammelt (derselbe Cache); die Zahl liegt
+``CACHE_SEKUNDEN`` im Arbeitsspeicher. Wer selbst mitspielt, bekommt die Zahl aus
+seiner Liste. Scheitert die Zaehlung, fehlt nur der Fortschritt.
 
 Vergangene Saisons gibt es nur als Summe: die eigenen Punkte der Saison, keine Liste
 mit Namen. Weil die Nutzung je Tag nur fuer die Frist der usage_events vorliegt
@@ -177,7 +178,7 @@ class RanglisteService:
         self._listen_sperre: Optional[asyncio.Lock] = None
         self._listen_sperre_loop: Optional[asyncio.AbstractEventLoop] = None
         # Fortschritt: (Zeit, Anzahl der Teilnehmenden mit Voraussetzungen)
-        self._anzahl: Optional[Tuple[float, int]] = None
+        self._anzahl: Optional[Tuple[float, Tuple[str, date], int]] = None
 
     # --- Einwilligung ---------------------------------------------------------
 
@@ -235,9 +236,16 @@ class RanglisteService:
             vergangene = await self._vergangene(saisons, user_id, heute)
         stand_fortschritt: Optional[Fortschritt] = None
         if mit_fortschritt and saison is not None and rangliste is None:
-            if anzahl is None:
-                anzahl = await self._anzahl_teilnehmende()
-            stand_fortschritt = fortschritt(anzahl)
+            try:
+                if anzahl is None:
+                    anzahl = await self._anzahl_teilnehmende(saison, heute)
+                stand_fortschritt = fortschritt(anzahl)
+            except Exception as e:
+                # Nur eine Zugabe: lieber ohne Fortschritt als ohne die ganze Karte.
+                logger.error(
+                    f"Fortschritt der Rangliste nicht berechnet: {type(e).__name__}",
+                    exc_info=True,
+                )
         return RanglisteStand(
             antwort=antwort,
             voraussetzungen=voraussetzungen,
@@ -250,12 +258,20 @@ class RanglisteService:
             fortschritt=stand_fortschritt,
         )
 
-    async def _anzahl_teilnehmende(self) -> int:
-        """Wer mitspielt und die Voraussetzungen erfuellt, ohne Punkte; kurz im Cache."""
+    async def _anzahl_teilnehmende(self, saison: Saison, heute: date) -> int:
+        """
+        Wie viele in der Liste stuenden, gezaehlt wie dort: mitspielen, Voraussetzungen,
+        Saisonpunkte (aus demselben Cache wie die Liste). Kurz im Cache.
+        """
+        schluessel = (str(saison.id), heute)
         jetzt = self._uhr()
         gemerkt = self._anzahl
-        if gemerkt is not None and jetzt - gemerkt[0] < self._cache_sekunden:
-            return gemerkt[1]
+        if (
+            gemerkt is not None
+            and gemerkt[1] == schluessel
+            and jetzt - gemerkt[0] < self._cache_sekunden
+        ):
+            return gemerkt[2]
         teilnehmende = await asyncio.to_thread(self._repository.teilnehmende)
         kennungen = list(teilnehmende)
         erfuellt = (
@@ -263,8 +279,10 @@ class RanglisteService:
             if kennungen
             else set()
         )
-        anzahl = len(erfuellt)
-        self._anzahl = (jetzt, anzahl)
+        gueltig = [k for k in kennungen if k in erfuellt]
+        punkte = await self._saisonpunkte_aller(saison, gueltig, heute)
+        anzahl = sum(1 for p in punkte.values() if p is not None)
+        self._anzahl = (jetzt, schluessel, anzahl)
         return anzahl
 
     async def _rangliste(

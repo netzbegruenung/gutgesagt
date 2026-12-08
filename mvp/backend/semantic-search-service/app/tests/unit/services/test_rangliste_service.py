@@ -204,8 +204,6 @@ async def test_fortschritt_fuer_alle_unter_zehn_die_zahl_erst_ab_sechs(anzahl, z
     assert stand.rangliste is None
     assert stand.fortschritt is not None
     assert stand.fortschritt.teilnehmende == zahl
-    # Keine Saisonpunkte fuer die Zahl: nur wer mitspielt und die Voraussetzungen erfuellt
-    assert welt.aufrufe == []
 
 
 @pytest.mark.asyncio
@@ -249,6 +247,32 @@ async def test_fortschritt_zaehlt_nur_mit_voraussetzungen():
     stand = await welt.dienst().stand("draussen", mit_fortschritt=True)
 
     assert stand.fortschritt.teilnehmende is None
+
+
+@pytest.mark.asyncio
+async def test_fortschritt_zaehlt_wie_die_liste_nur_wer_punkte_sammelt():
+    """Review: dieselbe Zahl fuer alle; wer keine Saisonpunkte sammelt, zaehlt nicht."""
+    welt = _welt_mit(11)
+    del welt.punkte["p0"]
+    del welt.punkte["p1"]
+
+    draussen = await welt.dienst().stand("draussen", mit_fortschritt=True)
+    drin = await welt.dienst().stand("p3", mit_fortschritt=True)
+
+    assert draussen.fortschritt.teilnehmende == 9
+    assert drin.rangliste is None
+    assert drin.fortschritt.teilnehmende == 9
+
+
+@pytest.mark.asyncio
+async def test_fortschritt_fehler_kostet_nur_den_fortschritt():
+    welt = _welt_mit(8)
+    welt.repository.teilnehmende.side_effect = RuntimeError("weg")
+
+    stand = await welt.dienst().stand("draussen", mit_fortschritt=True)
+
+    assert stand.fortschritt is None
+    assert stand.saison == LAUFEND
 
 
 @pytest.mark.asyncio
