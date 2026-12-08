@@ -193,3 +193,8 @@
   margin: 0 0 8px;
   font-size: 14px;
 }
+
+/* Link nicht nur an der Farbe erkennbar (WCAG 1.4.1) */
+.rangliste-einladung a {
+  text-decoration: underline;
+}
