@@ -138,6 +138,12 @@ def _client(einladung_repo, team_repo, settings=AN, vorschlag=None, saisons=None
     return TestClient(app)
 
 
+def _ohne_vorher(kwargs):
+    """Die Pruefung der Teamart (``vorher``) laeuft in der Transaktion; hier nur Werte."""
+    assert callable(kwargs.get("vorher"))
+    return {k: v for k, v in kwargs.items() if k != "vorher"}
+
+
 class TestAdmin:
     def test_liste_zeigt_je_team_nur_die_zahl(self, einladung_repo, team_repo):
         body = (
@@ -494,7 +500,7 @@ class TestAdmin:
             json={"team_name": "Bayreuth", "team_motiv": "waage", "team_saison": "26"},
         )
         assert antwort.status_code == 200
-        assert einladung_repo.aendern.call_args.kwargs == {
+        assert _ohne_vorher(einladung_repo.aendern.call_args.kwargs) == {
             "team_name": "Bayreuth",
             "team_motiv": "waage",
             "team_saison": "26",
@@ -543,7 +549,7 @@ class TestAdmin:
 
         antwort = client.patch(url, headers=ADMIN, json={"team_name": None})
         assert antwort.status_code == 200
-        assert einladung_repo.aendern.call_args.kwargs == {
+        assert _ohne_vorher(einladung_repo.aendern.call_args.kwargs) == {
             "team_name": None,
             "team_motiv": None,
             "team_saison": None,
