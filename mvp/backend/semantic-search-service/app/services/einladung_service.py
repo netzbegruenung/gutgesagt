@@ -115,6 +115,14 @@ def gruppe_ueber_anlass(name: str) -> str:
     )
 
 
+def anlass_ueber_gruppe(name: str) -> str:
+    return (
+        f"Ein Team „{name}“ nach Gruppe gibt es in dieser Saison schon. Für einen "
+        "weiteren Link „Team nach Gruppe“ mit dem Tag der Zustimmung wählen; zum Team "
+        "nach Anlass wird es nur über „Team umbenennen“."
+    )
+
+
 LETZTER_TAG_VERGANGEN = (
     "Der letzte Tag darf nicht in der Vergangenheit liegen. Zum Beenden: Jetzt beenden."
 )
@@ -232,7 +240,7 @@ class EinladungService:
     ) -> Einladung:
         """Ohne wirksamen Schalter teams wird ``team`` ignoriert."""
         team = team if self.teams_wirksam else None
-        sperre = self._keine_gruppe_ueber_anlass(team)
+        sperre = self._teamart_passt(team)
         zeile = self._repository.anlegen(
             code=secrets.token_urlsafe(CODE_BYTES),
             notiz=notiz,
@@ -244,25 +252,30 @@ class EinladungService:
         )
         return Einladung.aus_zeile(zeile)
 
-    def _keine_gruppe_ueber_anlass(self, team: Optional[Team]):
+    def _teamart_passt(self, team: Optional[Team]):
         """
         Ein Link nach Gruppe darf ein bestehendes Team nach Anlass nicht still zu einem
         nach Gruppe machen: Das geht nur ueber "Team umbenennen", mit der Pruefung
-        "Gruppe im Namen" und dem Hinweis an die Mitglieder (Jura 08.12.2026).
+        "Gruppe im Namen" und dem Hinweis an die Mitglieder (Jura 08.12.2026). Ebenso
+        umgekehrt: Ein Link nach Anlass in einem Team nach Gruppe begruesste ohne den
+        Satz zur Zustimmung der Gruppe; nach Anlass wird es nur ueber "Team umbenennen"
+        (mit neutralem Namen).
 
         Gibt die Pruefung fuer die schreibende Transaktion zurueck (None, wenn es keine
         braucht): Sie sperrt den Teamnamen wie "Team umbenennen", damit keine
         gleichzeitige Umbenennung oder ein zweiter Link dazwischenkommt. Auch der eigene
-        Link zaehlt: Ein Link nach Anlass wird nicht per "Team setzen" zur Gruppe, sondern
+        Link zaehlt: Ein Link wechselt seine Teamart nicht per "Team setzen", sondern
         ueber "Team umbenennen".
         """
-        if team is None or team.art != TEAM_ART_GRUPPE:
+        if team is None:
             return None
 
         def pruefen(session) -> None:
             bisher = self._teams.bisherige_art(team.name, team.saison, session=session)
-            if bisher == TEAM_ART_ANLASS:
+            if team.art == TEAM_ART_GRUPPE and bisher == TEAM_ART_ANLASS:
                 raise AenderungUngueltig(gruppe_ueber_anlass(team.name))
+            if team.art != TEAM_ART_GRUPPE and bisher == TEAM_ART_GRUPPE:
+                raise AenderungUngueltig(anlass_ueber_gruppe(team.name))
 
         return pruefen
 
@@ -306,7 +319,7 @@ class EinladungService:
         if abgeschaltet is not None:
             werte["abgeschaltet"] = abgeschaltet
         if team is not UNVERAENDERT and self.teams_wirksam:
-            sperre = self._keine_gruppe_ueber_anlass(team)
+            sperre = self._teamart_passt(team)
             if sperre:
                 werte["vorher"] = sperre
             werte.update(_team_spalten(team))

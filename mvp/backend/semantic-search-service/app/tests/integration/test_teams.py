@@ -377,6 +377,16 @@ def test_migration_auf_bestehender_einladungstabelle(postgres_url):
         Base.metadata.create_all(db.engine, tables=[SaisonZeile.__table__])
         postgres.migration(db, MIGRATION_SAISON_ID)
         postgres.migration(db, MIGRATION_UMBENENNEN)
+        # Die Zaehler des Team-Fortschritts (eigene Migrationen); die Pruefung der
+        # Teamart liest sie beim Anlegen eines Teamlinks mit
+        Base.metadata.create_all(
+            db.engine,
+            tables=[
+                TeamWocheZeile.__table__,
+                TeamStundeZeile.__table__,
+                TeamQuestZeile.__table__,
+            ],
+        )
 
         einladungen, teams = _dienste(db)
         code = _teamlink(einladungen)
@@ -426,17 +436,17 @@ def test_teamart_und_zustimmung_stehen_an_der_einladung(db):
     assert "team_art" not in spalten and "team_zustimmung_am" not in spalten
 
 
-def test_teamart_aendern_und_zurueck_auf_anlass_leert_das_datum(db):
+def test_teamart_zurueck_auf_anlass_nur_ueber_umbenennen(db):
+    """Per "Team setzen" wechselt ein Link nicht von Gruppe zu Anlass: Das ginge am
+    neutralen Namen vorbei (NeutralerNameNoetig beim Umbenennen)."""
     einladungen, _ = _dienste(db)
     code = _teamlink(einladungen, team=GRUPPE)
     [e] = einladungen.alle()
 
-    einladungen.aendern(e.id, team=Team("Netzfeuerwehr", "handschlag", "2026"))
+    with pytest.raises(AenderungUngueltig, match="Team umbenennen"):
+        einladungen.aendern(e.id, team=Team("Netzfeuerwehr", "handschlag", "2026"))
 
-    [e] = einladungen.alle()
-    assert e.team_art == "anlass"
-    assert e.team_zustimmung_am is None
-    assert einladungen.nach_code(code).team.art == "anlass"
+    assert einladungen.nach_code(code).team.art == "gruppe"
 
 
 def test_migration_nach_gruppe_setzt_vorhandene_teams_auf_anlass(postgres_url):
@@ -1033,6 +1043,22 @@ def test_link_nach_gruppe_macht_kein_team_nach_anlass_zur_gruppe(db):
     _teamlink(einladungen, team=ANLASS)
     _teamlink(einladungen, team=GRUPPE)
     _teamlink(einladungen, team=GRUPPE)
+
+
+def test_link_nach_anlass_macht_kein_team_nach_gruppe_zum_anlass(db):
+    """Die Gegenrichtung: Wer ueber einen Link nach Anlass beitritt, saehe die
+    Begruessung ohne den Satz zur Zustimmung der Gruppe, landete aber in ihrem Team."""
+    einladungen, _ = _dienste(db)
+    gruppe = _teamlink(einladungen, team=GRUPPE)
+    anlass = Team(GRUPPE.name, GRUPPE.motiv, GRUPPE.saison)
+
+    with pytest.raises(AenderungUngueltig, match="Team umbenennen"):
+        _teamlink(einladungen, team=anlass)
+    # Auch nicht der eigene Link per "Team setzen"
+    eigene = einladungen.nach_code(gruppe)
+    with pytest.raises(AenderungUngueltig, match="Team umbenennen"):
+        einladungen.aendern(eigene.id, team=anlass, heute=HEUTE)
+    assert [e.team_art for e in einladungen.alle()] == ["gruppe"]
 
 
 def test_link_nach_gruppe_in_anderer_saison_geht(db):

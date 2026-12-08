@@ -304,6 +304,8 @@ class TestKeineGruppeUeberAnlass:
         zustimmung_am=date(2026, 10, 1),
     )
 
+    ANLASS = Team("Initiative Sonnenfeld", "🌱", "2026")
+
     def _service(self, repository, bisher):
         teams = Mock()
         teams.wirksam.return_value = True
@@ -344,17 +346,33 @@ class TestKeineGruppeUeberAnlass:
         with pytest.raises(AenderungUngueltig, match="in dieser Saison"):
             repository.aendern.call_args.kwargs["vorher"](object())
 
-    def test_link_nach_anlass_braucht_keine_pruefung(self, repository):
+    @pytest.mark.parametrize("bisher", [None, "anlass"])
+    def test_link_nach_anlass_geht_neben_anlass(self, repository, bisher):
+        repository.anlegen.side_effect = lambda **w: _zeile(
+            **{k: v for k, v in w.items() if k != "vorher"}, einloesungen=0
+        )
+        service, _ = self._service(repository, bisher)
+
+        service.anlegen("Anlass", 30, date(2026, 11, 13), heute=HEUTE, team=self.ANLASS)
+
+        repository.anlegen.call_args.kwargs["vorher"](object())
+
+    def test_link_nach_anlass_ueber_gruppe_wird_abgewiesen(self, repository):
+        repository.anlegen.side_effect = lambda **w: _zeile(
+            **{k: v for k, v in w.items() if k != "vorher"}, einloesungen=0
+        )
+        service, _ = self._service(repository, "gruppe")
+
+        service.anlegen("Anlass", 30, date(2026, 11, 13), heute=HEUTE, team=self.ANLASS)
+
+        with pytest.raises(AenderungUngueltig, match="Team umbenennen"):
+            repository.anlegen.call_args.kwargs["vorher"](object())
+
+    def test_ohne_team_keine_pruefung(self, repository):
         repository.anlegen.side_effect = lambda **w: _zeile(**w, einloesungen=0)
         service, teams = self._service(repository, "gruppe")
 
-        service.anlegen(
-            "Anlass",
-            30,
-            date(2026, 11, 13),
-            heute=HEUTE,
-            team=Team("Initiative Sonnenfeld", "🌱", "2026"),
-        )
+        service.anlegen("Ohne", 30, date(2026, 11, 13), heute=HEUTE)
 
         assert "vorher" not in repository.anlegen.call_args.kwargs
         teams.bisherige_art.assert_not_called()
