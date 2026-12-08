@@ -648,7 +648,7 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
     return !!(this.daten.extra?.kurz || this.daten.extra?.lang);
   }
 
-  /** Die Reiter der vorhandenen Fassungen mit Zeichenzahl ("Kurz · 180", #641). */
+  /** Die Reiter der vorhandenen Fassungen mit Zeichenzahl ("Kurz · 180 Zeichen", #641). */
   get fassungsReiter(): FassungsReiter[] {
     return FASSUNGEN.filter((fassung) => this.fassungsText(fassung)).map((fassung) => {
       const zeichen = this.fassungsText(fassung).length;

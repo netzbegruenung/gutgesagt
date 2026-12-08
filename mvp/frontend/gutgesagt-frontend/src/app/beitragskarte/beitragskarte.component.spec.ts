@@ -995,14 +995,14 @@ describe('BeitragskarteComponent', () => {
       expect(aktionen().kopierText).toBe('Langfassung');
     });
 
-    it('beschriftet die Reiter mit Fassung und Zeichenzahl (#641)', () => {
+    it('beschriftet die Reiter mit Fassung und Zeichenzahl samt Einheit (#641, ux-offen R26 #20)', () => {
       zeigen(ausSuchergebnis(paket('commentary_result', { short_text: 'Kurzfassung', long_text: 'Langfassung' })));
       const knoepfe = Array.from(fixture.nativeElement.querySelectorAll('.textlaenge mat-button-toggle')) as HTMLElement[];
 
       expect(knoepfe.map((knopf) => knopf.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
-        'Kurz · 11',
-        'Mittel · 9',
-        'Lang · 11',
+        'Kurz · 11 Zeichen',
+        'Mittel · 9 Zeichen',
+        'Lang · 11 Zeichen',
       ]);
       expect(knoepfe[0].querySelector('button')!.getAttribute('aria-label')).toBe('Kurz, 11 Zeichen');
     });
@@ -1013,7 +1013,7 @@ describe('BeitragskarteComponent', () => {
         (knopf) => (knopf as HTMLElement).textContent!.replace(/\s+/g, ' ').trim(),
       );
 
-      expect(beschriftungen).toEqual(['Mittel · 9', 'Lang · 11']);
+      expect(beschriftungen).toEqual(['Mittel · 9 Zeichen', 'Lang · 11 Zeichen']);
     });
 
     it('waehlt die kuerzeste Fassung vor, die auf X passt (#641)', () => {

@@ -205,7 +205,7 @@
     <ng-container *ngIf="!zu">
         <div class="karte-inhalt">
 
-            <!-- Reiter mit Zeichenzahl, darunter die Marke wie im Formular (#641); bei nur einer Fassung keine Reiter -->
+            <!-- Reiter mit Zeichenzahl und Einheit (eine Zahl allein sagt Neuen nichts; am Handy zweizeilig), darunter die Marke wie im Formular (#641); bei nur einer Fassung keine Reiter -->
             <ng-container *ngIf="hatKurzOderLang">
                 <mat-button-toggle-group class="textlaenge"
                                          aria-label="Fassung"
@@ -214,7 +214,7 @@
                                          (change)="fassungWaehlen($event.value)">
                     <mat-button-toggle *ngFor="let reiter of fassungsReiter; trackBy: reiterSchluessel" [value]="reiter.fassung"
                                        [aria-label]="reiter.vorgelesen">
-                        <span aria-hidden="true">{{ reiter.label }}<span class="reiter-zeichen" *ngIf="!schlicht"> · {{ reiter.zeichen }}</span></span>
+                        <span aria-hidden="true">{{ reiter.label }}<span class="reiter-zeichen" *ngIf="!schlicht"><span class="reiter-trenner"> · </span>{{ reiter.zeichen }} Zeichen</span></span>
                     </mat-button-toggle>
                 </mat-button-toggle-group>
                 <p class="fassung-marke" *ngIf="passtAufX">
