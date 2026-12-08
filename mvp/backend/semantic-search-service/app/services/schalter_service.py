@@ -161,9 +161,9 @@ PAKET_SCHALTER = (
 )
 
 
-# Einzelschalter, von Haus aus aus. Die sechs heiklen (teams_oeffentlich, merkliste,
-# aufrufe_zaehlen, danke_ohne_konto, k_ankuenfte, satz_feed) und haeppchen warten auf Recht;
-# ihr Hinweis sagt, was fehlt.
+# Einzelschalter, von Haus aus aus. Die fuenf heiklen (teams_oeffentlich, merkliste,
+# aufrufe_zaehlen, danke_ohne_konto, satz_feed) und haeppchen warten auf Recht; ihr
+# Hinweis sagt, was fehlt. k_ankuenfte ist seit der Jura-Akte 08.12. freigegeben.
 EINZEL_SCHALTER = (
     Schalterart(
         name="team_quests",
@@ -294,10 +294,28 @@ EINZEL_SCHALTER = (
             "Positivliste und Tag; ohne Kennung, Konto, Adresse oder Beitrag. Die "
             "Zahlen stehen in der Übersicht."
         ),
+        # Jura-Akte 08.12.2026 (J4), Entscheidung Sebastian 08.12.: zaehlen, mit DSE-Satz
+        rechtlich_freigegeben=True,
         einschalt_hinweis=(
-            "Aus lassen (Jura 26.11.): zusätzliche Anfrage aus dem Browser, § 25 "
-            "TDDDG offen; kein DSE-Absatz"
+            "Jura 08.12. (Sebastian: ja): Wortliste vor dem Einschalten Jura zeigen; "
+            "im Wort nur Motiv, Stadtteil, Ort-Typ oder Welle, nie Namen oder einen "
+            "einzelnen Menschen; der DSE-Satz steht hinter diesem Schalter"
         ),
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="k_gruss",
+        # Nur Anzeige im Browser, speichert nichts (Jura-Akte 08.12.2026, J4)
+        rechtlich_freigegeben=True,
+        feld="k_gruss_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_K_GRUSS_AKTIV",
+        erklaerung=(
+            "Gruß zur Sticker-Aktion: Wer über ?k= mit einem Wort aus "
+            "SEMANTIC_SEARCH_K_GRUSS_WOERTER kommt (ein Eintrag mit * am Ende gilt "
+            "als Präfix), liest auf der Startseite einmal eine Zeile unter dem "
+            "Suchfeld. Nur Anzeige, speichert nichts; das Wort bleibt im Browser."
+        ),
+        einschalt_hinweis="Nur Anzeige, nichts gespeichert (Jura 08.12.)",
         oeffentlich=True,
     ),
     Schalterart(

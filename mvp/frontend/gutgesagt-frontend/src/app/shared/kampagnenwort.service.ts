@@ -26,10 +26,11 @@ export function kampagnenwortAus(suche: string | null | undefined): string | nul
 /**
  * Das Kampagnenwort, mit dem die App geöffnet wurde (?k=sticker, ?k=bdk, ?k=g1 …). Gelesen
  * einmal beim Start aus der Adresse und nur im Arbeitsspeicher gehalten: kein Speicher im
- * Browser, kein Cookie. Zwei Funktionen hängen daran, je hinter ihrem Schalter (Standard aus,
+ * Browser, kein Cookie. Drei Funktionen hängen daran, je hinter ihrem Schalter (Standard aus,
  * vorläufige Jura-Einschätzung 26.11.2026):
  *
  * - Begrüßung nach dem Wort (`k_begruessung`, RundgangService): nur Anzeige.
+ * - Gruß zur Sticker-Aktion (`k_gruss`, KGrussComponent): nur Anzeige, einmal je Seite.
  * - Ankunft melden (`k_ankuenfte`): einmal je geöffneter Seite `POST /api/v1/ankunft` mit dem
  *   Wort im Body, ohne Kennung; der Server zählt nur Wörter seiner Positivliste je Tag.
  */
@@ -40,6 +41,12 @@ export class KampagnenwortService {
   /** Das Wort aus der Adresse beim Start, klein geschrieben; null ohne ?k=. */
   readonly wort: string | null = kampagnenwortAus(inject(DOCUMENT).location?.search);
   private gemeldet = false;
+  /**
+   * Der Gruß zur Aktion (`k_gruss`, search-view/k-gruss.component.ts) stand schon da und ist
+   * geschlossen oder die Startseite verlassen: einmal je geöffneter Seite, nur hier im
+   * Arbeitsspeicher, nie im Browser-Speicher.
+   */
+  grussVorbei = false;
 
   /**
    * Einmal je geöffneter Seite: die Ankunft melden, wenn ein Wort da ist und der Server den

@@ -33,6 +33,7 @@ const TITEL: Record<string, string> = {
   aufrufe_zaehlen: 'Aufrufe und Besucher pro Tag',
   danke_ohne_konto: 'Danke-Knopf ohne Konto',
   k_ankuenfte: 'Ankünfte je Kampagnenwort und Tag',
+  k_gruss: 'Gruß zur Sticker-Aktion',
   haeppchen: 'Kontern-Häppchen der Woche',
 };
 

@@ -1422,6 +1422,12 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   const KAMPAGNENWORT =
     'Öffnest du Gut gesagt über einen Link oder QR-Code mit einem Kampagnenwort, etwa von einem Sticker, ' +
     'begrüßen wir dich passend dazu; das geschieht nur in deinem Browser.';
+  // Wörtlich aus der Jura-Akte 08.12.2026, J4 (Entscheidung Sebastian 08.12.: zählen)
+  const ANKUENFTE =
+    'Steht das Kampagnenwort auf unserer Liste, zählen wir außerdem einmal je geöffneter Seite eins zur Zahl ' +
+    'dieses Worts an diesem Tag, ohne Kennung, ohne Adresse und ohne Bezug zu dir oder dazu, was du danach tust. ' +
+    'So sehen wir, welche Wege zu Gut gesagt führen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen wir nach ' +
+    'zwölf Monaten.';
   const BESTANDSZAHL =
     'Wie viele Antworten es gibt und wie viele in den letzten sieben Tagen dazukamen, berechnen wir beim ' +
     'Aufruf aus den öffentlichen Beiträgen; dafür speichern wir nichts.';
@@ -1754,7 +1760,26 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   });
 
   it('k_begruessung: nur der Begrüßungssatz unter „Messung der Nutzung“', () => {
-    expect(abschnittIn(seiteMit('k_begruessung'), 'Messung der Nutzung')).toContain(KAMPAGNENWORT);
+    const text = abschnittIn(seiteMit('k_begruessung'), 'Messung der Nutzung');
+    expect(text).toContain(KAMPAGNENWORT);
+    expect(text).not.toContain(ANKUENFTE.slice(0, 40));
+  });
+
+  it('k_gruss: derselbe Begrüßungssatz', () => {
+    expect(abschnittIn(seiteMit('k_gruss'), 'Messung der Nutzung')).toContain(KAMPAGNENWORT);
+  });
+
+  it('k_ankuenfte: der Satz der Jura-Akte 08.12. wörtlich, nach dem Begrüßungssatz', () => {
+    const text = abschnittIn(seiteMit('k_gruss', 'k_ankuenfte'), 'Messung der Nutzung');
+    expect(text).toContain(`${KAMPAGNENWORT} ${ANKUENFTE}`);
+  });
+
+  it('k_ankuenfte aus: kein Satz zum Zählen, auch mit Begrüßung', () => {
+    expect(normalisiert(seiteMit('k_begruessung', 'k_gruss').textContent)).not.toContain(ANKUENFTE.slice(0, 40));
+  });
+
+  it('Protokolldateien nennen die aufgerufene Adresse (Jura-Akte 08.12., Bedingung c)', () => {
+    expect(abschnittIn(seiteMit(), 'Zugriffe auf den vorgelagerten Webserver')).toContain('die aufgerufene Adresse');
   });
 
   it('bestandszahl_zuwachs: eigener Unterabschnitt „Startseite“ ohne Schalter', () => {

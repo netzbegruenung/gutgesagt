@@ -1,5 +1,6 @@
 import os
 import logging
+import re
 from pathlib import Path
 from pydantic_settings import BaseSettings
 from pydantic import AliasChoices, Field
@@ -301,6 +302,9 @@ class Settings(BaseSettings):
     danke_ohne_konto_aktiv: bool = False
     # Ankuenfte je Kampagnenwort und Tag (services/ankunft_service.py)
     k_ankuenfte_aktiv: bool = False
+    # Gruss zur Sticker-Aktion (GLOSSARY.md "Kampagnenwort"): eine Zeile auf der Startseite
+    # fuer Woerter mit dem Praefix der Aktion; nur Anzeige im Browser.
+    k_gruss_aktiv: bool = False
     # Themen-Runde (services/aussage_themen_service.py zum_sortieren):
     # Angemeldete ordnen drei Aussagen ohne Thema Themen zu; gespeichert wird nur die
     # Zuordnung, nicht, wer sie gewaehlt hat. Ohne Punkte (Entscheidung Maintainer 01.12.).
@@ -338,6 +342,10 @@ class Settings(BaseSettings):
     # Kampagnenwort ?k= (GLOSSARY.md "Kampagnenwort"): Gezaehlt werden nur Woerter aus
     # k_woerter (kommagetrennt, klein); andere zaehlen nicht.
     k_woerter: str = "vorhut,g1,g2,g3,g4,bdk,sticker,karte,technik"
+    # Woerter des Grusses zur Sticker-Aktion (Schalter k_gruss), kommagetrennt, klein; ein
+    # Eintrag mit "*" am Ende gilt als Praefix ("m1-*"). Nur Konfiguration, kein Wort im
+    # Code. Oeffentlich (GET /api/v1/funktionen), solange k_gruss wirkt.
+    k_gruss_woerter: str = ""
     # Drosselung von POST /api/v1/ankunft: hoechstens so viele Ankuenfte je Sekunde fuer
     # alle zusammen, nur im Arbeitsspeicher, ohne Adresse (wie ereignis_je_sekunde).
     ankunft_je_sekunde: int = Field(default=20, ge=1)
@@ -352,6 +360,15 @@ class Settings(BaseSettings):
             w.strip().lower()
             for w in self.k_woerter.split(",")
             if w.strip() and len(w.strip()) <= 20
+        )
+
+    def k_gruss_woerter_liste(self) -> frozenset:
+        """Die Woerter des Grusses: wie ein Kampagnenwort ([a-z0-9-], 1 bis 20 Zeichen),
+        als Praefix mit "*" am Ende; alles andere faellt weg."""
+        return frozenset(
+            w
+            for w in (e.strip().lower() for e in self.k_gruss_woerter.split(","))
+            if re.fullmatch(r"[a-z0-9-]{1,20}\*?", w)
         )
 
     # Saison und Gemeinschaftsziel (#782, domain/saisons.py): Den Balken sehen alle erst,

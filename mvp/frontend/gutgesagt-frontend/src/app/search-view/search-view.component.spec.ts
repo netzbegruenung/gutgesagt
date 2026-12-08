@@ -74,7 +74,10 @@ describe('SearchViewComponent', () => {
 
   it('stellt Willkommen und "Seit deinem letzten Besuch" unter das Suchfeld (Nutzerfuehrung 13.11.)', () => {
     const band: HTMLElement = fixture.nativeElement.querySelector('.such-band');
-    const willkommen = band.nextElementSibling as HTMLElement;
+    // Direkt unter dem Suchfeld der Gruß zur Sticker-Aktion (Schalter k_gruss), dann das Willkommen
+    const gruss = band.nextElementSibling as HTMLElement;
+    expect(gruss.tagName.toLowerCase()).toBe('app-k-gruss');
+    const willkommen = gruss.nextElementSibling as HTMLElement;
 
     expect(willkommen.tagName.toLowerCase()).toBe('app-rundgang-band');
     // Dazwischen der Saal-Spruch (Schalter saal_spruch), nur an Tagen mit Spruch

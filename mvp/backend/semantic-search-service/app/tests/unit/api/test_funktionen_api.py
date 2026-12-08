@@ -33,6 +33,7 @@ GEMELDET = {
     "merkliste",
     "danke_ohne_konto",
     "k_ankuenfte",
+    "k_gruss",
     "sortierrunde",
     "satz_feed",
     "haeppchen",
@@ -55,6 +56,7 @@ ALLE_OBERGRENZEN = dict(
     merkliste_aktiv=True,
     danke_ohne_konto_aktiv=True,
     k_ankuenfte_aktiv=True,
+    k_gruss_aktiv=True,
     sortierrunde_aktiv=True,
     satz_feed_aktiv=True,
     haeppchen_aktiv=True,
@@ -178,3 +180,27 @@ def test_herkunft_pruefen_und_aufrufe_nicht_oeffentlich(werte):
 
     assert "herkunft_pruefen" not in funktionen
     assert "aufrufe_zaehlen" not in funktionen
+
+
+def _antwort(**obergrenzen) -> dict:
+    app = FastAPI()
+    app.include_router(funktionen_router, prefix=URL)
+    app.dependency_overrides[get_settings] = lambda: Settings(**obergrenzen)
+    return TestClient(app).get(URL).json()
+
+
+def test_gruss_woerter_nur_solange_k_gruss_wirkt(werte):
+    """Gruss zur Sticker-Aktion: Die Woerter stehen nur in der Konfiguration."""
+    woerter = "M1, m2,m9,m3-*,zu-lang-fuer-ein-kampagnenwort,a b"
+
+    assert _antwort(k_gruss_aktiv=True, k_gruss_woerter=woerter)["listen"] == {}
+    werte["k_gruss"] = True
+    assert _antwort(k_gruss_aktiv=False, k_gruss_woerter=woerter)["listen"] == {}
+    assert _antwort(k_gruss_aktiv=True, k_gruss_woerter=woerter)["listen"] == {
+        "k_gruss": ["m1", "m2", "m3-*", "m9"]
+    }
+
+
+def test_gruss_ohne_woerter_leere_liste(werte):
+    werte["k_gruss"] = True
+    assert _antwort(k_gruss_aktiv=True)["listen"] == {"k_gruss": []}
