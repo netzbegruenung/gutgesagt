@@ -90,6 +90,7 @@ def test_schalter_aus_leer_und_nie_404(speicher):
         "woche": None,
         "haeppchen": [],
         "regeln_gesamt": 0,
+        "auffrischen": [],
     }
 
 
@@ -366,3 +367,44 @@ def test_freigabe_nur_fuer_den_gesehenen_inhalt(speicher):
             ).status_code
             == 200
         )
+
+
+def test_woche_mit_auffrischen_aus_der_vorwoche(speicher):
+    vorwoche = date(2026, 11, 30)
+    speicher[(vorwoche, "antworten")] = STARTINHALT["antworten"]
+    speicher[(vorwoche, "nachfragen")] = STARTINHALT["nachfragen"]
+    speicher[(MONTAG, "antworten")] = STARTINHALT["antworten"]
+    speicher.frei |= {
+        (vorwoche, "antworten"),
+        (vorwoche, "nachfragen"),
+        (MONTAG, "antworten"),
+    }
+    schalter, client = _client(True)
+    with schalter:
+        daten = client.get(WOCHE_URL).json()
+
+    # Die Masche dieser Woche steht nie zur Wahl: für nachfragen bleibt keine zweite
+    assert daten["auffrischen"] == [
+        {
+            "art": "antworten",
+            "aussage": STARTINHALT["antworten"]["aussage"],
+            "masche": "Angst vor Kosten",
+            "masche_motiv": "💸",
+            "regel": STARTINHALT["antworten"]["regel"],
+            "andere_masche": "Das weiß doch jeder",
+            "andere_motiv": "📣",
+        }
+    ]
+
+
+def test_admin_liste_mit_motiven_fuer_die_masche(speicher):
+    schalter, client = _client(False)
+    with schalter:
+        daten = client.get(ADMIN_URL, headers=ADMIN).json()
+
+    assert {"schluessel": "🎭", "name": "Masken"}.items() <= next(
+        m for m in daten["motive"] if m["schluessel"] == "🎭"
+    ).items()
+    assert daten["motiv_kategorien"][0]["schluessel"] == "tiere-natur"
+    assert daten["grenzen"]["masche"] == 40
+    assert daten["grenzen"]["hilfe"] == 120

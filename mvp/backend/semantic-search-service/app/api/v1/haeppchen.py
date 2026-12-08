@@ -37,10 +37,12 @@ from repositories.haeppchen_zaehler_repository import (
     get_haeppchen_zaehler_repository,
 )
 from utils.rate_limiter import RateLimiter
+from domain.team_emoji import EMOJI_KATEGORIEN, EMOJI_MOTIVE
 from services.haeppchen_service import (
     ARTEN,
     GRENZEN,
     STARTINHALT,
+    Auffrischen,
     Haeppchen,
     HaeppchenService,
     HaeppchenInzwischenGeaendert,
@@ -87,6 +89,32 @@ class WocheResponse(BaseModel):
     haeppchen: List[HaeppchenEintrag] = []
     # Verschiedene Regeln aller Haeppchen bis heute (Spickzettel "N von M")
     regeln_gesamt: int = 0
+    # Fragen zum Auffrischen aus der Vorwoche (UX-Recherche Nr. 4); leer ohne Vorwoche
+    auffrischen: List["AuffrischenEintrag"] = []
+
+
+class AuffrischenEintrag(BaseModel):
+    art: str
+    aussage: str
+    masche: str
+    masche_motiv: Optional[str] = None
+    # Fuer den Spickzettel: die Regel des Haeppchens der Vorwoche
+    regel: str
+    # Die zweite Masche zur Wahl, aus frueheren Haeppchen
+    andere_masche: str
+    andere_motiv: Optional[str] = None
+
+
+class MotivEintrag(BaseModel):
+    schluessel: str
+    name: str
+    kategorie: str
+    stichworte: str = ""
+
+
+class MotivKategorie(BaseModel):
+    schluessel: str
+    name: str
 
 
 class AdminListeResponse(BaseModel):
@@ -98,6 +126,9 @@ class AdminListeResponse(BaseModel):
     grenzen: Dict[str, int]
     # Startinhalt je Art (Klickdummy 08.12.2026) zum Uebernehmen ins Formular
     vorlagen: Dict[str, Dict[str, Any]]
+    # Motive fuer die Masche: die feste Emoji-Liste der Team-Motive
+    motive: List[MotivEintrag] = []
+    motiv_kategorien: List[MotivKategorie] = []
 
 
 def _service() -> HaeppchenService:
@@ -121,6 +152,27 @@ def _liste(service: HaeppchenService) -> AdminListeResponse:
         arten=list(ARTEN),
         grenzen=dict(GRENZEN),
         vorlagen=STARTINHALT,
+        motive=_MOTIVE,
+        motiv_kategorien=_KATEGORIEN,
+    )
+
+
+_MOTIVE = [
+    MotivEintrag(schluessel=z, name=n, kategorie=k, stichworte=st)
+    for z, n, k, st in EMOJI_MOTIVE
+]
+_KATEGORIEN = [MotivKategorie(schluessel=k, name=n) for k, n in EMOJI_KATEGORIEN]
+
+
+def _auffrischen(a: Auffrischen) -> AuffrischenEintrag:
+    return AuffrischenEintrag(
+        art=a.art,
+        aussage=a.aussage,
+        masche=a.masche,
+        masche_motiv=a.masche_motiv,
+        regel=a.regel,
+        andere_masche=a.andere_masche,
+        andere_motiv=a.andere_motiv,
     )
 
 
@@ -131,10 +183,13 @@ async def woche(service: HaeppchenService = Depends(_service)) -> WocheResponse:
         return WocheResponse(aktiv=False)
     # aktuelle() faengt Lesefehler selbst ab: dann keine Haeppchen statt 500
     liste, regeln = await asyncio.to_thread(service.aktuelle)
+    # auffrischen() faengt Lesefehler ebenso ab; ohne Haeppchen diese Woche keins
+    fragen = await asyncio.to_thread(service.auffrischen) if liste else []
     return WocheResponse(
         woche=service.diese_woche(),
         haeppchen=[_eintrag(h) for h in liste],
         regeln_gesamt=regeln,
+        auffrischen=[_auffrischen(a) for a in fragen],
     )
 
 

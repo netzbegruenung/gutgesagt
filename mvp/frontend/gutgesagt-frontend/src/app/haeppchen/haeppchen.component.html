@@ -12,6 +12,7 @@
         </div>
     } @else {
     @if (haeppchen(); as h) {
+        @if (bildschirm() !== 'auffrischen') {
         <div class="pfad-leiste">
             <ol class="pfad" [attr.aria-label]="'Schritt ' + schrittNr() + ' von 3'">
                 @for (s of schritte; track s; let i = $index) {
@@ -26,8 +27,53 @@
                 </button>
             }
         </div>
+        }
 
         @switch (bildschirm()) {
+            @case ('auffrischen') {
+                <!-- Auffrischen (UX-Recherche Nr. 4): eine Frage aus der Vorwoche, ohne Punkte -->
+                @if (auffrischen(); as f) {
+                    <span class="kontext">{{ T.AUFFRISCHEN_KONTEXT }}</span>
+                    <h1 id="auffrischen-frage" class="auffrischen-kopf" #kopf tabindex="-1"><span aria-hidden="true">🔁</span> {{ T.AUFFRISCHEN_FRAGE }}</h1>
+                    <div class="blase-zeile">
+                        <div class="avatar" aria-hidden="true">👤</div>
+                        <p class="blase" data-testid="auffrischen-aussage">„{{ f.aussage }}“</p>
+                    </div>
+                    @if (auffrischenWahl() === null) {
+                        <ul class="masken" aria-labelledby="auffrischen-frage">
+                            @for (c of auffrischenChips(); track c.masche) {
+                                <li>
+                                    <button type="button" class="maske" data-testid="auffrischen-chip" (click)="maskeWaehlen(c.masche)">
+                                        <span class="motiv" aria-hidden="true">{{ c.motiv }}</span>{{ c.masche }}
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                        <div class="unter-karten">
+                            <button type="button" class="ueberspringen" data-testid="auffrischen-ueberspringen" (click)="auffrischenFertig()">{{ T.UEBERSPRINGEN }}<span aria-hidden="true">→</span></button>
+                        </div>
+                    }
+                    <div role="status" class="auffrischen-status">
+                        @if (auffrischenWahl() !== null) {
+                            <p class="auffrischen-ergebnis" data-testid="auffrischen-ergebnis">
+                                @if (auffrischenWahl() === f.masche) {
+                                    <span aria-hidden="true">✅</span> {{ T.AUFFRISCHEN_GENAU }}
+                                } @else {
+                                    <span aria-hidden="true">💡</span> {{ T.AUFFRISCHEN_WAR }}
+                                }
+                                <span class="maske gewaehlt"><span class="motiv" aria-hidden="true">{{ f.masche_motiv || T.MASCHE_MOTIV }}</span> {{ f.masche }}</span>
+                            </p>
+                            <p class="auffrischen-regel" data-testid="auffrischen-regel"><span aria-hidden="true">📌</span> {{ T.AUS_DEM_SPICKZETTEL }} {{ f.regel }}</p>
+                        }
+                    </div>
+                    @if (auffrischenWahl() !== null) {
+                        <div class="unten">
+                            <button mat-flat-button color="primary" type="button" class="gross breit" data-testid="auffrischen-weiter" (click)="auffrischenFertig()">{{ T.ZUM_NEUEN_HAEPPCHEN }}</button>
+                        </div>
+                    }
+                }
+            }
+
             @case ('waehlen') {
                 <span class="kontext">{{ h.inhalt.kontext }}</span>
                 @if (texte().eigenerEntwurf) {
@@ -49,12 +95,28 @@
                         <span class="kontext">{{ texte().hinweis }}</span>
                     }
                 </div>
+                <!-- Masche benennen (UX-Recherche Nr. 2): eine Zeile mit Motiv über den Antworten,
+                     nach der Überschrift, damit sie nach dem Fokus auf die Überschrift gelesen wird -->
+                @if (h.inhalt.masche) {
+                    <p class="masche" data-testid="masche">
+                        <span class="motiv" aria-hidden="true">{{ maschenMotiv() }}</span>{{ ' ' }}<span class="masche-wort">{{ T.MASCHE }}</span> {{ h.inhalt.masche }}
+                    </p>
+                }
+                <!-- Daneben (UX-Recherche Nr. 6): erst Hilfe ohne Urteil, dann der zweite Versuch.
+                     Der Fokus geht auf die Hilfe (der Knopf ist dann gesperrt); ohne Live-Region,
+                     sonst läse ein Screenreader sie zweimal -->
+                @if (zweiterVersuch()) {
+                    <p class="hilfe" data-testid="hilfe" tabindex="-1" #hilfeBox>
+                        <span aria-hidden="true">🧭</span>{{ ' ' }}<b>{{ T.HILFE_KOPF }}</b> {{ hilfe() }} {{ T.NOCH_EIN_VERSUCH }}
+                    </p>
+                }
                 <ul class="kandidaten" aria-labelledby="haeppchen-frage">
                     <!-- Reihe fest je Woche und Art gemischt, Buchstabe nach der Stelle; kein 🔗,
                          es verriet die beste Antwort (UX-Rundgang 08.12.2026) -->
                     @for (b of reihe(); track b) {
                         <li>
-                            <button type="button" class="kandidat" data-testid="kandidat" (click)="tippen(b)">
+                            <button type="button" class="kandidat" data-testid="kandidat" (click)="tippen(b)"
+                                    [class.probiert]="zweiterVersuch() && ersterTipp() === b" [disabled]="zweiterVersuch() && ersterTipp() === b">
                                 <span class="buchstabe" aria-hidden="true">{{ zeichen(b) }}</span>
                                 <span>
                                     <span class="visually-hidden">{{ zeichen(b) }}: </span>
@@ -62,6 +124,9 @@
                                         <span class="etikett">{{ antwort(h, b).etikett }}</span>
                                     }
                                     „{{ antwort(h, b).text }}“
+                                    @if (zweiterVersuch() && ersterTipp() === b) {
+                                        <span class="probiert-marke"><span aria-hidden="true">👆 </span>{{ T.SCHON_PROBIERT }}</span>
+                                    }
                                 </span>
                             </button>
                         </li>
@@ -73,7 +138,7 @@
             }
 
             @case ('verstehen') {
-                <h1 class="ergebnis-kopf" #kopf tabindex="-1" data-testid="ergebnis-kopf">
+                <h1 class="ergebnis-kopf" [class.daneben]="daneben()" #kopf tabindex="-1" data-testid="ergebnis-kopf">
                     <span class="em" aria-hidden="true">{{ ergebnisKopf().em }}</span><span>{{ ergebnisKopf().text }}</span>
                 </h1>
                 @if (h.inhalt.restsatz) {
@@ -86,6 +151,8 @@
                             <span>@if (istBeste(b)) {<span aria-hidden="true">✅ </span>}{{ antwort(h, b).urteil }}</span>
                             @if (tipp() === b) {
                                 <span class="dein"><span aria-hidden="true">👆 </span>{{ T.DEIN_TIPP }}</span>
+                            } @else if (tipp() !== null && ersterTipp() === b) {
+                                <span class="dein erster">{{ T.ERSTER_VERSUCH }}</span>
                             }
                         </li>
                     }

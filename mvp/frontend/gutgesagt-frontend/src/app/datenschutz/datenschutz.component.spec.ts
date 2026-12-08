@@ -2248,6 +2248,8 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     const absatz = seiteMit(true).querySelector('[data-testid="dse-haeppchen-geraet"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
     expect(absatz).toContain('„gutgesagt-haeppchen“');
     expect(absatz).toContain('acht Wochen');
+    // Jura 08.12.2026 (#945): „Später“ merkt auch den ersten Tipp
+    expect(absatz).toContain('wenn du „Später“ wählst, an welcher Stelle du warst und was du schon getippt hast.');
     expect(absatz).toContain('geht nicht an uns und zählt nicht für Punkte, Rangliste oder Team');
     expect(absatz).toContain('den ganzen Eintrag löschen wir beim Abmelden');
   });

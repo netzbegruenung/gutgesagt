@@ -21,6 +21,7 @@ import {
   HaeppchenService,
 } from '../../services/haeppchen.service';
 import { ohneRechte, selbstNachladen } from '../../shared/selbst-nachladen';
+import { MotivAuswahlComponent } from '../../shared/teams/motiv-auswahl.component';
 
 /** So viele Wochen ab dieser bietet das Formular an. */
 export const WOCHEN_VORAUS = 8;
@@ -55,7 +56,17 @@ function leererInhalt(): HaeppchenInhalt {
     warum_begriff: '',
     warum: '',
     quelle: '',
+    masche: '',
+    masche_motiv: '',
+    hilfe: '',
   };
+}
+
+/** Leere optionale Felder als null; ein Motiv nur mit Masche (wie der Suchdienst prüft). */
+export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
+  const leer = (s: string | null | undefined) => (s && s.trim() ? s : null);
+  const masche = leer(inhalt.masche);
+  return { ...inhalt, masche, masche_motiv: masche ? leer(inhalt.masche_motiv) : null, hilfe: leer(inhalt.hilfe) };
 }
 
 /**
@@ -75,6 +86,7 @@ function leererInhalt(): HaeppchenInhalt {
     MatInputModule,
     MatSelectModule,
     MatSnackBarModule,
+    MotivAuswahlComponent,
   ],
   template: `
     <section class="haeppchen-pflege mat-elevation-z1" aria-labelledby="haeppchen-pflege-titel" data-testid="haeppchen-pflege">
@@ -164,6 +176,18 @@ function leererInhalt(): HaeppchenInhalt {
             </fieldset>
           }
 
+          <fieldset class="antwort masche-feld">
+            <legend>Masche (optional)</legend>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Masche</mat-label>
+              <input matInput name="masche" [(ngModel)]="inhalt.masche" [maxlength]="l.grenzen['masche'] ?? 40" data-testid="haeppchen-masche" />
+              <mat-hint>welche Masche die Aussage nutzt, etwa „Angst vor Kosten“; steht über den Antworten</mat-hint>
+            </mat-form-field>
+            <app-motiv-auswahl class="breit" [motive]="l.motive ?? []" [kategorien]="l.motiv_kategorien ?? []"
+                               [motiv]="inhalt.masche_motiv ?? ''" (motivChange)="inhalt.masche_motiv = $event"></app-motiv-auswahl>
+            <span class="leise">Ohne Motiv zeigt die App 🎭 Masken.</span>
+          </fieldset>
+
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>Wirkt am besten</mat-label>
             <mat-select name="beste" [(ngModel)]="inhalt.beste" required>
@@ -171,6 +195,11 @@ function leererInhalt(): HaeppchenInhalt {
               <mat-option value="b">B</mat-option>
               <mat-option value="c">C</mat-option>
             </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="breit">
+            <mat-label>Tipp beim zweiten Versuch (optional)</mat-label>
+            <input matInput name="hilfe" [(ngModel)]="inhalt.hilfe" [maxlength]="l.grenzen['hilfe'] ?? 120" data-testid="haeppchen-hilfe" />
+            <mat-hint>ohne Urteil, etwa „Achte darauf, wer hier Angst macht.“; ohne: ein allgemeiner Satz je Art</mat-hint>
           </mat-form-field>
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="breit">
             <mat-label>Satz unter dem Ergebnis (optional)</mat-label>
@@ -243,6 +272,7 @@ function leererInhalt(): HaeppchenInhalt {
       .formular mat-form-field.breit { flex: 2 1 280px; max-width: none; }
       fieldset.antwort { display: flex; flex-wrap: wrap; gap: 12px; padding: 8px 12px; border: 1px solid var(--linie); border-radius: 8px; }
       fieldset.antwort legend { padding: 0 4px; font-weight: 700; }
+      fieldset.masche-feld app-motiv-auswahl { flex-basis: 100%; }
     `,
   ],
 })
@@ -313,7 +343,7 @@ export class HaeppchenPflegeComponent implements OnInit {
     const woche = this.woche;
     const art = this.art;
     this.speichernd = true;
-    this.service.festlegen(woche, art, this.inhalt).subscribe({
+    this.service.festlegen(woche, art, zumSpeichern(this.inhalt)).subscribe({
       next: (daten) => {
         this.speichernd = false;
         this.inhalt = leererInhalt();
@@ -413,6 +443,9 @@ export class HaeppchenPflegeComponent implements OnInit {
       ...leererInhalt(),
       ...inhalt,
       restsatz: inhalt.restsatz ?? '',
+      masche: inhalt.masche ?? '',
+      masche_motiv: inhalt.masche_motiv ?? '',
+      hilfe: inhalt.hilfe ?? '',
       antworten: inhalt.antworten.map((a) => ({ ...a, etikett: a.etikett ?? '', mit_quelle: !!a.mit_quelle })),
     };
   }

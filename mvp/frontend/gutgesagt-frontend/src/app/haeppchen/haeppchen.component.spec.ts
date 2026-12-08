@@ -125,7 +125,9 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
 
   it('Spielgefühl Aus, aber im Team: keine Punkte, Bild 2 mit Team', () => {
     starten();
+    // Erst daneben, dann im zweiten Versuch die beste: zählt als nicht richtig (5, nicht 15)
     klick('[data-testid="kandidat"]', nr('c'));
+    klick('[data-testid="kandidat"]', nr('b'));
     belohnung.stand.set({
       sammelt: false, punkte_dazu: 0, punkte_woche: null, punkte_beste: 0, punkte_dranbleiben: 0, haeppchen_gesamt: 0,
       meilenstein_name: 'Drei Häppchen', meilenstein_schwelle: 3, meilenstein_neu: false, erledigt_diese_woche: [],
@@ -176,16 +178,106 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(el.querySelector('.pfad')?.getAttribute('aria-label')).toBe('Schritt 2 von 3');
   });
 
-  it('daneben getippt: ehrlich, eigene Karte gestrichelt, „Verstanden, weiter“, kein Jubel', () => {
+  it('daneben getippt: erst eine Hilfe ohne Urteil, dann ein zweiter Versuch', () => {
     starten();
     klick('[data-testid="kandidat"]', nr('c'));
-    expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe(`🤔Knapp daneben: ${zeichen('b')} wirkt besser`);
+    // Noch keine Auflösung: dieselbe Frage, die Hilfe und die übrigen zwei Antworten
+    expect(text(el, 'h1')).toBe('Was wirkt?');
+    expect(el.querySelector('[data-testid="ergebnis-kopf"]')).toBeNull();
+    expect(text(el, '[data-testid="hilfe"]')).toBe(
+      '🧭 Tipp: Achte darauf, welche Antwort zeigt, was man gewinnt. Versuch’s noch mal.',
+    );
+    // Fokus statt Live-Region (sonst zweimal angesagt): fokussierbar, ohne role="status"
+    expect(el.querySelector('[data-testid="hilfe"]')?.getAttribute('tabindex')).toBe('-1');
+    expect(el.querySelector('[data-testid="hilfe"]')?.closest('[role="status"]')).toBeNull();
+    const probiert = el.querySelectorAll('[data-testid="kandidat"]')[nr('c')] as HTMLButtonElement;
+    expect(probiert.disabled).toBeTrue();
+    expect(probiert.textContent).toContain('schon probiert');
+    expect(el.textContent).not.toContain('Knapp daneben');
+    expect(el.textContent).not.toContain('falsch');
+    expect(el.querySelector('[data-testid="ueberspringen"]')).not.toBeNull();
+  });
+
+  it('Hilfe aus der Pflege geht vor dem allgemeinen Satz der Art', () => {
+    const w = woche('antworten');
+    w.haeppchen[0].inhalt.hilfe = 'Achte darauf, wer hier Angst macht.';
+    antwort = of(w);
+    starten();
+    klick('[data-testid="kandidat"]', nr('c'));
+    expect(text(el, '[data-testid="hilfe"]')).toBe('🧭 Tipp: Achte darauf, wer hier Angst macht. Versuch’s noch mal.');
+  });
+
+  it('zweiter Versuch richtig: „Genau“, beide Tipps markiert, aber kein erster Treffer', () => {
+    starten();
+    klick('[data-testid="kandidat"]', nr('c'));
+    klick('[data-testid="kandidat"]', nr('b'));
+    expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe(`✅Genau: ${zeichen('b')} wirkt`);
     const zeilen = el.querySelectorAll('[data-testid="ergebnis"]');
-    expect(zeilen[nr('c')].classList).toContain('daneben');
-    expect(zeilen[nr('c')].textContent).toContain('dein Tipp');
+    expect(zeilen[nr('b')].textContent).toContain('dein Tipp');
+    expect(zeilen[nr('c')].textContent).toContain('1. Versuch');
+    // Punkte (Teil 2) nur für den ersten Treffer
+    expect(fixture.componentInstance.richtig()).toBeFalse();
+    expect(text(el, '[data-testid="weiter"]')).toBe('Weiter');
+  });
+
+  it('Punkte: Treffer erst im zweiten Versuch meldet beste=false (+5), erster Treffer beste=true (+15)', () => {
+    starten();
+    klick('[data-testid="kandidat"]', nr('c'));
+    klick('[data-testid="kandidat"]', nr('b'));
+    klick('[data-testid="weiter"]');
+    expect(belohnung.melden).toHaveBeenCalledOnceWith(WOCHE, 'antworten', false);
+  });
+
+  it('erster Versuch richtig ist der erste Treffer', () => {
+    starten();
+    klick('[data-testid="kandidat"]', nr('b'));
+    expect(fixture.componentInstance.richtig()).toBeTrue();
+    expect(el.textContent).not.toContain('1. Versuch');
+  });
+
+  it('zweimal daneben: erst dann „Knapp daneben“ in Amber, ohne Abzug', () => {
+    starten();
+    klick('[data-testid="kandidat"]', nr('c'));
+    klick('[data-testid="kandidat"]', nr('a'));
+    const kopf = el.querySelector('[data-testid="ergebnis-kopf"]') as HTMLElement;
+    expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe(`🤔Knapp daneben: ${zeichen('b')} wirkt besser`);
+    expect(kopf.classList).toContain('daneben');
+    const zeilen = el.querySelectorAll('[data-testid="ergebnis"]');
+    expect(zeilen[nr('a')].classList).toContain('daneben');
+    expect(zeilen[nr('a')].textContent).toContain('dein Tipp');
+    expect(zeilen[nr('c')].textContent).toContain('1. Versuch');
     expect(zeilen[nr('b')].classList).toContain('beste');
     expect(text(el, '[data-testid="weiter"]')).toBe('Verstanden, weiter');
+    expect(fixture.componentInstance.richtig()).toBeFalse();
     expect(el.textContent).not.toContain('falsch');
+  });
+
+  it('Masche: eine Zeile mit Motiv über den Antworten', () => {
+    const w = woche('antworten');
+    w.haeppchen[0].inhalt.masche = 'Angst vor Kosten';
+    w.haeppchen[0].inhalt.masche_motiv = '💸';
+    antwort = of(w);
+    starten();
+    const masche = el.querySelector('[data-testid="masche"]') as HTMLElement;
+    expect(text(el, '[data-testid="masche"]')).toBe('💸 Masche: Angst vor Kosten');
+    // Nach der Überschrift (Fokus), vor den Antworten
+    const kopf = el.querySelector('h1') as HTMLElement;
+    const liste = el.querySelector('.kandidaten') as HTMLElement;
+    expect(kopf.compareDocumentPosition(masche) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(masche.compareDocumentPosition(liste) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('Masche ohne Motiv: 🎭 Masken', () => {
+    const w = woche('antworten');
+    w.haeppchen[0].inhalt.masche = 'Angst vor Kosten';
+    antwort = of(w);
+    starten();
+    expect(text(el, '[data-testid="masche"]')).toBe('🎭 Masche: Angst vor Kosten');
+  });
+
+  it('ohne Masche keine Maschen-Zeile', () => {
+    starten();
+    expect(el.querySelector('[data-testid="masche"]')).toBeNull();
   });
 
   it('überspringen: neutral, ohne Tipp', () => {
@@ -212,6 +304,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
   it('merken: Regel in den Spickzettel, N von M, „So klingt das“ mit der besten Antwort', () => {
     starten();
     klick('[data-testid="kandidat"]', nr('a'));
+    klick('[data-testid="kandidat"]', nr('c'));
     klick('[data-testid="weiter"]');
     expect(text(el, 'h1')).toBe('🥨 Geschafft');
     expect(text(el, '[data-testid="spickzettel"]')).toContain('📌 Neu im Spickzettel · 1 von 6');
@@ -232,7 +325,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     localStorage.setItem(HAEPPCHEN_SCHLUESSEL, JSON.stringify({ regeln: [], erledigt: { [WOCHE]: ['antworten'] }, spaeter: null }));
     art = 'antworten';
     starten();
-    klick('[data-testid="kandidat"]', nr('a'));
+    klick('[data-testid="kandidat"]', nr('b'));
     klick('[data-testid="weiter"]');
     expect(gezaehlt).not.toHaveBeenCalled();
   });
@@ -273,16 +366,57 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     const router = TestBed.inject(Router);
     spyOn(router, 'navigateByUrl').and.resolveTo(true);
     klick('[data-testid="kandidat"]', nr('c'));
+    klick('[data-testid="kandidat"]', nr('a'));
     klick('[data-testid="spaeter"]');
     expect(router.navigateByUrl).toHaveBeenCalled();
     expect(snack.open).toHaveBeenCalledWith('Gemerkt. Du machst genau da weiter, wo du warst.', 'OK', jasmine.any(Object));
-    expect(TestBed.inject(HaeppchenGeraet).spaeter(WOCHE)).toEqual({ woche: WOCHE, art: 'antworten', schritt: 'verstehen', tipp: 'c' });
+    expect(TestBed.inject(HaeppchenGeraet).spaeter(WOCHE)).toEqual({ woche: WOCHE, art: 'antworten', schritt: 'verstehen', tipp: 'a', erster: 'c' });
 
     fixture.destroy();
     fixture = TestBed.createComponent(HaeppchenComponent);
     el = fixture.nativeElement;
     fixture.detectChanges();
     expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe(`🤔Knapp daneben: ${zeichen('b')} wirkt besser`);
+  });
+
+  it('„Später“ nach Treffer im zweiten Versuch: nach dem Zurückkommen kein erster Treffer', () => {
+    starten();
+    spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    klick('[data-testid="kandidat"]', nr('c'));
+    klick('[data-testid="kandidat"]', nr('b'));
+    klick('[data-testid="spaeter"]');
+    fixture.destroy();
+    fixture = TestBed.createComponent(HaeppchenComponent);
+    el = fixture.nativeElement;
+    fixture.detectChanges();
+    expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe(`✅Genau: ${zeichen('b')} wirkt`);
+    expect(fixture.componentInstance.richtig()).toBeFalse();
+    expect(el.querySelectorAll('[data-testid="ergebnis"]')[nr('c')].textContent).toContain('1. Versuch');
+  });
+
+  it('„Später“ im zweiten Versuch: zurück mit Hilfe, die probierte Antwort bleibt gesperrt', () => {
+    starten();
+    spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    klick('[data-testid="kandidat"]', nr('c'));
+    klick('[data-testid="spaeter"]');
+    expect(TestBed.inject(HaeppchenGeraet).spaeter(WOCHE)).toEqual({ woche: WOCHE, art: 'antworten', schritt: 'waehlen', tipp: null, erster: 'c' });
+    fixture.destroy();
+    fixture = TestBed.createComponent(HaeppchenComponent);
+    el = fixture.nativeElement;
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="hilfe"]')).not.toBeNull();
+    expect((el.querySelectorAll('[data-testid="kandidat"]')[nr('c')] as HTMLButtonElement).disabled).toBeTrue();
+    klick('[data-testid="kandidat"]', nr('b'));
+    expect(fixture.componentInstance.richtig()).toBeFalse();
+  });
+
+  it('Überspringen im zweiten Versuch: neutral, kein Treffer, keine Versuchsmarke', () => {
+    starten();
+    klick('[data-testid="kandidat"]', nr('c'));
+    klick('[data-testid="ueberspringen"]');
+    expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe(`💡${zeichen('b')} wirkt am besten`);
+    expect(fixture.componentInstance.richtig()).toBeFalse();
+    expect(el.textContent).not.toContain('1. Versuch');
   });
 
   it('Art aus der Adresse', () => {
@@ -295,6 +429,106 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     antwort = of(null);
     starten();
     expect(el.querySelector('[data-testid="leer"]')).not.toBeNull();
+  });
+
+  describe('Auffrischen aus der Vorwoche', () => {
+    const VORWOCHE = '2026-11-30';
+    const frage = {
+      art: 'antworten' as HaeppchenArt,
+      aussage: 'Das Tempolimit kostet uns die Freiheit.',
+      masche: 'Angst vor Verlust',
+      masche_motiv: '🎭',
+      regel: '🌱 Sag, wofür du bist.',
+      andere_masche: 'Das weiß doch jeder',
+      andere_motiv: '📣',
+    };
+    function mitFrage(erledigt: Record<string, string[]>): void {
+      antwort = of({ ...woche(), auffrischen: [frage] });
+      localStorage.setItem(HAEPPCHEN_SCHLUESSEL, JSON.stringify({ regeln: [], erledigt, spaeter: null }));
+    }
+    const chip = (masche: string) =>
+      Array.from(el.querySelectorAll<HTMLButtonElement>('[data-testid="auffrischen-chip"]')).find((b) =>
+        (b.textContent ?? '').includes(masche),
+      ) as HTMLButtonElement;
+
+    it('beginnt mit der Frage aus der Vorwoche und zwei Masken-Chips, ohne Schrittleiste', () => {
+      mitFrage({ [VORWOCHE]: ['antworten'] });
+      starten();
+      expect(text(el, 'h1')).toBe('🔁 Erkennst du die Masche noch?');
+      expect(text(el, '[data-testid="auffrischen-aussage"]')).toBe('„Das Tempolimit kostet uns die Freiheit.“');
+      const chips = el.querySelectorAll('[data-testid="auffrischen-chip"]');
+      expect(chips.length).toBe(2);
+      expect(chip('Angst vor Verlust').textContent).toContain('🎭');
+      expect(chip('Das weiß doch jeder').textContent).toContain('📣');
+      expect(el.querySelector('.pfad')).toBeNull();
+      expect(el.querySelector('[data-testid="kandidat"]')).toBeNull();
+    });
+
+    it('richtig: sofort aufgelöst, Regel aus dem Spickzettel, dann das neue Häppchen; keine Punkte, nichts gezählt', () => {
+      mitFrage({ [VORWOCHE]: ['antworten'] });
+      starten();
+      chip('Angst vor Verlust').click();
+      fixture.detectChanges();
+      expect(text(el, '[data-testid="auffrischen-ergebnis"]')).toBe('✅ Genau: 🎭 Angst vor Verlust');
+      expect(text(el, '[data-testid="auffrischen-regel"]')).toBe('📌 Aus deinem Spickzettel: 🌱 Sag, wofür du bist.');
+      expect(el.querySelectorAll('[data-testid="auffrischen-chip"]').length).toBe(0);
+      expect(el.textContent).not.toContain('Punkte');
+      klick('[data-testid="auffrischen-weiter"]');
+      expect(text(el, 'h1')).toBe('Was wirkt?');
+      expect(gezaehlt).not.toHaveBeenCalled();
+    });
+
+    it('daneben: Auflösung ohne Urteil', () => {
+      mitFrage({ [VORWOCHE]: ['antworten'] });
+      starten();
+      chip('Das weiß doch jeder').click();
+      fixture.detectChanges();
+      expect(text(el, '[data-testid="auffrischen-ergebnis"]')).toBe('💡 Die Masche war: 🎭 Angst vor Verlust');
+      expect(el.textContent).not.toContain('falsch');
+    });
+
+    it('auch über den Einstieg der Startseite (Art in der Adresse)', () => {
+      mitFrage({ [VORWOCHE]: ['antworten'] });
+      art = 'antworten';
+      starten();
+      expect(text(el, 'h1')).toBe('🔁 Erkennst du die Masche noch?');
+    });
+
+    it('entfällt bei gemerktem Stand nach „Später“, auch für eine andere Art', () => {
+      mitFrage({ [VORWOCHE]: ['antworten'] });
+      localStorage.setItem(
+        HAEPPCHEN_SCHLUESSEL,
+        JSON.stringify({ regeln: [], erledigt: { [VORWOCHE]: ['antworten'] }, spaeter: { woche: WOCHE, art: 'nachfragen', schritt: 'waehlen', tipp: null } }),
+      );
+      art = 'antworten';
+      starten();
+      expect(text(el, 'h1')).toBe('Was wirkt?');
+    });
+
+    it('überspringbar', () => {
+      mitFrage({ [VORWOCHE]: ['antworten'] });
+      starten();
+      klick('[data-testid="auffrischen-ueberspringen"]');
+      expect(text(el, 'h1')).toBe('Was wirkt?');
+    });
+
+    it('entfällt ohne geübte Vorwoche im Browser, ohne Frage und nach dem ersten Häppchen dieser Woche', () => {
+      mitFrage({});
+      starten();
+      expect(text(el, 'h1')).toBe('Was wirkt?');
+      fixture.destroy();
+      TestBed.resetTestingModule();
+
+      mitFrage({ [VORWOCHE]: ['nachfragen'] });
+      starten();
+      expect(text(el, 'h1')).toBe('Was wirkt?');
+      fixture.destroy();
+      TestBed.resetTestingModule();
+
+      mitFrage({ [VORWOCHE]: ['antworten'], [WOCHE]: ['antworten'] });
+      starten();
+      expect(el.querySelector('[data-testid="auffrischen-chip"]')).toBeNull();
+    });
   });
 
   it('Ladefehler: Hinweis ohne „neu laden“', fakeAsync(() => {
