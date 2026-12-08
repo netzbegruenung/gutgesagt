@@ -6,7 +6,7 @@ import { AuthService, UserInfo } from '../auth/auth.service';
 import { ContentRefreshService } from '../services/content-refresh.service';
 import { ContentService, FangkorbWoche } from '../services/content.service';
 import { AUS_NACHLADEN_MS } from '../shared/selbst-nachladen';
-import { FangkorbWocheComponent, fangkorbSatz, grobeZahlText } from './fangkorb-woche.component';
+import { FangkorbWocheComponent, LEER_SATZ, fangkorbSatz, grobeZahlText } from './fangkorb-woche.component';
 
 const ANGEMELDET: UserInfo = { isAuthenticated: true, userId: 'u', userName: 'Testperson', claims: null } as UserInfo;
 const BESUCH: UserInfo = { isAuthenticated: false, userId: null, userName: null, claims: null } as UserInfo;
@@ -19,6 +19,8 @@ const WOCHE: FangkorbWoche = {
     { schluessel: 'verkehr', name: 'Verkehr', motiv: 'themen/verkehr.svg', anzahl: { art: 'rund', zahl: 10 } },
   ],
 };
+
+const LEER: FangkorbWoche = { gefangen: { art: 'keine' }, warten: { art: 'keine' }, themen: [] };
 
 describe('grobeZahlText', () => {
   it('sagt grob, nie genauer als der Dienst', () => {
@@ -59,6 +61,18 @@ describe('fangkorbSatz', () => {
     expect(fangkorbSatz({ gefangen: { art: 'genau', zahl: 5 }, warten: { art: 'keine' }, themen: [] })).toBe(
       'Diese Woche 5 Einwürfe im Fangkorb, keiner wartet mehr auf einen Beitrag.',
     );
+  });
+
+  it('sagt nie zweimal „einige“ (UX-Blick 08.12.2026)', () => {
+    const arten: FangkorbWoche['gefangen'][] = [
+      { art: 'keine' }, { art: 'einige' }, { art: 'genau', zahl: 5 }, { art: 'rund', zahl: 10 },
+    ];
+    for (const gefangen of arten) {
+      for (const warten of arten) {
+        const satz = fangkorbSatz({ gefangen, warten, themen: [] }) ?? '';
+        expect((satz.match(/einige/g) ?? []).length).toBeLessThanOrEqual(1);
+      }
+    }
   });
 
   it('hat ohne Einwuerfe keinen Satz', () => {
@@ -147,10 +161,39 @@ describe('FangkorbWocheComponent', () => {
     expect(el(fixture, 'fangkorb-woche-konto')).toBeNull();
   });
 
-  it('gibt es ohne Einwuerfe in dieser Woche nicht', () => {
-    const fixture = erstellen({ gefangen: { art: 'keine' }, warten: { art: 'keine' }, themen: [] });
+  it('gibt es ohne Einwuerfe in dieser Woche fuer Besucher nicht', () => {
+    const fixture = erstellen(LEER, BESUCH);
 
     expect(el(fixture, 'fangkorb-woche')).toBeNull();
+  });
+
+  it('gibt es ohne Einwuerfe nicht, solange die Anmeldepruefung noch nicht geantwortet hat', () => {
+    const fixture = erstellen(LEER, null);
+
+    expect(el(fixture, 'fangkorb-woche')).toBeNull();
+  });
+
+  it('stoesst Angemeldete bei leerem Fangkorb zum Einwerfen an, mit nur einem Link', () => {
+    const fixture = erstellen(LEER, ANGEMELDET);
+
+    expect(el(fixture, 'fangkorb-woche-satz')!.textContent!.trim()).toBe(LEER_SATZ);
+    const links = Array.from(fixture.nativeElement.querySelectorAll('a')) as HTMLAnchorElement[];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/einwerfen']);
+    expect(el(fixture, 'fangkorb-woche-einwerfen')!.textContent!.trim()).toBe('Einwerfen');
+    expect(el(fixture, 'fangkorb-woche-link')).toBeNull();
+    expect(alle(fixture, 'fangkorb-woche-thema')).toEqual([]);
+  });
+
+  it('wechselt vom Anstoss zu den Zahlen, sobald etwas eingeworfen ist', () => {
+    const fixture = erstellen(LEER, ANGEMELDET);
+
+    dienst.getFangkorbWoche.and.returnValue(of(WOCHE));
+    TestBed.inject(ContentRefreshService).triggerRefresh();
+    fixture.detectChanges();
+
+    expect(el(fixture, 'fangkorb-woche-einwerfen')).toBeNull();
+    expect(el(fixture, 'fangkorb-woche-link')!.getAttribute('href')).toBe('/fangkorb');
+    expect(el(fixture, 'fangkorb-woche-satz')!.textContent).toContain('rund 10 Einwürfe');
   });
 
   it('gibt es nach einem Fehler nicht', () => {
