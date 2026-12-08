@@ -26,7 +26,7 @@ export function woche(...arten: Haeppchen['art'][]): HaeppchenWoche {
   const liste = arten.length ? arten : (['antworten', 'nachfragen'] as Haeppchen['art'][]);
   return {
     woche: WOCHE,
-    haeppchen: liste.map((art, i) => ({ woche: WOCHE, art, inhalt: inhalt(i === 0 ? undefined : `🔧 Regel ${art}`) })),
+    haeppchen: liste.map((art, i) => ({ woche: WOCHE, art, inhalt: i === 0 ? inhalt() : { ...inhalt(`🔧 Regel ${art}`), aussage: `Aussage ${art}` } })),
     regeln_gesamt: 6,
   };
 }

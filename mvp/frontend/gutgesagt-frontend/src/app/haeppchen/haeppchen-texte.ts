@@ -33,7 +33,7 @@ export const ZUR_STARTSEITE = 'Zur Startseite';
 export const QUELLE = 'Quelle:';
 export const MIT_QUELLE = 'mit Quelle';
 export const LEER =
-  'Diese Woche gibt es kein Häppchen. Ab Montag vielleicht wieder – komm, wann du magst.';
+  'Gerade gibt es hier kein Häppchen. Komm gern wieder, wann du magst.';
 export const LADEFEHLER = 'Das Häppchen konnte gerade nicht geladen werden. Die Seite versucht es weiter.';
 
 /** „📌 Neu im Spickzettel · 3 von 6“ oder, schon drin, „📌 Im Spickzettel · 3 von 6“. */

@@ -224,3 +224,11 @@ def test_loeschen(speicher):
     dienst.aktuelle()
     dienst.loeschen(MONTAG, "antworten")
     assert dienst.aktuelle() == ([], 0)
+
+
+def test_loeschen_nicht_fuer_vergangene_wochen(speicher):
+    alt = date(2026, 11, 30)
+    speicher.daten[(alt, "antworten")] = STARTINHALT["antworten"]
+    with pytest.raises(HaeppchenUngueltig, match="vergangene"):
+        _dienst(speicher).loeschen(alt, "antworten")
+    assert (alt, "antworten") in speicher.daten

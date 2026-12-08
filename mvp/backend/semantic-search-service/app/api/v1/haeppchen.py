@@ -124,6 +124,10 @@ async def festlegen(
     admin_user: str = Depends(require_admin),
     service: HaeppchenService = Depends(_service),
 ) -> AdminListeResponse:
+    # Erst die angekuendigte Laenge, dann die gelesene (Review PR #929)
+    laenge = request.headers.get("content-length", "")
+    if laenge.isdigit() and int(laenge) > ANFRAGE_MAX_BYTES:
+        raise HTTPException(status_code=413, detail=UNGUELTIGE_ANFRAGE)
     roh = await request.body()
     if len(roh) > ANFRAGE_MAX_BYTES:
         raise HTTPException(status_code=413, detail=UNGUELTIGE_ANFRAGE)

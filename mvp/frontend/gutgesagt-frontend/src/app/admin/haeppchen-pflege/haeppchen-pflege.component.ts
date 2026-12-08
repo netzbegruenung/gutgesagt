@@ -265,6 +265,10 @@ export class HaeppchenPflegeComponent implements OnInit {
   }
 
   bearbeiten(h: Haeppchen): void {
+    // Eine Woche jenseits der Auswahl (etwa über die Schnittstelle gesetzt) dazunehmen
+    if (!this.wochen.includes(h.woche)) {
+      this.wochen = [...this.wochen, h.woche].sort();
+    }
     this.woche = h.woche;
     this.art = h.art;
     this.inhalt = this.kopie(h.inhalt);

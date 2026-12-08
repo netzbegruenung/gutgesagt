@@ -78,6 +78,8 @@ import { ART_TEXTE, EINSTIEG_FRAGE, EINSTIEG_KNOPF, weiterUebenKnopf } from './h
         min-height: 56px;
         border-radius: 12px;
         font-size: 19px;
+        /* Zweizeilig („Weiterüben: noch 2 Schritte“) mittig wie im Dummy */
+        text-align: center;
       }
 
       @media (max-width: 599px) {
@@ -97,7 +99,10 @@ export class HaeppchenEinstiegComponent {
   readonly ziel = ROUTES.HAEPPCHEN;
   readonly woche = signal<HaeppchenWoche | null>(null);
 
-  /** Die Aussage der Woche (erste Art, die es gibt) und wohin der Knopf führt. */
+  /**
+   * Die Aussage des Häppchens, zu dem der Knopf führt (Review PR #929: Karte und Ziel
+   * zeigen dieselbe Aussage); ohne Stand ist das die erste Art der Woche.
+   */
   readonly karte = computed(() => {
     const woche = this.woche();
     if (!woche || woche.haeppchen.length === 0) {
@@ -106,7 +111,7 @@ export class HaeppchenEinstiegComponent {
     const verfuegbar = woche.haeppchen.map((h) => h.art);
     const spaeter = this.geraet.spaeter(woche.woche);
     const art = einstiegsArt(verfuegbar, this.geraet.erledigt(woche.woche), spaeter) ?? verfuegbar[0];
-    const erste = woche.haeppchen[0];
+    const erste = woche.haeppchen.find((h) => h.art === art) ?? woche.haeppchen[0];
     const noch = spaeter && spaeter.art === art ? (spaeter.schritt === 'waehlen' ? 3 : 2) : 0;
     return {
       etikett: ART_TEXTE[erste.art].einstiegEtikett,

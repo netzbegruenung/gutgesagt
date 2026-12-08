@@ -301,8 +301,8 @@ class HaeppchenService:
         return inhalt
 
     def loeschen(self, woche: date, art: str) -> None:
-        if art not in ARTEN:
-            raise HaeppchenUngueltig("Unbekannte Art.")
+        """Haeppchen entfernen; vergangene Wochen bleiben wie setzen (das M in "N von M")."""
+        self._pruefen(woche, art)
         self._loeschen(woche, art)
         self._vergessen()
 
@@ -322,7 +322,7 @@ class HaeppchenService:
 
 
 def _regel_schluessel(regel: Any) -> str:
-    return " ".join(str(regel).split()).casefold()
+    return " ".join(str(regel).split()).lower()
 
 
 def _haeppchen(woche: date, art: str, roh: Any) -> Optional[Haeppchen]:

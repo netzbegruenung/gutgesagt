@@ -33,7 +33,7 @@ function leer(): Gespeichert {
 }
 
 function schluessel(regel: string): string {
-  return regel.split(/\s+/).join(' ').trim().toLocaleLowerCase('de');
+  return regel.split(/\s+/).join(' ').trim().toLowerCase();
 }
 
 function istArt(x: unknown): x is HaeppchenArt {

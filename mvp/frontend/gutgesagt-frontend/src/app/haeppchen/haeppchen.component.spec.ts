@@ -237,6 +237,20 @@ describe('HaeppchenEinstiegComponent: Aussage der Woche auf der Startseite', () 
     const el = starten();
     expect(text(el, '[data-testid="haeppchen-knopf"]')).toBe('🥨 Weiterüben: noch 2 Schritte');
     expect(el.querySelector('a')?.getAttribute('href')).toBe('/haeppchen?art=nachfragen');
+    expect(text(el, 'h2')).toBe('„Aussage nachfragen“');
+    TestBed.resetTestingModule();
+    tick(10 * 60_000);
+  }));
+
+  it('Antworten geübt: Karte zeigt die Aussage der nächsten Art, Knopf führt dorthin', fakeAsync(() => {
+    antwort = of(woche());
+    localStorage.setItem(
+      HAEPPCHEN_SCHLUESSEL,
+      JSON.stringify({ regeln: [], erledigt: { [WOCHE]: ['antworten'] }, spaeter: null }),
+    );
+    const el = starten();
+    expect(text(el, 'h2')).toBe('„Aussage nachfragen“');
+    expect(el.querySelector('a')?.getAttribute('href')).toBe('/haeppchen?art=nachfragen');
     TestBed.resetTestingModule();
     tick(10 * 60_000);
   }));

@@ -413,6 +413,10 @@ h1:focus {
 }
 
 /* Hauptknopf: breit; am Handy unten festgeklebt */
+.leisten-platz {
+  display: none;
+}
+
 .unten {
   display: flex;
   flex-direction: column;
@@ -432,7 +436,8 @@ a.gross {
 }
 
 .zweit {
-  border-width: 2px;
+  border: 2px solid var(--akzent-tanne);
+  color: var(--akzent-schrift);
 }
 
 /* Merken: Regel zum Mitnehmen */
@@ -456,10 +461,10 @@ a.gross {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 4px 12px;
-  padding: 10px 16px;
+  gap: 4px 8px;
+  padding: 10px 14px;
   background: var(--karte-kommentar);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .mitnehmen .rumpf {
@@ -497,13 +502,23 @@ a.gross {
     font-size: 21px;
   }
 
+  /* Fest über der unteren Leiste (wie die Formular-Leiste): main hat overflow: hidden,
+     daran wirkt position: sticky nicht (UX-Check PR #929). Platz dafür hält .mit-leiste. */
   .unten.klebt {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    margin-bottom: 0;
-    padding: 10px 0 12px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--unterleiste-sichtbar, 0px);
+    z-index: 50;
+    margin: 0;
+    padding: 10px 16px 12px;
     background: var(--seite-grund);
+    border-top: 1px solid var(--linie);
+  }
+
+  .leisten-platz {
+    display: block;
+    height: 88px;
   }
 }
 
