@@ -60,7 +60,15 @@ from services.einladung_service import (
     KontoAnlegenFehlgeschlagen,
     EinloesenNichtEingerichtet,
 )
-from services.team_service import SaisonUnbekannt, Team, TeamService, TeamsAus
+from services.team_service import (
+    NichtsZuAendern,
+    SaisonUnbekannt,
+    Team,
+    TeamNameVergeben,
+    TeamNichtGefunden,
+    TeamService,
+    TeamsAus,
+)
 from utils.client_identity import derive_client_key
 from utils.rate_limiter import (
     einladung_pruefen_rate_limiter,
@@ -246,6 +254,57 @@ class EinladungAendernRequest(TeamFelder):
         ):
             raise ValueError("Nichts zu aendern")
         return self
+
+
+class TeamUmbenennenRequest(BaseModel):
+    """
+    Ein Team umbenennen (nur Admins): das Team ist ``alter_name`` in ``saison``. Der
+    neue Name folgt denselben Regeln wie beim Anlegen. ``art`` ist die Teamart danach;
+    bei "gruppe" ist ``zustimmung_am`` Pflicht (Tag der schriftlichen Zustimmung der
+    Gruppenleitung, nicht in der Zukunft): Umbenannt wird erst, wenn sie vorliegt.
+    Die Mitglieder gehen immer mit (Jura-Nachfrage 08.12.2026).
+    """
+
+    saison: str = Field(..., max_length=SAISON_MAX)
+    alter_name: str = Field(..., max_length=TEAM_NAME_MAX)
+    neuer_name: str = Field(..., max_length=TEAM_NAME_MAX)
+    art: Literal["anlass", "gruppe"]
+    zustimmung_am: Optional[date] = None
+
+    @field_validator("neuer_name")
+    @classmethod
+    def _neuer_name(cls, wert: str) -> str:
+        return _team_text(wert, "Der Teamname")
+
+    @model_validator(mode="after")
+    def _zustimmung(self):
+        if self.art == TEAM_ART_GRUPPE:
+            if self.zustimmung_am is None:
+                raise ValueError(
+                    "Ein Team nach Gruppe braucht das Datum der schriftlichen "
+                    "Zustimmung der Gruppenleitung"
+                )
+            if self.zustimmung_am > heute_utc():
+                raise ValueError("Das Datum der Zustimmung liegt in der Zukunft")
+        elif self.zustimmung_am is not None:
+            raise ValueError("Ein Datum der Zustimmung nur bei einem Team nach Gruppe")
+        return self
+
+
+class TeamUmbenennenResponse(BaseModel):
+    name: str
+    saison: str
+    art: str
+    zustimmung_am: Optional[date] = None
+    # Nur die Zahl der Mitglieder, die mitgingen, nie wer
+    mitglieder: int
+
+
+TEAM_NAME_VERGEBEN = (
+    "Ein Team mit diesem Namen gibt es in dieser Saison schon. Bitte einen anderen "
+    "Namen wählen."
+)
+NICHTS_ZU_AENDERN = "Name, Teamart und Datum sind unverändert."
 
 
 class TeamAdminResponse(BaseModel):
@@ -585,6 +644,44 @@ async def einladung_schalten(
     if einladung is None:
         raise HTTPException(status_code=404, detail="Invitation not found")
     return _antwort(service, einladung)
+
+
+@router.post("/teams/umbenennen", response_model=TeamUmbenennenResponse)
+async def team_umbenennen(
+    request: TeamUmbenennenRequest,
+    admin_user: str = Depends(require_admin),
+    service: EinladungService = Depends(get_einladung_service),
+):
+    """
+    Ein Team in einer Transaktion umbenennen: Teamlinks, Mitgliedschaften, Nummern,
+    Wochen- und Stundenzaehler und Quests (repositories/team_repository.py). 404: kein
+    solches Team; 409: den neuen Namen gibt es in der Saison schon; 422: ungueltig oder
+    nichts zu aendern. Geht auch bei ausgeschaltetem Schalter teams (Widerruf).
+    """
+    if service.teams is None:
+        raise HTTPException(status_code=404, detail="Team not found")
+    try:
+        ergebnis = await asyncio.to_thread(
+            service.teams.umbenennen,
+            saison=request.saison,
+            alt=request.alter_name,
+            neu=request.neuer_name,
+            art=request.art,
+            zustimmung_am=request.zustimmung_am,
+        )
+    except TeamNichtGefunden:
+        raise HTTPException(status_code=404, detail="Team not found")
+    except TeamNameVergeben:
+        raise HTTPException(status_code=409, detail=TEAM_NAME_VERGEBEN)
+    except NichtsZuAendern:
+        raise HTTPException(status_code=422, detail=NICHTS_ZU_AENDERN)
+    return TeamUmbenennenResponse(
+        name=request.neuer_name,
+        saison=request.saison,
+        art=request.art,
+        zustimmung_am=request.zustimmung_am,
+        mitglieder=ergebnis.mitglieder,
+    )
 
 
 @router.post("/pruefen", response_model=PruefenResponse)

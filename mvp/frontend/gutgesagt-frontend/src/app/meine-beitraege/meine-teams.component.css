@@ -163,6 +163,14 @@
   color: var(--text-leise);
 }
 
+.team-umbenennung-hinweis {
+  flex-basis: 100%;
+  margin: 4px 0;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--primaer-tint);
+}
+
 .team-live-hinweis {
   padding: 6px 8px;
   border-radius: 4px;

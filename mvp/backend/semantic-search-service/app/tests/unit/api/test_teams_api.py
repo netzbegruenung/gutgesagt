@@ -1200,3 +1200,178 @@ class TestSaisonPerId:
         assert antwort.status_code == 422
         assert "Diese Saison gibt es nicht" in antwort.json()["detail"]
         einladung_repo.anlegen.assert_not_called()
+
+
+class TestTeamUmbenennen:
+    """Admin -> Einladungen, "Team umbenennen" (erfundene Namen)."""
+
+    PFAD = "/api/v1/einladungen/teams/umbenennen"
+
+    @staticmethod
+    def _anfrage(**werte):
+        anfrage = {
+            "saison": "2026",
+            "alter_name": "Team Lindenhof 26",
+            "neuer_name": "Initiative Sonnenfeld",
+            "art": "gruppe",
+            "zustimmung_am": (heute_utc() - timedelta(days=1)).isoformat(),
+        }
+        anfrage.update(werte)
+        return anfrage
+
+    @pytest.fixture
+    def umbenennen(self, team_repo):
+        from repositories.team_repository import Umbenennung
+
+        team_repo.umbenennen.return_value = Umbenennung(
+            art_vorher="anlass", mitglieder=12
+        )
+        return team_repo.umbenennen
+
+    def test_benennt_um_und_meldet_nur_die_zahl(
+        self, einladung_repo, team_repo, umbenennen
+    ):
+        antwort = _client(einladung_repo, team_repo).post(
+            self.PFAD,
+            headers=ADMIN,
+            json=self._anfrage(neuer_name="  Initiative   Sonnenfeld "),
+        )
+
+        assert antwort.status_code == 200
+        gestern = heute_utc() - timedelta(days=1)
+        assert antwort.json() == {
+            "name": "Initiative Sonnenfeld",
+            "saison": "2026",
+            "art": "gruppe",
+            "zustimmung_am": gestern.isoformat(),
+            "mitglieder": 12,
+        }
+        aufruf = umbenennen.call_args.kwargs
+        assert (aufruf["alt"], aufruf["neu"], aufruf["art"]) == (
+            "Team Lindenhof 26",
+            "Initiative Sonnenfeld",
+            "gruppe",
+        )
+        assert aufruf["zustimmung_am"] == gestern
+
+    def test_nur_admin(self, einladung_repo, team_repo, umbenennen):
+        antwort = _client(einladung_repo, team_repo).post(
+            self.PFAD, headers=PERSON, json=self._anfrage()
+        )
+
+        assert antwort.status_code == 403
+        umbenennen.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "werte",
+        [
+            {"zustimmung_am": None},
+            {"zustimmung_am": (heute_utc() + timedelta(days=1)).isoformat()},
+            {"art": "anlass"},
+            {"neuer_name": "Team <b>"},
+            {"neuer_name": "Team / Ort"},
+            {"neuer_name": "   "},
+            {"neuer_name": "x" * 41},
+            {"art": "verein"},
+        ],
+    )
+    def test_ungueltig_422_ohne_aenderung(
+        self, einladung_repo, team_repo, umbenennen, werte
+    ):
+        """Gruppe nur mit Tag der Zustimmung, nicht in der Zukunft; Name wie beim Anlegen."""
+        antwort = _client(einladung_repo, team_repo).post(
+            self.PFAD, headers=ADMIN, json=self._anfrage(**werte)
+        )
+
+        assert antwort.status_code == 422
+        umbenennen.assert_not_called()
+
+    def test_neutral_nach_widerruf_ohne_datum(
+        self, einladung_repo, team_repo, umbenennen
+    ):
+        antwort = _client(einladung_repo, team_repo).post(
+            self.PFAD,
+            headers=ADMIN,
+            json=self._anfrage(
+                alter_name="Initiative Sonnenfeld",
+                neuer_name="Team Winter 26",
+                art="anlass",
+                zustimmung_am=None,
+            ),
+        )
+
+        assert antwort.status_code == 200
+        assert umbenennen.call_args.kwargs["zustimmung_am"] is None
+
+    def test_vergebener_name_409_mit_text(self, einladung_repo, team_repo):
+        from repositories.team_repository import TeamNameVergeben
+
+        team_repo.umbenennen.side_effect = TeamNameVergeben("Initiative Sonnenfeld")
+        antwort = _client(einladung_repo, team_repo).post(
+            self.PFAD, headers=ADMIN, json=self._anfrage()
+        )
+
+        assert antwort.status_code == 409
+        assert antwort.json()["detail"].startswith(
+            "Ein Team mit diesem Namen gibt es in dieser Saison schon."
+        )
+
+    def test_unbekanntes_team_404_und_nichts_zu_aendern_422(
+        self, einladung_repo, team_repo
+    ):
+        from repositories.team_repository import NichtsZuAendern, TeamNichtGefunden
+
+        client = _client(einladung_repo, team_repo)
+        team_repo.umbenennen.side_effect = TeamNichtGefunden("x")
+        assert (
+            client.post(self.PFAD, headers=ADMIN, json=self._anfrage()).status_code
+            == 404
+        )
+        team_repo.umbenennen.side_effect = NichtsZuAendern()
+        antwort = client.post(self.PFAD, headers=ADMIN, json=self._anfrage())
+        assert antwort.status_code == 422
+        assert antwort.json()["detail"] == "Name, Teamart und Datum sind unverändert."
+
+    def test_geht_auch_bei_ausgeschaltetem_schalter(
+        self, einladung_repo, team_repo, umbenennen
+    ):
+        """Ein Widerruf darf nie am Schalter haengen."""
+        antwort = _client(einladung_repo, team_repo, AUS).post(
+            self.PFAD,
+            headers=ADMIN,
+            json=self._anfrage(art="anlass", zustimmung_am=None),
+        )
+
+        assert antwort.status_code == 200
+
+
+class TestUmbenennungHinweis:
+    def test_meine_teams_meldet_den_hinweis(self, einladung_repo, team_repo):
+        team_repo.meine.return_value = [
+            Mitgliedschaft(
+                id=MID,
+                team_name="Initiative Sonnenfeld",
+                team_motiv="vogel",
+                saison="2026",
+                nummer=4,
+                eingetreten_am=date(2026, 11, 25),
+                umbenennung_hinweis=True,
+            )
+        ]
+        body = (
+            _client(einladung_repo, team_repo)
+            .get("/api/v1/teams/meine", headers=PERSON)
+            .json()
+        )
+
+        assert body["teams"][0]["umbenennung_hinweis"] is True
+
+    def test_gesehen_loescht_nur_den_eigenen_und_antwortet_immer_204(
+        self, einladung_repo, team_repo
+    ):
+        antwort = _client(einladung_repo, team_repo).post(
+            f"/api/v1/teams/meine/{MID}/umbenennung-gesehen", headers=PERSON
+        )
+
+        assert antwort.status_code == 204
+        team_repo.umbenennung_hinweis_gesehen.assert_called_once_with("konto-1", MID)

@@ -47,9 +47,13 @@ from domain.teams import (
 )
 from repositories.team_repository import (
     Mitgliedschaft,
+    NichtsZuAendern,
     NichtEinloesbar,
     OeffentlichAntwort,
+    TeamNameVergeben,
+    TeamNichtGefunden,
     TeamRepository,
+    Umbenennung,
 )
 from services.einstellungen_service import aktuelle_saison, saison_vorschlag
 from services.schalter_service import schalter_wirksam
@@ -66,6 +70,10 @@ __all__ = [
     "TeamsAus",
     "OeffentlichAus",
     "SaisonUnbekannt",
+    "NichtsZuAendern",
+    "TeamNameVergeben",
+    "TeamNichtGefunden",
+    "Umbenennung",
 ]
 
 
@@ -282,6 +290,46 @@ class TeamService:
         if geloescht:
             logger.info(f"Team left by {log_pseudonym(konto)}")
         return geloescht
+
+    def umbenennung_hinweis_gesehen(
+        self, konto: str, mitgliedschaft_id: uuid.UUID
+    ) -> None:
+        """Der einmalige Hinweis nach einer Umbenennung ist gezeigt; danach nicht wieder."""
+        self._repository.umbenennung_hinweis_gesehen(konto, mitgliedschaft_id)
+
+    # --- Umbenennen (nur Admins) -------------------------------------------------
+
+    def umbenennen(
+        self,
+        saison: str,
+        alt: str,
+        neu: str,
+        art: str,
+        zustimmung_am: Optional[date] = None,
+    ) -> Umbenennung:
+        """
+        Ein Team (Name und Saison) umbenennen, auch mit Wechsel der Teamart (GLOSSARY.md
+        "Team"): in ein Team nach Gruppe erst mit dem Tag der schriftlichen Zustimmung
+        (prueft die Schnittstelle), die Mitglieder gehen mit und sehen einmal einen
+        Hinweis (Jura-Nachfrage 08.12.2026); nach einem Widerruf in ein Team nach Anlass,
+        die Mitglieder gehen immer mit. Nummern, Beitrittstage und Einwilligungen bleiben.
+        Geht auch bei ausgeschaltetem Schalter teams, damit ein Widerruf nie an ihm haengt.
+
+        NichtsZuAendern, TeamNichtGefunden, TeamNameVergeben (409).
+        """
+        ergebnis = self._repository.umbenennen(
+            saison=saison,
+            alt=alt,
+            neu=neu,
+            art=art,
+            zustimmung_am=zustimmung_am,
+            zeitpunkt=self._uhr(),
+        )
+        logger.info(
+            f"Team renamed by admin: {ergebnis.art_vorher} -> {art}, "
+            f"{ergebnis.mitglieder} members moved"
+        )
+        return ergebnis
 
     # --- Oeffentlich am Namen --------------------------------------------------
 

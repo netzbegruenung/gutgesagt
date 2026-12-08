@@ -1,8 +1,8 @@
 """
 Repository fuer Teams: Mitgliedschaften (team_mitgliedschaften), den Zaehler der
-Nummern (team_nummern) und die Einwilligung "Team öffentlich am Namen zeigen"
-(team_oeffentlich). Was gespeichert wird und warum nicht mehr:
-services/team_service.py.
+Nummern (team_nummern), die Einwilligung "Team öffentlich am Namen zeigen"
+(team_oeffentlich) und das Umbenennen eines Teams (``umbenennen``). Was gespeichert
+wird und warum nicht mehr: services/team_service.py.
 """
 
 import uuid
@@ -12,18 +12,55 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from sqlalchemy import delete, func, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import IntegrityError
 
 from infrastructure.database.connection import AppDatabase, get_app_database
+from domain.teams import TEAM_ART_ANLASS, TEAM_ART_GRUPPE
 from infrastructure.database.models import (
     EinladungZeile,
     TeamMitgliedschaftZeile,
     TeamNummerZeile,
     TeamOeffentlichZeile,
+    TeamQuestZeile,
+    TeamStundeZeile,
+    TeamUmbenennungZeile,
+    TeamWocheZeile,
+)
+
+# Alle Tabellen, in denen der Teamname mit der Saison ein Team bezeichnet (ausser den
+# Einladungen, deren Saison ``team_saison`` heisst). Wer eine neue anlegt, nimmt sie
+# hier auf, sonst bleibt sie beim Umbenennen unter dem alten Namen stehen.
+TEAM_TABELLEN = (
+    TeamMitgliedschaftZeile,
+    TeamNummerZeile,
+    TeamWocheZeile,
+    TeamStundeZeile,
+    TeamQuestZeile,
 )
 
 
 class NichtEinloesbar(Exception):
     """Die Einladung zaehlt nicht mehr (abgeschaltet, abgelaufen, aufgebraucht, Team geaendert)."""
+
+
+class TeamNichtGefunden(LookupError):
+    """Unter diesem Namen gibt es in der Saison weder einen Teamlink noch Mitglieder."""
+
+
+class NichtsZuAendern(ValueError):
+    """Derselbe Name, dieselbe Teamart und (bei Gruppe) derselbe Tag der Zustimmung."""
+
+
+class TeamNameVergeben(Exception):
+    """Ein Team mit dem neuen Namen gibt es in der Saison schon."""
+
+
+@dataclass(frozen=True)
+class Umbenennung:
+    """Ergebnis einer Umbenennung, ohne Personenbezug."""
+
+    art_vorher: str
+    mitglieder: int
 
 
 class _SchonDabei(Exception):
@@ -38,6 +75,8 @@ class Mitgliedschaft:
     saison: str
     nummer: int
     eingetreten_am: date
+    # Einmaliger Hinweis nach der Umbenennung in ein Team nach Gruppe (``umbenennen``)
+    umbenennung_hinweis: bool = False
 
     @classmethod
     def aus_zeile(cls, z) -> "Mitgliedschaft":
@@ -48,6 +87,7 @@ class Mitgliedschaft:
             saison=z.saison,
             nummer=z.nummer,
             eingetreten_am=z.eingetreten_am,
+            umbenennung_hinweis=bool(z.umbenennung_hinweis),
         )
 
 
@@ -248,6 +288,160 @@ class TeamRepository:
                 )
             )
             return ergebnis.rowcount == 1
+
+    def umbenennung_hinweis_gesehen(
+        self, konto: str, mitgliedschaft_id: uuid.UUID
+    ) -> None:
+        """Den einmaligen Hinweis nach einer Umbenennung loeschen; nur an der eigenen."""
+        with self.db.get_session() as session:
+            session.execute(
+                update(TeamMitgliedschaftZeile)
+                .where(
+                    TeamMitgliedschaftZeile.id == mitgliedschaft_id,
+                    TeamMitgliedschaftZeile.konto_kennung == konto,
+                    TeamMitgliedschaftZeile.umbenennung_hinweis.is_(True),
+                )
+                .values(umbenennung_hinweis=False)
+            )
+
+    # --- Umbenennen ----------------------------------------------------------
+
+    def umbenennen(
+        self,
+        saison: str,
+        alt: str,
+        neu: str,
+        art: str,
+        zustimmung_am: Optional[date],
+        zeitpunkt: datetime,
+    ) -> Umbenennung:
+        """
+        Benennt das Team (``alt``, ``saison``) in ``neu`` um, in einer Transaktion: alle
+        Teamlinks des Teams (Name, Teamart und Tag der Zustimmung), alle Mitgliedschaften,
+        der Zaehler der Nummern, Wochen- und Stundenzaehler und Quests. Nummern,
+        Beitrittstage und Einwilligungen bleiben. Andere Saisons bleiben unberuehrt.
+
+        Wird das Team dabei ein Team nach Gruppe unter einem anderen Namen oder aus einem
+        Team nach Anlass, bekommen alle Mitglieder den einmaligen Hinweis; wird es ein
+        Team nach Anlass, faellt ein noch offener Hinweis weg (er naennte die Gruppe).
+        Dazu ein Nachweis in team_umbenennungen ohne Personendaten.
+
+        NichtsZuAendern: Name, Teamart und Tag der Zustimmung bleiben gleich.
+        TeamNichtGefunden: kein Teamlink und keine Mitgliedschaft unter ``alt``.
+        TeamNameVergeben: ``neu`` gibt es in der Saison schon (irgendwo).
+        """
+        with self.db.get_session() as session:
+            # Die Teamlinks des Teams sperren: Eine gleichzeitige Einloesung ueber einen
+            # dieser Links wartet und zaehlt danach nicht mehr fuer den alten Namen.
+            links = (
+                session.execute(
+                    select(EinladungZeile)
+                    .where(
+                        EinladungZeile.team_name == alt,
+                        EinladungZeile.team_saison == saison,
+                    )
+                    .with_for_update()
+                )
+                .scalars()
+                .all()
+            )
+            mitglieder = session.execute(
+                select(func.count()).where(
+                    TeamMitgliedschaftZeile.team_name == alt,
+                    TeamMitgliedschaftZeile.saison == saison,
+                )
+            ).scalar_one()
+            if not links and not mitglieder:
+                raise TeamNichtGefunden(alt)
+            if neu != alt and self._name_vergeben(session, neu, saison):
+                raise TeamNameVergeben(neu)
+            # Ein Team nach Gruppe, wenn einer seiner Links so angelegt ist
+            art_vorher = (
+                TEAM_ART_GRUPPE
+                if any(z.team_art == TEAM_ART_GRUPPE for z in links)
+                else TEAM_ART_ANLASS
+            )
+            if (
+                neu == alt
+                and art == art_vorher
+                and (
+                    art == TEAM_ART_ANLASS
+                    or all(z.team_zustimmung_am == zustimmung_am for z in links)
+                )
+            ):
+                raise NichtsZuAendern()
+            session.execute(
+                update(EinladungZeile)
+                .where(
+                    EinladungZeile.team_name == alt,
+                    EinladungZeile.team_saison == saison,
+                )
+                .values(
+                    team_name=neu,
+                    team_art=art,
+                    team_zustimmung_am=(
+                        zustimmung_am if art == TEAM_ART_GRUPPE else None
+                    ),
+                )
+            )
+            for tabelle in TEAM_TABELLEN:
+                session.execute(
+                    update(tabelle)
+                    .where(tabelle.team_name == alt, tabelle.saison == saison)
+                    .values(team_name=neu)
+                )
+            if art == TEAM_ART_GRUPPE:
+                if neu != alt or art_vorher != TEAM_ART_GRUPPE:
+                    hinweis = True
+                else:
+                    hinweis = None  # nur der Tag der Zustimmung: nichts Neues zu sagen
+            else:
+                hinweis = False
+            if hinweis is not None:
+                session.execute(
+                    update(TeamMitgliedschaftZeile)
+                    .where(
+                        TeamMitgliedschaftZeile.team_name == neu,
+                        TeamMitgliedschaftZeile.saison == saison,
+                    )
+                    .values(umbenennung_hinweis=hinweis)
+                )
+            session.add(
+                TeamUmbenennungZeile(
+                    id=uuid.uuid4(),
+                    umbenannt_am=zeitpunkt,
+                    saison=saison,
+                    neuer_name=neu,
+                    art_vorher=art_vorher,
+                    art_nachher=art,
+                    mitglieder=mitglieder,
+                )
+            )
+            try:
+                session.flush()
+            except IntegrityError:
+                # Ein Rennen: Genau jetzt entstand ein Team mit dem neuen Namen
+                raise TeamNameVergeben(neu)
+            return Umbenennung(art_vorher=art_vorher, mitglieder=mitglieder)
+
+    @staticmethod
+    def _name_vergeben(session, name: str, saison: str) -> bool:
+        if session.execute(
+            select(EinladungZeile.id)
+            .where(
+                EinladungZeile.team_name == name, EinladungZeile.team_saison == saison
+            )
+            .limit(1)
+        ).first():
+            return True
+        return any(
+            session.execute(
+                select(tabelle.team_name)
+                .where(tabelle.team_name == name, tabelle.saison == saison)
+                .limit(1)
+            ).first()
+            for tabelle in TEAM_TABELLEN
+        )
 
     def konten_loeschen(self, kennungen: Sequence[str]) -> int:
         """
