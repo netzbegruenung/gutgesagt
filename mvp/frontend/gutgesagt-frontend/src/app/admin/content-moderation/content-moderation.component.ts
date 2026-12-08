@@ -1,4 +1,5 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { SATZ_MELDE_TYP } from '../../shared/satz-feed-texte';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -17,7 +18,7 @@ import { ModerationService, ContentReport, GemeldeterBeitrag } from '../../servi
 import { ContentStatus } from '../../services/dtos/content-status-enum';
 import { typLabel } from '../../shared/content-type-registry';
 import { meldegrundLabel } from '../../shared/meldegruende';
-import { sperrgrundLabel } from '../../shared/sperrgruende';
+import { sperrgrundLabel, SperrgrundWert } from '../../shared/sperrgruende';
 import { meldungsstatusLabel } from '../../shared/meldungsstatus';
 import { SperrenDialogComponent, SperrenDialogDaten, SperrenDialogErgebnis } from './sperren-dialog.component';
 import { AbweisenDialogComponent, AbweisenDialogDaten } from './abweisen-dialog.component';
@@ -30,6 +31,9 @@ import { MeldungenEinerPersonComponent } from './meldungen-einer-person.componen
 import { AUSSAGE_NICHT_ENTFERNT, entfernenFrage } from '../../shared/aussagekarte/aussage-entfernen';
 import { LoeschauftraegeComponent } from './loeschauftraege.component';
 import { SuchanfragenFreigebenComponent } from './suchanfragen-freigeben.component';
+import { FeedSaetzeComponent } from './feed-saetze.component';
+import { AusDemFeedDialogComponent } from './aus-dem-feed-dialog.component';
+import { FunktionenService } from '../../services/funktionen.service';
 import { MELDUNGEN_GRENZE, ZuTunService } from '../../services/zu-tun.service';
 import { EMPTY, Observable, Subject, merge } from 'rxjs';
 import { catchError, filter, tap } from 'rxjs/operators';
@@ -39,10 +43,11 @@ import { RouterLink } from '@angular/router';
 // 'person': Meldungen einer Person nach Name oder E-Mail-Adresse (#494).
 // 'loeschauftraege': Löschaufträge nach dem Widerruf der Art.-9-Einwilligung (DSFA R9b).
 // 'suchanfragen': Suchanfragen freigeben (Vormoderation, 13.11.2026); lädt selbst.
-type Ansicht = 'pending' | 'reviewed' | 'dismissed' | 'all' | 'gesperrt' | 'person' | 'loeschauftraege' | 'suchanfragen';
+// 'feed': Sätze, die für die Startseite freigegeben sind (Satz-Feed); lädt selbst.
+type Ansicht = 'pending' | 'reviewed' | 'dismissed' | 'all' | 'gesperrt' | 'person' | 'loeschauftraege' | 'suchanfragen' | 'feed';
 /** Die Ansichten, die eine Meldungsliste zeigen. */
 type Meldungsansicht = 'pending' | 'reviewed' | 'dismissed' | 'all';
-const ANSICHTEN: readonly Ansicht[] = ['pending', 'reviewed', 'dismissed', 'all', 'gesperrt', 'person', 'loeschauftraege', 'suchanfragen'];
+const ANSICHTEN: readonly Ansicht[] = ['pending', 'reviewed', 'dismissed', 'all', 'gesperrt', 'person', 'loeschauftraege', 'suchanfragen', 'feed'];
 
 /** Snackbar, wenn eine Aktion eine inzwischen erledigte Meldung träfe. */
 export const MELDUNG_ERLEDIGT = 'Die Meldung ist inzwischen erledigt.';
@@ -80,7 +85,8 @@ export const ENTSPERREN_FRAGE: BestaetigungsDialogDaten = {
     MeldungenEinerPersonComponent,
     LoeschauftraegeComponent,
     RouterLink,
-    SuchanfragenFreigebenComponent
+    SuchanfragenFreigebenComponent,
+    FeedSaetzeComponent
   ],
   templateUrl: './content-moderation.component.html',
   styleUrls: ['./content-moderation.component.css'],
@@ -129,6 +135,8 @@ export class ContentModerationComponent implements OnInit {
   expandedReports = new Set<string>();
   private readonly destroyRef = inject(DestroyRef);
   private readonly zuTun = inject(ZuTunService);
+  /** Satz-Feed: Umschalter „Startseite“ nur bei Schalter an. */
+  readonly satzFeedAn = inject(FunktionenService).an('satz_feed');
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly router = inject(Router, { optional: true });
 
@@ -191,12 +199,13 @@ export class ContentModerationComponent implements OnInit {
   readonly nachId = (_index: number, meldung: ContentReport) => meldung.id;
   readonly nachBeitragsId = (_index: number, beitrag: GemeldeterBeitrag): string => beitrag['id'];
 
-  /** Ansichten, die selbst laden: die Suche nach Person, die Löschaufträge und die Suchanfragen. */
+  /** Ansichten, die selbst laden: die Suche nach Person, die Löschaufträge, die Suchanfragen und die Sätze der Startseite. */
   get laedtSelbst(): boolean {
     return (
       this.selectedStatus === 'person' ||
       this.selectedStatus === 'loeschauftraege' ||
-      this.selectedStatus === 'suchanfragen'
+      this.selectedStatus === 'suchanfragen' ||
+      this.selectedStatus === 'feed'
     );
   }
 
@@ -696,6 +705,34 @@ export class ContentModerationComponent implements OnInit {
     });
   }
 
+  /** Ein gemeldeter Satz aus dem Satz-Feed der Startseite (content_type "feed_satz"). */
+  istFeedSatz(report: ContentReport): boolean {
+    return report.content_type === SATZ_MELDE_TYP;
+  }
+
+  /** Satz-Feed: den Satz dauerhaft von der Startseite nehmen; im Fangkorb bleibt er. */
+  satzAusDemFeed(report: ContentReport) {
+    if (this.erledigtMelden(report)) return;
+    // Der Grund geht an die Autorin (Art. 17 DSA); ohne Grund passiert nichts.
+    this.dialog
+      .open<AusDemFeedDialogComponent, unknown, SperrgrundWert>(AusDemFeedDialogComponent, {
+        data: { satz: report.satz ?? '' },
+        autoFocus: 'dialog',
+      })
+      .afterClosed()
+      .subscribe((grund) => {
+        if (!grund) return;
+        this.generation++;
+        this.moderationService.satzAusDemFeed(report.content_id, grund).subscribe({
+          next: () => {
+            this.snackBar.open('Satz von der Startseite genommen', 'OK', { duration: 3000 });
+            this.nachAktion();
+          },
+          error: () => this.snackBar.open('Fehler beim Herausnehmen des Satzes', 'OK', { duration: 5000 }),
+        });
+      });
+  }
+
   /** Eine gemeldete Aussage (content_type "statement"): Sie laesst sich endgueltig entfernen. */
   istAussage(report: ContentReport): boolean {
     return report.content_type === 'statement';
@@ -792,7 +829,7 @@ export class ContentModerationComponent implements OnInit {
   }
 
   getContentTypeLabel(type: string): string {
-    return typLabel(type);
+    return type === SATZ_MELDE_TYP ? 'Satz auf der Startseite' : typLabel(type);
   }
 
   /** Datum als Tag (mit Komma) und Uhrzeit, damit die Tabelle nur zwischen beiden umbricht. */

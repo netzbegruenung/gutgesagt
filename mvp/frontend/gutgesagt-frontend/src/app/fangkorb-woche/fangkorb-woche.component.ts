@@ -6,6 +6,7 @@ import { distinctUntilChanged, map } from 'rxjs/operators';
 import { AuthService } from '../auth/auth.service';
 import { ContentRefreshService } from '../services/content-refresh.service';
 import { ContentService, FangkorbWoche, GrobeZahl } from '../services/content.service';
+import { SatzFeedComponent } from '../satz-feed/satz-feed.component';
 import { ROUTES } from '../shared/constants/app.constants';
 import { KETTEN_ICONS } from '../shared/fangkorb-texte';
 import { AUS_NACHLADEN_MS, nachladeStrom } from '../shared/selbst-nachladen';
@@ -56,7 +57,7 @@ export function fangkorbSatz(woche: FangkorbWoche): string | null {
   selector: 'app-fangkorb-woche',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, SatzFeedComponent],
   template: `
     @if (sichtbar(); as w) {
       <section class="fangkorb-woche" aria-labelledby="fangkorb-woche-titel" data-testid="fangkorb-woche">
@@ -84,6 +85,8 @@ export function fangkorbSatz(woche: FangkorbWoche): string | null {
             }
           </ul>
         }
+        <!-- Satz-Feed (Schalter satz_feed): aus, steht hier nichts -->
+        <app-satz-feed></app-satz-feed>
         @if (anonym()) {
           <p class="fangkorb-woche-konto" data-testid="fangkorb-woche-konto">Mit Konto machst du Beiträge daraus.</p>
         } @else {

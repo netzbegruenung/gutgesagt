@@ -665,6 +665,8 @@ GESPERRT = {
     ("PUT", "/api/v1/content/{beitrag_id}"),
     ("POST", "/api/v1/rawinput/addRawInput"),
     ("PUT", "/api/v1/rawinput/{einwurf_id}/draft"),
+    # Satz-Feed: den eigenen Satz fuer die Startseite freigeben (Herunternehmen geht immer)
+    ("PUT", "/api/v1/rawinput/{einwurf_id}/draft/startseite"),
     ("PUT", "/api/v1/voting/content/{content_id}/like"),
     ("PUT", "/api/v1/voting/content/{content_id}/dislike"),
     # "Ja, gepostet" (#643): oeffentlich gekontert zu haben verraet die politische
@@ -742,6 +744,8 @@ OFFEN = {
     ("POST", "/api/v1/moderation/report"),
     ("POST", "/api/v1/moderation/melder/meldungen"),
     ("POST", "/api/v1/moderation/melder/angaben-loeschen"),
+    # Satz-Feed: ein Admin nimmt einen gemeldeten Satz von der Startseite
+    ("PUT", "/api/v1/moderation/feed-satz/{satz_id}/aus-dem-feed"),
     # Loeschauftrag ausfuehren (Admin, nach dem Widerruf einer anderen Person)
     ("POST", "/api/v1/moderation/loeschauftraege/{auftrag_id}/ausfuehren"),
     # Schalter setzen (Admin, #708): keine Daten von Nutzenden

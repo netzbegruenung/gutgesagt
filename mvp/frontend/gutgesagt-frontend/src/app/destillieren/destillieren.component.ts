@@ -1,11 +1,13 @@
-import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatRadioModule } from '@angular/material/radio';
 import { firstValueFrom, Observable, of, Subject, throwError } from 'rxjs';
-import { debounceTime, map, takeUntil, tap } from 'rxjs/operators';
+import { debounceTime, map, switchMap, takeUntil, tap } from 'rxjs/operators';
 
 import { SHARED_IMPORTS } from '../shared/shared-imports';
+import { LEGAL_ENTITY } from '../shared/legal-entity';
+import { sperrgrundLabel } from '../shared/sperrgruende';
 import {
   Einwurf,
   Satz,
@@ -51,6 +53,20 @@ import { einwilligungFehlt } from '../services/art9-einwilligung.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { satzVorschlagAusHinweis } from '../shared/vorschlag/vorschlag';
 import { VorschlagHinweisComponent } from '../shared/vorschlag/vorschlag-hinweis.component';
+import { FunktionenService } from '../services/funktionen.service';
+import {
+  STARTSEITE_ERKLAERUNG,
+  STARTSEITE_AUS_DEM_HINWEIS,
+  STARTSEITE_FEHLER,
+  STARTSEITE_FREIGEGEBEN,
+  STARTSEITE_GEMELDET,
+  STARTSEITE_GESPERRT_ENDE,
+  STARTSEITE_GESPERRT_NACH,
+  STARTSEITE_GESPERRT_VOR,
+  uebernimmtHinweis,
+  STARTSEITE_KNOPF,
+  STARTSEITE_ZURUECK_KNOPF,
+} from '../shared/satz-feed-texte';
 
 /** Wie lange nach dem letzten Tastendruck der Satz gespeichert wird. */
 export const AUTOSAVE_VERZOEGERUNG_MS = 1000;
@@ -111,6 +127,31 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   readonly satzLimit = SATZ_LIMIT;
   readonly typen = TYPEN;
   readonly consentHinweis = CONSENT_HINWEIS_SATZ;
+  /** Satz-Feed (Schalter satz_feed): Freigabe des eigenen Satzes für die Startseite. */
+  readonly satzFeedAn = inject(FunktionenService).an('satz_feed');
+  readonly startseiteErklaerung = STARTSEITE_ERKLAERUNG.text;
+  readonly startseiteKnopf = STARTSEITE_KNOPF;
+  readonly startseiteZurueckKnopf = STARTSEITE_ZURUECK_KNOPF;
+  readonly startseiteAusDemHinweis = STARTSEITE_AUS_DEM_HINWEIS;
+  readonly startseiteGesperrtVor = STARTSEITE_GESPERRT_VOR;
+  readonly startseiteGesperrtNach = STARTSEITE_GESPERRT_NACH;
+  readonly startseiteGesperrtEnde = STARTSEITE_GESPERRT_ENDE;
+  readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;
+  /** Sperrgrund, wenn die Moderation den eigenen Satz von der Startseite genommen hat (Art. 17 DSA). */
+  startseiteGesperrt: string | null = null;
+  /** Eine Meldung zum eigenen Satz ist offen. */
+  startseiteGemeldet = false;
+  /**
+   * Der Satz, so wie er für die Startseite freigegeben ist; null ohne Freigabe. Der Server
+   * nimmt die Freigabe beim Speichern eines geänderten Satzes zurück, deshalb gilt sie hier
+   * nur, solange der gespeicherte Satz derselbe ist (startseiteFreigegeben).
+   */
+  private startseiteSatz: string | null = null;
+  /** Freigeben oder Herunternehmen läuft. */
+  startseiteArbeitet = false;
+  /** Warum die Freigabe nicht geklappt hat (Text des Servers, z. B. Satz geändert). */
+  startseiteFehler = '';
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   satz = new FormControl('', {
     nonNullable: true,
@@ -472,8 +513,119 @@ export class DestillierenComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  /** Ob der eigene, gespeicherte Satz für die Startseite freigegeben ist. */
+  get startseiteFreigegeben(): boolean {
+    return this.startseiteSatz !== null && this.startseiteSatz === this.zuletztGespeichert;
+  }
+
+  /** Was über „Von der Startseite nehmen“ steht: bei offener Meldung „Gemeldet, wird geprüft.“ */
+  get startseiteFreigegebenText(): string {
+    return this.startseiteGemeldet ? STARTSEITE_GEMELDET : STARTSEITE_FREIGEGEBEN;
+  }
+
+  /** Beschriftung des Sperrgrunds für die Autorin. */
+  get startseiteGesperrtGrund(): string {
+    return this.startseiteGesperrt ? sperrgrundLabel(this.startseiteGesperrt) : '';
+  }
+
+  /**
+   * Übernimmt der Satz den Hinweis des Einwurfs (auch den gespeicherten, unveränderten
+   * Vorschlag), gibt es keinen Knopf: Die Einwilligung der Autorin deckt den Hinweis nicht
+   * (Jura 08.12.2026, MUSS). Der Server prüft dasselbe.
+   */
+  get satzAusDemHinweis(): boolean {
+    return uebernimmtHinweis(this.satz.value, this.einwurf?.content);
+  }
+
+  /**
+   * Ob die Freigabe-Stelle unter dem eigenen Satz steht: Schalter an, eigener Satz im Feld
+   * (kein Vorschlag), mit Einwilligung. Fremde Sätze bekommen keinen Knopf.
+   */
+  get startseiteMoeglich(): boolean {
+    return (
+      this.satzFeedAn() &&
+      !!this.satz.value.trim() &&
+      !this.zeigtVorschlag &&
+      this.einwilligungZustand.wert !== 'fehlt'
+    );
+  }
+
+  /**
+   * „Ja, ohne Namen auf die Startseite“: erst speichern, dann genau diesen Text freigeben.
+   * Hat sich der gespeicherte Satz inzwischen geändert (zweiter Tab) oder hat die Moderation
+   * ihn gesperrt, antwortet der Server mit 409 und einem Satz dazu.
+   */
+  startseiteFreigeben(): void {
+    const einwurf = this.einwurf;
+    if (!einwurf || this.startseiteArbeitet) {
+      return;
+    }
+    this.startseiteArbeitet = true;
+    this.startseiteFehler = '';
+    this.speichernWennGeaendert()
+      .pipe(
+        switchMap(() => {
+          const satz = this.zuletztGespeichert;
+          return this.einwurfService.startseiteFreigeben(einwurf.id, satz).pipe(map(() => satz));
+        }),
+      )
+      .subscribe({
+        next: (satz) => {
+          this.startseiteSatz = satz;
+          this.startseiteArbeitet = false;
+          this.fokusAuf('startseite-zuruecknehmen');
+        },
+        error: (error) => {
+          this.logger.warn('Satz nicht freigegeben', error);
+          const grund = error?.status === 409 ? error?.error?.detail : null;
+          if (grund && typeof grund === 'object' && typeof grund.gesperrt === 'string') {
+            // Inzwischen von der Moderation genommen: Grund und Rechtsbehelfe statt Knopf.
+            // Die Statusregion entsteht dabei neu, daher Fokus darauf, damit sie angesagt wird.
+            this.startseiteGesperrt = grund.gesperrt;
+            this.fokusAuf('startseite-gesperrt');
+          } else {
+            this.startseiteFehler = typeof grund === 'string' && grund ? grund : STARTSEITE_FEHLER;
+          }
+          this.startseiteArbeitet = false;
+        },
+      });
+  }
+
+  /** „Von der Startseite nehmen“. */
+  startseiteZuruecknehmen(): void {
+    const einwurf = this.einwurf;
+    if (!einwurf || this.startseiteArbeitet) {
+      return;
+    }
+    this.startseiteArbeitet = true;
+    this.startseiteFehler = '';
+    this.einwurfService.startseiteZuruecknehmen(einwurf.id).subscribe({
+      next: () => {
+        this.startseiteSatz = null;
+        this.startseiteArbeitet = false;
+        this.fokusAuf('startseite-freigeben');
+      },
+      error: (error) => {
+        this.logger.warn('Satz nicht heruntergenommen', error);
+        this.startseiteFehler = STARTSEITE_FEHLER;
+        this.startseiteArbeitet = false;
+      },
+    });
+  }
+
+  /** Nach dem Umschalten steht der andere Knopf an derselben Stelle: Fokus dorthin (WCAG 2.4.3). */
+  private fokusAuf(testid: string): void {
+    setTimeout(() =>
+      this.host.nativeElement.querySelector<HTMLElement>(`[data-testid="${testid}"]`)?.focus(),
+    );
+  }
+
   private laden(id: string | null): void {
     this.einwurf = null;
+    this.startseiteSatz = null;
+    this.startseiteFehler = '';
+    this.startseiteGesperrt = null;
+    this.startseiteGemeldet = false;
     this.schritt = 'satz';
     this.gewaehlterSatz = null;
     this.typ = 'commentary';
@@ -500,6 +652,9 @@ export class DestillierenComponent implements OnInit, OnDestroy {
       next: (einwurf) => {
         this.einwurf = einwurf;
         this.zuletztGespeichert = einwurf.own_draft ?? '';
+        this.startseiteSatz = einwurf.own_startseite ? this.zuletztGespeichert : null;
+        this.startseiteGesperrt = einwurf.own_startseite_gesperrt ?? null;
+        this.startseiteGemeldet = !!einwurf.own_startseite_gemeldet;
         // Ohne eigenen Satz steht der Hinweis als Vorschlag im Feld (Vorbelegen).
         const vorschlag = this.zuletztGespeichert.trim() ? '' : satzVorschlagAusHinweis(einwurf.content, SATZ_LIMIT);
         this.satzVorschlag = vorschlag || null;

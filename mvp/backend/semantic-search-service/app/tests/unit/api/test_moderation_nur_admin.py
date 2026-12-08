@@ -27,6 +27,8 @@ ENDPUNKTE = [
     ("put", "/reports/00000000-0000-4000-8000-000000000002/dismiss"),
     ("post", "/melder/meldungen"),
     ("post", "/melder/angaben-loeschen"),
+    ("put", "/feed-satz/00000000-0000-4000-8000-000000000003/aus-dem-feed"),
+    ("get", "/feed-saetze"),
 ]
 
 

@@ -101,6 +101,8 @@ export interface ContentReport {
   // Der gemeldete Beitrag, wie die Moderation ihn liest -- auch gesperrt.
   // null, wenn er nicht mehr existiert.
   content?: GemeldeterBeitrag | null;
+  /** Satz-Feed (content_type feed_satz): der gemeldete Satz; null, wenn es ihn nicht mehr gibt. */
+  satz?: string | null;
 }
 
 export interface GemeldeterBeitrag {
@@ -186,6 +188,15 @@ export interface LoeschauftragAusgefuehrt {
   beitraege: number;
   einwuerfe: number;
   saetze: number;
+}
+
+/** Satz-Feed: ein freigegebener Satz für die Moderation, ohne Kennung der Autorin. */
+export interface FreigegebenerFeedSatz {
+  satz_id: string;
+  satz: string;
+  freigegeben_am: string;
+  /** Ab wann er auf der Startseite steht (Freigabe plus Wartezeit). */
+  erscheint_am: string;
 }
 
 @Injectable({
@@ -329,6 +340,16 @@ export class ModerationService {
    * Eine offene Meldung zu einem schon gesperrten Beitrag schließen: Sie steht danach auf
    * bearbeitet, die meldende Person bekommt die Mail „gesperrt“; keine neue Sperre.
    */
+  /** Satz-Feed: freigegebene Sätze, die warten oder auf der Startseite stehen (ohne Namen). */
+  feedSaetze(): Observable<FreigegebenerFeedSatz[]> {
+    return this.http.get<FreigegebenerFeedSatz[]>(`${this.baseUrl}/feed-saetze`);
+  }
+
+  /** Satz-Feed: einen Satz dauerhaft von der Startseite nehmen, mit oder ohne Meldung; der Grund geht an die Autorin. */
+  satzAusDemFeed(satzId: string, grund: SperrgrundWert): Observable<unknown> {
+    return this.http.put(`${this.baseUrl}/feed-satz/${encodeURIComponent(satzId)}/aus-dem-feed`, { grund });
+  }
+
   meldungSchliessen(reportId: string): Observable<unknown> {
     return this.http.put(`${this.baseUrl}/reports/${encodeURIComponent(reportId)}/schliessen`, {});
   }
