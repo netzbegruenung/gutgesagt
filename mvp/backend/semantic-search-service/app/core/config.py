@@ -305,6 +305,9 @@ class Settings(BaseSettings):
     # Angemeldete ordnen drei Aussagen ohne Thema Themen zu; gespeichert wird nur die
     # Zuordnung, nicht, wer sie gewaehlt hat. Ohne Punkte (Entscheidung Maintainer 01.12.).
     sortierrunde_aktiv: bool = False
+    # Satz-Feed (domain/satz_feed.py): Saetze, die ihre Autorin freigegeben hat, ohne
+    # Namen auf der Startseite. Aus, bis Jura den Diff geprueft hat.
+    satz_feed_aktiv: bool = False
     # Gegenlesen: Regeln zum Ton (#897, services/gegenlesen/gegenlesen_service.py
     # TON_ARTEN): "Fragen statt Argument" und "Urteil ueber das Gegenueber". Aendert
     # die Guete auf Karten; nichts wird gespeichert.
