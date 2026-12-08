@@ -82,9 +82,8 @@
   height: 44px;
   padding: 0 24px;
   font-weight: 600;
-  /* Den Fokus zeigt der Ring; Materials Fokus-Schleier hellte den Knopf im Dunkeln auf
-     (Weiss auf dem Schleier nur 3,5:1) */
-  --mat-button-protected-focus-state-layer-opacity: 0;
+  /* Fokusring statt Fokus-Schleier, im Dunkeln nicht heller: fuer alle vollen Markenknoepfe in
+     custom-theme.scss */
 }
 
 /* Wie .knopf-icon auf den Karten */
@@ -93,12 +92,6 @@
   height: 18px;
   margin-right: 6px;
   font-size: 18px;
-}
-
-/* Fokus deutlich auf dem gruenen Grund: Ring mit Abstand in der Akzentfarbe */
-.einwerfen-knopf:focus-visible {
-  outline: 2px solid var(--akzent-tanne);
-  outline-offset: 2px;
 }
 
 .dreiklang {

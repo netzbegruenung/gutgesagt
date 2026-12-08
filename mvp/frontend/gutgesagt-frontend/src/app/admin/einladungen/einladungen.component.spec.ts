@@ -688,6 +688,41 @@ describe('EinladungenComponent', () => {
       expect(selbsttest.getBoundingClientRect().height).toBeLessThan(zeile * 1.5);
     });
 
+    it('bricht den Teamnamen mit Saison in der Tabelle nur zwischen Wörtern um („Erste Entdecke / r“)', () => {
+      // Breite wie die Admin-Seite am Desktop neben der Navigation: Vorher rechnete die Tabelle die
+      // Saison mit ihrer Wortbreite, die Spalte wurde zu schmal und der Name brach im Wort.
+      (fixture.nativeElement as HTMLElement).style.display = 'block';
+      (fixture.nativeElement as HTMLElement).style.width = '956px';
+      mitTeams([
+        { ...TEAMLINK, team: { ...TEAMLINK.team!, name: 'Erste Entdecker', saison: 'Winter 26/27' } },
+        {
+          ...TEAMLINK,
+          id: 't2',
+          notiz: 'Kreisverband Musterland, Infostand',
+          team: { ...TEAMLINK.team!, name: 'Radwegretter Musterland', saison: 'Winter 26/27' },
+        },
+      ]);
+
+      const namen = Array.from(el().querySelectorAll('[data-testid="team"] app-team-pille .name')) as HTMLElement[];
+      expect(namen.length).toBe(2);
+      for (const name of namen) {
+        const text = name.firstChild as Text;
+        let anfang = 0;
+        for (const wort of text.data.split(' ')) {
+          // Jedes Wort steht in einer Zeile: genau ein Rechteck für seinen Bereich
+          const bereich = document.createRange();
+          bereich.setStart(text, anfang);
+          bereich.setEnd(text, anfang + wort.length);
+          expect(bereich.getClientRects().length).withContext(wort).toBe(1);
+          anfang += wort.length + 1;
+        }
+      }
+      // Die Saison bleibt am Stück
+      for (const saison of Array.from(el().querySelectorAll('[data-testid="team"] app-team-pille .saison')) as HTMLElement[]) {
+        expect(getComputedStyle(saison).whiteSpace).toBe('nowrap');
+      }
+    });
+
     it('zeigt den Kopier-Knopf neben dem gekürzten Link, mit Namen und mindestens 24 px', () => {
       mitTeams([TEAMLINK]);
 

@@ -538,8 +538,8 @@ describe('AppComponent - Desktop-Kopf', () => {
       return [Object.keys(localStorage), Object.keys(sessionStorage)];
     }
 
-    // Ein Rueckkehrziel aus einem anderen Spec (zufaellige Reihenfolge) loest der Start mit
-    // Konto ein und loescht es; das hat mit dem Profilbild nichts zu tun (CI-Lauf 2296).
+    // Ein Rueckkehrziel aus einer anderen Spec (Reihenfolge zufaellig) wuerde der Start als
+    // Angemeldete einloesen und loeschen; "vorher" wuerde dann nicht mehr passen (CI-Lauf 2300).
     beforeEach(() => sessionStorage.removeItem(RUECKKEHRZIEL_SCHLUESSEL));
     afterEach(() => ALTE_PROFILBILD_SCHLUESSEL.forEach((s: string) => sessionStorage.removeItem(s)));
 

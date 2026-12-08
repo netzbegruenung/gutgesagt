@@ -504,7 +504,21 @@ html[data-theme='dark'] {
 }
 
 // Material button customizations
+// Volle Markenknoepfe (Weiss auf Markenfarbe): Den Fokus zeigt ein Ring mit Abstand, nicht
+// Materials Fokus-Schleier. Im Dunkeln legte der Schleier Weiss ueber die Fuellung und hellte den
+// Knopf auf (Weiss darauf nur 3,4:1, etwa "Destillieren"); zuerst behoben fuer "Einwerfen" (#887).
+// Der Ring steht hier, weil Materials outline: none das allgemeine *:focus-visible schlaegt.
 .mat-mdc-raised-button {
+  &.gutgesagt-primary,
+  &.gutgesagt-primary-dark {
+    --mat-button-protected-focus-state-layer-opacity: 0;
+
+    &:focus-visible {
+      outline: 2px solid var(--akzent-tanne);
+      outline-offset: 2px;
+    }
+  }
+
   &.gutgesagt-primary {
     background-color: var(--primaer) !important;
     color: white !important;
@@ -523,6 +537,15 @@ html[data-theme='dark'] {
   &.gutgesagt-surface {
     background-color: var(--flaeche) !important;
     color: var(--akzent-schrift) !important;
+  }
+}
+
+// Im Dunkeln Hover und Druck als Abdunkeln statt Aufhellen: Knoepfe behalten die Markenfarbe,
+// heller werden duerfen nur Links (Weiss auf --primaer bleibt ueber 4,5:1).
+html[data-theme='dark'] .mat-mdc-raised-button {
+  &.gutgesagt-primary,
+  &.gutgesagt-primary-dark {
+    --mat-button-protected-state-layer-color: #000;
   }
 }
 
