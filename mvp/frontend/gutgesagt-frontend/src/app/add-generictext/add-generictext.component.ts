@@ -334,10 +334,10 @@ export class AddGenerictextComponent implements OnChanges {
     return this.vorlage ? vorlageHinweis(this.vorlage) : null;
   }
 
-  // "Als Vorlage nehmen": der Text des Originals, alles aenderbar. Die Herkunft
-  // nicht - fuer die eigene Fassung gibt die Person ihre an.
+  // "Als Vorlage nehmen": der Text des Originals samt Herkunft (Persona-Test P41: die
+  // Variante beruht auf denselben Belegen), alles aenderbar.
   vorlageAnwenden(vorlage: Vorlage): void {
-    this.generictextForm.patchValue({ title: vorlage.titel, text: vorlage.text });
+    this.generictextForm.patchValue({ title: vorlage.titel, text: vorlage.text, references: vorlage.herkunft ?? [] });
   }
 
   // Titel = Satz aus dem Destillier-Ablauf, Herkunft = Link des Einwurfs. Beides

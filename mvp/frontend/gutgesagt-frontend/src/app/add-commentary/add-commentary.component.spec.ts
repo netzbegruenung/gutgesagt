@@ -1835,6 +1835,13 @@ describe('AddCommentaryComponent', () => {
       );
     });
 
+    it('übernimmt die Herkunft des Originals und zeigt sie unter "Mehr Angaben" (Persona-Test P41)', () => {
+      alsVorlage({ zweck: 'kommentarspalte', stil: null, herkunft: [{ reference_string: 'https://example.org/studie' }] });
+
+      expect(component.commentaryForm.value.references).toEqual([{ reference_string: 'https://example.org/studie' }]);
+      expect(component.zeigtMehrAngaben).toBeTrue();
+    });
+
     it('klappt "Mehr Angaben" auch fuer einen Stil oder Zweck allein auf', () => {
       alsVorlage({ stil: 'humorvoll' });
       expect(component.zeigtMehrAngaben).withContext('Stil').toBeTrue();
