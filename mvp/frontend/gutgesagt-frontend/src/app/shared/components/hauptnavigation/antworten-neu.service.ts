@@ -4,7 +4,7 @@ import { BehaviorSubject, Observable, combineLatest, of } from 'rxjs';
 import { distinctUntilChanged, filter, map, shareReplay, switchMap } from 'rxjs/operators';
 
 import { AuthService } from '../../../auth/auth.service';
-import { UsageTrackingService } from '../../../services/usage-tracking.service';
+import { BesuchResponse, UsageTrackingService } from '../../../services/usage-tracking.service';
 import { ROUTES } from '../../constants/app.constants';
 
 /**
@@ -13,6 +13,10 @@ import { ROUTES } from '../../constants/app.constants';
  * wie die Kachel auf der Startseite. Ein Punkt statt einer Zahl, damit er neben der Zahl am
  * Fangkorb nicht wie ein zweiter Zähler wirkt. Ohne Schalter `antworten_hinweis` ist die
  * Zahl null und es gibt keinen Punkt. Kein eigener Abruf.
+ *
+ * Auch Wirkungs-Echo und Danke (ux-offen RK 3) setzen den Punkt: Ihre Kacheln auf der
+ * Startseite führen ebenfalls nach „Meine Beiträge“. Ohne Schalter `wirkungs_echo` sind
+ * beide Zahlen null.
  *
  * Wer „Meine Beiträge“ öffnet, hat den Hinweis gesehen: Dann verschwindet der Punkt für
  * diesen App-Start, wie die Zahl am Fangkorb (FangkorbNeuService).
@@ -23,17 +27,20 @@ export class AntwortenNeuService {
   private readonly router = inject(Router);
   private readonly gesehen$ = new BehaviorSubject(false);
 
-  /** true, wenn es neue Antworten gibt und „Meine Beiträge“ seitdem nicht offen war. */
-  readonly neu$: Observable<boolean> = inject(AuthService).userInfo$.pipe(
+  /**
+   * Der Zusatz zum zugänglichen Namen von „Meine“, wenn es Neues gibt und „Meine Beiträge“
+   * seitdem nicht offen war; sonst null (kein Punkt).
+   */
+  readonly zusatz$: Observable<string | null> = inject(AuthService).userInfo$.pipe(
     map((info) => (info?.isAuthenticated && info.userId ? info.userId : null)),
     distinctUntilChanged(),
     switchMap((kennung) => {
       if (!kennung) {
-        return of(false);
+        return of(null);
       }
       this.gesehen$.next(false);
       return combineLatest([this.usage.besuchStand$, this.gesehen$]).pipe(
-        map(([stand, gesehen]) => (stand?.antworten_auf_eigene_aussagen ?? 0) > 0 && !gesehen),
+        map(([stand, gesehen]) => (gesehen ? null : meineZusatz(stand))),
       );
     }),
     distinctUntilChanged(),
@@ -51,5 +58,23 @@ export class AntwortenNeuService {
   }
 }
 
-/** Der Zusatz zum zugänglichen Namen des Ziels „Meine“; das Template hängt ihn nur bei Neuem an. */
+/** Der Zusatz zum zugänglichen Namen des Ziels „Meine“ bei neuen Antworten. */
 export const ANTWORTEN_ZUSATZ = ', neue Antworten auf deine Aussagen';
+
+/**
+ * Was es unter „Meine“ Neues gibt, als Zusatz zum zugänglichen Namen (der Punkt selbst ist
+ * aria-hidden); null ohne Neues.
+ */
+export function meineZusatz(stand: BesuchResponse | null): string | null {
+  const teile: string[] = [];
+  if ((stand?.antworten_auf_eigene_aussagen ?? 0) > 0) {
+    teile.push(ANTWORTEN_ZUSATZ.slice(2));
+  }
+  if ((stand?.neu_oeffentlich_gepostet ?? 0) > 0) {
+    teile.push('deine Beiträge wurden gepostet');
+  }
+  if ((stand?.neu_danke ?? 0) > 0) {
+    teile.push('Danke für deine Beiträge');
+  }
+  return teile.length ? `, ${teile.join(', ')}` : null;
+}
