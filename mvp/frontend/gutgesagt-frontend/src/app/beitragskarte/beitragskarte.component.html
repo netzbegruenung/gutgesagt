@@ -97,8 +97,8 @@
             <!-- Als Wort statt Symbol mit Tooltip: am Handy gibt es keinen Tooltip (#616) -->
             <!-- Am Handy untereinander, damit der Titel neben den Woertern Platz behaelt -->
             <span class="karte-pillen" *ngIf="istVoll && (istNeu || istBeliebt)">
-                <!-- „frisch“ (unter 24 h), nicht „neu“: „neu“ ist am Siegel ein Beitrag ohne Güte -->
-                <span class="badge badge-neu" *ngIf="istNeu">frisch</span>
+                <!-- Das Alter statt „neu“: „neu“ ist am Siegel ein Beitrag ohne Güte, „frisch“ heißt 7 Tage (GLOSSARY) -->
+                <span class="badge badge-neu" *ngIf="istNeu">{{ neuMarke }}</span>
                 <!-- Wort plus neutrales Motiv statt Feuer-Emoji (bei verdigado "brauche Hilfe"); nicht "beliebt" (GLOSSARY: Avoid) -->
                 <span class="badge badge-beliebt" *ngIf="istBeliebt"
                       [matTooltip]="beliebtTooltip" matTooltipPosition="left"><mat-icon aria-hidden="true">trending_up</mat-icon>viel genutzt</span>

@@ -736,8 +736,13 @@ describe('BeitragskarteComponent', () => {
       zeigen(ausSuchergebnis(paket('commentary_result', { created: vor12Stunden })));
 
       expect(component.istNeu).toBeTrue();
-      // „frisch“, nicht „neu“: „neu“ heißt am Siegel „noch ohne Güte“ (ux-offen R26 #20)
-      expect(element('.badge-neu').textContent!.trim()).toBe('frisch');
+      // Das Alter, nicht „neu“ (am Siegel: ohne Güte) und nicht „frisch“ (7 Tage) (ux-offen R26 #20)
+      expect(element('.badge-neu').textContent!.trim()).toBe('vor 12 Std.');
+    });
+
+    it('sagt unter einer Stunde „gerade eben“', () => {
+      zeigen(ausSuchergebnis(paket('commentary_result', { created: new Date(Date.now() - 5 * 60 * 1000).toISOString() })));
+      expect(element('.badge-neu').textContent!.trim()).toBe('gerade eben');
     });
 
     it('should not show new badge for content older than 24 hours', () => {

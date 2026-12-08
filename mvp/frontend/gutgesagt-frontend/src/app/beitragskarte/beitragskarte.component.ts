@@ -1009,6 +1009,15 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
     this.kennzahlen.emit({ id: this.daten.id, guete: this.guete, nutzung: this.nutzung });
   }
 
+  /**
+   * Die Marke an Beiträgen unter 24 Stunden: das Alter, kurz („vor 3 Std.“). Nicht „neu“,
+   * das heißt am Siegel „noch ohne Güte“, und nicht „frisch“, das heißt 7 Tage (ux-offen R26 #20).
+   */
+  get neuMarke(): string {
+    const stunden = Math.floor(this.stundenSeit(this.daten.erstellt));
+    return stunden < 1 ? 'gerade eben' : `vor ${stunden} Std.`;
+  }
+
   private stundenSeit(zeitpunkt: string): number {
     const millis = new Date(zeitpunkt).getTime();
     return Number.isNaN(millis) ? Infinity : (Date.now() - millis) / (1000 * 60 * 60);
