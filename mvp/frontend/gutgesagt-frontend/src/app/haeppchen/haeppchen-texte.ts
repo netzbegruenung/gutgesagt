@@ -119,3 +119,40 @@ export function grossBuchstabe(b: Buchstabe): string {
 export function nochEins(art: HaeppchenArt): string {
   return `Noch eins? ${ART_TEXTE[art].ueben}`;
 }
+
+// --- Punkte, Team, Meilenstein (Schalter haeppchen_punkte, #931, #936) ---
+
+export function punkteLaut(dazu: number, woche: number | null, meilenstein: string | null): string {
+  const teile = [`${dazu} Punkte dazu`];
+  if (woche !== null) {
+    teile.push(`diese Woche ${woche}`);
+  }
+  return teile.join(', ') + '.' + (meilenstein ? ` Neuer Meilenstein: ${meilenstein}.` : '');
+}
+
+export function teamZiel(ziel: number): string {
+  return `${ziel} Häppchen`;
+}
+
+/** Der Name steht schon in der Pille darüber */
+export const TEAM_ZAEHLT = 'Dein Häppchen zählt fürs Team.';
+
+export const TEAM_WAECHST = 'Euer Team wächst noch, ab 5 zeigen wir eure gemeinsame Wirkung.';
+export const TEAM_ERST_NACH_SONNTAG =
+  'Wie weit ihr diese Woche seid, zeigen wir erst nach Sonntag. Ihr seid ein Team, kein Gegner für andere Teams.';
+
+export function teamVorigeGeschafft(haeppchen: string | null | undefined): string {
+  return haeppchen ? `Letzte Woche Häppchen-Ziel geschafft: ${haeppchen} Häppchen.` : 'Letzte Woche Häppchen-Ziel geschafft.';
+}
+
+export function teamVorige(haeppchen: string): string {
+  return `Letzte Woche: ${haeppchen} Häppchen.`;
+}
+
+export function punkteWoche(n: number): string {
+  return `${n} diese Woche`;
+}
+
+export function meilensteinBalken(name: string, n: number, von: number): string {
+  return `Meilenstein ${name}: ${Math.min(n, von)} von ${von}`;
+}

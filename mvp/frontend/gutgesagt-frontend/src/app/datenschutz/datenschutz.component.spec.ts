@@ -2223,5 +2223,24 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
 
   it('aus: kein Absatz', () => {
     expect(seiteMit(false).querySelector('[data-testid="dse-haeppchen-geraet"]')).toBeNull();
+    TestBed.resetTestingModule();
+    expect(seiteMit(true).querySelector('[data-testid="dse-haeppchen-punkte"]')).toBeNull();
+  });
+
+  it('Punkte (Schalter haeppchen_punkte): Woche, Art, Punkte, 400 Tage, Tipp nicht, Rückschluss genannt', () => {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(name === 'haeppchen' || name === 'haeppchen_punkte') } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    const absatz = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-haeppchen-punkte"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(absatz).toContain('die Woche, die Art und die Punkte');
+    expect(absatz).toContain('Deinen Tipp speichern wir nicht; an den Punkten lässt sich aber ablesen, ob er passte.');
+    expect(absatz).toContain('400 Tagen');
+    expect(absatz).toContain('erst ab 5 Mitgliedern');
   });
 });

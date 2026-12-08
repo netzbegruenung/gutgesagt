@@ -1445,6 +1445,18 @@
         Wochen fallen beim nächsten Üben weg; den ganzen Eintrag löschen wir beim Abmelden. Gleich
         löschen kannst du ihn mit den Websitedaten dieser Seite.
       </p>
+      <!-- Haeppchen-Punkte (Schalter haeppchen_punkte, #931/#936, Entscheidung Maintainer 08.12.2026: unter der Spielgefuehl-Einwilligung) -->
+      <p *ngIf="haeppchenPunkte()" data-testid="dse-haeppchen-punkte">
+        Bist du angemeldet und hast das Spielgefühl ab „Nur für mich“ an, speichern wir zu
+        deiner Kennung für jedes zu Ende geübte Häppchen die Woche, die Art und die Punkte:
+        15, wenn dein erster Tipp die beste Antwort war, sonst 5, je Woche und Art höchstens
+        einmal. Deinen Tipp speichern wir nicht; an den Punkten lässt sich aber ablesen, ob er
+        passte. Die Punkte siehst nur du, in der Saison-Rangliste zählen sie mit, wenn du dort
+        mitspielst. Wir löschen die Zeilen nach <strong>400 Tagen</strong>, sofort, wenn du das
+        Spielgefühl ausschaltest, und mit deinem Konto. Bist du in einem Team, zählt ein
+        geübtes Häppchen in der Wochenzahl deines Teams mit: nur als Zahl, ohne Kennung, erst ab
+        5 Mitgliedern, gerundet und erst nach Ende der Woche.
+      </p>
       <p *ngIf="meilensteinMerker">
         Damit ein Hinweis zu deinen Meilensteinen nur einmal erscheint, merkt sich dein
         Browser, welche du schon gesehen hast. Der Vermerk enthält keine Angaben über dich,

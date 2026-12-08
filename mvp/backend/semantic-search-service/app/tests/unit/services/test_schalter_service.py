@@ -42,6 +42,7 @@ EINZEL_NAMEN = {
     "sortierrunde",
     "gegenlesen_ton",
     "haeppchen",
+    "haeppchen_punkte",
 }
 HEIKEL = {
     "teams_oeffentlich",
@@ -177,6 +178,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "team_live",
         "sortierrunde",
         "gegenlesen_ton",
+        # Kein Gate durch Jura, Einschalten entscheidet Sebastian (08.12.2026)
+        "haeppchen_punkte",
     }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == (
         HEIKEL | WARTET_AUF_KURZPRUEFUNG

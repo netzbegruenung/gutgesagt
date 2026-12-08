@@ -419,8 +419,23 @@ def zuruecknehmen(
     antwort: Optional[SpielgefuehlAntwort] = repository.lesen(user_id)
     if antwort is not None and _RANG[antwort.stufe] > _RANG[bis]:
         repository.antworten(user_id, bis, False, antwort.wortlaut)
+        if bis is Stufe.AUS:
+            _haeppchen_vergessen(user_id)
         return True
     return False
+
+
+def _haeppchen_vergessen(user_id: str) -> None:
+    """Spielgefuehl "Aus": geuebte Kontern-Haeppchen loeschen; Fehler nur im Log."""
+    try:
+        from services.haeppchen_punkte_service import vergessen
+
+        vergessen(user_id)
+    except Exception as e:
+        logger.error(
+            f"Haeppchen nach Spielgefuehl aus nicht geloescht: {type(e).__name__}",
+            exc_info=True,
+        )
 
 
 _service: Optional[SpielgefuehlService] = None
@@ -466,6 +481,8 @@ def _alt_zuruecknehmen(user_id: str, stufe: Stufe) -> None:
     if not in_rangliste(stufe):
         rangliste_service.zuruecknehmen(user_id)
     if stufe is Stufe.AUS:
+        # Die geuebten Kontern-Haeppchen tragen nur Punkte (Schalter haeppchen_punkte)
+        _haeppchen_vergessen(user_id)
         punkte = get_punkte_einwilligung_repository()
         stand = punkte.lesen(user_id)
         if stand is not None and stand.eingewilligt:

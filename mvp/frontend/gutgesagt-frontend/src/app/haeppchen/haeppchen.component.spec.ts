@@ -1,4 +1,9 @@
 import { reihenfolge } from './haeppchen-reihe';
+import { WritableSignal, signal } from '@angular/core';
+import { HaeppchenBelohnung } from './haeppchen-belohnung';
+import { HaeppchenStand } from '../services/haeppchen.service';
+import { MeinTeam } from '../services/teams.service';
+import { RanglistenPlatz } from '../services/rangliste.service';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -22,8 +27,17 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
   let snack: jasmine.SpyObj<MatSnackBar>;
   let art: string | null;
   let gezaehlt: jasmine.Spy;
+  let belohnung: {
+    laedt: WritableSignal<boolean>;
+    stand: WritableSignal<HaeppchenStand | null>;
+    team: WritableSignal<MeinTeam | null>;
+    rang: WritableSignal<{ oben: RanglistenPlatz[]; eigener: RanglistenPlatz | null } | null>;
+    sammelt: () => boolean;
+    melden: jasmine.Spy;
+  };
 
   function starten(): void {
+    TestBed.overrideComponent(HaeppchenComponent, { set: { providers: [{ provide: HaeppchenBelohnung, useValue: belohnung }] } });
     TestBed.configureTestingModule({
       imports: [HaeppchenComponent],
       providers: [
@@ -50,6 +64,61 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     snack = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     art = null;
     gezaehlt = jasmine.createSpy('gezaehlt').and.returnValue(of(undefined));
+    const stand = signal<HaeppchenStand | null>(null);
+    belohnung = {
+      laedt: signal(false),
+      stand,
+      team: signal<MeinTeam | null>(null),
+      rang: signal(null),
+      sammelt: () => !!stand()?.sammelt,
+      melden: jasmine.createSpy('melden'),
+    };
+  });
+
+  it('Punkte: meldet Woche, Art und ob der erste Tipp der beste war, zeigt +15 und Bild 2 mit Team und Meilenstein', () => {
+    starten();
+    klick('[data-testid="kandidat"]', nr('b'));
+    belohnung.stand.set({
+      sammelt: true, punkte_dazu: 15, punkte_woche: 55, punkte_beste: 15, punkte_dranbleiben: 5, haeppchen_gesamt: 3,
+      meilenstein_name: 'Drei Häppchen', meilenstein_schwelle: 3, meilenstein_neu: true, erledigt_diese_woche: ['antworten'],
+    });
+    belohnung.team.set({
+      id: 't1', team_name: 'Bayreuth', motiv: 'sonnenblume', motiv_name: null, saison: '2026', nummer: 3, eingetreten_am: '2026-11-01',
+      aktuelle_saison: true, wirkung: { woche: '2026-11-30', waechst_noch: false, beitraege: 'rund 20', bewertungen: null, gepostet: null, haeppchen: 'rund 10' },
+      haeppchen_ziel: { ziel: 6, vorige_geschafft: true },
+    });
+    belohnung.rang.set({ oben: [{ platz: 1, name: 'Flinke Amsel 42', punkte: 410, ich: false }], eigener: { platz: 18, name: 'Dachs 5', punkte: 125, ich: true } });
+    klick('[data-testid="weiter"]');
+    expect(belohnung.melden).toHaveBeenCalledWith(WOCHE, 'antworten', true);
+    expect(text(el, '[data-testid="punkte-chip"]')).toBe('⭐+15');
+    expect(text(el, '[data-testid="punkte-laut"]')).toBe('15 Punkte dazu, diese Woche 55. Neuer Meilenstein: Drei Häppchen.');
+    klick('[data-testid="weiter"]');
+    expect(text(el, '[data-testid="team-ziel"]')).toContain('🎯 6 Häppchen');
+    expect(text(el, '[data-testid="team-vorige"]')).toContain('Letzte Woche Häppchen-Ziel geschafft: rund 10 Häppchen.');
+    expect(el.textContent).toContain('kein Gegner für andere Teams');
+    expect(el.querySelectorAll('[data-testid="rang-mini"] li').length).toBe(3);
+    expect(text(el, '[data-testid="meilenstein"]')).toContain('Drei Häppchen, neu');
+    expect(el.querySelector('[data-testid="noch-eins"]')).not.toBeNull();
+  });
+
+  it('Spielgefühl Aus, aber im Team: keine Punkte, Bild 2 mit Team', () => {
+    starten();
+    klick('[data-testid="kandidat"]', nr('c'));
+    belohnung.stand.set({
+      sammelt: false, punkte_dazu: 0, punkte_woche: null, punkte_beste: 0, punkte_dranbleiben: 0, haeppchen_gesamt: 0,
+      meilenstein_name: 'Drei Häppchen', meilenstein_schwelle: 3, meilenstein_neu: false, erledigt_diese_woche: [],
+    });
+    belohnung.team.set({
+      id: 't1', team_name: 'Bayreuth', motiv: null, motiv_name: null, saison: '2026', nummer: 3, eingetreten_am: '2026-11-01',
+      aktuelle_saison: true, wirkung: { woche: '2026-11-30', waechst_noch: true, beitraege: null, bewertungen: null, gepostet: null },
+    });
+    klick('[data-testid="weiter"]');
+    expect(belohnung.melden).toHaveBeenCalledWith(WOCHE, 'antworten', false);
+    expect(el.querySelector('[data-testid="punkte-chip"]')).toBeNull();
+    klick('[data-testid="weiter"]');
+    expect(text(el, '[data-testid="team-waechst"]')).toContain('Euer Team wächst noch');
+    expect(el.querySelector('[data-testid="meilenstein"]')).toBeNull();
+    expect(el.querySelector('[data-testid="rang-mini"]')).toBeNull();
   });
   afterEach(() => localStorage.removeItem(HAEPPCHEN_SCHLUESSEL));
 

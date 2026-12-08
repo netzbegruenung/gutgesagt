@@ -312,6 +312,16 @@ describe('MeineTeamsComponent', () => {
       expect(el().querySelector('#wirkung-m1')).not.toBeNull();
     });
 
+    it('Häppchen (#936): eigenes Ziel „🎯 N Häppchen“ neben der Quest und die Zahl der Vorwoche', () => {
+      laden(mit({ wirkung: { ...wirkung, haeppchen: 'rund 10' }, quest, haeppchen_ziel: { ziel: 4, vorige_geschafft: true } }));
+
+      expect(el().querySelector('[data-testid="team-haeppchen"]')!.textContent).toContain('rund 10');
+      const ziel = el().querySelector('[data-testid="haeppchen-ziel"]')!.textContent!;
+      expect(ziel).toContain('Letzte Woche Häppchen-Ziel geschafft.');
+      expect(ziel).toContain('Diese Woche zusammen 4 Häppchen');
+      expect(el().querySelector('[data-testid="quest-ziel"]')).not.toBeNull();
+    });
+
     it('sagt unter 5 Mitgliedern nur, dass das Team noch wächst', () => {
       laden(mit({ wirkung: { ...wirkung, waechst_noch: true, beitraege: null, bewertungen: null, gepostet: null } }));
 

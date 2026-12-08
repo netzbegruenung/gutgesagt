@@ -55,6 +55,8 @@ class Art(StrEnum):
     BEITRAG = "beitrag"
     BEWERTUNG = "bewertung"
     GEPOSTET = "gepostet"
+    # Erledigtes Kontern-Haeppchen (Schalter haeppchen_punkte), je Woche und Art einmal
+    HAEPPCHEN = "haeppchen"
 
 
 def gerundet(anzahl: int) -> Optional[int]:
@@ -87,6 +89,22 @@ def quest_ziel(brachflaechen: int, einwilligende_mitglieder: int) -> int:
     return max(QUEST_MINDESTZIEL, min(brachflaechen, je_mitglieder))
 
 
+# Eigenes Wochenziel fuer Kontern-Haeppchen (#936, Entscheidung 08.12.2026): je zwei
+# Mitglieder mit Einwilligung ein Haeppchen, mindestens drei. Daneben, nicht in der
+# Team-Quest (#792); dieselben Regeln: ab MINDESTMITGLIEDERN, gerundet, nur abgeschlossene
+# Wochen, nie Team gegen Team.
+HAEPPCHEN_MITGLIEDER_JE_HAEPPCHEN = 2
+HAEPPCHEN_MINDESTZIEL = 3
+
+
+def haeppchen_ziel(einwilligende_mitglieder: int) -> int:
+    """Das Haeppchen-Wochenziel eines Teams: Mitglieder / 2 aufgerundet, mindestens 3."""
+    return max(
+        HAEPPCHEN_MINDESTZIEL,
+        math.ceil(einwilligende_mitglieder / HAEPPCHEN_MITGLIEDER_JE_HAEPPCHEN),
+    )
+
+
 @dataclass(frozen=True)
 class Wochenzaehlung:
     """Ein Wochenzaehler: nur Zahlen, ohne Kennung und ohne Beitrag."""
@@ -94,9 +112,12 @@ class Wochenzaehlung:
     beitraege: int = 0
     bewertungen: int = 0
     gepostet: int = 0
+    haeppchen: int = 0
 
     @property
     def gesamt(self) -> int:
+        # Ohne Haeppchen: die Team-Quest (#792) bleibt unveraendert, Haeppchen haben ein
+        # eigenes Wochenziel (#936)
         return self.beitraege + self.bewertungen + self.gepostet
 
 

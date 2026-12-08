@@ -70,6 +70,8 @@ SPALTEN = {
     "rangliste_einwilligung": ("user_id",),
     # Spielgefuehl (domain/spielgefuehl.py): geht mit der Person mit.
     "spielgefuehl": ("user_id",),
+    # Geuebte Kontern-Haeppchen (#931): gehen mit der Person mit.
+    "haeppchen_geuebt": ("user_id",),
     # Zustimmung zu den Nutzungsbedingungen in der App: geht mit der Person mit.
     "nutzungsbedingungen_zustimmungen": ("user_id",),
     # Loeschauftraege nach dem Widerruf (DSFA R9b): Ein offener muss die Kennung
@@ -156,6 +158,7 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     ("art9_ohne_einwilligung", "user_id"): (),
     ("votes", "user_id"): ("content_id",),
     ("merkliste", "user_id"): ("content_id",),
+    ("haeppchen_geuebt", "user_id"): ("woche", "art"),
     # Teams: je Person eine Antwort auf "Team oeffentlich am Namen zeigen" und je Team
     # und Saison eine Mitgliedschaft; die der neuen Kennung bleibt.
     ("team_oeffentlich", "konto_kennung"): (),

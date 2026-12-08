@@ -678,6 +678,8 @@ GESPERRT = {
     # Themen-Runde: Zuordnen in der Runde ist Mitwirkung (Entscheidung Maintainer
     # 01.12.), auch wenn nur die Zuordnung ohne Person gespeichert wird.
     ("POST", "/api/v1/statement/themen/sortierrunde/zuordnen"),
+    # Kontern-Haeppchen geuebt (Schalter haeppchen_punkte): zaehlt fuer Punkte und Team
+    ("POST", "/api/v1/haeppchen/geuebt"),
 }
 
 

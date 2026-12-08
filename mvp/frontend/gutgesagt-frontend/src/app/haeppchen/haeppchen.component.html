@@ -116,7 +116,12 @@
             @case ('merken') {
                 <div class="geschafft">
                     <h1 #kopf tabindex="-1"><span aria-hidden="true">🥨</span> {{ T.GESCHAFFT }}</h1>
+                    @if (belohnung.stand()?.punkte_dazu; as dazu) {
+                        <span class="punkte-chip" data-testid="punkte-chip" aria-hidden="true"><span class="stern">⭐</span>+{{ dazu }}</span>
+                    }
                 </div>
+                <!-- Einmal angesagt, nicht bei jedem Neuzeichnen -->
+                <p class="visually-hidden" aria-live="polite" data-testid="punkte-laut">@if (belohnung.stand(); as s) {@if (s.punkte_dazu) {{{ T.punkteLaut(s.punkte_dazu, s.punkte_woche, s.meilenstein_neu ? s.meilenstein_name : null) }}}}</p>
                 <article class="mitnehmen" aria-label="Das nimmst du mit">
                     <div class="kk">
                         <app-spickzettel [zeile]="T.spickzettelZeile(spickNeu(), spickN(), regelnGesamt())"></app-spickzettel>
@@ -140,6 +145,54 @@
 
             @case ('weiter') {
                 <h1 class="visually-hidden" #kopf tabindex="-1">Wie geht's weiter?</h1>
+                @if (belohnung.team(); as t) {
+                    <section class="team-karte" aria-labelledby="haeppchen-team-titel" data-testid="team-karte">
+                        <div class="kopf" id="haeppchen-team-titel">
+                            <app-team-pille [name]="t.team_name" [motiv]="t.motiv" [motivName]="t.motiv_name" [nummer]="t.nummer"></app-team-pille>
+                            @if (t.haeppchen_ziel; as hz) {
+                                <span class="ziel" data-testid="team-ziel"><span aria-hidden="true">🎯</span> {{ T.teamZiel(hz.ziel) }}<span class="visually-hidden"> ist das Team-Ziel diese Woche</span></span>
+                            }
+                        </div>
+                        <p>{{ T.TEAM_ZAEHLT }}</p>
+                        @if (t.wirkung?.waechst_noch) {
+                            <p class="leise" data-testid="team-waechst">{{ T.TEAM_WAECHST }}</p>
+                        } @else if (t.haeppchen_ziel?.vorige_geschafft) {
+                            <p data-testid="team-vorige"><span aria-hidden="true">✅</span> {{ T.teamVorigeGeschafft(t.wirkung?.haeppchen) }}</p>
+                        } @else if (t.wirkung?.haeppchen) {
+                            <p data-testid="team-vorige">{{ T.teamVorige(t.wirkung!.haeppchen!) }}</p>
+                        }
+                        <p class="leise">{{ T.TEAM_ERST_NACH_SONNTAG }}</p>
+                        @if (belohnung.rang(); as r) {
+                            <ol class="rang-mini" aria-label="Saison-Rangliste, Ausschnitt" data-testid="rang-mini">
+                                @for (p of r.oben; track p.platz + p.name) {
+                                    <li [class.du]="p.ich"><span class="platz">{{ p.platz }}</span><span>@if (p.ich) {<b>{{ p.name }}</b> (du)} @else {{{ p.name }}}</span><span class="pkt">{{ p.punkte }}</span></li>
+                                }
+                                @if (r.eigener; as e) {
+                                    <li class="luecke" aria-hidden="true">⋮</li>
+                                    <li class="du"><span class="platz">{{ e.platz }}</span><span><b>{{ e.name }}</b> (du)</span><span class="pkt">{{ e.punkte }}</span></li>
+                                }
+                            </ol>
+                        }
+                    </section>
+                }
+                @if (belohnung.stand(); as s) {
+                    @if (s.sammelt) {
+                        <section class="medaille-block" aria-label="Deine Punkte" data-testid="meilenstein">
+                            <div class="medaille" [class.neu]="s.meilenstein_neu">
+                                <div class="rund" aria-hidden="true">🥨</div>
+                                <div>
+                                    <b>{{ s.meilenstein_name }}@if (s.meilenstein_neu) {<span class="visually-hidden">, </span><span class="neu-marke">neu</span>}</b>
+                                    @if (s.punkte_woche !== null) {
+                                        <small><span aria-hidden="true">⭐</span> {{ T.punkteWoche(s.punkte_woche) }}</small>
+                                    }
+                                </div>
+                            </div>
+                            <div class="balken" role="img" [attr.aria-label]="T.meilensteinBalken(s.meilenstein_name, s.haeppchen_gesamt, s.meilenstein_schwelle)">
+                                <span [style.width.%]="balken(s)"></span>
+                            </div>
+                        </section>
+                    }
+                }
                 <ng-container [ngTemplateOutlet]="endeBlock"></ng-container>
             }
         }

@@ -14,9 +14,9 @@ Datenbank nicht erreichbar, gilt aus (wie ohne Eintrag), bis der naechste Versuc
 gelingt.
 
 Seit dem Schalter-Umbau (27.11.2026, docs/ARCHITECTURE.md "Schalter nach dem Umbau")
-gibt es nur noch vier Pakete (PAKET_SCHALTER) und elf Einzelschalter
+gibt es nur noch vier Pakete (PAKET_SCHALTER) und zwoelf Einzelschalter
 (EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
-gegenlesen_ton, #897, und haeppchen). Die frueheren Schalter der
+gegenlesen_ton, #897, haeppchen und haeppchen_punkte). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -357,6 +357,29 @@ EINZEL_SCHALTER = (
         # Die Startseite fragt ihren Endpunkt nur, wenn der Schalter nicht sicher aus ist
         oeffentlich=True,
     ),
+    Schalterart(
+        name="haeppchen_punkte",
+        feld="haeppchen_punkte_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_HAEPPCHEN_PUNKTE_AKTIV",
+        erklaerung=(
+            "Punkte fürs Kontern-Häppchen als gedeckelte Quest: 15 für die beste Wahl, 5 "
+            "fürs Dranbleiben, je Woche und Art höchstens einmal, ab Spielgefühl „Nur für "
+            "mich“; Meilenstein „Drei Häppchen“, Mini-Rangliste am Ende (nur mit "
+            "Saison-Rangliste). Teams ab 5 Mitgliedern bekommen ein eigenes Wochenziel "
+            "„🎯 N Häppchen“. Gespeichert werden Woche, Art und Punkte (400 Tage), nie der "
+            "Tipp. "
+            "Wirkt nur mit den Schaltern haeppchen und spielgefuehl_buehne."
+        ),
+        einschalt_hinweis=(
+            "Einschalten entscheidet Sebastian (08.12.2026: ohne Zusatzknöpfe unter der "
+            "heutigen Spielgefühl- und Team-Einwilligung, kalkuliertes Risiko, Jura-Akte "
+            "08.12.2026); vorher die Ergänzung von ADR 0004 (Häppchen als gedeckelte "
+            "Quest) annehmen"
+        ),
+        # Kein Gate durch Jura mehr (Entscheidung Sebastian 08.12.2026)
+        rechtlich_freigegeben=True,
+        oeffentlich=True,
+    ),
 )
 
 
@@ -579,6 +602,8 @@ VORAUSSETZUNG: Dict[str, str] = {
     "team_live": "teams",
     # Ohne Danke-Knopf (Paket Wirkungs-Echo) kein Danke ohne Konto
     "danke_ohne_konto": "wirkungs_echo",
+    # Punkte nur zur Uebung selbst
+    "haeppchen_punkte": "haeppchen",
 }
 
 

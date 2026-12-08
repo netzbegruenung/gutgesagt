@@ -73,7 +73,7 @@
         <!-- Team-Fortschritt und Team-Quest: nur fuer die aktuelle Saison, nur was der Server
              gerundet liefert; nie Team gegen Team. Quasi-live nur mit team_live, aus Stundenbloecken,
              die der Server vorberechnet (Jura-Akte 28.11.2026) -->
-        <div *ngIf="team.aktuelle_saison && (team.wirkung || team.quest || team.live)" class="team-fortschritt" data-testid="team-fortschritt">
+        <div *ngIf="team.aktuelle_saison && (team.wirkung || team.quest || team.live || team.haeppchen_ziel)" class="team-fortschritt" data-testid="team-fortschritt">
             <p *ngIf="hinweisFuer.has(team.id)" class="team-live-hinweis" data-testid="team-live-hinweis">
                 {{ liveHinweis }} <a routerLink="/datenschutz" fragment="teams">{{ liveHinweisMehr }}</a>
             </p>
@@ -95,9 +95,15 @@
                         <div><dt>Beiträge</dt><dd>{{ wirkung.beitraege }}</dd></div>
                         <div><dt>Bewertungen</dt><dd>{{ wirkung.bewertungen }}</dd></div>
                         <div><dt>„Ja, gepostet“</dt><dd>{{ wirkung.gepostet }}</dd></div>
+                        <div *ngIf="wirkung.haeppchen" data-testid="team-haeppchen"><dt>Häppchen geübt</dt><dd>{{ wirkung.haeppchen }}</dd></div>
                     </dl>
                 </ng-container>
             </ng-container>
+            <!-- Eigenes Wochenziel für Kontern-Häppchen (#936), neben der Team-Quest -->
+            <p *ngIf="team.haeppchen_ziel as hz" class="team-quest" data-testid="haeppchen-ziel">
+                <ng-container *ngIf="hz.vorige_geschafft && team.wirkung && !vorBeitritt(team.wirkung.woche, team)"><span class="team-stempel" aria-hidden="true">✓</span>Letzte Woche Häppchen-Ziel geschafft. </ng-container>
+                <span aria-hidden="true">🎯</span> Diese Woche zusammen {{ hz.ziel }} Häppchen: <a routerLink="/haeppchen">In 1 Minute kontern üben</a>
+            </p>
             <ng-container *ngIf="team.quest as quest">
                 <p *ngIf="quest.vorige_geschafft && !vorigeVorBeitritt(quest.woche, team)" class="team-quest-geschafft" data-testid="quest-geschafft">
                     <span class="team-stempel" aria-hidden="true">✓</span>{{ questGeschafft(quest.vorige_thema_name) }}

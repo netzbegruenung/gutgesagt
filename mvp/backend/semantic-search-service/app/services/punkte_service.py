@@ -19,6 +19,9 @@ Woher die drei Stufen kommen:
   20.11.2026): Stimmen zu den eigenen sichtbaren Beitraegen zaehlen nicht, sonst liesse
   sich der Deckel am eigenen Bestand erklicken. Gezaehlt wird der Tag, an dem die
   Stimme zuletzt gesetzt wurde; eine zurueckgenommene Stimme faellt weg.
+- Kontern-Haeppchen (Schalter haeppchen_punkte, services/haeppchen_punkte_service.py):
+  je geuebter Woche und Art ein fester Wert, in der Stufe Quests, gezaehlt am Montag
+  der Woche; nur Woche und Art sind gespeichert, nie der Tipp.
 - Quests: Team-Quests (#792, services/team_fortschritt_service.py quest_tage): je
   erreichter Quest eines eigenen Teams mit deckender Einwilligung, wenn die Person in
   der Woche einen Beitrag gespeichert hat, der heute sichtbar ist; gezaehlt am
@@ -158,6 +161,7 @@ class PunkteService:
         quest_tage: Optional[Callable[[str, List[datetime]], Dict[date, int]]] = None,
         quest_einwilligung_seit: Optional[Callable[[str], Optional[datetime]]] = None,
         quests_wirksam: Callable[[], bool] = lambda: True,
+        haeppchen_je_tag: Optional[Callable[[str], Dict[date, int]]] = None,
     ):
         self._sichtbare_beitraege = sichtbare_beitraege
         self._nutzung = nutzung
@@ -180,6 +184,9 @@ class PunkteService:
         )
         # Schalter team_quests: aus, wird auch die Einwilligung nicht gelesen
         self._quests_wirksam = quests_wirksam
+        # Kontern-Haeppchen (Schalter haeppchen_punkte): gewichtete Punkte je Montag;
+        # ohne Angabe keine. Der Dienst fragt seinen Schalter selbst.
+        self._haeppchen_je_tag = haeppchen_je_tag
 
     async def _quests(self, user_id, beitraege) -> Tuple[Dict[date, int], bool]:
         """
@@ -206,6 +213,16 @@ class PunkteService:
             )
         except Exception as e:
             logger.error(f"Team quest points not read: {type(e).__name__}")
+            return {}, False
+
+    async def _haeppchen(self, user_id: str) -> Tuple[Dict[date, int], bool]:
+        """Haeppchen-Punkte je Montag; scheitert das Lesen, fehlen nur sie (unvollstaendig)."""
+        if self._haeppchen_je_tag is None:
+            return {}, True
+        try:
+            return await asyncio.to_thread(self._haeppchen_je_tag, user_id), True
+        except Exception as e:
+            logger.error(f"Haeppchen points not read: {type(e).__name__}")
             return {}, False
 
     async def punkte(
@@ -257,7 +274,10 @@ class PunkteService:
             b.created.astimezone(timezone.utc).date() for b in beitraege
         )
         quests, vollstaendig = await self._quests(user_id, beitraege)
+        haeppchen, haeppchen_gelesen = await self._haeppchen(user_id)
+        vollstaendig = vollstaendig and haeppchen_gelesen
         if zeitraum is not None:
+            haeppchen = _im_zeitraum(haeppchen, zeitraum)
             beitraege_je_tag = _im_zeitraum(beitraege_je_tag, zeitraum)
             einwuerfe = _im_zeitraum(einwuerfe, zeitraum)
             bewertungen = _im_zeitraum(bewertungen, zeitraum)
@@ -270,6 +290,7 @@ class PunkteService:
             einwuerfe_ausformuliert_je_tag=einwuerfe,
             quests_je_tag=quests,
             bewertungen_je_tag=bewertungen,
+            haeppchen_punkte_je_tag=haeppchen,
         )
         stand = punkte_berechnen(daten, gewichte)
         return stand if vollstaendig else replace(stand, vollstaendig=False)

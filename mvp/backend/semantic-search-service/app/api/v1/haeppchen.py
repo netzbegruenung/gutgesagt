@@ -7,6 +7,11 @@ Kontern-Haeppchen der Woche (services/haeppchen_service.py, Schalter ``haeppchen
   sperrte am Gateway ein ganzes Saal-WLAN (docs/ARCHITECTURE.md). Nur oeffentlicher
   Uebungstext, nichts zur Person; der Tipp wird nur im Browser ausgewertet.
   ``POST /gezaehlt`` zaehlt ein geuebtes Haeppchen als reine Wochenzahl (#935).
+- Mit Schalter ``haeppchen_punkte`` (services/haeppchen_punkte_service.py), nur
+  angemeldet: ``POST /geuebt`` meldet ein zu Ende geuebtes Haeppchen (Woche, Art und ob
+  der erste Tipp der beste war; nie der Tipp selbst), ``GET /mein-stand`` den eigenen
+  Stand fuer die Startseite. Beide
+  antworten ohne wirksamen Schalter mit 200 und ``aktiv: false``.
 - ``admin_router`` unter /api/v1/moderation/haeppchen, nur Admins: Haeppchen ab dieser
   Woche mit Status lesen, je Woche und Art als Entwurf festlegen (auch ein Skript, das
   Entwuerfe schreibt), mit einem Klick freigeben (``POST .../freigabe``) und entfernen,
@@ -22,7 +27,12 @@ from pydantic import BaseModel, ConfigDict
 
 from core.fehler import INTERNER_FEHLER, UNGUELTIGE_ANFRAGE
 from core.logging import get_logger, log_pseudonym
-from dependencies import get_haeppchen_rate_limiter, require_admin
+from dependencies import (
+    get_haeppchen_rate_limiter,
+    require_admin,
+    require_art9_einwilligung,
+    require_user,
+)
 from repositories.haeppchen_zaehler_repository import (
     HaeppchenZaehlerRepository,
     get_haeppchen_zaehler_repository,
@@ -37,6 +47,13 @@ from services.haeppchen_service import (
     HaeppchenInzwischenGeaendert,
     HaeppchenUngueltig,
     get_haeppchen_service,
+)
+from services.haeppchen_punkte_service import (
+    MEILENSTEIN_NAME,
+    MEILENSTEIN_SCHWELLE,
+    HaeppchenPunkteService,
+    Haeppchenstand,
+    get_haeppchen_punkte_service,
 )
 from services.schalter_service import schalter_wirksam
 
@@ -254,3 +271,92 @@ async def entfernen(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     logger.info(f"Haeppchen {art} entfernt von {log_pseudonym(admin_user)}")
     return Response(status_code=204)
+
+
+# --- Punkte (Schalter haeppchen_punkte) ------------------------------------------
+
+
+class GeuebtRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Montag der laufenden Woche, die Art und ob der erste Tipp die beste Antwort war
+    # (15 statt 5 Punkte, #931); den Tipp selbst erfaehrt der Server nicht
+    woche: date
+    art: str
+    beste: bool = False
+
+
+class StandResponse(BaseModel):
+    # false: Schalter haeppchen_punkte wirkt nicht (statt 404, die Startseite fragt)
+    aktiv: bool = True
+    # false: keine Punkte (Startkonto, Spielgefuehl "Aus" oder nie gefragt)
+    sammelt: bool = False
+    # Mit diesem Haeppchen neu gutgeschrieben; 0: schon gezaehlt oder sammelt nicht
+    punkte_dazu: int = 0
+    # Alle eigenen Punkte dieser Woche; null: nicht lesbar oder sammelt nicht
+    punkte_woche: Optional[int] = None
+    # Was ein Haeppchen bringt (#931): beste Wahl und Dranbleiben; 0, wenn nicht gesammelt
+    punkte_beste: int = 0
+    punkte_dranbleiben: int = 0
+    haeppchen_gesamt: int = 0
+    meilenstein_name: str = MEILENSTEIN_NAME
+    meilenstein_schwelle: int = MEILENSTEIN_SCHWELLE
+    meilenstein_neu: bool = False
+    # Arten, die diese Woche schon fuer die Punkte zaehlen
+    erledigt_diese_woche: List[str] = []
+
+
+def _punkte_service() -> HaeppchenPunkteService:
+    return get_haeppchen_punkte_service()
+
+
+def _stand(dienst: HaeppchenPunkteService, stand: Haeppchenstand) -> StandResponse:
+    return StandResponse(
+        sammelt=stand.sammelt,
+        punkte_dazu=stand.punkte_dazu,
+        punkte_woche=stand.punkte_woche,
+        punkte_beste=dienst.punkte_fuer(True) if stand.sammelt else 0,
+        punkte_dranbleiben=dienst.punkte_fuer(False) if stand.sammelt else 0,
+        haeppchen_gesamt=stand.haeppchen_gesamt,
+        meilenstein_neu=stand.meilenstein_neu,
+        erledigt_diese_woche=stand.erledigt_diese_woche,
+    )
+
+
+@router.get("/mein-stand", response_model=StandResponse)
+async def mein_stand(
+    current_user: str = Depends(require_user),
+    dienst: HaeppchenPunkteService = Depends(_punkte_service),
+) -> StandResponse:
+    if not await asyncio.to_thread(dienst.wirksam):
+        return StandResponse(aktiv=False)
+    try:
+        return _stand(dienst, await dienst.stand(current_user))
+    except Exception as e:
+        logger.error(f"Haeppchen stand not read: {type(e).__name__}")
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+
+
+@router.post(
+    "/geuebt",
+    response_model=StandResponse,
+    # Geuebt zu haben, verraet wie jede Mitwirkung die Haltung: nur mit Art.-9-Einwilligung
+    dependencies=[Depends(require_art9_einwilligung)],
+)
+async def geuebt(
+    anfrage: GeuebtRequest,
+    current_user: str = Depends(require_user),
+    dienst: HaeppchenPunkteService = Depends(_punkte_service),
+) -> StandResponse:
+    if not await asyncio.to_thread(dienst.wirksam):
+        return StandResponse(aktiv=False)
+    try:
+        stand = await dienst.erledigt(
+            current_user, anfrage.woche, anfrage.art, anfrage.beste
+        )
+    except HaeppchenUngueltig as e:
+        raise HTTPException(status_code=422, detail=e.antworttext)
+    except Exception as e:
+        logger.error(f"Haeppchen not recorded: {type(e).__name__}")
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    return _stand(dienst, stand)

@@ -17,6 +17,14 @@ export interface TeamWirkung {
   beitraege: string | null;
   bewertungen: string | null;
   gepostet: string | null;
+  /** Geübte Kontern-Häppchen (Schalter haeppchen_punkte); fehlt oder null: nichts zeigen. */
+  haeppchen?: string | null;
+}
+
+/** Zweites Wochenziel nur für Häppchen (#936): „🎯 N Häppchen“, ohne Stand der laufenden Woche. */
+export interface TeamHaeppchenZiel {
+  ziel: number;
+  vorige_geschafft: boolean;
 }
 
 /** Team-Quest: das Ziel der laufenden Woche ohne Stand und ob die vorige geschafft ist. */
@@ -71,6 +79,8 @@ export interface MeinTeam {
   quest?: TeamQuest | null;
   /** Nur mit Schalter team_live und ab 20 Mitgliedern; fehlt oder null: nichts zeigen. */
   live?: TeamLive | null;
+  /** Nur mit Schalter haeppchen_punkte und ab 5 Mitgliedern; fehlt oder null: nichts zeigen. */
+  haeppchen_ziel?: TeamHaeppchenZiel | null;
 }
 
 export interface MeineTeams {

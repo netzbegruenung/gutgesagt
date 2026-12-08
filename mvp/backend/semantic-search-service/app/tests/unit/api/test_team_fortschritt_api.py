@@ -100,7 +100,10 @@ def test_wirkung_der_abgeschlossenen_woche_gerundet():
         "beitraege": "rund 25",
         "bewertungen": "weniger als 10",
         "gepostet": "rund 40",
+        # Haeppchen nur mit Schalter haeppchen_punkte
+        "haeppchen": None,
     }
+    assert team["haeppchen_ziel"] is None
     # Keine genaue Zahl und nichts aus der laufenden Woche in der Antwort
     text = str(team["wirkung"]) + str(team["quest"])
     for genau in ("27", "41", "72", "99"):
@@ -312,3 +315,39 @@ def test_staende_als_datenklassen():
         teams_module.TeamWirkungResponse(**vars(stand.wirkung)).beitraege == "rund 10"
     )
     assert teams_module._quest_response(stand).thema is None
+
+
+HAEPPCHEN_AN = Settings(
+    teams_aktiv=True,
+    team_quests_aktiv=True,
+    haeppchen_aktiv=True,
+    haeppchen_punkte_aktiv=True,
+)
+
+
+def test_haeppchen_eigenes_wochenziel_neben_der_quest():
+    """#936: "🎯 N Haeppchen" neben der Team-Quest, die unveraendert bleibt."""
+    speicher = Speicher(_team(7))
+    speicher.zaehler[(TEAM, VORIGE)] = {
+        "beitraege": 1,
+        "bewertungen": 0,
+        "gepostet": 0,
+        "haeppchen": 4,
+    }
+
+    team = _team_json(_client(speicher, settings=HAEPPCHEN_AN))
+
+    assert team["wirkung"]["haeppchen"] == "weniger als 10"
+    # 7 Mitglieder: aufgerundet 4, die vorige Woche hat 4 geschafft
+    assert team["haeppchen_ziel"] == {"ziel": 4, "vorige_geschafft": True}
+    # Die Quest zaehlt Haeppchen nicht mit
+    assert team["quest"]["ziel"] == 3
+
+
+def test_haeppchen_wochenziel_nicht_unter_der_schwelle():
+    speicher = Speicher(_team(4))
+
+    team = _team_json(_client(speicher, settings=HAEPPCHEN_AN))
+
+    assert team["wirkung"]["waechst_noch"] is True
+    assert team["haeppchen_ziel"] is None
