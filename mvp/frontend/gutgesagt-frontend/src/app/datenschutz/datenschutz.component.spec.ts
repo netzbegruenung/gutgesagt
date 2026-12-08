@@ -2224,7 +2224,9 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
   it('aus: kein Absatz', () => {
     expect(seiteMit(false).querySelector('[data-testid="dse-haeppchen-geraet"]')).toBeNull();
     TestBed.resetTestingModule();
-    expect(seiteMit(true).querySelector('[data-testid="dse-haeppchen-punkte"]')).toBeNull();
+    const ohnePunkte = seiteMit(true);
+    expect(ohnePunkte.querySelector('[data-testid="dse-haeppchen-punkte"]')).toBeNull();
+    expect(ohnePunkte.querySelector('[data-testid="dse-team-haeppchen"]')).toBeNull();
   });
 
   it('Punkte (Schalter haeppchen_punkte): Woche, Art, Punkte, 400 Tage, Tipp nicht, Rückschluss genannt', () => {
@@ -2242,5 +2244,9 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     expect(absatz).toContain('Deinen Tipp speichern wir nicht; an den Punkten lässt sich aber ablesen, ob er passte.');
     expect(absatz).toContain('400 Tagen');
     expect(absatz).toContain('erst ab 5 Mitgliedern');
+    // Verweis im Abschnitt „Teams“ (Jura SOLL 08.12.2026)
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-team-haeppchen"]')?.textContent?.trim()).toBe(
+      'Geübte Kontern-Häppchen zählen in einer eigenen Wochenzahl deines Teams mit (siehe ‚Kontern-Häppchen‘).',
+    );
   });
 });
