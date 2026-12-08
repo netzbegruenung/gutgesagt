@@ -148,7 +148,10 @@ export class RundgangService {
       this.vonSelbstPruefen();
     });
     // Die Antwort auf den Besuch kommt nach den Anmeldedaten: erst dann steht fest, ob erster Besuch
-    this.besuch.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.vonSelbstPruefen());
+    this.besuch.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => {
+      this.angebotPruefen();
+      this.vonSelbstPruefen();
+    });
     // Ein Dialog war offen: Was wartete (Startlink oder erster Besuch), kommt danach
     // (Attrappen in Tests kennen afterAllClosed nicht immer)
     // Erst nach den afterClosed-Handlern: Startet die Hilfe beim Schließen einen Rundgang, geht der vor
@@ -326,8 +329,10 @@ export class RundgangService {
       if (this.mitmachenFaellig(info) && hier(MITMACHEN_ANGEBOT)) return MITMACHEN_ANGEBOT;
     }
     // Wer Mitmachen schon hatte, braucht kein Willkommen mehr
-    // Angemeldet ohne den Satz „Ein Konto brauchst du nicht“ (Review Spielgefühl 25.11.)
-    if (!this.gesehen(WILLKOMMEN) && !this.gesehen(MITMACHEN_ANGEBOT) && hier(WILLKOMMEN)) {
+    // Angemeldet ohne den Satz „Ein Konto brauchst du nicht“ (Review Spielgefühl 25.11.), und nur
+    // beim ersten Besuch des Kontos: Wer zurückkehrt, ist nicht „neu hier“ (08.12.2026)
+    const willkommenPasst = !info.isAuthenticated || this.besuch.value?.erster_besuch === true;
+    if (willkommenPasst && !this.gesehen(WILLKOMMEN) && !this.gesehen(MITMACHEN_ANGEBOT) && hier(WILLKOMMEN)) {
       return info.isAuthenticated ? WILLKOMMEN_ANGEMELDET : WILLKOMMEN;
     }
     // Zuletzt und nie zugleich mit einem anderen: Es gibt nur ein Band

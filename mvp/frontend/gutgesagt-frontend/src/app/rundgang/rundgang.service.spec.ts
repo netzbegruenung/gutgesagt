@@ -442,12 +442,12 @@ describe('RundgangService', () => {
     describe('wer zurückkehrt (neues Gerät, Angebot nie beantwortet), bekommt ihn nur angeboten (08.12.2026)', () => {
       beforeEach(() => besuch.next({ nutzung_seit_letztem_besuch: 3, erster_besuch: false } as BesuchResponse));
 
-      it('startet nicht von selbst auf der Startseite: die Wirkung bleibt sichtbar', async () => {
-        localStorage.setItem(WILLKOMMEN_SCHLUESSEL, '1');
+      it('startet nicht von selbst auf der Startseite und zeigt dort kein „Neu hier?“: die Wirkung bleibt sichtbar', async () => {
         navigiert('/search');
         angemeldetGeklaert();
         await ruhe();
         expect(service.aktiv()).toBeNull();
+        expect(service.band()).toBeNull();
         expect(service.beitragenNeu()).toBeTrue();
         expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
       });
@@ -477,6 +477,8 @@ describe('RundgangService', () => {
       navigiert('/search');
       await ruhe();
       expect(service.aktiv()).toBeNull();
+      // Bis dahin auch kein Willkommen, das gleich unter dem Rundgang verschwände
+      expect(service.band()).toBeNull();
       besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: true } as BesuchResponse);
       await ruhe();
       expect(service.aktiv()?.rundgang.id).toBe('mitmachen');

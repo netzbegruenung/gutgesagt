@@ -46,7 +46,7 @@ describe('RundgangService: Begrüßung nach ?k=', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: Router, useValue: router },
-        { provide: UsageTrackingService, useValue: { besuchStand$: new BehaviorSubject(null) } },
+        { provide: UsageTrackingService, useValue: { besuchStand$: new BehaviorSubject({ erster_besuch: true }) } },
         { provide: AuthService, useValue: { userInfo$: userInfo, getUserInfo: () => userInfo.value } },
         {
           provide: Art9EinwilligungService,
