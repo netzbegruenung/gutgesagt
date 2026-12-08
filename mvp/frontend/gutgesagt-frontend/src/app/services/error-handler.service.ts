@@ -1,6 +1,20 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, ErrorHandler, Injector } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { NeueVersionService, istLadefehler } from '../shared/neue-version';
+import { NeueVersionService, OFFLINE_TEXT, istLadefehler } from '../shared/neue-version';
+import { LoggingService } from './logging.service';
+
+/**
+ * Meldung fuer jeden Fehler ohne HTTP-Status. Der rohe JS-Text geht nie an die Person, nur ins Log.
+ * Ohne Versprechen: Niemand versucht nach einem unbehandelten Fehler etwas erneut, die Person darf es.
+ */
+export const ALLGEMEINER_FEHLER_TEXT = 'Da hat etwas nicht geklappt. Versuch es einfach noch mal.';
+export const SITZUNG_ABGELAUFEN_TEXT = 'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.';
+export const KEINE_BERECHTIGUNG_TEXT = 'Du hast keine Berechtigung für diese Aktion.';
+export const NICHT_GEFUNDEN_TEXT = 'Das gibt es hier nicht (mehr).';
+/** Status 0: Die Anfrage kam nie beim Server an (Netz weg, Server nicht erreichbar). */
+export const NICHT_ERREICHBAR_TEXT = 'Gut gesagt ist gerade nicht erreichbar. Prüf deine Verbindung und versuch es gleich noch mal.';
+export const SERVERFEHLER_TEXT = 'Gut gesagt hakt gerade. Versuch es in einer Minute noch mal.';
 
 @Injectable({
   providedIn: 'root'
@@ -10,9 +24,10 @@ export class GlobalErrorHandler implements ErrorHandler {
     private snackBar: MatSnackBar,
     // Spaet geholt: Der ErrorHandler entsteht frueh, NeueVersionService haengt am Router.
     private injector: Injector,
+    private logger: LoggingService,
   ) {}
 
-  handleError(error: Error): void {
+  handleError(error: unknown): void {
     // Ein fehlender Chunk nach einem Deploy ist kein Fehler fuer die Person: neue Version laden.
     // Kommt der Fehler aus dem Router, hat der NavigationErrorHandler das schon angestossen.
     if (istLadefehler(error)) {
@@ -20,50 +35,36 @@ export class GlobalErrorHandler implements ErrorHandler {
       return;
     }
 
-    const errorMessage = this.getClientMessage(error);
-    const stackTrace = this.getClientStack(error);
+    // Der rohe Text samt Stack bleibt im Log, die Person sieht nur die Meldung.
+    this.logger.error('Unbehandelter Fehler', error as Error);
 
-    // Log to console in development
-    if (!this.isProduction()) {
-      console.error('Global Error Handler:', error);
-      console.error('Stack:', stackTrace);
-    }
-
-    // Show user-friendly message
-    this.showErrorMessage(errorMessage);
+    this.showErrorMessage(this.getClientMessage(error));
   }
 
-  private getClientMessage(error: Error): string {
+  private getClientMessage(error: unknown): string {
     if (!navigator.onLine) {
-      return 'Keine Internetverbindung. Bitte überprüfe dein Verbindung.';
+      return OFFLINE_TEXT;
     }
 
-    if (error.message) {
-      // Parse common error patterns
-      if (error.message.includes('401')) {
-        return 'Ihre Sitzung ist abgelaufen. Bitte melde dich erneut an.';
-      }
-      if (error.message.includes('403')) {
-        return 'Du hast keine Berechtigung für diese Aktion.';
-      }
-      if (error.message.includes('404')) {
-        return 'Die angeforderte Ressource wurde nicht gefunden.';
-      }
-      if (error.message.includes('500') || error.message.includes('502') || error.message.includes('503')) {
-        return 'Ein Serverfehler ist aufgetreten. Bitte versuche es später erneut.';
-      }
-
-      // Return sanitized error message
-      return error.message.length > 100
-        ? 'Ein unerwarteter Fehler ist aufgetreten.'
-        : error.message;
+    // Nur Antworten vom Server tragen einen Status (HttpErrorResponse). Alles andere ist ein Fehler
+    // im Code, dessen Text die Person nicht versteht.
+    const status = httpStatus(error);
+    if (status === 0) {
+      return NICHT_ERREICHBAR_TEXT;
     }
-
-    return 'Ein unerwarteter Fehler ist aufgetreten.';
-  }
-
-  private getClientStack(error: Error): string {
-    return error.stack || '';
+    if (status === 401) {
+      return SITZUNG_ABGELAUFEN_TEXT;
+    }
+    if (status === 403) {
+      return KEINE_BERECHTIGUNG_TEXT;
+    }
+    if (status === 404) {
+      return NICHT_GEFUNDEN_TEXT;
+    }
+    if (status !== null && status >= 500) {
+      return SERVERFEHLER_TEXT;
+    }
+    return ALLGEMEINER_FEHLER_TEXT;
   }
 
   private showErrorMessage(message: string): void {
@@ -74,9 +75,8 @@ export class GlobalErrorHandler implements ErrorHandler {
       panelClass: ['error-snackbar']
     });
   }
+}
 
-  private isProduction(): boolean {
-    // Check if we're in production mode
-    return window.location.hostname !== 'localhost';
-  }
+function httpStatus(error: unknown): number | null {
+  return error instanceof HttpErrorResponse ? error.status : null;
 }

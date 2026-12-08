@@ -49,7 +49,7 @@ export class OftGenutztComponent implements OnInit {
       .getOftGenutzt()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((antwort) => {
-        this.karten = antwort.results.flatMap((beitrag) => {
+        this.karten = (antwort?.results ?? []).flatMap((beitrag) => {
           const typ = resolveContentType(beitrag.result_type);
           const feld = typ && CONTENT_TYPE_REGISTRY[typ].resultField;
           if (!feld) {
