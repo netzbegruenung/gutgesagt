@@ -23,6 +23,7 @@
     border-radius: 12px;
     pointer-events: none;
     animation: puls 1.1s ease-out 0.3s 3;
+    transition: left 0.3s ease, top 0.3s ease, width 0.3s ease, height 0.3s ease;
 }
 
 /* Schritt zum Tun: Eine Hand tippt aufs Ziel (Fingerspitze in der Mitte) */
@@ -32,8 +33,11 @@
     display: inline-flex;
     pointer-events: none;
     transform: translate(-40%, -8%);
-    color: var(--primaer);
-    filter: drop-shadow(0 0 2px var(--flaeche)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+    /* Gelb wie der Rand des Lichtkegels mit dunkler Kontur: hebt sich vom grünen Knopf und von
+       hellen wie dunklen Flächen ab (WCAG 1.4.11) */
+    color: var(--rundgang-kegel);
+    filter: drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000)
+        drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
     animation: tippen 1.1s ease-in-out 0.3s 3;
 }
 
@@ -225,7 +229,8 @@ p {
 
 /* Weniger Bewegung: kein Gleiten des Kegels, kein Einblenden der Blase; statt Puls ein fester,
    breiterer Ring, die Hand ruht auf dem Ziel (WCAG 2.3.3) */
-:host(.ruhig) .kegel {
+:host(.ruhig) .kegel,
+:host(.ruhig) .puls {
     transition: none;
 }
 
@@ -250,6 +255,7 @@ p {
     }
 
     .puls {
+        transition: none;
         animation: none;
         box-shadow: 0 0 0 10px color-mix(in srgb, var(--rundgang-kegel) 45%, transparent);
     }

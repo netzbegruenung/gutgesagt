@@ -5,7 +5,7 @@ import { BehaviorSubject, Subject } from 'rxjs';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { Art9EinwilligungService } from '../services/art9-einwilligung.service';
 import { RundgangService } from './rundgang.service';
-import { MITMACHEN_ANGEBOT, RUNDGAENGE, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, WILLKOMMEN_GETEILT } from './rundgang-daten';
+import { MITMACHEN_ANGEBOT, RUNDGAENGE, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, WILLKOMMEN_GETEILT, mitBegruessung } from './rundgang-daten';
 import { HOT_TAKES, STARTBEISPIEL } from '../shared/startbeispiel';
 import {
   FANGKORB_RUNDGANG_SCHLUESSEL,
@@ -249,12 +249,39 @@ describe('RundgangService', () => {
       expect(service.band()).toBeNull();
     });
 
-    it('nicht für Konten, die zurückkehren', () => {
-      besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: false } as BesuchResponse);
+    it('angemeldet nur beim ersten Besuch des Kontos, nicht für Konten, die zurückkehren', () => {
       userInfo.next(angemeldet);
       geklaert.next('u1');
       navigiert('/beitrag/abc');
+      expect(service.band()).toBe(WILLKOMMEN_GETEILT);
+      besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: false } as BesuchResponse);
+      navigiert('/beitrag/abc');
       expect(service.band()).toBeNull();
+    });
+
+    it('führt nach dem Rundgang zurück zum Beitrag, nach Zurück im Browser nicht', async () => {
+      navigiert('/beitrag/abc');
+      await service.bandBeantworten(true);
+      expect(router.navigateByUrl).toHaveBeenCalled();
+      router.navigateByUrl.calls.reset();
+      router.url = '/search';
+      service.beenden();
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/beitrag/abc');
+
+      router.url = '/beitrag/abc';
+      await service.bandBeantworten(false);
+      const neu = neuerBesuch();
+      localStorage.removeItem(WILLKOMMEN_SCHLUESSEL);
+      navigiert('/beitrag/abc');
+      await neu.bandBeantworten(true);
+      router.navigateByUrl.calls.reset();
+      events.next(new NavigationStart(2, '/beitrag/abc', 'popstate'));
+      expect(router.navigateByUrl).not.toHaveBeenCalled();
+    });
+
+    it('ohne Begrüßung zum Kampagnenwort: die spricht vom Beispiel im Suchfeld', () => {
+      expect(mitBegruessung(WILLKOMMEN_GETEILT, 'bdk')).toBe(WILLKOMMEN_GETEILT);
+      expect(mitBegruessung(WILLKOMMEN, 'bdk').titel).toBe('Von der BDK?');
     });
 
     it('startet mit dem Link den Rundgang Antwort finden', async () => {

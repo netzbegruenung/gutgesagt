@@ -180,6 +180,10 @@ export interface Angebot {
    * Satz vorn und dürfen umbrechen, der Knopf zum Rundgang folgt danach.
    */
   begruessung?: boolean;
+  /** Ohne Begrüßung zum Kampagnenwort (?k=): Sie spricht vom Beispiel im Suchfeld. */
+  ohneKampagne?: boolean;
+  /** Startet der Rundgang aus diesem Band, führt sein Ende zurück auf die Seite, auf der es stand. */
+  zurueckNachRundgang?: boolean;
 }
 
 export const WILLKOMMEN: Angebot = {
@@ -215,10 +219,11 @@ export const WILLKOMMEN_ANGEMELDET: Angebot = {
 };
 
 /**
- * Dasselbe Willkommen auf einer geteilten Beitragsseite (ux-offen P2 P02, 08.12.2026): Wer einen
+ * Dasselbe Willkommen auf Beitrags- und Variantenseiten (ux-offen P2 P02, 08.12.2026): Wer einen
  * geteilten Link öffnet, landet nicht auf der Startseite und erfuhr nicht, wo er ist. Oben eine
  * Zeile, die sagt, was Gut gesagt ist; der Satz darf am Handy umbrechen (wie die Begrüßung).
- * Gleicher Schlüssel und Rundgang wie das Willkommen: Beantwortet ist beantwortet.
+ * Gleicher Schlüssel und Rundgang wie das Willkommen: Beantwortet ist beantwortet. Nach dem
+ * Rundgang (er spielt auf Startseite und Treffern) geht es zurück zum Beitrag.
  */
 export const WILLKOMMEN_GETEILT: Angebot = {
   ...WILLKOMMEN,
@@ -227,6 +232,8 @@ export const WILLKOMMEN_GETEILT: Angebot = {
   begruessung: true,
   seiten: ['/beitrag/', '/varianten/'],
   imInhalt: false,
+  ohneKampagne: true,
+  zurueckNachRundgang: true,
 };
 
 /**
@@ -243,8 +250,8 @@ export const K_BEGRUESSUNG: Readonly<Record<string, { titel: string; satz: strin
 
 /** Das Willkommen mit der Begrüßung zum Kampagnenwort, sonst das Angebot unverändert. */
 export function mitBegruessung(angebot: Angebot, wort: string | null): Angebot {
-  // Nicht auf geteilten Beitragsseiten: Dort steht kein Beispiel im Suchfeld
-  const passt = angebot.schluessel === WILLKOMMEN.schluessel && angebot !== WILLKOMMEN_GETEILT;
+  // Nicht auf Beitragsseiten: Dort steht kein Beispiel im Suchfeld
+  const passt = angebot.schluessel === WILLKOMMEN.schluessel && !angebot.ohneKampagne;
   const begruessung = wort && passt ? K_BEGRUESSUNG[wort] : undefined;
   return begruessung ? { ...angebot, ...begruessung, begruessung: true } : angebot;
 }

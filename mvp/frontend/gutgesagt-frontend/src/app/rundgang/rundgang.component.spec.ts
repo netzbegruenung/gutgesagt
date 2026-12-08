@@ -269,13 +269,15 @@ describe('RundgangComponent', () => {
       expect(puls.getAttribute('aria-hidden')).toBe('true');
       expect(getComputedStyle(puls).animationName).toContain('puls');
       expect(puls.style.left).toBe(kegel()!.style.left);
-      // Beim nächsten Schritt läuft die Animation neu an
-      const neu = spyOn(puls, 'getAnimations').and.callThrough();
+      // Abgelaufen (nach drei Pulsen) läuft sie beim nächsten Schritt neu an (Review PR 944)
+      puls.getAnimations().forEach((a) => a.finish());
+      expect(puls.getAnimations().length).toBe(0);
       service.aktiv.set({ rundgang: PROBE, index: 1 });
       fixture.detectChanges();
       tick(ERSATZ_NACH_MS + 200);
       fixture.detectChanges();
-      expect(neu).toHaveBeenCalled();
+      expect(fixture.nativeElement.querySelector('.puls')).toBe(puls);
+      expect(puls.getAnimations().length).toBeGreaterThan(0);
       expect(puls.style.left).toBe(kegel()!.style.left);
       flush();
     }));
@@ -307,7 +309,8 @@ describe('RundgangComponent', () => {
       const r = knopf.getBoundingClientRect();
       const hand = fixture.nativeElement.querySelector('.hand') as HTMLElement;
       expect(parseFloat(hand.style.left)).toBeCloseTo(r.left + r.width / 2, 0);
-      expect(parseFloat(hand.style.top)).toBeCloseTo(r.top + r.height / 2, 0);
+      // Fingerspitze im unteren Drittel, die Beschriftung bleibt frei
+      expect(parseFloat(hand.style.top)).toBeCloseTo(r.top + (r.height * 2) / 3, 0);
       flush();
     }));
 
@@ -620,7 +623,7 @@ describe('RundgangComponent', () => {
       const hand = fixture.nativeElement.querySelector('.hand') as HTMLElement;
       expect(getComputedStyle(puls).animationName).toBe('none');
       // Fester Zustand: der Ring bleibt sichtbar
-      expect(getComputedStyle(puls).opacity).toBe('1');
+      expect(getComputedStyle(puls).boxShadow).not.toBe('none');
       expect(getComputedStyle(hand).animationName).toBe('none');
       flush();
     }));

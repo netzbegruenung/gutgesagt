@@ -251,10 +251,15 @@ export class RundgangComponent implements OnDestroy {
     this.platzFreigeben();
   }
 
-  /** Puls und Hand fangen je Schritt von vorn an; Kegel und Puls bleiben dieselben Elemente. */
+  /**
+   * Puls und Hand fangen je Schritt von vorn an; Kegel und Puls bleiben dieselben Elemente. Eine
+   * abgelaufene CSS-Animation lässt sich nicht zurückspulen: kurz abschalten und neu setzen.
+   */
   private bewegungNeu(): void {
     for (const el of Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('.puls, .hand'))) {
-      if (typeof el.getAnimations === 'function') el.getAnimations().forEach((a) => (a.currentTime = 0));
+      el.style.animation = 'none';
+      void el.offsetWidth; // Stil anwenden, sonst bleibt es dieselbe Animation
+      el.style.animation = '';
     }
   }
 
@@ -442,7 +447,8 @@ export class RundgangComponent implements OnDestroy {
     const r = this.ziel.getBoundingClientRect();
     if (this.schritt?.tun) {
       const tipp = (this.schritt.tunZiel && this.ziel.querySelector(this.schritt.tunZiel)?.getBoundingClientRect()) || r;
-      this.hand.set({ x: tipp.left + tipp.width / 2, y: tipp.top + tipp.height / 2 });
+      // Fingerspitze im unteren Drittel: Die Beschriftung des Knopfs bleibt lesbar
+      this.hand.set({ x: tipp.left + tipp.width / 2, y: tipp.top + (tipp.height * 2) / 3 });
     }
     const k: Kasten = { x: r.left - POLSTER, y: r.top - POLSTER, w: r.width + 2 * POLSTER, h: r.height + 2 * POLSTER };
 

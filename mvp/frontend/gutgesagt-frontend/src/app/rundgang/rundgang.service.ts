@@ -123,7 +123,11 @@ export class RundgangService {
         filter((e): e is NavigationStart => e instanceof NavigationStart && e.navigationTrigger === 'popstate'),
         takeUntilDestroyed(destroyRef),
       )
-      .subscribe(() => this.beenden()); // ohne laufenden Rundgang ändert das nichts
+      .subscribe(() => {
+        // Zurück im Browser führt selbst woandershin: kein zweiter Seitenwechsel
+        this.rueckweg = null;
+        this.beenden(); // ohne laufenden Rundgang ändert das nichts
+      });
 
     this.router.events
       .pipe(
@@ -244,7 +248,9 @@ export class RundgangService {
     const angebot = this.band();
     if (!angebot) return;
     if (starten && angebot.rundgang) {
+      const hier = this.router.url;
       await this.starten(angebot.rundgang, angebot.ab);
+      if (angebot.zurueckNachRundgang && this.stand()) this.rueckweg = hier;
     } else if (starten && angebot.installieren) {
       await this.app.installieren();
       this.beantworteteAngebote.add(angebot.schluessel);
@@ -273,9 +279,16 @@ export class RundgangService {
     }
   }
 
+  /** Seite, auf die das Ende des laufenden Rundgangs zurückführt (Angebot.zurueckNachRundgang). */
+  private rueckweg: string | null = null;
+
   beenden(): void {
     this.wechsel++; // ein Schritt, dessen Seite noch laedt, erscheint nicht mehr
+    const weg = this.rueckweg;
+    this.rueckweg = null;
     this.stand.set(null);
+    // Mit Beenden oder Fertig zurück zum Beitrag, von dem der Rundgang startete
+    if (weg && this.router.url !== weg) void this.router.navigateByUrl(weg).catch(() => false);
   }
 
   /**
