@@ -36,7 +36,8 @@ export function saalTag(iso: string): string {
         Jeden Morgen den Spruch wählen, der gerade unter Beiträgen zur BDK im Netz kursiert. Die Startseite zeigt
         ihn an diesem Tag oben als „Heute im Netz zur BDK:“, mit dem Knopf „Antworten ansehen“; findet die Suche
         dazu nichts, heißt der Knopf „Antwort beitragen“. Außerhalb des BDK-Zeitfensters heißt die Karte
-        „Aussage der Woche:“, und ein Spruch gilt bis Sonntag, bis ein neuerer kommt. Nur öffentlicher Text,
+        „Aussage der Woche:“, und ein Spruch gilt bis Sonntag, bis ein neuerer kommt; in einer Woche mit
+        freigegebenem Kontern-Häppchen entfällt sie, das Häppchen ist dann die Aussage der Woche. Nur öffentlicher Text,
         keine Namen. Der Tag gilt in deutscher Zeit.
       </p>
       @if (liste; as l) {

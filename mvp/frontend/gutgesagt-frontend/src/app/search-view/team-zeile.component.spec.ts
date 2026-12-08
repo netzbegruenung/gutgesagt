@@ -23,8 +23,9 @@ function team(teil: Partial<MeinTeam> = {}): MeinTeam {
   };
 }
 
-function antwort(teams: MeinTeam[]): MeineTeams {
+function antwort(teams: MeinTeam[], teamsAktiv = true): MeineTeams {
   return {
+    teams_aktiv: teamsAktiv,
     aktuelle_saison: 'Winter 2026',
     oeffentlich_verfuegbar: false,
     oeffentlich_zeigen: null,
@@ -37,10 +38,10 @@ function antwort(teams: MeinTeam[]): MeineTeams {
 describe('Team-Zeile auf der Startseite (Rückkehr-Rundgang 07.12.2026, Hebel 3)', () => {
   let meine: jasmine.Spy;
 
-  function starten(wer: UserInfo, teams: MeinTeam[] | 'fehler') {
+  function starten(wer: UserInfo, teams: MeinTeam[] | 'fehler', teamsAktiv = true) {
     meine = jasmine
       .createSpy('meine')
-      .and.returnValue(teams === 'fehler' ? throwError(() => ({ status: 500 })) : of(antwort(teams)));
+      .and.returnValue(teams === 'fehler' ? throwError(() => ({ status: 500 })) : of(antwort(teams, teamsAktiv)));
     TestBed.configureTestingModule({
       imports: [TeamZeileComponent],
       providers: [
@@ -85,12 +86,15 @@ describe('Team-Zeile auf der Startseite (Rückkehr-Rundgang 07.12.2026, Hebel 3)
     expect(text).not.toContain('Altes Team');
   });
 
-  it('ohne Team, nur mit vergangenen, nach einem Fehler und für Besucher: keine Zeile', () => {
+  it('ohne Team, nur mit vergangenen, nach einem Fehler, bei Schalter aus und für Besucher: keine Zeile', () => {
     expect(zeile(starten(ANGEMELDET, []))).toBeNull();
     TestBed.resetTestingModule();
     expect(zeile(starten(ANGEMELDET, [team({ aktuelle_saison: false })]))).toBeNull();
     TestBed.resetTestingModule();
     expect(zeile(starten(ANGEMELDET, 'fehler'))).toBeNull();
+    TestBed.resetTestingModule();
+    // Schalter teams aus: Die eigenen Teams kommen noch (Verlassen), die Zeile wirbt nicht dafür
+    expect(zeile(starten(ANGEMELDET, [team()], false))).toBeNull();
     TestBed.resetTestingModule();
     expect(zeile(starten(BESUCHER, [team()]))).toBeNull();
     expect(meine).not.toHaveBeenCalled();

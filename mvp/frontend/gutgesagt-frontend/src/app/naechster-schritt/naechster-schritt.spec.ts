@@ -376,6 +376,20 @@ describe('Dein nächster Schritt (#789)', () => {
       expect(fixture.nativeElement.textContent).not.toContain('Tipp: Gib oben');
     });
 
+    it('Vorschläge vor dem Besuch: erst ohne Such-Tipp, mit „erster_besuch“ dann der Tipp', () => {
+      const fixture = starten(true, true);
+      besuch.next(null);
+      http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [{ art: 'suchen' }] });
+      const neues = TestBed.inject(SeitLetztemBesuchService);
+      // Besuch noch offen: gilt als Rückkehr, kein Vorschlag; der Block wartet ohnehin auf den Besuch
+      expect(neues.naechsterSchrittDa$.value).toBeFalse();
+
+      besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: true });
+      fixture.detectChanges();
+      expect(neues.naechsterSchrittDa$.value).toBeTrue();
+      expect(fixture.nativeElement.querySelector('.naechster-schritt').textContent).toContain('Tipp: Gib oben');
+    });
+
     it('bei der Rückkehr nur „suchen“: keine Karte, der Block mit den allgemeinen Zahlen steht', () => {
       starten(true, true);
       http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [{ art: 'suchen' }] });

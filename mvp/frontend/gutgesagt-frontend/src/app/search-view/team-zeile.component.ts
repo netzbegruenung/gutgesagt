@@ -18,8 +18,9 @@ import { TeamPilleComponent } from '../shared/teams/team-pille.component';
  * juristische Prüfung wie der Team-Fortschritt; ohne Zahl zeigt sie nur, was die Person über
  * sich selbst schon weiß. Keine Karte, kein Knopf: Die Hauptrolle behält, was darüber steht.
  *
- * Nur für Angemeldete mit einem Team der laufenden Saison; ohne Schalter teams liefert der
- * Server keine Teams, dann gibt es die Zeile nicht. Lädt selten nach (AUS_NACHLADEN_MS), damit
+ * Nur für Angemeldete mit einem Team der laufenden Saison und nur bei Schalter teams an
+ * (`teams_aktiv`): Bei Schalter aus liefert der Server die eigenen Teams weiter, damit „Team
+ * verlassen“ erreichbar bleibt; die Startseite wirbt dann nicht für ein pausiertes Teams. Lädt selten nach (AUS_NACHLADEN_MS), damit
  * ein Beitritt oder Austritt ohne Neuladen ankommt; nach 401/403 fragt sie nicht weiter.
  */
 @Component({
@@ -85,7 +86,6 @@ import { TeamPilleComponent } from '../shared/teams/team-pille.component';
 export class TeamZeileComponent {
   readonly fortschritt = ROUTES.FORTSCHRITT;
   readonly teamsReiter = { tab: 'teams' };
-  readonly meineTeams = MEINE_TEAMS_TITEL;
 
   private readonly service = inject(TeamsService);
 
@@ -102,7 +102,7 @@ export class TeamZeileComponent {
             }).pipe(
               // Ein Fehler lässt den letzten Stand stehen; der nächste Takt versucht es neu
               filter((lauf) => lauf.fehler === null),
-              map((lauf) => lauf.daten?.teams ?? []),
+              map((lauf) => (lauf.daten?.teams_aktiv === false ? [] : (lauf.daten?.teams ?? []))),
             )
           : of([] as MeinTeam[]),
       ),

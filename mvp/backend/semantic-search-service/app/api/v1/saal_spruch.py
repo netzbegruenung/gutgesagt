@@ -6,7 +6,9 @@ Saal-Spruch (services/saal_spruch_service.py, Schalter ``saal_spruch``).
   "aktiv": false}``, solange der Schalter nicht wirkt. Laeuft ein Anlass (``anlass``:
   "bdk" im BDK-Zeitfenster der Admin-Einstellungen, services/bdk_hinweis.py), nur der
   Spruch von heute; sonst der juengste seit Montag, die "Aussage der Woche"
-  (Rueckkehr-Rundgang 07.12.2026: eine Woche nach der BDK stand noch "zur BDK" da). Nie 404: Die Startseite fragt bei jedem
+  (Rueckkehr-Rundgang 07.12.2026: eine Woche nach der BDK stand noch "zur BDK" da).
+  Ohne Anlass und mit einem freigegebenen Kontern-Haeppchen dieser Woche kein Spruch: Das
+  Haeppchen ist dann die Aussage der Woche (``haeppchen_diese_woche``). Nie 404: Die Startseite fragt bei jedem
   Aufruf, und ein 404 je Aufruf sperrte am Gateway ein ganzes Saal-WLAN
   (docs/ARCHITECTURE.md). Nur der oeffentliche Text, nichts zur Person.
 - ``admin_router`` unter /api/v1/moderation/saal-sprueche, nur Admins: Sprueche ab heute
@@ -187,6 +189,30 @@ def _anlass() -> Optional[str]:
     return anlass_heute()
 
 
+def haeppchen_diese_woche() -> bool:
+    """
+    Ob die Startseite diese Woche ein freigegebenes Kontern-Haeppchen zeigt (Schalter
+    ``haeppchen``). Dann traegt das Haeppchen die Aussage der Woche, und die Saal-Spruch-Karte
+    tritt ausserhalb eines Anlasses zurueck: sonst stuenden zwei "Aussagen der Woche" auf der
+    Startseite, und die zweite naehme dem Trichter die Hauptrolle. Ein Fehler heisst nein.
+    """
+    try:
+        from api.v1.haeppchen import SCHALTER as HAEPPCHEN_SCHALTER
+        from services.haeppchen_service import get_haeppchen_service
+
+        if not schalter_wirksam(HAEPPCHEN_SCHALTER):
+            return False
+        liste, _ = get_haeppchen_service().aktuelle()
+        return len(liste) > 0
+    except Exception as e:
+        logger.warning(f"Saal-Spruch: Haeppchen nicht gelesen: {type(e).__name__}")
+        return False
+
+
+def _haeppchen_da() -> bool:
+    return haeppchen_diese_woche()
+
+
 class HeuteResponse(BaseModel):
     # null: heute kein Spruch (oder Schalter aus)
     spruch: Optional[str]
@@ -239,6 +265,9 @@ async def heute(service: SaalSpruchService = Depends(_service)) -> HeuteResponse
     if not await asyncio.to_thread(schalter_wirksam, SCHALTER):
         return HeuteResponse(spruch=None, aktiv=False)
     anlass = await asyncio.to_thread(_anlass)
+    # Ohne Anlass traegt ein Haeppchen dieser Woche die Aussage der Woche (eine Karte, ein Ziel)
+    if not anlass and await asyncio.to_thread(_haeppchen_da):
+        return HeuteResponse(spruch=None)
     # heute() und diese_woche() fangen Lesefehler selbst ab: dann kein Spruch statt 500.
     # Waehrend eines Anlasses nur der von heute, sonst hiesse ein alter "Heute im Netz".
     lesen = service.heute if anlass else service.diese_woche
