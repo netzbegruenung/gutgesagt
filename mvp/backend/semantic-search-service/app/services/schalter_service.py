@@ -294,10 +294,10 @@ EINZEL_SCHALTER = (
             "Positivliste und Tag; ohne Kennung, Konto, Adresse oder Beitrag. Die "
             "Zahlen stehen in der Übersicht."
         ),
-        # Jura-Akte 08.12.2026 (J4), Entscheidung Sebastian 08.12.: zaehlen, mit DSE-Satz
+        # Jura-Akte 08.12.2026 (J4), Entscheidung Maintainer 08.12.: zaehlen, mit DSE-Satz
         rechtlich_freigegeben=True,
         einschalt_hinweis=(
-            "Jura 08.12. (Sebastian: ja): Wortliste vor dem Einschalten Jura zeigen; "
+            "Jura 08.12. (Maintainer: ja): Wortliste vor dem Einschalten Jura zeigen; "
             "im Wort nur Motiv, Stadtteil, Ort-Typ oder Welle, nie Namen oder einen "
             "einzelnen Menschen; der DSE-Satz steht hinter diesem Schalter"
         ),

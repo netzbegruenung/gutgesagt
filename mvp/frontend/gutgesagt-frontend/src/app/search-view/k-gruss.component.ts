@@ -6,10 +6,10 @@ import { KampagnenwortService } from '../shared/kampagnenwort.service';
 /**
  * Was der Gruß zur Sticker-Aktion sagt, an einer Stelle (CODING_STANDARDS „Organisation-neutral“).
  * Für welche Wörter er gilt, steht nur in der Konfiguration (`SEMANTIC_SEARCH_K_GRUSS_WOERTER`).
- * Wortlaut offen (Fachfrage im PR).
+ * Wortlaut entschieden vom Maintainer am 08.12.2026 (PR #955).
  */
 export const K_GRUSS = {
-  satz: 'Servus! Schön, dass du da bist. Tipp oben den Spruch ein, der dich zuletzt geärgert hat.',
+  satz: 'Servus! Schön, dass du da bist. Tipp ins Suchfeld den Spruch, der dich zuletzt geärgert hat.',
 } as const;
 
 /**

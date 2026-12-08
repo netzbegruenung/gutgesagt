@@ -1422,7 +1422,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   const KAMPAGNENWORT =
     'Öffnest du Gut gesagt über einen Link oder QR-Code mit einem Kampagnenwort, etwa von einem Sticker, ' +
     'begrüßen wir dich passend dazu; das geschieht nur in deinem Browser.';
-  // Wörtlich aus der Jura-Akte 08.12.2026, J4 (Entscheidung Sebastian 08.12.: zählen)
+  // Wörtlich aus der Jura-Akte 08.12.2026, J4 (Entscheidung Maintainer 08.12.: zählen)
   const ANKUENFTE =
     'Steht das Kampagnenwort auf unserer Liste, zählen wir außerdem einmal je geöffneter Seite eins zur Zahl ' +
     'dieses Worts an diesem Tag, ohne Kennung, ohne Adresse und ohne Bezug zu dir oder dazu, was du danach tust. ' +

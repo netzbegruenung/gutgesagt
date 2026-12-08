@@ -67,6 +67,8 @@ describe('KGrussComponent', () => {
     const el = zeile(fixture)!;
     expect(el).not.toBeNull();
     expect(el.textContent).toContain(K_GRUSS.satz);
+    // Wortlaut entschieden 08.12.2026: zeigt auf das Suchfeld, nicht nur auf die Lage (WCAG 1.3.3)
+    expect(K_GRUSS.satz).toBe('Servus! Schön, dass du da bist. Tipp ins Suchfeld den Spruch, der dich zuletzt geärgert hat.');
     expect(an).toHaveBeenCalledOnceWith('k_gruss');
     const zu = el.querySelector('button')!;
     expect(zu.getAttribute('aria-label')).toBe('Gruß schließen');
