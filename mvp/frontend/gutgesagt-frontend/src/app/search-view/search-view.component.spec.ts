@@ -303,6 +303,30 @@ describe('SearchViewComponent: Trichter für Rückkehrende (#934)', () => {
     expect(karte?.textContent).toContain('🥨 In 1 Minute kontern üben');
   });
 
+  it('die Trichter-Karte ist kompakt: keine Mindesthöhe, nicht mittig im Bildschirm (Sebastian 08.12.2026)', () => {
+    seite(true, false);
+    // Unabhängig von der Fensterbreite des Testbrowsers: alle Regeln für die Trichter-Karte,
+    // auch in Media-Queries, dürfen sie weder strecken noch mittig setzen
+    const regeln: CSSStyleRule[] = [];
+    const sammeln = (liste: CSSRuleList) => {
+      for (const r of Array.from(liste)) {
+        if (r instanceof CSSStyleRule && r.selectorText.includes('.diese-woche.trichter')) {
+          regeln.push(r);
+        } else if (r instanceof CSSGroupingRule) {
+          sammeln(r.cssRules);
+        }
+      }
+    };
+    for (const blatt of Array.from(document.styleSheets)) {
+      sammeln(blatt.cssRules);
+    }
+    expect(regeln.length).toBeGreaterThan(0);
+    for (const r of regeln) {
+      expect(r.style.minHeight).withContext(r.cssText).toBe('');
+      expect(r.style.justifyContent).withContext(r.cssText).not.toBe('center');
+    }
+  });
+
   it('beim ersten Besuch und ohne Konto zuerst die Suche wie bisher', () => {
     for (const [angemeldet, erster] of [[true, true], [false, false]]) {
       TestBed.resetTestingModule();
