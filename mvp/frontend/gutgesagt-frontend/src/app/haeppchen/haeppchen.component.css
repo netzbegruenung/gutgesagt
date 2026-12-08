@@ -553,3 +553,137 @@ a.gross {
 .zur-suche:hover {
   color: var(--text);
 }
+
+/* Masche benennen (UX-Recherche Nr. 2): eine Zeile mit Motiv über den Antworten */
+.masche {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -2px 0 12px;
+  font: 15px PTSans, sans-serif;
+  color: var(--text);
+}
+
+.masche-wort {
+  font-family: PTSans-bold, sans-serif;
+  color: var(--akzent-schrift);
+}
+
+.motiv {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  /* Helle Scheibe wie bei den Team-Motiven: dunkle Zeichen bleiben im Dunkelmodus lesbar */
+  background: var(--emoji-grund);
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* Daneben: Hilfe ohne Urteil, warm wie die Regel-Karte, nie rot */
+.hilfe {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--hinweis-tint);
+  border: 1px dashed var(--hinweis-rand);
+  color: var(--text);
+}
+
+/* Fokus nur gesetzt, damit Tastatur und Screenreader folgen: kein Ring (wie die Überschriften) */
+.hilfe:focus {
+  outline: none;
+}
+
+.kandidat.probiert,
+.kandidat:disabled {
+  border-style: dashed;
+  border-color: var(--hinweis-rand);
+  background: var(--mulde);
+  color: var(--text-leise);
+  cursor: default;
+}
+
+.probiert-marke {
+  display: block;
+  margin-top: 4px;
+  font: 12px PTSans-bold, sans-serif;
+  color: var(--text-leise);
+}
+
+/* Erst nach zwei Tipps daneben: „Knapp daneben“ in Amber, ohne Abzug */
+.ergebnis-kopf.daneben {
+  color: var(--hinweis-text);
+}
+
+.ergebnis .dein.erster {
+  border-style: dashed;
+  border-color: var(--hinweis-rand);
+  color: var(--text-leise);
+}
+
+/* Auffrischen (UX-Recherche Nr. 4): zwei Masken-Chips, sofort aufgelöst */
+.auffrischen-kopf {
+  margin: 10px 0 4px;
+}
+
+.masken {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.maske {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 6px 14px 6px 6px;
+  border-radius: 999px;
+  border: 2px solid var(--linie);
+  background: var(--flaeche);
+  color: var(--text);
+  font: 15.5px PTSans-bold, sans-serif;
+}
+
+button.maske {
+  cursor: pointer;
+}
+
+button.maske:hover {
+  border-color: var(--akzent-tanne);
+}
+
+button.maske:focus-visible {
+  outline: 2px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
+.maske.gewaehlt {
+  border-color: var(--akzent-tanne);
+  background: var(--primaer-tint);
+  color: var(--akzent-schrift);
+}
+
+.auffrischen-ergebnis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 8px;
+  font: 17px PTSans-bold, sans-serif;
+}
+
+.auffrischen-regel {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--hinweis-tint);
+  border: 1px dashed var(--hinweis-rand);
+}
