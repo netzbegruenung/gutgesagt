@@ -128,10 +128,27 @@ export const TITEL_WOCHE = 'Aussage der Woche:';
         min-height: 48px;
       }
 
+      /* Handy: kompakt, damit „Antworten ansehen“ im ersten Bildschirm über der Leiste liegt
+         (UX-Blick 08.12.2026: vorher bei y 665 dahinter) */
       @media (max-width: 599px) {
         .saal-spruch {
-          margin-top: var(--spacing-lg, 24px);
-          padding: var(--spacing-md, 16px);
+          margin-top: var(--spacing-md, 16px);
+          padding: 12px var(--spacing-md, 16px);
+        }
+
+        .saal-spruch-titel {
+          margin-bottom: 4px;
+          font-size: 22px;
+        }
+
+        .saal-spruch-zitat {
+          margin-bottom: 4px;
+          font-size: 17px;
+        }
+
+        .saal-spruch-frage {
+          margin-bottom: var(--spacing-sm, 8px);
+          font-size: 16px;
         }
 
         .saal-spruch-knopf {

@@ -19,7 +19,8 @@
         <!-- Ohne Erklaerzeile darueber: Die Beschriftung des Feldes sagt, was hinein gehoert (Startseite 16.11.) -->
         <!-- Statt „Beispiel probieren“: Das Feld tippt Hot Takes vor (Designrunde 17.11.);
              das Startbeispiel zeigt auch der Rundgang -->
-        <app-search class="start-suche" data-rundgang="startsuche" feldId="suche" [autofokus]="autofokus" [beispielAnimation]="true"></app-search>
+        <app-search class="start-suche" data-rundgang="startsuche" feldId="suche" [autofokus]="autofokus" [beispielAnimation]="true"
+                    [ohneBeispiel]="(trichter$ | async) === true"></app-search>
     </div>
 </section>
 
