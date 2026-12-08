@@ -956,14 +956,32 @@ html:has(app-mobile-header) {
 }
 
 /*
- * Fortschritt: Die Reiterleiste klebt unter dem Kopf (fortschritt.component.css). An
- * overflow: hidden von main (app.component.css) haengt position: sticky und wirkt nicht;
- * clip schneidet genauso ab, ohne Scroll-Container zu sein. Nur auf dieser Seite, damit
- * anderswo nichts ungeplant zu kleben beginnt. Browser ohne clip behalten hidden. Die id
- * ist noetig, sonst gewinnt die gekapselte Regel main[_ngcontent-…] (app.component.css).
+ * Fortschritt am Handy: Die Reiterleiste klebt unter dem festen Kopf, sonst schob sie, wer
+ * scrollt, halb unter ihn (Screenshot 08.12.). Unter dem Kopf (z-index 100), ueber dem
+ * Inhalt; ein Rand in Seitenfarbe deckt die runden Ecken ab. Am Desktop scrollt der Kopf
+ * mit, dort klebt nichts.
+ * An overflow: hidden von main (app.component.css) haengt position: sticky und wirkt nicht;
+ * clip schneidet genauso ab, ohne Scroll-Container zu sein. Nur mit Reiterleiste, damit
+ * anderswo nichts ungeplant zu kleben beginnt; Browser ohne clip behalten hidden. Die id
+ * ist noetig, sonst gewinnt die gekapselte Regel main[_ngcontent-…]. Erkannt wird die
+ * Seite an ihrer Wurzel (data-rundgang), nicht am Tag app-fortschritt.
+ * Was per Tastatur in den Blick scrollt, landet unter Kopf und Leiste (WCAG 2.4.11); die
+ * Hoehe der Leiste misst die Seite selbst (--reiter-hoehe, fortschritt.component.ts),
+ * auch wenn die Reiter bei grosser Schrift umbrechen.
  */
-main#hauptinhalt:has(app-fortschritt) {
+html:has(app-mobile-header) .fortschritt[data-rundgang="fortschritt"] > .tabs {
+    position: sticky;
+    top: var(--kopf-klebt, 0px);
+    z-index: 10;
+    box-shadow: 0 0 0 6px var(--seite-grund);
+}
+
+html:has(app-mobile-header) main#hauptinhalt:has(.fortschritt[data-rundgang="fortschritt"] > .tabs) {
     overflow: clip;
+}
+
+html:has(app-mobile-header):has(.fortschritt[data-rundgang="fortschritt"] > .tabs) {
+    scroll-padding-top: calc(var(--kopf-klebt, 0px) + var(--reiter-hoehe, 72px) + var(--spacing-sm, 8px));
 }
 
 /* Fokus nicht verdeckt (WCAG 2.4.11): Was per Tastatur in den Blick scrollt, bleibt unter der klebenden Suche sichtbar. */

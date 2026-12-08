@@ -20,7 +20,7 @@
     <ng-container *ngIf="tabs.length">
         <!-- Tab-Muster nach WAI-ARIA: ein Tab-Stopp, Pfeiltasten wechseln den Tab. Nur ein Bereich
              (Spielgefuehl nicht wirksam, nur Teams): ohne Leiste -->
-        <div *ngIf="mitReiterleiste" class="tabs" role="tablist" aria-label="Fortschritt" (keydown)="tabTaste($event)">
+        <div *ngIf="mitReiterleiste" #reiterleiste class="tabs" role="tablist" aria-label="Fortschritt" (keydown)="tabTaste($event)">
             <button *ngFor="let eintrag of tabs" type="button" role="tab" class="tab"
                     [id]="'fortschritt-tab-' + eintrag.wert"
                     [attr.data-rundgang]="eintrag.wert === 'rangliste' ? 'tab-rangliste' : eintrag.wert === 'teams' ? 'tab-teams' : 'tab-meilensteine'"

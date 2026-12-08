@@ -4,16 +4,6 @@
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   margin: var(--spacing-md) 0;
-  /* Klebt direkt unter dem festen Kopf (am Handy --kopf-klebt, styles.css; am Desktop 0):
-     Wer scrollt, schob die Reiter sonst halb unter den Kopf (Screenshot 08.12.). Unter dem
-     Kopf (z-index 100), ueber dem Inhalt; die Flaeche kommt aus shared/tabs.css. Wirkt nur,
-     weil main auf dieser Seite kein Scroll-Container ist (styles.css, main:has(app-fortschritt)). */
-  position: sticky;
-  top: var(--kopf-klebt, 0px);
-  z-index: 10;
-  /* Ein Rand in Seitenfarbe deckt ab, was beim Kleben an den runden Ecken und knapp
-     darunter durchschiene; auf ruhender Seite unsichtbar (gleiche Farbe wie main) */
-  box-shadow: 0 0 0 6px var(--seite-grund);
 }
 
 .fortschritt-kopf {

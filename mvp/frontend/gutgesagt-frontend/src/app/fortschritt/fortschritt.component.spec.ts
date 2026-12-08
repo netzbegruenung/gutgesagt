@@ -167,35 +167,80 @@ describe('FortschrittComponent', () => {
   });
 
   // Prod-Screenshot 08.12.: Wer am Handy scrollt, schob die Reiter halb unter den festen Kopf.
-  // Die Leiste klebt deshalb direkt unter ihm (--kopf-klebt, styles.css), und main darf dafür
-  // kein Scroll-Container sein (overflow: clip statt hidden, nur auf dieser Seite).
-  describe('Reiterleiste klebt unter dem Kopf', () => {
-    let rahmen: HTMLElement;
+  // Mit festem Kopf (app-mobile-header) klebt die Leiste direkt darunter (--kopf-klebt,
+  // styles.css); main ist dafür auf dieser Seite kein Scroll-Container (overflow: clip), und
+  // was per Tastatur in den Blick scrollt, landet unter Kopf und Leiste (WCAG 2.4.11).
+  describe('Reiterleiste klebt unter dem festen Kopf am Handy', () => {
+    let zusatz: HTMLElement[] = [];
+
+    function dazu<T extends HTMLElement>(e: T): T {
+      document.body.appendChild(e);
+      zusatz.push(e);
+      return e;
+    }
 
     afterEach(() => {
-      rahmen?.remove();
+      zusatz.forEach((e) => e.remove());
+      zusatz = [];
       document.documentElement.style.removeProperty('--kopf-klebt');
     });
 
-    it('klebt mit top in Kopfhöhe und liegt über dem Inhalt', async () => {
+    it('klebt mit top in Kopfhöhe und liegt unter dem Kopf, über dem Inhalt', async () => {
+      dazu(document.createElement('app-mobile-header'));
       document.documentElement.style.setProperty('--kopf-klebt', '57px');
       await erstellen(stand('rangliste'));
 
-      const leiste = element('[role="tablist"]')!;
-      const stil = getComputedStyle(leiste);
+      const stil = getComputedStyle(element('[role="tablist"]')!);
       expect(stil.position).toBe('sticky');
       expect(stil.top).toBe('57px');
       expect(Number(stil.zIndex)).toBeGreaterThan(0);
+      expect(Number(stil.zIndex)).toBeLessThan(100);
     });
 
-    it('macht main auf dieser Seite nicht zum Scroll-Container, sonst wirkt sticky nicht', () => {
-      // Globale Regel in styles.css, geprüft am nachgebauten Rahmen wie in app.component.html
-      rahmen = document.createElement('main');
-      rahmen.id = 'hauptinhalt';
-      rahmen.appendChild(document.createElement('app-fortschritt'));
-      document.body.appendChild(rahmen);
+    it('klebt ohne festen Kopf (Desktop) nicht', async () => {
+      await erstellen(stand('rangliste'));
 
+      expect(getComputedStyle(element('[role="tablist"]')!).position).not.toBe('sticky');
+    });
+
+    it('hält Fokus frei: scroll-padding-top reicht unter Kopf und gemessene Leiste', async () => {
+      dazu(document.createElement('app-mobile-header'));
+      document.documentElement.style.setProperty('--kopf-klebt', '57px');
+      await erstellen(stand('rangliste'));
+      await new Promise((fertig) => requestAnimationFrame(() => requestAnimationFrame(fertig)));
+
+      const leiste = element('[role="tablist"]')!.getBoundingClientRect().height;
+      expect(leiste).toBeGreaterThan(0);
+      const abstand = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      expect(abstand).toBeGreaterThanOrEqual(57 + leiste);
+    });
+
+    it('räumt die gemessene Höhe beim Verlassen der Seite weg', async () => {
+      await erstellen(stand('rangliste'));
+      await new Promise((fertig) => requestAnimationFrame(() => requestAnimationFrame(fertig)));
+      expect(document.documentElement.style.getPropertyValue('--reiter-hoehe')).not.toBe('');
+
+      fixture.destroy();
+      expect(document.documentElement.style.getPropertyValue('--reiter-hoehe')).toBe('');
+    });
+
+    it('schlägt mit overflow: clip die gekapselte Regel main[_ngcontent-…] { overflow: hidden }', async () => {
+      dazu(document.createElement('app-mobile-header'));
+      // Nachbau von app.component.css samt Kapselung, damit die Spezifität mitgeprüft ist
+      const regel = dazu(document.createElement('style'));
+      regel.textContent = 'main[_ngcontent-test] { overflow: hidden; }';
+      const rahmen = dazu(document.createElement('main'));
+      rahmen.id = 'hauptinhalt';
+      rahmen.setAttribute('_ngcontent-test', '');
+      const seite = rahmen.appendChild(document.createElement('div'));
+      seite.className = 'fortschritt';
+      seite.dataset['rundgang'] = 'fortschritt';
+      seite.appendChild(document.createElement('div')).className = 'tabs';
       expect(getComputedStyle(rahmen).overflowY).toBe('clip');
+
+      // Ohne Reiterleiste bleibt der Seitenrahmen wie überall
+      seite.replaceChildren();
+      expect(getComputedStyle(rahmen).overflowY).toBe('hidden');
     });
   });
 
