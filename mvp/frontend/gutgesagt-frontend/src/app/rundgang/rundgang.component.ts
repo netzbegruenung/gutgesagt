@@ -29,6 +29,8 @@ function lage(el: HTMLElement | null): string {
 }
 /** Abstand des Lichtkegels um das Ziel und der Sprechblase zum Rand. */
 const POLSTER = 8;
+/** Breite des Rands um den Lichtkegel (rundgang.component.css, .kegel); bleibt im Fenster. */
+const KEGEL_RAND = 4;
 const RAND = 12;
 const ABSTAND = 16;
 
@@ -451,6 +453,15 @@ export class RundgangComponent implements OnDestroy {
       this.hand.set({ x: tipp.left + tipp.width / 2, y: tipp.top + (tipp.height * 2) / 3 });
     }
     const k: Kasten = { x: r.left - POLSTER, y: r.top - POLSTER, w: r.width + 2 * POLSTER, h: r.height + 2 * POLSTER };
+    // Am Fensterrand (etwa „Anmelden“ im Kopf) nicht über den Rand hinaus: Der 4-px-Rand des
+    // Kegels bliebe sonst abgeschnitten (UX 08.12.2026); das Polster reicht als Abstand zum Ziel
+    const innen = (a: number, l: number, max: number): [number, number] => {
+      const anfang = Math.max(a, KEGEL_RAND);
+      const ende = Math.min(a + l, max - KEGEL_RAND);
+      return [anfang, Math.max(ende - anfang, 0)];
+    };
+    [k.x, k.w] = innen(k.x, k.w, vw);
+    [k.y, k.h] = innen(k.y, k.h, vh);
 
     if (this.schmal) {
       // Die Karte steht unten; der Kegel endet über ihr. Steht das Ziel fest in der

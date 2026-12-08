@@ -334,7 +334,7 @@ const ZUR_HILFE = `${anker('hilfe')}, ${anker('mehr')}`;
  * der Maintainer sie freigibt.
  *
  * Zeigen statt erklären (Spiel-Tutorial, 08.12.2026): Das Bild ist das echte Element im Lichtkegel
- * mit Puls, der Text je Schritt höchstens ein Satz (rundgang-logik.spec.ts). Was man durch
+ * mit Puls, der Text je Schritt ein Satz, höchstens zwei ganz kurze (rundgang-logik.spec.ts). Was man durch
  * Ausprobieren entdeckt (Kurz, Mittel, Lang), erklärt kein Schritt.
  */
 export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
@@ -347,7 +347,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
         titel: 'Aussage eingeben',
         symbol: 'search',
         // Lernen durch Tun: Das Beispiel steht drin, „Suchen“ zeigt die Treffer (Schritt 2)
-        text: 'Hier kommt die Aussage rein, die dich ärgert – das Beispiel steht schon drin, tipp auf „Suchen“.',
+        text: 'Das Beispiel steht schon drin. Tipp auf „Suchen“.',
         tun: 'Suchen',
         // Feld und Knopf „Suchen“ zusammen: Der Schritt ist das Suchen selbst (08.12.2026); vorher
         // nur der umrandete Kasten, weil der Rahmen sonst halb über dem Knopf stand (Rundgang 2, V1)
@@ -362,7 +362,8 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
         symbol: 'checklist',
         // Ein Satz (ux-offen R26 #17): Das Siegel fiel sonst nicht auf (Ersteindruck-Test 14.11.);
         // was es bedeutet, erklärt ein Tipp darauf, Kurz, Mittel und Lang entdeckt man selbst
-        text: 'Diese Kommentare antworten auf deine Aussage, das Siegel oben rechts zeigt, wie gut sie sind.',
+        // „Antwort“, nicht „Kommentar“: ein Wort je Sache (UX 08.12.2026)
+        text: 'Das sind fertige Antworten. Das Siegel oben rechts zeigt, wie gut sie sind.',
         // Nur Treffer: Unter „noch nichts drin“ stehen sonst andere Karten (Rundgang 2)
         ziel: `${anker('treffer')} app-beitragskarte`,
         seite: BEISPIEL_TREFFER,
@@ -374,9 +375,9 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
         },
       },
       {
-        titel: 'Kommentar kopieren',
+        titel: 'Antwort kopieren',
         symbol: 'content_copy',
-        text: '„Kopieren“ legt den Kommentar in deine Zwischenablage, du fügst ihn nur noch unter dem Post ein.',
+        text: 'Kopieren legt die Antwort in deine Zwischenablage. Du fügst sie nur noch unter dem Post ein.',
         ziel: `${anker('treffer')} ${anker('kopieren')}`,
         seite: BEISPIEL_TREFFER,
         nurMitTreffern: true,
@@ -384,7 +385,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Abstimmen',
         symbol: 'thumb_up',
-        text: 'Mit Konto zeigt deine Stimme anderen, was gut ankommt, und unten siehst du, ob du unter den Ersten bist.',
+        text: '👍 zeigt anderen, was wirkt. Abstimmen geht mit Konto.',
         ziel: `${anker('treffer')} ${anker('bewerten')}`,
         seite: BEISPIEL_TREFFER,
         nurMitTreffern: true,
@@ -393,7 +394,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
         // Ohne Konto zuletzt der Weg zum Mitmachen (07.12.2026); die Hilfe nennt der Satz
         titel: 'Mit Konto mitmachen',
         symbol: 'person_add',
-        text: 'Mit Konto schreibst du selbst Antworten, und alle Rundgänge findest du in der Hilfe.',
+        text: 'Mit Konto schreibst du eigene Antworten. Alle Rundgänge findest du unter Hilfe.',
         ziel: [anker('anmelden'), ZUR_HILFE],
         seite: { pfad: '/search' },
         nurFuer: 'besucher',

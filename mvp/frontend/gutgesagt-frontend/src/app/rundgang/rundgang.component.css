@@ -216,6 +216,23 @@ p {
     display: none;
 }
 
+/* Am Handy alle Knöpfe in einer Zeile, in jedem Schritt gleich (UX 08.12.2026): Mit „Zurück“
+   rutschte „Weiter“ sonst ab Schritt 2 in eine eigene Zeile links */
+:host(.schmal) .zeile {
+    flex-wrap: nowrap;
+    gap: 6px;
+}
+
+:host(.schmal) .blase .rundgang-knopf {
+    flex: none;
+    padding: 0 12px;
+    white-space: nowrap;
+}
+
+:host(.schmal) .blase .rundgang-knopf.text {
+    padding: 0 4px;
+}
+
 @keyframes auf {
     from {
         opacity: 0;

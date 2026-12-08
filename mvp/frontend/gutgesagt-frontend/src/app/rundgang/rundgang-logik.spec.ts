@@ -69,15 +69,24 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
 
   // Zeigen statt erklären (Spiel-Tutorial, 08.12.2026): Das Bild ist das echte Element im
   // Lichtkegel, der Text höchstens ein Satz
-  it('sagt je Schritt höchstens einen Satz', () => {
+  // Ausnahme (UX 08.12.2026): zwei ganz kurze Sätze lesen sich schneller als ein Schachtelsatz,
+  // zusammen höchstens 100 Zeichen
+  it('sagt je Schritt einen Satz, höchstens zwei ganz kurze', () => {
     for (const id of IDS) {
       for (const s of RUNDGAENGE[id].schritte.flatMap((x) => (x.ohneTreffer ? [x, x.ohneTreffer] : [x]))) {
         const texte = typeof s.text === 'string' ? [s.text] : [s.text.desktop, s.text.mobil];
         for (const t of texte) {
-          const saetze = t.trim().split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ„])/);
-          expect(saetze.length).withContext(`${id}: ${s.titel}: ${t}`).toBe(1);
+          const saetze = t.trim().split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ„👍])/u);
+          expect(saetze.length).withContext(`${id}: ${s.titel}: ${t}`).toBeLessThanOrEqual(2);
+          if (saetze.length === 2) expect(t.length).withContext(`${id}: ${s.titel}: ${t}`).toBeLessThanOrEqual(100);
         }
       }
+    }
+  });
+
+  it('Antwort finden sagt „Antwort“, nicht „Kommentar“: ein Wort je Sache (UX 08.12.2026)', () => {
+    for (const s of RUNDGAENGE['antwort-finden'].schritte) {
+      expect(`${s.titel} ${s.text}`).withContext(s.titel).not.toMatch(/Kommentar/);
     }
   });
 
@@ -99,8 +108,8 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
 
   it('Antwort finden endet ohne Konto beim Mitmachen, angemeldet bei der Hilfe, je fünf Schritte', () => {
     const titel = (rolle: Rolle) => schritteFuer(RUNDGAENGE['antwort-finden'], { rolle, mobil: false }).map((s) => s.titel);
-    expect(titel('besucher')).toEqual(['Aussage eingeben', 'Passende Treffer', 'Kommentar kopieren', 'Abstimmen', 'Mit Konto mitmachen']);
-    expect(titel('angemeldet')).toEqual(['Aussage eingeben', 'Passende Treffer', 'Kommentar kopieren', 'Abstimmen', 'Jederzeit wieder']);
+    expect(titel('besucher')).toEqual(['Aussage eingeben', 'Passende Treffer', 'Antwort kopieren', 'Abstimmen', 'Mit Konto mitmachen']);
+    expect(titel('angemeldet')).toEqual(['Aussage eingeben', 'Passende Treffer', 'Antwort kopieren', 'Abstimmen', 'Jederzeit wieder']);
   });
 
   const AUTOSTART: [RundgangId, string[] | null, string | null][] = [

@@ -336,6 +336,20 @@ describe('RundgangComponent', () => {
       flush();
     }));
 
+    it('schneidet den Rand des Lichtkegels am Fensterrand nicht ab (Ziel ganz oben, UX 08.12.2026)', fakeAsync(() => {
+      const eins = seite.querySelector('#probe-eins') as HTMLElement;
+      eins.style.position = 'fixed';
+      eins.style.top = '2px';
+      eins.style.left = '0px';
+      starten();
+      const k = kegel()!.getBoundingClientRect();
+      // 4 px Rand um den Kegel bleiben im Bild
+      expect(k.top).toBeGreaterThanOrEqual(4);
+      expect(k.left).toBeGreaterThanOrEqual(4);
+      expect(k.bottom).toBeGreaterThanOrEqual(eins.getBoundingClientRect().bottom);
+      flush();
+    }));
+
     it('beschriftet den letzten Schritt mit „Fertig“, den ersten ohne „Zurück“', fakeAsync(() => {
       starten();
       expect(blase()?.querySelector('.zurueck')).toBeNull();
@@ -566,9 +580,12 @@ describe('RundgangComponent', () => {
       const b = blase()!;
       expect(b.classList).toContain('blase--oben');
       expect(getComputedStyle(b).top).toBe('12px');
-      // Der Kegel wird nicht gekappt: Er umfasst das ganze Ziel
+      // Der Kegel wird nicht von der Karte gekappt: Er reicht vom Polster über dem Ziel bis an den
+      // Fensterrand, dessen 4-px-Rand bleibt im Bild (UX 08.12.2026)
       const r = eins.getBoundingClientRect();
-      expect(kegel()!.getBoundingClientRect().height).toBeCloseTo(r.height + 16, 0);
+      const k = kegel()!.getBoundingClientRect();
+      expect(k.top).toBeCloseTo(r.top - 8, 0);
+      expect(k.bottom).toBeCloseTo(document.documentElement.clientHeight - 4, 0);
       flush();
     }));
 

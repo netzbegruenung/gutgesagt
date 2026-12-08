@@ -774,10 +774,10 @@ describe('RundgangService', () => {
     });
   });
 
-  it('zeigt im Schritt „Abstimmen“ auf die Stimm-Knöpfe und nennt den Sofort-Dank darunter (20.11.2026)', () => {
+  it('zeigt im Schritt „Abstimmen“ auf die Stimm-Knöpfe, mit dem Daumen als Bild (UX 08.12.2026)', () => {
     const schritt = RUNDGAENGE['antwort-finden'].schritte.find((s) => s.titel === 'Abstimmen');
 
     expect(schritt?.ziel).toBe('[data-rundgang="treffer"] [data-rundgang="bewerten"]');
-    expect(schritt?.text).toContain('unter den Ersten');
+    expect(schritt?.text).toContain('👍');
   });
 });
