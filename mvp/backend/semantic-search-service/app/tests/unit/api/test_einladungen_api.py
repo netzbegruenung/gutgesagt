@@ -116,8 +116,69 @@ class TestVerwalten:
 
         assert response.status_code == 201
         service.anlegen.assert_called_once_with(
-            "Persönlicher Link", 1, IN_ZWEI_WOCHEN, team=None
+            "Persönlicher Link", 1, IN_ZWEI_WOCHEN, team=None, abgeschaltet=False
         )
+
+    def test_abgeschaltet_anlegen(self, client, service):
+        response = client.post(
+            BASIS,
+            headers=ADMIN,
+            json={
+                "notiz": "Vorbereitet",
+                "erlaubte_einloesungen": 30,
+                "gueltig_bis": IN_ZWEI_WOCHEN.isoformat(),
+                "abgeschaltet": True,
+            },
+        )
+
+        assert response.status_code == 201
+        service.anlegen.assert_called_once_with(
+            "Vorbereitet", 30, IN_ZWEI_WOCHEN, team=None, abgeschaltet=True
+        )
+
+    def test_grenze_beim_anlegen_kommt_als_422_mit_text(self, client, service):
+        service.anlegen.side_effect = AenderungUngueltig("Bleibt abgeschaltet")
+
+        response = client.post(
+            BASIS,
+            headers=ADMIN,
+            json={
+                "notiz": "x",
+                "erlaubte_einloesungen": 1,
+                "gueltig_bis": IN_ZWEI_WOCHEN.isoformat(),
+            },
+        )
+
+        assert response.status_code == 422
+        assert response.json()["detail"] == "Bleibt abgeschaltet"
+
+    def test_tag_der_zustimmung_nachtragen(self, client, service):
+        tag = heute_utc() - timedelta(days=1)
+
+        response = client.patch(
+            f"{BASIS}/{EINLADUNG.id}",
+            headers=ADMIN,
+            json={"team_zustimmung_nachtragen": tag.isoformat(), "abgeschaltet": False},
+        )
+
+        assert response.status_code == 200
+        service.aendern.assert_called_once_with(
+            EINLADUNG.id, abgeschaltet=False, team=UNVERAENDERT, zustimmung_am=tag
+        )
+
+    def test_tag_nachtragen_und_team_setzen_zugleich_geht_nicht(self, client, service):
+        response = client.patch(
+            f"{BASIS}/{EINLADUNG.id}",
+            headers=ADMIN,
+            json={
+                "team_zustimmung_nachtragen": "2026-11-20",
+                "team_name": "Netzfeuerwehr",
+                "team_motiv": "🌱",
+            },
+        )
+
+        assert response.status_code == 422
+        service.aendern.assert_not_called()
 
     @pytest.mark.parametrize(
         "werte",

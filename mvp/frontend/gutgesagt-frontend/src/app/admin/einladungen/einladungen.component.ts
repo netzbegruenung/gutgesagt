@@ -5,6 +5,7 @@ import { NachladeHinweisComponent } from '../../shared/components/nachlade-hinwe
 import { FormsModule, NgForm } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -68,6 +69,7 @@ function isoPlusTage(iso: string, tage: number): string {
     FormsModule,
     MatButtonModule,
     MatCardModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -103,10 +105,14 @@ export class EinladungenComponent implements OnInit {
   aendernLaeuft = false;
   /** Text des Servers bei 422 (etwa: schon so oft eingelöst), sonst allgemein. */
   aendernFehler: string | null = null;
+  /** Tag der Zustimmung zum Nachtragen an einem vorbereiteten Team nach Gruppe (JJJJ-MM-TT), sonst leer. */
+  neueZustimmung = '';
 
   notiz = '';
   erlaubteEinloesungen = 1;
   gueltigBis = inTagen(14);
+  /** Vorbereiten: abgeschaltet anlegen und später einschalten, etwa bevor eine Gruppe zugestimmt hat. */
+  abgeschaltetAnlegen = false;
 
   /** Schalter teams wirkt (Server): nur dann Teamblock und Spalten Team und Mitglieder. */
   teamsAktiv = false;
@@ -195,13 +201,19 @@ export class EinladungenComponent implements OnInit {
     return this.mitTeam && !teamSaisonGueltig(this.teamSaison, TEAM_SAISON_MAX);
   }
 
-  /** Team nach Gruppe ohne Datum der Zustimmung, oder mit einem Datum in der Zukunft. */
+  /**
+   * Team nach Gruppe mit einem Datum in der Zukunft oder ohne Datum, ohne dass die Einladung
+   * abgeschaltet angelegt wird. Ohne Zustimmung geht nur Vorbereiten (abgeschaltet).
+   */
   get teamZustimmungFehlt(): boolean {
-    return (
-      this.mitTeam &&
-      this.teamArt === 'gruppe' &&
-      (!/^\d{4}-\d{2}-\d{2}$/.test(this.teamZustimmungAm) || this.teamZustimmungAm > this.heute)
-    );
+    if (!this.mitTeam || this.teamArt !== 'gruppe') {
+      return false;
+    }
+    const tag = this.teamZustimmungAm ?? '';
+    if (!tag) {
+      return !this.abgeschaltetAnlegen;
+    }
+    return !/^\d{4}-\d{2}-\d{2}$/.test(tag) || tag > this.heute;
   }
 
   get kannAnlegen(): boolean {
@@ -237,26 +249,28 @@ export class EinladungenComponent implements OnInit {
           team_motiv: this.teamMotiv,
           team_saison: this.teamSaison.trim(),
           team_art: this.teamArt,
-          ...(this.teamArt === 'gruppe' ? { team_zustimmung_am: this.teamZustimmungAm } : {}),
+          ...(this.teamArt === 'gruppe' && this.teamZustimmungAm ? { team_zustimmung_am: this.teamZustimmungAm } : {}),
         }
       : undefined;
     this.speichert = true;
     this.anlegenFehler = false;
     this.anlegenFehlerText = null;
-    this.einladungService.anlegen(this.notiz.trim(), this.erlaubteEinloesungen, this.gueltigBis, team).subscribe({
-      next: (neu) => {
-        this.einladungen = [neu, ...(this.einladungen ?? [])];
-        this.speichert = false;
-        this.zuruecksetzen();
-      },
-      error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
-        this.anlegenFehler = true;
-        // 422 mit Text: etwa eine Saison, die es nicht gibt (Befund 6); der Server sagt, was zu tun ist.
-        const detail = fehler?.error?.detail;
-        this.anlegenFehlerText = fehler?.status === 422 && typeof detail === 'string' ? detail : null;
-        this.speichert = false;
-      },
-    });
+    this.einladungService
+      .anlegen(this.notiz.trim(), this.erlaubteEinloesungen, this.gueltigBis, team, this.abgeschaltetAnlegen)
+      .subscribe({
+        next: (neu) => {
+          this.einladungen = [neu, ...(this.einladungen ?? [])];
+          this.speichert = false;
+          this.zuruecksetzen();
+        },
+        error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
+          this.anlegenFehler = true;
+          // 422 mit Text: etwa eine Saison, die es nicht gibt (Befund 6); der Server sagt, was zu tun ist.
+          const detail = fehler?.error?.detail;
+          this.anlegenFehlerText = fehler?.status === 422 && typeof detail === 'string' ? detail : null;
+          this.speichert = false;
+        },
+      });
   }
 
   /**
@@ -274,6 +288,7 @@ export class EinladungenComponent implements OnInit {
       teamName: '',
       teamArt: 'anlass' as TeamArt,
       teamZustimmungAm: '',
+      abgeschaltetAnlegen: false,
       teamSaison: this.saisonVorschlag,
       teamMotiv: this.motivVorschlag,
     };
@@ -281,8 +296,23 @@ export class EinladungenComponent implements OnInit {
     Object.assign(this, standard);
   }
 
+  /** Team nach Gruppe ohne Tag der Zustimmung: vorbereitet, lässt sich erst mit dem Tag einschalten. */
+  zustimmungFehlt(einladung: Einladung): boolean {
+    return einladung.team?.art === 'gruppe' && !einladung.team.zustimmung_am;
+  }
+
   schalten(einladung: Einladung) {
     this.schaltenFehler = false;
+    if (einladung.abgeschaltet && this.zustimmungFehlt(einladung)) {
+      // Nicht schicken (der Server lehnt ab), sondern gleich dorthin, wo der Tag hingehört
+      if (this.inAenderung === einladung.id) {
+        this.fokussieren('neue-zustimmung-' + einladung.id);
+      } else {
+        this.aendernOeffnen(einladung, 'neue-zustimmung-');
+      }
+      this.aendernFehler = 'Erst den Tag der Zustimmung eintragen und speichern, dann einschalten.';
+      return;
+    }
     this.einladungService.schalten(einladung.id, !einladung.abgeschaltet).subscribe({
       next: (neu) => {
         this.einladungen = (this.einladungen ?? []).map((e) => (e.id === neu.id ? neu : e));
@@ -292,7 +322,7 @@ export class EinladungenComponent implements OnInit {
   }
 
   /** Öffnet das Ändern unter der Zeile mit den heutigen Werten; ein zweiter Klick schließt es. */
-  aendernOeffnen(einladung: Einladung) {
+  aendernOeffnen(einladung: Einladung, fokusFeld = 'neue-erlaubte-') {
     this.aendernFehler = null;
     if (this.inAenderung === einladung.id) {
       this.inAenderung = null;
@@ -301,8 +331,9 @@ export class EinladungenComponent implements OnInit {
     this.inAenderung = einladung.id;
     this.neueErlaubte = einladung.erlaubte_einloesungen;
     this.neuerTag = einladung.gueltig_bis;
+    this.neueZustimmung = '';
     // Fokus ins erste Feld, damit Tastatur und Screenreader beim Ändern weitermachen (WCAG 2.4.3)
-    this.fokussieren('neue-erlaubte-' + einladung.id);
+    this.fokussieren(fokusFeld + einladung.id);
   }
 
   /** Schließt das Ändern; der Fokus geht zurück auf „Ändern“ dieser Zeile, nicht an den Seitenanfang. */
@@ -343,6 +374,9 @@ export class EinladungenComponent implements OnInit {
     if (this.neuerTag > this.spaetesterTag(einladung)) {
       return `Höchstens bis ${this.tag(this.spaetesterTag(einladung))}, ein Jahr ab dem Anlegen. Für länger bitte eine neue anlegen.`;
     }
+    if (this.zustimmungFehlt(einladung) && this.neueZustimmung && this.neueZustimmung > this.heute) {
+      return 'Das Datum der Zustimmung darf nicht in der Zukunft liegen.';
+    }
     return null;
   }
 
@@ -357,6 +391,9 @@ export class EinladungenComponent implements OnInit {
     }
     if (this.neuerTag !== einladung.gueltig_bis) {
       aenderung.gueltig_bis = this.neuerTag;
+    }
+    if (this.zustimmungFehlt(einladung) && this.neueZustimmung) {
+      aenderung.team_zustimmung_nachtragen = this.neueZustimmung;
     }
     if (Object.keys(aenderung).length === 0) {
       this.aendernAbbrechen();

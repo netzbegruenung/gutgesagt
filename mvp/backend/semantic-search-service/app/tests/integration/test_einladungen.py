@@ -12,7 +12,7 @@ Schema kommen aus ``conftest.py`` (siehe ``postgres.py``).
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 from sqlalchemy import inspect, text
@@ -27,6 +27,7 @@ from services.einladung_service import (
     EinladungZustand,
     KontoAnlegenFehlgeschlagen,
 )
+from services.team_service import Team
 from tests.integration import postgres
 from tests.integration.postgres import Datenbank
 
@@ -152,6 +153,41 @@ def test_grenzen_nachtraeglich_aendern(neue_datenbank):
         service.aendern(einladung.id, gueltig_bis=date(2027, 11, 1), heute=HEUTE)
     beendet = service.aendern(einladung.id, gueltig_bis=date(2026, 10, 29), heute=HEUTE)
     assert beendet.zustand(HEUTE) is EinladungZustand.ABGELAUFEN
+
+
+def test_teamlink_fuer_eine_gruppe_vorbereiten(neue_datenbank):
+    """Abgeschaltet anlegen, ohne Tag nicht einschalten, Tag nachtragen, einschalten."""
+    teams = Mock()
+    teams.wirksam.return_value = True
+    konten = KontenAttrappe()
+    service = EinladungService(_repository(neue_datenbank), konten, teams)
+    gruppe = Team("Die grüne Welle", "🌱", "Winter 26/27", art="gruppe")
+
+    einladung = service.anlegen(
+        "Gruppe, Zustimmung angefragt",
+        30,
+        LETZTER_TAG,
+        heute=HEUTE,
+        team=gruppe,
+        abgeschaltet=True,
+    )
+    assert einladung.zustand(HEUTE) is EinladungZustand.ABGESCHALTET
+    with pytest.raises(EinladungUngueltig):
+        service.einloesen(einladung.code, "a@example.org", heute=HEUTE)
+
+    # Ohne Tag bleibt sie aus; die Zeile bleibt, wie sie war.
+    with pytest.raises(AenderungUngueltig):
+        service.aendern(einladung.id, abgeschaltet=False, heute=HEUTE)
+    assert service.alle()[0].abgeschaltet is True
+
+    neu = service.aendern(
+        einladung.id, abgeschaltet=False, zustimmung_am=HEUTE, heute=HEUTE
+    )
+    assert neu.zustand(HEUTE) is EinladungZustand.AKTIV
+    assert (neu.team_art, neu.team_zustimmung_am) == ("gruppe", HEUTE)
+    # Der Tag bleibt als Nachweis stehen
+    with pytest.raises(AenderungUngueltig):
+        service.aendern(einladung.id, zustimmung_am=HEUTE, heute=HEUTE)
 
 
 def test_vorhandenes_konto_zaehlt_wie_ein_neues(neue_datenbank):

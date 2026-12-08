@@ -55,8 +55,8 @@ export interface EinladungTeam {
 }
 
 /**
- * Team für eine neue Einladung (POST). Bei „gruppe“ ist ``team_zustimmung_am`` Pflicht,
- * bei „anlass“ geht kein Datum mit.
+ * Team für eine neue Einladung (POST). Bei „gruppe“ gehört ``team_zustimmung_am`` dazu; ohne
+ * Datum geht es nur abgeschaltet (vorbereiten). Bei „anlass“ geht kein Datum mit.
  */
 export interface EinladungTeamFelder {
   team_name: string;
@@ -94,6 +94,8 @@ export interface EinladungGrenzen {
   gueltig_bis?: string;
   /** Jetzt beenden: letzter Tag gestern nach der Uhr des Servers; nicht zusammen mit gueltig_bis. */
   beenden?: true;
+  /** Tag der Zustimmung an einem vorbereiteten Team nach Gruppe nachtragen (JJJJ-MM-TT), nur wenn noch keiner steht. */
+  team_zustimmung_nachtragen?: string;
 }
 
 /**
@@ -117,12 +119,15 @@ export class EinladungService {
     erlaubteEinloesungen: number,
     gueltigBis: string,
     team?: EinladungTeamFelder,
+    abgeschaltet = false,
   ): Observable<Einladung> {
     return this.http.post<Einladung>(this.baseUrl, {
       notiz,
       erlaubte_einloesungen: erlaubteEinloesungen,
       gueltig_bis: gueltigBis,
       ...(team ?? {}),
+      // Vorbereiten: abgeschaltet anlegen, später einschalten
+      ...(abgeschaltet ? { abgeschaltet: true } : {}),
     });
   }
 

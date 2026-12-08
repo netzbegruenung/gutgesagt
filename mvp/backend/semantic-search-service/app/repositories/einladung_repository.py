@@ -32,6 +32,7 @@ class EinladungRepository:
         team_saison_id: Optional[uuid.UUID] = None,
         team_art: Optional[str] = None,
         team_zustimmung_am: Optional[date] = None,
+        abgeschaltet: bool = False,
     ) -> EinladungZeile:
         with self.db.get_session() as session:
             zeile = EinladungZeile(
@@ -40,7 +41,7 @@ class EinladungRepository:
                 erlaubte_einloesungen=erlaubte_einloesungen,
                 einloesungen=0,
                 gueltig_bis=gueltig_bis,
-                abgeschaltet=False,
+                abgeschaltet=abgeschaltet,
                 angelegt_am=angelegt_am,
                 team_name=team_name,
                 team_motiv=team_motiv,

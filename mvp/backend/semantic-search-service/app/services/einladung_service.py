@@ -111,8 +111,29 @@ LETZTER_TAG_VERGANGEN = (
     "Der letzte Tag darf nicht in der Vergangenheit liegen. Zum Beenden: Jetzt beenden."
 )
 
+# Ein Team nach Gruppe ohne Tag der Zustimmung: vorbereitet, bleibt abgeschaltet. Die
+# Begruessung sagt "mit Zustimmung der Gruppe"; vorher darf der Link nicht wirken
+# (GLOSSARY "Team", Bedingung 2; Jura 08.12.: Verteilen erst nach Zustimmung).
+OHNE_ZUSTIMMUNG_NUR_ABGESCHALTET = (
+    "Ein Team nach Gruppe ohne Tag der Zustimmung bleibt abgeschaltet. Erst den Tag "
+    "der schriftlichen Zustimmung eintragen, dann einschalten."
+)
+ZUSTIMMUNG_NUR_BEI_GRUPPE = (
+    "Einen Tag der Zustimmung gibt es nur bei einem Team nach Gruppe."
+)
+ZUSTIMMUNG_SCHON_DA = (
+    "Der Tag der Zustimmung ist schon eingetragen. Er bleibt als Nachweis stehen."
+)
+ZUSTIMMUNG_IN_DER_ZUKUNFT = "Das Datum der Zustimmung liegt in der Zukunft."
+
 # Fuer aendern(): Team nicht anfassen.
 UNVERAENDERT = object()
+
+
+def _ohne_zustimmung_eingeschaltet(
+    abgeschaltet: bool, team_art: Optional[str], zustimmung_am: Optional[date]
+) -> bool:
+    return not abgeschaltet and team_art == TEAM_ART_GRUPPE and zustimmung_am is None
 
 
 class EinladungZustand(str, enum.Enum):
@@ -221,16 +242,26 @@ class EinladungService:
         gueltig_bis: date,
         heute: Optional[date] = None,
         team: Optional[Team] = None,
+        abgeschaltet: bool = False,
     ) -> Einladung:
-        """Ohne wirksamen Schalter teams wird ``team`` ignoriert."""
+        """
+        Ohne wirksamen Schalter teams wird ``team`` ignoriert. ``abgeschaltet``: vorbereiten
+        und spaeter einschalten. Ein Team nach Gruppe ohne Tag der Zustimmung geht nur so.
+        """
         team = team if self.teams_wirksam else None
+        spalten = _team_spalten(team)
+        if _ohne_zustimmung_eingeschaltet(
+            abgeschaltet, spalten["team_art"], spalten["team_zustimmung_am"]
+        ):
+            raise AenderungUngueltig(OHNE_ZUSTIMMUNG_NUR_ABGESCHALTET)
         zeile = self._repository.anlegen(
             code=secrets.token_urlsafe(CODE_BYTES),
             notiz=notiz,
             erlaubte_einloesungen=erlaubte_einloesungen,
             gueltig_bis=gueltig_bis,
             angelegt_am=heute or heute_utc(),
-            **_team_spalten(team),
+            abgeschaltet=abgeschaltet,
+            **spalten,
         )
         return Einladung.aus_zeile(zeile)
 
@@ -252,6 +283,7 @@ class EinladungService:
         gueltig_bis: Optional[date] = None,
         heute: Optional[date] = None,
         beenden: bool = False,
+        zustimmung_am: Optional[date] = None,
     ) -> Optional[Einladung]:
         """
         Ab- oder einschalten, das Team setzen (``None`` nimmt es weg), die Zahl erlaubter
@@ -264,8 +296,15 @@ class EinladungService:
         sofort) und hoechstens GUELTIG_TAGE_MAX Tage nach dem Anlegen, wie beim Anlegen.
         ``beenden`` setzt den letzten Tag auf gestern nach der Uhr des Servers (UTC), damit
         das Beenden nicht von der Uhr des Browsers abhaengt.
+
+        ``zustimmung_am`` traegt den Tag der Zustimmung an einem vorbereiteten Team nach
+        Gruppe nach (nur wenn noch keiner steht). Ein Team nach Gruppe ohne diesen Tag
+        laesst sich nicht einschalten; das prueft die gespeicherte Zeile, auch ohne
+        wirksamen Schalter teams, damit der Link nicht spaeter ohne Zustimmung wirkt.
         """
         heute = heute or heute_utc()
+        if zustimmung_am is not None and zustimmung_am > heute:
+            raise AenderungUngueltig(ZUSTIMMUNG_IN_DER_ZUKUNFT)
         if beenden:
             if gueltig_bis is not None:
                 raise ValueError("Entweder beenden oder gueltig_bis, nicht beides")
@@ -298,9 +337,34 @@ class EinladungService:
                     f"Eine Einladung gilt höchstens {GUELTIG_TAGE_MAX} Tage ab dem "
                     "Anlegen. Für länger bitte eine neue anlegen."
                 )
+            if zustimmung_am is not None:
+                if getattr(zeile, "team_art", None) != TEAM_ART_GRUPPE:
+                    raise AenderungUngueltig(ZUSTIMMUNG_NUR_BEI_GRUPPE)
+                if getattr(zeile, "team_zustimmung_am", None) is not None:
+                    raise AenderungUngueltig(ZUSTIMMUNG_SCHON_DA)
+            if _ohne_zustimmung_eingeschaltet(
+                werte.get("abgeschaltet", zeile.abgeschaltet),
+                werte.get("team_art", getattr(zeile, "team_art", None)),
+                werte.get(
+                    "team_zustimmung_am", getattr(zeile, "team_zustimmung_am", None)
+                ),
+            ):
+                raise AenderungUngueltig(OHNE_ZUSTIMMUNG_NUR_ABGESCHALTET)
 
-        # Die Pruefung braucht die Zeile nur, wenn sich eine Grenze aendert.
-        if erlaubte_einloesungen is not None or gueltig_bis is not None:
+        if zustimmung_am is not None:
+            werte["team_zustimmung_am"] = zustimmung_am
+        # Die Pruefung braucht die Zeile nur, wenn sich eine Grenze aendert, eingeschaltet
+        # wird, ein Team nach Gruppe ohne Tag dazukommt oder der Tag nachgetragen wird.
+        if (
+            erlaubte_einloesungen is not None
+            or gueltig_bis is not None
+            or zustimmung_am is not None
+            or werte.get("abgeschaltet") is False
+            or (
+                werte.get("team_art") == TEAM_ART_GRUPPE
+                and werte.get("team_zustimmung_am") is None
+            )
+        ):
             werte["pruefen"] = pruefen
         zeile = self._repository.aendern(einladung_id, **werte)
         return Einladung.aus_zeile(zeile) if zeile is not None else None

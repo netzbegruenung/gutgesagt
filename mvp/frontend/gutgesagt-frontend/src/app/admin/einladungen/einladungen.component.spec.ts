@@ -80,6 +80,33 @@ describe('EinladungenComponent', () => {
     expect(el().textContent).toContain('0 von 1');
   });
 
+  it('legt eine Einladung abgeschaltet an, zum Vorbereiten', () => {
+    laden([]);
+    const komponente = fixture.componentInstance;
+    komponente.notiz = 'Vorbereitet';
+    komponente.erlaubteEinloesungen = 30;
+    komponente.gueltigBis = '2026-11-13';
+    komponente.abgeschaltetAnlegen = true;
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid="abgeschaltet-anlegen"]')).not.toBeNull();
+
+    komponente.anlegen();
+
+    const anfrage = http.expectOne((r) => r.method === 'POST' && r.url === URL);
+    expect(anfrage.request.body).toEqual({
+      notiz: 'Vorbereitet',
+      erlaubte_einloesungen: 30,
+      gueltig_bis: '2026-11-13',
+      abgeschaltet: true,
+    });
+    anfrage.flush({ ...GRUPPE, id: 'e2', notiz: 'Vorbereitet', abgeschaltet: true, zustand: 'abgeschaltet' });
+    fixture.detectChanges();
+
+    expect(komponente.abgeschaltetAnlegen).toBeFalse();
+    expect(el().querySelector('[data-testid="einladung"]')!.textContent).toContain('Abgeschaltet');
+    expect(el().querySelector('[data-testid="schalten"]')!.textContent).toContain('Einschalten');
+  });
+
   it('schaltet eine Einladung ab', () => {
     laden([GRUPPE]);
 
@@ -327,6 +354,18 @@ describe('EinladungenComponent', () => {
       team: { name: 'BDK 26 Berlin', motiv: 'vogel', saison: '2026', mitglieder: 36 },
     };
 
+    const VORBEREITET: Einladung = {
+      ...GRUPPE,
+      id: 'v1',
+      notiz: 'Gruppe, Zustimmung angefragt',
+      einloesungen: 0,
+      gueltig_bis: '2999-12-31',
+      angelegt_am: '2999-01-01',
+      abgeschaltet: true,
+      zustand: 'abgeschaltet',
+      team: { name: 'Netzfeuerwehr', motiv: '🌱', saison: '2026', art: 'gruppe', zustimmung_am: null, mitglieder: 0 },
+    };
+
     function mitTeams(einladungen: Einladung[], aktiv = true, saisonVorschlag?: string) {
       http.expectOne(URL).flush({
         einloesen_eingerichtet: true,
@@ -517,6 +556,78 @@ describe('EinladungenComponent', () => {
       expect(k.teamZustimmungAm).toBe('');
     });
 
+    it('Team nach Gruppe ohne Zustimmung: nur abgeschaltet anlegen, ohne Datum', () => {
+      mitTeams([]);
+      const k = fixture.componentInstance;
+      k.notiz = 'Gruppe, Zustimmung angefragt';
+      k.teamName = 'Netzfeuerwehr';
+      k.teamArt = 'gruppe';
+      fixture.detectChanges();
+      expect(k.kannAnlegen).toBeFalse();
+      expect(el().querySelector('[data-testid="team-zustimmung-fehlt"]')!.textContent).toContain('abgeschaltet anlegen');
+
+      k.abgeschaltetAnlegen = true;
+      fixture.detectChanges();
+      expect(k.kannAnlegen).toBeTrue();
+      expect(el().querySelector('[data-testid="team-zustimmung-fehlt"]')).toBeNull();
+      k.anlegen();
+
+      const anfrage = http.expectOne((r) => r.method === 'POST' && r.url === URL);
+      expect(anfrage.request.body.abgeschaltet).toBeTrue();
+      expect(anfrage.request.body.team_art).toBe('gruppe');
+      expect('team_zustimmung_am' in anfrage.request.body).toBeFalse();
+      anfrage.flush(VORBEREITET);
+    });
+
+    it('zeigt an einem vorbereiteten Teamlink „Zustimmung fehlt noch“', () => {
+      mitTeams([VORBEREITET]);
+
+      expect(el().querySelector('[data-testid="team-art-zeile"]')!.textContent).toContain(
+        'Nach Gruppe, Zustimmung fehlt noch'
+      );
+    });
+
+    it('Einschalten ohne Tag öffnet das Ändern mit dem Datumsfeld statt zu schicken', () => {
+      mitTeams([VORBEREITET]);
+
+      (el().querySelector('[data-testid="schalten"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      TestBed.inject(ApplicationRef).tick();
+
+      http.expectNone((r) => r.method === 'PATCH');
+      const feld = el().querySelector('[data-testid="neue-zustimmung"]') as HTMLInputElement;
+      expect(feld).not.toBeNull();
+      expect(document.activeElement).toBe(feld);
+      expect(el().querySelector('[data-testid="aendern-fehler"]')!.textContent).toContain(
+        'Erst den Tag der Zustimmung eintragen'
+      );
+    });
+
+    it('trägt den Tag der Zustimmung nach, danach lässt er sich einschalten', () => {
+      mitTeams([VORBEREITET]);
+      (el().querySelector('[data-testid="aendern"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      const k = fixture.componentInstance;
+
+      k.neueZustimmung = '2999-01-01';
+      fixture.detectChanges();
+      expect(k.aendernProblem(VORBEREITET)).toContain('Zukunft');
+
+      k.neueZustimmung = '2026-12-01';
+      fixture.detectChanges();
+      (el().querySelector('[data-testid="aendern-speichern"]') as HTMLButtonElement).click();
+      const anfrage = http.expectOne(`${URL}/v1`);
+      expect(anfrage.request.body).toEqual({ team_zustimmung_nachtragen: '2026-12-01' });
+      anfrage.flush({ ...VORBEREITET, team: { ...VORBEREITET.team!, zustimmung_am: '2026-12-01' } });
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="team-art-zeile"]')!.textContent).toContain('Zustimmung vom 01.12.2026');
+      (el().querySelector('[data-testid="schalten"]') as HTMLButtonElement).click();
+      const schalten = http.expectOne(`${URL}/v1`);
+      expect(schalten.request.body).toEqual({ abgeschaltet: false });
+      schalten.flush({ ...VORBEREITET, abgeschaltet: false, zustand: 'aktiv' });
+    });
+
     it('Team nach Anlass schickt kein Datum mit, auch wenn eines eingetragen war', () => {
       mitTeams([]);
       const k = fixture.componentInstance;
@@ -639,6 +750,7 @@ describe('EinladungenComponent', () => {
       expect(k.teamSaison).toBe('Winter 26/27');
       expect(k.teamMotiv).toBe('🌱');
       expect(k.teamArt).toBe('anlass');
+      expect(k.abgeschaltetAnlegen).toBeFalse();
       const notiz = el().querySelector('input[name="notiz"]') as HTMLInputElement;
       expect(notiz.value).toBe('');
       expect(notiz.getAttribute('aria-invalid')).not.toBe('true');
