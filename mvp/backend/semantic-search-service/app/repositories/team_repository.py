@@ -521,6 +521,27 @@ class TeamRepository:
         session.flush()
         return Umbenennung(art_vorher=art_vorher, mitglieder=mitglieder)
 
+    def bisherige_art(self, name: str, saison: str) -> Optional[str]:
+        """
+        Die Teamart eines Teams, das es unter diesem Namen in dieser Saison schon gibt:
+        "gruppe", wenn einer seiner Links so angelegt ist (wie beim Umbenennen), sonst
+        "anlass"; None, wenn es weder Links noch Mitglieder hat.
+        """
+        with self.db.get_session() as session:
+            arten = set(
+                session.execute(
+                    select(EinladungZeile.team_art).where(
+                        EinladungZeile.team_name == name,
+                        EinladungZeile.team_saison == saison,
+                    )
+                ).scalars()
+            )
+            if TEAM_ART_GRUPPE in arten:
+                return TEAM_ART_GRUPPE
+            if arten or self._name_vergeben(session, name, saison):
+                return TEAM_ART_ANLASS
+            return None
+
     @staticmethod
     def _name_vergeben(session, name: str, saison: str) -> bool:
         if session.execute(

@@ -107,6 +107,15 @@ class EinladungOhneTeam(Exception):
     """Die Einladung gehoert zu keinem Team (oder der Schalter teams wirkt nicht)."""
 
 
+def gruppe_ueber_anlass(name: str) -> str:
+    return (
+        f"Ein Team „{name}“ nach Anlass, Ort oder Saison gibt es schon. Ein Link nach "
+        "Gruppe würde es still zu einem Team nach Gruppe machen. Dafür „Team "
+        "umbenennen“ nutzen (mit Hinweis an die Mitglieder), oder einen anderen Namen "
+        "wählen."
+    )
+
+
 LETZTER_TAG_VERGANGEN = (
     "Der letzte Tag darf nicht in der Vergangenheit liegen. Zum Beenden: Jetzt beenden."
 )
@@ -224,6 +233,7 @@ class EinladungService:
     ) -> Einladung:
         """Ohne wirksamen Schalter teams wird ``team`` ignoriert."""
         team = team if self.teams_wirksam else None
+        self._keine_gruppe_ueber_anlass(team)
         zeile = self._repository.anlegen(
             code=secrets.token_urlsafe(CODE_BYTES),
             notiz=notiz,
@@ -233,6 +243,17 @@ class EinladungService:
             **_team_spalten(team),
         )
         return Einladung.aus_zeile(zeile)
+
+    def _keine_gruppe_ueber_anlass(self, team: Optional[Team]) -> None:
+        """
+        Ein Link nach Gruppe darf ein bestehendes Team nach Anlass nicht still zu einem
+        nach Gruppe machen: Das geht nur ueber "Team umbenennen", mit der Pruefung
+        "Gruppe im Namen" und dem Hinweis an die Mitglieder (Jura 08.12.2026).
+        """
+        if team is None or team.art != TEAM_ART_GRUPPE:
+            return
+        if self._teams.bisherige_art(team.name, team.saison) == TEAM_ART_ANLASS:
+            raise AenderungUngueltig(gruppe_ueber_anlass(team.name))
 
     def alle(self) -> List[Einladung]:
         return [Einladung.aus_zeile(z) for z in self._repository.alle()]
@@ -274,6 +295,7 @@ class EinladungService:
         if abgeschaltet is not None:
             werte["abgeschaltet"] = abgeschaltet
         if team is not UNVERAENDERT and self.teams_wirksam:
+            self._keine_gruppe_ueber_anlass(team)
             werte.update(_team_spalten(team))
         if erlaubte_einloesungen is not None:
             werte["erlaubte_einloesungen"] = erlaubte_einloesungen

@@ -23,6 +23,7 @@ from services.einladung_service import (
     KontoAnlegenFehlgeschlagen,
     EinloesenNichtEingerichtet,
 )
+from services.team_service import Team
 
 pytestmark = pytest.mark.unit
 
@@ -288,3 +289,62 @@ class TestGrenzenAendern:
         with pytest.raises(ValueError):
             service.aendern(uuid.uuid4(), beenden=True, gueltig_bis=HEUTE, heute=HEUTE)
         repository.aendern.assert_not_called()
+
+
+class TestKeineGruppeUeberAnlass:
+    """Ein Link nach Gruppe macht ein bestehendes Team nach Anlass nicht still zur
+    Gruppe; dafuer gibt es "Team umbenennen" (Jura 08.12.2026)."""
+
+    GRUPPE = Team(
+        "Initiative Sonnenfeld",
+        "🌱",
+        "2026",
+        art="gruppe",
+        zustimmung_am=date(2026, 10, 1),
+    )
+
+    def _service(self, repository, bisher):
+        teams = Mock()
+        teams.wirksam.return_value = True
+        teams.bisherige_art.return_value = bisher
+        return EinladungService(repository, None, teams), teams
+
+    @pytest.mark.parametrize("bisher", [None, "gruppe"])
+    def test_neues_team_oder_schon_gruppe_geht(self, repository, bisher):
+        repository.anlegen.side_effect = lambda **w: _zeile(**w, einloesungen=0)
+        service, teams = self._service(repository, bisher)
+
+        service.anlegen("Gruppe", 30, date(2026, 11, 13), heute=HEUTE, team=self.GRUPPE)
+
+        teams.bisherige_art.assert_called_once_with("Initiative Sonnenfeld", "2026")
+        repository.anlegen.assert_called_once()
+
+    def test_anlegen_ueber_anlass_wird_abgewiesen(self, repository):
+        service, _ = self._service(repository, "anlass")
+
+        with pytest.raises(AenderungUngueltig, match="Team umbenennen"):
+            service.anlegen(
+                "Gruppe", 30, date(2026, 11, 13), heute=HEUTE, team=self.GRUPPE
+            )
+        repository.anlegen.assert_not_called()
+
+    def test_team_setzen_ueber_anlass_wird_abgewiesen(self, repository):
+        service, _ = self._service(repository, "anlass")
+
+        with pytest.raises(AenderungUngueltig, match="Team umbenennen"):
+            service.aendern(uuid.uuid4(), team=self.GRUPPE, heute=HEUTE)
+        repository.aendern.assert_not_called()
+
+    def test_link_nach_anlass_fragt_nicht(self, repository):
+        repository.anlegen.side_effect = lambda **w: _zeile(**w, einloesungen=0)
+        service, teams = self._service(repository, "gruppe")
+
+        service.anlegen(
+            "Anlass",
+            30,
+            date(2026, 11, 13),
+            heute=HEUTE,
+            team=Team("Initiative Sonnenfeld", "🌱", "2026"),
+        )
+
+        teams.bisherige_art.assert_not_called()

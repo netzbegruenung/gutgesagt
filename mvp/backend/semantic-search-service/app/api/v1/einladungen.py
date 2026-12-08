@@ -631,9 +631,12 @@ async def einladung_anlegen(
     team = None
     if service.teams_wirksam:
         team = request.team(service.teams)
-    einladung = service.anlegen(
-        request.notiz, request.erlaubte_einloesungen, request.gueltig_bis, team=team
-    )
+    try:
+        einladung = service.anlegen(
+            request.notiz, request.erlaubte_einloesungen, request.gueltig_bis, team=team
+        )
+    except AenderungUngueltig as fehler:
+        raise HTTPException(status_code=422, detail=fehler.antworttext)
     return _antwort(service, einladung)
 
 

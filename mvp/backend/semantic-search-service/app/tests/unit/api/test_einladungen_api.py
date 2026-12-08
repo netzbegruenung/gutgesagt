@@ -119,6 +119,22 @@ class TestVerwalten:
             "Persönlicher Link", 1, IN_ZWEI_WOCHEN, team=None
         )
 
+    def test_anlegen_mit_abgewiesenem_team_gibt_422_mit_text(self, client, service):
+        service.anlegen.side_effect = AenderungUngueltig("Dafür „Team umbenennen“")
+
+        response = client.post(
+            BASIS,
+            headers=ADMIN,
+            json={
+                "notiz": "Gruppe",
+                "erlaubte_einloesungen": 1,
+                "gueltig_bis": IN_ZWEI_WOCHEN.isoformat(),
+            },
+        )
+
+        assert response.status_code == 422
+        assert response.json()["detail"] == "Dafür „Team umbenennen“"
+
     @pytest.mark.parametrize(
         "werte",
         [
