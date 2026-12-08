@@ -123,19 +123,26 @@ export interface AutostartLage extends StartLage {
   startlinkWartet: boolean;
   /** Ob der Vermerk unter diesem Schlüssel schon steht (oder in diesem Besuch gesetzt wurde). */
   gesehen: (schluessel: string) => boolean;
+  /**
+   * Der allererste Besuch dieses Kontos (Antwort auf den Besuch, `erster_besuch`); null, solange
+   * sie aussteht oder fehlt. Nur dann starten Rundgänge mit `nurErsterBesuch` von selbst.
+   */
+  ersterBesuch: boolean | null;
 }
 
 /**
  * Welcher Rundgang jetzt von selbst startet, sonst null. Nur angemeldet und eingewilligt, nur auf
  * den eigenen Seiten des Rundgangs (so nie über Formularen, Einladung oder Einwilligung), nie zwei
  * zugleich, nie über einem offenen Dialog, nie nach einem anderen im selben Besuch und nie, solange
- * ein Startlink wartet. Je Rundgang nur einmal: danach steht sein Vermerk.
+ * ein Startlink wartet. Je Rundgang nur einmal: danach steht sein Vermerk. Einer mit
+ * `nurErsterBesuch` nur beim ersten Besuch des Kontos; sonst bleibt nur sein Band.
  */
 export function autostartFaellig(lage: AutostartLage): RundgangId | null {
   if (blockiert(lage) || lage.rolle === 'besucher' || lage.schonEinerImBesuch || lage.startlinkWartet) return null;
   for (const id of rundgaengeFuer(lage.rolle as Rolle)) {
     const auto = RUNDGAENGE[id].autostart;
-    if (auto && auto.seiten.some((s) => liegtAuf(lage.url, s)) && !lage.gesehen(auto.schluessel)) return id;
+    if (!auto || (auto.nurErsterBesuch && lage.ersterBesuch !== true)) continue;
+    if (auto.seiten.some((s) => liegtAuf(lage.url, s)) && !lage.gesehen(auto.schluessel)) return id;
   }
   return null;
 }

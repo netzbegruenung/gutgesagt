@@ -11,6 +11,7 @@ import { APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, WILLKOMMEN } from './rundgang-d
 import { ALS_APP_GESTARTET } from './app-installieren.service';
 import { installierenEreignis } from '../testing/installieren-ereignis';
 import { HOME_HINWEIS_SCHLUESSEL, MITMACHEN_SCHLUESSEL, WILLKOMMEN_SCHLUESSEL } from './rundgang-merker';
+import { UsageTrackingService } from '../services/usage-tracking.service';
 
 /** Hinweis „Gut gesagt als App“ auf iPhone und iPad im selben Band wie das Willkommen. */
 describe('RundgangService: Hinweis Home-Bildschirm', () => {
@@ -40,6 +41,8 @@ describe('RundgangService: Hinweis Home-Bildschirm', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: Router, useValue: router },
+        // Erster Besuch des Kontos: Selbst beitragen darf von selbst starten
+        { provide: UsageTrackingService, useValue: { besuchStand$: new BehaviorSubject({ erster_besuch: true }) } },
         { provide: AuthService, useValue: { userInfo$: userInfo } },
         { provide: Art9EinwilligungService, useValue: { geklaert$: geklaert, geklaert: () => geklaert.value } },
         { provide: HOME_BILDSCHIRM_MOEGLICH, useValue: () => ios },

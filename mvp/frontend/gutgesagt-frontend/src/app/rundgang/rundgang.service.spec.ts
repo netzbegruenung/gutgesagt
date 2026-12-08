@@ -31,6 +31,7 @@ async function ruhe(): Promise<void> {
   for (let i = 0; i < 10; i++) await Promise.resolve();
 }
 import { WegmarkenGeraetService } from '../shared/wegmarken-geraet/wegmarken-geraet.service';
+import { BesuchResponse, UsageTrackingService } from '../services/usage-tracking.service';
 
 describe('RundgangService', () => {
   let service: RundgangService;
@@ -43,6 +44,8 @@ describe('RundgangService', () => {
   /** Offene Dialoge, wie MatDialog sie meldet; ein Eintrag hält Rundgänge zurück. */
   let dialoge: unknown[];
   let alleZu: Subject<void>;
+  /** Antwort auf den Besuch; ohne Angabe der allererste Besuch des Kontos. */
+  let besuch: BehaviorSubject<BesuchResponse | null>;
 
   const angemeldet: UserInfo = { isAuthenticated: true, userId: 'u1', userName: 'Test', claims: null };
   const besucher: UserInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
@@ -51,6 +54,7 @@ describe('RundgangService', () => {
     ALLE_SCHLUESSEL.forEach((k) => localStorage.removeItem(k));
     dialoge = [];
     alleZu = new Subject<void>();
+    besuch = new BehaviorSubject<BesuchResponse | null>({ nutzung_seit_letztem_besuch: 0, erster_besuch: true } as BesuchResponse);
     events = new Subject();
     userInfo = new BehaviorSubject<UserInfo | null>(besucher);
     geklaert = new BehaviorSubject<string | null>(null);
@@ -73,6 +77,7 @@ describe('RundgangService', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: WegmarkenGeraetService, useValue: wegmarken },
+        { provide: UsageTrackingService, useValue: { besuchStand$: besuch } },
         { provide: MatDialog, useValue: { get openDialogs() { return dialoge; }, afterAllClosed: alleZu } },
         { provide: Router, useValue: router },
         {
@@ -430,8 +435,51 @@ describe('RundgangService', () => {
       navigiert('/search');
       await ruhe();
       expect(service.aktiv()).toBeNull();
-      // Selbst beitragen wartet auf den nächsten Besuch
+      // Selbst beitragen bleibt unbeantwortet: später als Band auf Beitragen
       expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
+    });
+
+    describe('wer zurückkehrt (neues Gerät, Angebot nie beantwortet), bekommt ihn nur angeboten (08.12.2026)', () => {
+      beforeEach(() => besuch.next({ nutzung_seit_letztem_besuch: 3, erster_besuch: false } as BesuchResponse));
+
+      it('startet nicht von selbst auf der Startseite: die Wirkung bleibt sichtbar', async () => {
+        localStorage.setItem(WILLKOMMEN_SCHLUESSEL, '1');
+        navigiert('/search');
+        angemeldetGeklaert();
+        await ruhe();
+        expect(service.aktiv()).toBeNull();
+        expect(service.beitragenNeu()).toBeTrue();
+        expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
+      });
+
+      it('bietet auf Beitragen das Band an statt zu starten; „Zeig mir’s“ startet ihn', async () => {
+        angemeldetGeklaert();
+        navigiert('/contribute');
+        await ruhe();
+        expect(service.aktiv()).toBeNull();
+        expect(service.band()).toBe(MITMACHEN_ANGEBOT);
+        await service.bandBeantworten(true);
+        await ruhe();
+        expect(service.aktiv()?.rundgang.id).toBe('mitmachen');
+      });
+
+      it('andere Bereiche starten weiter beim ersten Öffnen', async () => {
+        angemeldetGeklaert();
+        navigiert('/fangkorb');
+        await ruhe();
+        expect(service.aktiv()?.rundgang.id).toBe('fangkorb');
+      });
+    });
+
+    it('wartet auf die Antwort zum Besuch und startet beim ersten Besuch dann', async () => {
+      besuch.next(null);
+      angemeldetGeklaert();
+      navigiert('/search');
+      await ruhe();
+      expect(service.aktiv()).toBeNull();
+      besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: true } as BesuchResponse);
+      await ruhe();
+      expect(service.aktiv()?.rundgang.id).toBe('mitmachen');
     });
 
     it('wartet auf die Einwilligung und startet danach', async () => {

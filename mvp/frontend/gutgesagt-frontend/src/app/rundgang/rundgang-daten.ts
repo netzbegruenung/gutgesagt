@@ -94,8 +94,10 @@ export interface Rundgang {
   /**
    * Startet einmal von selbst, wenn die Person zum ersten Mal auf einer dieser Seiten ankommt
    * (Pfadanfang); danach steht unter `schluessel` ein Vermerk im Browser. Ohne Angabe nie von selbst.
+   * Mit `nurErsterBesuch` nur beim allerersten Besuch des Kontos (Server, `erster_besuch`); wer
+   * zurückkehrt (neues Gerät, Angebot nie beantwortet), bekommt ihn nur als Band angeboten.
    */
-  autostart?: { seiten: readonly string[]; schluessel: string };
+  autostart?: { seiten: readonly string[]; schluessel: string; nurErsterBesuch?: boolean };
   schritte: RundgangSchritt[];
 }
 
@@ -228,8 +230,9 @@ export const MITMACHEN_ANGEBOT: Angebot = {
   // Was der Rundgang seit 07.12.2026 zeigt; die Kette im Fangkorb hat einen eigenen Rundgang
   satz: 'Antwort schreiben, auf Vorhandenem aufbauen, bewerten: so machst du mit.',
   // Wer hier ist, hat „Beitragen“ schon gefunden: Der Rundgang beginnt bei „Antwort schreiben“.
-  // Meist kommt er schon beim ersten Login von selbst; das Band bleibt für den Fall, dass er
-  // dabei nicht starten konnte (offener Dialog, schon ein Rundgang in diesem Besuch).
+  // Beim ersten Besuch des Kontos kommt er meist von selbst; das Band bleibt für den Fall, dass er
+  // dabei nicht starten konnte (offener Dialog, schon ein Rundgang in diesem Besuch), und ist der
+  // Weg für alle, die zurückkehren, ohne ihn beantwortet zu haben (nurErsterBesuch, 08.12.2026).
   // Nicht auf /einwerfen: Das ist ein Formular (oft per Teilen schon gefüllt), und der
   // Rundgang spielt auf /contribute; „Zeig mir’s“ würde den Einwurf verwerfen.
   // Nur auf Beitragen: Im Fangkorb stand es zusaetzlich und sagte dasselbe wie der
@@ -383,7 +386,9 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
     name: 'Rundgang Selbst beitragen',
     titel: 'Selbst beitragen',
     // Ohne Konto zeigt starten() die Vorschau auf /mit-konto (17.11.)
-    autostart: { seiten: ['/search', '/contribute'], schluessel: MITMACHEN_SCHLUESSEL },
+    // Nur beim ersten Besuch des Kontos (08.12.2026): Zurückkehrenden verdeckte er sonst die
+    // Startseite mit ihrer Wirkung; sie bekommen ihn auf Beitragen als Band (MITMACHEN_ANGEBOT)
+    autostart: { seiten: ['/search', '/contribute'], schluessel: MITMACHEN_SCHLUESSEL, nurErsterBesuch: true },
     schritte: [
       {
         titel: 'Beitragen',

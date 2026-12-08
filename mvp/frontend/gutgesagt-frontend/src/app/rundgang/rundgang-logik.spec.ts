@@ -188,7 +188,7 @@ describe('Rundgänge: Regeln (rundgang-logik.ts)', () => {
     });
   }
 
-  const AUTO: AutostartLage = { ...BASIS, schonEinerImBesuch: false, startlinkWartet: false, gesehen: () => false };
+  const AUTO: AutostartLage = { ...BASIS, schonEinerImBesuch: false, startlinkWartet: false, gesehen: () => false, ersterBesuch: true };
   const AUTOSTART_FAELLE: [string, Partial<AutostartLage>, RundgangId | null][] = [
     ['Selbst beitragen beim ersten Login auf der Startseite', {}, 'mitmachen'],
     ['Selbst beitragen auch auf Beitragen', { url: '/contribute' }, 'mitmachen'],
@@ -203,6 +203,10 @@ describe('Rundgänge: Regeln (rundgang-logik.ts)', () => {
     ['nie ohne Konto', { rolle: 'besucher' }, null],
     ['nicht, solange die Rolle offen ist', { rolle: null }, null],
     ['nicht zweimal', { gesehen: (s) => s === MITMACHEN_SCHLUESSEL }, null],
+    ['Selbst beitragen nicht bei Rückkehr (nur Band)', { ersterBesuch: false }, null],
+    ['Selbst beitragen nicht bei Rückkehr auf Beitragen', { url: '/contribute', ersterBesuch: false }, null],
+    ['Selbst beitragen nicht, solange der Besuch offen ist', { ersterBesuch: null }, null],
+    ['Fangkorb auch bei Rückkehr', { url: '/fangkorb', ersterBesuch: false }, 'fangkorb'],
     ['Fangkorb beim ersten Öffnen', { url: '/fangkorb' }, 'fangkorb'],
     ['Fangkorb mit Reiter in der Adresse', { url: '/fangkorb?tab=ausformulieren' }, 'fangkorb'],
     ['Fangkorb nicht zweimal', { url: '/fangkorb', gesehen: (s) => s === FANGKORB_RUNDGANG_SCHLUESSEL }, null],
