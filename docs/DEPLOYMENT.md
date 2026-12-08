@@ -175,7 +175,7 @@ your own address, then dismiss the Meldung in the moderation; both mails must ar
 ### 🎚 Schalter: upper bound and admin value (#708)
 
 **Since the switch-over of 27.11.2026** there are only 4 packages (`teams`,
-`spielgefuehl_buehne`, `wirkungs_echo`, `k_begruessung`) and 7 single switches; the table is in
+`spielgefuehl_buehne`, `wirkungs_echo`, `k_begruessung`) and single switches; the table is in
 `docs/ARCHITECTURE.md`, "Schalter nach dem Umbau". The variables of the removed switches have no
 effect any more and can be deleted from the server configuration. Admin values under former names
 are ignored: for a package only the admin value under the package name counts. If it is not on,
@@ -215,9 +215,9 @@ officer has answered on § 25 TDDDG, the DSFA has its line and the privacy polic
 
 Schalter marked `oeffentlich` in `SCHALTER` (`services/schalter_service.py`) are readable without
 sign-in at `GET /api/v1/funktionen` (#756): the app shows those functions only when they are on.
-Their upper bound is **on** by default (see `.env.example`), so an admin can switch them on without a
-rollout; they are still off until an admin does. Set the variable to `false` to rule one out on a
-server.
+Their upper bound is **off** by default like every package and single switch (`app/core/config.py`,
+`.env.example`): to make one switchable, the server configuration (Salt) sets its variable to
+`true`, and the next rollout brings it; the function is still off until an admin switches it on.
 
 ### 🚧 Updating Production
 
