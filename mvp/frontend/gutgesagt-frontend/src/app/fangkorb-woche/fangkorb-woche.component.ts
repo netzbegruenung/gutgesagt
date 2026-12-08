@@ -43,18 +43,11 @@ export function fangkorbSatz(woche: FangkorbWoche): string | null {
 }
 
 /**
- * Der Anstoss bei leerem Fangkorb (UX-Blick 08.12.2026), nur mit Konto: Besucher koennen nicht
- * einwerfen, fuer sie gibt es ohne Einwuerfe weiter keinen Kasten.
- */
-export const LEER_SATZ = 'Gerade nichts drin. Was ist dir diese Woche begegnet?';
-
-/**
  * „Fangkorb diese Woche“ oben auf der Startseite (Platz: search-view.component.html): ein
  * Lebenszeichen des Fangkorbs, auch ohne Konto. Nur grobe Zahlen und Themen ab drei
  * Einwuerfen, keine Saetze, Zitate, Links oder Namen aus Einwuerfen (Jura-Grenze
  * 07.12.2026). Mit Konto fuehrt der Kasten zum Fangkorb, ohne Konto sagt er nur, dass
- * man mit Konto mithilft. Ohne Einwuerfe in dieser Woche gibt es den Kasten nur mit Konto,
- * als kleinen Anstoss zum Einwerfen (LEER_SATZ), an derselben Stelle und mit nur einem Link.
+ * man mit Konto mithilft. Ohne Einwuerfe in dieser Woche gibt es den Kasten nicht.
  *
  * Laedt selbst nach (selten, die Zahlen sind grob) und nach eigenen Handlungen
  * (ContentRefreshService); ein Fehler laesst den Kasten weg, der naechste Takt versucht es neu.
@@ -93,8 +86,6 @@ export const LEER_SATZ = 'Gerade nichts drin. Was ist dir diese Woche begegnet?'
         }
         @if (anonym()) {
           <p class="fangkorb-woche-konto" data-testid="fangkorb-woche-konto">Mit Konto machst du Beiträge daraus.</p>
-        } @else if (w.leer) {
-          <a class="fangkorb-woche-link" [routerLink]="einwerfenPfad" data-testid="fangkorb-woche-einwerfen">Einwerfen</a>
         } @else {
           <a class="fangkorb-woche-link" [routerLink]="fangkorbPfad" data-testid="fangkorb-woche-link">Zum Fangkorb</a>
         }
@@ -181,7 +172,6 @@ export class FangkorbWocheComponent {
 
   protected readonly icon = KETTEN_ICONS.fangkorb;
   protected readonly fangkorbPfad = ROUTES.RAW_INPUT_LIST;
-  protected readonly einwerfenPfad = ROUTES.RAW_INPUT;
   protected readonly anonym = toSignal(
     inject(AuthService).userInfo$.pipe(
       // Bis die Anmeldepruefung antwortet (userInfo$ startet mit null): wie ohne Konto,
@@ -192,18 +182,14 @@ export class FangkorbWocheComponent {
     { initialValue: true },
   );
 
-  /** Was der Kasten zeigt; ohne Einwuerfe mit Konto den Anstoss, ohne Konto null. */
+  /** Was der Kasten zeigt; ohne Einwuerfe in dieser Woche null. */
   readonly sichtbar = computed(() => {
     const woche = this.woche();
-    if (!woche) {
+    const satz = woche ? fangkorbSatz(woche) : null;
+    if (!woche || satz === null) {
       return null;
     }
-    const satz = fangkorbSatz(woche);
-    if (satz === null) {
-      return this.anonym() ? null : { leer: true, satz: LEER_SATZ, themen: [] };
-    }
     return {
-      leer: false,
       satz,
       themen: woche.themen.map((thema) => ({ ...thema, text: grobeZahlText(thema.anzahl) ?? '' })),
     };
