@@ -1681,6 +1681,19 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(abschnittIn(seiteMit(), 'Punkte')).toContain('Deinen Punktestand siehst nur du. Wir speichern ihn nicht,');
   });
 
+  // Fortschritt bis zur Rangliste (Schalter rangliste_fortschritt), Wortlaut Jura 08.12.2026, auf sechs angepasst
+  const RANGLISTE_FORTSCHRITT =
+    'Solange weniger als zehn mitspielen, sehen Angemeldete auf der Seite ‚Fortschritt‘ nur, wie viele schon mitmachen, ab sechs und ohne Namen.';
+
+  it('rangliste_fortschritt: der Satz von Jura an der Stufe Rangliste, nur mit dem Schalter', () => {
+    const mit = seiteMit('spielgefuehl_buehne', 'rangliste_fortschritt');
+    expect(normalisiert(mit.querySelector('[data-testid="dse-spielgefuehl-stufe-rangliste"]')!.textContent)).toContain(RANGLISTE_FORTSCHRITT);
+    TestBed.resetTestingModule();
+
+    const ohne = seiteMit('spielgefuehl_buehne');
+    expect(normalisiert(ohne.textContent)).not.toContain('wie viele schon mitmachen');
+  });
+
   // Im alten Modell stand mit dem Schalter rangliste ohne spielgefuehl_buehne ein eigener Absatz
   // „Rangliste.“; seit dem Umbau beschreibt das Paket die Rangliste im Absatz „Spielgefühl“.
   it('spielgefuehl_buehne: Rangliste als Stufe im Absatz „Spielgefühl“, ohne Platzhalter', () => {

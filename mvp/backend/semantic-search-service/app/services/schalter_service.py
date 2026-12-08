@@ -14,9 +14,9 @@ Datenbank nicht erreichbar, gilt aus (wie ohne Eintrag), bis der naechste Versuc
 gelingt.
 
 Seit dem Schalter-Umbau (27.11.2026, docs/ARCHITECTURE.md "Schalter nach dem Umbau")
-gibt es nur noch vier Pakete (PAKET_SCHALTER) und vierzehn Einzelschalter
+gibt es nur noch vier Pakete (PAKET_SCHALTER) und achtzehn Einzelschalter
 (EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
-gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte und team_stand). Die frueheren Schalter der
+gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte, team_stand, rangliste_fortschritt und k_gruss). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -473,6 +473,25 @@ EINZEL_SCHALTER = (
         rechtlich_freigegeben=True,
         oeffentlich=True,
     ),
+    Schalterart(
+        name="rangliste_fortschritt",
+        feld="rangliste_fortschritt_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_RANGLISTE_FORTSCHRITT_AKTIV",
+        erklaerung=(
+            "Fortschritt bis zur Rangliste: Solange weniger als 10 in der "
+            "Saison-Rangliste mitspielen, sehen alle Angemeldeten auf „Fortschritt“ "
+            "„N von 10 machen schon mit“ mit einer Leiste (die Zahl erst ab 6, ohne "
+            "Namen) und, wer noch nicht mitspielt, eine Einladung mit Link zur "
+            "Spielgefühl-Wahl. Wirkt nur mit dem Paket Spielgefühl."
+        ),
+        einschalt_hinweis=(
+            "Jura 08.12.2026: frei, Einwilligung bleibt; die Zahl ab 6 und ohne Namen, "
+            "der DSE-Satz steht mit dem Schalter"
+        ),
+        rechtlich_freigegeben=True,
+        # Die Datenschutzerklärung fragt ihn für ihren Satz
+        oeffentlich=True,
+    ),
 )
 
 
@@ -701,6 +720,8 @@ VORAUSSETZUNG: Dict[str, str] = {
     "detail_netz_gesucht": "detail_netz",
     # Punkte nur zur Uebung selbst
     "haeppchen_punkte": "haeppchen",
+    # Die Rangliste gehoert zum Paket Spielgefuehl
+    "rangliste_fortschritt": "spielgefuehl_buehne",
 }
 
 

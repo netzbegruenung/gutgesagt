@@ -907,7 +907,7 @@
         <ul>
           <li>{{ spielgefuehlAus }}</li>
           <li>{{ spielgefuehlNurFuerMich }}</li>
-          <li *ngIf="spielgefuehlBuehne()" data-testid="dse-spielgefuehl-stufe-rangliste">{{ spielgefuehlRangliste }}</li>
+          <li *ngIf="spielgefuehlBuehne()" data-testid="dse-spielgefuehl-stufe-rangliste">{{ spielgefuehlRangliste }}<ng-container *ngIf="ranglisteFortschritt()"> {{ spielgefuehlRanglisteFortschritt }}</ng-container></li>
         </ul>
         <p><ng-container *ngIf="!spielgefuehlBuehne()">{{ spielgefuehlOhneRangliste }} </ng-container>{{ spielgefuehlSchluss }}</p>
       </div>
