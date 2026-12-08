@@ -8,15 +8,13 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ValidationError
 
 from domain.fangkorb_woche import WOCHE_TAGE, fangkorb_woche
-from domain.satz_feed import WARTEZEIT_STANDARD_STUNDEN, feed_auswahl, zeitfenster
+from domain.satz_feed import feed_auswahl, zeitfenster
 from repositories.art9_einwilligung_repository import (
     Art9EinwilligungRepository,
     get_art9_einwilligung_repository,
 )
 from services.einstellungen_service import (
-    SATZ_FEED_WARTEZEIT,
-    get_einstellungen_service,
-    stunden_lesen,
+    satz_feed_wartezeit,
 )
 from services.schalter_service import schalter_wirksam
 from dtos.statement import ThemaDto, themen_dtos
@@ -428,12 +426,7 @@ async def satz_feed(
     if not schalter_wirksam("satz_feed", settings):
         return SatzFeedResponse(aktiv=False)
     jetzt = datetime.datetime.now(datetime.timezone.utc)
-    wartezeit = datetime.timedelta(
-        hours=stunden_lesen(
-            get_einstellungen_service().wert(SATZ_FEED_WARTEZEIT),
-            WARTEZEIT_STANDARD_STUNDEN,
-        )
-    )
+    wartezeit = satz_feed_wartezeit()
     von, bis = zeitfenster(jetzt, wartezeit)
     try:
         kandidaten = await run_in_threadpool(einwuerfe.feed_kandidaten, von, bis)

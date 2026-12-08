@@ -163,10 +163,17 @@ class StartseiteFreigebenRequest(BaseModel):
     """
     Satz-Feed: "Ja, ohne Namen auf die Startseite" am eigenen Satz. ``wortlaut`` ist die
     Kennung des Erklaerungstexts, den die Person ueber dem Knopf gesehen hat
-    (domain/satz_feed.py); eine unbekannte gibt 422.
+    (domain/satz_feed.py); eine unbekannte gibt 422. ``sentence`` ist der Satz, den sie
+    dabei gesehen hat: Freigegeben wird nur, wenn genau er gespeichert ist (sonst 409).
     """
 
     wortlaut: StartseiteWortlaut
+    sentence: str = Field(min_length=1, max_length=SATZ_LIMIT)
+
+    @field_validator("sentence", mode="before")
+    @classmethod
+    def leerraum_abschneiden(cls, value):
+        return _normalisieren(value) if isinstance(value, str) else value
 
 
 class StartseiteResponse(BaseModel):

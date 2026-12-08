@@ -27,7 +27,8 @@ from domain.models.meldung import (
     MelderSuche,
 )
 from domain.models.sperrgrund import Sperrgrund
-from domain.satz_feed import MELDE_TYP as SATZ_MELDE_TYP
+from domain.satz_feed import MELDE_TYP as SATZ_MELDE_TYP, zeitfenster
+from services.einstellungen_service import satz_feed_wartezeit
 from services.moderation_service import (
     ModerationService,
     SchonGesperrt,
@@ -238,6 +239,16 @@ class AngabenGeloeschtResponse(BaseModel):
 
     geloescht: int
     angaben_entfernt: int
+
+
+class FreigegebenerSatzDto(BaseModel):
+    """Satz-Feed fuer Admins: ein freigegebener Satz, ohne Kennung der Autorin."""
+
+    satz_id: str
+    satz: str
+    freigegeben_am: datetime
+    # Ab wann der Satz auf der Startseite steht (Freigabe plus Wartezeit)
+    erscheint_am: datetime
 
 
 class DismissReportResponse(BaseModel):
@@ -794,8 +805,8 @@ async def satz_aus_dem_feed(
 ):
     """
     Einen Satz dauerhaft aus dem Satz-Feed der Startseite nehmen (nur Admins, Jura-Akte
-    08.12.2026 f). Alle Meldungen dazu stehen danach auf bearbeitet; im Fangkorb bleibt
-    der Satz.
+    08.12.2026 f), mit oder ohne Meldung. Meldungen dazu stehen danach auf bearbeitet;
+    im Fangkorb bleibt der Satz.
     """
     try:
         if not await moderation_service.satz_aus_dem_feed_nehmen(satz_id, admin_user):
@@ -808,6 +819,37 @@ async def satz_aus_dem_feed(
             f"Error in satz_aus_dem_feed endpoint: {type(e).__name__}", exc_info=True
         )
         raise HTTPException(status_code=500, detail="Internal server error")
+
+
+# Admin Endpoint - freigegebene Saetze des Satz-Feeds (wartend und sichtbar)
+@router.get("/feed-saetze", response_model=List[FreigegebenerSatzDto])
+async def feed_saetze(
+    admin_user: str = Depends(require_admin),
+    moderation_service: ModerationService = Depends(get_moderation_service),
+):
+    """
+    Satz-Feed: alle freigegebenen Saetze, die gerade warten oder auf der Startseite
+    stehen, neueste zuerst. So pruefen Admins sie in der Wartezeit und nehmen sie mit
+    "Aus dem Feed nehmen" heraus, auch ohne Meldung.
+    """
+    wartezeit = satz_feed_wartezeit()
+    von, _ = zeitfenster(datetime.now(timezone.utc), wartezeit)
+    try:
+        saetze = await moderation_service.freigegebene_saetze(von)
+    except Exception as e:
+        logger.error(
+            f"Error in feed_saetze endpoint: {type(e).__name__}", exc_info=True
+        )
+        raise HTTPException(status_code=500, detail="Internal server error")
+    return [
+        FreigegebenerSatzDto(
+            satz_id=s.satz_id,
+            satz=s.satz,
+            freigegeben_am=s.freigegeben_am,
+            erscheint_am=s.freigegeben_am + wartezeit,
+        )
+        for s in saetze
+    ]
 
 
 # Admin Endpoint - Get Report Statistics

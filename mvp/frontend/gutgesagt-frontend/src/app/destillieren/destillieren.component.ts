@@ -1,4 +1,4 @@
-import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatRadioModule } from '@angular/material/radio';
@@ -54,6 +54,7 @@ import { VorschlagHinweisComponent } from '../shared/vorschlag/vorschlag-hinweis
 import { FunktionenService } from '../services/funktionen.service';
 import {
   STARTSEITE_ERKLAERUNG,
+  STARTSEITE_FEHLER,
   STARTSEITE_FREIGEGEBEN,
   STARTSEITE_KNOPF,
   STARTSEITE_ZURUECK_KNOPF,
@@ -132,6 +133,9 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   private startseiteSatz: string | null = null;
   /** Freigeben oder Herunternehmen läuft. */
   startseiteArbeitet = false;
+  /** Warum die Freigabe nicht geklappt hat (Text des Servers, z. B. Satz geändert). */
+  startseiteFehler = '';
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   satz = new FormControl('', {
     nonNullable: true,
@@ -511,24 +515,35 @@ export class DestillierenComponent implements OnInit, OnDestroy {
     );
   }
 
-  /** „Ja, ohne Namen auf die Startseite“: erst speichern, dann freigeben. */
+  /**
+   * „Ja, ohne Namen auf die Startseite“: erst speichern, dann genau diesen Text freigeben.
+   * Hat sich der gespeicherte Satz inzwischen geändert (zweiter Tab) oder hat die Moderation
+   * ihn gesperrt, antwortet der Server mit 409 und einem Satz dazu.
+   */
   startseiteFreigeben(): void {
     const einwurf = this.einwurf;
     if (!einwurf || this.startseiteArbeitet) {
       return;
     }
     this.startseiteArbeitet = true;
-    this.fehler = null;
+    this.startseiteFehler = '';
     this.speichernWennGeaendert()
-      .pipe(switchMap(() => this.einwurfService.startseiteFreigeben(einwurf.id)))
+      .pipe(
+        switchMap(() => {
+          const satz = this.zuletztGespeichert;
+          return this.einwurfService.startseiteFreigeben(einwurf.id, satz).pipe(map(() => satz));
+        }),
+      )
       .subscribe({
-        next: () => {
-          this.startseiteSatz = this.zuletztGespeichert;
+        next: (satz) => {
+          this.startseiteSatz = satz;
           this.startseiteArbeitet = false;
+          this.fokusAuf('startseite-zuruecknehmen');
         },
         error: (error) => {
           this.logger.warn('Satz nicht freigegeben', error);
-          this.fehler = 'Das hat nicht geklappt. Versuch es bitte noch einmal.';
+          const grund = error?.status === 409 ? error?.error?.detail : null;
+          this.startseiteFehler = typeof grund === 'string' && grund ? grund : STARTSEITE_FEHLER;
           this.startseiteArbeitet = false;
         },
       });
@@ -541,23 +556,32 @@ export class DestillierenComponent implements OnInit, OnDestroy {
       return;
     }
     this.startseiteArbeitet = true;
-    this.fehler = null;
+    this.startseiteFehler = '';
     this.einwurfService.startseiteZuruecknehmen(einwurf.id).subscribe({
       next: () => {
         this.startseiteSatz = null;
         this.startseiteArbeitet = false;
+        this.fokusAuf('startseite-freigeben');
       },
       error: (error) => {
         this.logger.warn('Satz nicht heruntergenommen', error);
-        this.fehler = 'Das hat nicht geklappt. Versuch es bitte noch einmal.';
+        this.startseiteFehler = STARTSEITE_FEHLER;
         this.startseiteArbeitet = false;
       },
     });
   }
 
+  /** Nach dem Umschalten steht der andere Knopf an derselben Stelle: Fokus dorthin (WCAG 2.4.3). */
+  private fokusAuf(testid: string): void {
+    setTimeout(() =>
+      this.host.nativeElement.querySelector<HTMLElement>(`[data-testid="${testid}"]`)?.focus(),
+    );
+  }
+
   private laden(id: string | null): void {
     this.einwurf = null;
     this.startseiteSatz = null;
+    this.startseiteFehler = '';
     this.schritt = 'satz';
     this.gewaehlterSatz = null;
     this.typ = 'commentary';

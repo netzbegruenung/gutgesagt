@@ -9,11 +9,23 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from domain.satz_feed import MELDE_TYP
-from infrastructure.database.models import ContentReport, Einwurf, Satz
-from repositories.einwurf_repository import EinwurfRepository
+from domain.satz_feed import MELDE_TYP, Freigabe
+from infrastructure.database.models import (
+    ContentReport,
+    Einwurf,
+    Satz,
+    StartseiteSperre,
+    User,
+)
+from repositories.art9_einwilligung_repository import Art9EinwilligungRepository
+from repositories.einwurf_repository import (
+    EinwurfRepository,
+    startseite_freigaben_entfernen,
+)
+from repositories.loeschauftrag_repository import LoeschauftragRepository
+from services.art9_einwilligung_service import Art9EinwilligungService
 from tests.integration.test_cc0_wortlaut import _SitzungWieImDienst
-from tests.integration.test_loeschkommando import datenbank  # noqa: F401
+from tests.integration.test_loeschkommando import _loeschen, datenbank  # noqa: F401
 
 pytestmark = pytest.mark.integration
 
@@ -31,6 +43,26 @@ def _einwurf(datenbank, status="open", url=None) -> uuid.UUID:  # noqa: F811
         s.add(einwurf)
         s.flush()
         return einwurf.id
+
+
+def freigeben(repository, einwurf, person="alice"):
+    """Den gespeicherten Satz freigeben, wie die Oberflaeche: mit seinem Text."""
+    satz = repository.get_by_id(einwurf, person)["own_draft"]
+    return repository.startseite_freigeben(einwurf, person, WORTLAUT, satz)
+
+
+def _freigabe(datenbank, einwurf, person="alice"):  # noqa: F811
+    with datenbank.get_session() as s:
+        return (
+            s.query(Satz.startseite_freigabe_am, Satz.startseite_wortlaut)
+            .filter(Satz.raw_input_id == einwurf, Satz.user_id == person)
+            .one()
+        )
+
+
+def _sperren(datenbank):  # noqa: F811
+    with datenbank.get_session() as s:
+        return [(z.raw_input_id, z.user_id) for z in s.query(StartseiteSperre)]
 
 
 def _fenster():
@@ -58,7 +90,12 @@ def test_freigabe_mit_nachweis_und_ohne_link(datenbank, repository):  # noqa: F8
     einwurf = _einwurf(datenbank, url="https://www.instagram.com/p/abc/")
     repository.satz_speichern(einwurf, "alice", "Windkraft schafft Jobs vor Ort")
 
-    assert repository.startseite_setzen(einwurf, "alice", WORTLAUT) is True
+    assert (
+        repository.startseite_freigeben(
+            einwurf, "alice", WORTLAUT, "Windkraft schafft Jobs vor Ort"
+        )
+        is Freigabe.FREIGEGEBEN
+    )
 
     with datenbank.get_session() as s:
         zeile = s.query(Satz).filter(Satz.raw_input_id == einwurf).one()
@@ -76,14 +113,17 @@ def test_nur_der_eigene_satz(datenbank, repository):  # noqa: F811
     einwurf = _einwurf(datenbank)
     repository.satz_speichern(einwurf, "alice", "Satz von Alice")
 
-    assert repository.startseite_setzen(einwurf, "bob", WORTLAUT) is False
+    assert (
+        repository.startseite_freigeben(einwurf, "bob", WORTLAUT, "Satz von Alice")
+        is Freigabe.KEIN_SATZ
+    )
     assert repository.feed_kandidaten(*_fenster()) == []
 
 
 def test_aendern_nimmt_die_freigabe_zurueck(datenbank, repository):  # noqa: F811
     einwurf = _einwurf(datenbank)
     repository.satz_speichern(einwurf, "alice", "Erste Fassung")
-    repository.startseite_setzen(einwurf, "alice", WORTLAUT)
+    freigeben(repository, einwurf)
 
     # Gleicher Text (erneutes Sichern) laesst sie stehen
     repository.satz_speichern(einwurf, "alice", "Erste Fassung")
@@ -97,9 +137,9 @@ def test_aendern_nimmt_die_freigabe_zurueck(datenbank, repository):  # noqa: F81
 def test_von_der_startseite_nehmen(datenbank, repository):  # noqa: F811
     einwurf = _einwurf(datenbank)
     repository.satz_speichern(einwurf, "alice", "Ein Satz")
-    repository.startseite_setzen(einwurf, "alice", WORTLAUT)
+    freigeben(repository, einwurf)
 
-    repository.startseite_setzen(einwurf, "alice", None)
+    repository.startseite_zuruecknehmen(einwurf, "alice")
 
     assert repository.feed_kandidaten(*_fenster()) == []
 
@@ -113,7 +153,7 @@ def test_gemeldet_unsichtbar_bis_abgewiesen(
 ):
     einwurf = _einwurf(datenbank)
     repository.satz_speichern(einwurf, "alice", "Ein gemeldeter Satz")
-    repository.startseite_setzen(einwurf, "alice", WORTLAUT)
+    freigeben(repository, einwurf)
     with datenbank.get_session() as s:
         s.add(
             ContentReport(
@@ -131,7 +171,7 @@ def test_gemeldet_unsichtbar_bis_abgewiesen(
 def test_verworfener_einwurf_nicht(datenbank, repository):  # noqa: F811
     einwurf = _einwurf(datenbank)
     repository.satz_speichern(einwurf, "alice", "Ein Satz")
-    repository.startseite_setzen(einwurf, "alice", WORTLAUT)
+    freigeben(repository, einwurf)
     with datenbank.get_session() as s:
         s.query(Einwurf).filter(Einwurf.id == einwurf).update({"status": "discarded"})
 
@@ -146,3 +186,120 @@ def test_satz_text(datenbank, repository):  # noqa: F811
         repository.satz_text(_satz_id(datenbank, einwurf, "alice")) == "Text zum Melden"
     )
     assert repository.satz_text(uuid.uuid4()) is None
+
+
+def test_freigabe_nur_fuer_den_gesehenen_text(datenbank, repository):  # noqa: F811
+    """Ein zweiter Tab hat inzwischen anders gespeichert: keine Freigabe (Race)."""
+    einwurf = _einwurf(datenbank)
+    repository.satz_speichern(einwurf, "alice", "Neue Fassung aus dem zweiten Tab")
+
+    assert (
+        repository.startseite_freigeben(einwurf, "alice", WORTLAUT, "Alte Fassung")
+        is Freigabe.ANDERER_TEXT
+    )
+    assert _freigabe(datenbank, einwurf) == (None, None)
+
+
+def test_admin_sperre_haelt_auch_einen_neu_geschriebenen_satz_heraus(
+    datenbank, repository  # noqa: F811
+):
+    einwurf = _einwurf(datenbank)
+    repository.satz_speichern(einwurf, "alice", "Ein heikler Satz")
+    freigeben(repository, einwurf)
+
+    assert (
+        repository.startseite_sperren(_satz_id(datenbank, einwurf, "alice"))
+        == "Ein heikler Satz"
+    )
+    assert repository.feed_kandidaten(*_fenster()) == []
+    assert _freigabe(datenbank, einwurf) == (None, None)
+
+    # Leeren loescht die Zeile, neu schreiben gibt eine neue Satz-ID
+    repository.satz_speichern(einwurf, "alice", "")
+    repository.satz_speichern(einwurf, "alice", "Derselbe heikle Satz, neu")
+    assert freigeben(repository, einwurf) is Freigabe.GESPERRT
+    assert repository.feed_kandidaten(*_fenster()) == []
+    # Im Fangkorb bleibt er, andere am selben Einwurf sind nicht gesperrt
+    assert repository.get_by_id(einwurf, "alice")["own_draft"]
+    repository.satz_speichern(einwurf, "bob", "Satz von Bob")
+    assert freigeben(repository, einwurf, "bob") is Freigabe.FREIGEGEBEN
+
+
+def test_sperre_ohne_satz(datenbank, repository):  # noqa: F811
+    assert repository.startseite_sperren(uuid.uuid4()) is None
+    assert _sperren(datenbank) == []
+
+
+def test_admin_liste_und_melden_nur_freigegebene(datenbank, repository):  # noqa: F811
+    einwurf = _einwurf(datenbank)
+    repository.satz_speichern(einwurf, "alice", "Freigegeben")
+    repository.satz_speichern(einwurf, "bob", "Nicht freigegeben")
+    freigeben(repository, einwurf)
+
+    [satz] = repository.freigegebene_saetze()
+    assert satz.satz == "Freigegeben"
+    assert repository.satz_freigegeben(_satz_id(datenbank, einwurf, "alice"))
+    assert not repository.satz_freigegeben(_satz_id(datenbank, einwurf, "bob"))
+
+
+def test_widerruf_der_einwilligung_hebt_freigaben_auf(
+    datenbank, repository  # noqa: F811
+):
+    """Willigt die Person spaeter neu ein, erscheint nichts ohne neuen Klick."""
+    einwurf = _einwurf(datenbank)
+    repository.satz_speichern(einwurf, "alice", "Ein Satz")
+    freigeben(repository, einwurf)
+    dienst = Art9EinwilligungService(
+        Art9EinwilligungRepository(datenbank),
+        startseite_freigaben=startseite_freigaben_entfernen,
+    )
+    dienst.einwilligen("alice", "2026-11-19")
+
+    dienst.widerrufen("alice")
+
+    assert _freigabe(datenbank, einwurf) == (None, None)
+
+
+def test_loeschauftrag_hebt_freigabe_und_sperre_auf(
+    datenbank, repository  # noqa: F811
+):
+    fremd = _einwurf(datenbank)
+    repository.satz_speichern(fremd, "alice", "Satz an einem fremden Einwurf")
+    freigeben(repository, fremd)
+    anderer = _einwurf(datenbank)
+    repository.satz_speichern(anderer, "alice", "Gesperrter Satz")
+    repository.startseite_sperren(_satz_id(datenbank, anderer, "alice"))
+    with datenbank.get_session() as s:
+        s.add(User(user_id="alice", anzeigename="Anna B."))
+    auftraege = LoeschauftragRepository(datenbank)
+    auftraege.anlegen("alice")
+    (auftrag,) = auftraege.offene()
+
+    auftraege.ausfuehren(auftrag)
+
+    with datenbank.get_session() as s:
+        assert (
+            s.query(Satz).filter(Satz.startseite_freigabe_am.isnot(None)).count() == 0
+        )
+    assert _sperren(datenbank) == []
+    assert repository.feed_kandidaten(*_fenster()) == []
+
+
+def test_loeschkommando_hebt_freigabe_und_sperre_auf(
+    datenbank, repository  # noqa: F811
+):
+    fremd = _einwurf(datenbank)
+    repository.satz_speichern(fremd, "alice", "Satz an einem fremden Einwurf")
+    freigeben(repository, fremd)
+    anderer = _einwurf(datenbank)
+    repository.satz_speichern(anderer, "alice", "Gesperrter Satz")
+    repository.startseite_sperren(_satz_id(datenbank, anderer, "alice"))
+
+    _loeschen(datenbank, "alice")
+
+    with datenbank.get_session() as s:
+        assert (
+            s.query(Satz).filter(Satz.startseite_freigabe_am.isnot(None)).count() == 0
+        )
+        assert s.query(Satz).filter(Satz.user_id == "alice").count() == 0
+    assert _sperren(datenbank) == []

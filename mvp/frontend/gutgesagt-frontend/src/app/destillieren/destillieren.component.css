@@ -201,3 +201,8 @@
   outline: 2px solid var(--akzent-tanne);
   outline-offset: 2px;
 }
+
+/* Leer, aber im DOM: Screenreader sagen eine Live-Region nur an, wenn sie schon da war */
+.startseite-status.leer {
+  margin: 0;
+}

@@ -79,6 +79,13 @@ def test_ohne_zaehlende_einwilligung_nicht():
         "Siehe beispiel.de fuer mehr",
         "Schreib an jemand@example.org",
         "Ruf an: 0171 2345678",
+        "Mehr unter bit.ly/abc",
+        "Kanal t.me/beispiel",
+        "Alles auf linktr.ee/beispiel",
+        "Bericht auf beispiel.co.uk/x",
+        "Frag ＠handle",
+        "Mail an max(at)gmx punkt de",
+        "Mail an max[at]example",
     ],
 )
 def test_filter_namen_at_und_adressen(satz):
@@ -87,7 +94,13 @@ def test_filter_namen_at_und_adressen(satz):
 
 
 @pytest.mark.parametrize(
-    "satz", ["100 000 neue Jobs durch Windkraft", "Bis 2045 klimaneutral, nicht 2050"]
+    "satz",
+    [
+        "100 000 neue Jobs durch Windkraft",
+        "Bis 2045 klimaneutral, nicht 2050",
+        "Windkraft, z.B. im Norden, lohnt sich.",
+        "Das stimmt nicht.Punkt.",
+    ],
 )
 def test_zahlen_bleiben_zeigbar(satz):
     assert satz_zeigbar(satz)

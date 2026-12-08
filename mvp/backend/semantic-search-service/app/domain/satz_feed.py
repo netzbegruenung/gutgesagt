@@ -14,7 +14,7 @@ Weiter gilt (Bedingungen der Akte vom 07.12.2026):
   von Personen, Links, Bild-Links und kein Text aus dem Einwurf;
 - hoechstens ein Satz je Einwurf (der zuerst freigegebene);
 - eine Wartezeit vor dem Erscheinen (Admin-Einstellung ``satz_feed_wartezeit_stunden``),
-  in der Admins pruefen koennen, und ein Filter, der Saetze mit @, Links, Mail-Adressen
+  in der Admins alle freigegebenen Saetze sehen und herausnehmen koennen, und ein Filter, der Saetze mit @, Links, Mail-Adressen
   oder langen Ziffernfolgen nie zeigt (``satz_zeigbar``); Namen erkennt kein Filter
   sicher, dafuer sind Wartezeit, "Melden" und Admins da;
 - gemeldete Saetze verschwinden, bis eine Meldung abgewiesen ist; ein Admin nimmt einen
@@ -26,6 +26,7 @@ Die Auswahl hier ist rein (ohne Datenbank), damit die Tests jede Regel einzeln p
 
 import re
 from dataclasses import dataclass
+from enum import Enum
 from datetime import datetime, timedelta, timezone
 from typing import Annotated, Dict, Iterable, List, Optional, Sequence, Set
 from urllib.parse import urlsplit
@@ -64,13 +65,16 @@ ANZEIGE_TAGE = 7
 WARTEZEIT_STANDARD_STUNDEN = 24
 WARTEZEIT_MAX_STUNDEN = 720
 
-# Was ein Satz nicht enthalten darf, um zu erscheinen: @ (Handles, Adressen), Links und
+# Was ein Satz nicht enthalten darf, um zu erscheinen: @ (Handles, Adressen, auch "(at)"), Links und
 # Domains, lange Ziffernfolgen (Telefon). Grob mit Absicht: Ein Satz,
 # der hier haengen bleibt, steht weiter im Fangkorb, nur nicht oeffentlich.
 _NICHT_ZEIGBAR = re.compile(
-    r"@"
+    r"[@＠﹫]|\((?:at|ät)\)|\[(?:at|ät)\]"
     r"|https?://|www\."
     r"|\b[\w-]+\.(?:de|com|org|net|eu|info|io|app|social|at|ch)\b"
+    # Jede andere Domain mit kleingeschriebener Endung (bit.ly, t.me, linktr.ee,
+    # spiegel.co.uk); "z.B." bleibt zeigbar, "Ende.Danach" auch
+    r"|\b[\w-]+\.(?-i:[a-z]{2,})\b"
     # Ab acht Ziffern in Folge (Telefonnummern); "100 000" bleibt zeigbar
     r"|\d(?:[ /-]?\d){7,}",
     re.IGNORECASE,
@@ -130,6 +134,27 @@ def netzwerk(url: Optional[str]) -> Optional[str]:
         if any(host == d or host.endswith("." + d) for d in domains):
             return name
     return "Web"
+
+
+class Freigabe(str, Enum):
+    """Ergebnis von "Ja, ohne Namen auf die Startseite" (EinwurfRepository.startseite_freigeben)."""
+
+    FREIGEGEBEN = "freigegeben"
+    # Die Person hat zu diesem Einwurf keinen Satz
+    KEIN_SATZ = "kein_satz"
+    # Der gespeicherte Satz ist nicht der, den die Person ueber dem Knopf gesehen hat
+    ANDERER_TEXT = "anderer_text"
+    # Ein Admin hat den Satz dieser Person zu diesem Einwurf aus dem Feed genommen
+    GESPERRT = "gesperrt"
+
+
+@dataclass(frozen=True)
+class FreigegebenerSatz:
+    """Ein freigegebener Satz fuer die Admin-Liste, ohne Kennung der Autorin."""
+
+    satz_id: str
+    satz: str
+    freigegeben_am: datetime
 
 
 @dataclass(frozen=True)

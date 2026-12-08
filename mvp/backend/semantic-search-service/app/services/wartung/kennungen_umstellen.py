@@ -78,6 +78,8 @@ SPALTEN = {
     "votes": ("user_id",),
     "raw_inputs": ("submitted_by", "destilled_by"),
     "raw_input_drafts": ("user_id",),
+    # Satz-Feed: Sperre der Moderation je Einwurf und Person, geht mit der Person mit.
+    "startseite_sperren": ("user_id",),
     "raw_input_content_links": ("created_by",),
     "content_reports": ("reported_by_user_id", "reviewed_by"),
     # Kennung des Admins an Schaltern und ihrem Verlauf (#708).
@@ -260,6 +262,15 @@ def _spalte_umschreiben(verbindung: Connection, tabelle: str, spalte: str) -> in
             " AND NOT EXISTS (SELECT 1 FROM raw_input_drafts AS n"
             " WHERE n.user_id = z.neu AND n.raw_input_id = t.raw_input_id)"
         )
+    if (tabelle, spalte) == ("startseite_sperren", "user_id"):
+        # Sperre der neuen Kennung am selben Einwurf: die alte ist dann doppelt.
+        anzahl += verbindung.execute(
+            text(
+                "DELETE FROM startseite_sperren AS t USING kennungen_zuordnung AS z"
+                " WHERE t.user_id = z.alt AND EXISTS (SELECT 1 FROM startseite_sperren"
+                " AS n WHERE n.user_id = z.neu AND n.raw_input_id = t.raw_input_id)"
+            )
+        ).rowcount
     anzahl += verbindung.execute(
         text(
             f"UPDATE {tabelle} AS t SET {spalte} = z.neu FROM kennungen_zuordnung AS z"

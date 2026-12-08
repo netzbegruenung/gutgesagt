@@ -970,7 +970,12 @@ class Satz(Base):
 
     __table_args__ = (
         Index("idx_raw_input_drafts_user_id", "user_id"),
-        Index("idx_raw_input_drafts_startseite", "startseite_freigabe_am"),
+        # Fast alle Saetze sind nicht freigegeben: nur die freigegebenen im Index
+        Index(
+            "idx_raw_input_drafts_startseite",
+            "startseite_freigabe_am",
+            postgresql_where=text("startseite_freigabe_am IS NOT NULL"),
+        ),
         # Genau ein Satz je Person und Einwurf - der Upsert haengt daran.
         Index(
             "idx_raw_input_drafts_unique",
@@ -979,6 +984,30 @@ class Satz(Base):
             unique=True,
         ),
     )
+
+
+class StartseiteSperre(Base):
+    """
+    Satz-Feed: Ein Admin hat den Satz dieser Person zu diesem Einwurf mit "Aus dem
+    Feed nehmen" von der Startseite genommen. Haengt an (Einwurf, Person) und nicht an
+    der Satz-ID: Leert die Autorin den Satz und schreibt ihn neu, bekommt er eine neue
+    ID, die Sperre gilt weiter. Im Fangkorb bleibt der Satz. Geht mit dem Einwurf
+    (CASCADE) und mit der Person (Loeschkommando, Loeschauftrag).
+    """
+
+    __tablename__ = "startseite_sperren"
+
+    raw_input_id = Column(
+        SQLUUID(as_uuid=True),
+        ForeignKey("raw_inputs.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    user_id = Column(String(255), primary_key=True)
+    gesperrt_am = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    __table_args__ = (Index("idx_startseite_sperren_user_id", "user_id"),)
 
 
 class User(Base):

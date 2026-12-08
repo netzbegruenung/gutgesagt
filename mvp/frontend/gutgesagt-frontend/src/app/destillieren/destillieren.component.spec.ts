@@ -1331,7 +1331,8 @@ describe('DestillierenComponent', () => {
       await erstellen('id-1', einwurf({ own_draft: 'Mein Satz' }), satzFeed(true));
 
       const stelle = freigabe()!;
-      expect(stelle.querySelector('.startseite-erklaerung')!.textContent!.trim()).toBe(STARTSEITE_ERKLAERUNG.text);
+      expect(stelle.querySelector('#startseite-erklaerung')!.textContent!.trim()).toBe(STARTSEITE_ERKLAERUNG.text);
+      expect(stelle.querySelector('[role="status"]')!.textContent!.trim()).toBe('');
       const knopf = stelle.querySelector('[data-testid="startseite-freigeben"]') as HTMLButtonElement;
       expect(knopf.textContent!.trim()).toBe(STARTSEITE_KNOPF);
       expect(einwurfService.startseiteFreigeben).not.toHaveBeenCalled();
@@ -1345,7 +1346,7 @@ describe('DestillierenComponent', () => {
       (freigabe()!.querySelector('[data-testid="startseite-freigeben"]') as HTMLButtonElement).click();
       fixture.detectChanges();
 
-      expect(einwurfService.startseiteFreigeben).toHaveBeenCalledOnceWith('id-1');
+      expect(einwurfService.startseiteFreigeben).toHaveBeenCalledOnceWith('id-1', 'Mein Satz');
       const zurueck = freigabe()!.querySelector('[data-testid="startseite-zuruecknehmen"]') as HTMLButtonElement;
       expect(zurueck.textContent!.trim()).toBe(STARTSEITE_ZURUECK_KNOPF);
 
@@ -1363,8 +1364,35 @@ describe('DestillierenComponent', () => {
       component.startseiteFreigeben();
 
       expect(einwurfService.satzSpeichern).toHaveBeenCalledWith('id-1', 'Neu formuliert');
-      expect(einwurfService.startseiteFreigeben).toHaveBeenCalled();
+      expect(einwurfService.startseiteFreigeben).toHaveBeenCalledWith('id-1', 'Neu formuliert');
     });
+
+    it('zeigt bei 409 den Grund des Servers in der Statusregion und bleibt nicht freigegeben', async () => {
+      einwurfService.startseiteFreigeben.and.returnValue(
+        throwError(() => ({ status: 409, error: { detail: 'Diesen Satz hat die Moderation von der Startseite genommen.' } })),
+      );
+      await erstellen('id-1', einwurf({ own_draft: 'Mein Satz' }), satzFeed(true));
+
+      component.startseiteFreigeben();
+      fixture.detectChanges();
+
+      const status = freigabe()!.querySelector('[role="status"]')!;
+      expect(status.textContent!.trim()).toBe('Diesen Satz hat die Moderation von der Startseite genommen.');
+      expect(component.startseiteFreigegeben).toBeFalse();
+    });
+
+    it('setzt nach dem Freigeben den Fokus auf „Von der Startseite nehmen“', fakeAsync(() => {
+      einwurfService.startseiteFreigeben.and.returnValue(of({ freigegeben: true }));
+      erstellen('id-1', einwurf({ own_draft: 'Mein Satz' }), satzFeed(true));
+      tick();
+
+      (freigabe()!.querySelector('[data-testid="startseite-freigeben"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      tick();
+
+      expect(document.activeElement?.getAttribute('data-testid')).toBe('startseite-zuruecknehmen');
+      expect(freigabe()!.querySelector('[role="status"]')!.textContent).toContain('Freigegeben');
+    }));
 
     it('ein geänderter Satz ist nicht mehr freigegeben, bis er neu freigegeben wird', async () => {
       await erstellen('id-1', einwurf({ own_draft: 'Mein Satz', own_startseite: true }), satzFeed(true));

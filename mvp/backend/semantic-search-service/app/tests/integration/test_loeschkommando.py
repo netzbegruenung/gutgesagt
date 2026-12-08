@@ -30,6 +30,7 @@ from infrastructure.database.models import (
     GeseheneNutzung,
     LoeschauftragZeile,
     MerklisteZeile,
+    StartseiteSperre,
     MusterHinweisZeile,
     NutzungsbedingungenZustimmungZeile,
     PunkteEinwilligungZeile,
@@ -283,6 +284,8 @@ def spuren(datenbank, einwuerfe):
                 entschieden_am=datetime.now(timezone.utc),
             )
         )
+        # Satz-Feed: ein Admin hat den Satz der Person aus dem Feed genommen.
+        s.add(StartseiteSperre(raw_input_id=einwuerfe.fremd, user_id=PERSON))
         # Ein gemerkter Beitrag (#758).
         s.add(
             MerklisteZeile(

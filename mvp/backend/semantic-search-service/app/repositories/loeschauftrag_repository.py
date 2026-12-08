@@ -30,6 +30,7 @@ from infrastructure.database.models import (
     AusformuliertIn,
     Einwurf,
     LoeschauftragZeile,
+    StartseiteSperre,
     Satz,
     Sperre,
     User,
@@ -307,6 +308,10 @@ class LoeschauftragRepository:
                 delete(Art9OhneEinwilligungZeile).where(
                     Art9OhneEinwilligungZeile.user_id == uid
                 )
+            )
+            # Satz-Feed: Sperren der Moderation an Saetzen der Person
+            session.execute(
+                delete(StartseiteSperre).where(StartseiteSperre.user_id == uid)
             )
             session.execute(
                 update(LoeschauftragZeile)

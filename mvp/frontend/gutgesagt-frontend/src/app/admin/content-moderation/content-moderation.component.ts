@@ -31,6 +31,8 @@ import { MeldungenEinerPersonComponent } from './meldungen-einer-person.componen
 import { AUSSAGE_NICHT_ENTFERNT, entfernenFrage } from '../../shared/aussagekarte/aussage-entfernen';
 import { LoeschauftraegeComponent } from './loeschauftraege.component';
 import { SuchanfragenFreigebenComponent } from './suchanfragen-freigeben.component';
+import { FeedSaetzeComponent } from './feed-saetze.component';
+import { FunktionenService } from '../../services/funktionen.service';
 import { MELDUNGEN_GRENZE, ZuTunService } from '../../services/zu-tun.service';
 import { EMPTY, Observable, Subject, merge } from 'rxjs';
 import { catchError, filter, tap } from 'rxjs/operators';
@@ -40,10 +42,11 @@ import { RouterLink } from '@angular/router';
 // 'person': Meldungen einer Person nach Name oder E-Mail-Adresse (#494).
 // 'loeschauftraege': Löschaufträge nach dem Widerruf der Art.-9-Einwilligung (DSFA R9b).
 // 'suchanfragen': Suchanfragen freigeben (Vormoderation, 13.11.2026); lädt selbst.
-type Ansicht = 'pending' | 'reviewed' | 'dismissed' | 'all' | 'gesperrt' | 'person' | 'loeschauftraege' | 'suchanfragen';
+// 'feed': Sätze, die für die Startseite freigegeben sind (Satz-Feed); lädt selbst.
+type Ansicht = 'pending' | 'reviewed' | 'dismissed' | 'all' | 'gesperrt' | 'person' | 'loeschauftraege' | 'suchanfragen' | 'feed';
 /** Die Ansichten, die eine Meldungsliste zeigen. */
 type Meldungsansicht = 'pending' | 'reviewed' | 'dismissed' | 'all';
-const ANSICHTEN: readonly Ansicht[] = ['pending', 'reviewed', 'dismissed', 'all', 'gesperrt', 'person', 'loeschauftraege', 'suchanfragen'];
+const ANSICHTEN: readonly Ansicht[] = ['pending', 'reviewed', 'dismissed', 'all', 'gesperrt', 'person', 'loeschauftraege', 'suchanfragen', 'feed'];
 
 /** Snackbar, wenn eine Aktion eine inzwischen erledigte Meldung träfe. */
 export const MELDUNG_ERLEDIGT = 'Die Meldung ist inzwischen erledigt.';
@@ -81,7 +84,8 @@ export const ENTSPERREN_FRAGE: BestaetigungsDialogDaten = {
     MeldungenEinerPersonComponent,
     LoeschauftraegeComponent,
     RouterLink,
-    SuchanfragenFreigebenComponent
+    SuchanfragenFreigebenComponent,
+    FeedSaetzeComponent
   ],
   templateUrl: './content-moderation.component.html',
   styleUrls: ['./content-moderation.component.css'],
@@ -130,6 +134,8 @@ export class ContentModerationComponent implements OnInit {
   expandedReports = new Set<string>();
   private readonly destroyRef = inject(DestroyRef);
   private readonly zuTun = inject(ZuTunService);
+  /** Satz-Feed: Umschalter „Startseite“ nur bei Schalter an. */
+  readonly satzFeedAn = inject(FunktionenService).an('satz_feed');
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly router = inject(Router, { optional: true });
 
@@ -192,12 +198,13 @@ export class ContentModerationComponent implements OnInit {
   readonly nachId = (_index: number, meldung: ContentReport) => meldung.id;
   readonly nachBeitragsId = (_index: number, beitrag: GemeldeterBeitrag): string => beitrag['id'];
 
-  /** Ansichten, die selbst laden: die Suche nach Person, die Löschaufträge und die Suchanfragen. */
+  /** Ansichten, die selbst laden: die Suche nach Person, die Löschaufträge, die Suchanfragen und die Sätze der Startseite. */
   get laedtSelbst(): boolean {
     return (
       this.selectedStatus === 'person' ||
       this.selectedStatus === 'loeschauftraege' ||
-      this.selectedStatus === 'suchanfragen'
+      this.selectedStatus === 'suchanfragen' ||
+      this.selectedStatus === 'feed'
     );
   }
 

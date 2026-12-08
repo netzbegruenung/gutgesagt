@@ -61,6 +61,8 @@ DELETE FROM muster_hinweise WHERE konto_a = :'uid' OR konto_b = :'uid';
 DELETE FROM art9_einwilligungen WHERE user_id         = :'uid';
 -- "Ohne Einwilligung weiter" am Konto (B2, PR #670)
 DELETE FROM art9_ohne_einwilligung WHERE user_id      = :'uid';
+-- Satz-Feed: Sperren der Moderation an Saetzen der Person
+DELETE FROM startseite_sperren WHERE user_id          = :'uid';
 DELETE FROM abzeichen_sichtbarkeit WHERE user_id      = :'uid';
 DELETE FROM punkte_einwilligung WHERE user_id         = :'uid';
 -- Merkliste (#758): nur fuers eigene Konto, geht ganz

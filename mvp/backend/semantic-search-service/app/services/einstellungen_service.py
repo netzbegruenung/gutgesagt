@@ -19,7 +19,7 @@ import re
 import threading
 import time
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Callable, Dict, List, Optional
 
 from core.logging import get_logger
@@ -116,7 +116,7 @@ EINSTELLUNGEN: Dict[str, Einstellungsart] = {
             name=SATZ_FEED_WARTEZEIT,
             erklaerung=(
                 "Satz-Feed: So viele Stunden nach der Freigabe erscheint ein Satz auf der "
-                "Startseite; in der Zeit können Admins ihn prüfen und nach einer Meldung "
+                "Startseite; in der Zeit sehen Admins ihn in der Moderation und können ihn "
                 "herausnehmen. Ganze Zahl von 0 bis 720."
             ),
             max_laenge=3,
@@ -278,3 +278,13 @@ def saison_vorschlag() -> str:
     from services.saison_service import get_saison_service
 
     return get_saison_service().vorschlag() or aktuelle_saison()
+
+
+def satz_feed_wartezeit() -> timedelta:
+    """Satz-Feed: die Wartezeit vor dem Erscheinen (Admin-Einstellung, Standard 24 h)."""
+    return timedelta(
+        hours=stunden_lesen(
+            get_einstellungen_service().wert(SATZ_FEED_WARTEZEIT),
+            WARTEZEIT_STANDARD_STUNDEN,
+        )
+    )

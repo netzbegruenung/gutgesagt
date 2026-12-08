@@ -38,7 +38,7 @@ from repositories.varianten_repository import (
     get_varianten_repository,
 )
 from domain.models.content_status import ContentStatus
-from domain.satz_feed import MELDE_TYP as SATZ_MELDE_TYP
+from domain.satz_feed import MELDE_TYP as SATZ_MELDE_TYP, FreigegebenerSatz
 from domain.models.meldegrund import MELDEGRUENDE, Meldegrund, beschreibung_fehlt
 from domain.models.meldung import (
     MELDUNG_FEHLGESCHLAGEN,
@@ -366,11 +366,12 @@ class ModerationService:
 
     async def satz_aus_dem_feed_nehmen(self, satz_id: str, admin: str) -> bool:
         """
-        Satz-Feed: einen gemeldeten Satz dauerhaft von der Startseite nehmen. Alle
-        Meldungen zum Satz stehen danach auf bearbeitet; eine bearbeitete Meldung haelt
-        den Satz aus dem Feed (EinwurfRepository.feed_kandidaten), auch wenn die Autorin
-        ihn neu freigibt. Im Fangkorb bleibt er. Die meldenden Personen bekommen die
-        Mail "von der Startseite genommen".
+        Satz-Feed: einen Satz dauerhaft von der Startseite nehmen, mit oder ohne
+        Meldung. Die Freigabe geht, und eine Sperre je Einwurf und Autorin
+        (EinwurfRepository.startseite_sperren) haelt ihn auch nach einer neuen Freigabe
+        oder einem neu geschriebenen Satz heraus. Im Fangkorb bleibt er. Meldungen dazu
+        stehen danach auf bearbeitet, die meldenden Personen bekommen die Mail "von der
+        Startseite genommen".
 
         Returns:
             bool: False, wenn es den Satz nicht gibt
@@ -379,7 +380,7 @@ class ModerationService:
             satz_uuid = UUID(satz_id)
         except ValueError:
             return False
-        text = await asyncio.to_thread(self._einwuerfe().satz_text, satz_uuid)
+        text = await asyncio.to_thread(self._einwuerfe().startseite_sperren, satz_uuid)
         if text is None:
             return False
         adressen: List[MelderAdresse] = []
@@ -395,8 +396,19 @@ class ModerationService:
         logger.info(
             f"Satz {satz_id} aus dem Feed genommen, {anzahl} Meldungen bearbeitet"
         )
-        await self._entscheidung_mitteilen(adressen, Entscheidung.AUS_DEM_FEED, text)
+        if adressen:
+            await self._entscheidung_mitteilen(
+                adressen, Entscheidung.AUS_DEM_FEED, text
+            )
         return True
+
+    async def freigegebene_saetze(self, seit: datetime) -> List[FreigegebenerSatz]:
+        """Satz-Feed fuer Admins: freigegebene Saetze mit Freigabe ab ``seit``."""
+        return [
+            s
+            for s in await asyncio.to_thread(self._einwuerfe().freigegebene_saetze)
+            if s.freigegeben_am >= seit
+        ]
 
     async def get_pending_reports(
         self, limit: int = 50, offset: int = 0
@@ -501,12 +513,11 @@ class ModerationService:
             return None
 
     async def satz_existiert(self, satz_id: str) -> bool:
-        """Fuer Meldungen zum Satz-Feed: gibt es den Satz? Im Zweifel ja (wie
-        ``content_exists``)."""
+        """Fuer Meldungen zum Satz-Feed: ist der Satz fuer die Startseite freigegeben?
+        Nur solche stehen im Feed. Im Zweifel ja (wie ``content_exists``)."""
         try:
-            return (
-                await asyncio.to_thread(self._einwuerfe().satz_text, UUID(satz_id))
-                is not None
+            return await asyncio.to_thread(
+                self._einwuerfe().satz_freigegeben, UUID(satz_id)
             )
         except ValueError:
             return False

@@ -317,11 +317,13 @@ export class EinwurfService {
 
   /**
    * Satz-Feed: den eigenen (gespeicherten) Satz mit „Ja, ohne Namen auf die Startseite“
-   * freigeben; schickt die Kennung der Erklärung über dem Knopf mit (Nachweis).
+   * freigeben; schickt die Kennung der Erklärung über dem Knopf (Nachweis) und den Satz mit,
+   * den die Person gesehen hat (sonst 409).
    */
-  startseiteFreigeben(id: string): Observable<{ freigegeben: boolean }> {
+  startseiteFreigeben(id: string, sentence: string): Observable<{ freigegeben: boolean }> {
     return this.http.put<{ freigegeben: boolean }>(`${this.einwurfUrl(id)}/draft/startseite`, {
       wortlaut: STARTSEITE_ERKLAERUNG.kennung,
+      sentence,
     });
   }
 

@@ -30,7 +30,7 @@ from domain.models.einwurf import (
     status_ohne_saetze,
     uebergang_erlaubt,
 )
-from domain.satz_feed import MELDE_TYP, Kandidat
+from domain.satz_feed import MELDE_TYP, Freigabe, FreigegebenerSatz, Kandidat
 from domain.themen import THEMEN
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import (
@@ -39,6 +39,7 @@ from infrastructure.database.models import (
     EinwurfThemaZeile,
     AusformuliertIn,
     Satz,
+    StartseiteSperre,
     User,
 )
 
@@ -574,37 +575,111 @@ class EinwurfRepository:
             )
             raise
 
-    def startseite_setzen(
-        self, raw_input_id: uuid.UUID, user_id: str, wortlaut: Optional[str]
-    ) -> bool:
+    def startseite_freigeben(
+        self, raw_input_id: uuid.UUID, user_id: str, wortlaut: str, satz: str
+    ) -> Freigabe:
         """
         Satz-Feed: den eigenen Satz zu diesem Einwurf fuer die Startseite freigeben
-        (``wortlaut``: Kennung des Erklaerungstexts, domain/satz_feed.py) oder mit None
-        wieder herunternehmen. Freigeben setzt den Zeitpunkt neu.
-
-        Returns:
-            False, wenn die Person zu diesem Einwurf keinen Satz hat
+        (``wortlaut``: Kennung des Erklaerungstexts, domain/satz_feed.py). Nur, wenn
+        der gespeicherte Satz genau ``satz`` ist, den die Person ueber dem Knopf
+        gesehen hat; die Zeile ist dabei gesperrt (FOR UPDATE), damit kein
+        gleichzeitiges Speichern dazwischenkommt. Freigeben setzt den Zeitpunkt neu.
         """
-        werte = (
-            {"startseite_freigabe_am": func.now(), "startseite_wortlaut": wortlaut}
-            if wortlaut is not None
-            else {"startseite_freigabe_am": None, "startseite_wortlaut": None}
-        )
+        with self.db.get_session() as session:
+            zeile = (
+                session.query(Satz)
+                .filter(Satz.raw_input_id == raw_input_id, Satz.user_id == user_id)
+                .with_for_update()
+                .first()
+            )
+            if zeile is None:
+                return Freigabe.KEIN_SATZ
+            if session.get(StartseiteSperre, (raw_input_id, user_id)) is not None:
+                return Freigabe.GESPERRT
+            if zeile.sentence != satz:
+                return Freigabe.ANDERER_TEXT
+            zeile.startseite_freigabe_am = func.now()
+            zeile.startseite_wortlaut = wortlaut
+            session.commit()
+        return Freigabe.FREIGEGEBEN
+
+    def startseite_zuruecknehmen(self, raw_input_id: uuid.UUID, user_id: str) -> bool:
+        """
+        "Von der Startseite nehmen": die Freigabe des eigenen Satzes zu diesem
+        Einwurf aufheben. False, wenn die Person dort keinen Satz hat.
+        """
         with self.db.get_session() as session:
             geaendert = (
                 session.query(Satz)
                 .filter(Satz.raw_input_id == raw_input_id, Satz.user_id == user_id)
-                .update(werte, synchronize_session=False)
+                .update(
+                    {"startseite_freigabe_am": None, "startseite_wortlaut": None},
+                    synchronize_session=False,
+                )
             )
             session.commit()
         return bool(geaendert)
 
+    def startseite_sperren(self, satz_id: uuid.UUID) -> Optional[str]:
+        """
+        "Aus dem Feed nehmen" (Admin): Freigabe aufheben und den Satz dieser Person zu
+        diesem Einwurf fuer die Startseite sperren (StartseiteSperre), auch ohne
+        Meldung. Gibt den Text des Satzes zurueck, None ohne Satz.
+        """
+        with self.db.get_session() as session:
+            zeile = session.query(Satz).filter(Satz.id == satz_id).first()
+            if zeile is None:
+                return None
+            text_ = zeile.sentence
+            zeile.startseite_freigabe_am = None
+            zeile.startseite_wortlaut = None
+            session.execute(
+                insert(StartseiteSperre)
+                .values(raw_input_id=zeile.raw_input_id, user_id=zeile.user_id)
+                .on_conflict_do_nothing()
+            )
+            session.commit()
+        return text_
+
+    def freigegebene_saetze(self) -> List[FreigegebenerSatz]:
+        """
+        Satz-Feed fuer Admins: alle freigegebenen Saetze, neueste Freigabe zuerst,
+        auch die noch in der Wartezeit, damit Admins sie vor dem Erscheinen pruefen
+        und herausnehmen koennen. Ohne Kennung der Autorin.
+        """
+        with self.db.get_session() as session:
+            zeilen = (
+                session.query(Satz.id, Satz.sentence, Satz.startseite_freigabe_am)
+                .filter(Satz.startseite_freigabe_am.isnot(None))
+                .order_by(Satz.startseite_freigabe_am.desc())
+                .limit(200)
+                .all()
+            )
+        return [
+            FreigegebenerSatz(
+                satz_id=str(z.id),
+                satz=z.sentence,
+                freigegeben_am=z.startseite_freigabe_am,
+            )
+            for z in zeilen
+        ]
+
+    def satz_freigegeben(self, satz_id: uuid.UUID) -> bool:
+        """Fuer Meldungen zum Satz-Feed: ist der Satz fuer die Startseite freigegeben?"""
+        with self.db.get_session() as session:
+            return (
+                session.query(Satz.id)
+                .filter(Satz.id == satz_id, Satz.startseite_freigabe_am.isnot(None))
+                .first()
+                is not None
+            )
+
     def feed_kandidaten(self, von: datetime, bis: datetime) -> List[Kandidat]:
         """
         Satz-Feed: freigegebene Saetze mit Freigabe zwischen ``von`` und ``bis``, ohne
-        Saetze an verworfenen Einwuerfen und ohne Saetze mit einer offenen oder
-        bearbeiteten Meldung (bearbeitet heisst hier: ein Admin hat sie aus dem Feed
-        genommen; abgewiesene Meldungen zaehlen nicht). Die uebrigen Regeln
+        Saetze an verworfenen Einwuerfen, ohne Saetze mit einer offenen oder
+        bearbeiteten Meldung (abgewiesene zaehlen nicht) und ohne Saetze, die ein
+        Admin aus dem Feed genommen hat (StartseiteSperre). Die uebrigen Regeln
         (Einwilligung, Filter, ein Satz je Einwurf) prueft ``domain.satz_feed``.
 
         Liest den Link des Einwurfs nur fuer das Netzwerk als Wort; er verlaesst den
@@ -614,6 +689,10 @@ class EinwurfRepository:
             ContentReport.content_id == Satz.id,
             ContentReport.content_type == MELDE_TYP,
             ContentReport.status.in_(["pending", "reviewed"]),
+        )
+        gesperrt = exists().where(
+            StartseiteSperre.raw_input_id == Satz.raw_input_id,
+            StartseiteSperre.user_id == Satz.user_id,
         )
         with self.db.get_session() as session:
             zeilen = (
@@ -633,6 +712,7 @@ class EinwurfRepository:
                     Satz.startseite_freigabe_am <= bis,
                     Einwurf.status != EinwurfStatus.DISCARDED.value,
                     ~gemeldet,
+                    ~gesperrt,
                 )
                 .all()
             )
@@ -1094,3 +1174,16 @@ def get_einwurf_repository() -> EinwurfRepository:
     if _einwurf_repository is None:
         _einwurf_repository = EinwurfRepository()
     return _einwurf_repository
+
+
+def startseite_freigaben_entfernen(session, user_id: str) -> None:
+    """
+    Satz-Feed: alle Freigaben einer Person fuer die Startseite aufheben, in der
+    Transaktion des Aufrufers (Widerruf der Art.-9-Einwilligung). Willigt sie spaeter
+    neu ein, erscheint kein Satz ohne neuen Klick.
+    """
+    session.execute(
+        Satz.__table__.update()
+        .where(Satz.user_id == user_id, Satz.startseite_freigabe_am.isnot(None))
+        .values(startseite_freigabe_am=None, startseite_wortlaut=None)
+    )

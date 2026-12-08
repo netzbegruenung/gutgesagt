@@ -1089,15 +1089,19 @@ aus 8.3.
   Name, keine Kennung einer Person, kein Link, Bild-Link oder Text aus dem Einwurf
   (`ss/domain/satz_feed.py`). Die ID des Satzes geht für „Melden“ mit.
 - **Frist:** Ein Satz steht höchstens sieben Tage nach der Wartezeit auf der Startseite; die
-  Freigabe bleibt am Satz, bis die Autorin ihn ändert oder herunternimmt, und geht mit dem Satz
-  (LK wie V4).
+  Freigabe bleibt am Satz, bis die Autorin ihn ändert oder herunternimmt, die Art.-9-Einwilligung
+  widerruft oder das Konto gelöscht wird, und geht mit dem Satz (LK wie V4). Nimmt ein Admin einen
+  Satz heraus, steht eine Sperre je Einwurf und Person (`startseite_sperren`, nur Einwurf, Kennung,
+  Zeitpunkt); sie geht mit dem Einwurf oder der Person.
 - **Empfänger:** alle im Internet, auch Suchmaschinen (nur der Satz); im Fangkorb weiter
   Angemeldete mit Anzeigenamen.
 - **Risiko:** R11.
 - **Maßnahmen:** Wartezeit vor dem Erscheinen (Admin-Einstellung `satz_feed_wartezeit_stunden`,
-  Standard 24), Filter gegen @, Links, Domains, Mail-Adressen und lange Ziffernfolgen; „Melden“ an
-  jedem Satz (DSA Art. 16), ein offen oder bearbeitet gemeldeter Satz verschwindet; Admins nehmen
-  Sätze dauerhaft heraus; höchstens ein Satz je Einwurf (der zuerst freigegebene), höchstens sechs
+  Standard 24), in der Admins alle freigegebenen Sätze in der Moderation sehen; Filter gegen @,
+  Links, Domains, Mail-Adressen und lange Ziffernfolgen; „Melden“ an jedem Satz (DSA Art. 16), ein
+  offen oder bearbeitet gemeldeter Satz verschwindet; Admins nehmen Sätze dauerhaft heraus, auch
+  ohne Meldung und auch neu geschriebene; freigegeben wird nur der Text, den die Autorin über dem
+  Knopf gesehen hat; höchstens ein Satz je Einwurf (der zuerst freigegebene), höchstens sechs
   zugleich; ändern nimmt die Freigabe zurück; „Von der Startseite nehmen“ jederzeit; ohne
   zählende Art.-9-Einwilligung der Autorin kein Satz; verworfene Einwürfe nicht.
 - **Ergebnis:** Risiko (R11).

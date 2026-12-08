@@ -461,9 +461,12 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   `GET /api/v1/content/recent/fangkorb/saetze` returns released sentences after the waiting time
   (admin setting `satz_feed_wartezeit_stunden`, default 24) for at most seven days: Satz, Themen,
   network as a word, age in days; one per Einwurf, at most six (`domain/satz_feed.py`). Reports
-  use `content_type` `feed_satz` with the Satz id; a pending or reviewed report hides the Satz,
-  `PUT /api/v1/moderation/feed-satz/{id}/aus-dem-feed` (admins) marks all its reports reviewed.
-  Withdrawing is always possible, also while off.
+  use `content_type` `feed_satz` with the id of a released Satz; a pending or reviewed report hides
+  it. `GET /api/v1/moderation/feed-saetze` (admins) lists released sentences, waiting or shown;
+  `PUT /api/v1/moderation/feed-satz/{id}/aus-dem-feed` (admins) clears the release, adds a row to
+  `startseite_sperren` (per Einwurf and person, so a rewritten Satz stays out) and marks its reports
+  reviewed. The release needs the Satz text the person saw (409 otherwise). Withdrawing is always
+  possible, also while off; withdrawing the Art. 9 consent clears all releases.
 - `SEMANTIC_SEARCH_MERKLISTE_AKTIV` - upper bound of the Schalter `merkliste` (#758, default
   `false` until a consent wording, a DSFA section and a privacy policy paragraph name it);
   takes effect only when an admin switches it on too. Then signed-in persons with the Art. 9

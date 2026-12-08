@@ -37,6 +37,10 @@
         <span [matBadge]="zuPruefendeSuchanfragen || null" matBadgeOverlap="false" matBadgeColor="warn"
               [attr.aria-label]="zuPruefendeSuchanfragen ? 'Suchanfragen, ' + zuPruefendeSuchanfragen + ' warten auf Freigabe' : null">Suchanfragen</span>
       </mat-button-toggle>
+      <mat-button-toggle *ngIf="satzFeedAn()" value="feed" data-testid="ansicht-feed">
+        <mat-icon>home</mat-icon>
+        Startseite
+      </mat-button-toggle>
       <mat-button-toggle value="person">
         <mat-icon>person_search</mat-icon>
         Nach Person
@@ -146,6 +150,7 @@
                        (anzahl)="loeschauftraegeGezaehlt($event)"></app-loeschauftraege>
 
   <app-suchanfragen-freigeben [aktiv]="selectedStatus === 'suchanfragen'"></app-suchanfragen-freigeben>
+  <app-feed-saetze [aktiv]="selectedStatus === 'feed'"></app-feed-saetze>
 
   <div *ngIf="selectedStatus !== 'gesperrt' && !laedtSelbst && !loading && !error && !sitzungAbgelaufen && reports.length === 0" class="empty-state" data-rundgang="mod-liste">
     <mat-icon class="large-icon">check_circle</mat-icon>

@@ -23,7 +23,7 @@ export const STARTSEITE_KNOPF = 'Ja, ohne Namen auf die Startseite';
 export const STARTSEITE_ZURUECK_KNOPF = 'Von der Startseite nehmen';
 /** Steht nach der Freigabe über „Von der Startseite nehmen“. */
 export const STARTSEITE_FREIGEGEBEN =
-  'Freigegeben: Nach einer Prüfzeit steht dein Satz ohne deinen Namen auf der Startseite. Änderst du ihn, verschwindet er dort, bis du ihn neu freigibst.';
+  'Freigegeben: Nach einer Wartezeit steht dein Satz ohne deinen Namen auf der Startseite. Änderst du ihn, verschwindet er dort, bis du ihn neu freigibst.';
 
 /** Grobes Alter eines Satzes im Feed: „heute“, „gestern“, „vor 3 Tagen“. */
 export function alterText(tage: number): string {
@@ -35,3 +35,6 @@ export function alterText(tage: number): string {
   }
   return `vor ${tage} Tagen`;
 }
+
+/** Wenn die Freigabe nicht klappt und der Server keinen Grund nennt. */
+export const STARTSEITE_FEHLER = 'Das hat nicht geklappt. Versuch es gleich noch einmal.';

@@ -137,7 +137,8 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    Einwurf) und weil so auch nichts die Sätze einer Person untereinander verbindet.
    Eine Freigabe für die Startseite (Satz-Feed, `startseite_freigabe_am`,
    `startseite_wortlaut`) wird dabei geleert, ebenso beim Löschauftrag nach einem
-   Widerruf. `destilled_by` bekommt den Platzhalter des eigenen Satzes; hat die Person ihren Satz
+   Widerruf (schon der Widerruf selbst hebt sie auf); Sperren der Moderation an Sätzen der
+   Person (`startseite_sperren`) gehen ganz. `destilled_by` bekommt den Platzhalter des eigenen Satzes; hat die Person ihren Satz
    inzwischen geleert, einen eigenen, ohne Zeile in `users` — kein Codepfad zeigt einen
    Namen zu `destilled_by`. Verknüpfungen auf
    den Satz (`raw_input_content_links.draft_id`) bleiben gültig, weil die Zeile bleibt.
