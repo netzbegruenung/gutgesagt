@@ -522,6 +522,18 @@ describe('FangkorbComponent', () => {
       expect(getComputedStyle(fixture.nativeElement.querySelector('.karten')).display).toBe('grid');
     });
 
+    it('laesst die Filter am Handy rechts auslaufen, in der Seitenleiste nicht (Persona-Test P49)', () => {
+      erstellen(jeTab());
+      breiteSetzen(390);
+      const maske = () => getComputedStyle(fixture.nativeElement.querySelector('.filterleiste')).maskImage;
+      expect(maske()).toContain('linear-gradient');
+
+      breit$.next(true);
+      erstellen(jeTab());
+      breiteSetzen(1280);
+      expect(maske()).toBe('none');
+    });
+
     it('stellt die Karten ohne grauen Grund dar, am Handy wie am Desktop (wie #750)', () => {
       erstellen(jeTab());
       breiteSetzen(390);

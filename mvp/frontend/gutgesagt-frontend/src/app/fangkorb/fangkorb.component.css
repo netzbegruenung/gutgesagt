@@ -110,9 +110,14 @@
      in zwei Kaesten standen: am Handy sieht es aus wie vorher. */
   margin-top: calc(16px + var(--spacing-xs));
   margin-bottom: 16px;
-  padding-right: 16px;
+  /* Rechts laufen die Chips sichtbar aus (Persona-Test P49): Eine abgeschnittene Chip
+     blendet aus, statt hart zu enden, das sagt „hier geht es weiter“. Der Innenabstand
+     ist so breit wie der Verlauf: Am Ende der Zeile liegt nur er darunter, keine Chip. */
+  padding-right: 32px;
   overflow-x: auto;
   scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
 }
 
 .filterleiste::-webkit-scrollbar {
@@ -304,6 +309,8 @@
   align-items: stretch;
   padding: 0;
   overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 .fangkorb--seitenleiste .filtergruppe {
