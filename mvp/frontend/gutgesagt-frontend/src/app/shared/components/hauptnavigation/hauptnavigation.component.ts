@@ -28,7 +28,7 @@ import { OffeneMeldungenZahlComponent } from '../offene-meldungen-zahl/offene-me
 import { MENUE_ICONS } from '../../fangkorb-texte';
 import { PAGE_TITLES, ROUTES } from '../../constants/app.constants';
 import { FangkorbNeuService, fangkorbZusatz } from './fangkorb-neu.service';
-import { ANTWORTEN_ZUSATZ, AntwortenNeuService } from './antworten-neu.service';
+import { AntwortenNeuService } from './antworten-neu.service';
 import { FORTSCHRITT_NAV, FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
 
 /** Kopf: sichtbare Links am Desktop. Leiste: feste untere Leiste am Handy. */
@@ -150,9 +150,11 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly farbschema = inject(FarbschemaService);
   protected readonly fangkorbNeu$ = inject(FangkorbNeuService).anzahl$;
-  /** Punkt an „Meine“: neue Antworten auf eigene Aussagen (#760, Schalter antworten_hinweis). */
-  protected readonly antwortenNeu$ = inject(AntwortenNeuService).neu$;
-  protected readonly antwortenZusatz = ANTWORTEN_ZUSATZ;
+  /**
+   * Punkt an „Meine“: neue Antworten auf eigene Aussagen (#760, Schalter antworten_hinweis),
+   * Echo und Danke (Schalter wirkungs_echo); der Wert ist der Zusatz zum zugänglichen Namen.
+   */
+  protected readonly meineZusatz$ = inject(AntwortenNeuService).zusatz$;
   /**
    * Stand für „Fortschritt“. Keine Punktzahl am Eintrag (Sebastian 01.12.: „sieht aus wie 34
    * Notifications“); die Punkte stehen im Kopf der Seite und im Deckel von „Meine Beiträge“.

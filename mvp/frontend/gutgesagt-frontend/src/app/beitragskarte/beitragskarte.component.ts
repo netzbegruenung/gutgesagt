@@ -47,7 +47,7 @@ import { RelativeTimePipe } from '../shared/pipes/relative-time.pipe';
 import { FASSUNGEN, FASSUNG_LABEL, Fassung } from '../shared/fassung';
 import { STIL_ERKLAERUNG, STIL_LABEL, ZWECK_LABEL } from '../shared/zweck-stil';
 import { PLATTFORM_GRENZE } from '../shared/beitrag-grenzen';
-import { Plattform } from '../shared/plattform';
+import { PLATTFORMEN, Plattform } from '../shared/plattform';
 import { FremdesBildComponent } from '../shared/fremdes-bild/fremdes-bild.component';
 import { SiegelComponent } from '../shared/components/siegel/siegel.component';
 import { SiegelErklaerung, siegelErklaerung } from '../shared/components/siegel/siegel-erklaerung';
@@ -69,6 +69,7 @@ const BELIEBT_TOOLTIP = `Mindestens ${BELIEBT_AB}-mal genutzt`;
 /** Symbol je Plattform vor der Quelle der Einwurf-Karte (quellenSymbol). */
 const QUELLEN_SYMBOLE: Record<Plattform, string> = {
   instagram: 'photo_camera',
+  facebook: 'groups',
   youtube: 'smart_display',
   tiktok: 'music_note',
   threads: 'forum',
@@ -84,7 +85,7 @@ const SAETZE_SICHTBAR = 3;
 /** Laufende Nummer fuer die Koerper-IDs aufklappbarer Karten. */
 let naechsteKarte = 0;
 
-/** Ein Reiter der Fassungen (#641): Name und Zeichenzahl, damit man vor dem Antippen sieht, wie lang sie ist. */
+/** Ein Reiter der Fassungen (#641): sichtbar nur der Name, die Zeichenzahl nur vorgelesen (09.12.). */
 interface FassungsReiter {
   fassung: Fassung;
   label: string;
@@ -193,8 +194,8 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
    */
   @Input() schlank = false;
   /**
-   * Schlichte Karte der Trefferseite (Designrunde 17.11., V3): Reiter ohne Kasten und ohne
-   * Zeichenzahl, ohne "passt auf Mastodon/Bluesky/X", Quelle klein als "Quelle: <Domain>",
+   * Schlichte Karte der Trefferseite (Designrunde 17.11., V3): Reiter ohne Kasten,
+   * ohne "passt auf Mastodon/Bluesky/X", Quelle klein als "Quelle: <Domain>",
    * ohne Alter, Teilen im ⋮-Menue. Andere Seiten bleiben unveraendert.
    */
   @Input() schlicht = false;
@@ -653,7 +654,7 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
     return !!(this.daten.extra?.kurz || this.daten.extra?.lang);
   }
 
-  /** Die Reiter der vorhandenen Fassungen mit Zeichenzahl ("Kurz · 180", #641). */
+  /** Die Reiter der vorhandenen Fassungen; vorgelesen mit Zeichenzahl ("Kurz, 180 Zeichen", #641). */
   get fassungsReiter(): FassungsReiter[] {
     return FASSUNGEN.filter((fassung) => this.fassungsText(fassung)).map((fassung) => {
       const zeichen = this.fassungsText(fassung).length;
@@ -892,7 +893,10 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
   }
 
   get postHerkunft(): string {
-    return [this.daten.extra?.postAutor, this.daten.extra?.plattform].filter(Boolean).join(' · ');
+    // Bekannte Plattformen so, wie sie sich selbst schreiben („Instagram“), andere wie gespeichert
+    const plattform = this.daten.extra?.plattform;
+    const name = PLATTFORMEN.find((eintrag) => eintrag.wert === plattform)?.name ?? plattform;
+    return [this.daten.extra?.postAutor, name].filter(Boolean).join(' · ');
   }
 
   /** Die Herkunft als Domain ("lfu.bayern.de", #640, R47). */
@@ -1014,6 +1018,15 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
 
   private kennzahlenMelden(): void {
     this.kennzahlen.emit({ id: this.daten.id, guete: this.guete, nutzung: this.nutzung });
+  }
+
+  /**
+   * Die Marke an Beiträgen unter 24 Stunden: das Alter, kurz („vor 3 Std.“). Nicht „neu“,
+   * das heißt am Siegel „noch ohne Güte“, und nicht „frisch“, das heißt 7 Tage (ux-offen R26 #20).
+   */
+  get neuMarke(): string {
+    const stunden = Math.floor(this.stundenSeit(this.daten.erstellt));
+    return stunden < 1 ? 'gerade eben' : `vor ${stunden} Std.`;
   }
 
   private stundenSeit(zeitpunkt: string): number {

@@ -97,7 +97,8 @@
             <!-- Als Wort statt Symbol mit Tooltip: am Handy gibt es keinen Tooltip (#616) -->
             <!-- Am Handy untereinander, damit der Titel neben den Woertern Platz behaelt -->
             <span class="karte-pillen" *ngIf="istVoll && (istNeu || istBeliebt)">
-                <span class="badge badge-neu" *ngIf="istNeu">neu</span>
+                <!-- Das Alter statt „neu“: „neu“ ist am Siegel ein Beitrag ohne Güte, „frisch“ heißt 7 Tage (GLOSSARY) -->
+                <span class="badge badge-neu" *ngIf="istNeu">{{ neuMarke }}</span>
                 <!-- Wort plus neutrales Motiv statt Feuer-Emoji (bei verdigado "brauche Hilfe"); nicht "beliebt" (GLOSSARY: Avoid) -->
                 <span class="badge badge-beliebt" *ngIf="istBeliebt"
                       [matTooltip]="beliebtTooltip" matTooltipPosition="left"><mat-icon aria-hidden="true">trending_up</mat-icon>viel genutzt</span>
@@ -205,7 +206,7 @@
     <ng-container *ngIf="!zu">
         <div class="karte-inhalt">
 
-            <!-- Reiter mit Zeichenzahl, darunter die Marke wie im Formular (#641); bei nur einer Fassung keine Reiter -->
+            <!-- Reiter nur mit der Fassung, ohne Zeichenzahl (eher visuell als mit Text, Sebastian 09.12.; die Länge sieht man am Text, X zeigt die Marke); Screenreader hören die Zahl weiter, darunter die Marke wie im Formular (#641); bei nur einer Fassung keine Reiter -->
             <ng-container *ngIf="hatKurzOderLang">
                 <mat-button-toggle-group class="textlaenge"
                                          aria-label="Fassung"
@@ -214,7 +215,7 @@
                                          (change)="fassungWaehlen($event.value)">
                     <mat-button-toggle *ngFor="let reiter of fassungsReiter; trackBy: reiterSchluessel" [value]="reiter.fassung"
                                        [aria-label]="reiter.vorgelesen">
-                        <span aria-hidden="true">{{ reiter.label }}<span class="reiter-zeichen" *ngIf="!schlicht"> · {{ reiter.zeichen }}</span></span>
+                        <span aria-hidden="true">{{ reiter.label }}</span>
                     </mat-button-toggle>
                 </mat-button-toggle-group>
                 <p class="fassung-marke" *ngIf="passtAufX">

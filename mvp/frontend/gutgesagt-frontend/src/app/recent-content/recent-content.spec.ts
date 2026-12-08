@@ -14,6 +14,7 @@ import {
   TEASER_TYPEN,
   ZULETZT_ANZAHL,
   istFrisch,
+  mobilAuswahl,
 } from './recent-content.component';
 import { ContentRefreshService } from '../services/content-refresh.service';
 import { ContentService } from '../services/content.service';
@@ -196,6 +197,15 @@ describe('RecentContentComponent', () => {
       ]);
     });
 
+    // UX-Rundgang 08.12.: nach vier Posts zeigte das Handy keine Antwort mehr
+    it('zeigt mobil unter den drei Karten mindestens eine Antwort, wenn eine geladen ist', () => {
+      mobil = true;
+      const posts = [1, 2, 3, 4].map((n) => ({ ...post, id: `p-${n}` }));
+      erstellen([...posts, ...eintraege(1)]);
+
+      expect(component.angezeigteKarten.map((karte) => karte.id)).toEqual(['p-1', 'p-2', 'c-0']);
+    });
+
     it('zeigt am Bild das Vorschaubild wie in der Suche, am Post keins', () => {
       erstellen([post, bild]);
 
@@ -372,6 +382,25 @@ describe('RecentContentComponent', () => {
       expect(titel()).toBe('Zuletzt ergänzt');
       expect(alle('app-beitragskarte').length).toBe(3);
     });
+  });
+});
+
+describe('mobilAuswahl', () => {
+  const karte = (id: string, typ: string) => ({ id, typ }) as any;
+
+  it('nimmt die neuesten drei, wenn eine Antwort dabei ist', () => {
+    const karten = [karte('p', 'post'), karte('k', 'commentary'), karte('b', 'image'), karte('g', 'generictext')];
+    expect(mobilAuswahl(karten).map((k) => k.id)).toEqual(['p', 'k', 'b']);
+  });
+
+  it('tauscht die dritte gegen die neueste Antwort, wenn unter den dreien keine ist', () => {
+    const karten = [karte('p1', 'post'), karte('b1', 'image'), karte('p2', 'post'), karte('b2', 'image'), karte('g', 'generictext')];
+    expect(mobilAuswahl(karten).map((k) => k.id)).toEqual(['p1', 'b1', 'g']);
+  });
+
+  it('laesst es bei den neuesten drei, wenn gar keine Antwort geladen ist', () => {
+    const karten = [karte('p1', 'post'), karte('b1', 'image'), karte('p2', 'post'), karte('p3', 'post')];
+    expect(mobilAuswahl(karten).map((k) => k.id)).toEqual(['p1', 'b1', 'p2']);
   });
 });
 

@@ -1190,17 +1190,24 @@ describe('AddGenerictextComponent', () => {
   });
 
   describe('Als Vorlage nehmen (#356)', () => {
-    function alsVorlage(): void {
+    function alsVorlage(vorlage: Partial<Vorlage> = {}): void {
       component.vorlage = {
         id: 'original-1',
         titel: 'Wärmepumpen sparen im Altbau Heizkosten',
         text: 'Laut Feldtest erreichen Wärmepumpen im Altbau gute Jahresarbeitszahlen.',
+        ...vorlage,
       };
       component.ngOnChanges({ vorlage: new SimpleChange(null, component.vorlage, true) });
       fixture.detectChanges();
     }
 
-    it('belegt Titel und Text mit dem Original vor, die Herkunft nicht', () => {
+    it('übernimmt die Herkunft des Originals (Persona-Test P41)', () => {
+      alsVorlage({ herkunft: [{ reference_string: 'https://example.org/feldtest' }] });
+
+      expect(component.generictextForm.value.references).toEqual([{ reference_string: 'https://example.org/feldtest' }]);
+    });
+
+    it('belegt Titel und Text mit dem Original vor, ohne Herkunft am Original keine', () => {
       alsVorlage();
 
       expect(component.generictextForm.value.title).toBe('Wärmepumpen sparen im Altbau Heizkosten');

@@ -570,10 +570,11 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
     return this.vorlage ? vorlageHinweis(this.vorlage) : null;
   }
 
-  // "Als Vorlage nehmen": der Text des Originals, alles aenderbar. Die Herkunft
-  // nicht - fuer die eigene Fassung gibt die Person ihre an.
+  // "Als Vorlage nehmen": der Text des Originals samt Herkunft (Persona-Test P41: die
+  // Variante beruht auf denselben Belegen), alles aenderbar.
   vorlageAnwenden(vorlage: Vorlage): void {
     this.titelVorbelegung = null;
+    const references = vorlage.herkunft ?? [];
     this.commentaryForm.patchValue({
       title: vorlage.titel,
       text: vorlage.text,
@@ -581,9 +582,10 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
       lang: vorlage.lang ?? '',
       ...(vorlage.zweck ? { zweck: vorlage.zweck } : {}),
       stil: vorlage.stil ?? null,
+      references,
     });
-    // Hat das Original Kurz, Lang, Zweck oder Stil, ist "Mehr Angaben" offen, damit man sie sieht.
-    if (mehrAngabenVorbelegt(vorlage)) {
+    // Hat das Original Kurz, Lang, Zweck, Stil oder Herkunft, ist "Mehr Angaben" offen, damit man sie sieht.
+    if (mehrAngabenVorbelegt({ ...vorlage, references })) {
       this.zeigtMehrAngaben = true;
     }
   }

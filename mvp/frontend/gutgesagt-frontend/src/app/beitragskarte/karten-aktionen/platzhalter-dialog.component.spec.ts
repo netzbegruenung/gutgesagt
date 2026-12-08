@@ -56,6 +56,23 @@ describe('PlatzhalterDialogComponent (Persona-Test Dennis)', () => {
     expect(seite().querySelector('.platzhalter-eingabe')!.getAttribute('aria-describedby')).toBe('platzhalter-hinweis-0');
   });
 
+  it('zeigt den ganzen Satz als Vorschau, der eigene Satz steht beim Tippen drin (Persona-Test P20)', () => {
+    oeffnen(EIN);
+    const vorschau = () => seite().querySelector('.platzhalter-vorschau')!;
+
+    expect(seite().querySelector('.platzhalter-vorschau-titel')!.textContent!.trim()).toBe('Vorschau:');
+    expect(vorschau().textContent).toBe(EIN);
+    expect(vorschau().querySelector('.vorschau-luecke')!.textContent).toBe(
+      '[Hier ein eigenes Erlebnis: Windpark in deiner Gegend]',
+    );
+
+    tippen(0, 'Bei uns stehen drei Windräder.');
+
+    expect(vorschau().textContent).toBe('Vögel und Klima. Bei uns stehen drei Windräder. Deshalb ja.');
+    expect(vorschau().querySelector('.vorschau-luecke')).toBeNull();
+    expect(vorschau().querySelector('.vorschau-eigen')!.textContent).toBe('Bei uns stehen drei Windräder.');
+  });
+
   it('kopiert erst, wenn der Platzhalter gefüllt ist; Leerzeichen zählen nicht', () => {
     oeffnen(EIN);
     expect(knopf('mit-satz').disabled).toBeTrue();

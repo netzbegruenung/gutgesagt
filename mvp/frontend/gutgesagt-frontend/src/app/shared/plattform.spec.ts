@@ -6,6 +6,14 @@ describe('plattformAusUrl', () => {
     expect(plattformAusUrl('https://instagram.com/p/XYZ')).toBe('instagram');
   });
 
+  it('erkennt Facebook, auch mobil, Kurzlinks und Gruppen (UX-Rundgang 08.12.)', () => {
+    expect(plattformAusUrl('https://www.facebook.com/gruene.ov/posts/123')).toBe('facebook');
+    expect(plattformAusUrl('https://m.facebook.com/groups/456/permalink/789/')).toBe('facebook');
+    expect(plattformAusUrl('https://fb.watch/abc/')).toBe('facebook');
+    expect(plattformAusUrl('https://fb.me/xyz')).toBe('facebook');
+    expect(plattformAusUrl('https://notfacebook.com/posts/1')).toBe('web');
+  });
+
   it('erkennt YouTube unter beiden Domains und mobil', () => {
     expect(plattformAusUrl('https://www.youtube.com/watch?v=1')).toBe('youtube');
     expect(plattformAusUrl('https://youtu.be/1')).toBe('youtube');
@@ -102,6 +110,7 @@ describe('plattformAusUrl', () => {
 describe('plattformName', () => {
   it('schreibt die Plattformen so, wie sie sich selbst schreiben', () => {
     expect(plattformName('instagram')).toBe('Instagram');
+    expect(plattformName('facebook')).toBe('Facebook');
     expect(plattformName('youtube')).toBe('YouTube');
     expect(plattformName('tiktok')).toBe('TikTok');
     expect(plattformName('threads')).toBe('Threads');

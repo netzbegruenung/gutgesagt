@@ -56,6 +56,8 @@ export class FremdesBildComponent implements OnChanges {
   @Input() mitSymbol = true;
 
   protected geladen = false;
+  /** Das Bild liess sich nicht laden (toter Link, Server weg). */
+  protected kaputt = false;
   protected fremd = true;
   /** Nur der Hostname, damit der Hinweis kurz bleibt. */
   protected server = '';
@@ -69,6 +71,7 @@ export class FremdesBildComponent implements OnChanges {
     if (!changes['src']) return;
     // Jede neue Adresse fragt wieder nach; die Adresse wird nur hier gelesen.
     this.geladen = false;
+    this.kaputt = false;
     this.fremd = istFremdeAdresse(this.src);
     this.server = alsUrl(this.src, location.origin)?.hostname || 'einem fremden Server';
   }
@@ -92,6 +95,15 @@ export class FremdesBildComponent implements OnChanges {
   @HostListener('keyup.enter', ['$event'])
   enterAbfangen(ereignis: Event): void {
     ereignis.stopPropagation();
+  }
+
+  ladefehler(): void {
+    const hatteFokus = this.host.nativeElement.contains(document.activeElement);
+    this.kaputt = true;
+    this.cdr.detectChanges();
+    if (hatteFokus) {
+      this.host.nativeElement.querySelector<HTMLElement>('.bild-kaputt')?.focus();
+    }
   }
 
   laden(ereignis: Event): void {

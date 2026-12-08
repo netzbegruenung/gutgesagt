@@ -11,7 +11,7 @@
                             <span class="zaehler" aria-hidden="true">{{ neu > 99 ? '99+' : neu }}</span>
                         }
                     }
-                    @if (ziel.id === 'meine' && (antwortenNeu$ | async)) {
+                    @if (ziel.id === 'meine' && (meineZusatz$ | async)) {
                         <span class="punkt" aria-hidden="true" data-testid="antworten-punkt"></span>
                     }
                     @if (ziel.id === 'fortschritt') {
@@ -20,7 +20,7 @@
                         }
                     }
                 </span>
-                <span class="ziel-text">{{ modus === 'leiste' ? ziel.kurz : ziel.text }}@if (modus === 'leiste' && ziel.kurz !== ziel.text) {<span class="visually-hidden">{{ ziel.text.slice(ziel.kurz.length) }}</span>}@if (ziel.id === 'fangkorb') {<span class="visually-hidden">{{ fangkorbZusatz((fangkorbNeu$ | async) ?? 0) }}</span>}@if (ziel.id === 'meine' && (antwortenNeu$ | async)) {<span class="visually-hidden">{{ antwortenZusatz }}</span>}@if (ziel.id === 'fortschritt') {@if (neuerMeilenstein$ | async) {<span class="visually-hidden">, neuer Meilenstein</span>}}</span>
+                <span class="ziel-text">{{ modus === 'leiste' ? ziel.kurz : ziel.text }}@if (modus === 'leiste' && ziel.kurz !== ziel.text) {<span class="visually-hidden">{{ ziel.text.slice(ziel.kurz.length) }}</span>}@if (ziel.id === 'fangkorb') {<span class="visually-hidden">{{ fangkorbZusatz((fangkorbNeu$ | async) ?? 0) }}</span>}@if (ziel.id === 'meine') {@if (meineZusatz$ | async; as zusatz) {<span class="visually-hidden">{{ zusatz }}</span>}}@if (ziel.id === 'fortschritt') {@if (neuerMeilenstein$ | async) {<span class="visually-hidden">, neuer Meilenstein</span>}}</span>
             </a>
         }
     } @else {
