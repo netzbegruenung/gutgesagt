@@ -1,10 +1,12 @@
 import { DOCUMENT } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { DestroyRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { NavigationEnd, Router } from '@angular/router';
+import { Subject, of } from 'rxjs';
 import { FunktionenService } from '../services/funktionen.service';
-import { KampagnenwortService, kampagnenwortAus } from './kampagnenwort.service';
+import { KampagnenwortService, kampagnenwortAus, ohneKampagnenwort } from './kampagnenwort.service';
 import { STILLE_ABFRAGE } from './selbst-nachladen';
 
 describe('kampagnenwortAus', () => {
@@ -101,5 +103,53 @@ describe('KampagnenwortService', () => {
 
     expect(Object.keys(localStorage).length).toBe(vorher);
     expect(Object.keys(sessionStorage).length).toBe(sitzung);
+  });
+});
+
+describe('ohneKampagnenwort', () => {
+  it('nimmt nur k heraus, andere Parameter und Anker bleiben', () => {
+    expect(ohneKampagnenwort('/search?k=m1')).toBe('/search');
+    expect(ohneKampagnenwort('/search?k=m1&rundgang=antwort-finden')).toBe('/search?rundgang=antwort-finden');
+    expect(ohneKampagnenwort('/search?q=1&k=m2#suche')).toBe('/search?q=1#suche');
+  });
+
+  it('ohne k: null, nichts zu tun', () => {
+    for (const url of ['/', '/search', '/search?q=1', '/search#k=m1']) {
+      expect(ohneKampagnenwort(url)).withContext(url).toBeNull();
+    }
+  });
+});
+
+describe('KampagnenwortService: ?k= aus der Adresse nehmen', () => {
+  function aufsetzen(suche: string, url: string) {
+    const events = new Subject<unknown>();
+    const router = { events, url, navigateByUrl: jasmine.createSpy('navigateByUrl').and.resolveTo(true) };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: DOCUMENT, useValue: { location: { search: suche } } },
+        { provide: FunktionenService, useValue: { stand$: () => of(false) } },
+        { provide: Router, useValue: router },
+      ],
+    });
+    const dienst = TestBed.inject(KampagnenwortService);
+    dienst.ausAdresseNehmen(TestBed.inject(DestroyRef));
+    return { dienst, events, router };
+  }
+
+  it('nach der ersten Navigation ohne neuen Verlaufseintrag, das Wort bleibt im Speicher', () => {
+    const { dienst, events, router } = aufsetzen('?k=m1', '/search?k=m1');
+
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+    events.next(new NavigationEnd(1, '/?k=m1', '/search?k=m1'));
+    events.next(new NavigationEnd(2, '/search', '/search'));
+
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/search', { replaceUrl: true });
+    expect(dienst.wort).toBe('m1');
+  });
+
+  it('ohne Wort: hört gar nicht hin', () => {
+    const { events, router } = aufsetzen('', '/search');
+    events.next(new NavigationEnd(1, '/', '/search'));
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 });

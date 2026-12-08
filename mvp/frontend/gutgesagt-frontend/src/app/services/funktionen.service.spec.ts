@@ -39,6 +39,25 @@ describe('FunktionenService', () => {
     expect(an()).toBeFalse();
   });
 
+  it('liste(): die öffentliche Liste zum Schalter aus derselben Antwort, sonst leer', () => {
+    const woerter = service.liste('k_gruss');
+    const an = service.an('k_gruss');
+    expect(woerter()).toEqual([]);
+
+    http.expectOne(URL).flush({ funktionen: { k_gruss: true }, listen: { k_gruss: ['m1', 'm2', 'm9'] } });
+
+    expect(an()).toBeTrue();
+    expect(woerter()).toEqual(['m1', 'm2', 'm9']);
+    expect(service.liste('anderes')()).toEqual([]);
+  });
+
+  it('liste(): ein älterer Server ohne Feld „listen“ ergibt eine leere Liste', () => {
+    const woerter = service.liste('k_gruss');
+    http.expectOne(URL).flush({ funktionen: { k_gruss: true } });
+
+    expect(woerter()).toEqual([]);
+  });
+
   it('fragt nur einmal, solange der Stand frisch ist', () => {
     service.an('beispiel');
     service.an('beispiel');

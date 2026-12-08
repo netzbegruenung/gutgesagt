@@ -499,11 +499,26 @@
         selben Anschluss kommen. Das ist
         weniger als ein Name, aber mehr als anonym — deshalb steht es hier.
       </p>
-      <!-- Kampagnenwort ?k= (Schalter k_begruessung, Jura vorläufig 26.11.): nur der Begrüßungssatz;
-           Ankünfte je Wort (k_ankuenfte) bleiben aus und stehen deshalb nicht hier -->
-      <p *ngIf="kBegruessung()" data-testid="dse-kampagnenwort">
-        Öffnest du Gut gesagt über einen Link oder QR-Code mit einem Kampagnenwort, etwa von einem
-        Sticker, begrüßen wir dich passend dazu; das geschieht nur in deinem Browser.
+      <!-- Kampagnenwort ?k= (Jura vorläufig 26.11.): der Begrüßungssatz mit k_begruessung oder
+           k_gruss; der Satz zu den Ankünften (k_ankuenfte) wörtlich aus der Jura-Akte 08.12.2026,
+           J4, nach dem Begrüßungssatz. Die aufgerufene Adresse samt ?k= nennt „Protokolldateien“. -->
+      <p *ngIf="kBegruessung() || kGruss() || kAnkuenfte()" data-testid="dse-kampagnenwort">
+        <ng-container *ngIf="kBegruessung() || kGruss()">
+          Öffnest du Gut gesagt über einen Link oder QR-Code mit einem Kampagnenwort, etwa von einem
+          Sticker, begrüßen wir dich passend dazu; das geschieht nur in deinem Browser.
+        </ng-container>
+        <ng-container *ngIf="kAnkuenfte()">
+          <span data-testid="dse-ankuenfte">Steht das Kampagnenwort auf unserer Liste, zählen wir außerdem
+          einmal je geöffneter Seite eins zur Zahl dieses Worts an diesem Tag, ohne Kennung, ohne Adresse
+          und ohne Bezug zu dir oder dazu, was du danach tust. So sehen wir, welche Wege zu Gut gesagt
+          führen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen wir nach zwölf Monaten.</span>&ngsp;
+          <!-- Kurzadresse der Sticker-QRs (gutgesagt.net/1, /2, /9 → 302 auf ?k=m1/m2/m9), Wortlaut
+               Jura 08.12.2026, erste Fassung (Hoster speichert keine Zugriffe) -->
+          <span data-testid="dse-kurzadresse">QR-Codes auf unseren Stickern führen über die Kurzadresse
+          gutgesagt.net, die nur auf diese Seite weiterleitet. Dabei verarbeitet der Server dieser Adresse
+          kurz deine IP-Adresse und deinen Browsertyp, um die Weiterleitung auszuliefern; gespeichert wird
+          dort nichts.</span>
+        </ng-container>
       </p>
 
       <!-- Bestandszahl samt Zuwachs (Basisfunktion, Jura vorläufig 26.11.); die

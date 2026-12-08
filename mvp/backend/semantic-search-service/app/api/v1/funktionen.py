@@ -16,7 +16,7 @@ mit ``seit: null`` ohne Datenbankabfrage.
 
 import asyncio
 from datetime import date, datetime, timezone
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -44,6 +44,10 @@ router = APIRouter()
 
 class FunktionenResponse(BaseModel):
     funktionen: Dict[str, bool]
+    # Oeffentliche Listen zu einem Schalter, nur solange er wirkt: "k_gruss" sind die
+    # Woerter des Grusses zur Sticker-Aktion. Die App vergleicht das Kampagnenwort im
+    # Browser damit; es geht dafuer nicht an den Server.
+    listen: Dict[str, List[str]] = {}
 
 
 # Basisfunktionen mit Not-Aus, die das Frontend ausblendet, wenn der Not-Aus greift
@@ -67,7 +71,10 @@ def funktionen(settings: Settings = Depends(get_settings)) -> FunktionenResponse
     gemeldet["feedback_gestoert"] = gestoert_knopf_an(settings)
     # Hinweis zum Einladungslink in der Hilfe: Paket k_begruessung und Zeitfenster der BDK
     gemeldet["bdk_hinweis"] = bdk_hinweis_an(settings)
-    return FunktionenResponse(funktionen=gemeldet)
+    listen = {}
+    if gemeldet.get("k_gruss"):
+        listen["k_gruss"] = sorted(settings.k_gruss_woerter_liste())
+    return FunktionenResponse(funktionen=gemeldet, listen=listen)
 
 
 class SeitResponse(BaseModel):

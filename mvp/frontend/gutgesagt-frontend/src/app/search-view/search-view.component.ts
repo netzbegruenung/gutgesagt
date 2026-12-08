@@ -26,6 +26,7 @@ import { SaisonZielComponent } from '../saison-ziel/saison-ziel.component';
 import { HeroUnterzeileComponent } from './hero-unterzeile.component';
 import { KonterProbeEinstiegComponent } from '../konter-probe/konter-probe-einstieg.component';
 import { HaeppchenEinstiegComponent } from '../haeppchen/haeppchen-einstieg.component';
+import { KGrussComponent } from './k-gruss.component';
 import { SUCHFELD_FOKUS_FRAGMENT, SUCHFELD_ID } from '../naechster-schritt/naechster-schritt';
 import { TeamZeileComponent } from './team-zeile.component';
 
@@ -60,6 +61,7 @@ export const AUTOFOKUS_MEDIEN = '(min-width: 960px) and (hover: hover) and (poin
     HeroUnterzeileComponent,
     KonterProbeEinstiegComponent,
     HaeppchenEinstiegComponent,
+    KGrussComponent,
   ],
   templateUrl: './search-view.component.html',
   styleUrls: ['./search-view.component.scss']

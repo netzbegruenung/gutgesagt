@@ -163,6 +163,8 @@ export class AppComponent implements OnInit, OnDestroy {
 
     // Ankunft mit Kampagnenwort (?k=) melden, einmal je geöffneter Seite (Schalter k_ankuenfte)
     this.kampagnenwort.ankunftMelden();
+    // Danach ?k= aus der Adresse nehmen: kein Wort im Rückkehrziel einer Anmeldung, kein zweites Zählen
+    this.kampagnenwort.ausAdresseNehmen(this.destroyRef);
 
     // Rueckmeldung beim Anmelden, wie oft die eigenen Beitraege genutzt wurden (#349)
     this.rueckmeldung.starten();

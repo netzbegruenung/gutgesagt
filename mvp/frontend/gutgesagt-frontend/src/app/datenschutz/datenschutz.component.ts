@@ -246,6 +246,10 @@ export class DatenschutzComponent {
   readonly wirkungsEcho = this.funktionen.an('wirkungs_echo');
   /** Paket BDK-Begrüßung: Begrüßung nach dem Kampagnenwort ?k=. */
   readonly kBegruessung = this.funktionen.an('k_begruessung');
+  /** Gruß zur Sticker-Aktion: derselbe Begrüßungssatz. */
+  readonly kGruss = this.funktionen.an('k_gruss');
+  /** Ankünfte je Kampagnenwort und Tag: der Satz aus der Jura-Akte 08.12.2026 (J4). */
+  readonly kAnkuenfte = this.funktionen.an('k_ankuenfte');
   readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;
 
   // Der Datenschutzbeauftragte ist ueber die Vereinsadresse erreichbar, nicht privat.

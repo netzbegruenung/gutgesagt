@@ -39,6 +39,7 @@ EINZEL_NAMEN = {
     "aufrufe_zaehlen",
     "danke_ohne_konto",
     "k_ankuenfte",
+    "k_gruss",
     "sortierrunde",
     "gegenlesen_ton",
     "team_stand",
@@ -54,7 +55,6 @@ HEIKEL = {
     "merkliste",
     "aufrufe_zaehlen",
     "danke_ohne_konto",
-    "k_ankuenfte",
     # Satz-Feed: aus, bis Jura den Diff geprueft hat (Akte 08.12.2026)
     "satz_feed",
 }
@@ -174,8 +174,8 @@ def test_obergrenze_von_haus_aus_aus(name):
 def test_rechtlich_freigegeben_und_wartet_auf_recht():
     """Go 27.11.: freigegeben sind Pakete, team_quests und muster_stimmen, seit der
     Jura-Akte 28.11. auch team_live, seit der Jura-Kurzpruefung 01.12. sortierrunde,
-    dazu gegenlesen_ton ohne Rechtsfrage (#897); die sechs heiklen und haeppchen
-    warten auf Recht.
+    dazu gegenlesen_ton ohne Rechtsfrage (#897), seit der Jura-Akte 08.12. k_ankuenfte
+    und k_gruss; die fuenf heiklen und haeppchen warten auf Recht.
     """
     dienst, _, _ = _dienst()
     stand = {s.name: s for s in dienst.stand(Settings())}
@@ -187,6 +187,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "team_live",
         "sortierrunde",
         "gegenlesen_ton",
+        "k_ankuenfte",
+        "k_gruss",
         "detail_netz",
         "detail_netz_gesucht",
         # Kein Gate durch Jura, Einschalten entscheidet der Maintainer (08.12.2026)
@@ -201,9 +203,7 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         assert stand[name].dsfa_hinweis
 
 
-@pytest.mark.parametrize(
-    "name", ["teams_oeffentlich", "merkliste", "aufrufe_zaehlen", "k_ankuenfte"]
-)
+@pytest.mark.parametrize("name", ["teams_oeffentlich", "merkliste", "aufrufe_zaehlen"])
 def test_aus_lassen_laut_jura_26_11(name):
     hinweis = SCHALTER[name].einschalt_hinweis
     assert hinweis.startswith("Aus lassen (Jura 26.11.): ")
