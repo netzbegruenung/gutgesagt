@@ -109,10 +109,9 @@ class EinladungOhneTeam(Exception):
 
 def gruppe_ueber_anlass(name: str) -> str:
     return (
-        f"Ein Team „{name}“ nach Anlass, Ort oder Saison gibt es schon. Ein Link nach "
-        "Gruppe würde es still zu einem Team nach Gruppe machen. Dafür „Team "
-        "umbenennen“ nutzen (mit Hinweis an die Mitglieder), oder einen anderen Namen "
-        "wählen."
+        f"Ein Team „{name}“ nach Anlass, Ort oder Saison gibt es in dieser Saison "
+        "schon. Zum Team nach Gruppe wird es nur über „Team umbenennen“; sonst einen "
+        "anderen Namen wählen."
     )
 
 
@@ -233,7 +232,7 @@ class EinladungService:
     ) -> Einladung:
         """Ohne wirksamen Schalter teams wird ``team`` ignoriert."""
         team = team if self.teams_wirksam else None
-        self._keine_gruppe_ueber_anlass(team)
+        sperre = self._keine_gruppe_ueber_anlass(team)
         zeile = self._repository.anlegen(
             code=secrets.token_urlsafe(CODE_BYTES),
             notiz=notiz,
@@ -241,19 +240,31 @@ class EinladungService:
             gueltig_bis=gueltig_bis,
             angelegt_am=heute or heute_utc(),
             **_team_spalten(team),
+            **({"vorher": sperre} if sperre else {}),
         )
         return Einladung.aus_zeile(zeile)
 
-    def _keine_gruppe_ueber_anlass(self, team: Optional[Team]) -> None:
+    def _keine_gruppe_ueber_anlass(self, team: Optional[Team]):
         """
         Ein Link nach Gruppe darf ein bestehendes Team nach Anlass nicht still zu einem
         nach Gruppe machen: Das geht nur ueber "Team umbenennen", mit der Pruefung
         "Gruppe im Namen" und dem Hinweis an die Mitglieder (Jura 08.12.2026).
+
+        Gibt die Pruefung fuer die schreibende Transaktion zurueck (None, wenn es keine
+        braucht): Sie sperrt den Teamnamen wie "Team umbenennen", damit keine
+        gleichzeitige Umbenennung oder ein zweiter Link dazwischenkommt. Auch der eigene
+        Link zaehlt: Ein Link nach Anlass wird nicht per "Team setzen" zur Gruppe, sondern
+        ueber "Team umbenennen".
         """
         if team is None or team.art != TEAM_ART_GRUPPE:
-            return
-        if self._teams.bisherige_art(team.name, team.saison) == TEAM_ART_ANLASS:
-            raise AenderungUngueltig(gruppe_ueber_anlass(team.name))
+            return None
+
+        def pruefen(session) -> None:
+            bisher = self._teams.bisherige_art(team.name, team.saison, session=session)
+            if bisher == TEAM_ART_ANLASS:
+                raise AenderungUngueltig(gruppe_ueber_anlass(team.name))
+
+        return pruefen
 
     def alle(self) -> List[Einladung]:
         return [Einladung.aus_zeile(z) for z in self._repository.alle()]
@@ -295,7 +306,9 @@ class EinladungService:
         if abgeschaltet is not None:
             werte["abgeschaltet"] = abgeschaltet
         if team is not UNVERAENDERT and self.teams_wirksam:
-            self._keine_gruppe_ueber_anlass(team)
+            sperre = self._keine_gruppe_ueber_anlass(team)
+            if sperre:
+                werte["vorher"] = sperre
             werte.update(_team_spalten(team))
         if erlaubte_einloesungen is not None:
             werte["erlaubte_einloesungen"] = erlaubte_einloesungen

@@ -1035,6 +1035,33 @@ def test_link_nach_gruppe_macht_kein_team_nach_anlass_zur_gruppe(db):
     _teamlink(einladungen, team=GRUPPE)
 
 
+def test_link_nach_gruppe_in_anderer_saison_geht(db):
+    einladungen, _ = _dienste(db)
+    _teamlink(einladungen, team=ANLASS)
+    andere = Team(
+        ANLASS.name, ANLASS.motiv, "2025", art="gruppe", zustimmung_am=ZUSTIMMUNG
+    )
+
+    _teamlink(einladungen, team=andere)
+
+
+def test_nur_mitglieder_nach_umbenennung_in_gruppe_nehmen_einen_link_nach_gruppe(db):
+    """Ohne Link steht die Teamart nur am Nachweis der Umbenennung."""
+    einladungen, _ = _dienste(db)
+    teams = TeamService(TeamRepository(db), AN, saison=lambda: "2026", uhr=lambda: UHR)
+    code = _teamlink(einladungen, team=ANLASS)
+    einladungen.beitreten(code, "konto-a", heute=HEUTE)
+    [e] = einladungen.alle()
+    einladungen.aendern(e.id, team=None, heute=HEUTE)
+    gruppe = Team(
+        "Initiative Sonnenfeld", "vogel", "2026", art="gruppe", zustimmung_am=ZUSTIMMUNG
+    )
+    teams.umbenennen("2026", ANLASS.name, "Initiative Sonnenfeld", "gruppe", ZUSTIMMUNG)
+
+    assert teams.bisherige_art("Initiative Sonnenfeld", "2026") == "gruppe"
+    _teamlink(einladungen, team=gruppe)
+
+
 def test_nur_mitglieder_ohne_link_zaehlen_als_team_nach_anlass(db):
     einladungen, teams = _dienste(db)
     anlass = _teamlink(einladungen, team=ANLASS)
@@ -1043,4 +1070,9 @@ def test_nur_mitglieder_ohne_link_zaehlen_als_team_nach_anlass(db):
     einladungen.aendern(e.id, team=None, heute=HEUTE)
 
     assert teams.bisherige_art(ANLASS.name, ANLASS.saison) == "anlass"
+    gruppe = Team(
+        ANLASS.name, ANLASS.motiv, "2026", art="gruppe", zustimmung_am=ZUSTIMMUNG
+    )
+    with pytest.raises(AenderungUngueltig, match="Team umbenennen"):
+        _teamlink(einladungen, team=gruppe)
     assert teams.bisherige_art("Gibt es nicht", "2026") is None

@@ -293,7 +293,8 @@ class TestGrenzenAendern:
 
 class TestKeineGruppeUeberAnlass:
     """Ein Link nach Gruppe macht ein bestehendes Team nach Anlass nicht still zur
-    Gruppe; dafuer gibt es "Team umbenennen" (Jura 08.12.2026)."""
+    Gruppe; dafuer gibt es "Team umbenennen" (Jura 08.12.2026). Geprueft wird in der
+    schreibenden Transaktion (``vorher``), unter der Sperre des Teamnamens."""
 
     GRUPPE = Team(
         "Initiative Sonnenfeld",
@@ -311,31 +312,39 @@ class TestKeineGruppeUeberAnlass:
 
     @pytest.mark.parametrize("bisher", [None, "gruppe"])
     def test_neues_team_oder_schon_gruppe_geht(self, repository, bisher):
-        repository.anlegen.side_effect = lambda **w: _zeile(**w, einloesungen=0)
+        repository.anlegen.side_effect = lambda **w: _zeile(
+            **{k: v for k, v in w.items() if k != "vorher"}, einloesungen=0
+        )
         service, teams = self._service(repository, bisher)
 
         service.anlegen("Gruppe", 30, date(2026, 11, 13), heute=HEUTE, team=self.GRUPPE)
 
-        teams.bisherige_art.assert_called_once_with("Initiative Sonnenfeld", "2026")
-        repository.anlegen.assert_called_once()
+        sitzung = object()
+        repository.anlegen.call_args.kwargs["vorher"](sitzung)
+        teams.bisherige_art.assert_called_once_with(
+            "Initiative Sonnenfeld", "2026", session=sitzung
+        )
 
     def test_anlegen_ueber_anlass_wird_abgewiesen(self, repository):
+        repository.anlegen.side_effect = lambda **w: _zeile(
+            **{k: v for k, v in w.items() if k != "vorher"}, einloesungen=0
+        )
         service, _ = self._service(repository, "anlass")
 
+        service.anlegen("Gruppe", 30, date(2026, 11, 13), heute=HEUTE, team=self.GRUPPE)
+
         with pytest.raises(AenderungUngueltig, match="Team umbenennen"):
-            service.anlegen(
-                "Gruppe", 30, date(2026, 11, 13), heute=HEUTE, team=self.GRUPPE
-            )
-        repository.anlegen.assert_not_called()
+            repository.anlegen.call_args.kwargs["vorher"](object())
 
     def test_team_setzen_ueber_anlass_wird_abgewiesen(self, repository):
         service, _ = self._service(repository, "anlass")
 
-        with pytest.raises(AenderungUngueltig, match="Team umbenennen"):
-            service.aendern(uuid.uuid4(), team=self.GRUPPE, heute=HEUTE)
-        repository.aendern.assert_not_called()
+        service.aendern(uuid.uuid4(), team=self.GRUPPE, heute=HEUTE)
 
-    def test_link_nach_anlass_fragt_nicht(self, repository):
+        with pytest.raises(AenderungUngueltig, match="in dieser Saison"):
+            repository.aendern.call_args.kwargs["vorher"](object())
+
+    def test_link_nach_anlass_braucht_keine_pruefung(self, repository):
         repository.anlegen.side_effect = lambda **w: _zeile(**w, einloesungen=0)
         service, teams = self._service(repository, "gruppe")
 
@@ -347,4 +356,15 @@ class TestKeineGruppeUeberAnlass:
             team=Team("Initiative Sonnenfeld", "🌱", "2026"),
         )
 
+        assert "vorher" not in repository.anlegen.call_args.kwargs
+        teams.bisherige_art.assert_not_called()
+
+    def test_ohne_schalter_teams_keine_pruefung(self, repository):
+        repository.anlegen.side_effect = lambda **w: _zeile(**w, einloesungen=0)
+        service, teams = self._service(repository, "anlass")
+        teams.wirksam.return_value = False
+
+        service.anlegen("Gruppe", 30, date(2026, 11, 13), heute=HEUTE, team=self.GRUPPE)
+
+        assert "vorher" not in repository.anlegen.call_args.kwargs
         teams.bisherige_art.assert_not_called()

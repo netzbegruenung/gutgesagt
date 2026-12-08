@@ -32,8 +32,12 @@ class EinladungRepository:
         team_saison_id: Optional[uuid.UUID] = None,
         team_art: Optional[str] = None,
         team_zustimmung_am: Optional[date] = None,
+        vorher: Optional[Callable[[object], None]] = None,
     ) -> EinladungZeile:
+        """``vorher`` laeuft zuerst in derselben Transaktion (Sperre und Pruefung)."""
         with self.db.get_session() as session:
+            if vorher is not None:
+                vorher(session)
             zeile = EinladungZeile(
                 code=code,
                 notiz=notiz,
@@ -122,17 +126,22 @@ class EinladungRepository:
         self,
         einladung_id: uuid.UUID,
         pruefen: Optional[Callable[[EinladungZeile], None]] = None,
+        vorher: Optional[Callable[[object], None]] = None,
         **werte,
     ) -> Optional[EinladungZeile]:
         """
         ``pruefen`` sieht die Zeile vor dem Aendern und bricht mit einer Ausnahme ab. Die
         Zeile ist dabei gesperrt (FOR UPDATE): Eine gleichzeitige Einloesung wartet, damit
-        die Grenze "nicht unter die schon eingeloesten" auch dann haelt.
+        die Grenze "nicht unter die schon eingeloesten" auch dann haelt. ``vorher`` laeuft
+        in derselben Transaktion noch vor dieser Sperre (wie beim Umbenennen erst die
+        Sperre des Teamnamens, dann die Zeilen).
         """
         unbekannt = set(werte) - set(self.AENDERBAR)
         if unbekannt:
             raise ValueError(f"Not changeable: {sorted(unbekannt)}")
         with self.db.get_session() as session:
+            if vorher is not None:
+                vorher(session)
             zeile = session.get(EinladungZeile, einladung_id, with_for_update=True)
             if zeile is None:
                 return None

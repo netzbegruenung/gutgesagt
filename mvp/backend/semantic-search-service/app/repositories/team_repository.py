@@ -521,26 +521,54 @@ class TeamRepository:
         session.flush()
         return Umbenennung(art_vorher=art_vorher, mitglieder=mitglieder)
 
-    def bisherige_art(self, name: str, saison: str) -> Optional[str]:
+    def bisherige_art(self, name: str, saison: str, session=None) -> Optional[str]:
         """
         Die Teamart eines Teams, das es unter diesem Namen in dieser Saison schon gibt:
-        "gruppe", wenn einer seiner Links so angelegt ist (wie beim Umbenennen), sonst
-        "anlass"; None, wenn es weder Links noch Mitglieder hat.
+        "gruppe", wenn einer seiner Links so angelegt ist (wie beim Umbenennen); ohne
+        Links die Art nach der letzten Umbenennung auf diesen Namen; sonst "anlass",
+        wenn es Links oder Mitglieder hat; None fuer ein neues Team.
+
+        Mit ``session`` (die des Schreibenden) sperrt es vorher den Namen wie
+        ``umbenennen``: Pruefen und Schreiben laufen dann nicht neben einer Umbenennung
+        auf diesen Namen oder einem gleichzeitigen Link nach Gruppe.
         """
-        with self.db.get_session() as session:
-            arten = set(
-                session.execute(
-                    select(EinladungZeile.team_art).where(
-                        EinladungZeile.team_name == name,
-                        EinladungZeile.team_saison == saison,
-                    )
-                ).scalars()
+        if session is not None:
+            session.execute(
+                text("SELECT pg_advisory_xact_lock(hashtext(:schluessel))"),
+                {"schluessel": f"team-umbenennen|{saison}|{name}"},
             )
-            if TEAM_ART_GRUPPE in arten:
-                return TEAM_ART_GRUPPE
-            if arten or self._name_vergeben(session, name, saison):
-                return TEAM_ART_ANLASS
+            return self._bisherige_art(session, name, saison)
+        with self.db.get_session() as eigene:
+            return self._bisherige_art(eigene, name, saison)
+
+    @classmethod
+    def _bisherige_art(cls, session, name: str, saison: str) -> Optional[str]:
+        arten = set(
+            session.execute(
+                select(EinladungZeile.team_art).where(
+                    EinladungZeile.team_name == name,
+                    EinladungZeile.team_saison == saison,
+                )
+            ).scalars()
+        )
+        if TEAM_ART_GRUPPE in arten:
+            return TEAM_ART_GRUPPE
+        if arten:
+            return TEAM_ART_ANLASS
+        if not cls._name_vergeben(session, name, saison):
             return None
+        # Nur noch Mitglieder: Die Teamart steht an keinem Link mehr, aber eine
+        # Umbenennung in ein Team nach Gruppe haelt sie fest.
+        zuletzt = session.execute(
+            select(TeamUmbenennungZeile.art_nachher)
+            .where(
+                TeamUmbenennungZeile.saison == saison,
+                TeamUmbenennungZeile.neuer_name == name,
+            )
+            .order_by(TeamUmbenennungZeile.umbenannt_am.desc())
+            .limit(1)
+        ).scalar_one_or_none()
+        return zuletzt or TEAM_ART_ANLASS
 
     @staticmethod
     def _name_vergeben(session, name: str, saison: str) -> bool:

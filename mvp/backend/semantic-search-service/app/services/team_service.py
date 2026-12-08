@@ -220,9 +220,12 @@ class TeamService:
             eigene_nummer=eigene.nummer if eigene else None,
         )
 
-    def bisherige_art(self, name: str, saison: str) -> Optional[str]:
-        """Teamart eines schon bestehenden Teams (Links oder Mitglieder), sonst None."""
-        return self._repository.bisherige_art(name, saison)
+    def bisherige_art(self, name: str, saison: str, session=None) -> Optional[str]:
+        """
+        Teamart eines schon bestehenden Teams (Links oder Mitglieder), sonst None. Mit
+        ``session`` unter der Sperre des Namens (TeamRepository.bisherige_art).
+        """
+        return self._repository.bisherige_art(name, saison, session=session)
 
     def mitglieder(self, teams: Iterable[Team]) -> Dict[Tuple[str, str], int]:
         """Fuer die Admin-Liste: je Team nur die Zahl."""
