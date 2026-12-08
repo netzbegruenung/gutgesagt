@@ -6,6 +6,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { AuthService } from '../../../auth/auth.service';
 
 import { MobileHeaderComponent } from './mobile-header.component';
+import { NEU_HINWEIS_SCHLUESSEL } from '../../../rundgang/rundgang-merker';
 import { NavigationService } from '../../../services/navigation.service';
 import { routes } from '../../../app.routes';
 import { LeerComponent, ohneWaechter } from '../../../testing/routen-ohne-waechter';
@@ -180,6 +181,52 @@ describe('MobileHeaderComponent', () => {
     expect(document.querySelector('.cdk-overlay-container .mat-mdc-tooltip')).not.toBeNull();
     tick(MobileHeaderComponent.NEU_HINWEIS_MS + 500);
   }));
+
+  describe('mit Vermerk im Browser (NEU_HINWEIS_MERKER, UX zu #947)', () => {
+    function neuAufbauen(merker: boolean): MobileHeaderComponent {
+      fixture.destroy();
+      fixture = TestBed.createComponent(MobileHeaderComponent);
+      const komponente = fixture.componentInstance;
+      // Der Schalter kommt per inject(NEU_HINWEIS_MERKER); hier beide Stellungen
+      (komponente as unknown as { neuHinweisMerker: boolean }).neuHinweisMerker = merker;
+      komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
+      komponente.showContributeButton = true;
+      komponente.beitragenNeu = true;
+      return komponente;
+    }
+    const tooltip = () => document.querySelector('.cdk-overlay-container .mat-mdc-tooltip');
+
+    afterEach(() => localStorage.removeItem(NEU_HINWEIS_SCHLUESSEL));
+
+    it('erklärt sich einmal insgesamt: mit Vermerk kommt sie im nächsten App-Start nicht wieder', fakeAsync(() => {
+      localStorage.removeItem(NEU_HINWEIS_SCHLUESSEL);
+      neuAufbauen(true);
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+      expect(tooltip()).not.toBeNull();
+      expect(localStorage.getItem(NEU_HINWEIS_SCHLUESSEL)).toBe('1');
+      tick(MobileHeaderComponent.NEU_HINWEIS_MS + 500);
+      fixture.detectChanges();
+
+      neuAufbauen(true);
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+      expect(tooltip()).toBeNull();
+    }));
+
+    it('schreibt ohne Schalter nichts in den Browser', fakeAsync(() => {
+      localStorage.removeItem(NEU_HINWEIS_SCHLUESSEL);
+      neuAufbauen(false);
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+      expect(tooltip()).not.toBeNull();
+      expect(localStorage.getItem(NEU_HINWEIS_SCHLUESSEL)).toBeNull();
+      tick(MobileHeaderComponent.NEU_HINWEIS_MS + 500);
+    }));
+  });
 
   it('zeigt ohne Neu-Punkt keine Erklärung von selbst', fakeAsync(() => {
     const komponente = fixture.componentInstance;

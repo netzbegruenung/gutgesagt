@@ -19,6 +19,11 @@ export const MODERATION_RUNDGANG_SCHLUESSEL = 'gutgesagt-rundgang-moderation-ges
  * geschrieben und nur bei HOME_HINWEIS_MERKER (§ 25 TDDDG).
  */
 export const HOME_HINWEIS_SCHLUESSEL = 'gutgesagt-home-hinweis-ausgeblendet';
+/**
+ * Die Erklärung zum Neu-Punkt am Plus kam am Handy schon einmal von selbst. Nur bei
+ * NEU_HINWEIS_MERKER (§ 25 TDDDG, geraetespeicher-schalter.ts).
+ */
+export const NEU_HINWEIS_SCHLUESSEL = 'gutgesagt-neu-hinweis-gesehen';
 
 export function gesehen(schluessel: string): boolean {
   try {

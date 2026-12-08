@@ -10,6 +10,8 @@ import { NavigationService } from '../../../services/navigation.service';
 import { RouteConfigService } from '../../services/route-config.service';
 import { UserInfo } from '../../../auth/auth.service';
 import { NEU_HINWEIS } from '../../../rundgang/rundgang-daten';
+import { NEU_HINWEIS_SCHLUESSEL, gesehen, merken } from '../../../rundgang/rundgang-merker';
+import { NEU_HINWEIS_MERKER } from '../../geraetespeicher-schalter';
 import { aufEinladung, ohneAnmeldeKnopf } from '../../constants/app.constants';
 import { KontoMenueComponent } from '../konto-menue/konto-menue.component';
 import { Subject } from 'rxjs';
@@ -39,18 +41,21 @@ export class MobileHeaderComponent implements OnInit, OnDestroy, AfterViewChecke
   readonly neuHinweis = NEU_HINWEIS;
   /** So lange steht die Erklärung zum Neu-Punkt, wenn sie von selbst kommt. */
   static readonly NEU_HINWEIS_MS = 6000;
-  /** Die Erklärung kam in diesem App-Start schon von selbst. */
+  /** Die Erklärung kam in diesem App-Start schon von selbst (oder laut Vermerk schon früher). */
   private neuHinweisGezeigt = false;
   private neuHinweisTimer?: ReturnType<typeof setTimeout>;
 
   private neuHinweisStart?: ReturnType<typeof setTimeout>;
   @ViewChild('neuTipp') private neuTipp?: MatTooltip;
   private readonly dialog = inject(MatDialog);
+  /** Mit Merker kommt die Erklärung einmal insgesamt, sonst einmal je App-Start. */
+  private readonly neuHinweisMerker = inject(NEU_HINWEIS_MERKER);
 
   /**
    * Am Handy gibt es kein Überfahren mit der Maus, der Tooltip allein ließ den Punkt
    * unerklärt (Persona-Test P56): Sobald Knopf und Punkt stehen, zeigt sich die Erklärung
-   * einmal je App-Start für ein paar Sekunden von selbst. Nach jedem Zeichnen geprüft, weil
+   * einmal für ein paar Sekunden von selbst: mit NEU_HINWEIS_MERKER einmal insgesamt (Vermerk
+   * im Browser, Entscheidung nach UX zu #947), ohne ihn einmal je App-Start. Nach jedem Zeichnen geprüft, weil
    * der Punkt meist erst nach dem Knopf kommt (nach der Einwilligung). Nicht, solange ein
    * Rundgang läuft oder ein Dialog offen ist; dann beim nächsten Zeichnen.
    */
@@ -59,10 +64,17 @@ export class MobileHeaderComponent implements OnInit, OnDestroy, AfterViewChecke
     if (!tipp || !this.beitragenNeu || this.neuHinweisGezeigt) {
       return;
     }
+    if (this.neuHinweisMerker && gesehen(NEU_HINWEIS_SCHLUESSEL)) {
+      this.neuHinweisGezeigt = true;
+      return;
+    }
     if (this.rundgangAktiv || this.dialog.openDialogs.length) {
       return;
     }
     this.neuHinweisGezeigt = true;
+    if (this.neuHinweisMerker) {
+      merken(NEU_HINWEIS_SCHLUESSEL);
+    }
     // Nach dem Zeichnen, nicht mitten in der Änderungserkennung
     // (hide gleich nach show braeche ab: show zeigt erst im naechsten Takt)
     this.neuHinweisStart = setTimeout(() => {

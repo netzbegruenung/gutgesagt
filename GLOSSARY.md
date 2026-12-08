@@ -562,7 +562,7 @@ Die Seite „Das erwartet dich mit Konto“ (/mit-konto) für Besucher: drei Bil
 _Avoid_: Teaser, Paywall, Rundgang (für die Bilder)
 
 **Neu-Punkt**:
-Der gelbe Punkt an „Beitragen“ im Kopf (Desktop und Handy): Er erscheint nach der Art.-9-Einwilligung und bleibt, bis die Person den Rundgang „Selbst beitragen“ beantwortet hat (gestartet oder abgelehnt, #587). Sein Tooltip sagt „Neu: so geht Beitragen“ (#644); am Handy, wo es kein Überfahren mit der Maus gibt, erscheint er einmal je App-Start 6 Sekunden lang von selbst, nicht während eines Rundgangs oder offenen Dialogs. Kein eigener Vermerk im Browser; er folgt dem Vermerk des Rundgangs.
+Der gelbe Punkt an „Beitragen“ im Kopf (Desktop und Handy): Er erscheint nach der Art.-9-Einwilligung und bleibt, bis die Person den Rundgang „Selbst beitragen“ beantwortet hat (gestartet oder abgelehnt, #587). Sein Tooltip sagt „Neu: so geht Beitragen“ (#644); am Handy, wo es kein Überfahren mit der Maus gibt, erscheint er 6 Sekunden lang von selbst, nicht während eines Rundgangs oder offenen Dialogs: mit dem Gerätespeicher-Schalter `NEU_HINWEIS_MERKER` einmal insgesamt (Vermerk im Browser, bis zur Prüfung nach § 25 TDDDG aus), sonst einmal je App-Start. Der Punkt selbst folgt dem Vermerk des Rundgangs.
 _Avoid_: Badge, Benachrichtigungspunkt
 
 **Punkte**:
