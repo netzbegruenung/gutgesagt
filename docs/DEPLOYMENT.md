@@ -215,7 +215,7 @@ officer has answered on § 25 TDDDG, the DSFA has its line and the privacy polic
 
 Schalter marked `oeffentlich` in `SCHALTER` (`services/schalter_service.py`) are readable without
 sign-in at `GET /api/v1/funktionen` (#756): the app shows those functions only when they are on.
-Their upper bound is **off** by default like every other Schalter (`app/core/config.py`,
+Their upper bound is **off** by default like every package and single switch (`app/core/config.py`,
 `.env.example`): to make one switchable, the server configuration (Salt) sets its variable to
 `true`, and the next rollout brings it; the function is still off until an admin switches it on.
 
