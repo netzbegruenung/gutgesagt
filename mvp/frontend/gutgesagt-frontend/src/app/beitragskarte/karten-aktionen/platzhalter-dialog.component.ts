@@ -8,7 +8,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
+import { Observable, map, startWith } from 'rxjs';
+
 import { Platzhalter, ohnePlatzhalter, platzhalterFuellen, platzhalterIn } from '../../shared/platzhalter';
+import { textStuecke } from '../../shared/vorlagen-luecke';
 import { PLATZHALTER_TEXTE } from './platzhalter-texte';
 
 export interface PlatzhalterDialogDaten {
@@ -21,12 +24,35 @@ export interface PlatzhalterErgebnis {
   text: string;
 }
 
+/** Ein Stück der Vorschau: Text, ein noch offener Platzhalter oder ein eigener Satz. */
+export interface VorschauStueck {
+  text: string;
+  art: 'text' | 'luecke' | 'eigen';
+}
+
+/**
+ * Der ganze Text, wie er gerade kopiert würde: Gefüllte Platzhalter tragen den eigenen
+ * Satz, offene stehen noch als Klammer da.
+ */
+export function vorschauStuecke(text: string, saetze: readonly string[]): VorschauStueck[] {
+  let i = 0;
+  return textStuecke(text).map((stueck): VorschauStueck => {
+    if (!stueck.luecke) {
+      return { text: stueck.text, art: 'text' };
+    }
+    const satz = (saetze[i++] ?? '').trim();
+    return satz ? { text: satz, art: 'eigen' } : { text: stueck.text, art: 'luecke' };
+  });
+}
+
 /**
  * Vor dem Kopieren eines Texts mit Platzhalter (Persona-Test Dennis, 13.11.): je
  * Platzhalter ein Feld für den eigenen Satz, der Hinweis aus der Klammer darüber.
  * „Kopieren“ geht erst, wenn alle gefüllt sind; „Ohne Platzhalter kopieren“ nimmt die
  * Klammer-Stellen heraus. Kopiert wird hier im Klick selbst und nicht erst nach dem
  * Schließen: Manche Browser erlauben die Zwischenablage nur direkt in der Geste.
+ * Darunter steht der ganze Text als Vorschau, damit der eigene Satz im Zusammenhang
+ * sichtbar ist (Persona-Test P20).
  */
 @Component({
   selector: 'app-platzhalter-dialog',
@@ -47,6 +73,8 @@ export interface PlatzhalterErgebnis {
                       cdkTextareaAutosize cdkAutosizeMinRows="2" cdkAutosizeMaxRows="6"></textarea>
           </mat-form-field>
         </div>
+        <p class="platzhalter-vorschau-titel">{{ texte.vorschau }}</p>
+        <p class="platzhalter-vorschau"><ng-container *ngFor="let stueck of vorschau$ | async"><span *ngIf="stueck.art !== 'text'; else schlicht" [class.vorschau-luecke]="stueck.art === 'luecke'" [class.vorschau-eigen]="stueck.art === 'eigen'">{{ stueck.text }}</span><ng-template #schlicht>{{ stueck.text }}</ng-template></ng-container></p>
       </mat-dialog-content>
       <mat-dialog-actions class="platzhalter-aktionen">
         <button mat-button type="button" class="abbrechen" mat-dialog-close>{{ texte.abbrechen }}</button>
@@ -72,6 +100,29 @@ export interface PlatzhalterErgebnis {
       mat-form-field {
         width: 100%;
       }
+      .platzhalter-vorschau-titel {
+        margin: 16px 0 4px;
+        font-weight: 600;
+      }
+      .platzhalter-vorschau {
+        max-height: 12em;
+        overflow-y: auto;
+        margin: 0;
+        padding: 8px 12px;
+        border: 1px solid var(--linie);
+        border-radius: 4px;
+        white-space: pre-line;
+      }
+      .vorschau-luecke {
+        background: var(--hinweis-tint);
+        text-decoration: underline dashed;
+        text-decoration-color: var(--hinweis-rand);
+        text-underline-offset: 3px;
+      }
+      .vorschau-eigen {
+        background: var(--primaer-tint);
+        font-weight: 600;
+      }
       .platzhalter-aktionen {
         flex-wrap: wrap;
         justify-content: flex-end;
@@ -91,6 +142,8 @@ export class PlatzhalterDialogComponent {
   readonly saetze: FormArray<FormControl<string>>;
   /** Damit der Kopieren-Knopf über ngSubmit geht und der Browser das Formular nicht abschickt. */
   readonly formular: FormGroup;
+  /** Der ganze Text, wie er gerade kopiert würde (OnPush: über die async-Pipe). */
+  readonly vorschau$: Observable<VorschauStueck[]>;
 
   constructor(
     @Inject(MAT_DIALOG_DATA) private daten: PlatzhalterDialogDaten,
@@ -104,6 +157,10 @@ export class PlatzhalterDialogComponent {
       ),
     );
     this.formular = new FormGroup({ saetze: this.saetze });
+    this.vorschau$ = this.saetze.valueChanges.pipe(
+      startWith(this.saetze.getRawValue()),
+      map(() => vorschauStuecke(daten.text, this.saetze.getRawValue())),
+    );
   }
 
   kopieren(): void {
