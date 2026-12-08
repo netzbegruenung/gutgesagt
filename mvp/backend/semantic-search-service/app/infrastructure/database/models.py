@@ -989,9 +989,21 @@ class Satz(Base):
     updated_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    # Satz-Feed (domain/satz_feed.py): Freigabe der Autorin "Ja, ohne Namen auf die
+    # Startseite", Zeitpunkt und Kennung des Erklaerungstexts als Nachweis (Art. 7 Abs. 1
+    # DSGVO; die Nutzerkennung steht in user_id). NULL: nicht freigegeben. Aendern des
+    # Satzes oder "Von der Startseite nehmen" setzt beides auf NULL.
+    startseite_freigabe_am = Column(DateTime(timezone=True), nullable=True)
+    startseite_wortlaut = Column(String(64), nullable=True)
 
     __table_args__ = (
         Index("idx_raw_input_drafts_user_id", "user_id"),
+        # Fast alle Saetze sind nicht freigegeben: nur die freigegebenen im Index
+        Index(
+            "idx_raw_input_drafts_startseite",
+            "startseite_freigabe_am",
+            postgresql_where=text("startseite_freigabe_am IS NOT NULL"),
+        ),
         # Genau ein Satz je Person und Einwurf - der Upsert haengt daran.
         Index(
             "idx_raw_input_drafts_unique",
@@ -1000,6 +1012,34 @@ class Satz(Base):
             unique=True,
         ),
     )
+
+
+class StartseiteSperre(Base):
+    """
+    Satz-Feed: Ein Admin hat den Satz dieser Person zu diesem Einwurf mit "Aus dem
+    Feed nehmen" von der Startseite genommen. Haengt an (Einwurf, Person) und nicht an
+    der Satz-ID: Leert die Autorin den Satz und schreibt ihn neu, bekommt er eine neue
+    ID, die Sperre gilt weiter. Im Fangkorb bleibt der Satz. Die Autorin sieht am Satz
+    den Grund und ihre Rechtsbehelfe (Art. 17 DSA). Geht mit dem Einwurf
+    (CASCADE) und mit der Person (Loeschkommando, Loeschauftrag).
+    """
+
+    __tablename__ = "startseite_sperren"
+
+    raw_input_id = Column(
+        SQLUUID(as_uuid=True),
+        ForeignKey("raw_inputs.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    user_id = Column(String(255), primary_key=True)
+    gesperrt_am = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    # Sperrgrund (domain/models/sperrgrund.py); die Autorin sieht ihn am Satz
+    # (Art. 17 DSA, Jura-Diff-Pruefung 08.12.2026)
+    grund = Column(String(40), nullable=False)
+
+    __table_args__ = (Index("idx_startseite_sperren_user_id", "user_id"),)
 
 
 class User(Base):

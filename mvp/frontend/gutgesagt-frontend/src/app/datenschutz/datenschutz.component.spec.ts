@@ -1529,6 +1529,37 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(normalisiert(seiteMit().textContent)).not.toContain('Themen-Runde');
   });
 
+  // Satz-Feed: Wortlaut der Jura-Akte vom 08.12.2026, nur mit satz_feed
+  it('satz_feed an: Sätze ohne Namen unter „Einwürfe in den Fangkorb“ und Halbsatz unter „Startseite“', () => {
+    const seite = seiteMit('satz_feed');
+    const fangkorb = normalisiert(abschnittIn(seite, 'Einwürfe in den Fangkorb'));
+    expect(fangkorb).toContain('‚Ja, ohne Namen auf die Startseite‘ gewählt hat');
+    expect(fangkorb).toContain('Die Startseite zeigt einen Satz nach jeder Freigabe höchstens sieben Tage.');
+    // Dritte: zwei Sätze, der Widerspruch getrennt als eigener Absatz (Art. 21 Abs. 4 DSGVO)
+    const dritte = normalisiert(seite.querySelector('[data-testid="dse-satz-feed-dritte"]')!.textContent);
+    expect(dritte).toBe(
+      'Greift ein Satz die öffentliche Aussage eines anderen Menschen auf, zeigen wir weder seinen Namen noch einen Link; ' +
+        'Sätze, die ihn erkennbar machen oder seine Worte wörtlich wiedergeben, nehmen wir vor dem Erscheinen heraus. ' +
+        'Grundlage ist unser berechtigtes Interesse, auf öffentliche Aussagen zu antworten (Art. 6 Abs. 1 lit. f DSGVO), ' +
+        'und bei politischen Aussagen, dass sie selbst öffentlich gemacht wurden (Art. 9 Abs. 2 lit. e DSGVO).',
+    );
+    const widerspruch = seite.querySelector('[data-testid="dse-satz-feed-widerspruch"]')!;
+    expect(widerspruch.tagName).toBe('P');
+    expect(normalisiert(widerspruch.textContent)).toMatch(
+      /^Du kannst dieser Verarbeitung jederzeit widersprechen \(Art\. 21 DSGVO\): Schreib an \S+@\S+, dann nehmen wir den Satz herunter\.$/,
+    );
+    expect(fangkorb).toContain('Artikel 9 Absatz 2 Buchstabe a DSGVO');
+    expect(fangkorb).not.toContain('die Startseite zeigt nur grobe Wochenzahlen');
+    expect(normalisiert(seite.textContent)).toContain('und einzelne Sätze (siehe „Einwürfe in den Fangkorb“)');
+  });
+
+  it('ohne satz_feed: Text wie bisher, kein Satz-Feed', () => {
+    const text = normalisiert(seiteMit().textContent);
+    expect(text).toContain('die Startseite zeigt nur grobe Wochenzahlen');
+    expect(text).not.toContain('Ja, ohne Namen auf die Startseite');
+    expect(text).not.toContain('Art. 21 DSGVO): Schreib an');
+  });
+
   // Team-Fortschritt quasi-live: Wortlaute der Jura-Akte vom 28.11.2026, nur mit team_live
   const TEAM_LIVE =
     'Diese Summe sehen nur Mitglieder des Teams, erst wenn mindestens fünf Mitglieder eingewilligt haben, ' +
@@ -2217,6 +2248,8 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     const absatz = seiteMit(true).querySelector('[data-testid="dse-haeppchen-geraet"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
     expect(absatz).toContain('„gutgesagt-haeppchen“');
     expect(absatz).toContain('acht Wochen');
+    // Jura 08.12.2026 (#945): „Später“ merkt auch den ersten Tipp
+    expect(absatz).toContain('wenn du „Später“ wählst, an welcher Stelle du warst und was du schon getippt hast.');
     expect(absatz).toContain('geht nicht an uns und zählt nicht für Punkte, Rangliste oder Team');
     expect(absatz).toContain('den ganzen Eintrag löschen wir beim Abmelden');
   });

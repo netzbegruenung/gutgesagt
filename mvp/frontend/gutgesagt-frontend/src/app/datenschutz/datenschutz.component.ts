@@ -214,6 +214,11 @@ export class DatenschutzComponent {
   /** Themen-Runde (Schalter sortierrunde): ein Satz unter „Beiträge, die du einstellst“. */
   readonly sortierrunde = this.funktionen.an('sortierrunde');
   readonly sortierrundeSatz = dseSortierrunde();
+  /**
+   * Satz-Feed (Schalter satz_feed): Sätze ohne Namen auf der Startseite; Wortlaut der
+   * Jura-Akte 08.12.2026 unter „Einwürfe in den Fangkorb“ und Halbsatz unter „Startseite“.
+   */
+  readonly satzFeed = this.funktionen.an('satz_feed');
   /** Team-Quests (#792): Absatz unter „Teams“; wirkt nur mit dem Paket teams. */
   readonly teamQuests = this.funktionen.an('team_quests');
   /**

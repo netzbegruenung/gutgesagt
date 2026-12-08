@@ -27,6 +27,8 @@ from domain.models.meldung import (
     MelderSuche,
 )
 from domain.models.sperrgrund import Sperrgrund
+from domain.satz_feed import MELDE_TYP as SATZ_MELDE_TYP, zeitfenster
+from services.einstellungen_service import satz_feed_wartezeit
 from services.moderation_service import (
     ModerationService,
     SchonGesperrt,
@@ -239,6 +241,22 @@ class AngabenGeloeschtResponse(BaseModel):
     angaben_entfernt: int
 
 
+class AusDemFeedRequest(BaseModel):
+    """Warum ein Admin einen Satz von der Startseite nimmt (Sperrgrund, Art. 17 DSA)."""
+
+    grund: Sperrgrund
+
+
+class FreigegebenerSatzDto(BaseModel):
+    """Satz-Feed fuer Admins: ein freigegebener Satz, ohne Kennung der Autorin."""
+
+    satz_id: str
+    satz: str
+    freigegeben_am: datetime
+    # Ab wann der Satz auf der Startseite steht (Freigabe plus Wartezeit)
+    erscheint_am: datetime
+
+
 class DismissReportResponse(BaseModel):
     """Response model for report dismissal."""
 
@@ -364,7 +382,12 @@ async def report_content(
         # Existenz pruefen, bevor irgendetwas angelegt wird. Vorher genuegte ein
         # gueltiges UUID-Format, sodass Meldungen zu nie existierenden Kennungen
         # im Posteingang landeten.
-        if not await moderation_service.content_exists(request.content_id):
+        # Ein Satz im Satz-Feed liegt nicht in Qdrant, sondern in PostgreSQL.
+        if request.content_type == SATZ_MELDE_TYP:
+            gibt_es = await moderation_service.satz_existiert(request.content_id)
+        else:
+            gibt_es = await moderation_service.content_exists(request.content_id)
+        if not gibt_es:
             raise HTTPException(status_code=404, detail="Content not found")
 
         logger.info(f"Content report received: {request.content_id} - {request.reason}")
@@ -777,6 +800,66 @@ async def meldung_schliessen(
             f"Error in meldung_schliessen endpoint: {type(e).__name__}", exc_info=True
         )
         raise HTTPException(status_code=500, detail="Internal server error")
+
+
+# Admin Endpoint - Satz aus dem Satz-Feed nehmen
+@router.put("/feed-satz/{satz_id}/aus-dem-feed", response_model=DismissReportResponse)
+async def satz_aus_dem_feed(
+    satz_id: str,
+    request: AusDemFeedRequest,
+    admin_user: str = Depends(require_admin),
+    moderation_service: ModerationService = Depends(get_moderation_service),
+):
+    """
+    Einen Satz dauerhaft aus dem Satz-Feed der Startseite nehmen (nur Admins, Jura-Akte
+    08.12.2026 f), mit oder ohne Meldung, mit einem Sperrgrund: Den sieht die Autorin
+    am Satz mit ihren Rechtsbehelfen (Art. 17 DSA). Meldungen dazu stehen danach auf
+    bearbeitet; im Fangkorb bleibt der Satz.
+    """
+    try:
+        if not await moderation_service.satz_aus_dem_feed_nehmen(
+            satz_id, admin_user, request.grund
+        ):
+            raise HTTPException(status_code=404, detail="Satz not found")
+        return DismissReportResponse(success=True, message="Aus dem Feed genommen")
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(
+            f"Error in satz_aus_dem_feed endpoint: {type(e).__name__}", exc_info=True
+        )
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+
+# Admin Endpoint - freigegebene Saetze des Satz-Feeds (wartend und sichtbar)
+@router.get("/feed-saetze", response_model=List[FreigegebenerSatzDto])
+async def feed_saetze(
+    admin_user: str = Depends(require_admin),
+    moderation_service: ModerationService = Depends(get_moderation_service),
+):
+    """
+    Satz-Feed: alle freigegebenen Saetze, die gerade warten oder auf der Startseite
+    stehen, neueste zuerst. So pruefen Admins sie in der Wartezeit und nehmen sie mit
+    "Aus dem Feed nehmen" heraus, auch ohne Meldung.
+    """
+    wartezeit = satz_feed_wartezeit()
+    von, _ = zeitfenster(datetime.now(timezone.utc), wartezeit)
+    try:
+        saetze = await moderation_service.freigegebene_saetze(von)
+    except Exception as e:
+        logger.error(
+            f"Error in feed_saetze endpoint: {type(e).__name__}", exc_info=True
+        )
+        raise HTTPException(status_code=500, detail="Internal server error")
+    return [
+        FreigegebenerSatzDto(
+            satz_id=s.satz_id,
+            satz=s.satz,
+            freigegeben_am=s.freigegeben_am,
+            erscheint_am=s.freigegeben_am + wartezeit,
+        )
+        for s in saetze
+    ]
 
 
 # Admin Endpoint - Get Report Statistics

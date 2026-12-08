@@ -251,6 +251,55 @@ public class AuthGatePipelineTests
         Assert.Equal(HttpStatusCode.NotFound, await Request(useKeycloak, path, authenticated));
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public async Task Stats_IstVonAussenGesperrt_AuchFuerAngemeldete(bool useKeycloak, bool authenticated)
+    {
+        // GET /api/v1/stats gab ohne Anmeldung die interne Qdrant-Adresse, die Zahl der
+        // Abstimmenden, Platte, Speicher und das letzte Backup heraus. Niemand im Repo ruft
+        // den Pfad auf. Ohne den Eintrag in EndpointPolicy.Blocked leitete YARP ihn fuer
+        // Angemeldete an den Suchdienst weiter (502 hier), dessen /stats keine Anmeldung prueft.
+        Assert.Equal(HttpStatusCode.NotFound, await Request(useKeycloak, "/api/v1/stats", authenticated));
+    }
+
+    [Theory]
+    [InlineData("/api/v1%2Fstats")]
+    [InlineData("/api/v1%2fseeding/reset")]
+    [InlineData("/api%2Fv1%2Flinkvorschau/ergebnis")]
+    [InlineData("/%6Detrics")]
+    public async Task Sperrliste_GiltAuchFuerKodierteSchraegstriche(string path)
+    {
+        // Kestrel laesst %2F im Request.Path kodiert stehen. Ohne Dekodieren fiele
+        // "/api/v1%2Fstats" nicht unter die Sperre, Angemeldete wuerden weitergeleitet, und
+        // uvicorn dekodiert den Pfad vor dem Routing zu /api/v1/stats.
+        Assert.Equal(HttpStatusCode.NotFound, await Request(useKeycloak: true, path, authenticated: true));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Health_OhneBackend_NenntKeineInterna(bool useKeycloak)
+    {
+        // /api/v1/health bleibt ohne Anmeldung erreichbar (Monitoring). Faellt der Suchdienst
+        // aus, darf die Antwort weder die Fehlermeldung der Verbindung noch die Adresse des
+        // Suchdienstes tragen; hier zeigt BACKEND_URL auf 127.0.0.1:1.
+        using var factory = CreateHost(useKeycloak);
+        using var client = factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        using var response = await client.GetAsync("/api/v1/health");
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.DoesNotContain("127.0.0.1", body);
+        Assert.DoesNotContain("error", body, StringComparison.OrdinalIgnoreCase);
+        using var payload = JsonDocument.Parse(body);
+        Assert.Equal("unhealthy", payload.RootElement.GetProperty("status").GetString());
+    }
+
     /// <summary>
     /// Liest isAdmin aus /api/user-info -- ueber denselben Host und denselben Testnutzer
     /// (sub=test-user) wie die Gate-Tests oben.

@@ -14,7 +14,15 @@ function liste(extra: Partial<HaeppchenAdminListe> = {}): HaeppchenAdminListe {
     schalter_wirksam: false,
     woche: WOCHE,
     arten: ['antworten', 'nachfragen', 'einladen'],
-    grenzen: { kontext: 40, aussage: 200, antwort: 200, urteil: 40, etikett: 30, restsatz: 120, regel: 60, beispiel: 120, warum_begriff: 60, warum: 1200, quelle: 200 },
+    grenzen: { kontext: 40, aussage: 200, antwort: 200, urteil: 40, etikett: 30, restsatz: 120, regel: 60, beispiel: 120, warum_begriff: 60, warum: 1200, quelle: 200, masche: 40, hilfe: 120 },
+    motive: [
+      { schluessel: '🎭', name: 'Masken', kategorie: 'aktivitaeten' },
+      { schluessel: '💸', name: 'Geld mit Flügeln', kategorie: 'gegenstaende' },
+    ],
+    motiv_kategorien: [
+      { schluessel: 'aktivitaeten', name: 'Aktivitäten' },
+      { schluessel: 'gegenstaende', name: 'Gegenstände' },
+    ],
     vorlagen: { antworten: inhalt(), nachfragen: inhalt('🔧 Frag nach dem Wie.'), einladen: inhalt('🌱 Lad ein.') },
     ...extra,
   };
@@ -107,6 +115,41 @@ describe('HaeppchenPflegeComponent: Häppchen je Woche und Art', () => {
     service.festlegen.and.returnValue(throwError(() => ({ status: 422, error: { detail: 'Bitte prüfen: regel: fehlt.' } })));
     c.speichern();
     expect(snack.open).toHaveBeenCalledWith('Bitte prüfen: regel: fehlt.', 'OK', jasmine.any(Object));
+    fixture.destroy();
+    tick(60_000);
+  }));
+
+  it('Masche mit Motiv aus der Emoji-Liste und Hilfe: Felder, gespeichert im Inhalt, leer als null', fakeAsync(() => {
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('[data-testid="haeppchen-masche"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="haeppchen-hilfe"]')).not.toBeNull();
+    expect(el.querySelector('app-motiv-auswahl')).not.toBeNull();
+    const c = fixture.componentInstance;
+    c.vorlage();
+    c.inhalt.masche = 'Angst vor Kosten';
+    c.inhalt.masche_motiv = '💸';
+    c.inhalt.hilfe = '';
+    service.festlegen.and.returnValue(of(liste()));
+    c.speichern();
+    expect(service.festlegen).toHaveBeenCalledWith(
+      WOCHE,
+      'antworten',
+      jasmine.objectContaining({ masche: 'Angst vor Kosten', masche_motiv: '💸', hilfe: null }),
+    );
+    fixture.destroy();
+    tick(60_000);
+  }));
+
+  it('Motiv ohne Masche wird nicht mitgeschickt', fakeAsync(() => {
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    c.vorlage();
+    c.inhalt.masche = ' ';
+    c.inhalt.masche_motiv = '🎭';
+    service.festlegen.and.returnValue(of(liste()));
+    c.speichern();
+    expect(service.festlegen).toHaveBeenCalledWith(WOCHE, 'antworten', jasmine.objectContaining({ masche: null, masche_motiv: null }));
     fixture.destroy();
     tick(60_000);
   }));

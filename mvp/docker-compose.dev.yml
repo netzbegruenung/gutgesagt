@@ -5,7 +5,7 @@
 #   qdrant   -> bash (/dev/tcp; the image has no curl/wget and no qdrant-healthcheck)
 #   postgres -> pg_isready
 #   semantic -> python (no curl in the image)
-#   bff      -> bash (/dev/tcp; the BFF exposes no health endpoint)
+#   bff      -> bash (/dev/tcp; its /api/v1/health asks the semantic search, the port check does not)
 #   frontend -> wget (busybox)
 name: gutgesagt-dev
 

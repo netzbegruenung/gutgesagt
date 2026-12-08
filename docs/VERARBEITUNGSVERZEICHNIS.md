@@ -137,7 +137,9 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Dritter, auch deren politische Zuordnung.
 - **Empfänger:** Beiträge für alle, auch Besucher; der Anzeigename daran nur für Angemeldete;
   Einwürfe nur für Angemeldete; Beitragsseite für Angemeldete; wegen CC0 darf jede Person
-  Beiträge weiterverwenden.
+  Beiträge weiterverwenden. Satz-Feed (Schalter `satz_feed`, gebaut, ausgeschaltet):
+  Besucher:innen (nur Satz), wenn die Autorin ihn freigegeben hat, ohne Namen, Link oder
+  Einwurf (DSFA V33).
 - **Fristen:** LK „Fristen“ (gelöschte Beiträge, Einwürfe) und LK „Zwei Wege, einen Beitrag zu
   löschen“; Beiträge ohne Frist. Bei Kontolöschung werden Beiträge anonymisiert (LK „Ablauf“,
   Schritt 3), Sätze an fremden Einwürfen bekommen einen Platzhalter, eigene Einwürfe werden

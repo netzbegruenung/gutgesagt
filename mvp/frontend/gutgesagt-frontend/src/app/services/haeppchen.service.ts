@@ -6,6 +6,7 @@ import { catchError, map, switchMap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { stillerKontext } from '../shared/selbst-nachladen';
 import { FunktionenService } from './funktionen.service';
+import { TeamMotivEintrag, TeamMotivKategorie } from '../shared/teams/teams';
 
 /** Schalter des Kontern-Häppchens (services/schalter_service.py, EINZEL_SCHALTER). */
 export const HAEPPCHEN_SCHALTER = 'haeppchen';
@@ -41,6 +42,24 @@ export interface HaeppchenInhalt {
   warum: string;
   /** Nur der Werktitel */
   quelle: string;
+  /** Welche Masche die Aussage nutzt, etwa „Angst vor Kosten“ (optional) */
+  masche?: string | null;
+  /** Motiv der Masche aus der festen Emoji-Liste (ohne: 🎭) */
+  masche_motiv?: string | null;
+  /** Hilfe beim zweiten Versuch, ohne Urteil (ohne: allgemeiner Satz je Art) */
+  hilfe?: string | null;
+}
+
+/** Eine Frage zum Auffrischen aus der Vorwoche: Aussage, ihre Masche und eine zweite zur Wahl. */
+export interface AuffrischenFrage {
+  art: HaeppchenArt;
+  aussage: string;
+  masche: string;
+  masche_motiv?: string | null;
+  /** Die Regel des Häppchens der Vorwoche (Spickzettel) */
+  regel: string;
+  andere_masche: string;
+  andere_motiv?: string | null;
 }
 
 export interface Haeppchen {
@@ -58,6 +77,8 @@ export interface HaeppchenWoche {
   haeppchen: Haeppchen[];
   /** Verschiedene Regeln aller Häppchen bis heute (Spickzettel „N von M“) */
   regeln_gesamt: number;
+  /** Fragen zum Auffrischen aus der Vorwoche; leer ohne Vorwoche */
+  auffrischen?: AuffrischenFrage[];
 }
 
 export interface HaeppchenAdminListe {
@@ -68,6 +89,9 @@ export interface HaeppchenAdminListe {
   arten: HaeppchenArt[];
   grenzen: Record<string, number>;
   vorlagen: Record<HaeppchenArt, HaeppchenInhalt>;
+  /** Motive für die Masche: die feste Emoji-Liste der Team-Motive */
+  motive?: TeamMotivEintrag[];
+  motiv_kategorien?: TeamMotivKategorie[];
 }
 
 function istArt(art: unknown): art is HaeppchenArt {
@@ -96,7 +120,13 @@ export class HaeppchenService {
         an === false
           ? of(null)
           : this.http
-              .get<{ aktiv?: boolean; woche?: string | null; haeppchen?: Haeppchen[]; regeln_gesamt?: number }>(
+              .get<{
+                aktiv?: boolean;
+                woche?: string | null;
+                haeppchen?: Haeppchen[];
+                regeln_gesamt?: number;
+                auffrischen?: AuffrischenFrage[];
+              }>(
                 HAEPPCHEN_WOCHE_URL,
                 { context: stillerKontext() },
               )
@@ -108,6 +138,7 @@ export class HaeppchenService {
                         woche: antwort.woche,
                         haeppchen: (antwort.haeppchen ?? []).filter((h) => istArt(h?.art)),
                         regeln_gesamt: antwort.regeln_gesamt ?? 0,
+                        auffrischen: (antwort.auffrischen ?? []).filter((f) => istArt(f?.art)),
                       },
                 ),
                 catchError((fehler: { status?: number }) =>

@@ -27,7 +27,11 @@ from dependencies import (
     get_generic_text_service,
     get_moderation_repository,
     get_post_service,
+    get_settings,
 )
+from core.config import Settings
+from services.schalter_service import schalter_wirksam
+from domain.satz_feed import Freigabe
 from domain.models.content_status import zustand_am_einwurf
 from services.beitrag_laden import BeitragLader
 from domain.link_vergleich import links_im_text_ohne_tracking, ohne_tracking
@@ -51,6 +55,8 @@ from dtos.einwurf import (
     SatzSpeichernRequest,
     EinwurfStatusRequest,
     EinwurfThemenRequest,
+    StartseiteFreigebenRequest,
+    StartseiteResponse,
 )
 from services.beitrag_fuer_aufrufer import (
     AUSFORMULIERER,
@@ -395,6 +401,96 @@ async def satz_speichern(
         raise HTTPException(
             status_code=500, detail="Der Satz konnte nicht gespeichert werden."
         )
+
+
+SATZ_FEED_AUS = "Die Startseite zeigt gerade keine Sätze."
+KEIN_EIGENER_SATZ = "Zu diesem Einwurf hast du keinen Satz gespeichert."
+ANDERER_SATZ = (
+    "Dein Satz hat sich inzwischen geändert. Sieh ihn dir an und gib ihn neu frei."
+)
+SATZ_AUS_DEM_HINWEIS = (
+    "Dieser Satz übernimmt den Hinweis des Einwurfs. Formuliere ihn mit eigenen "
+    "Worten, dann kannst du ihn für die Startseite freigeben."
+)
+
+
+@router.put(
+    "/{einwurf_id}/draft/startseite",
+    response_model=StartseiteResponse,
+    dependencies=[Depends(require_art9_einwilligung)],
+)
+async def startseite_freigeben(
+    einwurf_id: uuid.UUID,
+    request: StartseiteFreigebenRequest,
+    aufrufer: Aufrufer = Depends(get_aufrufer),
+    repository: EinwurfRepository = Depends(get_einwurf_repository),
+    settings: Settings = Depends(get_settings),
+) -> StartseiteResponse:
+    """
+    Satz-Feed: "Ja, ohne Namen auf die Startseite" am eigenen Satz (Jura-Akte
+    08.12.2026). Speichert Zeitpunkt und Kennung des Erklaerungstexts als Nachweis; nur
+    die Autorin selbst, nur fuer ihren Satz und nur den Text, den sie gesehen hat
+    (sonst 409). Uebernimmt der Satz den Hinweis des Einwurfs: 409. Hat ein Admin den
+    Satz aus dem Feed genommen: 409 mit dem Sperrgrund. Bei Schalter
+    ``satz_feed`` aus 404 (eine Handlung, kein automatischer Abruf).
+    """
+    person = _angemeldete_person(aufrufer.kennung)
+    if not schalter_wirksam("satz_feed", settings):
+        raise HTTPException(status_code=404, detail=SATZ_FEED_AUS)
+    try:
+        ergebnis = await run_in_threadpool(
+            repository.startseite_freigeben,
+            einwurf_id,
+            person,
+            request.wortlaut,
+            request.sentence,
+        )
+    except Exception as e:
+        logger.error(
+            f"Fehler in PUT /rawinput/{{id}}/draft/startseite: {type(e).__name__}",
+            exc_info=True,
+        )
+        raise HTTPException(
+            status_code=500, detail="Der Satz konnte nicht freigegeben werden."
+        )
+    if ergebnis is Freigabe.KEIN_SATZ:
+        raise HTTPException(status_code=404, detail=KEIN_EIGENER_SATZ)
+    if ergebnis is Freigabe.ANDERER_TEXT:
+        raise HTTPException(status_code=409, detail=ANDERER_SATZ)
+    if ergebnis is Freigabe.AUS_DEM_HINWEIS:
+        raise HTTPException(status_code=409, detail=SATZ_AUS_DEM_HINWEIS)
+    if ergebnis is Freigabe.GESPERRT:
+        # Den Grund und die Rechtsbehelfe zeigt die App am Satz (own_startseite_gesperrt)
+        grund = await run_in_threadpool(
+            repository.startseite_sperrgrund, einwurf_id, person
+        )
+        raise HTTPException(status_code=409, detail={"gesperrt": grund})
+    return StartseiteResponse(freigegeben=True)
+
+
+@router.delete("/{einwurf_id}/draft/startseite", response_model=StartseiteResponse)
+async def startseite_zuruecknehmen(
+    einwurf_id: uuid.UUID,
+    aufrufer: Aufrufer = Depends(get_aufrufer),
+    repository: EinwurfRepository = Depends(get_einwurf_repository),
+) -> StartseiteResponse:
+    """
+    Satz-Feed: "Von der Startseite nehmen" (Widerruf so leicht wie die Erteilung,
+    Art. 7 Abs. 3 DSGVO). Geht immer, auch bei Schalter aus und ohne Einwilligung;
+    ohne eigenen Satz ist nichts zu tun (200, ``freigegeben: false``).
+    """
+    person = _angemeldete_person(aufrufer.kennung)
+    try:
+        await run_in_threadpool(repository.startseite_zuruecknehmen, einwurf_id, person)
+    except Exception as e:
+        logger.error(
+            f"Fehler in DELETE /rawinput/{{id}}/draft/startseite: {type(e).__name__}",
+            exc_info=True,
+        )
+        raise HTTPException(
+            status_code=500, detail="Der Satz konnte nicht heruntergenommen werden."
+        )
+    return StartseiteResponse(freigegeben=False)
 
 
 @router.put(

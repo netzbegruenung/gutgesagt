@@ -17,6 +17,9 @@ import { erwarteCc0Hinweis } from '../shared/cc0-hinweis/cc0-hinweis.testing';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { entwurfHolen } from '../einwilligung/entwurf-vor-einwilligung';
 import { ThemenService } from '../services/themen.service';
+import { FunktionenService } from '../services/funktionen.service';
+import { signal } from '@angular/core';
+import { STARTSEITE_ERKLAERUNG, STARTSEITE_KNOPF, STARTSEITE_ZURUECK_KNOPF } from '../shared/satz-feed-texte';
 
 const KLIMA = { schluessel: 'klima', name: 'Klima', motiv: 'themen/klima.svg' };
 const VERKEHR = { schluessel: 'verkehr', name: 'Verkehr', motiv: 'themen/verkehr.svg' };
@@ -129,6 +132,8 @@ describe('DestillierenComponent', () => {
       'naechsterZumAusformulieren',
       'themenSetzen',
       'themenAendern',
+      'startseiteFreigeben',
+      'startseiteZuruecknehmen',
     ]);
     einwurfService.themenAendern.and.callFake((id: string, schluessel: string[], fertig: (e: ThemenErgebnis) => void) =>
       einwurfService.themenSetzen(id, schluessel).subscribe({
@@ -1288,6 +1293,175 @@ describe('DestillierenComponent', () => {
       expect(fixture.nativeElement.querySelector('.einwurf-themen-aendern .themen-hinweis').textContent).toContain(
         'Bis zu zwei Themen',
       );
+    });
+  });
+
+  // Satz-Feed (Jura-Akte 08.12.2026): Freigabe je Satz, nur unter dem eigenen, Standard aus
+  describe('Satz-Feed', () => {
+    function satzFeed(an: boolean) {
+      return () => spyOn(TestBed.inject(FunktionenService), 'an').and.callFake((name: string) => signal(an && name === 'satz_feed'));
+    }
+
+    function freigabe(): HTMLElement | null {
+      return fixture.nativeElement.querySelector('[data-testid="startseite"]');
+    }
+
+    it('zeigt bei Schalter aus keinen Knopf', async () => {
+      await erstellen('id-1', einwurf({ own_draft: 'Mein Satz' }), satzFeed(false));
+
+      expect(freigabe()).toBeNull();
+    });
+
+    it('zeigt ohne eigenen Satz keinen Knopf, auch wenn fremde Sätze dastehen', async () => {
+      await erstellen(
+        'id-1',
+        einwurf({
+          content: null,
+          own_draft: null,
+          drafts: [{ id: 's-bob', user_id: null, ist_eigener_satz: false, sentence: 'Satz von Bob', updated_at: '2026-12-08T10:00:00Z' } as any],
+        }),
+        satzFeed(true),
+      );
+
+      expect(text()).toContain('Satz von Bob');
+      expect(freigabe()).toBeNull();
+    });
+
+    it('zeigt unter dem eigenen Satz die Erklärung wörtlich über dem Knopf, Standard nicht freigegeben', async () => {
+      await erstellen('id-1', einwurf({ own_draft: 'Mein Satz' }), satzFeed(true));
+
+      const stelle = freigabe()!;
+      expect(stelle.querySelector('#startseite-erklaerung')!.textContent!.trim()).toBe(STARTSEITE_ERKLAERUNG.text);
+      expect(stelle.querySelector('[role="status"]')!.textContent!.trim()).toBe('');
+      const knopf = stelle.querySelector('[data-testid="startseite-freigeben"]') as HTMLButtonElement;
+      expect(knopf.textContent!.trim()).toBe(STARTSEITE_KNOPF);
+      expect(einwurfService.startseiteFreigeben).not.toHaveBeenCalled();
+    });
+
+    it('gibt frei und bietet danach „Von der Startseite nehmen“', async () => {
+      einwurfService.startseiteFreigeben.and.returnValue(of({ freigegeben: true }));
+      einwurfService.startseiteZuruecknehmen.and.returnValue(of({ freigegeben: false }));
+      await erstellen('id-1', einwurf({ own_draft: 'Mein Satz' }), satzFeed(true));
+
+      (freigabe()!.querySelector('[data-testid="startseite-freigeben"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(einwurfService.startseiteFreigeben).toHaveBeenCalledOnceWith('id-1', 'Mein Satz');
+      const zurueck = freigabe()!.querySelector('[data-testid="startseite-zuruecknehmen"]') as HTMLButtonElement;
+      expect(zurueck.textContent!.trim()).toBe(STARTSEITE_ZURUECK_KNOPF);
+
+      zurueck.click();
+      fixture.detectChanges();
+      expect(einwurfService.startseiteZuruecknehmen).toHaveBeenCalledOnceWith('id-1');
+      expect(freigabe()!.querySelector('[data-testid="startseite-freigeben"]')).not.toBeNull();
+    });
+
+    it('speichert einen geänderten Satz vor der Freigabe', async () => {
+      einwurfService.startseiteFreigeben.and.returnValue(of({ freigegeben: true }));
+      await erstellen('id-1', einwurf({ own_draft: 'Alt' }), satzFeed(true));
+
+      component.satz.setValue('Neu formuliert');
+      component.startseiteFreigeben();
+
+      expect(einwurfService.satzSpeichern).toHaveBeenCalledWith('id-1', 'Neu formuliert');
+      expect(einwurfService.startseiteFreigeben).toHaveBeenCalledWith('id-1', 'Neu formuliert');
+    });
+
+    it('zeigt bei 409 den Grund des Servers in der Statusregion und bleibt nicht freigegeben', async () => {
+      einwurfService.startseiteFreigeben.and.returnValue(
+        throwError(() => ({ status: 409, error: { detail: 'Diesen Satz hat die Moderation von der Startseite genommen.' } })),
+      );
+      await erstellen('id-1', einwurf({ own_draft: 'Mein Satz' }), satzFeed(true));
+
+      component.startseiteFreigeben();
+      fixture.detectChanges();
+
+      const status = freigabe()!.querySelector('[role="status"]')!;
+      expect(status.textContent!.trim()).toBe('Diesen Satz hat die Moderation von der Startseite genommen.');
+      expect(component.startseiteFreigegeben).toBeFalse();
+    });
+
+    it('setzt nach dem Freigeben den Fokus auf „Von der Startseite nehmen“', fakeAsync(() => {
+      einwurfService.startseiteFreigeben.and.returnValue(of({ freigegeben: true }));
+      erstellen('id-1', einwurf({ own_draft: 'Mein Satz' }), satzFeed(true));
+      tick();
+
+      (freigabe()!.querySelector('[data-testid="startseite-freigeben"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      tick();
+
+      expect(document.activeElement?.getAttribute('data-testid')).toBe('startseite-zuruecknehmen');
+      expect(freigabe()!.querySelector('[role="status"]')!.textContent).toContain('Freigegeben');
+    }));
+
+    it('bietet keinen Knopf, wenn der Satz den Hinweis des Einwurfs übernimmt (Jura 08.12.2026)', async () => {
+      await erstellen(
+        'id-1',
+        einwurf({ content: 'Windkraft zerstört die Landschaft! https://example.org/x', own_draft: 'windkraft zerstört die Landschaft.' }),
+        satzFeed(true),
+      );
+
+      expect(freigabe()!.querySelector('[data-testid="startseite-freigeben"]')).toBeNull();
+      expect(freigabe()!.querySelector('[data-testid="startseite-aus-dem-hinweis"]')!.textContent).toContain(
+        'mit eigenen Worten',
+      );
+
+      component.satz.setValue('Windräder schaffen Arbeitsplätze vor Ort.');
+      fixture.detectChanges();
+      expect(freigabe()!.querySelector('[data-testid="startseite-freigeben"]')).not.toBeNull();
+    });
+
+    it('zeigt nach dem Herausnehmen durch die Moderation Grund und Rechtsbehelfe statt Knopf (Art. 17 DSA)', async () => {
+      await erstellen(
+        'id-1',
+        einwurf({ own_draft: 'Mein Satz', own_startseite_gesperrt: 'personendaten_dritter' }),
+        satzFeed(true),
+      );
+
+      const stelle = freigabe()!;
+      expect(stelle.querySelector('button')).toBeNull();
+      const text = stelle.querySelector('[data-testid="startseite-gesperrt"]')!.textContent!.replace(/\s+/g, ' ').trim();
+      expect(text).toMatch(
+        /^Die Moderation hat diesen Satz von der Startseite genommen: Personenbezogene Daten Dritter\. Nicht einverstanden\? Schreib an \S+@\S+; du kannst dich auch an eine Streitbeilegungsstelle oder ein Gericht wenden\.$/,
+      );
+      expect(stelle.querySelector('a[href^="mailto:"]')).not.toBeNull();
+    });
+
+    it('zeigt den Grund auch, wenn die Sperre erst beim Freigeben auffällt (409)', async () => {
+      einwurfService.startseiteFreigeben.and.returnValue(
+        throwError(() => ({ status: 409, error: { detail: { gesperrt: 'rechtswidrig' } } })),
+      );
+      await erstellen('id-1', einwurf({ own_draft: 'Mein Satz' }), satzFeed(true));
+
+      component.startseiteFreigeben();
+      fixture.detectChanges();
+
+      expect(freigabe()!.querySelector('[data-testid="startseite-gesperrt"]')!.textContent).toContain('Rechtswidriger Inhalt');
+    });
+
+    it('zeigt bei offener Meldung „Gemeldet, wird geprüft.“ statt „Freigegeben“', async () => {
+      await erstellen(
+        'id-1',
+        einwurf({ own_draft: 'Mein Satz', own_startseite: true, own_startseite_gemeldet: true }),
+        satzFeed(true),
+      );
+
+      expect(freigabe()!.querySelector('[role="status"]')!.textContent!.trim()).toBe('Gemeldet, wird geprüft.');
+      expect(freigabe()!.querySelector('[data-testid="startseite-zuruecknehmen"]')).not.toBeNull();
+    });
+
+    it('ein geänderter Satz ist nicht mehr freigegeben, bis er neu freigegeben wird', async () => {
+      await erstellen('id-1', einwurf({ own_draft: 'Mein Satz', own_startseite: true }), satzFeed(true));
+
+      expect(component.startseiteFreigegeben).toBeTrue();
+
+      component.satz.setValue('Mein geänderter Satz');
+      // Speichern wie nach der Tipppause
+      (component as any).satzSpeichern();
+      fixture.detectChanges();
+
+      expect(component.startseiteFreigegeben).toBeFalse();
+      expect(freigabe()!.querySelector('[data-testid="startseite-freigeben"]')).not.toBeNull();
     });
   });
 });
