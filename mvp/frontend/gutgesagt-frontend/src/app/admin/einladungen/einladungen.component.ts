@@ -94,6 +94,8 @@ export class EinladungenComponent implements OnInit {
   einloesenEingerichtet = true;
   fehler = false;
   schaltenFehler = false;
+  /** Text des Servers bei 422, etwa: ein Team nach Gruppe ohne Tag der Zustimmung. */
+  schaltenFehlerText: string | null = null;
   kopierenFehler = false;
   anlegenFehler = false;
   /** Text des Servers bei 422 (etwa: diese Saison gibt es nicht), sonst null. */
@@ -322,6 +324,7 @@ export class EinladungenComponent implements OnInit {
 
   schalten(einladung: Einladung) {
     this.schaltenFehler = false;
+    this.schaltenFehlerText = null;
     if (einladung.abgeschaltet && this.zustimmungFehlt(einladung)) {
       // Nicht schicken (der Server lehnt ab), sondern gleich dorthin, wo der Tag hingehört
       if (this.inAenderung === einladung.id) {
@@ -336,8 +339,17 @@ export class EinladungenComponent implements OnInit {
       next: (neu) => {
         this.einladungen = (this.einladungen ?? []).map((e) => (e.id === neu.id ? neu : e));
       },
-      error: () => (this.schaltenFehler = true),
+      error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
+        this.schaltenFehler = true;
+        const detail = fehler?.error?.detail;
+        this.schaltenFehlerText = fehler?.status === 422 && typeof detail === 'string' ? detail : null;
+      },
     });
+  }
+
+  /** Ein vorbereiteter Teamlink ohne Tag lässt sich noch nicht einschalten: Der Knopf führt zum Tag. */
+  tagEintragen(einladung: Einladung): boolean {
+    return einladung.abgeschaltet && this.zustimmungFehlt(einladung);
   }
 
   /** Öffnet das Ändern unter der Zeile mit den heutigen Werten; ein zweiter Klick schließt es. */

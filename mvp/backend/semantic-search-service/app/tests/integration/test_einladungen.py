@@ -190,6 +190,27 @@ def test_teamlink_fuer_eine_gruppe_vorbereiten(neue_datenbank):
         service.aendern(einladung.id, zustimmung_am=HEUTE, heute=HEUTE)
 
 
+def test_gruppe_ohne_tag_zaehlt_auch_eingeschaltet_nicht(neue_datenbank):
+    """Kam eine solche Zeile an EinladungService vorbei in die Tabelle (Handarbeit,
+    Wiederherstellung), loest sie trotzdem nichts ein und gilt nicht als offen."""
+    repository = _repository(neue_datenbank)
+    zeile = repository.anlegen(
+        code="VonHandOhneTag00000001",
+        notiz="Gruppe ohne Tag",
+        erlaubte_einloesungen=30,
+        gueltig_bis=LETZTER_TAG,
+        angelegt_am=HEUTE,
+        team_name="Die grüne Welle",
+        team_motiv="🌱",
+        team_saison="Winter 26/27",
+        team_art="gruppe",
+        abgeschaltet=False,
+    )
+
+    assert not repository.einloesung_zaehlen(zeile.code, HEUTE)
+    assert repository.offener_teamlink("Die grüne Welle", "Winter 26/27", HEUTE) is None
+
+
 def test_vorhandenes_konto_zaehlt_wie_ein_neues(neue_datenbank):
     service = _service(neue_datenbank, KontenAttrappe(KontoErgebnis.VORHANDEN))
     code = service.anlegen("Eine Einloesung", 1, LETZTER_TAG, heute=HEUTE).code

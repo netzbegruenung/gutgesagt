@@ -92,7 +92,7 @@
     <p *ngIf="anlegenFehler" class="warnung" role="alert">Die Einladung konnte nicht angelegt werden.<ng-container *ngIf="anlegenFehlerText"> {{ anlegenFehlerText }}</ng-container></p>
 
     <app-nachlade-hinweis [fehler]="fehler" [geladen]="einladungen !== null" was="Einladungen"></app-nachlade-hinweis>
-    <p *ngIf="schaltenFehler" class="warnung" role="alert">Die Einladung konnte nicht umgeschaltet werden.</p>
+    <p *ngIf="schaltenFehler" class="warnung" role="alert">Die Einladung konnte nicht umgeschaltet werden.<ng-container *ngIf="schaltenFehlerText"> {{ schaltenFehlerText }}</ng-container></p>
     <p class="unsichtbar" role="status">{{ kopiert ? 'Link kopiert' : '' }}</p>
     <p class="hinweis umbenannt-ansage" role="status" data-testid="umbenannt-ansage">{{ umbenanntAnsage }}</p>
     <p *ngIf="kopierenFehler" class="warnung" role="alert">
@@ -147,8 +147,10 @@
                 </td>
                 <td class="eng">
                   <div class="aktionen">
-                    <button mat-stroked-button type="button" data-testid="schalten" (click)="schalten(e)">
-                      {{ e.abgeschaltet ? 'Einschalten' : 'Abschalten' }}
+                    <button mat-stroked-button type="button" data-testid="schalten" (click)="schalten(e)"
+                            [attr.aria-expanded]="tagEintragen(e) ? inAenderung === e.id : null"
+                            [attr.aria-controls]="tagEintragen(e) ? 'aendern-' + e.id : null">
+                      {{ tagEintragen(e) ? 'Tag eintragen' : e.abgeschaltet ? 'Einschalten' : 'Abschalten' }}
                     </button>
                     <button mat-stroked-button type="button" data-testid="aendern" (click)="aendernOeffnen(e)"
                             [id]="'aendern-knopf-' + e.id"
@@ -193,7 +195,7 @@
                       <mat-label>{{ zustimmungLabel }}</mat-label>
                       <input matInput type="date" name="neueZustimmung" [(ngModel)]="neueZustimmung" [max]="heute"
                              [id]="'neue-zustimmung-' + e.id" data-testid="neue-zustimmung"
-                             [aria-describedby]="aendernProblem(e) ? 'aendern-problem-' + e.id : ''" />
+                             [aria-describedby]="aendernProblem(e) ? 'aendern-problem-' + e.id : (aendernFehler ? 'aendern-fehler-' + e.id : '')" />
                       <mat-hint>Erst mit diesem Tag lässt sich der Link einschalten. Nur als Nachweis für Admins.</mat-hint>
                     </mat-form-field>
                     <div class="aendern-knoepfe">
@@ -210,7 +212,7 @@
                     <!-- Immer da, damit Screenreader den Grund ansagen, sobald Speichern grau wird (WCAG 4.1.3) -->
                     <p class="warnung aendern-fehler" aria-live="polite" [id]="'aendern-problem-' + e.id"
                        data-testid="aendern-problem">{{ aendernProblem(e) }}</p>
-                    <p *ngIf="aendernFehler" class="warnung aendern-fehler" role="alert" data-testid="aendern-fehler">{{ aendernFehler }}</p>
+                    <p *ngIf="aendernFehler" class="warnung aendern-fehler" role="alert" data-testid="aendern-fehler" [id]="'aendern-fehler-' + e.id">{{ aendernFehler }}</p>
                     <p class="hinweis aendern-erklaerung">
                       „Jetzt beenden“ setzt den letzten Tag auf gestern: Der Link gilt sofort nicht mehr, der Zähler bleibt.
                     </p>

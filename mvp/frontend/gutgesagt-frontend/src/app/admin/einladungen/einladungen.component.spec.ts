@@ -587,10 +587,13 @@ describe('EinladungenComponent', () => {
       );
     });
 
-    it('Einschalten ohne Tag öffnet das Ändern mit dem Datumsfeld statt zu schicken', () => {
+    it('„Tag eintragen“ statt Einschalten öffnet das Ändern mit dem Datumsfeld, ohne zu schicken', () => {
       mitTeams([VORBEREITET]);
 
-      (el().querySelector('[data-testid="schalten"]') as HTMLButtonElement).click();
+      const knopf = el().querySelector('[data-testid="schalten"]') as HTMLButtonElement;
+      expect(knopf.textContent).toContain('Tag eintragen');
+      expect(knopf.getAttribute('aria-expanded')).toBe('false');
+      knopf.click();
       fixture.detectChanges();
       TestBed.inject(ApplicationRef).tick();
 
@@ -601,6 +604,20 @@ describe('EinladungenComponent', () => {
       expect(el().querySelector('[data-testid="aendern-fehler"]')!.textContent).toContain(
         'Erst den Tag der Zustimmung eintragen'
       );
+      expect(feld.getAttribute('aria-describedby')).toContain('aendern-fehler-');
+      expect(knopf.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('zeigt beim Umschalten den Grund des Servers', () => {
+      mitTeams([{ ...VORBEREITET, team: null }]);
+
+      (el().querySelector('[data-testid="schalten"]') as HTMLButtonElement).click();
+      http
+        .expectOne(`${URL}/v1`)
+        .flush({ detail: 'Erst den Tag der schriftlichen Zustimmung eintragen.' }, { status: 422, statusText: 'x' });
+      fixture.detectChanges();
+
+      expect(el().textContent).toContain('Erst den Tag der schriftlichen Zustimmung eintragen.');
     });
 
     it('trägt den Tag der Zustimmung nach, danach lässt er sich einschalten', () => {
@@ -622,6 +639,7 @@ describe('EinladungenComponent', () => {
       fixture.detectChanges();
 
       expect(el().querySelector('[data-testid="team-art-zeile"]')!.textContent).toContain('Zustimmung vom 01.12.2026');
+      expect(el().querySelector('[data-testid="schalten"]')!.textContent).toContain('Einschalten');
       (el().querySelector('[data-testid="schalten"]') as HTMLButtonElement).click();
       const schalten = http.expectOne(`${URL}/v1`);
       expect(schalten.request.body).toEqual({ abgeschaltet: false });

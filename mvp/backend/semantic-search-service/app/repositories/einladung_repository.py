@@ -8,10 +8,24 @@ import uuid
 from datetime import date
 from typing import Callable, List, Optional, Tuple
 
-from sqlalchemy import desc, select, update
+from sqlalchemy import desc, or_, select, update
 
+from domain.teams import TEAM_ART_GRUPPE
 from infrastructure.database.connection import get_app_database
 from infrastructure.database.models import EinladungZeile
+
+
+def mit_nachweis():
+    """
+    Bedingung fuer jede Einloesung: Ein Team nach Gruppe braucht den Tag der
+    Zustimmung. Das Schreiben haelt solche Links schon abgeschaltet
+    (EinladungService); hier zaehlt es auch beim Lesen, falls eine Zeile auf einem
+    anderen Weg (Handarbeit, Wiederherstellung) so in die Tabelle kam.
+    """
+    return or_(
+        EinladungZeile.team_art.is_distinct_from(TEAM_ART_GRUPPE),
+        EinladungZeile.team_zustimmung_am.isnot(None),
+    )
 
 
 class EinladungRepository:
@@ -91,6 +105,7 @@ class EinladungRepository:
                 EinladungZeile.team_name == team_name,
                 EinladungZeile.team_saison == saison,
                 EinladungZeile.abgeschaltet.is_(False),
+                mit_nachweis(),
                 EinladungZeile.gueltig_bis >= heute,
                 EinladungZeile.einloesungen < EinladungZeile.erlaubte_einloesungen,
             )
@@ -158,6 +173,7 @@ class EinladungRepository:
                 .where(
                     EinladungZeile.code == code,
                     EinladungZeile.abgeschaltet.is_(False),
+                    mit_nachweis(),
                     EinladungZeile.gueltig_bis >= heute,
                     EinladungZeile.einloesungen < EinladungZeile.erlaubte_einloesungen,
                 )

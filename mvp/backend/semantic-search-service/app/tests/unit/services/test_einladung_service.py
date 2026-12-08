@@ -369,6 +369,20 @@ class TestVorbereiten:
         ):
             self._pruefen(repository, zeile)
 
+    def test_einschalten_ohne_tag_auch_bei_ausgeschalteten_teams(self, repository):
+        # Schalter teams aus: Die gespeicherte Zeile zaehlt trotzdem.
+        teams = Mock()
+        teams.wirksam.return_value = False
+        service = EinladungService(repository, None, teams)
+
+        service.aendern(uuid.uuid4(), abgeschaltet=False, heute=HEUTE)
+
+        with pytest.raises(AenderungUngueltig, match="Zustimmung"):
+            self._pruefen(
+                repository,
+                _zeile(abgeschaltet=True, team_art="gruppe", team_zustimmung_am=None),
+            )
+
     def test_einschalten_mit_nachgetragenem_tag_geht(self, repository):
         service = self._service(repository)
 
