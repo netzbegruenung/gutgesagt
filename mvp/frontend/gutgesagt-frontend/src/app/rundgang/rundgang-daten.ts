@@ -437,7 +437,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Darauf aufbauen',
         symbol: 'edit_note',
-        text: 'Passt ein Kommentar fast, nimm ihn als Vorlage für deine Fassung – schneller als von vorn.',
+        text: 'Passt eine Antwort fast, nimm sie als Vorlage für deine Fassung – schneller als von vorn.',
         // Ohne Treffer der Hinweis „noch nichts drin“: Der Zähler bleibt fest
         ziel: [`${anker('treffer')} ${anker('aufbauen')}`, `${anker('treffer')} app-beitragskarte`, anker('keine-treffer')],
         seite: BEISPIEL_TREFFER,
@@ -445,7 +445,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Bewerten',
         symbol: 'thumb_up',
-        text: 'Deine Stimme hebt gute Kommentare nach oben, so finden andere schneller, was wirkt.',
+        text: 'Deine Stimme hebt gute Antworten nach oben, so finden andere schneller, was wirkt.',
         ziel: [`${anker('treffer')} ${anker('bewerten')}`, anker('keine-treffer')],
         seite: BEISPIEL_TREFFER,
       },

@@ -84,8 +84,8 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
     }
   });
 
-  it('Antwort finden sagt „Antwort“, nicht „Kommentar“: ein Wort je Sache (UX 08.12.2026)', () => {
-    for (const s of RUNDGAENGE['antwort-finden'].schritte) {
+  it('Antwort finden und Selbst beitragen sagen „Antwort“, nicht „Kommentar“: ein Wort je Sache (UX 08.12.2026)', () => {
+    for (const s of [...RUNDGAENGE['antwort-finden'].schritte, ...RUNDGAENGE.mitmachen.schritte]) {
       expect(`${s.titel} ${s.text}`).withContext(s.titel).not.toMatch(/Kommentar/);
     }
   });
