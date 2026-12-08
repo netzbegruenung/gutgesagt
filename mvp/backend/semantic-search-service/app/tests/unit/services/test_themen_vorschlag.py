@@ -250,6 +250,19 @@ class TestService:
         await s.vorbereiten()
         assert len(aufrufe) == 2
 
+    async def test_bereit_erst_mit_prototypen(self):
+        async def kaputt():
+            raise RuntimeError("Datenbank weg")
+
+        gut = service()
+        assert gut.bereit is False
+        await gut.vorbereiten()
+        assert gut.bereit is True
+
+        schlecht = service(laden=kaputt)
+        await schlecht.vorbereiten()
+        assert schlecht.bereit is False
+
     async def test_dauert_der_erste_bau_zu_lange_leer_und_er_baut_fertig(self):
         freigabe = asyncio.Event()
 

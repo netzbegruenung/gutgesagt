@@ -53,6 +53,10 @@ class Zuordnungsart(StrEnum):
     """
 
     VON_HAND = "von_hand"
+    # Aus einem Themenvorschlag ohne Menschen gesetzt (Wartungsskript
+    # services/wartung/themen_vorschlagen.py). Geht nicht ins Testset; wer die Themen
+    # spaeter von Hand setzt, macht daraus eine Zuordnung von Hand.
+    VORSCHLAG = "vorschlag"
 
 
 class ThemaUngueltig(Validierungsfehler):

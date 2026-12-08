@@ -145,6 +145,29 @@ docker exec -i gutgesagt-semantic-search python -c "$(cat themen_zuordnen.py)" -
 Getestet in `tests/unit/services/test_themen_zuordnen.py` (Abgleich, Nicht-Ueberschreiben,
 Trockenlauf, Liste, Aufruf).
 
+## Themen vorschlagen (im semantic-search-Container)
+
+`themen_vorschlagen.py [--ausfuehren]` – **schreibend mit `--ausfuehren`.** Fuer alle
+Aussagen ohne Thema, die keine Liste trifft: Je Aussage (sichtbar, ohne unbeantwortete
+Suchanfragen) schlaegt der Themenvorschlag (#401) das naechste Thema vor, ab dessen
+Schwelle; ohne Vorschlag steht ihre ID unter `von_hand` (Admin → „Themen zuordnen“).
+Gesetzt wird nur an Aussagen ohne Thema, nie ueberschrieben, mit Zuordnungsart
+`vorschlag`: nicht im Testset, von Hand jederzeit aenderbar. Die Ausgabe hat nur Zahlen,
+IDs und Schluessel (`ohne_thema`, `mit_vorschlag`, `je_thema`, `vorschlaege`,
+`von_hand`, mit `--ausfuehren` `gesetzt`), keine Texte. Laedt das Einbettungsmodell ein
+zweites Mal (rund 1 GB, etwa eine Minute), ohne NLI. Idempotent. Erst nach dem Ausrollen
+der Version, die das Skript mitbringt; auf Prod vorher ein Backup.
+
+```bash
+BASIS=https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual
+curl -fsSLO "$BASIS/themen_vorschlagen.py"
+docker exec -i gutgesagt-semantic-search python -c "$(cat themen_vorschlagen.py)"
+docker exec -i gutgesagt-semantic-search python -c "$(cat themen_vorschlagen.py)" --ausfuehren
+```
+
+Getestet in `tests/unit/services/test_themen_vorschlagen.py` (Vorschlag, Nicht-Ueberschreiben,
+Zuordnungsart, ohne Vorschlaege, Ausgabe ohne Texte, Aufruf).
+
 ## Zustaende umstellen (im semantic-search-Container)
 
 `zustaende_umstellen.py [--ausfuehren]` – **schreibend mit `--ausfuehren`.** Einmalig

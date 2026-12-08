@@ -143,12 +143,18 @@ class AussageThemenService:
         self._repository.setzen(statement_id, geprueft, VON_HAND)
         return geprueft
 
-    async def ergaenzen(self, statement_id: uuid.UUID, themen: List[str]) -> List[str]:
+    async def ergaenzen(
+        self,
+        statement_id: uuid.UUID,
+        themen: List[str],
+        zuordnungsart: Zuordnungsart = VON_HAND,
+    ) -> List[str]:
         """
-        Die Themen einer Aussage von Hand setzen, nur wenn sie noch keine hat (beim
-        Anlegen, themen_beim_anlegen); liefert die, die sie danach hat, in der
-        Reihenfolge der Liste. Ohne Wahl nur das Nachsehen. Pruefen und Setzen sind
-        ein Schritt im Repository, ohne Zeitfenster dazwischen.
+        Die Themen einer Aussage setzen, nur wenn sie noch keine hat (beim Anlegen,
+        themen_beim_anlegen); liefert die, die sie danach hat, in der Reihenfolge der
+        Liste. Ohne Wahl nur das Nachsehen. Pruefen und Setzen sind ein Schritt im
+        Repository, ohne Zeitfenster dazwischen. Standard ist von Hand; das
+        Wartungsskript fuer Vorschlaege setzt Zuordnungsart.VORSCHLAG.
 
         Raises:
             ThemaUngueltig, AussageNichtGefunden: wie `zuordnen`, nur mit Wahl.
@@ -160,7 +166,7 @@ class AussageThemenService:
         if aussage.status != ContentStatus.VISIBLE:
             raise AussageNichtGefunden(str(statement_id))
         return _bekannt_und_geordnet(
-            self._repository.ergaenzen(statement_id, geprueft, VON_HAND)
+            self._repository.ergaenzen(statement_id, geprueft, zuordnungsart)
         )
 
     def themen_von(

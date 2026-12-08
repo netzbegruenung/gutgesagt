@@ -267,6 +267,11 @@ class ThemenVorschlagService:
             self._bau = asyncio.create_task(self._bauen())
         return self._bau
 
+    @property
+    def bereit(self) -> bool:
+        """Ob es Prototypen gibt; ohne sie ist jeder Vorschlag leer."""
+        return self._prototypen is not None
+
     async def vorbereiten(self) -> None:
         """Baut die Prototypen vorab (etwa beim Start), damit der erste Vorschlag nicht
         wartet."""

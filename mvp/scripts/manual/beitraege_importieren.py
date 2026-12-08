@@ -79,6 +79,35 @@ BEITRAGSTYPEN = ("commentary", "generic_text", "post", "image")
 # an, wie der Dienst es fuer eine aeltere App im Browser-Cache annimmt, und
 # sagt das (``importieren``).
 CC0_WORTLAUT = "2026-11-20-formular"
+
+# Themen der Aussage (Glossar "Thema"): die feste Liste aus dem Dienst, hoechstens drei je
+# Aussage. Im Repo-Checkout liest das Skript sie von dort, um vorab zu pruefen und Namen
+# in Schluessel zu uebersetzen; fehlt die Datei, gehen die Schluessel ungeprueft mit, und
+# der Server prueft.
+THEMEN_DATEI = (
+    Path(__file__).resolve().parents[2]
+    / "backend"
+    / "semantic-search-service"
+    / "app"
+    / "domain"
+    / "themen.json"
+)
+THEMEN_HOECHSTENS = 3
+
+
+def _themen_laden(pfad: Path = THEMEN_DATEI) -> Optional[Dict[str, str]]:
+    """Kleingeschriebener Schluessel und Name je Thema -> Schluessel; None ohne Datei."""
+    try:
+        eintraege = json.loads(pfad.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    nach_wort: Dict[str, str] = {}
+    for e in eintraege:
+        nach_wort[e["schluessel"].casefold()] = e["schluessel"]
+        nach_wort[e["name"].casefold()] = e["schluessel"]
+    return nach_wort
+
+
 CC0_UNBEKANNT = "Unbekannter Wortlaut des CC0-Hinweises"
 
 
@@ -105,6 +134,8 @@ class Kommentar:
     herkuenfte: List[Herkunft] = field(default_factory=list)
     zweck: Optional[str] = None
     stil: Optional[str] = None
+    # Themen der Aussage als Schluessel (``Thema:``/``Themen:``), leer: ohne Thema.
+    themen: List[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -132,7 +163,7 @@ _UEBERSCHRIFT = re.compile(r"^#{1,3}\s")
 # (Anteil …):"). Tiefere Ueberschriften ("#### …") sind Text im Kommentar.
 _FELD = re.compile(
     r"^\s*(?:[-*]\s+)?(?:\*\*)?"
-    r"(?P<name>titel|kurz|mittel|lang|zweck|stil|(?:\w+\s+)?herkunft(?:\s*\([^)]*\))?)"
+    r"(?P<name>titel|kurz|mittel|lang|zweck|stil|thema|themen|(?:\w+\s+)?herkunft(?:\s*\([^)]*\))?)"
     r"(?:\*\*)?\s*:\s*(?:\*\*)?\s*(?P<wert>.*)$",
     re.I,
 )
@@ -188,6 +219,29 @@ def _herkunft(wert: str) -> Optional[Herkunft]:
     return Herkunft(link, beschreibung or None)
 
 
+def _themen(wert: str, liste: Optional[Dict[str, str]]) -> Tuple[List[str], List[str]]:
+    """
+    Die Themen aus ``klima, Energie und Heizen`` (Komma oder Semikolon; Schluessel oder
+    Name, Gross/klein egal) als Schluessel ohne Doppelte, und was daran nicht stimmt.
+    """
+    themen: List[str] = []
+    gruende: List[str] = []
+    for teil in re.split(r"[,;]", wert):
+        teil = teil.strip()
+        if not teil:
+            continue
+        schluessel = teil.casefold() if liste is None else liste.get(teil.casefold())
+        if schluessel is None:
+            gruende.append(f"Thema {teil!r} unbekannt (domain/themen.json)")
+        elif schluessel not in themen:
+            themen.append(schluessel)
+    if len(themen) > THEMEN_HOECHSTENS:
+        gruende.append(
+            f"{len(themen)} Themen, hoechstens {THEMEN_HOECHSTENS} je Aussage"
+        )
+    return themen, gruende
+
+
 def datei_lesen(
     pfad: Path, hinweise: Optional[List[Fehler]] = None
 ) -> Tuple[List[Kommentar], List[Fehler]]:
@@ -196,7 +250,9 @@ def datei_lesen(
 
     Gelesen wird die Gliederung ``## <Nummer> „Aussage“`` (oder ``## Aussage: …``),
     darunter je Kommentar eine ``###``-Ueberschrift und die Felder Titel, Kurz,
-    Mittel, Lang, Herkunft (mehrfach), Zweck, Stil. Alles andere (Einleitung,
+    Mittel, Lang, Herkunft (mehrfach), Zweck, Stil, Thema bzw. Themen. ``Thema:``
+    zwischen Aussage und erstem Kommentar gilt fuer alle ihre Kommentare, am Kommentar
+    nur fuer ihn (Themen der Aussage, wie im Formular). Alles andere (Einleitung,
     ``#``-Bloecke, Pruefvermerke, Hinweise) wird uebergangen. Ein Kommentar mit
     Fehler kommt nicht in die erste Liste.
 
@@ -214,6 +270,11 @@ def datei_lesen(
     aktuell: Optional[Kommentar] = None
     offenes_feld: Optional[str] = None
     herkunft_fehler: Dict[int, List[str]] = {}
+    # Je Kommentar die Fehler seiner Themen; eine Zeile am Kommentar ersetzt die der Aussage
+    themen_fehler: Dict[int, List[str]] = {}
+    themen_liste = _themen_laden()
+    # Themen der aktuellen Aussage aus einer Zeile vor dem ersten Kommentar
+    aussage_themen: Tuple[List[str], List[str]] = ([], [])
 
     for nummer, zeile in enumerate(text.splitlines(), start=1):
         if _UEBERSCHRIFT.match(zeile):
@@ -223,12 +284,16 @@ def datei_lesen(
                 aussage = _ohne_anfuehrung(
                     treffer.group("nummeriert") or treffer.group("benannt")
                 )
+                aussage_themen = ([], [])
                 aktuell = None
                 unerkannt = None
                 continue
             treffer = _KOMMENTAR.match(zeile.strip())
             if treffer and aussage is not None:
-                aktuell = Kommentar(zeile=nummer, aussage=aussage)
+                aktuell = Kommentar(
+                    zeile=nummer, aussage=aussage, themen=list(aussage_themen[0])
+                )
+                themen_fehler[nummer] = list(aussage_themen[1])
                 benannt = _KOMMENTAR_TITEL.match(treffer.group("rest").strip())
                 if benannt:
                     aktuell.titel = benannt.group("titel").strip()
@@ -249,6 +314,9 @@ def datei_lesen(
             aktuell = None
             continue
         if aktuell is None:
+            feld = _FELD.match(zeile) if aussage is not None else None
+            if feld and feld.group("name").lower() in ("thema", "themen"):
+                aussage_themen = _themen(feld.group("wert"), themen_liste)
             continue
         if not zeile.strip():
             offenes_feld = None
@@ -271,6 +339,11 @@ def datei_lesen(
                 else:
                     aktuell.herkuenfte.append(herkunft)
                 continue
+            if name in ("thema", "themen"):
+                aktuell.themen, themen_fehler[aktuell.zeile] = _themen(
+                    wert, themen_liste
+                )
+                continue
             # Ein leeres "Titel:" laesst den Titel aus "### Kommentar: …" stehen.
             if wert or name != "titel":
                 setattr(aktuell, name, wert or None)
@@ -291,7 +364,11 @@ def datei_lesen(
 
     gut, fehler = [], []
     for kommentar in kommentare:
-        gruende = _pruefen(kommentar) + herkunft_fehler.get(kommentar.zeile, [])
+        gruende = (
+            _pruefen(kommentar)
+            + herkunft_fehler.get(kommentar.zeile, [])
+            + themen_fehler.get(kommentar.zeile, [])
+        )
         if gruende:
             fehler.append(Fehler(kommentar.zeile, "; ".join(gruende)))
         else:
@@ -355,6 +432,8 @@ def vorschau(k: Kommentar) -> str:
     ]
     if k.zweck or k.stil:
         zeilen.append(f"    Zweck: {k.zweck or '-'}, Stil: {k.stil or '-'}")
+    if k.themen:
+        zeilen.append(f"    Themen: {', '.join(k.themen)}")
     zeilen += [
         f"    Herkunft: {h.link}" + (f" – {h.beschreibung}" if h.beschreibung else "")
         for h in k.herkuenfte
@@ -377,7 +456,7 @@ def anfrage(k: Kommentar, cc0_wortlaut: Optional[str] = CC0_WORTLAUT) -> Dict:
         commentary["zweck"] = k.zweck.strip().lower()
     if k.stil and k.stil.strip():
         commentary["style"] = k.stil.strip().lower()
-    return {
+    daten = {
         "commentary": commentary,
         "references": [
             {"reference_string": h.link, "description": h.beschreibung}
@@ -386,6 +465,11 @@ def anfrage(k: Kommentar, cc0_wortlaut: Optional[str] = CC0_WORTLAUT) -> Dict:
         "statement_text": k.aussage.strip(),
         "cc0_wortlaut": cc0_wortlaut,
     }
+    # Die Themen der Aussage: Der Server gibt sie einer neuen Aussage und einer
+    # vorhandenen ohne Thema, eine vorhandene Zuordnung ersetzt er nicht.
+    if k.themen:
+        daten["themen"] = list(k.themen)
+    return daten
 
 
 # --- Liste zum Entfernen --------------------------------------------------
@@ -622,6 +706,14 @@ def importieren(
             notiz += " (ohne CC0-Kennung)"
         if (antwort.get("statement_text") or "").strip() != k.aussage.strip():
             notiz += f" (an vorhandene Aussage: {antwort.get('statement_text')})"
+        if k.themen:
+            danach = [t.get("schluessel") for t in antwort.get("themen") or [] if t]
+            if set(danach) != set(k.themen):
+                notiz += (
+                    f" (Aussage hat schon Themen: {', '.join(danach)})"
+                    if danach
+                    else " (Themen nicht gesetzt)"
+                )
         bericht.erledigt.append((k.zeile, notiz))
     return bericht
 

@@ -310,8 +310,13 @@ Das Skript gibt das Cookie nirgends aus; es zeigt nur, als wer es angemeldet ist
 - Felder je Zeile, fett (`**Kurz:**` oder `**Kurz**:`) oder als Listenpunkt, Groß- und
   Kleinschreibung egal: `Titel:`,
   `Kurz:`, `Mittel:`, `Lang:`, `Herkunft:` (mehrfach; auch `Zweite Herkunft (…):`),
-  optional `Zweck:` (`kommentarspalte`, `eigene_leute`) und `Stil:` (`sachlich`,
-  `humorvoll`, `persoenlich`, `brueckenbauend`, `bissig`). Kurz, Mittel und Lang gehen auf
+  optional `Zweck:` (`kommentarspalte`, `eigene_leute`), `Stil:` (`sachlich`,
+  `humorvoll`, `persoenlich`, `brueckenbauend`, `bissig`) und `Thema:` bzw. `Themen:`
+  (bis zu drei, Schlüssel oder Name aus `domain/themen.json`, mit Komma getrennt).
+  `Thema:` zwischen Aussage und erstem Kommentar gilt für alle ihre Kommentare, am
+  Kommentar nur für ihn. Die Themen gehen wie im Formular mit: Eine neue Aussage bekommt
+  sie, eine vorhandene nur, wenn sie noch keins hat; hat sie schon andere, nennt der
+  Bericht sie. Ein unbekanntes Thema ist ein Fehler im Trockenlauf. Kurz, Mittel und Lang gehen auf
   den Folgezeilen weiter bis zur nächsten Leerzeile; jede Zeile bleibt eine eigene Zeile im
   Text (Zeilenumbruch, wie im Formular), also nicht von Hand umbrechen. Die Karte zeigt die
   Umbrüche derzeit nicht, der kopierte Text behält sie. `####`-Überschriften im Kommentar zählen

@@ -332,7 +332,7 @@ Die eigenen Beiträge in „Meine Beiträge“, als volle Karten, ab vier Beitr�
 _Avoid_: Sammlung, Galerie, Profil
 
 **Zuordnungsart**:
-Wie ein Thema an eine Aussage kam: von Hand durch eine Person oder später durch eine Automatik. Wer zugeordnet hat und wann, wird nicht gespeichert.
+Wie ein Thema an eine Aussage kam: von Hand durch eine Person oder als Vorschlag ohne Menschen (Wartungsskript `themen_vorschlagen.py` für Aussagen ohne Thema). Nur die Zuordnungen von Hand gehen ins Testset; wer die Themen später von Hand setzt, macht daraus eine Zuordnung von Hand. Wer zugeordnet hat und wann, wird nicht gespeichert.
 _Avoid_: Quelle, Herkunft (das ist die Angabe, worauf sich ein Beitrag stützt)
 
 **Stichwort**:
