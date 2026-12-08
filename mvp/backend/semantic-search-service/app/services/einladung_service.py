@@ -111,6 +111,37 @@ class EinladungOhneTeam(Exception):
     """Die Einladung gehoert zu keinem Team (oder der Schalter teams wirkt nicht)."""
 
 
+def gruppe_ueber_anlass(name: str) -> str:
+    return (
+        f"Ein Team „{name}“ nach Anlass, Ort oder Saison gibt es in dieser Saison "
+        "schon. Zum Team nach Gruppe wird es nur über „Team umbenennen“ an einem seiner "
+        "Links; sonst einen anderen Namen wählen."
+    )
+
+
+def anlass_ueber_gruppe(name: str) -> str:
+    return (
+        f"Der Name „{name}“ gehört in dieser Saison zu einem Team nach Gruppe. Als "
+        "„Team nach Gruppe“ mit dem Tag der Zustimmung anlegen; zum Team nach Anlass "
+        "wird es nur über „Team umbenennen“ mit neutralem Namen."
+    )
+
+
+def letzter_gruppenlink(name: str) -> str:
+    return (
+        f"Das ist der letzte Link des Teams „{name}“ nach Gruppe, und es hat "
+        "Mitglieder. Ohne ihn stünde nirgends mehr, dass es nach der Gruppe benannt "
+        "ist. Den Link abschalten oder beenden statt das Team zu ändern."
+    )
+
+
+_TEAMART_TEXTE = {
+    "gruppe_ueber_anlass": gruppe_ueber_anlass,
+    "anlass_ueber_gruppe": anlass_ueber_gruppe,
+    "letzter_gruppenlink": letzter_gruppenlink,
+}
+
+
 LETZTER_TAG_VERGANGEN = (
     "Der letzte Tag darf nicht in der Vergangenheit liegen. Zum Beenden: Jetzt beenden."
 )
@@ -258,6 +289,7 @@ class EinladungService:
             abgeschaltet, spalten["team_art"], spalten["team_zustimmung_am"]
         ):
             raise AenderungUngueltig(OHNE_ZUSTIMMUNG_NUR_ABGESCHALTET)
+        sperre = self._teamart_passt(team) if team is not None else None
         zeile = self._repository.anlegen(
             code=secrets.token_urlsafe(CODE_BYTES),
             notiz=notiz,
@@ -266,6 +298,7 @@ class EinladungService:
             angelegt_am=heute or heute_utc(),
             abgeschaltet=abgeschaltet,
             **spalten,
+            **({"vorher": sperre} if sperre else {}),
         )
         return Einladung.aus_zeile(zeile)
 
@@ -280,6 +313,32 @@ class EinladungService:
         if geloescht is False:
             raise EinladungSchonEingeloest()
         return geloescht is True
+
+    def _teamart_passt(self, team: Optional[Team], link_id: Optional[uuid.UUID] = None):
+        """
+        Ein Link nach Gruppe darf ein bestehendes Team nach Anlass nicht still zu einem
+        nach Gruppe machen: Das geht nur ueber "Team umbenennen", mit der Pruefung
+        "Gruppe im Namen" und dem Hinweis an die Mitglieder (Jura 08.12.2026). Ebenso
+        umgekehrt: Ein Link nach Anlass in einem Team nach Gruppe begruesste ohne den
+        Satz zur Zustimmung der Gruppe; nach Anlass wird es nur ueber "Team umbenennen"
+        (mit neutralem Namen).
+
+        Gibt die Pruefung fuer die schreibende Transaktion zurueck (None, wenn es keine
+        braucht): Sie sperrt den Teamnamen wie "Team umbenennen", damit keine
+        gleichzeitige Umbenennung oder ein zweiter Link dazwischenkommt. Auch der eigene
+        Link zaehlt: Ein Link wechselt seine Teamart nicht per "Team setzen", sondern
+        ueber "Team umbenennen". Mit ``link_id`` (Team setzen, auch ``team=None``) geht
+        der letzte Link eines Teams nach Gruppe mit Mitgliedern nicht weg: Danach
+        stuende die Teamart nirgends mehr.
+        """
+
+        def pruefen(session) -> None:
+            konflikt = self._teams.teamart_konflikt(session, team, link_id)
+            if konflikt:
+                art, name = konflikt
+                raise AenderungUngueltig(_TEAMART_TEXTE[art](name))
+
+        return pruefen
 
     def alle(self) -> List[Einladung]:
         return [Einladung.aus_zeile(z) for z in self._repository.alle()]
@@ -329,6 +388,7 @@ class EinladungService:
         if abgeschaltet is not None:
             werte["abgeschaltet"] = abgeschaltet
         if team is not UNVERAENDERT and self.teams_wirksam:
+            werte["vorher"] = self._teamart_passt(team, einladung_id)
             werte.update(_team_spalten(team))
         if erlaubte_einloesungen is not None:
             werte["erlaubte_einloesungen"] = erlaubte_einloesungen

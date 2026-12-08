@@ -160,6 +160,8 @@ def test_teamlink_fuer_eine_gruppe_vorbereiten(neue_datenbank):
     """Abgeschaltet anlegen, ohne Tag nicht einschalten, Tag nachtragen, einschalten."""
     teams = Mock()
     teams.wirksam.return_value = True
+    # Die Pruefung der Teamart (TeamService.teamart_konflikt) findet kein Team
+    teams.teamart_konflikt.return_value = None
     konten = KontenAttrappe()
     service = EinladungService(_repository(neue_datenbank), konten, teams)
     gruppe = Team("Die grüne Welle", "🌱", "Winter 26/27", art="gruppe")
