@@ -48,6 +48,9 @@ public static class EndpointPolicy
         // Saal-Spruch: nur der oeffentliche Text, ohne Person. Nur dieser Pfad;
         // die Pflege unter /api/v1/moderation/saal-sprueche bleibt hinter dem Gate.
         "/api/v1/saal-spruch/heute",
+        // Kontern-Haeppchen der Woche: nur oeffentlicher Uebungstext, ohne Person. Nur
+        // dieser Pfad; die Pflege unter /api/v1/moderation/haeppchen bleibt hinter dem Gate.
+        "/api/v1/haeppchen/woche",
         // Neutraler Sammelpfad (#799): Meldungen ohne Konto, die Art steht nur im Body,
         // damit Zugriffsprotokolle keinen Rueckschluss zulassen. Hinter dem Schalter
         // gepostet_ohne_konto, aus antwortet er mit 404.

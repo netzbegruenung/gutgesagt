@@ -309,6 +309,9 @@ class Settings(BaseSettings):
     # TON_ARTEN): "Fragen statt Argument" und "Urteil ueber das Gegenueber". Aendert
     # die Guete auf Karten; nichts wird gespeichert.
     gegenlesen_ton_aktiv: bool = False
+    # Kontern-Haeppchen der Woche (services/haeppchen_service.py): Uebung in drei
+    # Schritten, Inhalt je Woche und Art vom Admin; Tipp und Fortschritt nur im Browser.
+    haeppchen_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):
     # Basisfunktionen ohne Admin-Wert. Standard an; SEMANTIC_SEARCH_<NAME>_AKTIV=false

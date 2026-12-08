@@ -141,6 +141,13 @@ export const routes: Routes = [
         data: { parent: '/search' }
     },
     {
+        // Kontern-Häppchen der Woche (Schalter haeppchen): ohne Konto, Tipp nur im Browser.
+        path: 'haeppchen',
+        loadComponent: () => import('./haeppchen/haeppchen.component').then(m => m.HaeppchenComponent),
+        canActivate: [PublicGuard],
+        data: { parent: '/search' }
+    },
+    {
         // Konter-Probe (#786): ohne Konto spielbar (Basisfunktion seit dem Schalter-Umbau).
         path: 'konter-probe',
         loadComponent: () => import('./konter-probe/konter-probe.component').then(m => m.KonterProbeComponent),

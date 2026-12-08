@@ -1368,6 +1368,37 @@ class SaalSpruchZeile(Base):
     geaendert_am = Column(DateTime(timezone=True), nullable=False)
 
 
+# Arten des Kontern-Haeppchens (services/haeppchen_service.py ARTEN, Spalte art)
+HAEPPCHEN_ARTEN = ("antworten", "nachfragen", "einladen")
+
+
+class HaeppchenZeile(Base):
+    """
+    Ein Kontern-Haeppchen (services/haeppchen_service.py, Schalter ``haeppchen``): je
+    Woche (ihr Montag, Europe/Berlin) und Art hoechstens eines, von einem Admin gepflegt.
+    Der Inhalt (Aussage, drei Antworten mit Kurzurteil, die beste, Regel, Beispiel,
+    Erklaerung, Quelle) steht als JSON, geprueft von ``HaeppchenInhalt``. Nichts zur
+    Person, auch nicht, welcher Admin es gepflegt hat; wer uebt, steht hier nicht.
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-08-haeppchen.sql dokumentiert das Schema.
+    """
+
+    __tablename__ = "haeppchen"
+
+    woche = Column(Date, primary_key=True)
+    art = Column(String(20), primary_key=True)
+    inhalt = Column(JSON, nullable=False)
+    geaendert_am = Column(DateTime(timezone=True), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "art IN ('antworten', 'nachfragen', 'einladen')", name="ck_haeppchen_art"
+        ),
+        CheckConstraint("EXTRACT(ISODOW FROM woche) = 1", name="ck_haeppchen_montag"),
+    )
+
+
 class HerkunftPruefungZeile(Base):
     """
     Ergebnis von "Herkunft pruefen" (#759) je Herkunft mit Link: zuletzt gesehener

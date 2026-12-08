@@ -23,6 +23,7 @@ import { GestoertEinstiegComponent } from '../shared/feedback/gestoert-einstieg.
 import { SaisonZielComponent } from '../saison-ziel/saison-ziel.component';
 import { HeroUnterzeileComponent } from './hero-unterzeile.component';
 import { KonterProbeEinstiegComponent } from '../konter-probe/konter-probe-einstieg.component';
+import { HaeppchenEinstiegComponent } from '../haeppchen/haeppchen-einstieg.component';
 import { SUCHFELD_FOKUS_FRAGMENT, SUCHFELD_ID } from '../naechster-schritt/naechster-schritt';
 
 /**
@@ -54,6 +55,7 @@ export const AUTOFOKUS_MEDIEN = '(min-width: 960px) and (hover: hover) and (poin
     SaisonZielComponent,
     HeroUnterzeileComponent,
     KonterProbeEinstiegComponent,
+    HaeppchenEinstiegComponent,
   ],
   templateUrl: './search-view.component.html',
   styleUrls: ['./search-view.component.scss']
