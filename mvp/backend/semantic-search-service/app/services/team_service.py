@@ -227,6 +227,16 @@ class TeamService:
         """
         return self._repository.bisherige_art(name, saison, session=session)
 
+    def teamart_konflikt(
+        self, session, neu: Optional[Team], link_id: Optional[uuid.UUID] = None
+    ) -> Optional[Tuple[str, str]]:
+        """TeamRepository.teamart_konflikt, mit einem Team statt eines Tupels."""
+        return self._repository.teamart_konflikt(
+            session,
+            (neu.name, neu.saison, neu.art) if neu is not None else None,
+            link_id,
+        )
+
     def mitglieder(self, teams: Iterable[Team]) -> Dict[Tuple[str, str], int]:
         """Fuer die Admin-Liste: je Team nur die Zahl."""
         return self._repository.mitglieder_je_team((t.name, t.saison) for t in teams)

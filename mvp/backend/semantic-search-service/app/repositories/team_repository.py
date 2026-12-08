@@ -435,12 +435,16 @@ class TeamRepository:
             raise TeamNichtGefunden(alt)
         if neu != alt and self._name_vergeben(session, neu, saison):
             raise TeamNameVergeben(neu)
-        # Ein Team nach Gruppe, wenn einer seiner Links so angelegt ist
-        art_vorher = (
-            TEAM_ART_GRUPPE
-            if any(z.team_art == TEAM_ART_GRUPPE for z in links)
-            else TEAM_ART_ANLASS
-        )
+        # Ein Team nach Gruppe, wenn einer seiner Links so angelegt ist; ohne Links
+        # wie bisherige_art (die letzte Umbenennung auf diesen Namen)
+        if links:
+            art_vorher = (
+                TEAM_ART_GRUPPE
+                if any(z.team_art == TEAM_ART_GRUPPE for z in links)
+                else TEAM_ART_ANLASS
+            )
+        else:
+            art_vorher = self._bisherige_art(session, alt, saison) or TEAM_ART_ANLASS
         if (
             neu == alt
             and art == art_vorher
@@ -533,13 +537,79 @@ class TeamRepository:
         auf diesen Namen oder einem gleichzeitigen Link nach Gruppe.
         """
         if session is not None:
-            session.execute(
-                text("SELECT pg_advisory_xact_lock(hashtext(:schluessel))"),
-                {"schluessel": f"team-umbenennen|{saison}|{name}"},
-            )
+            self._sperren(session, name, saison)
             return self._bisherige_art(session, name, saison)
         with self.db.get_session() as eigene:
             return self._bisherige_art(eigene, name, saison)
+
+    def teamart_konflikt(
+        self,
+        session,
+        neu: Optional[Tuple[str, str, str]],
+        link_id: Optional[uuid.UUID] = None,
+    ) -> Optional[Tuple[str, str]]:
+        """
+        Prueft in der schreibenden Transaktion (``session``), ob ein Link mit dem Team
+        ``neu`` (Name, Saison, Art; None: ohne Team) die Teamart eines bestehenden Teams
+        still aendern wuerde. ``link_id``: der Link, der sein Team wechselt (Team setzen).
+
+        Sperrt vorher den alten und den neuen Teamnamen wie ``umbenennen`` (sortiert).
+        Gibt (Art des Konflikts, Teamname) zurueck oder None. Arten:
+        "gruppe_ueber_anlass", "anlass_ueber_gruppe", "letzter_gruppenlink" (der letzte
+        Link eines Teams nach Gruppe mit Mitgliedern ginge weg: Danach stuende die
+        Teamart nirgends mehr).
+        """
+        alt = None
+        if link_id is not None:
+            zeile = session.execute(
+                select(
+                    EinladungZeile.team_name,
+                    EinladungZeile.team_saison,
+                    EinladungZeile.team_art,
+                ).where(EinladungZeile.id == link_id)
+            ).first()
+            if zeile is not None and zeile.team_name:
+                alt = (zeile.team_name, zeile.team_saison, zeile.team_art)
+        for name, saison in sorted({(t[0], t[1]) for t in (alt, neu) if t}):
+            self._sperren(session, name, saison)
+        if neu is not None:
+            bisher = self._bisherige_art(session, neu[0], neu[1])
+            if neu[2] == TEAM_ART_GRUPPE and bisher == TEAM_ART_ANLASS:
+                return ("gruppe_ueber_anlass", neu[0])
+            if neu[2] != TEAM_ART_GRUPPE and bisher == TEAM_ART_GRUPPE:
+                return ("anlass_ueber_gruppe", neu[0])
+        if (
+            alt is not None
+            and alt[2] == TEAM_ART_GRUPPE
+            and (neu is None or neu[:2] != alt[:2])
+        ):
+            weitere = session.execute(
+                select(EinladungZeile.id)
+                .where(
+                    EinladungZeile.team_name == alt[0],
+                    EinladungZeile.team_saison == alt[1],
+                    EinladungZeile.id != link_id,
+                )
+                .limit(1)
+            ).first()
+            mitglieder = session.execute(
+                select(TeamMitgliedschaftZeile.id)
+                .where(
+                    TeamMitgliedschaftZeile.team_name == alt[0],
+                    TeamMitgliedschaftZeile.saison == alt[1],
+                )
+                .limit(1)
+            ).first()
+            if weitere is None and mitglieder is not None:
+                return ("letzter_gruppenlink", alt[0])
+        return None
+
+    @staticmethod
+    def _sperren(session, name: str, saison: str) -> None:
+        session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:schluessel))"),
+            {"schluessel": f"team-umbenennen|{saison}|{name}"},
+        )
 
     @classmethod
     def _bisherige_art(cls, session, name: str, saison: str) -> Optional[str]:

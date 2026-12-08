@@ -417,3 +417,14 @@ class TestEinloesen:
 
         assert response.status_code == 429
         assert service.einloesen.call_count == erlaubt
+
+
+def test_team_setzen_mit_konflikt_gibt_422_mit_text(client, service):
+    service.aendern.side_effect = AenderungUngueltig("Dafür „Team umbenennen“")
+
+    response = client.patch(
+        f"{BASIS}/{uuid.uuid4()}", headers=ADMIN, json={"abgeschaltet": True}
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Dafür „Team umbenennen“"

@@ -110,17 +110,32 @@ class EinladungOhneTeam(Exception):
 def gruppe_ueber_anlass(name: str) -> str:
     return (
         f"Ein Team „{name}“ nach Anlass, Ort oder Saison gibt es in dieser Saison "
-        "schon. Zum Team nach Gruppe wird es nur über „Team umbenennen“; sonst einen "
-        "anderen Namen wählen."
+        "schon. Zum Team nach Gruppe wird es nur über „Team umbenennen“ an einem seiner "
+        "Links; sonst einen anderen Namen wählen."
     )
 
 
 def anlass_ueber_gruppe(name: str) -> str:
     return (
-        f"Ein Team „{name}“ nach Gruppe gibt es in dieser Saison schon. Für einen "
-        "weiteren Link „Team nach Gruppe“ mit dem Tag der Zustimmung wählen; zum Team "
-        "nach Anlass wird es nur über „Team umbenennen“."
+        f"Der Name „{name}“ gehört in dieser Saison zu einem Team nach Gruppe. Als "
+        "„Team nach Gruppe“ mit dem Tag der Zustimmung anlegen; zum Team nach Anlass "
+        "wird es nur über „Team umbenennen“ mit neutralem Namen."
     )
+
+
+def letzter_gruppenlink(name: str) -> str:
+    return (
+        f"Das ist der letzte Link des Teams „{name}“ nach Gruppe, und es hat "
+        "Mitglieder. Ohne ihn stünde nirgends mehr, dass es nach der Gruppe benannt "
+        "ist. Den Link abschalten oder beenden statt das Team zu ändern."
+    )
+
+
+_TEAMART_TEXTE = {
+    "gruppe_ueber_anlass": gruppe_ueber_anlass,
+    "anlass_ueber_gruppe": anlass_ueber_gruppe,
+    "letzter_gruppenlink": letzter_gruppenlink,
+}
 
 
 LETZTER_TAG_VERGANGEN = (
@@ -240,7 +255,7 @@ class EinladungService:
     ) -> Einladung:
         """Ohne wirksamen Schalter teams wird ``team`` ignoriert."""
         team = team if self.teams_wirksam else None
-        sperre = self._teamart_passt(team)
+        sperre = self._teamart_passt(team) if team is not None else None
         zeile = self._repository.anlegen(
             code=secrets.token_urlsafe(CODE_BYTES),
             notiz=notiz,
@@ -252,7 +267,7 @@ class EinladungService:
         )
         return Einladung.aus_zeile(zeile)
 
-    def _teamart_passt(self, team: Optional[Team]):
+    def _teamart_passt(self, team: Optional[Team], link_id: Optional[uuid.UUID] = None):
         """
         Ein Link nach Gruppe darf ein bestehendes Team nach Anlass nicht still zu einem
         nach Gruppe machen: Das geht nur ueber "Team umbenennen", mit der Pruefung
@@ -265,17 +280,16 @@ class EinladungService:
         braucht): Sie sperrt den Teamnamen wie "Team umbenennen", damit keine
         gleichzeitige Umbenennung oder ein zweiter Link dazwischenkommt. Auch der eigene
         Link zaehlt: Ein Link wechselt seine Teamart nicht per "Team setzen", sondern
-        ueber "Team umbenennen".
+        ueber "Team umbenennen". Mit ``link_id`` (Team setzen, auch ``team=None``) geht
+        der letzte Link eines Teams nach Gruppe mit Mitgliedern nicht weg: Danach
+        stuende die Teamart nirgends mehr.
         """
-        if team is None:
-            return None
 
         def pruefen(session) -> None:
-            bisher = self._teams.bisherige_art(team.name, team.saison, session=session)
-            if team.art == TEAM_ART_GRUPPE and bisher == TEAM_ART_ANLASS:
-                raise AenderungUngueltig(gruppe_ueber_anlass(team.name))
-            if team.art != TEAM_ART_GRUPPE and bisher == TEAM_ART_GRUPPE:
-                raise AenderungUngueltig(anlass_ueber_gruppe(team.name))
+            konflikt = self._teams.teamart_konflikt(session, team, link_id)
+            if konflikt:
+                art, name = konflikt
+                raise AenderungUngueltig(_TEAMART_TEXTE[art](name))
 
         return pruefen
 
@@ -319,9 +333,7 @@ class EinladungService:
         if abgeschaltet is not None:
             werte["abgeschaltet"] = abgeschaltet
         if team is not UNVERAENDERT and self.teams_wirksam:
-            sperre = self._teamart_passt(team)
-            if sperre:
-                werte["vorher"] = sperre
+            werte["vorher"] = self._teamart_passt(team, einladung_id)
             werte.update(_team_spalten(team))
         if erlaubte_einloesungen is not None:
             werte["erlaubte_einloesungen"] = erlaubte_einloesungen

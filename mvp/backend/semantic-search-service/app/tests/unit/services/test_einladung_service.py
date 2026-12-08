@@ -292,9 +292,9 @@ class TestGrenzenAendern:
 
 
 class TestKeineGruppeUeberAnlass:
-    """Ein Link nach Gruppe macht ein bestehendes Team nach Anlass nicht still zur
-    Gruppe; dafuer gibt es "Team umbenennen" (Jura 08.12.2026). Geprueft wird in der
-    schreibenden Transaktion (``vorher``), unter der Sperre des Teamnamens."""
+    """Die Teamart eines bestehenden Teams aendert nur "Team umbenennen" (Jura
+    08.12.2026). Geprueft wird in der schreibenden Transaktion (``vorher``) ueber
+    TeamService.teamart_konflikt, unter der Sperre der Teamnamen."""
 
     GRUPPE = Team(
         "Initiative Sonnenfeld",
@@ -303,86 +303,72 @@ class TestKeineGruppeUeberAnlass:
         art="gruppe",
         zustimmung_am=date(2026, 10, 1),
     )
-
     ANLASS = Team("Initiative Sonnenfeld", "🌱", "2026")
 
-    def _service(self, repository, bisher):
+    def _service(self, repository, konflikt=None):
         teams = Mock()
         teams.wirksam.return_value = True
-        teams.bisherige_art.return_value = bisher
-        return EinladungService(repository, None, teams), teams
-
-    @pytest.mark.parametrize("bisher", [None, "gruppe"])
-    def test_neues_team_oder_schon_gruppe_geht(self, repository, bisher):
+        teams.teamart_konflikt.return_value = konflikt
         repository.anlegen.side_effect = lambda **w: _zeile(
             **{k: v for k, v in w.items() if k != "vorher"}, einloesungen=0
         )
-        service, teams = self._service(repository, bisher)
+        return EinladungService(repository, None, teams), teams
+
+    def test_ohne_konflikt_geht_es(self, repository):
+        service, teams = self._service(repository)
 
         service.anlegen("Gruppe", 30, date(2026, 11, 13), heute=HEUTE, team=self.GRUPPE)
 
         sitzung = object()
         repository.anlegen.call_args.kwargs["vorher"](sitzung)
-        teams.bisherige_art.assert_called_once_with(
-            "Initiative Sonnenfeld", "2026", session=sitzung
-        )
+        teams.teamart_konflikt.assert_called_once_with(sitzung, self.GRUPPE, None)
 
-    def test_anlegen_ueber_anlass_wird_abgewiesen(self, repository):
-        repository.anlegen.side_effect = lambda **w: _zeile(
-            **{k: v for k, v in w.items() if k != "vorher"}, einloesungen=0
-        )
-        service, _ = self._service(repository, "anlass")
+    @pytest.mark.parametrize(
+        "art, text",
+        [
+            ("gruppe_ueber_anlass", "nach Anlass, Ort oder Saison gibt es"),
+            (
+                "anlass_ueber_gruppe",
+                "gehört in dieser Saison zu einem Team nach Gruppe",
+            ),
+            ("letzter_gruppenlink", "letzte Link des Teams"),
+        ],
+    )
+    def test_konflikt_gibt_den_passenden_text(self, repository, art, text):
+        service, _ = self._service(repository, (art, "Initiative Sonnenfeld"))
 
         service.anlegen("Gruppe", 30, date(2026, 11, 13), heute=HEUTE, team=self.GRUPPE)
 
-        with pytest.raises(AenderungUngueltig, match="Team umbenennen"):
+        with pytest.raises(AenderungUngueltig, match=text):
             repository.anlegen.call_args.kwargs["vorher"](object())
 
-    def test_team_setzen_ueber_anlass_wird_abgewiesen(self, repository):
-        service, _ = self._service(repository, "anlass")
+    @pytest.mark.parametrize("team", [GRUPPE, ANLASS, None])
+    def test_team_setzen_prueft_mit_dem_eigenen_link(self, repository, team):
+        service, teams = self._service(repository, ("letzter_gruppenlink", "X"))
+        link = uuid.uuid4()
 
-        service.aendern(uuid.uuid4(), team=self.GRUPPE, heute=HEUTE)
+        service.aendern(link, team=team, heute=HEUTE)
 
-        with pytest.raises(AenderungUngueltig, match="in dieser Saison"):
-            repository.aendern.call_args.kwargs["vorher"](object())
+        sitzung = object()
+        with pytest.raises(AenderungUngueltig, match="Team umbenennen|abschalten"):
+            repository.aendern.call_args.kwargs["vorher"](sitzung)
+        teams.teamart_konflikt.assert_called_once_with(sitzung, team, link)
 
-    @pytest.mark.parametrize("bisher", [None, "anlass"])
-    def test_link_nach_anlass_geht_neben_anlass(self, repository, bisher):
-        repository.anlegen.side_effect = lambda **w: _zeile(
-            **{k: v for k, v in w.items() if k != "vorher"}, einloesungen=0
-        )
-        service, _ = self._service(repository, bisher)
-
-        service.anlegen("Anlass", 30, date(2026, 11, 13), heute=HEUTE, team=self.ANLASS)
-
-        repository.anlegen.call_args.kwargs["vorher"](object())
-
-    def test_link_nach_anlass_ueber_gruppe_wird_abgewiesen(self, repository):
-        repository.anlegen.side_effect = lambda **w: _zeile(
-            **{k: v for k, v in w.items() if k != "vorher"}, einloesungen=0
-        )
-        service, _ = self._service(repository, "gruppe")
-
-        service.anlegen("Anlass", 30, date(2026, 11, 13), heute=HEUTE, team=self.ANLASS)
-
-        with pytest.raises(AenderungUngueltig, match="Team umbenennen"):
-            repository.anlegen.call_args.kwargs["vorher"](object())
-
-    def test_ohne_team_keine_pruefung(self, repository):
-        repository.anlegen.side_effect = lambda **w: _zeile(**w, einloesungen=0)
-        service, teams = self._service(repository, "gruppe")
+    def test_ohne_team_beim_anlegen_keine_pruefung(self, repository):
+        service, teams = self._service(repository, ("gruppe_ueber_anlass", "X"))
 
         service.anlegen("Ohne", 30, date(2026, 11, 13), heute=HEUTE)
 
         assert "vorher" not in repository.anlegen.call_args.kwargs
-        teams.bisherige_art.assert_not_called()
+        teams.teamart_konflikt.assert_not_called()
 
     def test_ohne_schalter_teams_keine_pruefung(self, repository):
-        repository.anlegen.side_effect = lambda **w: _zeile(**w, einloesungen=0)
-        service, teams = self._service(repository, "anlass")
+        service, teams = self._service(repository, ("gruppe_ueber_anlass", "X"))
         teams.wirksam.return_value = False
 
         service.anlegen("Gruppe", 30, date(2026, 11, 13), heute=HEUTE, team=self.GRUPPE)
+        service.aendern(uuid.uuid4(), team=self.GRUPPE, heute=HEUTE)
 
         assert "vorher" not in repository.anlegen.call_args.kwargs
-        teams.bisherige_art.assert_not_called()
+        assert "vorher" not in repository.aendern.call_args.kwargs
+        teams.teamart_konflikt.assert_not_called()

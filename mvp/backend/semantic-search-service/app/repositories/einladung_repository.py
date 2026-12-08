@@ -9,6 +9,7 @@ from datetime import date
 from typing import Callable, List, Optional, Tuple
 
 from sqlalchemy import desc, select, update
+from sqlalchemy.orm import Session
 
 from infrastructure.database.connection import get_app_database
 from infrastructure.database.models import EinladungZeile
@@ -32,7 +33,7 @@ class EinladungRepository:
         team_saison_id: Optional[uuid.UUID] = None,
         team_art: Optional[str] = None,
         team_zustimmung_am: Optional[date] = None,
-        vorher: Optional[Callable[[object], None]] = None,
+        vorher: Optional[Callable[[Session], None]] = None,
     ) -> EinladungZeile:
         """``vorher`` laeuft zuerst in derselben Transaktion (Sperre und Pruefung)."""
         with self.db.get_session() as session:
@@ -126,7 +127,7 @@ class EinladungRepository:
         self,
         einladung_id: uuid.UUID,
         pruefen: Optional[Callable[[EinladungZeile], None]] = None,
-        vorher: Optional[Callable[[object], None]] = None,
+        vorher: Optional[Callable[[Session], None]] = None,
         **werte,
     ) -> Optional[EinladungZeile]:
         """

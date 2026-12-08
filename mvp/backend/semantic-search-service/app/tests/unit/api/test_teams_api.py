@@ -516,7 +516,7 @@ class TestAdmin:
 
         antwort = client.patch(url, headers=ADMIN, json={"team_name": None})
         assert antwort.status_code == 200
-        assert einladung_repo.aendern.call_args.kwargs == {
+        assert _ohne_vorher(einladung_repo.aendern.call_args.kwargs) == {
             "team_name": None,
             "team_motiv": None,
             "team_saison": None,

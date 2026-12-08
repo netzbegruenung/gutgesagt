@@ -1102,3 +1102,41 @@ def test_nur_mitglieder_ohne_link_zaehlen_als_team_nach_anlass(db):
     with pytest.raises(AenderungUngueltig, match="Team umbenennen"):
         _teamlink(einladungen, team=gruppe)
     assert teams.bisherige_art("Gibt es nicht", "2026") is None
+
+
+def test_letzter_link_nach_gruppe_mit_mitgliedern_bleibt(db):
+    """Ohne ihn stuende die Teamart nirgends mehr; ein Link nach Anlass unter dem
+    Namen ginge dann durch (Review 08.12.)."""
+    einladungen, _ = _dienste(db)
+    code = _teamlink(einladungen, team=GRUPPE)
+    einladungen.beitreten(code, "konto-a", heute=HEUTE)
+    link = einladungen.nach_code(code)
+
+    with pytest.raises(AenderungUngueltig, match="letzte Link"):
+        einladungen.aendern(link.id, team=None, heute=HEUTE)
+    with pytest.raises(AenderungUngueltig, match="letzte Link"):
+        einladungen.aendern(link.id, team=TEAM, heute=HEUTE)
+    assert einladungen.nach_code(code).team.name == GRUPPE.name
+
+    # Mit einem zweiten Link nach Gruppe darf der erste gehen
+    _teamlink(einladungen, team=GRUPPE)
+    einladungen.aendern(link.id, team=None, heute=HEUTE)
+    anlass = Team(GRUPPE.name, GRUPPE.motiv, GRUPPE.saison)
+    with pytest.raises(AenderungUngueltig, match="Team umbenennen"):
+        _teamlink(einladungen, team=anlass)
+
+
+def test_umbenennen_ohne_link_kennt_die_teamart_aus_dem_nachweis(db):
+    einladungen, _ = _dienste(db)
+    teams = TeamService(TeamRepository(db), AN, saison=lambda: "2026", uhr=lambda: UHR)
+    code = _teamlink(einladungen, team=ANLASS)
+    einladungen.beitreten(code, "konto-a", heute=HEUTE)
+    [e] = einladungen.alle()
+    einladungen.aendern(e.id, team=None, heute=HEUTE)
+    teams.umbenennen("2026", ANLASS.name, "Initiative Sonnenfeld", "gruppe", ZUSTIMMUNG)
+
+    # Gruppe -> Anlass unter demselben Namen: Widerruf braucht einen neutralen Namen
+    with pytest.raises(NeutralerNameNoetig):
+        teams.umbenennen(
+            "2026", "Initiative Sonnenfeld", "Initiative Sonnenfeld", "anlass"
+        )
