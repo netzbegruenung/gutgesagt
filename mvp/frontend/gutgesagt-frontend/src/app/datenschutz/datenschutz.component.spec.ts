@@ -1534,8 +1534,8 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   it('merkliste: ein Absatz unter „Bewertungen“ (Jura 09.12.2026), ohne Schalter keiner', () => {
     const mit = seiteMit('merkliste').querySelector('[data-testid="dse-merkliste"]')?.textContent?.replace(/\s+/g, ' ').trim();
     expect(mit).toBe(
-      'Du kannst Beiträge auch merken und unter „Meine Beiträge“ im Reiter „Gemerkt“ wiederfinden. Gespeichert wird ' +
-        'deine Kennung, der Beitrag und der Zeitpunkt. Deine Merkliste siehst nur du, und es gibt sie nur mit deiner ' +
+      'Du kannst Beiträge auch merken und unter „Meine Beiträge“ im Reiter „Gemerkt“ wiederfinden; dafür speichern ' +
+        'wir deine Kennung, den Beitrag und den Zeitpunkt. Deine Merkliste siehst nur du, und es gibt sie nur mit deiner ' +
         'Einwilligung nach Artikel 9 (siehe „Deine Zustimmung und deine Einwilligung“). Widerrufst du sie, löschen wir ' +
         'die Merkliste; einzelne Beiträge kannst du jederzeit wieder entfernen. Sonst löschen wir einen Eintrag mit ' +
         'deinem Konto oder wenn der Beitrag endgültig entfernt wird.',
