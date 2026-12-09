@@ -534,6 +534,8 @@ describe('ResultViewComponent: Nicht dabei?', () => {
     const rat = bereich.querySelector('.keine-antwort-noetig')!;
     const knoepfe = bereich.querySelector('app-nicht-dabei')!;
     expect(rat.compareDocumentPosition(knoepfe) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Ohne Treffer bleibt der Rat aufgeklappt (Review #962): erst ob, dann wie
+    expect((rat as HTMLDetailsElement).open).toBeTrue();
   });
 
   // P23: Ohne Konto führen die Knöpfe zur Anmeldung; das steht vorher da

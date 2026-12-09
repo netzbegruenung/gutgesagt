@@ -28,7 +28,7 @@ let naechsteNummer = 0;
  * Suche soll nie in einer Sackgasse enden (#362, docs/VISION.md "Lieber keine
  * Antwort als eine falsche").
  *
- * Zeigt bis zu drei aehnliche Aussagen, markiert "passt vielleicht" - dieselbe
+ * Zeigt bis zu drei aehnliche Aussagen unter "Ähnliche Aussagen" - dieselbe
  * Auswahl wie die Vorschlaege im Feld "Antwort auf" (gepflegte Aussagen ab der
  * unteren Grenze, ohne Widerspruch). Ein Klick sucht nach der Aussage. Aussagen,
  * deren Beitraege schon als Treffer dastehen, fallen weg. Ohne Treffer sagt jede,

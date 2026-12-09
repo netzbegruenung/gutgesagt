@@ -23,7 +23,7 @@ import { KartenDaten, KartenKennzahlen, KartenVariante } from './karten-daten';
       [class.kartenliste--spalten]="raster && variante === 'voll' && !schlicht"
       [class.kartenliste--schlicht]="schlicht"
     >
-      <li *ngFor="let karte of daten; trackBy: nachId">
+      <li *ngFor="let karte of daten; trackBy: nachId" [attr.data-karte]="karte.id">
         <app-beitragskarte [daten]="karte" [variante]="variante" [titelEbene]="titelEbene"
                            [antwortAufZeigen]="antwortAufZeigen" [schlank]="schlank"
                            [schlicht]="schlicht" [aufklappbar]="aufklappbar"

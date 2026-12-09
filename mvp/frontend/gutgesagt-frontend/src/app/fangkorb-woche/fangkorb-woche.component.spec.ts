@@ -31,34 +31,34 @@ describe('grobeZahlText', () => {
 
 // Geschwaetzigkeit 09.12.: Titel und Satz als eine Zeile; die groben Zahlen wie bisher (Jura 07./08.12.)
 describe('fangkorbZeile', () => {
-  it('nennt eingeworfen und offen', () => {
-    expect(fangkorbZeile(WOCHE)).toBe('Diese Woche: rund 10 Einwürfe, 3 offen');
+  it('nennt eingeworfen und wartend', () => {
+    expect(fangkorbZeile(WOCHE)).toBe('Diese Woche: rund 10 Einwürfe, 3 warten');
   });
 
   it('sagt ohne Zahl „neue Einwürfe“, wenn beide Zahlen „einige“ sind', () => {
     expect(fangkorbZeile({ gefangen: { art: 'einige' }, warten: { art: 'einige' }, themen: [] })).toBe(
-      'Diese Woche: neue Einwürfe, ein paar offen',
+      'Diese Woche: neue Einwürfe, ein paar warten',
     );
   });
 
-  it('sagt „ein paar offen“, wenn nur die Wartenden „einige“ sind', () => {
+  it('sagt „ein paar warten“, wenn nur die Wartenden „einige“ sind', () => {
     expect(fangkorbZeile({ gefangen: { art: 'genau', zahl: 5 }, warten: { art: 'einige' }, themen: [] })).toBe(
-      'Diese Woche: 5 Einwürfe, ein paar offen',
+      'Diese Woche: 5 Einwürfe, ein paar warten',
     );
     expect(fangkorbZeile({ gefangen: { art: 'rund', zahl: 15 }, warten: { art: 'einige' }, themen: [] })).toBe(
-      'Diese Woche: rund 15 Einwürfe, ein paar offen',
+      'Diese Woche: rund 15 Einwürfe, ein paar warten',
     );
   });
 
-  it('sagt bei wenigen ohne Wartende „keiner mehr offen“', () => {
+  it('sagt bei wenigen ohne Wartende „keiner wartet mehr“', () => {
     expect(fangkorbZeile({ gefangen: { art: 'einige' }, warten: { art: 'keine' }, themen: [] })).toBe(
-      'Diese Woche: einige Einwürfe, keiner mehr offen',
+      'Diese Woche: einige Einwürfe, keiner wartet mehr',
     );
   });
 
-  it('sagt, wenn keiner mehr offen ist', () => {
+  it('sagt, wenn keiner wartet mehr ist', () => {
     expect(fangkorbZeile({ gefangen: { art: 'genau', zahl: 5 }, warten: { art: 'keine' }, themen: [] })).toBe(
-      'Diese Woche: 5 Einwürfe, keiner mehr offen',
+      'Diese Woche: 5 Einwürfe, keiner wartet mehr',
     );
   });
 
@@ -129,7 +129,7 @@ describe('FangkorbWocheComponent', () => {
     const korb = zeile.querySelector('.fangkorb-woche-icon')!;
     expect(korb.getAttribute('role')).toBe('img');
     expect(korb.getAttribute('aria-label')).toBe('Fangkorb');
-    expect(zeile.textContent!.replace(/\s+/g, ' ').trim()).toBe(`${korb.textContent!.trim()} Diese Woche: rund 10 Einwürfe, 3 offen`);
+    expect(zeile.textContent!.replace(/\s+/g, ' ').trim()).toBe(`${korb.textContent!.trim()} Diese Woche: rund 10 Einwürfe, 3 warten`);
   });
 
   it('zeigt im Chip unter 10 sichtbar keine Zahl, nur das Thema', () => {

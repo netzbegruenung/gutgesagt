@@ -38,9 +38,10 @@
 <!-- Unter den Treffern, ruhig und offen: nicht auf jede Aussage antworten (docs/VISION.md, #602).
      Gemeint ist Melden auf der Plattform der Aussage, nicht die Meldung eines Beitrags hier.
      Zugeklappt nur der erste Satz, der Rest auf Wunsch (Geschwaetzigkeit 09.12.). -->
-<ng-template #keineAntwortNoetig>
-    <details class="keine-antwort-noetig">
-        <summary><mat-icon aria-hidden="true">info_outline</mat-icon><strong>Nicht jede Aussage braucht eine Antwort.</strong></summary>
+<!-- Ohne Treffer offen: dort steht der Rat bewusst vor den Knoepfen, erst ob, dann wie (P23) -->
+<ng-template #keineAntwortNoetig let-offen="offen">
+    <details class="keine-antwort-noetig" [open]="offen">
+        <summary><mat-icon aria-hidden="true">info_outline</mat-icon><strong>Nicht jede Aussage braucht eine Antwort.</strong><mat-icon class="keine-antwort-pfeil" aria-hidden="true">expand_more</mat-icon></summary>
         <p class="keine-antwort-noetig-mehr">Jede Antwort macht die Aussage sichtbarer. Bei Trollen mit wenig Reichweite lieber gar nicht antworten. Im privaten Chat reicht oft eine kurze, freundliche Antwort.</p>
     </details>
 </ng-template>
@@ -105,8 +106,8 @@
             <!-- Nur die Zahl, erst ab drei, auch fuer Besucher, hinter dem Schalter null_treffer_anzahl (#362, Jura vorlaeufig 26.11.) -->
             <p class="schon-gesucht" *ngIf="schonGesuchtAnzahl as anzahl">Danach wurde in den letzten vier Wochen schon {{ anzahl }}-mal gesucht.</p>
 
-            <!-- Erst ob, dann wie (Persona-Test 2, P23): der Rat vor den Knöpfen -->
-            <ng-container *ngTemplateOutlet="keineAntwortNoetig"></ng-container>
+            <!-- Erst ob, dann wie (Persona-Test 2, P23): der Rat vor den Knöpfen, hier aufgeklappt -->
+            <ng-container *ngTemplateOutlet="keineAntwortNoetig; context: { offen: true }"></ng-container>
 
             <ng-container *ngTemplateOutlet="nichtDabeiOhneTreffer"></ng-container>
 

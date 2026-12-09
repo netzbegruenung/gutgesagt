@@ -29,7 +29,7 @@ export function grobeZahlText(zahl: GrobeZahl): string | null {
  * Die eine Zeile des Kastens (Titel und Satz in einem, Geschwaetzigkeit 09.12.2026); ohne
  * Einwuerfe in dieser Woche null (dann gibt es keinen Kasten). Die Zahlen bleiben grob wie
  * bisher (Jura 07./08.12.2026). „einige“ liest sich holprig (UX-Blick 08.12.2026): Sind
- * beide Zahlen „einige“, heisst es „neue Einwürfe“, ist nur `warten` „einige“, „ein paar offen“.
+ * beide Zahlen „einige“, heisst es „neue Einwürfe“, ist nur `warten` „einige“, „ein paar warten“.
  */
 export function fangkorbZeile(woche: FangkorbWoche): string | null {
   const gefangen = grobeZahlText(woche.gefangen);
@@ -38,8 +38,9 @@ export function fangkorbZeile(woche: FangkorbWoche): string | null {
   }
   const warten = woche.warten.art === 'einige' ? 'ein paar' : grobeZahlText(woche.warten);
   const eingeworfen = woche.gefangen.art === 'einige' && warten !== null ? 'neue' : gefangen;
-  const offen = warten === null ? 'keiner mehr offen' : `${warten} offen`;
-  return `Diese Woche: ${eingeworfen} Einwürfe, ${offen}`;
+  // „warten“ statt „offen“: gezaehlt werden offene und destillierte (GLOSSARY, Stufen eines Einwurfs)
+  const rest = warten === null ? 'keiner wartet mehr' : `${warten} warten`;
+  return `Diese Woche: ${eingeworfen} Einwürfe, ${rest}`;
 }
 
 /**

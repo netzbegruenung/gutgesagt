@@ -430,6 +430,21 @@ mat-sidenav-content {
   font-weight: normal;
 }
 
+/* Auf und zu sichtbar, nicht nur fuer Screenreader */
+.keine-antwort-noetig .keine-antwort-pfeil {
+  transition: transform 0.15s ease;
+}
+
+.keine-antwort-noetig[open] .keine-antwort-pfeil {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keine-antwort-noetig .keine-antwort-pfeil {
+    transition: none;
+  }
+}
+
 .keine-antwort-noetig-mehr {
   margin: var(--spacing-xs) 0 0 calc(18px + var(--spacing-xs));
 }

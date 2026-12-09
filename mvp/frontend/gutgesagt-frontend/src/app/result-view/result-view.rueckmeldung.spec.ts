@@ -103,8 +103,6 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
     return panels[panels.length - 1]?.querySelector<HTMLButtonElement>('[data-testid="unpassend-melden"]') ?? null;
   }
 
-  afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = '')));
-
   it('zeigt mit Schalter aus weder den Menuepunkt noch "Nichts Passendes dabei?"', () => {
     const seite = oeffnen(false);
 
@@ -181,6 +179,17 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
     seite.querySelector<HTMLButtonElement>('[data-testid="nichts-passend-melden"]')!.click();
     const optionen = dialog.open.calls.mostRecent().args[1] as { data: SuchRueckmeldungKontext };
     expect(optionen.data.gezeigte_treffer).toEqual([{ beitrag_id: 'k-9', gruppe: 'weniger', score: 0.2 }]);
+  });
+
+  // Review #962: Der Menuepunkt ist nach dem Schliessen des Menues weg; abgebrochen geht der Fokus aufs ⋮
+  it('setzt nach einem Abbruch den Fokus auf das ⋮ der Karte', () => {
+    const seite = oeffnen(true);
+
+    menueEintrag(seite, 'k-1')!.click();
+    geschlossen.next(false);
+    fixture.detectChanges();
+
+    expect(document.activeElement).toBe(karte(seite, 'k-1').querySelector('.menue-knopf'));
   });
 
   it('markiert eine gemeldete Karte als gemeldet, abgebrochen bleibt der Menuepunkt', () => {
