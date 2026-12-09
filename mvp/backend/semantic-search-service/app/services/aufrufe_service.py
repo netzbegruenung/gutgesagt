@@ -8,7 +8,8 @@ Aussagen eines Themas und ein Beitrag. Der Browser schickt dafuer keine eigene A
 und legt nichts ab (§ 25 TDDDG greift nicht).
 
 - Gespeichert wird je Seite und UTC-Tag nur eine Zahl (``aufrufe_seiten``): die Seite
-  ist "start", "suche", "thema|<Schluessel>" oder "beitrag|<ID>", ohne Suchtext.
+  ist "start", "suche", "thema|<Schluessel>" oder "beitrag|<ID>", ohne Suchtext. Die
+  Zeilen loescht die Loeschfrist nach ``AUFRUFE_TAGE`` (services/loeschfristen_service.py).
 - Besucher zaehlen wir nicht mehr: kein Tagespseudonym, keine Wiederholsperre. Die
   Kennzahl "Besucher" gibt es deshalb nicht; Nachladen zaehlt als weiterer Aufruf.
 - Gegen Schreiblast bleibt nur die Drosselung je Anschluss im Arbeitsspeicher
@@ -18,12 +19,15 @@ und legt nichts ab (§ 25 TDDDG greift nicht).
 """
 
 import re
+import uuid
 from datetime import date, datetime, timezone
 from typing import Optional, Tuple
 
 from repositories.aufrufe_repository import AufrufeRepository
 
 SCHALTER = "aufrufe_zaehlen"
+# Loeschfrist der Zeilen je Seite und Tag (wie die Ankuenfte, docs/LOESCHKONZEPT.md)
+AUFRUFE_TAGE = 365
 # Laengere Seitenschluessel zaehlen nicht (die Spalte ist so lang)
 SEITE_HOECHSTENS = 200
 
@@ -48,7 +52,14 @@ def seite_von(methode: str, pfad: str) -> Optional[str]:
             continue
         treffer = muster.match(pfad)
         if treffer:
-            seite = f"{name}|{treffer.group(1)}" if treffer.groups() else name
+            schluessel = treffer.group(1) if treffer.groups() else None
+            if name == "beitrag":
+                # Eine ID in jeder Schreibweise zaehlt unter demselben Schluessel
+                try:
+                    schluessel = str(uuid.UUID(schluessel))
+                except ValueError:
+                    return None
+            seite = f"{name}|{schluessel}" if schluessel else name
             return seite if len(seite) <= SEITE_HOECHSTENS else None
     return None
 

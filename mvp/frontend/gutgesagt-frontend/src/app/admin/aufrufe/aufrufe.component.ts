@@ -39,7 +39,7 @@ const ZAHL = new Intl.NumberFormat('de-DE');
         </mat-card-title>
         <mat-card-subtitle>
           Auch wer nur liest: gezählt am Server aus Startseite, Suche, Thema und Beitrag, jeder Abruf. Kein Cookie, nichts
-          zur Person; Besucher werden nicht erfasst. Tage nach UTC.
+          zur Person gespeichert; Besucher werden nicht erfasst. Tage nach UTC.
         </mat-card-subtitle>
       </mat-card-header>
       <mat-card-content>

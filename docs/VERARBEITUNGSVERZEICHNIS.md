@@ -374,7 +374,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Zahl; kein Pseudonym, keine IP-Adresse, keine Kennung, nichts im Browser. Keine
   personenbezogenen Daten.
 - **Empfänger:** Admins (Kennzahlen, Summen je Tag).
-- **Fristen:** keine (ohne Personenbezug).
+- **Fristen:** zwölf Monate je Zeile (Löschfrist-Task).
 - **TOM:** Schalter `aufrufe_zaehlen`, Obergrenze Standard aus; Rate-Limit je Anschluss nur im
   Arbeitsspeicher, ohne Seite.
 

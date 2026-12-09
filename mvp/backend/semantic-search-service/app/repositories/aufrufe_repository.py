@@ -6,10 +6,10 @@ Adresse und ohne Kennung (Jura 09.12.2026: kein Besucher-Hash).
 """
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import List, Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from infrastructure.database.connection import AppDatabase, get_app_database
@@ -60,6 +60,14 @@ class AufrufeRepository:
                 .order_by(AufrufSeiteZeile.tag.desc())
             ).all()
             return [AufrufTag(tag=t, aufrufe=int(n)) for t, n in zeilen]
+
+    def loeschen_vor(self, grenze: datetime) -> int:
+        """Zeilen von Tagen vor ``grenze`` loeschen (Loeschfrist); Zahl der Zeilen."""
+        with self.db.get_session() as session:
+            ergebnis = session.execute(
+                delete(AufrufSeiteZeile).where(AufrufSeiteZeile.tag < grenze.date())
+            )
+            return ergebnis.rowcount or 0
 
 
 _repository: Optional[AufrufeRepository] = None

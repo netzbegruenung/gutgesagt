@@ -288,7 +288,6 @@ EINZEL_SCHALTER = (
             "Speicher im Browser, ohne Besuchermerkmal. Besucher werden nicht erfasst. "
             "Zeigt die Summen je Tag unter Kennzahlen."
         ),
-        dsfa_hinweis=True,
         einschalt_hinweis=(
             "Jura 09.12.2026: frei, weil nur Aufrufe je Seite und Tag am Server "
             "gezählt werden, ohne Besucher-Hash; § 25 TDDDG greift nicht. Der DSE-Satz "

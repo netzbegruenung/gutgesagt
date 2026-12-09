@@ -46,3 +46,14 @@ class TestAufrufeRepository:
             AufrufTag(VORGESTERN, aufrufe=1),
         ]
         assert repo.tage(GESTERN, HEUTE) == [AufrufTag(GESTERN, aufrufe=2)]
+
+    def test_loeschen_vor(self, datenbank):  # noqa: F811
+        from datetime import datetime, timezone
+
+        repo = AufrufeRepository(datenbank)
+        repo.zaehlen(VORGESTERN, "start")
+        repo.zaehlen(GESTERN, "start")
+
+        grenze = datetime(2026, 11, 21, tzinfo=timezone.utc)
+        assert repo.loeschen_vor(grenze) == 1
+        assert repo.tage(VORGESTERN, HEUTE) == [AufrufTag(GESTERN, aufrufe=1)]

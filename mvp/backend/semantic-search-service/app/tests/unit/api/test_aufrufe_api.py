@@ -129,7 +129,16 @@ class TestSeiten:
         "methode, pfad, seite",
         [
             ("GET", "/api/v1/content/recent", "start"),
-            ("GET", "/api/v1/content/beitrag/b-1", "beitrag|b-1"),
+            (
+                "GET",
+                "/api/v1/content/beitrag/11111111-1111-4111-8111-111111111111",
+                "beitrag|11111111-1111-4111-8111-111111111111",
+            ),
+            (
+                "GET",
+                "/api/v1/content/beitrag/11111111111141118111111111111111",
+                "beitrag|11111111-1111-4111-8111-111111111111",
+            ),
             ("POST", "/api/v1/search/searchByText", "suche"),
             ("GET", "/api/v1/search/thema/klima", "thema|klima"),
         ],
@@ -140,6 +149,7 @@ class TestSeiten:
     @pytest.mark.parametrize(
         "methode, pfad",
         [
+            ("GET", "/api/v1/content/beitrag/keine-uuid"),
             ("POST", "/api/v1/content/recent"),
             ("GET", "/api/v1/search/searchByText"),
             ("GET", "/api/v1/metrics/getMetrics"),
@@ -154,10 +164,15 @@ class TestSeiten:
 
 class TestZaehlenAusAbrufen:
     def test_an_zaehlt_die_seite_ohne_merkmal(self, werte, repo):
-        (antwort,) = _abrufen(_seiten_app(repo), ("GET", "/api/v1/content/beitrag/b-1"))
+        (antwort,) = _abrufen(
+            _seiten_app(repo),
+            ("GET", "/api/v1/content/beitrag/11111111-1111-4111-8111-111111111111"),
+        )
 
         assert antwort.status_code == 200
-        repo.zaehlen.assert_called_once_with(HEUTE, "beitrag|b-1")
+        repo.zaehlen.assert_called_once_with(
+            HEUTE, "beitrag|11111111-1111-4111-8111-111111111111"
+        )
 
     def test_jeder_abruf_zaehlt_auch_wiederholt(self, werte, repo):
         """Ohne Besuchermerkmal keine Wiederholsperre: Nachladen zaehlt mit."""
@@ -166,13 +181,20 @@ class TestZaehlenAusAbrufen:
             ("GET", "/api/v1/content/recent"),
             ("GET", "/api/v1/content/recent"),
             ("POST", "/api/v1/search/searchByText"),
-            ("GET", "/api/v1/content/beitrag/b-1"),
-            ("GET", "/api/v1/content/beitrag/b-2"),
+            ("GET", "/api/v1/content/beitrag/11111111-1111-4111-8111-111111111111"),
+            ("GET", "/api/v1/content/beitrag/22222222-2222-4222-8222-222222222222"),
             ("GET", "/api/v1/search/thema/klima"),
         )
         seiten = [c.args[1] for c in repo.zaehlen.call_args_list]
         assert sorted(seiten) == sorted(
-            ["start", "start", "suche", "beitrag|b-1", "beitrag|b-2", "thema|klima"]
+            [
+                "start",
+                "start",
+                "suche",
+                "beitrag|11111111-1111-4111-8111-111111111111",
+                "beitrag|22222222-2222-4222-8222-222222222222",
+                "thema|klima",
+            ]
         )
 
     def test_nichts_aus_der_adresse_geht_ans_repository(self, werte, repo):
