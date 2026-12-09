@@ -117,8 +117,13 @@ export class PunkteflugComponent {
   readonly wackelt = signal(0);
 
   readonly stand = computed(() => this.zwischen() ?? this.dienst.stand());
-  /** Am Rand nur nach Punkten zu sehen, auf der Seite immer (mit Stand). */
-  readonly sichtbar = computed(() => !!this.stand() && (this.ort() === 'seite' || this.draussen()));
+  /**
+   * Auf der Seite immer (mit Stand). Am Rand nur nach Punkten, und nie, solange der Setzling
+   * auf der Seite steht (etwa nach Antippen der Pille auf Fortschritt).
+   */
+  readonly sichtbar = computed(
+    () => !!this.stand() && (this.ort() === 'seite' || (this.draussen() && !this.dienst.aufSeite())),
+  );
   readonly anteil = computed(() => anteil(this.stand()));
   readonly label = computed(() => {
     const s = this.stand();
@@ -145,8 +150,15 @@ export class PunkteflugComponent {
   /** Wo zuletzt geklickt oder getippt wurde: Dort starten die Sterne, wenn die Aktion keine eigene Quelle zeigt. */
   private letzteQuelle: Element | null = null;
   private abbrechen = false;
-  private gehalten = false;
+  /** Maus darüber und Fokus darin halten ihn draußen, getrennt: Das eine endet ohne das andere. */
+  private hover = false;
+  private fokus = false;
   private uhr: ReturnType<typeof setTimeout> | null = null;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  private get gehalten(): boolean {
+    return this.hover || this.fokus || this.host.nativeElement.contains(document.activeElement);
+  }
 
   constructor() {
     const merken = (e: Event) => (this.letzteQuelle = e.target instanceof Element ? e.target : null);
@@ -166,9 +178,12 @@ export class PunkteflugComponent {
         untracked(() => this.dienst.seiteAn());
       }
     });
+    // Jeden Flug zeigt genau ein Setzling: der, der ihn zuerst übernimmt (auf der Seite, wenn es
+    // ihn gibt). Entsteht der auf der Seite mitten im Flug, fliegt der am Rand unsichtbar zu Ende.
     effect(() => {
       const flug = this.dienst.flug();
-      if (flug && this.zustaendig()) {
+      if (flug && !flug.ziel && this.zustaendig()) {
+        flug.ziel = this;
         untracked(() => void this.fliegen(flug));
       }
     });
@@ -216,31 +231,60 @@ export class PunkteflugComponent {
     }
     this.uhr = setTimeout(() => {
       this.uhr = null;
-      if (!this.gehalten && !this.dienst.flug()) {
+      if (!this.gehalten && !this.eigenerFlug()) {
         this.draussen.set(false);
         this.levelNeu.set(null);
       }
     }, ms);
   }
 
-  /** Hover oder Fokus: draußen bleiben; danach etwas kürzer warten. */
-  halten(an: boolean): void {
-    this.gehalten = an;
-    if (an) {
+  /** Läuft gerade ein Flug, den dieser Setzling zeigt? */
+  private eigenerFlug(): boolean {
+    return this.dienst.flug()?.ziel === this;
+  }
+
+  /** Hover oder Fokus: draußen bleiben; endet beides, etwas kürzer warten. */
+  halten(art: 'hover' | 'fokus', an: boolean): void {
+    this[art] = an;
+    if (this.hover || this.fokus) {
       this.uhrAus();
-    } else if (this.draussen() && !this.dienst.flug()) {
+    } else if (this.draussen() && !this.eigenerFlug()) {
       this.spaeterHinaus(NACH_HALTEN_MS);
     }
   }
 
+  /** Angetippt: Es geht zum Fortschritt, dort steht er groß; der am Rand ist fertig. */
+  angetippt(): void {
+    this.hover = false;
+    this.fokus = false;
+    this.uhrAus();
+    this.draussen.set(false);
+    this.levelNeu.set(null);
+  }
+
+  /**
+   * Der Flug ist nicht mehr der laufende. Zeigt dieser Setzling schon den neuen, macht der
+   * weiter; sonst (anderer Setzling, kein Flug) eigene Zwischenzustände weg und später hinaus.
+   */
+  private abgeloest(): void {
+    if (this.abbrechen || this.eigenerFlug()) {
+      return;
+    }
+    this.zwischen.set(null);
+    this.blueht.set(false);
+    this.spaeterHinaus(DRAUSSEN_MS);
+  }
+
   private async fliegen(flug: Flug): Promise<void> {
     this.uhrAus();
+    this.blueht.set(false);
     this.draussen.set(true);
     const vorher = flug.vorher;
     if (this.bewegt && vorher && flug.dazu > 0) {
       // Erst hereinfahren, dann fliegen
       await this.warten(VOR_FLUG_MS);
       if (this.abbrechen || this.dienst.flug()?.id !== flug.id) {
+        this.abgeloest();
         return;
       }
       const anzahl = sternAnzahl(flug.dazu);
@@ -262,6 +306,7 @@ export class PunkteflugComponent {
       );
     }
     if (this.abbrechen || this.dienst.flug()?.id !== flug.id) {
+      this.abgeloest();
       return;
     }
     this.ansage.set(flugAnsage(flug));
@@ -272,6 +317,7 @@ export class PunkteflugComponent {
       this.levelNeu.set(flug.nachher.level);
       await this.warten(LEVELUP_MS);
       if (this.abbrechen || this.dienst.flug()?.id !== flug.id) {
+        this.abgeloest();
         return;
       }
       this.blueht.set(false);

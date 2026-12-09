@@ -1040,8 +1040,8 @@ html:has(app-hauptnavigation.hauptnavigation--leiste) .mat-mdc-snack-bar-contain
  * über den festen Leisten (Formular, Häppchen), nicht unter ihnen. Er bleibt nur Sekunden und
  * nimmt keinen Fokus, darum kein eigenes scroll-padding.
  */
-@media (max-width: 1279px) {
-    /* Eine Meldung unten (Snackbar, bis drei Zeilen) kommt oft gleichzeitig: Pille darüber */
+@media (max-width: 599px) {
+    /* Eine Meldung unten (Snackbar, bis drei Zeilen, am Handy volle Breite) kommt oft gleichzeitig: Pille darüber */
     html:has(.mat-mdc-snack-bar-container) {
         --setzling-meldung: 104px;
     }

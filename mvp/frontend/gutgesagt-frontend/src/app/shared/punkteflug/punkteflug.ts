@@ -29,6 +29,8 @@ export interface Flug {
   vorher: Levelstand | null;
   nachher: Levelstand;
   levelUp: boolean;
+  /** Der Setzling, der diesen Flug zeigt (Seite oder Rand); nur einer, gesetzt beim Start. */
+  ziel?: object;
 }
 
 /** So viele Blüten stehen höchstens im Beet; mehr Level sagt die Zahl. */

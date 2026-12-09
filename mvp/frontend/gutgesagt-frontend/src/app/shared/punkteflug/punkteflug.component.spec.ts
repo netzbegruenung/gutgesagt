@@ -22,7 +22,7 @@ describe('PunkteflugComponent: der Setzling (#564)', () => {
     TestBed.configureTestingModule({
       imports: [PunkteflugComponent],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'fortschritt', children: [] }]),
         // Ohne Bewegung: kein Flug, der Setzling steht sofort auf dem neuen Stand
         { provide: FEIER_BEWEGUNG, useValue: false },
         { provide: FunktionenService, useValue: { an: () => an } },
@@ -118,6 +118,34 @@ describe('PunkteflugComponent: der Setzling (#564)', () => {
     expect(draussen()).toBeFalse();
   }));
 
+  it('Fokus hält ihn draußen, auch wenn die Maus geht; erst ohne Fokus fährt er hinaus', fakeAsync(() => {
+    bauen({ level: 1, punkte: 10, spanne: 30 });
+    meldung.melden(plusEins);
+    schritt();
+    const a = setzling()!;
+    a.focus();
+    a.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    a.dispatchEvent(new MouseEvent('mouseenter'));
+    a.dispatchEvent(new MouseEvent('mouseleave'));
+    schritt(DRAUSSEN_MS * 2);
+    expect(draussen()).toBeTrue();
+    a.blur();
+    a.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    schritt(NACH_HALTEN_MS);
+    expect(draussen()).toBeFalse();
+  }));
+
+  it('Antippen: er fährt sofort hinaus (auf Fortschritt steht er groß)', fakeAsync(() => {
+    bauen({ level: 1, punkte: 10, spanne: 30 });
+    meldung.melden(plusEins);
+    schritt();
+    setzling()!.dispatchEvent(new MouseEvent('mouseenter'));
+    setzling()!.click();
+    schritt();
+    expect(draussen()).toBeFalse();
+    flush();
+  }));
+
   it('mehrere Aktionen kurz hintereinander: bleibt draußen, die Zeit läuft ab der letzten', fakeAsync(() => {
     bauen({ level: 1, punkte: 10, spanne: 30 });
     meldung.melden(plusEins);
@@ -184,6 +212,69 @@ describe('PunkteflugComponent: der Setzling (#564)', () => {
     fixture.detectChanges();
     expect(setzling()).toBeNull();
   }));
+
+  describe('mit Bewegung (Sterne fliegen)', () => {
+    const aufstieg: PunkteflugAntwort = { punkte_dazu: 15, level_vorher: 1, level: 2, level_punkte: 10, level_spanne: 50 };
+    const LANG = 400 + LEVELUP_MS + DRAUSSEN_MS + 100;
+
+    function mitBewegung(stand: Levelstand): void {
+      level$ = new BehaviorSubject<Levelstand | null>(stand);
+      an = signal(true);
+      // Die Sterne landen sofort (WAAPI im Test ohne Zeit)
+      spyOn(Element.prototype, 'animate').and.callFake(() => ({ finished: Promise.resolve() }) as unknown as Animation);
+      TestBed.configureTestingModule({
+        imports: [PunkteflugComponent],
+        providers: [
+          provideRouter([{ path: 'fortschritt', children: [] }]),
+          { provide: FEIER_BEWEGUNG, useValue: true },
+          { provide: FunktionenService, useValue: { an: () => an } },
+          { provide: FortschrittStandService, useValue: { level$ } },
+        ],
+      });
+      meldung = TestBed.inject(PunkteflugMeldungService);
+    }
+
+    it('Level-up, dann gleich noch ein Punkt: danach blüht nichts mehr, beide Punkte angesagt', fakeAsync(() => {
+      mitBewegung({ level: 1, punkte: 25, spanne: 30 });
+      fixture = erzeugen('rand');
+      meldung.melden(aufstieg);
+      schritt(400);
+      expect(levelup()).not.toBeNull();
+      meldung.melden({ punkte_dazu: 1, level_vorher: 2, level: 2, level_punkte: 11, level_spanne: 50 });
+      schritt(LANG);
+      expect(setzling()!.querySelector('.pflanze')!.classList).not.toContain('blueht');
+      expect(setzling()!.getAttribute('aria-label')).toContain('Level 2: 11 von 50');
+      expect(ansage()).toBe('Plus 16 Punkte. Level 2: 11 von 50 Punkten.');
+      expect(draussen()).toBeFalse();
+    }));
+
+    it('Fortschritt öffnet mitten im Flug: der Rand fliegt unsichtbar zu Ende, die Seite bleibt sauber', fakeAsync(() => {
+      mitBewegung({ level: 1, punkte: 25, spanne: 30 });
+      const rand = erzeugen('rand');
+      meldung.melden(aufstieg);
+      schritt(100, rand);
+      expect(draussen(rand)).toBeTrue();
+
+      const seite = erzeugen('seite');
+      schritt(0, seite);
+      schritt(0, rand);
+      // Auf Fortschritt nie zusätzlich der am Rand
+      expect(draussen(rand)).toBeFalse();
+      schritt(LANG, rand);
+      schritt(0, seite);
+      const s = setzling(seite)!;
+      expect(s.getAttribute('aria-label')).toContain('Level 2: 10 von 50');
+      expect(s.querySelector('.pflanze')!.classList).not.toContain('blueht');
+      expect(seite.nativeElement.querySelector('[data-testid="levelup"]')).toBeNull();
+
+      // Fortschritt verlassen: der am Rand bleibt drin
+      seite.destroy();
+      schritt(DRAUSSEN_MS, rand);
+      expect(draussen(rand)).toBeFalse();
+      rand.destroy();
+      flush();
+    }));
+  });
 
   it('abgemeldet, während er draußen ist: weg, auch das Level-up', fakeAsync(() => {
     bauen({ level: 1, punkte: 25, spanne: 30 });

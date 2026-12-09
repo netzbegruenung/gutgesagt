@@ -9,8 +9,8 @@
              zum Fortschritt, Hover oder Fokus halten ihn draußen. -->
         <a #topf class="setzling" [routerLink]="fortschritt" [attr.aria-label]="label()" data-testid="setzling"
            [attr.inert]="sichtbar() ? null : ''" [attr.aria-hidden]="sichtbar() ? null : 'true'"
-           (mouseenter)="halten(true)" (mouseleave)="halten(false)"
-           (focusin)="halten(true)" (focusout)="halten(false)">
+           (mouseenter)="halten('hover', true)" (mouseleave)="halten('hover', false)"
+           (focusin)="halten('fokus', true)" (focusout)="halten('fokus', false)" (click)="angetippt()">
             <ng-container *ngTemplateOutlet="pflanze; context: { $implicit: s }"></ng-container>
         </a>
     }

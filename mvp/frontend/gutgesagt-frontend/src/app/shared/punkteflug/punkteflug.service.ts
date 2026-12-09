@@ -87,10 +87,12 @@ export class PunkteflugService {
       }
       return;
     }
-    // Ein Flug, der noch läuft, landet sofort; der neue beginnt von dort
+    // Ein Flug, der noch läuft, landet sofort; der neue beginnt von dort und bündelt die
+    // Punkte beider (Sternchen und Ansage zählen alles, was dazukam)
     if (laufend) {
       this.gemeldet.set(laufend.nachher);
       flug.vorher = laufend.nachher;
+      flug.dazu += laufend.dazu;
     }
     this.flug.set(flug);
   }
