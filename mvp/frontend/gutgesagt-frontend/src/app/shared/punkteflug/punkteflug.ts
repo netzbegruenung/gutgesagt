@@ -68,9 +68,10 @@ export function blueten(level: number): number {
   return Math.max(0, Math.min(BEET_MAX, level - 1));
 }
 
-/** Zugänglicher Name des Setzlings; die Zahlen stehen nur hier, sichtbar ist nur das Level. */
-export function setzlingLabel(stand: Levelstand): string {
-  return `Setzling, Level ${stand.level}: ${stand.punkte} von ${stand.spanne} Punkten bis zum nächsten Level. Zum Fortschritt`;
+/** Zugänglicher Name des Setzlings; die Zahlen stehen nur hier, sichtbar ist nur das Level. Am Rand ist er ein Link. */
+export function setzlingLabel(stand: Levelstand, link = true): string {
+  const name = `Setzling, Level ${stand.level}: ${stand.punkte} von ${stand.spanne} Punkten bis zum nächsten Level.`;
+  return link ? `${name} Zum Fortschritt` : name;
 }
 
 /** Ansage nach einem Flug (aria-live). */

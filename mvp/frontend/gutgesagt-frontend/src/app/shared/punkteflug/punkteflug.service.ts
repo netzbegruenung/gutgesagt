@@ -7,7 +7,8 @@ import { Flug, Levelstand, PunkteflugAntwort, flugAus, levelAus } from './punkte
 import { PunkteflugMeldungService } from './punkteflug-meldung.service';
 
 /**
- * Stand des Setzlings und die Flüge nach Punkte-Aktionen (Punkteflug, #564).
+ * Stand des Setzlings und die Flüge nach Punkte-Aktionen (Punkteflug, #564). Dauerhaft steht
+ * der Setzling auf der Seite Fortschritt; nach Punkten fährt er kurz am Rand herein.
  *
  * Den Grundstand liefert FortschrittStandService aus `GET /users/me/punkte` (nur mit
  * Spielgefühl ab „Nur für mich“ und Punkten); Häppchen, Stimme und Beitrag melden ihre
@@ -24,6 +25,21 @@ export class PunkteflugService {
 
   /** Der laufende Flug; die Komponente zeigt ihn und ruft danach `angekommen()`. */
   readonly flug = signal<Flug | null>(null);
+
+  /**
+   * Wie viele Setzlinge gerade dauerhaft auf einer Seite stehen (Fortschritt). Steht einer da,
+   * fliegen die Sterne zu ihm, und der am Rand fährt nicht herein.
+   */
+  private readonly seiten = signal(0);
+  readonly aufSeite = computed(() => this.seiten() > 0);
+
+  seiteAn(): void {
+    this.seiten.update((n) => n + 1);
+  }
+
+  seiteAus(): void {
+    this.seiten.update((n) => Math.max(0, n - 1));
+  }
 
   /**
    * Was der Setzling gerade zeigt: der zuletzt gemeldete Stand, sonst der vom Server. Ohne

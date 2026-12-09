@@ -590,8 +590,9 @@ EINZEL_SCHALTER = (
         erklaerung=(
             "Punkteflug: Nach einer Aktion mit Punkten (Häppchen, Stimme, Beitrag; ein "
             "Einwurf bringt selbst keine Punkte) "
-            "fliegen Sternchen zu einem Setzling am Rand (auf dem Handy eine Pille unten "
-            "rechts); ist er voll, blüht er: Level-up. Das Level wird aus den Gesamtpunkten "
+            "fährt ein Setzling kurz vom rechten Rand herein (auf dem Handy eine Pille unten "
+            "rechts), Sternchen fliegen hinein; ist er voll, blüht er: Level-up, ohne Dialog. "
+            "Dauerhaft steht er auf der Seite Fortschritt. Das Level wird aus den Gesamtpunkten "
             "gerechnet (Schwellen in punkteflug_level_schwellen), nichts gespeichert, und "
             "es kann sinken. Nur die Person selbst sieht es, ab Spielgefühl „Nur für "
             "mich“; nicht in Rangliste oder Teams. Wirkt nur mit dem Paket Spielgefühl."

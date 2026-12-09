@@ -3,15 +3,15 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  Injector,
-  afterNextRender,
   computed,
   effect,
   inject,
+  input,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 import { FEIER_BEWEGUNG } from '../feier/feier-keim.component';
@@ -55,60 +55,74 @@ function blattPfad(seite: 'links' | 'rechts', y: number): string {
     : `M60 ${y} C71 ${y - 1} 81 ${y - 9} 84 ${y - 21} C71 ${y - 21} 62 ${y - 13} 60 ${y} Z`;
 }
 
-/** Pause vor dem Abflug, damit der Chip erst zu sehen ist; Flugdauer und Abstand der Sterne. */
+/** Bis der Setzling hereingefahren ist; Flugdauer und Abstand der Sterne. */
 const VOR_FLUG_MS = 350;
 const FLUG_MS = 900;
 const ABSTAND_MS = 140;
-/** So lange blüht der Setzling, bevor das Level-up aufgeht. */
-const BLUEHEN_MS = 700;
+/** So lange blüht er mit „Level N!“, bevor die Blüte ins Beet geht. */
+export const LEVELUP_MS = 2000;
+/** So lange bleibt er nach der Landung draußen; nach Hover oder Fokus etwas kürzer. */
+export const DRAUSSEN_MS = 2500;
+export const NACH_HALTEN_MS = 1500;
 
 /**
- * Der Setzling (Punkteflug, Variante B, #564): am Desktop ein Topf am rechten Rand, schmaler
- * eine Pille unten rechts. Nach einer Aktion mit Punkten fliegen Sternchen vom Ort der
- * Aktion in den Topf, der Stiel wächst, Blätter kommen, die Knospe schwillt; ist er voll,
- * blüht die Knospe, „Level N!“ geht auf, danach steht die Blüte im Beet und ein neuer Keim
- * beginnt. Mit „Bewegung reduzieren“ fliegt nichts, der Setzling steht sofort auf dem neuen
- * Stand. Die Zahlen stehen nur im zugänglichen Namen und in der Ansage; sichtbar ist nur
- * das Level. Ein Klick führt zum Fortschritt.
+ * Der Setzling (Punkteflug, Variante B, #564).
+ *
+ * `ort="seite"`: dauerhaft und groß oben auf der Seite Fortschritt.
+ * `ort="rand"` (in der App einmal): sonst nicht zu sehen. Nach einer Aktion mit Punkten fährt er
+ * vom rechten Rand herein (schmal: als Pille unten rechts), die Sternchen fliegen vom Ort der
+ * Aktion hinein, er wächst, und nach DRAUSSEN_MS fährt er wieder hinaus. Hover oder Fokus halten
+ * ihn draußen, Antippen führt zum Fortschritt. Mehrere Aktionen kurz hintereinander bündelt er:
+ * Er bleibt draußen, der neue Flug setzt am Stand des vorigen an. Steht der Setzling auf der
+ * Seite, fliegen die Sterne zu ihm, und der am Rand bleibt drin.
+ *
+ * Level-up ohne Dialog: Die Knospe blüht, „Level N!“ steht im Setzling, er bleibt länger draußen;
+ * danach geht die Blüte ins Beet, ein neuer Keim beginnt. Die Ansage kommt über aria-live.
+ * Den Fokus nimmt er nie. Mit „Bewegung reduzieren“ blendet er nur kurz ein, kein Flug.
  */
 @Component({
   selector: 'app-punkteflug',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './punkteflug.component.html',
   styleUrls: ['./punkteflug.component.css'],
-  host: { '[class.bewegt]': 'bewegt' },
+  host: {
+    '[class.bewegt]': 'bewegt',
+    '[class.seite]': "ort() === 'seite'",
+    '[class.draussen]': 'sichtbar()',
+  },
 })
 export class PunkteflugComponent {
   private readonly dienst = inject(PunkteflugService);
-  private readonly injector = inject(Injector);
   readonly bewegt = inject(FEIER_BEWEGUNG);
+  readonly ort = input<'rand' | 'seite'>('rand');
   readonly fortschritt = ROUTES.FORTSCHRITT;
   readonly sternPfad = STERN_PFAD;
   readonly funkeln = FUNKELN;
   readonly bluetenblaetter = bluetenblaetter(60, 56, 8.75);
   readonly miniBlaetter = bluetenblaetter(20, 16, 6.3);
-  /** Die volle Pflanze im Level-up */
-  readonly blaetterVoll = BLAETTER.map(([, seite, y]) => ({ seite, d: blattPfad(seite, y) }));
 
   private readonly topf = viewChild<ElementRef<HTMLElement>>('topf');
-  private readonly weiter = viewChild<ElementRef<HTMLButtonElement>>('weiter');
 
   /** Während des Flugs: der Stand, der gerade zu sehen ist (wächst mit jedem Stern). */
   private readonly zwischen = signal<Levelstand | null>(null);
-  /** Der Setzling blüht (voll, kurz vor dem Level-up). */
+  /** Der Setzling blüht (voll, Level-up). */
   readonly blueht = signal(false);
-  /** Das offene Level-up; null: zu. */
-  readonly feier = signal<Flug | null>(null);
+  /** Gerade erreichtes Level: steht als „Level N!“ im Setzling, bis er hinausfährt. */
+  readonly levelNeu = signal<number | null>(null);
+  /** Nur am Rand: hereingefahren. */
+  readonly draussen = signal(false);
   readonly ansage = signal('');
   readonly wackelt = signal(0);
 
   readonly stand = computed(() => this.zwischen() ?? this.dienst.stand());
+  /** Am Rand nur nach Punkten zu sehen, auf der Seite immer (mit Stand). */
+  readonly sichtbar = computed(() => !!this.stand() && (this.ort() === 'seite' || this.draussen()));
   readonly anteil = computed(() => anteil(this.stand()));
   readonly label = computed(() => {
     const s = this.stand();
-    return s ? setzlingLabel(s) : '';
+    return s ? setzlingLabel(s, this.ort() === 'rand') : '';
   });
   readonly beet = computed(() => Array.from({ length: blueten(this.stand()?.level ?? 1) }, (_, i) => i));
 
@@ -130,43 +144,105 @@ export class PunkteflugComponent {
 
   /** Wo zuletzt geklickt oder getippt wurde: Dort starten die Sterne, wenn die Aktion keine eigene Quelle zeigt. */
   private letzteQuelle: Element | null = null;
-  private vorFeier: HTMLElement | null = null;
   private abbrechen = false;
+  private gehalten = false;
+  private uhr: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     const merken = (e: Event) => (this.letzteQuelle = e.target instanceof Element ? e.target : null);
     document.addEventListener('pointerdown', merken, true);
-    inject(DestroyRef).onDestroy(() => {
+    const ende = inject(DestroyRef);
+    ende.onDestroy(() => {
       this.abbrechen = true;
+      this.uhrAus();
       document.removeEventListener('pointerdown', merken, true);
+      if (this.ort() === 'seite') {
+        this.dienst.seiteAus();
+      }
+    });
+    // Auf der Seite meldet er sich an: Dann fliegen die Sterne zu ihm, nicht zum Rand
+    effect(() => {
+      if (this.ort() === 'seite') {
+        untracked(() => this.dienst.seiteAn());
+      }
     });
     effect(() => {
       const flug = this.dienst.flug();
-      if (flug) {
+      if (flug && this.zustaendig()) {
         untracked(() => void this.fliegen(flug));
       }
     });
-    // Kein Stand mehr (abgemeldet, Spielgefühl „Aus“, Schalter aus): auch kein Level-up und kein Zwischenstand
+    // Kein Stand mehr (abgemeldet, Spielgefühl „Aus“, Schalter aus): drin, ohne Zwischenstand
     effect(() => {
       if (!this.dienst.stand()) {
-        untracked(() => {
-          this.feier.set(null);
-          this.blueht.set(false);
-          this.zwischen.set(null);
-          this.vorFeier = null;
-        });
+        untracked(() => this.zuruecksetzen());
       }
     });
+  }
+
+  /** Den Flug zeigt der Setzling auf der Seite, wenn es ihn gibt, sonst der am Rand. */
+  private zustaendig(): boolean {
+    return this.ort() === 'seite' || !this.dienst.aufSeite();
+  }
+
+  private zuruecksetzen(): void {
+    this.uhrAus();
+    this.draussen.set(false);
+    this.blueht.set(false);
+    this.levelNeu.set(null);
+    this.zwischen.set(null);
   }
 
   private warten(ms: number): Promise<void> {
     return new Promise((fertig) => setTimeout(fertig, ms));
   }
 
+  private uhrAus(): void {
+    if (this.uhr !== null) {
+      clearTimeout(this.uhr);
+      this.uhr = null;
+    }
+  }
+
+  /** Nach `ms` wieder hinausfahren, außer er wird gehalten oder ein neuer Flug kommt. */
+  private spaeterHinaus(ms: number): void {
+    this.uhrAus();
+    if (this.ort() === 'seite') {
+      this.uhr = setTimeout(() => this.levelNeu.set(null), ms);
+      return;
+    }
+    if (this.gehalten) {
+      return;
+    }
+    this.uhr = setTimeout(() => {
+      this.uhr = null;
+      if (!this.gehalten && !this.dienst.flug()) {
+        this.draussen.set(false);
+        this.levelNeu.set(null);
+      }
+    }, ms);
+  }
+
+  /** Hover oder Fokus: draußen bleiben; danach etwas kürzer warten. */
+  halten(an: boolean): void {
+    this.gehalten = an;
+    if (an) {
+      this.uhrAus();
+    } else if (this.draussen() && !this.dienst.flug()) {
+      this.spaeterHinaus(NACH_HALTEN_MS);
+    }
+  }
+
   private async fliegen(flug: Flug): Promise<void> {
+    this.uhrAus();
+    this.draussen.set(true);
     const vorher = flug.vorher;
     if (this.bewegt && vorher && flug.dazu > 0) {
+      // Erst hereinfahren, dann fliegen
       await this.warten(VOR_FLUG_MS);
+      if (this.abbrechen || this.dienst.flug()?.id !== flug.id) {
+        return;
+      }
       const anzahl = sternAnzahl(flug.dazu);
       // Bis zum Level-up füllt er sich ganz, sonst bis zum neuen Stand
       const ziel = flug.levelUp ? vorher.spanne : flug.nachher.punkte;
@@ -189,21 +265,21 @@ export class PunkteflugComponent {
       return;
     }
     this.ansage.set(flugAnsage(flug));
-    if (!flug.levelUp) {
-      this.zwischen.set(null);
-      this.dienst.angekommen(flug);
-      return;
-    }
-    // Voll: Die Knospe blüht, dann das Level-up
-    this.zwischen.set(vorher ? { level: vorher.level, punkte: vorher.spanne, spanne: vorher.spanne } : null);
-    this.blueht.set(true);
-    if (this.bewegt) {
-      await this.warten(BLUEHEN_MS);
+    if (flug.levelUp) {
+      // Voll: Die Knospe blüht, „Level N!“ steht im Setzling, er bleibt länger draußen
+      this.zwischen.set(vorher ? { level: vorher.level, punkte: vorher.spanne, spanne: vorher.spanne } : null);
+      this.blueht.set(true);
+      this.levelNeu.set(flug.nachher.level);
+      await this.warten(LEVELUP_MS);
       if (this.abbrechen || this.dienst.flug()?.id !== flug.id) {
         return;
       }
+      this.blueht.set(false);
     }
-    this.feierOeffnen(flug);
+    // Die Blüte geht ins Beet, ein neuer Keim beginnt (bzw. der neue Stand steht)
+    this.zwischen.set(null);
+    this.dienst.angekommen(flug);
+    this.spaeterHinaus(DRAUSSEN_MS);
   }
 
   /** Ein Sternchen von der Quelle zum Topf; ohne Ziel oder Animation sofort fertig. */
@@ -257,41 +333,5 @@ export class PunkteflugComponent {
       }
     }
     return { x: innerWidth / 2, y: innerHeight / 2 };
-  }
-
-  private feierOeffnen(flug: Flug): void {
-    // Ist schon ein Level-up offen, bleibt der Fokus-Rückweg der vom ersten
-    if (!this.feier()) {
-      const aktiv = document.activeElement;
-      this.vorFeier = aktiv instanceof HTMLElement && aktiv !== document.body ? aktiv : null;
-    }
-    this.feier.set(flug);
-    afterNextRender(() => this.weiter()?.nativeElement.focus(), { injector: this.injector });
-  }
-
-  /** „Weiter“ oder Escape: Die Blüte geht ins Beet, ein neuer Keim beginnt. */
-  feierSchliessen(): void {
-    const flug = this.feier();
-    if (!flug) {
-      return;
-    }
-    this.feier.set(null);
-    this.blueht.set(false);
-    this.zwischen.set(null);
-    this.dienst.angekommen(flug);
-    const zurueck = this.vorFeier?.isConnected ? this.vorFeier : null;
-    this.vorFeier = null;
-    zurueck?.focus();
-  }
-
-  /** Im Level-up bleibt der Fokus auf „Weiter“ (einziges Bedienelement). */
-  feierTaste(e: KeyboardEvent): void {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      this.feierSchliessen();
-    } else if (e.key === 'Tab') {
-      e.preventDefault();
-      this.weiter()?.nativeElement.focus();
-    }
   }
 }

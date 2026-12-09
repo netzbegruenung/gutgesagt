@@ -1,10 +1,13 @@
 /* Setzling (Punkteflug, #564). Farben nur aus Theme-Tokens (custom-theme.scss), auch im Dunkeln. */
 
+/* === Rand: nur nach Punkten zu sehen ==================================================== */
+
 /* --- Schmal (bis 1279 px): Pille unten rechts, über der unteren Leiste ------------------- */
-.setzling {
+:host(:not(.seite)) .setzling {
     position: fixed;
     right: 12px;
-    bottom: calc(var(--unterleiste-sichtbar, 0px) + 12px);
+    /* --setzling-abstand: über festen Leisten; --setzling-meldung: über einer Snackbar (styles.css) */
+    bottom: calc(var(--unterleiste-sichtbar, 0px) + var(--setzling-abstand, 12px) + var(--setzling-meldung, 0px));
     z-index: 15;
     display: flex;
     align-items: center;
@@ -17,11 +20,39 @@
     color: var(--akzent-schrift);
     text-decoration: none;
     box-shadow: var(--elevation-2, 0 2px 8px rgba(0, 0, 0, 0.15));
+    /* Drin: unsichtbar (und inert); ohne Bewegung nur ausgeblendet */
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.15s, visibility 0s linear 0.15s;
+}
+
+:host(.draussen:not(.seite)) .setzling {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.15s, visibility 0s;
+}
+
+/* Mit Bewegung: vom rechten Rand herein- und wieder hinausfahren */
+:host(.bewegt:not(.seite)) .setzling {
+    opacity: 1;
+    transform: translateX(calc(100% + 24px));
+    transition: transform 0.3s cubic-bezier(0.3, 1.2, 0.5, 1), bottom 0.2s, visibility 0s linear 0.3s;
+}
+
+:host(.bewegt.draussen:not(.seite)) .setzling {
+    transform: none;
+    transition: transform 0.3s cubic-bezier(0.3, 1.2, 0.5, 1), bottom 0.2s, visibility 0s;
 }
 
 .setzling:focus-visible {
     outline: 3px solid var(--akzent);
     outline-offset: 2px;
+}
+
+.text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .pflanze {
@@ -32,6 +63,7 @@
 }
 
 .leiste {
+    display: block;
     width: 56px;
     height: 10px;
     border: 1px solid var(--feldrand);
@@ -47,14 +79,20 @@
     background: var(--akzent-klee);
 }
 
+/* In der Pille: Leiste, dann die Zahl */
+:host(:not(.seite)) .lvl {
+    order: 2;
+}
+
 .lvl {
     font-family: GrueneType, Roboto, sans-serif;
     font-size: 20px;
     line-height: 1;
+    white-space: nowrap;
     color: var(--akzent-schrift);
 }
 
-/* Das Wort „Level“ steht nur am Desktop; in der Pille sagt es der zugängliche Name */
+/* Das Wort „Level“ steht nur breit; in der Pille sagt es der zugängliche Name */
 .lvl small,
 .beet {
     display: none;
@@ -62,26 +100,29 @@
 
 /* --- Breit (ab 1280 px): Topf am rechten Rand ------------------------------------------- */
 @media (min-width: 1280px) {
-    .setzling {
+    :host(:not(.seite)) .setzling {
         top: 50%;
-        right: max(16px, calc((100vw - 1400px) / 2 - 112px));
+        right: 16px;
         bottom: auto;
-        transform: translateY(-50%);
+        margin-top: -120px;
         flex-direction: column;
         gap: 6px;
-        padding: 8px;
-        border: 0;
-        border-radius: 16px;
-        background: transparent;
-        box-shadow: none;
+        padding: 12px 14px;
+        border: 2px solid var(--akzent-tanne);
+        border-radius: 20px;
     }
 
-    .pflanze {
+    :host(:not(.seite)) .text {
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    :host(:not(.seite)) .pflanze {
         width: 96px;
         height: 152px;
     }
 
-    .leiste {
+    :host(:not(.seite)) .leiste {
         display: none;
     }
 
@@ -106,6 +147,80 @@
     .beet svg {
         width: 20px;
         height: 24px;
+    }
+}
+
+/* „Level N!“ nach einem Level-up, im Setzling selbst */
+.lvl.neu {
+    font-size: 24px;
+    color: var(--akzent-schrift);
+}
+
+/* === Seite Fortschritt: dauerhaft, groß, oben =========================================== */
+:host(.seite) {
+    display: block;
+    margin: var(--spacing-sm, 8px) 0 var(--spacing-md, 16px);
+}
+
+:host(.seite) .setzling {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 16px 20px;
+    border: 1px solid var(--linie);
+    border-radius: 16px;
+    background: var(--flaeche);
+}
+
+:host(.seite) .pflanze {
+    flex: none;
+    width: 96px;
+    height: 152px;
+}
+
+:host(.seite) .text {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+}
+
+:host(.seite) .lvl {
+    font-size: 40px;
+}
+
+:host(.seite) .lvl.neu {
+    font-size: 40px;
+}
+
+:host(.seite) .lvl small {
+    display: inline;
+    font-family: PTSans, Roboto, sans-serif;
+    font-size: 20px;
+    color: var(--text-leise);
+}
+
+:host(.seite) .leiste {
+    width: min(240px, 100%);
+    height: 14px;
+}
+
+:host(.seite) .beet {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: flex-end;
+}
+
+:host(.seite) .beet svg {
+    width: 28px;
+    height: 34px;
+}
+
+@media (min-width: 600px) {
+    :host(.seite) .pflanze {
+        width: 120px;
+        height: 190px;
     }
 }
 
@@ -194,88 +309,6 @@
 .topf-rand {
     fill: var(--akzent-klee);
 }
-
-/* --- Level-up: Freude, kein Druck ------------------------------------------------------- */
-.levelup {
-    position: fixed;
-    inset: 0;
-    z-index: 1200;
-    display: grid;
-    place-items: center;
-    /* Wie die Dialoge der App (.cdk-overlay-dark-backdrop), hell und dunkel gleich */
-    background: rgba(0, 0, 0, 0.32);
-}
-
-.box {
-    width: min(360px, calc(100vw - 32px));
-    padding: 24px 28px 26px;
-    border-radius: 24px;
-    background: var(--flaeche);
-    color: var(--text);
-    text-align: center;
-    box-shadow: var(--elevation-6, 0 10px 40px rgba(0, 0, 0, 0.3));
-}
-
-.bild {
-    width: 114px;
-    height: 180px;
-    overflow: visible;
-}
-
-.bild .bluete,
-.bild .blatt {
-    transform: none;
-}
-
-.funken path {
-    transform-box: fill-box;
-    transform-origin: 50% 50%;
-}
-
-.funke-1,
-.funke-4 {
-    fill: var(--akzent-tanne);
-}
-
-.funke-2 {
-    fill: var(--akzent-klee);
-}
-
-.funke-3 {
-    fill: var(--akzent);
-}
-
-.box h2 {
-    margin: 4px 0 2px;
-    font-family: GrueneType, Roboto, sans-serif;
-    font-weight: 400;
-    font-size: 44px;
-    color: var(--akzent-schrift);
-}
-
-.box p {
-    margin: 0 0 18px;
-    font-size: 18px;
-}
-
-.weiter {
-    min-height: 48px;
-    padding: 12px 26px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--knopf-auf-band-grund);
-    color: var(--knopf-auf-band-schrift);
-    font: inherit;
-    font-weight: 700;
-    font-size: 18px;
-    cursor: pointer;
-}
-
-.weiter:focus-visible {
-    outline: 3px solid var(--akzent);
-    outline-offset: 2px;
-}
-
 /* --- Bewegung nur, wenn das Gerät sie erlaubt (FEIER_BEWEGUNG) --------------------------- */
 :host(.bewegt) .stiel {
     transition: d 0.4s;
@@ -315,44 +348,5 @@
 @keyframes wackeln-b {
     40% {
         transform: scale(1.08);
-    }
-}
-
-:host(.bewegt) .box {
-    animation: auf 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
-}
-
-@keyframes auf {
-    from {
-        transform: scale(0.7);
-        opacity: 0;
-    }
-}
-
-:host(.bewegt) .funken path {
-    animation: funkeln 1.2s ease-out both;
-}
-
-:host(.bewegt) .funke-2 {
-    animation-delay: 0.15s;
-}
-
-:host(.bewegt) .funke-3 {
-    animation-delay: 0.3s;
-}
-
-:host(.bewegt) .funke-4 {
-    animation-delay: 0.45s;
-}
-
-@keyframes funkeln {
-    0% {
-        transform: scale(0) rotate(0);
-    }
-    50% {
-        transform: scale(1.3) rotate(45deg);
-    }
-    100% {
-        transform: scale(1) rotate(90deg);
     }
 }
