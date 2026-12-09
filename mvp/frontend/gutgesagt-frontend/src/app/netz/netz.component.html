@@ -33,9 +33,23 @@
     </button>
   </div>
 
-  <div #buehne class="buehne" [hidden]="liste">
+  <div #buehne class="buehne" [hidden]="liste" [class.rad-an]="radAn" (pointerdown)="radAn = true" (wheel)="rad($event)">
+    <!-- Zoom: Knoepfe und Tasten + − 0; das Mausrad erst nach einem Klick ins Netz (sonst rollt die Seite) -->
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button type="button" class="zoom-knopf" aria-label="Vergrößern (Taste +)" [disabled]="!kannGroesser"
+              (click)="zoomSchritt(1)">+</button>
+      <button type="button" class="zoom-knopf" aria-label="Verkleinern (Taste −)" [disabled]="!kannKleiner"
+              (click)="zoomSchritt(-1)">−</button>
+      <button type="button" class="zoom-knopf" aria-label="Einpassen (Taste 0)" [disabled]="!kannKleiner"
+              (click)="einpassen()">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6" />
+        </svg>
+      </button>
+    </div>
     <svg class="graf" [attr.viewBox]="'0 0 ' + breite + ' ' + hoehe" [attr.width]="breite" [attr.height]="hoehe"
-         role="group" aria-label="Netz der Verbindungen. Pfeiltasten wandern, Enter rückt in die Mitte.">
+         [style.--k]="sicht.k" [class.ring2-offen]="ring2Offen" [class.gezoomt]="kannKleiner"
+         role="group" aria-label="Netz der Verbindungen. Pfeiltasten wandern, Enter rückt in die Mitte, Plus und Minus zoomen.">
       <defs>
         <radialGradient [attr.id]="glanzId">
           <stop offset="0%" class="glanz-stop" stop-opacity=".45" />
@@ -55,6 +69,8 @@
         </ng-container>
       </defs>
 
+      <!-- Die Welt: alles, was der Zoom vergroessert (Abstaende); Knoten und Schrift skalieren gegen -->
+      <g class="welt" [style.transform]="weltTransform">
       <!-- Leiser Sternenhimmel, nach aussen deutlicher -->
       <g class="himmel" aria-hidden="true">
         <circle *ngFor="let s of sterne" [attr.cx]="s.x" [attr.cy]="s.y" [attr.r]="s.r" [attr.opacity]="s.o" />
@@ -86,26 +102,29 @@
 
       <g class="knoten-ebene">
         <g *ngFor="let k of knoten; let i = index; trackBy: nachId" class="knoten" [ngClass]="'tiefe-' + k.tiefe"
-           [attr.role]="k.tiefe < 2 ? 'link' : null" [attr.tabindex]="tabStopp(k)"
-           [attr.aria-label]="k.tiefe < 2 ? k.ansage : null" [attr.aria-hidden]="k.tiefe === 2 ? 'true' : null"
+           [attr.role]="bedienbar(k) ? 'link' : null" [attr.tabindex]="tabStopp(k)"
+           [attr.aria-label]="bedienbar(k) ? k.ansage : null" [attr.aria-hidden]="bedienbar(k) ? null : 'true'"
            [style.--i]="i" [attr.data-knoten]="k.id"
            [class.k-aussage]="k.art === 'aussage'" [class.k-beitrag]="k.art !== 'aussage'" [class.ist-zentrum]="k.tiefe === 0"
            [attr.transform]="'translate(' + k.x + ',' + k.y + ')'" [attr.opacity]="k.o"
            (click)="aktivieren(k)" (keydown)="taste($event, k)"
            (mouseenter)="zeigen(k)" (focus)="zeigen(k); fokusKnoten = k.id" (mouseleave)="zeigen(null)" (blur)="zeigen(null)">
+          <g class="gegen">
           <circle *ngIf="k.tiefe === 0" class="glanz" r="46" [attr.fill]="'url(#' + glanzId + ')'" />
-          <!-- Trefferflaeche: 44 px fuer Finger, in Ring 2 kleiner -->
-          <circle class="treffer" [attr.r]="k.tiefe === 2 ? 14 : 22" />
+          <!-- Trefferflaeche: 44 px fuer Finger; Ring 2 kleiner, solange er nur Ausblick ist -->
+          <circle class="treffer" [attr.r]="bedienbar(k) ? 22 : 14" />
           <circle *ngIf="k.art === 'aussage' || k.tiefe === 2; else quadrat" class="k-form" [attr.r]="k.r" />
           <ng-template #quadrat>
             <rect class="k-form" [attr.x]="-k.r" [attr.y]="-k.r" [attr.width]="2 * k.r" [attr.height]="2 * k.r"
                   [attr.rx]="k.r * 0.42" />
           </ng-template>
           <circle class="fokus" [attr.r]="k.r + 8" />
-          <text *ngIf="k.zeilen.length" class="k-label" [attr.text-anchor]="k.anker">
+          <text *ngIf="k.zeilen.length && bedienbar(k)" class="k-label" [attr.text-anchor]="k.anker">
             <tspan *ngFor="let z of k.zeilen; let j = index" [attr.x]="k.lx" [attr.y]="k.ly + j * 17">{{ z }}</tspan>
           </text>
+          </g>
         </g>
+      </g>
       </g>
     </svg>
     <p class="vorschau" aria-hidden="true">{{ vorschau }}</p>

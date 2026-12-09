@@ -40,6 +40,7 @@ import {
   wegZu,
 } from './netz';
 import { NetzStandService } from './netz-stand';
+import { EINGEPASST, MASSSTAB_MAX, RING2_AB, Sicht, ZOOM_STUFE, gleich, zoomen, zoomenAuf } from './netz-zoom';
 import { VerlaufEintrag, VerlaufService } from './verlauf.service';
 
 /** Das, was in der Mitte steht. */
@@ -204,6 +205,10 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   private readonly injector = inject(Injector);
   /** Zurueck/Vor mit Fokus im Netz: Kommt diese Mitte, geht der Fokus auf ihren Knoten. */
   private fokusFolgt: string | null = null;
+  /** Der Ausschnitt (Zoom); eingepasst bei jeder neuen Mitte. */
+  sicht: Sicht = EINGEPASST;
+  /** Das Mausrad zoomt erst nach einem Klick ins Netz; ein Klick daneben oder Escape gibt es der Seite zurueck. */
+  radAn = false;
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -230,6 +235,100 @@ export class NetzComponent implements OnChanges, AfterViewInit {
 
   get glanzId(): string {
     return `${this.praefix}-glanz`;
+  }
+
+  get weltTransform(): string {
+    const { k, x, y } = this.sicht;
+    return `translate(${x}px, ${y}px) scale(${k})`;
+  }
+
+  /** Ab 1,5× ist der aeussere Ring beschriftet und bedienbar. */
+  get ring2Offen(): boolean {
+    return this.sicht.k >= RING2_AB - 1e-6;
+  }
+
+  get kannGroesser(): boolean {
+    return this.sicht.k < MASSSTAB_MAX - 1e-6;
+  }
+
+  get kannKleiner(): boolean {
+    return !gleich(this.sicht, EINGEPASST);
+  }
+
+  /** Ring 2 nur gezoomt; die Mitte und Ring 1 immer. */
+  bedienbar(k: Knoten): boolean {
+    return k.tiefe < 2 || this.ring2Offen;
+  }
+
+  /** Ein Schritt mit Knopf oder Taste: auf den fokussierten Knoten, sonst um die Mitte der Buehne. */
+  zoomSchritt(richtung: 1 | -1): void {
+    const k = this.sicht.k * Math.pow(ZOOM_STUFE, richtung);
+    const fokus = this.knoten.find((x) => x.id === this.fokusKnoten && this.istFokussiert(x.id));
+    const neu =
+      fokus && richtung > 0
+        ? zoomenAuf(this.sicht, k, { x: fokus.x, y: fokus.y }, this.breite, this.hoehe)
+        : zoomen(this.sicht, k, { x: this.breite / 2, y: this.hoehe / 2 }, this.breite, this.hoehe);
+    this.sichtSetzen(neu);
+  }
+
+  einpassen(): void {
+    this.sichtSetzen(EINGEPASST);
+  }
+
+  /** Mausrad: nur nach einem Klick ins Netz, dann um den Mauszeiger. */
+  rad(ereignis: WheelEvent): void {
+    if (!this.radAn || this.liste) {
+      return;
+    }
+    const svg = (this.host.nativeElement as HTMLElement).querySelector('svg.graf');
+    const box = svg?.getBoundingClientRect();
+    if (!box?.width) {
+      return;
+    }
+    const zeile = ereignis.deltaMode === 1 ? 16 : ereignis.deltaMode === 2 ? 400 : 1;
+    const k = this.sicht.k * Math.pow(2, (-ereignis.deltaY * zeile) / 400);
+    const um = { x: ((ereignis.clientX - box.left) * this.breite) / box.width, y: ((ereignis.clientY - box.top) * this.hoehe) / box.height };
+    const neu = zoomen(this.sicht, k, um, this.breite, this.hoehe);
+    // Am Anschlag rollt die Seite weiter, sonst bliebe sie haengen
+    if (!gleich(neu, this.sicht)) {
+      ereignis.preventDefault();
+      this.sichtSetzen(neu);
+    }
+  }
+
+  private sichtSetzen(neu: Sicht): void {
+    const warOffen = this.ring2Offen;
+    this.sicht = neu;
+    // Die Linien enden am Rand der Knoten, die ihre Groesse auf dem Bildschirm behalten
+    this.linien(1);
+    if (warOffen && !this.ring2Offen && this.knoten.some((x) => x.tiefe === 2 && x.id === this.fokusKnoten)) {
+      // Der Fokus stand in Ring 2, der jetzt nicht mehr bedienbar ist: zurueck zur Mitte
+      const hatteFokus = this.istFokussiert(this.fokusKnoten ?? '');
+      const mitte = this.knoten.find((x) => x.tiefe === 0);
+      this.fokusKnoten = mitte?.id ?? null;
+      if (mitte && hatteFokus) {
+        this.cdr.detectChanges();
+        this.knotenElement(mitte.id)?.focus({ preventScroll: true });
+      }
+    }
+    this.cdr.markForCheck();
+  }
+
+  /** Gezoomt: Steht der Knoten nicht im Ausschnitt (mit Rand fuer die Beschriftung), rueckt er in die Mitte. */
+  private imBlick(k: Knoten): void {
+    if (this.sicht.k <= 1) {
+      return;
+    }
+    const x = k.zx * this.sicht.k + this.sicht.x;
+    const y = k.zy * this.sicht.k + this.sicht.y;
+    const rand = 0.2;
+    if (x < this.breite * rand || x > this.breite * (1 - rand) || y < this.hoehe * rand || y > this.hoehe * (1 - rand)) {
+      this.sichtSetzen(zoomenAuf(this.sicht, this.sicht.k, { x: k.zx, y: k.zy }, this.breite, this.hoehe));
+    }
+  }
+
+  private istFokussiert(id: string): boolean {
+    return typeof document !== 'undefined' && document.activeElement?.getAttribute('data-knoten') === id;
   }
 
   get gefiltert(): NetzNachbar[] {
@@ -323,6 +422,17 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     };
     this.zone.runOutsideAngular(() => host.addEventListener('animationend', ende));
     this.destroyRef.onDestroy(() => host.removeEventListener('animationend', ende));
+    // Ein Klick neben das Netz gibt das Mausrad der Seite zurueck
+    const daneben = (e: PointerEvent) => {
+      if (this.radAn && !this.buehne?.nativeElement.contains(e.target as Node)) {
+        this.zone.run(() => {
+          this.radAn = false;
+          this.cdr.markForCheck();
+        });
+      }
+    };
+    this.zone.runOutsideAngular(() => document.addEventListener('pointerdown', daneben, true));
+    this.destroyRef.onDestroy(() => document.removeEventListener('pointerdown', daneben, true));
     const buehne = this.buehne?.nativeElement;
     if (!buehne || typeof ResizeObserver === 'undefined') {
       return;
@@ -465,8 +575,9 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const l = Math.hypot(dx, dy) || 1;
-      const ra = a.r + (a.tiefe === 0 ? 6 : 4);
-      const rb = b.r + (b.tiefe === 2 ? 2 : 4);
+      // Die Knoten behalten beim Zoom ihre Groesse auf dem Bildschirm: in der Welt sind sie 1/k so gross
+      const ra = (a.r + (a.tiefe === 0 ? 6 : 4)) / this.sicht.k;
+      const rb = (b.r + (b.tiefe === 2 ? 2 : 4)) / this.sicht.k;
       if (l < ra + rb + 2) {
         return '';
       }
@@ -510,6 +621,11 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       anker = Math.abs(dx) < 30 ? 'middle' : dx > 0 ? 'start' : 'end';
       lx = anker === 'middle' ? 0 : dx > 0 ? r + 9 : -(r + 9);
       ly = anker === 'middle' ? (k.y < this.hoehe / 2 ? -(r + 10) : r + 19) : 5;
+    } else {
+      // Ring 2: beschriftet erst ab 1,5× (die Vorlage blendet sonst aus), kurz, unter dem Punkt
+      const z = umbrechen(k.text, 22);
+      zeilen = [z.length > 1 ? `${z[0]}…` : z[0]];
+      ly = r + 14;
     }
     const name = artName(k.art);
     const ansage =
@@ -517,7 +633,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
         ? `In der Mitte: ${name}, ${k.text}. Enter springt zum Seitenanfang.`
         : k.tiefe === 1
           ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${name}, ${k.text}. Enter rückt es in die Mitte.`
-          : '';
+          : `Weiter entfernt: ${name}, ${k.text}. Enter rückt es in die Mitte.`;
     return { ...k, zx: k.x, zy: k.y, zo: DECK[k.tiefe], o: DECK[k.tiefe], r, zeilen, anker, lx, ly, ansage };
   }
 
@@ -525,11 +641,11 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   fokusKnoten: string | null = null;
 
   tabStopp(k: Knoten): number | null {
-    if (k.tiefe === 2) {
+    if (!this.bedienbar(k)) {
       return null;
     }
     const aktiv =
-      this.fokusKnoten && this.knoten.some((x) => x.id === this.fokusKnoten && x.tiefe < 2)
+      this.fokusKnoten && this.knoten.some((x) => x.id === this.fokusKnoten && this.bedienbar(x))
         ? this.fokusKnoten
         : this.knoten.find((x) => x.tiefe === 0)?.id;
     return k.id === aktiv ? 0 : -1;
@@ -559,8 +675,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       this.zumKopf.emit();
       return;
     }
-    if (k.tiefe === 2) {
-      // Ring 2 ist nur Ausblick: nicht bedienbar (Tastatur und Screenreader erreichen ihn auch nicht)
+    if (!this.bedienbar(k)) {
+      // Ring 2 ist ungezoomt nur Ausblick: nicht bedienbar (Tastatur und Screenreader erreichen ihn auch nicht)
       return;
     }
     const weg = wegZu(k.nachbar!);
@@ -580,6 +696,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     // Das Netz des Ziels holt jetzt der Wechsel selbst; ein spaeteres Vorladen fragte doppelt
     clearTimeout(this.vorladenZeit);
     this.ansage = `Jetzt in der Mitte: ${k.text}`;
+    // Die neue Mitte steht eingepasst da; ihr Ring 2 ist ein neuer Ausblick
+    this.sicht = EINGEPASST;
     if (!this.reduziert && this.mitte) {
       const neu = vorlaeufig(this.mitte, this.ring, k.id);
       this.mitte = neu.mitte;
@@ -612,6 +730,19 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       this.aktivieren(k);
       return;
     }
+    if (ereignis.key === '+' || ereignis.key === '=' || ereignis.key === '-' || ereignis.key === '0') {
+      ereignis.preventDefault();
+      if (ereignis.key === '0') {
+        this.einpassen();
+      } else {
+        this.zoomSchritt(ereignis.key === '-' ? -1 : 1);
+      }
+      return;
+    }
+    if (ereignis.key === 'Escape' && this.radAn) {
+      this.radAn = false;
+      return;
+    }
     const vor = ereignis.key === 'ArrowRight' || ereignis.key === 'ArrowDown';
     const zurueck = ereignis.key === 'ArrowLeft' || ereignis.key === 'ArrowUp';
     if (!vor && !zurueck) {
@@ -619,13 +750,15 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     }
     ereignis.preventDefault();
     // Mitte, dann Ring 1 im Uhrzeigersinn (die Reihenfolge im DOM bleibt stabil, nicht diese)
-    const bedienbar = this.knoten.filter((x) => x.tiefe < 2).sort((a, b) => a.tiefe - b.tiefe || a.winkel - b.winkel);
+    // Gezoomt danach Ring 2, ebenfalls im Uhrzeigersinn
+    const bedienbar = this.knoten.filter((x) => this.bedienbar(x)).sort((a, b) => a.tiefe - b.tiefe || a.winkel - b.winkel);
     const i = bedienbar.findIndex((x) => x.id === k.id);
     const n = bedienbar.length;
     const naechster = bedienbar[(i + (vor ? 1 : -1) + n) % n];
     this.fokusKnoten = naechster.id;
+    this.imBlick(naechster);
     this.cdr.detectChanges();
-    this.knotenElement(naechster.id)?.focus();
+    this.knotenElement(naechster.id)?.focus({ preventScroll: true });
   }
 
   /** Hover und Fokus: die Zeile unter dem Netz, und das Netz des Knotens schon holen. */
@@ -638,7 +771,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     this.vorschau =
       k.tiefe === 0 ? `In der Mitte: ${k.text}` : k.tiefe === 1 ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${k.text}` : k.text;
     clearTimeout(this.vorladenZeit);
-    if (k.tiefe === 1) {
+    if (k.tiefe > 0 && this.bedienbar(k)) {
       // Erst nach kurzem Verweilen: Wer nur mit der Maus darueberfaehrt, loest keine Abfragen aus
       this.vorladenZeit = setTimeout(() => this.vorrat.vorladen(k), VORLADEN_NACH_MS);
     }

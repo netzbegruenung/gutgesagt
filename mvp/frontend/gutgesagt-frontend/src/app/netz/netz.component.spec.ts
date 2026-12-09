@@ -107,6 +107,124 @@ describe('NetzComponent', () => {
     expect(element().querySelector('.kante.tiefe-2.ka-antwort')).not.toBeNull();
   });
 
+  describe('Zoom', () => {
+    function mitRing2(): void {
+      fixture.componentRef.setInput('nachbarn', [
+        { ...nachbarn[0], weiter: [{ id: 'a-7', art: 'aussage', text: 'Weiter weg', kante: 'antwort' }] },
+        ...nachbarn.slice(1),
+      ]);
+      fixture.detectChanges();
+    }
+
+    function knopf(name: string): HTMLButtonElement {
+      return element().querySelector<HTMLButtonElement>(`.zoom-knopf[aria-label^="${name}"]`)!;
+    }
+
+    function weit(): SVGGElement {
+      return element().querySelector<SVGGElement>('.knoten[data-knoten="a-7"]')!;
+    }
+
+    it('beschriftet Ring 2 ab 1,5× und macht ihn bedienbar (Tab-Reihe, Screenreader)', () => {
+      mitRing2();
+      expect(knopf('Verkleinern').disabled).toBeTrue();
+      knopf('Vergrößern').click();
+      fixture.detectChanges();
+
+      expect(element().querySelector('svg.graf')?.classList).toContain('ring2-offen');
+      expect(weit().getAttribute('role')).toBe('link');
+      expect(weit().getAttribute('tabindex')).toBe('-1');
+      expect(weit().getAttribute('aria-label')).toContain('Weiter weg');
+      expect(weit().querySelector('.k-label')?.textContent).toContain('Weiter weg');
+
+      knopf('Einpassen').click();
+      fixture.detectChanges();
+      expect(weit().getAttribute('aria-hidden')).toBe('true');
+      expect(weit().querySelector('.k-label')).toBeNull();
+    });
+
+    it('vergroessert die Welt, Knoten und Schrift skalieren dagegen', () => {
+      knopf('Vergrößern').click();
+      fixture.detectChanges();
+      const svg = element().querySelector<SVGSVGElement>('svg.graf')!;
+      expect(svg.style.getPropertyValue('--k')).toBe('1.5');
+      expect((element().querySelector('.welt') as SVGGElement).style.transform).toContain('scale(1.5)');
+      expect(element().querySelectorAll('.knoten > .gegen').length).toBe(element().querySelectorAll('.knoten').length);
+    });
+
+    it('zoomt mit + − 0 auf einem Knoten', () => {
+      mitRing2();
+      const mitte = element().querySelector<SVGGElement>('.ist-zentrum')!;
+      mitte.dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.sicht.k).toBe(1.5);
+      mitte.dispatchEvent(new KeyboardEvent('keydown', { key: '-' }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.sicht.k).toBe(1);
+      mitte.dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
+      mitte.dispatchEvent(new KeyboardEvent('keydown', { key: '0' }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.sicht.k).toBe(1);
+    });
+
+    it('holt gezoomt den Knoten mit dem Fokus in den Ausschnitt', () => {
+      mitRing2();
+      knopf('Vergrößern').click();
+      knopf('Vergrößern').click();
+      fixture.detectChanges();
+      const netz = fixture.componentInstance;
+      const mitte = element().querySelector<SVGGElement>('.ist-zentrum')!;
+      // Rueckwaerts ist Ring 2 zuerst dran (Mitte, Ring 1, dann Ring 2)
+      mitte.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+      fixture.detectChanges();
+      const k = netz.knoten.find((x) => x.id === netz.fokusKnoten)!;
+      expect(k.tiefe).toBe(2);
+      const x = k.zx * netz.sicht.k + netz.sicht.x;
+      const y = k.zy * netz.sicht.k + netz.sicht.y;
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThanOrEqual(netz.breite);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(netz.hoehe);
+    });
+
+    it('fuehrt gezoomt mit Enter auf Ring 2 zu dessen Seite', () => {
+      spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
+      mitRing2();
+      weit().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      expect(router.navigate).not.toHaveBeenCalled();
+
+      knopf('Vergrößern').click();
+      fixture.detectChanges();
+      weit().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      expect(router.navigate).toHaveBeenCalledWith(['/aussage', 'a-7']);
+      // Die neue Mitte steht eingepasst da
+      expect(fixture.componentInstance.sicht.k).toBe(1);
+    });
+
+    it('laesst das Mausrad der Seite, bis man ins Netz klickt', () => {
+      const buehne = element().querySelector<HTMLElement>('.buehne')!;
+      const svg = element().querySelector<SVGSVGElement>('svg.graf')!;
+      spyOn(svg, 'getBoundingClientRect').and.returnValue({ left: 0, top: 0, width: 600, height: 500 } as DOMRect);
+      const drehen = () => {
+        const rad = new WheelEvent('wheel', { deltaY: -200, clientX: 300, clientY: 250, cancelable: true });
+        buehne.dispatchEvent(rad);
+        return rad;
+      };
+
+      expect(drehen().defaultPrevented).toBeFalse();
+      expect(fixture.componentInstance.sicht.k).toBe(1);
+
+      buehne.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      expect(drehen().defaultPrevented).toBeTrue();
+      expect(fixture.componentInstance.sicht.k).toBeGreaterThan(1);
+
+      // Ein Klick daneben gibt das Rad der Seite zurueck
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      const k = fixture.componentInstance.sicht.k;
+      expect(drehen().defaultPrevented).toBeFalse();
+      expect(fixture.componentInstance.sicht.k).toBe(k);
+    });
+  });
+
   it('rueckt beim Klick sofort um und wechselt die Adresse ohne Warten', () => {
     spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
     const ziel = element().querySelector<SVGGElement>('.knoten[data-knoten="a-2"]')!;
