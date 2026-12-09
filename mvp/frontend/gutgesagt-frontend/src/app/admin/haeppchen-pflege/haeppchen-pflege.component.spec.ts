@@ -74,7 +74,7 @@ describe('HaeppchenPflegeComponent: Seite „Häppchen“', () => {
 
   it('Tür zu bei Schalter aus, je Art eine Zeile, die nächsten vier Wochen', fakeAsync(() => {
     fixture.detectChanges();
-    expect(el().querySelector('[data-testid="tuer"]')!.textContent).toContain('Tür „Spielen“ ist zu');
+    expect(el().querySelector('[data-testid="tuer"]')!.textContent).toContain('Kein Häppchen in der Tür „Spielen“');
     expect(el().querySelector('[data-testid="tuer-grund"]')!.textContent).toContain('Schalter Kontern-Häppchen ist aus');
     expect(el().querySelectorAll('[data-testid="haeppchen-eintrag"]').length).toBe(3);
     expect(zeile('antworten').querySelector('[data-testid="haeppchen-status"]')!.textContent!.trim()).toBe('Freigegeben');
@@ -88,7 +88,7 @@ describe('HaeppchenPflegeComponent: Seite „Häppchen“', () => {
   it('Tür offen mit Schalter an und einem freigegebenen Häppchen', fakeAsync(() => {
     service.liste.and.returnValue(of(liste({ schalter_wirksam: true })));
     fixture.detectChanges();
-    expect(el().querySelector('[data-testid="tuer"]')!.textContent).toContain('ist offen');
+    expect(el().querySelector('[data-testid="tuer"]')!.textContent).toContain('Häppchen ist in der Tür „Spielen“');
   }));
 
   it('Entwurf: genau ein Klick zum Freigeben (#933)', fakeAsync(() => {
@@ -120,6 +120,59 @@ describe('HaeppchenPflegeComponent: Seite „Häppchen“', () => {
     expect(service.ausVorrat).toHaveBeenCalledWith(WOCHE, 'nachfragen');
     expect(zeile('nachfragen').querySelector('[data-testid="haeppchen-status"]')!.textContent!.trim()).toBe('Freigegeben');
     tick();
+  }));
+
+  it('leere Zeile zeigt die Vorlage, die der Schnellweg nähme', fakeAsync(() => {
+    fixture.detectChanges();
+    expect(zeile('nachfragen').querySelector('[data-testid="vorrat-vorschau"]')!.textContent).toContain('Vorlage:');
+    expect(zeile('einladen').querySelector('[data-testid="vorrat-vorschau"]')).toBeNull();
+    expect(zeile('antworten').querySelector('[data-testid="vorrat-vorschau"]')).toBeNull();
+  }));
+
+  it('Entwurf einer künftigen Woche aus dem Formular freigeben, Fokus danach auf dem Chip', fakeAsync(() => {
+    const naechste = '2026-12-14';
+    const entwurf = { woche: naechste, art: 'einladen' as const, inhalt: inhalt(), freigegeben: false };
+    service.liste.and.returnValue(of(liste({ haeppchen: [entwurf] })));
+    service.freigeben.and.returnValue(of(liste({ haeppchen: [{ ...entwurf, freigegeben: true }] })));
+    fixture.detectChanges();
+    fixture.componentInstance.bearbeiten(naechste, 'einladen');
+    fixture.detectChanges();
+    tick();
+    (el().querySelector('[data-testid="formular-freigeben"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    tick();
+    expect(service.freigeben).toHaveBeenCalledWith(naechste, 'einladen', jasmine.any(Object));
+    expect(el().querySelector('[data-testid="haeppchen-formular"]')).toBeNull();
+    expect(document.activeElement?.id).toBe(`haeppchen-chip-${naechste}-einladen`);
+  }));
+
+  it('leeres Formular einer künftigen Woche bietet den Schnellweg', fakeAsync(() => {
+    service.ausVorrat.and.returnValue(of(liste()));
+    fixture.detectChanges();
+    fixture.componentInstance.bearbeiten('2026-12-14', 'nachfragen');
+    fixture.detectChanges();
+    tick();
+    expect(el().querySelector('[data-testid="formular-freigeben"]')).toBeNull();
+    (el().querySelector('[data-testid="formular-vorrat"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    tick();
+    expect(service.ausVorrat).toHaveBeenCalledWith('2026-12-14', 'nachfragen');
+  }));
+
+  it('Formular eines freigegebenen Häppchens sagt, dass Speichern es zum Entwurf macht', fakeAsync(() => {
+    fixture.detectChanges();
+    fixture.componentInstance.bearbeiten(WOCHE, 'antworten');
+    fixture.detectChanges();
+    tick();
+    expect(el().querySelector('[data-testid="hinweis-frei"]')).not.toBeNull();
+    expect(el().querySelector('[data-testid="formular-freigeben"]')).toBeNull();
+    expect(el().querySelector('[data-testid="formular-vorrat"]')).toBeNull();
+  }));
+
+  it('Saal-Sprüche bleiben erreichbar, wenn die Häppchen-Liste nicht lädt', fakeAsync(() => {
+    service.liste.and.returnValue(throwError(() => ({ status: 500 })));
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid="saal-sprueche-aufklapper"]')).not.toBeNull();
   }));
 
   it('Schnellweg: Fehlertext des Servers und neu geladene Liste', fakeAsync(() => {

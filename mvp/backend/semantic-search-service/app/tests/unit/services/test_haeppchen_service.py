@@ -504,3 +504,57 @@ def test_ohne_alle_inhalte_gilt_nichts_als_gelaufen(speicher):
         STARTINHALT["antworten"],
         len(VORRAT["antworten"]),
     )
+
+
+def test_schnellweg_atomar_gibt_einen_gleichzeitigen_entwurf_nicht_frei(speicher):
+    """Legt jemand zwischen Pruefung und Anlegen einen Entwurf an, bleibt er stehen (409)."""
+    frei = set()
+    entwurf = _zweite("einladen")
+
+    def anlegen(w, a, inhalt):
+        # Inzwischen hat jemand anders angelegt
+        speicher.daten[(w, a)] = entwurf
+        return False
+
+    dienst = HaeppchenService(
+        fuer_woche=speicher.fuer_woche,
+        ab=speicher.ab,
+        regeln_bis=speicher.regeln_bis,
+        setzen=speicher.setzen,
+        loeschen=speicher.loeschen,
+        heute=lambda: MITTWOCH,
+        freigeben=lambda w, a, g=None: frei.add((w, a)) or True,
+        alle_inhalte=lambda: list(speicher.daten.values()),
+        vorrat={art: [STARTINHALT[art]] for art in ARTEN},
+        anlegen=anlegen,
+    )
+    with pytest.raises(HaeppchenInzwischenGeaendert):
+        dienst.aus_vorrat_freigeben(MONTAG, "einladen")
+    assert speicher.daten[(MONTAG, "einladen")] is entwurf
+    assert frei == set()
+
+
+def test_schnellweg_atomar_legt_an_und_gibt_frei(speicher):
+    frei = set()
+    angelegt = []
+
+    def anlegen(w, a, inhalt):
+        angelegt.append((w, a))
+        speicher.daten[(w, a)] = inhalt
+        return True
+
+    dienst = HaeppchenService(
+        fuer_woche=speicher.fuer_woche,
+        ab=speicher.ab,
+        regeln_bis=speicher.regeln_bis,
+        setzen=speicher.setzen,
+        loeschen=speicher.loeschen,
+        heute=lambda: MITTWOCH,
+        freigeben=lambda w, a, g=None: frei.add((w, a)) or True,
+        alle_inhalte=lambda: list(speicher.daten.values()),
+        vorrat={art: [STARTINHALT[art]] for art in ARTEN},
+        anlegen=anlegen,
+    )
+    dienst.aus_vorrat_freigeben(MONTAG, "einladen")
+    assert angelegt == [(MONTAG, "einladen")]
+    assert frei == {(MONTAG, "einladen")}

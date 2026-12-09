@@ -96,7 +96,8 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
  * diese Woche offen ist, und je Art ein Klick: „Freigeben“ für einen Entwurf oder der
  * Schnellweg „Vorlage nehmen + freigeben“ (das nächste ungelaufene aus dem Vorrat des
  * Suchdienstes). Darunter die nächsten Wochen. Das lange Formular erscheint erst bei
- * „Bearbeiten“ oder „Schreiben“. Die Saal-Sprüche stehen eingeklappt darunter. Geht auch
+ * „Bearbeiten“ oder „Schreiben“; dort lassen sich auch Häppchen künftiger Wochen freigeben,
+ * damit sie zum Wochenwechsel schon in der Tür stehen. Die Saal-Sprüche stehen eingeklappt darunter. Geht auch
  * bei Schalter aus, damit die Häppchen vorher bereitstehen. Lädt selbst nach.
  */
 @Component({
@@ -123,10 +124,10 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
       <div class="tuer" [class.offen]="tuerOffen()" role="status" data-testid="tuer">
         <mat-icon aria-hidden="true">{{ tuerOffen() ? 'meeting_room' : 'no_meeting_room' }}</mat-icon>
         <div>
-          <p class="gross">Tür „Spielen“ ist {{ tuerOffen() ? 'offen' : 'zu' }}</p>
+          <p class="gross">{{ tuerOffen() ? 'Häppchen ist in der Tür „Spielen“' : 'Kein Häppchen in der Tür „Spielen“' }}</p>
           @if (!tuerOffen()) {
             <p data-testid="tuer-grund">
-              {{ l.schalter_wirksam ? 'Ein Häppchen freigeben, dann geht sie auf.' : 'Der Schalter Kontern-Häppchen ist aus.' }}
+              {{ l.schalter_wirksam ? 'Ein Häppchen freigeben, dann steht es drin.' : 'Der Schalter Kontern-Häppchen ist aus.' }}
             </p>
           }
         </div>
@@ -164,10 +165,13 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
                             data-testid="haeppchen-vorrat"
                             [attr.aria-label]="artName[a] + ': Vorlage nehmen und freigeben'">Vorlage nehmen + freigeben</button>
                   } @else {
-                    <span class="leise" data-testid="vorrat-leer">Vorrat leer</span>
+                    <span class="leise" data-testid="vorrat-leer">Vorrat leer oder verplant</span>
                   }
                 }
               </div>
+              @if (!h && l.vorlagen[a]; as v) {
+                <p class="vorschau leise" data-testid="vorrat-vorschau">Vorlage: „{{ v.aussage }}“</p>
+              }
               @if (h) {
                 <div class="vorschau">
                   <span class="leise">{{ h.inhalt.kontext }}</span>
@@ -188,7 +192,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
               <span class="woche-name">{{ wocheKurz(w) }}</span>
               @for (a of l.arten; track a) {
                 @let z = zustand(w, a);
-                <button type="button" class="chip" (click)="bearbeiten(w, a)"
+                <button type="button" class="chip" (click)="bearbeiten(w, a)" [attr.id]="'haeppchen-chip-' + w + '-' + a"
                         [attr.aria-label]="artName[a] + ', ' + wocheText(w) + ', ' + zustandText[z] + ', bearbeiten'">
                   <mat-icon aria-hidden="true" [class]="'zeichen ' + z">{{ zustandZeichen[z] }}</mat-icon>{{ artName[a] }}
                 </button>
@@ -208,6 +212,19 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
           <div class="kopf">
             <h3 id="formular-titel" #formularTitel tabindex="-1">{{ artName[b.art] }} · {{ wocheText(b.woche) }}</h3>
           </div>
+          @let fh = eintrag(b.woche, b.art);
+          <div class="knoepfe schnell" data-testid="formular-schnell">
+            @if (fh && !fh.freigegeben) {
+              <button mat-flat-button color="primary" type="button" (click)="freigeben(fh)" [disabled]="speichernd"
+                      data-testid="formular-freigeben">Gespeicherten Entwurf freigeben</button>
+            } @else if (!fh && l.vorlagen[b.art]) {
+              <button mat-flat-button color="primary" type="button" (click)="ausVorrat(b.woche, b.art)" [disabled]="speichernd"
+                      data-testid="formular-vorrat">Vorlage nehmen + freigeben</button>
+            }
+          </div>
+          @if (fh?.freigegeben) {
+            <p class="leise hinweis-frei" data-testid="hinweis-frei">Freigegeben. Speichern macht es wieder zum Entwurf.</p>
+          }
           <form class="formular" #formular="ngForm" (ngSubmit)="speichern()" data-testid="haeppchen-formular">
             @if (l.vorlagen[b.art]) {
               <div class="knoepfe">
@@ -311,15 +328,16 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
         </section>
       }
 
-      <details class="karte zu" (toggle)="saalOffen = $any($event.target).open" data-testid="saal-sprueche-aufklapper">
-        <summary>Saal-Sprüche</summary>
-        @if (saalOffen) {
-          <app-saal-sprueche></app-saal-sprueche>
-        }
-      </details>
     } @else {
       <p role="status" class="leise">{{ fehler ? 'Häppchen gerade nicht erreichbar, neuer Versuch in Kürze …' : 'Lade Häppchen …' }}</p>
     }
+    <!-- Unabhängig von der Häppchen-Liste erreichbar -->
+    <details class="karte zu" (toggle)="saalOffen = $any($event.target).open" data-testid="saal-sprueche-aufklapper">
+      <summary>Saal-Sprüche</summary>
+      @if (saalOffen) {
+        <app-saal-sprueche></app-saal-sprueche>
+      }
+    </details>
   `,
   styles: [
     `
@@ -356,6 +374,10 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
       .vorschau { grid-column: 2 / 4; padding: 8px 12px; background: var(--mulde); border-radius: var(--border-radius-medium); }
       .vorschau .aussage { margin: 2px 0; font-weight: 600; }
       .vorschau .leise { font-size: var(--schrift-meta); }
+      p.vorschau { margin: 0; font-size: var(--schrift-meta); }
+      .knoepfe.schnell { margin: 0 16px 8px; }
+      .knoepfe.schnell:empty { display: none; }
+      .hinweis-frei { margin: 0 16px 8px; font-size: var(--schrift-meta); }
 
       .status {
         display: inline-block; padding: 0 8px; border-radius: 999px; font-size: var(--schrift-meta);
@@ -529,6 +551,7 @@ export class HaeppchenPflegeComponent implements OnInit {
         this.speichernd = false;
         this.uebernehmen(daten);
         this.snackBar.open(`${ART_NAME[h.art]}, ${wocheText(h.woche)}: freigegeben.`, 'OK', { duration: 4000 });
+        this.schliessenFalls(h.woche, h.art);
         this.statusFokussieren(h.woche, h.art);
       },
       error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
@@ -553,6 +576,7 @@ export class HaeppchenPflegeComponent implements OnInit {
         this.speichernd = false;
         this.uebernehmen(daten);
         this.snackBar.open(`${ART_NAME[art]}, ${wocheText(woche)}: Vorlage freigegeben.`, 'OK', { duration: 4000 });
+        this.schliessenFalls(woche, art);
         this.statusFokussieren(woche, art);
       },
       error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
@@ -612,9 +636,21 @@ export class HaeppchenPflegeComponent implements OnInit {
     this.service.liste().subscribe({ next: (daten) => this.uebernehmen(daten), error: () => undefined });
   }
 
-  /** Der Knopf ist weg: Fokus auf den Status derselben Zeile statt auf die Seite. */
+  /** Der Knopf ist weg: Fokus auf den Status derselben Zeile (diese Woche) oder den Chip
+   * (nächste Wochen) statt auf die Seite. */
   private statusFokussieren(woche: string, art: HaeppchenArt): void {
-    setTimeout(() => document.getElementById(`haeppchen-status-${woche}-${art}`)?.focus());
+    setTimeout(() =>
+      (
+        document.getElementById(`haeppchen-status-${woche}-${art}`) ?? document.getElementById(`haeppchen-chip-${woche}-${art}`)
+      )?.focus(),
+    );
+  }
+
+  /** Nach Freigabe aus dem Formular: das Formular dieses Häppchens schließen. */
+  private schliessenFalls(woche: string, art: HaeppchenArt): void {
+    if (this.bearbeitet?.woche === woche && this.bearbeitet.art === art) {
+      this.schliessen();
+    }
   }
 
   private uebernehmen(daten: HaeppchenAdminListe): void {
