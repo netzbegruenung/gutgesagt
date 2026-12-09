@@ -458,7 +458,9 @@ def test_regeln_schalter_aus_leer_und_nie_404(speicher):
     assert antwort.json() == {"aktiv": False, "regeln": []}
 
 
-def test_regeln_nur_freigegebene_ohne_anmeldung(speicher):
+def test_regeln_nur_freigegebene(speicher):
+    # Der Suchdienst fragt keine Anmeldung ab; das BFF laesst /regeln nur angemeldet durch
+    # (nicht in EndpointPolicy.AllowAnonymous), mehr braucht der Reiter in "Meine Beitraege".
     speicher[(MONTAG, "antworten")] = STARTINHALT["antworten"]
     speicher[(MONTAG, "einladen")] = STARTINHALT["einladen"]
     speicher.frei.add((MONTAG, "antworten"))

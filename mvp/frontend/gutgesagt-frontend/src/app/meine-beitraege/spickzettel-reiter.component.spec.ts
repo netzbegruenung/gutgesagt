@@ -108,6 +108,28 @@ describe('SpickzettelReiterComponent', () => {
     expect(el.querySelectorAll('[data-testid="spickzettel-karte"]').length).toBe(2);
   });
 
+  it('führt den Fokus durch die Runde und zurück auf „Wiederholen“ (WCAG 2.4.3)', async () => {
+    const el = await erstellen();
+    document.body.appendChild(el);
+
+    (el.querySelector('[data-testid="wiederholen-knopf"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement?.classList.contains('frage')).toBeTrue();
+    expect(el.textContent).toContain('Karte 1 von 1');
+
+    (el.querySelector('[data-testid="aufdecken"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement?.getAttribute('data-testid')).toBe('wiederholen-antwort');
+
+    (el.querySelector('[data-testid="beenden"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement?.getAttribute('data-testid')).toBe('wiederholen-knopf');
+    el.remove();
+  });
+
   it('leer: lädt zum Häppchen ein; der Weg zu „Gemerkt“ nur mit Merkliste', async () => {
     regeln = [];
     merklisteAn.set(false);

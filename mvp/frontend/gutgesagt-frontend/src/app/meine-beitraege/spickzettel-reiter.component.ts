@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Clipboard } from '@angular/cdk/clipboard';
@@ -28,6 +39,8 @@ export const SPICKZETTEL_TEXTE = {
   wiederholen: '🔁 Wiederholen',
   wieKonterst: 'Wie konterst du?',
   aufdecken: 'Aufdecken',
+  beenden: 'Beenden',
+  karteVon: (n: number, m: number) => `Karte ${n} von ${m}`,
   weiter: 'Weiter',
   fertig: 'Fertig',
   gemerkt: '🔖 Gemerkte Antworten anderer',
@@ -78,30 +91,32 @@ export function wiederholenRunde(karten: readonly SpickzettelKarte[], zufall: ()
   template: `
     @if (runde(); as r) {
       @let k = r[schritt()];
-      <section class="karteikarte" aria-live="polite" data-testid="wiederholen">
-        <p class="punkte" [attr.aria-label]="'Karte ' + (schritt() + 1) + ' von ' + r.length">
+      <section class="karteikarte" data-testid="wiederholen">
+        <p class="punkte">
           @for (x of r; track $index) {
-            <i [class.ja]="$index < schritt()" [class.jetzt]="$index === schritt()"></i>
+            <i aria-hidden="true" [class.ja]="$index < schritt()" [class.jetzt]="$index === schritt()"></i>
           }
+          <span class="visually-hidden">{{ T.karteVon(schritt() + 1, r.length) }}</span>
         </p>
         <span class="masche"><span aria-hidden="true">{{ k.motiv }}</span> {{ k.masche }}</span>
-        <p class="frage">{{ T.wieKonterst }}</p>
+        <p class="frage" tabindex="-1" #frage>{{ T.wieKonterst }}</p>
         @if (aufgedeckt()) {
-          <div class="hinten" data-testid="wiederholen-antwort">
+          <div class="hinten" tabindex="-1" #hinten data-testid="wiederholen-antwort">
             <p class="regel">📌 {{ k.regel }}</p>
             <p class="antwort">„{{ k.antwort }}“</p>
           </div>
           <button type="button" class="knopf" (click)="weiter()">{{ schritt() + 1 < r.length ? T.weiter : T.fertig }}</button>
         } @else {
-          <button type="button" class="knopf" (click)="aufgedeckt.set(true)" data-testid="aufdecken">{{ T.aufdecken }}</button>
+          <button type="button" class="knopf" (click)="aufdecken()" data-testid="aufdecken">{{ T.aufdecken }}</button>
         }
+        <button type="button" class="beenden" (click)="beenden()" data-testid="beenden">{{ T.beenden }}</button>
       </section>
     } @else {
       @if (karten().length) {
         <div class="kopf">
           <span class="geraet">{{ T.nurHier }}</span>
           @if (wiederholbar()) {
-            <button type="button" class="knopf zwei" (click)="wiederholen()" data-testid="wiederholen-knopf">{{ T.wiederholen }}</button>
+            <button type="button" class="knopf zwei" (click)="wiederholen()" #wiederholenKnopf data-testid="wiederholen-knopf">{{ T.wiederholen }}</button>
           }
         </div>
         <ul class="karten" aria-label="Spickzettel">
@@ -113,13 +128,14 @@ export function wiederholenRunde(karten: readonly SpickzettelKarte[], zufall: ()
               <p class="regel">{{ k.regel }}</p>
               @if (k.antwort) {
                 <p class="antwort"><span class="leise">{{ soKlingtDas }}</span> „{{ k.antwort }}“</p>
-                <button type="button" class="kopier" (click)="kopieren(k)" [attr.aria-label]="T.kopieren + ': ' + k.regel">
+                <button type="button" class="kopier" (click)="kopieren(k)" [attr.aria-label]="(kopiert() === k.regel ? T.kopiert : T.kopieren) + ': ' + k.regel">
                   {{ kopiert() === k.regel ? T.kopiert : '📋 ' + T.kopieren }}
                 </button>
               }
             </li>
           }
         </ul>
+        <p class="visually-hidden" aria-live="polite">{{ kopiert() ? T.kopiert : '' }}</p>
       } @else {
         <p class="leer" data-testid="spickzettel-leer">{{ T.leer }}</p>
         <a class="knopf" [routerLink]="haeppchenPfad">{{ T.ueben }}</a>
@@ -161,6 +177,9 @@ export function wiederholenRunde(karten: readonly SpickzettelKarte[], zufall: ()
       .frage { margin: 0; font-size: 20px; font-weight: 700; }
       .hinten { border-top: 2px dashed var(--linie); padding-top: var(--spacing-sm); width: 100%; }
       .hinten p { margin: 0 0 var(--spacing-xs); }
+      .beenden { min-height: 44px; padding: 0; border: 0; background: none; color: var(--text-leise); font: inherit;
+        text-decoration: underline; cursor: pointer; }
+      .frage:focus, .hinten:focus { outline: none; }
     `,
   ],
 })
@@ -182,6 +201,10 @@ export class SpickzettelReiterComponent {
   readonly runde = signal<SpickzettelKarte[] | null>(null);
   readonly schritt = signal(0);
   readonly aufgedeckt = signal(false);
+  private readonly injector = inject(Injector);
+  private readonly frage = viewChild<ElementRef<HTMLElement>>('frage');
+  private readonly hinten = viewChild<ElementRef<HTMLElement>>('hinten');
+  private readonly wiederholenKnopf = viewChild<ElementRef<HTMLElement>>('wiederholenKnopf');
 
   kopieren(k: SpickzettelKarte): void {
     if (k.antwort && this.clipboard.copy(k.antwort)) {
@@ -194,15 +217,33 @@ export class SpickzettelReiterComponent {
     this.schritt.set(0);
     this.aufgedeckt.set(false);
     this.runde.set(r.length ? r : null);
+    this.fokus(() => this.frage());
+  }
+
+  /** Der Fokus folgt der Karte (WCAG 2.4.3): Der Knopf, der ihn hatte, ist danach weg. */
+  aufdecken(): void {
+    this.aufgedeckt.set(true);
+    this.fokus(() => this.hinten());
   }
 
   weiter(): void {
     const r = this.runde();
     if (!r || this.schritt() + 1 >= r.length) {
-      this.runde.set(null);
+      this.beenden();
       return;
     }
     this.schritt.update((n) => n + 1);
     this.aufgedeckt.set(false);
+    this.fokus(() => this.frage());
+  }
+
+  /** Zurück zur Liste, der Fokus auf „Wiederholen“. */
+  beenden(): void {
+    this.runde.set(null);
+    this.fokus(() => this.wiederholenKnopf());
+  }
+
+  private fokus(ziel: () => ElementRef<HTMLElement> | undefined): void {
+    afterNextRender(() => ziel()?.nativeElement.focus(), { injector: this.injector });
   }
 }

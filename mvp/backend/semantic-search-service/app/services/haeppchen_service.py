@@ -410,7 +410,8 @@ class HaeppchenService:
     def spickzettel_regeln(self) -> List[SpickzettelRegel]:
         """
         Regel, beste Antwort und Masche aller freigegebenen Haeppchen bis heute, je Regel einmal
-        (gleicher Schluessel wie "N von M"; bei mehreren gilt das zuerst gelesene). Der
+        (gleicher Schluessel wie "N von M"; bei mehreren gilt das zuerst gelesene, das
+        Repository liefert die neueste Woche zuerst). Der
         Reiter "Spickzettel" ordnet damit die Regeln aus dem Browser zu, ohne dass der
         Browser etwas anderes als die Regel speichern oder senden muss. Fehler beim Lesen
         gelten als keine.
@@ -427,9 +428,12 @@ class HaeppchenService:
             try:
                 regeln: Dict[str, SpickzettelRegel] = {}
                 for roh in self._regeln_bis(woche):
-                    h = _haeppchen(woche, "antworten", roh)
-                    if h is None:
+                    # Ohne Woche und Art in der Zeile: nur pruefen, nicht einzeln loggen
+                    try:
+                        inhalt = HaeppchenInhalt.model_validate(roh)
+                    except Exception:
                         continue
+                    h = Haeppchen(woche, "antworten", inhalt)
                     regeln.setdefault(
                         _regel_schluessel(h.inhalt.regel),
                         SpickzettelRegel(

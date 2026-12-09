@@ -579,13 +579,21 @@ def test_spickzettel_regeln_je_regel_einmal_mit_masche_und_bester_antwort(speich
         "nachfragen"
     ]
 
+    # Wie das Repository: neueste Woche zuerst, die gewinnt bei gleicher Regel
+    speicher.regeln_bis = lambda w: [
+        i for (x, _a), i in sorted(speicher.daten.items(), reverse=True) if x <= w
+    ]
     regeln = _dienst(speicher).spickzettel_regeln()
 
     assert len(regeln) == 2
-    erste = next(r for r in regeln if r.masche == "Angst vor Kosten")
-    assert erste.regel == STARTINHALT["antworten"]["regel"]
+    assert not any(r.masche == "Angst vor Kosten" for r in regeln)
+    erste = next(r for r in regeln if r.masche == "Neid")
+    assert (
+        " ".join(erste.regel.split()).lower()
+        == STARTINHALT["antworten"]["regel"].lower()
+    )
     assert erste.antwort == STARTINHALT["antworten"]["antworten"][1]["text"]
-    assert erste.masche_motiv == "💸"
+    assert erste.masche_motiv == "🎭"
     ohne = next(r for r in regeln if r.regel == STARTINHALT["einladen"]["regel"])
     assert ohne.masche is None and ohne.masche_motiv is None
 
