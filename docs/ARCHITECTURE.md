@@ -800,6 +800,27 @@ agreed on 16.11.; "Nach Prüfung können Suchtexte öffentlich werden." folds ou
 button and is always part of the field's `aria-describedby`. Condition for switching on: legal OK
 on the short wording and on the folded sentence.
 
+#### Probiermodus „Ausprobieren“ (`probiermodus`, Jura file 09.12.2026)
+
+`SEMANTIC_SEARCH_PROBIERMODUS_AKTIV`, default `false`, public, single switch. On, anonymous visitors
+see „Ausprobieren“ next to „Anmelden“ (`probieren/probe-knopf.component.ts`). `/probieren`
+(`probierenGuard`: switch effective and not signed in) offers comment, Einwurf, voting and a
+Häppchen on invented example data (`probieren/probe-beispiele.ts`, marked „Beispiel“). The pages
+send no storing request and no content, not even to `/api/v1/gegenlesen` (only the usual reads
+such as `/api/check-session` and `/api/v1/funktionen`; spec `probieren.component.spec.ts`);
+comment and Einwurf are kept as Probe in `sessionStorage` under `gutgesagt-probe` without any id
+(`probe-speicher.ts`); signing out deletes it. A sticky band under the header, only on the probe
+pages (`probe-band.component.ts`; while it stands, `main` uses `overflow: clip` so
+`position: sticky` works, `styles.css`) has „Fertig“, which shows the card „noch nicht
+veröffentlicht“ at the top of „Meine Probe“ with „Anmelden und behalten“ and „Verwerfen“ (equal)
+and the link to `/login#noch-kein-konto`. After sign-in (same tab, also via Keycloak)
+`probeNachAnmeldung` sends the person to `/probieren/uebernehmen` once the consent pages are done,
+once per sign-in (leaving it is not undone);
+each Probe is published (`addCommentary` with the Aussage the person picked by an own click,
+the example or a real one, as `statement_text`; an equal existing Aussage is reused; or
+`addRawInput`) or discarded by its own click. Going on without Art.-9 consent deletes the Probe.
+Condition for switching on: legal has checked the diff (file 09.12.2026).
+
 #### Kampagnenwort ?k= (preliminary legal assessment 26.11.2026)
 
 The app reads `?k=<word>` once at start (`shared/kampagnenwort.service.ts`), lower case,

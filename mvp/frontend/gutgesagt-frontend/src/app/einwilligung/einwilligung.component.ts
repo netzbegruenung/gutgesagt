@@ -29,6 +29,7 @@ import { SpielgefuehlComponent } from '../meine-beitraege/spielgefuehl.component
 import { SpielgefuehlService } from '../services/spielgefuehl.service';
 import { map } from 'rxjs/operators';
 import { HILFE_PARAM } from '../help-dialog/help-dialog.component';
+import { ProbeService } from '../probieren/probe.service';
 import {
   BestaetigungsDialogComponent,
   BestaetigungsDialogDaten,
@@ -100,6 +101,7 @@ export class EinwilligungComponent implements OnInit {
   /** Die Widerrufszeilen: Ein Art.-9-Widerruf ändert gespeicherte Stufen (Rangliste -> Nur für mich). */
   @ViewChild(WiderrufbarComponent) private widerrufbar?: WiderrufbarComponent;
   private readonly budget = inject(EinwilligungsBudgetService);
+  private readonly probe = inject(ProbeService);
   private readonly punkteDienst = inject(PunkteEinwilligungService);
   /**
    * Eine Stufe des Spielgefühls ist gespeichert: Dann steht die Karte hier (Sebastian 01.12.:
@@ -319,6 +321,9 @@ export class EinwilligungComponent implements OnInit {
       // Am Konto (B2); scheitert es, fragt die App beim naechsten Start eben noch einmal.
       this.einwilligung.ohneMerken(this.stand.aktueller_wortlaut.kennung).subscribe({ error: () => undefined });
     }
+    // Probiermodus (Jura-Akte 09.12.2026, Bedingung 5): ohne Einwilligung wird nichts
+    // veröffentlicht, die Probe im Tab geht sofort; die Seite selbst nennt sie nicht.
+    this.probe.verwerfen();
     this.weiter(true);
   }
 

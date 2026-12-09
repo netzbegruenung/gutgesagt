@@ -81,8 +81,8 @@ def test_liste_ohne_eintrag_aus(werte):
     # Nur noch Pakete und Einzelschalter (Schalter-Umbau 27.11., team_live seit 28.11.,
     # sortierrunde seit 01.12., gegenlesen_ton seit #897, haeppchen, satz_feed seit 08.12.,
     # haeppchen_punkte, team_stand, detail_netz, detail_netz_gesucht, rangliste_fortschritt
-    # und k_gruss seit der Sticker-Aktion 08.12., anregungen und update_mail seit 09.12.)
-    assert len(stand) == 24
+    # und k_gruss seit der Sticker-Aktion 08.12., anregungen, update_mail und probiermodus seit 09.12.)
+    assert len(stand) == 25
     assert "punkte" not in stand and "sharepic" not in stand
 
 
