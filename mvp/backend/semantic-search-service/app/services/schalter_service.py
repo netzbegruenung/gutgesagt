@@ -523,8 +523,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="update_mail",
-        # Jura 09.12.2026: Code frei; einschalten erst nach AVV, Absender, SPF/DKIM
-        rechtlich_freigegeben=True,
+        # Jura 09.12.2026: Code frei, rechtlich frei erst mit dem AVV (dann True)
         feld="update_mail_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_UPDATE_MAIL_AKTIV",
         erklaerung=(
@@ -537,10 +536,10 @@ EINZEL_SCHALTER = (
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Jura 09.12.2026: frei, nur als Opt-in. Einschalten erst, wenn der AVV "
-            "Netzbegrünung–verdigado geklärt ist (deckt den Versand) und Absender, "
-            "SPF/DKIM und Secrets stehen; der DSE-Absatz „Neuigkeiten per Mail“ steht "
-            "hinter diesem Schalter"
+            "Jura 09.12.2026: Code frei (#965, 4f68561d), nur als Opt-in. Rechtlich frei "
+            "erst, wenn der AVV Netzbegrünung–verdigado den Versand deckt; dann auf True "
+            "setzen. Dazu Absender, SPF/DKIM und Secrets. Der DSE-Absatz „Neuigkeiten per "
+            "Mail“ steht hinter diesem Schalter."
         ),
         # Die Datenschutzerklaerung blendet ihren Absatz danach ein
         oeffentlich=True,

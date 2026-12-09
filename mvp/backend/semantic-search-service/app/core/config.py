@@ -348,7 +348,7 @@ class Settings(BaseSettings):
     update_mail_aktiv: bool = False
     # Probiermodus "Ausprobieren" (Jura-Akte 09.12.2026): Besucher probieren Kommentar und
     # Einwurf ohne Konto, nur im sessionStorage des Tabs, auf Beispieldaten; der Server
-    # bekommt dabei nichts. Aus, bis Jura den Diff geprueft hat.
+    # bekommt dabei nichts. Jura 09.12.2026: frei (geprueft mit #966, b07aff8b).
     probiermodus_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):

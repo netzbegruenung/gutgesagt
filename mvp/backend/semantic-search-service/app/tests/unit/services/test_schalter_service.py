@@ -60,6 +60,8 @@ HEIKEL = {
     "danke_ohne_konto",
     # Anregungen Stufe 1: aus, bis Jura den Diff und die TTPA-Frage geprueft hat (09.12.)
     "anregungen",
+    # Update-Mail: Code frei (Jura 09.12.), rechtlich frei erst mit dem AVV
+    "update_mail",
 }
 # Jura 09.12.2026: haeppchen, team_stand und satz_feed rechtlich frei; ihr Hinweis sagt,
 # was beim Einschalten weiter gilt
@@ -200,8 +202,6 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "rangliste_fortschritt",
         # Jura 09.12.2026
         *JURA_09_12,
-        # Jura 09.12.2026: Code frei, nur Opt-in; einschalten erst nach AVV und Mailsetup
-        "update_mail",
         # Jura 09.12.2026, geprueft mit #966 (b07aff8b)
         "probiermodus",
     }
@@ -527,9 +527,10 @@ def test_probiermodus_von_haus_aus_aus_und_oeffentlich():
     assert "Jura 09.12.2026: frei" in art.einschalt_hinweis
 
 
-def test_update_mail_frei_mit_bedingungen_im_hinweis():
+def test_update_mail_code_frei_recht_erst_mit_avv():
+    """Jura 09.12.2026: Code frei, rechtlich_freigegeben erst, wenn der AVV den Versand deckt."""
     art = SCHALTER["update_mail"]
-    assert art.rechtlich_freigegeben
+    assert not art.rechtlich_freigegeben
     hinweis = art.einschalt_hinweis
-    assert "Jura 09.12.2026" in hinweis and "Opt-in" in hinweis
+    assert "Code frei (#965, 4f68561d)" in hinweis and "Opt-in" in hinweis
     assert "AVV" in hinweis and "SPF/DKIM" in hinweis and "Secrets" in hinweis
