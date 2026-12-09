@@ -11,7 +11,7 @@ import { PROBE_TEXTE } from './probe-texte';
 /**
  * Das Band des Probiermodus: klebt unter dem Kopf, solange eine Probe läuft, niemand
  * angemeldet ist, der Schalter wirkt und die Seite eine der Probe ist. Auf echten Seiten (Suche,
- * Häppchen …) steht es nicht: dort gilt, was immer gilt; der Knopf „Ausprobieren“ führt zurück. Sagt in einer Zeile, dass nur du das siehst und dass es nur in diesem Tab
+ * Häppchen …) steht es nicht: dort gilt, was immer gilt; zurück führt „Ausprobieren“ auf der Anmeldeseite. Sagt in einer Zeile, dass nur du das siehst und dass es nur in diesem Tab
  * bleibt (Jura Bedingung 1). „Fertig“ führt zur Karte oben in „Meine Probe“; ohne Proben
  * endet die Probe gleich. Beim Schließen des Tabs fragt nichts nach (Entscheidung 09.12.:
  * „Nichts zeigen“, kein beforeunload).
