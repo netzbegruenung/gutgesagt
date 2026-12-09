@@ -24,7 +24,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatTooltip, MatTooltipModule } from '@angular/material/tooltip';
 
 import {
   KartenDaten,
@@ -60,13 +60,13 @@ import { ContentService } from '../services/content.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import { TextStueck, textStuecke } from '../shared/vorlagen-luecke';
 import { istAenderbar } from './aenderbar';
-import { TeamPilleComponent } from '../shared/teams/team-pille.component';
+import { TeamMotivComponent } from '../shared/teams/team-motiv.component';
 import { KettenBandComponent, KettenStand } from '../shared/ketten-band/ketten-band.component';
 import { kannVorlageSein, vorlageAdresse } from '../beitragsformular/vorlage';
 import { FunktionenService } from '../services/funktionen.service';
 import { DETAIL_NETZ_SCHALTER } from '../netz/netz';
 import { Ausloeser, UebergangService } from '../netz/uebergang';
-import { TEAMS_AM_NAMEN, TeamAmNamen } from '../shared/teams/teams';
+import { TEAMS_AM_NAMEN, TeamAmNamen, motivBild, motivEmoji } from '../shared/teams/teams';
 
 const NEU_STUNDEN = 24;
 const BELIEBT_AB = 5;
@@ -126,7 +126,7 @@ export const SATZ_WARTEN_MS = 250;
   standalone: true,
   imports: [
     CommonModule,
-    TeamPilleComponent,
+    TeamMotivComponent,
     KettenBandComponent,
     MatButtonModule,
     MatButtonToggleModule,
@@ -989,13 +989,28 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   /**
    * Teams der aktuellen Saison am Anzeigenamen: Der Server liefert sie nur fuer
    * Angemeldete, nur mit Schalter teams_oeffentlich und Einwilligung der Person. Die
-   * ersten TEAMS_AM_NAMEN als Pille, der Rest als „+N“; ohne Autorzeile nichts.
+   * ersten TEAMS_AM_NAMEN als leises Motiv (Name im Tooltip und aria-label), der Rest als
+   * „+N“; ohne Autorzeile nichts.
    */
   get autorTeams(): TeamAmNamen[] {
     return this.zeigtAutor && this.daten.autorTeams?.length ? this.daten.autorTeams.slice(0, TEAMS_AM_NAMEN) : [];
   }
 
-  /** Wie viele Teams nicht als Pille am Namen stehen („+N“). */
+  /** Ein Team ohne bekanntes Motiv bekommt das allgemeine Gruppen-Symbol. */
+  hatMotiv(team: TeamAmNamen): boolean {
+    return motivEmoji(team.motiv) !== null || motivBild(team.motiv) !== null;
+  }
+
+  /**
+   * Antippen zeigt den Teamnamen: Auf Touch-Geräten gibt es kein Hovern, und das Antippen
+   * soll nichts an der Karte auslösen. Mit Maus und Tastatur steht der Tooltip schon.
+   */
+  teamZeigen(tooltip: MatTooltip, ereignis: Event): void {
+    ereignis.stopPropagation();
+    tooltip.show();
+  }
+
+  /** Wie viele Teams nicht als Motiv am Namen stehen („+N“). */
   get weitereTeams(): number {
     return this.zeigtAutor ? Math.max(0, (this.daten.autorTeams?.length ?? 0) - TEAMS_AM_NAMEN) : 0;
   }

@@ -820,25 +820,64 @@ h4.karte-titel {
   }
 }
 
-/* Teams der aktuellen Saison am Anzeigenamen; brechen um, statt die Karte zu verbreitern */
+/* Teams der aktuellen Saison am Anzeigenamen: nur das Motiv, leise direkt hinter dem Namen.
+   Der Teamname steht im Tooltip (Hovern, Fokus, Antippen) und im aria-label. */
 .autor-teams {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  margin-left: 4px;
+  gap: 0;
+  margin-left: 2px;
   max-width: 100%;
   vertical-align: middle;
 }
 
-.autor-teams-mehr {
-  padding: 0 6px;
-  border: 1px solid var(--feldrand);
+// Tippziel 24 x 24 px (WCAG 2.5.8) ohne Rahmen; der negative Abstand oben und unten haelt
+// die Zeile so hoch wie ihre Schrift.
+.autor-team {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  margin: -4px 0;
+  padding: 0 2px;
+  border: 0;
   border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  cursor: default;
+
+  mat-icon {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+  }
+
+  // Kleine helle Scheibe wie im Medaillon der Pille: Im Hellmodus unsichtbar, im Dunkelmodus
+  // bleiben schwarze Symbole (etwa ♠️) lesbar.
+  app-team-motiv {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--emoji-grund);
+  }
+
+  &:hover {
+    background-color: var(--mulde);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--akzent-klee);
+    outline-offset: 1px;
+  }
+}
+
+.autor-teams-mehr {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--text);
 }
 
 /* Meilenstein-Abzeichen am Anzeigenamen (#351) */
