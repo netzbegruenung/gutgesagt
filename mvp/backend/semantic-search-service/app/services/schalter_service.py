@@ -424,7 +424,7 @@ EINZEL_SCHALTER = (
         erklaerung=(
             "Kontern-Häppchen der Woche: auf der Startseite die Tür „Spielen“ mit der "
             "Masche der Woche; drei Antworten wählen, verstehen, warum eine "
-            "wirkt, die Regel merken. Inhalt je Woche und Art pflegt ein Admin (unten). "
+            "wirkt, die Regel merken. Inhalt je Woche und Art pflegt ein Admin auf der Seite „Häppchen“. "
             "Tipp, Spickzettel und „Später“ bleiben nur im Browser; keine Punkte."
         ),
         einschalt_hinweis=(

@@ -11,8 +11,6 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Einstellung, ModerationService, Schalter, SchalterListe } from '../../services/moderation.service';
 import { ohneRechte, selbstNachladen } from '../../shared/selbst-nachladen';
 import { SaisonsComponent } from '../saisons/saisons.component';
-import { SaalSpruecheComponent } from '../saal-sprueche/saal-sprueche.component';
-import { HaeppchenPflegeComponent } from '../haeppchen-pflege/haeppchen-pflege.component';
 
 /**
  * Anzeigenamen der Schalter (Schalter-Umbau 27.11.: vier Pakete, acht Einzelschalter);
@@ -124,8 +122,6 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
     MatSlideToggleModule,
     MatSnackBarModule,
     SaisonsComponent,
-    SaalSpruecheComponent,
-    HaeppchenPflegeComponent,
   ],
   template: `
     <h2>Schalter</h2>
@@ -266,10 +262,7 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
       </ng-template>
       <!-- Saisons mit Gemeinschaftsziel (#782) -->
       <app-saisons></app-saisons>
-      <!-- Saal-Sprüche je Tag (Paket k_begruessung) -->
-      <app-saal-sprueche></app-saal-sprueche>
-      <!-- Kontern-Häppchen je Woche und Art (Schalter haeppchen) -->
-      <app-haeppchen-pflege></app-haeppchen-pflege>
+      <!-- Kontern-Häppchen und Saal-Sprüche: eigene Seite „Häppchen“ (/admin/haeppchen) -->
     </ng-container>
   `,
   styles: [`

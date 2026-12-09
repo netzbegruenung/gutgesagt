@@ -19,7 +19,9 @@ Kontern-Haeppchen der Woche (services/haeppchen_service.py, Schalter ``haeppchen
 - ``admin_router`` unter /api/v1/moderation/haeppchen, nur Admins: Haeppchen ab dieser
   Woche mit Status lesen, je Woche und Art als Entwurf festlegen (auch ein Skript, das
   Entwuerfe schreibt), mit einem Klick freigeben (``POST .../freigabe``) und entfernen,
-  dazu der Startinhalt als Vorlage. Das geht auch bei Schalter aus, damit die Haeppchen vorher bereitstehen.
+  dazu je Art das naechste ungelaufene Haeppchen aus dem Vorrat als Vorlage und der
+  Schnellweg ``POST .../vorrat`` (aus dem Vorrat festlegen und gleich freigeben). Das geht
+  auch bei Schalter aus, damit die Haeppchen vorher bereitstehen.
 """
 
 import asyncio
@@ -47,7 +49,6 @@ from domain.team_emoji import EMOJI_KATEGORIEN, EMOJI_MOTIVE
 from services.haeppchen_service import (
     ARTEN,
     GRENZEN,
-    STARTINHALT,
     Auffrischen,
     Haeppchen,
     HaeppchenService,
@@ -131,8 +132,11 @@ class AdminListeResponse(BaseModel):
     woche: date
     arten: List[str]
     grenzen: Dict[str, int]
-    # Startinhalt je Art (Klickdummy 08.12.2026) zum Uebernehmen ins Formular
-    vorlagen: Dict[str, Dict[str, Any]]
+    # Je Art das naechste Haeppchen aus dem Vorrat, das noch nicht gelaufen ist (zum
+    # Uebernehmen ins Formular und fuer den Schnellweg); null: Vorrat aufgebraucht
+    vorlagen: Dict[str, Optional[Dict[str, Any]]]
+    # Je Art, wie viele Haeppchen im Vorrat noch nicht gelaufen sind
+    vorrat_uebrig: Dict[str, int] = {}
     # Motive fuer die Masche: die feste Emoji-Liste der Team-Motive
     motive: List[MotivEintrag] = []
     motiv_kategorien: List[MotivKategorie] = []
@@ -152,13 +156,15 @@ def _eintrag(h: Haeppchen) -> HaeppchenEintrag:
 
 
 def _liste(service: HaeppchenService) -> AdminListeResponse:
+    vorrat = service.vorlagen()
     return AdminListeResponse(
         haeppchen=[_eintrag(h) for h in service.kommende()],
         schalter_wirksam=schalter_wirksam(SCHALTER),
         woche=service.diese_woche(),
         arten=list(ARTEN),
         grenzen=dict(GRENZEN),
-        vorlagen=STARTINHALT,
+        vorlagen={art: vorlage for art, (vorlage, _) in vorrat.items()},
+        vorrat_uebrig={art: uebrig for art, (_, uebrig) in vorrat.items()},
         motive=_MOTIVE,
         motiv_kategorien=_KATEGORIEN,
     )
@@ -314,6 +320,40 @@ async def freigeben(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     logger.info(f"Haeppchen {art} freigegeben von {log_pseudonym(admin_user)}")
     return await asyncio.to_thread(_liste, service)
+
+
+@admin_router.post("/{woche}/{art}/vorrat", response_model=AdminListeResponse)
+async def aus_vorrat(
+    woche: date,
+    art: str,
+    admin_user: str = Depends(require_admin),
+    service: HaeppchenService = Depends(_service),
+) -> AdminListeResponse:
+    """Schnellweg: das naechste ungelaufene Haeppchen aus dem Vorrat festlegen und freigeben."""
+    try:
+        await asyncio.to_thread(service.aus_vorrat_freigeben, woche, art)
+    except HaeppchenInzwischenGeaendert as e:
+        raise HTTPException(status_code=409, detail=e.antworttext)
+    except HaeppchenUngueltig as e:
+        raise HTTPException(status_code=422, detail=e.antworttext)
+    except Exception as e:
+        logger.error(
+            f"Haeppchen nicht aus dem Vorrat freigegeben: {type(e).__name__}",
+            exc_info=True,
+        )
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    logger.info(
+        f"Haeppchen {art} aus dem Vorrat freigegeben von {log_pseudonym(admin_user)}"
+    )
+    try:
+        return await asyncio.to_thread(_liste, service)
+    except Exception as e:
+        # Freigegeben ist es; die Seite laedt die Liste selbst nach
+        logger.error(
+            f"Liste nach dem Schnellweg nicht geladen: {type(e).__name__}",
+            exc_info=True,
+        )
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
 
 
 @admin_router.delete("/{woche}/{art}", status_code=204)

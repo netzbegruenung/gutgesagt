@@ -50,6 +50,11 @@ class HaeppchenRepository:
                 ).scalars()
             )
 
+    def alle_inhalte(self) -> List[Dict[str, Any]]:
+        """Die Inhalte aller Haeppchen, auch Entwuerfe (welche aus dem Vorrat gelaufen sind)."""
+        with self.db.get_session() as session:
+            return list(session.execute(select(HaeppchenZeile.inhalt)).scalars())
+
     def freigegebene_ab(self, woche: date) -> Set[Tuple[date, str]]:
         """(Woche, Art) der freigegebenen Haeppchen ab dieser Woche (Admin-Liste)."""
         with self.db.get_session() as session:
@@ -104,6 +109,27 @@ class HaeppchenRepository:
                     },
                 )
             )
+
+    def anlegen(self, woche: date, art: str, inhalt: Dict[str, Any]) -> bool:
+        """Legt das Haeppchen als Entwurf an, nur wenn es fuer Woche und Art noch keines gibt.
+
+        True, wenn angelegt; False, wenn schon eines da ist (das bleibt unveraendert).
+        """
+        with self.db.get_session() as session:
+            ergebnis = session.execute(
+                pg_insert(HaeppchenZeile)
+                .values(
+                    woche=woche,
+                    art=art,
+                    inhalt=inhalt,
+                    geaendert_am=func.now(),
+                    freigegeben=False,
+                )
+                .on_conflict_do_nothing(
+                    index_elements=[HaeppchenZeile.woche, HaeppchenZeile.art]
+                )
+            )
+            return ergebnis.rowcount == 1
 
     def loeschen(self, woche: date, art: str) -> None:
         """Entfernt das Haeppchen; ohne Haeppchen passiert nichts."""
