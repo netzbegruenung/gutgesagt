@@ -220,7 +220,14 @@ def test_jura_09_12_bedingungen_im_hinweis():
     assert "#946" in team_stand and "882abfac" in team_stand
     hinweis = SCHALTER["satz_feed"].einschalt_hinweis
     assert "#940" in hinweis and "abb3ca2b" in hinweis
-    assert "Moderation" in hinweis and "Melden" in hinweis
+    assert hinweis == (
+        "Jura 09.12.2026: frei, geprüft mit Diff #940 (abb3ca2b). Die Wartezeit vor dem "
+        "Erscheinen bleibt; Melden ist bedient, auf Meldungen reagiert jemand binnen "
+        "weniger Tage. Eine tägliche Durchsicht der Warteschlange wird empfohlen, ist aber "
+        "keine Pflicht (Sebastian 09.12.: ohne Vorabmoderation)."
+    )
+    # Den Kastentitel gibt es seit #962 nicht mehr
+    assert "Im Fangkorb diese Woche" not in SCHALTER["satz_feed"].erklaerung
 
 
 @pytest.mark.parametrize("name", ["teams_oeffentlich", "merkliste", "aufrufe_zaehlen"])
