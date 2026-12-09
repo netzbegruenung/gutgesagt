@@ -22,7 +22,7 @@ export interface PunkteEinwilligungStand {
  * Laden, Gateway-fail2ban; ein älteres Backend 404); dann ist der Stand null und das
  * Häkchen wird nicht angeboten.
  *
- * Ein gemeinsamer Stand für „Meine Beiträge“ und die Datenschutz-Einstellungen: Ändert
+ * Ein gemeinsamer Stand für „Fortschritt“ (Reiter „Meilensteine“) und die Datenschutz-Einstellungen: Ändert
  * die Person ihn an einer Stelle, sieht die andere es sofort, ohne Neuladen.
  */
 @Injectable({ providedIn: 'root' })
