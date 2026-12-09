@@ -5,7 +5,7 @@ import { ActivatedRouteSnapshot, NavigationEnd, Router, ViewTransitionInfo } fro
 import type { KartenDaten } from '../beitragskarte/karten-daten';
 
 /** Womit jemand die Beitragsseite geoeffnet hat; dorthin kehrt der Fokus zurueck. */
-export type Ausloeser = 'titel' | 'keimling' | 'satz';
+export type Ausloeser = 'titel' | 'satz';
 
 /** So lange nach dem Antippen gilt eine Navigation noch als Einstieg von dieser Karte. */
 export const EINSTIEG_FRISCH_MS = 3000;
@@ -14,8 +14,6 @@ export const RUECKFOKUS_WARTEN_MS = 15000;
 /** Name der Karte im Uebergang; immer nur an einer Karte zugleich. */
 export const KARTEN_NAME = 'karte';
 
-/** Danach vergisst der Tab, welche Keimlinge schon gepulst haben. */
-const GEZEIGT_HOECHSTENS = 2000;
 const KLASSEN = ['vt-aktiv', 'vt-vor', 'vt-zurueck', 'vt-weniger'];
 const BEITRAG_PFAD = 'beitrag/:id';
 
@@ -63,8 +61,6 @@ export class UebergangService {
   private benannt: HTMLElement[] = [];
   /** Zaehlt die Uebergaenge: Das Ende eines alten raeumt einen neueren nicht ab. */
   private lauf = 0;
-  /** Karten, deren Keimling schon gepulst hat (nur im Speicher des Tabs). */
-  private gezeigt = new Set<string>();
 
   constructor() {
     // Ohne View Transitions ruft der Router `erstellt` nie auf: Den Rueckweg erkennt dann
@@ -77,18 +73,6 @@ export class UebergangService {
     });
   }
 
-  /** Ob der Keimling dieser Karte zum ersten Mal im Tab erscheint (dann pulsiert er). */
-  erstesZeigen(id: string): boolean {
-    if (this.gezeigt.has(id)) {
-      return false;
-    }
-    if (this.gezeigt.size >= GEZEIGT_HOECHSTENS) {
-      this.gezeigt.clear();
-    }
-    this.gezeigt.add(id);
-    return true;
-  }
-
   /** Ob der Browser View Transitions kann; sonst spielt die Seite nur ihre eigenen Animationen. */
   get mitViewTransitions(): boolean {
     return typeof this.document.startViewTransition === 'function';
@@ -99,7 +83,7 @@ export class UebergangService {
     return !!this.document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   }
 
-  /** Eine Karte wurde angetippt (Titel, Satz oder Keimling); gleich folgt die Navigation. */
+  /** Eine Karte wurde angetippt (Titel oder Satz); gleich folgt die Navigation. */
   starten(daten: KartenDaten, von: Ausloeser, karte: HTMLElement | null): void {
     this.herkunft = { id: daten.id, von, daten, karte, url: this.router.url, um: Date.now() };
     this.rueckFokus = null;

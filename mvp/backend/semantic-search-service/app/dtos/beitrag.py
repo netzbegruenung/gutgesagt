@@ -87,10 +87,6 @@ class BeitragResponse(BaseModel):
     # erst ab der Mindestzahl (DSFA M5); None = darunter oder unbekannt.
     stimmen_hilfreich: Optional[int] = None
     stimmen_nicht_hilfreich: Optional[int] = None
-    # Wie viele Nachbarn das Netz des Beitrags zeigt (Keimling an der Trefferkarte);
-    # nur in der Suche und nur mit Schalter detail_netz, sonst None
-    # (api/v1/nachbarn.py, nachbarn_ergaenzen). Zaehlt nur oeffentlich Sichtbares.
-    nachbarn_anzahl: Optional[int] = None
 
 
 class KommentarResponse(BeitragResponse):
@@ -122,6 +118,10 @@ class PostResponse(BeitragResponse):
     author: Optional[str] = None
     url: Optional[str] = None
     engagement: int = 0
+    # Anregungen Stufe 1 (#804): in eigenen Worten, Teil des Beitrags; leer im Altbestand.
+    kniffe: List[str] = []
+    lernpunkte: List[str] = []
+    kopiervorlage: Optional[str] = None
 
 
 # Treffer der Suche je Typ: dieselbe Auswahl plus die Aehnlichkeit.

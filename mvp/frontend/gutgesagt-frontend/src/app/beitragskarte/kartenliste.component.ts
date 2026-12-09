@@ -128,7 +128,7 @@ export class KartenlisteComponent {
   @Input() schlicht = false;
   /** Durchgereicht an die Karten: eingeklappt bis zum Antippen. */
   @Input() aufklappbar = false;
-  /** Trefferkarten der Suche: Keimling und Einstieg in die Beitragsseite (detail_netz). */
+  /** Trefferkarten der Suche: Titel und Satz oeffnen die Beitragsseite mit Uebergang (detail_netz). */
   @Input() einstieg = false;
 
   /** Unter jeder Karte den Link "Passt nicht zu meiner Suche" (Suchrueckmeldung, nur Trefferseite). */

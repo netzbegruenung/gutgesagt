@@ -45,20 +45,10 @@ _aehnliche_gemerkt: Dict[uuid.UUID, Tuple[float, str, List[Tuple[uuid.UUID, str]
 def zwischenspeicher_leeren() -> None:
     """Fuer Tests: die gemerkten aehnlichen Aussagen vergessen."""
     _aehnliche_gemerkt.clear()
-    _anzahl_gemerkt.clear()
 
 
 THEMA_HOECHSTENS = 3
 VARIANTEN_HOECHSTENS = 4
-AUSSAGEN_JE_BEITRAG = 3
-"""So viele Aussagen, auf die ein Beitrag antwortet, stehen in seinem Netz."""
-
-ANZAHL_GEMERKT_HOECHSTENS = 5000
-"""
-So viele Zahlen haelt der Prozess hoechstens (``anzahl_je_beitrag``); darueber faellt
-zuerst Abgelaufenes heraus, dann alles.
-"""
-_anzahl_gemerkt: Dict[uuid.UUID, Tuple[float, int]] = {}
 
 ANTWORT = "antwort"
 VARIANTE = "variante"
@@ -109,10 +99,6 @@ class _Aussagen(Protocol):
 
     async def zu_antwort(self, beitrag_id: uuid.UUID) -> List[StatementDbEntry]: ...
 
-    async def zu_antworten(
-        self, beitrag_ids: List[uuid.UUID]
-    ) -> Dict[uuid.UUID, List[StatementDbEntry]]: ...
-
     async def sichtbare_antworten(self, ids: List[uuid.UUID]) -> List[AntwortKurz]: ...
 
     async def search_filtered(self, query_text: str, limit: int = 10, **kw): ...
@@ -124,10 +110,6 @@ class _Varianten(Protocol):
     def varianten_von(self, original_id: uuid.UUID) -> List[uuid.UUID]: ...
 
     def original_von(self, variante_id: uuid.UUID) -> Optional[uuid.UUID]: ...
-
-    def verknuepfte(
-        self, beitrag_ids: Iterable[uuid.UUID]
-    ) -> Dict[uuid.UUID, List[uuid.UUID]]: ...
 
 
 ThemenVon = Callable[[Iterable[uuid.UUID]], Dict[uuid.UUID, List[str]]]
@@ -295,7 +277,7 @@ class NachbarnService:
         aussagen = await self._aussagen.zu_antwort(beitrag_id)
         if aussagen:
             themen = await asyncio.to_thread(self._themen_von, [a.id for a in aussagen])
-            for a in aussagen[:AUSSAGEN_JE_BEITRAG]:
+            for a in aussagen[:3]:
                 nachbarn.append(
                     Nachbar(
                         id=a.id,
@@ -324,53 +306,3 @@ class NachbarnService:
                     )
                 )
         return nachbarn
-
-    async def anzahl_je_beitrag(
-        self, beitrag_ids: Iterable[uuid.UUID]
-    ) -> Dict[uuid.UUID, int]:
-        """
-        Wie viele Nachbarn ``beitrag`` je Beitrag zeigen wuerde, fuer viele auf einmal
-        (Keimling an der Trefferkarte): dieselben Verknuepfungen und Grenzen, aber eine
-        Abfrage je Quelle fuer alle statt drei je Beitrag. Die Sichtbarkeit des Beitrags
-        selbst prueft sie nicht, Treffer sind sichtbar. Die Zahlen haelt der Prozess
-        ZWISCHENSPEICHER_SEKUNDEN lang, wie die aehnlichen Aussagen.
-        """
-        ids = list(dict.fromkeys(beitrag_ids))
-        jetzt = _uhr()
-        ergebnis: Dict[uuid.UUID, int] = {}
-        offen: List[uuid.UUID] = []
-        for id_ in ids:
-            eintrag = _anzahl_gemerkt.get(id_)
-            if eintrag and eintrag[0] > jetzt:
-                ergebnis[id_] = eintrag[1]
-            else:
-                offen.append(id_)
-        if not offen:
-            return ergebnis
-
-        # Qdrant und PostgreSQL zugleich: beide liegen auf dem Weg der Suche.
-        aussagen, verknuepft = await asyncio.gather(
-            self._aussagen.zu_antworten(offen),
-            asyncio.to_thread(self._varianten.verknuepfte, offen),
-        )
-        kandidaten = list(
-            dict.fromkeys(v for id_ in offen for v in verknuepft.get(id_, []))
-        )
-        sichtbar = (
-            {s.id for s in await self._aussagen.sichtbare_antworten(kandidaten)}
-            if kandidaten
-            else set()
-        )
-        if len(_anzahl_gemerkt) + len(offen) > ANZAHL_GEMERKT_HOECHSTENS:
-            for alt in [k for k, (bis, _) in _anzahl_gemerkt.items() if bis <= jetzt]:
-                del _anzahl_gemerkt[alt]
-            if len(_anzahl_gemerkt) + len(offen) > ANZAHL_GEMERKT_HOECHSTENS:
-                _anzahl_gemerkt.clear()
-        for id_ in offen:
-            varianten = [v for v in verknuepft.get(id_, []) if v in sichtbar]
-            anzahl = min(len(aussagen.get(id_, [])), AUSSAGEN_JE_BEITRAG) + min(
-                len(varianten), VARIANTEN_HOECHSTENS + 1
-            )
-            ergebnis[id_] = anzahl
-            _anzahl_gemerkt[id_] = (jetzt + ZWISCHENSPEICHER_SEKUNDEN, anzahl)
-        return ergebnis

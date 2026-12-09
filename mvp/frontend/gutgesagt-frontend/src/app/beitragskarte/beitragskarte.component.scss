@@ -149,35 +149,6 @@ h4.karte-titel {
   gap: 6px;
 }
 
-// Keimling (detail_netz) oben rechts. Am Handy neben dem Siegel, die Pillen darunter, damit
-// der Titel nicht schmal wird.
-.karte-keimling {
-  flex: none;
-}
-
-@include bp.mobile-only {
-  .karte-badges:has(.karte-keimling) {
-    display: grid;
-    grid-template-areas:
-      'siegel keim'
-      'pillen pillen';
-    justify-items: end;
-    align-items: center;
-  }
-
-  .karte-badges:has(.karte-keimling) .siegel-knopf {
-    grid-area: siegel;
-  }
-
-  .karte-badges:has(.karte-keimling) .karte-pillen {
-    grid-area: pillen;
-  }
-
-  .karte-badges:has(.karte-keimling) .karte-keimling {
-    grid-area: keim;
-  }
-}
-
 // Siegel (#427): sieht nicht nach Knopf aus - kein Rahmen, kein Hintergrund -, ist fuer
 // Tastatur und Screenreader aber einer, weil Antippen die Erklaerung oeffnet.
 .siegel-knopf {

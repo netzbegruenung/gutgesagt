@@ -422,10 +422,6 @@ _Avoid_: Badge, Tag, Label
 Auf der Aussageseite und der Seite eines Beitrags (`/beitrag/…`, Schalter `detail_netz`): der Inhalt in der Mitte, um ihn herum die verbundenen Aussagen und Beiträge; ein Klick rückt einen Nachbarn in die Mitte und öffnet seine Seite. Verbindungen gibt es nur aus vorhandenen Daten: **Antwort** (Beitrag antwortet auf Aussage), **Variante** (beruht auf), **ähnlich** (ähnliche Aussagen wie unter „Nicht dabei?“) und **gleiches Thema** (meistgenutzte Aussagen eines gemeinsamen Themas). Jede Art hat ein eigenes Zeichen und eine eigene Linie, nicht nur eine Farbe; daneben dieselben Verbindungen als Liste. Der Weg durch das Netz bleibt nur im Speicher des Tabs.
 _Avoid_: Graph, Netzwerk, Mindmap
 
-**Keimling**:
-Das Zeichen oben rechts auf einer Karte der Suchergebnisse (Schalter `detail_netz`), ein Klick öffnet die Seite des Beitrags mit seinen Merkmalen und seinem Netz. Mit Nachbarn trägt er deren Zahl und pulsiert beim ersten Zeigen zweimal; ohne Netz ist er nur umrandet. Auch Titel und Text einer vollen Karte öffnen die Seite; beim Öffnen gleitet die Karte an ihren Platz, danach wachsen die Verbindungen des Netzes wie Ranken (Entscheidung Sebastian 09.12.2026). Die Zahl zählt dieselben Nachbarn wie das Netz ohne „ähnlich“ und „gleiches Thema“: Antworten und Varianten.
-_Avoid_: Badge, Netz-Icon
-
 **Siegel**:
 Das Zeichen auf einer Karte, das die Güte eines Beitrags zeigt: die kleine Fassung des Logos, eine Sprechblase mit Daumen. Ohne Güte ist es grau und waagrecht; mit steigender Güte dreht der Daumen nach oben und wird über Gelb tannengrün. Nach unten zeigt es nie, rot wird es nie. Glanz ist ein eigenes Abzeichen am Siegel, keine Stufe der Güte, und kann bei jeder Güte auftreten: Der Beitrag hat viel Wirkung (ab 25 Nutzungen am Zähler der Karte, auch für Besucher, #351). Eine Krone für die Person trägt das Siegel nicht mehr: Sie beschrieb die Autorin, nicht den Beitrag (Entscheidung 14.11.); die Meilensteine stehen als Abzeichen am Anzeigenamen. Das Siegel ist kein Knopf: Stimmen gibt man über die Stimm-Knöpfe, runde Knöpfe mit schlanken Umriss-Daumen ohne Sprechblase (#641).
 _Avoid_: Badge, Qualitätsdaumen

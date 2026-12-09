@@ -16,14 +16,14 @@ import { LoggingService } from '../services/logging.service';
 import { UsageTrackingService } from '../services/usage-tracking.service';
 import { VotingService } from '../services/voting.service';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
-import { KEIMLING_MIT_NETZ, KEIMLING_OHNE_NETZ } from '../netz/keimling.component';
 import { UebergangService } from '../netz/uebergang';
 
 /**
- * Einstieg in die Beitragsseite (Schalter detail_netz, Klickdummy 09.12., Variante A): Titel,
- * Satz und der Keimling oben rechts oeffnen /beitrag/:id. Ohne Schalter bleibt alles wie vorher.
+ * Einstieg in die Beitragsseite (Schalter detail_netz, Variante A „Ranken“): Titel und Satz
+ * einer vollen Trefferkarte oeffnen /beitrag/:id. Oben rechts bleibt das Siegel, ein eigenes
+ * Zeichen gibt es nicht (Sebastian 09.12.). Ohne Schalter bleibt alles wie vorher.
  */
-describe('Beitragskarte: Einstieg in Merkmale und Netz', () => {
+describe('Beitragskarte: Einstieg in die Beitragsseite', () => {
   const ID = '123e4567-e89b-12d3-a456-426614174999';
   let fixture: ComponentFixture<BeitragskarteComponent>;
   let netzAn: WritableSignal<boolean>;
@@ -61,13 +61,11 @@ describe('Beitragskarte: Einstieg in Merkmale und Netz', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  const keimling = (el: HTMLElement) => el.querySelector<HTMLAnchorElement>('app-keimling a');
 
   beforeEach(async () => {
     netzAn = signal(true);
-    uebergang = jasmine.createSpyObj('UebergangService', ['starten', 'rueckFokusNehmen', 'erstesZeigen']);
+    uebergang = jasmine.createSpyObj('UebergangService', ['starten', 'rueckFokusNehmen']);
     uebergang.rueckFokusNehmen.and.returnValue(null);
-    uebergang.erstesZeigen.and.returnValue(true);
     const auth = jasmine.createSpyObj('AuthService', ['getUserInfo', 'login']);
     auth.getUserInfo.and.returnValue({ isAuthenticated: false } as UserInfo);
     (auth as any).userInfo$ = new BehaviorSubject<UserInfo | null>({ isAuthenticated: false } as UserInfo);
@@ -100,85 +98,33 @@ describe('Beitragskarte: Einstieg in Merkmale und Netz', () => {
     spyOn(router, 'navigateByUrl').and.resolveTo(true);
   });
 
-  it('ohne Schalter: kein Keimling, der Satz ist kein Einstieg', () => {
+  it('ohne Schalter: Titel und Satz sind kein Einstieg', () => {
     netzAn.set(false);
-    const el = zeigen({}, { nachbarn_anzahl: 3 });
-    expect(keimling(el)).toBeNull();
+    const el = zeigen();
     (el.querySelector('.karte-text') as HTMLElement).click();
     expect(router.navigate).not.toHaveBeenCalled();
     (el.querySelector('a.titel-link') as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     expect(uebergang.starten).not.toHaveBeenCalled();
   });
 
+  it('kein eigenes Zeichen: oben rechts steht das Siegel', () => {
+    const el = zeigen({}, { guete: 7, guete_erfuellt: ['quelle'] });
+    expect(el.querySelector('app-keimling')).toBeNull();
+    expect(el.querySelector('.karte-badges .siegel-knopf')).not.toBeNull();
+  });
+
   it('nur auf Trefferkarten der Suche (Eingabe einstieg)', () => {
-    expect(keimling(zeigen({ einstieg: false }, { nachbarn_anzahl: 3 }))).toBeNull();
-    const el = zeigen({ einstieg: false }, { nachbarn_anzahl: 3 });
+    const el = zeigen({ einstieg: false });
     expect(el.querySelector('.karte-text.antippbar')).toBeNull();
+    (el.querySelector('a.titel-link') as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(uebergang.starten).not.toHaveBeenCalled();
   });
 
-  it('mit Nachbarn: Link zur Beitragsseite, Zahl, Name, mit dem Titel verknüpft', () => {
-    const el = zeigen({}, { nachbarn_anzahl: 4 });
-    const k = keimling(el)!;
-    expect(k.getAttribute('href')).toBe(`/beitrag/${ID}`);
-    expect(k.getAttribute('aria-label')).toBe(KEIMLING_MIT_NETZ);
-    expect(k.classList).toContain('mit-netz');
-    expect(k.querySelector('.zahl')!.textContent!.trim()).toBe('4');
-    expect(k.querySelector('.zahl')!.getAttribute('aria-hidden')).toBe('true');
-    const titel = el.querySelector('.karte-titel')!;
-    // Beschreibung: Titel und, fuer Screenreader, die Zahl der Verbindungen
-    const [titelId, zahlId] = k.getAttribute('aria-describedby')!.split(' ');
-    expect(titelId).toBe(titel.id);
-    expect(document.getElementById(zahlId) ?? k.querySelector(`#${zahlId}`)).not.toBeNull();
-    expect(k.querySelector(`#${zahlId}`)!.textContent!.trim()).toBe('4 Verbindungen');
-    expect(k.querySelector(`#${zahlId}`)!.classList).toContain('visually-hidden');
-    // Sichtbar nur ein Zeichen, kein Erklaersatz
-    const sichtbar = Array.from(k.querySelectorAll('span:not(.visually-hidden)')).map((s) => s.textContent!.trim());
-    expect(sichtbar).toEqual(['4']);
-  });
-
-  it('ohne Netz: Umriss, ohne Zahl, eigener Name; unbekannt: gefüllt, still', () => {
-    const ohne = keimling(zeigen({}, { nachbarn_anzahl: 0 }))!;
-    expect(ohne.getAttribute('aria-label')).toBe(KEIMLING_OHNE_NETZ);
-    expect(ohne.classList).toContain('ohne-netz');
-    expect(ohne.classList).not.toContain('mit-netz');
-    expect(ohne.querySelector('.zahl')).toBeNull();
-
-    const unbekannt = keimling(zeigen())!;
-    expect(unbekannt.getAttribute('aria-label')).toBe(KEIMLING_MIT_NETZ);
-    expect(unbekannt.classList).not.toContain('mit-netz');
-    expect(unbekannt.classList).not.toContain('ohne-netz');
-  });
-
-  it('pulsiert nur mit Nachbarn, zweimal und in unter 5 s', () => {
-    const k = keimling(zeigen({}, { nachbarn_anzahl: 2 }))!;
-    const stil = getComputedStyle(k.querySelector('.teil-3')!);
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      expect(stil.animationName).toBe('none');
-      return;
-    }
-    expect(stil.animationIterationCount).toBe('2');
-    const sekunden = (wert: string) => parseFloat(wert);
-    expect(sekunden(stil.animationDelay) + 2 * sekunden(stil.animationDuration)).toBeLessThan(5);
-    const still = keimling(zeigen({}, { nachbarn_anzahl: 0 }))!;
-    expect(getComputedStyle(still.querySelector('.teil-1')!).animationName).toBe('none');
-  });
-
-  it('pulsiert nur beim ersten Zeigen der Karte', () => {
-    uebergang.erstesZeigen.and.returnValue(false);
-    const k = keimling(zeigen({}, { nachbarn_anzahl: 2 }))!;
-    expect(uebergang.erstesZeigen).toHaveBeenCalledWith(ID);
-    expect(k.classList).not.toContain('pulst');
-    expect(getComputedStyle(k.querySelector('.teil-1')!).animationName).toBe('none');
-  });
-
-  it('Titel, Keimling und Satz melden den Einstieg mit der angetippten Karte', fakeAsync(() => {
-    const el = zeigen({}, { nachbarn_anzahl: 1 });
+  it('Titel und Satz melden den Einstieg mit der angetippten Karte', fakeAsync(() => {
+    const el = zeigen();
     const karte = el.querySelector('article.karte');
     (el.querySelector('a.titel-link') as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     expect(uebergang.starten).toHaveBeenCalledWith(jasmine.objectContaining({ id: ID }), 'titel', karte as HTMLElement);
-
-    keimling(el)!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    expect(uebergang.starten.calls.mostRecent().args[1]).toBe('keimling');
 
     (el.querySelector('.karte-text') as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, detail: 1 }));
     expect(router.navigate).not.toHaveBeenCalled();
@@ -188,17 +134,16 @@ describe('Beitragskarte: Einstieg in Merkmale und Netz', () => {
   }));
 
   it('Klick mit Zusatztaste (neuer Tab) meldet keinen Einstieg', () => {
-    const el = zeigen({}, { nachbarn_anzahl: 1 });
+    const el = zeigen();
     const titel = el.querySelector('a.titel-link') as HTMLElement;
     titel.addEventListener('click', (e) => e.preventDefault());
     titel.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
-    keimling(el)!.addEventListener('click', (e) => e.preventDefault());
-    keimling(el)!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 1 }));
+    titel.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 1 }));
     expect(uebergang.starten).not.toHaveBeenCalled();
   });
 
   it('Doppelklick zum Markieren öffnet die Seite nicht', fakeAsync(() => {
-    const el = zeigen({}, { nachbarn_anzahl: 1 });
+    const el = zeigen();
     const satz = el.querySelector('.karte-text') as HTMLElement;
     satz.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, detail: 1 }));
     satz.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, detail: 2 }));
@@ -224,18 +169,17 @@ describe('Beitragskarte: Einstieg in Merkmale und Netz', () => {
     expect(router.navigate).not.toHaveBeenCalled();
   }));
 
-  it('eingeklappt (Trefferseite): der Titel bleibt Aufklapp-Knopf, der Keimling ist der Einstieg', () => {
-    const el = zeigen({ aufklappbar: true, schlicht: true }, { nachbarn_anzahl: 2 });
+  it('eingeklappt (Trefferseite): Titel ist Aufklapp-Knopf, oben rechts das Siegel, kein Einstieg', () => {
+    const el = zeigen({ aufklappbar: true, schlicht: true }, { guete: 7, guete_erfuellt: ['quelle'] });
     expect(el.querySelector('a.titel-link')).toBeNull();
     expect(el.querySelector('button.aufklapp-knopf')).not.toBeNull();
-    expect(keimling(el)).not.toBeNull();
-    // Siegel und Pillen bleiben eingeklappt weg
-    expect(el.querySelector('.siegel-knopf')).toBeNull();
+    expect(el.querySelector('.karte-badges .siegel-knopf')).not.toBeNull();
+    expect(el.querySelector('.karte-text.antippbar')).toBeNull();
   });
 
   it('nicht auf der Beitragsseite selbst und nicht in der Vorschau', () => {
-    expect(keimling(zeigen({ ansichtVerlinkt: false }, { nachbarn_anzahl: 2 }))).toBeNull();
-    expect(keimling(zeigen({ vorschau: true }, { nachbarn_anzahl: 2 }))).toBeNull();
+    expect(zeigen({ ansichtVerlinkt: false }).querySelector('.karte-text.antippbar')).toBeNull();
+    expect(zeigen({ vorschau: true }).querySelector('.karte-text.antippbar')).toBeNull();
   });
 
   it('die Überschrift ist auf Wunsch per Skript fokussierbar', () => {
@@ -244,19 +188,9 @@ describe('Beitragskarte: Einstieg in Merkmale und Netz', () => {
     expect(zeigen().querySelector('.karte-titel')!.hasAttribute('tabindex')).toBeFalse();
   });
 
-  it('zurück: der Fokus geht an den Auslöser, hier den Keimling', fakeAsync(() => {
-    uebergang.rueckFokusNehmen.and.returnValue('keimling');
-    const el = zeigen({}, { nachbarn_anzahl: 2 });
-    document.body.appendChild(el);
-    tick();
-    expect(uebergang.rueckFokusNehmen).toHaveBeenCalledWith(ID, el.querySelector('article.karte') as HTMLElement);
-    expect(document.activeElement).toBe(keimling(el));
-    el.remove();
-  }));
-
   it('zurück über den Titel: der Fokus geht an den Titel-Link', fakeAsync(() => {
     uebergang.rueckFokusNehmen.and.returnValue('satz');
-    const el = zeigen({}, { nachbarn_anzahl: 2 });
+    const el = zeigen();
     document.body.appendChild(el);
     tick();
     expect(document.activeElement).toBe(el.querySelector('a.titel-link'));

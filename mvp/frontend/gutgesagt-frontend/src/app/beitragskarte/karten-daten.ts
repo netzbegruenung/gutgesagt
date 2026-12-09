@@ -194,8 +194,6 @@ export interface KartenDaten {
   nutzung: number | null;
   /** Wie viele Beitraege auf diesem beruhen ("N Varianten", #356); fehlt = keine. */
   varianten?: number;
-  /** Keimling (detail_netz): wie viele Nachbarn das Netz zeigt; null/fehlt = unbekannt. */
-  nachbarn?: number | null;
   /** Davon in den letzten 7 Tagen; nur in Meine Beitraege gesetzt, sonst kein Zuwachs. */
   nutzungLetzte7Tage?: number;
   /** Nur in Meine Beitraege: wie oft als öffentlich gepostet gemeldet (#790); fehlt = Schalter aus. */
@@ -246,7 +244,6 @@ export function ausSuchergebnis(paket: Suchpaket): KartenDaten {
     autorTeams: inhalt.autor_teams ?? null,
     nutzung: inhalt.usage_count ?? 0,
     varianten: inhalt.varianten ?? 0,
-    nachbarn: inhalt.nachbarn_anzahl ?? null,
     quellen: (inhalt.references ?? []).map(quelle),
     bildUrl: inhalt['image_url'] || undefined,
     statement: statement(paket),

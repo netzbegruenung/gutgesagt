@@ -1208,7 +1208,9 @@ describe('BeitragskarteComponent', () => {
       expect(knopf.getAttribute('aria-expanded')).toBe('false');
       expect(knopf.getAttribute('aria-controls')).toBe(component.koerperId);
       expect(element('.karte-icon')).toBeTruthy();
-      expect(element('.karte-inhalt, .karte-fuss, .karte-badges, .karte-angaben, .titel-link')).toBeNull();
+      expect(element('.karte-inhalt, .karte-fuss, .karte-pillen, .karte-angaben, .titel-link')).toBeNull();
+      // Das Siegel bleibt auch eingeklappt oben rechts (Sebastian 09.12.), sofern es eine Guete gibt
+      expect(!!element('.karte-badges .siegel-knopf')).toBe(!!component.guete);
       expect(element(`#${component.koerperId}`).hidden).toBeTrue();
       expect(element('.karte--zu')).toBeTruthy();
 

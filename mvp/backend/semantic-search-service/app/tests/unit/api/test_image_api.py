@@ -62,8 +62,6 @@ BILD_FELDER = {
     "guete_stimmen_zaehlen",
     "stimmen_hilfreich",
     "stimmen_nicht_hilfreich",
-    # Keimling an der Trefferkarte (detail_netz): eine Zahl, nur in der Suche belegt.
-    "nachbarn_anzahl",
 }
 
 

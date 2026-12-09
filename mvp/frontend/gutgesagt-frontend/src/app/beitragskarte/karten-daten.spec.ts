@@ -80,12 +80,6 @@ describe('karten-daten', () => {
       expect(ausSuchergebnis(paket('commentary_result')).varianten).toBe(0);
     });
 
-    it('uebernimmt die Zahl der Nachbarn fuer den Keimling, ohne Angabe unbekannt (detail_netz)', () => {
-      expect(ausSuchergebnis(paket('commentary_result', { nachbarn_anzahl: 4 })).nachbarn).toBe(4);
-      expect(ausSuchergebnis(paket('commentary_result', { nachbarn_anzahl: 0 })).nachbarn).toBe(0);
-      expect(ausSuchergebnis(paket('commentary_result')).nachbarn).toBeNull();
-    });
-
     it('nimmt den Anzeigenamen vom Inhalt', () => {
       expect(ausSuchergebnis(paket('commentary_result', { autor_name: 'Kim' })).autorName).toBe('Kim');
     });

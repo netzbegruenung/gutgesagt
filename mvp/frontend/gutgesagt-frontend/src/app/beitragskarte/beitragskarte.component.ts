@@ -64,7 +64,6 @@ import { KettenBandComponent, KettenStand } from '../shared/ketten-band/ketten-b
 import { kannVorlageSein, vorlageAdresse } from '../beitragsformular/vorlage';
 import { FunktionenService } from '../services/funktionen.service';
 import { DETAIL_NETZ_SCHALTER } from '../netz/netz';
-import { KeimlingComponent } from '../netz/keimling.component';
 import { Ausloeser, UebergangService } from '../netz/uebergang';
 import { TEAMS_AM_NAMEN, TeamAmNamen } from '../shared/teams/teams';
 
@@ -152,7 +151,6 @@ export const SATZ_WARTEN_MS = 250;
     FremdesBildComponent,
     SiegelComponent,
     RouterLink,
-    KeimlingComponent,
   ],
   templateUrl: './beitragskarte.component.html',
   styleUrls: ['./beitragskarte.component.scss'],
@@ -232,11 +230,10 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
    */
   @Input() titelFokussierbar = false;
   /**
-   * Einstieg in die Beitragsseite mit Keimling, Satz-Tipp und Uebergang (Schalter detail_netz):
-   * nur fuer Trefferkarten der Suche, die als einzige die Zahl der Nachbarn tragen.
+   * Einstieg in die Beitragsseite ueber Titel und Satz, mit Uebergang (Schalter detail_netz):
+   * nur fuer Trefferkarten der Suche.
    */
   @Input() einstieg = false;
-  private puls: boolean | null = null;
   private satzZeit?: ReturnType<typeof setTimeout>;
 
   /** Primaerknopf oder Menueeintrag auf einer Einwurf-Karte. */
@@ -251,12 +248,9 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   nutzung: number | null = null;
   /** Aufgeklappt (nur mit aufklappbar). */
   offen = false;
-  private readonly nummer = naechsteKarte++;
   /** Ziel von aria-controls des Aufklapp-Knopfs; eindeutig, auch wenn ein Beitrag zweimal dasteht. */
-  readonly koerperId = `karte-koerper-${this.nummer}`;
-  /** Die Ueberschrift; der Keimling verweist auf sie (aria-describedby). */
-  readonly titelId = `karte-titel-${this.nummer}`;
-  /** Schalter detail_netz: Keimling, Satz-Tipp und Uebergang zur Beitragsseite. */
+  readonly koerperId = `karte-koerper-${naechsteKarte++}`;
+  /** Schalter detail_netz: Satz-Tipp und Uebergang zur Beitragsseite. */
   readonly netzAn = inject(FunktionenService).an(DETAIL_NETZ_SCHALTER);
   private readonly uebergang = inject(UebergangService);
   private readonly router = inject(Router);
@@ -414,7 +408,7 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
 
   /**
    * Zurueck von der Beitragsseite: Die Karte, von der aus sie geoeffnet wurde, bekommt den
-   * Fokus wieder, auf Titel oder Keimling, je nachdem, was angetippt war. Die Suche laedt
+   * Fokus wieder, auf den Titel (eingeklappt auf den Aufklapp-Knopf). Die Suche laedt
    * neu, darum fragt jede neue Karte einmal nach.
    */
   ngAfterViewInit(): void {
@@ -423,20 +417,9 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     }
     const von = this.uebergang.rueckFokusNehmen(this.daten.id, this.karteElement?.nativeElement ?? null);
     if (von) {
-      const zeit = setTimeout(() => this.fokusZurueck(von));
+      const zeit = setTimeout(() => this.fokusZurueck());
       this.destroyRef.onDestroy(() => clearTimeout(zeit));
     }
-  }
-
-  /**
-   * Der Keimling pulsiert nur beim ersten Zeigen dieser Karte im Tab. Gefragt wird einmal,
-   * wenn er zum ersten Mal erscheint (das Template liest es nur unter einstiegAn).
-   */
-  get pulsen(): boolean {
-    if (this.puls === null) {
-      this.puls = this.uebergang.erstesZeigen(this.daten.id);
-    }
-    return this.puls;
   }
 
   /** Einstieg in die Beitragsseite mit Merkmalen und Netz: nur mit Schalter detail_netz. */
@@ -445,7 +428,7 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   }
 
   /**
-   * Titel, Satz oder Keimling angetippt: Die Karte gleitet gleich auf die Beitragsseite.
+   * Titel oder Satz angetippt: Die Karte gleitet gleich auf die Beitragsseite.
    * Nicht mit Zusatztaste oder Mittelklick, die oeffnen einen neuen Tab.
    */
   einsteigen(von: Ausloeser, ereignis?: MouseEvent): void {
@@ -484,11 +467,9 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     return typeof window !== 'undefined' && !!window.getSelection?.()?.toString();
   }
 
-  private fokusZurueck(von: Ausloeser): void {
+  private fokusZurueck(): void {
     const karte = this.karteElement?.nativeElement;
-    const keimling = karte?.querySelector<HTMLElement>('app-keimling a');
-    const titel = karte?.querySelector<HTMLElement>('a.titel-link');
-    const ziel = von === 'keimling' ? (keimling ?? titel) : (titel ?? keimling);
+    const ziel = karte?.querySelector<HTMLElement>('a.titel-link') ?? karte?.querySelector<HTMLElement>('button.aufklapp-knopf');
     if (!ziel) {
       return;
     }

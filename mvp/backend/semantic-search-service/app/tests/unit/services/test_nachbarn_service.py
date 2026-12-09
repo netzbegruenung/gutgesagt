@@ -66,8 +66,6 @@ def _service(
     zu_antwort=(),
     original=None,
     varianten=(),
-    zu_antworten=None,
-    verknuepft=None,
 ):
     aussagen = MagicMock()
     aussagen.settings = SimpleNamespace(aussage_vorschlag_schwelle=0.885)
@@ -84,18 +82,10 @@ def _service(
         side_effect=lambda text, t, hoechstens=None: list(t)
     )
     aussagen.zu_antwort = AsyncMock(return_value=list(zu_antwort))
-    zu_antworten = zu_antworten or {}
-    aussagen.zu_antworten = AsyncMock(
-        side_effect=lambda ids: {i: zu_antworten[i] for i in ids if i in zu_antworten}
-    )
     themen = themen or {}
     var = MagicMock()
     var.original_von.return_value = original
     var.varianten_von.return_value = list(varianten)
-    verknuepft = verknuepft or {}
-    var.verknuepfte.side_effect = lambda ids: {
-        i: verknuepft[i] for i in ids if i in verknuepft
-    }
     return NachbarnService(
         aussagen,
         lambda ids: {i: themen.get(i, []) for i in ids},
@@ -259,74 +249,3 @@ async def test_mehr_antworten_als_nachgeschlagen():
     ]
     service = _service(kuratiert=[_aussage(A, "Text", [(i, 0.5) for i in ids])])
     assert (await service.aussage(A)).mehr_antworten is True
-
-
-# Zahl der Nachbarn je Treffer (Keimling an der Karte)
-
-
-async def test_anzahl_wie_das_netz_des_beitrags():
-    """Dieselben Quellen und Grenzen wie beitrag(): die Zahl passt zum Netz."""
-    unsichtbar = uuid.UUID(int=999)
-    sichtbare = [uuid.UUID(int=700 + i) for i in range(6)]
-    aussagen = [_aussage(uuid.UUID(int=800 + i), "A") for i in range(4)]
-    service = _service(
-        sichtbar=[_kurz(K1), _kurz(K2)] + [_kurz(v) for v in sichtbare],
-        zu_antwort=aussagen,
-        original=K2,
-        varianten=[unsichtbar] + sichtbare,
-        zu_antworten={K1: aussagen},
-        verknuepft={K1: [K2, unsichtbar] + sichtbare},
-    )
-
-    netz = await service.beitrag(K1)
-    anzahl = await service.anzahl_je_beitrag([K1, H1])
-
-    assert anzahl == {K1: len(netz), H1: 0}
-    assert anzahl[K1] == 3 + 5
-
-
-async def test_anzahl_fuer_alle_treffer_mit_einer_abfrage_je_quelle():
-    service = _service(
-        sichtbar=[_kurz(K2)],
-        zu_antworten={K1: [_aussage(A, "A")], H1: [_aussage(A, "A")]},
-        verknuepft={K1: [K2], H1: [K2]},
-    )
-
-    anzahl = await service.anzahl_je_beitrag([K1, H1, K1])
-
-    assert anzahl == {K1: 2, H1: 2}
-    service._aussagen.zu_antworten.assert_awaited_once()
-    service._aussagen.sichtbare_antworten.assert_awaited_once()
-    assert service._varianten.verknuepfte.call_count == 1
-    service._aussagen.zu_antwort.assert_not_awaited()
-
-
-async def test_anzahl_gemerkt_und_neu_nach_ablauf(monkeypatch):
-    service = _service(zu_antworten={K1: [_aussage(A, "A")]})
-    assert await service.anzahl_je_beitrag([K1]) == {K1: 1}
-    # Zweiter Abruf aus dem Speicher, auch fuer eine Teilmenge
-    assert await service.anzahl_je_beitrag([K1]) == {K1: 1}
-    assert service._aussagen.zu_antworten.await_count == 1
-
-    jetzt = nachbarn_service._uhr()
-    monkeypatch.setattr(
-        nachbarn_service,
-        "_uhr",
-        lambda: jetzt + nachbarn_service.ZWISCHENSPEICHER_SEKUNDEN + 1,
-    )
-    await service.anzahl_je_beitrag([K1])
-    assert service._aussagen.zu_antworten.await_count == 2
-
-
-async def test_anzahl_ohne_treffer_fragt_nichts():
-    service = _service()
-    assert await service.anzahl_je_beitrag([]) == {}
-    service._aussagen.zu_antworten.assert_not_awaited()
-
-
-async def test_anzahl_speicher_bleibt_begrenzt(monkeypatch):
-    monkeypatch.setattr(nachbarn_service, "ANZAHL_GEMERKT_HOECHSTENS", 2)
-    service = _service()
-    await service.anzahl_je_beitrag([uuid.UUID(int=1), uuid.UUID(int=2)])
-    await service.anzahl_je_beitrag([uuid.UUID(int=3)])
-    assert len(nachbarn_service._anzahl_gemerkt) <= 2

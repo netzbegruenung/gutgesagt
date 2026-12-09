@@ -49,8 +49,6 @@ export interface BaseContentResult {
     usage_count?: number;
     /** Wie viele Beitraege auf diesem beruhen (#356); nur Kommentar und Hintergrundinfo. */
     varianten?: number;
-    /** Netz (detail_netz): wie viele Nachbarn die Beitragsseite zeigt; nur in der Suche, sonst null/fehlt. */
-    nachbarn_anzahl?: number | null;
     /** Guete fuer das Siegel (#427): 1-10, null = "neu". */
     guete?: number | null;
     /** Die Kriterien des Gegenlesens, die der Beitrag erfuellt (nur die erfuellten). */

@@ -86,7 +86,7 @@ describe('UebergangService (Einstieg Detailseite, Variante A)', () => {
 
   it('weniger Bewegung: kein Name, nur die Überblendung', () => {
     weniger = true;
-    service.starten(DATEN, 'keimling', karte);
+    service.starten(DATEN, 'satz', karte);
     const { info: i, transition } = info(route('result'), route('beitrag/:id', 'b-1'));
     service.erstellt(i);
     expect(transition.skipTransition).not.toHaveBeenCalled();
@@ -107,7 +107,7 @@ describe('UebergangService (Einstieg Detailseite, Variante A)', () => {
   });
 
   it('zurück (auch Browser-Zurück): Rück-Übergang, der Fokus geht einmal an den Auslöser', () => {
-    service.starten(DATEN, 'keimling', karte);
+    service.starten(DATEN, 'satz', karte);
     service.erstellt(info(route('result'), route('beitrag/:id', 'b-1')).info);
 
     router.ziel = '/result?searchQuery=Heizung';
@@ -118,7 +118,7 @@ describe('UebergangService (Einstieg Detailseite, Variante A)', () => {
 
     const neu = document.createElement('article');
     expect(service.rueckFokusNehmen('b-2', neu)).toBeNull();
-    expect(service.rueckFokusNehmen('b-1', neu)).toBe('keimling');
+    expect(service.rueckFokusNehmen('b-1', neu)).toBe('satz');
     expect(neu.style.getPropertyValue('view-transition-name')).toBe(KARTEN_NAME);
     // Steht der Beitrag zweimal da, nimmt nur die erste Karte Fokus und Namen
     expect(service.rueckFokusNehmen('b-1', document.createElement('article'))).toBeNull();
@@ -143,7 +143,7 @@ describe('UebergangService (Einstieg Detailseite, Variante A)', () => {
 
   it('ohne View Transitions: der Rückweg zur Trefferseite gibt den Fokus trotzdem zurück', () => {
     spyOnProperty(UebergangService.prototype, 'mitViewTransitions', 'get').and.returnValue(false);
-    service.starten(DATEN, 'keimling', karte);
+    service.starten(DATEN, 'satz', karte);
     const herkunft = router.url;
     router.stand = route('beitrag/:id', 'b-1');
     ereignisse.next(new NavigationEnd(1, '/beitrag/b-1', '/beitrag/b-1'));
@@ -151,7 +151,7 @@ describe('UebergangService (Einstieg Detailseite, Variante A)', () => {
 
     router.stand = route('result');
     ereignisse.next(new NavigationEnd(2, herkunft, herkunft));
-    expect(service.rueckFokusNehmen('b-1', karte)).toBe('keimling');
+    expect(service.rueckFokusNehmen('b-1', karte)).toBe('satz');
     expect(service.rueckFokusNehmen('b-1', karte)).toBeNull();
   });
 
@@ -163,11 +163,5 @@ describe('UebergangService (Einstieg Detailseite, Variante A)', () => {
     router.stand = route('hilfe');
     ereignisse.next(new NavigationEnd(2, '/hilfe', '/hilfe'));
     expect(service.rueckFokusNehmen('b-1', karte)).toBeNull();
-  });
-
-  it('der Keimling einer Karte pulsiert nur beim ersten Zeigen', () => {
-    expect(service.erstesZeigen('b-1')).toBeTrue();
-    expect(service.erstesZeigen('b-1')).toBeFalse();
-    expect(service.erstesZeigen('b-2')).toBeTrue();
   });
 });
