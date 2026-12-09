@@ -167,7 +167,7 @@ h1:focus {
 
 .blase-zeile.du .wer {
   margin: 0 4px 2px 0;
-  font: 13px PTSans-bold, sans-serif;
+  font: 14px PTSans-bold, sans-serif;
   color: var(--akzent-schrift);
 }
 
@@ -209,7 +209,7 @@ h1:focus {
   border-radius: 14px;
   background: var(--flaeche);
   color: var(--text);
-  font: 15.5px/1.35 PTSans, sans-serif;
+  font: 16px/1.35 PTSans, sans-serif;
   text-align: left;
   cursor: pointer;
 }
@@ -238,7 +238,7 @@ h1:focus {
 .kandidat .etikett {
   display: block;
   margin: 0 0 2px;
-  font: 12px PTSans-bold, sans-serif;
+  font: 14px PTSans-bold, sans-serif;
   color: var(--text-leise);
 }
 
@@ -326,7 +326,7 @@ h1:focus {
   background: var(--mulde);
   border: 1px solid var(--linie);
   color: var(--text);
-  font: 12px PTSans-bold, sans-serif;
+  font: 14px PTSans-bold, sans-serif;
   white-space: nowrap;
 }
 
@@ -560,7 +560,7 @@ a.gross {
   align-items: center;
   gap: 6px;
   margin: -2px 0 12px;
-  font: 15px PTSans, sans-serif;
+  font: 16px PTSans, sans-serif;
   color: var(--text);
 }
 
@@ -609,7 +609,7 @@ a.gross {
 .probiert-marke {
   display: block;
   margin-top: 4px;
-  font: 12px PTSans-bold, sans-serif;
+  font: 14px PTSans-bold, sans-serif;
   color: var(--text-leise);
 }
 
@@ -649,7 +649,7 @@ a.gross {
   border: 2px solid var(--linie);
   background: var(--flaeche);
   color: var(--text);
-  font: 15.5px PTSans-bold, sans-serif;
+  font: 16px PTSans-bold, sans-serif;
 }
 
 button.maske {

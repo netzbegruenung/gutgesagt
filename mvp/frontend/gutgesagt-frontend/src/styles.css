@@ -54,6 +54,7 @@
     --schrift-meta: 14px;
     --schrift-text: 16px;
     --mat-tooltip-supporting-text-size: var(--schrift-meta);
+    --mat-form-field-subscript-text-size: var(--schrift-meta);
 
     /* Z-index scale for consistent layering */
     --z-index-dropdown: 1000;
@@ -353,7 +354,7 @@ body {
  * Abstaende setzt jedes Formular selbst.
  */
 .submit-hint {
-    font-size: 0.8em;
+    font-size: var(--schrift-meta);
     line-height: 1.5;
     color: var(--text-leise);
 }

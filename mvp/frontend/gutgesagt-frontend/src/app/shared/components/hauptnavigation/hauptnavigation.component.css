@@ -78,15 +78,15 @@
     position: absolute;
     top: -6px;
     right: -12px;
-    min-width: 20px;
-    height: 20px;
+    min-width: 22px;
+    height: 22px;
     padding: 0 5px;
-    border-radius: 10px;
+    border-radius: 11px;
     background: var(--akzent-tanne);
     color: var(--flaeche);
     font-size: var(--schrift-meta);
     font-weight: 700;
-    line-height: 20px;
+    line-height: 22px;
     text-align: center;
     box-sizing: border-box;
 }
