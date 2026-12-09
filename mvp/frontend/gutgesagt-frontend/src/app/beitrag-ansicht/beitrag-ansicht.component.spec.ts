@@ -39,7 +39,7 @@ describe('BeitragAnsichtComponent', () => {
     uebergang: Partial<UebergangService> | null = null,
   ): Promise<void> {
     const nachbarnService = jasmine.createSpyObj('NachbarnService', ['beitrag', 'vorladen']);
-    nachbarnService.beitrag.and.returnValue(of(nachbarn));
+    nachbarnService.beitrag.and.returnValue(of(nachbarn ? { nachbarn, paare: [] } : null));
     contentService = jasmine.createSpyObj('ContentService', ['beitragLaden']);
     contentService.beitragLaden.and.returnValue(antwort);
     params = new BehaviorSubject(convertToParamMap({ id }));

@@ -68,11 +68,15 @@ def test_liste_ohne_eintrag_aus(werte):
         == "SEMANTIC_SEARCH_SPIELGEFUEHL_BUEHNE_AKTIV"
     )
     assert stand["spielgefuehl_buehne"]["erklaerung"]
-    assert stand["spielgefuehl_buehne"]["gruppe"] == "Pakete"
+    assert stand["spielgefuehl_buehne"]["gruppe"] == "spielen"
+    assert stand["spielgefuehl_buehne"]["paket"] is True
+    assert stand["spielgefuehl_buehne"]["titel"] == "Punkte und Rangliste"
     # Go des Vorstands 27.11.: Pakete warten nicht auf Recht
     assert stand["spielgefuehl_buehne"]["wartet_auf_recht"] is False
     assert stand["merkliste"]["obergrenze"] is False
-    assert stand["merkliste"]["gruppe"] == "Einzelschalter"
+    assert stand["merkliste"]["gruppe"] == "beitraege"
+    assert stand["danke_ohne_konto"]["voraussetzung"] == "wirkungs_echo"
+    assert stand["update_mail"]["einzeln"] is True
     # Jura 09.12.2026: rechtlich frei, der Hinweis sagt, was weiter gilt
     for name in ("haeppchen", "team_stand", "satz_feed", "merkliste"):
         assert stand[name]["wartet_auf_recht"] is False
@@ -137,5 +141,35 @@ def test_entfallener_schalter_404(werte, name):
     """Schalter-Umbau 27.11.: Teile der Pakete und Basisfunktionen sind unbekannt."""
     antwort = _client().put(f"{URL}/{name}", json={"an": True}, headers=ADMIN)
 
+    assert antwort.status_code == 404
+    assert werte["_verlauf"] == []
+
+
+def test_bereichsschalter(werte):
+    client = _client(teams_aktiv=True, team_quests_aktiv=True, update_mail_aktiv=True)
+
+    antwort = client.put(f"{URL}/bereich/teams", json={"an": True}, headers=ADMIN)
+
+    assert antwort.status_code == 200
+    assert sorted(werte["_verlauf"]) == [
+        ("team_quests", True, "admin-1"),
+        ("teams", True, "admin-1"),
+    ]
+    stand = {s["name"]: s for s in antwort.json()["schalter"]}
+    assert stand["team_quests"]["wirksam"] is True
+    assert stand["team_stand"]["admin_wert"] is False
+
+    # Zaehlen und Mail: Update-Mail ist einzeln und bleibt aus
+    client.put(f"{URL}/bereich/zaehlen", json={"an": True}, headers=ADMIN)
+    assert "update_mail" not in werte
+
+
+def test_bereichsschalter_nur_fuer_admins_und_bekannte_bereiche(werte):
+    client = _client(teams_aktiv=True)
+    antwort = client.put(
+        f"{URL}/bereich/teams", json={"an": True}, headers={"X-User": "person-1"}
+    )
+    assert antwort.status_code == 403
+    antwort = client.put(f"{URL}/bereich/pakete", json={"an": True}, headers=ADMIN)
     assert antwort.status_code == 404
     assert werte["_verlauf"] == []

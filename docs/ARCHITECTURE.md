@@ -292,8 +292,8 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `POST /api/v1/haeppchen/geuebt` | page Kontern-Häppchen, signed in with Art. 9 consent, once per finished Häppchen when `haeppchen_punkte` is on (#931): week, art and whether the first tip was best; 15 or 5 points once per week and art | `aktiv: false` |
 | `GET /api/v1/haeppchen/serie` | start page (door „Spielen“, every 5 min), only signed in and while `wochen_serie` is not surely off: the own Wochen-Serie computed from the `haeppchen_geuebt` rows (`domain/wochen_serie.py`), nothing stored | `aktiv: false`; signed in but Spielgefühl below „Nur für mich“, without Art. 9 consent, Startkonto or a read error `sichtbar: false`; not in the BFF's anonymous list, so a call without sign-in gets 401 from the BFF, which is why the app asks only when signed in |
 | `POST /api/v1/haeppchen/gezaehlt` | page Kontern-Häppchen, once per device, week and art when a Häppchen is finished (#935): +1 for week and art, no identifier, no tip | `gezaehlt: false` |
-| `GET /api/v1/nachbarn/aussage/{id}?tiefe=2` | Aussageseite `/aussage/:id`, only while `detail_netz` is not surely off; also once per Netz node the pointer or focus rests on for 200 ms (preload, silent, taken by the page at most once within 15 s); `tiefe=2` adds `weiter` per neighbour (at most 3 each, 24 in total, „ähnlich“ only from cache); 404 for an Aussage that is not curated | `aktiv: false` (page says "nicht verfügbar") |
-| `GET /api/v1/nachbarn/beitrag/{id}?tiefe=2` | Beitragsseite, only while `detail_netz` is not surely off; preload as for Aussagen; 404 for a hidden Beitrag | `nachbarn: []`, `aktiv: false` |
+| `GET /api/v1/nachbarn/aussage/{id}?tiefe=2` | Aussageseite `/aussage/:id`, only while `detail_netz` is not surely off; also once per Netz node the pointer or focus rests on for 200 ms (preload, silent, taken by the page at most once within 15 s); `tiefe=2` adds `weiter` per neighbour (at most 3 each, 24 in total, „ähnlich“ only from cache); every edge carries `naehe` (0..1, GLOSSARY „Nähe“) and the answer lists up to 12 strong `paare` between neighbours: one Qdrant retrieve of the shown vectors plus one theme query, computed in `domain/netz_naehe.py`, nothing stored (measured 09.12.2026 on the dev stack: 13–22 nodes, about 8–11 ms extra, nearly all of it the retrieve); a failure leaves `naehe: null` and `paare: []`; 404 for an Aussage that is not curated | `aktiv: false` (page says "nicht verfügbar") |
+| `GET /api/v1/nachbarn/beitrag/{id}?tiefe=2` | Beitragsseite, only while `detail_netz` is not surely off; preload as for Aussagen; `naehe` and `paare` as for Aussagen; 404 for a hidden Beitrag | `nachbarn: []`, `aktiv: false` |
 | `GET /api/v1/search/garten` | page Gartenansicht, every 30 s | `beete: []`, `aktiv: false` |
 | `GET /api/v1/usage/users/me/naechster-schritt` | start page (signed in) | `vorschlaege: []`, `aktiv: false` |
 | `GET /api/v1/statement/themen/sortierrunde` | page Themen-Runde (`/sortieren`, signed in), on load and on "Noch eine Runde?" | `aussagen: []`, `aktiv: false`, nothing asked |
@@ -606,6 +606,10 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   - Admin setting `aktuelle_saison` (table `einstellungen`, default the current UTC year):
     `GET /api/v1/moderation/schalter` lists it under `einstellungen`,
     `PUT /api/v1/moderation/schalter/einstellungen/{name}` `{wert}` changes it.
+  - Bereichsschalter (GLOSSARY): `PUT /api/v1/moderation/schalter/bereich/{gruppe}` `{an}` sets
+    every Schalter of the area (`schalter_service.GRUPPEN`) except those with `einzeln`
+    (`haeppchen_punkte`, `update_mail`), one history row per changed Schalter; switching on
+    skips Schalter without upper bound. Unknown area: 404.
 - `SEMANTIC_SEARCH_TEAM_FORTSCHRITT_AKTIV` / `SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV` - upper bounds
   of the Schalter `team_fortschritt` (#784) and `team_quests` (#792), default `false`; switch on
   only after DSFA addendum V29 and the legal OK. `team_fortschritt` works only with `teams`,

@@ -21,6 +21,7 @@ import { Router, RouterLink } from '@angular/router';
 import { typEmoji, typLabel } from '../shared/content-type-registry';
 import {
   BREIT_AB,
+  Hof,
   KANTE,
   KANTEN_ARTEN,
   KantenArt,
@@ -29,6 +30,8 @@ import {
   NachbarnService,
   NetzMitte,
   NetzNachbar,
+  NetzPaar,
+  hoefe,
   kantenSatz,
   netzLage,
   umbrechen,
@@ -60,6 +63,11 @@ interface Knoten extends LageKnoten {
 interface Kante extends LageKante {
   d: string;
   o: number;
+}
+
+/** Wie kraeftig eine Linie nach ihrer Naehe ist (Faktor auf die Strichstaerke); ohne Naehe 1. */
+export function staerke(naehe: number | null): number {
+  return naehe === null ? 1 : 0.75 + 0.6 * naehe;
 }
 
 interface Stern {
@@ -137,6 +145,8 @@ export function himmel(breite: number, hoehe: number): Stern[] {
 export class NetzComponent implements OnChanges, AfterViewInit {
   @Input({ required: true }) zentrum!: NetzZentrum;
   @Input() nachbarn: NetzNachbar[] = [];
+  /** Starke Paare zwischen Nachbarn (GLOSSARY.md "Naehe"): ziehen sich an, ohne Linie. */
+  @Input() paare: NetzPaar[] = [];
   /**
    * Nach dem Einstieg von einer Karte (Variante A): Die Verbindungen wachsen wie Ranken aus der
    * Mitte, die Nachbarn oeffnen sich wie Knospen. Nur beim ersten Zeichnen, nie bei weniger Bewegung.
@@ -152,6 +162,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   readonly artName = artName;
   readonly artZeichen = artZeichen;
   readonly wegZu = wegZu;
+  readonly staerke = staerke;
 
   liste = false;
   aus = new Set<KantenArt>();
@@ -164,6 +175,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   /** Knoten, die gerade ausblenden (nicht bedienbar, nicht mitgezaehlt). */
   gehende: Knoten[] = [];
   kanten: Kante[] = [];
+  /** Zarte Hoefe hinter Nachbarn mit gemeinsamem Thema; folgen den Knoten beim Gleiten. */
+  hoefe: Hof[] = [];
   sterne: Stern[] = [];
   weitere = 0;
   vorschau = '';
@@ -369,7 +382,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       this.sterneFuer = `${this.breite}x${this.hoehe}`;
     }
     const alt = new Map(this.knoten.map((k) => [k.id, { x: k.x, y: k.y, o: k.o }]));
-    const lage = netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus);
+    const lage = netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus, this.paare ?? []);
     this.weitere = lage.weitere;
     const vorher = this.knoten;
     // Stabile Reihenfolge im DOM: Wer bleibt, bleibt an seiner Stelle (sonst verschiebt ngFor
@@ -494,6 +507,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     if (e === 1) {
       this.alteKanten = this.kanten.map((k) => ({ ...k }));
     }
+    this.hoefe = hoefe(this.knoten);
   }
 
   get alleKanten(): Kante[] {
@@ -547,6 +561,16 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   /** Klick auf einen Link in Liste oder Weg: Der Weg geht weiter. */
   imNetzWeiter(): void {
     this.verlauf.sprungAusDemNetz();
+  }
+
+  readonly toene = [0, 1, 2, 3, 4];
+
+  hofId(ton: number): string {
+    return `${this.praefix}-hof-${ton}`;
+  }
+
+  nachThema(_: number, h: Hof): string {
+    return h.thema;
   }
 
   nachId(_: number, k: { id: string }): string {

@@ -152,18 +152,18 @@
 .k-linie {
   fill: none;
   stroke: var(--c);
-  stroke-width: 1.5;
+  stroke-width: calc(1.5px * var(--staerke, 1));
   stroke-linecap: round;
 }
 
 .ka-aehnlich .k-linie { stroke-dasharray: 6 4; }
-.ka-thema .k-linie { stroke-dasharray: 0.5 5; stroke-width: 2.4; }
+.ka-thema .k-linie { stroke-dasharray: 0.5 5; stroke-width: calc(2.4px * var(--staerke, 1)); }
 .k-doppel-aussen { stroke-width: 4.5; }
 .k-doppel-innen { fill: none; stroke: var(--buehne); stroke-width: 1.6; }
 
 /* Ring 2: feiner */
-.kante.tiefe-2 .k-linie { stroke-width: 0.9; }
-.kante.tiefe-2.ka-thema .k-linie { stroke-width: 1.6; }
+.kante.tiefe-2 .k-linie { stroke-width: calc(0.9px * var(--staerke, 1)); }
+.kante.tiefe-2.ka-thema .k-linie { stroke-width: calc(1.6px * var(--staerke, 1)); }
 .kante.tiefe-2 .k-doppel-aussen { stroke-width: 3; }
 .kante.tiefe-2 .k-doppel-innen { stroke-width: 1.1; }
 
@@ -195,6 +195,13 @@
 }
 
 .himmel circle { fill: var(--text-leise); }
+/* Hoefe der Themen: fuenf zarte Toene aus der Palette, nur Zierde (kein Kontrastbedarf) */
+.hof-ton-0 { stop-color: var(--akzent); }
+.hof-ton-1 { stop-color: var(--info-rand); }
+.hof-ton-2 { stop-color: var(--hinweis-rand); }
+.hof-ton-3 { stop-color: var(--akzent-tanne); }
+.hof-ton-4 { stop-color: var(--feldrand); }
+.hof-name { fill: var(--text-leise); font-size: 12px; letter-spacing: 0.02em; }
 .glanz-stop { stop-color: var(--akzent); }
 .glanz { pointer-events: none; }
 

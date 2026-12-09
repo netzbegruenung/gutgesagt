@@ -4,7 +4,19 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { of } from 'rxjs';
 
 import { FunktionenService } from '../services/funktionen.service';
-import { NACHBARN_URL, NachbarnService, VORRAT_MS, NetzNachbar, kantenSatz, netzLage, umbrechen, vorlaeufig, wegZu } from './netz';
+import {
+  NACHBARN_URL,
+  NachbarnService,
+  VORRAT_MS,
+  NetzNachbar,
+  hoefe,
+  kantenSatz,
+  netzLage,
+  ringFolge,
+  umbrechen,
+  vorlaeufig,
+  wegZu,
+} from './netz';
 import { VerlaufService } from './verlauf.service';
 import { STILLE_ABFRAGE } from '../shared/selbst-nachladen';
 
@@ -71,7 +83,7 @@ describe('Netz', () => {
 
     it('laesst auch in der zweiten Ebene unbekannte Kantenarten weg', () => {
       let nachbarn: NetzNachbar[] = [];
-      TestBed.inject(NachbarnService).beitrag('b-1').subscribe((e) => (nachbarn = e ?? []));
+      TestBed.inject(NachbarnService).beitrag('b-1').subscribe((e) => (nachbarn = e?.nachbarn ?? []));
       http.expectOne(`${NACHBARN_URL}/beitrag/b-1?tiefe=2`).flush({
         aktiv: true,
         nachbarn: [
@@ -89,6 +101,32 @@ describe('Netz', () => {
       });
 
       expect(nachbarn[0].weiter?.map((w) => w.id)).toEqual(['c']);
+    });
+
+    it('nimmt Naehe und Paare mit, begrenzt auf 0..1, und laesst Unvollstaendiges weg', () => {
+      let netz: unknown = null;
+      TestBed.inject(NachbarnService).beitrag('b-1').subscribe((e) => (netz = e));
+      http.expectOne(`${NACHBARN_URL}/beitrag/b-1?tiefe=2`).flush({
+        aktiv: true,
+        nachbarn: [
+          { id: 'a', art: 'aussage', text: 'A', kante: 'antwort', naehe: 1.4, weiter: [{ id: 'c', art: 'aussage', text: 'C', kante: 'thema', naehe: 'x' }] },
+        ],
+        paare: [{ a: 'a', b: 'c', naehe: 0.7 }, { a: 'a', naehe: 0.9 }],
+      });
+
+      expect(netz).toEqual({
+        nachbarn: [
+          {
+            id: 'a',
+            art: 'aussage',
+            text: 'A',
+            kante: 'antwort',
+            naehe: 1,
+            weiter: [{ id: 'c', art: 'aussage', text: 'C', kante: 'thema', naehe: null, weiter: [] }],
+          },
+        ],
+        paare: [{ a: 'a', b: 'c', naehe: 0.7 }],
+      });
     });
 
     const AUSSAGE = { aktiv: true, aussage: { id: 'a-1', text: 'T', themen: [] }, antworten: [], nachbarn: [], gesucht: null };
@@ -109,7 +147,7 @@ describe('Netz', () => {
       let ergebnis: unknown = 'offen';
       service.beitrag('b-2').subscribe((e) => (ergebnis = e));
       http.expectNone(() => true);
-      expect(ergebnis).toEqual([]);
+      expect(ergebnis).toEqual({ nachbarn: [], paare: [] });
 
       service.beitrag('b-2').subscribe();
       http.expectOne(`${NACHBARN_URL}/beitrag/b-2?tiefe=2`).flush({ aktiv: true, nachbarn: [] });
@@ -226,6 +264,109 @@ describe('Netz', () => {
     it('blendet ausgeschaltete Arten in beiden Ebenen aus', () => {
       const lage = netzLage(mitte, [n('a', 'antwort', [n('a1', 'thema'), n('a2', 'antwort')]), n('b', 'thema')], 1000, 500, new Set(['thema']));
       expect(lage.knoten.map((k) => k.id)).toEqual(['m', 'a', 'a2']);
+    });
+
+    const abstandZurMitte = (lage: ReturnType<typeof netzLage>, id: string) => {
+      const k = lage.knoten.find((x) => x.id === id)!;
+      return Math.hypot(k.x - lage.knoten[0].x, k.y - lage.knoten[0].y);
+    };
+    const mit = (id: string, naehe: number | null, extra: Partial<NetzNachbar> = {}): NetzNachbar => ({
+      ...n(id, 'aehnlich'),
+      naehe,
+      ...extra,
+    });
+
+    it('stellt Nahes dichter an die Mitte als Fernes (Naehe)', () => {
+      const lage = netzLage(mitte, [mit('nah', 0.95), mit('fern', 0.05), mit('c', 0.5), mit('d', 0.5)], 1000, 500);
+      // Gleicher Abstand in der Ellipse: nah bei Nahem, fern bei Fernem
+      const ellipse = (id: string) => {
+        const k = lage.knoten.find((x) => x.id === id)!;
+        return Math.hypot(k.x - 500, (k.y - 240) / 0.68);
+      };
+      expect(ellipse('nah')).toBeLessThan(ellipse('fern') - 40);
+      expect(lage.kanten.find((k) => k.zu === 'nah')?.naehe).toBe(0.95);
+    });
+
+    it('ohne Naehe liegen alle Nachbarn gleich weit von der Mitte (wie bisher)', () => {
+      const lage = netzLage(mitte, [n('a', 'antwort'), n('b', 'antwort'), n('c', 'antwort'), n('d', 'antwort')], 1000, 500);
+      const ellipse = lage.knoten.slice(1).map((k) => Math.round(Math.hypot(k.x - 500, (k.y - 240) / 0.68)));
+      expect(new Set(ellipse).size).toBe(1);
+    });
+
+    it('legt verwandte Nachbarn nebeneinander, die beste bleibt vorn', () => {
+      const ring = [mit('a', 0.5), mit('b', 0.5), mit('c', 0.5), mit('d', 0.5)];
+      const paare = new Map([['a|c', 0.9], ['b|d', 0.8]]);
+      expect(ringFolge(ring, paare).map((x) => x.id)).toEqual(['a', 'c', 'b', 'd']);
+      // Gleiches Thema zaehlt auch, ohne Paar
+      const themen = [mit('a', 0.5), mit('b', 0.5, { motiv: 'x' }), mit('c', 0.5), mit('d', 0.5, { motiv: 'x' })];
+      expect(ringFolge(themen, new Map()).map((x) => x.id)).toEqual(['a', 'b', 'd', 'c']);
+    });
+
+    it('zieht starke Paare zusammen', () => {
+      const ring = [mit('a', 0.5), mit('b', 0.5), mit('c', 0.5), mit('d', 0.5), mit('e', 0.5), mit('f', 0.5)];
+      const ohne = netzLage(mitte, ring, 1000, 500);
+      const mitPaar = netzLage(mitte, ring, 1000, 500, new Set(), [{ a: 'a', b: 'd', naehe: 0.9 }]);
+      const abstand = (lage: ReturnType<typeof netzLage>) => {
+        const a = lage.knoten.find((k) => k.id === 'a')!;
+        const d = lage.knoten.find((k) => k.id === 'd')!;
+        return Math.hypot(a.x - d.x, a.y - d.y);
+      };
+      expect(abstand(mitPaar)).toBeLessThan(abstand(ohne) * 0.6);
+    });
+
+    it('ist stabil: gleiche Daten, gleiches Bild', () => {
+      const ring = [mit('a', 0.9, { motiv: 'x' }), mit('b', 0.2), mit('c', 0.6, { motiv: 'x' }), mit('d', null)];
+      const paare = [{ a: 'b', b: 'd', naehe: 0.7 }, { a: 'a', b: 'c', naehe: 0.9 }, { a: 'c', b: 'd', naehe: 0.65 }];
+      expect(netzLage(mitte, ring, 1000, 500, new Set(), paare)).toEqual(netzLage(mitte, ring, 1000, 500, new Set(), paare));
+      // Dieselben Paare in anderer Reihenfolge: dasselbe Bild
+      expect(netzLage(mitte, ring, 1000, 500, new Set(), [...paare].reverse())).toEqual(netzLage(mitte, ring, 1000, 500, new Set(), paare));
+    });
+
+    it('haelt Beschriftungen in Ring 1 auseinander, auch bei sehr nahen Paaren', () => {
+      const ring = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => mit(id, 0.9));
+      const paare = [{ a: 'a', b: 'b', naehe: 1 }, { a: 'c', b: 'd', naehe: 1 }, { a: 'e', b: 'f', naehe: 1 }];
+      for (const breite of [1000, 360]) {
+        const ring1 = netzLage(mitte, ring, breite, 500, new Set(), paare).knoten.filter((k) => k.tiefe === 1);
+        for (const a of ring1) {
+          for (const b of ring1) {
+            if (a !== b) {
+              expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(20);
+            }
+          }
+        }
+      }
+    });
+
+    it('legt einen Hof um Nachbarn mit gemeinsamem Thema, nicht um einzelne und nicht um Beitraege', () => {
+      const lage = netzLage(
+        mitte,
+        [
+          mit('a', 0.5, { motiv: 'themen/klima.svg' }),
+          mit('b', 0.5, { kante: 'thema', motiv: 'themen/klima.svg', thema: { schluessel: 'klima', name: 'Klima', motiv: 'themen/klima.svg' } }),
+          mit('c', 0.5, { motiv: 'themen/verkehr.svg' }),
+          { ...n('k', 'antwort'), art: 'commentary' },
+        ],
+        1000,
+        500,
+      );
+      const h = hoefe(lage.knoten);
+      expect(h.length).toBe(1);
+      expect(h[0].thema).toBe('themen/klima.svg');
+      expect(h[0].name).toBe('Klima');
+      expect(h[0].ton).toBeGreaterThanOrEqual(0);
+      expect(h[0].ton).toBeLessThan(5);
+    });
+
+    it('nimmt die Naehe beim vorlaeufigen Umruecken in die andere Richtung mit', () => {
+      const ring = [mit('a', 0.8, { weiter: [mit('a1', 0.4)] })];
+      const neu = vorlaeufig(mitte, ring, 'a');
+      expect(neu.nachbarn.map((x) => [x.id, x.naehe])).toEqual([
+        ['m', 0.8],
+        ['a1', 0.4],
+      ]);
+      const weiter = vorlaeufig(mitte, ring, 'a1');
+      expect(weiter.nachbarn[0].naehe).toBe(0.4);
+      expect(weiter.nachbarn[0].weiter?.[0].naehe).toBe(0.8);
     });
 
     it('rueckt beim Klick vorlaeufig um: die alte Mitte wird Nachbar, Ring 2 des Ziels wird Ring 1', () => {
