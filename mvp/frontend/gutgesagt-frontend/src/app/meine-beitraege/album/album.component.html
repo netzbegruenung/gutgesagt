@@ -149,7 +149,8 @@
             </ul>
             <div class="mehr-zeigen" *ngIf="sichtbare(abschnitt).length < abschnitt.eintraege.length">
                 <button type="button" class="knopf-umriss" (click)="alleZeigen(abschnitt)">
-                    Alle {{ abschnitt.eintraege.length }} zu {{ abschnitt.thema.name }} zeigen
+                    <!-- Sichtbar ohne Zahl und Thema (stehen im Abschnittskopf), vorgelesen mit Thema; der Name beginnt mit dem sichtbaren Text (WCAG 2.5.3) -->
+                    Alle zeigen<span class="cdk-visually-hidden">: {{ abschnitt.thema.name }}</span>
                 </button>
             </div>
         </ng-container>

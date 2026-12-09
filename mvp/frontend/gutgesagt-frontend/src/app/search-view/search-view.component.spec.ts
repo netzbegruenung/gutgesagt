@@ -161,7 +161,7 @@ describe('SearchViewComponent', () => {
     expect(saetze.map((satz) => satz.textContent!.trim())).toEqual([
       'Fundstück schicken',
       'Eigene Antwort schreiben',
-      'Wo es schon viele Antworten gibt und wo noch welche fehlen',
+      'Wo Antworten fehlen',
     ]);
     saetze.forEach((satz) => expect(satz.hidden).toBeFalse());
   });

@@ -156,8 +156,8 @@ describe('HelpDialogComponent', () => {
     // Alle Rundgänge der Rolle, ohne Konto dazu die Vorschau „So moderieren wir“ (07.12.2026)
     const LISTEN: [string, boolean, boolean, string[]][] = [
       ['ohne Konto', false, false, ['Antwort finden (5 Schritte)', 'Selbst beitragen (3 Bilder)', 'So moderieren wir (4 Bilder)']],
-      ['angemeldet', true, false, ['Antwort finden (5 Schritte)', 'Selbst beitragen (5 Schritte)', 'Fangkorb (5 Schritte)', 'Fortschritt und Teams (5 Schritte)']],
-      ['als Admin', true, true, ['Antwort finden (5 Schritte)', 'Selbst beitragen (5 Schritte)', 'Fangkorb (5 Schritte)', 'Fortschritt und Teams (5 Schritte)', 'Moderation (5 Schritte)']],
+      ['angemeldet', true, false, ['Antwort finden (4 Schritte)', 'Selbst beitragen (5 Schritte)', 'Fangkorb (5 Schritte)', 'Fortschritt und Teams (5 Schritte)']],
+      ['als Admin', true, true, ['Antwort finden (4 Schritte)', 'Selbst beitragen (5 Schritte)', 'Fangkorb (5 Schritte)', 'Fortschritt und Teams (5 Schritte)', 'Moderation (5 Schritte)']],
     ];
     for (const [name, mitKonto, alsAdmin, erwartet] of LISTEN) {
       it(`listet ${name} genau diese Rundgänge und Vorschauen`, () => {

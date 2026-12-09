@@ -2,7 +2,8 @@
     <!-- „insgesamt“: Die Aufschluesselung zaehlt seit Beginn (GLOSSARY „Punkte“), die Rangliste
          darunter nur die laufende Saison (GLOSSARY „Rangliste“); ohne das Wort wirkten 48 und 20
          wie ein Rechenfehler (Prod-Screenshot 08.12.) -->
-    <h2 id="punkte-titel"><ng-container *ngIf="punkte.gesamt !== 1">So setzen sich deine <span class="punkte-zahl">{{ punkte.gesamt }}</span> Punkte insgesamt zusammen</ng-container><ng-container *ngIf="punkte.gesamt === 1">So kommt dein <span class="punkte-zahl">1</span> Punkt zustande</ng-container></h2>
+    <!-- Ohne die Zahl: sie steht im Kopf der Seite („Deine Punkte insgesamt: 57“, Geschwaetzigkeit 09.12.) -->
+    <h2 id="punkte-titel"><ng-container *ngIf="punkte.gesamt !== 1">So setzen sich deine Punkte insgesamt zusammen</ng-container><ng-container *ngIf="punkte.gesamt === 1">So kommt dein Punkt zustande</ng-container></h2>
     <p class="punkte-hinweis">
         <ng-container *ngIf="stufe !== 'rangliste'">Nur du siehst deine Punkte.</ng-container>
         <ng-container *ngIf="stufe === 'rangliste'">In der Rangliste zählen nur deine Punkte der jeweiligen Saison. Stehst du dort unter den ersten zehn, sehen die anderen Mitspielenden sie.</ng-container>

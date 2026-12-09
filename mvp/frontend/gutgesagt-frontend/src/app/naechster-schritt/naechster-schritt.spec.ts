@@ -80,6 +80,15 @@ describe('Dein nächster Schritt (#789)', () => {
       expect(a.queryParams).toEqual({ aussage: AUSSAGE, von: 'hier-fehlt-eine-antwort' });
     });
 
+    // Geschwaetzigkeit 09.12.: Titel, Zitat und Knopf sagen es; der Satz nur noch vorgelesen
+    it('Regel 4: der Satz nur für Screenreader, sichtbar die Zahl der Suchenden mit Lupe', () => {
+      expect(anzeige(BRACHE)!.satzNurVorlesen).toBeTrue();
+      expect(anzeige(BRACHE)!.gesucht).toBe(4);
+      const ohne = anzeige({ ...BRACHE, brachflaeche: { ...BRACHE.brachflaeche!, personen_ohne_treffer: 1 } })!;
+      expect(ohne.gesucht).toBeUndefined();
+      expect(anzeige({ art: 'einwerfen' })!.satzNurVorlesen).toBeFalsy();
+    });
+
     it('Regel 5: Kurzfassung ergänzen, ehrlich „-mal genutzt“, nach „Meine Beiträge“ mit dem Stift „Ändern“', () => {
       const a = anzeige({ art: 'kurzfassung', kommentar: { content_id: KOMMENTAR, titel: 'Windräder schützen Vögel', nutzung: 14 } })!;
       expect(a.satz).toContain('„Windräder schützen Vögel“ wurde 14-mal genutzt');
@@ -230,6 +239,11 @@ describe('Dein nächster Schritt (#789)', () => {
       fixture.detectChanges();
 
       expect(fixture.nativeElement.textContent).toContain('Nach dieser Aussage haben 4 Leute gesucht.');
+      const satz = fixture.nativeElement.querySelector('.naechster-schritt-satz') as HTMLElement;
+      expect(satz.classList).toContain('visually-hidden');
+      const lupe = fixture.nativeElement.querySelector('.naechster-schritt-gesucht') as HTMLElement;
+      expect(lupe.textContent!.trim()).toContain('4');
+      expect(lupe.getAttribute('aria-hidden')).toBe('true');
       expect(fixture.nativeElement.querySelector('[aria-live]').textContent).toContain('Anderer Vorschlag: Nach dieser Aussage');
       expect(JSON.parse(localStorage.getItem(WEGGEKLICKT_SCHLUESSEL)!)).toEqual({ einwerfen: tagVon(new Date()) });
       expect((fixture.nativeElement.querySelector('.naechster-schritt-weg') as HTMLElement).textContent!.trim()).toBe('Ausblenden');

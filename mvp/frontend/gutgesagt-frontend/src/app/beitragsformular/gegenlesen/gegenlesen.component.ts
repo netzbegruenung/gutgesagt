@@ -150,9 +150,9 @@ export class GegenlesenComponent implements OnChanges {
     return this.ergebnis.guete !== null && !this.ergebnis.anmerkungen.length && !this.zeigtHerkunftHinweis;
   }
 
-  /** Die kompakte Zeile: die Zahl, oder vor dem ersten Gegenlesen eine Einladung. */
+  /** Die kompakte Zeile: die Zahl; vor dem ersten Gegenlesen leer, dann steht nur „Gegenlesen“ (09.12.). */
   get zeile(): string {
-    return zusammenfassung(this.ergebnis, this.herkunftZusatz) || 'liest mit, sobald du schreibst';
+    return zusammenfassung(this.ergebnis, this.herkunftZusatz);
   }
 
   /** Der Herkunftshinweis zaehlt in Zeile und Ansage als eine Anmerkung mit. */

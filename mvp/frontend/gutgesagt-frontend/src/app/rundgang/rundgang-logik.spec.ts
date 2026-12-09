@@ -57,14 +57,15 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
     }
   }
 
-  it('nennt im letzten Schritt jedes Rundgangs die Hilfe', () => {
-    for (const id of IDS) {
-      for (const rolle of ROLLEN) {
-        const schritte = schritteFuer(RUNDGAENGE[id], { rolle, mobil: false });
-        const letzter = schritte[schritte.length - 1];
-        expect(letzter.text).withContext(`${id} ${rolle}`).toMatch(/Hilfe/);
-      }
-    }
+  // Geschwaetzigkeit 09.12.: der Hinweis auf die Hilfe einmal, im ersten Rundgang, nicht am Ende jedes Rundgangs
+  it('nennt die Hilfe nur einmal: im ersten Rundgang ohne Konto', () => {
+    const mitHilfe = IDS.flatMap((id) =>
+      RUNDGAENGE[id].schritte
+        .flatMap((x) => (x.ohneTreffer ? [x, x.ohneTreffer] : [x]))
+        .filter((s) => (typeof s.text === 'string' ? s.text : `${s.text.desktop} ${s.text.mobil}`).includes('Hilfe'))
+        .map((s) => `${id}: ${s.titel}`),
+    );
+    expect(mitHilfe).toEqual(['antwort-finden: Mit Konto mitmachen']);
   });
 
   // Zeigen statt erklären (Spiel-Tutorial, 08.12.2026): Das Bild ist das echte Element im
@@ -106,10 +107,11 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
     expect(RUNDGAENGE.mitmachen.schritte[1].seite?.pfad).toBe('/contribute');
   });
 
-  it('Antwort finden endet ohne Konto beim Mitmachen, angemeldet bei der Hilfe, je fünf Schritte', () => {
+  // Geschwaetzigkeit 09.12.: ohne eigenen Schritt „Jederzeit wieder“
+  it('Antwort finden endet ohne Konto beim Mitmachen, angemeldet beim Abstimmen', () => {
     const titel = (rolle: Rolle) => schritteFuer(RUNDGAENGE['antwort-finden'], { rolle, mobil: false }).map((s) => s.titel);
     expect(titel('besucher')).toEqual(['Aussage eingeben', 'Passende Treffer', 'Antwort kopieren', 'Abstimmen', 'Mit Konto mitmachen']);
-    expect(titel('angemeldet')).toEqual(['Aussage eingeben', 'Passende Treffer', 'Antwort kopieren', 'Abstimmen', 'Jederzeit wieder']);
+    expect(titel('angemeldet')).toEqual(['Aussage eingeben', 'Passende Treffer', 'Antwort kopieren', 'Abstimmen']);
   });
 
   const AUTOSTART: [RundgangId, string[] | null, string | null][] = [

@@ -43,13 +43,14 @@ export function zuwachsZahl(zuwachs: ZuwachsDto | null | undefined, kommentare?:
 }
 
 /**
- * Der Teil vor dem Link, mit Gedankenstrich: „800 Antworten, 10 neu diese Woche –“ oder
+ * Der Teil vor dem Link, mit Gedankenstrich: „800 Antworten · +10 diese Woche –“ oder
  * ohne Zuwachs „800 Antworten aus der Community –“. „Diese Woche“ heißt die letzten sieben
  * Tage, wie im Deckel von „Meine Beiträge“ und in der Datenschutzerklärung.
  */
 export function bestandTeil(z: Unterzeile): string {
   const antworten = `${zahl(z.bestand.kommentare)} Antworten`;
-  return z.neu !== null ? `${antworten}, ${zahl(z.neu)} neu diese Woche –` : `${antworten} aus der Community –`;
+  // Kurz mit Plus statt „, 10 neu diese Woche“ (Geschwaetzigkeit 09.12., Sebastian)
+  return z.neu !== null ? `${antworten} · +${zahl(z.neu)} diese Woche –` : `${antworten} aus der Community –`;
 }
 
 export interface Unterzeile {
@@ -60,8 +61,8 @@ export interface Unterzeile {
 
 /**
  * Unterzeile unter „Nie wieder sprachlos“ (Rundgang 28.11., davor Entscheidungen des
- * Maintainers vom 25. und 26.11.2026): „800 Antworten, 10 neu diese Woche – ist deine die
- * nächste?“, mit weniger als drei neuen oder ohne Zuwachswert „800 Antworten aus der Community
+ * Maintainers vom 25. und 26.11.2026, kürzer seit 09.12.2026): „800 Antworten · +10 diese Woche –
+ * ist deine die nächste?“, mit weniger als drei neuen oder ohne Zuwachswert „800 Antworten aus der Community
  * – ist deine die nächste?“. Gezählt werden nur die Antworten (Kommentare); die Frage am Ende
  * führt Angemeldete auf „Beitragen“, Abgemeldete in die Hilfe, Abschnitt „Mitmachen“ (wie man
  * ein Konto bekommt; Sebastian 28.11.). Ohne Bestandszahl die bisherige Unterzeile, ohne Link.

@@ -432,13 +432,26 @@ describe('AddCommentaryComponent', () => {
       expect((seite().querySelector('textarea#text') as HTMLTextAreaElement).maxLength).toBe(500);
     });
 
-    it('zaehlt einheitlich "x / max"', () => {
+    // Geschwaetzigkeit 09.12.: der Zaehler erst ab 80 % sichtbar, die Grenze hoeren Screenreader immer
+    it('zaehlt "x / max" erst ab 80 % sichtbar, die Grenze steht vorher nur für Screenreader', () => {
       component.commentaryForm.patchValue({ title: 'abc', text: 'abcdefghij' });
       fixture.detectChanges();
 
-      const hinweise = Array.from(seite().querySelectorAll('mat-hint')).map((h) => h.textContent!.trim());
-      expect(hinweise).toContain('3 / 120');
-      expect(hinweise).toContain('10 / 500');
+      const zaehler = () => Array.from(seite().querySelectorAll('mat-hint.zaehler'));
+      const sichtbar = () => zaehler().filter((h) => !h.querySelector('.cdk-visually-hidden')).map((h) => h.textContent!.trim());
+      expect(sichtbar()).toEqual([]);
+      const verborgen = zaehler().map((h) => h.querySelector('.cdk-visually-hidden')?.textContent?.trim());
+      expect(verborgen).toContain('Höchstens 120 Zeichen');
+      expect(verborgen).toContain('Höchstens 500 Zeichen');
+      // Die Grenze ist am Feld beschrieben (mat-hint landet in aria-describedby)
+      const text = seite().querySelector('textarea#text')!;
+      const beschreibung = (text.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
+      expect(beschreibung).toContain('Höchstens 500 Zeichen');
+
+      component.commentaryForm.patchValue({ title: 'a'.repeat(96), text: 'a'.repeat(400) });
+      fixture.detectChanges();
+      expect(sichtbar()).toContain('96 / 120');
+      expect(sichtbar()).toContain('400 / 500');
     });
 
     it('sagt bis 280 Zeichen "passt auf Mastodon/Bluesky/X", darueber "zu lang", ohne Fehler', () => {

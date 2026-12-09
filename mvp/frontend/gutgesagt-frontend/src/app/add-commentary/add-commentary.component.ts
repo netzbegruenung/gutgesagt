@@ -620,6 +620,11 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
     return herkunftOhneFundstelle(this.commentaryForm.value.references, this.commentaryForm.value.lang);
   }
 
+  /** Der Zaehler „x / max“ erst ab 80 % der Grenze (Geschwaetzigkeit 09.12.). */
+  zaehlerSichtbar(laenge: number, max: number): boolean {
+    return laenge >= Math.ceil(max * 0.8);
+  }
+
   get titelLaenge(): number {
     return this.commentaryForm.get('title')?.value?.length ?? 0;
   }

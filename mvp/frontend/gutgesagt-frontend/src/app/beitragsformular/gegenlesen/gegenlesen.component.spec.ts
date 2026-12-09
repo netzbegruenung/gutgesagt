@@ -527,10 +527,13 @@ describe('GegenlesenComponent', () => {
       tick(ANSAGE_PAUSE_MS);
     }));
 
-    it('lädt vor dem ersten Gegenlesen ein', fakeAsync(() => {
+    // Vor dem ersten Gegenlesen nur Eule und Wort (Geschwaetzigkeit 09.12.)
+    it('zeigt vor dem ersten Gegenlesen nur Siegel und „Gegenlesen“', fakeAsync(() => {
       kompakt();
       fixture.detectChanges();
-      expect(element().querySelector('.gegenlesen-zeile')!.textContent).toContain('Gegenlesen: liest mit, sobald du schreibst');
+      const zeile = element().querySelector('.gegenlesen-zeile')!;
+      expect(zeile.querySelector('app-siegel')).not.toBeNull();
+      expect(zeile.querySelector('.gegenlesen-zeile-text')!.textContent!.trim()).toBe('Gegenlesen');
       tick(ANSAGE_PAUSE_MS);
     }));
   });

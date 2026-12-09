@@ -10,7 +10,7 @@ describe('StartKachelComponent (eine Kachelart für Aktionen, Startseite 28.11.)
     fixture.componentRef.setInput('ziel', '/garten');
     fixture.componentRef.setInput('icon', '🗺️');
     fixture.componentRef.setInput('titel', 'Themen im Überblick');
-    fixture.componentRef.setInput('satz', 'Wo es schon viele Antworten gibt und wo noch welche fehlen');
+    fixture.componentRef.setInput('satz', 'Wo Antworten fehlen');
     if (mitKonto !== undefined) {
       fixture.componentRef.setInput('mitKonto', mitKonto);
     }
@@ -24,9 +24,9 @@ describe('StartKachelComponent (eine Kachelart für Aktionen, Startseite 28.11.)
     expect(a.querySelector('.kachel-icon')!.getAttribute('aria-hidden')).toBe('true');
     expect(a.querySelector('.kachel-icon')!.textContent!.trim()).toBe('🗺️');
     expect(a.querySelector('.kachel-titel')!.textContent!.trim()).toBe('Themen im Überblick');
-    expect(a.querySelector('.kachel-satz')!.textContent!.trim()).toBe('Wo es schon viele Antworten gibt und wo noch welche fehlen');
+    expect(a.querySelector('.kachel-satz')!.textContent!.trim()).toBe('Wo Antworten fehlen');
     expect(a.querySelector('.kachel-pfeil')!.getAttribute('aria-hidden')).toBe('true');
-    expect(a.getAttribute('aria-label')).toBe('Themen im Überblick: Wo es schon viele Antworten gibt und wo noch welche fehlen');
+    expect(a.getAttribute('aria-label')).toBe('Themen im Überblick: Wo Antworten fehlen');
   });
 
   it('trägt die Marke „mit Konto“ nur auf Wunsch', () => {
@@ -34,6 +34,6 @@ describe('StartKachelComponent (eine Kachelart für Aktionen, Startseite 28.11.)
     TestBed.resetTestingModule();
     const mitKonto = kachel(true);
     expect(mitKonto.querySelector('.kachel-konto')!.textContent!.trim()).toBe('mit Konto');
-    expect(mitKonto.getAttribute('aria-label')).toBe('Themen im Überblick (mit Konto): Wo es schon viele Antworten gibt und wo noch welche fehlen');
+    expect(mitKonto.getAttribute('aria-label')).toBe('Themen im Überblick (mit Konto): Wo Antworten fehlen');
   });
 });

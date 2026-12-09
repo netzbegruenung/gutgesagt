@@ -207,7 +207,8 @@ export class AlbumComponent implements OnChanges, AfterViewInit, OnDestroy {
   }
 
   get suchName(): string {
-    return `In deinen ${this.eintraege.length} Beiträgen suchen`;
+    // Ohne Zahl: die steht im Deckel und in der Trefferzeile (Geschwaetzigkeit 09.12.)
+    return 'In deinen Beiträgen suchen';
   }
 
   get trefferText(): string {
@@ -215,7 +216,7 @@ export class AlbumComponent implements OnChanges, AfterViewInit, OnDestroy {
     if (this.aktiv) {
       return `${this.treffer} von ${gesamt} ${gesamt === 1 ? 'Beitrag' : 'Beiträgen'}`;
     }
-    return `${gesamt} Beiträge · nach Thema, meistgenutzte zuerst`;
+    return `${gesamt} Beiträge`;
   }
 
   get wirkung(): string {

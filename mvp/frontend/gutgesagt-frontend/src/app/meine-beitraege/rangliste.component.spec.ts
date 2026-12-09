@@ -159,6 +159,18 @@ describe('RanglisteComponent', () => {
     expect(el().textContent).toContain('12 machen mit');
   });
 
+  // Geschwaetzigkeit 09.12.: sichtbar nur die Zahl, „Punkte“ je Zeile hoeren Screenreader
+  it('zeigt je Zeile nur die Zahl, „Punkte“ nur für Screenreader', () => {
+    laden(stand({ gefragt: true, teilnehmen: true, eigene_punkte: 98, rangliste: { oben: plaetze(3), eigener: null, teilnehmende: 12 } }));
+
+    const punkte = el().querySelector('[data-testid="platz"] .rangliste-punkte')!;
+    const wort = punkte.querySelector('.visually-hidden');
+    expect(wort?.textContent?.trim()).toBe('Punkte');
+    const sichtbar = Array.from(punkte.childNodes).filter((n) => n !== wort).map((n) => n.textContent).join('').trim();
+    expect(sichtbar).toMatch(/^\d+$/);
+    expect(el().textContent).toContain('12 machen mit');
+  });
+
   it('zeigt den eigenen Platz unter den ersten zehn extra', () => {
     laden(
       stand({

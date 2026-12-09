@@ -330,7 +330,8 @@ const ZUR_HILFE = `${anker('hilfe')}, ${anker('mehr')}`;
 /**
  * Fünf Rundgänge mit je höchstens fünf Schritten (07.12.2026, nach den Erfahrungen aus anderen
  * Apps: lieber fünf bis sieben kurze als viele). Die Texte nennen den Nutzen, nicht die Funktion;
- * der letzte Schritt sagt, wo die Hilfe alle Rundgänge neu startet. Neue Texte sind Entwürfe, bis
+ * wo die Hilfe alle Rundgänge neu startet, sagt nur der erste Rundgang ohne Konto einmal (Geschwaetzigkeit
+ * 09.12.2026). Neue Texte sind Entwürfe, bis
  * der Maintainer sie freigibt.
  *
  * Zeigen statt erklären (Spiel-Tutorial, 08.12.2026): Das Bild ist das echte Element im Lichtkegel
@@ -391,22 +392,14 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
         nurMitTreffern: true,
       },
       {
-        // Ohne Konto zuletzt der Weg zum Mitmachen (07.12.2026); die Hilfe nennt der Satz
+        // Ohne Konto zuletzt der Weg zum Mitmachen (07.12.2026); die Hilfe nennt der Satz, und nur
+        // hier: einmal im ersten Rundgang reicht (Geschwaetzigkeit 09.12.)
         titel: 'Mit Konto mitmachen',
         symbol: 'person_add',
         text: 'Mit Konto schreibst du eigene Antworten. Alle Rundgänge findest du unter Hilfe.',
         ziel: [anker('anmelden'), ZUR_HILFE],
         seite: { pfad: '/search' },
         nurFuer: 'besucher',
-      },
-      {
-        titel: 'Jederzeit wieder',
-        symbol: 'help_outline',
-        // „Mehr“ steht am Desktop oben, am Handy in der unteren Leiste (Navigation 22.11.)
-        text: 'In der Hilfe unter „Mehr“ startest du diesen und alle anderen Rundgänge jederzeit neu.',
-        ziel: ZUR_HILFE,
-        seite: { pfad: '/search' },
-        nurFuer: 'angemeldet',
       },
     ],
   },
@@ -452,8 +445,8 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Deine Beiträge',
         symbol: 'person',
-        text: 'Unter „Meine“ siehst du, wie oft deine Beiträge genutzt wurden; Rundgänge startest du in der Hilfe unter „Mehr“ neu.',
-        ziel: [anker('meine'), ZUR_HILFE],
+        text: 'Unter „Meine“ siehst du, wie oft deine Beiträge genutzt wurden.',
+        ziel: anker('meine'),
       },
     ],
   },
@@ -495,8 +488,8 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Deine Funde',
         symbol: 'filter_list',
-        text: 'Mit „Nur meine“ siehst du, was aus deinen Funden wurde; Rundgänge startest du in der Hilfe unter „Mehr“ neu.',
-        ziel: [anker('nur-meine'), ZUR_HILFE],
+        text: 'Mit „Nur meine“ siehst du, was aus deinen Funden wurde.',
+        ziel: anker('nur-meine'),
         seite: { pfad: '/fangkorb' },
       },
     ],
@@ -540,8 +533,8 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Dein Spielgefühl',
         symbol: 'tune',
-        text: 'Wie viel Spiel du willst, stellst du beim Spielgefühl ein; Rundgänge startest du in der Hilfe unter „Mehr“ neu.',
-        ziel: [anker('spielgefuehl'), ZUR_HILFE],
+        text: 'Wie viel Spiel du willst, stellst du beim Spielgefühl ein.',
+        ziel: anker('spielgefuehl'),
         seite: { pfad: '/fortschritt' },
       },
     ],
@@ -585,7 +578,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Gesperrt',
         symbol: 'lock_open',
-        text: 'Unter „Gesperrt“ entsperrst du, was sich geklärt hat; Rundgänge startest du in der Hilfe unter „Mehr“ neu.',
+        text: 'Unter „Gesperrt“ entsperrst du, was sich geklärt hat.',
         ziel: anker('mod-gesperrt'),
         seite: { pfad: '/admin/moderation' },
       },
