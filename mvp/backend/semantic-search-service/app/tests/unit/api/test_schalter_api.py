@@ -74,6 +74,10 @@ def test_liste_ohne_eintrag_aus(werte):
     assert stand["merkliste"]["obergrenze"] is False
     assert stand["merkliste"]["gruppe"] == "Einzelschalter"
     assert stand["merkliste"]["wartet_auf_recht"] is True
+    # Jura 09.12.2026: rechtlich frei, der Hinweis sagt, was weiter gilt
+    for name in ("haeppchen", "team_stand", "satz_feed"):
+        assert stand[name]["wartet_auf_recht"] is False
+        assert "Jura 09.12.2026" in stand[name]["dsfa_hinweis"]
     # Nur noch Pakete und Einzelschalter (Schalter-Umbau 27.11., team_live seit 28.11.,
     # sortierrunde seit 01.12., gegenlesen_ton seit #897, haeppchen, satz_feed seit 08.12.,
     # haeppchen_punkte, team_stand, detail_netz, detail_netz_gesucht, rangliste_fortschritt
