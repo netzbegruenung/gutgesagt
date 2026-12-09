@@ -513,7 +513,7 @@ describe('EinladungComponent mit Team', () => {
       expect(knoepfe[1].hasAttribute('mat-stroked-button')).toBeTrue();
       expect(knoepfe[1].getAttribute('href')).toBe('/fortschritt?tab=teams');
       const satz = el().querySelector('[data-testid="erster-spruch-satz"]')?.textContent ?? '';
-      expect(satz).toContain('Was hat dich zuletzt geärgert?');
+      expect(satz).toContain('Was hat dich zuletzt sprachlos gemacht?');
       // Gewinn ohne Versprechen: Zum Start der Vorhut ist der Bestand noch klein
       expect(satz).not.toMatch(/meist|immer|verfehlt/i);
     });

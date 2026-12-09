@@ -101,7 +101,7 @@ let naechsteId = 0;
 
       .themen-fehler {
         margin: 4px 0 0;
-        font-size: 13px;
+        font-size: var(--schrift-meta);
         color: var(--fehler);
       }
     `,

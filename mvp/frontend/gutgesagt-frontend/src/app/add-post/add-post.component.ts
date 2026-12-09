@@ -57,7 +57,7 @@ export const ANREGUNG_FORMULAR_TEXTE = {
   gepostetVonRegel:
     '‚Gepostet von‘ nur bei öffentlichen Konten von Organisationen, Mandatsträger:innen oder Creators, oder wenn der Post selbst offen politisch ist. Sonst leer lassen.',
   personenRegel:
-    'Keine Konten von Kindern oder Jugendlichen; in Titel und Lernpunkten keine Namen oder Beschreibungen anderer Personen.',
+    'Keine Konten von Kindern oder Jugendlichen; in Titel und im Feld „Darum wirkt’s“ keine Namen oder Beschreibungen anderer Personen.',
   eigeneWorte: 'In eigenen Worten – den Post nicht abschreiben',
 } as const;
 

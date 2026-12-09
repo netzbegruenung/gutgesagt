@@ -289,8 +289,8 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/haeppchen/woche` | start page (every 5 min), page Kontern-Häppchen, only while `haeppchen` is not surely off; only released Häppchen (#933) | `haeppchen: []`, `aktiv: false`, `woche: null` |
 | `POST /api/v1/haeppchen/geuebt` | page Kontern-Häppchen, signed in with Art. 9 consent, once per finished Häppchen when `haeppchen_punkte` is on (#931): week, art and whether the first tip was best; 15 or 5 points once per week and art | `aktiv: false` |
 | `POST /api/v1/haeppchen/gezaehlt` | page Kontern-Häppchen, once per device, week and art when a Häppchen is finished (#935): +1 for week and art, no identifier, no tip | `gezaehlt: false` |
-| `GET /api/v1/nachbarn/aussage/{id}` | Aussageseite `/aussage/:id`, only while `detail_netz` is not surely off; 404 for an Aussage that is not curated | `aktiv: false` (page says "nicht verfügbar") |
-| `GET /api/v1/nachbarn/beitrag/{id}` | Beitragsseite, only while `detail_netz` is not surely off; 404 for a hidden Beitrag | `nachbarn: []`, `aktiv: false` |
+| `GET /api/v1/nachbarn/aussage/{id}?tiefe=2` | Aussageseite `/aussage/:id`, only while `detail_netz` is not surely off; also once per Netz node the pointer or focus rests on for 200 ms (preload, silent, taken by the page at most once within 15 s); `tiefe=2` adds `weiter` per neighbour (at most 3 each, 24 in total, „ähnlich“ only from cache); 404 for an Aussage that is not curated | `aktiv: false` (page says "nicht verfügbar") |
+| `GET /api/v1/nachbarn/beitrag/{id}?tiefe=2` | Beitragsseite, only while `detail_netz` is not surely off; preload as for Aussagen; 404 for a hidden Beitrag | `nachbarn: []`, `aktiv: false` |
 | `GET /api/v1/search/garten` | page Gartenansicht, every 30 s | `beete: []`, `aktiv: false` |
 | `GET /api/v1/usage/users/me/naechster-schritt` | start page (signed in) | `vorschlaege: []`, `aktiv: false` |
 | `GET /api/v1/statement/themen/sortierrunde` | page Themen-Runde (`/sortieren`, signed in), on load and on "Noch eine Runde?" | `aussagen: []`, `aktiv: false`, nothing asked |
@@ -710,7 +710,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `teams_oeffentlich` | single | – | `teams` | waiting (Art. 9, DPO); the trust line before login is only true while it is off |
 | `merkliste` | single | – | – | waiting |
 | `aufrufe_zaehlen` | single, not public | – | – | waiting (§ 25 TDDDG) |
-| `danke_ohne_konto` | single | – | `wirkungs_echo` | waiting (not Variante B) |
+| `danke_ohne_konto` | single | – | `wirkungs_echo`; Variante B: each click +1 on the Beitrag at the neutral path `POST /api/v1/ereignis` (`art: danke`, `content_id` in the body only), no check value, no visitor marker, nothing in the browser; throttled per address in memory only, without the Beitrag. The old path `/usage/content/{id}/danke` answers 404 without an account | cleared (Jura 09.12.2026, DSE sentence behind the switch) |
 | `k_ankuenfte` | single | – | – | cleared (Jura file 08.12.2026, J4, decision of the maintainer 08.12.; DSE sentence behind the switch; show the word list to legal before switching on) |
 | `k_gruss` | single | – | – (greeting of the sticker campaign, display only) | cleared (display only, nothing stored) |
 | `sortierrunde` | single | – | – (no points; points need a new Spielgefühl wording) | cleared (Jura short check 01.12.2026, DSE sentence behind the switch) |

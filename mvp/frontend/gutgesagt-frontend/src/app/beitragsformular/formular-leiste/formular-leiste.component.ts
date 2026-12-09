@@ -95,7 +95,7 @@ export const LEISTEN_HOEHE_VARIABLE = '--feste-leiste-hoehe';
         border-left: 4px solid var(--fehler);
         border-radius: 4px;
         background: var(--fehler-tint);
-        font-size: 0.9rem;
+        font-size: var(--schrift-text);
       }
 
       .leiste-hinweis {

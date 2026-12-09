@@ -65,7 +65,7 @@ import { KartenDaten, KartenKennzahlen, KartenVariante } from './karten-daten';
       .unpassend {
         margin: 0;
         text-align: right;
-        font-size: 0.8rem;
+        font-size: var(--schrift-meta);
       }
 
       .unpassend-gemeldet {

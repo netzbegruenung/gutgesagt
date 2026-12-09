@@ -13,7 +13,7 @@ import logging
 import uuid
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from core.fehler import INTERNER_FEHLER
@@ -44,7 +44,9 @@ class ThemaDto(BaseModel):
     motiv: str
 
 
-class NachbarDto(BaseModel):
+class WeiterDto(BaseModel):
+    """Ein Knoten der zweiten Ebene (?tiefe=2); die Kante gilt zu seinem Nachbarn."""
+
     id: uuid.UUID
     # "aussage" oder der Beitragstyp
     art: str
@@ -53,6 +55,11 @@ class NachbarDto(BaseModel):
     kante: str
     motiv: Optional[str] = None
     thema: Optional[ThemaDto] = None
+
+
+class NachbarDto(WeiterDto):
+    # Zweite Ebene: nur mit ?tiefe=2, sonst leer
+    weiter: List[WeiterDto] = []
 
 
 class AntwortDto(BaseModel):
@@ -93,8 +100,8 @@ def _thema(schluessel: Optional[str]) -> Optional[ThemaDto]:
     return ThemaDto(schluessel=thema.schluessel, name=thema.name, motiv=thema.motiv)
 
 
-def _nachbar(n: Nachbar) -> NachbarDto:
-    return NachbarDto(
+def _weiter(n: Nachbar) -> WeiterDto:
+    return WeiterDto(
         id=n.id,
         art=n.art,
         text=n.text,
@@ -102,6 +109,25 @@ def _nachbar(n: Nachbar) -> NachbarDto:
         motiv=n.motiv,
         thema=_thema(n.thema),
     )
+
+
+def _nachbar(n: Nachbar) -> NachbarDto:
+    return NachbarDto(**_weiter(n).model_dump(), weiter=[_weiter(w) for w in n.weiter])
+
+
+# 1: nur die Nachbarn; 2: dazu je Nachbar seine Nachbarn (leicht, gedeckelt,
+# services/nachbarn_service.py NachbarnService.weiter)
+TIEFE = Query(1, ge=1, le=2)
+
+
+async def _zweite_ebene(service: NachbarnService, mitte: uuid.UUID, ring) -> None:
+    """Eine Beigabe: Fehlt sie, bleibt die erste Ebene stehen."""
+    try:
+        await service.weiter(mitte, ring)
+    except Exception as e:
+        logger.warning(f"Second level of the Netz not readable: {type(e).__name__}")
+        for n in ring:
+            n.weiter = []
 
 
 def gerundet(anzahl: Optional[int]) -> Optional[int]:
@@ -131,7 +157,9 @@ def get_nachbarn_service() -> NachbarnService:
 
 
 @router.get("/aussage/{aussage_id}", response_model=AussageNetzResponse)
-async def aussage_netz(aussage_id: uuid.UUID) -> AussageNetzResponse:
+async def aussage_netz(
+    aussage_id: uuid.UUID, tiefe: int = TIEFE
+) -> AussageNetzResponse:
     """
     Die Aussageseite: Aussage mit Themen, alle sichtbaren Antworten (die beste zuerst)
     und die Nachbarn. 404 fuer eine Aussage, die nicht kuratiert ist (auch eine
@@ -140,13 +168,16 @@ async def aussage_netz(aussage_id: uuid.UUID) -> AussageNetzResponse:
     # schalter_wirksam liest bei abgelaufenem Cache die Schalter aus der Datenbank
     if not await asyncio.to_thread(schalter_wirksam, SCHALTER):
         return AussageNetzResponse(aktiv=False)
+    service = get_nachbarn_service()
     try:
-        netz = await get_nachbarn_service().aussage(aussage_id)
+        netz = await service.aussage(aussage_id)
     except Exception as e:
         logger.error(f"Error in /nachbarn/aussage: {type(e).__name__}", exc_info=True)
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     if netz is None:
         raise HTTPException(status_code=404, detail="Aussage nicht gefunden.")
+    if tiefe == 2:
+        await _zweite_ebene(service, netz.id, netz.nachbarn)
 
     gesucht = None
     if notaus_wirksam(NULL_TREFFER_ANZAHL) and await asyncio.to_thread(
@@ -181,15 +212,20 @@ async def aussage_netz(aussage_id: uuid.UUID) -> AussageNetzResponse:
 
 
 @router.get("/beitrag/{beitrag_id}", response_model=BeitragNetzResponse)
-async def beitrag_netz(beitrag_id: uuid.UUID) -> BeitragNetzResponse:
+async def beitrag_netz(
+    beitrag_id: uuid.UUID, tiefe: int = TIEFE
+) -> BeitragNetzResponse:
     """Die Nachbarn eines sichtbaren Beitrags: seine Aussage, Original und Varianten."""
     if not await asyncio.to_thread(schalter_wirksam, SCHALTER):
         return BeitragNetzResponse(aktiv=False)
+    service = get_nachbarn_service()
     try:
-        nachbarn = await get_nachbarn_service().beitrag(beitrag_id)
+        nachbarn = await service.beitrag(beitrag_id)
     except Exception as e:
         logger.error(f"Error in /nachbarn/beitrag: {type(e).__name__}", exc_info=True)
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     if nachbarn is None:
         raise HTTPException(status_code=404, detail="Beitrag nicht gefunden.")
+    if tiefe == 2:
+        await _zweite_ebene(service, beitrag_id, nachbarn)
     return BeitragNetzResponse(nachbarn=[_nachbar(n) for n in nachbarn])

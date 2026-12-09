@@ -73,10 +73,11 @@ export function anzeige(vorschlag: Vorschlag): Anzeige | null {
   switch (vorschlag.art) {
     case 'suchen':
       // Ein Tipp ohne Knopf: „Zur Suche“ führte nur ins Suchfeld direkt darüber (R26 #11)
-      return { satz: 'Tipp: Gib oben den Spruch ein, der dich zuletzt geärgert hat.' };
+      // „sprachlos“ statt Ärger (Review 09.12.2026, Fund 5): löst den Slogan dort ein, wo es passiert
+      return { satz: 'Was hat dich zuletzt sprachlos gemacht? Gib es oben ein.' };
     case 'einwerfen':
       return {
-        satz: 'Etwas gesehen, das dich nervt? Wirf es ein, das dauert nur ein paar Sekunden.',
+        satz: 'Etwas gesehen, das dich sprachlos macht? Wirf es ein, das dauert nur ein paar Sekunden.',
         knopf: 'Einwerfen',
         ziel: ROUTES.RAW_INPUT,
       };

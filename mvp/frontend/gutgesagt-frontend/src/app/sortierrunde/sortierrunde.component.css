@@ -54,7 +54,7 @@
 
 .sortierrunde-nummer {
   margin: 0 0 var(--spacing-sm, 8px);
-  font-size: 15px;
+  font-size: var(--schrift-text);
   font-weight: 700;
 }
 

@@ -86,7 +86,7 @@ mat-dialog-actions mat-icon {
   background: var(--hinweis-tint);
   border-radius: 4px;
   border-left: 4px solid var(--hinweis-rand);
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   color: var(--hinweis-text);
   line-height: 1.5;
 }

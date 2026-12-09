@@ -101,7 +101,7 @@ export class DankeZustand {
       :host(.im-kasten) .danke-rueckmeldung {
         flex-basis: 100%;
         order: 10;
-        font-size: 15px;
+        font-size: var(--schrift-text);
         line-height: 1.45;
         color: var(--text);
       }

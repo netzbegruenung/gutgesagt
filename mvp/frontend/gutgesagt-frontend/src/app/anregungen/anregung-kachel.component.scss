@@ -130,7 +130,7 @@
 .kniff-satz,
 .vorgeschlagen {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--schrift-text);
 }
 
 .vorgeschlagen {
@@ -181,7 +181,7 @@
 
 .vorlage-titel {
   margin: var(--spacing-md, 16px) 0 4px;
-  font-size: 15px;
+  font-size: var(--schrift-text);
 }
 
 .vorlage {

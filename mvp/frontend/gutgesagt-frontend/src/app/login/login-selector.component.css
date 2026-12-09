@@ -59,7 +59,7 @@
 }
 
 .nicht-gruenes-netz-satz {
-    font-size: 15px;
+    font-size: var(--schrift-text);
 }
 
 /* Zwei Bloecke: "Ich habe ein Konto" und "Noch kein Konto?", gleiche Ueberschrift */

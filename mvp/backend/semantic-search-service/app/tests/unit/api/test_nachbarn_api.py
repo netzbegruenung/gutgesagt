@@ -57,6 +57,7 @@ def _client(
     service = Mock()
     service.aussage = AsyncMock(return_value=netz)
     service.beitrag = AsyncMock(return_value=beitrag)
+    service.weiter = AsyncMock()
     sot = Mock()
     sot.schon_gesucht = AsyncMock(return_value=gesucht)
     schalter = {"detail_netz": an, "detail_netz_gesucht": gesucht_an}
@@ -149,6 +150,7 @@ def test_beitrag_nachbarn():
             "kante": ANTWORT,
             "motiv": "m.svg",
             "thema": None,
+            "weiter": [],
         }
     ]
 
@@ -160,3 +162,66 @@ def test_fehler_500_ohne_details():
         antwort = client.get(f"{URL}/aussage/{A}")
     assert antwort.status_code == 500
     assert "geheim" not in antwort.text
+
+
+# --- ?tiefe=2: die zweite Ebene ---
+
+
+def _mit_weiter(mitte, ring):
+    ring[0].weiter = [
+        Nachbar(id=A, art="aussage", text="Weiter", kante=THEMA, thema=THEMA_1)
+    ]
+
+
+@pytest.mark.parametrize("pfad", [f"/aussage/{A}", f"/beitrag/{K1}"])
+def test_ohne_tiefe_keine_zweite_ebene(pfad):
+    patcher, client, service = _client(
+        netz=_netz(), beitrag=[Nachbar(id=A, art="aussage", text="A", kante=ANTWORT)]
+    )
+    with patcher:
+        daten = client.get(URL + pfad).json()
+    service.weiter.assert_not_awaited()
+    assert all(n["weiter"] == [] for n in daten["nachbarn"])
+
+
+def test_aussage_tiefe_zwei_liefert_weiter_am_nachbarn():
+    patcher, client, service = _client(netz=_netz())
+    service.weiter.side_effect = _mit_weiter
+    with patcher:
+        daten = client.get(f"{URL}/aussage/{A}?tiefe=2").json()
+    service.weiter.assert_awaited_once()
+    assert service.weiter.await_args.args[0] == A
+    weiter = daten["nachbarn"][0]["weiter"]
+    assert [(w["id"], w["kante"], w["thema"]["schluessel"]) for w in weiter] == [
+        (str(A), THEMA, THEMA_1)
+    ]
+    # Die zweite Ebene hat keine dritte
+    assert "weiter" not in weiter[0]
+
+
+def test_beitrag_tiefe_zwei_liefert_weiter():
+    patcher, client, service = _client(
+        beitrag=[Nachbar(id=A2, art="aussage", text="A", kante=ANTWORT)]
+    )
+    service.weiter.side_effect = _mit_weiter
+    with patcher:
+        daten = client.get(f"{URL}/beitrag/{K1}?tiefe=2").json()
+    assert service.weiter.await_args.args[0] == K1
+    assert daten["nachbarn"][0]["weiter"][0]["text"] == "Weiter"
+
+
+def test_zweite_ebene_ist_eine_beigabe_fehler_lassen_die_erste_stehen():
+    patcher, client, service = _client(netz=_netz())
+    service.weiter.side_effect = RuntimeError("geheim")
+    with patcher:
+        antwort = client.get(f"{URL}/aussage/{A}?tiefe=2")
+    assert antwort.status_code == 200
+    assert len(antwort.json()["nachbarn"]) == 3
+    assert "geheim" not in antwort.text
+
+
+@pytest.mark.parametrize("tiefe", ["0", "3", "x"])
+def test_tiefe_nur_eins_oder_zwei(tiefe):
+    patcher, client, _ = _client(netz=_netz())
+    with patcher:
+        assert client.get(f"{URL}/aussage/{A}?tiefe={tiefe}").status_code == 422

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { BeitragskarteStubComponent } from '../beitragskarte/beitragskarte.stub';
@@ -10,6 +10,7 @@ import { BeitragAnsicht, ContentService } from '../services/content.service';
 import { LoggingService } from '../services/logging.service';
 import { ANTWORT_VERWENDEN, AussageAnsichtComponent } from './aussage-ansicht.component';
 import { AussageNetz, NachbarnService } from './netz';
+import { NetzStandService } from './netz-stand';
 
 describe('AussageAnsichtComponent', () => {
   let fixture: ComponentFixture<AussageAnsichtComponent>;
@@ -36,7 +37,7 @@ describe('AussageAnsichtComponent', () => {
   }
 
   async function oeffnen(antwort: Observable<AussageNetz | null>): Promise<void> {
-    nachbarn = jasmine.createSpyObj('NachbarnService', ['aussage']);
+    nachbarn = jasmine.createSpyObj('NachbarnService', ['aussage', 'vorladen']);
     nachbarn.aussage.and.returnValue(antwort);
     contentService = jasmine.createSpyObj('ContentService', ['beitragLaden']);
     contentService.beitragLaden.and.returnValue(
@@ -136,5 +137,52 @@ describe('AussageAnsichtComponent', () => {
     TestBed.resetTestingModule();
     await oeffnen(throwError(() => new HttpErrorResponse({ status: 500 })));
     expect(text()).toContain('Die Aussage lässt sich gerade nicht anzeigen.');
+  });
+
+  it('behaelt beim Wechsel im Netz Kopf und Netz, bis die neue Aussage da ist (kein Neuladen)', async () => {
+    await oeffnen(of(netz()));
+    const neu = new Subject<AussageNetz | null>();
+    nachbarn.aussage.and.returnValue(neu);
+    const el = fixture.nativeElement as HTMLElement;
+    TestBed.inject(NetzStandService).halten(el.querySelector('app-netz')!);
+
+    params.next(convertToParamMap({ id: 'a-2' }));
+    fixture.detectChanges();
+    expect(el.querySelector('h1')?.textContent).toContain('Alle Windräder sind laut');
+    expect(el.querySelector('app-netz')).not.toBeNull();
+    expect(el.querySelector('mat-spinner')).toBeNull();
+    expect(el.querySelector('.aussage-ansicht')?.getAttribute('aria-busy')).toBe('true');
+
+    neu.next(netz({ aussage: { id: 'a-2', text: 'Strom ist zu teuer', themen: [] } }));
+    fixture.detectChanges();
+    expect(el.querySelector('h1')?.textContent).toContain('Strom ist zu teuer');
+  });
+
+  it('laedt ohne Sprung im Netz (Zurueck, Link) wie bisher mit Ladekreis', async () => {
+    await oeffnen(of(netz()));
+    nachbarn.aussage.and.returnValue(new Subject<AussageNetz | null>());
+
+    params.next(convertToParamMap({ id: 'a-2' }));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('mat-spinner')).not.toBeNull();
+    expect(el.querySelector('h1')).toBeNull();
+  });
+
+  it('setzt den Fokus auf den Kopf, wenn die neue Aussage kein Netz hat', async () => {
+    await oeffnen(of(netz()));
+    document.body.appendChild(fixture.nativeElement);
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<SVGGElement>('app-netz .knoten')!.focus();
+    TestBed.inject(NetzStandService).halten(el.querySelector('app-netz')!);
+    nachbarn.aussage.and.returnValue(of(netz({ aussage: { id: 'a-2', text: 'Strom ist zu teuer', themen: [] }, nachbarn: [] })));
+
+    params.next(convertToParamMap({ id: 'a-2' }));
+    fixture.detectChanges();
+    await new Promise((fertig) => setTimeout(fertig));
+
+    expect(el.querySelector('app-netz')).toBeNull();
+    expect(document.activeElement).toBe(el.querySelector('h1'));
+    el.remove();
   });
 });

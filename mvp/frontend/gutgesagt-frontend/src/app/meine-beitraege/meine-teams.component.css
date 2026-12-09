@@ -58,7 +58,7 @@
 
 .team-motiv-name,
 .team-seit {
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
 }
 
@@ -219,7 +219,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   line-height: 1.3;
   padding: 1px 8px;
   border-radius: 999px;

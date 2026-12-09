@@ -139,6 +139,16 @@ describe('KonterProbeComponent', () => {
     expect(alle('app-beitragskarte').length).toBe(0);
   });
 
+  it('fragt ehrlich nach der Nutzung, nicht nach der Wirkung (Review 09.12.2026, Fund 6)', () => {
+    erstellen(of([probe()]));
+
+    expect(text('#konter-probe-frage')).toBe('Welche nehmen die meisten?');
+    expect(text('.einleitung')).toBe(
+      'Drei echte Antworten aus der Community. Dein Tipp bleibt in deinem Browser.',
+    );
+    expect(fixture.nativeElement.textContent).not.toContain('am besten wirkt');
+  });
+
   it('löst nach dem Tipp mit der echten Nutzung aller drei auf und lädt zum Kopieren ein', () => {
     erstellen(of([probe()]));
 
