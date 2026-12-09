@@ -64,13 +64,17 @@ describe('Beitragskarte: Melden in der Meta-Zeile', () => {
     return fixture.nativeElement.querySelector('.karte-meta .melden-knopf');
   }
 
+  /** Die Einträge des ⋮-Menüs, die etwas mit Melden zu tun haben (nach Text, nicht nach Klasse). */
   async function menueMelden(): Promise<string[]> {
     (fixture.nativeElement.querySelector('.menue-knopf') as HTMLButtonElement).click();
     fixture.detectChanges();
     await fixture.whenStable();
-    return Array.from(document.querySelectorAll('.mat-mdc-menu-panel .melden-eintrag')).map((e) =>
+    const eintraege = Array.from(document.querySelectorAll('.mat-mdc-menu-panel [mat-menu-item]')).map((e) =>
       e.textContent!.replace(/\s+/g, ' ').trim(),
     );
+    // Das Menü ist wirklich offen: sonst wäre eine leere Liste immer richtig
+    expect(eintraege.length).toBeGreaterThan(0);
+    return eintraege.filter((e) => /meld/i.test(e));
   }
 
   beforeEach(async () => {
@@ -130,6 +134,7 @@ describe('Beitragskarte: Melden in der Meta-Zeile', () => {
     ['schlichte Trefferkarte', { schlicht: true }],
     ['Beitragsseite', { ansichtVerlinkt: false, teilbar: true }],
     ['schlanke Startseiten-Karte', { schlank: true }],
+    ['Beitrag-Sheet', { abstimmenSichtbar: false, ansichtVerlinkt: false }],
   ] as const) {
     for (const angemeldet of [false, true]) {
       it(`ist im Fuß sichtbar: ${ort}, ${angemeldet ? 'angemeldet' : 'Besucher'} (DSA)`, () => {
