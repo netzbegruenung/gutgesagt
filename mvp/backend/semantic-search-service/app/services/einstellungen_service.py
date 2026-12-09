@@ -80,7 +80,7 @@ EINSTELLUNGEN: Dict[str, Einstellungsart] = {
             erklaerung=(
                 "Nur ein Rückfall, solange noch keine Saison begonnen hat: Dann gilt "
                 "dieser Name als aktuelle Saison der Teams. Sobald eine Saison läuft "
-                "(Abschnitt Saisons), gilt sie, zwischen zwei Saisons die zuletzt "
+                "(Reiter Saisons), gilt sie, zwischen zwei Saisons die zuletzt "
                 "beendete. Die aktuelle Saison bestimmt, welche Teams am Namen "
                 "erscheinen und in „Meine Teams“ aktuell sind. Neue Teamlinks bekommen "
                 "die laufende oder nächste Saison als Vorschlag, ohne angelegte Saison "

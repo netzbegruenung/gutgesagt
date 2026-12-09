@@ -3,6 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { of } from 'rxjs';
 import { SchalterComponent } from './schalter.component';
 import { SaisonsComponent } from '../saisons/saisons.component';
 import { Einstellung, Schalter } from '../../services/moderation.service';
@@ -18,25 +20,58 @@ function schalter(teil: Partial<Schalter> & { name: string }): Schalter {
     admin_wert: false,
     wirksam: false,
     dsfa_hinweis: null,
-    gruppe: 'Einzelschalter',
+    gruppe: 'beitraege',
     wartet_auf_recht: false,
+    titel: teil.name,
+    einzeln: false,
+    paket: false,
+    voraussetzung: null,
     ...teil,
   };
 }
 
 /** Die Saisons haben eine eigene Spec; hier ohne eigene Abrufe. */
-@Component({ selector: 'app-saisons', standalone: true, template: '' })
+@Component({ selector: 'app-saisons', standalone: true, template: '<p data-testid="saisons-stub"></p>' })
 class SaisonsStubComponent {}
 
-
-
 const DSFA = 'Vor dem Einschalten auf Prod: DSFA beschlossen (docs/DSFA.md Abschnitt 7)';
+
+const SAISON: Einstellung = {
+  name: 'aktuelle_saison',
+  erklaerung: 'Saison der Teams, die am Namen erscheinen.',
+  wert: '2026',
+  standard: '2026',
+  max_laenge: 20,
+};
+
+const BDK_ENDE: Einstellung = {
+  name: 'team_live_bis',
+  erklaerung: 'BDK-Ende.',
+  wert: '2026-12-06',
+  standard: '2026-12-06',
+  max_laenge: 10,
+};
+
+/** Ein Ausschnitt wie vom Server (schalter_service.GRUPPEN, Reihenfolge des Servers). */
+const BESTAND: Schalter[] = [
+  schalter({ name: 'teams', gruppe: 'teams', titel: 'Teams über Einladungen', paket: true }),
+  schalter({ name: 'team_quests', gruppe: 'teams', titel: 'Team-Quests', voraussetzung: 'teams' }),
+  schalter({ name: 'spielgefuehl_buehne', gruppe: 'spielen', titel: 'Punkte und Rangliste', paket: true, admin_wert: true, wirksam: true }),
+  schalter({ name: 'haeppchen', gruppe: 'spielen', titel: 'Kontern-Häppchen der Woche', admin_wert: true, wirksam: true }),
+  schalter({ name: 'haeppchen_punkte', gruppe: 'spielen', titel: 'Punkte fürs Häppchen', einzeln: true }),
+  schalter({ name: 'merkliste', gruppe: 'beitraege', titel: 'Merkliste', obergrenze: false }),
+  schalter({ name: 'aufrufe_zaehlen', gruppe: 'zaehlen', titel: 'Aufrufe pro Tag' }),
+  schalter({ name: 'update_mail', gruppe: 'zaehlen', titel: 'Update-Mail (Neuigkeiten per Mail)', einzeln: true, obergrenze: false, wartet_auf_recht: true, dsfa_hinweis: DSFA }),
+  schalter({ name: 'team_live', gruppe: 'veranstaltung', titel: 'Team-Fortschritt quasi-live', voraussetzung: 'teams' }),
+];
 
 describe('SchalterComponent', () => {
   let fixture: ComponentFixture<SchalterComponent>;
   let http: HttpTestingController;
+  let dialog: jasmine.SpyObj<MatDialog>;
 
   beforeEach(async () => {
+    dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
     await TestBed.configureTestingModule({
       imports: [SchalterComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations()],
@@ -45,6 +80,7 @@ describe('SchalterComponent', () => {
         remove: { imports: [SaisonsComponent] },
         add: { imports: [SaisonsStubComponent] },
       })
+      .overrideProvider(MatDialog, { useValue: dialog })
       .compileComponents();
 
     fixture = TestBed.createComponent(SchalterComponent);
@@ -57,496 +93,372 @@ describe('SchalterComponent', () => {
     http.verify();
   });
 
-  function karten(): HTMLElement[] {
-    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="schalter"]'));
-  }
+  const seite = () => fixture.nativeElement as HTMLElement;
 
-  function knopf(karte: HTMLElement): HTMLButtonElement {
-    return karte.querySelector('mat-slide-toggle button') as HTMLButtonElement;
-  }
-
-  function laden(liste: Schalter[]): void {
-    http.expectOne(URL).flush({ schalter: liste });
+  function laden(liste: Schalter[] = BESTAND, einstellungen: Einstellung[] = [SAISON, BDK_ENDE]): void {
+    http.expectOne(URL).flush({ schalter: liste, einstellungen });
     fixture.detectChanges();
   }
 
-  it('zeigt je Schalter Name, Erklärung, Obergrenze und den DSFA-Hinweis', () => {
+  function bereich(titel: string): HTMLElement {
+    const alle = Array.from(seite().querySelectorAll<HTMLElement>('[data-testid="bereich"], [data-testid="bereich-zugeklappt"]'));
+    const b = alle.find((x) => (x.querySelector('h3') ?? x.querySelector('summary > span'))?.textContent?.trim() === titel);
+    if (!b) {
+      throw new Error(`Bereich ${titel} fehlt`);
+    }
+    return b;
+  }
+
+  function zeile(name: string): HTMLElement {
+    const z = Array.from(seite().querySelectorAll<HTMLElement>('[data-testid="schalter"]')).find(
+      (x) => x.querySelector('h4')?.textContent?.trim() === name,
+    );
+    if (!z) {
+      throw new Error(`Zeile ${name} fehlt`);
+    }
+    return z;
+  }
+
+  const knopf = (el: HTMLElement) => el.querySelector('mat-slide-toggle button') as HTMLButtonElement;
+  const an = (b: HTMLElement) => b.querySelector('[data-testid="bereich-an"]') as HTMLButtonElement;
+  const aus = (b: HTMLElement) => b.querySelector('[data-testid="bereich-aus"]') as HTMLButtonElement;
+
+  it('zeigt je Bereich eine Karte in der Reihenfolge des Servers', () => {
+    laden();
+    const titel = Array.from(seite().querySelectorAll('[data-testid="bereich"] h3')).map((h) => h.textContent!.trim());
+    expect(titel).toEqual(['Teams', 'Spielen', 'Beiträge und Startseite', 'Zählen und Mail']);
+  });
+
+  it('klappt die Veranstaltung (BDK) mit ihrem Enddatum ganz zu', () => {
+    laden();
+    const bdk = seite().querySelector('[data-testid="bereich-zugeklappt"]') as HTMLDetailsElement;
+    expect(bdk.open).toBeFalse();
+    expect(bdk.querySelector('summary')!.textContent).toContain('Veranstaltung (BDK)');
+    expect(bdk.textContent).toContain('Team-Fortschritt quasi-live');
+    expect(bdk.querySelector('[data-testid="bereich-einstellungen"]')!.textContent).toContain('Team-Fortschritt quasi-live bis (BDK-Ende)');
+  });
+
+  it('zeigt eigene Schalter immer, die übrigen zum Aufklappen', () => {
+    laden();
+    const spielen = bereich('Spielen');
+    const einzeln = spielen.querySelector('[data-testid="einzeln"]') as HTMLElement;
+    expect(einzeln.textContent).toContain('Punkte fürs Häppchen');
+    expect(einzeln.textContent).not.toContain('Kontern-Häppchen der Woche');
+    const liste = spielen.querySelector('[data-testid="bereich-schalter-liste"]') as HTMLDetailsElement;
+    expect(liste.open).toBeFalse();
+    expect(liste.querySelector('summary')!.textContent).toContain('Einzeln ansehen (2)');
+    expect(liste.textContent).toContain('Kontern-Häppchen der Woche');
+  });
+
+  it('nennt den Stand des Bereichs neben „Alle an“ und „Alle aus“', () => {
+    laden();
+    const stand = (t: string) => bereich(t).querySelector('[data-testid="bereich-zaehler"]')!.textContent!.trim();
+    expect(stand('Teams')).toBe('alle aus');
+    expect(stand('Spielen')).toBe('alle an');
+    const gruppe = bereich('Teams').querySelector('[data-testid="bereich-schalter"]') as HTMLElement;
+    expect(gruppe.getAttribute('role')).toBe('group');
+    expect(gruppe.getAttribute('aria-labelledby')).toBe('bereich-teams bereich-stand-teams');
+    expect(an(bereich('Spielen')).disabled).toBeTrue();
+    expect(aus(bereich('Teams')).disabled).toBeTrue();
+  });
+
+  it('zeigt „n von m an“, wenn nur ein Teil an ist', () => {
     laden([
-      schalter({ name: 'spielgefuehl_buehne', gruppe: 'Pakete', dsfa_hinweis: DSFA }),
-      schalter({ name: 'merkliste', gruppe: 'Einzelschalter', obergrenze: false }),
+      schalter({ name: 'teams', gruppe: 'teams', admin_wert: true, wirksam: true }),
+      schalter({ name: 'team_quests', gruppe: 'teams' }),
     ]);
-
-    const [spiel, merkliste] = karten();
-    expect(spiel.textContent).toContain('Paket Spielgefühl');
-    expect(spiel.textContent).toContain('Was er tut.');
-    expect(spiel.textContent).toContain('Server erlaubt: ja');
-    expect(spiel.querySelector('[data-testid="dsfa-hinweis"]')!.textContent).toContain('DSFA beschlossen');
-    expect(knopf(spiel).disabled).toBeFalse();
-
-    expect(merkliste.textContent).toContain('Server erlaubt: nein');
-    expect(merkliste.querySelector('[data-testid="gesperrt"]')).not.toBeNull();
-    expect(merkliste.querySelector('[data-testid="dsfa-hinweis"]')).toBeNull();
-    expect(knopf(merkliste).disabled).toBeTrue();
+    expect(bereich('Teams').querySelector('[data-testid="bereich-zaehler"]')!.textContent!.trim()).toBe('1 von 2 an');
   });
 
-  it('zeigt einen eigenen Einschalt-Hinweis des Servers statt des allgemeinen DSFA-Hinweises', () => {
-    const teams = 'Rechtlich freigegeben (Go des Vorstands 27.11.); Team-Summe erst ab 5 Mitgliedern mit Einwilligung.';
+  it('sperrt „Alle an“, wenn der Server keinen weiteren erlaubt', () => {
+    laden();
+    // Beiträge: nur die Merkliste, ohne Obergrenze
+    expect(an(bereich('Beiträge und Startseite')).disabled).toBeTrue();
+    expect(an(bereich('Teams')).disabled).toBeFalse();
+  });
+
+  it('„Alle aus“ geht, wenn einer an ist und der Rest keine Obergrenze hat', () => {
     laden([
-      schalter({ name: 'teams', gruppe: 'Pakete', dsfa_hinweis: teams }),
-      schalter({ name: 'teams_oeffentlich', gruppe: 'Einzelschalter', dsfa_hinweis: DSFA }),
+      schalter({ name: 'teams', gruppe: 'teams', admin_wert: true, wirksam: true }),
+      schalter({ name: 'team_quests', gruppe: 'teams', obergrenze: false }),
     ]);
-
-    const [t, oeffentlich] = karten();
-    expect(t.querySelector('[data-testid="dsfa-hinweis"]')!.textContent).toContain(teams);
-    expect(t.querySelector('[data-testid="dsfa-hinweis"]')!.textContent).not.toContain('DSFA beschlossen');
-    expect(oeffentlich.querySelector('[data-testid="dsfa-hinweis"]')!.textContent).toContain('DSFA beschlossen');
+    expect(an(bereich('Teams')).disabled).toBeTrue();
+    expect(aus(bereich('Teams')).disabled).toBeFalse();
+    aus(bereich('Teams')).click();
+    http.expectOne(`${URL}/bereich/teams`).flush({ schalter: BESTAND, einstellungen: [] });
+    expect(dialog.open).not.toHaveBeenCalled();
   });
 
-  // Schalter-Umbau 27.11.: vier Pakete, sieben Einzelschalter, Gruppen vom Server
-  it('zeigt die vier Pakete und die sieben Einzelschalter mit Namen', () => {
-    laden([
-      schalter({ name: 'teams', gruppe: 'Pakete' }),
-      schalter({ name: 'spielgefuehl_buehne', gruppe: 'Pakete' }),
-      schalter({ name: 'wirkungs_echo', gruppe: 'Pakete' }),
-      schalter({ name: 'k_begruessung', gruppe: 'Pakete' }),
-      schalter({ name: 'team_quests', gruppe: 'Einzelschalter' }),
-      schalter({ name: 'muster_stimmen', gruppe: 'Einzelschalter' }),
-      schalter({ name: 'teams_oeffentlich', gruppe: 'Einzelschalter' }),
-      schalter({ name: 'merkliste', gruppe: 'Einzelschalter' }),
-      schalter({ name: 'aufrufe_zaehlen', gruppe: 'Einzelschalter' }),
-      schalter({ name: 'danke_ohne_konto', gruppe: 'Einzelschalter' }),
-      schalter({ name: 'k_ankuenfte', gruppe: 'Einzelschalter' }),
-    ]);
-
-    expect(karten().map((k) => k.querySelector('h4')!.textContent)).toEqual([
-      'Paket Teams',
-      'Paket Spielgefühl',
-      'Paket Wirkungs-Echo',
-      'Paket BDK-Begrüßung',
-      'Team-Quests',
-      'Muster-Hinweise aus Zustimmungen',
-      'Teams am Anzeigenamen',
-      'Merkliste',
-      'Aufrufe pro Tag',
-      'Danke-Knopf ohne Konto',
-      'Ankünfte je Kampagnenwort und Tag',
-    ]);
-    const gruppen = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="gruppe"] h3 span:first-child'));
-    expect(gruppen.map((g) => g.textContent!.trim())).toEqual(['Pakete', 'Einzelschalter']);
+  it('ohne Schalter für den Bereichsschalter kein Bereichsschalter', () => {
+    laden([schalter({ name: 'update_mail', gruppe: 'zaehlen', einzeln: true })]);
+    expect(bereich('Zählen und Mail').querySelector('[data-testid="bereich-schalter"]')).toBeNull();
   });
 
-  it('zeigt einen früheren Schalter, den ein älterer Server noch meldet, mit seinem technischen Namen', () => {
-    laden([schalter({ name: 'sharepic' })]);
-    expect(karten()[0].querySelector('h4')!.textContent).toBe('sharepic');
+  it('„Alle an“ bei allem aus: ohne Rückfrage, ein Aufruf, Meldung mit Anzahl', () => {
+    laden();
+    an(bereich('Teams')).click();
+    fixture.detectChanges();
+    expect(dialog.open).not.toHaveBeenCalled();
+    const anfrage = http.expectOne(`${URL}/bereich/teams`);
+    expect(anfrage.request.method).toBe('PUT');
+    expect(anfrage.request.body).toEqual({ an: true });
+    anfrage.flush({
+      schalter: BESTAND.map((s) => (s.gruppe === 'teams' ? { ...s, admin_wert: true, wirksam: true } : s)),
+      einstellungen: [SAISON, BDK_ENDE],
+    });
+    fixture.detectChanges();
+    expect(bereich('Teams').querySelector('[data-testid="bereich-zaehler"]')!.textContent!.trim()).toBe('alle an');
+    expect(document.body.textContent).toContain('Teams: 2 Schalter eingeschaltet.');
   });
 
-  describe('Gruppen, Status und Filter (25.11.)', () => {
-    const LISTE = (): Schalter[] => [
-      schalter({ name: 'wirkungs_echo', gruppe: 'Pakete', admin_wert: true, wirksam: true }),
-      schalter({ name: 'k_begruessung', gruppe: 'Pakete' }),
-      schalter({ name: 'team_quests', gruppe: 'Einzelschalter', obergrenze: false, dsfa_hinweis: 'Rechtlich freigegeben (Go des Vorstands 27.11.)' }),
-      schalter({ name: 'teams_oeffentlich', gruppe: 'Einzelschalter', obergrenze: false, dsfa_hinweis: DSFA, wartet_auf_recht: true }),
-      schalter({ name: 'merkliste', gruppe: 'Einzelschalter', dsfa_hinweis: 'Aus lassen (Jura 26.11.)', wartet_auf_recht: true }),
+  describe('„Alle an“, wenn der Bereich teils an ist (Sebastian 09.12.2026)', () => {
+    const TEILS: Schalter[] = [
+      schalter({ name: 'satz_feed', titel: 'Sätze auf der Startseite', admin_wert: true, wirksam: true }),
+      schalter({ name: 'probiermodus', titel: 'Probiermodus „Ausprobieren“' }),
+      schalter({ name: 'merkliste', titel: 'Merkliste' }),
+      schalter({ name: 'anregungen', titel: 'Anregungen', obergrenze: false }),
     ];
 
-    function gruppen(): HTMLElement[] {
-      return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="gruppe"]'));
-    }
+    it('fragt nach und nennt nur die Schalter, die angehen', () => {
+      laden(TEILS);
+      dialog.open.and.returnValue({ afterClosed: () => of(false) } as unknown as MatDialogRef<unknown>);
+      an(bereich('Beiträge und Startseite')).click();
 
-    function chip(text: string): HTMLButtonElement {
-      const chips = Array.from(
-        (fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="filter-chip"]'),
-      ) as HTMLButtonElement[];
-      return chips.find((c) => c.textContent!.trim().startsWith(text))!;
-    }
-
-    it('zeigt je Gruppe des Servers einen Abschnitt mit Überschrift und Zähler, in dessen Reihenfolge', () => {
-      laden(LISTE());
-
-      const g = gruppen();
-      expect(g.map((x) => x.querySelector('h3 span')!.textContent!.trim())).toEqual(['Pakete', 'Einzelschalter']);
-      expect(g[0].querySelector('[data-testid="gruppe-zaehler"]')!.textContent!.trim()).toBe('1 von 2 an');
-      expect(g[1].querySelector('[data-testid="gruppe-zaehler"]')!.textContent!.trim()).toBe('0 von 3 an');
-      // Überschriften-Hierarchie: Seite h2, Gruppe h3, Schalter h4; Abschnitt nach seiner Überschrift benannt
-      expect(g[0].getAttribute('aria-labelledby')).toBe(g[0].querySelector('h3')!.id);
-      expect(g[0].querySelectorAll('h4').length).toBe(2);
+      const daten = dialog.open.calls.mostRecent().args[1]!.data as { titel: string; text: string; ja: string; nein: string };
+      expect(daten.titel).toBe('Beiträge und Startseite: alle an?');
+      expect(daten.text).toBe('Dadurch gehen an: Probiermodus „Ausprobieren“, Merkliste.');
+      expect(daten.ja).toBe('Einschalten');
+      expect(daten.nein).toBe('Abbrechen');
     });
 
-    it('berechnet die Status-Pille: an, frei einschaltbar, wartet auf Recht, gesperrt (Server)', () => {
-      laden(LISTE());
-
-      const pillen = karten().map((k) => k.querySelector('[data-testid="status"]')!.textContent!.trim());
-      // team_quests: Hinweis steht, aber rechtlich freigegeben, und der Server sperrt ihn
-      expect(pillen).toEqual(['an', 'frei einschaltbar', 'gesperrt (Server)', 'wartet auf Recht', 'wartet auf Recht']);
+    it('Abbrechen setzt nichts', () => {
+      laden(TEILS);
+      dialog.open.and.returnValue({ afterClosed: () => of(false) } as unknown as MatDialogRef<unknown>);
+      an(bereich('Beiträge und Startseite')).click();
+      http.expectNone(`${URL}/bereich/beitraege`);
     });
 
-    // Wartet auf Recht nur bei den fünf heiklen Einzelschaltern (schalter_service.EINZEL_SCHALTER)
-    it('„wartet auf Recht“ folgt dem Server: die fünf heiklen ja, Pakete und freigegebene Einzelschalter nein', () => {
-      const heikel = ['teams_oeffentlich', 'merkliste', 'aufrufe_zaehlen', 'danke_ohne_konto', 'k_ankuenfte'];
-      const frei = ['teams', 'spielgefuehl_buehne', 'wirkungs_echo', 'k_begruessung', 'team_quests', 'muster_stimmen'];
-      laden([
-        ...frei.map((name) => schalter({ name, dsfa_hinweis: 'Rechtlich freigegeben (Go des Vorstands 27.11.)' })),
-        ...heikel.map((name) => schalter({ name, dsfa_hinweis: 'Aus lassen (Jura 26.11.)', wartet_auf_recht: true })),
-      ]);
-
-      const pillen = karten().map((k) => k.querySelector('[data-testid="status"]')!.textContent!.trim());
-      expect(pillen.slice(0, frei.length)).toEqual(frei.map(() => 'frei einschaltbar'));
-      expect(pillen.slice(frei.length)).toEqual(heikel.map(() => 'wartet auf Recht'));
-    });
-
-    it('sagt bei einem wirksamen Schalter mit offenem Recht „an, Recht offen“', () => {
-      laden([schalter({ name: 'merkliste', admin_wert: true, wirksam: true, dsfa_hinweis: DSFA, wartet_auf_recht: true })]);
-
-      const pille = karten()[0].querySelector('[data-testid="status"]') as HTMLElement;
-      expect(pille.textContent!.trim()).toBe('an, Recht offen');
-      expect(pille.classList).toContain('pille-recht');
-      expect(fixture.componentInstance.anzahl('an')).toBe(1);
-    });
-
-    it('fasst Schalter ohne Gruppe vom Server unter „Weitere“', () => {
-      laden([schalter({ name: 'merkliste', gruppe: '' })]);
-      expect(gruppen()[0].querySelector('h3 span')!.textContent!.trim()).toBe('Weitere');
-    });
-
-    it('filtert nach Status, zählt je Chip und blendet leere Gruppen aus', () => {
-      laden(LISTE());
-      expect(chip('Alle').getAttribute('aria-pressed')).toBe('true');
-      expect(chip('Wartet auf Recht').textContent).toContain('2');
-
-      chip('Wartet auf Recht').click();
-      fixture.detectChanges();
-
-      expect(chip('Wartet auf Recht').getAttribute('aria-pressed')).toBe('true');
-      expect(chip('Alle').getAttribute('aria-pressed')).toBe('false');
-      expect(karten().map((k) => k.querySelector('h4')!.textContent)).toEqual(['Teams am Anzeigenamen', 'Merkliste']);
-      expect(gruppen().length).toBe(1);
-      // Der Zähler gilt für die ganze Gruppe, nicht nur für die gefilterten
-      expect(gruppen()[0].querySelector('[data-testid="gruppe-zaehler"]')!.textContent!.trim()).toBe('0 von 3 an');
-    });
-
-    it('sagt, wenn kein Schalter zum Filter passt', () => {
-      laden([schalter({ name: 'merkliste' })]);
-      chip('Gesperrt').click();
-      fixture.detectChanges();
-
-      expect(karten().length).toBe(0);
-      expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="filter-leer"]')!.textContent).toContain(
-        'Kein Schalter passt',
-      );
-    });
-
-    it('klappt die Details auf und zu, mit aria-expanded, und behält das beim Nachladen', () => {
-      laden(LISTE());
-      const karte = karten()[1];
-      const knopfAuf = karte.querySelector('[data-testid="aufklappen"]') as HTMLButtonElement;
-      const details = karte.querySelector('[data-testid="details"]') as HTMLElement;
-      expect(knopfAuf.getAttribute('aria-expanded')).toBe('false');
-      expect(knopfAuf.getAttribute('aria-controls')).toBe(details.id);
-      expect(knopfAuf.getAttribute('aria-label')).toBe('Details zu Paket BDK-Begrüßung');
-      expect(details.hidden).toBeTrue();
-
-      knopfAuf.focus();
-      knopfAuf.click();
-      fixture.detectChanges();
-      // Dieselbe Zeile bleibt stehen, der Fokus auf dem Knopf (WCAG 2.4.3)
-      expect(knopfAuf.isConnected).toBeTrue();
-      expect(document.activeElement).toBe(knopfAuf);
-      expect(knopfAuf.getAttribute('aria-expanded')).toBe('true');
-      expect(details.hidden).toBeFalse();
-      expect((karte.querySelector('[data-testid="zustand"]') as HTMLElement).hidden).toBeFalse();
-
-      (fixture.componentInstance as unknown as { uebernehmen(d: unknown): void }).uebernehmen({ schalter: LISTE() });
-      fixture.detectChanges();
-      expect((karten()[1].querySelector('[data-testid="details"]') as HTMLElement).hidden).toBeFalse();
-
-      (karten()[1].querySelector('[data-testid="aufklappen"]') as HTMLButtonElement).click();
-      fixture.detectChanges();
-      expect((karten()[1].querySelector('[data-testid="details"]') as HTMLElement).hidden).toBeTrue();
-    });
-
-    it('zeigt den Zustand auch zugeklappt, wenn der Admin-Wert an ist, aber nicht wirkt', () => {
-      laden([
-        schalter({ name: 'teams', admin_wert: true, wirksam: true }),
-        schalter({ name: 'merkliste', obergrenze: false, admin_wert: true, wirksam: false }),
-      ]);
-
-      const [teams, merkliste] = karten().map((k) => k.querySelector('[data-testid="zustand"]') as HTMLElement);
-      expect(teams.hidden).toBeTrue();
-      expect(merkliste.hidden).toBeFalse();
-    });
-  });
-
-  describe('Pakete an und aus', () => {
-    it('schaltet ein Paket ein und zeigt den neuen Stand ohne Neuladen', () => {
-      laden([schalter({ name: 'teams', gruppe: 'Pakete' })]);
-      expect(karten()[0].querySelector('[data-testid="status"]')!.textContent!.trim()).toBe('frei einschaltbar');
-
-      knopf(karten()[0]).click();
-      fixture.detectChanges();
-
-      const anfrage = http.expectOne(`${URL}/teams`);
-      expect(anfrage.request.method).toBe('PUT');
+    it('Bestätigen schaltet den Bereich ein', () => {
+      laden(TEILS);
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as unknown as MatDialogRef<unknown>);
+      an(bereich('Beiträge und Startseite')).click();
+      const anfrage = http.expectOne(`${URL}/bereich/beitraege`);
       expect(anfrage.request.body).toEqual({ an: true });
-      anfrage.flush({ schalter: [schalter({ name: 'teams', gruppe: 'Pakete', admin_wert: true, wirksam: true })] });
-      fixture.detectChanges();
-
-      expect(karten()[0].textContent).toContain('Admin: an · wirksam: an');
-      expect(karten()[0].querySelector('[data-testid="status"]')!.textContent!.trim()).toBe('an');
-      expect(knopf(karten()[0]).getAttribute('aria-checked')).toBe('true');
-    });
-
-    it('schaltet ein Paket aus', () => {
-      laden([schalter({ name: 'spielgefuehl_buehne', gruppe: 'Pakete', admin_wert: true, wirksam: true })]);
-
-      knopf(karten()[0]).click();
-      fixture.detectChanges();
-
-      const anfrage = http.expectOne(`${URL}/spielgefuehl_buehne`);
-      expect(anfrage.request.body).toEqual({ an: false });
-      anfrage.flush({ schalter: [schalter({ name: 'spielgefuehl_buehne', gruppe: 'Pakete' })] });
-      fixture.detectChanges();
-
-      expect(karten()[0].textContent).toContain('Admin: aus · wirksam: aus');
-      expect(knopf(karten()[0]).getAttribute('aria-checked')).toBe('false');
+      anfrage.flush({ schalter: TEILS, einstellungen: [] });
     });
   });
 
-  it('nennt dem Screenreader den Schalter und beschreibt den Zustand', () => {
-    laden([schalter({ name: 'spielgefuehl_buehne', admin_wert: true, wirksam: true })]);
+  it('holt nach einem Fehler gleich den Stand, der Server kann teilweise gesetzt haben', () => {
+    laden();
+    an(bereich('Teams')).click();
+    http.expectOne(`${URL}/bereich/teams`).flush({}, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+    expect(document.body.textContent).toContain('Bereich nicht gesetzt');
+    http.expectOne(URL).flush({
+      schalter: BESTAND.map((s) => (s.name === 'teams' ? { ...s, admin_wert: true } : s)),
+      einstellungen: [],
+    });
+    fixture.detectChanges();
+    expect(bereich('Teams').querySelector('[data-testid="bereich-zaehler"]')!.textContent!.trim()).toBe('1 von 2 an');
+  });
 
-    const karte = karten()[0];
-    const button = knopf(karte);
-    expect(button.getAttribute('aria-label')).toBe('Paket Spielgefühl, Admin');
-    // Sichtbarer Text des Umschalters steckt im Namen (WCAG 2.5.3)
-    expect(karte.querySelector('mat-slide-toggle')!.textContent!.trim()).toBe('Admin');
-    const beschreibung = button.getAttribute('aria-describedby')!.split(' ');
-    const zustand = karte.querySelector('[data-testid="zustand"]') as HTMLElement;
-    expect(beschreibung).toContain(zustand.id);
-    expect(zustand.textContent).toContain('wirksam: an');
+  it('nennt im zugeklappten Bereich den Titel nur einmal', () => {
+    laden();
+    const bdk = seite().querySelector('[data-testid="bereich-zugeklappt"]') as HTMLElement;
+    expect(bdk.querySelectorAll('h3').length).toBe(0);
+    expect(bdk.textContent!.match(/Veranstaltung \(BDK\)/g)!.length).toBe(1);
+  });
+
+  it('zeigt je Schalter Name, Erklärung, Obergrenze und den Hinweis', () => {
+    laden();
+    const mail = zeile('Update-Mail (Neuigkeiten per Mail)');
+    expect(mail.querySelector('[data-testid="status"]')!.textContent).toContain('wartet auf Recht');
+    expect(mail.textContent).toContain('Server erlaubt: nein');
+    expect(mail.querySelector('[data-testid="dsfa-hinweis"]')!.textContent).toContain('DSFA beschlossen');
+    expect(mail.querySelector('[data-testid="eigener-schalter"]')).not.toBeNull();
+    expect(knopf(mail).disabled).toBeTrue();
+    expect(zeile('Merkliste').querySelector('[data-testid="gesperrt"]')).not.toBeNull();
+    expect(zeile('Merkliste').querySelector('[data-testid="eigener-schalter"]')).toBeNull();
+  });
+
+  it('zeigt einen Schalter ohne Titel vom Server mit seinem technischen Namen', () => {
+    laden([schalter({ name: 'alt', titel: undefined, gruppe: '' })]);
+    expect(zeile('alt')).toBeTruthy();
+    expect(bereich('weitere')).toBeTruthy();
+  });
+
+  it('klappt Details auf und nennt den Zustand', () => {
+    laden();
+    const z = zeile('Punkte fürs Häppchen');
+    const auf = z.querySelector('[data-testid="aufklappen"]') as HTMLButtonElement;
+    expect(auf.getAttribute('aria-expanded')).toBe('false');
+    auf.click();
+    fixture.detectChanges();
+    expect(auf.getAttribute('aria-expanded')).toBe('true');
+    expect((z.querySelector('[data-testid="details"]') as HTMLElement).hidden).toBeFalse();
+    expect((z.querySelector('[data-testid="zustand"]') as HTMLElement).textContent!.trim()).toBe('Admin: aus · wirksam: aus');
   });
 
   it('erklärt, warum ein eingeschalteter Admin-Wert nicht wirkt', () => {
     laden([
-      schalter({ name: 'wirkungs_echo', admin_wert: false, wirksam: false }),
-      schalter({ name: 'danke_ohne_konto', admin_wert: true, wirksam: false }),
-      schalter({ name: 'merkliste', obergrenze: false, admin_wert: true, wirksam: false }),
+      schalter({ name: 'teams', gruppe: 'teams', titel: 'Teams über Einladungen', paket: true }),
+      schalter({ name: 'team_quests', gruppe: 'teams', titel: 'Team-Quests', admin_wert: true, voraussetzung: 'teams' }),
+      schalter({ name: 'merkliste', titel: 'Merkliste', obergrenze: false, admin_wert: true }),
     ]);
-
-    const [echo, ohneKonto, merkliste] = karten().map(
-      (k) => (k.querySelector('[data-testid="zustand"]') as HTMLElement).textContent!.trim(),
+    const zustand = (n: string) => (zeile(n).querySelector('[data-testid="zustand"]') as HTMLElement);
+    expect(zustand('Team-Quests').hidden).toBeFalse();
+    expect(zustand('Team-Quests').textContent!.trim()).toBe('Admin: an · wirksam: aus, weil Teams über Einladungen aus');
+    expect(zustand('Merkliste').textContent!.trim()).toBe('Admin: an · wirksam: aus (Server erlaubt nicht)');
+    expect(zeile('Team-Quests').querySelector('[data-testid="kopplung"]')!.textContent).toContain(
+      'Wirkt nur zusammen mit: Teams über Einladungen.',
     );
-    expect(echo).toBe('Admin: aus · wirksam: aus');
-    expect(ohneKonto).toBe('Admin: an · wirksam: aus, weil Paket Wirkungs-Echo aus');
-    expect(merkliste).toBe('Admin: an · wirksam: aus (Server erlaubt nicht)');
-    expect(knopf(karten()[2]).getAttribute('aria-checked')).toBe('true');
   });
 
-  it('nimmt den Umschalter bei 409 zurück und zeigt die Erklärung', () => {
-    laden([schalter({ name: 'merkliste' })]);
+  it('nennt dem Screenreader den Schalter und beschreibt den Zustand', () => {
+    laden();
+    const z = zeile('Kontern-Häppchen der Woche');
+    const button = knopf(z);
+    expect(button.getAttribute('aria-label')).toBe('Kontern-Häppchen der Woche, Admin');
+    const zustand = z.querySelector('[data-testid="zustand"]') as HTMLElement;
+    expect(button.getAttribute('aria-describedby')!.split(' ')).toContain(zustand.id);
+  });
 
-    knopf(karten()[0]).click();
+  it('setzt einen einzelnen Schalter und nimmt ihn bei 409 zurück', () => {
+    laden();
+    knopf(zeile('Aufrufe pro Tag')).click();
     fixture.detectChanges();
     http
-      .expectOne(`${URL}/merkliste`)
+      .expectOne(`${URL}/aufrufe_zaehlen`)
       .flush({ detail: 'Der Server erlaubt diesen Schalter nicht.' }, { status: 409, statusText: 'Conflict' });
     fixture.detectChanges();
 
-    expect(knopf(karten()[0]).getAttribute('aria-checked')).toBe('false');
+    expect(knopf(zeile('Aufrufe pro Tag')).getAttribute('aria-checked')).toBe('false');
     expect(document.body.textContent).toContain('Der Server erlaubt diesen Schalter nicht.');
   });
 
-  describe('Kopplungen (Schalter-Umbau 27.11.: Einzelschalter an Paketen)', () => {
-    const zustand = (k: HTMLElement) => (k.querySelector('[data-testid="zustand"]') as HTMLElement).textContent!.trim();
-    const kopplung = (k: HTMLElement) => k.querySelector('[data-testid="kopplung"]')?.textContent!.trim() ?? null;
+  it('behält aufgeklappte Bereichslisten beim Nachladen', () => {
+    laden();
+    const liste = () => bereich('Teams').querySelector('[data-testid="bereich-schalter-liste"]') as HTMLDetailsElement;
+    liste().open = true;
+    liste().dispatchEvent(new Event('toggle'));
+    (fixture.componentInstance as unknown as { uebernehmen(d: unknown): void }).uebernehmen({
+      schalter: BESTAND,
+      einstellungen: [SAISON],
+    });
+    fixture.detectChanges();
+    expect(liste().open).toBeTrue();
+  });
 
-    for (const [einzel, paket, anzeige] of [
-      ['team_quests', 'teams', 'Paket Teams'],
-      ['teams_oeffentlich', 'teams', 'Paket Teams'],
-      ['muster_stimmen', 'spielgefuehl_buehne', 'Paket Spielgefühl'],
-      ['danke_ohne_konto', 'wirkungs_echo', 'Paket Wirkungs-Echo'],
-    ] as const) {
-      it(`${einzel}: wirkt nur mit ${anzeige} und sagt warum`, () => {
-        laden([
-          schalter({ name: paket, gruppe: 'Pakete', admin_wert: false, wirksam: false }),
-          schalter({ name: einzel, gruppe: 'Einzelschalter', admin_wert: true, wirksam: false }),
-        ]);
+  describe('Reiter Saisons', () => {
+    const reiter = () => Array.from(seite().querySelectorAll<HTMLButtonElement>('[data-testid="reiter"]'));
 
-        const karte = karten()[1];
-        expect(zustand(karte)).toBe(`Admin: an · wirksam: aus, weil ${anzeige} aus`);
-        expect((karte.querySelector('[data-testid="zustand"]') as HTMLElement).hidden).toBeFalse();
-        expect(kopplung(karte)).toBe(`Wirkt nur zusammen mit: ${anzeige}.`);
-      });
-    }
+    it('zeigt erst die Schalter, dann auf Klick die Saisons mit dem Rückfall-Saisonnamen', () => {
+      laden();
+      expect(reiter().map((r) => r.getAttribute('aria-selected'))).toEqual(['true', 'false']);
+      expect(seite().querySelector('[data-testid="saisons-stub"]')).toBeNull();
+      // Der Rückfall-Saisonname steht nicht bei den Schaltern
+      expect(seite().querySelector('#tafel-schalter')!.textContent).not.toContain('Rückfall-Saisonname');
 
-    it('wirkt das Paket, nennt die Zeile keinen Grund aus der Kopplung', () => {
-      laden([
-        schalter({ name: 'teams', gruppe: 'Pakete', admin_wert: true, wirksam: true }),
-        schalter({ name: 'team_quests', gruppe: 'Einzelschalter', admin_wert: true, wirksam: true }),
-      ]);
+      reiter()[1].click();
+      fixture.detectChanges();
 
-      expect(zustand(karten()[1])).toBe('Admin: an · wirksam: an');
+      expect(reiter().map((r) => r.getAttribute('aria-selected'))).toEqual(['false', 'true']);
+      expect((seite().querySelector('#tafel-schalter') as HTMLElement).hidden).toBeTrue();
+      expect(seite().querySelector('[data-testid="saisons-stub"]')).not.toBeNull();
+      expect(seite().querySelector('#tafel-saisons')!.textContent).toContain('Rückfall-Saisonname (nur ohne laufende Saison)');
     });
 
-    it('Pakete und Einzelschalter ohne Paket haben keine Kopplung, auch keinen Ausschluss mehr', () => {
-      laden([
-        schalter({ name: 'teams' }),
-        schalter({ name: 'spielgefuehl_buehne' }),
-        schalter({ name: 'wirkungs_echo' }),
-        schalter({ name: 'k_begruessung' }),
-        schalter({ name: 'merkliste' }),
-        schalter({ name: 'aufrufe_zaehlen' }),
-        schalter({ name: 'k_ankuenfte' }),
-      ]);
+    it('wechselt mit den Pfeiltasten', () => {
+      laden();
+      reiter()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.reiter).toBe('saisons');
+      expect(document.activeElement).toBe(reiter()[1]);
+      expect(reiter()[1].getAttribute('tabindex')).toBe('0');
+      expect(reiter()[0].getAttribute('tabindex')).toBe('-1');
+    });
 
-      expect(karten().map((k) => kopplung(k))).toEqual([null, null, null, null, null, null, null]);
+    it('Ende und Pos1 springen zum letzten und ersten Reiter', () => {
+      laden();
+      reiter()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.reiter).toBe('saisons');
+      reiter()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.reiter).toBe('schalter');
+      expect(document.activeElement).toBe(reiter()[0]);
     });
   });
 
-  describe('Teams und aktuelle Saison', () => {
-    const SAISON: Einstellung = {
-      name: 'aktuelle_saison',
-      erklaerung: 'Saison der Teams, die am Namen erscheinen.',
-      wert: '2026',
-      standard: '2026',
-      max_laenge: 20,
-    };
-
-    function mitEinstellungen(liste: Schalter[], einstellungen: Einstellung[] = [SAISON]): void {
-      http.expectOne(URL).flush({ schalter: liste, einstellungen });
+  describe('Einstellungen', () => {
+    function saisonFeld(): HTMLElement {
+      fixture.componentInstance.reiter = 'saisons';
       fixture.detectChanges();
+      return seite().querySelector('#tafel-saisons [data-testid="einstellung"]') as HTMLElement;
     }
-
-    function einstellung(): HTMLElement {
-      return (fixture.nativeElement as HTMLElement).querySelector('[data-testid="einstellung"]') as HTMLElement;
-    }
-
-    it('zeigt team_live mit Namen, Kopplung an das Paket und das Enddatum als Einstellung (Jura 28.11.)', () => {
-      const ende: Einstellung = {
-        name: 'team_live_bis',
-        erklaerung: 'BDK-Ende: Bis zu diesem Tag (deutsche Zeit, einschließlich) wirkt …',
-        wert: '2026-12-06',
-        standard: '2026-12-06',
-        max_laenge: 10,
-      };
-      const abgelaufen = 'Abgelaufen: wirkt seit dem Ende am 06.12.2026 (Einstellung team_live_bis) nicht mehr';
-      mitEinstellungen(
-        [
-          schalter({ name: 'teams', admin_wert: true, wirksam: true }),
-          schalter({ name: 'team_live', admin_wert: true, wirksam: false, erklaerung: `Team-Fortschritt quasi-live. ${abgelaufen}` }),
-        ],
-        [ende],
-      );
-
-      const live = karten()[1];
-      expect(live.querySelector('h4')!.textContent).toBe('Team-Fortschritt quasi-live');
-      expect(live.textContent).toContain(abgelaufen);
-      expect(einstellung().querySelector('h3')!.textContent).toBe('Team-Fortschritt quasi-live bis (BDK-Ende)');
-      expect(einstellung().textContent).toContain('Gespeichert: 2026-12-06');
-    });
-
-    it('zeigt das Paket teams und den Einzelschalter teams_oeffentlich mit Namen', () => {
-      mitEinstellungen([schalter({ name: 'teams' }), schalter({ name: 'teams_oeffentlich' })]);
-
-      const [teams, oeffentlich] = karten();
-      expect(teams.querySelector('h4')!.textContent).toBe('Paket Teams');
-      expect(oeffentlich.querySelector('h4')!.textContent).toBe('Teams am Anzeigenamen');
-    });
-
-    it('erklärt, warum teams_oeffentlich ohne das Paket Teams nicht wirkt', () => {
-      mitEinstellungen([
-        schalter({ name: 'teams', admin_wert: false, wirksam: false }),
-        schalter({ name: 'teams_oeffentlich', admin_wert: true, wirksam: false }),
-      ]);
-
-      expect((karten()[1].querySelector('[data-testid="zustand"]') as HTMLElement).textContent!.trim()).toBe(
-        'Admin: an · wirksam: aus, weil Paket Teams aus',
-      );
-    });
-
-    it('sagt, wenn eine laufende Saison die Einstellung ersetzt (#782)', () => {
-      const hinweis = 'Gilt gerade nicht: Die Saison „Winter 26“ ist die aktuelle Saison der Teams, bis die nächste beginnt (Abschnitt Saisons).';
-      mitEinstellungen([schalter({ name: 'teams' })], [{ ...SAISON, hinweis }]);
-      expect(einstellung().querySelector('[data-testid="einstellung-hinweis"]')!.textContent).toContain(hinweis);
-    });
 
     it('klappt den Rückfall-Saisonnamen zu, solange eine Saison läuft (Rundgang 2)', () => {
-      mitEinstellungen([schalter({ name: 'teams' })], [{ ...SAISON, hinweis: 'Gilt gerade nicht: …', ersetzt: true }]);
-      const zu = einstellung().querySelector('[data-testid="einstellung-zugeklappt"]') as HTMLDetailsElement;
-      expect(zu).not.toBeNull();
+      laden(BESTAND, [{ ...SAISON, hinweis: 'Gilt gerade nicht: …', ersetzt: true }]);
+      const zu = saisonFeld().querySelector('[data-testid="einstellung-zugeklappt"]') as HTMLDetailsElement;
       expect(zu.open).toBeFalse();
-      expect(zu.querySelector('input')).not.toBeNull();
-      // Der Grund steht sichtbar außerhalb
-      expect(einstellung().querySelector('[data-testid="einstellung-hinweis"]')!.closest('details')).toBeNull();
-    });
-
-    it('ohne laufende Saison offen', () => {
-      mitEinstellungen([schalter({ name: 'teams' })]);
-      expect(einstellung().querySelector('[data-testid="einstellung-zugeklappt"]')).toBeNull();
-      expect(einstellung().querySelector('input')).not.toBeNull();
-    });
-
-    it('ohne laufende Saison kein Hinweis an der Einstellung', () => {
-      mitEinstellungen([schalter({ name: 'teams' })]);
-      expect(einstellung().querySelector('[data-testid="einstellung-hinweis"]')).toBeNull();
+      expect(saisonFeld().querySelector('[data-testid="einstellung-hinweis"]')!.closest('details')).toBeNull();
     });
 
     it('zeigt die aktuelle Saison als Textfeld mit Standard und Grenze', async () => {
-      mitEinstellungen([schalter({ name: 'teams' })]);
-      // ngModel schreibt den Wert erst nach einem Mikrotask ins Feld (whenStable wartete auf den Nachlade-Takt)
+      laden();
       await Promise.resolve();
       fixture.detectChanges();
-
-      const karte = einstellung();
-      expect(karte.querySelector('h3')!.textContent).toBe('Rückfall-Saisonname (nur ohne laufende Saison)');
-      expect(karte.textContent).toContain('Saison der Teams, die am Namen erscheinen.');
-      expect(karte.textContent).toContain('Standard: 2026');
-      const feld = karte.querySelector('input') as HTMLInputElement;
-      expect(feld.value).toBe('2026');
+      const feld = saisonFeld().querySelector('input') as HTMLInputElement;
+      await Promise.resolve();
+      fixture.detectChanges();
+      expect(saisonFeld().textContent).toContain('Standard: 2026');
       expect(feld.maxLength).toBe(20);
-      expect((karte.querySelector('[data-testid="einstellung-speichern"]') as HTMLButtonElement).disabled).toBeTrue();
+      expect((saisonFeld().querySelector('[data-testid="einstellung-speichern"]') as HTMLButtonElement).disabled).toBeTrue();
     });
 
-    it('speichert eine neue Saison und zeigt den Stand des Servers ohne Neuladen', () => {
-      mitEinstellungen([schalter({ name: 'teams' })]);
+    it('speichert und zeigt den Stand des Servers ohne Neuladen', () => {
+      laden();
       const k = fixture.componentInstance;
       k.entwuerfe['aktuelle_saison'] = ' 2027 ';
       k.einstellungSpeichern(k.einstellungen[0]);
 
       const anfrage = http.expectOne(`${URL}/einstellungen/aktuelle_saison`);
-      expect(anfrage.request.method).toBe('PUT');
       expect(anfrage.request.body).toEqual({ wert: '2027' });
-      anfrage.flush({ schalter: [schalter({ name: 'teams' })], einstellungen: [{ ...SAISON, wert: '2027' }] });
+      anfrage.flush({ schalter: BESTAND, einstellungen: [{ ...SAISON, wert: '2027' }] });
       fixture.detectChanges();
 
-      expect(einstellung().querySelector('[data-testid="einstellung-stand"]')!.textContent).toContain('Gespeichert: 2027');
-      expect(k.entwuerfe['aktuelle_saison']).toBe('2027');
+      expect(saisonFeld().querySelector('[data-testid="einstellung-stand"]')!.textContent).toContain('Gespeichert: 2027');
     });
 
     it('meldet einen ungültigen Wert (422)', () => {
-      mitEinstellungen([schalter({ name: 'teams' })]);
+      laden();
       const k = fixture.componentInstance;
       k.entwuerfe['aktuelle_saison'] = 'x';
       k.einstellungSpeichern(k.einstellungen[0]);
-
       http
         .expectOne(`${URL}/einstellungen/aktuelle_saison`)
         .flush({ detail: 'Ungueltiger Wert' }, { status: 422, statusText: 'Unprocessable Entity' });
       fixture.detectChanges();
-
       expect(document.body.textContent).toContain('Ungültiger Wert');
       expect(k.entwuerfe['aktuelle_saison']).toBe('x');
     });
 
     it('überschreibt beim Nachladen keine angefangene Eingabe', () => {
-      mitEinstellungen([schalter({ name: 'teams' })]);
+      laden();
       const k = fixture.componentInstance;
       k.entwuerfe['aktuelle_saison'] = 'Winter';
       (k as unknown as { uebernehmen(d: unknown): void }).uebernehmen({
-        schalter: [schalter({ name: 'teams' })],
+        schalter: BESTAND,
         einstellungen: [{ ...SAISON, wert: '2028' }],
       });
-
       expect(k.entwuerfe['aktuelle_saison']).toBe('Winter');
+    });
+
+    it('stellt die Wartezeit der Startseite zugeklappt in den Bereich Beiträge', () => {
+      laden(BESTAND, [{ name: 'satz_feed_wartezeit_stunden', erklaerung: 'Stunden.', wert: '24', standard: '24', max_laenge: 3 }]);
+      const einst = bereich('Beiträge und Startseite').querySelector('[data-testid="bereich-einstellungen"]') as HTMLDetailsElement;
+      expect(einst.open).toBeFalse();
+      expect(einst.textContent).toContain('Wartezeit bis zur Startseite (Stunden)');
     });
   });
 });

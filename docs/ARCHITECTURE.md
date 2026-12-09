@@ -606,6 +606,10 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   - Admin setting `aktuelle_saison` (table `einstellungen`, default the current UTC year):
     `GET /api/v1/moderation/schalter` lists it under `einstellungen`,
     `PUT /api/v1/moderation/schalter/einstellungen/{name}` `{wert}` changes it.
+  - Bereichsschalter (GLOSSARY): `PUT /api/v1/moderation/schalter/bereich/{gruppe}` `{an}` sets
+    every Schalter of the area (`schalter_service.GRUPPEN`) except those with `einzeln`
+    (`haeppchen_punkte`, `update_mail`), one history row per changed Schalter; switching on
+    skips Schalter without upper bound. Unknown area: 404.
 - `SEMANTIC_SEARCH_TEAM_FORTSCHRITT_AKTIV` / `SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV` - upper bounds
   of the Schalter `team_fortschritt` (#784) and `team_quests` (#792), default `false`; switch on
   only after DSFA addendum V29 and the legal OK. `team_fortschritt` works only with `teams`,
