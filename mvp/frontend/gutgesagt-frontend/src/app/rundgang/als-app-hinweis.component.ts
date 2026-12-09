@@ -23,7 +23,8 @@ import { HOME_HINWEIS_SCHLUESSEL, gesehen, merken } from './rundgang-merker';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (zeigen()) {
-      <aside class="als-app" aria-labelledby="als-app-titel" data-testid="als-app-hinweis">
+      <!-- section statt aside: im Reiter keine eigene Landmark (Review PR 998) -->
+      <section class="als-app" aria-labelledby="als-app-titel" data-testid="als-app-hinweis">
         <img class="als-app-bild" src="marke/apple-touch-icon-180-v3.png" alt="" width="40" height="40" />
         <div class="als-app-text">
           <h2 id="als-app-titel">Gut gesagt als App</h2>
@@ -37,6 +38,8 @@ import { HOME_HINWEIS_SCHLUESSEL, gesehen, merken } from './rundgang-merker';
                 </svg>
                 Teilen
               </li>
+              <!-- Ab iOS 26 kann „Teilen“ im Menü „···“ liegen (wie Band und Hilfe) -->
+              <li class="oder">(oder erst ···)</li>
               <li class="pfeil" aria-hidden="true"><mat-icon>arrow_forward</mat-icon></li>
               <li>
                 <mat-icon class="symbol" aria-hidden="true">add_box</mat-icon>
@@ -44,7 +47,7 @@ import { HOME_HINWEIS_SCHLUESSEL, gesehen, merken } from './rundgang-merker';
               </li>
             </ol>
           } @else {
-            <p>Ein Tipp, ohne Adressleiste.</p>
+            <p>Mit eigenem Symbol, ohne Adressleiste.</p>
           }
         </div>
         @if (!ios) {
@@ -53,7 +56,7 @@ import { HOME_HINWEIS_SCHLUESSEL, gesehen, merken } from './rundgang-merker';
         <button type="button" class="als-app-zu" aria-label="Hinweis ausblenden" (click)="ausblenden()">
           <mat-icon aria-hidden="true">close</mat-icon>
         </button>
-      </aside>
+      </section>
     }
   `,
   styleUrls: ['./rundgang-knoepfe.css'],
@@ -153,7 +156,11 @@ import { HOME_HINWEIS_SCHLUESSEL, gesehen, merken } from './rundgang-merker';
         outline: 3px solid var(--rundgang-fokus);
         outline-offset: -3px;
       }
-    `,
+      /* Fokusring auf Klee-zart: Hellblau hat dort nur 2,5:1 (wie das Band der Startseite) */
+      .als-app-zu:focus-visible,
+      .als-app-installieren:focus-visible {
+        outline-color: var(--willkommen-fokus, var(--rundgang-fokus));
+      }    `,
   ],
 })
 export class AlsAppHinweisComponent {

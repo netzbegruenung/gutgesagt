@@ -56,11 +56,28 @@ describe('AlsAppHinweisComponent', () => {
     expect(hinweis(f)).toBeNull();
   });
 
+  it('„Installieren“ abgelehnt: Das Angebot ist verbraucht, die Zeile geht bis zum nächsten Angebot', async () => {
+    const f = erzeugen();
+    window.dispatchEvent(installierenEreignis('dismissed'));
+    f.detectChanges();
+    hinweis(f)!.querySelector<HTMLButtonElement>('.als-app-installieren')!.click();
+    await f.whenStable();
+    f.detectChanges();
+    expect(hinweis(f)).toBeNull();
+    // Meldet der Browser es neu, steht sie wieder da
+    window.dispatchEvent(installierenEreignis('dismissed'));
+    f.detectChanges();
+    expect(hinweis(f)).not.toBeNull();
+  });
+
   it('iPhone in Safari: zwei Bildchen „Teilen → Zum Home-Bildschirm“, kein Knopf', () => {
     ios = true;
     const f = erzeugen();
     const zeile = hinweis(f)!;
-    expect(zeile.querySelector('[data-testid="als-app-ios"]')?.textContent).toContain('Zum Home-Bildschirm');
+    const schritte = zeile.querySelector('[data-testid="als-app-ios"]')?.textContent ?? '';
+    expect(schritte).toContain('Zum Home-Bildschirm');
+    // Ab iOS 26 liegt „Teilen“ manchmal im Menü „···“
+    expect(schritte).toContain('···');
     expect(zeile.querySelector('.als-app-installieren')).toBeNull();
   });
 
