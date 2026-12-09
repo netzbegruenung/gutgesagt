@@ -460,6 +460,23 @@ def _keycloak_konten() -> Optional[KeycloakKonten]:
     )
 
 
+def get_update_mail_service():
+    """
+    Update-Mail (services/update_mail_service.py): Realm und SMTP wie bei Einladungen
+    und Meldungen; fehlt eins, sagt die Admin-Seite was und verschickt nichts.
+    """
+    from infrastructure.mail.versand import get_mailversand
+    from repositories.update_mail_repository import get_update_mail_repository
+    from services.update_mail_service import UpdateMailService
+
+    return UpdateMailService(
+        get_update_mail_repository(),
+        _keycloak_konten(),
+        get_mailversand(settings),
+        settings,
+    )
+
+
 def get_einladung_service() -> EinladungService:
     """
     Ohne Zugang zur Keycloak-Admin-Schnittstelle lassen sich Einladungen verwalten,
@@ -641,7 +658,15 @@ def get_loeschfristen_service() -> LoeschfristenService:
         team_stunden=get_team_fortschritt_repository(),
         # Geuebte Kontern-Haeppchen nach 400 Tagen.
         haeppchen_geuebt=get_haeppchen_geuebt_repository(),
+        # Nachweis der Update-Mail-Einwilligung drei Jahre nach dem Widerruf.
+        update_mail=_update_mail_repository(),
     )
+
+
+def _update_mail_repository():
+    from repositories.update_mail_repository import get_update_mail_repository
+
+    return get_update_mail_repository()
 
 
 def get_content_repository(

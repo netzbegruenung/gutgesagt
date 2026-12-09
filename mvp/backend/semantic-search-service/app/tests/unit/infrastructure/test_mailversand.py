@@ -12,6 +12,7 @@ import pytest
 
 from core.config import Settings
 from infrastructure.mail.versand import (
+    InlineBild,
     Mail,
     MailNichtVerschickt,
     SmtpVersand,
@@ -142,3 +143,62 @@ class TestEinrichtung:
         assert versand.host == "smtp.example.org"
         assert versand.port == 465
         assert versand.verschluesselung == "ssl"
+
+
+class TestMitHtmlUndBildern:
+    """Update-Mail (domain/update_mail.py): HTML mit eingebetteten Bildern, eigene Kopfzeilen."""
+
+    PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 10
+
+    def _mail(self):
+        return Mail(
+            an="anna@example.org",
+            betreff="Gut gesagt-Update: Neu",
+            text="Hallo",
+            html='<p>Hallo</p><img src="cid:bild1" alt="B">',
+            bilder=(InlineBild(cid="bild1", mime="image/png", daten=self.PNG),),
+            kopfzeilen=(
+                ("List-Unsubscribe", "<https://g.example/api/v1/x?t=v1.T>"),
+                ("List-Unsubscribe-Post", "List-Unsubscribe=One-Click"),
+            ),
+            absender_name="Netzbegrünung e.V. / Gut gesagt",
+        )
+
+    def test_absendername_ersetzt_den_namen_der_konfiguration(self, smtp):
+        verbindung, _, _ = smtp
+        SmtpVersand("smtp.example.org", "Gut gesagt <a@example.org>").senden(
+            self._mail()
+        )
+        absender = _gesendet(verbindung)["From"]
+        assert "a@example.org" in absender
+        assert "Netzbegr" in absender
+
+    def test_text_html_und_eingebettetes_bild(self, smtp):
+        verbindung, _, _ = smtp
+        SmtpVersand("smtp.example.org", "a@example.org").senden(self._mail())
+        nachricht = _gesendet(verbindung)
+        assert nachricht.get_body(("plain",)).get_content().strip() == "Hallo"
+        assert "cid:bild1" in nachricht.get_body(("html",)).get_content()
+        bilder = [t for t in nachricht.walk() if t.get_content_type() == "image/png"]
+        assert len(bilder) == 1
+        assert bilder[0]["Content-ID"] == "<bild1>"
+        assert bilder[0].get_content() == self.PNG
+
+    def test_eigene_kopfzeilen(self, smtp):
+        verbindung, _, _ = smtp
+        SmtpVersand("smtp.example.org", "a@example.org").senden(self._mail())
+        nachricht = _gesendet(verbindung)
+        assert nachricht["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
+        assert nachricht["List-Unsubscribe"].startswith("<https://")
+
+    def test_kopfzeile_mit_zeilenumbruch_wird_nicht_verschickt(self, smtp):
+        verbindung, _, _ = smtp
+        mail = Mail(
+            an="anna@example.org",
+            betreff="x",
+            text="x",
+            kopfzeilen=(("List-Unsubscribe", "<a>\r\nBcc: b@example.org"),),
+        )
+        with pytest.raises(MailNichtVerschickt):
+            SmtpVersand("smtp.example.org", "a@example.org").senden(mail)
+        verbindung.send_message.assert_not_called()

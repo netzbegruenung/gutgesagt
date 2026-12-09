@@ -331,6 +331,13 @@ export const routes: Routes = [
         data: { parent: '/search' }
     },
     {
+        // Abmeldelink der Update-Mail: ohne Anmeldung, das Token steht hinter "#t="
+        path: 'update-mail/abbestellen',
+        loadComponent: () => import('./update-mail-abbestellen/update-mail-abbestellen.component').then(m => m.UpdateMailAbbestellenComponent),
+        canActivate: [PublicGuard],
+        data: { parent: '/search' }
+    },
+    {
         // Art.-9-Einwilligung (#489): einwilligen nach dem ersten Anmelden, spaeter
         // Stand ansehen und widerrufen (Profilmenue "Datenschutz-Einstellungen", #644).
         path: 'einwilligung',
@@ -366,6 +373,11 @@ export const routes: Routes = [
                 // Eigene Seiten statt Karten in der Übersicht (01.12.); die Übersicht zeigt Kurzkacheln
                 path: 'einladungen',
                 loadComponent: () => import('./admin/einladungen/einladungen.component').then(m => m.EinladungenComponent)
+            },
+            {
+                // Update-Mail (Schalter update_mail): schreiben, Vorschau, Test, Versand
+                path: 'update-mail',
+                loadComponent: () => import('./admin/update-mail/update-mail.component').then(m => m.UpdateMailAdminComponent)
             },
             {
                 path: 'links',

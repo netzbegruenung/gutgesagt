@@ -41,6 +41,10 @@ import { ZuTunComponent } from './zu-tun/zu-tun.component';
           <mat-icon aria-hidden="true">link_off</mat-icon>
           <span>Links</span>
         </a>
+        <a routerLink="/admin/update-mail" routerLinkActive="aktiv" ariaCurrentWhenActive="page">
+          <mat-icon aria-hidden="true">mail</mat-icon>
+          <span>Update-Mail</span>
+        </a>
         <a routerLink="/admin/schalter" routerLinkActive="aktiv" ariaCurrentWhenActive="page">
           <mat-icon aria-hidden="true">toggle_on</mat-icon>
           <span>Schalter</span>
