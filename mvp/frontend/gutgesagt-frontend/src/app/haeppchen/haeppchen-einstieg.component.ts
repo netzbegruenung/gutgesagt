@@ -9,14 +9,16 @@ import { LadeWiederholung } from '../shared/lade-wiederholung';
 import { AUS_NACHLADEN_MS } from '../shared/selbst-nachladen';
 import { HaeppchenService, HaeppchenWoche } from '../services/haeppchen.service';
 import { HaeppchenGeraet, einstiegsArt } from './haeppchen-geraet';
-import { ART_TEXTE, DIESE_WOCHE_GESCHAFFT, EINSTIEG_FRAGE, EINSTIEG_KNOPF, NEUES_AB_MONTAG, weiterUebenKnopf } from './haeppchen-texte';
+import { ART_TEXTE, DIESE_WOCHE_GESCHAFFT, EINSTIEG_FRAGE, EINSTIEG_KNOPF, MASCHE, MASCHE_MOTIV, NEUES_AB_MONTAG, weiterKnopf } from './haeppchen-texte';
 import { SpickzettelComponent } from './spickzettel.component';
 
 /**
- * Einstieg ins Kontern-Häppchen auf der Startseite (Schalter „haeppchen“): die Aussage der
- * Woche groß, darunter genau ein Knopf. Ohne Häppchen für die Woche gibt es die Karte nicht,
+ * Einstieg ins Kontern-Häppchen auf der Startseite (Schalter „haeppchen“): erst warnen, dann
+ * zeigen (Prebunking, Review 09.12.2026): oben die Masche als Etikett, darunter die Aussage
+ * der Woche als Zitat in normaler Schrift, dann genau ein Knopf. Ohne gepflegte Masche steht
+ * oben das Etikett der Art. Ohne Häppchen für die Woche gibt es die Karte nicht,
  * auch keinen Platzhalter. Nach „Später“ führt derselbe Knopf an die gemerkte Stelle
- * („Weiterüben: noch N Schritte“). Als Trichter (`trichter`, #934) steht sie für Angemeldete,
+ * („Weiter: noch N Schritte“). Als Trichter (`trichter`, #934) steht sie für Angemeldete,
  * die wiederkommen, ganz oben. Fragt alle AUS_NACHLADEN_MS neu, damit ein Einschalten
  * oder das Häppchen ab Montag ohne Neuladen ankommt.
  */
@@ -35,9 +37,15 @@ import { SpickzettelComponent } from './spickzettel.component';
       </section>
     } @else {
       @if (karte(); as k) {
-      <section class="diese-woche" [class.trichter]="trichter()" aria-labelledby="haeppchen-einstieg-aussage" data-testid="haeppchen-einstieg">
-        <p class="etikett">{{ k.etikett }}</p>
-        <h2 id="haeppchen-einstieg-aussage" class="aussage-gross">„{{ k.aussage }}“</h2>
+      <section class="diese-woche" [class.trichter]="trichter()" aria-labelledby="haeppchen-einstieg-etikett" aria-describedby="haeppchen-einstieg-aussage" data-testid="haeppchen-einstieg">
+        <h2 id="haeppchen-einstieg-etikett" class="etikett" [class.masche]="k.masche">
+          @if (k.masche; as m) {
+            <span aria-hidden="true">{{ m.motiv }}</span> {{ T.MASCHE }} {{ m.name }}
+          } @else {
+            {{ k.etikett }}
+          }
+        </h2>
+        <blockquote id="haeppchen-einstieg-aussage" class="aussage" data-testid="haeppchen-aussage">„{{ k.aussage }}“</blockquote>
         <p class="nachfrage">{{ frage }}</p>
         <a mat-flat-button color="primary" class="knopf-breit" data-testid="haeppchen-knopf"
            [routerLink]="ziel" [queryParams]="{ art: k.art }">{{ k.knopf }}</a>
@@ -59,21 +67,34 @@ import { SpickzettelComponent } from './spickzettel.component';
         box-shadow: var(--elevation-1, 0 1px 3px rgba(0, 0, 0, 0.12));
       }
 
+      /* Lesbarkeit (Sebastian 09.12.2026): Metatext nicht unter 14 px, Fließtext nicht unter 16 px */
       .etikett {
         margin: 0;
-        font-size: 13px;
+        font-size: 14px;
+        font-weight: normal;
         letter-spacing: 0.06em;
         text-transform: uppercase;
         color: var(--text-leise);
       }
 
-      .aussage-gross {
-        margin: 6px 0 10px;
-        padding-left: 14px;
-        border-left: 5px solid var(--akzent-tanne);
+      /* Die Masche ist die Warnung: zuerst gelesen, darum kräftiger als das Etikett der Art */
+      .etikett.masche {
         font-family: PTSans-bold, sans-serif;
-        font-size: clamp(22px, 4vw, 30px);
-        line-height: 1.2;
+        font-size: clamp(22px, 3.4vw, 26px);
+        line-height: 1.25;
+        letter-spacing: normal;
+        text-transform: none;
+        color: var(--text);
+      }
+
+      /* Die Aussage der Gegenseite als Zitat in normaler Schrift, nicht fett und nicht größer als
+         die Masche darüber (Debunking Handbook); gut lesbar wie die Nachfrage darunter */
+      .aussage {
+        margin: 8px 0 10px;
+        padding-left: 12px;
+        border-left: 3px solid var(--akzent-tanne);
+        font-size: clamp(20px, 3vw, 22px);
+        line-height: 1.4;
         color: var(--text);
         overflow-wrap: anywhere;
       }
@@ -100,7 +121,7 @@ import { SpickzettelComponent } from './spickzettel.component';
         min-height: 56px;
         border-radius: 12px;
         font-size: 19px;
-        /* Zweizeilig („Weiterüben: noch 2 Schritte“) mittig wie im Dummy */
+        /* Zweizeilig mittig wie im Dummy */
         text-align: center;
       }
 
@@ -128,7 +149,7 @@ export class HaeppchenEinstiegComponent {
   /** Trichter für Rückkehrende (#934): erster Bildschirm der Startseite, die Suche darunter. */
   readonly trichter = input(false, { transform: booleanAttribute });
   readonly frage = EINSTIEG_FRAGE;
-  readonly T = { DIESE_WOCHE_GESCHAFFT, NEUES_AB_MONTAG };
+  readonly T = { DIESE_WOCHE_GESCHAFFT, NEUES_AB_MONTAG, MASCHE };
 
   /** Alle Häppchen dieser Woche geübt und nichts für später gemerkt. */
   readonly geschafft = computed(() => {
@@ -158,9 +179,10 @@ export class HaeppchenEinstiegComponent {
     const noch = spaeter && spaeter.art === art ? (spaeter.schritt === 'waehlen' ? 3 : 2) : 0;
     return {
       etikett: ART_TEXTE[erste.art].einstiegEtikett,
+      masche: erste.inhalt.masche ? { name: erste.inhalt.masche, motiv: erste.inhalt.masche_motiv || MASCHE_MOTIV } : null,
       aussage: erste.inhalt.aussage,
       art,
-      knopf: noch > 0 ? weiterUebenKnopf(noch) : EINSTIEG_KNOPF,
+      knopf: noch > 0 ? weiterKnopf(noch) : EINSTIEG_KNOPF,
     };
   });
 

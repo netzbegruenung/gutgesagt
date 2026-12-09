@@ -159,7 +159,7 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    Dienst selbst (`services/anzeigename_service.py`), und ein gemeinsamer Wert
    verbindet nichts, was nicht alle Gelöschten teilen. Damit bleiben
    Antwortvorschläge, Referenzen und Nutzungszähler intakt und der Personenbezug ist
-   trotzdem weg. Kniff, Lernpunkte und Kopiervorlage eines Posts (Anregungen, #804)
+   trotzdem weg. Kniff, „Darum wirkt’s“ (intern `lernpunkte`) und Kopiervorlage eines Posts (Anregungen, #804)
    gehören zum Beitrag und bleiben wie sein Text. **Gelöscht wird nur,
    wo der Text selbst die Person erkennbar macht** — das ist eine Einzelfallprüfung,
    kein Filterlauf.

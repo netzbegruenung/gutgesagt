@@ -482,6 +482,12 @@ describe('UsageTrackingService', () => {
       return () => ergebnis;
     }
 
+    function angemeldet(an: boolean): void {
+      TestBed.inject(AuthService).setUserInfo({ isAuthenticated: an, userId: an ? 'kim' : '', userName: '', claims: null });
+    }
+
+    beforeEach(() => angemeldet(true));
+
     it('gezaehlt oder nicht gezaehlt, ohne Grund zu behaupten', () => {
       const erstes = danke();
       const anfrage = http.expectOne(DANKE);
@@ -505,6 +511,16 @@ describe('UsageTrackingService', () => {
       http.expectOne(DANKE).flush('kaputt', { status: 500, statusText: 'Server Error' });
       expect(kaputt()).toBe('fehler');
       expect(TestBed.inject(LoggingService).error).toHaveBeenCalled();
+    });
+
+    it('ohne Anmeldung an den neutralen Sammelpfad, der Beitrag nur im Body', () => {
+      angemeldet(false);
+      const ergebnis = danke();
+      const anfrage = http.expectOne(`${environment.baseUrl}/api/v1/ereignis`);
+      expect(anfrage.request.body).toEqual({ art: 'danke', content_id: BEITRAG });
+      anfrage.flush({ gezaehlt: true });
+      expect(ergebnis()).toBe('gezaehlt');
+      http.expectNone(DANKE);
     });
   });
 

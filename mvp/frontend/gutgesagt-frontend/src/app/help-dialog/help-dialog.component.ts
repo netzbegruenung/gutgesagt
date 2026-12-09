@@ -9,7 +9,8 @@ import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { combineLatest } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 import { CONTENT_TYPE_REGISTRY } from '../shared/content-type-registry';
-import { ERFUNDENES_MELDEN, NICHT_JEDE_AUSSAGE, SCHREIBREGELN, SELBST_PRUEFEN } from '../shared/schreibregeln';
+import { ANTWORTEN_ODER_LIEGEN_LASSEN, ERFUNDENES_MELDEN, SCHREIBREGELN, SELBST_PRUEFEN } from '../shared/schreibregeln';
+import { AntwortenOderLiegenLassenComponent } from '../shared/components/antworten-oder-liegen-lassen/antworten-oder-liegen-lassen.component';
 import { KEINE_GENERATIVE_KI, SUCHE_MIT_SPRACHMODELLEN } from '../shared/ki-saetze';
 import { feedbackDialogOeffnen } from '../shared/feedback/feedback-dialog.component';
 import { AuthService } from '../auth/auth.service';
@@ -53,6 +54,7 @@ export interface HilfeDaten {
   selector: 'app-help-dialog',
   standalone: true,
   imports: [
+    AntwortenOderLiegenLassenComponent,
     MatDialogModule,
     MatButtonModule,
     MatDividerModule,
@@ -73,7 +75,7 @@ export class HelpDialogComponent implements AfterViewInit {
   // Dieselben Saetze wie in der Formularhilfe
   readonly schreibregeln = SCHREIBREGELN;
   readonly selbstPruefen = SELBST_PRUEFEN;
-  readonly nichtJedeAussage = NICHT_JEDE_AUSSAGE;
+  readonly antwortenOderLiegenLassen = ANTWORTEN_ODER_LIEGEN_LASSEN.frage;
   readonly erfundenesMelden = ERFUNDENES_MELDEN;
   readonly keineGenerativeKi = KEINE_GENERATIVE_KI;
   readonly sucheMitSprachmodellen = SUCHE_MIT_SPRACHMODELLEN;

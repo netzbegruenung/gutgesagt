@@ -9,10 +9,11 @@ Was bei der Autorin ankommt (#790, #791): je Beitrag nur Summen, nie wer.
   Arbeitsspeicher (``EchoMerker``): hoechstens einmal je Person, Beitrag und UTC-Tag,
   ueber einen HMAC mit einem Tagesschluessel, der nirgends gespeichert wird. Preis:
   Nach einem Neustart zaehlt eine zweite Meldung am selben Tag noch einmal.
-- **Danke** (Schalter ``danke_knopf``, ohne Konto zusaetzlich ``danke_ohne_konto``):
-  hoechstens ein Danke je Person (Besucher: Besuchermerkmal), Beitrag und Tag,
-  entdoppelt wie die Nutzung ueber einen Tages-Pruefwert in ``nutzung_heute``
-  (services/entdoppelung.py). Keine Punkte.
+- **Danke** (Paket ``wirkungs_echo``): mit Konto hoechstens ein Danke je Person,
+  Beitrag und Tag, entdoppelt wie die Nutzung ueber einen Tages-Pruefwert in
+  ``nutzung_heute`` (services/entdoppelung.py). Ohne Konto (Schalter
+  ``danke_ohne_konto``, Variante B, Jura 09.12.2026) je Klick +1, ohne Pruefwert und
+  ohne Besuchermerkmal; Mehrfachklicks werden hingenommen. Keine Punkte.
 
 Eigene Beitraege und Startkonten zaehlen bei beidem nicht; das prueft der Endpunkt
 (api/v1/usage.py), weil nur er Aufrufer und Beitrag kennt.
@@ -82,18 +83,21 @@ class WirkungService:
     def danke_sagen(
         self,
         kennung: Optional[str],
-        besucher_merkmal: Optional[str],
         content_id: uuid.UUID,
         moment: Optional[datetime] = None,
     ) -> bool:
         """Synchron. Zaehlt das Danke, wenn heute neu; True, wenn gezaehlt."""
         jetzt = moment or datetime.now(timezone.utc)
-        wert = danke_pruefwert(kennung, besucher_merkmal, content_id, jetzt)
+        wert = danke_pruefwert(kennung, content_id, jetzt)
         if wert is None:
             return False
         return self._repository.danke_zaehlen(
             content_id, wert, jetzt.astimezone(timezone.utc).date()
         )
+
+    def danke_ohne_konto(self, content_id: uuid.UUID) -> None:
+        """Synchron. Ein Danke ohne Konto: +1 am Beitrag, ohne Pruefwert (Variante B)."""
+        self._repository.danke_hochzaehlen(content_id)
 
     def nachtragen(
         self,

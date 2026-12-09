@@ -81,7 +81,7 @@
     align-items: center;
     min-height: 44px;
     padding: 0 4px;
-    font-size: 0.9rem;
+    font-size: var(--schrift-text);
     font-family: PTSans-bold, Roboto, sans-serif;
     color: var(--akzent-schrift);
     white-space: nowrap;
@@ -100,7 +100,7 @@
     min-height: 44px;
     padding: 0 4px;
     color: var(--akzent-schrift);
-    font-size: 0.9rem;
+    font-size: var(--schrift-text);
     text-decoration: underline;
 }
 

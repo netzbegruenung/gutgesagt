@@ -3,7 +3,7 @@
 }
 
 .hinweis {
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
 }
 

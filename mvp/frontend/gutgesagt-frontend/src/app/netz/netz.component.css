@@ -1,17 +1,25 @@
-/* Farben aus dem Theme; jede Art hat zusaetzlich Zeichen und Linienform (WCAG 1.4.1). */
+/*
+  Variante D „Punkte und Himmel“ (Klickdummy 09.12.): Farben aus dem Theme. Jede Art hat
+  zusaetzlich ihre Linienform (WCAG 1.4.1), Aussagen sind Kreise, Beitraege Quadrate. Linien
+  in Ring 1 voll deckend: auf --seite-grund mindestens 3:1 (WCAG 1.4.11), hell wie dunkel.
+  Schrift nie unter 14 px (Sebastian 09.12.).
+*/
 :host {
   display: block;
   --k-antwort: var(--akzent-tanne);
   --k-variante: var(--primaer-text);
   --k-aehnlich: var(--info-rand);
   --k-thema: var(--feldrand);
-  --buehne: var(--flaeche);
+  /* Gold: Echo der gelben Sprechblase; Tanne bzw. Grashalm: Echo des gruenen Quadrats */
+  --n-aussage: var(--hinweis-rand);
+  --n-beitrag: var(--akzent-tanne);
+  --buehne: var(--seite-grund, var(--flaeche));
 }
 
 .netz {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .netz-kopf {
@@ -31,25 +39,28 @@
 }
 
 .ansicht,
-.weitere,
-.leg {
+.weitere {
   min-height: 44px;
   padding: 4px 12px;
   border-radius: 999px;
-  border: 1.5px solid var(--linie);
-  background: var(--flaeche);
-  color: var(--text);
+  border: 0;
+  background: none;
+  color: var(--primaer-text);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+
+:host-context(html[data-theme='dark']) .ansicht,
+:host-context(html[data-theme='dark']) .weitere {
+  color: var(--akzent-tanne);
 }
 
 .ansicht:focus-visible,
 .weitere:focus-visible,
 .leg:focus-visible,
 .pfad-link:focus-visible,
-.l-zeile:focus-visible,
-summary:focus-visible {
+.l-zeile:focus-visible {
   outline: 3px solid var(--text);
   outline-offset: 2px;
 }
@@ -85,19 +96,11 @@ summary:focus-visible {
   font-weight: 600;
 }
 
-/* Filter und Legende */
-.filter summary {
-  cursor: pointer;
-  min-height: 32px;
-  color: var(--text-leise);
-  font-size: 0.875rem;
-}
-
+/* Legende = Filter: Linienprobe, Name, Zahl; aus = durchgestrichen und blass */
 .legende {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 0 4px;
 }
 
 .leg {
@@ -105,26 +108,40 @@ summary:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 44px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: inherit;
   font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.leg:hover:not([disabled]) {
+  background: var(--mulde);
 }
 
 .leg[aria-pressed='false'] {
-  border-style: dashed;
   color: var(--text-leise);
+}
+
+.leg[aria-pressed='false'] .leg-name {
+  text-decoration: line-through;
+}
+
+.leg[aria-pressed='false'] svg {
+  opacity: 0.35;
 }
 
 .leg[disabled] {
   cursor: default;
   color: var(--text-leise);
-  opacity: 0.75;
 }
 
 .leg-zahl {
-  font-weight: 400;
-}
-
-.leg-haken {
-  min-width: 1ch;
+  color: var(--text-leise);
 }
 
 .ka-antwort { --c: var(--k-antwort); }
@@ -135,22 +152,28 @@ summary:focus-visible {
 .k-linie {
   fill: none;
   stroke: var(--c);
-  stroke-width: 2.5;
+  stroke-width: 1.5;
   stroke-linecap: round;
 }
 
-.ka-aehnlich .k-linie { stroke-dasharray: 7 5; }
-.ka-thema .k-linie { stroke-dasharray: 1 7; stroke-width: 4; }
-.k-doppel-aussen { stroke-width: 7; }
-.k-doppel-innen { fill: none; stroke: var(--buehne); stroke-width: 2.5; }
+.ka-aehnlich .k-linie { stroke-dasharray: 6 4; }
+.ka-thema .k-linie { stroke-dasharray: 0.5 5; stroke-width: 2.4; }
+.k-doppel-aussen { stroke-width: 4.5; }
+.k-doppel-innen { fill: none; stroke: var(--buehne); stroke-width: 1.6; }
 
-/* Buehne */
+/* Ring 2: feiner */
+.kante.tiefe-2 .k-linie { stroke-width: 0.9; }
+.kante.tiefe-2.ka-thema .k-linie { stroke-width: 1.6; }
+.kante.tiefe-2 .k-doppel-aussen { stroke-width: 3; }
+.kante.tiefe-2 .k-doppel-innen { stroke-width: 1.1; }
+
+/*
+  Buehne: ohne Kasten, bis an den Rand der Seite (ueber den Seitenrand der Spalte hinaus);
+  Ring 2 darf hinausragen, die Maske blendet ihn zum Rand hin aus.
+*/
 .buehne {
   position: relative;
-  border-radius: 16px;
-  background: var(--buehne);
-  border: 1px solid var(--linie);
-  overflow: hidden;
+  margin-inline: calc(-1 * var(--page-margin, 16px));
 }
 
 .graf {
@@ -158,61 +181,78 @@ summary:focus-visible {
   width: 100%;
   height: auto;
   overflow: visible;
+  /* Ring 1 mit Beschriftung liegt ganz im deckenden Teil (Kontrast), erst Ring 2 im Verlauf */
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 100%);
 }
 
-.glanz-stop { stop-color: var(--akzent-tanne); }
-
-.kanten {
-  opacity: 0;
-  transition: opacity 0.3s ease 0.25s;
+@media (max-width: 599px) {
+  /* Schmal: Ring 1 bleibt voll, Ring 2 liegt im Verlauf */
+  .graf {
+    -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, #000 70%, transparent 100%);
+    mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, #000 70%, transparent 100%);
+  }
 }
 
-.kanten.sichtbar { opacity: 1; }
-
-.k-chip circle { fill: var(--flaeche); stroke: var(--c); stroke-width: 1.5; }
-.k-chip text { font-size: 14px; font-weight: 700; fill: var(--text); }
+.himmel circle { fill: var(--text-leise); }
+.glanz-stop { stop-color: var(--akzent); }
+.glanz { pointer-events: none; }
 
 .knoten {
   cursor: pointer;
   outline: none;
-  transform-box: view-box;
-  transition: transform 0.45s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.35s ease;
 }
 
-.knoten.unsichtbar,
-.knoten.blass { opacity: 0; }
+.treffer { fill: transparent; }
 
-.k-flaeche { stroke-width: 2; transition: stroke-width 0.15s; }
-.k-aussage .k-flaeche { fill: var(--kopf); stroke: var(--akzent-tanne); }
-.k-beitrag .k-flaeche { fill: var(--karte-kommentar); stroke: var(--primaer-text); }
-.knoten:hover .k-flaeche { stroke-width: 3.5; }
-.k-em { font-size: 22px; }
+/* Ring 2 ist nur Ausblick: nicht bedienbar, auch nicht mit der Maus (ragt sonst in die Legende) */
+.knoten.tiefe-2 { pointer-events: none; }
+.k-aussage .k-form { fill: var(--n-aussage); }
+.k-beitrag .k-form { fill: var(--n-beitrag); }
 
-.k-ring {
-  display: none;
+.knoten .k-form {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.15s ease;
+}
+
+.knoten:hover .k-form { transform: scale(1.25); }
+
+.fokus {
   fill: none;
-  stroke: var(--akzent-tanne);
-  stroke-width: 2;
+  stroke: var(--text);
+  stroke-width: 2.5;
+  opacity: 0;
 }
 
-.ist-zentrum .k-ring { display: block; opacity: 0.55; }
-.knoten:focus-visible .k-ring { display: block; opacity: 1; stroke: var(--text); stroke-width: 3; }
+.knoten:focus-visible .fokus { opacity: 1; }
 
-.k-pille { fill: var(--flaeche); stroke: var(--linie); stroke-width: 1; opacity: 0.95; }
-.ist-zentrum .k-pille { stroke: var(--akzent-tanne); stroke-width: 1.5; }
-.k-label { font-size: 13px; fill: var(--text); }
-.ist-zentrum .k-label { font-weight: 700; }
+.k-label {
+  font-size: 14px;
+  fill: var(--text);
+  paint-order: stroke;
+  stroke: var(--buehne);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.ist-zentrum .k-label {
+  font-size: 15px;
+  font-weight: 700;
+}
 
 .vorschau {
   min-height: 1.4em;
   margin: 0;
-  padding: 0 12px 8px;
+  padding: 0 4px;
   font-size: 0.875rem;
   color: var(--text-leise);
+  text-align: center;
 }
 
 .weitere {
-  margin: 0 12px 12px;
+  align-self: center;
 }
 
 /* Liste */
@@ -225,22 +265,12 @@ summary:focus-visible {
 .l-titel {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin: 8px 0 4px;
   font-family: inherit;
   font-style: normal;
   font-size: 0.9375rem;
   font-weight: 600;
-}
-
-.l-zeichen {
-  display: inline-flex;
-  width: 24px;
-  height: 24px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  border: 1.5px solid var(--c);
 }
 
 .l-zahl { color: var(--text-leise); font-weight: 400; }
@@ -256,15 +286,20 @@ summary:focus-visible {
   text-decoration: none;
 }
 
-.l-zeile:hover { background: var(--kopf); }
+.l-zeile:hover { background: var(--mulde); }
+
+.l-typ {
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+
+.l-typ.k-aussage { border-radius: 50%; background: var(--n-aussage); }
+.l-typ.k-beitrag { border-radius: 3px; background: var(--n-beitrag); }
 .l-text { display: flex; flex-direction: column; flex: 1; }
-.l-text small { color: var(--text-leise); }
+.l-text small { color: var(--text-leise); font-size: 0.875rem; }
 .l-pfeil { color: var(--text-leise); }
 .leer { color: var(--text-leise); }
-
-@media (max-width: 479px) {
-  .k-label { font-size: 12px; }
-}
 
 /*
   Ranken (Variante A, nach dem Einstieg von einer Karte): Die Verbindungen wachsen aus der
@@ -280,18 +315,11 @@ summary:focus-visible {
   animation: netz-ranke 0.5s cubic-bezier(0.4, 0, 0.2, 1) calc(300ms + var(--i) * 110ms) both;
 }
 
-:host(.rankt) .kanten {
-  opacity: 1;
-  transition: none;
-}
-
-:host(.rankt) .knoten:not(.ist-zentrum) :is(.k-flaeche, .k-em, image) {
-  transform-box: fill-box;
-  transform-origin: center;
+:host(.rankt) .knoten:not(.ist-zentrum) .k-form {
   animation: netz-knospe 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) calc(600ms + var(--i) * 110ms) both;
 }
 
-:host(.rankt) .knoten:not(.ist-zentrum) :is(.k-pille, .k-label) {
+:host(.rankt) .knoten:not(.ist-zentrum) .k-label {
   animation: netz-aufgehen 0.3s ease-out calc(800ms + var(--i) * 110ms) both;
 }
 
@@ -311,9 +339,7 @@ summary:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .knoten,
-  .kanten,
-  .k-flaeche { transition: none; }
+  .knoten .k-form { transition: none; }
 
   .ranke-maske,
   :host(.rankt) .knoten * { animation: none !important; }

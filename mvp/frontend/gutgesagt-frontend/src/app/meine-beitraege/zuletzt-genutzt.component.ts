@@ -118,7 +118,7 @@ function titelVon(titel: string | null | undefined, text: string | null | undefi
         gap: 8px;
         margin-top: 8px;
       }
-      .zuletzt-hinweis { color: var(--text-leise); font-size: 0.8125rem; }
+      .zuletzt-hinweis { color: var(--text-leise); font-size: var(--schrift-meta); }
       .zuletzt-leeren { min-height: 44px; }
     `,
   ],

@@ -128,7 +128,7 @@ th {
 
 .team-art {
   display: block;
-  font-size: 12px;
+  font-size: var(--schrift-meta);
 }
 
 .motiv-label {
@@ -165,7 +165,7 @@ td.text {
   display: flex;
   min-width: 0;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--schrift-meta);
 }
 
 /* Der Ursprung ist in jeder Zeile gleich und wird zuerst gekuerzt; danach erst der Code,
@@ -225,7 +225,7 @@ td.text {
 }
 
 .aendern-erklaerung {
-  font-size: 12px;
+  font-size: var(--schrift-meta);
 }
 
 tr.inaktiv td {
@@ -249,7 +249,7 @@ tr.inaktiv td {
 }
 
 .fussnote {
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
   margin-top: 12px;
 }
@@ -291,7 +291,7 @@ tr.inaktiv td {
   td[data-label]::before {
     content: attr(data-label);
     display: block;
-    font-size: 0.75rem;
+    font-size: var(--schrift-meta);
     color: var(--text-leise);
   }
 

@@ -1,6 +1,6 @@
 """
 Wirkungs-Echo (#790) und Danke (#791) an den Endpunkten: nur mit Schalter, eigene
-Beitraege und Startkonten zaehlen nicht, ohne Konto nur mit dem Unterschalter.
+Beitraege und Startkonten zaehlen nicht, ohne Konto nur am neutralen Pfad /ereignis.
 """
 
 from types import SimpleNamespace
@@ -192,8 +192,8 @@ class TestDanke:
 
         assert antwort.status_code == 200
         assert antwort.json() == {"gezaehlt": True}
-        (kennung, merkmal, beitrag), _ = wirkung.danke_sagen.call_args
-        assert kennung == "kim-1" and merkmal is None and str(beitrag) == BEITRAG_ID
+        (kennung, beitrag), _ = wirkung.danke_sagen.call_args
+        assert kennung == "kim-1" and str(beitrag) == BEITRAG_ID
 
     def test_ohne_einwilligung_403(self, wirkung, art9_einwilligung_ohne_datenbank):
         art9_einwilligung_ohne_datenbank.lesen.return_value = None
@@ -248,22 +248,18 @@ class TestDanke:
             client.post("/api/v1/usage/content/x/danke", headers=KIM).status_code == 400
         )
 
-    def test_ohne_konto_nur_mit_unterschalter(self, wirkung):
-        assert _client(wirkungs_echo_aktiv=True).post(DANKE).status_code == 404
-        assert (
-            _client(danke_ohne_konto_aktiv=True).post(DANKE).status_code == 404
-        ), "Unterschalter wirkt nur mit dem Danke-Knopf"
+    def test_ohne_konto_hier_immer_404(self, wirkung):
+        """Variante B (Jura 09.12.2026): ohne Konto nur am neutralen Pfad /ereignis,
+        damit kein Protokoll Adresse und Beitrag zusammen festhaelt."""
+        for schalter in (
+            dict(wirkungs_echo_aktiv=True),
+            dict(wirkungs_echo_aktiv=True, danke_ohne_konto_aktiv=True),
+        ):
+            antwort = _client(**schalter).post(
+                DANKE, headers={"X-Real-IP": "203.0.113.5"}
+            )
+            assert antwort.status_code == 404
         wirkung.danke_sagen.assert_not_called()
-
-    def test_ohne_konto_ueber_das_besuchermerkmal(self, wirkung):
-        antwort = _client(wirkungs_echo_aktiv=True, danke_ohne_konto_aktiv=True).post(
-            DANKE, headers={"X-Real-IP": "203.0.113.5"}
-        )
-
-        assert antwort.json() == {"gezaehlt": True}
-        (kennung, merkmal, _beitrag), _ = wirkung.danke_sagen.call_args
-        assert kennung is None
-        assert merkmal
 
     def test_zweites_danke_am_tag_zaehlt_nicht(
         self, wirkung, art9_einwilligung_ohne_datenbank

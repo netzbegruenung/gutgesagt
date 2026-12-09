@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -18,6 +18,7 @@ import { MerkmaleComponent } from './merkmale.component';
 import { Merkmal, aussageMerkmale, beitragMerkmale } from './merkmale';
 import { AussageNetz, NachbarnService, NetzAntwort } from './netz';
 import { NetzComponent, NetzZentrum } from './netz.component';
+import { NetzStandService } from './netz-stand';
 
 type Zustand = 'laedt' | 'da' | 'nichtDa' | 'stoerung';
 
@@ -45,7 +46,7 @@ interface Stand {
   imports: [CommonModule, RouterLink, MatButtonModule, MatProgressSpinnerModule, BeitragskarteComponent, MerkmaleComponent, NetzComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="aussage-ansicht inhalt-spalte">
+    <div class="aussage-ansicht inhalt-spalte" [class.wechselt]="wechselt" [attr.aria-busy]="wechselt || null">
       <div *ngIf="zustand === 'laedt'" class="laedt"><mat-spinner diameter="32"></mat-spinner></div>
 
       <ng-container *ngIf="netz as n">
@@ -102,6 +103,12 @@ interface Stand {
   `,
   styles: [
     `
+      /* Wechsel im Netz: Der alte Inhalt bleibt, leicht zurueckgenommen, bis der neue da ist */
+      .aussage-ansicht.wechselt .oben {
+        opacity: 0.55;
+        transition: opacity 0.2s ease 0.15s;
+      }
+
       .aussage-ansicht {
         display: flex;
         flex-direction: column;
@@ -187,15 +194,26 @@ export class AussageAnsichtComponent implements OnInit {
     private destroyRef: DestroyRef,
   ) {}
 
+  private readonly netzStand = inject(NetzStandService);
+  /** Ein Wechsel im Netz laeuft: alter Inhalt steht noch (aria-busy). */
+  wechselt = false;
+
   ngOnInit(): void {
     let erstes = true;
     this.route.paramMap
       .pipe(
         map((params) => params.get('id') ?? ''),
         tap(() => {
-          this.zustand = 'laedt';
-          this.netz = null;
-          this.karte = null;
+          // Beim Wechsel im Netz bleibt die alte Aussage stehen, bis die neue da ist: kein
+          // Neuladen, das Netz gleitet weiter. Sonst (Zurueck, Links) wie bisher mit Ladekreis.
+          const imNetz = this.netzStand.sprungNehmen();
+          if (this.netz && imNetz) {
+            this.wechselt = true;
+          } else {
+            this.zustand = 'laedt';
+            this.netz = null;
+            this.karte = null;
+          }
           this.cdr.markForCheck();
         }),
         switchMap((id) => this.laden(id)),
@@ -203,6 +221,7 @@ export class AussageAnsichtComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(({ zustand, netz, karte }) => {
+        this.wechselt = false;
         this.zustand = zustand;
         this.netz = netz;
         this.karte = karte;
@@ -214,12 +233,22 @@ export class AussageAnsichtComponent implements OnInit {
           : [];
         this.besteMerkmale = karte ? beitragMerkmale(karte) : [];
         this.cdr.markForCheck();
-        // Nach einem Sprung im Netz geht der Fokus auf den neuen Kopf, nicht beim ersten Laden
+        // Nach einem Sprung geht der Fokus auf den neuen Kopf, nicht beim ersten Laden und nicht,
+        // wenn er im Netz steht (dort bleibt er auf dem Knoten, der in die Mitte gerueckt ist)
+        // Erst nach dem Zeichnen pruefen: Hat die neue Aussage kein Netz, ist der Knoten weg
         if (!erstes && netz) {
-          setTimeout(() => this.fokusKopf());
+          setTimeout(() => {
+            if (!this.fokusImNetz()) {
+              this.fokusKopf();
+            }
+          });
         }
         erstes = false;
       });
+  }
+
+  private fokusImNetz(): boolean {
+    return typeof document !== 'undefined' && !!document.activeElement?.closest('app-netz');
   }
 
   fokusKopf(): void {
