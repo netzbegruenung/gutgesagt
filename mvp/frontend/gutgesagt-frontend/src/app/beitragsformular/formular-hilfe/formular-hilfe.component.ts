@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 
 import { FormularTyp } from '../../shared/formular-adresse';
 import { HilfeUmschalterComponent } from '../../shared/components/hilfe-umschalter/hilfe-umschalter.component';
+import { AntwortenOderLiegenLassenComponent } from '../../shared/components/antworten-oder-liegen-lassen/antworten-oder-liegen-lassen.component';
 import { FORMULAR_HILFE, FormularHilfe } from './formular-hilfe-texte';
 import { typEmoji } from '../../shared/content-type-registry';
 import {
   ERFUNDENES_MELDEN,
-  NICHT_JEDE_AUSSAGE,
+  ANTWORTEN_ODER_LIEGEN_LASSEN,
   SCHREIBHILFEN,
   SCHREIBREGELN,
   TITEL_BEISPIELE,
@@ -21,7 +22,7 @@ import {
 @Component({
   standalone: true,
   selector: 'app-formular-hilfe',
-  imports: [CommonModule, HilfeUmschalterComponent],
+  imports: [CommonModule, HilfeUmschalterComponent, AntwortenOderLiegenLassenComponent],
   templateUrl: './formular-hilfe.component.html',
   styleUrls: ['./formular-hilfe.component.css'],
 })
@@ -33,7 +34,7 @@ export class FormularHilfeComponent {
   readonly schreibregeln = SCHREIBREGELN;
   readonly schreibhilfen = SCHREIBHILFEN;
   readonly titelBeispiele = TITEL_BEISPIELE;
-  readonly nichtJedeAussage = NICHT_JEDE_AUSSAGE;
+  readonly antwortenOderLiegenLassen = ANTWORTEN_ODER_LIEGEN_LASSEN.frage;
   readonly erfundenesMelden = ERFUNDENES_MELDEN;
 
   get hilfe(): FormularHilfe | undefined {

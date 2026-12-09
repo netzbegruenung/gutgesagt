@@ -37,12 +37,12 @@
 
 <!-- Unter den Treffern, ruhig und offen: nicht auf jede Aussage antworten (docs/VISION.md, #602).
      Gemeint ist Melden auf der Plattform der Aussage, nicht die Meldung eines Beitrags hier.
-     Zugeklappt nur der erste Satz, der Rest auf Wunsch (Geschwaetzigkeit 09.12.). -->
+     Zugeklappt nur die Frage, die drei Lagen auf Wunsch (Review 09.12.2026, Fund 4). -->
 <!-- Ohne Treffer offen: dort steht der Rat bewusst vor den Knoepfen, erst ob, dann wie (P23) -->
 <ng-template #keineAntwortNoetig let-offen="offen">
     <details class="keine-antwort-noetig" [open]="offen">
-        <summary><mat-icon aria-hidden="true">info_outline</mat-icon><strong>Nicht jede Aussage braucht eine Antwort.</strong><mat-icon class="keine-antwort-pfeil" aria-hidden="true">expand_more</mat-icon></summary>
-        <p class="keine-antwort-noetig-mehr">Jede Antwort macht die Aussage sichtbarer. Bei Trollen mit wenig Reichweite lieber gar nicht antworten. Im privaten Chat reicht oft eine kurze, freundliche Antwort.</p>
+        <summary><mat-icon aria-hidden="true">info_outline</mat-icon><strong>{{ antwortenOderLiegenLassen }}</strong><mat-icon class="keine-antwort-pfeil" aria-hidden="true">expand_more</mat-icon></summary>
+        <app-antworten-oder-liegen-lassen class="keine-antwort-noetig-mehr"></app-antworten-oder-liegen-lassen>
     </details>
 </ng-template>
 

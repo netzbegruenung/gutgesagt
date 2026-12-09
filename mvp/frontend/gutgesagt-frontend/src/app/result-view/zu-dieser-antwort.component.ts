@@ -134,7 +134,7 @@ export function laengenZeilen(karte: KartenDaten): LaengenZeile[] {
         margin: 0 0 var(--spacing-xs);
         font-family: PTSans-bold, Roboto, sans-serif;
         font-weight: normal;
-        font-size: 13px;
+        font-size: var(--schrift-meta);
         line-height: 24px;
         letter-spacing: 0.06em;
         text-transform: uppercase;
@@ -171,7 +171,7 @@ export function laengenZeilen(karte: KartenDaten): LaengenZeile[] {
         margin-bottom: 4px;
         font-family: PTSans-bold, Roboto, sans-serif;
         color: var(--text-leise);
-        font-size: 12px;
+        font-size: var(--schrift-meta);
         letter-spacing: 0.04em;
         text-transform: uppercase;
       }
@@ -199,7 +199,7 @@ export function laengenZeilen(karte: KartenDaten): LaengenZeile[] {
 
       .zda-klein {
         color: var(--text-leise);
-        font-size: 13px;
+        font-size: var(--schrift-meta);
       }
 
       .zda-fassung + .zda-fassung {
@@ -208,7 +208,7 @@ export function laengenZeilen(karte: KartenDaten): LaengenZeile[] {
 
       .zda-zeichen {
         color: var(--text-leise);
-        font-size: 13px;
+        font-size: var(--schrift-meta);
       }
 
       .zda-chips {
@@ -230,7 +230,7 @@ export function laengenZeilen(karte: KartenDaten): LaengenZeile[] {
         border-radius: var(--border-radius-large);
         background: var(--primaer-tint);
         color: var(--akzent-schrift);
-        font-size: 13px;
+        font-size: var(--schrift-meta);
         line-height: 1.5;
       }
 
@@ -280,7 +280,7 @@ export function laengenZeilen(karte: KartenDaten): LaengenZeile[] {
         margin: 4px 0;
         padding: 0;
         list-style: none;
-        font-size: 13px;
+        font-size: var(--schrift-meta);
         line-height: 1.3;
       }
 

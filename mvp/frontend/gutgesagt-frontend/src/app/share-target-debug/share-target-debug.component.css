@@ -58,7 +58,7 @@ dd {
   padding: 1px 6px;
   border-radius: 3px;
   background-color: var(--hinweis-tint);
-  font-size: 0.75rem;
+  font-size: var(--schrift-meta);
 }
 
 .fehlt {
@@ -81,5 +81,5 @@ pre {
 }
 
 .bericht {
-  font-size: 0.8rem;
+  font-size: var(--schrift-meta);
 }

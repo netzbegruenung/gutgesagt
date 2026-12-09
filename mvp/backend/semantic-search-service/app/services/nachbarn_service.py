@@ -50,6 +50,13 @@ def zwischenspeicher_leeren() -> None:
 THEMA_HOECHSTENS = 3
 VARIANTEN_HOECHSTENS = 4
 
+WEITER_JE = 3
+"""Zweite Ebene (?tiefe=2): so viele Nachbarn je Nachbar hoechstens."""
+WEITER_HOECHSTENS = 24
+"""Zweite Ebene: so viele Knoten insgesamt hoechstens."""
+WEITER_ANTWORTEN_NACHSCHLAGEN = 6
+"""Je Aussage der zweiten Ebene so viele Antwortvorschlaege pruefen (Sichtbarkeit)."""
+
 ANTWORT = "antwort"
 VARIANTE = "variante"
 AEHNLICH = "aehnlich"
@@ -67,6 +74,8 @@ class Nachbar:
     # Bei Aussagen: das Motiv ihres ersten Themas; bei "thema" das gemeinsame Thema
     motiv: Optional[str] = None
     thema: Optional[str] = None
+    # Zweite Ebene (?tiefe=2): die Nachbarn dieses Nachbarn, Kante relativ zu ihm
+    weiter: List["Nachbar"] = field(default_factory=list)
 
 
 @dataclass
@@ -98,6 +107,10 @@ class _Aussagen(Protocol):
     ) -> List[StatementDbEntry]: ...
 
     async def zu_antwort(self, beitrag_id: uuid.UUID) -> List[StatementDbEntry]: ...
+
+    async def zu_antworten(
+        self, beitrag_ids: List[uuid.UUID]
+    ) -> Dict[uuid.UUID, List[StatementDbEntry]]: ...
 
     async def sichtbare_antworten(self, ids: List[uuid.UUID]) -> List[AntwortKurz]: ...
 
@@ -306,3 +319,121 @@ class NachbarnService:
                     )
                 )
         return nachbarn
+
+    async def weiter(self, mitte_id: uuid.UUID, ring: List[Nachbar]) -> None:
+        """
+        Die zweite Ebene (?tiefe=2): fuellt ``weiter`` an jedem Nachbarn, leicht und
+        gedeckelt (WEITER_JE je Nachbar, WEITER_HOECHSTENS insgesamt). Keine neue
+        Vektorsuche und keine NLI-Stufe: "aehnlich" nur aus dem Zwischenspeicher der
+        ersten Ebene. Je Art eine Abfrage fuer alle Nachbarn statt einer je Nachbar:
+
+        - Aussagen im Ring: ihre sichtbaren Antworten, ihre gemerkten aehnlichen
+          Aussagen, die meistgenutzten ihres Themas (je Thema einmal, zwischengespeichert);
+        - Beitraege im Ring: die Aussagen, auf die sie antworten (zu_antworten).
+
+        Varianten gibt es in der zweiten Ebene nicht (je Beitrag eine Abfrage).
+        Kein Knoten kommt doppelt, die Mitte und der Ring nie.
+        """
+        if not ring:
+            return
+        schon = {mitte_id} | {n.id for n in ring}
+        gezeigt = 0
+        aussagen = [n for n in ring if n.art == AUSSAGE]
+        beitraege = [n for n in ring if n.art != AUSSAGE]
+
+        gemerkt: Dict[uuid.UUID, List[Tuple[uuid.UUID, str]]] = {}
+        for n in aussagen:
+            eintrag = _aehnliche_gemerkt.get(n.id)
+            if eintrag and eintrag[0] > _uhr():
+                gemerkt[n.id] = eintrag[2]
+        pruefen = [n.id for n in aussagen] + [
+            i for liste in gemerkt.values() for i, _ in liste
+        ]
+        kuratiert = (
+            {
+                a.id: a
+                for a in await self._aussagen.kuratierte(list(dict.fromkeys(pruefen)))
+            }
+            if pruefen
+            else {}
+        )
+
+        vorschlaege: Dict[uuid.UUID, List[uuid.UUID]] = {}
+        for n in aussagen:
+            eintrag = kuratiert.get(n.id)
+            if eintrag is not None:
+                reihe = sorted(eintrag.replysuggestions, key=lambda v: -v.relevance)
+                vorschlaege[n.id] = list(dict.fromkeys(v.id for v in reihe))[
+                    :WEITER_ANTWORTEN_NACHSCHLAGEN
+                ]
+        alle_antworten = list(dict.fromkeys(i for l in vorschlaege.values() for i in l))
+        sichtbar = (
+            {a.id: a for a in await self._aussagen.sichtbare_antworten(alle_antworten)}
+            if alle_antworten
+            else {}
+        )
+        themen = (
+            await asyncio.to_thread(self._themen_von, [n.id for n in aussagen])
+            if aussagen
+            else {}
+        )
+        zu_aussagen = (
+            await self._aussagen.zu_antworten([n.id for n in beitraege])
+            if beitraege
+            else {}
+        )
+        je_thema: Dict[str, list] = {}
+
+        def nimm(n: Nachbar, kind: Nachbar) -> bool:
+            nonlocal gezeigt
+            if gezeigt >= WEITER_HOECHSTENS or len(n.weiter) >= WEITER_JE:
+                return False
+            if kind.id in schon:
+                return True
+            schon.add(kind.id)
+            n.weiter.append(kind)
+            gezeigt += 1
+            return True
+
+        for n in ring:
+            if gezeigt >= WEITER_HOECHSTENS:
+                break
+            if n.art != AUSSAGE:
+                for a in zu_aussagen.get(n.id, [])[:WEITER_JE]:
+                    nimm(
+                        n,
+                        Nachbar(
+                            id=a.id, art=AUSSAGE, text=a.text.strip(), kante=ANTWORT
+                        ),
+                    )
+                continue
+            for i in vorschlaege.get(n.id, []):
+                if i in sichtbar:
+                    s = sichtbar[i]
+                    nimm(
+                        n,
+                        Nachbar(
+                            id=i, art=s.content_type.value, text=s.titel, kante=ANTWORT
+                        ),
+                    )
+            for i, text in gemerkt.get(n.id, []):
+                if i in kuratiert:
+                    nimm(n, Nachbar(id=i, art=AUSSAGE, text=text, kante=AEHNLICH))
+            for thema in themen.get(n.id, []):
+                if len(n.weiter) >= WEITER_JE:
+                    break
+                if thema not in je_thema:
+                    je_thema[thema] = await self._meistgenutzte(
+                        thema, WEITER_JE + len(ring) + 1
+                    )
+                for a in je_thema[thema]:
+                    nimm(
+                        n,
+                        Nachbar(
+                            id=a.statement_id,
+                            art=AUSSAGE,
+                            text=a.text,
+                            kante=THEMA,
+                            thema=thema,
+                        ),
+                    )

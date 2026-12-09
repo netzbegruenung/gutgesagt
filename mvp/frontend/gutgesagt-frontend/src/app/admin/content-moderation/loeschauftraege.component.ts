@@ -109,7 +109,7 @@ const AUSFUEHREN_FRAGE: BestaetigungsDialogDaten = {
     .auftrag.ueberfaellig .frist { color: var(--fehler); font-weight: 700; }
     .frist, .neu-eingewilligt { display: flex; align-items: center; gap: 4px; }
     .im-knopf { display: inline-block; margin-right: 8px; vertical-align: middle; }
-    .kennung-voll { font-size: 0.8125rem; color: var(--text-leise); overflow-wrap: anywhere; }
+    .kennung-voll { font-size: var(--schrift-meta); color: var(--text-leise); overflow-wrap: anywhere; }
   `],
 })
 export class LoeschauftraegeComponent implements OnInit {

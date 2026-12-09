@@ -29,7 +29,7 @@
 }
 
 .fussnote {
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
 }
 
@@ -81,7 +81,7 @@ form .email + button {
 
 .team-vorzeile,
 .team-was {
-  font-size: 15px;
+  font-size: var(--schrift-text);
   color: var(--text-leise);
 }
 
@@ -120,7 +120,7 @@ form .email + button {
   justify-items: center;
   gap: 4px;
   width: 72px;
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
 }
 

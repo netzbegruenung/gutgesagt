@@ -88,11 +88,11 @@
 }
 
 .beet-zahl {
-  font-size: 15px;
+  font-size: var(--schrift-text);
 }
 
 .beet-ohne {
-  font-size: 15px;
+  font-size: var(--schrift-text);
   font-weight: 600;
   color: var(--primaer-text, var(--text));
 }

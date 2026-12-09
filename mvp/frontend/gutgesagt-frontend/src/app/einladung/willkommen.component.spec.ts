@@ -25,7 +25,7 @@ describe('WillkommenComponent', () => {
     expect(el().querySelector('h2')?.textContent?.trim()).toBe('Schön, dass du dabei bist');
     const text = el().textContent ?? '';
     expect(text).toContain('gute Antworten');
-    expect(text).toContain('Was hat dich zuletzt geärgert?');
+    expect(text).toContain('Was hat dich zuletzt sprachlos gemacht?');
     // Suchen geht auch ohne Einwilligung; Beitragen nicht
     expect(text).not.toMatch(/beitragen|schreiben|verfehlt/i);
   });

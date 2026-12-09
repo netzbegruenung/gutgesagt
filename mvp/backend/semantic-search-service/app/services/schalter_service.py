@@ -294,16 +294,19 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="danke_ohne_konto",
+        # Jura 09.12.2026: Variante B, +1 ohne Pruefwert, Beitrag nur im Body
+        rechtlich_freigegeben=True,
         feld="danke_ohne_konto_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_DANKE_OHNE_KONTO_AKTIV",
         erklaerung=(
-            "Danke-Knopf auch ohne Konto, entdoppelt über das Besuchermerkmal; wirkt "
-            "nur zusammen mit dem Paket Wirkungs-Echo."
+            "Danke-Knopf auch ohne Konto: jeder Klick zählt eins am Beitrag, ohne "
+            "Prüfwert, ohne Besuchermerkmal und ohne Speicher im Browser; Mehrfachklicks "
+            "zählen mit. Wirkt nur zusammen mit dem Paket Wirkungs-Echo."
         ),
         einschalt_hinweis=(
-            "Nicht einschalten (Jura 26.11.): erfüllt Variante B nicht, ohne Konto "
-            "entdoppelt über einen Tages-Prüfwert aus dem Besuchermerkmal, Pfad nennt "
-            "Beitrag und „danke“, Summe nicht getrennt ausgewiesen; kein DSE-Absatz"
+            "Jura 09.12.2026: frei als Variante B (Beitrag nur im Body am neutralen Pfad "
+            "/api/v1/ereignis, Drosselung je Adresse nur im Arbeitsspeicher ohne "
+            "Beitrag); der DSE-Satz steht hinter diesem Schalter"
         ),
         oeffentlich=True,
     ),
@@ -410,7 +413,7 @@ EINZEL_SCHALTER = (
         umgebungsvariable="SEMANTIC_SEARCH_HAEPPCHEN_AKTIV",
         erklaerung=(
             "Kontern-Häppchen der Woche: auf der Startseite die Aussage der Woche mit "
-            "„In 1 Minute kontern üben“; drei Antworten wählen, verstehen, warum eine "
+            "„In 1 Minute kontern“; drei Antworten wählen, verstehen, warum eine "
             "wirkt, die Regel merken. Inhalt je Woche und Art pflegt ein Admin (unten). "
             "Tipp, Spickzettel und „Später“ bleiben nur im Browser; keine Punkte."
         ),
@@ -509,10 +512,11 @@ EINZEL_SCHALTER = (
         feld="anregungen_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_ANREGUNGEN_AKTIV",
         erklaerung=(
-            "Anregungen Stufe 1 (#804): Die Seite „Anregungen“ zeigt sichtbare Posts mit Kniff als "
-            "Kacheln ohne fremdes Bild, mit Kniff, Lernpunkten und „Mach ich auch“ "
-            "(Kopieren); das Post-Formular fragt Kniff, Lernpunkte und Kopiervorlage ab. "
-            "Keine eigene Zählung; „Mach ich auch“ zählt wie Kopieren. Der Link öffnet die Plattform erst auf Klick."
+            "Anregungen Stufe 1 (#804): Die Seite „Anregungen“ zeigt sichtbare Posts mit "
+            "Kniff als Kacheln ohne fremdes Bild, mit Kniff, „Darum wirkt’s“ und „Mach ich "
+            "auch“ (Kopieren); das Post-Formular fragt Kniff, „Darum wirkt’s“ und "
+            "Kopiervorlage ab. Keine eigene Zählung; „Mach ich auch“ zählt wie Kopieren. "
+            "Der Link öffnet die Plattform erst auf Klick."
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(

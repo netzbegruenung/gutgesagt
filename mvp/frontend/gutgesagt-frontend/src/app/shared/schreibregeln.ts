@@ -68,8 +68,19 @@ export const TITEL_BEISPIELE: { gut: readonly string[]; schwach: readonly Schwac
   ],
 };
 
-export const NICHT_JEDE_AUSSAGE =
-  'Nicht jede Aussage braucht eine Antwort. Jede Antwort macht sie sichtbarer. Bei kleinen Accounts lieber nicht antworten, sondern die Aussage bei der Plattform melden, auf der sie steht.';
+/**
+ * Ob antworten (Review 09.12.2026, Fund 4; strategisches Schweigen nach Donovan/boyd): eine
+ * Quelle für Trefferseite, Hilfe und Formularhilfe, drei Lagen statt eines Absatzes. Melden
+ * meint die Plattform, auf der die Aussage steht, nicht eine Meldung hier.
+ */
+export const ANTWORTEN_ODER_LIEGEN_LASSEN = {
+  frage: 'Antworten oder liegen lassen?',
+  zeilen: [
+    { icon: '📣', lage: 'Große Reichweite', rat: 'antworten, für die Mitlesenden' },
+    { icon: '🐜', lage: 'Kleiner Account oder Troll', rat: 'liegen lassen oder bei der Plattform melden' },
+    { icon: '💬', lage: 'Privater Chat', rat: 'kurz und freundlich' },
+  ],
+} as const;
 
 /** Verweist auf den eigenen Meldegrund dafuer im Meldedialog (#423). */
 export const ERFUNDENES_MELDEN = `Erfundene Erlebnisse oder Zahlen in einem Beitrag? Melde ihn hier bei Gut gesagt unter „${ERFUNDEN_ODER_FALSCH.label}“ und schreib dazu, was nicht stimmt.`;

@@ -17,7 +17,7 @@ export type Zustand = 'laedt' | 'aus' | 'fehler' | 'leer' | 'liste';
 export const ANREGUNGEN_TEXTE = {
   titel: 'Anregungen',
   einleitung:
-    'Posts, die funktionieren – zum Selbstposten. Schau dir den Kniff an, nimm die Lernpunkte mit und schreib deinen eigenen Post.',
+    'Posts, die funktionieren – zum Selbstposten. Nimm den Kniff mit und schreib deinen eigenen Post.',
   filter: 'Nach Kniff filtern',
   alle: 'Alle',
   aus: 'Anregungen gibt es hier noch nicht.',

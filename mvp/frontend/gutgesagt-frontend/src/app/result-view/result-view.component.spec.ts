@@ -522,13 +522,13 @@ describe('ResultViewComponent: Nicht dabei?', () => {
     const navigate = spyOn(router, 'navigate').and.resolveTo(true);
 
     expect(bereich.querySelector('.nur-link')?.textContent).toContain('Nur einen Link dazu?');
-    expect(bereich.querySelector('.keine-antwort-noetig')?.textContent).toContain('Nicht jede Aussage braucht eine Antwort.');
+    expect(bereich.querySelector('.keine-antwort-noetig')?.textContent).toContain('Antworten oder liegen lassen?');
     bereich.querySelector<HTMLButtonElement>('.nur-link button')!.click();
     expect(navigate).toHaveBeenCalledWith(['/einwerfen']);
   });
 
   // Persona-Test 2, P23: erst „ob“ antworten, dann „wie“; der Rat steht vor den Knöpfen
-  it('stellt ohne Treffer den Rat „Nicht jede Aussage braucht eine Antwort“ vor die Knöpfe', () => {
+  it('stellt ohne Treffer den Rat „Antworten oder liegen lassen?“ vor die Knöpfe', () => {
     const seite = oeffnen(false, false);
     const bereich = seite.querySelector<HTMLElement>('.unified-empty-state')!;
     const rat = bereich.querySelector('.keine-antwort-noetig')!;
@@ -1784,7 +1784,7 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     expect(letzteGruppe.compareDocumentPosition(unten) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(unten.compareDocumentPosition(rat) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(text(unten)).toContain('Nicht dabei?');
-    expect(text(rat)).toContain('Nicht jede Aussage braucht eine Antwort');
+    expect(text(rat)).toContain('Antworten oder liegen lassen?');
   });
 
   // Geschwaetzigkeit 09.12.: der Knopf „Antworten“ sagt es; der Rat zugeklappt nur mit dem ersten Satz
@@ -1798,9 +1798,12 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     const rat = seite.querySelector<HTMLDetailsElement>('details.keine-antwort-noetig')!;
     expect(rat).withContext('Rat als <details>').not.toBeNull();
     expect(rat.open).toBeFalse();
-    expect(rat.querySelector('summary strong')?.textContent?.trim()).toBe('Nicht jede Aussage braucht eine Antwort.');
+    expect(rat.querySelector('summary strong')?.textContent?.trim()).toBe('Antworten oder liegen lassen?');
     expect(rat.querySelector('summary mat-icon')?.getAttribute('aria-hidden')).toBe('true');
-    expect(text(rat)).toContain('Bei Trollen mit wenig Reichweite lieber gar nicht antworten.');
+    // Review 09.12.2026, Fund 4: drei Lagen mit Icon aus einer Quelle statt eines Absatzes
+    expect(rat.querySelectorAll('app-antworten-oder-liegen-lassen li').length).toBe(3);
+    expect(text(rat)).toContain('Große Reichweite');
+    expect(text(rat)).not.toContain('Nicht jede Aussage');
   });
 
   it('beginnt eine neue Suche zugeklappt und mit Themen der neuen Treffer', async () => {

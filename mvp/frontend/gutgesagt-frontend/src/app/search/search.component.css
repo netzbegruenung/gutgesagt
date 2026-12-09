@@ -33,9 +33,9 @@
     }
 }
 
-/* Auf der Trefferseite kleiner (Designrunde 17.11., V3); der Wortlaut bleibt */
+/* Auf der Trefferseite kleiner (Designrunde 17.11., V3), aber nicht unter Meta (09.12.2026); der Wortlaut bleibt */
 .compact-mode .such-hinweis {
-    font-size: 12px;
+    font-size: var(--schrift-meta);
 }
 
 .such-hinweis a {

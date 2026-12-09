@@ -69,6 +69,11 @@ describe('AnregungenComponent', () => {
     expect(element().querySelector('h1')?.textContent).toBe(ANREGUNGEN_TEXTE.titel);
   });
 
+  it('Einleitung: den Kniff mitnehmen, ohne „lernen“ (Review 09.12.2026)', () => {
+    expect(ANREGUNGEN_TEXTE.einleitung).toContain('Nimm den Kniff mit');
+    expect(ANREGUNGEN_TEXTE.einleitung).not.toMatch(/lern/i);
+  });
+
   it('Schalter aus: fragt nichts und sagt es', () => {
     schalter = false;
     fixture.detectChanges();
