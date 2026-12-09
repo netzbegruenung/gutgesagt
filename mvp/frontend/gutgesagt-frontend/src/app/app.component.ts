@@ -22,7 +22,7 @@ import { FooterComponent } from "./footer/footer.component";
 import { HauptnavigationComponent } from './shared/components/hauptnavigation/hauptnavigation.component';
 import { KontoMenueComponent } from './shared/components/konto-menue/konto-menue.component';
 import { MobileHeaderComponent } from './shared/components/mobile-header/mobile-header.component';
-import { RouteConfigService } from './shared/services/route-config.service';
+import { RouteConfig, RouteConfigService } from './shared/services/route-config.service';
 import { Subject } from 'rxjs';
 import { takeUntil, filter } from 'rxjs/operators';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
@@ -69,6 +69,8 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly neuHinweis = NEU_HINWEIS;
   pageTitle: string = 'Gut gesagt';
   showBackButton: boolean = false;
+  /** Spalte, in der der Seitenkopf am Desktop steht (RouteConfig.spalte); ohne: am Seitenrahmen. */
+  seitenkopfSpalte: RouteConfig['spalte'] = undefined;
   /** Auf dem Start steht der Skip-Link „Zur Suche“ (#644). */
   aufStart = false;
   /** Auf /login* und /einladung* fehlt der Kopfknopf "Anmelden" (#645, siehe ohneAnmeldeKnopf). */
@@ -257,6 +259,7 @@ export class AppComponent implements OnInit, OnDestroy {
     const config = this.routeConfigService.getRouteConfig(url);
     this.pageTitle = config.pageTitle;
     this.showBackButton = config.showBackButton;
+    this.seitenkopfSpalte = config.spalte;
     this.aufAnmeldeseite = ohneAnmeldeKnopf(url);
     this.aufEinladung = aufEinladung(url);
     this.logger.debug(`Updated page title to: ${this.pageTitle}, showBackButton: ${this.showBackButton}`);

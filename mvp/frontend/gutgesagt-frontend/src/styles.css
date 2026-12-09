@@ -244,6 +244,8 @@ body {
  *   --lesen     Fliesstext (Ueber, Rechtliches, Beitrag)       720 px
  *   --formular  Formulare (Einwerfen)                          600 px
  *   --liste     Karten- und Listenseiten                      1100 px
+ * Dieselbe Formel steht auch beim Seitenkopf (app.component.css, RouteConfig.spalte) und bei den
+ * Häppchen am Desktop (haeppchen.component.css): bei Änderungen dort mitziehen.
  */
 .inhalt-spalte {
     --inhalt-breite: var(--lesespalte);
