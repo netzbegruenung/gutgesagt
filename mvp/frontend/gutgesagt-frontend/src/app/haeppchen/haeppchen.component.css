@@ -1,4 +1,4 @@
-/* Kontern-Häppchen (Klickdummy v10): einspaltig, nur Tokens. Bis 959 px höchstens ~560 px Inhalt;
+/* Kontern-Häppchen (Klickdummy v10): einspaltig, Farben nur aus Tokens. Bis 959 px höchstens ~560 px Inhalt;
    am Desktop die Lesespalte (720 px) wie der Seitenkopf darüber (RouteConfig.spalte), unten. */
 :host {
   display: block;
@@ -526,85 +526,6 @@ a.gross {
   }
 }
 
-/* Desktop ausgewogen (09.12.2026, „noch nicht so ganz balanced“): Ab 960 px steht über der Seite
-   der Seitenkopf mit Zurück und Titel, in derselben Lesespalte (.inhalt-spalte--lesen). Die Übung
-   nimmt dieselbe Breite und denselben Rand, damit Titel und Inhalt links und rechts fluchten,
-   etwas mehr Luft oben und größere Schrift, damit die breitere Spalte nicht leer wirkt.
-   Handy und Tablet bleiben wie bisher. */
-@media (min-width: 960px) {
-  .haeppchen {
-    max-width: calc(var(--lesespalte) + 2 * var(--page-margin));
-    padding: 20px var(--page-margin) 56px;
-  }
-
-  .pfad-leiste {
-    margin-bottom: 22px;
-  }
-
-  .blase-zeile {
-    margin: 12px 0 28px;
-  }
-
-  .blase-zeile .avatar {
-    width: 44px;
-    height: 44px;
-    font-size: 22px;
-  }
-
-  .blase {
-    padding: 14px 18px;
-    font-size: 22px;
-  }
-
-  .frage-kopf {
-    margin-bottom: 14px;
-  }
-
-  .masche {
-    margin-bottom: 18px;
-    font-size: 18px;
-  }
-
-  .kandidaten {
-    gap: 14px;
-  }
-
-  .kandidat {
-    grid-template-columns: 32px 1fr;
-    gap: 14px;
-    min-height: 60px;
-    padding: 14px 16px;
-    font-size: 18px;
-  }
-
-  .kandidat .buchstabe {
-    width: 32px;
-    height: 32px;
-  }
-
-  .unter-karten {
-    margin-top: 18px;
-  }
-
-  .ergebnis li {
-    min-height: 58px;
-    font-size: 18px;
-  }
-
-  .regel-karte {
-    margin-top: 22px;
-    padding: 18px 22px 20px;
-  }
-
-  .regel-karte .gross {
-    font-size: 26px;
-  }
-
-  .mitnehmen .regel-gross {
-    font-size: 30px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .warum:not([open]) > .warum-knopf {
     animation: none;
@@ -896,4 +817,84 @@ button.maske:focus-visible {
   display: block;
   height: 100%;
   background: var(--akzent-tanne);
+}
+
+/* Am Ende der Datei, damit es die Grundregeln oben überschreibt.
+   Desktop ausgewogen (09.12.2026, „noch nicht so ganz balanced“): Ab 960 px steht über der Seite
+   der Seitenkopf mit Zurück und Titel, in derselben Lesespalte (.inhalt-spalte--lesen). Die Übung
+   nimmt dieselbe Breite und denselben Rand, damit Titel und Inhalt links und rechts fluchten,
+   etwas mehr Luft oben und größere Schrift, damit die breitere Spalte nicht leer wirkt.
+   Handy und Tablet bleiben wie bisher. */
+@media (min-width: 960px) {
+  .haeppchen {
+    max-width: calc(var(--lesespalte) + 2 * var(--page-margin));
+    padding: 20px var(--page-margin) 56px;
+  }
+
+  .pfad-leiste {
+    margin-bottom: 22px;
+  }
+
+  .blase-zeile {
+    margin: 12px 0 28px;
+  }
+
+  .blase-zeile .avatar {
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+  }
+
+  .blase {
+    padding: 14px 18px;
+    font-size: 22px;
+  }
+
+  .frage-kopf {
+    margin-bottom: 14px;
+  }
+
+  .masche {
+    margin-bottom: 18px;
+    font-size: 18px;
+  }
+
+  .kandidaten {
+    gap: 14px;
+  }
+
+  .kandidat {
+    grid-template-columns: 32px 1fr;
+    gap: 14px;
+    min-height: 60px;
+    padding: 14px 16px;
+    font-size: 18px;
+  }
+
+  .kandidat .buchstabe {
+    width: 32px;
+    height: 32px;
+  }
+
+  .unter-karten {
+    margin-top: 18px;
+  }
+
+  .ergebnis li {
+    min-height: 58px;
+    font-size: 18px;
+  }
+
+  .regel-karte {
+    margin-top: 22px;
+    padding: 18px 22px 20px;
+  }
+
+  .regel-karte .gross {
+    font-size: 26px;
+  }
+
+  .mitnehmen .regel-gross {
+    font-size: 30px;
+  }
 }
