@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from typing import Awaitable, Callable, Dict, Iterable, List, Optional, Protocol, Tuple
 
 from domain.models.statement import AntwortKurz, StatementDbEntry
+from domain.netz_naehe import NaeheKnoten, Paar, naehe_im_netz
 from domain.themen import NACH_SCHLUESSEL
 
 ANTWORTEN_HOECHSTENS = 50
@@ -76,6 +77,8 @@ class Nachbar:
     thema: Optional[str] = None
     # Zweite Ebene (?tiefe=2): die Nachbarn dieses Nachbarn, Kante relativ zu ihm
     weiter: List["Nachbar"] = field(default_factory=list)
+    # Naehe zu dem Knoten, an dem die Kante haengt (domain/netz_naehe.py), 0..1
+    naehe: Optional[float] = None
 
 
 @dataclass
@@ -126,6 +129,7 @@ class _Varianten(Protocol):
 
 
 ThemenVon = Callable[[Iterable[uuid.UUID]], Dict[uuid.UUID, List[str]]]
+Vektoren = Callable[[List[uuid.UUID]], Awaitable[Dict[uuid.UUID, List[float]]]]
 Meistgenutzte = Callable[[str, int], Awaitable[list]]
 Nutzung = Callable[[List[uuid.UUID]], Dict[str, int]]
 
@@ -164,7 +168,9 @@ class NachbarnService:
         meistgenutzte: Meistgenutzte,
         nutzung: Nutzung,
         varianten: _Varianten,
+        vektoren: Optional[Vektoren] = None,
     ):
+        self._vektoren = vektoren
         self._aussagen = aussagen
         self._themen_von = themen_von
         self._meistgenutzte = meistgenutzte
@@ -437,3 +443,55 @@ class NachbarnService:
                             thema=thema,
                         ),
                     )
+
+    async def naehe(
+        self,
+        mitte_id: uuid.UUID,
+        mitte_art: str,
+        ring: List[Nachbar],
+        mitte_themen: Optional[List[str]] = None,
+    ) -> List[Paar]:
+        """
+        Die Naehe im Netz (GLOSSARY "Naehe", domain/netz_naehe.py): setzt ``naehe`` an
+        jedem Nachbarn und jedem der zweiten Ebene (zu dem Knoten, an dem seine Kante
+        haengt) und gibt die starken Paare zwischen Nachbarn zurueck.
+
+        Nur die Knoten, die die Antwort zeigt: Sie sind schon auf Sichtbarkeit geprueft.
+        Ein Abruf fuer alle Vektoren, einer fuer alle Themen; nichts wird gemerkt.
+        """
+        if not ring:
+            return []
+        alle: Dict[uuid.UUID, str] = {mitte_id: mitte_art}
+        kanten: List[Tuple[uuid.UUID, uuid.UUID, str]] = []
+        for n in ring:
+            alle.setdefault(n.id, n.art)
+            kanten.append((mitte_id, n.id, n.kante))
+            for w in n.weiter:
+                alle.setdefault(w.id, w.art)
+                kanten.append((n.id, w.id, w.kante))
+        ids = list(alle)
+        vektoren = await self._vektoren(ids) if self._vektoren else {}
+        mitte_bekannt = mitte_themen is not None
+        aussagen = [
+            i
+            for i, art in alle.items()
+            if art == AUSSAGE and not (mitte_bekannt and i == mitte_id)
+        ]
+        themen = dict(
+            await asyncio.to_thread(self._themen_von, aussagen) if aussagen else {}
+        )
+        if mitte_bekannt:
+            themen[mitte_id] = mitte_themen
+        an_kanten, paare = naehe_im_netz(
+            [
+                NaeheKnoten(i, vektoren.get(i), frozenset(themen.get(i, [])))
+                for i in ids
+            ],
+            kanten,
+            mitte_id,
+        )
+        for n in ring:
+            n.naehe = an_kanten.get((mitte_id, n.id))
+            for w in n.weiter:
+                w.naehe = an_kanten.get((n.id, w.id))
+        return paare

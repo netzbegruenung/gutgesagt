@@ -11,6 +11,7 @@ import pytest
 
 from domain.models.content_type import ContentType
 from domain.models.statement import AntwortKurz
+from domain.netz_naehe import GRUNDNAEHE
 from domain.themen import NACH_SCHLUESSEL
 from services import nachbarn_service
 from services.nachbarn_service import (
@@ -375,3 +376,69 @@ async def test_weiter_ohne_ring_fragt_nichts():
     service = _service()
     await service.weiter(A, [])
     service._aussagen.kuratierte.assert_not_awaited()
+
+
+# Naehe im Netz (domain/netz_naehe.py): nur aus den gezeigten Knoten
+
+
+def _mit_vektoren(service, vektoren):
+    abruf = AsyncMock(
+        side_effect=lambda ids: {i: vektoren[i] for i in ids if i in vektoren}
+    )
+    service._vektoren = abruf
+    return abruf
+
+
+async def test_naehe_nur_aus_gezeigten_knoten_mit_einem_abruf():
+    themen_gefragt = []
+
+    def themen_von(ids):
+        themen_gefragt.append(set(ids))
+        return {A2: [THEMA_1], A3: [THEMA_1]}
+
+    service = _service()
+    service._themen_von = themen_von
+    gleich = [1.0, 0.0]
+    abruf = _mit_vektoren(service, {A: gleich, A2: gleich, A3: gleich, K1: gleich})
+    ring = [
+        Nachbar(id=A2, art=AUSSAGE, text="a2", kante=AEHNLICH),
+        Nachbar(
+            id=K1,
+            art="commentary",
+            text="k1",
+            kante=ANTWORT,
+            weiter=[Nachbar(id=A3, art=AUSSAGE, text="a3", kante=ANTWORT)],
+        ),
+    ]
+
+    paare = await service.naehe(A, AUSSAGE, ring, [THEMA_1])
+
+    abruf.assert_awaited_once()
+    assert set(abruf.await_args.args[0]) == {A, A2, K1, A3}
+    # Themen nur fuer Aussagen, die Mitte bringt ihre schon mit
+    assert themen_gefragt == [{A2, A3}]
+    assert ring[0].naehe == 1
+    assert ring[1].naehe == 1
+    assert ring[1].weiter[0].naehe == 1
+    # A2 und A3 sind gleich, aber ohne Kante zwischen sich: ein starkes Paar
+    assert any({p.a, p.b} == {A2, A3} for p in paare)
+    assert all(A not in (p.a, p.b) for p in paare)
+
+
+async def test_naehe_ohne_vektoren_nimmt_themen_und_grundnaehe():
+    service = _service(themen={A2: [THEMA_1]})
+    ring = [
+        Nachbar(id=A2, art=AUSSAGE, text="a2", kante=THEMA, thema=THEMA_1),
+        Nachbar(id=K1, art="commentary", text="k1", kante=ANTWORT),
+    ]
+    await service.naehe(A, AUSSAGE, ring, [THEMA_1])
+    assert ring[0].naehe == 1
+    # Kein Vektor, keine Themen am Beitrag: die Grundnaehe der Kante
+    assert ring[1].naehe == GRUNDNAEHE[ANTWORT]
+
+
+async def test_naehe_ohne_ring_fragt_nichts():
+    service = _service()
+    abruf = _mit_vektoren(service, {})
+    assert await service.naehe(A, AUSSAGE, []) == []
+    abruf.assert_not_awaited()

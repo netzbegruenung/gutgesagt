@@ -41,6 +41,12 @@
           <stop offset="0%" class="glanz-stop" stop-opacity=".45" />
           <stop offset="100%" class="glanz-stop" stop-opacity="0" />
         </radialGradient>
+        <!-- Hoefe der Themen: je Ton ein weicher Verlauf, der zum Rand hin verschwindet -->
+        <radialGradient *ngFor="let t of toene" [attr.id]="hofId(t)">
+          <stop offset="0%" [ngClass]="'hof-ton-' + t" stop-opacity=".2" />
+          <stop offset="70%" [ngClass]="'hof-ton-' + t" stop-opacity=".1" />
+          <stop offset="100%" [ngClass]="'hof-ton-' + t" stop-opacity="0" />
+        </radialGradient>
         <!-- Ranken (nach dem Einstieg): je Verbindung eine Maske, deren Strich waechst -->
         <ng-container *ngIf="rankt">
           <mask *ngFor="let k of kanten; let i = index; trackBy: nachId" [attr.id]="maskeId(i)" maskUnits="userSpaceOnUse">
@@ -54,9 +60,17 @@
         <circle *ngFor="let s of sterne" [attr.cx]="s.x" [attr.cy]="s.y" [attr.r]="s.r" [attr.opacity]="s.o" />
       </g>
 
+      <!-- Gleiches Thema: ein zarter Hof hinter den Nachbarn, Zierde (die Liste nennt das Thema) -->
+      <g class="hoefe" aria-hidden="true">
+        <g *ngFor="let h of hoefe; trackBy: nachThema">
+          <ellipse [attr.cx]="h.x" [attr.cy]="h.y" [attr.rx]="h.rx" [attr.ry]="h.ry" [attr.fill]="'url(#' + hofId(h.ton) + ')'" />
+          <text *ngIf="h.name" class="hof-name" text-anchor="middle" [attr.x]="h.x" [attr.y]="h.y + h.ry - 6">{{ h.name }}</text>
+        </g>
+      </g>
+
       <g class="kanten" aria-hidden="true">
         <g *ngFor="let k of alleKanten; let i = index; trackBy: nachId" class="kante" [ngClass]="['ka-' + k.art, 'tiefe-' + k.tiefe]"
-           [attr.opacity]="k.o" [attr.mask]="rankt && k.tiefe === 1 ? 'url(#' + maskeId(i) + ')' : null">
+           [attr.opacity]="k.o" [style.--staerke]="staerke(k.naehe)" [attr.mask]="rankt && k.tiefe === 1 ? 'url(#' + maskeId(i) + ')' : null">
           <path class="k-linie" [class.k-doppel-aussen]="k.art === 'variante'" [attr.d]="k.d" />
           <path *ngIf="k.art === 'variante'" class="k-doppel-innen" [attr.d]="k.d" />
         </g>

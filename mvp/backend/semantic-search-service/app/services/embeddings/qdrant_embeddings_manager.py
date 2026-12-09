@@ -446,6 +446,35 @@ class QdrantEmbeddingsManager(IEmbeddingsManager):
         """
         return self.encode_text(query, content_type="statement")
 
+    async def vektoren(self, ids: List[uuid.UUID]) -> Dict[uuid.UUID, List[float]]:
+        """
+        Die gespeicherten Vektoren der Punkte, ein Abruf fuer alle (Naehe im Netz,
+        domain/netz_naehe.py). Gesperrte und geloeschte fehlen, ebenso Punkte ohne Vektor;
+        der Aufrufer hat ohnehin nur Sichtbares gefragt.
+        """
+        if not ids:
+            return {}
+        if not self._is_started:
+            raise RuntimeError("QdrantEmbeddingsManager not started.")
+        from domain.models.content_status import AUSGEBLENDET_WERTE
+
+        punkte = await self._async_client.retrieve(
+            collection_name=self.collection_name,
+            ids=[str(i) for i in ids],
+            with_payload=["status"],
+            with_vectors=[self._vektorname] if self._vektorname else True,
+        )
+        ergebnis: Dict[uuid.UUID, List[float]] = {}
+        for punkt in punkte:
+            if (punkt.payload or {}).get("status") in AUSGEBLENDET_WERTE:
+                continue
+            vektor = punkt.vector
+            if isinstance(vektor, dict):
+                vektor = vektor.get(self._vektorname or EMBEDDING_VEKTOR)
+            if isinstance(vektor, list) and vektor:
+                ergebnis[uuid.UUID(str(punkt.id))] = vektor
+        return ergebnis
+
     async def vektor_neu_berechnen(
         self, item_id: str, text: str, content_type: str
     ) -> None:

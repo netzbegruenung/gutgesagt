@@ -10,6 +10,7 @@ nicht sichtbare Aussage bzw. einen solchen Beitrag.
 
 import asyncio
 import logging
+import time
 import uuid
 from typing import List, Optional
 
@@ -25,7 +26,8 @@ from dependencies import (
 )
 from domain.themen import NACH_SCHLUESSEL
 from repositories.varianten_repository import get_varianten_repository
-from services.nachbarn_service import Nachbar, NachbarnService
+from services.embeddings.qdrant_embeddings_manager import get_embeddings_manager
+from services.nachbarn_service import AUSSAGE, Nachbar, NachbarnService
 from services.schalter_service import notaus_wirksam, schalter_wirksam
 from services.suchen_ohne_treffer_service import NULL_TREFFER_ANZAHL
 from services.usage_tracking_service import get_usage_service
@@ -55,11 +57,21 @@ class WeiterDto(BaseModel):
     kante: str
     motiv: Optional[str] = None
     thema: Optional[ThemaDto] = None
+    # Naehe zum Knoten, an dem die Kante haengt, 0..1 (GLOSSARY "Naehe"); None ohne Anhalt
+    naehe: Optional[float] = None
 
 
 class NachbarDto(WeiterDto):
     # Zweite Ebene: nur mit ?tiefe=2, sonst leer
     weiter: List[WeiterDto] = []
+
+
+class PaarDto(BaseModel):
+    """Zwei gezeigte Nachbarn ohne Kante zwischen sich, die sich nah sind."""
+
+    a: uuid.UUID
+    b: uuid.UUID
+    naehe: float
 
 
 class AntwortDto(BaseModel):
@@ -83,6 +95,8 @@ class AussageNetzResponse(BaseModel):
     # Mehr Antworten, als die Seite nachschlaegt (ANTWORTEN_HOECHSTENS): "mehr als N"
     mehr_antworten: bool = False
     nachbarn: List[NachbarDto] = []
+    # Starke Paare zwischen Nachbarn (beider Ebenen), die naechsten zuerst
+    paare: List[PaarDto] = []
     # "rund N-mal ohne Antwort gesucht": nur mit detail_netz_gesucht, ab drei, ab zehn
     # auf Zehner gerundet; sonst None
     gesucht: Optional[int] = None
@@ -91,6 +105,7 @@ class AussageNetzResponse(BaseModel):
 class BeitragNetzResponse(BaseModel):
     aktiv: bool = True
     nachbarn: List[NachbarDto] = []
+    paare: List[PaarDto] = []
 
 
 def _thema(schluessel: Optional[str]) -> Optional[ThemaDto]:
@@ -108,6 +123,7 @@ def _weiter(n: Nachbar) -> WeiterDto:
         kante=n.kante,
         motiv=n.motiv,
         thema=_thema(n.thema),
+        naehe=n.naehe,
     )
 
 
@@ -128,6 +144,34 @@ async def _zweite_ebene(service: NachbarnService, mitte: uuid.UUID, ring) -> Non
         logger.warning(f"Second level of the Netz not readable: {type(e).__name__}")
         for n in ring:
             n.weiter = []
+
+
+async def _naehe(
+    service: NachbarnService,
+    mitte: uuid.UUID,
+    mitte_art: str,
+    ring,
+    mitte_themen=None,
+) -> List[PaarDto]:
+    """
+    Eine Beigabe wie die zweite Ebene: Fehlt sie, zeigt das Netz die Knoten ohne Naehe.
+    Die Dauer steht im Debug-Log (Kosten der Naehe, ohne IDs).
+    """
+    start = time.perf_counter()
+    try:
+        paare = await service.naehe(mitte, mitte_art, ring, mitte_themen)
+    except Exception as e:
+        logger.warning(f"Naehe of the Netz not computable: {type(e).__name__}")
+        for n in ring:
+            n.naehe = None
+            for w in n.weiter:
+                w.naehe = None
+        return []
+    logger.debug(
+        f"Naehe of the Netz: {1 + sum(1 + len(n.weiter) for n in ring)} nodes, "
+        f"{len(paare)} pairs, {(time.perf_counter() - start) * 1000:.1f} ms"
+    )
+    return [PaarDto(a=p.a, b=p.b, naehe=p.naehe) for p in paare]
 
 
 def gerundet(anzahl: Optional[int]) -> Optional[int]:
@@ -153,6 +197,8 @@ def get_nachbarn_service() -> NachbarnService:
         # Erst beim Aufruf: Das Repository baut beim ersten Zugriff eine Verbindung auf.
         lambda ids: get_usage_service().repository.get_usage_counts_batch(ids),
         get_varianten_repository(),
+        # Erst beim Aufruf: Der Manager startet mit dem Dienst (qdrant_lifespan).
+        lambda ids: get_embeddings_manager().vektoren(ids),
     )
 
 
@@ -178,6 +224,7 @@ async def aussage_netz(
         raise HTTPException(status_code=404, detail="Aussage nicht gefunden.")
     if tiefe == 2:
         await _zweite_ebene(service, netz.id, netz.nachbarn)
+    paare = await _naehe(service, netz.id, AUSSAGE, netz.nachbarn, netz.themen)
 
     gesucht = None
     if notaus_wirksam(NULL_TREFFER_ANZAHL) and await asyncio.to_thread(
@@ -207,6 +254,7 @@ async def aussage_netz(
         ],
         nachbarn=[_nachbar(n) for n in netz.nachbarn],
         mehr_antworten=netz.mehr_antworten,
+        paare=paare,
         gesucht=gesucht,
     )
 
@@ -228,4 +276,6 @@ async def beitrag_netz(
         raise HTTPException(status_code=404, detail="Beitrag nicht gefunden.")
     if tiefe == 2:
         await _zweite_ebene(service, beitrag_id, nachbarn)
-    return BeitragNetzResponse(nachbarn=[_nachbar(n) for n in nachbarn])
+    # Die Art der Mitte zaehlt nur als "keine Aussage" (keine Themen)
+    paare = await _naehe(service, beitrag_id, "beitrag", nachbarn)
+    return BeitragNetzResponse(nachbarn=[_nachbar(n) for n in nachbarn], paare=paare)

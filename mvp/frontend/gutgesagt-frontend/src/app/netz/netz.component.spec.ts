@@ -61,6 +61,30 @@ describe('NetzComponent', () => {
     ]);
   });
 
+  it('zeichnet nahe Verbindungen kraeftiger und Themen als stillen Hof (Naehe)', () => {
+    const thema = { schluessel: 'energie', name: 'Energie', motiv: 'themen/energie.svg' };
+    fixture.componentRef.setInput('nachbarn', [
+      { ...nachbarn[0], naehe: 0.9 },
+      { ...nachbarn[1], naehe: 0.1, motiv: thema.motiv },
+      { ...nachbarn[2], naehe: null, motiv: thema.motiv },
+    ]);
+    fixture.componentRef.setInput('paare', [{ a: 'a-2', b: 'a-3', naehe: 0.8 }]);
+    fixture.detectChanges();
+
+    const staerken = Array.from(element().querySelectorAll<SVGGElement>('.kante')).map((k) =>
+      parseFloat(k.style.getPropertyValue('--staerke')),
+    );
+    expect(staerken[0]).toBeGreaterThan(staerken[1]);
+    // Ohne Naehe bleibt die Linie wie bisher
+    expect(staerken).toContain(1);
+    const hof = element().querySelector('.hoefe');
+    expect(hof?.getAttribute('aria-hidden')).toBe('true');
+    expect(hof?.querySelectorAll('ellipse').length).toBe(1);
+    expect(hof?.textContent).toContain('Energie');
+    // Paare zeichnen keine Linie: nur die drei Verbindungen zur Mitte
+    expect(element().querySelectorAll('.kante').length).toBe(3);
+  });
+
   it('ist ruhig: keine Emojis, keine Bilder im Netz, Aussage Kreis, Beitrag Quadrat', () => {
     const graf = element().querySelector('.graf')!;
     expect(graf.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
