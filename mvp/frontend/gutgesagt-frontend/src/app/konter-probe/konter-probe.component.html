@@ -1,7 +1,6 @@
 <div class="component-box konter-probe">
     <p class="einleitung">
-        Eine Aussage, drei echte Antworten aus der Community. Tipp an, welche bei Mitlesenden
-        am besten wirkt, und sieh, wie oft jede genutzt wurde. Dein Tipp bleibt in deinem Browser.
+        Drei echte Antworten aus der Community. Welche wird am meisten genutzt? Dein Tipp bleibt in deinem Browser.
     </p>
 
     @if (ladefehler() && proben() === null) {
@@ -24,7 +23,7 @@
                     {{ p.spruch }}
                 </blockquote>
 
-                <h2 id="konter-probe-frage" class="frage">Welche Antwort wirkt am besten?</h2>
+                <h2 id="konter-probe-frage" class="frage">Welche nehmen die meisten?</h2>
 
                 @if (!tipp()) {
                     <ul class="antworten">

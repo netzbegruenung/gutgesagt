@@ -83,10 +83,10 @@ describe('AboutComponent', () => {
       expect(TestBed.inject(MatDialog).open).toHaveBeenCalled();
     });
 
-    it('erklärt die Kette nicht selbst und lässt „Nicht jede Aussage“ der Hilfe', () => {
+    it('erklärt die Kette nicht selbst und lässt „Antworten oder liegen lassen?“ der Hilfe', () => {
       expect(seite.querySelector('.kette')).toBeNull();
       expect(seite.querySelector('.nicht-jede-aussage')).toBeNull();
-      expect(einzeilig(seite)).not.toContain('Nicht jede Aussage braucht eine Antwort');
+      expect(einzeilig(seite)).not.toContain('Antworten oder liegen lassen?');
     });
 
     it('nennt die Sätze zu KI nur einmal, unter der Technik', () => {

@@ -378,6 +378,15 @@ describe('AddPostComponent - Anregungen', () => {
     }
   });
 
+  it('Felder heißen „Darum wirkt’s (1)“ bis „(3)“, ohne „lernen“ (Review 09.12.2026)', () => {
+    erstellen(true);
+    const element = fixture.nativeElement as HTMLElement;
+    const labels = Array.from(element.querySelectorAll('[data-testid="anregung-angaben"] mat-label')).map((l) => l.textContent!.trim());
+    expect(labels).toContain('Darum wirkt’s (1)');
+    expect(labels).toContain('Darum wirkt’s (3)');
+    expect(labels.join(' ')).not.toMatch(/lernen/i);
+  });
+
   it('fragt nicht, wessen Post es ist', () => {
     erstellen(true);
     expect(text()).not.toContain('Wessen Post');

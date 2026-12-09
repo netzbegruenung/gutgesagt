@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
-import { ANSAGE_PAUSE_MS, GegenlesenComponent, INHALT_FRAGEN } from './gegenlesen.component';
+import { ANSAGE_PAUSE_MS, GegenlesenComponent, INHALT_FRAGEN, staerke, zusammenfassung } from './gegenlesen.component';
 import { GEGENLESEN_VERZOEGERUNG_MS, Gegengelesen } from './gegenlesen.service';
 import { environment } from '../../../environments/environment';
 
@@ -176,12 +176,40 @@ describe('GegenlesenComponent', () => {
     expect(element().querySelector('.gegenlesen-nur-form')!.textContent!.trim()).toBe(
       'Die App sieht, wie du schreibst, nicht ob es stimmt.',
     );
-    expect(element().querySelector('.gegenlesen-fragen-titel')!.textContent!.trim()).toBe('Inhalt prüfst du:');
+    expect(element().querySelector('.gegenlesen-fragen-titel')!.textContent!.trim()).toBe('Selbst-Check:');
     expect(fragen()).toEqual([
       'Steht jede Zahl genau so in der Quelle?',
       'Ein Gedanke?',
       'Bestätigt dein Argument die Aussage?',
     ]);
+  }));
+
+  // Review 09.12.2026, Fund 7: Tipps statt Anmerkungen, und eine Stärke vorn (Kompetenzgefühl)
+  it('zählt „Tipps“, nicht „Anmerkungen“', () => {
+    expect(zusammenfassung({ guete: 7, anmerkungen: [] }, 1)).toBe('1 Tipp');
+    expect(zusammenfassung(MIT_ANMERKUNG, 1)).toBe('2 Tipps');
+  });
+
+  it('nennt genau eine erfüllte Regel als Stärke, nur Regeln, die wirklich geprüft wurden', () => {
+    // Mit Aussage: übernommene Wörter sind geprüft und nicht angemerkt
+    expect(staerke(MIT_ANMERKUNG, { aussage: 'Wärmepumpen sind zu teuer', titelIstBehauptung: true })).toBe('Setzt eigene Begriffe');
+    // Ohne Aussage gibt es nichts zu übernehmen; die Verneinung ist angemerkt: die nächste Regel
+    expect(staerke(MIT_ANMERKUNG, { aussage: '', titelIstBehauptung: true })).toBe('Kurze Sätze');
+    // Post: die Verneinungsregel gilt nicht für beschreibende Titel
+    expect(staerke({ guete: 10, anmerkungen: [] }, { aussage: '', titelIstBehauptung: false })).toBe('Kurze Sätze');
+    expect(staerke({ guete: null, anmerkungen: [] }, { aussage: 'x', titelIstBehauptung: true })).toBeNull();
+  });
+
+  it('zeigt die Stärke über den Tipps, mit 💪 als Schmuck', fakeAsync(() => {
+    schreibe('Nicht die Wärmepumpe ist das Problem', '', 'Wärmepumpen sind zu teuer');
+    tick(GEGENLESEN_VERZOEGERUNG_MS);
+    http.expectOne(PFAD).flush(MIT_ANMERKUNG);
+    fixture.detectChanges();
+
+    const zeile = element().querySelector('.gegenlesen-staerke')!;
+    expect(zeile.textContent!.replace(/\s+/g, ' ').trim()).toBe('💪 Setzt eigene Begriffe');
+    expect(zeile.querySelector('[aria-hidden="true"]')?.textContent).toBe('💪');
+    expect(zeile.compareDocumentPosition(element().querySelector('.gegenlesen-anmerkungen')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   }));
 
   it('zeigt die Inhaltsfragen erst, wenn etwas gegengelesen ist', () => {
@@ -271,7 +299,7 @@ describe('GegenlesenComponent', () => {
 
     tick(ANSAGE_PAUSE_MS);
     fixture.detectChanges();
-    expect(region!.textContent!.trim()).toBe('1 Anmerkung');
+    expect(region!.textContent!.trim()).toBe('1 Tipp');
   }));
 
   describe('Herkunft fehlt (Persona-Test Gerd)', () => {
@@ -345,7 +373,7 @@ describe('GegenlesenComponent', () => {
       gegengelesen({ guete: 10, anmerkungen: [] });
       const zeile = element().querySelector('.gegenlesen-zeile')!;
       const ansage = () => element().querySelector('.gegenlesen-ansage')!.textContent!.trim();
-      expect(ansage()).toBe('1 Anmerkung');
+      expect(ansage()).toBe('1 Tipp');
 
       herkunft(true);
       fixture.detectChanges();
@@ -366,9 +394,9 @@ describe('GegenlesenComponent', () => {
       tick(ANSAGE_PAUSE_MS);
       fixture.detectChanges();
 
-      expect(zeile.textContent).toContain('Gegenlesen: 1 Anmerkung');
+      expect(zeile.textContent).toContain('Gegenlesen: 1 Tipp');
       expect(zeile.classList).not.toContain('gut');
-      expect(ansage()).toBe('1 Anmerkung');
+      expect(ansage()).toBe('1 Tipp');
     }));
 
     it('kommt nur, wo das Formular ihn empfiehlt (Kommentar: nur die Zahl-Regel)', fakeAsync(() => {
@@ -392,9 +420,9 @@ describe('GegenlesenComponent', () => {
       gegengelesen({ guete: 10, anmerkungen: [] });
       const zeile = element().querySelector('.gegenlesen-zeile')!;
 
-      expect(zeile.textContent).toContain('Gegenlesen: 1 Anmerkung');
+      expect(zeile.textContent).toContain('Gegenlesen: 1 Tipp');
       expect(zeile.classList).not.toContain('gut');
-      expect(element().querySelector('.gegenlesen-ansage')!.textContent!.trim()).toBe('1 Anmerkung');
+      expect(element().querySelector('.gegenlesen-ansage')!.textContent!.trim()).toBe('1 Tipp');
     }));
   });
 
@@ -432,7 +460,7 @@ describe('GegenlesenComponent', () => {
       const zeile = element().querySelector('.gegenlesen-zeile') as HTMLButtonElement;
       const inhalt = element().querySelector('.gegenlesen-inhalt') as HTMLElement;
 
-      expect(zeile.textContent).toContain('Gegenlesen: 1 Anmerkung');
+      expect(zeile.textContent).toContain('Gegenlesen: 1 Tipp');
       expect(zeile.getAttribute('aria-expanded')).toBe('true');
       // Die Zeile klappt Anmerkungen und Fuss; beide stehen in aria-controls
       expect(zeile.getAttribute('aria-controls')).toBe('gegenlesen-inhalt gegenlesen-fuss');

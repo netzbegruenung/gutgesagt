@@ -100,7 +100,10 @@
     <ul class="selbst-pruefen">
         <li *ngFor="let punkt of selbstPruefen">{{ punkt }}</li>
     </ul>
-    <p class="nicht-jede-aussage">{{ nichtJedeAussage }}</p>
+    <div class="nicht-jede-aussage">
+        <p class="frage"><strong>{{ antwortenOderLiegenLassen }}</strong></p>
+        <app-antworten-oder-liegen-lassen></app-antworten-oder-liegen-lassen>
+    </div>
     <p class="erfundenes-melden">{{ erfundenesMelden }}</p>
 
     <!-- Ziel von „ist deine die nächste?“ auf der Startseite für Abgemeldete (Rundgang 28.11.) -->

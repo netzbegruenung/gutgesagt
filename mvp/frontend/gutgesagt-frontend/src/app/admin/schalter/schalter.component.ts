@@ -35,7 +35,7 @@ const TITEL: Record<string, string> = {
   danke_ohne_konto: 'Danke-Knopf ohne Konto',
   k_ankuenfte: 'Ankünfte je Kampagnenwort und Tag',
   k_gruss: 'Gruß zur Sticker-Aktion',
-  anregungen: 'Anregungen (Seite, Kniff, Lernpunkte)',
+  anregungen: 'Anregungen (Seite, Kniff, „Darum wirkt’s“)',
   haeppchen: 'Kontern-Häppchen der Woche',
 };
 

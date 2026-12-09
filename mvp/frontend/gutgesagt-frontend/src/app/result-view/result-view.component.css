@@ -446,6 +446,7 @@ mat-sidenav-content {
 }
 
 .keine-antwort-noetig-mehr {
+  display: block;
   margin: var(--spacing-xs) 0 0 calc(18px + var(--spacing-xs));
 }
 

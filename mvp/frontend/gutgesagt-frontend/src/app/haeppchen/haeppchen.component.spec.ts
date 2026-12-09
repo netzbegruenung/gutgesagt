@@ -15,6 +15,7 @@ import { HAEPPCHEN_SCHLUESSEL, HaeppchenGeraet } from './haeppchen-geraet';
 import { WOCHE, woche } from './haeppchen-test-daten';
 import { HAEPPCHEN_ARTEN, HaeppchenArt, HaeppchenService, HaeppchenWoche } from '../services/haeppchen.service';
 import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
+import * as T from './haeppchen-texte';
 
 function text(el: HTMLElement, selektor: string): string {
   return (el.querySelector(selektor)?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -338,7 +339,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     klick('[data-testid="weiter"]');
     expect(text(el, 'h1')).toBe('🥨 Geschafft');
     expect(el.querySelector('[data-testid="weiter"]')).toBeNull();
-    expect(text(el, '[data-testid="noch-eins"]')).toBe('Noch eins? ❓ Nachfragen üben');
+    expect(text(el, '[data-testid="noch-eins"]')).toBe('Noch eins? ❓ Nachfragen');
     expect(el.textContent).toContain('Neues Häppchen ab Montag');
     klick('[data-testid="noch-eins"]');
     expect(text(el, 'h1')).toBe('Was öffnet?');
@@ -571,15 +572,39 @@ describe('HaeppchenEinstiegComponent: Aussage der Woche auf der Startseite', () 
     tick(10 * 60_000);
   }));
 
-  it('mit Häppchen: Aussage groß und genau ein Knopf', fakeAsync(() => {
+  it('mit Häppchen ohne Masche: Etikett der Art, die Aussage als Zitat und genau ein Knopf', fakeAsync(() => {
     antwort = of(woche());
     const el = starten();
-    expect(text(el, '.etikett')).toBe('Diese Woche liest du oft');
-    expect(text(el, 'h2')).toBe('„Die Wärmepumpe ist ein teurer Zwang.“');
+    expect(text(el, 'h2.etikett')).toBe('Diese Woche liest du oft');
+    expect(text(el, '[data-testid="haeppchen-aussage"]')).toBe('„Die Wärmepumpe ist ein teurer Zwang.“');
+    expect(el.querySelector('[data-testid="haeppchen-aussage"]')?.tagName).toBe('BLOCKQUOTE');
+    expect(el.querySelector('.aussage-gross')).toBeNull();
     const knoepfe = el.querySelectorAll('a, button');
     expect(knoepfe.length).toBe(1);
-    expect(text(el, '[data-testid="haeppchen-knopf"]')).toBe('🥨 In 1 Minute kontern üben');
+    expect(text(el, '[data-testid="haeppchen-knopf"]')).toBe('🥨 In 1 Minute kontern');
     expect(knoepfe[0].getAttribute('href')).toBe('/haeppchen?art=antworten');
+    TestBed.resetTestingModule();
+    tick(10 * 60_000);
+  }));
+
+  it('erst warnen, dann zeigen: die Masche steht als Etikett über der Aussage (Prebunking, 09.12.)', fakeAsync(() => {
+    const mitMasche = woche();
+    mitMasche.haeppchen[0].inhalt = { ...mitMasche.haeppchen[0].inhalt, masche: 'Angst vor Kosten', masche_motiv: '💸' };
+    antwort = of(mitMasche);
+    const el = starten();
+    const etikett = el.querySelector('h2.etikett')!;
+    expect(etikett.textContent!.replace(/\s+/g, ' ').trim()).toBe('💸 Masche: Angst vor Kosten');
+    expect(etikett.querySelector('[aria-hidden="true"]')?.textContent).toBe('💸');
+    expect(etikett.compareDocumentPosition(el.querySelector('[data-testid="haeppchen-aussage"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(el.textContent).not.toContain('Diese Woche liest du oft');
+    TestBed.resetTestingModule();
+    tick(10 * 60_000);
+  }));
+
+  it('Einladen: Etikett in derselben Form wie die anderen Arten, ohne „üben“', fakeAsync(() => {
+    antwort = of(woche('einladen'));
+    const el = starten();
+    expect(text(el, 'h2.etikett')).toBe('Diese Woche in deiner Gruppe');
     TestBed.resetTestingModule();
     tick(10 * 60_000);
   }));
@@ -601,16 +626,16 @@ describe('HaeppchenEinstiegComponent: Aussage der Woche auf der Startseite', () 
     tick(10 * 60_000);
   }));
 
-  it('nach „Später“: „Weiterüben: noch N Schritte“ zur gemerkten Art', fakeAsync(() => {
+  it('nach „Später“: „Weiter: noch N Schritte“ zur gemerkten Art', fakeAsync(() => {
     antwort = of(woche());
     localStorage.setItem(
       HAEPPCHEN_SCHLUESSEL,
       JSON.stringify({ regeln: [], erledigt: {}, spaeter: { woche: WOCHE, art: 'nachfragen', schritt: 'verstehen', tipp: 'a' } }),
     );
     const el = starten();
-    expect(text(el, '[data-testid="haeppchen-knopf"]')).toBe('🥨 Weiterüben: noch 2 Schritte');
+    expect(text(el, '[data-testid="haeppchen-knopf"]')).toBe('🥨 Weiter: noch 2 Schritte');
     expect(el.querySelector('a')?.getAttribute('href')).toBe('/haeppchen?art=nachfragen');
-    expect(text(el, 'h2')).toBe('„Aussage nachfragen“');
+    expect(text(el, '[data-testid="haeppchen-aussage"]')).toBe('„Aussage nachfragen“');
     TestBed.resetTestingModule();
     tick(10 * 60_000);
   }));
@@ -622,9 +647,22 @@ describe('HaeppchenEinstiegComponent: Aussage der Woche auf der Startseite', () 
       JSON.stringify({ regeln: [], erledigt: { [WOCHE]: ['antworten'] }, spaeter: null }),
     );
     const el = starten();
-    expect(text(el, 'h2')).toBe('„Aussage nachfragen“');
+    expect(text(el, '[data-testid="haeppchen-aussage"]')).toBe('„Aussage nachfragen“');
     expect(el.querySelector('a')?.getAttribute('href')).toBe('/haeppchen?art=nachfragen');
     TestBed.resetTestingModule();
     tick(10 * 60_000);
   }));
+});
+
+describe('Häppchen-Texte: spielen statt üben (Review 09.12.2026)', () => {
+  it('sagt „geschafft“ und „kontern“, nie „üben“', () => {
+    expect(T.geschafftZeile(1)).toBe('1 Häppchen geschafft');
+    expect(T.geschafftZeile(3)).toBe('3 Häppchen geschafft');
+    expect(T.weiterKnopf(1)).toBe('🥨 Weiter: noch 1 Schritt');
+    expect(T.nochEins('antworten')).toBe('Noch eins? 💬 Antworten');
+    const alle = [T.EINSTIEG_KNOPF, T.weiterKnopf(2), ...Object.values(T.ART_TEXTE).map((a) => a.einstiegEtikett)];
+    for (const satz of alle) {
+      expect(satz).not.toMatch(/üb/i);
+    }
+  });
 });

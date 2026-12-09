@@ -397,13 +397,13 @@ describe('MeineTeamsComponent', () => {
         expect(block.textContent).not.toContain('weniger als 10');
       });
 
-      it('mit Häppchen (haeppchen_punkte): die Zeile „Häppchen geübt“ steht neben dem Satz', () => {
+      it('mit Häppchen (haeppchen_punkte): die Zeile „Häppchen geschafft“ steht neben dem Satz', () => {
         laden(mit({ wirkung: { ...klein, haeppchen: 'weniger als 10' } }));
 
         expect(el().querySelector('[data-testid="team-unter-zehn"]')!.textContent!.trim()).toBe(SATZ);
         const zahlen = el().querySelector('[data-testid="team-zahlen"]')!;
         expect(zahlen.querySelectorAll('dt').length).toBe(1);
-        expect(el().querySelector('[data-testid="team-haeppchen"]')!.textContent).toContain('Häppchen geübt');
+        expect(el().querySelector('[data-testid="team-haeppchen"]')!.textContent).toContain('Häppchen geschafft');
         expect(el().querySelector('[data-testid="team-haeppchen"]')!.textContent).toContain('weniger als 10');
         expect(zahlen.textContent).not.toContain('Beiträge');
       });

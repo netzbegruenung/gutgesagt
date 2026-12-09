@@ -403,7 +403,7 @@ EINZEL_SCHALTER = (
         umgebungsvariable="SEMANTIC_SEARCH_HAEPPCHEN_AKTIV",
         erklaerung=(
             "Kontern-Häppchen der Woche: auf der Startseite die Aussage der Woche mit "
-            "„In 1 Minute kontern üben“; drei Antworten wählen, verstehen, warum eine "
+            "„In 1 Minute kontern“; drei Antworten wählen, verstehen, warum eine "
             "wirkt, die Regel merken. Inhalt je Woche und Art pflegt ein Admin (unten). "
             "Tipp, Spickzettel und „Später“ bleiben nur im Browser; keine Punkte."
         ),
@@ -499,8 +499,8 @@ EINZEL_SCHALTER = (
         umgebungsvariable="SEMANTIC_SEARCH_ANREGUNGEN_AKTIV",
         erklaerung=(
             "Anregungen Stufe 1 (#804): Die Seite „Anregungen“ zeigt sichtbare Posts als "
-            "Kacheln ohne fremdes Bild, mit Kniff, Lernpunkten und „Mach ich auch“ "
-            "(Kopieren); das Post-Formular fragt Kniff, Lernpunkte und Kopiervorlage ab. "
+            "Kacheln ohne fremdes Bild, mit Kniff, „Darum wirkt’s“ und „Mach ich auch“ "
+            "(Kopieren); das Post-Formular fragt Kniff, „Darum wirkt’s“ und Kopiervorlage ab. "
             "Nichts wird gezählt, der Link öffnet die Plattform erst auf Klick."
         ),
         dsfa_hinweis=True,

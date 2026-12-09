@@ -6,7 +6,8 @@ import { Subject, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap } from 'rxjs/operators';
 
 import { SiegelComponent } from '../../shared/components/siegel/siegel.component';
-import { GEGENLESEN_VERZOEGERUNG_MS, Gegengelesen, GegenlesenService, GegenlesenZweck } from './gegenlesen.service';
+import { KRITERIUM_ERFUELLT } from '../../shared/components/siegel/siegel-erklaerung';
+import { Anmerkung, GEGENLESEN_VERZOEGERUNG_MS, Gegengelesen, GegenlesenService, GegenlesenZweck } from './gegenlesen.service';
 
 /** Was gerade im Formular steht. */
 interface Eingabe {
@@ -31,7 +32,7 @@ export const HERKUNFT_FEHLT = 'Ohne Herkunft glaubt dir das kaum jemand. Nenn, w
  */
 export const FORM_GUT = 'Form: nichts aufgefallen.';
 export const NUR_DIE_FORM = 'Die App sieht, wie du schreibst, nicht ob es stimmt.';
-export const INHALT_FRAGEN_TITEL = 'Inhalt prüfst du:';
+export const INHALT_FRAGEN_TITEL = 'Selbst-Check:';
 export const INHALT_FRAGEN: readonly string[] = [
   'Steht jede Zahl genau so in der Quelle?',
   'Ein Gedanke?',
@@ -39,6 +40,31 @@ export const INHALT_FRAGEN: readonly string[] = [
 ];
 
 const NOCH_LEER: Gegengelesen = { guete: null, anmerkungen: [] };
+
+/**
+ * Welche erfüllte Regel das Gegenlesen als Stärke nennt (Review 09.12.2026, Fund 7: „das
+ * sitzt schon“), in dieser Reihenfolge. Nur Regeln, die bei jedem Gegenlesen geprüft werden;
+ * die Verneinung nur bei behauptenden Titeln, die übernommenen Wörter nur mit Aussage.
+ */
+const STAERKEN: readonly Anmerkung['art'][] = ['schluesselwoerter', 'verneinung', 'satzlaenge', 'passiv', 'floskel', 'haeme'];
+
+/** Die erste erfüllte Regel aus STAERKEN, positiv gesagt (KRITERIUM_ERFUELLT); sonst null. */
+export function staerke(
+  ergebnis: Gegengelesen,
+  { aussage, titelIstBehauptung }: { aussage: string; titelIstBehauptung: boolean },
+): string | null {
+  if (ergebnis.guete === null) {
+    return null;
+  }
+  const angemerkt = new Set(ergebnis.anmerkungen.map((a) => a.art));
+  const art = STAERKEN.find(
+    (a) =>
+      !angemerkt.has(a) &&
+      (a !== 'schluesselwoerter' || !!aussage.trim()) &&
+      (a !== 'verneinung' || titelIstBehauptung),
+  );
+  return art ? KRITERIUM_ERFUELLT[art] : null;
+}
 
 /**
  * So lange nach dem letzten Ergebnis und der letzten Eingabe wartet die Ansage fuer
@@ -58,7 +84,8 @@ export function zusammenfassung(ergebnis: Gegengelesen, zusaetzlich = 0): string
   if (!anzahl) {
     return 'Nichts aufgefallen';
   }
-  return anzahl === 1 ? '1 Anmerkung' : `${anzahl} Anmerkungen`;
+  // „Tipps“ statt „Anmerkungen“ (Review 09.12.2026): Coaching, kein Rotstift
+  return anzahl === 1 ? '1 Tipp' : `${anzahl} Tipps`;
 }
 
 /** Zu viele Anfragen: Das letzte Ergebnis bleibt stehen, statt dass der Block verschwindet. */
@@ -148,6 +175,11 @@ export class GegenlesenComponent implements OnChanges {
 
   get istGut(): boolean {
     return this.ergebnis.guete !== null && !this.ergebnis.anmerkungen.length && !this.zeigtHerkunftHinweis;
+  }
+
+  /** Eine erfüllte Regel, positiv, über den Tipps (staerke). */
+  get staerke(): string | null {
+    return staerke(this.ergebnis, { aussage: this.aussage ?? '', titelIstBehauptung: this.titelIstBehauptung });
   }
 
   /** Die kompakte Zeile: die Zahl; vor dem ersten Gegenlesen leer, dann steht nur „Gegenlesen“ (09.12.). */
