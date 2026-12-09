@@ -517,11 +517,14 @@ EINZEL_SCHALTER = (
         dsfa_hinweis=True,
         einschalt_hinweis=(
             "Jura 09.12.2026: Stufe 1 frei, weil sie die sieben Bedingungen der Akte "
-            "erfüllt: „Gepostet von“ nur bei öffentlichen Konten, Melden an der Kachel, "
+            "erfüllt: „Gepostet von“ nur bei öffentlichen Konten von Organisationen, "
+            "Mandatsträger:innen oder Creators, oder wenn der Post selbst offen politisch "
+            "ist; sonst bleibt das Feld leer. Melden an der Kachel, "
             "„Mach ich auch“ über den Kopierweg, keine Herkunftsfrage, eigene Worte und "
             "keine Kinder, Plattform als Wort, DSE-Absatz. TTPA: eine Galerie mit Link aufs "
             "Original, Äußerungen Dritter, kein Targeting, kein Entgelt, die Netzbegrünung "
-            "ist kein Parteiorgan. Stufe 2/3 (Einbetten, Zählen) sind nicht gebaut und "
+            "ist kein Parteiorgan; Wortlaut der VO wird bis 14.12. am Original nachgeprüft "
+            "(Jura). Stufe 2/3 (Einbetten, Zählen) sind nicht gebaut und "
             "brauchen eine eigene Prüfung"
         ),
         # Die App blendet Seite, Formularfelder und DSE-Absatz danach ein
