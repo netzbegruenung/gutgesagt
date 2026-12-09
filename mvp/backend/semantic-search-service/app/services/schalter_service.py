@@ -162,11 +162,9 @@ PAKET_SCHALTER = (
 )
 
 
-# Einzelschalter, von Haus aus aus. Die sieben heiklen (teams_oeffentlich, merkliste,
-# aufrufe_zaehlen, danke_ohne_konto, anregungen, update_mail, probiermodus) warten auf
-# Recht; ihr Hinweis sagt, was fehlt. k_ankuenfte ist seit der Jura-Akte 08.12.
-# freigegeben, haeppchen, team_stand und satz_feed seit Jura 09.12.2026; ihr Hinweis sagt,
-# was beim Einschalten weiter gilt.
+# Einzelschalter, von Haus aus aus. Wer noch auf Recht wartet, traegt kein
+# rechtlich_freigegeben, sein Hinweis sagt, was fehlt. Bei den freigegebenen sagt der
+# Hinweis, was beim Einschalten weiter gilt (Jura-Akten 08.12. und 09.12.2026).
 EINZEL_SCHALTER = (
     Schalterart(
         name="team_quests",
@@ -525,6 +523,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="update_mail",
+        # Jura 09.12.2026: Code frei; einschalten erst nach AVV, Absender, SPF/DKIM
+        rechtlich_freigegeben=True,
         feld="update_mail_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_UPDATE_MAIL_AKTIV",
         erklaerung=(
@@ -537,15 +537,18 @@ EINZEL_SCHALTER = (
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Aus lassen, bis Jura den Diff geprüft hat (Akte 09.12.2026) und geklärt ist, "
-            "dass der AVV mit verdigado den Versand deckt; der DSE-Absatz "
-            "„Neuigkeiten per Mail“ steht hinter diesem Schalter"
+            "Jura 09.12.2026: frei, nur als Opt-in. Einschalten erst, wenn der AVV "
+            "Netzbegrünung–verdigado geklärt ist (deckt den Versand) und Absender, "
+            "SPF/DKIM und Secrets stehen; der DSE-Absatz „Neuigkeiten per Mail“ steht "
+            "hinter diesem Schalter"
         ),
         # Die Datenschutzerklaerung blendet ihren Absatz danach ein
         oeffentlich=True,
     ),
     Schalterart(
         name="probiermodus",
+        # Jura 09.12.2026: frei, geprueft auf b07aff8b (#966)
+        rechtlich_freigegeben=True,
         feld="probiermodus_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_PROBIERMODUS_AKTIV",
         erklaerung=(
@@ -557,9 +560,9 @@ EINZEL_SCHALTER = (
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Aus lassen, bis Jura den Diff geprüft hat (Akte 09.12.2026, Bedingungen 1–6 "
-            "im PR); die DSE-Absätze „Ausprobieren ohne Konto“ und der Probe-Satz unter "
-            "„Im Browser gespeichert“ stehen hinter diesem Schalter"
+            "Jura 09.12.2026: frei (geprüft mit #966, b07aff8b); die DSE-Absätze "
+            "„Ausprobieren ohne Konto“ und der Probe-Satz unter „Im Browser gespeichert“ "
+            "stehen hinter diesem Schalter"
         ),
         # Kopf, Seite und DSE-Absatz fragen ihn ohne Anmeldung
         oeffentlich=True,
