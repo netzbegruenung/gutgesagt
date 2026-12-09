@@ -85,6 +85,18 @@
                     <span class="weg-zusatz">{{ bdkHinweis.satz }}</span>
                 </span>
             </li>
+            <!-- Nur mit Schalter probiermodus: erst mal ohne Konto ausprobieren. Am Handy steht
+                 "Ausprobieren" seit 09.12. nicht mehr im Kopf, sondern hier (Sebastian 09.12.) -->
+            <li class="weg-eintrag probe-eintrag" *ngIf="probiermodusAn()">
+                <a class="weg-zeile probe-link" routerLink="/probieren" data-testid="probe-weg">
+                    <mat-icon class="weg-icon probe-icon" aria-hidden="true">edit</mat-icon>
+                    <span class="weg-text">
+                        <span class="weg-ziel">{{ probeTexte.knopf }}</span>
+                        <span class="weg-zusatz">{{ probeTexte.band }}</span>
+                    </span>
+                    <mat-icon class="weg-pfeil" aria-hidden="true">chevron_right</mat-icon>
+                </a>
+            </li>
             <li class="weg-eintrag">
                 <button type="button" class="weg-zeile einladung-knopf" (click)="einladungEinloesen()">
                     <mat-icon class="weg-icon" aria-hidden="true">qr_code_2</mat-icon>
