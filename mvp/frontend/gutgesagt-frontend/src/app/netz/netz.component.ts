@@ -40,7 +40,7 @@ import {
   wegZu,
 } from './netz';
 import { NetzStandService } from './netz-stand';
-import { EINGEPASST, MASSSTAB_MAX, RING2_AB, Sicht, ZOOM_STUFE, gleich, zoomen, zoomenAuf } from './netz-zoom';
+import { EINGEPASST, MASSSTAB_MAX, RING2_AB, Sicht, ZOOM_STUFE, eingefasst, gleich, zoomen, zoomenAuf } from './netz-zoom';
 import { VerlaufEintrag, VerlaufService } from './verlauf.service';
 
 /** Das, was in der Mitte steht. */
@@ -268,15 +268,18 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       fokus && richtung > 0
         ? zoomenAuf(this.sicht, k, { x: fokus.x, y: fokus.y }, this.breite, this.hoehe)
         : zoomen(this.sicht, k, { x: this.breite / 2, y: this.hoehe / 2 }, this.breite, this.hoehe);
-    this.sichtSetzen(neu);
+    this.sichtSetzen(neu, true);
   }
 
   einpassen(): void {
-    this.sichtSetzen(EINGEPASST);
+    this.sichtSetzen(EINGEPASST, true);
   }
 
-  /** Mausrad: nur nach einem Klick ins Netz, dann um den Mauszeiger. */
-  rad(ereignis: WheelEvent): void {
+  /**
+   * Mausrad: nur nach einem Klick ins Netz, dann um den Mauszeiger, ohne Uebergang (jedes
+   * Ereignis ist schon ein kleiner Schritt). Laeuft ausserhalb der Zone; nur ein Zoom prueft.
+   */
+  private rad(ereignis: WheelEvent): void {
     if (!this.radAn || this.liste) {
       return;
     }
@@ -292,15 +295,24 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     // Am Anschlag rollt die Seite weiter, sonst bliebe sie haengen
     if (!gleich(neu, this.sicht)) {
       ereignis.preventDefault();
-      this.sichtSetzen(neu);
+      this.zone.run(() => this.sichtSetzen(neu));
     }
   }
 
-  private sichtSetzen(neu: Sicht): void {
+  /** Knopf und Taste gleiten (CSS-Uebergang), das Mausrad nicht. */
+  sanft = false;
+  /** Bis wann das Bild gerade gleitet (dann zeichnet gleiten() die Linien). */
+  private gleitetBis = 0;
+
+  private sichtSetzen(neu: Sicht, sanft = false): void {
     const warOffen = this.ring2Offen;
     this.sicht = neu;
-    // Die Linien enden am Rand der Knoten, die ihre Groesse auf dem Bildschirm behalten
-    this.linien(1);
+    this.sanft = sanft && !this.reduziert;
+    // Die Linien enden am Rand der Knoten, die ihre Groesse auf dem Bildschirm behalten; gleitet
+    // das Bild gerade, zeichnet sie das naechste Bild ohnehin (und die gemerkten bleiben ganz)
+    if (Date.now() >= this.gleitetBis) {
+      this.linien(1);
+    }
     if (warOffen && !this.ring2Offen && this.knoten.some((x) => x.tiefe === 2 && x.id === this.fokusKnoten)) {
       // Der Fokus stand in Ring 2, der jetzt nicht mehr bedienbar ist: zurueck zur Mitte
       const hatteFokus = this.istFokussiert(this.fokusKnoten ?? '');
@@ -323,7 +335,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     const y = k.zy * this.sicht.k + this.sicht.y;
     const rand = 0.2;
     if (x < this.breite * rand || x > this.breite * (1 - rand) || y < this.hoehe * rand || y > this.hoehe * (1 - rand)) {
-      this.sichtSetzen(zoomenAuf(this.sicht, this.sicht.k, { x: k.zx, y: k.zy }, this.breite, this.hoehe));
+      this.sichtSetzen(zoomenAuf(this.sicht, this.sicht.k, { x: k.zx, y: k.zy }, this.breite, this.hoehe), true);
     }
   }
 
@@ -359,6 +371,11 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       this.gemerkt = this.zentrum.id;
     }
     const erstes = !this.knoten.length;
+    if (this.mitte && this.mitte.id !== this.zentrum.id) {
+      // Jede neue Mitte steht eingepasst da (auch nach Zurueck/Vor, Liste, Weg)
+      this.sicht = EINGEPASST;
+      this.sanft = false;
+    }
     this.mitte = { id: this.zentrum.id, art: this.zentrum.art, text: this.zentrum.text };
     this.ring = this.nachbarn ?? [];
     this.fokusNachholen();
@@ -434,13 +451,23 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     this.zone.runOutsideAngular(() => document.addEventListener('pointerdown', daneben, true));
     this.destroyRef.onDestroy(() => document.removeEventListener('pointerdown', daneben, true));
     const buehne = this.buehne?.nativeElement;
-    if (!buehne || typeof ResizeObserver === 'undefined') {
+    if (!buehne) {
+      return;
+    }
+    // Das Rad nicht passiv (sonst kein preventDefault) und ausserhalb der Zone: gewoehnliches
+    // Rollen der Seite ueber dem Netz loest keine Pruefung der App aus
+    const rad = (e: WheelEvent) => this.rad(e);
+    this.zone.runOutsideAngular(() => buehne.addEventListener('wheel', rad, { passive: false }));
+    this.destroyRef.onDestroy(() => buehne.removeEventListener('wheel', rad));
+    if (typeof ResizeObserver === 'undefined') {
       return;
     }
     const beobachter = new ResizeObserver(() => {
       const breite = buehne.clientWidth;
       if (breite && Math.abs(breite - this.breite) > 4) {
         this.breite = breite;
+        // Der Ausschnitt rechnet in Bildpunkten der Buehne: an die neue Groesse anpassen
+        this.sicht = eingefasst(this.sicht, this.breite, this.schmal ? 460 : 500);
         this.legen(false);
         this.cdr.markForCheck();
       }
@@ -516,6 +543,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
 
   private gleiten(start: Map<string, { x: number; y: number; o: number }>, mitGehenden: boolean): void {
     const lauf = ++this.lauf;
+    this.gleitetBis = Date.now() + DAUER_MS;
     const neu = new Set(this.knoten.filter((k) => !start.has(k.id) || start.get(k.id)!.o === 0).map((k) => k.id));
     const ausgang = new Map(this.gehende.map((g) => [g.id, { x: g.x, y: g.y, o: g.o }]));
     const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -698,9 +726,11 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     // Das Netz des Ziels holt jetzt der Wechsel selbst; ein spaeteres Vorladen fragte doppelt
     clearTimeout(this.vorladenZeit);
     this.ansage = `Jetzt in der Mitte: ${k.text}`;
-    // Die neue Mitte steht eingepasst da; ihr Ring 2 ist ein neuer Ausblick
-    this.sicht = EINGEPASST;
     if (!this.reduziert && this.mitte) {
+      // Die neue Mitte steht eingepasst da; ihr Ring 2 ist ein neuer Ausblick. Mit weniger
+      // Bewegung bleibt das Bild wie es ist, bis das neue Netz kommt (ngOnChanges passt dann ein).
+      this.sicht = EINGEPASST;
+      this.sanft = false;
       const neu = vorlaeufig(this.mitte, this.ring, k.id);
       this.mitte = neu.mitte;
       this.ring = neu.nachbarn;
@@ -732,7 +762,9 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       this.aktivieren(k);
       return;
     }
-    if (ereignis.key === '+' || ereignis.key === '=' || ereignis.key === '-' || ereignis.key === '0') {
+    const zoomTaste = ereignis.key === '+' || ereignis.key === '=' || ereignis.key === '-' || ereignis.key === '0';
+    // Strg/Cmd mit + − 0 bleibt der Zoom des Browsers (WCAG 1.4.4)
+    if (zoomTaste && !ereignis.ctrlKey && !ereignis.metaKey && !ereignis.altKey) {
       ereignis.preventDefault();
       if (ereignis.key === '0') {
         this.einpassen();

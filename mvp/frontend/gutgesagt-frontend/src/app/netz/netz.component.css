@@ -182,11 +182,21 @@
 */
 .welt {
   transform-origin: 0 0;
-  transition: transform 0.25s ease;
 }
 
 .gegen {
   transform: scale(calc(1 / var(--k, 1)));
+}
+
+/* Nach dem Klick ins Netz zoomt das Mausrad: ein leiser Rahmen zeigt es */
+.buehne.rad-an {
+  box-shadow: inset 0 0 0 2px var(--linie);
+  border-radius: 12px;
+}
+
+/* Nur Knopf und Taste gleiten; das Mausrad (und spaeter Ziehen) folgt ohne Verzug */
+.sanft .welt,
+.sanft .gegen {
   transition: transform 0.25s ease;
 }
 

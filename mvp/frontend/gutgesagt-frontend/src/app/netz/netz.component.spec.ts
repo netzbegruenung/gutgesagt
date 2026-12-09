@@ -166,6 +166,46 @@ describe('NetzComponent', () => {
       expect(fixture.componentInstance.sicht.k).toBe(1);
     });
 
+    it('laesst Strg/Cmd mit + − 0 dem Browser (Seitenzoom)', () => {
+      const mitte = element().querySelector<SVGGElement>('.ist-zentrum')!;
+      for (const taste of [{ ctrlKey: true }, { metaKey: true }]) {
+        const ereignis = new KeyboardEvent('keydown', { key: '+', cancelable: true, ...taste });
+        mitte.dispatchEvent(ereignis);
+        expect(ereignis.defaultPrevented).toBeFalse();
+      }
+      expect(fixture.componentInstance.sicht.k).toBe(1);
+    });
+
+    it('passt jede neue Mitte ein, auch ohne Klick (Zurueck/Vor, Liste, Weg)', () => {
+      knopf('Vergrößern').click();
+      fixture.detectChanges();
+      fixture.componentRef.setInput('zentrum', { id: 'a-2', art: 'aussage', text: 'Strom ist zu teuer' });
+      fixture.componentRef.setInput('nachbarn', [{ id: 'a-1', art: 'aussage', text: 'Die Wärmepumpe ist teuer', kante: 'aehnlich' }]);
+      fixture.detectChanges();
+      expect(fixture.componentInstance.sicht).toEqual({ k: 1, x: 0, y: 0 });
+    });
+
+    it('gibt beim Herauszoomen den Fokus aus Ring 2 an die Mitte, Ring 2 ist wieder nur Ausblick', () => {
+      mitRing2();
+      document.body.appendChild(element());
+      knopf('Vergrößern').click();
+      fixture.detectChanges();
+      fixture.componentInstance.fokusKnoten = 'a-7';
+      fixture.detectChanges();
+      weit().focus();
+      expect(document.activeElement).toBe(weit());
+
+      weit().dispatchEvent(new KeyboardEvent('keydown', { key: '0' }));
+      fixture.detectChanges();
+
+      expect(weit().getAttribute('aria-hidden')).toBe('true');
+      expect(weit().hasAttribute('tabindex')).toBeFalse();
+      const mitte = element().querySelector<SVGGElement>('.ist-zentrum')!;
+      expect(document.activeElement).toBe(mitte);
+      expect(mitte.getAttribute('tabindex')).toBe('0');
+      element().remove();
+    });
+
     it('holt gezoomt den Knoten mit dem Fokus in den Ausschnitt', () => {
       mitRing2();
       knopf('Vergrößern').click();

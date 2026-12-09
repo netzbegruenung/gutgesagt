@@ -33,7 +33,7 @@
     </button>
   </div>
 
-  <div #buehne class="buehne" [hidden]="liste" [class.rad-an]="radAn" (pointerdown)="radAn = true" (wheel)="rad($event)">
+  <div #buehne class="buehne" [hidden]="liste" [class.rad-an]="radAn" (pointerdown)="radAn = true">
     <!-- Zoom: Knoepfe und Tasten + − 0; das Mausrad erst nach einem Klick ins Netz (sonst rollt die Seite) -->
     <div class="zoom" role="group" aria-label="Zoom">
       <button type="button" class="zoom-knopf" aria-label="Vergrößern (Taste +)" [disabled]="!kannGroesser"
@@ -48,7 +48,7 @@
       </button>
     </div>
     <svg class="graf" [attr.viewBox]="'0 0 ' + breite + ' ' + hoehe" [attr.width]="breite" [attr.height]="hoehe"
-         [style.--k]="sicht.k" [class.ring2-offen]="ring2Offen" [class.gezoomt]="kannKleiner"
+         [style.--k]="sicht.k" [class.ring2-offen]="ring2Offen" [class.gezoomt]="kannKleiner" [class.sanft]="sanft"
          role="group" aria-label="Netz der Verbindungen. Pfeiltasten wandern, Enter rückt in die Mitte, Plus und Minus zoomen.">
       <defs>
         <radialGradient [attr.id]="glanzId">
@@ -80,7 +80,9 @@
       <g class="hoefe" aria-hidden="true">
         <g *ngFor="let h of hoefe; trackBy: nachThema">
           <ellipse [attr.cx]="h.x" [attr.cy]="h.y" [attr.rx]="h.rx" [attr.ry]="h.ry" [attr.fill]="'url(#' + hofId(h.ton) + ')'" />
-          <text *ngIf="h.name && !schmal" class="hof-name" text-anchor="middle" [attr.x]="h.x" [attr.y]="h.y + h.ry - 6">{{ h.name }}</text>
+          <g *ngIf="h.name && !schmal" [attr.transform]="'translate(' + h.x + ',' + (h.y + h.ry - 6) + ')'">
+            <text class="hof-name gegen" text-anchor="middle">{{ h.name }}</text>
+          </g>
         </g>
       </g>
 
@@ -96,7 +98,7 @@
       <g class="gehende" aria-hidden="true">
         <g *ngFor="let k of gehende; trackBy: nachId" class="knoten-geht" [class.k-aussage]="k.art === 'aussage'"
            [class.k-beitrag]="k.art !== 'aussage'" [attr.transform]="'translate(' + k.x + ',' + k.y + ')'" [attr.opacity]="k.o">
-          <circle class="k-form" [attr.r]="k.r" />
+          <circle class="k-form gegen" [attr.r]="k.r" />
         </g>
       </g>
 
