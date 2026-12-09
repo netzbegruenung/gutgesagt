@@ -7,12 +7,12 @@ import { Buchstabe, HaeppchenArt } from '../services/haeppchen.service';
 
 export const HAEPPCHEN_NAME = 'Kontern-Häppchen';
 
-export const EINSTIEG_KNOPF = '🥨 In 1 Minute kontern üben';
+export const EINSTIEG_KNOPF = '🥨 In 1 Minute kontern';
 export const EINSTIEG_FRAGE = 'Was sagst du darauf?';
 
 /** „Später“ hat den Stand gemerkt: der Knopf auf der Startseite führt zurück. */
-export function weiterUebenKnopf(nochSchritte: number): string {
-  return `🥨 Weiterüben: noch ${nochSchritte} ${nochSchritte === 1 ? 'Schritt' : 'Schritte'}`;
+export function weiterKnopf(nochSchritte: number): string {
+  return `🥨 Weiter: noch ${nochSchritte} ${nochSchritte === 1 ? 'Schritt' : 'Schritte'}`;
 }
 
 export const SPAETER = 'Später';
@@ -55,9 +55,9 @@ export const AUFFRISCHEN_WAR = 'Die Masche war:';
 export const AUS_DEM_SPICKZETTEL = 'Aus deinem Spickzettel:';
 export const ZUM_NEUEN_HAEPPCHEN = 'Zum neuen Häppchen';
 export const MIT_QUELLE = 'mit Quelle';
-/** „🥨 3 Häppchen geübt“, aus den gemerkten Wochen im Browser. */
-export function geuebtZeile(n: number): string {
-  return n === 1 ? '1 Häppchen geübt' : `${n} Häppchen geübt`;
+/** „🥨 3 Häppchen geschafft“, aus den gemerkten Wochen im Browser (wie „Geschafft“, nie „geübt“). */
+export function geschafftZeile(n: number): string {
+  return n === 1 ? '1 Häppchen geschafft' : `${n} Häppchen geschafft`;
 }
 
 export const LEER =
@@ -70,7 +70,7 @@ export function spickzettelZeile(neu: boolean, n: number, m: number): string {
 }
 
 export interface ArtTexte {
-  /** Etikett über der Aussage auf der Startseite */
+  /** Etikett über der Aussage auf der Startseite, wenn das Häppchen keine Masche nennt */
   einstiegEtikett: string;
   /** Überschrift beim Wählen */
   frage: string;
@@ -88,10 +88,8 @@ export interface ArtTexte {
   hilfe: string;
   /** Beschriftung der Liste „So wirken alle drei“ */
   alleDrei: string;
-  /** Etikett der Merkkarte */
+  /** Etikett der Merkkarte; auch „Noch eins? …“ führt mit ihm zu dieser Art */
   karteArt: string;
-  /** „Noch eins? …“ führt zu dieser Art */
-  ueben: string;
 }
 
 export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
@@ -106,7 +104,6 @@ export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
     hilfe: 'Achte darauf, welche Antwort zeigt, was man gewinnt.',
     alleDrei: 'So wirken alle drei',
     karteArt: '💬 Antworten',
-    ueben: '💬 Antworten üben',
   },
   nachfragen: {
     einstiegEtikett: 'Diese Woche hörst du oft',
@@ -118,10 +115,9 @@ export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
     hilfe: 'Achte darauf, welche Frage wirklich wissen will, wie es gemeint ist.',
     alleDrei: 'So passen alle drei',
     karteArt: '❓ Nachfragen',
-    ueben: '❓ Nachfragen üben',
   },
   einladen: {
-    einstiegEtikett: 'Diese Woche üben',
+    einstiegEtikett: 'Diese Woche sagst du oft',
     frage: 'Was lädt ein?',
     eigenerEntwurf: true,
     beste: (b) => `${b} lädt am besten ein`,
@@ -130,7 +126,6 @@ export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
     hilfe: 'Achte darauf, welche Antwort die Wahl bei den anderen lässt.',
     alleDrei: 'So passen alle drei',
     karteArt: '🤝 Einladen',
-    ueben: '🤝 Einladen üben',
   },
 };
 
@@ -141,7 +136,7 @@ export function grossBuchstabe(b: Buchstabe): string {
 }
 
 export function nochEins(art: HaeppchenArt): string {
-  return `Noch eins? ${ART_TEXTE[art].ueben}`;
+  return `Noch eins? ${ART_TEXTE[art].karteArt}`;
 }
 
 // --- Punkte, Team, Meilenstein (Schalter haeppchen_punkte, #931, #936) ---

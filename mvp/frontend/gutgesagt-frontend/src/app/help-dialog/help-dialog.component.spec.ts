@@ -390,7 +390,7 @@ describe('HelpDialogComponent', () => {
 
   it('erklärt die Kette nur einmal, unter „Beitragen“', () => {
     expect(fixture.nativeElement.querySelectorAll('.hilfe-kette').length).toBe(1);
-    expect(fixture.nativeElement.querySelectorAll('.nicht-jede-aussage').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('.antworten-oder-liegen-lassen').length).toBe(1);
   });
 
   it('nennt die sechs Schreibregeln', () => {
@@ -415,10 +415,10 @@ describe('HelpDialogComponent', () => {
     expect(punkte.join(' ')).not.toContain('Häme');
   });
 
-  it('sagt, dass nicht jede Aussage eine Antwort braucht', () => {
-    expect(fixture.nativeElement.querySelector('.nicht-jede-aussage').textContent).toContain(
-      'Nicht jede Aussage braucht eine Antwort',
-    );
+  it('fragt „Antworten oder liegen lassen?“ mit denselben drei Lagen wie die Trefferseite', () => {
+    const block = fixture.nativeElement.querySelector('.antworten-oder-liegen-lassen');
+    expect(block.textContent).toContain('Antworten oder liegen lassen?');
+    expect(block.querySelectorAll('app-antworten-oder-liegen-lassen li').length).toBe(3);
   });
 
   it('nennt erfundene Erlebnisse oder Zahlen als Grund zu melden', () => {

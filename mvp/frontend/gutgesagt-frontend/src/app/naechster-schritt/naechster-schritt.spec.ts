@@ -46,13 +46,14 @@ describe('Dein nächster Schritt (#789)', () => {
   describe('anzeige je Regel', () => {
     it('Regel 1: noch nie kopiert, ein Tipp ohne Knopf, der nur zur Suche darüber führte (R26 #11)', () => {
       const a = anzeige({ art: 'suchen' })!;
-      expect(a.satz).toBe('Tipp: Gib oben den Spruch ein, der dich zuletzt geärgert hat.');
+      expect(a.satz).toBe('Was hat dich zuletzt sprachlos gemacht? Gib es oben ein.');
       expect(a.knopf).toBeUndefined();
       expect(a.ziel).toBeUndefined();
     });
 
     it('Regel 2: noch kein Einwurf, zum Einwerfen', () => {
       const a = anzeige({ art: 'einwerfen' })!;
+      expect(a.satz).toBe('Etwas gesehen, das dich sprachlos macht? Wirf es ein, das dauert nur ein paar Sekunden.');
       expect(a.knopf).toBe('Einwerfen');
       expect(a.ziel).toBe('/einwerfen');
     });
@@ -381,15 +382,15 @@ describe('Dein nächster Schritt (#789)', () => {
       http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [{ art: 'suchen' }, { art: 'einwerfen' }] });
       fixture.detectChanges();
       const karte: HTMLElement = fixture.nativeElement.querySelector('.naechster-schritt');
-      expect(karte.textContent).toContain('Tipp: Gib oben den Spruch ein');
+      expect(karte.textContent).toContain('sprachlos gemacht? Gib es oben ein');
       expect(karte.querySelector('.naechster-schritt-los')).toBeNull();
       expect(karte.querySelector('.naechster-schritt-weg')!.textContent!.trim()).toBe('Anderer Vorschlag');
 
-      // Rückkehr: „Was hat dich zuletzt geärgert?“ kommt nicht wieder, auch nicht nach dem Kontern
+      // Rückkehr: „Was hat dich zuletzt sprachlos gemacht?“ kommt nicht wieder, auch nicht nach dem Kontern
       besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: false });
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('.naechster-schritt').textContent).toContain('Wirf es ein');
-      expect(fixture.nativeElement.textContent).not.toContain('Tipp: Gib oben');
+      expect(fixture.nativeElement.textContent).not.toContain('sprachlos gemacht? Gib es oben ein');
     });
 
     it('Vorschläge vor dem Besuch: erst ohne Such-Tipp, mit „erster_besuch“ dann der Tipp', () => {
@@ -403,7 +404,7 @@ describe('Dein nächster Schritt (#789)', () => {
       besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: true });
       fixture.detectChanges();
       expect(neues.naechsterSchrittDa$.value).toBeTrue();
-      expect(fixture.nativeElement.querySelector('.naechster-schritt').textContent).toContain('Tipp: Gib oben');
+      expect(fixture.nativeElement.querySelector('.naechster-schritt').textContent).toContain('sprachlos gemacht? Gib es oben ein');
     });
 
     it('bei der Rückkehr nur „suchen“: keine Karte, der Block mit den allgemeinen Zahlen steht', () => {

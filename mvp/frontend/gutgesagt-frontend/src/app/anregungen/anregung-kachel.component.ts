@@ -16,7 +16,7 @@ import { vornameFuerDanke } from '../shared/vorname';
 /** Laufende Nummer fuer aria-controls; eindeutig, auch wenn ein Post zweimal dasteht. */
 let naechsteKachel = 0;
 
-/** Was „Mach ich auch“ kopiert: die Kopiervorlage, sonst die Lernpunkte, sonst den Text. */
+/** Was „Mach ich auch“ kopiert: die Kopiervorlage, sonst „Darum wirkt’s“ (Feld `lernpunkte`), sonst den Text. */
 export function machIchAuchText(anregung: Anregung): string {
   if (anregung.kopiervorlage?.trim()) {
     return anregung.kopiervorlage.trim();
@@ -38,7 +38,7 @@ export function sichererLink(url: string | null | undefined): string | null {
  * Kniff-Farbe und Motiv, ohne Bild oder Zitat des Originals; der Knopf darauf öffnet erst
  * auf Klick das Original in neuem Tab. Darunter Plattform als Wort mit `quellenSymbol`,
  * „Gepostet von“, der Kniff mit einem Satz, für Angemeldete wer den Post vorgeschlagen hat,
- * aufklappbar „Was du daraus lernen kannst“ und die Kopiervorlage.
+ * aufklappbar „✨ Darum wirkt’s“ und die Kopiervorlage.
  *
  * „Mach ich auch“ ist der vorhandene Kopierweg (`app-karten-aktionen`): danach „Ja,
  * gepostet“ und „Danke an <Name>“, <Name> ist, wer den Post eingestellt hat, nie
@@ -109,7 +109,7 @@ export class AnregungKachelComponent {
     if (daten?.kopiervorlage?.trim()) {
       return 'Kopiert die Vorlage';
     }
-    return daten?.lernpunkte?.length ? 'Kopiert die Lernpunkte' : 'Kopiert die Beschreibung';
+    return daten?.lernpunkte?.length ? 'Kopiert „Darum wirkt’s“' : 'Kopiert die Beschreibung';
   });
   readonly hatLernteil = computed(() => {
     const daten = this.daten();
