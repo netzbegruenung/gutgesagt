@@ -544,6 +544,13 @@
         Wie viele Antworten es gibt und wie viele in den letzten sieben Tagen dazukamen,
         berechnen wir beim Aufruf aus den öffentlichen Beiträgen; dafür speichern wir nichts.
       </p>
+      <!-- Aufrufe zählen (#761), Jura 09.12.2026: nur Aufrufe je Seite und Tag, ohne Besucher -->
+      <p *ngIf="aufrufeZaehlen()" data-testid="dse-aufrufe">
+        Wie oft die Startseite, die Suche, Themen und einzelne Beiträge aufgerufen werden, zählen wir
+        am Server je Seite und Tag. Dafür speichern wir nichts in deinem Browser und nichts zu dir:
+        keine Kennung, keine Adresse, keinen Prüfwert und nicht, wonach du suchst. Besucherinnen und
+        Besucher zählen wir nicht. So sehen wir, was gelesen wird (Art. 6 Abs. 1 lit. f DSGVO).
+      </p>
       <!-- Fangkorb diese Woche (Wortlaut Jura 08.12.2026) -->
       <p *ngIf="!satzFeed()" data-testid="dse-fangkorb-woche">
         Außerdem zeigt die Startseite auch ohne Anmeldung grob, wie viele Einwürfe in den letzten

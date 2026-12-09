@@ -663,15 +663,15 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   stops the button regardless of the variable, and
   the feedback cleanup deletes all entries of the category (`domain/feedback_gestoert.py`).
 - `SEMANTIC_SEARCH_AUFRUFE_ZAEHLEN_AKTIV` - upper bound of the Schalter `aufrufe_zaehlen`
-  (#761, default `false`, own switch-on hint: DPO answer on § 25 TDDDG and the DSFA line); takes
+  (#761, default `false`, cleared by Jura 09.12.2026, DSE sentence behind the switch); takes
   effect only when an admin switches it on too. Then `middleware/aufrufe_zaehlen.py` counts, after
   a successful response, requests the app makes anyway (`GET /api/v1/content/recent`,
   `GET /api/v1/content/beitrag/{id}`, `POST /api/v1/search/searchByText`,
-  `GET /api/v1/search/thema/{key}`); the browser sends no extra request. The same page of the
-  same visitor within 5 minutes counts once (in-memory check value until midnight). The service
-  counts per day pseudonym of the visitor (`aufrufe_heute`, Anschluss with its own prefix, no IP,
-  no cookie) and an hourly task condenses past days into `aufrufe_tage` (views, visitors).
-  Admins read them via `GET /api/v1/aufrufe` (Kennzahlen).
+  `GET /api/v1/search/thema/{key}`); the browser sends no extra request. Every request counts,
+  per page (`start`, `suche`, `thema|<key>`, `beitrag|<id>`) and UTC day in `aufrufe_seiten`;
+  no visitors, no day pseudonym, no IP, no cookie (Jura 09.12.2026). The only per-address state
+  is the in-memory rate limit. `aufrufe_heute` and `aufrufe_tage` are no longer written.
+  Admins read daily sums via `GET /api/v1/aufrufe` (Kennzahlen).
 - `DOCKER_CONTAINER` - set to `true` inside containers to enforce strict path validation
 
 #### Schalter nach dem Umbau (27.11.2026)
@@ -693,7 +693,7 @@ their variable as an **emergency off**, joined on 30.11. by the new basic functi
 leaderboard of the Spielgefühl package.
 
 `GET /api/v1/funktionen` reports the 4 packages, the public single switches (all except
-`aufrufe_zaehlen` and `gegenlesen_ton`) and the emergency-off functions `gepostet_ohne_konto`, `null_treffer_anzahl`,
+`gegenlesen_ton`) and the emergency-off functions `gepostet_ohne_konto`, `null_treffer_anzahl`,
 `suche_rueckmeldung`, `feedback_gestoert` (the latter also `false` from 31.12.2026), plus the derived `bdk_hinweis`
 (package `k_begruessung` on and today, German time, between the admin settings `bdk_hinweis_von`
 and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis.py`).
@@ -709,7 +709,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `muster_stimmen` | single | – | `spielgefuehl_buehne` | cleared |
 | `teams_oeffentlich` | single | – | `teams` | waiting (Art. 9, DPO); the trust line before login is only true while it is off |
 | `merkliste` | single | – | – | waiting |
-| `aufrufe_zaehlen` | single, not public | – | – | waiting (§ 25 TDDDG) |
+| `aufrufe_zaehlen` | single | – | – (views per page and day only, no visitors) | cleared (Jura 09.12.2026, DSE sentence behind the switch) |
 | `danke_ohne_konto` | single | – | `wirkungs_echo` | waiting (not Variante B) |
 | `k_ankuenfte` | single | – | – | cleared (Jura file 08.12.2026, J4, decision of the maintainer 08.12.; DSE sentence behind the switch; show the word list to legal before switching on) |
 | `k_gruss` | single | – | – (greeting of the sticker campaign, display only) | cleared (display only, nothing stored) |

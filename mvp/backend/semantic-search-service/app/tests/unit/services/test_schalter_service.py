@@ -54,7 +54,6 @@ EINZEL_NAMEN = {
 HEIKEL = {
     "teams_oeffentlich",
     "merkliste",
-    "aufrufe_zaehlen",
     "danke_ohne_konto",
     # Anregungen Stufe 1: aus, bis Jura den Diff und die TTPA-Frage geprueft hat (09.12.)
     "anregungen",
@@ -198,6 +197,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "rangliste_fortschritt",
         # Jura 09.12.2026
         *JURA_09_12,
+        # Jura 09.12.2026: nur Aufrufe je Seite und Tag, ohne Besucher-Hash
+        "aufrufe_zaehlen",
     }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == HEIKEL
     for name in HEIKEL:
@@ -223,7 +224,7 @@ def test_jura_09_12_bedingungen_im_hinweis():
     assert "Moderation" in hinweis and "Melden" in hinweis
 
 
-@pytest.mark.parametrize("name", ["teams_oeffentlich", "merkliste", "aufrufe_zaehlen"])
+@pytest.mark.parametrize("name", ["teams_oeffentlich", "merkliste"])
 def test_aus_lassen_laut_jura_26_11(name):
     hinweis = SCHALTER[name].einschalt_hinweis
     assert hinweis.startswith("Aus lassen (Jura 26.11.): ")
@@ -236,12 +237,19 @@ def test_danke_ohne_konto_nicht_einschalten():
     assert "Variante B" in hinweis
 
 
-def test_oeffentlich_alle_ausser_aufrufe_zaehlen_und_gegenlesen_ton():
+def test_oeffentlich_alle_ausser_gegenlesen_ton():
     # gegenlesen_ton wirkt nur im Server (Gegenlesen, Guete); die App fragt ihn nicht.
+    # aufrufe_zaehlen ist seit Jura 09.12.2026 oeffentlich: die DSE blendet ihren Satz ein.
     assert set(oeffentliche_schalter()) == (PAKET_NAMEN | EINZEL_NAMEN) - {
-        "aufrufe_zaehlen",
         "gegenlesen_ton",
     }
+
+
+def test_aufrufe_zaehlen_frei_ohne_besucher():
+    art = SCHALTER["aufrufe_zaehlen"]
+    assert art.rechtlich_freigegeben
+    assert "Jura 09.12.2026" in art.einschalt_hinweis
+    assert "Besucher werden nicht erfasst" in art.erklaerung
 
 
 # --- Wirksam ---------------------------------------------------------------------

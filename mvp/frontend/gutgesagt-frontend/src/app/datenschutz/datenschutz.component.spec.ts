@@ -1484,6 +1484,21 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     return fixture.nativeElement as HTMLElement;
   }
 
+  // Aufrufe zählen ohne Besucher (Jura 09.12.2026)
+  const AUFRUFE =
+    'Wie oft die Startseite, die Suche, Themen und einzelne Beiträge aufgerufen werden, zählen wir am Server je ' +
+    'Seite und Tag. Dafür speichern wir nichts in deinem Browser und nichts zu dir: keine Kennung, keine Adresse, ' +
+    'keinen Prüfwert und nicht, wonach du suchst. Besucherinnen und Besucher zählen wir nicht. So sehen wir, was ' +
+    'gelesen wird (Art. 6 Abs. 1 lit. f DSGVO).';
+
+  it('aufrufe_zaehlen: der Satz steht mit dem Schalter', () => {
+    expect(normalisiert(seiteMit('aufrufe_zaehlen').textContent)).toContain(AUFRUFE);
+  });
+
+  it('ohne aufrufe_zaehlen kein Satz dazu', () => {
+    expect(normalisiert(seiteMit().textContent)).not.toContain(AUFRUFE.slice(0, 60));
+  });
+
   it('alle Schalter aus: die Absätze der Basisfunktionen stehen, keiner der Pakete, die Vorbehalte stehen', () => {
     const seite = seiteMit();
     const ganz = normalisiert(seite.textContent);

@@ -107,8 +107,6 @@ from services.herkunft_pruefen import (
     herkunft_pruefen_bauen,
     pruefen_im_takt,
 )
-from services.aufrufe_service import verdichten_im_takt as aufrufe_verdichten_im_takt
-from repositories.aufrufe_repository import get_aufrufe_repository
 from services.muster_hinweise_service import (
     loeschen_im_takt as muster_hinweise_loeschen_im_takt,
 )
@@ -306,12 +304,6 @@ async def lifespan(app: FastAPI):
         )
         logger.info("✅ Team live hour block task started")
 
-        # Seitenaufrufe (#761): Tagespseudonyme vergangener Tage zu Tageszahlen
-        # verdichten und loeschen, auch bei ausgeschaltetem Schalter (loescht nur).
-        app.state.aufrufe_verdichten = asyncio.create_task(
-            aufrufe_verdichten_im_takt(get_aufrufe_repository())
-        )
-
         logger.info(
             "✅ Application startup complete - server ready to accept connections"
         )
@@ -335,7 +327,6 @@ async def lifespan(app: FastAPI):
                 "muster_hinweise_loeschen",
                 "abzeichen_rechnen",
                 "herkunft_pruefen",
-                "aufrufe_verdichten",
                 "team_live",
             ):
                 task = getattr(app.state, name, None)

@@ -1,7 +1,8 @@
 """
-Seitenaufrufe und Besucher je Tag (#761): Gezaehlt wird am Server aus Abrufen, die die
-App ohnehin macht, nur mit Schalter; gespeichert wird nur das Tagespseudonym, nie die
-Adresse. Admins sehen Tageszahlen. Ohne Datenbank: das Repository ist ersetzt; gegen
+Seitenaufrufe je Seite und Tag (#761, Umbau nach Jura 09.12.2026): Gezaehlt wird am
+Server aus Abrufen, die die App ohnehin macht, nur mit Schalter; gespeichert wird nur
+die Seite, kein Besuchermerkmal, kein Pseudonym, keine Adresse. Admins sehen
+Tageszahlen ohne Besucher. Ohne Datenbank: das Repository ist ersetzt; gegen
 PostgreSQL pruefen tests/integration/test_aufrufe_repository.py.
 """
 
@@ -19,9 +20,8 @@ from core.config import Settings
 from dependencies import get_settings
 from repositories.aufrufe_repository import AufrufTag
 from services import aufrufe_service
-from services.aufrufe_service import Wiederholsperre, seite_von
+from services.aufrufe_service import seite_von
 from services.schalter_service import SchalterService, schalter_service_setzen
-from utils.besucher_pseudonym import besucher_tagespseudonym
 
 pytestmark = pytest.mark.unit
 
@@ -46,8 +46,8 @@ def werte(schalter_admin_alle_an):
 @pytest.fixture
 def repo():
     r = Mock()
-    r.heute.return_value = AufrufTag(tag=HEUTE, aufrufe=9, besucher=4)
-    r.tage.return_value = [AufrufTag(tag=date(2026, 11, 21), aufrufe=30, besucher=12)]
+    r.heute.return_value = AufrufTag(tag=HEUTE, aufrufe=9)
+    r.tage.return_value = [AufrufTag(tag=date(2026, 11, 21), aufrufe=30)]
     return r
 
 
@@ -73,15 +73,7 @@ def _client(repo, obergrenze=True):
     return TestClient(app)
 
 
-class Uhr:
-    def __init__(self):
-        self.jetzt = 1000.0
-
-    def __call__(self):
-        return self.jetzt
-
-
-def _seiten_app(repo, obergrenze=True, sperre=None):
+def _seiten_app(repo, obergrenze=True):
     """Eine App mit den gezaehlten Routen, wie die echten ohne Inhalt."""
     app = FastAPI()
 
@@ -113,7 +105,6 @@ def _seiten_app(repo, obergrenze=True, sperre=None):
         mw.AufrufeZaehlenMiddleware,
         einstellungen=lambda: Settings(aufrufe_zaehlen_aktiv=obergrenze),
         repository=lambda: repo,
-        sperre=sperre or Wiederholsperre(uhr=Uhr()),
         heute=lambda: HEUTE,
     )
     return app
@@ -161,67 +152,15 @@ class TestSeiten:
         assert seite_von(methode, pfad) is None
 
 
-class TestWiederholsperre:
-    def test_dieselbe_seite_binnen_der_sperre_einmal(self):
-        uhr = Uhr()
-        sperre = Wiederholsperre(sekunden=300, uhr=uhr)
-
-        assert sperre.neu("203.0.113.7", "start", HEUTE) is True
-        uhr.jetzt += 30
-        assert sperre.neu("203.0.113.7", "start", HEUTE) is False
-
-    def test_nachladen_verlaengert_die_sperre(self):
-        uhr = Uhr()
-        sperre = Wiederholsperre(sekunden=300, uhr=uhr)
-        sperre.neu("203.0.113.7", "start", HEUTE)
-        for _ in range(20):
-            uhr.jetzt += 30
-            assert sperre.neu("203.0.113.7", "start", HEUTE) is False
-
-    def test_nach_der_sperre_wieder(self):
-        uhr = Uhr()
-        sperre = Wiederholsperre(sekunden=300, uhr=uhr)
-        sperre.neu("203.0.113.7", "start", HEUTE)
-        uhr.jetzt += 301
-        assert sperre.neu("203.0.113.7", "start", HEUTE) is True
-
-    def test_andere_seite_anderer_besucher_neuer_tag_zaehlen(self):
-        sperre = Wiederholsperre(uhr=Uhr())
-        sperre.neu("203.0.113.7", "beitrag|b-1", HEUTE)
-
-        assert sperre.neu("203.0.113.7", "beitrag|b-2", HEUTE) is True
-        assert sperre.neu("203.0.113.8", "beitrag|b-1", HEUTE) is True
-        assert sperre.neu("203.0.113.7", "beitrag|b-1", date(2026, 11, 23)) is True
-
-    def test_haelt_keine_adresse_und_keine_seite(self):
-        sperre = Wiederholsperre(uhr=Uhr())
-        sperre.neu("203.0.113.7", "beitrag|b-1", HEUTE)
-
-        schluessel = " ".join(sperre._zuletzt)
-        assert "203.0.113" not in schluessel and "b-1" not in schluessel
-
-    def test_voll_zaehlt_nichts_neues(self):
-        uhr = Uhr()
-        sperre = Wiederholsperre(sekunden=300, hoechstens=2, uhr=uhr)
-        sperre.neu("a", "start", HEUTE)
-        sperre.neu("b", "start", HEUTE)
-
-        assert sperre.neu("c", "start", HEUTE) is False
-        uhr.jetzt += 301
-        assert sperre.neu("c", "start", HEUTE) is True
-
-
 class TestZaehlenAusAbrufen:
-    def test_an_zaehlt_mit_pseudonym_ohne_adresse(self, werte, repo):
-        (antwort,) = _abrufen(_seiten_app(repo), ("GET", "/api/v1/content/recent"))
+    def test_an_zaehlt_die_seite_ohne_merkmal(self, werte, repo):
+        (antwort,) = _abrufen(_seiten_app(repo), ("GET", "/api/v1/content/beitrag/b-1"))
 
         assert antwort.status_code == 200
-        tag, pseudonym = repo.zaehlen.call_args.args
-        assert tag == HEUTE
-        assert len(pseudonym) == 64 and "203.0.113" not in pseudonym
-        assert pseudonym == aufrufe_service.aufruf_pseudonym("203.0.113.7", HEUTE)
+        repo.zaehlen.assert_called_once_with(HEUTE, "beitrag|b-1")
 
-    def test_jede_seite_zaehlt_wiederholung_nicht(self, werte, repo):
+    def test_jeder_abruf_zaehlt_auch_wiederholt(self, werte, repo):
+        """Ohne Besuchermerkmal keine Wiederholsperre: Nachladen zaehlt mit."""
         _abrufen(
             _seiten_app(repo),
             ("GET", "/api/v1/content/recent"),
@@ -231,7 +170,16 @@ class TestZaehlenAusAbrufen:
             ("GET", "/api/v1/content/beitrag/b-2"),
             ("GET", "/api/v1/search/thema/klima"),
         )
-        assert repo.zaehlen.call_count == 5
+        seiten = [c.args[1] for c in repo.zaehlen.call_args_list]
+        assert sorted(seiten) == sorted(
+            ["start", "start", "suche", "beitrag|b-1", "beitrag|b-2", "thema|klima"]
+        )
+
+    def test_nichts_aus_der_adresse_geht_ans_repository(self, werte, repo):
+        _abrufen(_seiten_app(repo), ("GET", "/api/v1/content/recent"))
+
+        for aufruf in repo.method_calls:
+            assert "203.0.113" not in repr(aufruf)
 
     def test_andere_abrufe_und_fehler_zaehlen_nicht(self, werte, repo):
         antworten = _abrufen(
@@ -290,8 +238,10 @@ class TestTageszahlen:
         daten = _client(repo).get(URL, headers=ADMIN).json()
 
         assert daten["aktiv"] is True
-        assert daten["heute"]["aufrufe"] == 9 and daten["heute"]["besucher"] == 4
-        assert daten["tage"] == [{"tag": "2026-11-21", "aufrufe": 30, "besucher": 12}]
+        assert daten["heute"] == {"tag": "2026-11-22", "aufrufe": 9}
+        assert daten["tage"] == [{"tag": "2026-11-21", "aufrufe": 30}]
+        ab, vor = repo.tage.call_args.args
+        assert vor == aufrufe_service.heute_utc() and ab < vor
 
     def test_aus_nichts_sichtbar(self, werte, repo):
         werte["aufrufe_zaehlen"] = False
@@ -301,33 +251,11 @@ class TestTageszahlen:
         assert repo.method_calls == []
 
 
-class TestPseudonym:
-    def test_anderer_raum_als_an_suchereignissen(self):
-        """Dasselbe Merkmal am selben Tag ergibt ein anderes Pseudonym als bei der Suche."""
-        assert aufrufe_service.aufruf_pseudonym(
-            "203.0.113.7", HEUTE
-        ) != besucher_tagespseudonym("203.0.113.7", HEUTE)
-
-    def test_gleicher_besucher_gleicher_tag_gleiches_pseudonym(self):
-        a = aufrufe_service.aufruf_pseudonym("203.0.113.7", HEUTE)
-        assert a == aufrufe_service.aufruf_pseudonym("203.0.113.7", HEUTE)
-        assert a != aufrufe_service.aufruf_pseudonym("203.0.113.8", HEUTE)
+def test_zu_lange_seite_zaehlt_nicht():
+    assert seite_von("GET", "/api/v1/search/thema/" + "x" * 300) is None
 
 
-def test_verdichten_im_takt_laeuft_und_loggt_fehler_ohne_details(caplog):
-    repo = Mock()
-    repo.verdichten_vor.side_effect = [3, RuntimeError("geheim")]
-
-    async def lauf():
-        aufgabe = asyncio.create_task(
-            aufrufe_service.verdichten_im_takt(
-                repo, takt_sekunden=0.01, heute=lambda: HEUTE
-            )
-        )
-        await asyncio.sleep(0.05)
-        aufgabe.cancel()
-
-    asyncio.run(lauf())
-
-    assert repo.verdichten_vor.call_args_list[0].args == (HEUTE,)
-    assert "geheim" not in caplog.text
+def test_kein_pseudonym_und_keine_sperre_mehr():
+    """Jura 09.12.2026: kein Besucher-Hash fuers Zaehlen."""
+    for name in ("Wiederholsperre", "aufruf_pseudonym", "verdichten_im_takt"):
+        assert not hasattr(aufrufe_service, name)

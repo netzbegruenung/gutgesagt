@@ -162,10 +162,9 @@ PAKET_SCHALTER = (
 )
 
 
-# Einzelschalter, von Haus aus aus. Die fuenf heiklen (teams_oeffentlich, merkliste,
-# aufrufe_zaehlen, danke_ohne_konto, anregungen) warten auf Recht; ihr Hinweis sagt, was
-# fehlt. k_ankuenfte ist seit der Jura-Akte 08.12. freigegeben, haeppchen, team_stand und
-# satz_feed seit Jura 09.12.2026; ihr Hinweis sagt, was beim Einschalten weiter gilt.
+# Einzelschalter, von Haus aus aus. Wer noch auf Recht wartet, traegt kein
+# rechtlich_freigegeben, sein Hinweis sagt, was fehlt. Bei den freigegebenen sagt der
+# Hinweis, was beim Einschalten weiter gilt (Jura-Akten 08.12. und 09.12.2026).
 EINZEL_SCHALTER = (
     Schalterart(
         name="team_quests",
@@ -279,19 +278,24 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="aufrufe_zaehlen",
+        # Jura 09.12.2026: nur Aufrufe je Seite und Tag am Server, ohne Besucher-Hash
+        rechtlich_freigegeben=True,
         feld="aufrufe_zaehlen_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_AUFRUFE_ZAEHLEN_AKTIV",
         erklaerung=(
-            "Zählt Aufrufe und Besucher je Tag am Server aus den Abrufen von "
-            "Startseite, Suche, Thema und Beitrag, ohne eigene Anfrage aus dem "
-            "Browser und ohne Cookie; die IP-Adresse wird nicht gespeichert. "
-            "Zeigt sie unter Kennzahlen."
+            "Zählt Aufrufe je Seite (Startseite, Suche, Thema, Beitrag) und Tag am "
+            "Server aus Abrufen, die die App ohnehin macht; ohne Cookie, ohne "
+            "Speicher im Browser, ohne Besuchermerkmal. Besucher werden nicht erfasst. "
+            "Zeigt die Summen je Tag unter Kennzahlen."
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Aus lassen (Jura 26.11.): erst nach DSB-Antwort (§ 25 TDDDG, #495) "
-            "und DSFA-Zeile V-Messung; kein DSE-Absatz"
+            "Jura 09.12.2026: frei, weil nur Aufrufe je Seite und Tag am Server "
+            "gezählt werden, ohne Besucher-Hash; § 25 TDDDG greift nicht. Der DSE-Satz "
+            "steht hinter diesem Schalter"
         ),
+        # Die Datenschutzerklaerung blendet ihren Satz danach ein
+        oeffentlich=True,
     ),
     Schalterart(
         name="danke_ohne_konto",

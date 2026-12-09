@@ -135,7 +135,7 @@ describe('SchalterComponent', () => {
       'Muster-Hinweise aus Zustimmungen',
       'Teams am Anzeigenamen',
       'Merkliste',
-      'Aufrufe und Besucher pro Tag',
+      'Aufrufe pro Tag',
       'Danke-Knopf ohne Konto',
       'Ankünfte je Kampagnenwort und Tag',
     ]);

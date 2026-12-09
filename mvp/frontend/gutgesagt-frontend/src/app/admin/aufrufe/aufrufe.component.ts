@@ -9,7 +9,6 @@ import { ohneRechte, selbstNachladen, stillerKontext } from '../../shared/selbst
 export interface AufrufTag {
   tag: string;
   aufrufe: number;
-  besucher: number;
 }
 
 export interface AufrufeStand {
@@ -23,8 +22,8 @@ const TAG = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric',
 const ZAHL = new Intl.NumberFormat('de-DE');
 
 /**
- * Seitenaufrufe und Besucher je Tag (#761) unter Kennzahlen: Zahlen als Text, daneben ein Balken
- * für die Besucher (nur Schmuck, die Zahl steht daneben). Ist der Schalter „aufrufe_zaehlen“ aus,
+ * Seitenaufrufe je Tag (#761) unter Kennzahlen: Zahlen als Text, daneben ein Balken (nur Schmuck,
+ * die Zahl steht daneben). Besucher zählt der Server seit Jura 09.12.2026 nicht mehr. Ist der Schalter „aufrufe_zaehlen“ aus,
  * steht hier nichts, auch keine leere Karte. Lädt selbst nach.
  */
 @Component({
@@ -36,12 +35,11 @@ const ZAHL = new Intl.NumberFormat('de-DE');
       <mat-card-header>
         <mat-card-title id="aufrufe-titel">
           <mat-icon aria-hidden="true">visibility</mat-icon>
-          Aufrufe und Besucher pro Tag
+          Aufrufe pro Tag
         </mat-card-title>
         <mat-card-subtitle>
-          Auch wer nur liest: gezählt am Server aus Startseite, Suche, Thema und Beitrag, dieselbe Seite binnen fünf
-          Minuten einmal. Kein Cookie, die IP-Adresse wird nicht gespeichert: Ein Besucher ist ein Anschluss an einem Tag
-          (Tagespseudonym), am Tagesende bleiben nur die zwei Zahlen. Tage nach UTC.
+          Auch wer nur liest: gezählt am Server aus Startseite, Suche, Thema und Beitrag, jeder Abruf. Kein Cookie, nichts
+          zur Person; Besucher werden nicht erfasst. Tage nach UTC.
         </mat-card-subtitle>
       </mat-card-header>
       <mat-card-content>
@@ -50,19 +48,15 @@ const ZAHL = new Intl.NumberFormat('de-DE');
             <tr>
               <th scope="col">Tag</th>
               <th scope="col" class="zahl">Aufrufe</th>
-              <th scope="col" class="zahl">Besucher</th>
             </tr>
           </thead>
           <tbody>
             <tr *ngFor="let t of zeilen()" [class.heute]="t === stand!.heute" data-testid="aufruf-tag">
               <th scope="row">{{ t === stand!.heute ? 'Heute bisher' : tag(t.tag) }}</th>
               <td class="zahl">{{ zahl(t.aufrufe) }}</td>
-              <td>
-                <div class="besucher">
-                  <span class="besucher-zahl">{{ zahl(t.besucher) }}</span>
-                  <!-- Nur Schmuck: die Zahl steht daneben -->
-                  <span class="balken-spur" aria-hidden="true"><span class="balken" [style.width.%]="anteil(t)"></span></span>
-                </div>
+              <td class="spur">
+                <!-- Nur Schmuck: die Zahl steht daneben -->
+                <span class="balken-spur" aria-hidden="true"><span class="balken" [style.width.%]="anteil(t)"></span></span>
               </td>
             </tr>
           </tbody>
@@ -78,9 +72,8 @@ const ZAHL = new Intl.NumberFormat('de-DE');
     tbody th { font-weight: 400; white-space: nowrap; }
     tr.heute th, tr.heute td { font-weight: 700; }
     .zahl { text-align: right; white-space: nowrap; width: 1%; }
-    .besucher { display: flex; align-items: center; gap: 8px; }
-    .besucher-zahl { min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
-    .balken-spur { flex: 1 1 auto; min-width: 48px; }
+    .spur { width: 100%; }
+    .balken-spur { display: block; min-width: 48px; }
     .balken { display: block; height: 10px; min-width: 2px; border-radius: 5px; background: var(--akzent-tanne); }
     .hinweis { color: var(--text-leise); margin: 12px 0 0; }
     @media (max-width: 479px) {
@@ -111,8 +104,8 @@ export class AufrufeComponent implements OnInit {
   }
 
   anteil(t: AufrufTag): number {
-    const groesste = Math.max(1, ...this.zeilen().map((z) => z.besucher));
-    return Math.round((t.besucher / groesste) * 100);
+    const groesste = Math.max(1, ...this.zeilen().map((z) => z.aufrufe));
+    return Math.round((t.aufrufe / groesste) * 100);
   }
 
   tag(wert: string): string {
