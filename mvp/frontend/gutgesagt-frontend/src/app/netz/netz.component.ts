@@ -538,6 +538,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   /** Klick auf einen Link in Liste oder Weg: Der Weg geht weiter. */
   imNetzWeiter(): void {
     this.verlauf.sprungAusDemNetz();
+    // Wie beim Klick auf einen Knoten: Das Netz bleibt an seiner Stelle, die Seite rollt nicht nach oben
+    this.stand.halten(this.host.nativeElement as HTMLElement);
   }
 
   readonly toene = [0, 1, 2, 3, 4];

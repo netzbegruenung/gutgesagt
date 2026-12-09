@@ -167,6 +167,15 @@ test.describe('Netz: Wechsel ohne Sprung (1280 px)', () => {
     const vor = await messen(page, () => page.goForward(), new RegExp(`/beitrag/${zielBeitrag}$`));
     expect(vor).toMatchObject({ gleichesNetz: true, bilderOhneNetz: 0, bilderMitLadekreis: 0 });
 
+    // Aus der Liste: ebenso ohne Sprung nach oben
+    await page.getByRole('button', { name: 'Als Liste anzeigen' }).click();
+    const listeZiel = (await page.locator('app-netz .l-zeile').first().getAttribute('href'))!;
+    const zeile = page.locator(`app-netz .l-zeile[href="${listeZiel}"]`);
+    await zeile.evaluate((a) => a.scrollIntoView({ block: 'center' }));
+    const ausListe = await messen(page, () => zeile.click(), new RegExp(`${listeZiel}$`));
+    expect(ausListe).toMatchObject({ gleichesNetz: true, bilderOhneNetz: 0, bilderMitLadekreis: 0 });
+    expect(ausListe.netzVersatzMax).toBeLessThanOrEqual(4);
+
     // Die Sitzung prüft die App beim Einstieg, nicht bei jedem Schritt im Netz
     expect(sitzungen()).toBe(sitzungenBeimEinstieg);
   });
