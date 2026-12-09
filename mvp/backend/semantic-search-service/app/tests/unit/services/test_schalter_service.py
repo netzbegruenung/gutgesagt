@@ -58,8 +58,6 @@ HEIKEL = {
     "merkliste",
     "aufrufe_zaehlen",
     "danke_ohne_konto",
-    # Anregungen Stufe 1: aus, bis Jura den Diff und die TTPA-Frage geprueft hat (09.12.)
-    "anregungen",
     # Update-Mail: aus, bis Jura den Diff und die AVV-Frage geprueft hat (09.12.)
     "update_mail",
     # Probiermodus: aus, bis Jura den Diff geprueft hat (Akte 09.12.2026)
@@ -204,6 +202,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "rangliste_fortschritt",
         # Jura 09.12.2026
         *JURA_09_12,
+        # Jura 09.12.2026: Stufe 1 mit den sieben Bedingungen der Akte
+        "anregungen",
     }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == HEIKEL
     for name in HEIKEL:
@@ -241,6 +241,23 @@ def test_aus_lassen_laut_jura_26_11(name):
     hinweis = SCHALTER[name].einschalt_hinweis
     assert hinweis.startswith("Aus lassen (Jura 26.11.): ")
     assert len(hinweis) > len("Aus lassen (Jura 26.11.): ") + 10
+
+
+def test_anregungen_stufe_1_frei_hinweis_nennt_bedingungen():
+    art = SCHALTER["anregungen"]
+    assert art.rechtlich_freigegeben
+    hinweis = art.einschalt_hinweis
+    assert hinweis.startswith("Jura 09.12.2026: Stufe 1 frei")
+    for teil in (
+        "Gepostet von",
+        "Melden",
+        "Kopierweg",
+        "Targeting",
+        "Entgelt",
+        "Parteiorgan",
+    ):
+        assert teil in hinweis
+    assert "Stufe 2/3" in hinweis
 
 
 def test_danke_ohne_konto_nicht_einschalten():

@@ -162,11 +162,9 @@ PAKET_SCHALTER = (
 )
 
 
-# Einzelschalter, von Haus aus aus. Die sieben heiklen (teams_oeffentlich, merkliste,
-# aufrufe_zaehlen, danke_ohne_konto, anregungen, update_mail, probiermodus) warten auf
-# Recht; ihr Hinweis sagt, was fehlt. k_ankuenfte ist seit der Jura-Akte 08.12.
-# freigegeben, haeppchen, team_stand und satz_feed seit Jura 09.12.2026; ihr Hinweis sagt,
-# was beim Einschalten weiter gilt.
+# Einzelschalter, von Haus aus aus. Wer noch auf Recht wartet, traegt kein
+# rechtlich_freigegeben, sein Hinweis sagt, was fehlt. Bei den freigegebenen sagt der
+# Hinweis, was beim Einschalten weiter gilt (Jura-Akten 08.12. und 09.12.2026).
 EINZEL_SCHALTER = (
     Schalterart(
         name="team_quests",
@@ -506,19 +504,25 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="anregungen",
+        # Jura 09.12.2026: Stufe 1 frei mit den sieben Bedingungen der Akte (alle gebaut)
+        rechtlich_freigegeben=True,
         feld="anregungen_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_ANREGUNGEN_AKTIV",
         erklaerung=(
-            "Anregungen Stufe 1 (#804): Die Seite „Anregungen“ zeigt sichtbare Posts als "
+            "Anregungen Stufe 1 (#804): Die Seite „Anregungen“ zeigt sichtbare Posts mit Kniff als "
             "Kacheln ohne fremdes Bild, mit Kniff, Lernpunkten und „Mach ich auch“ "
             "(Kopieren); das Post-Formular fragt Kniff, Lernpunkte und Kopiervorlage ab. "
             "Nichts wird gezählt, der Link öffnet die Plattform erst auf Klick."
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Aus lassen, bis Jura den Diff geprüft hat (Ampel 09.12.2026, Bedingungen "
-            "1–7 im PR) und die TTPA-Frage geklärt ist (Termin 14.12.); der DSE-Absatz "
-            "„Anregungen“ steht hinter diesem Schalter"
+            "Jura 09.12.2026: Stufe 1 frei, weil sie die sieben Bedingungen der Akte "
+            "erfüllt: „Gepostet von“ nur bei öffentlichen Konten, Melden an der Kachel, "
+            "„Mach ich auch“ über den Kopierweg, keine Herkunftsfrage, eigene Worte und "
+            "keine Kinder, Plattform als Wort, DSE-Absatz. TTPA: eine Galerie mit Link aufs "
+            "Original, Äußerungen Dritter, kein Targeting, kein Entgelt, die Netzbegrünung "
+            "ist kein Parteiorgan. Stufe 2/3 (Einbetten, Zählen) sind nicht gebaut und "
+            "brauchen eine eigene Prüfung"
         ),
         # Die App blendet Seite, Formularfelder und DSE-Absatz danach ein
         oeffentlich=True,
