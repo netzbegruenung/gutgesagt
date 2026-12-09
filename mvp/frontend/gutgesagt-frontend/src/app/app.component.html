@@ -90,7 +90,11 @@
             Auf dem Start und Seiten ohne eigenen Titel nennt ihn nur der Screenreader.
         -->
         @if (!isMobile && !isTablet) {
-            <div class="seitenkopf" [class.seitenkopf--leer]="(!showBackButton || ohneNavigation) && titelNurVorgelesen">
+            <!-- Mit RouteConfig.spalte steht der Kopf in derselben mittigen Spalte wie der Inhalt -->
+            <div class="seitenkopf" [class.seitenkopf--leer]="(!showBackButton || ohneNavigation) && titelNurVorgelesen"
+                 [class.inhalt-spalte]="!!seitenkopfSpalte"
+                 [class.inhalt-spalte--lesen]="seitenkopfSpalte === 'lesen'"
+                 [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'">
                 @if (showBackButton && !ohneNavigation) {
                     <button mat-icon-button (click)="zurueck()" class="mat-elevation-z1 back-button-header"
                             aria-label="Zurück">

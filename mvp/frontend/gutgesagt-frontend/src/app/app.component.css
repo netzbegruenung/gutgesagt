@@ -55,6 +55,12 @@ main * {
     margin-bottom: var(--spacing-sm);
 }
 
+/* In einer Inhaltsspalte (RouteConfig.spalte): Breite aus .inhalt-spalte (styles.css). Hier noch
+   einmal, weil "main *" oben mit dem Komponenten-Attribut staerker ist als die globale Klasse. */
+.seitenkopf.inhalt-spalte {
+    max-width: calc(var(--inhalt-breite) + 2 * var(--page-margin));
+}
+
 /* Ohne Zurueck und mit nur vorgelesenem Titel (Start) nimmt die Zeile keinen Platz ein */
 .seitenkopf--leer {
     margin-bottom: 0;
