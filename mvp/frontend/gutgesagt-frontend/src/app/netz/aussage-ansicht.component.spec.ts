@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { BeitragskarteStubComponent } from '../beitragskarte/beitragskarte.stub';
@@ -136,5 +136,22 @@ describe('AussageAnsichtComponent', () => {
     TestBed.resetTestingModule();
     await oeffnen(throwError(() => new HttpErrorResponse({ status: 500 })));
     expect(text()).toContain('Die Aussage lässt sich gerade nicht anzeigen.');
+  });
+
+  it('behaelt beim Wechsel im Netz Kopf und Netz, bis die neue Aussage da ist (kein Neuladen)', async () => {
+    await oeffnen(of(netz()));
+    const neu = new Subject<AussageNetz | null>();
+    nachbarn.aussage.and.returnValue(neu);
+
+    params.next(convertToParamMap({ id: 'a-2' }));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('h1')?.textContent).toContain('Alle Windräder sind laut');
+    expect(el.querySelector('app-netz')).not.toBeNull();
+    expect(el.querySelector('mat-spinner')).toBeNull();
+
+    neu.next(netz({ aussage: { id: 'a-2', text: 'Strom ist zu teuer', themen: [] } }));
+    fixture.detectChanges();
+    expect(el.querySelector('h1')?.textContent).toContain('Strom ist zu teuer');
   });
 });

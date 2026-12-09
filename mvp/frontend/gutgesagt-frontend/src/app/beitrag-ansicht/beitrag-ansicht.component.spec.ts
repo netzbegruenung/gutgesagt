@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, NEVER, Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, Observable, Subject, of, throwError } from 'rxjs';
 
 import { BeitragAnsichtComponent } from './beitrag-ansicht.component';
 import { beitragsLink } from '../shared/beitrags-link';
@@ -115,6 +115,23 @@ describe('BeitragAnsichtComponent', () => {
       params.next(convertToParamMap({ id: 'b-2' }));
 
       expect(contentService.beitragLaden).toHaveBeenCalledWith('b-2');
+    });
+
+    it('behaelt beim Wechsel im Netz Karte und Netz, bis der neue Beitrag da ist (kein Neuladen)', async () => {
+      await oeffnen(of(beitrag()), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
+      fixture.detectChanges();
+      const neu = new Subject<BeitragAnsicht>();
+      contentService.beitragLaden.and.returnValue(neu);
+
+      params.next(convertToParamMap({ id: 'b-2' }));
+      fixture.detectChanges();
+      expect(karte()?.daten?.id).toBe('b-1');
+      expect(fixture.nativeElement.querySelector('app-netz')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('mat-spinner')).toBeNull();
+
+      neu.next(beitrag({ id: 'b-2', title: 'Neu' }));
+      fixture.detectChanges();
+      expect(karte()?.daten?.id).toBe('b-2');
     });
   });
 

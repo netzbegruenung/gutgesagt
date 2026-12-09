@@ -1,12 +1,14 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
-import { NetzNachbar } from './netz';
+import { NachbarnService, NetzNachbar } from './netz';
+import { NetzStandService } from './netz-stand';
 import { NetzComponent, RANKEN_HOECHSTENS_MS } from './netz.component';
 
 describe('NetzComponent', () => {
   let fixture: ComponentFixture<NetzComponent>;
   let router: Router;
+  let vorrat: jasmine.SpyObj<NachbarnService>;
 
   const nachbarn: NetzNachbar[] = [
     { id: 'k-1', art: 'commentary', text: 'Eine Antwort', kante: 'antwort' },
@@ -21,9 +23,10 @@ describe('NetzComponent', () => {
   ];
 
   beforeEach(async () => {
+    vorrat = jasmine.createSpyObj<NachbarnService>('NachbarnService', ['vorladen']);
     await TestBed.configureTestingModule({
       imports: [NetzComponent],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), { provide: NachbarnService, useValue: vorrat }],
     }).compileComponents();
     router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);
@@ -56,8 +59,94 @@ describe('NetzComponent', () => {
       'ka-aehnlich',
       'ka-thema',
     ]);
-    // Die Themenkante traegt das Motiv des gemeinsamen Themas
-    expect(kanten[2].querySelector('image')?.getAttribute('href')).toBe('themen/energie.svg');
+  });
+
+  it('ist ruhig: keine Emojis, keine Bilder im Netz, Aussage Kreis, Beitrag Quadrat', () => {
+    const graf = element().querySelector('.graf')!;
+    expect(graf.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+    expect(graf.querySelector('image')).toBeNull();
+    expect(knoten()[0].querySelector('circle.k-form')).not.toBeNull();
+    expect(knoten()[1].querySelector('rect.k-form')).not.toBeNull();
+  });
+
+  it('zeigt Ring 2 blass, ohne Tab-Stopp und fuer Screenreader verborgen', () => {
+    fixture.componentRef.setInput('nachbarn', [
+      { ...nachbarn[0], weiter: [{ id: 'a-7', art: 'aussage', text: 'Weiter weg', kante: 'antwort' }] },
+      ...nachbarn.slice(1),
+    ]);
+    fixture.detectChanges();
+
+    const weit = element().querySelector<SVGGElement>('.knoten[data-knoten="a-7"]')!;
+    expect(weit.classList).toContain('tiefe-2');
+    expect(weit.hasAttribute('tabindex')).toBeFalse();
+    expect(weit.getAttribute('aria-hidden')).toBe('true');
+    expect(element().querySelector('.kante.tiefe-2.ka-antwort')).not.toBeNull();
+  });
+
+  it('rueckt beim Klick sofort um und wechselt die Adresse ohne Warten', () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
+    const ziel = element().querySelector<SVGGElement>('.knoten[data-knoten="a-2"]')!;
+    ziel.dispatchEvent(new MouseEvent('click'));
+    fixture.detectChanges();
+
+    expect(router.navigate).toHaveBeenCalledWith(['/aussage', 'a-2']);
+    expect(element().querySelector('.ist-zentrum')?.getAttribute('data-knoten')).toBe('a-2');
+    // Die alte Mitte bleibt als Nachbar stehen
+    expect(element().querySelector('.knoten.tiefe-1[data-knoten="a-1"]')).not.toBeNull();
+  });
+
+  it('behaelt beim Wechsel den Knoten und den Fokus, statt neu aufzubauen', () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
+    const ziel = element().querySelector<SVGGElement>('.knoten[data-knoten="a-2"]')!;
+    ziel.focus();
+    ziel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(ziel);
+    expect(ziel.getAttribute('tabindex')).toBe('0');
+
+    // Das echte Netz kommt: derselbe Knoten, kein Neuaufbau
+    fixture.componentRef.setInput('zentrum', { id: 'a-2', art: 'aussage', text: 'Strom ist zu teuer' });
+    fixture.componentRef.setInput('nachbarn', [{ id: 'a-1', art: 'aussage', text: 'Die Wärmepumpe ist teuer', kante: 'aehnlich' }]);
+    fixture.detectChanges();
+    expect(element().querySelector('.knoten[data-knoten="a-2"]')).toBe(ziel);
+    expect(document.activeElement).toBe(ziel);
+  });
+
+  it('laedt beim Zeigen eines Nachbarn dessen Netz vor', () => {
+    knoten()[2].dispatchEvent(new MouseEvent('mouseenter'));
+    knoten()[1].dispatchEvent(new FocusEvent('focus'));
+
+    expect(vorrat.vorladen.calls.allArgs().map(([n]) => n.id)).toEqual(['a-2', 'k-1']);
+  });
+
+  it('merkt sich das Bild fuer die naechste Seite (Aussage und Beitrag sind eigene Seiten)', () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
+    const stand = TestBed.inject(NetzStandService);
+    knoten()[1].dispatchEvent(new MouseEvent('click'));
+    fixture.destroy();
+
+    const bild = stand.nehmen('k-1');
+    expect(bild).not.toBeNull();
+    expect(Object.keys(bild!.punkte)).toContain('a-1');
+    expect(stand.nehmen('k-1')).toBeNull();
+  });
+
+  it('nimmt den Fokus mit auf die naechste Seite, wenn er im Netz stand', async () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
+    const ziel = knoten()[1];
+    ziel.focus();
+    ziel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.destroy();
+
+    const neu = TestBed.createComponent(NetzComponent);
+    neu.componentRef.setInput('zentrum', { id: 'k-1', art: 'commentary', text: 'Eine Antwort' });
+    neu.componentRef.setInput('nachbarn', [{ id: 'a-1', art: 'aussage', text: 'Die Wärmepumpe ist teuer', kante: 'antwort' }]);
+    document.body.appendChild(neu.nativeElement);
+    neu.detectChanges();
+    await neu.whenStable();
+
+    expect(document.activeElement?.getAttribute('data-knoten')).toBe('k-1');
+    neu.nativeElement.remove();
   });
 
   it('fuehrt mit Enter auf einem Nachbarn zu dessen Seite', async () => {
@@ -159,7 +248,10 @@ describe('NetzComponent: Ranken nach dem Einstieg (Variante A)', () => {
     spyOn(window, 'matchMedia').and.callFake((q: string) =>
       q.includes('reduce') ? ({ matches: weniger } as MediaQueryList) : echt(q),
     );
-    await TestBed.configureTestingModule({ imports: [NetzComponent], providers: [provideRouter([])] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [NetzComponent],
+      providers: [provideRouter([]), { provide: NachbarnService, useValue: { vorladen: () => undefined } }],
+    }).compileComponents();
   });
 
   it('die Verbindungen wachsen unter je einer Maske, die Knoten stehen gleich an ihrem Platz', fakeAsync(() => {

@@ -193,10 +193,13 @@ export class AussageAnsichtComponent implements OnInit {
       .pipe(
         map((params) => params.get('id') ?? ''),
         tap(() => {
-          this.zustand = 'laedt';
-          this.netz = null;
-          this.karte = null;
-          this.cdr.markForCheck();
+          // Beim Wechsel im Netz bleibt die alte Aussage stehen, bis die neue da ist: kein
+          // Neuladen, das Netz gleitet weiter. Nur beim ersten Laden der Ladekreis.
+          if (!this.netz) {
+            this.zustand = 'laedt';
+            this.karte = null;
+            this.cdr.markForCheck();
+          }
         }),
         switchMap((id) => this.laden(id)),
         switchMap((stand) => this.besteLaden(stand)),
@@ -214,12 +217,17 @@ export class AussageAnsichtComponent implements OnInit {
           : [];
         this.besteMerkmale = karte ? beitragMerkmale(karte) : [];
         this.cdr.markForCheck();
-        // Nach einem Sprung im Netz geht der Fokus auf den neuen Kopf, nicht beim ersten Laden
-        if (!erstes && netz) {
+        // Nach einem Sprung geht der Fokus auf den neuen Kopf, nicht beim ersten Laden und nicht,
+        // wenn er im Netz steht (dort bleibt er auf dem Knoten, der in die Mitte gerueckt ist)
+        if (!erstes && netz && !this.fokusImNetz()) {
           setTimeout(() => this.fokusKopf());
         }
         erstes = false;
       });
+  }
+
+  private fokusImNetz(): boolean {
+    return typeof document !== 'undefined' && !!document.activeElement?.closest('app-netz');
   }
 
   fokusKopf(): void {

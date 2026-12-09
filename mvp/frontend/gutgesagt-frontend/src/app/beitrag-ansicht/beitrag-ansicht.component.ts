@@ -243,23 +243,33 @@ export class BeitragAnsichtComponent implements OnInit {
           this.fokusOffen = einstieg;
           this.ranken = einstieg && !this.uebergang.weniger;
           this.eintritt = einstieg && !this.uebergang.mitViewTransitions;
-          this.zustand = vorab ? 'da' : 'laedt';
-          this.karte = vorab;
-          if (vorab) {
-            this.kontext = OHNE_KONTEXT;
+          // Beim Wechsel im Netz bleibt der alte Beitrag mit seinem Netz stehen, bis der neue da
+          // ist: kein Neuladen, das Netz gleitet weiter. Sonst (erstes Laden, Einstieg) wie bisher.
+          if (vorab || !this.karte || this.zustand !== 'da') {
+            this.zustand = vorab ? 'da' : 'laedt';
+            this.karte = vorab;
+            if (vorab) {
+              this.kontext = OHNE_KONTEXT;
+            }
+            this.nachbarn = null;
+            this.nachbarnFuer = null;
+            this.ausFangkorb = false;
+            this.merkmaleSetzen();
+            this.cdr.markForCheck();
+            this.nachbarnLaden(vorab);
           }
-          this.nachbarn = null;
-          this.nachbarnFuer = null;
-          this.ausFangkorb = false;
-          this.merkmaleSetzen();
-          this.cdr.markForCheck();
-          this.nachbarnLaden(vorab);
           this.fokusSetzen();
         }),
         switchMap((id) => this.laden(id)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(({ zustand, karte, kontext }) => {
+        if (karte?.id !== this.karte?.id) {
+          this.ausFangkorb = false;
+        }
+        if (!karte) {
+          this.nachbarn = null;
+        }
         this.zustand = zustand;
         this.karte = karte;
         this.kontext = kontext;

@@ -9,8 +9,10 @@ import {
   Input,
   NgZone,
   OnChanges,
+  Injector,
   Output,
   ViewChild,
+  afterNextRender,
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -18,70 +20,67 @@ import { Router, RouterLink } from '@angular/router';
 
 import { typEmoji, typLabel } from '../shared/content-type-registry';
 import {
+  BREIT_AB,
   KANTE,
   KANTEN_ARTEN,
   KantenArt,
+  LageKante,
+  LageKnoten,
+  NachbarnService,
+  NetzMitte,
   NetzNachbar,
-  Punkt,
   kantenSatz,
-  kreisLage,
+  netzLage,
   umbrechen,
+  vorlaeufig,
   wegZu,
 } from './netz';
+import { NetzStandService, StandPunkt } from './netz-stand';
 import { VerlaufEintrag, VerlaufService } from './verlauf.service';
 
 /** Das, was in der Mitte steht. */
-export interface NetzZentrum {
-  id: string;
-  /** 'aussage' oder der Beitragstyp. */
-  art: string;
-  text: string;
+export interface NetzZentrum extends NetzMitte {
   motiv?: string | null;
 }
 
-interface Kasten {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-interface Knoten {
-  id: string;
-  art: string;
-  text: string;
-  motiv: string | null;
-  zentrum: boolean;
-  nachbar: NetzNachbar | null;
-  /** Ziel der Lage; beim ersten Zeichnen stehen alle noch in der Mitte. */
-  lage: Punkt;
+/** Ein gezeichneter Knoten: Ziel aus der Lage, dazu der Stand im Bild (x, y, o). */
+interface Knoten extends LageKnoten {
+  zx: number;
+  zy: number;
+  zo: number;
+  o: number;
+  r: number;
   zeilen: string[];
-  pille: Kasten;
+  anker: 'start' | 'middle' | 'end';
+  lx: number;
+  ly: number;
   ansage: string;
 }
 
-interface Kante {
-  id: string;
-  art: KantenArt;
+interface Kante extends LageKante {
   d: string;
-  chip: Punkt;
-  motiv: string | null;
+  o: number;
+}
+
+interface Stern {
+  x: number;
+  y: number;
+  r: number;
+  o: number;
 }
 
 const DAUER_MS = 450;
+/** Deckkraft je Ebene: Ring 2 blass. Linien in Ring 1 voll, sonst fallen sie unter 3:1. */
+const DECK = [1, 1, 0.55];
+const KANTEN_DECK = [1, 1, 0.4];
 /**
  * Spaetestens dann endet das Ranken (Masken weg), auch wenn der Browser kein animationend
  * meldet; sonst endet es mit der letzten Animation (gut 1,6 s).
  */
 export const RANKEN_HOECHSTENS_MS = 8000;
 
-/** Laufende Nummer fuer die IDs der Masken, falls zwei Netze auf einer Seite stehen. */
+/** Laufende Nummer fuer die IDs von Masken und Glanz, falls zwei Netze auf einer Seite stehen. */
 let naechstesNetz = 0;
-const ZEILE_PX = 15;
-
-function zeichenBreite(schmal: boolean): number {
-  return schmal ? 6.4 : 6.9;
-}
 
 /** 'commentary', 'generic_text' … in den Registry-Namen; 'aussage' bleibt. */
 export function artName(art: string): string {
@@ -92,16 +91,36 @@ export function artZeichen(art: string): string {
   return art === 'aussage' ? '💭' : typEmoji(art) || '📄';
 }
 
+/** Der Sternenhimmel: fest je Groesse (gleiche Sterne bei jedem Bild), nach aussen deutlicher. */
+export function himmel(breite: number, hoehe: number): Stern[] {
+  let z = 1234567;
+  const zufall = () => {
+    z = (z * 16807) % 2147483647;
+    return z / 2147483647;
+  };
+  const anzahl = Math.round((breite * hoehe) / (breite < BREIT_AB ? 1500 : 2600));
+  return Array.from({ length: anzahl }, (_, i) => {
+    const x = zufall() * breite;
+    const y = zufall() * hoehe;
+    const r = i % 9 === 0 ? 1.3 + zufall() * 0.9 : 0.5 + zufall() * 0.9;
+    const aussen = Math.min(1, Math.hypot((x - breite / 2) / (breite / 2), (y - hoehe / 2) / (hoehe / 2)));
+    return { x, y, r, o: 0.12 + 0.5 * aussen };
+  });
+}
+
 /**
  * Das Netz (GLOSSARY.md "Netz"): der aktuelle Inhalt in der Mitte, um ihn herum die
- * verbundenen Aussagen und Beitraege. Eigenes SVG ohne Bibliothek.
+ * verbundenen Aussagen und Beitraege, dahinter blass deren Nachbarn (Ring 2). Eigenes SVG
+ * ohne Bibliothek; Variante D „Punkte und Himmel“ (Klickdummy 09.12.): Aussagen als Kreis,
+ * Beitraege als Quadrat, feine Linien je Art, ein leiser Sternenhimmel.
  *
- * Bedienung: Klick, Enter oder Leertaste auf einen Nachbarn ruecken ihn in die Mitte (die
- * Seite wechselt auf seine Adresse); Pfeiltasten wandern im Kreis; Enter auf der Mitte
- * springt zum Seitenkopf. Daneben dieselben Verbindungen als Liste (Umschalter), eine
- * Legende, die Arten ein- und ausblendet, und der Weg bisher. Die Arten unterscheiden sich
- * in Zeichen und Linienform, nicht nur in der Farbe. Mit reduzierter Bewegung springt das
- * Netz ohne Animation.
+ * Bedienung: Klick, Enter oder Leertaste auf einen Nachbarn ruecken ihn in die Mitte, ohne
+ * die Seite neu aufzubauen: Das Netz gleitet sofort um (die Nachbarn des Ziels sind aus Ring 2
+ * schon bekannt), die Adresse wechselt per Router, kommt das echte Netz, gleitet es an seinen
+ * Platz. Wechselt die Seite die Route (Aussage ↔ Beitrag), traegt NetzStandService das Bild
+ * hinueber. Pfeiltasten wandern durch Mitte und Ring 1; Enter auf der Mitte springt zum
+ * Seitenkopf. Daneben dieselben Verbindungen als Liste, eine Legende zum Ein- und Ausblenden
+ * und der Weg bisher. Mit reduzierter Bewegung springt das Netz ohne Animation.
  */
 @Component({
   selector: 'app-netz',
@@ -129,27 +148,29 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   readonly kante = KANTE;
   readonly artName = artName;
   readonly artZeichen = artZeichen;
-  readonly kantenSatz = kantenSatz;
   readonly wegZu = wegZu;
 
   liste = false;
   aus = new Set<KantenArt>();
   breite = 600;
   hoehe = 460;
+  /** Was gerade in der Mitte steht; nach einem Klick schon das Ziel, bevor die Seite es hat. */
+  mitte: NetzMitte | null = null;
+  ring: NetzNachbar[] = [];
   knoten: Knoten[] = [];
+  /** Knoten, die gerade ausblenden (nicht bedienbar, nicht mitgezaehlt). */
+  gehende: Knoten[] = [];
   kanten: Kante[] = [];
+  sterne: Stern[] = [];
   weitere = 0;
-  /** Erst nach dem ersten Bild fahren die Nachbarn aus der Mitte heraus. */
-  bereit = false;
-  /** Der Knoten, der gerade in die Mitte wandert, bevor die Seite wechselt. */
-  wandert: string | null = null;
   vorschau = '';
   /** Die Ranken wachsen gerade (Masken an den Verbindungen, Knospen an den Knoten). */
   rankt = false;
   private gerankt = false;
-  private readonly maskenPraefix = `netz-${naechstesNetz++}-ranke`;
-  /** Die Legende ist am Handy zugeklappt, sonst offen. */
-  filterOffen = typeof window === 'undefined' || !window.matchMedia?.('(max-width: 599px)').matches;
+  private gemerkt: string | null = null;
+  private lauf = 0;
+  private gehendeKanten: Kante[] = [];
+  private readonly praefix = `netz-${naechstesNetz++}`;
 
   readonly verlauf = inject(VerlaufService);
   private readonly router = inject(Router);
@@ -157,13 +178,40 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
   private readonly zone = inject(NgZone);
+  private readonly vorrat = inject(NachbarnService);
+  private readonly stand = inject(NetzStandService);
+  private readonly injector = inject(Injector);
+  /** Beim letzten Klick stand der Fokus im Netz (fuer das Netz der naechsten Seite). */
+  private fokusBeimKlick = false;
+
+  constructor() {
+    // Beim Abbau (die Seite wechselt die Route): das Bild fuer das naechste Netz merken
+    this.destroyRef.onDestroy(() => {
+      this.lauf++;
+      if (this.mitte && this.knoten.length) {
+        const punkte: Record<string, StandPunkt> = {};
+        for (const k of this.knoten) {
+          punkte[k.id] = { dx: k.x - this.breite / 2, dy: k.y - this.hoehe / 2, o: k.o };
+        }
+        this.stand.merken({ mitte: this.mitte.id, punkte, fokus: this.fokusBeimKlick });
+      }
+    });
+  }
 
   get zentrumIstAussage(): boolean {
-    return this.zentrum?.art === 'aussage';
+    return this.mitte?.art === 'aussage';
+  }
+
+  get schmal(): boolean {
+    return this.breite < BREIT_AB;
+  }
+
+  get glanzId(): string {
+    return `${this.praefix}-glanz`;
   }
 
   get gefiltert(): NetzNachbar[] {
-    return this.nachbarn.filter((n) => !this.aus.has(n.kante));
+    return this.ring.filter((n) => !this.aus.has(n.kante));
   }
 
   /** Die Nachbarn je Art fuer die Liste. */
@@ -174,7 +222,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   }
 
   anzahl(art: KantenArt): number {
-    return this.nachbarn.filter((n) => n.kante === art).length;
+    return this.ring.filter((n) => n.kante === art).length;
   }
 
   get bisher(): VerlaufEintrag[] {
@@ -185,31 +233,55 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     if (!this.zentrum) {
       return;
     }
-    this.verlauf.merken({ id: this.zentrum.id, art: this.zentrum.art, text: this.zentrum.text });
-    this.wandert = null;
-    this.bereit = false;
-    this.fokusKnoten = null;
-    this.legen();
-    if (this.ranken && !this.gerankt && !this.reduziert) {
-      this.rankenLassen();
+    if (this.gemerkt !== this.zentrum.id) {
+      this.verlauf.merken({ id: this.zentrum.id, art: this.zentrum.art, text: this.zentrum.text });
+      this.gemerkt = this.zentrum.id;
+    }
+    const erstes = !this.knoten.length;
+    this.mitte = { id: this.zentrum.id, art: this.zentrum.art, text: this.zentrum.text };
+    this.ring = this.nachbarn ?? [];
+    if (!erstes) {
+      // Gleiche Seite, neues Netz (nach einem Klick, aus Liste oder Weg): vom jetzigen Bild aus gleiten
+      this.legen(true);
       return;
     }
-    this.anstossen();
+    const bild = this.stand.nehmen(this.zentrum.id);
+    this.legen(false);
+    if (bild?.fokus) {
+      // Tastatur: Der Fokus kommt mit, auf den Knoten, der jetzt die Mitte ist
+      const id = this.zentrum.id;
+      this.fokusKnoten = id;
+      afterNextRender(
+        () => (this.host.nativeElement as HTMLElement).querySelector<SVGGElement>(`[data-knoten="${id}"]`)?.focus({ preventScroll: true }),
+        { injector: this.injector },
+      );
+    }
+    if (bild && !this.reduziert) {
+      // Anschluss an das Netz der vorigen Seite: dort beginnen, wo es aufgehoert hat
+      const start = new Map<string, { x: number; y: number; o: number }>();
+      for (const [id, p] of Object.entries(bild.punkte)) {
+        start.set(id, { x: this.breite / 2 + p.dx, y: this.hoehe / 2 + p.dy, o: p.o });
+      }
+      this.gleiten(start, false);
+      return;
+    }
+    if (this.ranken && !this.gerankt && !this.reduziert) {
+      this.rankenLassen();
+    }
   }
 
   /** ID der Maske, unter der die Verbindung i waechst. */
   maskeId(i: number): string {
-    return `${this.maskenPraefix}-${i}`;
+    return `${this.praefix}-ranke-${i}`;
   }
 
   /**
-   * Die Knoten stehen gleich an ihrem Platz (kein Herausfahren aus der Mitte); die Verbindungen
-   * wachsen per stroke-dashoffset einer Maske, danach faellt die Maske weg.
+   * Die Knoten stehen gleich an ihrem Platz; die Verbindungen wachsen per stroke-dashoffset
+   * einer Maske, danach faellt die Maske weg.
    */
   private rankenLassen(): void {
     this.gerankt = true;
     this.rankt = true;
-    this.bereit = true;
     // Ausserhalb der Zone: die Sicherung soll whenStable und Hydration nicht 8 s aufhalten.
     const zeit = this.zone.runOutsideAngular(() =>
       setTimeout(() => this.zone.run(() => this.rankenBeenden()), RANKEN_HOECHSTENS_MS),
@@ -255,7 +327,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       const breite = buehne.clientWidth;
       if (breite && Math.abs(breite - this.breite) > 4) {
         this.breite = breite;
-        this.legen();
+        this.legen(false);
         this.cdr.markForCheck();
       }
     });
@@ -267,112 +339,190 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   }
 
-  private anstossen(): void {
-    if (typeof requestAnimationFrame === 'undefined' || this.reduziert) {
-      this.bereit = true;
+  /**
+   * Lage, Beschriftung und Linien neu (neues Netz, Filter, andere Breite). Mit `sanft` gleitet
+   * das Bild vom jetzigen Stand dorthin; neue Knoten wachsen aus ihrem Nachbarn, gehende
+   * blenden aus. Sonst steht es gleich da.
+   */
+  legen(sanft: boolean): void {
+    if (!this.mitte) {
       return;
     }
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        this.bereit = true;
-        this.cdr.markForCheck();
-      }),
-    );
-  }
-
-  /** Lage, Beschriftung und Kanten neu, etwa nach Filter oder anderer Breite. */
-  legen(): void {
-    const schmal = this.breite < 480;
-    this.hoehe = schmal ? 470 : 460;
-    const max = schmal ? 6 : 8;
-    const sichtbar = this.gefiltert.slice(0, max);
-    this.weitere = this.gefiltert.length - sichtbar.length;
-    const lage = kreisLage(sichtbar.length, this.breite, this.hoehe);
-    const zeichen = schmal ? 14 : 20;
-
-    const mitte: Knoten = this.knotenAus(
-      { id: this.zentrum.id, art: this.zentrum.art, text: this.zentrum.text, motiv: this.zentrum.motiv ?? null },
-      null,
-      lage.zentrum,
-      zeichen,
-      schmal,
-    );
-    const ringsum = sichtbar.map((n, i) =>
-      this.knotenAus({ id: n.id, art: n.art, text: n.text, motiv: n.motiv ?? n.thema?.motiv ?? null }, n, lage.nachbarn[i], zeichen, schmal),
-    );
-    this.knoten = [mitte, ...ringsum];
-    this.kanten = ringsum.map((k) => this.kanteZu(mitte, k));
-  }
-
-  private knotenAus(
-    daten: { id: string; art: string; text: string; motiv: string | null },
-    nachbar: NetzNachbar | null,
-    lage: Punkt,
-    zeichen: number,
-    schmal: boolean,
-  ): Knoten {
-    const zentrum = nachbar === null;
-    const zeilen = umbrechen(daten.text, zeichen);
-    const y0 = zentrum ? 52 : 42;
-    const w = Math.max(...zeilen.map((z) => z.length)) * zeichenBreite(schmal) + 14;
-    const pille = { x: -w / 2, y: y0 - 13, w, h: zeilen.length * ZEILE_PX + 6 };
-    const name = artName(daten.art);
-    const ansage = zentrum
-      ? `In der Mitte: ${name}, ${daten.text}. Enter springt zum Seitenanfang.`
-      : `${kantenSatz(nachbar, this.zentrumIstAussage)}: ${name}, ${daten.text}. Enter rückt es in die Mitte.`;
-    return { ...daten, zentrum, nachbar, lage, zeilen, pille, ansage };
-  }
-
-  private kanteZu(mitte: Knoten, k: Knoten): Kante {
-    const p = mitte.lage;
-    const q = k.lage;
-    const dx = q.x - p.x;
-    const dy = q.y - p.y;
-    const l = Math.hypot(dx, dy) || 1;
-    const ux = dx / l;
-    const uy = dy / l;
-    const x1 = p.x + ux * 44;
-    const y1 = p.y + uy * 44;
-    const x2 = q.x - ux * 32;
-    const y2 = q.y - uy * 32;
-    // Das Zeichen der Art auf der Linie, wo keine Beschriftung liegt
-    const kaesten = [mitte, k].map((n) => ({
-      x: n.lage.x + n.pille.x * (n.zentrum ? 1.25 : 1),
-      y: n.lage.y + n.pille.y * (n.zentrum ? 1.25 : 1),
-      w: n.pille.w * (n.zentrum ? 1.25 : 1),
-      h: n.pille.h * (n.zentrum ? 1.25 : 1),
-    }));
-    const frei =
-      [0.5, 0.58, 0.42, 0.66, 0.34, 0.74, 0.26, 0.82, 0.9].find((t) => {
-        const px = x1 + (x2 - x1) * t;
-        const py = y1 + (y2 - y1) * t;
-        return !kaesten.some((b) => px > b.x - 13 && px < b.x + b.w + 13 && py > b.y - 13 && py < b.y + b.h + 13);
-      }) ?? 0.5;
-    return {
-      id: k.id,
-      art: k.nachbar!.kante,
-      d: `M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}`,
-      chip: { x: x1 + (x2 - x1) * frei, y: y1 + (y2 - y1) * frei },
-      motiv: k.nachbar!.kante === 'thema' ? (k.nachbar!.thema?.motiv ?? null) : null,
-    };
-  }
-
-  /** Wo ein Knoten gerade steht: vor dem ersten Bild in der Mitte, beim Wandern dort. */
-  stelle(k: Knoten): string {
-    const mitte = this.knoten[0]?.lage ?? k.lage;
-    let ziel = this.bereit ? k.lage : mitte;
-    if (this.wandert === k.id) {
-      ziel = mitte;
+    this.hoehe = this.schmal ? 460 : 500;
+    this.sterne = himmel(this.breite, this.hoehe);
+    const alt = new Map(this.knoten.map((k) => [k.id, { x: k.x, y: k.y, o: k.o }]));
+    const lage = netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus);
+    this.weitere = lage.weitere;
+    const vorher = this.knoten;
+    // Stabile Reihenfolge im DOM: Wer bleibt, bleibt an seiner Stelle (sonst verschiebt ngFor
+    // das Element, und ein fokussierter Knoten verliert den Fokus); Neue kommen hinten dazu.
+    const stelle = new Map(vorher.map((k, i) => [k.id, i]));
+    this.knoten = lage.knoten
+      .map((k) => this.knotenAus(k))
+      .sort((a, b) => (stelle.get(a.id) ?? Infinity) - (stelle.get(b.id) ?? Infinity));
+    this.kanten = lage.kanten.map((k) => ({ ...k, d: '', o: 0 }));
+    const bleiben = new Set(this.knoten.map((k) => k.id));
+    this.gehende = sanft ? vorher.filter((k) => !bleiben.has(k.id)).map((k) => ({ ...k, zo: 0 })) : [];
+    this.gehendeKanten = [];
+    if (!sanft || this.reduziert || !vorher.length) {
+      this.gehende = [];
+      for (const k of this.knoten) {
+        k.x = k.zx;
+        k.y = k.zy;
+        k.o = k.zo;
+      }
+      this.linien(1);
+      this.lauf++;
+      return;
     }
-    const skala = k.zentrum ? (this.breite < 480 ? 1.15 : 1.25) : this.wandert === k.id ? 1.15 : 1;
-    return `translate(${ziel.x.toFixed(1)}px, ${ziel.y.toFixed(1)}px) scale(${skala})`;
+    const neueKanten = new Set(this.kanten.map((k) => k.id));
+    this.gehendeKanten = this.alteKanten.filter((k) => !neueKanten.has(k.id));
+    const start = new Map(alt);
+    for (const k of this.knoten) {
+      if (!start.has(k.id)) {
+        // Neu: waechst aus seinem Nachbarn (dessen alter Ort), sonst blendet es am Platz auf
+        const von = (k.eltern && alt.get(k.eltern)) || { x: k.zx, y: k.zy };
+        start.set(k.id, { x: von.x, y: von.y, o: 0 });
+      }
+    }
+    for (const g of this.gehende) {
+      // Gehende ruecken etwas nach aussen
+      g.zx = g.x + (g.x - this.breite / 2) * 0.25;
+      g.zy = g.y + (g.y - this.hoehe / 2) * 0.25;
+    }
+    this.gleiten(start, true);
+  }
+
+  /** Die Linien des letzten fertigen Bildes, damit gehende ausblenden koennen. */
+  private alteKanten: Kante[] = [];
+
+  private gleiten(start: Map<string, { x: number; y: number; o: number }>, mitGehenden: boolean): void {
+    const lauf = ++this.lauf;
+    const neu = new Set(this.knoten.filter((k) => !start.has(k.id) || start.get(k.id)!.o === 0).map((k) => k.id));
+    const ausgang = new Map(this.gehende.map((g) => [g.id, { x: g.x, y: g.y, o: g.o }]));
+    const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const setzen = (e: number) => {
+      for (const k of this.knoten) {
+        const s = start.get(k.id) ?? { x: k.zx, y: k.zy, o: 0 };
+        k.x = s.x + (k.zx - s.x) * e;
+        k.y = s.y + (k.zy - s.y) * e;
+        k.o = s.o + (k.zo - s.o) * e;
+      }
+      if (mitGehenden) {
+        for (const g of this.gehende) {
+          const s = ausgang.get(g.id)!;
+          g.x = s.x + (g.zx - s.x) * e;
+          g.y = s.y + (g.zy - s.y) * e;
+          g.o = s.o * (1 - e);
+        }
+      }
+      // Alte Linien gehen in der ersten Haelfte, neue kommen in der zweiten: kein Gewirr
+      this.linien(e, neu);
+    };
+    const schritt = (jetzt: number) => {
+      if (lauf !== this.lauf) {
+        return;
+      }
+      const t = Math.min(1, (jetzt - t0) / DAUER_MS);
+      setzen(t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      if (t < 1) {
+        requestAnimationFrame(schritt);
+      } else {
+        this.gehende = [];
+        this.gehendeKanten = [];
+        this.linien(1);
+      }
+      this.cdr.detectChanges();
+    };
+    // Das erste Bild ist der Ausgangsstand; weiter geht es ausserhalb der Zone
+    setzen(0);
+    this.zone.runOutsideAngular(() => {
+      if (typeof requestAnimationFrame === 'undefined') {
+        schritt(t0 + DAUER_MS);
+        return;
+      }
+      requestAnimationFrame(schritt);
+    });
+  }
+
+  /** Die Wege der Linien aus dem jetzigen Stand der Knoten, gekuerzt um die Knoten. */
+  private linien(e: number, neu: Set<string> = new Set()): void {
+    const wo = new Map<string, Knoten>([...this.gehende, ...this.knoten].map((k) => [k.id, k]));
+    const weg = (k: LageKante): string => {
+      const a = wo.get(k.von);
+      const b = wo.get(k.zu);
+      if (!a || !b) {
+        return '';
+      }
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const l = Math.hypot(dx, dy) || 1;
+      const ra = a.r + (a.tiefe === 0 ? 6 : 4);
+      const rb = b.r + (b.tiefe === 2 ? 2 : 4);
+      if (l < ra + rb + 2) {
+        return '';
+      }
+      return `M${(a.x + (dx / l) * ra).toFixed(1)},${(a.y + (dy / l) * ra).toFixed(1)} L${(b.x - (dx / l) * rb).toFixed(1)},${(b.y - (dy / l) * rb).toFixed(1)}`;
+    };
+    const deck = (k: LageKante) => Math.min(wo.get(k.von)?.o ?? 0, wo.get(k.zu)?.o ?? 0) / DECK[k.tiefe];
+    for (const k of this.kanten) {
+      k.d = weg(k);
+      k.o = KANTEN_DECK[k.tiefe] * Math.min(1, deck(k)) * (neu.has(k.zu) ? Math.pow(e, 3) : 1);
+    }
+    for (const k of this.gehendeKanten) {
+      k.d = weg(k);
+      k.o = KANTEN_DECK[k.tiefe] * Math.pow(1 - e, 3);
+    }
+    if (e === 1) {
+      this.alteKanten = this.kanten.map((k) => ({ ...k }));
+    }
+  }
+
+  get alleKanten(): Kante[] {
+    return this.gehendeKanten.length ? [...this.gehendeKanten, ...this.kanten] : this.kanten;
+  }
+
+  private knotenAus(k: LageKnoten): Knoten {
+    const r = k.tiefe === 0 ? 11 : k.tiefe === 1 ? 7 : 3.2;
+    let zeilen: string[] = [];
+    let anker: Knoten['anker'] = 'middle';
+    let lx = 0;
+    let ly = r + 20;
+    if (k.tiefe === 0) {
+      zeilen = umbrechen(k.text, this.schmal ? 18 : 26);
+    } else if (k.tiefe === 1 && this.schmal) {
+      zeilen = umbrechen(k.text, 13);
+      ly = r + 18;
+    } else if (k.tiefe === 1) {
+      // Breit: eine Zeile nach aussen
+      const z = umbrechen(k.text, 30);
+      zeilen = [z.length > 1 ? `${z[0]}…` : z[0]];
+      const dx = k.x - this.breite / 2;
+      anker = Math.abs(dx) < 30 ? 'middle' : dx > 0 ? 'start' : 'end';
+      lx = anker === 'middle' ? 0 : dx > 0 ? r + 9 : -(r + 9);
+      ly = anker === 'middle' ? (k.y < this.hoehe / 2 ? -(r + 10) : r + 19) : 5;
+    }
+    const name = artName(k.art);
+    const ansage =
+      k.tiefe === 0
+        ? `In der Mitte: ${name}, ${k.text}. Enter springt zum Seitenanfang.`
+        : k.tiefe === 1
+          ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${name}, ${k.text}. Enter rückt es in die Mitte.`
+          : '';
+    return { ...k, zx: k.x, zy: k.y, zo: DECK[k.tiefe], o: DECK[k.tiefe], r, zeilen, anker, lx, ly, ansage };
   }
 
   /** Roving tabindex: nur ein Knoten ist Tab-Stopp, die Pfeiltasten wandern weiter. */
   fokusKnoten: string | null = null;
 
-  tabStopp(k: Knoten): number {
-    const aktiv = this.fokusKnoten && this.knoten.some((x) => x.id === this.fokusKnoten) ? this.fokusKnoten : this.knoten[0]?.id;
+  tabStopp(k: Knoten): number | null {
+    if (k.tiefe === 2) {
+      return null;
+    }
+    const aktiv =
+      this.fokusKnoten && this.knoten.some((x) => x.id === this.fokusKnoten && x.tiefe < 2)
+        ? this.fokusKnoten
+        : this.knoten.find((x) => x.tiefe === 0)?.id;
     return k.id === aktiv ? 0 : -1;
   }
 
@@ -386,19 +536,28 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   }
 
   aktivieren(k: Knoten): void {
-    if (k.zentrum) {
+    if (k.tiefe === 0) {
       this.zumKopf.emit();
       return;
     }
     const weg = wegZu(k.nachbar!);
     this.verlauf.sprungAusDemNetz();
-    if (this.reduziert || typeof setTimeout === 'undefined') {
-      this.router.navigate(weg);
-      return;
+    const host = this.host.nativeElement as HTMLElement;
+    const fokusImNetz = typeof document !== 'undefined' && host.contains(document.activeElement);
+    this.fokusBeimKlick = fokusImNetz;
+    if (!this.reduziert && this.mitte) {
+      // Sofort umruecken: die Nachbarn des Ziels sind aus Ring 2 schon bekannt
+      const neu = vorlaeufig(this.mitte, this.ring, k.id);
+      this.mitte = neu.mitte;
+      this.ring = neu.nachbarn;
+      this.fokusKnoten = k.id;
+      this.legen(true);
+      this.cdr.detectChanges();
+      if (fokusImNetz) {
+        host.querySelector<SVGGElement>(`[data-knoten="${k.id}"]`)?.focus({ preventScroll: true });
+      }
     }
-    this.wandert = k.id;
-    this.cdr.markForCheck();
-    setTimeout(() => this.router.navigate(weg), DAUER_MS);
+    this.router.navigate(weg);
   }
 
   taste(ereignis: KeyboardEvent, k: Knoten): void {
@@ -413,20 +572,31 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       return;
     }
     ereignis.preventDefault();
-    const i = this.knoten.findIndex((x) => x.id === k.id);
-    const n = this.knoten.length;
-    const naechster = this.knoten[(i + (vor ? 1 : -1) + n) % n];
+    // Mitte, dann Ring 1 im Uhrzeigersinn (die Reihenfolge im DOM bleibt stabil, nicht diese)
+    const bedienbar = this.knoten.filter((x) => x.tiefe < 2).sort((a, b) => a.tiefe - b.tiefe || a.winkel - b.winkel);
+    const i = bedienbar.findIndex((x) => x.id === k.id);
+    const n = bedienbar.length;
+    const naechster = bedienbar[(i + (vor ? 1 : -1) + n) % n];
     this.fokusKnoten = naechster.id;
     this.cdr.detectChanges();
     (this.host.nativeElement as HTMLElement).querySelector<SVGGElement>(`[data-knoten="${naechster.id}"]`)?.focus();
   }
 
+  /** Hover und Fokus: die Zeile unter dem Netz, und das Netz des Knotens schon holen. */
   zeigen(k: Knoten | null): void {
-    this.vorschau = !k
-      ? ''
-      : k.zentrum
-        ? `In der Mitte: ${k.text}`
-        : `${KANTE[k.nachbar!.kante].zeichen} ${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${k.text}`;
+    if (!k) {
+      this.vorschau = '';
+      return;
+    }
+    this.vorschau =
+      k.tiefe === 0 ? `In der Mitte: ${k.text}` : k.tiefe === 1 ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${k.text}` : k.text;
+    if (k.tiefe > 0) {
+      this.vorrat.vorladen(k);
+    }
+  }
+
+  kantenSatz(n: NetzNachbar): string {
+    return kantenSatz(n, this.zentrumIstAussage);
   }
 
   umschalten(art: KantenArt): void {
@@ -436,13 +606,13 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       this.aus.add(art);
     }
     this.aus = new Set(this.aus);
-    this.legen();
+    this.legen(true);
   }
 
   ansichtWechseln(): void {
     this.liste = !this.liste;
     if (!this.liste) {
-      this.legen();
+      this.legen(false);
     }
   }
 
@@ -450,9 +620,5 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     this.liste = true;
     this.cdr.markForCheck();
     setTimeout(() => (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>('.liste a')?.focus());
-  }
-
-  get anFilter(): number {
-    return this.arten.length - this.aus.size;
   }
 }
