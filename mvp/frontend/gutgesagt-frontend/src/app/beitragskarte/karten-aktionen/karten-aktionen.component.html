@@ -99,11 +99,7 @@
             <mat-icon>search_off</mat-icon>
             <span>Passt nicht zu meiner Suche</span>
         </button>
-        <!-- Bleibt auch mit Schalter meldeweg_sichtbar („Melden“ in der Meta-Zeile der Karte): wer den Weg über das Menü kennt, findet ihn weiter -->
-        <button mat-menu-item type="button" class="melden-eintrag" (click)="openReportDialog()">
-            <mat-icon>flag</mat-icon>
-            <span>Inhalt melden</span>
-        </button>
+        <!-- Melden steht nur im Fuss der Karte (Entscheidung 09.12.): dort fuer alle sichtbar (DSA Art. 16) -->
         <!-- Die eigene Adresse des Beitrags (#300), etwa um ihn wiederzufinden -->
         <button mat-menu-item type="button" class="beitrag-oeffnen" *ngIf="ansichtVerlinkt && inhaltId && !vorschau"
                 (click)="beitragOeffnen()">
@@ -117,7 +113,7 @@
 
 <!--
     Eigenes Album (Meine Beitraege, Variante A 20.11.): links Aendern, in der Mitte Teilen als
-    Hauptknopf, im ⋮-Menue Kopieren, Oeffnen, Als Vorlage und Loeschen. Abstimmen und Melden
+    Hauptknopf, im ⋮-Menue Kopieren, Oeffnen, Darauf aufbauen und Loeschen. Abstimmen und Melden
     gibt es am eigenen Beitrag nicht.
 -->
 <div class="aktionen aktionen--album" *ngIf="album">
@@ -166,8 +162,8 @@
             <span>Beitrag öffnen</span>
         </button>
         <button mat-menu-item type="button" class="als-vorlage" *ngIf="kannAlsVorlage" (click)="alsVorlageNehmen()">
-            <mat-icon>call_split</mat-icon>
-            <span>Als Vorlage nehmen</span>
+            <mat-icon>edit_note</mat-icon>
+            <span>Darauf aufbauen</span>
         </button>
         <button mat-menu-item type="button" class="loeschen-eintrag" (click)="loeschen.emit()">
             <mat-icon>delete</mat-icon>

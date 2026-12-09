@@ -483,7 +483,7 @@ Der Hinweis einer Person an die Admins, dass ein Beitrag problematisch ist; auch
 _Avoid_: Report, Flag, Beschwerde
 
 **Meldeweg**:
-Wie eine Person einen Beitrag meldet: über „Melden“ an der Beitragskarte, auch ohne Konto, oder per E-Mail an die Funktionsadresse aus dem Impressum (Abschnitt DSA-Kontaktstelle, Art. 11/12, mit den Meldungen nach Art. 16). Seit dem Schalter-Umbau steht „Melden“ zusätzlich klein am Ende der Meta-Zeile der Karte, und der Fuß jeder Seite führt mit „Kontakt“ zum Abschnitt DSA-Kontaktstelle im Impressum (bis zum Rundgang 28.11. „Melden & Kontakt“ mit einem Absatz samt Adresse); wie man über die Karte meldet, sagt die Hilfe. „Inhalt melden“ im ⋮-Menü bleibt in beiden Fällen.
+Wie eine Person einen Beitrag meldet: über „Melden“ an der Beitragskarte, auch ohne Konto, oder per E-Mail an die Funktionsadresse aus dem Impressum (Abschnitt DSA-Kontaktstelle, Art. 11/12, mit den Meldungen nach Art. 16). Seit dem Schalter-Umbau steht „Melden“ zusätzlich klein am Ende der Meta-Zeile der Karte, und der Fuß jeder Seite führt mit „Kontakt“ zum Abschnitt DSA-Kontaktstelle im Impressum (bis zum Rundgang 28.11. „Melden & Kontakt“ mit einem Absatz samt Adresse); wie man über die Karte meldet, sagt die Hilfe. Seit 09.12.2026 ist „Melden“ im Fuß der einzige Meldeweg an der Beitragskarte, für alle sichtbar; den Eintrag „Inhalt melden“ im ⋮-Menü gibt es nicht mehr.
 _Avoid_: Beschwerdeweg, Report-Link
 
 **Erklärung guten Glaubens**:
