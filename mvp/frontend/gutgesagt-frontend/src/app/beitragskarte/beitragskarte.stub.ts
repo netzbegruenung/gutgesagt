@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 import { KartenDaten, KartenVariante } from './karten-daten';
 
@@ -25,4 +25,7 @@ export class BeitragskarteStubComponent {
   @Input() schlicht = false;
   @Input() aufklappbar = false;
   @Input() kopierWort: string | null = null;
+  @Input() unpassendMelden = false;
+  @Output() unpassend = new EventEmitter<KartenDaten>();
+  @Output() kennzahlen = new EventEmitter<unknown>();
 }
