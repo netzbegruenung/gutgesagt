@@ -32,13 +32,12 @@ describe('KonternTuerComponent: Tür „Spruch kontern“ der Startseite', () =>
     http.verify();
   });
 
-  it('das Suchfeld steht in der Tür, mit Ziel für Rundgang und Fokus', () => {
+  it('das Suchfeld steht in der Tür, mit Fokus-Ziel', () => {
     fixture.detectChanges();
     http.match(METRICS).forEach((r) => r.flush(BESTAND));
     const el: HTMLElement = fixture.nativeElement;
     expect(text(el, 'h2')).toBe('Spruch kontern');
-    const suche = el.querySelector('section.tuer.kontern app-search')!;
-    expect(suche.getAttribute('data-rundgang')).toBe('startsuche');
+    expect(el.querySelector('section.tuer.kontern app-search')).not.toBeNull();
     expect(el.querySelector('#suche')).not.toBeNull();
   });
 

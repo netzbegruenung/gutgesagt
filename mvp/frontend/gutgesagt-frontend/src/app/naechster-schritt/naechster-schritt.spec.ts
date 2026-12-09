@@ -44,11 +44,8 @@ describe('Dein nächster Schritt (#789)', () => {
   afterEach(() => localStorage.removeItem(WEGGEKLICKT_SCHLUESSEL));
 
   describe('anzeige je Regel', () => {
-    it('Regel 1: noch nie kopiert, ein Tipp ohne Knopf, der nur zur Suche darüber führte (R26 #11)', () => {
-      const a = anzeige({ art: 'suchen' })!;
-      expect(a.satz).toBe('Tipp: Gib oben den Spruch ein, der dich zuletzt geärgert hat.');
-      expect(a.knopf).toBeUndefined();
-      expect(a.ziel).toBeUndefined();
+    it('Regel 1 „suchen“: keine Anzeige, das Suchfeld steht in der Tür „Spruch kontern“ (Zwei Türen 09.12.2026)', () => {
+      expect(anzeige({ art: 'suchen' })).toBeNull();
     });
 
     it('Regel 2: noch kein Einwurf, zum Einwerfen', () => {
@@ -129,7 +126,7 @@ describe('Dein nächster Schritt (#789)', () => {
     });
 
     it('nennt keine Frist, keinen Verlust und keine Serie', () => {
-      const saetze = (['suchen', 'einwerfen', 'bewerten'] as const).map((art) => anzeige({ art, anzahl: 3 })!.satz);
+      const saetze = (['einwerfen', 'bewerten'] as const).map((art) => anzeige({ art, anzahl: 3 })!.satz);
       saetze.push(anzeige(BRACHE)!.satz);
       for (const satz of saetze) {
         expect(satz).not.toMatch(/verpasst|heute noch|Frist|Serie|verfällt|läuft ab/i);

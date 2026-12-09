@@ -2,7 +2,8 @@
 @use '../shared/styles/hero-styles' as *;
 
 // Abstaende der Startseite aus der Abstandsskala (--spacing-*), mobil je eine Stufe kleiner.
-// Grenze mobil (Zwei Türen 09.12.2026): Bei 360 x 740 stehen beide Türen im ersten Bildschirm.
+// Grenze mobil (Zwei Türen 09.12.2026): Bei 360 x 740 stehen beide Türen im ersten Bildschirm,
+// solange „Spielen“ ohne Häkchen und Serie auskommt; sonst von der zweiten Tür nur Kopf und Feld.
 
 // Oben nur der Slogan, mittig
 .start-hero {

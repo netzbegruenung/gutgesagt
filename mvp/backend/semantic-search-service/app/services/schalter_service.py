@@ -14,7 +14,7 @@ Datenbank nicht erreichbar, gilt aus (wie ohne Eintrag), bis der naechste Versuc
 gelingt.
 
 Seit dem Schalter-Umbau (27.11.2026, docs/ARCHITECTURE.md "Schalter nach dem Umbau")
-gibt es nur noch vier Pakete (PAKET_SCHALTER) und einundzwanzig Einzelschalter
+gibt es nur noch vier Pakete (PAKET_SCHALTER) und zweiundzwanzig Einzelschalter
 (EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
 gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte, team_stand, rangliste_fortschritt und k_gruss, seit 09.12.
 anregungen, update_mail, probiermodus und wochen_serie). Die frueheren Schalter der

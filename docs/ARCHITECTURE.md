@@ -290,7 +290,7 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/konter-probe` | start page (door „Spielen“, every 5 min), page Konter-Probe | `proben: []`, `aktiv: false` |
 | `GET /api/v1/haeppchen/woche` | start page (door „Spielen“, every 5 min), page Kontern-Häppchen, only while `haeppchen` is not surely off; only released Häppchen (#933) | `haeppchen: []`, `aktiv: false`, `woche: null` |
 | `POST /api/v1/haeppchen/geuebt` | page Kontern-Häppchen, signed in with Art. 9 consent, once per finished Häppchen when `haeppchen_punkte` is on (#931): week, art and whether the first tip was best; 15 or 5 points once per week and art | `aktiv: false` |
-| `GET /api/v1/haeppchen/serie` | start page (door „Spielen“, every 5 min), only signed in and while `wochen_serie` is not surely off: the own Wochen-Serie computed from the `haeppchen_geuebt` rows (`domain/wochen_serie.py`), nothing stored | `aktiv: false`; without sign-in, Spielgefühl below „Nur für mich“, without Art. 9 consent, Startkonto or a read error `sichtbar: false` |
+| `GET /api/v1/haeppchen/serie` | start page (door „Spielen“, every 5 min), only signed in and while `wochen_serie` is not surely off: the own Wochen-Serie computed from the `haeppchen_geuebt` rows (`domain/wochen_serie.py`), nothing stored | `aktiv: false`; signed in but Spielgefühl below „Nur für mich“, without Art. 9 consent, Startkonto or a read error `sichtbar: false`; not in the BFF's anonymous list, so a call without sign-in gets 401 from the BFF, which is why the app asks only when signed in |
 | `POST /api/v1/haeppchen/gezaehlt` | page Kontern-Häppchen, once per device, week and art when a Häppchen is finished (#935): +1 for week and art, no identifier, no tip | `gezaehlt: false` |
 | `GET /api/v1/nachbarn/aussage/{id}` | Aussageseite `/aussage/:id`, only while `detail_netz` is not surely off; 404 for an Aussage that is not curated | `aktiv: false` (page says "nicht verfügbar") |
 | `GET /api/v1/nachbarn/beitrag/{id}` | Beitragsseite, only while `detail_netz` is not surely off; 404 for a hidden Beitrag | `nachbarn: []`, `aktiv: false` |
@@ -679,7 +679,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
 
 #### Schalter nach dem Umbau (27.11.2026)
 
-Since the switch-over before v1.0.0 there are 4 packages and 20 single switches (7 at the
+Since the switch-over before v1.0.0 there are 4 packages and 22 single switches (7 at the
 switch-over, then `team_live` 28.11.2026, `sortierrunde` 01.12.2026, `gegenlesen_ton`, #897,
 `haeppchen`, `satz_feed` 08.12.2026, `haeppchen_punkte`, `team_stand`, `detail_netz`,
 `detail_netz_gesucht`, `rangliste_fortschritt`, `k_gruss`, `anregungen` and `update_mail` 09.12.2026,

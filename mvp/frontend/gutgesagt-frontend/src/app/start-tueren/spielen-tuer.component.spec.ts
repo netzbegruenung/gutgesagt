@@ -185,12 +185,21 @@ describe('SpielenTuerComponent: Tür „Spielen“ der Startseite', () => {
       ende();
     }));
 
+    it('neu dabei: nur die Wochen seit dem ersten Häppchen, vorgelesen ohne „verpasst“', fakeAsync(() => {
+      mitSerie({ zahl: 1, rekord: 1, wochen: ['ja'] });
+      starten({ angemeldet: true });
+      const punkte = el.querySelector('[data-testid="serie"] .s-punkte')!;
+      expect(punkte.querySelectorAll('.wp').length).toBe(1);
+      expect(punkte.getAttribute('aria-label')).toMatch(/^Diese Woche: /);
+      ende();
+    }));
+
     it('ohne Serie (null) oder vor dem ersten Häppchen keine Zeile', fakeAsync(() => {
       starten({ angemeldet: true });
       expect(serie).toHaveBeenCalled();
       expect(el.querySelector('[data-testid="serie"]')).toBeNull();
       ende();
-      mitSerie({ zahl: 0, rekord: 0, wochen: ['nein', 'nein', 'nein', 'nein', 'nein', 'nein', 'nein', 'offen'] });
+      mitSerie({ zahl: 0, rekord: 0, wochen: ['offen'] });
       starten({ angemeldet: true });
       expect(el.querySelector('[data-testid="serie"]')).toBeNull();
       ende();

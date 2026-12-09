@@ -13,8 +13,9 @@ Kontern-Haeppchen der Woche (services/haeppchen_service.py, Schalter ``haeppchen
   Stand; ohne wirksamen Schalter mit 200 und ``aktiv: false``.
 - Mit Schalter ``wochen_serie`` (wirkt nur mit ``haeppchen_punkte``): ``GET /serie`` liefert
   die eigene Wochen-Serie fuer die Tuer "Spielen" der Startseite, gerechnet aus den
-  Punkte-Zeilen. Die Startseite fragt automatisch: immer 200, ohne Anmeldung, ohne
-  Spielgefuehl ab "Nur fuer mich" oder bei einem Lesefehler mit ``sichtbar: false``.
+  Punkte-Zeilen. Die Startseite fragt automatisch, nur angemeldet (das BFF laesst den Pfad
+  ohne Anmeldung nicht durch, 401): immer 200, ohne Spielgefuehl ab "Nur fuer mich", ohne
+  Art.-9-Einwilligung oder bei einem Lesefehler mit ``sichtbar: false``.
 - ``admin_router`` unter /api/v1/moderation/haeppchen, nur Admins: Haeppchen ab dieser
   Woche mit Status lesen, je Woche und Art als Entwurf festlegen (auch ein Skript, das
   Entwuerfe schreibt), mit einem Klick freigeben (``POST .../freigabe``) und entfernen,

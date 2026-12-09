@@ -66,6 +66,8 @@ describe('SearchViewComponent', () => {
 
     expect(tueren.classList).toContain('tueren');
     expect(tueren.querySelector('section.tuer.kontern app-search')).toBeTruthy();
+    // Ziel des Rundgangs „Antwort finden“: Feld und Knopf in der Tür
+    expect(tueren.querySelector('[data-rundgang="startsuche"] .search-form')).toBeTruthy();
     // Kein eigenes Such-Band, keine Häppchen- oder Konter-Probe-Karte mehr
     expect(fixture.nativeElement.querySelector('.such-band-inhalt')).toBeNull();
     expect(fixture.nativeElement.querySelector('app-haeppchen-einstieg')).toBeNull();

@@ -52,7 +52,9 @@ export const PAUSE_GENUTZT = 'Pause genutzt';
 export const SERIE_GRUPPE = 'Deine Wochen-Serie';
 const WOCHE_LAUT = { ja: 'gespielt', pause: 'Pause', nein: 'nicht gespielt', offen: 'diese Woche offen' } as const;
 export function serieWochenLaut(wochen: readonly (keyof typeof WOCHE_LAUT)[]): string {
-  return `Letzte ${wochen.length} Wochen: ${wochen.map((w) => WOCHE_LAUT[w]).join(', ')}`;
+  const liste = wochen.map((w) => WOCHE_LAUT[w]).join(', ');
+  // Die Punkte beginnen mit dem ersten Häppchen: anfangs weniger als acht
+  return wochen.length === 1 ? `Diese Woche: ${liste}` : `Letzte ${wochen.length} Wochen: ${liste}`;
 }
 
 // --- Tür „Spruch kontern“ ---

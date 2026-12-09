@@ -72,8 +72,8 @@ export function zahlAmSatzanfang(zahl: number): string {
 export function anzeige(vorschlag: Vorschlag): Anzeige | null {
   switch (vorschlag.art) {
     case 'suchen':
-      // Ein Tipp ohne Knopf: „Zur Suche“ führte nur ins Suchfeld direkt darüber (R26 #11)
-      return { satz: 'Tipp: Gib oben den Spruch ein, der dich zuletzt geärgert hat.' };
+      // Nie gezeigt: Das Suchfeld steht in der Tür „Spruch kontern“ (Zwei Türen 09.12.2026)
+      return null;
     case 'einwerfen':
       return {
         satz: 'Etwas gesehen, das dich nervt? Wirf es ein, das dauert nur ein paar Sekunden.',
@@ -279,5 +279,5 @@ export function offeneVorschlaege(
   vorschlaege: readonly Vorschlag[],
   weggeklickt: Partial<Record<VorschlagArt, string>>,
 ): Vorschlag[] {
-  return vorschlaege.filter((v) => !weggeklickt[v.art] && v.art !== 'suchen' && anzeige(v) !== null);
+  return vorschlaege.filter((v) => !weggeklickt[v.art] && anzeige(v) !== null);
 }

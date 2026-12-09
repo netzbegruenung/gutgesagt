@@ -16,7 +16,7 @@
     @if ((spielenZuerst$ | async) === true) {
         <app-spielen-tuer></app-spielen-tuer>
     }
-    <app-kontern-tuer [autofokus]="autofokus"></app-kontern-tuer>
+    <app-kontern-tuer data-rundgang="startsuche" [autofokus]="autofokus"></app-kontern-tuer>
     @if ((spielenZuerst$ | async) !== true) {
         <app-spielen-tuer></app-spielen-tuer>
     }

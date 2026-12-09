@@ -35,7 +35,7 @@ export const BESTAND_NACHLADEN_MS = 5 * 60 * 1000;
         </div>
       </div>
       <!-- Statt „Beispiel probieren“: Das Feld tippt Hot Takes vor (Designrunde 17.11.) -->
-      <app-search class="tuer-suche" data-rundgang="startsuche" feldId="suche" [autofokus]="autofokus()"
+      <app-search class="tuer-suche" feldId="suche" [autofokus]="autofokus()"
                   [beispielAnimation]="true"></app-search>
     </section>
   `,

@@ -8,11 +8,15 @@ wird dafuer gespeichert:
 - Eine Woche zaehlt, sobald mindestens ein Haeppchen in ihr zu Ende geuebt ist.
 - Fehlt eine Woche, waehrend eine Serie laeuft, und ist im Kalendermonat ihres Montags noch
   keine Pause genutzt, ueberbrueckt die Pause sie: Sie zaehlt nicht mit, unterbricht aber
-  nicht. Ohne laufende Serie wird keine Pause verbraucht.
+  nicht. Ohne laufende Serie wird keine Pause verbraucht, und direkt nach einer Pause gibt es
+  keine zweite, auch nicht im naechsten Monat (Review 09.12.2026: sonst ueberbrueckten zwei
+  Pausen zwei fehlende Wochen in Folge).
 - Fehlt sonst eine Woche, beginnt die Zahl neu (0, "Neue Serie"); der Rekord bleibt.
 - Die laufende Woche gilt nie als verpasst; sie zaehlt erst, wenn in ihr geuebt ist.
 
-Weil die Zeilen nach 400 Tagen gehen, reicht auch der Rekord hoechstens so weit zurueck.
+Weil die Zeilen nach 400 Tagen gehen, reichen Serie und Rekord hoechstens so weit zurueck
+(gut 57 Wochen). Die Anzeige der Wochen beginnt mit dem ersten Haeppchen: Davor hat niemand
+etwas verpasst.
 """
 
 from dataclasses import dataclass, field
@@ -33,7 +37,7 @@ class WochenSerie:
     rekord: int
     # Die Pause des Monats der laufenden Woche ist schon genutzt (nur bei laufender Serie)
     pause_genutzt: bool
-    # Die letzten WOCHEN_GEZEIGT Wochen, die letzte ist die laufende
+    # Die letzten WOCHEN_GEZEIGT Wochen ab dem ersten Haeppchen, die letzte ist die laufende
     wochen: List[Wochenstand] = field(default_factory=list)
 
 
@@ -62,7 +66,11 @@ def serie_berechnen(geuebt: Iterable[date], diese_woche: date) -> WochenSerie:
                 stand[woche] = "ja"
             elif woche == diese:
                 stand[woche] = "offen"
-            elif zahl > 0 and monat not in pausen:
+            elif (
+                zahl > 0
+                and monat not in pausen
+                and stand.get(woche - timedelta(weeks=1)) != "pause"
+            ):
                 pausen.add(monat)
                 stand[woche] = "pause"
             else:
@@ -73,7 +81,10 @@ def serie_berechnen(geuebt: Iterable[date], diese_woche: date) -> WochenSerie:
     wochen: List[Wochenstand] = []
     for vorher in range(WOCHEN_GEZEIGT - 1, -1, -1):
         woche = diese - timedelta(weeks=vorher)
-        wochen.append(stand.get(woche, "offen" if woche == diese else "nein"))
+        if woche == diese:
+            wochen.append(stand.get(woche, "offen"))
+        elif woche in stand:
+            wochen.append(stand[woche])
 
     return WochenSerie(
         zahl=zahl,

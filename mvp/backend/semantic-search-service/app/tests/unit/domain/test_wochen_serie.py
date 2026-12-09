@@ -25,7 +25,15 @@ def montag(vorher: int) -> date:
 def test_ohne_zeilen_keine_serie():
     s = serie_berechnen([], DIESE)
     assert (s.zahl, s.rekord, s.pause_genutzt) == (0, 0, False)
-    assert s.wochen == ["nein"] * (WOCHEN_GEZEIGT - 1) + ["offen"]
+    # Wochen vor dem ersten Haeppchen zeigen keine Punkte: niemand hat da etwas verpasst
+    assert s.wochen == ["offen"]
+
+
+def test_wochen_vor_dem_ersten_haeppchen_fehlen_in_der_anzeige():
+    s = serie_berechnen([montag(2), montag(1)], DIESE)
+    assert s.wochen == ["ja", "ja", "offen"]
+    s = serie_berechnen([montag(12), DIESE], DIESE)
+    assert len(s.wochen) == WOCHEN_GEZEIGT
 
 
 def test_laufende_woche_zaehlt_erst_wenn_gespielt():
@@ -111,3 +119,31 @@ def test_tag_statt_montag_wird_auf_den_montag_gelegt():
     # Robust gegen einen Mittwoch in den Zeilen: zaehlt fuer seine Woche
     s = serie_berechnen([DIESE + timedelta(days=2)], DIESE)
     assert s.zahl == 1
+
+
+def test_zwei_fehlende_wochen_ueber_die_monatsgrenze_beginnen_neu():
+    # Review 09.12.: gespielt 12.10. und 19.10., nichts am 26.10. (Oktober) und 02.11.
+    # (November), dann 09.11. Direkt nach einer Pause gibt es keine zweite.
+    tage = [date(2026, 10, 12), date(2026, 10, 19), date(2026, 11, 9)]
+    s = serie_berechnen(tage, date(2026, 11, 9))
+    assert s.wochen[-5:] == ["ja", "ja", "pause", "nein", "ja"]
+    assert (s.zahl, s.rekord) == (1, 2)
+
+
+def test_jahreswechsel():
+    # Dezember-Pause am 21.12., 28.12. fehlt auch: neu; Januar-Pause dann wieder frei
+    tage = [date(2026, 12, 7), date(2026, 12, 14), date(2027, 1, 4), date(2027, 1, 11)]
+    s = serie_berechnen(tage, date(2027, 1, 18))
+    assert s.wochen[-7:] == ["ja", "ja", "pause", "nein", "ja", "ja", "offen"]
+    assert (s.zahl, s.rekord) == (2, 2)
+    tage = [date(2026, 12, 21), date(2027, 1, 4)]
+    s = serie_berechnen(tage, date(2027, 1, 11))
+    assert s.wochen[-4:] == ["ja", "pause", "ja", "offen"]
+    assert s.zahl == 2
+
+
+def test_400_tage_grenze_die_serie_reicht_nur_so_weit_wie_die_zeilen():
+    # Die Zeilen gehen nach 400 Tagen: Was davor lag, zaehlt nicht mehr mit (GLOSSARY)
+    behalten = [DIESE - timedelta(weeks=w) for w in range(0, 57)]
+    s = serie_berechnen(behalten, DIESE)
+    assert (s.zahl, s.rekord) == (57, 57)
