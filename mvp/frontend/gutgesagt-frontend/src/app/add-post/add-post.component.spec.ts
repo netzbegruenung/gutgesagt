@@ -371,7 +371,7 @@ describe('AddPostComponent - Anregungen', () => {
     );
     expect(element.querySelector('#author')?.getAttribute('aria-describedby')).toBe('gepostet-von-regel personen-regel');
     expect(element.querySelector('[data-testid="anregung-regel"]')?.textContent).toBe(
-      'Keine Konten von Kindern oder Jugendlichen; in Titel und Lernpunkten keine Namen oder Beschreibungen anderer Personen.',
+      'Keine Konten von Kindern oder Jugendlichen; in Titel und im Feld „Darum wirkt’s“ keine Namen oder Beschreibungen anderer Personen.',
     );
     for (const id of ['#lernpunkt-0', '#lernpunkt-1', '#lernpunkt-2', '#kopiervorlage', '#text']) {
       expect(element.querySelector(id)?.getAttribute('placeholder')).toBe('In eigenen Worten – den Post nicht abschreiben');
