@@ -67,9 +67,10 @@ import { SpickzettelComponent } from './spickzettel.component';
         box-shadow: var(--elevation-1, 0 1px 3px rgba(0, 0, 0, 0.12));
       }
 
+      /* Lesbarkeit (Sebastian 09.12.2026): Metatext nicht unter 14 px, Fließtext nicht unter 16 px */
       .etikett {
         margin: 0;
-        font-size: 13px;
+        font-size: 14px;
         font-weight: normal;
         letter-spacing: 0.06em;
         text-transform: uppercase;
@@ -79,18 +80,20 @@ import { SpickzettelComponent } from './spickzettel.component';
       /* Die Masche ist die Warnung: zuerst gelesen, darum kräftiger als das Etikett der Art */
       .etikett.masche {
         font-family: PTSans-bold, sans-serif;
-        font-size: 18px;
+        font-size: clamp(22px, 3.4vw, 26px);
+        line-height: 1.25;
         letter-spacing: normal;
         text-transform: none;
         color: var(--text);
       }
 
-      /* Die Aussage der Gegenseite nur als Zitat in normaler Schrift, nicht groß (Debunking Handbook) */
+      /* Die Aussage der Gegenseite als Zitat in normaler Schrift, nicht fett und nicht größer als
+         die Masche darüber (Debunking Handbook); gut lesbar wie die Nachfrage darunter */
       .aussage {
         margin: 8px 0 10px;
         padding-left: 12px;
         border-left: 3px solid var(--akzent-tanne);
-        font-size: 17px;
+        font-size: clamp(20px, 3vw, 22px);
         line-height: 1.4;
         color: var(--text);
         overflow-wrap: anywhere;

@@ -389,7 +389,8 @@ mat-sidenav-content {
   max-width: 60rem;
   margin: 0;
   color: var(--text-leise);
-  font-size: 14px;
+  /* Ein Rat zum Lesen, kein Kleingedrucktes (Sebastian 09.12.2026: Fließtext ab 16 px) */
+  font-size: 16px;
   line-height: 1.45;
 }
 
