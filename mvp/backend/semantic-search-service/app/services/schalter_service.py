@@ -540,19 +540,31 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="anregungen",
+        # Jura 09.12.2026: Stufe 1 frei mit den sieben Bedingungen der Akte (alle gebaut)
+        rechtlich_freigegeben=True,
         feld="anregungen_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_ANREGUNGEN_AKTIV",
         erklaerung=(
-            "Anregungen Stufe 1 (#804): Die Seite „Anregungen“ zeigt sichtbare Posts als "
-            "Kacheln ohne fremdes Bild, mit Kniff, „Darum wirkt’s“ und „Mach ich auch“ "
-            "(Kopieren); das Post-Formular fragt Kniff, „Darum wirkt’s“ und Kopiervorlage ab. "
-            "Nichts wird gezählt, der Link öffnet die Plattform erst auf Klick."
+            "Anregungen Stufe 1 (#804): Die Seite „Anregungen“ zeigt sichtbare Posts mit "
+            "Kniff als Kacheln ohne fremdes Bild, mit Kniff, „Darum wirkt’s“ und „Mach ich "
+            "auch“ (Kopieren); das Post-Formular fragt Kniff, „Darum wirkt’s“ und "
+            "Kopiervorlage ab. Keine eigene Zählung; „Mach ich auch“ zählt wie Kopieren. "
+            "Der Link öffnet die Plattform erst auf Klick."
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Aus lassen, bis Jura den Diff geprüft hat (Ampel 09.12.2026, Bedingungen "
-            "1–7 im PR) und die TTPA-Frage geklärt ist (Termin 14.12.); der DSE-Absatz "
-            "„Anregungen“ steht hinter diesem Schalter"
+            "Jura 09.12.2026: Stufe 1 frei, weil sie die sieben Bedingungen der Akte "
+            "erfüllt: „Gepostet von“ nur bei öffentlichen Konten von Organisationen, "
+            "Mandatsträger:innen oder Creators, oder wenn der Post selbst offen politisch "
+            "ist; sonst bleibt das Feld leer. Melden an Kachel und Detail, auch mit dem "
+            "Grund „Original ist rechtswidrig“; „Mach ich auch“ über den Kopierweg, Danke "
+            "nur angemeldet mit Art.-9-Einwilligung und an die Person, die eingestellt hat, "
+            "nie an „Gepostet von“; keine Herkunftsfrage, eigene Worte und "
+            "keine Kinder, Plattform als Wort, DSE-Absatz. TTPA: eine Galerie mit Link aufs "
+            "Original, Äußerungen Dritter, kein Targeting, kein Entgelt, die Netzbegrünung "
+            "ist kein Parteiorgan; Wortlaut der VO wird bis 14.12. am Original nachgeprüft "
+            "(Jura). Stufe 2/3 (Einbetten, Zählen) sind nicht gebaut und "
+            "brauchen eine eigene Prüfung"
         ),
         # Die App blendet Seite, Formularfelder und DSE-Absatz danach ein
         oeffentlich=True,

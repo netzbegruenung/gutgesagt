@@ -56,9 +56,6 @@ EINZEL_NAMEN = {
     "wochen_serie",
 }
 HEIKEL = {
-    # Anregungen Stufe 1: aus, bis Jura den Diff und die TTPA-Frage geprueft hat (09.12.)
-    "anregungen",
-    # Update-Mail: Code frei (Jura 09.12.), rechtlich frei erst mit dem AVV
     "update_mail",
 }
 # Jura 09.12.2026: haeppchen, team_stand und satz_feed rechtlich frei; ihr Hinweis sagt,
@@ -200,6 +197,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "rangliste_fortschritt",
         # Jura 09.12.2026
         *JURA_09_12,
+        # Jura 09.12.2026: Stufe 1 mit den sieben Bedingungen der Akte
+        "anregungen",
         # Jura 09.12.2026: gedeckt von der Art.-9-Einwilligung, DSE-Satz
         "merkliste",
         # Jura 09.12.2026: neue Kennung mit dem Widerrufsort im Profilmenue
@@ -247,6 +246,23 @@ def test_aus_lassen_laut_jura_26_11(name):
     hinweis = SCHALTER[name].einschalt_hinweis
     assert hinweis.startswith("Aus lassen (Jura 26.11.): ")
     assert len(hinweis) > len("Aus lassen (Jura 26.11.): ") + 10
+
+
+def test_anregungen_stufe_1_frei_hinweis_nennt_bedingungen():
+    art = SCHALTER["anregungen"]
+    assert art.rechtlich_freigegeben
+    hinweis = art.einschalt_hinweis
+    assert hinweis.startswith("Jura 09.12.2026: Stufe 1 frei")
+    for teil in (
+        "Gepostet von",
+        "Melden",
+        "Kopierweg",
+        "Targeting",
+        "Entgelt",
+        "Parteiorgan",
+    ):
+        assert teil in hinweis
+    assert "Stufe 2/3" in hinweis
 
 
 def test_merkliste_frei_hinweis_nennt_bedingungen():

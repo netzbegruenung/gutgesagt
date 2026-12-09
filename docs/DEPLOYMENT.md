@@ -172,6 +172,14 @@ mail never undoes a Meldung or decision; the log says `SMTP delivery failed (<er
 without the address. Check after setting the variables: report a Beitrag on the test system with
 your own address, then dismiss the Meldung in the moderation; both mails must arrive.
 
+### 🛡 Moderation: objection of an account (Anregungen, #804)
+
+„Widerspruch eines Kontos: in der Moderation nach ‚Gepostet von = <Konto>‘ suchen und alle
+Treffer behandeln.“ (Jura 09.12.2026). Today there is no free search by „Gepostet von“: open
+the Meldung (or report one yourself) on one Post of that account; the block dialog lists the
+related Posts with the same „Gepostet von“ on the same platform (and the same link), tick all of
+them. A filter for the moderation is follow-up #982.
+
 ### ✉️ Update-Mail
 
 The Update-Mail (GLOSSARY.md, switch `update_mail`) uses the same SMTP settings. The `From`
