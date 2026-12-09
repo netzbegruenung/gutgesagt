@@ -595,6 +595,16 @@ class TestEingabefehlerAlsText:
         assert response.json()["detail"].startswith("Erlaubte Einlösungen")
         service.aendern.assert_not_called()
 
+    def test_aendern_nennt_beim_tag_das_jahr_ab_dem_anlegen(self, client):
+        response = client.patch(
+            f"{BASIS}/{EINLADUNG.id}", headers=ADMIN, json={"gueltig_bis": "kein Tag"}
+        )
+
+        assert response.status_code == 422
+        assert response.json()["detail"] == (
+            "Gültig bis: ein Datum, höchstens ein Jahr ab dem Anlegen."
+        )
+
     def test_aendern_ohne_aenderung_als_satz(self, client):
         response = client.patch(f"{BASIS}/{EINLADUNG.id}", headers=ADMIN, json={})
 
@@ -643,7 +653,7 @@ def test_satz_nimmt_nur_den_text_eines_eingabefehlers():
                 "ctx": {"error": Eingabefehler("Ein Team braucht ein Motiv")},
             },
         ],
-        "POST",
+        "POST /api/v1/einladungen",
     )
 
     assert satz == "Teamname: ungültige Angabe. Ein Team braucht ein Motiv."

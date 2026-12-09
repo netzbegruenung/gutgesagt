@@ -71,6 +71,12 @@ FESTE_SAETZE: Dict[str, str] = {
     "notiz": f"Notiz: nicht leer, höchstens {NOTIZ_MAX} Zeichen.",
 }
 
+# Beim Aendern zaehlt das Jahr ab dem Anlegen, nicht ab heute (EinladungService.aendern).
+FESTE_SAETZE_AENDERN: Dict[str, str] = {
+    **FESTE_SAETZE,
+    "gueltig_bis": "Gültig bis: ein Datum, höchstens ein Jahr ab dem Anlegen.",
+}
+
 UNBEKANNT = "Die Eingabe ist ungültig."
 
 
@@ -91,17 +97,20 @@ def _eigener_text(fehler: Dict[str, Any]) -> str:
     return text
 
 
-def eingabefehler_als_satz(fehler: List[Dict[str, Any]], methode: str) -> str:
+def eingabefehler_als_satz(fehler: List[Dict[str, Any]], route: str) -> str:
     """
-    Die Fehlerliste von pydantic als ein Satz, je Grund einmal, ohne Eingabewerte. Die
-    Logzeile nennt nur die Felder: Der Suchdienst schreibt kein Zugriffsprotokoll.
+    Die Fehlerliste von pydantic als ein Satz, je Grund einmal, ohne Eingabewerte.
+    ``route`` ist Methode und Pfadmuster, etwa "PATCH /api/v1/einladungen/{einladung_id}".
+    Die Logzeile nennt nur Route und Felder: Der Suchdienst schreibt kein
+    Zugriffsprotokoll.
     """
     felder = sorted({_feld(f.get("loc", ())) or "-" for f in fehler})
-    logger.info(f"Invitation input rejected: {methode} fields {', '.join(felder)}")
+    logger.info(f"Invitation input rejected: {route} fields {', '.join(felder)}")
+    feste = FESTE_SAETZE_AENDERN if route.startswith("PATCH") else FESTE_SAETZE
     saetze: List[str] = []
     for f in fehler:
         feld = _feld(f.get("loc", ()))
-        satz = FESTE_SAETZE.get(feld)
+        satz = feste.get(feld)
         if satz is None:
             text = _eigener_text(f)
             name = FELDNAMEN.get(feld)
@@ -131,11 +140,13 @@ class EinladungRoute(APIRoute):
         if not getattr(self.endpoint, _MIT_TEXT, False):
             return handler
 
+        route = f"{','.join(sorted(self.methods or ()))} {self.path_format}"
+
         async def mit_text(request: Request):
             try:
                 return await handler(request)
             except RequestValidationError as fehler:
-                satz = eingabefehler_als_satz(fehler.errors(), request.method)
+                satz = eingabefehler_als_satz(fehler.errors(), route)
                 raise HTTPException(status_code=422, detail=satz) from fehler
 
         return mit_text

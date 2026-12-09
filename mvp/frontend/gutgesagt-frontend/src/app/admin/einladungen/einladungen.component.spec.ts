@@ -358,12 +358,19 @@ describe('EinladungenComponent', () => {
   });
 
   describe('Anlegen: vorab prüfen und Gründe nennen', () => {
+    // Feste Uhr: Tests und Komponente rechnen „heute“ sonst getrennt, um Mitternacht (UTC) verschieden
+    beforeEach(() => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date('2026-12-09T12:00:00Z'));
+    });
+    afterEach(() => jasmine.clock().uninstall());
+
     function ausgefuellt() {
       laden([]);
       const k = fixture.componentInstance;
       k.notiz = 'Teamlink';
       k.erlaubteEinloesungen = 30;
-      k.gueltigBis = BALD;
+      k.gueltigBis = '2026-12-23';
       return k;
     }
 
@@ -377,16 +384,16 @@ describe('EinladungenComponent', () => {
       expect(k.kannAnlegen).toBeTrue();
       expect(problem()).toBeNull();
       const feld = el().querySelector('input[name="gueltigBis"]') as HTMLInputElement;
-      expect(feld.min).toBe(inUtcTagen(0));
-      expect(feld.max).toBe(inUtcTagen(366));
+      expect(feld.min).toBe('2026-12-09');
+      expect(feld.max).toBe('2027-12-10');
 
-      k.gueltigBis = inUtcTagen(366);
+      k.gueltigBis = '2027-12-10';
       expect(k.kannAnlegen).toBeTrue();
     });
 
     for (const [fall, tag, text] of [
-      ['in der Vergangenheit', inUtcTagen(-1), 'darf nicht in der Vergangenheit liegen'],
-      ['mehr als ein Jahr voraus', inUtcTagen(367), 'ein Jahr ab heute'],
+      ['in der Vergangenheit', '2026-12-08', 'darf nicht in der Vergangenheit liegen'],
+      ['mehr als ein Jahr voraus', '2027-12-11', 'ein Jahr ab heute'],
       ['leer', '', 'Bitte „Gültig bis“ wählen'],
     ]) {
       it(`hält „Gültig bis“ ${fall} zurück, ohne zu senden`, () => {

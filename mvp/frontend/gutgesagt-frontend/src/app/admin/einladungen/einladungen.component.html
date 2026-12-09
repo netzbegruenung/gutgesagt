@@ -24,12 +24,14 @@
       <mat-form-field appearance="outline" class="zahl" subscriptSizing="dynamic">
         <mat-label>Erlaubte Einlösungen</mat-label>
         <input matInput type="number" name="erlaubteEinloesungen" [(ngModel)]="erlaubteEinloesungen"
-               min="1" [max]="EINLOESUNGEN_MAX" required [attr.aria-invalid]="!!erlaubteProblem" />
+               min="1" [max]="EINLOESUNGEN_MAX" required [attr.aria-invalid]="!!erlaubteProblem"
+               [attr.aria-describedby]="erlaubteProblem ? 'anlegen-problem' : null" />
       </mat-form-field>
       <mat-form-field appearance="outline" class="tag" subscriptSizing="dynamic">
         <mat-label>Gültig bis einschließlich</mat-label>
         <input matInput type="date" name="gueltigBis" [(ngModel)]="gueltigBis" required
-               [min]="fruehesterTag" [max]="spaetesterNeuerTag" [attr.aria-invalid]="!!gueltigBisProblem" />
+               [min]="fruehesterTag" [max]="spaetesterNeuerTag" [attr.aria-invalid]="!!gueltigBisProblem"
+               [attr.aria-describedby]="gueltigBisProblem ? 'anlegen-problem' : null" />
         <mat-hint>Der Tag zählt nach UTC: Der Link gilt bis 1 Uhr (Sommerzeit 2 Uhr) am Tag danach.</mat-hint>
       </mat-form-field>
       <!-- Nur mit Schalter teams; ohne Teamname ein reiner Kontolink wie bisher -->
@@ -86,7 +88,8 @@
         </mat-checkbox>
         <p id="vorbereiten-hinweis" class="hinweis">Zum Vorbereiten: Der Link gilt erst, wenn du ihn einschaltest.</p>
       </div>
-      <p *ngIf="anlegenProblem" class="warnung" role="alert" data-testid="anlegen-problem">{{ anlegenProblem }}</p>
+      <!-- Höflich angesagt statt role="alert": Der Hinweis entsteht schon beim Tippen (leeres Feld, halbes Datum) -->
+      <p *ngIf="anlegenProblem" id="anlegen-problem" class="warnung" aria-live="polite" data-testid="anlegen-problem">{{ anlegenProblem }}</p>
       <button mat-raised-button color="primary" type="submit" [disabled]="!kannAnlegen">
         Einladung anlegen
       </button>
