@@ -824,7 +824,7 @@ once per sign-in (leaving it is not undone);
 each Probe is published (`addCommentary` with the Aussage the person picked by an own click,
 the example or a real one, as `statement_text`; an equal existing Aussage is reused; or
 `addRawInput`) or discarded by its own click. Going on without Art.-9 consent deletes the Probe.
-Condition for switching on: legal has checked the diff (file 09.12.2026).
+Legal state: cleared (Jura 09.12.2026, checked with #966 at b07aff8b).
 
 #### Kampagnenwort ?k= (preliminary legal assessment 26.11.2026)
 
