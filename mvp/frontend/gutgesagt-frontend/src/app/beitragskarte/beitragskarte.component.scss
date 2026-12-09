@@ -423,6 +423,18 @@ h4.karte-titel {
   padding: var(--spacing-md) var(--spacing-md) 0;
 }
 
+// Mit detail_netz oeffnet ein Tipp auf den Satz die Beitragsseite
+.karte-text.antippbar {
+  cursor: pointer;
+}
+
+// Aufgeklappte Akkordeon-Karte: Der Satz ist dort der Link zur Beitragsseite
+.karte-text[role='link']:focus-visible {
+  outline: 2px solid var(--akzent-klee);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 .karte-text {
   margin: 0;
   font-size: 15px;

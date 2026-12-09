@@ -44,12 +44,19 @@
           <stop offset="0%" class="glanz-stop" stop-opacity=".4" />
           <stop offset="100%" class="glanz-stop" stop-opacity="0" />
         </radialGradient>
+        <!-- Ranken (nach dem Einstieg): je Verbindung eine Maske, deren Strich waechst -->
+        <ng-container *ngIf="rankt">
+          <mask *ngFor="let k of kanten; let i = index; trackBy: nachId" [attr.id]="maskeId(i)" maskUnits="userSpaceOnUse">
+            <path class="ranke-maske" [attr.d]="k.d" pathLength="1" [style.--i]="i" />
+          </mask>
+        </ng-container>
       </defs>
       <circle *ngIf="knoten[0] as mitte" class="hof" r="120" [attr.cx]="mitte.lage.x" [attr.cy]="mitte.lage.y"
               fill="url(#netz-glanz)" />
 
       <g class="kanten" aria-hidden="true" [class.sichtbar]="bereit && !wandert">
-        <g *ngFor="let k of kanten; trackBy: nachId" class="kante" [ngClass]="'ka-' + k.art">
+        <g *ngFor="let k of kanten; let i = index; trackBy: nachId" class="kante" [ngClass]="'ka-' + k.art"
+           [attr.mask]="rankt ? 'url(#' + maskeId(i) + ')' : null">
           <path class="k-linie" [class.k-doppel-aussen]="k.art === 'variante'" [attr.d]="k.d" />
           <path *ngIf="k.art === 'variante'" class="k-doppel-innen" [attr.d]="k.d" />
           <g class="k-chip" [attr.transform]="'translate(' + k.chip.x + ',' + k.chip.y + ')'">
@@ -61,7 +68,8 @@
       </g>
 
       <g class="knoten-ebene">
-        <g *ngFor="let k of knoten; trackBy: nachId" class="knoten" role="link" [attr.tabindex]="tabStopp(k)"
+        <g *ngFor="let k of knoten; let i = index; trackBy: nachId" class="knoten" role="link" [attr.tabindex]="tabStopp(k)"
+           [style.--i]="i"
            [attr.data-knoten]="k.id" [attr.aria-label]="k.ansage"
            [class.k-aussage]="k.art === 'aussage'" [class.k-beitrag]="k.art !== 'aussage'"
            [class.ist-zentrum]="k.zentrum" [class.wandert]="wandert === k.id"
