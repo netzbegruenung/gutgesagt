@@ -232,3 +232,20 @@ stellt es einmalig den Bestand mit dem alten Platzhalter um. Aufruf in
 `docs/LOESCHKONZEPT.md`; getestet in `tests/unit/services/test_beitraege_anonymisieren.py`
 (Speicher-Modus), `test_beitraege_anonymisieren_skript.py` (Aufruf) und
 `tests/integration/test_beitraege_anonymisieren_qdrant.py` (echter Qdrant).
+
+## Merklisten leeren (im semantic-search-Container)
+
+`merkliste_leeren.py [--ausfuehren]` – **schreibend mit `--ausfuehren`.** Bleibt der
+Schalter `merkliste` länger als drei Monate aus, leert ein Admin damit alle Merklisten
+(docs/LOESCHKONZEPT.md, Jura 09.12.2026); bei einem kurzen Aus bleiben sie. Solange
+der Schalter wirkt, löscht das Skript nichts und endet mit Exit 1. Ohne `--ausfuehren`
+zählt es nur. Wiederholbar.
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual/merkliste_leeren.py
+docker exec -i gutgesagt-semantic-search python - < merkliste_leeren.py
+docker exec -i gutgesagt-semantic-search python - --ausfuehren < merkliste_leeren.py
+```
+
+Getestet in `tests/unit/services/test_merkliste_leeren.py` (Logik und Aufruf) und
+`tests/integration/test_merkliste.py` (`TestLeeren`, echtes PostgreSQL).
