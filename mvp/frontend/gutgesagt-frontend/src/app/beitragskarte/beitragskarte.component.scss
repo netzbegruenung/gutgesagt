@@ -239,16 +239,7 @@ h4.karte-titel {
   transition: transform 0.2s ease;
 }
 
-.badge-neu {
-  width: auto;
-  padding: 0 10px;
-  border-radius: 18px;
-  background: var(--primaer);
-  color: white;
-  font-size: var(--schrift-meta);
-}
-
-// Wie "neu" als Pille mit Wort, dazu ein neutrales Motiv; leise statt in Markenfarbe
+// Als Pille mit Wort, dazu ein neutrales Motiv; leise statt in Markenfarbe
 .badge-beliebt {
   width: auto;
   gap: 4px;
@@ -689,44 +680,13 @@ h4.karte-titel {
   margin-top: auto;
 }
 
-// Merken (#758): mittig wie "N Varianten"; leer ohne Hoehe, wenn der Knopf nicht dasteht
-.karte-merken {
-  display: flex;
-  justify-content: center;
-}
-
-// Darauf aufbauen und "N Varianten" in einer Zeile, mittig wie die Meta-Zeile (A2)
+// "N Varianten" in einer Zeile, mittig wie die Meta-Zeile
 .karte-weiterbauen {
   display: flex;
   flex-wrap: wrap;
   gap: 0 16px;
   align-items: center;
   justify-content: center;
-}
-
-// Ein Textlink wie "N Varianten", Ziel mindestens 32 px hoch
-.karte-aufbauen {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  min-height: 32px;
-  font-size: var(--schrift-meta);
-  font-weight: 500;
-  color: var(--akzent-schrift);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-
-  mat-icon {
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--akzent-schrift);
-    outline-offset: 2px;
-    border-radius: 4px;
-  }
 }
 
 // "N Varianten" (#356): ein Link ueber der Meta-Zeile, mittig wie sie
@@ -777,6 +737,11 @@ h4.karte-titel {
     flex: 1 1 0;
     min-width: 0;
   }
+}
+
+// Das Alter bricht nur als Ganzes um, notfalls in eine eigene Zeile (Handy 360 px mit Melden)
+.karte-alter {
+  white-space: nowrap;
 }
 
 // Tippziel 24 x 24 px (WCAG 2.5.8). Der negative Abstand oben und unten haelt die Zeile so
@@ -930,12 +895,6 @@ h4.karte-titel {
       height: 16px;
       font-size: 16px;
     }
-  }
-
-  .badge-neu {
-    width: auto;
-    padding: 0 8px;
-    font-size: var(--schrift-meta);
   }
 
   .statement-zeile {

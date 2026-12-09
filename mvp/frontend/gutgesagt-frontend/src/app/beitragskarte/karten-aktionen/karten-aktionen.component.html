@@ -2,7 +2,7 @@
     In der Vorschau: aria-disabled und tabIndex ueber die Inputs von MatButton setzen.
     Ein [attr.aria-disabled] am Knopf ueberschreibt MatButton mit seiner Host-Bindung.
 -->
-<div class="aktionen" *ngIf="!album" [attr.aria-disabled]="vorschau || null">
+<div class="aktionen" *ngIf="!album" [class.mit-merken]="merkenInLeiste" [attr.aria-disabled]="vorschau || null">
     <!-- Schlanke Material-Umriss-Daumen im Kreis-Knopf (#641, entschieden 10.11.): heben sich vom Siegel ab,
          der Daumen in der Sprechblase bleibt dem Siegel vorbehalten -->
     <div class="stimmen" *ngIf="abstimmenSichtbar" data-rundgang="bewerten">
@@ -50,16 +50,18 @@
     </div>
 
     <div class="rechts">
+        <!-- Merken (#758) als Lesezeichen in der Leiste (Variante A, 09.12.): ausgefuellt, wenn gemerkt -->
+        <app-merken-knopf *ngIf="merkbar && inhaltId && !vorschau" [inhaltId]="inhaltId" [symbol]="true"></app-merken-knopf>
         <!-- Teilen (B7, docs/VISION.md): das Teilen-Menue, wo das Geraet eines hat, sonst Link kopieren.
              Ohne Tooltip: Der Name sagt es schon, sonst kaeme es doppelt an. -->
-        <button mat-icon-button type="button" class="teilen-knopf" *ngIf="teilenSichtbar && !teilenImMenue"
+        <button mat-icon-button type="button" class="teilen-knopf" *ngIf="teilenSichtbar && !teilenImMenueJetzt"
                 [aria-disabled]="vorschau"
                 [tabIndex]="vorschau ? -1 : undefined"
                 [attr.aria-label]="teilenBeschriftung"
                 (click)="teilen()">
             <mat-icon aria-hidden="true">share</mat-icon>
         </button>
-        <button mat-icon-button type="button" class="menue-knopf"
+        <button mat-icon-button type="button" class="menue-knopf" [attr.data-rundgang]="kannAlsVorlage ? 'aufbauen' : null"
                 [matMenuTriggerFor]="menue"
                 [aria-disabled]="vorschau"
                 [tabIndex]="vorschau ? -1 : undefined"
@@ -70,8 +72,13 @@
     </div>
 
     <mat-menu #menue="matMenu">
-        <!-- Schlichte Karte (Trefferseite): Teilen hier statt als eigener Knopf -->
-        <button mat-menu-item type="button" class="teilen-eintrag" *ngIf="teilenSichtbar && teilenImMenue"
+        <!-- Darauf aufbauen (#356, Variante A 09.12.): erster Eintrag; fuehrt ins Formular mit der Vorlage -->
+        <button mat-menu-item type="button" class="als-vorlage" *ngIf="kannAlsVorlage" (click)="alsVorlageNehmen()">
+            <mat-icon>edit_note</mat-icon>
+            <span>Darauf aufbauen</span>
+        </button>
+        <!-- Schlichte Karte (Trefferseite) und Handy neben Merken: Teilen hier statt als eigener Knopf -->
+        <button mat-menu-item type="button" class="teilen-eintrag" *ngIf="teilenSichtbar && teilenImMenueJetzt"
                 [attr.aria-label]="teilenBeschriftung" (click)="teilen()">
             <mat-icon>share</mat-icon>
             <span>Teilen</span>
@@ -86,21 +93,13 @@
             <mat-icon>content_copy</mat-icon>
             <span>{{ zweite.wort }}</span>
         </button>
-        <button mat-menu-item type="button" class="als-vorlage" *ngIf="kannAlsVorlage && !vorlageAlsKnopf" (click)="alsVorlageNehmen()">
-            <mat-icon>call_split</mat-icon>
-            <span>Als Vorlage nehmen</span>
-        </button>
         <!-- Suchrueckmeldung (GLOSSARY.md), nur auf der Trefferseite: hier statt als Link unter jeder Karte (09.12.) -->
         <button mat-menu-item type="button" class="unpassend-eintrag" data-testid="unpassend-melden" *ngIf="unpassendMelden && !vorschau"
                 (click)="unpassend.emit()">
             <mat-icon>search_off</mat-icon>
             <span>Passt nicht zu meiner Suche</span>
         </button>
-        <!-- Bleibt auch mit Schalter meldeweg_sichtbar („Melden“ in der Meta-Zeile der Karte): wer den Weg über das Menü kennt, findet ihn weiter -->
-        <button mat-menu-item type="button" class="melden-eintrag" (click)="openReportDialog()">
-            <mat-icon>flag</mat-icon>
-            <span>Inhalt melden</span>
-        </button>
+        <!-- Melden steht nur im Fuss der Karte (Entscheidung 09.12.): dort fuer alle sichtbar (DSA Art. 16) -->
         <!-- Die eigene Adresse des Beitrags (#300), etwa um ihn wiederzufinden -->
         <button mat-menu-item type="button" class="beitrag-oeffnen" *ngIf="ansichtVerlinkt && inhaltId && !vorschau"
                 (click)="beitragOeffnen()">
@@ -114,7 +113,7 @@
 
 <!--
     Eigenes Album (Meine Beitraege, Variante A 20.11.): links Aendern, in der Mitte Teilen als
-    Hauptknopf, im ⋮-Menue Kopieren, Oeffnen, Als Vorlage und Loeschen. Abstimmen und Melden
+    Hauptknopf, im ⋮-Menue Kopieren, Oeffnen, Darauf aufbauen und Loeschen. Abstimmen und Melden
     gibt es am eigenen Beitrag nicht.
 -->
 <div class="aktionen aktionen--album" *ngIf="album">
@@ -163,8 +162,8 @@
             <span>Beitrag öffnen</span>
         </button>
         <button mat-menu-item type="button" class="als-vorlage" *ngIf="kannAlsVorlage" (click)="alsVorlageNehmen()">
-            <mat-icon>call_split</mat-icon>
-            <span>Als Vorlage nehmen</span>
+            <mat-icon>edit_note</mat-icon>
+            <span>Darauf aufbauen</span>
         </button>
         <button mat-menu-item type="button" class="loeschen-eintrag" (click)="loeschen.emit()">
             <mat-icon>delete</mat-icon>

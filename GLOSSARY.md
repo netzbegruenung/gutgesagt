@@ -229,7 +229,7 @@ Die eigene Seite einer Aussage unter `/aussage/…` (Schalter `detail_netz`): ob
 _Avoid_: Detailseite, Aussage-Detail
 
 **Aussagekarte**:
-Eine unbeantwortete Aussage als Karte, im Stil der Karte eines Beitrags: das Kopfband mit der Aussage, darunter die Nachfrage als Marke und die Themen, im Fuß „Antworten“ und ein Menü mit „Aussage melden“ (Angemeldete) und „Aussage entfernen“ (nur Admins, endgültig, nach Rückfrage). Sie steht in „Hier fehlt eine Antwort“ und im leeren Zustand von „Meine Beiträge“. Inhalte erscheinen als Karten: Beiträge und Einwürfe als Karte, Aussagen als Aussagekarte.
+Eine unbeantwortete Aussage als Karte, im Stil der Karte eines Beitrags: das Kopfband mit der Aussage, darunter die Nachfrage als Marke und die Themen, im Fuß „Antworten“, klein „Melden“ wie an Beiträgen (seit 09.12.2026 unabhängig von der Anmeldung; vorher im Menü und nur angemeldet; ihre Seiten sind derzeit nur angemeldet erreichbar) und für Admins ein Menü mit „Aussage entfernen“ (endgültig, nach Rückfrage). Sie steht in „Hier fehlt eine Antwort“ und im leeren Zustand von „Meine Beiträge“. Inhalte erscheinen als Karten: Beiträge und Einwürfe als Karte, Aussagen als Aussagekarte.
 _Avoid_: Aussagezeile, Statement-Karte
 
 **Zu dieser Antwort**:
@@ -483,7 +483,7 @@ Der Hinweis einer Person an die Admins, dass ein Beitrag problematisch ist; auch
 _Avoid_: Report, Flag, Beschwerde
 
 **Meldeweg**:
-Wie eine Person einen Beitrag meldet: über „Melden“ an der Beitragskarte, auch ohne Konto, oder per E-Mail an die Funktionsadresse aus dem Impressum (Abschnitt DSA-Kontaktstelle, Art. 11/12, mit den Meldungen nach Art. 16). Seit dem Schalter-Umbau steht „Melden“ zusätzlich klein am Ende der Meta-Zeile der Karte, und der Fuß jeder Seite führt mit „Kontakt“ zum Abschnitt DSA-Kontaktstelle im Impressum (bis zum Rundgang 28.11. „Melden & Kontakt“ mit einem Absatz samt Adresse); wie man über die Karte meldet, sagt die Hilfe. „Inhalt melden“ im ⋮-Menü bleibt in beiden Fällen.
+Wie eine Person einen Beitrag meldet: über „Melden“ an der Beitragskarte, auch ohne Konto, oder per E-Mail an die Funktionsadresse aus dem Impressum (Abschnitt DSA-Kontaktstelle, Art. 11/12, mit den Meldungen nach Art. 16). Seit dem Schalter-Umbau steht „Melden“ klein am Ende der Meta-Zeile der Karte, und der Fuß jeder Seite führt mit „Kontakt“ zum Abschnitt DSA-Kontaktstelle im Impressum (bis zum Rundgang 28.11. „Melden & Kontakt“ mit einem Absatz samt Adresse); wie man über die Karte meldet, sagt die Hilfe. Seit 09.12.2026 ist „Melden“ im Fuß der einzige Meldeweg an der Beitragskarte, für alle sichtbar; den Eintrag „Inhalt melden“ im ⋮-Menü gibt es nicht mehr.
 _Avoid_: Beschwerdeweg, Report-Link
 
 **Erklärung guten Glaubens**:

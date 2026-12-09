@@ -9,7 +9,9 @@ zwar ueber ``e.antworttext``. Ein beliebiger ValueError ist kein solcher Fehler.
 Der Waechter ist das Gegenstueck zu tests/unit/core/test_kein_fehlertext_im_log.py, fuer
 Antworten statt Logzeilen: In einem ``except``-Block unter api/ darf die Ausnahme nur als
 ``type(e)``, ``e.antworttext`` oder ``raise ... from e`` vorkommen (Log-Aufrufe prueft der
-andere Waechter). Ein Fehlertext, der erst gespeichert und spaeter ausgeliefert wird, den
+andere Waechter), dazu als Argument von ``eingabefehler_als_satz`` (api/v1/
+einladung_eingabefehler.py): Das gibt nur feste Saetze und den ``antworttext`` eines
+Validierungsfehlers weiter, nie einen Eingabewert. Ein Fehlertext, der erst gespeichert und spaeter ausgeliefert wird, den
 sieht er nicht.
 """
 
@@ -76,14 +78,21 @@ def _ist_log_aufruf(knoten: ast.AST) -> bool:
     )
 
 
+# Funktionen, die aus einer Ausnahme nur feste Texte und antworttext machen
+SICHERE_UEBERSETZER = {"type", "eingabefehler_als_satz"}
+
+
 def _verwendungen(knoten: ast.AST, name: str) -> list[ast.Name]:
-    """``name`` in ``knoten``, ausser in type(name), name.antworttext und Log-Aufrufen."""
+    """
+    ``name`` in ``knoten``, ausser in type(name), eingabefehler_als_satz(...),
+    name.antworttext und Log-Aufrufen.
+    """
     if _ist_log_aufruf(knoten):
         return []
     if (
         isinstance(knoten, ast.Call)
         and isinstance(knoten.func, ast.Name)
-        and knoten.func.id == "type"
+        and knoten.func.id in SICHERE_UEBERSETZER
     ):
         return []
     if (

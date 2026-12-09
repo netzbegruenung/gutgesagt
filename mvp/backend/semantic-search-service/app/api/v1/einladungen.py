@@ -24,6 +24,11 @@ from pydantic import (
     model_validator,
 )
 
+from api.v1.einladung_eingabefehler import (
+    Eingabefehler,
+    EinladungRoute,
+    eingabefehler_als_text,
+)
 from core.logging import get_logger
 from dependencies import get_einladung_service, require_admin, require_user
 from domain.teams import (
@@ -84,7 +89,9 @@ from utils.utc_tag import heute_utc
 
 logger = get_logger(__name__)
 
-router = APIRouter()
+# Anlegen, Aendern und Umbenennen antworten auf ungueltige Eingaben mit einem Satz
+# (api/v1/einladung_eingabefehler.py); Pruefen und Einloesen behalten die Liste.
+router = APIRouter(route_class=EinladungRoute)
 
 # Nur grob: ein @, davor und dahinter kein Leerraum, dahinter ein Punkt. Ob es die
 # Adresse gibt, zeigt erst die Mail von Keycloak.
@@ -115,10 +122,10 @@ def _team_text(
     if wert is None:
         return None
     if verboten.search(wert):
-        raise ValueError(f"{feld} enthaelt ein Zeichen, das nicht geht")
+        raise Eingabefehler(f"{feld} enthaelt ein Zeichen, das nicht geht")
     wert = " ".join(wert.split())
     if not wert:
-        raise ValueError(f"{feld} darf nicht leer sein")
+        raise Eingabefehler(f"{feld} darf nicht leer sein")
     return wert
 
 
@@ -155,7 +162,7 @@ class TeamFelder(BaseModel):
         # Nur exakte Eintraege der festen Liste (domain/teams.py MOTIV_NAMEN): keine
         # freien Zeichen, keine ZWJ-Sequenzen, keine Modifikatoren.
         if wert is not None and not motiv_gueltig(wert):
-            raise ValueError("Unbekanntes Motiv")
+            raise Eingabefehler("Unbekanntes Motiv")
         return wert
 
     @model_validator(mode="after")
@@ -170,10 +177,10 @@ class TeamFelder(BaseModel):
                     self.team_zustimmung_am,
                 )
             ):
-                raise ValueError("Motiv, Saison und Teamart nur mit Teamname")
+                raise Eingabefehler("Motiv, Saison und Teamart nur mit Teamname")
             return self
         if self.team_motiv is None:
-            raise ValueError("Ein Team braucht ein Motiv")
+            raise Eingabefehler("Ein Team braucht ein Motiv")
         if self.team_art is None:
             self.team_art = TEAM_ART_ANLASS
         if self.team_art == TEAM_ART_GRUPPE:
@@ -181,9 +188,11 @@ class TeamFelder(BaseModel):
                 self.team_zustimmung_am is not None
                 and self.team_zustimmung_am > heute_utc()
             ):
-                raise ValueError("Das Datum der Zustimmung liegt in der Zukunft")
+                raise Eingabefehler("Das Datum der Zustimmung liegt in der Zukunft")
         elif self.team_zustimmung_am is not None:
-            raise ValueError("Ein Datum der Zustimmung nur bei einem Team nach Gruppe")
+            raise Eingabefehler(
+                "Ein Datum der Zustimmung nur bei einem Team nach Gruppe"
+            )
         return self
 
     def team(self, teams: TeamService) -> Optional[Team]:
@@ -218,7 +227,7 @@ class EinladungAnlegenRequest(TeamFelder):
     def _notiz_nicht_leer(cls, wert: str) -> str:
         wert = wert.strip()
         if not wert:
-            raise ValueError("Die Notiz darf nicht leer sein")
+            raise Eingabefehler("Die Notiz darf nicht leer sein")
         return wert
 
     @field_validator("gueltig_bis")
@@ -226,9 +235,9 @@ class EinladungAnlegenRequest(TeamFelder):
     def _gueltig_bis_im_rahmen(cls, wert: date) -> date:
         heute = heute_utc()
         if wert < heute:
-            raise ValueError("Der letzte Tag liegt in der Vergangenheit")
+            raise Eingabefehler("Der letzte Tag liegt in der Vergangenheit")
         if wert > heute + timedelta(days=GUELTIG_TAGE_MAX):
-            raise ValueError(f"Hoechstens {GUELTIG_TAGE_MAX} Tage gueltig")
+            raise Eingabefehler(f"Hoechstens {GUELTIG_TAGE_MAX} Tage gueltig")
         return wert
 
 
@@ -254,12 +263,12 @@ class EinladungAendernRequest(TeamFelder):
     @model_validator(mode="after")
     def _etwas_aendern(self):
         if self.beenden and self.gueltig_bis is not None:
-            raise ValueError("Entweder beenden oder gueltig_bis, nicht beides")
+            raise Eingabefehler("Entweder beenden oder gueltig_bis, nicht beides")
         if (
             self.team_zustimmung_nachtragen is not None
             and "team_name" in self.model_fields_set
         ):
-            raise ValueError("Den Tag nachtragen oder das Team setzen, nicht beides")
+            raise Eingabefehler("Den Tag nachtragen oder das Team setzen, nicht beides")
         if (
             self.abgeschaltet is None
             and self.erlaubte_einloesungen is None
@@ -268,7 +277,7 @@ class EinladungAendernRequest(TeamFelder):
             and self.team_zustimmung_nachtragen is None
             and "team_name" not in self.model_fields_set
         ):
-            raise ValueError("Nichts zu aendern")
+            raise Eingabefehler("Nichts zu aendern")
         return self
 
 
@@ -298,14 +307,16 @@ class TeamUmbenennenRequest(BaseModel):
     def _zustimmung(self):
         if self.art == TEAM_ART_GRUPPE:
             if self.zustimmung_am is None:
-                raise ValueError(
+                raise Eingabefehler(
                     "Ein Team nach Gruppe braucht das Datum der schriftlichen "
                     "Zustimmung der Gruppenleitung"
                 )
             if self.zustimmung_am > heute_utc():
-                raise ValueError("Das Datum der Zustimmung liegt in der Zukunft")
+                raise Eingabefehler("Das Datum der Zustimmung liegt in der Zukunft")
         elif self.zustimmung_am is not None:
-            raise ValueError("Ein Datum der Zustimmung nur bei einem Team nach Gruppe")
+            raise Eingabefehler(
+                "Ein Datum der Zustimmung nur bei einem Team nach Gruppe"
+            )
         return self
 
 
@@ -635,6 +646,7 @@ async def einladungen_liste(
 
 
 @router.post("", status_code=201, response_model=EinladungResponse)
+@eingabefehler_als_text
 async def einladung_anlegen(
     request: EinladungAnlegenRequest,
     admin_user: str = Depends(require_admin),
@@ -678,6 +690,7 @@ async def einladung_loeschen(
 
 
 @router.patch("/{einladung_id}", response_model=EinladungResponse)
+@eingabefehler_als_text
 async def einladung_schalten(
     einladung_id: uuid.UUID,
     request: EinladungAendernRequest,
@@ -713,6 +726,7 @@ async def einladung_schalten(
 
 
 @router.post("/teams/umbenennen", response_model=TeamUmbenennenResponse)
+@eingabefehler_als_text
 async def team_umbenennen(
     request: TeamUmbenennenRequest,
     admin_user: str = Depends(require_admin),
