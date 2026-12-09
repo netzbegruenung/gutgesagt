@@ -2467,6 +2467,28 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     );
     expect(seite(['haeppchen', 'haeppchen_punkte']).querySelector('[data-testid="dse-wochen-serie"]')).toBeNull();
   });
+
+  it('Punkteflug (Schalter punkteflug, #564): Level-Satz im Punkte-Absatz nur mit Schalter und Spielgefühl', () => {
+    const seite = (schalter: string[]) => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [DatenschutzComponent],
+        providers: [
+          provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+          { provide: FunktionenService, useValue: { an: (name: string) => signal(schalter.includes(name)) } },
+        ],
+      });
+      const fixture = TestBed.createComponent(DatenschutzComponent);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+    const satz = seite(['spielgefuehl_buehne', 'punkteflug'])
+      .querySelector('[data-testid="dse-punkteflug"]')?.textContent?.replace(/\s+/g, ' ').trim();
+    expect(satz).toContain('Wir speichern es nicht');
+    expect(satz).toContain('nicht in der Rangliste und nicht in Teams');
+    expect(seite(['spielgefuehl_buehne']).querySelector('[data-testid="dse-punkteflug"]')).toBeNull();
+    expect(seite(['punkteflug']).querySelector('[data-testid="dse-punkteflug"]')).toBeNull();
+  });
 });
 
 /** Anregungen (#804): Absatz nach der Jura-Ampel vom 09.12.2026, Bedingung 7, nur mit dem Schalter. */

@@ -146,6 +146,17 @@ export class PunkteflugComponent {
         untracked(() => void this.fliegen(flug));
       }
     });
+    // Kein Stand mehr (abgemeldet, Spielgefühl „Aus“, Schalter aus): auch kein Level-up und kein Zwischenstand
+    effect(() => {
+      if (!this.dienst.stand()) {
+        untracked(() => {
+          this.feier.set(null);
+          this.blueht.set(false);
+          this.zwischen.set(null);
+          this.vorFeier = null;
+        });
+      }
+    });
   }
 
   private warten(ms: number): Promise<void> {
@@ -188,6 +199,9 @@ export class PunkteflugComponent {
     this.blueht.set(true);
     if (this.bewegt) {
       await this.warten(BLUEHEN_MS);
+      if (this.abbrechen || this.dienst.flug()?.id !== flug.id) {
+        return;
+      }
     }
     this.feierOeffnen(flug);
   }
@@ -246,8 +260,11 @@ export class PunkteflugComponent {
   }
 
   private feierOeffnen(flug: Flug): void {
-    const aktiv = document.activeElement;
-    this.vorFeier = aktiv instanceof HTMLElement && aktiv !== document.body ? aktiv : null;
+    // Ist schon ein Level-up offen, bleibt der Fokus-Rückweg der vom ersten
+    if (!this.feier()) {
+      const aktiv = document.activeElement;
+      this.vorFeier = aktiv instanceof HTMLElement && aktiv !== document.body ? aktiv : null;
+    }
     this.feier.set(flug);
     afterNextRender(() => this.weiter()?.nativeElement.focus(), { injector: this.injector });
   }

@@ -1036,6 +1036,31 @@ html:has(app-hauptnavigation.hauptnavigation--leiste) .mat-mdc-snack-bar-contain
 }
 
 /*
+ * Setzling (Punkteflug, #564) als Pille unten rechts: Was per Tastatur in den Blick scrollt,
+ * bleibt auch über der Pille sichtbar (WCAG 2.4.11; Pille 56 px, Abstand 12 px).
+ */
+@media (max-width: 1279px) {
+    html:has(app-hauptnavigation.hauptnavigation--leiste):has(app-punkteflug .setzling) {
+        scroll-padding-bottom: calc(var(--unterleiste-hoehe, 64px) + 80px);
+    }
+}
+
+/* Am Handy liegt die Pille über den festen Leisten (Formular, Häppchen), nicht unter ihnen */
+@media (max-width: 599px) {
+    html:has(app-hauptnavigation.hauptnavigation--leiste):has(> body.hat-feste-leiste):has(app-punkteflug .setzling) {
+        scroll-padding-bottom: calc(var(--unterleiste-sichtbar, 64px) + var(--feste-leiste-hoehe, 73px) + 80px);
+    }
+
+    body.hat-feste-leiste app-punkteflug .setzling {
+        bottom: calc(var(--leiste-ueber-tastatur, 0px) + var(--unterleiste-sichtbar, 0px) + var(--feste-leiste-hoehe, 73px) + 12px);
+    }
+
+    html:has(app-haeppchen .unten.klebt) app-punkteflug .setzling {
+        bottom: calc(var(--unterleiste-sichtbar, 0px) + 100px);
+    }
+}
+
+/*
  * Übergang Trefferkarte ↔ Beitragsseite (Variante A „Ranken“, Schalter detail_netz,
  * netz/uebergang.ts). Die Seite blendet über, die angetippte Karte gleitet als eigene Ebene
  * (Name „karte“) in ca. 350 ms an ihren Platz; danach rankt das Netz (netz.component.css).

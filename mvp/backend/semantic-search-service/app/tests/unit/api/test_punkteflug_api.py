@@ -95,9 +95,9 @@ def test_haeppchen_ohne_schalter_kein_flug():
 # --- Stimme ---------------------------------------------------------------------------
 
 
-def _stimmen_client(messer, vorher_stimme=None):
+def _stimmen_client(messer, vorher_stimme=None, autorin="andere"):
     repository = MagicMock()
-    repository.get = AsyncMock(return_value=MagicMock(original_author="andere"))
+    repository.get = AsyncMock(return_value=MagicMock(original_author=autorin))
     dienst = MagicMock()
     dienst.get_user_vote.return_value = vorher_stimme
     for methode in ("set_like", "set_dislike"):
@@ -147,6 +147,17 @@ def test_stimme_ohne_schalter_kein_flug():
     antwort = _stimmen_client(messer).put(
         f"/api/v1/voting/content/{BEITRAG}/like", headers=KIM
     )
+    assert antwort.json()["punkteflug"] is None
+    punkte.punkte.assert_not_called()
+
+
+def test_stimme_zum_eigenen_beitrag_rechnet_nichts():
+    # Bringt keine Punkte (ADR 0004): kein Abruf, kein Flug
+    messer, punkte = _messer()
+    antwort = _stimmen_client(messer, autorin="kim").put(
+        f"/api/v1/voting/content/{BEITRAG}/like", headers=KIM
+    )
+    assert antwort.status_code == 200
     assert antwort.json()["punkteflug"] is None
     punkte.punkte.assert_not_called()
 

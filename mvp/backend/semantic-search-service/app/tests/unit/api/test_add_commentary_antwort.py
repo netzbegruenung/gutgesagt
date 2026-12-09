@@ -16,9 +16,11 @@ from api.v1.commentary import KOMMENTAR_RELEVANZ, router as commentary_router
 from dependencies import (
     get_aussage_themen_service,
     get_commentary_service,
+    get_punkteflug_messer,
     get_reference_service,
     get_statement_service,
 )
+from tests.unit.api.test_punkteflug_api import _messer
 from domain.models.commentary import Stil, Zweck
 from domain.models.content_type import ContentType
 from services.content.base_content_service import Dublettenpruefung
@@ -969,3 +971,32 @@ class TestThemenDerAussage:
 
         assert resp.status_code == 422
         commentary_service.add_commentary.assert_not_awaited()
+
+
+# --- Punkteflug (#564) -----------------------------------------------------------------
+
+
+@pytest.mark.api
+def test_neuer_kommentar_traegt_den_flug(dienste):
+    messer, punkte = _messer(10, 13)
+    app.dependency_overrides[get_punkteflug_messer] = lambda: messer
+
+    resp = TestClient(app).post(ADD_URL, json=_anfrage(), headers=HEADERS)
+
+    assert resp.status_code == 200
+    assert resp.json()["punkteflug"]["punkte_dazu"] == 3
+    assert punkte.punkte.await_count == 2
+
+
+@pytest.mark.api
+def test_dublette_rechnet_keine_punkte(dienste):
+    # Nichts angelegt: weder vorher noch nachher rechnen
+    TestAddCommentaryAntwort._dublette(uuid.uuid4())
+    messer, punkte = _messer()
+    app.dependency_overrides[get_punkteflug_messer] = lambda: messer
+
+    resp = TestClient(app).post(ADD_URL, json=_anfrage(), headers=HEADERS)
+
+    assert resp.json()["vorhanden"] is not None
+    assert resp.json()["punkteflug"] is None
+    punkte.punkte.assert_not_called()

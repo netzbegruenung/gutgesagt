@@ -25,8 +25,13 @@ export class PunkteflugService {
   /** Der laufende Flug; die Komponente zeigt ihn und ruft danach `angekommen()`. */
   readonly flug = signal<Flug | null>(null);
 
-  /** Was der Setzling gerade zeigt: der zuletzt gemeldete Stand, sonst der vom Server. */
-  readonly stand = computed<Levelstand | null>(() => (this.an() ? (this.gemeldet() ?? this.grund()) : null));
+  /**
+   * Was der Setzling gerade zeigt: der zuletzt gemeldete Stand, sonst der vom Server. Ohne
+   * Grundstand (abgemeldet, Spielgefühl „Aus“) nichts, auch nicht der zuletzt gemeldete.
+   */
+  readonly stand = computed<Levelstand | null>(() =>
+    this.an() && this.grund() ? (this.gemeldet() ?? this.grund()) : null,
+  );
 
   constructor() {
     const ende = inject(DestroyRef);
@@ -36,9 +41,12 @@ export class PunkteflugService {
     inject(FortschrittStandService)
       .level$.pipe(takeUntilDestroyed(ende))
       .subscribe((level) => {
-        // Ein neuer Grundstand vom Server ersetzt die gemeldeten (oder nimmt den Setzling
-        // weg: abgemeldet, Spielgefühl „Aus“). Während eines Flugs nicht dazwischen.
+        // Ein neuer Grundstand vom Server ersetzt die gemeldeten. Während eines Flugs nicht
+        // dazwischen; fällt er weg (abgemeldet, Spielgefühl „Aus“), endet auch der Flug.
         this.grund.set(level);
+        if (!level) {
+          this.flug.set(null);
+        }
         if (!this.flug()) {
           this.gemeldet.set(null);
         }
@@ -47,10 +55,14 @@ export class PunkteflugService {
 
   /** Antwort einer Punkte-Aktion; ohne `punkteflug` (null) passiert nichts. */
   melden(antwort: PunkteflugAntwort | null | undefined): void {
-    if (!antwort || !this.an()) {
+    if (!antwort || !this.an() || !this.grund()) {
       return;
     }
-    const flug = flugAus(antwort, this.stand(), this.naechsteId++);
+    // Zwei Aktionen kurz nacheinander können beide denselben Stand vorher gelesen haben:
+    // gefeiert wird nur ein Level, das über allem liegt, was die App schon kennt.
+    const laufend = this.flug();
+    const bekannt = Math.max(antwort.level_vorher, this.stand()?.level ?? 0, laufend?.nachher.level ?? 0);
+    const flug = flugAus({ ...antwort, level_vorher: bekannt }, this.stand(), this.naechsteId++);
     if (!flug) {
       // Nichts dazu, kein Level-up: nur still den neuen Stand übernehmen (etwa gesunken)
       const stand = levelAus(antwort);
@@ -60,7 +72,6 @@ export class PunkteflugService {
       return;
     }
     // Ein Flug, der noch läuft, landet sofort; der neue beginnt von dort
-    const laufend = this.flug();
     if (laufend) {
       this.gemeldet.set(laufend.nachher);
       flug.vorher = laufend.nachher;

@@ -588,7 +588,8 @@ EINZEL_SCHALTER = (
         feld="punkteflug_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_PUNKTEFLUG_AKTIV",
         erklaerung=(
-            "Punkteflug: Nach einer Aktion mit Punkten (Häppchen, Stimme, Beitrag, Einwurf) "
+            "Punkteflug: Nach einer Aktion mit Punkten (Häppchen, Stimme, Beitrag; ein "
+            "Einwurf bringt selbst keine Punkte) "
             "fliegen Sternchen zu einem Setzling am Rand (auf dem Handy eine Pille unten "
             "rechts); ist er voll, blüht er: Level-up. Das Level wird aus den Gesamtpunkten "
             "gerechnet (Schwellen in punkteflug_level_schwellen), nichts gespeichert, und "

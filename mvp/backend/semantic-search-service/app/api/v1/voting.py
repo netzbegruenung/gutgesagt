@@ -91,9 +91,17 @@ def _fuers_team_zaehlen(
     team_zaehlen(user_id, TeamArt.BEWERTUNG, str(content_id))
 
 
-def _gesamt_vorher(messer: PunkteflugMesser, user_id: str) -> Optional[int]:
-    """Punkteflug: die Gesamtpunkte vor der Stimme (None: kein Flug, kein Abruf)."""
-    # Die Endpunkte laufen synchron im Threadpool; der Punktedienst ist async.
+def _gesamt_vorher(
+    messer: PunkteflugMesser, user_id: str, autorin: Optional[str]
+) -> Optional[int]:
+    """
+    Punkteflug: die Gesamtpunkte vor der Stimme (None: kein Flug, kein Abruf). Eine
+    Stimme zum eigenen Beitrag bringt keine Punkte (ADR 0004): dann gar nicht rechnen.
+    """
+    if autorin is not None and autorin == user_id:
+        return None
+    # Die Endpunkte laufen synchron im Threadpool von FastAPI; nur von dort aus geht
+    # anyio.from_thread.run in den Event-Loop, der den async Punktedienst rechnet.
     return anyio.from_thread.run(messer.vorher, user_id)
 
 
@@ -159,7 +167,7 @@ def set_like(
     try:
         vorher = voting_service.get_user_vote(user_id, content_id)
         neu = vorher != VoteType.LIKE.value
-        punkte_vorher = _gesamt_vorher(messer, user_id) if neu else None
+        punkte_vorher = _gesamt_vorher(messer, user_id, autorin) if neu else None
         result = voting_service.set_like(user_id, content_id)
         if neu:
             _fuers_team_zaehlen(user_id, autorin, content_id)
@@ -229,7 +237,7 @@ def set_dislike(
     try:
         vorher = voting_service.get_user_vote(user_id, content_id)
         neu = vorher != VoteType.DISLIKE.value
-        punkte_vorher = _gesamt_vorher(messer, user_id) if neu else None
+        punkte_vorher = _gesamt_vorher(messer, user_id, autorin) if neu else None
         result = voting_service.set_dislike(user_id, content_id)
         if neu:
             _fuers_team_zaehlen(user_id, autorin, content_id)
