@@ -226,6 +226,33 @@
   gap: 4px;
 }
 
+/*
+  Schmal (Handy): Die Knoepfe stehen als Reihe unter dem Netz statt darueber, damit sie den
+  aeusseren Ring nicht verdecken (Sebastian 09.12.: Knoepfe am Handy bleiben).
+*/
+@media (max-width: 599px) {
+  .buehne {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Sonst hebelte display: flex die Listenansicht ([hidden]) aus */
+  .buehne[hidden] {
+    display: none;
+  }
+
+  .graf {
+    order: -1;
+  }
+
+  .zoom {
+    position: static;
+    flex-direction: row;
+    justify-content: flex-end;
+    padding-inline: var(--page-margin, 16px);
+  }
+}
+
 .zoom-knopf {
   width: 44px;
   height: 44px;
