@@ -1436,6 +1436,8 @@ describe('KartenAktionenComponent - Abstimmen', () => {
         e.tagName.toLowerCase() === 'app-merken-knopf' ? 'merken' : e.classList.contains('teilen-knopf') ? 'teilen' : e.classList.contains('menue-knopf') ? 'menue' : e.tagName,
       );
       expect(reihe).toEqual(['merken', 'teilen', 'menue']);
+      // Drei Knoepfe rechts: Kopieren nimmt das Kurzwort, falls es eins gibt
+      expect(fixture.nativeElement.querySelector('.aktionen').classList).toContain('mit-merken');
     });
 
     it('hat ohne teilenImMenue keinen Teilen-Eintrag im Menue', () => {

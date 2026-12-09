@@ -2,7 +2,7 @@
     In der Vorschau: aria-disabled und tabIndex ueber die Inputs von MatButton setzen.
     Ein [attr.aria-disabled] am Knopf ueberschreibt MatButton mit seiner Host-Bindung.
 -->
-<div class="aktionen" *ngIf="!album" [attr.aria-disabled]="vorschau || null">
+<div class="aktionen" *ngIf="!album" [class.mit-merken]="merkenInLeiste" [attr.aria-disabled]="vorschau || null">
     <!-- Schlanke Material-Umriss-Daumen im Kreis-Knopf (#641, entschieden 10.11.): heben sich vom Siegel ab,
          der Daumen in der Sprechblase bleibt dem Siegel vorbehalten -->
     <div class="stimmen" *ngIf="abstimmenSichtbar" data-rundgang="bewerten">

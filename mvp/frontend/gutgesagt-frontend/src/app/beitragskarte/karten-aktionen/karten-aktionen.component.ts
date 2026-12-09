@@ -609,7 +609,12 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
    * „Kopieren“. Merken bleibt sichtbar, weil es seinen Zustand zeigt.
    */
   get teilenImMenueJetzt(): boolean {
-    return this.teilenImMenue || (this.handy() && this.merkbar && !this.vorschau && this.merkenDa);
+    return this.teilenImMenue || (this.handy() && this.merkenInLeiste);
+  }
+
+  /** Merken steht als Lesezeichen in der Leiste. */
+  get merkenInLeiste(): boolean {
+    return this.merkbar && !this.vorschau && this.merkenDa;
   }
 
   get teilenSichtbar(): boolean {
