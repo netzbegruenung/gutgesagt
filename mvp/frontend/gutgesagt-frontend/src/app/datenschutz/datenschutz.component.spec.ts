@@ -1754,11 +1754,31 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(ganz).not.toContain('Wenn du selbst ‚Danke‘ sagst');
   });
 
-  it('danke_ohne_konto allein bringt keinen Satz (Variante B nicht erfüllt, bleibt aus)', () => {
-    const ganz = normalisiert(seiteMit('danke_ohne_konto').textContent);
+  // Danke ohne Konto, Variante B (Jura 09.12.2026); der Server meldet den Schalter nur mit wirkungs_echo
+  const DANKE_OHNE_KONTO =
+    'Auch ohne Anmeldung kannst du danken. Dann zählen wir an dem Beitrag nur eins dazu, ohne Kennung, ohne ' +
+    'Prüfwert und ohne etwas in deinem Browser zu speichern; klickst du mehrmals, zählt jeder Klick. Gegen ' +
+    'Missbrauch begrenzen wir nur im Arbeitsspeicher und für wenige Minuten, wie oft von einer Adresse aus gedankt wird, ohne ' +
+    'festzuhalten, welchem Beitrag; welcher Beitrag es ist, steht nicht in der Adresse der Anfrage. ' +
+    'Rechtsgrundlage dafür ist Artikel 6 Absatz 1 Buchstabe f DSGVO.';
 
-    expect(ganz).not.toContain('Ohne Anmeldung zählt dein Danke');
-    expect(ganz).not.toContain('kannst du mit „Danke“');
+  it('danke_ohne_konto: der Satz zu Variante B und die Einwilligung nur für Angemeldete', () => {
+    const text = abschnittIn(seiteMit('wirkungs_echo', 'danke_ohne_konto'), 'Rückmeldung zur Nutzung deiner Beiträge');
+
+    expect(text).toContain('mit dem Tageswechsel gelöscht. ' + DANKE_OHNE_KONTO + ' Was seit');
+    expect(text).toContain(
+      'Wenn du angemeldet ‚Danke‘ sagst, verarbeiten wir das mit deiner Einwilligung nach Artikel 9 Absatz 2 ' +
+        'Buchstabe a DSGVO (siehe ‚Deine Zustimmung und deine Einwilligung‘); ohne diese Einwilligung gibt es den ' +
+        'Knopf für Angemeldete nicht.',
+    );
+    expect(text).not.toContain(DANKE_EINWILLIGUNG);
+  });
+
+  it('ohne danke_ohne_konto kein Satz dazu, die Einwilligung bleibt wörtlich', () => {
+    const text = abschnittIn(seiteMit('wirkungs_echo'), 'Rückmeldung zur Nutzung deiner Beiträge');
+
+    expect(text).not.toContain('Auch ohne Anmeldung kannst du danken');
+    expect(text).toContain(DANKE_EINWILLIGUNG);
   });
 
   it('wirkungs_echo: „Ja, gepostet“ nennt die Summe je Beitrag statt „welchen Beitrag … speichern wir nicht“ allein', () => {

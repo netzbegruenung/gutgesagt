@@ -495,8 +495,10 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   politischen Inhalt zeigt; offen ist, ob „Mitwirkung“ im Wortlaut `2026-11-13` das Danke trägt,
   obwohl die Aufzählung nur „Beiträge, Einwürfe, Sätze und Bewertungen“ nennt. Die Anzeige der
   Summen ohne Personenbezug an die Schreibenden und deren eigener Zählerstand: Art. 6 Abs. 1
-  lit. f (DSE „Rückmeldung zur Nutzung deiner Beiträge“). Danke ohne Konto bleibt aus
-  (`danke_ohne_konto`), deshalb hier kein § 25 TDDDG.
+  lit. f (DSE „Rückmeldung zur Nutzung deiner Beiträge“). Danke ohne Konto
+  (`danke_ohne_konto`, Variante B, Jura 09.12.2026): lit. f, je Klick +1 an der Summe ohne
+  Prüfwert, ohne Besuchermerkmal und ohne Speicher im Browser, deshalb kein § 25 TDDDG; die
+  Drosselung je Adresse liegt nur im Arbeitsspeicher und kennt den Beitrag nicht.
 - **Betroffene:** Schreibende (Empfang der Summen); angemeldete Dankende mit
   Art.-9-Einwilligung; Personen, die „Ja, gepostet“ melden (T6).
 - **Daten:** je Beitrag zwei Summen ohne Kennung und Zeitpunkt (`wirkung_je_beitrag`). Für das
