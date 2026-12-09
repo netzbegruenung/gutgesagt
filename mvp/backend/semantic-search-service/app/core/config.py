@@ -306,8 +306,8 @@ class Settings(BaseSettings):
     # Merkliste (#758): braucht vor dem Einschalten Einwilligungswortlaut,
     # DSFA-Abschnitt und DSE-Absatz (Hinweis auf der Admin-Seite).
     merkliste_aktiv: bool = False
-    # Seitenaufrufe und Besucher je Tag (#761, services/aufrufe_service.py): erst nach
-    # der Antwort auf die DSB-Frage 2 (#495).
+    # Seitenaufrufe je Seite und Tag, ohne Besucher (#761, services/aufrufe_service.py;
+    # Jura 09.12.2026).
     aufrufe_zaehlen_aktiv: bool = False
     danke_ohne_konto_aktiv: bool = False
     # Ankuenfte je Kampagnenwort und Tag (services/ankunft_service.py)
