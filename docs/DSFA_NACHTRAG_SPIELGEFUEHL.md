@@ -127,3 +127,7 @@ Aufsicht (Art. 36, bis 8 Wochen 📖) nach der BDK.
    - Dieselbe Liste nennt auch „Team öffentlich am Namen“; zurückgenommen wird es über
      `PUT /api/v1/teams/oeffentlich`, auch ohne Schalter (`ss/api/v1/widerrufbar.py:74`,
      `ss/api/v1/teams.py:224`; #864).
+
+## Nachtrag Anregungen Stufe 1 (Jura 09.12.2026, #804)
+
+Anregungen Stufe 1: Galerie über vorhandene Beiträge, keine neuen Daten außer Kniff/‚Darum wirkt’s‘ (Teil des Beitrags); ‚Gepostet von‘ Dritter nur bei öffentlichen Konten (lit. f, Art. 14 Abs. 5 lit. b, DSE); Melden an Kachel und Detail; kein Targeting/Entgelt (TTPA); Risiko gering.
