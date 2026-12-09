@@ -86,7 +86,7 @@ die die App selbst einholt, nicht Keycloak (Entscheidung Maintainer, 05.11.2026,
   gleichwertig daneben „Nein, ohne Team weiter“. Die Anzeige der Teams am Namen ist eine zweite,
   eigene Einwilligung, gefragt nur mit dem Schalter `teams_oeffentlich`. Beide Wortlaute stehen
   mit Kennung an einer Stelle, `EINWILLIGUNG_WORTLAUTE` (aktuell der Kurzwortlaut `team-2026-11-28`) und
-  `OEFFENTLICH_WORTLAUTE` (aktuell `team-oeffentlich-2026-11-25`) in `domain/teams.py`; das
+  `OEFFENTLICH_WORTLAUTE` (aktuell `team-oeffentlich-2026-12-09`, Widerruf im Profilmenü) in `domain/teams.py`; das
   Frontend zeigt, was `POST /api/v1/einladungen/pruefen` und `GET /api/v1/teams/meine` liefern
   (`einwilligung_text`, `knopf_ja`, `knopf_nein`, `oeffentlich_text`), und hat keinen eigenen
   Text. Wie hier bleibt jede Kennung bekannt, die einmal in Betrieb war; ein geänderter Wortlaut

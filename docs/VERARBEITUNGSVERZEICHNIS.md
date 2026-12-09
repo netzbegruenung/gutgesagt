@@ -315,7 +315,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   ausdrückliche Einwilligung je Team (Wortlaut `team-2026-11-28`, vorher `team-2026-11-26`, Knopf „Ja, speichert, dass ich
   im Team X bin“, gleichwertig „Nein, ohne Team weiter“), getrennt von der Art.-9-Einwilligung
   und von „Punkte und Meilensteine“; für die Anzeige am Namen eine zweite, eigene Einwilligung
-  (`team-oeffentlich-2026-11-25`). DSE „Teams“.
+  (`team-oeffentlich-2026-12-09`, vorher `-2026-11-25`; Schalter `teams_oeffentlich`, Jura
+  09.12.2026). DSE „Teams“.
 - **Betroffene:** angemeldete Personen, die über einen Teamlink beitreten oder ein Konto
   anlegen und einwilligen.
 - **Daten:** je Mitgliedschaft Kennung, Teamname, Motiv (aus einer festen Liste ohne Symbole

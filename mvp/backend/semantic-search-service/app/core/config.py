@@ -300,8 +300,8 @@ class Settings(BaseSettings):
     # Wortlaute, keine neuen Zahlen. Wartet auf die Jura-Pruefung; wirkt nur mit teams.
     team_stand_aktiv: bool = False
     muster_stimmen_aktiv: bool = False
-    # Teams oeffentlich am Namen (eigene Einwilligung, domain/teams.py): aus, bis die
-    # Datenschutzbeauftragte geraten hat.
+    # Teams oeffentlich am Namen (eigene Einwilligung, domain/teams.py): Jura 09.12.2026
+    # frei mit der Kennung team-oeffentlich-2026-12-09.
     teams_oeffentlich_aktiv: bool = False
     # Merkliste (#758): Jura 09.12.2026 frei, gedeckt von der Art.-9-Einwilligung; die DSE
     # zeigt ihren Satz.

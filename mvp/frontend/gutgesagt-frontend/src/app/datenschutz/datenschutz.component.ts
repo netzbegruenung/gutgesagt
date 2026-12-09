@@ -231,6 +231,8 @@ export class DatenschutzComponent {
   readonly teams = this.funktionen.an('teams');
   /** Merkliste (#758, Jura 09.12.2026): ein Absatz unter „Bewertungen“. */
   readonly merkliste = this.funktionen.an('merkliste');
+  /** Teams am Namen (Schalter teams_oeffentlich, Jura 09.12.2026): eigener Absatz unter „Teams“. */
+  readonly teamsOeffentlich = this.funktionen.an('teams_oeffentlich');
   /** Themen-Runde (Schalter sortierrunde): ein Satz unter „Beiträge, die du einstellst“. */
   readonly sortierrunde = this.funktionen.an('sortierrunde');
   readonly sortierrundeSatz = dseSortierrunde();
