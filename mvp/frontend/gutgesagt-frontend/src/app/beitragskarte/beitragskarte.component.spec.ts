@@ -750,6 +750,32 @@ describe('BeitragskarteComponent', () => {
       expect(element('.badge-neu').textContent!.trim()).toBe('vor 12 Std.');
     });
 
+    // Geschwaetzigkeit 09.12.: das Alter nur einmal; steht die Pille, faellt es in der Fusszeile weg
+    it('nennt das Alter nur in der Pille, nicht noch einmal in der Fußzeile', () => {
+      const vor5Stunden = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
+      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor5Stunden, usage_count: 1 })));
+
+      expect(element('.badge-neu').textContent!.trim()).toBe('vor 5 Std.');
+      expect(element('.karte-meta').textContent).toContain('1× genutzt');
+      expect(element('.karte-meta').textContent).not.toMatch(/vor|gerade|Stunde/);
+    });
+
+    it('laesst in Meine Beiträge die Fußzeile weg, wenn ohne Alter nichts bleibt', () => {
+      const vor5Stunden = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
+      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor5Stunden })), { eigenesAlbum: true });
+
+      expect(element('.badge-neu').textContent!.trim()).toBe('vor 5 Std.');
+      expect(element('.karte-meta')).toBeNull();
+    });
+
+    it('nennt ohne Pille das Alter weiter in der Fußzeile', () => {
+      const vor48Stunden = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor48Stunden })), { eigenesAlbum: true });
+
+      expect(element('.badge-neu')).toBeNull();
+      expect(element('.karte-meta')?.textContent).toMatch(/vor/);
+    });
+
     it('sagt unter einer Stunde „gerade eben“', () => {
       zeigen(ausSuchergebnis(paket('commentary_result', { created: new Date(Date.now() - 5 * 60 * 1000).toISOString() })));
       expect(element('.badge-neu').textContent!.trim()).toBe('gerade eben');
@@ -1080,7 +1106,9 @@ describe('BeitragskarteComponent', () => {
 
     // Streifen "Frisch aus der Community" auf der Startseite (16.11.)
     it('laesst schlank die Marke "passt auf Mastodon/Bluesky/X" und das Alter weg, sonst nichts', () => {
-      const daten = ausSuchergebnis(paket('commentary_result', { text: 'M'.repeat(400), short_text: 'Kurzfassung' }));
+      // Drei Tage alt: unter 24 Stunden steht das Alter als Pille oben, nicht in der Meta-Zeile
+      const vor3Tagen = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
+      const daten = ausSuchergebnis(paket('commentary_result', { text: 'M'.repeat(400), short_text: 'Kurzfassung', created: vor3Tagen }));
       zeigen(daten);
       expect(element('.fassung-marke')).toBeTruthy();
       expect(element('.karte-meta')?.textContent).toMatch(/vor|gerade/);
@@ -1153,6 +1181,7 @@ describe('BeitragskarteComponent', () => {
         paket('commentary_result', {
           text: 'M'.repeat(200),
           short_text: 'Kurzfassung',
+          created: new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString(),
           long_text: 'L'.repeat(500),
           references: [{ reference_id: 'r-1', created: '', reference_text: QUELLE }],
         }),

@@ -36,12 +36,24 @@
 </div>
 
 <!-- Unter den Treffern, ruhig und offen: nicht auf jede Aussage antworten (docs/VISION.md, #602).
-     Gemeint ist Melden auf der Plattform der Aussage, nicht die Meldung eines Beitrags hier. -->
+     Gemeint ist Melden auf der Plattform der Aussage, nicht die Meldung eines Beitrags hier.
+     Zugeklappt nur der erste Satz, der Rest auf Wunsch (Geschwaetzigkeit 09.12.). -->
 <ng-template #keineAntwortNoetig>
-    <p class="keine-antwort-noetig">
-        <mat-icon aria-hidden="true">info_outline</mat-icon>
-        <span><strong>Nicht jede Aussage braucht eine Antwort.</strong>
-            Jede Antwort macht die Aussage sichtbarer. Bei Trollen mit wenig Reichweite lieber gar nicht antworten. Im privaten Chat reicht oft eine kurze, freundliche Antwort.</span>
+    <details class="keine-antwort-noetig">
+        <summary><mat-icon aria-hidden="true">info_outline</mat-icon><strong>Nicht jede Aussage braucht eine Antwort.</strong></summary>
+        <p class="keine-antwort-noetig-mehr">Jede Antwort macht die Aussage sichtbarer. Bei Trollen mit wenig Reichweite lieber gar nicht antworten. Im privaten Chat reicht oft eine kurze, freundliche Antwort.</p>
+    </details>
+</ng-template>
+
+<!-- Suchrueckmeldung (GLOSSARY.md) ohne bestimmte Karte: einmal im Kasten "Nicht dabei?", unter
+     allen Treffern und bei Naechstbeste (Geschwaetzigkeit 09.12.: ein Kasten statt einer Zeile darunter) -->
+<ng-template #nichtsPassend>
+    <p class="nichts-passend" *ngIf="hatTreffer && suchRueckmeldungAn" aria-live="polite">
+        <ng-container *ngIf="!nichtsPassendGemeldet; else nichtsPassendDanke">Nichts Passendes dabei?
+            <button type="button" class="ergaenzen-link" data-testid="nichts-passend-melden"
+                    (click)="unpassendMelden(null)">Sag uns Bescheid</button>
+        </ng-container>
+        <ng-template #nichtsPassendDanke><span class="nichts-passend-danke" tabindex="-1">Danke, das hilft uns, die Suche zu verbessern.</span></ng-template>
     </p>
 </ng-template>
 
@@ -66,6 +78,7 @@
         <p class="nur-link">Nur einen Link dazu?
             <button type="button" class="ergaenzen-link" (click)="zumEinwerfen()">Einwerfen</button>
         </p>
+        <ng-container *ngTemplateOutlet="nichtsPassend"></ng-container>
     </app-nicht-dabei>
 </ng-template>
 
@@ -229,7 +242,7 @@
         <section class="nicht-dabei-unten" *ngIf="!naechstbeste">
             <app-nicht-dabei [suchtext]="searchQuery" [bekannteAussagen]="bekannteAussagen"
                              (aehnlicheGeladen)="alternativenGeladen($event)">
-                <p class="neu-anlegen-satz">Schreib selbst einen Kommentar zu dieser Aussage.</p>
+                <!-- Ohne Satz davor: der Knopf „Antworten“ sagt es (Geschwaetzigkeit 09.12.) -->
                 <div class="neu-anlegen-knopf">
                     <button mat-raised-button class="gutgesagt-primary-dark" (click)="navigateToContribute('commentary')">
                         <mat-icon>add</mat-icon> Antworten
@@ -238,18 +251,9 @@
                 <!-- Ohne Hintergrundinfos unter den Treffern bleibt ein Weg, die erste zu ergaenzen -->
                 <button *ngIf="anzahl.generictext === 0" type="button" class="ergaenzen-link hintergrund-ergaenzen"
                         (click)="navigateToContribute('generictext')">Hintergrundinfo ergänzen</button>
+                <ng-container *ngTemplateOutlet="nichtsPassend"></ng-container>
             </app-nicht-dabei>
         </section>
-
-        <!-- Suchrueckmeldung (GLOSSARY.md) ohne bestimmte Karte: einmal unter allen Treffern,
-             auch bei Naechstbeste (dort fehlt "Nicht dabei?" unten, gerade dort passt oft nichts) -->
-        <p class="nichts-passend" *ngIf="suchRueckmeldungAn" aria-live="polite">
-            <ng-container *ngIf="!nichtsPassendGemeldet; else nichtsPassendDanke">Nichts Passendes dabei?
-                <button type="button" class="ergaenzen-link" data-testid="nichts-passend-melden"
-                        (click)="unpassendMelden(null)">Sag uns Bescheid</button>
-            </ng-container>
-            <ng-template #nichtsPassendDanke><span class="nichts-passend-danke" tabindex="-1">Danke, das hilft uns, die Suche zu verbessern.</span></ng-template>
-        </p>
 
         <ng-container *ngTemplateOutlet="keineAntwortNoetig"></ng-container>
     </div>

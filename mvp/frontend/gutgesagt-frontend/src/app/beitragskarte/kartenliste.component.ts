@@ -27,18 +27,16 @@ import { KartenDaten, KartenKennzahlen, KartenVariante } from './karten-daten';
         <app-beitragskarte [daten]="karte" [variante]="variante" [titelEbene]="titelEbene"
                            [antwortAufZeigen]="antwortAufZeigen" [schlank]="schlank"
                            [schlicht]="schlicht" [aufklappbar]="aufklappbar"
+                           [unpassendMelden]="unpassendMelden && !gemeldet.has(karte.id)"
+                           (unpassend)="unpassend.emit(karte)"
                            (kennzahlen)="kennzahlen.emit($event)">
         </app-beitragskarte>
-        <!-- Suchrueckmeldung (GLOSSARY.md): klein und leise unter der Karte, nur auf der Trefferseite -->
+        <!-- Suchrueckmeldung (GLOSSARY.md): „Passt nicht zu meiner Suche“ steht im ⋮-Menue der Karte
+             (Geschwaetzigkeit 09.12.); hier nur der Dank danach, in einer Live-Region, die schon dasteht -->
         <p class="unpassend" *ngIf="unpassendMelden" aria-live="polite">
-          <!-- tabindex -1: Nach dem Senden setzt die Ergebnisseite den Fokus hierher, der Knopf ist weg -->
-          <span *ngIf="gemeldet.has(karte.id); else meldeKnopf" class="unpassend-gemeldet" tabindex="-1"
+          <!-- tabindex -1: Nach dem Senden setzt die Ergebnisseite den Fokus hierher -->
+          <span *ngIf="gemeldet.has(karte.id)" class="unpassend-gemeldet" tabindex="-1"
                 [attr.data-gemeldet]="karte.id">Danke, gemeldet</span>
-          <ng-template #meldeKnopf>
-            <button type="button" class="unpassend-link" data-testid="unpassend-melden"
-                    [attr.aria-label]="'Passt nicht zu meiner Suche: ' + kartenName(karte)"
-                    (click)="unpassend.emit(karte)">Passt nicht zu meiner Suche</button>
-          </ng-template>
         </p>
       </li>
     </ul>
@@ -65,30 +63,9 @@ import { KartenDaten, KartenKennzahlen, KartenVariante } from './karten-daten';
       }
 
       .unpassend {
-        margin: 4px 0 0;
+        margin: 0;
         text-align: right;
         font-size: 0.8rem;
-      }
-
-      .unpassend-link {
-        min-height: 32px;
-        padding: 0 4px;
-        border: 0;
-        background: none;
-        color: var(--text-leise);
-        font: inherit;
-        text-decoration: underline;
-        text-underline-offset: 3px;
-        cursor: pointer;
-      }
-
-      .unpassend-link:hover {
-        color: var(--akzent-schrift);
-      }
-
-      .unpassend-link:focus-visible {
-        outline: 2px solid var(--akzent-tanne);
-        outline-offset: 2px;
       }
 
       .unpassend-gemeldet {
@@ -129,7 +106,7 @@ export class KartenlisteComponent {
   /** Durchgereicht an die Karten: eingeklappt bis zum Antippen. */
   @Input() aufklappbar = false;
 
-  /** Unter jeder Karte den Link "Passt nicht zu meiner Suche" (Suchrueckmeldung, nur Trefferseite). */
+  /** Im ⋮-Menue jeder Karte "Passt nicht zu meiner Suche" (Suchrueckmeldung, nur Trefferseite). */
   @Input() unpassendMelden = false;
   /** Karten, zu denen die Seite schon eine Suchrueckmeldung geschickt hat; nur im Arbeitsspeicher. */
   @Input() gemeldet: ReadonlySet<string> = new Set();
@@ -138,15 +115,6 @@ export class KartenlisteComponent {
 
   /** Guete oder Nutzung einer Karte geaendert, unveraendert durchgereicht. */
   @Output() kennzahlen = new EventEmitter<KartenKennzahlen>();
-
-  /** Kurzer Name der Karte fuer Screenreader: Titel, sonst der Anfang des Texts. */
-  kartenName(karte: KartenDaten): string {
-    const name = (karte.titel || karte.text || '').trim();
-    if (!name) {
-      return 'dieser Treffer';
-    }
-    return name.length > 80 ? `${name.slice(0, 79)}…` : name;
-  }
 
   nachId(_index: number, karte: KartenDaten): string {
     return karte.id;

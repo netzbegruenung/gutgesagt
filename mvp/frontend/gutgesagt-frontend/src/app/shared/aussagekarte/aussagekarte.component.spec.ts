@@ -58,7 +58,9 @@ describe('AussagekarteComponent', () => {
     expect(titel.textContent?.trim()).toBe('Wärmepumpen sind zu teuer');
     expect(titel.id).toBe('aussage-a-1');
     expect(el.querySelector('article')?.getAttribute('aria-labelledby')).toBe('aussage-a-1');
-    expect(el.querySelector('.aussagekarte-art')?.textContent?.trim()).toBe('Unbeantwortete Aussage');
+    // Kein Etikett „Unbeantwortete Aussage“: Seite und Abschnitt sagen es schon (Geschwaetzigkeit 09.12.)
+    expect(el.querySelector('.aussagekarte-art')).toBeNull();
+    expect(el.textContent).not.toMatch(/unbeantwortete aussage/i);
   });
 
   it('setzt den Titel mit ebene 3 unter eine Abschnittsüberschrift', () => {

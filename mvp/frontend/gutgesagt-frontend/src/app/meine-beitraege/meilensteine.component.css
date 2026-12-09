@@ -40,10 +40,18 @@
   margin: 4px 0 8px;
 }
 
-.meilenstein-balken {
+/* Offen mit Schwelle: Balken und „3/10“ in einer Zeile */
+.meilenstein-fortschritt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   align-self: stretch;
-  height: 6px;
   margin-top: 4px;
+}
+
+.meilenstein-balken {
+  flex: 1;
+  height: 6px;
 }
 
 .meilenstein-balken .balken-fuellung {
@@ -190,18 +198,11 @@
   line-height: 1.4;
 }
 
-.meilenstein-status {
-  margin-top: 4px;
+.meilenstein-stand {
+  flex: none;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-leise);
-}
-
-.meilenstein.erreicht .meilenstein-status {
-  color: var(--akzent-schrift);
-}
-
-.meilenstein-stand {
   font-variant-numeric: tabular-nums;
 }
 

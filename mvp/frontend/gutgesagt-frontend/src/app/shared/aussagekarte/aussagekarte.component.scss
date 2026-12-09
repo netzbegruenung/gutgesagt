@@ -44,16 +44,6 @@
   user-select: none;
 }
 
-// Klein und leise: sagt, was die Karte ist, ohne mit der Aussage zu konkurrieren (5,3:1 hell, 9,7:1 dunkel)
-.aussagekarte-art {
-  position: relative;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-leise);
-}
-
 // Die Aussage ist die Hauptsache; zugeklappt hoechstens vier Zeilen, "Ganz lesen" klappt auf
 .aussagekarte-titel {
   @include karte.titel;

@@ -1767,6 +1767,22 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     expect(text(rat)).toContain('Nicht jede Aussage braucht eine Antwort');
   });
 
+  // Geschwaetzigkeit 09.12.: der Knopf „Antworten“ sagt es; der Rat zugeklappt nur mit dem ersten Satz
+  it('zeigt unter den Treffern keinen Satz vor „Antworten“ und den Rat zugeklappt', async () => {
+    const seite = await oeffnen(true, GEMISCHT());
+    const unten = seite.querySelector('.nicht-dabei-unten')!;
+    expect(unten.querySelector('.neu-anlegen-satz')).toBeNull();
+    expect(text(unten)).not.toContain('Schreib selbst');
+    expect(unten.querySelector('.neu-anlegen-knopf button')?.textContent).toContain('Antworten');
+
+    const rat = seite.querySelector<HTMLDetailsElement>('details.keine-antwort-noetig')!;
+    expect(rat).withContext('Rat als <details>').not.toBeNull();
+    expect(rat.open).toBeFalse();
+    expect(rat.querySelector('summary strong')?.textContent?.trim()).toBe('Nicht jede Aussage braucht eine Antwort.');
+    expect(rat.querySelector('summary mat-icon')?.getAttribute('aria-hidden')).toBe('true');
+    expect(text(rat)).toContain('Bei Trollen mit wenig Reichweite lieber gar nicht antworten.');
+  });
+
   it('beginnt eine neue Suche zugeklappt und mit Themen der neuen Treffer', async () => {
     const kommentare = [1, 2, 3, 4].map((n) => erkannt('commentary', `k-${n}`, 1 - n / 10));
     const seite = await oeffnen(false, antwort({ k: kommentare }));

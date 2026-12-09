@@ -1,9 +1,6 @@
 <div class="component-box">
-    <p class="einleitung" #einleitung tabindex="-1">
-        Zu diesen Aussagen gibt es noch keinen Kommentar, oder mehrere Personen haben danach
-        gesucht und nichts Passendes gefunden. Zuerst steht, wonach die meisten Personen
-        gesucht haben.
-    </p>
+    <!-- Eine Zeile statt zwei Saetzen (Geschwaetzigkeit 09.12.) -->
+    <p class="einleitung" #einleitung tabindex="-1">Ohne Antwort oder nichts Passendes gefunden · meistgesucht zuerst</p>
 
     <app-themen-filter *ngIf="themen.length" class="filter"
                        [themen]="themen" [aktiv]="aktivesThema"

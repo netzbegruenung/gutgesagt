@@ -1,8 +1,8 @@
 <article class="aussagekarte" [attr.aria-labelledby]="titelId">
     <header class="aussagekarte-kopf">
-        <!-- Das grosse Zitatzeichen ist nur Schmuck; die Art der Karte steht als Text darueber -->
+        <!-- Das grosse Zitatzeichen ist nur Schmuck. Ohne Etikett „Unbeantwortete Aussage“: Seite und
+             Abschnitt um die Karte sagen es schon (Geschwaetzigkeit 09.12.) -->
         <span class="aussagekarte-zitat" aria-hidden="true">“</span>
-        <span class="aussagekarte-art">Unbeantwortete Aussage</span>
         <ng-container *ngIf="ebene === 2; else ebeneDrei">
             <h2 #titel class="aussagekarte-titel" [class.aussagekarte-titel--zu]="!aufgeklappt" [id]="titelId">{{ text }}</h2>
         </ng-container>

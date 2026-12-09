@@ -211,6 +211,11 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   @Input() nutzung: number | null = null;
   /** Erfolgstext nach dem Kopieren: eine Antwort zur selben Aussage in anderem Stil; null = kein Hinweis. */
   @Input() andereTonlage: AndereTonlage | null = null;
+  /**
+   * Trefferseite: „Passt nicht zu meiner Suche“ im ⋮-Menue (Suchrueckmeldung, GLOSSARY.md;
+   * Geschwaetzigkeit 09.12. statt eines Links unter jeder Karte). Aus, sobald gemeldet.
+   */
+  @Input() unpassendMelden = false;
   /** Welche Karte gerade ihren Erfolgstext zeigt; immer nur die zuletzt kopierte (#785). */
   private readonly erfolgStelle = inject(KopiertErfolgStelle);
   /** Kennung dieser Karte bei der Erfolgsstelle. */
@@ -231,6 +236,8 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   @Output() dislikeToggled = new EventEmitter<string>();
   /** Nach erfolgreichem Kopieren oder Teilen; die Karte zaehlt daraufhin ihre Nutzung hoch. */
   @Output() kopiert = new EventEmitter<void>();
+  /** „Passt nicht zu meiner Suche“ im ⋮-Menue angetippt; den Dialog oeffnet die Ergebnisseite. */
+  @Output() unpassend = new EventEmitter<void>();
 
   isLiked = false;
   isDisliked = false;
