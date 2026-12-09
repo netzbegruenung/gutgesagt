@@ -47,7 +47,8 @@ import { RelativeTimePipe } from '../shared/pipes/relative-time.pipe';
 import { FASSUNGEN, FASSUNG_LABEL, Fassung } from '../shared/fassung';
 import { STIL_ERKLAERUNG, STIL_LABEL, ZWECK_LABEL } from '../shared/zweck-stil';
 import { PLATTFORM_GRENZE } from '../shared/beitrag-grenzen';
-import { PLATTFORMEN, Plattform } from '../shared/plattform';
+import { PLATTFORMEN, QUELLEN_SYMBOLE } from '../shared/plattform';
+import { vornameFuerDanke } from '../shared/vorname';
 import { FremdesBildComponent } from '../shared/fremdes-bild/fremdes-bild.component';
 import { SiegelComponent } from '../shared/components/siegel/siegel.component';
 import { SiegelErklaerung, siegelErklaerung } from '../shared/components/siegel/siegel-erklaerung';
@@ -65,19 +66,6 @@ import { TEAMS_AM_NAMEN, TeamAmNamen } from '../shared/teams/teams';
 const NEU_STUNDEN = 24;
 const BELIEBT_AB = 5;
 const BELIEBT_TOOLTIP = `Mindestens ${BELIEBT_AB}-mal genutzt`;
-
-/** Symbol je Plattform vor der Quelle der Einwurf-Karte (quellenSymbol). */
-const QUELLEN_SYMBOLE: Record<Plattform, string> = {
-  instagram: 'photo_camera',
-  facebook: 'groups',
-  youtube: 'smart_display',
-  tiktok: 'music_note',
-  threads: 'forum',
-  x: 'forum',
-  bluesky: 'forum',
-  mastodon: 'forum',
-  web: 'public',
-};
 
 /** So viele Saetze stehen in der Einwurf-Karte; der Rest wird nur gezaehlt. */
 const SAETZE_SICHTBAR = 3;
@@ -850,13 +838,10 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
    * ersten Wort, das nicht ganz in Großbuchstaben steht; sonst „Danke an die Autorin“.
    */
   get autorVorname(): string | null {
-    if (!this.zeigtAutor || this.istEigen || !this.daten.autorName) {
+    if (!this.zeigtAutor || this.istEigen) {
       return null;
     }
-    const woerter = this.daten.autorName.trim().split(/\s+/);
-    const erstes = woerter[0] ?? '';
-    const kuerzel = erstes.length < 2 || erstes.endsWith('.') || erstes === erstes.toLocaleUpperCase('de-DE');
-    return woerter.length <= 2 && !kuerzel ? erstes : null;
+    return vornameFuerDanke(this.daten.autorName);
   }
 
   /**

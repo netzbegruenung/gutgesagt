@@ -1,3 +1,4 @@
+import { Art9EinwilligungZustand } from '../../services/art9-einwilligung-zustand';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WritableSignal, signal } from '@angular/core';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
@@ -310,5 +311,35 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
     (fixture.nativeElement.querySelector('.ja-gepostet') as HTMLButtonElement).click();
 
     expect(usage.gepostetMelden).toHaveBeenCalledOnceWith('kim', INHALT_ID);
+  });
+
+  describe('an einer Anregung („Mach ich auch“, #804)', () => {
+    beforeEach(() => {
+      component.alsAnregung = true;
+      schalter['wirkungs_echo'].set(true);
+      schalter['danke_ohne_konto'].set(true);
+      TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
+    });
+
+    it('angemeldet mit Art.-9-Einwilligung nach dem Kopieren der Knopf', () => {
+      kopieren();
+      expect(knopf()).not.toBeNull();
+    });
+
+    it('angemeldet ohne Art.-9-Einwilligung kein Knopf', () => {
+      TestBed.inject(Art9EinwilligungZustand).setzen('fehlt');
+      kopieren();
+      expect(knopf()).toBeNull();
+    });
+
+    it('ohne Konto nie, auch mit danke_ohne_konto', () => {
+      auth.getUserInfo.and.returnValue({ isAuthenticated: false } as any);
+      kopieren();
+      expect(knopf()).toBeNull();
+    });
+
+    it('kein „Als Bild teilen“', () => {
+      expect(component.sharepicSichtbar).toBeFalse();
+    });
   });
 });

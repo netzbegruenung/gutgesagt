@@ -540,6 +540,7 @@ export class ContentModerationComponent implements OnInit {
       art: 'sperren',
       titel: this.beitragsTitel(report.content ?? { id: report.content_id }),
       text: report.content ? this.beitragsText(report.content) : null,
+      verwandte: report.verwandte_posts ?? [],
     };
     this.dialog
       .open<SperrenDialogComponent, SperrenDialogDaten, SperrenDialogErgebnis>(SperrenDialogComponent, { data: daten, width: '520px' })
@@ -551,9 +552,12 @@ export class ContentModerationComponent implements OnInit {
         // Während der Dialog offen war, kann die Meldung erledigt worden sein.
         if (this.erledigtMelden(report)) return;
         this.generation++; // ein stilles Nachladen von vorher zählt nicht mehr
-        this.moderationService.sperren(report.content_id, ergebnis.sperrgrund, ergebnis.begruendung).subscribe({
-          next: () => {
-            this.snackBar.open('Beitrag gesperrt', 'OK', { duration: 3000 });
+        // Verwandte Posts (#804) nur, wenn im Dialog welche gewählt sind
+        const verwandte: [string[]] | [] = ergebnis.verwandte?.length ? [ergebnis.verwandte] : [];
+        this.moderationService.sperren(report.content_id, ergebnis.sperrgrund, ergebnis.begruendung, ...verwandte).subscribe({
+          next: (antwort) => {
+            const mit = antwort?.verwandte_gesperrt ?? 0;
+            this.snackBar.open(mit ? `Beitrag und ${mit} verwandte gesperrt` : 'Beitrag gesperrt', 'OK', { duration: 3000 });
             this.nachAktion();
           },
           error: (error) => {

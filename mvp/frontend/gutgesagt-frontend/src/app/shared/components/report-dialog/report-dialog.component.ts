@@ -11,7 +11,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
 import { ModerationService } from '../../../services/moderation.service';
-import { MELDEGRUENDE, MeldegrundWert, brauchtBegruendung } from '../../meldegruende';
+import { Meldegrund, MeldegrundWert, brauchtBegruendung, meldegruendeFuer } from '../../meldegruende';
 import { istEmailAdresse } from '../../email-adresse';
 import { AuthService } from '../../../auth/auth.service';
 
@@ -92,7 +92,11 @@ export class ReportDialogComponent {
     element?.nativeElement.focus();
   }
 
-  readonly reasons = MELDEGRUENDE;
+  /** „Original ist rechtswidrig“ nur an Posts (#804); einmal je Dialog. */
+  get reasons(): readonly Meldegrund[] {
+    return (this.gruende ??= meldegruendeFuer(this.data.contentType));
+  }
+  private gruende?: readonly Meldegrund[];
   readonly nameMax = MELDER_NAME_MAX;
   readonly emailMax = MELDER_EMAIL_MAX;
   /**

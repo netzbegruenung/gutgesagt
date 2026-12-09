@@ -17,14 +17,14 @@
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="full-width">
-      <mat-label>{{ begruendungPflicht ? (istAussage ? 'Warum ist die Aussage rechtswidrig?' : 'Warum ist der Beitrag rechtswidrig?') : 'Beschreibung (optional)' }}</mat-label>
+      <mat-label>{{ begruendungPflicht ? (selectedReason === 'original_illegal' ? 'Warum ist das Original rechtswidrig?' : istAussage ? 'Warum ist die Aussage rechtswidrig?' : 'Warum ist der Beitrag rechtswidrig?') : 'Beschreibung (optional)' }}</mat-label>
       <textarea
         matInput
         name="beschreibung"
         [(ngModel)]="description"
         [required]="begruendungPflicht"
         rows="4"
-        [placeholder]="begruendungPflicht ? (istAussage ? 'Welches Gesetz verletzt sie, und wodurch?' : 'Welches Gesetz verletzt er, und wodurch?') : 'Was genau stimmt nicht?'"></textarea>
+        [placeholder]="begruendungPflicht ? (selectedReason === 'original_illegal' ? 'Welches Gesetz verletzt das Original, oder wessen Rechte?' : istAussage ? 'Welches Gesetz verletzt sie, und wodurch?' : 'Welches Gesetz verletzt er, und wodurch?') : 'Was genau stimmt nicht?'"></textarea>
     </mat-form-field>
 
     <!-- Angemeldete nicht nach dem Namen fragen: Die Meldung haengt an ihrem Konto (B17) -->

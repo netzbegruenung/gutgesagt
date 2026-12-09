@@ -227,3 +227,38 @@ class TestGesperrteApi:
         antwort = client.get("/api/v1/moderation/gesperrt")
 
         assert antwort.status_code == 401
+
+
+@pytest.mark.unit
+class TestVerwandtePostsMitsperren:
+    """Anregungen #804: Eine Meldung erfasst alle Posts mit demselben Link bzw. Konto."""
+
+    def test_ohne_verwandte_nichts_weiter(self, client, service):
+        service.verwandte_sperren = AsyncMock(return_value=0)
+        antwort = client.put(
+            f"/api/v1/moderation/content/{CONTENT_ID}/sperren",
+            headers=ADMIN,
+            json=GRUND,
+        )
+
+        assert antwort.json()["verwandte_gesperrt"] == 0
+        service.verwandte_sperren.assert_not_awaited()
+
+    def test_verwandte_mit_demselben_grund(self, client, service):
+        andere = str(uuid.uuid4())
+        service.verwandte_sperren = AsyncMock(return_value=1)
+        antwort = client.put(
+            f"/api/v1/moderation/content/{CONTENT_ID}/sperren",
+            headers=ADMIN,
+            json={**GRUND, "verwandte": [andere]},
+        )
+
+        assert antwort.status_code == 200
+        assert antwort.json()["verwandte_gesperrt"] == 1
+        aufruf = service.verwandte_sperren.await_args
+        assert aufruf.args == (CONTENT_ID, [andere])
+        assert aufruf.kwargs == {
+            "gesperrt_von": "admin-1",
+            "sperrgrund": GRUND["sperrgrund"],
+            "begruendung": GRUND["begruendung"],
+        }

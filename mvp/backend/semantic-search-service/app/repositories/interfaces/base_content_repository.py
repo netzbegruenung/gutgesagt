@@ -313,9 +313,16 @@ class IBaseContentRepository(ABC, Generic[TContentDbEntry, TContentSearchResult]
         """
         pass
 
-    async def get_recent(self, limit: int = 10) -> List[TContentDbEntry]:
+    async def get_recent(
+        self,
+        limit: int = 10,
+        feld_gleich: Optional[Tuple[str, str]] = None,
+        feld_nicht_leer: Optional[str] = None,
+    ) -> List[TContentDbEntry]:
         """
-        Get the most recently created content items.
+        Get the most recently created content items; with ``feld_gleich`` (field,
+        value) only those whose payload field has that value, with
+        ``feld_nicht_leer`` only those whose payload field is set and not empty.
         Default implementation returns empty list.
         Override in repositories that support date-based queries.
 

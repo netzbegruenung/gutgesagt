@@ -1,0 +1,91 @@
+<article class="kachel" [attr.data-kniff]="hauptKniff()?.wert ?? 'ohne'" [attr.aria-labelledby]="koerperId + '-titel'">
+    <!-- Gestaltete Vorschau: eigener Titel, Kniff-Farbe und Motiv; kein Bild, kein Zitat des Originals -->
+    <div class="vorschau">
+        <mat-icon class="vorschau-motiv" aria-hidden="true">{{ hauptKniff()?.motiv ?? 'lightbulb' }}</mat-icon>
+        <h3 class="vorschau-titel" [id]="koerperId + '-titel'">{{ anregung.title }}</h3>
+        <!-- Öffnet die Plattform erst auf Klick, in neuem Tab; vorher lädt die Seite nichts von dort -->
+        @if (link(); as adresse) {
+            <a class="original-knopf" mat-stroked-button [href]="adresse" target="_blank" rel="noopener noreferrer"
+               [attr.aria-label]="'Auf ' + plattformWort() + ' ansehen (öffnet neuen Tab)'">
+                <mat-icon aria-hidden="true">open_in_new</mat-icon>Auf {{ plattformWort() }} ansehen
+            </a>
+        }
+    </div>
+
+    <div class="koerper">
+        <p class="herkunft">
+            <mat-icon class="quelle-symbol" aria-hidden="true">{{ quellenSymbol() }}</mat-icon>
+            <span class="plattform">{{ plattformWort() }}</span>
+        </p>
+        @if (gepostetVon(); as konto) {
+            <p class="gepostet-von">Gepostet von {{ konto }}</p>
+        }
+
+        @if (kniffe().length) {
+            <ul class="kniffe" aria-label="Kniff">
+                @for (k of kniffe(); track k.wert) {
+                    <li class="kniff-marke" [attr.data-kniff]="k.wert">
+                        <mat-icon aria-hidden="true">{{ k.motiv }}</mat-icon>{{ k.name }}
+                    </li>
+                }
+            </ul>
+            <p class="kniff-satz">{{ hauptKniff()!.satz }}</p>
+        }
+
+        @if (vorgeschlagenVon(); as name) {
+            <p class="vorgeschlagen">Vorgeschlagen von {{ name }}</p>
+        }
+
+        @if (hatLernteil()) {
+            <button type="button" class="lernen-knopf" [attr.aria-expanded]="offen()" [attr.aria-controls]="koerperId"
+                    (click)="umschalten()">
+                <mat-icon aria-hidden="true">{{ offen() ? 'expand_less' : 'expand_more' }}</mat-icon>
+                {{ anregung.lernpunkte.length ? 'Was du daraus lernen kannst' : 'Worum es geht' }}
+            </button>
+            <div class="lernteil" [id]="koerperId" [hidden]="!offen()">
+                @if (anregung.lernpunkte.length) {
+                    <ul class="lernpunkte">
+                        @for (punkt of anregung.lernpunkte; track $index) {
+                            <li>{{ punkt }}</li>
+                        }
+                    </ul>
+                } @else if (anregung.text) {
+                    <p class="worum">{{ anregung.text }}</p>
+                }
+                @if (anregung.kopiervorlage) {
+                    <h4 class="vorlage-titel">Kopiervorlage</h4>
+                    <p class="vorlage">{{ anregung.kopiervorlage }}</p>
+                }
+            </div>
+        }
+    </div>
+
+    <footer class="fuss">
+        <!-- „Mach ich auch“: der vorhandene Kopierweg, danach „Ja, gepostet“ und „Danke an …“ -->
+        <app-karten-aktionen
+            [inhaltId]="anregung.id"
+            typ="post"
+            [kopierText]="kopierText()"
+            kopierBeschriftung="Mach ich auch"
+            [kopierHinweis]="kopierHinweis()"
+            [abstimmenSichtbar]="false"
+            [teilbar]="false"
+            [titel]="anregung.title"
+            [autorVorname]="dankeVorname()"
+            [eigeneStimmeImZaehler]="!eigen()"
+            [alsAnregung]="true"
+            [vorschau]="vorschau">
+        </app-karten-aktionen>
+        @if (!vorschau) {
+            <div class="fuss-zeile">
+                @if (!eigen()) {
+                    <app-merken-knopf [inhaltId]="anregung.id"></app-merken-knopf>
+                }
+                <!-- Melden immer sichtbar an der Kachel (DSA Art. 16), ohne Schalter -->
+                <button type="button" class="melden-knopf" (click)="melden()" aria-label="Post melden">
+                    <mat-icon aria-hidden="true">outlined_flag</mat-icon><span>Melden</span>
+                </button>
+            </div>
+        }
+    </footer>
+</article>

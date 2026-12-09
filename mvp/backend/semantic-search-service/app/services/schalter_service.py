@@ -14,9 +14,10 @@ Datenbank nicht erreichbar, gilt aus (wie ohne Eintrag), bis der naechste Versuc
 gelingt.
 
 Seit dem Schalter-Umbau (27.11.2026, docs/ARCHITECTURE.md "Schalter nach dem Umbau")
-gibt es nur noch vier Pakete (PAKET_SCHALTER) und achtzehn Einzelschalter
+gibt es nur noch vier Pakete (PAKET_SCHALTER) und neunzehn Einzelschalter
 (EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
-gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte, team_stand, rangliste_fortschritt und k_gruss). Die frueheren Schalter der
+gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte, team_stand, rangliste_fortschritt und k_gruss, seit 09.12.
+anregungen). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -161,8 +162,8 @@ PAKET_SCHALTER = (
 )
 
 
-# Einzelschalter, von Haus aus aus. Die fuenf heiklen (teams_oeffentlich, merkliste,
-# aufrufe_zaehlen, danke_ohne_konto, satz_feed) und haeppchen warten auf Recht; ihr
+# Einzelschalter, von Haus aus aus. Die sechs heiklen (teams_oeffentlich, merkliste,
+# aufrufe_zaehlen, danke_ohne_konto, satz_feed, anregungen) und haeppchen warten auf Recht; ihr
 # Hinweis sagt, was fehlt. k_ankuenfte ist seit der Jura-Akte 08.12. freigegeben.
 EINZEL_SCHALTER = (
     Schalterart(
@@ -490,6 +491,25 @@ EINZEL_SCHALTER = (
         ),
         rechtlich_freigegeben=True,
         # Die Datenschutzerklärung fragt ihn für ihren Satz
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="anregungen",
+        feld="anregungen_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_ANREGUNGEN_AKTIV",
+        erklaerung=(
+            "Anregungen Stufe 1 (#804): Die Seite „Anregungen“ zeigt sichtbare Posts als "
+            "Kacheln ohne fremdes Bild, mit Kniff, Lernpunkten und „Mach ich auch“ "
+            "(Kopieren); das Post-Formular fragt Kniff, Lernpunkte und Kopiervorlage ab. "
+            "Nichts wird gezählt, der Link öffnet die Plattform erst auf Klick."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Aus lassen, bis Jura den Diff geprüft hat (Ampel 09.12.2026, Bedingungen "
+            "1–7 im PR) und die TTPA-Frage geklärt ist (Termin 14.12.); der DSE-Absatz "
+            "„Anregungen“ steht hinter diesem Schalter"
+        ),
+        # Die App blendet Seite, Formularfelder und DSE-Absatz danach ein
         oeffentlich=True,
     ),
 )
