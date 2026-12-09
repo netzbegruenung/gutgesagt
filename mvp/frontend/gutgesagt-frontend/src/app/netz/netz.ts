@@ -49,6 +49,21 @@ export interface NetzNachbar {
   thema?: NetzThema | null;
   /** Zweite Ebene: die Nachbarn dieses Nachbarn; die Kante gilt zu ihm. */
   weiter?: NetzNachbar[];
+  /** Naehe zu dem Knoten, an dem die Kante haengt, 0..1 (GLOSSARY.md "Naehe"); null ohne Anhalt. */
+  naehe?: number | null;
+}
+
+/** Zwei gezeigte Nachbarn ohne Kante zwischen sich, die sich nah sind (unsichtbare Feder). */
+export interface NetzPaar {
+  a: string;
+  b: string;
+  naehe: number;
+}
+
+/** Die Nachbarn eines Beitrags und die starken Paare zwischen ihnen. */
+export interface BeitragNetz {
+  nachbarn: NetzNachbar[];
+  paare: NetzPaar[];
 }
 
 export interface NetzAntwort {
@@ -63,6 +78,7 @@ export interface AussageNetz {
   /** Alle sichtbaren Antworten, die beste zuerst. */
   antworten: NetzAntwort[];
   nachbarn: NetzNachbar[];
+  paare: NetzPaar[];
   gesucht: number | null;
   /** Es gibt mehr Antworten, als die Seite nachschlaegt: "mehr als N". */
   mehr_antworten: boolean;
@@ -91,11 +107,24 @@ function istKante(k: unknown): k is KantenArt {
   return typeof k === 'string' && (KANTEN_ARTEN as string[]).includes(k);
 }
 
+function naeheOderNull(n: unknown): number | null {
+  return typeof n === 'number' && Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : null;
+}
+
+/** Nur vollstaendige Paare mit einer Zahl als Naehe. */
+function gueltigePaare(paare: NetzPaar[] | undefined): NetzPaar[] {
+  return (paare ?? []).filter((p) => typeof p?.a === 'string' && typeof p?.b === 'string' && naeheOderNull(p.naehe) !== null);
+}
+
 /** Nur bekannte Kantenarten, in beiden Ebenen. */
 function gueltige(nachbarn: NetzNachbar[] | undefined): NetzNachbar[] {
   return (nachbarn ?? [])
     .filter((n) => istKante(n?.kante))
-    .map((n) => ({ ...n, weiter: (n.weiter ?? []).filter((w) => istKante(w?.kante)).map((w) => ({ ...w, weiter: [] })) }));
+    .map((n) => ({
+      ...n,
+      naehe: naeheOderNull(n.naehe),
+      weiter: (n.weiter ?? []).filter((w) => istKante(w?.kante)).map((w) => ({ ...w, naehe: naeheOderNull(w.naehe), weiter: [] })),
+    }));
 }
 
 /**
@@ -132,6 +161,7 @@ export class NachbarnService {
                 aussage: { ...antwort.aussage, themen: antwort.aussage.themen ?? [] },
                 antworten: antwort.antworten ?? [],
                 nachbarn: gueltige(antwort.nachbarn),
+                paare: gueltigePaare(antwort.paare),
                 gesucht: antwort.gesucht ?? null,
                 mehr_antworten: antwort.mehr_antworten === true,
               },
@@ -141,19 +171,21 @@ export class NachbarnService {
   }
 
   /** Die Nachbarn eines Beitrags; null bei Schalter aus. Eine Beigabe: Fehler heissen leer. */
-  beitrag(id: string): Observable<NetzNachbar[] | null> {
+  beitrag(id: string): Observable<BeitragNetz | null> {
     return this.beitragHolen(id, false);
   }
 
-  private beitragHolen(id: string, vorladen: boolean): Observable<NetzNachbar[] | null> {
+  private beitragHolen(id: string, vorladen: boolean): Observable<BeitragNetz | null> {
     return this.wennAn(() =>
       this.ausVorrat(`${NACHBARN_URL}/beitrag/${encodeURIComponent(id)}${TIEFE}`, vorladen, () =>
-        this.http.get<{ aktiv?: boolean; nachbarn?: NetzNachbar[] }>(`${NACHBARN_URL}/beitrag/${encodeURIComponent(id)}${TIEFE}`, {
+        this.http.get<{ aktiv?: boolean; nachbarn?: NetzNachbar[]; paare?: NetzPaar[] }>(`${NACHBARN_URL}/beitrag/${encodeURIComponent(id)}${TIEFE}`, {
           context: stillerKontext(),
         }),
       )
         .pipe(
-          map((antwort) => (antwort?.aktiv === false ? null : gueltige(antwort?.nachbarn))),
+          map((antwort) =>
+            antwort?.aktiv === false ? null : { nachbarn: gueltige(antwort?.nachbarn), paare: gueltigePaare(antwort?.paare) },
+          ),
           catchError(() => of(null)),
         ),
     );
@@ -244,6 +276,8 @@ export interface LageKante {
   zu: string;
   art: KantenArt;
   tiefe: 1 | 2;
+  /** Naehe der beiden Enden, 0..1; null ohne Anhalt (dann mittlere Laenge und Staerke). */
+  naehe: number | null;
 }
 
 export interface NetzLage {
@@ -256,10 +290,61 @@ export interface NetzLage {
 /** Ab dieser Breite der Buehne gilt sie als breit (Beschriftung nach aussen, mehr Knoten). */
 export const BREIT_AB = 600;
 
+/** Ohne Naehe (alter Suchdienst, Fehler) gilt dieser Wert: alles wie ein mittlerer Abstand. */
+const NAEHE_UNBEKANNT = 0.5;
+/** So oft schiebt die Feinlage Knoten auseinander und Paare zueinander; fest, ohne Zufall. */
+const SCHRITTE = 40;
+
+/** Wie sehr zwei Nachbarn zusammengehoeren: Paar-Naehe, sonst ein gemeinsames Thema. */
+function verwandtschaft(a: NetzNachbar, b: NetzNachbar, paare: Map<string, number>): number {
+  const paar = paare.get(paarSchluessel(a.id, b.id));
+  if (paar !== undefined) {
+    return paar;
+  }
+  const ta = themaVon(a);
+  return ta && ta === themaVon(b) ? 0.5 : 0;
+}
+
+function paarSchluessel(a: string, b: string): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+/** Das Thema eines Knotens fuer Gruppe und Hof: das gemeinsame Thema, sonst sein erstes (Motiv). */
+export function themaVon(n: Pick<NetzNachbar, 'thema' | 'motiv'>): string | null {
+  return n.thema?.motiv ?? n.motiv ?? null;
+}
+
 /**
- * Die Lage im Netz (Variante D „Punkte und Himmel“, Klickdummy 09.12.): die Mitte, Ring 1 auf
- * einer Ellipse ab oben im Uhrzeigersinn, Ring 2 je Nachbar nach aussen aufgefaechert. Ring 2
- * darf ueber den Rand ragen; die Buehne blendet ihn per Maske aus. Kein Knoten kommt doppelt.
+ * Die Reihenfolge im Ring: der erste Nachbar (der beste) bleibt vorn, dann immer der, der dem
+ * letzten am naechsten steht. So liegen Verwandte nebeneinander; bei Gleichstand bleibt die
+ * Reihenfolge des Suchdiensts (stabil, kein Springen).
+ */
+export function ringFolge(nachbarn: NetzNachbar[], paare: Map<string, number>): NetzNachbar[] {
+  if (nachbarn.length < 3) {
+    return [...nachbarn];
+  }
+  const offen = nachbarn.slice(1);
+  const folge = [nachbarn[0]];
+  while (offen.length) {
+    const letzter = folge[folge.length - 1];
+    let beste = 0;
+    for (let i = 1; i < offen.length; i++) {
+      if (verwandtschaft(letzter, offen[i], paare) > verwandtschaft(letzter, offen[beste], paare)) {
+        beste = i;
+      }
+    }
+    folge.push(offen.splice(beste, 1)[0]);
+  }
+  return folge;
+}
+
+/**
+ * Die Lage im Netz (Variante D „Punkte und Himmel“, Klickdummy 09.12.; Naehe 09.12.): die Mitte,
+ * Ring 1 auf einer Ellipse ab oben im Uhrzeigersinn, Ring 2 je Nachbar nach aussen aufgefaechert.
+ * Die Naehe (GLOSSARY.md "Naehe") formt den Ring: Nahes steht dichter an der Mitte, Verwandte
+ * nebeneinander mit kleinerem Abstand, Fremde mit Luft dazwischen; starke Paare ziehen sich wie
+ * unsichtbare Federn an. Alles ohne Zufall: gleiche Daten, gleiches Bild. Ring 2 darf ueber den
+ * Rand ragen; die Buehne blendet ihn per Maske aus. Kein Knoten kommt doppelt.
  */
 export function netzLage(
   mitte: NetzMitte,
@@ -267,6 +352,7 @@ export function netzLage(
   breite: number,
   hoehe: number,
   aus: ReadonlySet<KantenArt> = new Set(),
+  paare: NetzPaar[] = [],
 ): NetzLage {
   const schmal = breite < BREIT_AB;
   const cx = breite / 2;
@@ -275,57 +361,219 @@ export function netzLage(
   const r2 = schmal ? 178 : r1 + 155;
   const sy = schmal ? 1.18 : 0.68;
   const ring = nachbarn.filter((n) => !aus.has(n.kante));
-  const sichtbar = ring.slice(0, schmal ? 6 : 8);
+  const paarNaehe = new Map(paare.map((p) => [paarSchluessel(p.a, p.b), p.naehe]));
+  const sichtbar = ringFolge(ring.slice(0, schmal ? 6 : 8), paarNaehe);
   const jeNachbar = schmal ? 2 : 3;
   const sektor = (2 * Math.PI) / Math.max(sichtbar.length, 1);
+  // Luecken zwischen Nachbarn: verwandte rücken zusammen, fremde bekommen mehr Platz
+  const luecken = sichtbar.map((n, i) => 1 - 0.35 * verwandtschaft(n, sichtbar[(i + 1) % sichtbar.length], paarNaehe));
+  const summe = luecken.reduce((a, b) => a + b, 0) || 1;
+  // Wie weit ein Nachbar von der Mitte steht: nah bei 1, fern bei 0 (Faktor auf den Radius)
+  const abstand = (naehe: number | null | undefined) => {
+    const n = naehe ?? NAEHE_UNBEKANNT;
+    return schmal ? 1.14 - 0.28 * n : 1.24 - 0.48 * n;
+  };
   const knoten: LageKnoten[] = [
     { ...mitte, tiefe: 0, x: cx, y: cy, winkel: 0, eltern: null, kante: null, nachbar: null },
   ];
   const kanten: LageKante[] = [];
   const schon = new Set([mitte.id, ...sichtbar.map((n) => n.id)]);
+  // Schmal beginnt der Ring oben: So liegt kein Nachbar waagerecht neben der Mitte, deren
+  // Beschriftung sonst mit seiner zusammenstiesse. Breit beginnt er versetzt (Beschriftung aussen).
+  let w = sichtbar.length === 1 ? -Math.PI / 2 : -Math.PI / 2 + (schmal ? 0 : 0.5 * sektor);
   const ring1 = sichtbar.map((n, i) => {
-    // Schmal beginnt der Ring oben: So liegt kein Nachbar waagerecht neben der Mitte, deren
-    // Beschriftung sonst mit seiner zusammenstiesse. Breit beginnt er versetzt (Beschriftung aussen).
-    const versatz = schmal ? 0 : 0.5;
-    const w = sichtbar.length === 1 ? -Math.PI / 2 : -Math.PI / 2 + (i + versatz) * sektor;
+    const r = r1 * abstand(n.naehe);
     const k: LageKnoten = {
       id: n.id,
       art: n.art,
       text: n.text,
       tiefe: 1,
-      x: cx + r1 * Math.cos(w),
-      y: cy + r1 * sy * Math.sin(w),
+      x: cx + r * Math.cos(w),
+      y: cy + r * sy * Math.sin(w),
       winkel: w,
       eltern: mitte.id,
       kante: n.kante,
       nachbar: n,
     };
+    w += (luecken[i] / summe) * 2 * Math.PI;
     knoten.push(k);
-    kanten.push({ id: n.id, von: mitte.id, zu: n.id, art: n.kante, tiefe: 1 });
+    kanten.push({ id: n.id, von: mitte.id, zu: n.id, art: n.kante, tiefe: 1, naehe: n.naehe ?? null });
     return k;
   });
   const faecher = Math.min(sektor * 0.8, 1.3);
   ring1.forEach((p) => {
     const kinder = (p.nachbar!.weiter ?? []).filter((w) => !aus.has(w.kante) && !schon.has(w.id)).slice(0, jeNachbar);
-    kinder.forEach((w, j) => {
-      schon.add(w.id);
+    const vonMitte = Math.hypot(p.x - cx, (p.y - cy) / sy);
+    kinder.forEach((k, j) => {
+      schon.add(k.id);
       const winkel = p.winkel + (kinder.length === 1 ? 0 : (j / (kinder.length - 1) - 0.5) * faecher);
+      const r = vonMitte + (r2 - r1) * abstand(k.naehe);
       knoten.push({
-        id: w.id,
-        art: w.art,
-        text: w.text,
+        id: k.id,
+        art: k.art,
+        text: k.text,
         tiefe: 2,
-        x: cx + r2 * Math.cos(winkel),
-        y: cy + r2 * sy * Math.sin(winkel),
+        x: cx + r * Math.cos(winkel),
+        y: cy + r * sy * Math.sin(winkel),
         winkel,
         eltern: p.id,
-        kante: w.kante,
-        nachbar: w,
+        kante: k.kante,
+        nachbar: k,
       });
-      kanten.push({ id: `${p.id}>${w.id}`, von: p.id, zu: w.id, art: w.kante, tiefe: 2 });
+      kanten.push({ id: `${p.id}>${k.id}`, von: p.id, zu: k.id, art: k.kante, tiefe: 2, naehe: k.naehe ?? null });
     });
   });
+  feinlage(knoten, paarNaehe, { cx, cy, r1, sy, schmal });
   return { knoten, kanten, weitere: ring.length - sichtbar.length };
+}
+
+/**
+ * Die Feinlage: wenige feste Schritte, in denen starke Paare sich anziehen und zu dichte Knoten
+ * sich abstossen. Die Mitte bleibt stehen, Ring 1 bleibt in seinem Band um die Mitte (sonst
+ * ragten Beschriftungen hinaus). Danach gilt der Winkel des Ergebnisses (Pfeiltasten im
+ * Uhrzeigersinn, Beschriftung nach aussen).
+ */
+function feinlage(
+  knoten: LageKnoten[],
+  paare: Map<string, number>,
+  m: { cx: number; cy: number; r1: number; sy: number; schmal: boolean },
+): void {
+  const beweglich = knoten.filter((k) => k.tiefe > 0);
+  const je = new Map(beweglich.map((k) => [k.id, k]));
+  // Nach Schluessel geordnet: dieselben Paare in anderer Reihenfolge ergeben dasselbe Bild
+  const federn = [...paare.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([schluessel, naehe]) => {
+      const [a, b] = schluessel.split('|');
+      return { a: je.get(a), b: je.get(b), naehe };
+    })
+    .filter((f): f is { a: LageKnoten; b: LageKnoten; naehe: number } => !!f.a && !!f.b);
+  const mindest = (a: LageKnoten, b: LageKnoten) =>
+    a.tiefe === 1 && b.tiefe === 1 ? (m.schmal ? 62 : 56) : a.tiefe === 2 && b.tiefe === 2 ? 16 : 30;
+  for (let s = 0; s < SCHRITTE; s++) {
+    for (const f of federn) {
+      const zug = 0.003 * f.naehe;
+      const dx = (f.b.x - f.a.x) * zug;
+      const dy = (f.b.y - f.a.y) * zug;
+      f.a.x += dx;
+      f.a.y += dy;
+      f.b.x -= dx;
+      f.b.y -= dy;
+    }
+    for (let i = 0; i < beweglich.length; i++) {
+      for (let j = i + 1; j < beweglich.length; j++) {
+        const a = beweglich[i];
+        const b = beweglich[j];
+        if (a.tiefe === 1 && b.tiefe === 1) {
+          beschriftungTrennen(a, b, m);
+        }
+        let dx = b.x - a.x;
+        let dy = b.y - a.y;
+        let d = Math.hypot(dx, dy);
+        const soll = mindest(a, b);
+        if (d >= soll) {
+          continue;
+        }
+        if (d < 0.01) {
+          // Genau aufeinander: fest nach dem Winkel des spaeteren trennen, nie zufaellig
+          dx = Math.cos(b.winkel);
+          dy = Math.sin(b.winkel);
+          d = 1;
+        }
+        const schub = (soll - d) / d / 2;
+        // Ring 1 weicht Ring 2 nicht aus: der blasse Ausblick macht Platz
+        const anteilA = a.tiefe < b.tiefe ? 0 : b.tiefe < a.tiefe ? 2 : 1;
+        a.x -= dx * schub * anteilA;
+        a.y -= dy * schub * anteilA;
+        b.x += dx * schub * (2 - anteilA);
+        b.y += dy * schub * (2 - anteilA);
+      }
+    }
+    for (const k of beweglich) {
+      if (k.tiefe !== 1) {
+        continue;
+      }
+      // Im Band um die Mitte halten
+      const ex = k.x - m.cx;
+      const ey = (k.y - m.cy) / m.sy;
+      const r = Math.hypot(ex, ey) || 1;
+      // Schmal steht die Beschriftung der Mitte breit unter ihr: Ring 1 bleibt weiter weg
+      const ziel = Math.min(Math.max(r, m.r1 * (m.schmal ? 0.92 : 0.72)), m.r1 * (m.schmal ? 1.16 : 1.28));
+      k.x = m.cx + (ex / r) * ziel;
+      k.y = m.cy + (ey / r) * ziel * m.sy;
+    }
+  }
+  for (const k of beweglich) {
+    k.winkel = winkelImRing(Math.atan2((k.y - m.cy) / m.sy, k.x - m.cx));
+  }
+}
+
+/**
+ * Zwei Nachbarn in Ring 1, deren Beschriftungen sich ueberdecken wuerden, senkrecht trennen.
+ * Breit steht die Beschriftung einzeilig nach aussen (nur auf derselben Seite ein Konflikt),
+ * schmal zweizeilig unter dem Knoten.
+ */
+function beschriftungTrennen(a: LageKnoten, b: LageKnoten, m: { cx: number; schmal: boolean }): void {
+  const gleicheSeite = Math.sign(a.x - m.cx) === Math.sign(b.x - m.cx);
+  const [bx, by] = m.schmal ? [104, 46] : gleicheSeite ? [230, 26] : [0, 0];
+  const dx = Math.abs(b.x - a.x);
+  const dy = b.y - a.y;
+  if (dx >= bx || Math.abs(dy) >= by) {
+    return;
+  }
+  // Fest nach Reihenfolge, wenn beide gleich hoch stehen: der spaetere nach unten
+  const richtung = dy === 0 ? 1 : Math.sign(dy);
+  const schub = (by - Math.abs(dy)) / 2;
+  a.y -= richtung * schub;
+  b.y += richtung * schub;
+}
+
+/** Winkel ab oben im Uhrzeigersinn fortlaufend (−π/2 bis 3π/2), wie der Ring gelegt wird. */
+function winkelImRing(w: number): number {
+  return w < -Math.PI / 2 ? w + 2 * Math.PI : w;
+}
+
+/** Ein zarter Hof hinter Nachbarn mit gemeinsamem Thema. */
+export interface Hof {
+  /** Das Motiv des Themas; nur Schluessel, der Hof ist reine Zierde (aria-hidden). */
+  thema: string;
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  /** 0..4: einer von fuenf zarten Toenen, fest je Thema. */
+  ton: number;
+  /** Der Name darunter, wenn ein Nachbar der Gruppe ihn mitbringt (Kante "Gleiches Thema"). */
+  name: string | null;
+}
+
+/** Die Hoefe: je Thema, das mindestens zwei Nachbarn in Ring 1 teilen, eine weiche Ellipse um sie. */
+export function hoefe(knoten: Pick<LageKnoten, 'tiefe' | 'x' | 'y' | 'nachbar'>[]): Hof[] {
+  const gruppen = new Map<string, { x: number; y: number }[]>();
+  const namen = new Map<string, string>();
+  for (const k of knoten) {
+    // Nur Aussagen tragen Themen; Beitraege haben keins und bilden keinen Hof
+    const thema = k.tiefe === 1 && k.nachbar ? themaVon(k.nachbar) : null;
+    if (thema) {
+      gruppen.set(thema, [...(gruppen.get(thema) ?? []), { x: k.x, y: k.y }]);
+      if (k.nachbar?.thema?.motiv === thema) {
+        namen.set(thema, k.nachbar.thema.name);
+      }
+    }
+  }
+  return [...gruppen.entries()]
+    .filter(([, punkte]) => punkte.length >= 2)
+    .map(([thema, punkte]) => {
+      const x = punkte.reduce((s, p) => s + p.x, 0) / punkte.length;
+      const y = punkte.reduce((s, p) => s + p.y, 0) / punkte.length;
+      const rx = Math.max(...punkte.map((p) => Math.abs(p.x - x))) + 38;
+      const ry = Math.max(...punkte.map((p) => Math.abs(p.y - y))) + 38;
+      let h = 0;
+      for (const c of thema) {
+        h = (h * 31 + c.charCodeAt(0)) >>> 0;
+      }
+      return { thema, x, y, rx, ry, ton: h % 5, name: namen.get(thema) ?? null };
+    });
 }
 
 /**
@@ -340,13 +588,19 @@ export function vorlaeufig(
   zielId: string,
 ): { mitte: NetzMitte; nachbarn: NetzNachbar[] } {
   const ohneWeiter = (n: NetzNachbar): NetzNachbar => ({ ...n, weiter: [] });
-  const alteMitte = (kante: KantenArt, weiter: NetzNachbar[]): NetzNachbar => ({ ...mitte, kante, weiter });
+  // Die Naehe ist ein Wert zwischen zwei Knoten: Sie gilt nach dem Umruecken in die andere Richtung
+  const alteMitte = (kante: KantenArt, naehe: number | null | undefined, weiter: NetzNachbar[]): NetzNachbar => ({
+    ...mitte,
+    kante,
+    naehe: naehe ?? null,
+    weiter,
+  });
   const ziel = nachbarn.find((n) => n.id === zielId);
   if (ziel) {
     return {
       mitte: { id: ziel.id, art: ziel.art, text: ziel.text },
       nachbarn: [
-        alteMitte(ziel.kante, nachbarn.filter((n) => n.id !== zielId).slice(0, 3).map(ohneWeiter)),
+        alteMitte(ziel.kante, ziel.naehe, nachbarn.filter((n) => n.id !== zielId).slice(0, 3).map(ohneWeiter)),
         ...(ziel.weiter ?? []).filter((w) => w.id !== mitte.id).map(ohneWeiter),
       ],
     };
@@ -358,7 +612,7 @@ export function vorlaeufig(
   }
   return {
     mitte: { id: weit.id, art: weit.art, text: weit.text },
-    nachbarn: [{ ...eltern, kante: weit.kante, weiter: [alteMitte(eltern.kante, [])] }],
+    nachbarn: [{ ...eltern, kante: weit.kante, naehe: weit.naehe ?? null, weiter: [alteMitte(eltern.kante, eltern.naehe, [])] }],
   };
 }
 

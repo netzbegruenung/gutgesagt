@@ -92,7 +92,7 @@ interface Stand {
         </section>
         </div>
 
-        <app-netz *ngIf="n.nachbarn.length" [zentrum]="zentrum!" [nachbarn]="n.nachbarn" (zumKopf)="fokusKopf()"></app-netz>
+        <app-netz *ngIf="n.nachbarn.length" [zentrum]="zentrum!" [nachbarn]="n.nachbarn" [paare]="n.paare" (zumKopf)="fokusKopf()"></app-netz>
       </ng-container>
 
       <ng-container *ngIf="zustand === 'nichtDa' || zustand === 'stoerung'">

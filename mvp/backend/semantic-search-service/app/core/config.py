@@ -22,6 +22,27 @@ EMBEDDING_MODELL = "intfloat/multilingual-e5-base"
 # Name seines Vektors in der Qdrant-Collection (Named Vector, #395): weitere Modelle
 # bekommen daneben einen eigenen Namen, statt die Collection zu ersetzen.
 EMBEDDING_VEKTOR = "e5_base"
+# Naehe im Netz (domain/netz_naehe.py, GLOSSARY "Naehe"). Kosinus von e5 liegt fast nie
+# unter 0,7: Je Paarart wird die Spanne (unten: etwa das 10-%-Quantil zweier beliebiger
+# Knoten, oben: fast gleich) auf 0..1 gestreckt. Aussagen sind mit "query: " eingebettet,
+# Beitraege mit "passage: " (encoding_fuer), darum liegen die Werte je Art anders.
+# Gemessen 09.12.2026 an den Seed-Daten (unten 10-%-Quantil, oben etwas ueber dem 99-%-Quantil,
+# damit Antworten auf dieselbe Aussage nicht alle bei 1 landen); haengt am Modell und
+# muss mit ihm neu gemessen werden.
+NAEHE_KOSINUS_SPANNE = {
+    # Schluessel: wie viele der beiden Knoten Aussagen sind (2, 1 oder 0)
+    2: (0.76, 0.92),
+    1: (0.75, 0.89),
+    0: (0.78, 0.93),
+}
+# Gewichte der Bestandteile; fehlt einer (kein Vektor, keine Themen), zaehlt der andere allein.
+NAEHE_GEWICHT_KOSINUS = 0.7
+NAEHE_GEWICHT_THEMEN = 0.3
+# Zuschlag fuer eine direkte Verknuepfung (antwort, variante), hoechstens bis 1.
+NAEHE_BONUS_DIREKT = 0.25
+# Starke Paare zwischen Nachbarn: ab dieser Naehe, hoechstens so viele, die staerksten zuerst.
+NAEHE_PAAR_AB = 0.6
+NAEHE_PAARE_HOECHSTENS = 12
 # Das NLI-Modell der NLI-Stufe (#387, services/dieselbe_behauptung): mehrsprachiger
 # Cross-Encoder mit XNLI-Training, MIT-Lizenz, nur fp32. Die Schwellen nli_* in Settings
 # sind dafuer gemessen (tests/regression/MESSSET.md); das Dockerfile laedt es vor.

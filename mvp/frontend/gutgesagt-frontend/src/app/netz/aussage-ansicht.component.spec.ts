@@ -30,6 +30,7 @@ describe('AussageAnsichtComponent', () => {
         { id: 'k-2', content_type: 'generic_text', titel: 'Messwerte im Vergleich', nutzung: 2 },
       ],
       nachbarn: [{ id: 'k-1', art: 'commentary', text: 'Moderne Anlagen sind leise', kante: 'antwort' }],
+      paare: [],
       gesucht: null,
       mehr_antworten: false,
       ...felder,

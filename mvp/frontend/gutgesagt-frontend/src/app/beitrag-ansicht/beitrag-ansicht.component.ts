@@ -27,7 +27,7 @@ import { LoggingService } from '../services/logging.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import { MerkmaleComponent } from '../netz/merkmale.component';
 import { Merkmal, beitragMerkmale } from '../netz/merkmale';
-import { NachbarnService, NetzNachbar } from '../netz/netz';
+import { NachbarnService, NetzNachbar, NetzPaar } from '../netz/netz';
 import { NetzComponent, NetzZentrum } from '../netz/netz.component';
 import { NetzStandService } from '../netz/netz-stand';
 import { UebergangService } from '../netz/uebergang';
@@ -106,7 +106,7 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
       <app-beitrag-kontext *ngIf="karte" nur="weitere" [aussage]="kontext.aussage"
                            [weitere]="kontext.weitere"></app-beitrag-kontext>
       </div>
-      <app-netz *ngIf="karte && nachbarn?.length && zentrum" class="netz" [zentrum]="zentrum" [nachbarn]="nachbarn ?? []"
+      <app-netz *ngIf="karte && nachbarn?.length && zentrum" class="netz" [zentrum]="zentrum" [nachbarn]="nachbarn ?? []" [paare]="paare"
                 [ranken]="ranken" (zumKopf)="zumAnfang()"></app-netz>
 
       <ng-container *ngIf="zustand === 'nichtDa' || zustand === 'stoerung'">
@@ -210,6 +210,7 @@ export class BeitragAnsichtComponent implements OnInit {
   kontext: Kontext = OHNE_KONTEXT;
   /** Schalter detail_netz: die Nachbarn; null = aus oder (noch) nicht da. */
   nachbarn: NetzNachbar[] | null = null;
+  paare: NetzPaar[] = [];
   zentrum: NetzZentrum | null = null;
   merkmale: Merkmal[] = [];
   private ausFangkorb = false;
@@ -335,12 +336,14 @@ export class BeitragAnsichtComponent implements OnInit {
     this.nachbarnService
       .beitrag(karte.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((nachbarn) => {
+      .subscribe((netz) => {
+        const nachbarn = netz?.nachbarn ?? null;
         // Die Seite hat inzwischen einen anderen Beitrag geladen
         if (this.karte?.id !== karte.id) {
           return;
         }
         this.nachbarn = nachbarn;
+        this.paare = netz?.paare ?? [];
         this.zentrum = nachbarn ? { id: karte.id, art: karte.typ ?? 'commentary', text: karte.titel ?? karte.text ?? '' } : null;
         this.cdr.markForCheck();
         if (this.fokusAusNetz && !nachbarn?.length) {

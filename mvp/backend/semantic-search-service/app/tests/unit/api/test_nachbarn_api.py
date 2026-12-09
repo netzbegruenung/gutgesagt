@@ -23,6 +23,7 @@ from services.nachbarn_service import (
     AussageNetz,
     Nachbar,
 )
+from domain.netz_naehe import Paar
 
 URL = "/api/v1/nachbarn"
 A = uuid.UUID("00000000-0000-4000-8000-0000000000a1")
@@ -58,6 +59,7 @@ def _client(
     service.aussage = AsyncMock(return_value=netz)
     service.beitrag = AsyncMock(return_value=beitrag)
     service.weiter = AsyncMock()
+    service.naehe = AsyncMock(return_value=[])
     sot = Mock()
     sot.schon_gesucht = AsyncMock(return_value=gesucht)
     schalter = {"detail_netz": an, "detail_netz_gesucht": gesucht_an}
@@ -150,9 +152,44 @@ def test_beitrag_nachbarn():
             "kante": ANTWORT,
             "motiv": "m.svg",
             "thema": None,
+            "naehe": None,
             "weiter": [],
         }
     ]
+    assert daten["paare"] == []
+
+
+def test_naehe_an_kanten_und_starke_paare():
+    patcher, client, service = _client(netz=_netz())
+
+    async def naehe(mitte, art, ring, themen=None):
+        assert (mitte, art, themen) == (A, "aussage", [THEMA_1, "gibt-es-nicht"])
+        ring[0].naehe = 0.7
+        return [Paar(K1, A2, 0.66)]
+
+    service.naehe.side_effect = naehe
+    with patcher:
+        daten = client.get(f"{URL}/aussage/{A}").json()
+    assert daten["nachbarn"][0]["naehe"] == 0.7
+    assert daten["nachbarn"][1]["naehe"] is None
+    assert daten["paare"] == [{"a": str(K1), "b": str(A2), "naehe": 0.66}]
+
+
+@pytest.mark.parametrize("pfad", [f"/aussage/{A}", f"/beitrag/{K1}"])
+def test_naehe_ist_eine_beigabe(pfad):
+    beitrag = [Nachbar(id=A, art="aussage", text="Aussage", kante=ANTWORT)]
+    patcher, client, service = _client(netz=_netz(), beitrag=beitrag)
+
+    async def kaputt(mitte, art, ring, themen=None):
+        ring[0].naehe = 0.5
+        raise RuntimeError("qdrant weg")
+
+    service.naehe.side_effect = kaputt
+    with patcher:
+        antwort = client.get(URL + pfad)
+    assert antwort.status_code == 200
+    assert antwort.json()["paare"] == []
+    assert all(n["naehe"] is None for n in antwort.json()["nachbarn"])
 
 
 def test_fehler_500_ohne_details():
