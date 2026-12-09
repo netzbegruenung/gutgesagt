@@ -840,10 +840,10 @@ describe('BeitragskarteComponent', () => {
 
     it('steht angemeldet direkt hinter dem Namen: „Von: … · vor 5 Std. · 1× genutzt“', () => {
       const vor5Stunden = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
-      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor5Stunden, usage_count: 1, autor_name: 'Aila B.' })));
+      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor5Stunden, usage_count: 1, autor_name: 'Kim G.' })));
 
       const text = element('.karte-meta-text')!.textContent!.replace(/\s+/g, ' ').trim();
-      expect(text).toBe('Von: Aila B. · vor 5 Std. · 1× genutzt');
+      expect(text).toBe('Von: Kim G. · vor 5 Std. · 1× genutzt');
     });
 
     it('zeigt das kurze Alter auch in Meine Beiträge im Fuß', () => {
