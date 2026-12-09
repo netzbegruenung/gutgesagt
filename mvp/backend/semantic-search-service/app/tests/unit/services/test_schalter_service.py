@@ -215,8 +215,11 @@ def test_jura_09_12_hinweis_sagt_was_weiter_gilt(name):
 def test_jura_09_12_bedingungen_im_hinweis():
     assert "haeppchen_punkte" in SCHALTER["haeppchen"].einschalt_hinweis
     assert "#678" in SCHALTER["haeppchen"].einschalt_hinweis
-    assert "882abfac" in SCHALTER["team_stand"].einschalt_hinweis
+    assert "#678" in SCHALTER["haeppchen_punkte"].einschalt_hinweis
+    team_stand = SCHALTER["team_stand"].einschalt_hinweis
+    assert "#946" in team_stand and "882abfac" in team_stand
     hinweis = SCHALTER["satz_feed"].einschalt_hinweis
+    assert "#940" in hinweis and "abb3ca2b" in hinweis
     assert "Moderation" in hinweis and "Melden" in hinweis
 
 
