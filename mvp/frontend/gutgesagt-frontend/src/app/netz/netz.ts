@@ -196,9 +196,17 @@ export class NachbarnService {
    * ohne Warten landet. Fehler bleiben still; die Seite fragt dann selbst.
    */
   vorladen(knoten: Pick<NetzNachbar, 'id' | 'art'>): void {
-    const abfrage: Observable<unknown> =
+    this.vorab(knoten).pipe(catchError(() => EMPTY)).subscribe();
+  }
+
+  /**
+   * Wie vorladen, aber zum Abwarten (netz-vorab.ts): eine Antwort, dann fertig. Die Seite
+   * nimmt sie danach ohne Warten aus dem Vorrat.
+   */
+  vorab(knoten: Pick<NetzNachbar, 'id' | 'art'>): Observable<AussageNetz | BeitragNetz | null> {
+    const abfrage: Observable<AussageNetz | BeitragNetz | null> =
       knoten.art === 'aussage' ? this.aussageHolen(knoten.id, true) : this.beitragHolen(knoten.id, true);
-    abfrage.pipe(take(1), catchError(() => EMPTY)).subscribe();
+    return abfrage.pipe(take(1));
   }
 
   /**

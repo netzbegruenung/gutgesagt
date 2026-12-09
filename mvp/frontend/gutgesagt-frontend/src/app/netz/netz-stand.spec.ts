@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { NetzStandService, STAND_FRISCH_MS } from './netz-stand';
+import { NetzStandService, STAND_FRISCH_MS, netzAdresse } from './netz-stand';
 
 describe('NetzStandService', () => {
   let stand: NetzStandService;
@@ -16,35 +16,47 @@ describe('NetzStandService', () => {
 
   afterEach(() => netz.remove());
 
-  it('gibt ein Bild nur einmal und nur fuer seine Mitte heraus', () => {
-    stand.merken({ mitte: 'a-2', punkte: {} });
-    expect(stand.nehmen('a-3')).toBeNull();
-    stand.merken({ mitte: 'a-2', punkte: {} });
-    expect(stand.nehmen('a-2')).not.toBeNull();
-    expect(stand.nehmen('a-2')).toBeNull();
+  it('erkennt die Adressen der Seiten mit Netz', () => {
+    expect(netzAdresse('/aussage/a-1')).toEqual({ art: 'aussage', id: 'a-1' });
+    expect(netzAdresse('/beitrag/b%2D1?x=1')).toEqual({ art: 'beitrag', id: 'b-1' });
+    expect(netzAdresse('/result?searchQuery=x')).toBeNull();
+    expect(netzAdresse('/beitrag/b-1/mehr')).toBeNull();
   });
 
-  it('meldet einen Sprung im Netz genau einmal', () => {
-    expect(stand.sprungNehmen()).toBeFalse();
-    stand.halten(netz);
-    expect(stand.sprungNehmen()).toBeTrue();
-    expect(stand.sprungNehmen()).toBeFalse();
-  });
-
-  it('rueckt das Netz nach dem Sprung wieder dorthin, wo es vor dem Klick stand', () => {
-    spyOn(netz, 'getBoundingClientRect').and.returnValues({ top: 300 } as DOMRect, { top: 900 } as DOMRect);
+  it('haelt das Netz an seiner Stelle, bis der Router fertig gerollt hat', () => {
+    spyOn(netz, 'getBoundingClientRect').and.returnValues(
+      { top: 300 } as DOMRect,
+      { top: 900 } as DOMRect,
+      { top: 500 } as DOMRect,
+    );
     const rollen = spyOn(window, 'scrollTo') as jasmine.Spy;
     stand.halten(netz);
 
     stand.ausrichten();
-
     expect(rollen).toHaveBeenCalledWith(jasmine.objectContaining({ top: window.scrollY + 600 }));
+    // Noch einmal (die Hoehe darueber aendert sich weiter), dann zum letzten Mal
+    stand.ausrichten(true);
+    expect(rollen).toHaveBeenCalledWith(jasmine.objectContaining({ top: window.scrollY + 200 }));
     rollen.calls.reset();
     stand.ausrichten();
     expect(rollen).not.toHaveBeenCalled();
   });
 
-  it('wartet, bis das Netz da ist (die Seite laedt noch), aber nicht ewig', () => {
+  it('haelt unter dem Netz Platz frei, wenn der neue Inhalt zu niedrig zum Rollen ist', () => {
+    const luft = document.createElement('div');
+    document.body.appendChild(luft);
+    stand.luft = luft;
+    spyOn(netz, 'getBoundingClientRect').and.returnValues({ top: 300 } as DOMRect, { top: 300 + 5000 } as DOMRect);
+    spyOn(window, 'scrollTo');
+    stand.halten(netz);
+
+    stand.ausrichten(true);
+
+    expect(parseFloat(luft.style.height)).toBeGreaterThan(0);
+    luft.remove();
+  });
+
+  it('wartet nicht ewig auf das Netz', () => {
     const rollen = spyOn(window, 'scrollTo') as jasmine.Spy;
     spyOn(netz, 'getBoundingClientRect').and.returnValue({ top: 300 } as DOMRect);
     stand.halten(netz);
@@ -61,5 +73,19 @@ describe('NetzStandService', () => {
     } finally {
       jasmine.clock().uninstall();
     }
+  });
+
+  it('nimmt auf, was die Seite zeigt, und leert es', () => {
+    const inhalt = {
+      zentrum: { id: 'a-1', art: 'aussage', text: 'Satz' },
+      nachbarn: [],
+      paare: [],
+      ranken: false,
+      zumKopf: () => undefined,
+    };
+    stand.zeigen(inhalt);
+    expect(stand.inhalt()).toBe(inhalt);
+    stand.leeren();
+    expect(stand.inhalt()).toBeNull();
   });
 });

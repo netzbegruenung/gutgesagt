@@ -27,8 +27,8 @@ import { LoggingService } from '../services/logging.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import { MerkmaleComponent } from '../netz/merkmale.component';
 import { Merkmal, beitragMerkmale } from '../netz/merkmale';
-import { NachbarnService, NetzNachbar, NetzPaar } from '../netz/netz';
-import { NetzComponent, NetzZentrum } from '../netz/netz.component';
+import { BeitragNetz, NachbarnService, NetzNachbar, NetzPaar } from '../netz/netz';
+import type { NetzZentrum } from '../netz/netz.component';
 import { NetzStandService } from '../netz/netz-stand';
 import { UebergangService } from '../netz/uebergang';
 
@@ -73,7 +73,6 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
     BeitragKontextComponent,
     BeitragKetteComponent,
     MerkmaleComponent,
-    NetzComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -106,8 +105,7 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
       <app-beitrag-kontext *ngIf="karte" nur="weitere" [aussage]="kontext.aussage"
                            [weitere]="kontext.weitere"></app-beitrag-kontext>
       </div>
-      <app-netz *ngIf="karte && nachbarn?.length && zentrum" class="netz" [zentrum]="zentrum" [nachbarn]="nachbarn ?? []" [paare]="paare"
-                [ranken]="ranken" (zumKopf)="zumAnfang()"></app-netz>
+      <!-- Das Netz darunter zeichnet der Rahmen (netz/netz-rahmen.component.ts), es bleibt beim Wechsel stehen -->
 
       <ng-container *ngIf="zustand === 'nichtDa' || zustand === 'stoerung'">
         <p class="hinweis" role="status">{{ zustand === 'nichtDa' ? nichtVerfuegbar : nichtAnzeigbar }}</p>
@@ -165,13 +163,6 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
           gap: 16px;
           min-width: 0;
         }
-        .zweispaltig > .netz { grid-column: 1 / -1; width: 100%; }
-      }
-
-      /* Das Netz braucht Platz: breiter als die Spalte der Karte, soweit der Bildschirm reicht */
-      .netz {
-        width: min(720px, calc(100vw - 2 * var(--page-margin-mobile, 16px)));
-        align-self: center;
       }
 
       .laedt {
@@ -214,8 +205,10 @@ export class BeitragAnsichtComponent implements OnInit {
   zentrum: NetzZentrum | null = null;
   merkmale: Merkmal[] = [];
   private ausFangkorb = false;
-  /** Fuer welchen Beitrag die Nachbarn schon angefragt sind (vorab und nach dem Laden nur einmal). */
+  /** Fuer welchen Beitrag die Nachbarn angefragt sind (je ID nur einmal). */
   private nachbarnFuer: string | null = null;
+  /** Die Antwort dazu, bis der Beitrag derselben ID da ist. */
+  private nachbarnDa: { id: string; netz: BeitragNetz | null } | null = null;
   /** Ueber den Einstieg an einer Karte gekommen: Fokus auf die Ueberschrift, sobald sie dasteht. */
   private fokusOffen = false;
   /** Das Netz rankt herein (Variante A); nur nach dem Einstieg und nicht bei weniger Bewegung. */
@@ -257,10 +250,10 @@ export class BeitragAnsichtComponent implements OnInit {
           this.fokusOffen = einstieg;
           this.ranken = einstieg && !this.uebergang.weniger;
           this.eintritt = einstieg && !this.uebergang.mitViewTransitions;
-          // Beim Wechsel im Netz bleibt der alte Beitrag mit seinem Netz stehen, bis der neue da
-          // ist: kein Neuladen, das Netz gleitet weiter. Sonst (Einstieg, Zurueck, Links) wie bisher.
-          const imNetz = this.netzStand.sprungNehmen();
-          this.wechselt = !vorab && !!this.karte && this.zustand === 'da' && imNetz;
+          // Beim Wechsel zu einem anderen Beitrag (im Netz, ueber Liste, Weg oder Zurueck/Vor)
+          // bleibt der alte stehen, bis der neue da ist: kein Neuladen, das Netz gleitet weiter.
+          // Meist ist er schon da (netz-vorab.ts). Sonst (Einstieg) wie bisher.
+          this.wechselt = !vorab && !!this.karte && this.zustand === 'da';
           this.fokusAusNetz =
             this.wechselt && typeof document !== 'undefined' && !!document.activeElement?.closest('app-netz');
           if (!this.wechselt) {
@@ -270,11 +263,14 @@ export class BeitragAnsichtComponent implements OnInit {
               this.kontext = OHNE_KONTEXT;
             }
             this.nachbarn = null;
-            this.nachbarnFuer = null;
             this.ausFangkorb = false;
             this.merkmaleSetzen();
-            this.cdr.markForCheck();
-            this.nachbarnLaden(vorab);
+          }
+          // Kommt die ID aus dem Netz oder von einer Karte, gibt es den Beitrag: die Nachbarn
+          // gleichzeitig holen. Sonst (fremder Link) erst nach dem Beitrag, damit eine tote
+          // Adresse nur eine 404 erzeugt (Gateway-fail2ban, docs/ARCHITECTURE.md).
+          if (this.wechselt || vorab) {
+            this.nachbarnLaden(id);
           }
           this.cdr.markForCheck();
           this.fokusSetzen();
@@ -289,13 +285,17 @@ export class BeitragAnsichtComponent implements OnInit {
         }
         if (!karte) {
           this.nachbarn = null;
+          this.netzStand.leeren();
         }
         this.zustand = zustand;
         this.karte = karte;
         this.kontext = kontext;
         this.merkmaleSetzen();
         this.cdr.markForCheck();
-        this.nachbarnLaden(karte);
+        if (karte) {
+          this.nachbarnLaden(karte.id);
+          this.netzSetzen();
+        }
         this.fokusSetzen();
       });
   }
@@ -328,31 +328,55 @@ export class BeitragAnsichtComponent implements OnInit {
     this.merkmale = this.karte ? beitragMerkmale(this.karte, this.ausFangkorb) : [];
   }
 
-  private nachbarnLaden(karte: KartenDaten | null): void {
-    if (!karte || this.nachbarnFuer === karte.id) {
+  /** Die Nachbarn zu dieser ID holen (je ID einmal); sie gelten, sobald der Beitrag dazu da ist. */
+  private nachbarnLaden(id: string): void {
+    if (!id || this.nachbarnFuer === id) {
       return;
     }
-    this.nachbarnFuer = karte.id;
+    this.nachbarnFuer = id;
+    this.nachbarnDa = null;
     this.nachbarnService
-      .beitrag(karte.id)
+      .beitrag(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((netz) => {
-        const nachbarn = netz?.nachbarn ?? null;
-        // Die Seite hat inzwischen einen anderen Beitrag geladen
-        if (this.karte?.id !== karte.id) {
+        // Die Seite fragt inzwischen nach einem anderen Beitrag
+        if (this.nachbarnFuer !== id) {
           return;
         }
-        this.nachbarn = nachbarn;
-        this.paare = netz?.paare ?? [];
-        this.zentrum = nachbarn ? { id: karte.id, art: karte.typ ?? 'commentary', text: karte.titel ?? karte.text ?? '' } : null;
-        this.cdr.markForCheck();
-        if (this.fokusAusNetz && !nachbarn?.length) {
-          // Das Netz faellt weg und mit ihm der fokussierte Knoten: Fokus auf den Titel
-          this.fokusAusNetz = false;
-          this.fokusOffen = true;
-          this.fokusSetzen();
-        }
+        this.nachbarnDa = { id, netz };
+        this.netzSetzen();
       });
+  }
+
+  /** Beitrag und Nachbarn zur selben ID sind da: Merkmale, zwei Spalten und das Netz im Rahmen. */
+  private netzSetzen(): void {
+    const karte = this.karte;
+    const da = this.nachbarnDa;
+    if (!karte || !da || da.id !== karte.id) {
+      return;
+    }
+    const nachbarn = da.netz?.nachbarn ?? null;
+    this.nachbarn = nachbarn;
+    this.paare = da.netz?.paare ?? [];
+    this.zentrum = nachbarn ? { id: karte.id, art: karte.typ ?? 'commentary', text: karte.titel ?? karte.text ?? '' } : null;
+    if (nachbarn?.length && this.zentrum) {
+      this.netzStand.zeigen({
+        zentrum: this.zentrum,
+        nachbarn,
+        paare: this.paare,
+        ranken: this.ranken,
+        zumKopf: () => this.zumAnfang(),
+      });
+    } else {
+      this.netzStand.leeren();
+    }
+    this.cdr.markForCheck();
+    if (this.fokusAusNetz && !nachbarn?.length) {
+      // Das Netz faellt weg und mit ihm der fokussierte Knoten: Fokus auf den Titel
+      this.fokusAusNetz = false;
+      this.fokusOffen = true;
+      this.fokusSetzen();
+    }
   }
 
   private laden(id: string): Observable<{ zustand: Zustand; karte: KartenDaten | null; kontext: Kontext }> {

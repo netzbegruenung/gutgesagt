@@ -17,7 +17,7 @@ import { ROUTES } from '../shared/constants/app.constants';
 import { MerkmaleComponent } from './merkmale.component';
 import { Merkmal, aussageMerkmale, beitragMerkmale } from './merkmale';
 import { AussageNetz, NachbarnService, NetzAntwort } from './netz';
-import { NetzComponent, NetzZentrum } from './netz.component';
+import type { NetzZentrum } from './netz.component';
 import { NetzStandService } from './netz-stand';
 
 type Zustand = 'laedt' | 'da' | 'nichtDa' | 'stoerung';
@@ -43,7 +43,7 @@ interface Stand {
 @Component({
   selector: 'app-aussage-ansicht',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatButtonModule, MatProgressSpinnerModule, BeitragskarteComponent, MerkmaleComponent, NetzComponent],
+  imports: [CommonModule, RouterLink, MatButtonModule, MatProgressSpinnerModule, BeitragskarteComponent, MerkmaleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="aussage-ansicht inhalt-spalte" [class.wechselt]="wechselt" [attr.aria-busy]="wechselt || null">
@@ -91,8 +91,7 @@ interface Stand {
           </ul>
         </section>
         </div>
-
-        <app-netz *ngIf="n.nachbarn.length" [zentrum]="zentrum!" [nachbarn]="n.nachbarn" [paare]="n.paare" (zumKopf)="fokusKopf()"></app-netz>
+        <!-- Das Netz darunter zeichnet der Rahmen (netz-rahmen.component.ts), es bleibt beim Wechsel stehen -->
       </ng-container>
 
       <ng-container *ngIf="zustand === 'nichtDa' || zustand === 'stoerung'">
@@ -204,10 +203,10 @@ export class AussageAnsichtComponent implements OnInit {
       .pipe(
         map((params) => params.get('id') ?? ''),
         tap(() => {
-          // Beim Wechsel im Netz bleibt die alte Aussage stehen, bis die neue da ist: kein
-          // Neuladen, das Netz gleitet weiter. Sonst (Zurueck, Links) wie bisher mit Ladekreis.
-          const imNetz = this.netzStand.sprungNehmen();
-          if (this.netz && imNetz) {
+          // Beim Wechsel zu einer anderen Aussage (im Netz, ueber Liste, Weg oder Zurueck/Vor)
+          // bleibt die alte stehen, bis die neue da ist: kein Neuladen, das Netz gleitet weiter.
+          // Meist ist sie schon da (netz-vorab.ts); ohne Inhalt zuvor mit Ladekreis.
+          if (this.netz) {
             this.wechselt = true;
           } else {
             this.zustand = 'laedt';
@@ -232,14 +231,16 @@ export class AussageAnsichtComponent implements OnInit {
           ? aussageMerkmale(netz.aussage.text, netz.aussage.themen, netz.antworten.length, netz.gesucht, netz.mehr_antworten)
           : [];
         this.besteMerkmale = karte ? beitragMerkmale(karte) : [];
+        this.netzZeigen(netz);
         this.cdr.markForCheck();
         // Nach einem Sprung geht der Fokus auf den neuen Kopf, nicht beim ersten Laden und nicht,
         // wenn er im Netz steht (dort bleibt er auf dem Knoten, der in die Mitte gerueckt ist)
-        // Erst nach dem Zeichnen pruefen: Hat die neue Aussage kein Netz, ist der Knoten weg
+        // Erst nach dem Zeichnen pruefen: Hat die neue Aussage kein Netz, ist der Knoten weg.
+        // Ohne zu rollen: Das Netz bleibt im Blick, Zurueck/Vor behaelt die Rollposition.
         if (!erstes && netz) {
           setTimeout(() => {
             if (!this.fokusImNetz()) {
-              this.fokusKopf();
+              this.kopf?.nativeElement.focus({ preventScroll: true });
             }
           });
         }
@@ -253,6 +254,21 @@ export class AussageAnsichtComponent implements OnInit {
 
   fokusKopf(): void {
     this.kopf?.nativeElement.focus({ preventScroll: false });
+  }
+
+  /** Das Netz zeichnet der Rahmen; die Seite sagt ihm, was es zeigt (oder dass es keins gibt). */
+  private netzZeigen(netz: AussageNetz | null): void {
+    if (!netz?.nachbarn.length || !this.zentrum) {
+      this.netzStand.leeren();
+      return;
+    }
+    this.netzStand.zeigen({
+      zentrum: this.zentrum,
+      nachbarn: netz.nachbarn,
+      paare: netz.paare,
+      ranken: false,
+      zumKopf: () => this.fokusKopf(),
+    });
   }
 
   nachId(_: number, a: NetzAntwort): string {
