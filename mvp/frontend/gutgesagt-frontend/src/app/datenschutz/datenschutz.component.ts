@@ -6,6 +6,9 @@ import { of } from 'rxjs';
 import { catchError, map, switchMap, take } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { dseMusterStimmen } from './dse-muster-stimmen';
+
+/** Absatz „Neuigkeiten per Mail“: Schalter und ob Antworten gespeichert sind (ohne Anmeldung). */
+export const UPDATE_MAIL_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/update-mail/datenschutz`;
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -254,6 +257,26 @@ export class DatenschutzComponent {
   readonly anregungen = this.funktionen.an('anregungen');
   /** Update-Mail: Absatz „Neuigkeiten per Mail“ (Jura-Akte 09.12.2026, Bedingung 8). */
   readonly updateMail = this.funktionen.an('update_mail');
+  /**
+   * Ist der Schalter aus, fragt die Seite, ob Antworten gespeichert sind (Jura F3): Dann
+   * bleibt der Absatz mit einem Zusatz stehen. Antwortet der Server nicht, bleibt er auch.
+   */
+  private readonly updateMailGespeichert = toSignal(
+    toObservable(this.updateMail).pipe(
+      switchMap((an) =>
+        !an && this.http
+          ? this.http
+              .get<{ gespeichert: boolean }>(UPDATE_MAIL_DATENSCHUTZ_URL)
+              .pipe(
+                map((antwort) => antwort?.gespeichert !== false),
+                catchError(() => of(true)),
+              )
+          : of(false),
+      ),
+    ),
+    { initialValue: false },
+  );
+  readonly updateMailZeigen = computed(() => this.updateMail() === true || this.updateMailGespeichert());
   readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;
 
   // Der Datenschutzbeauftragte ist ueber die Vereinsadresse erreichbar, nicht privat.

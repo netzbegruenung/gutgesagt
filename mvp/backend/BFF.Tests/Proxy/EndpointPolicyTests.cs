@@ -27,6 +27,7 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/konter-probe")]         // Konter-Probe ohne Konto (#786)
     [InlineData("/api/v1/anregungen")]           // Anregungen, nur lesend (#804)
     [InlineData("/api/v1/update-mail/abbestellen")] // Abmeldelink der Update-Mail
+    [InlineData("/api/v1/update-mail/datenschutz")] // Absatz der Datenschutzerklaerung
     [InlineData("/api/v1/saal-spruch/heute")]    // Saal-Spruch, nur Text
     [InlineData("/api/v1/haeppchen/woche")]      // Kontern-Haeppchen, nur Uebungstext
     [InlineData("/api/v1/haeppchen/gezaehlt")]   // Wochenzahl geuebter Haeppchen (#935)
@@ -70,7 +71,7 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/funktionenx")]            // Segmentgrenze (#756)
     [InlineData("/api/v1/konter-probenx")]         // Segmentgrenze (#786)
     [InlineData("/api/v1/anregungenx")]            // Segmentgrenze (#804)
-    [InlineData("/api/v1/update-mail/einwilligung")] // nur Abbestellen ist offen
+    [InlineData("/api/v1/update-mail/einwilligung")] // nur Abbestellen und der DSE-Stand sind offen
     [InlineData("/api/v1/moderation/update-mail")]  // Admin-Seite der Update-Mail
     [InlineData("/api/v1/moderation/schalter")]    // Admin-Seite der Schalter (#708)
     [InlineData("/api/v1/saisons")]                // nur /aktuell ist offen (#782)

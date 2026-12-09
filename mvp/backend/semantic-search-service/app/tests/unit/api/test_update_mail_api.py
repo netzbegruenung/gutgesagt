@@ -175,6 +175,29 @@ class TestAbbestellen:
         dienst.abbestellen.assert_not_called()
 
 
+class TestDatenschutz:
+    URL = "/api/v1/update-mail/datenschutz"
+
+    def test_ohne_anmeldung_zwei_wahrheitswerte(self, repo, dienst):
+        repo.gibt_antworten.return_value = True
+        antwort = _client(dienst, aktiv=False).get(self.URL)
+        assert antwort.status_code == 200
+        assert antwort.json() == {"aktiv": False, "gespeichert": True}
+
+    def test_mit_schalter_ohne_antworten(self, repo, dienst):
+        repo.gibt_antworten.return_value = False
+        assert _client(dienst).get(self.URL).json() == {
+            "aktiv": True,
+            "gespeichert": False,
+        }
+
+    def test_ohne_datenbank_gilt_gespeichert(self, repo, dienst):
+        repo.gibt_antworten.side_effect = RuntimeError("weg")
+        antwort = _client(dienst, aktiv=False).get(self.URL)
+        assert antwort.status_code == 200
+        assert antwort.json() == {"aktiv": False, "gespeichert": True}
+
+
 class TestAdmin:
     def test_nur_admins(self, dienst):
         assert _client(dienst).get(ADMIN_URL, headers=KIM).status_code == 403

@@ -183,6 +183,13 @@ class UpdateMailRepository:
                 ).scalars()
             )
 
+    def gibt_antworten(self) -> bool:
+        """Ob irgendeine Antwort gespeichert ist (fuer den Absatz der Datenschutzerklaerung)."""
+        with self.db.get_session() as session:
+            return bool(
+                session.execute(select(UpdateMailEinwilligungZeile.id).limit(1)).first()
+            )
+
     def nachweise_loeschen_vor(self, grenze: datetime) -> int:
         """
         Alle Zeilen der Kennungen, deren juengste Antwort ein Nein von vor ``grenze``

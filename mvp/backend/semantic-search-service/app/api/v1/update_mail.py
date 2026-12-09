@@ -112,6 +112,30 @@ async def einwilligung(
     )
 
 
+class DatenschutzResponse(BaseModel):
+    aktiv: bool
+    # Ob Antworten (Einwilligungen, Widerrufe) gespeichert sind
+    gespeichert: bool
+
+
+@router.get("/datenschutz", response_model=DatenschutzResponse)
+async def datenschutz(settings: Settings = Depends(get_settings)):
+    """
+    Fuer die Datenschutzerklaerung, ohne Anmeldung: Der Absatz „Neuigkeiten per Mail“
+    steht, solange der Schalter an ist oder Antworten gespeichert sind (Jura 09.12.2026,
+    F3). Kein Personenbezug, nur zwei Wahrheitswerte. Kann die Datenbank nicht antworten,
+    gilt „gespeichert“: lieber ein Absatz zu viel als einer zu wenig.
+    """
+    try:
+        gespeichert = await asyncio.to_thread(
+            get_update_mail_repository().gibt_antworten
+        )
+    except Exception as e:
+        logger.warning(f"Update-Mail privacy state not read: {type(e).__name__}")
+        gespeichert = True
+    return DatenschutzResponse(aktiv=_an(settings), gespeichert=gespeichert)
+
+
 @router.put("/einwilligung", status_code=204)
 async def einwilligung_antworten(
     request: EinwilligungRequest,

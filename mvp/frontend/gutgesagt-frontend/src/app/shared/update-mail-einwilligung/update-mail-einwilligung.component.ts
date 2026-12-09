@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCheckboxChange, MatCheckboxModule } from '@angular/material/checkbox';
+import { RouterLink } from '@angular/router';
 
 import { UpdateMailEinwilligungService } from './update-mail-einwilligung.service';
 
@@ -14,7 +15,7 @@ import { UpdateMailEinwilligungService } from './update-mail-einwilligung.servic
 @Component({
   selector: 'app-update-mail-einwilligung',
   standalone: true,
-  imports: [CommonModule, MatCheckboxModule],
+  imports: [CommonModule, MatCheckboxModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div *ngIf="sichtbar(stand$ | async) as stand" class="update-mail" data-testid="update-mail-einwilligung">
@@ -26,6 +27,9 @@ import { UpdateMailEinwilligungService } from './update-mail-einwilligung.servic
         data-testid="update-mail-haekchen">
         {{ stand.aktueller_wortlaut.text }}
       </mat-checkbox>
+      <!-- Jura F2: der Absatz der Datenschutzerklärung zum Häkchen -->
+      <a class="mehr" routerLink="/datenschutz" fragment="neuigkeiten-per-mail"
+        aria-label="Mehr dazu: Neuigkeiten per Mail in der Datenschutzerklärung">Mehr dazu</a>
       <!-- Immer da, damit Screenreader den neuen Stand ansagen (WCAG 4.1.3) -->
       <p role="status" class="stand" [class.fehler]="fehler">{{ meldung }}</p>
     </div>
@@ -38,6 +42,11 @@ import { UpdateMailEinwilligungService } from './update-mail-einwilligung.servic
       .titel {
         margin: 16px 0 4px;
         font-size: 1rem;
+      }
+      .mehr {
+        display: inline-block;
+        margin-left: 40px;
+        padding: 12px 0;
       }
       .stand {
         margin: 4px 0 0;

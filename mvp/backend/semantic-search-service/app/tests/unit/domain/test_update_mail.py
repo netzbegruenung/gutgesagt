@@ -28,7 +28,7 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 20
 
 def test_wortlaut_wie_vorgeschlagen():
     text = um.WORTLAUTE[um.AKTUELLER_WORTLAUT]
-    assert text.startswith("Ich möchte höchstens einmal im Monat eine Mail")
+    assert text.startswith("Ich möchte höchstens alle vier Wochen eine Mail")
     assert "„Datenschutz-Einstellungen“" in text
     assert "über den Link in jeder Mail abbestellen" in text
     assert um.AKTUELLER_WORTLAUT in um.GELTENDE_WORTLAUTE

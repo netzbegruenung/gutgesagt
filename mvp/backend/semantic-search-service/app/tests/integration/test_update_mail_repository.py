@@ -20,6 +20,12 @@ W = AKTUELLER_WORTLAUT
 
 
 class TestEinwilligung:
+    def test_gibt_antworten_auch_nach_widerruf(self, datenbank):  # noqa: F811
+        repo = UpdateMailRepository(datenbank)
+        assert repo.gibt_antworten() is False
+        repo.antworten("kim-1", False, W, WEG_APP)
+        assert repo.gibt_antworten() is True
+
     def test_nie_gefragt(self, datenbank):  # noqa: F811
         assert UpdateMailRepository(datenbank).lesen("kim-1") is None
 

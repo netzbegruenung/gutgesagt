@@ -34,10 +34,11 @@ from core.fehler import Validierungsfehler
 # die alte stehen. Es gilt eine Einwilligung nur zu einem geltenden Wortlaut.
 AKTUELLER_WORTLAUT = "update-mail-2026-12-09"
 
-# Vorschlag aus dem Auftrag vom 09.12.2026 (Jura-Bedingung 1); geht mit dem Diff zu Jura.
+# Wortlaut nach Jura (09.12.2026, F1: „alle vier Wochen“ statt „einmal im Monat“, passend zum
+# Mindestabstand von 28 Tagen); die Kennung blieb, weil noch niemand eingewilligt hatte.
 WORTLAUTE: Dict[str, str] = {
     "update-mail-2026-12-09": (
-        "Ich möchte höchstens einmal im Monat eine Mail mit Neuigkeiten zu Gut gesagt "
+        "Ich möchte höchstens alle vier Wochen eine Mail mit Neuigkeiten zu Gut gesagt "
         "bekommen. Ich kann das jederzeit im Profilmenü unter „Datenschutz-Einstellungen“ "
         "oder über den Link in jeder Mail abbestellen."
     ),

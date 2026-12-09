@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { environment } from '../../../environments/environment';
@@ -12,7 +13,7 @@ describe('UpdateMailEinwilligungComponent (Update-Mail)', () => {
   const KENNUNG = 'update-mail-2026-12-09';
   const WORTLAUT = {
     kennung: KENNUNG,
-    text: 'Ich möchte höchstens einmal im Monat eine Mail mit Neuigkeiten zu Gut gesagt bekommen. Ich kann das jederzeit abbestellen.',
+    text: 'Ich möchte höchstens alle vier Wochen eine Mail mit Neuigkeiten zu Gut gesagt bekommen. Ich kann das jederzeit abbestellen.',
   };
   let http: HttpTestingController;
 
@@ -20,6 +21,7 @@ describe('UpdateMailEinwilligungComponent (Update-Mail)', () => {
     TestBed.configureTestingModule({
       imports: [UpdateMailEinwilligungComponent],
       providers: [
+        provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['error']) },
@@ -52,7 +54,7 @@ describe('UpdateMailEinwilligungComponent (Update-Mail)', () => {
 
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('h3')?.textContent).toContain('Neuigkeiten per Mail');
-    expect(element.querySelector('mat-checkbox')?.textContent).toContain('höchstens einmal im Monat');
+    expect(element.querySelector('mat-checkbox')?.textContent).toContain('höchstens alle vier Wochen');
     expect(element.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBeFalse();
   });
 
@@ -108,5 +110,14 @@ describe('UpdateMailEinwilligungComponent (Update-Mail)', () => {
 
     expect(haken.checked).toBeFalse();
     expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain('nicht geklappt');
+  });
+
+  it('verweist mit „Mehr dazu“ auf den Absatz der Datenschutzerklärung', () => {
+    const fixture = erstellen();
+    http.expectOne(URL).flush(stand(false));
+    fixture.detectChanges();
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a.mehr') as HTMLAnchorElement;
+    expect(link.textContent?.trim()).toBe('Mehr dazu');
+    expect(link.getAttribute('href')).toBe('/datenschutz#neuigkeiten-per-mail');
   });
 });

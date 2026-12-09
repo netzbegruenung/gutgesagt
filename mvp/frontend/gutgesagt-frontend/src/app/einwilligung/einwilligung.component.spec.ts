@@ -35,7 +35,7 @@ function updateMail(aktiv: boolean, eingewilligt: boolean) {
     aktiv,
     eingewilligt,
     wortlaut: eingewilligt ? 'update-mail-2026-12-09' : null,
-    aktueller_wortlaut: { kennung: 'update-mail-2026-12-09', text: 'Ich möchte höchstens einmal im Monat eine Mail …' },
+    aktueller_wortlaut: { kennung: 'update-mail-2026-12-09', text: 'Ich möchte höchstens alle vier Wochen eine Mail …' },
   };
 }
 

@@ -78,6 +78,9 @@ public static class EndpointPolicy
         // (GET leitet nur zur Seite weiter); Einwilligung
         // unter /api/v1/update-mail/einwilligung und die Admin-Seite bleiben hinter dem Gate.
         "/api/v1/update-mail/abbestellen",
+        // Ob der Absatz "Neuigkeiten per Mail" in der Datenschutzerklaerung steht (Schalter an
+        // oder Antworten gespeichert); nur zwei Wahrheitswerte, nur lesend.
+        "/api/v1/update-mail/datenschutz",
         // Einladungen (#429): Wer den Link oeffnet, hat noch kein Konto. Nur Pruefen und
         // Einloesen; Liste, Anlegen und Abschalten unter /api/v1/einladungen sind admin-only.
         "/api/v1/einladungen/pruefen",
