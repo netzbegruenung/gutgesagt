@@ -28,6 +28,7 @@ import {
   TeamUmbenennen,
   einladungslink,
 } from '../../shared/einladung/einladung.service';
+import { Antwortfehler, einladungFehlerGrund } from '../../shared/einladung/einladung-fehler';
 import { MotivAuswahlComponent } from '../../shared/teams/motiv-auswahl.component';
 import { TeamPilleComponent } from '../../shared/teams/team-pille.component';
 import {
@@ -248,8 +249,52 @@ export class EinladungenComponent implements OnInit {
     return !/^\d{4}-\d{2}-\d{2}$/.test(tag) || tag > this.heute;
   }
 
+  /** Frühester und spätester „Gültig bis“ beim Anlegen: heute bis ein Jahr voraus, nach UTC wie der Server. */
+  get fruehesterTag(): string {
+    return this.heute;
+  }
+
+  get spaetesterNeuerTag(): string {
+    return isoPlusTage(this.heute, EINLADUNG_GUELTIG_TAGE_MAX);
+  }
+
+  /** Saison im Hinweis am Saisonfeld: der Vorschlag des Servers, sonst keiner. */
+  get saisonBeispiel(): string {
+    return this.saisonVorschlag;
+  }
+
+  /**
+   * Warum „Erlaubte Einlösungen“ oder „Gültig bis“ so nicht gehen, oder null. Dieselben Grenzen
+   * wie der Server (api/v1/einladungen.py); sonst kam nur „konnte nicht angelegt werden“ zurück.
+   */
+  get anlegenProblem(): string | null {
+    return this.erlaubteProblem ?? this.gueltigBisProblem;
+  }
+
+  get erlaubteProblem(): string | null {
+    const zahl = Number(this.erlaubteEinloesungen);
+    if (!Number.isInteger(zahl) || zahl < 1 || zahl > this.EINLOESUNGEN_MAX) {
+      return `Erlaubte Einlösungen: 1 bis ${this.EINLOESUNGEN_MAX}.`;
+    }
+    return null;
+  }
+
+  get gueltigBisProblem(): string | null {
+    const tag = this.gueltigBis ?? '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tag)) {
+      return 'Bitte „Gültig bis“ wählen.';
+    }
+    if (tag < this.fruehesterTag) {
+      return '„Gültig bis“ darf nicht in der Vergangenheit liegen.';
+    }
+    if (tag > this.spaetesterNeuerTag) {
+      return `„Gültig bis“ höchstens bis ${this.tag(this.spaetesterNeuerTag)}, ein Jahr ab heute.`;
+    }
+    return null;
+  }
+
   get kannAnlegen(): boolean {
-    if (!this.notiz.trim() || this.speichert) {
+    if (!this.notiz.trim() || this.speichert || this.anlegenProblem) {
       return false;
     }
     return (
@@ -295,11 +340,11 @@ export class EinladungenComponent implements OnInit {
           this.speichert = false;
           this.zuruecksetzen();
         },
-        error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
+        error: (fehler: Antwortfehler) => {
           this.anlegenFehler = true;
           // 422 mit Text: etwa eine Saison, die es nicht gibt (Befund 6); der Server sagt, was zu tun ist.
-          const detail = fehler?.error?.detail;
-          this.anlegenFehlerText = fehler?.status === 422 && typeof detail === 'string' ? detail : null;
+          // Sonst ein Hinweis mit Status (403, nicht erreichbar), damit sich die Fälle unterscheiden.
+          this.anlegenFehlerText = einladungFehlerGrund(fehler);
           this.speichert = false;
         },
       });
@@ -350,10 +395,9 @@ export class EinladungenComponent implements OnInit {
       next: (neu) => {
         this.einladungen = (this.einladungen ?? []).map((e) => (e.id === neu.id ? neu : e));
       },
-      error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
+      error: (fehler: Antwortfehler) => {
         this.schaltenFehler = true;
-        const detail = fehler?.error?.detail;
-        this.schaltenFehlerText = fehler?.status === 422 && typeof detail === 'string' ? detail : null;
+        this.schaltenFehlerText = einladungFehlerGrund(fehler);
       },
     });
   }
@@ -510,10 +554,12 @@ export class EinladungenComponent implements OnInit {
         this.aendernLaeuft = false;
         this.aendernAbbrechen();
       },
-      error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
-        const detail = fehler?.error?.detail;
+      error: (fehler: Antwortfehler) => {
+        const grund = einladungFehlerGrund(fehler);
         this.aendernFehler =
-          fehler?.status === 422 && typeof detail === 'string' ? detail : 'Die Einladung konnte nicht geändert werden.';
+          fehler?.status === 422 && grund
+            ? grund
+            : `Die Einladung konnte nicht geändert werden.${grund ? ' ' + grund : ''}`;
         this.aendernLaeuft = false;
       },
     });

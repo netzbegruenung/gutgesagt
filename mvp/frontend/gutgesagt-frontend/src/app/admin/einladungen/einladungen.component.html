@@ -24,11 +24,12 @@
       <mat-form-field appearance="outline" class="zahl" subscriptSizing="dynamic">
         <mat-label>Erlaubte Einlösungen</mat-label>
         <input matInput type="number" name="erlaubteEinloesungen" [(ngModel)]="erlaubteEinloesungen"
-               min="1" [max]="EINLOESUNGEN_MAX" required />
+               min="1" [max]="EINLOESUNGEN_MAX" required [attr.aria-invalid]="!!erlaubteProblem" />
       </mat-form-field>
       <mat-form-field appearance="outline" class="tag" subscriptSizing="dynamic">
         <mat-label>Gültig bis einschließlich</mat-label>
-        <input matInput type="date" name="gueltigBis" [(ngModel)]="gueltigBis" required />
+        <input matInput type="date" name="gueltigBis" [(ngModel)]="gueltigBis" required
+               [min]="fruehesterTag" [max]="spaetesterNeuerTag" [attr.aria-invalid]="!!gueltigBisProblem" />
         <mat-hint>Der Tag zählt nach UTC: Der Link gilt bis 1 Uhr (Sommerzeit 2 Uhr) am Tag danach.</mat-hint>
       </mat-form-field>
       <!-- Nur mit Schalter teams; ohne Teamname ein reiner Kontolink wie bisher -->
@@ -60,7 +61,7 @@
           <mat-label>Saison</mat-label>
           <input matInput name="teamSaison" [(ngModel)]="teamSaison" [maxlength]="TEAM_SAISON_MAX"
                  [required]="mitTeam" [attr.aria-invalid]="teamSaisonUngueltig" />
-          <mat-hint>Pflicht mit Teamname: die laufende Saison, etwa „Winter 26/27“. Anlässe wie die BDK sind Teams darin.</mat-hint>
+          <mat-hint data-testid="saison-hinweis">Pflicht mit Teamname: eine angelegte Saison<ng-container *ngIf="saisonBeispiel">, vorgeschlagen „{{ saisonBeispiel }}“</ng-container>. Anlässe wie die BDK sind Teams darin.</mat-hint>
         </mat-form-field>
         <p *ngIf="teamNameUngueltig || teamSaisonUngueltig" class="warnung team-fehler" role="alert">
           Teamname und Saison dürfen nicht leer sein und keine der Zeichen &lt; &gt; &amp; " \ enthalten, der Teamname auch kein /.
@@ -85,6 +86,7 @@
         </mat-checkbox>
         <p id="vorbereiten-hinweis" class="hinweis">Zum Vorbereiten: Der Link gilt erst, wenn du ihn einschaltest.</p>
       </div>
+      <p *ngIf="anlegenProblem" class="warnung" role="alert" data-testid="anlegen-problem">{{ anlegenProblem }}</p>
       <button mat-raised-button color="primary" type="submit" [disabled]="!kannAnlegen">
         Einladung anlegen
       </button>
