@@ -20,6 +20,7 @@ from services.schalter_service import (
     NOTAUS,
     PAKETE,
     SCHALTER,
+    VORAUSSETZUNG,
     ObergrenzeAus,
     SchalterService,
     UnbekannterSchalter,
@@ -52,6 +53,7 @@ EINZEL_NAMEN = {
     "anregungen",
     "update_mail",
     "probiermodus",
+    "wochen_serie",
 }
 HEIKEL = {
     "teams_oeffentlich",
@@ -63,7 +65,7 @@ HEIKEL = {
 }
 # Jura 09.12.2026: haeppchen, team_stand und satz_feed rechtlich frei; ihr Hinweis sagt,
 # was beim Einschalten weiter gilt
-JURA_09_12 = {"haeppchen", "team_stand", "satz_feed"}
+JURA_09_12 = {"haeppchen", "team_stand", "satz_feed", "wochen_serie"}
 # Die 21 Basisfunktionen (Liste Sebastian/Jura 27.11.) und abzeichen_sichtbar sowie
 # die frueheren Teile der Pakete: kein Schalter mehr.
 BASISFUNKTIONEN = {
@@ -546,3 +548,17 @@ def test_update_mail_code_frei_recht_erst_mit_avv():
     hinweis = art.einschalt_hinweis
     assert "Code frei (#965, 4f68561d)" in hinweis and "Opt-in" in hinweis
     assert "AVV" in hinweis and "SPF/DKIM" in hinweis and "Secrets" in hinweis
+
+
+def test_wochen_serie_nur_mit_haeppchen_punkte():
+    """Wochen-Serie (ADR 0004, Ergaenzung 09.12.2026; Jura 09.12.2026: Weg c frei): Obergrenze
+    aus, oeffentlich fuer Startseite und DSE, wirkt nur mit haeppchen_punkte, der Hinweis
+    nennt den DSFA-Versand (#678)."""
+    art = SCHALTER["wochen_serie"]
+    assert art.umgebungsvariable == "SEMANTIC_SEARCH_WOCHEN_SERIE_AKTIV"
+    assert Settings().wochen_serie_aktiv is False
+    assert art.oeffentlich is True
+    assert art.rechtlich_freigegeben is True
+    assert VORAUSSETZUNG["wochen_serie"] == "haeppchen_punkte"
+    assert "haeppchen_punkte" in art.einschalt_hinweis
+    assert "#678" in art.einschalt_hinweis

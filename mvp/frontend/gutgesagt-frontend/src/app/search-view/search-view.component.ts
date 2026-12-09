@@ -1,5 +1,4 @@
 import { Component, ChangeDetectionStrategy, AfterViewInit, Injector, afterNextRender, inject } from '@angular/core';
-import { SearchComponent } from '../search/search.component';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { LoggingService } from '../services/logging.service';
@@ -23,9 +22,8 @@ import { StartKachelComponent } from '../shared/start-kachel/start-kachel.compon
 import { PAGE_TITLES, ROUTES } from '../shared/constants/app.constants';
 import { GestoertEinstiegComponent } from '../shared/feedback/gestoert-einstieg.component';
 import { SaisonZielComponent } from '../saison-ziel/saison-ziel.component';
-import { HeroUnterzeileComponent } from './hero-unterzeile.component';
-import { KonterProbeEinstiegComponent } from '../konter-probe/konter-probe-einstieg.component';
-import { HaeppchenEinstiegComponent } from '../haeppchen/haeppchen-einstieg.component';
+import { SpielenTuerComponent } from '../start-tueren/spielen-tuer.component';
+import { KonternTuerComponent } from '../start-tueren/kontern-tuer.component';
 import { KGrussComponent } from './k-gruss.component';
 import { SUCHFELD_FOKUS_FRAGMENT, SUCHFELD_ID } from '../naechster-schritt/naechster-schritt';
 import { TeamZeileComponent } from './team-zeile.component';
@@ -42,7 +40,6 @@ export const AUTOFOKUS_MEDIEN = '(min-width: 960px) and (hover: hover) and (poin
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ...SHARED_IMPORTS,
-    SearchComponent,
     MatButtonModule,
     MatIconModule,
     RouterLink,
@@ -58,9 +55,8 @@ export const AUTOFOKUS_MEDIEN = '(min-width: 960px) and (hover: hover) and (poin
     StartKachelComponent,
     GestoertEinstiegComponent,
     SaisonZielComponent,
-    HeroUnterzeileComponent,
-    KonterProbeEinstiegComponent,
-    HaeppchenEinstiegComponent,
+    SpielenTuerComponent,
+    KonternTuerComponent,
     KGrussComponent,
   ],
   templateUrl: './search-view.component.html',
@@ -75,15 +71,17 @@ export class SearchViewComponent implements AfterViewInit {
   readonly autofokus = typeof window !== 'undefined' && !!window.matchMedia?.(AUTOFOKUS_MEDIEN).matches;
   /** Erst wenn feststeht, dass niemand angemeldet ist: kein Aufblitzen fuer Angemeldete. */
   readonly anonym$ = inject(AuthService).userInfo$.pipe(map((info) => info?.isAuthenticated === false));
-  /** Erst wenn feststeht, dass jemand angemeldet ist (Platz des Fangkorb-Kastens, UX-Blick 08.12.2026). */
-  readonly angemeldet$ = inject(AuthService).userInfo$.pipe(map((info) => info?.isAuthenticated === true));
+  /** Erst wenn feststeht, ob jemand angemeldet ist (Fangkorb-Kasten: sein Link haengt daran). */
+  readonly anmeldungGeklaert$ = inject(AuthService).userInfo$.pipe(map((info) => typeof info?.isAuthenticated === 'boolean'));
   /**
-   * Trichter für Rückkehrende (#934, Entscheidung 08.12.2026): Wer angemeldet ist und nicht zum
-   * ersten Mal kommt (`erster_besuch` false), sieht zuerst das Häppchen der Woche, die Suche
-   * auf dem zweiten Bildschirm. Neue Besucher sehen wie bisher zuerst die Suche. Ohne
-   * freigegebenes Häppchen zeigt der Einstieg nichts, dann steht die Suche wieder oben.
+   * Reihenfolge der Türen (Regel des Trichters, #934, Entscheidung 08.12.2026; Zwei Türen
+   * 09.12.2026): Wer angemeldet ist und nicht zum ersten Mal kommt (`erster_besuch` false),
+   * sieht zuerst „Spielen“; Neue und Besucher ohne Konto zuerst „Spruch kontern“.
    */
-  readonly trichter$ = combineLatest([this.angemeldet$, inject(UsageTrackingService).besuchStand$]).pipe(
+  readonly spielenZuerst$ = combineLatest([
+    inject(AuthService).userInfo$.pipe(map((info) => info?.isAuthenticated === true)),
+    inject(UsageTrackingService).besuchStand$,
+  ]).pipe(
     map(([angemeldet, besuch]) => angemeldet && besuch?.erster_besuch === false),
     distinctUntilChanged(),
   );

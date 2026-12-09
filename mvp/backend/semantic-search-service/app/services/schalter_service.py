@@ -14,10 +14,10 @@ Datenbank nicht erreichbar, gilt aus (wie ohne Eintrag), bis der naechste Versuc
 gelingt.
 
 Seit dem Schalter-Umbau (27.11.2026, docs/ARCHITECTURE.md "Schalter nach dem Umbau")
-gibt es nur noch vier Pakete (PAKET_SCHALTER) und einundzwanzig Einzelschalter
+gibt es nur noch vier Pakete (PAKET_SCHALTER) und zweiundzwanzig Einzelschalter
 (EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
 gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte, team_stand, rangliste_fortschritt und k_gruss, seit 09.12.
-anregungen, update_mail und probiermodus). Die frueheren Schalter der
+anregungen, update_mail, probiermodus und wochen_serie). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -416,8 +416,8 @@ EINZEL_SCHALTER = (
         feld="haeppchen_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_HAEPPCHEN_AKTIV",
         erklaerung=(
-            "Kontern-Häppchen der Woche: auf der Startseite die Aussage der Woche mit "
-            "„In 1 Minute kontern“; drei Antworten wählen, verstehen, warum eine "
+            "Kontern-Häppchen der Woche: auf der Startseite die Tür „Spielen“ mit der "
+            "Masche der Woche; drei Antworten wählen, verstehen, warum eine "
             "wirkt, die Regel merken. Inhalt je Woche und Art pflegt ein Admin (unten). "
             "Tipp, Spickzettel und „Später“ bleiben nur im Browser; keine Punkte."
         ),
@@ -488,6 +488,29 @@ EINZEL_SCHALTER = (
         # Kein Gate durch Jura mehr (Entscheidung Maintainer 08.12.2026); Jura 09.12.2026
         # nennt nur noch den Zeitpunkt (nach dem DSFA-Versand #678 plus ein Werktag)
         rechtlich_freigegeben=True,
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="wochen_serie",
+        feld="wochen_serie_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_WOCHEN_SERIE_AKTIV",
+        erklaerung=(
+            "Wochen-Serie in der Tür „Spielen“ der Startseite: wie viele Wochen in Folge "
+            "jemand mindestens ein Häppchen zu Ende gespielt hat, und der Rekord. Je "
+            "Kalendermonat überbrückt eine Pause eine Woche ohne Häppchen. Gerechnet aus den "
+            "Zeilen von haeppchen_punkte, nichts zusätzlich gespeichert; nur die Person "
+            "selbst sieht sie, ab Spielgefühl „Nur für mich“. Keine Punkte, keine "
+            "Erinnerung, kein Einfluss auf Rangliste oder Team. Wirkt nur mit "
+            "haeppchen_punkte."
+        ),
+        einschalt_hinweis=(
+            "Jura 09.12.2026: frei (Weg c, keine neue Einwilligung; DSE-Satz und DSFA-Zeile "
+            "V28 stehen). Wirkt nur mit haeppchen_punkte, also frühestens nach dem "
+            "DSFA-Versand (#678) plus einem Werktag"
+        ),
+        # Jura 09.12.2026: unter der Einwilligung zum Spielgefuehl, ohne neue
+        rechtlich_freigegeben=True,
+        # Startseite und Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,
     ),
     Schalterart(
@@ -801,6 +824,8 @@ VORAUSSETZUNG: Dict[str, str] = {
     "detail_netz_gesucht": "detail_netz",
     # Punkte nur zur Uebung selbst
     "haeppchen_punkte": "haeppchen",
+    # Die Serie rechnet aus den Zeilen der Haeppchen-Punkte
+    "wochen_serie": "haeppchen_punkte",
     # Die Rangliste gehoert zum Paket Spielgefuehl
     "rangliste_fortschritt": "spielgefuehl_buehne",
 }
