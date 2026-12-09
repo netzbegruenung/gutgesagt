@@ -13,6 +13,21 @@ export const HAEPPCHEN_SCHALTER = 'haeppchen';
 
 export const HAEPPCHEN_WOCHE_URL = `${environment.baseUrl}/api/v1/haeppchen/woche`;
 
+/** Schalter der Wochen-Serie (wirkt nur mit haeppchen_punkte; ADR 0004, Ergänzung 09.12.2026). */
+export const WOCHEN_SERIE_SCHALTER = 'wochen_serie';
+export const HAEPPCHEN_SERIE_URL = `${environment.baseUrl}/api/v1/haeppchen/serie`;
+
+/** Je Woche, die letzte ist die laufende: gespielt, Pause, verpasst, noch offen (nur die laufende). */
+export type SerienWoche = 'ja' | 'pause' | 'nein' | 'offen';
+
+/** Die eigene Wochen-Serie (GET /api/v1/haeppchen/serie), gerechnet am Server. */
+export interface WochenSerie {
+  zahl: number;
+  rekord: number;
+  pause_genutzt: boolean;
+  wochen: SerienWoche[];
+}
+
 /** Die drei Arten in der Reihenfolge der App (services/haeppchen_service.py ARTEN). */
 export const HAEPPCHEN_ARTEN = ['antworten', 'nachfragen', 'einladen'] as const;
 export type HaeppchenArt = (typeof HAEPPCHEN_ARTEN)[number];
@@ -164,6 +179,38 @@ export class HaeppchenService {
                 catchError((fehler: { status?: number }) =>
                   fehler?.status === 404 ? of(null) : throwError(() => fehler),
                 ),
+              ),
+      ),
+    );
+  }
+
+  /**
+   * Die eigene Wochen-Serie für die Tür „Spielen“ (Schalter `wochen_serie`). Meldet
+   * FunktionenService den Schalter sicher aus, fragt die App nicht; der Server antwortet
+   * immer 200 und ohne Anmeldung oder Spielgefühl ab „Nur für mich“ mit `sichtbar: false`.
+   * Dann wie bei Fehlern und 404 (älterer Suchdienst): null, keine Serie.
+   */
+  serie(): Observable<WochenSerie | null> {
+    return this.funktionen.stand$(WOCHEN_SERIE_SCHALTER).pipe(
+      switchMap((an) =>
+        an === false
+          ? of(null)
+          : this.http
+              .get<{ aktiv?: boolean; sichtbar?: boolean } & Partial<WochenSerie>>(HAEPPCHEN_SERIE_URL, {
+                context: stillerKontext(),
+              })
+              .pipe(
+                map((a) =>
+                  a?.aktiv === false || !a?.sichtbar
+                    ? null
+                    : {
+                        zahl: a.zahl ?? 0,
+                        rekord: a.rekord ?? 0,
+                        pause_genutzt: !!a.pause_genutzt,
+                        wochen: (a.wochen ?? []).filter((w): w is SerienWoche => ['ja', 'pause', 'nein', 'offen'].includes(w)),
+                      },
+                ),
+                catchError(() => of(null)),
               ),
       ),
     );

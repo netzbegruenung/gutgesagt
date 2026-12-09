@@ -228,9 +228,9 @@ restricted, the list shows them as „nicht erreichbar“.
 The growth next to the Bestandszahl on the start page is a basic function since the switch-over of
 27.11.2026 (no switch, no environment variable): it only counts public content when asked and
 stores nothing.
-`SEMANTIC_SEARCH_AUFRUFE_ZAEHLEN_AKTIV` (#761, page views and visitors per day, counted on the
-server from requests the app makes anyway) stays `false` on production until the data protection
-officer has answered on § 25 TDDDG, the DSFA has its line and the privacy policy names it.
+`SEMANTIC_SEARCH_AUFRUFE_ZAEHLEN_AKTIV` (#761, page views per page and day, counted on the
+server from requests the app makes anyway, no visitors) is cleared by Jura 09.12.2026; the privacy
+policy shows its sentence while the switch is on.
 
 Schalter marked `oeffentlich` in `SCHALTER` (`services/schalter_service.py`) are readable without
 sign-in at `GET /api/v1/funktionen` (#756): the app shows those functions only when they are on.

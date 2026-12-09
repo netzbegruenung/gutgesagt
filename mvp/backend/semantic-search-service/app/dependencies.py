@@ -78,6 +78,7 @@ from repositories.team_repository import get_team_repository
 from repositories.team_fortschritt_repository import get_team_fortschritt_repository
 from repositories.haeppchen_geuebt_repository import get_haeppchen_geuebt_repository
 from repositories.ankunft_repository import get_ankunft_repository
+from repositories.aufrufe_repository import get_aufrufe_repository
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger
 
@@ -654,6 +655,8 @@ def get_loeschfristen_service() -> LoeschfristenService:
         get_team_repository(),
         # Ankuenfte je Kampagnenwort und Tag nach zwoelf Monaten.
         ankuenfte=get_ankunft_repository(),
+        # Aufrufe je Seite und Tag nach zwoelf Monaten (#761).
+        aufrufe=get_aufrufe_repository(),
         # Stundenzaehler des Team-Fortschritts quasi-live mit dem Wochenwechsel.
         team_stunden=get_team_fortschritt_repository(),
         # Geuebte Kontern-Haeppchen nach 400 Tagen.

@@ -178,6 +178,24 @@ class TestSchalterVerlauf:
         beitraege.geloeschte_laden.assert_awaited_once()
 
 
+class TestAufrufe:
+    """Aufrufe je Seite und Tag nach zwoelf Monaten (docs/LOESCHKONZEPT.md, #761)."""
+
+    async def test_tage_vor_einem_jahr_gehen(
+        self, meldungen, einwuerfe, beitraege, moderation, sperren
+    ):
+        aufrufe = Mock(**{"loeschen_vor.return_value": 0})
+        service = LoeschfristenService(
+            meldungen, einwuerfe, beitraege, moderation, sperren, aufrufe=aufrufe
+        )
+
+        await service.fristen_anwenden(HEUTE)
+
+        aufrufe.loeschen_vor.assert_called_once_with(
+            datetime(2025, 10, 29, tzinfo=timezone.utc)
+        )
+
+
 class TestAnkuenfte:
     """Ankuenfte je Kampagnenwort und Tag nach zwoelf Monaten (docs/LOESCHKONZEPT.md)."""
 

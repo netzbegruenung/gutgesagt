@@ -1544,14 +1544,30 @@ class HerkunftPruefungZeile(Base):
     __table_args__ = (Index("idx_herkunft_pruefung_ergebnis", "ergebnis"),)
 
 
-class AufrufHeuteZeile(Base):
+class AufrufSeiteZeile(Base):
     """
-    Seitenaufrufe des laufenden Tages je Tagespseudonym (#761,
-    services/aufrufe_service.py). Das Pseudonym lebt nur bis zum Ende seines Tages:
-    Danach verdichtet der Takt den Tag zu ``aufrufe_tage`` und loescht die Zeilen.
+    Seitenaufrufe je UTC-Tag und Seite (#761, Umbau nach Jura 09.12.2026), ohne
+    Pseudonym, Adresse oder Kennung. Seite: "start", "suche", "thema|<Schluessel>",
+    "beitrag|<ID>".
 
     Neue Tabelle: create_all legt sie beim Start an. Das Skript
-    postgres-app/migrations/2026-11-22-761-aufrufe.sql dokumentiert das Schema.
+    postgres-app/migrations/2026-12-09-aufrufe-ohne-besucher.sql dokumentiert das
+    Schema und leert die fruehere Tabelle mit Tagespseudonymen.
+    """
+
+    __tablename__ = "aufrufe_seiten"
+
+    tag = Column(Date, primary_key=True)
+    seite = Column(String(200), primary_key=True)
+    aufrufe = Column(Integer, nullable=False)
+
+
+class AufrufHeuteZeile(Base):
+    """
+    Frueher (#761 bis 09.12.2026): Seitenaufrufe des laufenden Tages je Tagespseudonym.
+    Seit dem Umbau ohne Besucher schreibt niemand mehr hinein; die Migration
+    2026-12-09-aufrufe-ohne-besucher.sql leert sie. Das Modell bleibt, damit Schema und
+    Migrationskette gleich bleiben (entfernen mit einem eigenen Skript).
     """
 
     __tablename__ = "aufrufe_heute"
@@ -1562,7 +1578,7 @@ class AufrufHeuteZeile(Base):
 
 
 class AufrufTagZeile(Base):
-    """Seitenaufrufe und Besucher je vergangenem Tag (#761), ohne Personenbezug."""
+    """Frueher (#761 bis 09.12.2026): Aufrufe und Besucher je Tag; wird nicht mehr beschrieben."""
 
     __tablename__ = "aufrufe_tage"
 

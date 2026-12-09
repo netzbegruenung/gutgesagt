@@ -20,6 +20,7 @@ from services.schalter_service import (
     NOTAUS,
     PAKETE,
     SCHALTER,
+    VORAUSSETZUNG,
     ObergrenzeAus,
     SchalterService,
     UnbekannterSchalter,
@@ -52,10 +53,10 @@ EINZEL_NAMEN = {
     "anregungen",
     "update_mail",
     "probiermodus",
+    "wochen_serie",
 }
 HEIKEL = {
     "teams_oeffentlich",
-    "aufrufe_zaehlen",
     # Anregungen Stufe 1: aus, bis Jura den Diff und die TTPA-Frage geprueft hat (09.12.)
     "anregungen",
     # Update-Mail: aus, bis Jura den Diff und die AVV-Frage geprueft hat (09.12.)
@@ -65,7 +66,7 @@ HEIKEL = {
 }
 # Jura 09.12.2026: haeppchen, team_stand und satz_feed rechtlich frei; ihr Hinweis sagt,
 # was beim Einschalten weiter gilt
-JURA_09_12 = {"haeppchen", "team_stand", "satz_feed"}
+JURA_09_12 = {"haeppchen", "team_stand", "satz_feed", "wochen_serie"}
 # Die 21 Basisfunktionen (Liste Sebastian/Jura 27.11.) und abzeichen_sichtbar sowie
 # die frueheren Teile der Pakete: kein Schalter mehr.
 BASISFUNKTIONEN = {
@@ -204,6 +205,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         *JURA_09_12,
         # Jura 09.12.2026: gedeckt von der Art.-9-Einwilligung, DSE-Satz
         "merkliste",
+        # Jura 09.12.2026: nur Aufrufe je Seite und Tag, ohne Besucher-Hash
+        "aufrufe_zaehlen",
         # Jura 09.12.2026: Variante B (+1 ohne Pruefwert, Beitrag nur im Body)
         "danke_ohne_konto",
     }
@@ -238,7 +241,7 @@ def test_jura_09_12_bedingungen_im_hinweis():
     assert "Im Fangkorb diese Woche" not in SCHALTER["satz_feed"].erklaerung
 
 
-@pytest.mark.parametrize("name", ["teams_oeffentlich", "aufrufe_zaehlen"])
+@pytest.mark.parametrize("name", ["teams_oeffentlich"])
 def test_aus_lassen_laut_jura_26_11(name):
     hinweis = SCHALTER[name].einschalt_hinweis
     assert hinweis.startswith("Aus lassen (Jura 26.11.): ")
@@ -262,12 +265,19 @@ def test_danke_ohne_konto_frei_als_variante_b():
     assert "Besuchermerkmal" not in art.erklaerung.replace("ohne Besuchermerkmal", "")
 
 
-def test_oeffentlich_alle_ausser_aufrufe_zaehlen_und_gegenlesen_ton():
+def test_oeffentlich_alle_ausser_gegenlesen_ton():
     # gegenlesen_ton wirkt nur im Server (Gegenlesen, Guete); die App fragt ihn nicht.
+    # aufrufe_zaehlen ist seit Jura 09.12.2026 oeffentlich: die DSE blendet ihren Satz ein.
     assert set(oeffentliche_schalter()) == (PAKET_NAMEN | EINZEL_NAMEN) - {
-        "aufrufe_zaehlen",
         "gegenlesen_ton",
     }
+
+
+def test_aufrufe_zaehlen_frei_ohne_besucher():
+    art = SCHALTER["aufrufe_zaehlen"]
+    assert art.rechtlich_freigegeben
+    assert "Jura 09.12.2026" in art.einschalt_hinweis
+    assert "Besucher werden nicht erfasst" in art.erklaerung
 
 
 # --- Wirksam ---------------------------------------------------------------------
@@ -538,3 +548,17 @@ def test_probiermodus_von_haus_aus_aus_und_oeffentlich():
     assert art.oeffentlich is True
     assert not art.rechtlich_freigegeben
     assert "Jura" in art.einschalt_hinweis
+
+
+def test_wochen_serie_nur_mit_haeppchen_punkte():
+    """Wochen-Serie (ADR 0004, Ergaenzung 09.12.2026; Jura 09.12.2026: Weg c frei): Obergrenze
+    aus, oeffentlich fuer Startseite und DSE, wirkt nur mit haeppchen_punkte, der Hinweis
+    nennt den DSFA-Versand (#678)."""
+    art = SCHALTER["wochen_serie"]
+    assert art.umgebungsvariable == "SEMANTIC_SEARCH_WOCHEN_SERIE_AKTIV"
+    assert Settings().wochen_serie_aktiv is False
+    assert art.oeffentlich is True
+    assert art.rechtlich_freigegeben is True
+    assert VORAUSSETZUNG["wochen_serie"] == "haeppchen_punkte"
+    assert "haeppchen_punkte" in art.einschalt_hinweis
+    assert "#678" in art.einschalt_hinweis
