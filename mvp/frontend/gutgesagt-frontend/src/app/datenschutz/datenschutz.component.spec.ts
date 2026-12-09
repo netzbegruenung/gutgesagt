@@ -2428,7 +2428,7 @@ describe('DatenschutzComponent: Probiermodus', () => {
     const browser = abschnittIn(seite, 'Im Browser gespeichert');
     expect(browser).toContain('„gutgesagt-probe“');
     expect(browser).toContain('„gutgesagt-kommentar-entwurf“');
-    expect(browser).toContain('bleibt nur in diesem Tab, bis du ihn schließt');
+    expect(browser).toContain('bleibt nur in diesem Tab (und in Kopien, die du selbst davon machst), bis du ihn schließt');
     expect(browser).toContain('keine Kennung, keinen Prüfwert und keinen Zeitpunkt');
   });
 

@@ -57,6 +57,37 @@ describe('ProbeUebernehmenComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  function klick(selektor: string): void {
+    (el().querySelector(selektor) as HTMLElement).click();
+    fixture.detectChanges();
+  }
+
+  it('Jura F2: ohne Wahl der Aussage geht nichts raus, die Wahl ist nicht vorbelegt', () => {
+    http.expectOne(STAND_URL).flush(stand(true));
+    fixture.detectChanges();
+    const radios = Array.from(el().querySelectorAll<HTMLInputElement>('[data-testid="aussage-wahl"] input[type="radio"]'));
+    expect(radios.length).toBe(2);
+    expect(radios.some((r) => r.checked)).toBeFalse();
+    expect(el().querySelector('[data-testid="aussage-hinweis"]')).toBeNull();
+    klick('[data-testid="probe-veroeffentlichen"]');
+    http.expectNone(KOMMENTAR_URL);
+    expect(el().querySelector('[role="alert"]')?.textContent).toContain('Wähl erst');
+    expect(document.activeElement).toBe(radios[0]);
+  });
+
+  it('Jura F2: eine eigene, echte Aussage statt der Beispiel-Aussage', () => {
+    http.expectOne(STAND_URL).flush(stand(true));
+    fixture.detectChanges();
+    klick('[data-testid="aussage-eigene"]');
+    const feld = el().querySelector('[data-testid="aussage-eigene-text"]') as HTMLInputElement;
+    feld.value = 'Tempo 30 macht die Stadt langsamer';
+    feld.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid="aussage-hinweis"]')?.textContent).toContain('„Tempo 30 macht die Stadt langsamer“');
+    klick('[data-testid="probe-veroeffentlichen"]');
+    expect(http.expectOne(KOMMENTAR_URL).request.body.statement_text).toBe('Tempo 30 macht die Stadt langsamer');
+  });
+
   it('mit Einwilligung: voller Text, zwei gleiche Knöpfe, nichts von selbst', () => {
     http.expectOne(STAND_URL).flush(stand(true));
     fixture.detectChanges();
@@ -73,6 +104,10 @@ describe('ProbeUebernehmenComponent', () => {
   it('„Veröffentlichen“ schickt den Kommentar erst auf Klick, dann kommt der nächste Entwurf', () => {
     http.expectOne(STAND_URL).flush(stand(true));
     fixture.detectChanges();
+    klick('[data-testid="aussage-beispiel"]');
+    expect(el().querySelector('[data-testid="aussage-hinweis"]')?.textContent).toContain(
+      `Die Aussage „${BEISPIEL_AUSSAGE}“ legen wir dabei als neue Aussage an; sie ist dann wie jede Aussage sichtbar.`,
+    );
     (el().querySelector('[data-testid="probe-veroeffentlichen"]') as HTMLButtonElement).click();
     const anfrage = http.expectOne(KOMMENTAR_URL);
     expect(anfrage.request.body.commentary.title).toBe('Im Altbau läuft sie längst');

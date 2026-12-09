@@ -815,7 +815,8 @@ veröffentlicht“ at the top of „Meine Probe“ with „Anmelden und behalten
 and the link to `/login#noch-kein-konto`. After sign-in (same tab, also via Keycloak)
 `probeNachAnmeldung` sends the person to `/probieren/uebernehmen` once the consent pages are done,
 once per sign-in (leaving it is not undone);
-each Probe is published (`addCommentary` with the example Aussage as `statement_text`, or
+each Probe is published (`addCommentary` with the Aussage the person picked by an own click,
+the example or a real one, as `statement_text`; an equal existing Aussage is reused; or
 `addRawInput`) or discarded by its own click. Going on without Art.-9 consent deletes the Probe.
 Condition for switching on: legal has checked the diff (file 09.12.2026).
 

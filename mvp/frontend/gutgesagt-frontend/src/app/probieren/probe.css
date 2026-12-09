@@ -496,3 +496,33 @@ details.beispiel summary {
     grid-template-columns: 1fr;
   }
 }
+
+/* Übernahme: Worauf antwortet der Kommentar? (Jura F2) */
+.aussage-wahl {
+  margin: 16px 0 8px;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--feldrand);
+  border-radius: 12px;
+}
+
+.aussage-wahl legend {
+  padding: 0 4px;
+  font-weight: 700;
+}
+
+.aussage-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.aussage-option input[type='radio'] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--akzent-tanne);
+}
