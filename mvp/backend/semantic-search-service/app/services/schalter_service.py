@@ -178,7 +178,7 @@ EINZEL_SCHALTER = (
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            f"{GO_27_11}; Quest-Punkte nur mit Wortlaut -28 (spielgefuehl-2026-11-28) "
+            f"{GO_27_11}; Quest-Punkte nur mit Wortlaut spielgefuehl-2026-11-28 oder -12-09 "
             "und dem Paket Spielgefühl; an nur mit dem Paket Teams"
         ),
         # Die Datenschutzerklaerung blendet ihren Absatz danach ein
@@ -237,7 +237,7 @@ EINZEL_SCHALTER = (
             "Nur ein Hinweis für Admins, keine Wirkung auf Punkte oder Rangliste; wirkt "
             "nur zusammen mit dem Paket Spielgefühl."
         ),
-        einschalt_hinweis=f"{GO_27_11}; Wortlaut spielgefuehl-2026-11-28, DSE-Satz drin",
+        einschalt_hinweis=f"{GO_27_11}; Wortlaut spielgefuehl-2026-11-28 oder -12-09, DSE-Satz drin",
         # Die Datenschutzerklaerung zeigt ihren Satz danach
         oeffentlich=True,
     ),

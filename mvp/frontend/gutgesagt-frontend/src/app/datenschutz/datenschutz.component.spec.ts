@@ -327,7 +327,7 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('nichts ist vorausgewählt');
       // Mit Schalter einwilligung_im_gewinn auch als Frage mit zwei Knöpfen (#788, Jura 25.11.)
       expect(text).toContain(
-        'Du gibst sie selbst unter „Meine Beiträge“ (Häkchen oder Frage mit zwei gleichwertigen Knöpfen) ' +
+        'Du gibst sie selbst auf der Seite „Fortschritt“ (Häkchen oder Frage mit zwei gleichwertigen Knöpfen) ' +
           'oder mit einem eigenen Häkchen in den „Datenschutz-Einstellungen“',
       );
       expect(text).toContain('Ohne sie kannst du genauso beitragen und bewerten');
@@ -1207,6 +1207,11 @@ describe('DatenschutzComponent: Spielgefühl', () => {
 
     expect(seite.querySelector('[data-testid="dse-spielgefuehl"]')).toBeNull();
     expect(abschnittIn(seite, 'Punkte')).toContain('Abzeichen an deinem Namen.');
+    // Jura 09.12.: der richtige Ort, nicht „Meine Beiträge“
+    expect(abschnittIn(seite, 'Punkte')).toContain(
+      'ändern kannst du deine Antwort jederzeit auf der Seite „Fortschritt“ im Reiter „Meilensteine“, ' +
+        'ausschalten auch im Profilmenü unter „Datenschutz-Einstellungen“',
+    );
     expect(abschnittIn(seite, 'Punkte')).toContain('ohne deine Einwilligung „Punkte und Meilensteine“ gibt es keine, auch keine für dein eigenes Tun');
     expect(abschnittIn(seite, 'Punkte')).toContain('nur diese Zahl und ohne die Meilensteine für dein eigenes Tun');
     expect(abschnittIn(seite, 'Punkte')).not.toContain('Wegmarke');

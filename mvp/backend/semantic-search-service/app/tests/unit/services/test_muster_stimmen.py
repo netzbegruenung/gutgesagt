@@ -56,6 +56,8 @@ pytestmark = pytest.mark.unit
 ALT = "spielgefuehl-2026-11-26"
 NEU = "spielgefuehl-2026-11-27"
 AKTUELL = AKTUELLER_WORTLAUT
+# -11-28 und -12-09 haben dieselben Zwecke, -12-09 berichtigt nur den Ort (Jura 09.12.)
+QUEST_28 = "spielgefuehl-2026-11-28"
 TAG = date(2026, 11, 27)
 ADMIN = {"X-User": "admin-1", "X-Is-Admin": "true"}
 
@@ -70,8 +72,8 @@ def _antwort(stufe: Stufe, wortlaut: str) -> SpielgefuehlAntwort:
 
 class TestWortlaut:
     def test_kennungen(self):
-        assert AKTUELL == "spielgefuehl-2026-11-28"
-        assert STIMMEN_WORTLAUTE == {NEU, AKTUELL}
+        assert AKTUELL == "spielgefuehl-2026-12-09"
+        assert STIMMEN_WORTLAUTE == {NEU, QUEST_28, AKTUELL}
 
     def test_in_minus_27_aendert_sich_nur_der_absatz_zu_absprachen(self):
         alt, neu = WORTLAUTE[ALT], WORTLAUTE[NEU]
@@ -90,8 +92,8 @@ class TestWortlaut:
     def test_der_alte_wortlaut_bleibt_wortgleich(self):
         assert "einander zustimmen" not in WORTLAUTE[ALT].absprachen
 
-    def test_alle_drei_gelten_fuer_das_was_sie_nennen(self):
-        assert GELTENDE_WORTLAUTE == {ALT, NEU, AKTUELL}
+    def test_alle_gelten_fuer_das_was_sie_nennen(self):
+        assert GELTENDE_WORTLAUTE == {ALT, NEU, QUEST_28, AKTUELL}
 
     @pytest.mark.parametrize(
         "wortlaut, stufe, erwartet",
@@ -104,6 +106,8 @@ class TestWortlaut:
             (NEU, Stufe.AUS, False),
             (AKTUELL, Stufe.FUER_MICH, False),
             (AKTUELL, Stufe.RANGLISTE, False),
+            (QUEST_28, Stufe.FUER_MICH, False),
+            (QUEST_28, Stufe.RANGLISTE, False),
         ],
     )
     def test_neu_fragen_unabhaengig_vom_schalter(self, wortlaut, stufe, erwartet):
@@ -116,6 +120,8 @@ class TestWortlaut:
             (NEU, Stufe.RANGLISTE, True),
             (AKTUELL, Stufe.FUER_MICH, True),
             (AKTUELL, Stufe.RANGLISTE, True),
+            (QUEST_28, Stufe.FUER_MICH, True),
+            (QUEST_28, Stufe.RANGLISTE, True),
             (NEU, Stufe.AUS, False),
             (AKTUELL, Stufe.AUS, False),
             # Einwilligungen unter -26 reichen nicht

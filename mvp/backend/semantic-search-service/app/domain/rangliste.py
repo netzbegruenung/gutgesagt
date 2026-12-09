@@ -23,7 +23,7 @@ import secrets
 from dataclasses import dataclass
 from typing import Collection, Dict, List, Optional
 
-AKTUELLER_WORTLAUT = "rangliste-2026-11-25"
+AKTUELLER_WORTLAUT = "rangliste-2026-12-09"
 
 # Wortgleich aus #793; geht vor dem Einschalten zur juristischen Freigabe.
 WORTLAUTE: Dict[str, str] = {
@@ -39,6 +39,13 @@ WORTLAUTE: Dict[str, str] = {
         "widerrufen; dann verschwinde ich sofort aus der Rangliste."
     ),
 }
+
+# Jura 09.12.: Widerrufen wird in den Datenschutz-Einstellungen im Profilmenue, nicht
+# unter "Meine Beitraege". Nur der Ort aendert sich; -11-25 bleibt wortgleich stehen,
+# damit der gespeicherte Nachweis zum gezeigten Text passt (Art. 7 Abs. 1 DSGVO).
+WORTLAUTE["rangliste-2026-12-09"] = WORTLAUTE["rangliste-2026-11-25"].replace(
+    "unter „Meine Beiträge“", "im Profilmenü unter „Datenschutz-Einstellungen“"
+)
 
 # Erst ab so vielen Teilnehmenden zeigt die Rangliste Plaetze (#793).
 MIN_TEILNEHMENDE = 10

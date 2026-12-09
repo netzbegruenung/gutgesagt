@@ -667,7 +667,7 @@ Empfänger und Ort“.
 - **Zustimmungen (Schalter `muster_stimmen`, Standard aus):** Gegenseitige Zustimmungen als
   weiteres Merkmal der Muster-Hinweise, mit denselben Garantien: Paar-Prüfwerte ohne
   Kontozuordnung, Schlüssel nur im Arbeitsspeicher, 7 Tage; Hinweis 56 Tage. Ausgewertet nur bei
-  Paaren, die beide einem Spielgefühl-Wortlaut mit Zustimmungen (`spielgefuehl-2026-11-27` oder `-28`) zugestimmt haben
+  Paaren, die beide einem Spielgefühl-Wortlaut mit Zustimmungen (`spielgefuehl-2026-11-27`, `-11-28` oder `-12-09`) zugestimmt haben
   (rechtliche Einschätzung vom 27.11.), geprüft beim Erzeugen und beim Zeigen; Ablehnungen zählen nicht. Kein Einfluss auf
   Punkte oder Rangliste. Bewertet im Nachtrag Spielgefühl und Wirkung, Zeile V30
   (`docs/DSFA_NACHTRAG_SPIELGEFUEHL.md`, #860); in Abschnitt 3 (Nutzungsnetz) noch nicht
@@ -883,7 +883,7 @@ unten unter „Nicht gebaut“.
 
 - **Zweck:** Anerkennung durch andere sichtbar machen (`docs/VISION.md` „Meilensteine“).
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a, eine eigene Einwilligung
-  neben der Art.-9-Einwilligung (`ss/domain/abzeichen_sichtbarkeit.py`, Wortlaut `2026-11-09-b`: kurze Frage, die
+  neben der Art.-9-Einwilligung (`ss/domain/abzeichen_sichtbarkeit.py`, Wortlaut `2026-12-09`, vorher `2026-11-09-b` mit „Meine Beiträge“ als Ort: kurze Frage, die
   Hinweise auf Nicht-Mitglieder, Screenshots und die Datenschutzerklärung aufklappbar unter
   „Mehr dazu“ direkt darunter).
   Ohne Einwilligung „Punkte und Meilensteine“ (V11) keine Meilensteine und damit kein Abzeichen.

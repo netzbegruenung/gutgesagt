@@ -36,8 +36,21 @@ WORTLAUT_AUS_DEM_ISSUE = (
 
 
 def test_wortlaut_wortgleich_mit_kennung():
-    assert AKTUELLER_WORTLAUT == "rangliste-2026-11-25"
-    assert WORTLAUTE[AKTUELLER_WORTLAUT] == WORTLAUT_AUS_DEM_ISSUE
+    # Bleibt stehen: Zu ihm sind Antworten gespeichert (Art. 7 Abs. 1 DSGVO).
+    assert WORTLAUTE["rangliste-2026-11-25"] == WORTLAUT_AUS_DEM_ISSUE
+
+
+def test_aktueller_wortlaut_nennt_den_richtigen_ort():
+    """Jura 09.12.: Widerrufen wird in den Datenschutz-Einstellungen im Profilmenue."""
+    assert AKTUELLER_WORTLAUT == "rangliste-2026-12-09"
+    assert "Meine Beiträge" not in WORTLAUTE[AKTUELLER_WORTLAUT]
+    assert (
+        "Ich kann die Einwilligung jederzeit im Profilmenü unter "
+        "„Datenschutz-Einstellungen“ widerrufen" in WORTLAUTE[AKTUELLER_WORTLAUT]
+    )
+    assert WORTLAUTE[AKTUELLER_WORTLAUT] == WORTLAUT_AUS_DEM_ISSUE.replace(
+        "unter „Meine Beiträge“", "im Profilmenü unter „Datenschutz-Einstellungen“"
+    )
 
 
 def test_ranglistenname_aus_den_listen():

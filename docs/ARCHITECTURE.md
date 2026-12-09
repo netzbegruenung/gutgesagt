@@ -772,7 +772,7 @@ officer has advised.
 | `danke_ohne_konto` | `SEMANTIC_SEARCH_DANKE_OHNE_KONTO_AKTIV` | off | yes | V31 and visitor marker (#495); works only with `danke_knopf` |
 | `rangliste` | `SEMANTIC_SEARCH_RANGLISTE_AKTIV` | off | yes | legal OK (wording, DSFA V28, privacy policy) and Punkte on (#793); works only with `punkte` |
 | `saal_spruch` | `SEMANTIC_SEARCH_SAAL_SPRUCH_AKTIV` | off | yes | none: public text only, nothing about the person (see "Saal-Spruch" below) |
-| `muster_stimmen` | `SEMANTIC_SEARCH_MUSTER_STIMMEN_AKTIV` | off | yes | wording `spielgefuehl-2026-11-28` per the legal requirement of 27.11. (in the code), privacy policy sentence shown while on, DSFA V11 addendum; works only with `spielgefuehl_buehne` (see "Spielgefühl as one setting") |
+| `muster_stimmen` | `SEMANTIC_SEARCH_MUSTER_STIMMEN_AKTIV` | off | yes | wording `spielgefuehl-2026-12-09` (or `-11-28`) per the legal requirement of 27.11. (in the code), privacy policy sentence shown while on, DSFA V11 addendum; works only with `spielgefuehl_buehne` (see "Spielgefühl as one setting") |
 
 #### Saal-Spruch
 
@@ -943,8 +943,10 @@ level at `fuer_mich`.
 
 Mutual approvals (switch `muster_stimmen`, upper bound `SEMANTIC_SEARCH_MUSTER_STIMMEN_AKTIV`,
 default off, effective only with `spielgefuehl_buehne`; decision of the maintainer 27.11., wording
-by the legal review 27.11.). The question always shows the wording `spielgefuehl-2026-11-28`,
-independent of the switches (legal requirement of 27.11.): it names Quest-Punkte and, in the
+by the legal review 27.11.). The question always shows the wording `spielgefuehl-2026-12-09`,
+independent of the switches (legal requirement of 27.11.; `-12-09` only corrects, against
+`-11-28`, where to change the choice: the Datenschutz-Einstellungen in the profile menu, not
+„Meine Beiträge“, legal review 09.12.; both count the same and `-11-28` is not asked again): it names Quest-Punkte and, in the
 sentence on Absprachen, mutual approvals "sobald diese Prüfung eingeschaltet ist". An answer above
 `aus` to `-26` or `-27` is reported as level null, so the app asks once again
 (`domain/spielgefuehl.py` `neu_fragen`); until then the old answer keeps counting for points,

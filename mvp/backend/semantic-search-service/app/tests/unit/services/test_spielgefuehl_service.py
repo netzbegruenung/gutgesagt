@@ -86,6 +86,14 @@ def test_ohne_antwort_keine_stufe(dienst):
     assert stand.abzeichen_hinweis is False
 
 
+@pytest.mark.parametrize("stufe", [Stufe.FUER_MICH, Stufe.RANGLISTE])
+def test_antwort_zu_minus_11_28_wird_nicht_neu_gefragt(dienst, speicher, stufe):
+    """Jura 09.12.: -12-09 korrigiert nur den Ort; -11-28 gilt gleichwertig weiter."""
+    speicher.antworten("kim", stufe, True, "spielgefuehl-2026-11-28", "Kluge Eule 11")
+
+    assert dienst.stand("kim").stufe is stufe
+
+
 def test_hinweis_fuer_bisher_gezeigte_abzeichen_bis_zur_antwort(speicher):
     dienst = SpielgefuehlService(speicher, lambda: set(), lambda user_id: True)
 

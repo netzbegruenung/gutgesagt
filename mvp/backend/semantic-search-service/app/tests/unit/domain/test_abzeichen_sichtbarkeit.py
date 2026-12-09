@@ -13,6 +13,17 @@ def test_jede_kennung_hat_text_und_mehr_dazu():
 
 def test_fruehere_kennung_bleibt_bekannt():
     assert "2026-11-09" in WORTLAUTE
+    assert "2026-11-09-b" in WORTLAUTE
+
+
+def test_aktuelle_frage_nennt_den_richtigen_ort():
+    """Jura 09.12.: Ausschalten in den Datenschutz-Einstellungen, -11-09-b bleibt."""
+    assert AKTUELLER_WORTLAUT == "2026-12-09"
+    frage = WORTLAUTE[AKTUELLER_WORTLAUT]
+    assert "Meine Beiträge" not in frage
+    assert "im Profilmenü unter „Datenschutz-Einstellungen“" in frage
+    assert "„Meine Beiträge“" in WORTLAUTE["2026-11-09-b"]
+    assert MEHR_DAZU[AKTUELLER_WORTLAUT] == MEHR_DAZU["2026-11-09-b"]
 
 
 def test_aktuelle_frage_kurz_mit_hinweisen_unter_mehr_dazu():
@@ -20,7 +31,6 @@ def test_aktuelle_frage_kurz_mit_hinweisen_unter_mehr_dazu():
     mehr = MEHR_DAZU[AKTUELLER_WORTLAUT]
 
     assert "Besucher sehen es nie" in frage
-    assert "„Meine Beiträge“" in frage
     assert "Screenshot" not in frage
     assert "nicht nur Mitglieder" in mehr
     assert "Screenshot" in mehr
