@@ -223,6 +223,6 @@
     }
 
     .typ-satz {
-        font-size: 13px;
+        font-size: var(--schrift-meta);
     }
 }

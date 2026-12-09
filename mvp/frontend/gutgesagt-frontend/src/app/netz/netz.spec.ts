@@ -4,8 +4,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { of } from 'rxjs';
 
 import { FunktionenService } from '../services/funktionen.service';
-import { NACHBARN_URL, NachbarnService, kantenSatz, kreisLage, umbrechen, wegZu } from './netz';
+import { NACHBARN_URL, NachbarnService, VORRAT_MS, NetzNachbar, kantenSatz, netzLage, umbrechen, vorlaeufig, wegZu } from './netz';
 import { VerlaufService } from './verlauf.service';
+import { STILLE_ABFRAGE } from '../shared/selbst-nachladen';
 
 describe('Netz', () => {
   describe('NachbarnService', () => {
@@ -36,7 +37,7 @@ describe('Netz', () => {
     it('liest aktiv:false als aus', () => {
       let ergebnis: unknown = 'offen';
       TestBed.inject(NachbarnService).aussage('a-1').subscribe((e) => (ergebnis = e));
-      http.expectOne(`${NACHBARN_URL}/aussage/a-1`).flush({ aktiv: false });
+      http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`).flush({ aktiv: false });
 
       expect(ergebnis).toBeNull();
     });
@@ -46,7 +47,7 @@ describe('Netz', () => {
       TestBed.inject(NachbarnService)
         .aussage('a-1')
         .subscribe((e) => (nachbarn = e?.nachbarn ?? []));
-      http.expectOne(`${NACHBARN_URL}/aussage/a-1`).flush({
+      http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`).flush({
         aktiv: true,
         aussage: { id: 'a-1', text: 'T', themen: [] },
         antworten: [],
@@ -63,9 +64,94 @@ describe('Netz', () => {
     it('nimmt Fehler beim Beitrag als "kein Netz"', () => {
       let ergebnis: unknown = 'offen';
       TestBed.inject(NachbarnService).beitrag('b-1').subscribe((e) => (ergebnis = e));
-      http.expectOne(`${NACHBARN_URL}/beitrag/b-1`).flush('x', { status: 500, statusText: 'Fehler' });
+      http.expectOne(`${NACHBARN_URL}/beitrag/b-1?tiefe=2`).flush('x', { status: 500, statusText: 'Fehler' });
 
       expect(ergebnis).toBeNull();
+    });
+
+    it('laesst auch in der zweiten Ebene unbekannte Kantenarten weg', () => {
+      let nachbarn: NetzNachbar[] = [];
+      TestBed.inject(NachbarnService).beitrag('b-1').subscribe((e) => (nachbarn = e ?? []));
+      http.expectOne(`${NACHBARN_URL}/beitrag/b-1?tiefe=2`).flush({
+        aktiv: true,
+        nachbarn: [
+          {
+            id: 'a',
+            art: 'aussage',
+            text: 'A',
+            kante: 'antwort',
+            weiter: [
+              { id: 'c', art: 'aussage', text: 'C', kante: 'thema' },
+              { id: 'd', art: 'aussage', text: 'D', kante: 'widerspricht' },
+            ],
+          },
+        ],
+      });
+
+      expect(nachbarn[0].weiter?.map((w) => w.id)).toEqual(['c']);
+    });
+
+    const AUSSAGE = { aktiv: true, aussage: { id: 'a-1', text: 'T', themen: [] }, antworten: [], nachbarn: [], gesucht: null };
+
+    it('ohne Vorladen fragt die Seite jedes Mal frisch (Antworten, Moderation)', () => {
+      const service = TestBed.inject(NachbarnService);
+      service.aussage('a-1').subscribe();
+      http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`).flush(AUSSAGE);
+      service.aussage('a-1').subscribe();
+      http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`).flush(AUSSAGE);
+    });
+
+    it('laedt beim Zeigen vor; die Seite nimmt das Vorgeladene einmal, danach frisch', () => {
+      const service = TestBed.inject(NachbarnService);
+      service.vorladen({ id: 'b-2', art: 'commentary' });
+      http.expectOne(`${NACHBARN_URL}/beitrag/b-2?tiefe=2`).flush({ aktiv: true, nachbarn: [] });
+
+      let ergebnis: unknown = 'offen';
+      service.beitrag('b-2').subscribe((e) => (ergebnis = e));
+      http.expectNone(() => true);
+      expect(ergebnis).toEqual([]);
+
+      service.beitrag('b-2').subscribe();
+      http.expectOne(`${NACHBARN_URL}/beitrag/b-2?tiefe=2`).flush({ aktiv: true, nachbarn: [] });
+    });
+
+    it('fragt beim Vorladen dasselbe nicht doppelt und still (kein Sprung zur Anmeldung)', () => {
+      const service = TestBed.inject(NachbarnService);
+      service.vorladen({ id: 'a-1', art: 'aussage' });
+      service.vorladen({ id: 'a-1', art: 'aussage' });
+      const anfrage = http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`);
+      expect(anfrage.request.context.get(STILLE_ABFRAGE)).toBeTrue();
+      anfrage.flush(AUSSAGE);
+    });
+
+    it('Vorgeladenes verfaellt nach kurzer Zeit', () => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date(2026, 11, 9, 12, 0, 0));
+      try {
+        const service = TestBed.inject(NachbarnService);
+        service.vorladen({ id: 'a-1', art: 'aussage' });
+        http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`).flush(AUSSAGE);
+        jasmine.clock().tick(VORRAT_MS + 1);
+        service.aussage('a-1').subscribe();
+        http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`).flush(AUSSAGE);
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+
+    it('behaelt Fehler nicht im Vorrat', () => {
+      const service = TestBed.inject(NachbarnService);
+      service.vorladen({ id: 'a-1', art: 'aussage' });
+      http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`).flush('x', { status: 500, statusText: 'Fehler' });
+      service.aussage('a-1').subscribe({ error: () => undefined });
+      http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`);
+    });
+
+    it('vorladen schluckt Fehler', () => {
+      TestBed.inject(NachbarnService).vorladen({ id: 'a-9', art: 'aussage' });
+      expect(() =>
+        http.expectOne(`${NACHBARN_URL}/aussage/a-9?tiefe=2`).flush('x', { status: 404, statusText: 'Fehlt' }),
+      ).not.toThrow();
     });
   });
 
@@ -83,22 +169,84 @@ describe('Netz', () => {
     ).toBe('Gleiches Thema: Energie');
   });
 
-  it('stellt einen einzelnen Nachbarn ueber die Mitte, nicht auf ihre Beschriftung', () => {
-    const { zentrum, nachbarn } = kreisLage(1, 600, 460);
-    expect(nachbarn[0].y).toBeLessThan(zentrum.y - 60);
-    expect(Math.abs(nachbarn[0].x - zentrum.x)).toBeLessThan(1);
-  });
+  describe('Lage (netzLage)', () => {
+    const mitte = { id: 'm', art: 'aussage', text: 'Mitte' };
+    const n = (id: string, kante: NetzNachbar['kante'], weiter: NetzNachbar[] = []): NetzNachbar => ({
+      id,
+      art: 'aussage',
+      text: id,
+      kante,
+      weiter,
+    });
 
-  it('legt die Nachbarn im Kreis um die Mitte, den ersten oben', () => {
-    const { zentrum, nachbarn } = kreisLage(4, 600, 460);
-    expect(nachbarn.length).toBe(4);
-    expect(nachbarn[0].y).toBeLessThan(zentrum.y);
-    for (const p of nachbarn) {
-      expect(p.x).toBeGreaterThan(0);
-      expect(p.x).toBeLessThan(600);
-      expect(p.y).toBeGreaterThan(0);
-      expect(p.y).toBeLessThan(460);
-    }
+    it('stellt einen einzelnen Nachbarn ueber die Mitte', () => {
+      const { knoten } = netzLage(mitte, [n('a', 'aehnlich')], 1000, 500);
+      expect(knoten[1].y).toBeLessThan(knoten[0].y - 60);
+      expect(Math.abs(knoten[1].x - knoten[0].x)).toBeLessThan(1);
+    });
+
+    it('legt Ring 1 um die Mitte und Ring 2 weiter aussen, hinter seinen Nachbarn', () => {
+      const lage = netzLage(mitte, [n('a', 'antwort', [n('a1', 'thema'), n('a2', 'aehnlich')]), n('b', 'thema')], 1000, 500);
+      expect(lage.knoten.map((k) => [k.id, k.tiefe])).toEqual([
+        ['m', 0],
+        ['a', 1],
+        ['b', 1],
+        ['a1', 2],
+        ['a2', 2],
+      ]);
+      const abstand = (id: string) => {
+        const k = lage.knoten.find((x) => x.id === id)!;
+        return Math.hypot(k.x - lage.knoten[0].x, k.y - lage.knoten[0].y);
+      };
+      expect(abstand('a1')).toBeGreaterThan(abstand('a') + 50);
+      expect(lage.kanten.map((k) => [k.von, k.zu, k.art, k.tiefe])).toEqual([
+        ['m', 'a', 'antwort', 1],
+        ['m', 'b', 'thema', 1],
+        ['a', 'a1', 'thema', 2],
+        ['a', 'a2', 'aehnlich', 2],
+      ]);
+    });
+
+    it('zeigt keinen Knoten doppelt und die Mitte nie in Ring 2', () => {
+      const lage = netzLage(mitte, [n('a', 'antwort', [n('m', 'antwort'), n('b', 'thema'), n('c', 'thema')]), n('b', 'thema', [n('c', 'thema')])], 1000, 500);
+      const ids = lage.knoten.map((k) => k.id);
+      expect(ids).toEqual(['m', 'a', 'b', 'c']);
+    });
+
+    it('deckelt am Handy: 6 im Ring, 2 je Nachbar; der Rest steht in der Liste', () => {
+      const viele = Array.from({ length: 9 }, (_, i) =>
+        n(`r${i}`, 'thema', [n(`r${i}x`, 'thema'), n(`r${i}y`, 'thema'), n(`r${i}z`, 'thema')]),
+      );
+      const lage = netzLage(mitte, viele, 360, 460);
+      expect(lage.knoten.filter((k) => k.tiefe === 1).length).toBe(6);
+      expect(lage.knoten.filter((k) => k.tiefe === 2).length).toBe(12);
+      expect(lage.weitere).toBe(3);
+    });
+
+    it('blendet ausgeschaltete Arten in beiden Ebenen aus', () => {
+      const lage = netzLage(mitte, [n('a', 'antwort', [n('a1', 'thema'), n('a2', 'antwort')]), n('b', 'thema')], 1000, 500, new Set(['thema']));
+      expect(lage.knoten.map((k) => k.id)).toEqual(['m', 'a', 'a2']);
+    });
+
+    it('rueckt beim Klick vorlaeufig um: die alte Mitte wird Nachbar, Ring 2 des Ziels wird Ring 1', () => {
+      const ring = [n('a', 'aehnlich', [n('a1', 'thema'), n('m', 'aehnlich')]), n('b', 'thema')];
+      const neu = vorlaeufig(mitte, ring, 'a');
+      expect(neu.mitte).toEqual({ id: 'a', art: 'aussage', text: 'a' });
+      expect(neu.nachbarn.map((x) => [x.id, x.kante])).toEqual([
+        ['m', 'aehnlich'],
+        ['a1', 'thema'],
+      ]);
+      // Die uebrigen alten Nachbarn haengen als Ring 2 an der alten Mitte
+      expect(neu.nachbarn[0].weiter?.map((x) => x.id)).toEqual(['b']);
+    });
+
+    it('rueckt auch bei einem Knoten aus Ring 2 vorlaeufig um, ueber seinen Nachbarn', () => {
+      const ring = [n('a', 'aehnlich', [n('a1', 'thema')])];
+      const neu = vorlaeufig(mitte, ring, 'a1');
+      expect(neu.mitte.id).toBe('a1');
+      expect(neu.nachbarn.map((x) => [x.id, x.kante])).toEqual([['a', 'thema']]);
+      expect(neu.nachbarn[0].weiter?.map((x) => [x.id, x.kante])).toEqual([['m', 'aehnlich']]);
+    });
   });
 
   it('bricht in hoechstens zwei Zeilen um', () => {

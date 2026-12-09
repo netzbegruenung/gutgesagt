@@ -42,7 +42,7 @@
   background: var(--flaeche);
   color: var(--text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--schrift-text);
   cursor: pointer;
 }
 

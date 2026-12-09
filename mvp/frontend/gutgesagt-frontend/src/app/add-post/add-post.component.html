@@ -96,7 +96,7 @@
                     </div>
                 </div>
 
-                <!-- Anregungen (#804): Kniff, Lernpunkte und Kopiervorlage, alles in eigenen Worten -->
+                <!-- Anregungen (#804): Kniff, „Darum wirkt’s“ (Feld lernpunkte) und Kopiervorlage, alles in eigenen Worten -->
                 @if (anregungenAn()) {
                     <fieldset class="anregung-angaben" data-testid="anregung-angaben">
                         <legend class="feld-beschriftung">Als Anregung (optional)</legend>
@@ -116,7 +116,7 @@
 
                         @for (nr of lernpunktNummern; track nr) {
                             <mat-form-field appearance="outline" class="formular-feld">
-                                <mat-label>Was man daraus lernen kann ({{ nr + 1 }})</mat-label>
+                                <mat-label>Darum wirkt’s ({{ nr + 1 }})</mat-label>
                                 <input matInput [id]="'lernpunkt-' + nr" [formControlName]="'lernpunkt' + nr" type="text"
                                        [attr.maxlength]="lernpunktMax" [placeholder]="texte.eigeneWorte" />
                             </mat-form-field>

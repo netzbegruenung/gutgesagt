@@ -187,7 +187,7 @@ mat-sidenav-content {
   margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--linie);
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
 }
 
@@ -372,7 +372,7 @@ mat-sidenav-content {
   background: none;
   color: var(--akzent-schrift);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--schrift-text);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -389,7 +389,8 @@ mat-sidenav-content {
   max-width: 60rem;
   margin: 0;
   color: var(--text-leise);
-  font-size: 14px;
+  /* Ein Rat zum Lesen, kein Kleingedrucktes (Sebastian 09.12.2026: Fließtext ab 16 px) */
+  font-size: 16px;
   line-height: 1.45;
 }
 
@@ -446,6 +447,7 @@ mat-sidenav-content {
 }
 
 .keine-antwort-noetig-mehr {
+  display: block;
   margin: var(--spacing-xs) 0 0 calc(18px + var(--spacing-xs));
 }
 
@@ -470,7 +472,7 @@ mat-sidenav-content {
 .nichts-passend {
   margin: var(--spacing-md) 0 0;
   color: var(--text-leise);
-  font-size: 0.9rem;
+  font-size: var(--schrift-text);
 }
 
 .unified-empty-state app-nicht-dabei {
@@ -535,7 +537,7 @@ mat-sidenav-content {
   gap: var(--spacing-xs) var(--spacing-sm);
   min-width: 0;
   margin: 0;
-  font-size: 15px;
+  font-size: var(--schrift-text);
   line-height: 1.4;
   color: var(--text);
   overflow-wrap: anywhere;
@@ -648,7 +650,7 @@ mat-sidenav-content {
   padding: 0 8px;
   border-radius: 10px;
   background: var(--mulde);
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   color: var(--text);
 }
 
@@ -695,7 +697,7 @@ mat-sidenav-content {
   margin: var(--spacing-sm) 0 var(--spacing-xs);
   font-family: PTSans-bold, Roboto, sans-serif;
   font-weight: normal;
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-leise);
@@ -757,14 +759,14 @@ mat-sidenav-content {
 /* Ohne Konto unter den Knöpfen: Schreiben braucht ein Konto (Persona-Test 2, P23) */
 .mit-konto {
   margin: var(--spacing-sm) 0 0;
-  font-size: 0.9rem;
+  font-size: var(--schrift-text);
   color: var(--text-leise);
 }
 
 /* Dritter Weg ohne Treffer: nur einen Link einwerfen (UX-Review B13) */
 .nur-link {
   margin: var(--spacing-sm) 0 0;
-  font-size: 0.9rem;
+  font-size: var(--schrift-text);
   color: var(--text-leise);
 }
 

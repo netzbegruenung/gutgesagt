@@ -56,7 +56,6 @@ EINZEL_NAMEN = {
 HEIKEL = {
     "teams_oeffentlich",
     "aufrufe_zaehlen",
-    "danke_ohne_konto",
     # Anregungen Stufe 1: aus, bis Jura den Diff und die TTPA-Frage geprueft hat (09.12.)
     "anregungen",
     # Update-Mail: aus, bis Jura den Diff und die AVV-Frage geprueft hat (09.12.)
@@ -180,8 +179,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
     """Go 27.11.: freigegeben sind Pakete, team_quests und muster_stimmen, seit der
     Jura-Akte 28.11. auch team_live, seit der Jura-Kurzpruefung 01.12. sortierrunde,
     dazu gegenlesen_ton ohne Rechtsfrage (#897), seit der Jura-Akte 08.12. k_ankuenfte
-    und k_gruss, seit Jura 09.12. haeppchen, team_stand und satz_feed; die sieben
-    heiklen warten auf Recht.
+    und k_gruss, seit Jura 09.12. haeppchen, team_stand, satz_feed und
+    danke_ohne_konto; die uebrigen heiklen warten auf Recht.
     """
     dienst, _, _ = _dienst()
     stand = {s.name: s for s in dienst.stand(Settings())}
@@ -205,6 +204,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         *JURA_09_12,
         # Jura 09.12.2026: gedeckt von der Art.-9-Einwilligung, DSE-Satz
         "merkliste",
+        # Jura 09.12.2026: Variante B (+1 ohne Pruefwert, Beitrag nur im Body)
+        "danke_ohne_konto",
     }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == HEIKEL
     for name in HEIKEL:
@@ -252,10 +253,13 @@ def test_merkliste_frei_hinweis_nennt_bedingungen():
     assert "Art.-9-Einwilligung" in hinweis and "Widerruf" in hinweis
 
 
-def test_danke_ohne_konto_nicht_einschalten():
-    hinweis = SCHALTER["danke_ohne_konto"].einschalt_hinweis
-    assert hinweis.startswith("Nicht einschalten (Jura 26.11.): ")
-    assert "Variante B" in hinweis
+def test_danke_ohne_konto_frei_als_variante_b():
+    """Jura 09.12.2026: Variante B, rechtlich frei; der Hinweis nennt die Bedingungen."""
+    art = SCHALTER["danke_ohne_konto"]
+    assert art.rechtlich_freigegeben
+    assert "Jura 09.12.2026" in art.einschalt_hinweis
+    assert "Variante B" in art.einschalt_hinweis
+    assert "Besuchermerkmal" not in art.erklaerung.replace("ohne Besuchermerkmal", "")
 
 
 def test_oeffentlich_alle_ausser_aufrufe_zaehlen_und_gegenlesen_ton():

@@ -121,10 +121,15 @@ describe('AnregungKachelComponent', () => {
     expect(fixture.componentInstance.dankeVorname()).toBeNull();
   });
 
-  it('klappt Lernpunkte und Kopiervorlage auf, mit aria-expanded', () => {
+  it('klappt „Darum wirkt’s“ und Kopiervorlage auf, mit aria-expanded', () => {
     zeigen(anregung());
     const knopf = element().querySelector<HTMLButtonElement>('.lernen-knopf')!;
     const teil = element().querySelector<HTMLElement>('.lernteil')!;
+
+    // Spielen statt Lernen (Review 09.12.2026): „lernen“ steht nirgends auf der Kachel
+    expect(knopf.textContent).toContain('✨ Darum wirkt’s');
+    expect(knopf.querySelector('.funkeln')?.getAttribute('aria-hidden')).toBe('true');
+    expect(element().textContent).not.toMatch(/lern/i);
 
     expect(knopf.getAttribute('aria-expanded')).toBe('false');
     expect(teil.hidden).toBeTrue();
@@ -146,7 +151,7 @@ describe('AnregungKachelComponent', () => {
     expect(usage.trackContentUsage).not.toHaveBeenCalled();
   });
 
-  it('kopiert die Vorlage, sonst die Lernpunkte, sonst den Text', () => {
+  it('kopiert die Vorlage, sonst „Darum wirkt’s“, sonst den Text', () => {
     expect(machIchAuchText(anregung())).toBe('So sah [Hier dein Ort] vorher aus …');
     expect(machIchAuchText(anregung({ kopiervorlage: null }))).toBe(
       '• Zwei Bilder sagen mehr als ein Absatz\n• Der Ort steht im ersten Satz',

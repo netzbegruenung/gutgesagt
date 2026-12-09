@@ -86,11 +86,12 @@ describe('FormularHilfeComponent', () => {
       expect(schwach.some((t) => t.includes('Thema'))).toBeTrue();
     });
 
-    it('sagt, dass nicht jede Aussage eine Antwort braucht, und nennt Erfundenes als Meldegrund', () => {
+    it('fragt „Antworten oder liegen lassen?“ und nennt Erfundenes als Meldegrund', () => {
       aufklappen();
 
       const panel = seite().querySelector('.hilfe-panel')!.textContent!;
-      expect(panel).toContain('Nicht jede Aussage braucht eine Antwort');
+      expect(panel).toContain('Antworten oder liegen lassen?');
+      expect(seite().querySelectorAll('.hilfe-panel app-antworten-oder-liegen-lassen li').length).toBe(3);
       expect(panel).toContain('Erfundene Erlebnisse oder Zahlen');
       expect(panel).toContain('„Erfunden oder sachlich falsch“');
     });
@@ -110,7 +111,7 @@ describe('FormularHilfeComponent', () => {
 
       expect(texte('.schreibregeln li').length).toBe(6);
       expect(texte('.schreibhilfen li').length).toBe(SCHREIBHILFEN.length);
-      expect(seite().querySelector('.hilfe-panel')!.textContent).toContain('Nicht jede Aussage braucht eine Antwort');
+      expect(seite().querySelector('.hilfe-panel')!.textContent).toContain('Antworten oder liegen lassen?');
       // Post-Titel folgen der Behauptungsregel nicht (CODING_STANDARDS.md, "A Titel is a claim")
       expect(seite().querySelector('.titel-beispiele')).toBeNull();
       expect(seite().querySelector('.vorher-nachher')).toBeNull();
