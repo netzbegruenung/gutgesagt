@@ -29,6 +29,7 @@ import { MerkmaleComponent } from '../netz/merkmale.component';
 import { Merkmal, beitragMerkmale } from '../netz/merkmale';
 import { NachbarnService, NetzNachbar } from '../netz/netz';
 import { NetzComponent, NetzZentrum } from '../netz/netz.component';
+import { NetzStandService } from '../netz/netz-stand';
 import { UebergangService } from '../netz/uebergang';
 
 type Zustand = 'laedt' | 'da' | 'nichtDa' | 'stoerung';
@@ -80,7 +81,8 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
          Karte, rechts Analyse und Metainfos, darunter das Netz vollbreit; ohne Schalter unveraendert -->
     <!-- Ueber den Einstieg an einer Karte (detail_netz) gleitet die Karte per View Transition
          herein; ohne die API spielt die Seite das Hereingleiten selbst (eintritt) -->
-    <div class="beitrag-ansicht inhalt-spalte" [class.zweispaltig]="karte && nachbarn" [class.eintritt]="eintritt">
+    <div class="beitrag-ansicht inhalt-spalte" [class.zweispaltig]="karte && nachbarn" [class.eintritt]="eintritt"
+         [class.wechselt]="wechselt" [attr.aria-busy]="wechselt || null">
       <div *ngIf="zustand === 'laedt'" class="laedt">
         <mat-spinner diameter="32"></mat-spinner>
       </div>
@@ -134,6 +136,12 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
       .laedt,
       .zur-suche {
         align-self: center;
+      }
+
+      /* Wechsel im Netz: Der alte Beitrag bleibt, leicht zurueckgenommen, bis der neue da ist */
+      .wechselt app-beitragskarte {
+        opacity: 0.55;
+        transition: opacity 0.2s ease 0.15s;
       }
 
       app-beitragskarte {
@@ -215,6 +223,11 @@ export class BeitragAnsichtComponent implements OnInit {
   eintritt = false;
 
   private readonly uebergang = inject(UebergangService);
+  private readonly netzStand = inject(NetzStandService);
+  /** Ein Wechsel im Netz laeuft: alter Inhalt steht noch (aria-busy). */
+  wechselt = false;
+  /** Der Fokus stand beim Wechsel im Netz: Hat der neue Beitrag keins, geht er auf den Titel. */
+  private fokusAusNetz = false;
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly injector = inject(Injector);
 
@@ -243,23 +256,39 @@ export class BeitragAnsichtComponent implements OnInit {
           this.fokusOffen = einstieg;
           this.ranken = einstieg && !this.uebergang.weniger;
           this.eintritt = einstieg && !this.uebergang.mitViewTransitions;
-          this.zustand = vorab ? 'da' : 'laedt';
-          this.karte = vorab;
-          if (vorab) {
-            this.kontext = OHNE_KONTEXT;
+          // Beim Wechsel im Netz bleibt der alte Beitrag mit seinem Netz stehen, bis der neue da
+          // ist: kein Neuladen, das Netz gleitet weiter. Sonst (Einstieg, Zurueck, Links) wie bisher.
+          const imNetz = this.netzStand.sprungNehmen();
+          this.wechselt = !vorab && !!this.karte && this.zustand === 'da' && imNetz;
+          this.fokusAusNetz =
+            this.wechselt && typeof document !== 'undefined' && !!document.activeElement?.closest('app-netz');
+          if (!this.wechselt) {
+            this.zustand = vorab ? 'da' : 'laedt';
+            this.karte = vorab;
+            if (vorab) {
+              this.kontext = OHNE_KONTEXT;
+            }
+            this.nachbarn = null;
+            this.nachbarnFuer = null;
+            this.ausFangkorb = false;
+            this.merkmaleSetzen();
+            this.cdr.markForCheck();
+            this.nachbarnLaden(vorab);
           }
-          this.nachbarn = null;
-          this.nachbarnFuer = null;
-          this.ausFangkorb = false;
-          this.merkmaleSetzen();
           this.cdr.markForCheck();
-          this.nachbarnLaden(vorab);
           this.fokusSetzen();
         }),
         switchMap((id) => this.laden(id)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(({ zustand, karte, kontext }) => {
+        this.wechselt = false;
+        if (karte?.id !== this.karte?.id) {
+          this.ausFangkorb = false;
+        }
+        if (!karte) {
+          this.nachbarn = null;
+        }
         this.zustand = zustand;
         this.karte = karte;
         this.kontext = kontext;
@@ -314,6 +343,12 @@ export class BeitragAnsichtComponent implements OnInit {
         this.nachbarn = nachbarn;
         this.zentrum = nachbarn ? { id: karte.id, art: karte.typ ?? 'commentary', text: karte.titel ?? karte.text ?? '' } : null;
         this.cdr.markForCheck();
+        if (this.fokusAusNetz && !nachbarn?.length) {
+          // Das Netz faellt weg und mit ihm der fokussierte Knoten: Fokus auf den Titel
+          this.fokusAusNetz = false;
+          this.fokusOffen = true;
+          this.fokusSetzen();
+        }
       });
   }
 

@@ -447,7 +447,7 @@ Eine Eigenschaft einer Aussage oder eines Beitrags, auf der Aussageseite und der
 _Avoid_: Badge, Tag, Label
 
 **Netz**:
-Auf der Aussageseite und der Seite eines Beitrags (`/beitrag/…`, Schalter `detail_netz`): der Inhalt in der Mitte, um ihn herum die verbundenen Aussagen und Beiträge; ein Klick rückt einen Nachbarn in die Mitte und öffnet seine Seite. Verbindungen gibt es nur aus vorhandenen Daten: **Antwort** (Beitrag antwortet auf Aussage), **Variante** (beruht auf), **ähnlich** (ähnliche Aussagen wie unter „Nicht dabei?“) und **gleiches Thema** (meistgenutzte Aussagen eines gemeinsamen Themas). Jede Art hat ein eigenes Zeichen und eine eigene Linie, nicht nur eine Farbe; daneben dieselben Verbindungen als Liste. Der Weg durch das Netz bleibt nur im Speicher des Tabs.
+Auf der Aussageseite und der Seite eines Beitrags (`/beitrag/…`, Schalter `detail_netz`): der Inhalt in der Mitte, um ihn herum die verbundenen Aussagen und Beiträge; ein Klick rückt einen Nachbarn in die Mitte und öffnet seine Seite. Verbindungen gibt es nur aus vorhandenen Daten: **Antwort** (Beitrag antwortet auf Aussage), **Variante** (beruht auf), **ähnlich** (ähnliche Aussagen wie unter „Nicht dabei?“) und **gleiches Thema** (meistgenutzte Aussagen eines gemeinsamen Themas). Jede Art hat eine eigene Linie (durchgezogen, doppelt, gestrichelt, gepunktet), nicht nur eine Farbe; Aussagen sind Kreise, Beiträge Quadrate; daneben dieselben Verbindungen als Liste. Dahinter, blass und nach außen auslaufend, die Verbindungen der Nachbarn (zweite Ebene, nur Ausblick, nicht bedienbar). Der Klick rückt den Nachbarn sofort in die Mitte, die Seite lädt ohne Neuaufbau nach. Der Weg durch das Netz bleibt nur im Speicher des Tabs.
 _Avoid_: Graph, Netzwerk, Mindmap
 
 **Siegel**:
