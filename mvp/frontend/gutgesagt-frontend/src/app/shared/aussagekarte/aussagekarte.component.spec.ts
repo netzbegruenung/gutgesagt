@@ -18,7 +18,7 @@ const LANG = 'Windräder töten die Vögel, ' + 'und überhaupt ist alles viel z
       <app-aussagekarte [text]="text" titelId="aussage-a-1" [ebene]="ebene" [knopf]="knopf"
                         [gesucht]="gesucht" antwortenPfad="/workflow/add-commentary"
                         [antwortenParams]="{ aussage: 'a-1' }"
-                        aussageId="a-1" [meldbar]="meldbar" [entfernbar]="entfernbar"
+                        [aussageId]="aussageId" [entfernbar]="entfernbar"
                         (entfernen)="entfernt = entfernt + 1">
         <span class="projiziert">Themen</span>
       </app-aussagekarte>
@@ -31,7 +31,7 @@ class GastgeberComponent {
   knopf: 'haupt' | 'neben' = 'haupt';
   gesucht = '';
   breite = 260;
-  meldbar = false;
+  aussageId = 'a-1';
   entfernbar = false;
   entfernt = 0;
 }
@@ -160,23 +160,52 @@ describe('AussagekarteComponent', () => {
     expect(knopf.getAttribute('aria-describedby')).toBe('aussage-a-1');
   });
 
-  it('zeigt ohne Melden und Entfernen kein Menü', () => {
+  it('zeigt ohne Entfernen kein Menü', () => {
     expect(erstellen().querySelector('.menue-knopf')).toBeNull();
   });
 
-  it('öffnet über das Menü den Meldedialog mit der Aussage als content_type "statement"', async () => {
-    const el = erstellen({ meldbar: true });
-    const oeffnen = spyOn(TestBed.inject(MatDialog), 'open').and.callThrough();
-    const menue = el.querySelector('.aussagekarte-fuss button.menue-knopf') as HTMLButtonElement;
-    expect(menue.getAttribute('aria-label')).toBe('Mehr Optionen');
-    menue.click();
+  // DSA Art. 16: Melden steht sichtbar im Fuß jeder Aussagekarte, nicht im Menü, und braucht keine
+  // Anmeldung (die Karte weiß nichts von der Anmeldung; das Backend nimmt Meldungen auch anonym)
+  it('zeigt „Melden“ sichtbar im Fuß, mit Namen „Aussage melden“ und Tippziel 24 × 24 px', () => {
+    const el = erstellen();
+    const knopf = el.querySelector('.aussagekarte-fuss button.melden-knopf') as HTMLButtonElement;
+
+    expect(knopf).not.toBeNull();
+    expect(knopf.getAttribute('aria-label')).toBe('Aussage melden');
+    expect(knopf.getAttribute('aria-describedby')).toBe('aussage-a-1');
+    expect(knopf.querySelector('.melden-wort')!.textContent!.trim()).toBe('Melden');
+    expect(knopf.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
+    expect(getComputedStyle(knopf).display).not.toBe('none');
+    expect(getComputedStyle(knopf).visibility).toBe('visible');
+    const rahmen = knopf.getBoundingClientRect();
+    expect(rahmen.width).toBeGreaterThanOrEqual(24);
+    expect(rahmen.height).toBeGreaterThanOrEqual(24);
+    // Auch bei schmaler Karte im Fuß, ohne Überlauf
+    const fuss = el.querySelector('.aussagekarte-fuss') as HTMLElement;
+    expect(fuss.scrollWidth).toBeLessThanOrEqual(fuss.clientWidth);
+  });
+
+  it('zeigt „Melden“ auch neben dem Admin-Menü, und das Menü hat keinen Melde-Eintrag', async () => {
+    const el = erstellen({ entfernbar: true });
+    expect(el.querySelector('.aussagekarte-fuss button.melden-knopf')).not.toBeNull();
+    (el.querySelector('button.menue-knopf') as HTMLButtonElement).click();
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(document.querySelector('.mat-mdc-menu-panel button.entfernen')).toBeNull();
-    const melden = document.querySelector('.mat-mdc-menu-panel button.melden') as HTMLButtonElement;
-    expect(melden.textContent).toContain('Aussage melden');
-    melden.click();
+    const eintraege = Array.from(document.querySelectorAll('.mat-mdc-menu-panel [mat-menu-item]')).map((e) => e.textContent!.trim());
+    expect(eintraege.length).toBeGreaterThan(0);
+    expect(eintraege.filter((e) => /meld/i.test(e))).toEqual([]);
+    TestBed.inject(MatDialog).closeAll();
+  });
+
+  it('ohne Kennung der Aussage kein „Melden“', () => {
+    expect(erstellen({ aussageId: '' }).querySelector('.melden-knopf')).toBeNull();
+  });
+
+  it('öffnet über „Melden“ den Meldedialog mit der Aussage als content_type "statement"', () => {
+    const el = erstellen();
+    const oeffnen = spyOn(TestBed.inject(MatDialog), 'open').and.callThrough();
+    (el.querySelector('.aussagekarte-fuss button.melden-knopf') as HTMLButtonElement).click();
 
     const [dialog, konfig] = oeffnen.calls.mostRecent().args;
     expect(dialog).toBe(ReportDialogComponent);
@@ -191,7 +220,6 @@ describe('AussagekarteComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(document.querySelector('.mat-mdc-menu-panel button.melden')).toBeNull();
     const entfernen = document.querySelector('.mat-mdc-menu-panel button.entfernen') as HTMLButtonElement;
     expect(entfernen.textContent).toContain('Aussage entfernen');
     entfernen.click();

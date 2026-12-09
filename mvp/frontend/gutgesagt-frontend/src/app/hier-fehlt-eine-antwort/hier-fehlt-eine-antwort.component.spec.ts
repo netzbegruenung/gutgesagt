@@ -486,11 +486,11 @@ describe('HierFehltEineAntwortComponent', () => {
       } as MatDialogRef<unknown>);
     }
 
-    it('bietet Angemeldeten auf jeder Karte Melden an, Entfernen nicht', () => {
+    it('gibt jeder Karte ihre Aussage für Melden mit, Entfernen nicht', () => {
       als({});
       liefern(ZWEI);
 
-      expect(karten().map((k) => [k.aussageId, k.meldbar, k.entfernbar])).toEqual([
+      expect(karten().map((k) => [k.aussageId, !!k.aussageId, k.entfernbar])).toEqual([
         ['a-1', true, false],
         ['a-2', true, false],
       ]);

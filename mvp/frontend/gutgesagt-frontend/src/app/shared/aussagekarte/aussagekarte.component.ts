@@ -38,9 +38,10 @@ export const AUSSAGE_INHALTSTYP = 'statement';
  * Gekuerzt wird nur sichtbar: Screenreader hoeren ueber aria-describedby am
  * Knopf immer den vollen Text.
  *
- * Im Fuss neben "Antworten" ein Menue wie bei Beitraegen: "Aussage melden" fuer
- * Angemeldete (meldbar), "Aussage entfernen" fuer Admins (entfernbar). Entfernen
- * meldet die Karte nur (entfernen); Rueckfrage und Aufruf macht die Seite.
+ * Im Fuss neben "Antworten" klein "Melden" wie an Beitraegen: sichtbar fuer alle, mit und
+ * ohne Konto (DSA Art. 16, Entscheidung 09.12.), sobald die Karte ihre aussageId kennt.
+ * "Aussage entfernen" fuer Admins (entfernbar) steht im Menue. Entfernen meldet die Karte
+ * nur (entfernen); Rueckfrage und Aufruf macht die Seite.
  */
 /**
  * Merkt sich ein Ergebnis je statement_id, etwa die Query-Parameter von "Antworten":
@@ -86,10 +87,8 @@ export class AussagekarteComponent implements AfterViewInit, OnChanges, OnDestro
   /** Ziel von "Antworten" (Kommentarformular) samt Query-Parametern. */
   @Input({ required: true }) antwortenPfad = '';
   @Input() antwortenParams: Record<string, string> = {};
-  /** Kennung der Aussage; noetig fuer Melden. */
+  /** Kennung der Aussage; mit ihr steht "Melden" im Fuss, fuer alle. */
   @Input() aussageId = '';
-  /** "Aussage melden" im Menue; nur fuer Angemeldete. */
-  @Input() meldbar = false;
   /** "Aussage entfernen" im Menue; nur fuer Admins (das Backend prueft die Rolle). */
   @Input() entfernbar = false;
   /** Der Admin will die Aussage entfernen; die Seite fragt nach und ruft das Backend. */

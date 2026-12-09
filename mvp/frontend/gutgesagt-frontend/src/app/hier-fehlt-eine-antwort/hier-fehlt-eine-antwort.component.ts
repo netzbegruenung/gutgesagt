@@ -164,11 +164,6 @@ export class HierFehltEineAntwortComponent implements OnInit, OnDestroy {
     private dialog: MatDialog,
   ) {}
 
-  /** Melden auf jeder Aussagekarte; die Seite ist nur fuer Angemeldete (AuthGuard). */
-  get angemeldet(): boolean {
-    return !!this.authService.getUserInfo()?.isAuthenticated;
-  }
-
   /** "Aussage entfernen" nur mit Admin-Rolle; das Backend prueft sie ebenfalls (require_admin). */
   get istAdmin(): boolean {
     return !!this.authService.getUserInfo()?.isAdmin;

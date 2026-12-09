@@ -27,8 +27,14 @@
                [routerLink]="antwortenPfad" [queryParams]="antwortenParams"
                [attr.aria-describedby]="titelId">Antworten</a>
         </ng-template>
-        <!-- Melden (Angemeldete) und Entfernen (Admins) im Menue wie bei Beitraegen: die Karte bleibt ruhig -->
-        <ng-container *ngIf="meldbar || entfernbar">
+        <div class="fuss-rechts" *ngIf="aussageId || entfernbar">
+        <!-- Melden klein im Fuss wie an Beitraegen, fuer alle sichtbar, mit und ohne Konto (DSA Art. 16) -->
+        <button type="button" class="melden-knopf" *ngIf="aussageId" aria-label="Aussage melden"
+                [attr.aria-describedby]="titelId" (click)="melden()">
+            <mat-icon aria-hidden="true">outlined_flag</mat-icon><span class="melden-wort">Melden</span>
+        </button>
+        <!-- Entfernen (Admins) im Menue: die Karte bleibt ruhig -->
+        <ng-container *ngIf="entfernbar">
             <button mat-icon-button type="button" class="menue-knopf"
                     [matMenuTriggerFor]="menue"
                     aria-label="Mehr Optionen" [attr.aria-describedby]="titelId"
@@ -36,15 +42,12 @@
                 <mat-icon aria-hidden="true">more_vert</mat-icon>
             </button>
             <mat-menu #menue="matMenu" xPosition="before">
-                <button mat-menu-item type="button" class="melden" *ngIf="meldbar" (click)="melden()">
-                    <mat-icon aria-hidden="true">flag</mat-icon>
-                    <span>Aussage melden</span>
-                </button>
-                <button mat-menu-item type="button" class="entfernen" *ngIf="entfernbar" (click)="entfernen.emit()">
+                <button mat-menu-item type="button" class="entfernen" (click)="entfernen.emit()">
                     <mat-icon aria-hidden="true">delete_forever</mat-icon>
                     <span>Aussage entfernen</span>
                 </button>
             </mat-menu>
         </ng-container>
+        </div>
     </footer>
 </article>
