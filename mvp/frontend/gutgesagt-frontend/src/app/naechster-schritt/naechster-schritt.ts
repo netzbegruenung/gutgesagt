@@ -28,7 +28,7 @@ export interface Anzeige {
   zitat?: string;
   /** Der Satz steht nur fuer Screenreader da; Titel, Zitat und Knopf sagen es (Geschwaetzigkeit 09.12.). */
   satzNurVorlesen?: boolean;
-  /** Wie viele danach gesucht haben (ab 2), sichtbar als Lupe mit Zahl; vorgelesen im Satz. */
+  /** Wie viele danach gesucht haben (ab 2), sichtbar „🔍 12 suchten danach“; vorgelesen im Satz. */
   gesucht?: number;
   /** Ein zweiter, kleiner Satz, etwa wo sich etwas aendern laesst. */
   hinweis?: string;

@@ -52,10 +52,10 @@ export const NAECHSTER_SCHRITT_URL = `${environment.baseUrl}/api/v1/usage/users/
         @if (eintrag.anzeige.zitat) {
           <blockquote class="naechster-schritt-zitat">„{{ eintrag.anzeige.zitat }}“</blockquote>
         }
-        <!-- Sichtbar nur Lupe und Zahl; vorgelesen steht es im Satz darueber (Geschwaetzigkeit 09.12.) -->
+        <!-- Sichtbar „🔍 12 suchten danach“ (Sebastian 09.12.); vorgelesen steht es im Satz darueber, daher nicht doppelt -->
         @if (eintrag.anzeige.gesucht) {
           <p class="naechster-schritt-gesucht" aria-hidden="true">
-            <mat-icon class="naechster-schritt-lupe">person_search</mat-icon>{{ eintrag.anzeige.gesucht }}
+            <mat-icon class="naechster-schritt-lupe">search</mat-icon>{{ eintrag.anzeige.gesucht }} suchten danach
           </p>
         }
         @if (eintrag.anzeige.hinweis) {

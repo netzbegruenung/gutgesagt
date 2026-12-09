@@ -242,7 +242,9 @@ describe('Dein nächster Schritt (#789)', () => {
       const satz = fixture.nativeElement.querySelector('.naechster-schritt-satz') as HTMLElement;
       expect(satz.classList).toContain('visually-hidden');
       const lupe = fixture.nativeElement.querySelector('.naechster-schritt-gesucht') as HTMLElement;
-      expect(lupe.textContent!.trim()).toContain('4');
+      // Sebastian 09.12.: sichtbar „🔍 4 suchten danach“
+      expect(lupe.textContent!.replace('search', '').trim()).toBe('4 suchten danach');
+      expect(lupe.querySelector('mat-icon')!.textContent!.trim()).toBe('search');
       expect(lupe.getAttribute('aria-hidden')).toBe('true');
       expect(fixture.nativeElement.querySelector('[aria-live]').textContent).toContain('Anderer Vorschlag: Nach dieser Aussage');
       expect(JSON.parse(localStorage.getItem(WEGGEKLICKT_SCHLUESSEL)!)).toEqual({ einwerfen: tagVon(new Date()) });
