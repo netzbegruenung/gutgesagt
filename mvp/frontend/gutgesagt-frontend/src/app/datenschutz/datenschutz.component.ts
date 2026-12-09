@@ -9,6 +9,7 @@ import { dseMusterStimmen } from './dse-muster-stimmen';
 
 /** Absatz „Neuigkeiten per Mail“: Schalter und ob Antworten gespeichert sind (ohne Anmeldung). */
 export const UPDATE_MAIL_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/update-mail/datenschutz`;
+export const MERKLISTE_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/merkliste/datenschutz`;
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -281,6 +282,27 @@ export class DatenschutzComponent {
     { initialValue: false },
   );
   readonly updateMailZeigen = computed(() => this.updateMail() === true || this.updateMailGespeichert());
+  /**
+   * Merkliste: Ist der Schalter aus, fragt die Seite, ob Einträge gespeichert sind (Jura
+   * 09.12.2026, wie die Update-Mail); dann bleibt der Absatz mit einem Zusatz stehen.
+   * Antwortet der Server nicht, bleibt er auch.
+   */
+  private readonly merklisteGespeichert = toSignal(
+    toObservable(this.merkliste).pipe(
+      switchMap((an) =>
+        !an && this.http
+          ? this.http
+              .get<{ gespeichert: boolean }>(MERKLISTE_DATENSCHUTZ_URL)
+              .pipe(
+                map((antwort) => antwort?.gespeichert !== false),
+                catchError(() => of(true)),
+              )
+          : of(false),
+      ),
+    ),
+    { initialValue: false },
+  );
+  readonly merklisteZeigen = computed(() => this.merkliste() === true || this.merklisteGespeichert());
   readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;
 
   // Der Datenschutzbeauftragte ist ueber die Vereinsadresse erreichbar, nicht privat.

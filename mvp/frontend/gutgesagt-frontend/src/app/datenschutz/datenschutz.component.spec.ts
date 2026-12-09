@@ -11,7 +11,7 @@ import { AuthService, UserInfo } from '../auth/auth.service';
 import { environment } from '../../environments/environment';
 
 import { abschnitt as abschnittIn, istTagesdatum, normalisiert, stand } from '../testing/rechtstext';
-import { DatenschutzComponent, UPDATE_MAIL_DATENSCHUTZ_URL } from './datenschutz.component';
+import { DatenschutzComponent, MERKLISTE_DATENSCHUTZ_URL, UPDATE_MAIL_DATENSCHUTZ_URL } from './datenschutz.component';
 import { SUCHANFRAGEN_ABSCHNITT } from '../search/search.component';
 import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
 import { FEIER_TON_SCHLUESSEL } from '../shared/feier/feier-ton.service';
@@ -1889,6 +1889,7 @@ describe('DatenschutzComponent: Einwilligung widerrufen', () => {
 
   afterEach(() => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
+    http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -2099,6 +2100,7 @@ describe('DatenschutzComponent: Zustimmungen in den Muster-Hinweisen', () => {
 
   afterEach(() => {
     http?.match(UPDATE_MAIL_DATENSCHUTZ_URL);
+    http?.match(MERKLISTE_DATENSCHUTZ_URL);
     http?.verify();
   });
 
@@ -2453,7 +2455,10 @@ describe('DatenschutzComponent - Neuigkeiten per Mail', () => {
   const text = (seite: HTMLElement, testid: string) =>
     (seite.querySelector(`[data-testid="${testid}"]`)?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.match(MERKLISTE_DATENSCHUTZ_URL);
+    http.verify();
+  });
 
   it('ohne Schalter und ohne gespeicherte Antworten kein Absatz', () => {
     expect(seiteMit(false, false).querySelector('[data-testid="dse-update-mail"]')).toBeNull();
@@ -2528,5 +2533,64 @@ describe('DatenschutzComponent: Probiermodus', () => {
     expect(seite.querySelector('[data-testid="dse-ausprobieren"]')).toBeNull();
     expect(seite.querySelector('[data-testid="dse-probe-geraet"]')).toBeNull();
     expect(abschnittIn(seite, 'Im Browser gespeichert')).toContain('„gutgesagt-kommentar-entwurf“');
+  });
+});
+
+/** Merkliste: Absatz unter „Bewertungen“, auch nach dem Ausschalten, solange Einträge da sind (Jura 09.12.2026). */
+describe('DatenschutzComponent - Merkliste nach dem Ausschalten', () => {
+  let http: HttpTestingController;
+
+  function seiteMit(an: boolean, gespeichert?: boolean | 'fehler'): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'merkliste') } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    if (an) {
+      http.expectNone(MERKLISTE_DATENSCHUTZ_URL);
+    } else if (gespeichert === 'fehler') {
+      http.expectOne(MERKLISTE_DATENSCHUTZ_URL).flush(null, { status: 500, statusText: 'Fehler' });
+    } else {
+      http.expectOne(MERKLISTE_DATENSCHUTZ_URL).flush({ aktiv: false, gespeichert: !!gespeichert });
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  afterEach(() => {
+    http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
+    http.verify();
+  });
+
+  const absatz = (seite: HTMLElement) => seite.querySelector('[data-testid="dse-merkliste"]');
+
+  it('ohne Schalter und ohne Einträge kein Absatz', () => {
+    expect(absatz(seiteMit(false, false))).toBeNull();
+  });
+
+  it('ohne Schalter, aber mit Einträgen: Absatz mit Zusatz', () => {
+    const seite = seiteMit(false, true);
+    expect(absatz(seite)).not.toBeNull();
+    expect(seite.querySelector('[data-testid="dse-merkliste-aus"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Die Merkliste ist gerade ausgeschaltet; gespeicherte Einträge bewahren wir wie hier beschrieben auf, ' +
+        'und ist sie länger als drei Monate aus, löschen wir sie.',
+    );
+  });
+
+  it('antwortet der Server nicht, bleibt der Absatz', () => {
+    expect(absatz(seiteMit(false, 'fehler'))).not.toBeNull();
+  });
+
+  it('mit Schalter: Absatz ohne Zusatz, keine Abfrage', () => {
+    const seite = seiteMit(true);
+    expect(absatz(seite)).not.toBeNull();
+    expect(seite.querySelector('[data-testid="dse-merkliste-aus"]')).toBeNull();
   });
 });
