@@ -1757,7 +1757,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   const DANKE_OHNE_KONTO =
     'Auch ohne Anmeldung kannst du danken. Dann zählen wir an dem Beitrag nur eins dazu, ohne Kennung, ohne ' +
     'Prüfwert und ohne etwas in deinem Browser zu speichern; klickst du mehrmals, zählt jeder Klick. Gegen ' +
-    'Missbrauch begrenzen wir nur im Arbeitsspeicher, wie oft von einer Adresse aus gedankt wird, ohne ' +
+    'Missbrauch begrenzen wir nur im Arbeitsspeicher und für wenige Minuten, wie oft von einer Adresse aus gedankt wird, ohne ' +
     'festzuhalten, welchem Beitrag; welcher Beitrag es ist, steht nicht in der Adresse der Anfrage. ' +
     'Rechtsgrundlage dafür ist Artikel 6 Absatz 1 Buchstabe f DSGVO.';
 

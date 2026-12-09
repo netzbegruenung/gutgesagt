@@ -41,7 +41,7 @@ export class PublicEndpoints {
     '/api/v1/anregungen',          // Anregungen ohne Konto, nur lesend (#804)
     '/api/v1/haeppchen/woche',     // Kontern-Häppchen der Woche, nur Übungstext
     '/api/v1/haeppchen/gezaehlt',  // Wochenzahl geübter Häppchen, ohne Kennung (#935)
-    '/api/v1/ereignis',            // Meldungen ohne Konto, neutraler Sammelpfad (#799)
+    '/api/v1/ereignis',            // Meldungen und Danke ohne Konto, neutraler Sammelpfad (#799)
     '/api/v1/ankunft',             // Ankunft mit Kampagnenwort, ohne Kennung
     '/api/v1/content/recent',   // oeffentlich am BFF; fehlte hier, ein anonymer
                                 // Besucher wurde deshalb auf /login umgeleitet

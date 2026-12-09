@@ -192,8 +192,8 @@ class TestDanke:
 
         assert antwort.status_code == 200
         assert antwort.json() == {"gezaehlt": True}
-        (kennung, merkmal, beitrag), _ = wirkung.danke_sagen.call_args
-        assert kennung == "kim-1" and merkmal is None and str(beitrag) == BEITRAG_ID
+        (kennung, beitrag), _ = wirkung.danke_sagen.call_args
+        assert kennung == "kim-1" and str(beitrag) == BEITRAG_ID
 
     def test_ohne_einwilligung_403(self, wirkung, art9_einwilligung_ohne_datenbank):
         art9_einwilligung_ohne_datenbank.lesen.return_value = None

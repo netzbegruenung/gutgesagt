@@ -70,10 +70,10 @@ class TestDanke:
         repo.danke_zaehlen.return_value = True
         dienst = WirkungService(repo)
 
-        dienst.danke_sagen("kim", None, BEITRAG, MITTAG)
-        dienst.danke_sagen("kim", None, BEITRAG, MITTAG)
-        dienst.danke_sagen("kim", None, ANDERER, MITTAG)
-        dienst.danke_sagen(None, "anschluss-1", BEITRAG, MITTAG)
+        dienst.danke_sagen("kim", BEITRAG, MITTAG)
+        dienst.danke_sagen("kim", BEITRAG, MITTAG)
+        dienst.danke_sagen("kim", ANDERER, MITTAG)
+        dienst.danke_sagen("bo", BEITRAG, MITTAG)
 
         werte = [c.args[1] for c in repo.danke_zaehlen.call_args_list]
         assert werte[0] == werte[1]
@@ -84,7 +84,7 @@ class TestDanke:
     def test_niemand_erkennbar_zaehlt_nicht(self):
         repo = Mock()
 
-        assert WirkungService(repo).danke_sagen(None, None, BEITRAG, MITTAG) is False
+        assert WirkungService(repo).danke_sagen(None, BEITRAG, MITTAG) is False
         repo.danke_zaehlen.assert_not_called()
 
     def test_ohne_konto_je_klick_ohne_pruefwert(self):
@@ -104,7 +104,7 @@ class TestDanke:
         from services.entdoppelung import danke_pruefwert, pruefwert
 
         assert pruefwert("kim", None, BEITRAG, MITTAG) != danke_pruefwert(
-            "kim", None, BEITRAG, MITTAG
+            "kim", BEITRAG, MITTAG
         )
 
 

@@ -171,16 +171,35 @@ def test_obergrenze_von_haus_aus_aus(name):
 
 
 def test_rechtlich_freigegeben_und_wartet_auf_recht():
-    """Freigegeben ist alles ausser den heiklen (HEIKEL): Pakete und team_quests seit dem
-    Go 27.11., danach je Jura-Akte die uebrigen Einzelschalter; der Hinweis sagt jeweils,
-    was weiter gilt. Nur die heiklen warten auf Recht.
+    """Go 27.11.: freigegeben sind Pakete, team_quests und muster_stimmen, seit der
+    Jura-Akte 28.11. auch team_live, seit der Jura-Kurzpruefung 01.12. sortierrunde,
+    dazu gegenlesen_ton ohne Rechtsfrage (#897), seit der Jura-Akte 08.12. k_ankuenfte
+    und k_gruss, seit Jura 09.12. haeppchen, team_stand, satz_feed und
+    danke_ohne_konto; die uebrigen heiklen warten auf Recht.
     """
     dienst, _, _ = _dienst()
     stand = {s.name: s for s in dienst.stand(Settings())}
 
     freigegeben = {n for n, a in SCHALTER.items() if a.rechtlich_freigegeben}
-    assert freigegeben == set(SCHALTER) - HEIKEL
-    assert PAKET_NAMEN | JURA_09_12 <= freigegeben
+    assert freigegeben == PAKET_NAMEN | {
+        "team_quests",
+        "muster_stimmen",
+        "team_live",
+        "sortierrunde",
+        "gegenlesen_ton",
+        "k_ankuenfte",
+        "k_gruss",
+        "detail_netz",
+        "detail_netz_gesucht",
+        # Kein Gate durch Jura, Einschalten entscheidet der Maintainer (08.12.2026)
+        "haeppchen_punkte",
+        # Jura 08.12.2026: Zahl unter zehn fuer alle Angemeldeten, ab sechs, ohne Namen
+        "rangliste_fortschritt",
+        # Jura 09.12.2026
+        *JURA_09_12,
+        # Jura 09.12.2026: Variante B (+1 ohne Pruefwert, Beitrag nur im Body)
+        "danke_ohne_konto",
+    }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == HEIKEL
     for name in HEIKEL:
         assert stand[name].dsfa_hinweis

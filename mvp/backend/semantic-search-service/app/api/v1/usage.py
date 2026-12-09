@@ -1463,7 +1463,6 @@ async def danke_sagen(
         gezaehlt = await asyncio.to_thread(
             get_wirkung_service().danke_sagen,
             aufrufer,
-            None,
             content_uuid,
         )
     except Exception as e:

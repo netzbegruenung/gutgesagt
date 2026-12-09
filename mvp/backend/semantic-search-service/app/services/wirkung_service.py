@@ -83,13 +83,12 @@ class WirkungService:
     def danke_sagen(
         self,
         kennung: Optional[str],
-        besucher_merkmal: Optional[str],
         content_id: uuid.UUID,
         moment: Optional[datetime] = None,
     ) -> bool:
         """Synchron. Zaehlt das Danke, wenn heute neu; True, wenn gezaehlt."""
         jetzt = moment or datetime.now(timezone.utc)
-        wert = danke_pruefwert(kennung, besucher_merkmal, content_id, jetzt)
+        wert = danke_pruefwert(kennung, content_id, jetzt)
         if wert is None:
             return False
         return self._repository.danke_zaehlen(
