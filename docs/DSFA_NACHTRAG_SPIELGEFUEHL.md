@@ -61,7 +61,7 @@ Offen ❔: Mindestalter 16 für Stufe ≥2 (Art. 8, falls Mitglieder unter 16 di
 Vergleichscharakter hängt an einer gesonderten, widerrufbaren Einwilligung ohne Vorauswahl.
 Sichtbar wird nur, wer es wählt, auf Wunsch unter Zufallsnamen. Fristen sind kurz (7 bis 100
 Tage), Ereignisse ohne Konto tragen kein Besuchermerkmal [Prüfvermerk 3: gilt für den Deckel; der Tages-Prüfwert entsteht aus dem Merkmal und gilt bis zum Tageswechsel], und kleine Zahlen sind gesperrt.
-**Ausgenommen** und deshalb aus: teams_oeffentlich, merkliste, aufrufe_zaehlen. Für sie wäre
+**Ausgenommen** und deshalb aus: teams_oeffentlich, merkliste (aufrufe_zaehlen zählt seit Jura 09.12.2026 ohne Personenbezug und fällt hier heraus). Für sie wäre
 ein hohes Restrisiko möglich, also gesonderte Prüfung und gegebenenfalls Konsultation der
 Aufsicht (Art. 36, bis 8 Wochen 📖) nach der BDK.
 

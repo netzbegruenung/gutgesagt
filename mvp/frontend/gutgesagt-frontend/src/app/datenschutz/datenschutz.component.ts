@@ -262,6 +262,8 @@ export class DatenschutzComponent {
   readonly kAnkuenfte = this.funktionen.an('k_ankuenfte');
   /** Anregungen (#804): Absatz und erweiterter Zweck der Herkunftsangabe (Jura-Ampel 09.12.2026). */
   readonly anregungen = this.funktionen.an('anregungen');
+  /** Aufrufe je Seite und Tag am Server, ohne Besucher (#761, Jura 09.12.2026). */
+  readonly aufrufeZaehlen = this.funktionen.an('aufrufe_zaehlen');
   /** Update-Mail: Absatz „Neuigkeiten per Mail“ (Jura-Akte 09.12.2026, Bedingung 8). */
   readonly updateMail = this.funktionen.an('update_mail');
   /**
