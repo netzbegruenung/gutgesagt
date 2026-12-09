@@ -820,52 +820,59 @@ describe('BeitragskarteComponent', () => {
   });
 
   describe('Mobile Badge Display', () => {
-    it('should show new badge for content created within 24 hours', () => {
+    // Das Alter unter 24 Stunden im Fuß hinter dem Namen, nicht als Pille im Kopf (Entscheidung 09.12.):
+    // Am Handy machte die Pille neben dem Siegel den Titel zu schmal
+    function alter(): HTMLTimeElement | null {
+      return element('.karte-meta time.karte-alter') as HTMLTimeElement | null;
+    }
+
+    it('nennt das Alter unter 24 Stunden kurz im Fuß, als <time> mit datetime, ohne Pille im Kopf', () => {
       const vor12Stunden = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString();
       zeigen(ausSuchergebnis(paket('commentary_result', { created: vor12Stunden })));
 
       expect(component.istNeu).toBeTrue();
       // Das Alter, nicht „neu“ (am Siegel: ohne Güte) und nicht „frisch“ (7 Tage) (ux-offen R26 #20)
-      expect(element('.badge-neu').textContent!.trim()).toBe('vor 12 Std.');
+      expect(alter()!.textContent!.trim()).toBe('vor 12 Std.');
+      expect(alter()!.getAttribute('datetime')).toBe(vor12Stunden);
+      expect(element('.badge-neu')).toBeNull();
+      expect(element('.karte-pillen')).toBeNull();
     });
 
-    // Geschwaetzigkeit 09.12.: das Alter nur einmal; steht die Pille, faellt es in der Fusszeile weg
-    it('nennt das Alter nur in der Pille, nicht noch einmal in der Fußzeile', () => {
+    it('steht angemeldet direkt hinter dem Namen: „Von: … · vor 5 Std. · 1× genutzt“', () => {
       const vor5Stunden = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
-      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor5Stunden, usage_count: 1 })));
+      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor5Stunden, usage_count: 1, autor_name: 'Aila B.' })));
 
-      expect(element('.badge-neu').textContent!.trim()).toBe('vor 5 Std.');
-      expect(element('.karte-meta').textContent).toContain('1× genutzt');
-      expect(element('.karte-meta').textContent).not.toMatch(/vor|gerade|Stunde/);
+      const text = element('.karte-meta-text')!.textContent!.replace(/\s+/g, ' ').trim();
+      expect(text).toBe('Von: Aila B. · vor 5 Std. · 1× genutzt');
     });
 
-    it('laesst in Meine Beiträge die Fußzeile weg, wenn ohne Alter nichts bleibt', () => {
+    it('zeigt das kurze Alter auch in Meine Beiträge im Fuß', () => {
       const vor5Stunden = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
       zeigen(ausSuchergebnis(paket('commentary_result', { created: vor5Stunden })), { eigenesAlbum: true });
 
-      expect(element('.badge-neu').textContent!.trim()).toBe('vor 5 Std.');
-      expect(element('.karte-meta')).toBeNull();
+      expect(alter()!.textContent!.trim()).toBe('vor 5 Std.');
     });
 
-    it('nennt ohne Pille das Alter weiter in der Fußzeile', () => {
+    it('zeigt das kurze Alter auch an der schlanken und der schlichten Karte, wo früher die Pille stand', () => {
+      const vor3Stunden = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
+      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor3Stunden })), { schlank: true });
+      expect(alter()!.textContent!.trim()).toBe('vor 3 Std.');
+
+      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor3Stunden })), { schlicht: true });
+      expect(alter()!.textContent!.trim()).toBe('vor 3 Std.');
+    });
+
+    it('nennt ältere Beiträge weiter lang im Fuß', () => {
       const vor48Stunden = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
       zeigen(ausSuchergebnis(paket('commentary_result', { created: vor48Stunden })), { eigenesAlbum: true });
 
-      expect(element('.badge-neu')).toBeNull();
-      expect(element('.karte-meta')?.textContent).toMatch(/vor/);
+      expect(component.istNeu).toBeFalse();
+      expect(alter()!.textContent).toMatch(/vor 2 Tagen/);
     });
 
     it('sagt unter einer Stunde „gerade eben“', () => {
       zeigen(ausSuchergebnis(paket('commentary_result', { created: new Date(Date.now() - 5 * 60 * 1000).toISOString() })));
-      expect(element('.badge-neu').textContent!.trim()).toBe('gerade eben');
-    });
-
-    it('should not show new badge for content older than 24 hours', () => {
-      const vor48Stunden = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
-      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor48Stunden })));
-
-      expect(component.istNeu).toBeFalse();
-      expect(element('.badge-neu')).toBeNull();
+      expect(alter()!.textContent!.trim()).toBe('gerade eben');
     });
 
     it('should show trending badge for content with 5 or more uses', () => {
@@ -1202,7 +1209,9 @@ describe('BeitragskarteComponent', () => {
     it('zeigt schlank und ohne Anmeldung nur die Nutzung, ohne Trenner davor', () => {
       const auth = TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>;
       auth.getUserInfo.and.returnValue(null);
-      zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 1 })), { schlank: true });
+      // Älter als 24 Stunden: das Alter fehlt schlank; jünger stünde „vor … Std.“ davor (09.12.)
+      const vor3Tagen = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
+      zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 1, created: vor3Tagen })), { schlank: true });
 
       expect(element('.karte-meta-text').textContent!.trim()).toBe('1× genutzt');
     });

@@ -239,16 +239,7 @@ h4.karte-titel {
   transition: transform 0.2s ease;
 }
 
-.badge-neu {
-  width: auto;
-  padding: 0 10px;
-  border-radius: 18px;
-  background: var(--primaer);
-  color: white;
-  font-size: var(--schrift-meta);
-}
-
-// Wie "neu" als Pille mit Wort, dazu ein neutrales Motiv; leise statt in Markenfarbe
+// Als Pille mit Wort, dazu ein neutrales Motiv; leise statt in Markenfarbe
 .badge-beliebt {
   width: auto;
   gap: 4px;
@@ -748,6 +739,11 @@ h4.karte-titel {
   }
 }
 
+// Das Alter bricht nur als Ganzes um, notfalls in eine eigene Zeile (Handy 360 px mit Melden)
+.karte-alter {
+  white-space: nowrap;
+}
+
 // Tippziel 24 x 24 px (WCAG 2.5.8). Der negative Abstand oben und unten haelt die Zeile so
 // hoch wie ihre Schrift: Unten ragt das Tippziel in den Innenabstand der Meta-Zeile, oben
 // rund 3 px in den unteren Innenabstand der Aktionsleiste (16 px), ohne deren Knoepfe zu
@@ -899,12 +895,6 @@ h4.karte-titel {
       height: 16px;
       font-size: 16px;
     }
-  }
-
-  .badge-neu {
-    width: auto;
-    padding: 0 8px;
-    font-size: var(--schrift-meta);
   }
 
   .statement-zeile {
