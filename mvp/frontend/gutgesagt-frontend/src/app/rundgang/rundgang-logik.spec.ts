@@ -58,7 +58,7 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
   }
 
   // Geschwaetzigkeit 09.12.: der Hinweis auf die Hilfe einmal, im ersten Rundgang, nicht am Ende jedes Rundgangs
-  it('nennt die Hilfe nur einmal: im ersten Rundgang ohne Konto', () => {
+  it('nennt die Hilfe je Rolle genau einmal: ohne Konto in Antwort finden, angemeldet in Selbst beitragen', () => {
     const mitHilfe = IDS.flatMap((id) =>
       RUNDGAENGE[id].schritte
         .flatMap((x) => (x.ohneTreffer ? [x, x.ohneTreffer] : [x]))
@@ -66,6 +66,12 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
         .map((s) => `${id}: ${s.titel}`),
     );
     expect(mitHilfe).toEqual(['antwort-finden: Mit Konto mitmachen']);
+    const mehr = IDS.flatMap((id) =>
+      RUNDGAENGE[id].schritte
+        .filter((s) => (typeof s.text === 'string' ? s.text : s.text.desktop).toLowerCase().includes('alle rundgänge'))
+        .map((s) => `${id}: ${s.titel}`),
+    );
+    expect(mehr).toEqual(['antwort-finden: Mit Konto mitmachen', 'mitmachen: Deine Beiträge']);
   });
 
   // Zeigen statt erklären (Spiel-Tutorial, 08.12.2026): Das Bild ist das echte Element im

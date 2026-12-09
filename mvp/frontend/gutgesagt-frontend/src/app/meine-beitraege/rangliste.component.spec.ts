@@ -164,7 +164,7 @@ describe('RanglisteComponent', () => {
     laden(stand({ gefragt: true, teilnehmen: true, eigene_punkte: 98, rangliste: { oben: plaetze(3), eigener: null, teilnehmende: 12 } }));
 
     const punkte = el().querySelector('[data-testid="platz"] .rangliste-punkte')!;
-    const wort = punkte.querySelector('.visually-hidden');
+    const wort = punkte.querySelector('.cdk-visually-hidden');
     expect(wort?.textContent?.trim()).toBe('Punkte');
     const sichtbar = Array.from(punkte.childNodes).filter((n) => n !== wort).map((n) => n.textContent).join('').trim();
     expect(sichtbar).toMatch(/^\d+$/);

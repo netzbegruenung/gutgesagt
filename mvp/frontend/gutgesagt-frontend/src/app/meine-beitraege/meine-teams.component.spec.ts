@@ -114,7 +114,7 @@ describe('MeineTeamsComponent', () => {
     // Sichtbar nur der Name, „Motiv:“ hoeren Screenreader (Geschwaetzigkeit 09.12.)
     const name = eintrag.querySelector('[data-testid="team-motiv-name"]')!;
     expect(name.textContent).toContain('Motiv: Spross');
-    expect(name.querySelector('.visually-hidden')?.textContent).toBe('Motiv: ');
+    expect(name.querySelector('.cdk-visually-hidden')?.textContent).toBe('Motiv: ');
     expect(Array.from(name.childNodes).filter((n) => !(n instanceof HTMLElement)).map((n) => n.textContent).join('').trim()).toBe('Spross');
     expect(eintrag.querySelector('.medaillon.emoji')).not.toBeNull();
   });

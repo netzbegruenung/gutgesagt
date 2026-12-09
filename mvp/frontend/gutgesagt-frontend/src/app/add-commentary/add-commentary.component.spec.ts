@@ -438,7 +438,15 @@ describe('AddCommentaryComponent', () => {
       fixture.detectChanges();
 
       const zaehler = () => Array.from(seite().querySelectorAll('mat-hint.zaehler'));
-      const sichtbar = () => zaehler().filter((h) => !h.querySelector('.cdk-visually-hidden')).map((h) => h.textContent!.trim());
+      // sichtbarer Text ohne die nur vorgelesenen Teile („Höchstens N Zeichen“, „ Zeichen“ nach der Zahl)
+      const sichtbar = () =>
+        zaehler()
+          .map((h) => {
+            const kopie = h.cloneNode(true) as HTMLElement;
+            kopie.querySelectorAll('.cdk-visually-hidden').forEach((v) => v.remove());
+            return kopie.textContent!.trim();
+          })
+          .filter((t) => t !== '');
       expect(sichtbar()).toEqual([]);
       const verborgen = zaehler().map((h) => h.querySelector('.cdk-visually-hidden')?.textContent?.trim());
       expect(verborgen).toContain('Höchstens 120 Zeichen');
@@ -452,6 +460,8 @@ describe('AddCommentaryComponent', () => {
       fixture.detectChanges();
       expect(sichtbar()).toContain('96 / 120');
       expect(sichtbar()).toContain('400 / 500');
+      // vorgelesen mit Einheit (Review #963)
+      expect(document.getElementById(text.getAttribute('aria-describedby')!.split(' ').find((id) => document.getElementById(id)?.classList.contains('zaehler'))!)?.textContent).toContain('400 / 500 Zeichen');
     });
 
     it('sagt bis 280 Zeichen "passt auf Mastodon/Bluesky/X", darueber "zu lang", ohne Fehler', () => {

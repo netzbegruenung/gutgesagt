@@ -330,8 +330,9 @@ const ZUR_HILFE = `${anker('hilfe')}, ${anker('mehr')}`;
 /**
  * Fünf Rundgänge mit je höchstens fünf Schritten (07.12.2026, nach den Erfahrungen aus anderen
  * Apps: lieber fünf bis sieben kurze als viele). Die Texte nennen den Nutzen, nicht die Funktion;
- * wo die Hilfe alle Rundgänge neu startet, sagt nur der erste Rundgang ohne Konto einmal (Geschwaetzigkeit
- * 09.12.2026). Neue Texte sind Entwürfe, bis
+ * wo die Hilfe alle Rundgänge neu startet, sagt je Rolle genau ein Schritt: ohne Konto „Antwort finden“,
+ * angemeldet „Selbst beitragen“, der von selbst startet (Geschwaetzigkeit 09.12.2026). Neue Texte sind
+ * Entwürfe, bis
  * der Maintainer sie freigibt.
  *
  * Zeigen statt erklären (Spiel-Tutorial, 08.12.2026): Das Bild ist das echte Element im Lichtkegel
@@ -445,8 +446,8 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Deine Beiträge',
         symbol: 'person',
-        text: 'Unter „Meine“ siehst du, wie oft deine Beiträge genutzt wurden.',
-        ziel: anker('meine'),
+        text: 'Unter „Meine“ siehst du, wie oft deine Beiträge genutzt wurden; alle Rundgänge findest du unter „Mehr“.',
+        ziel: [anker('meine'), ZUR_HILFE],
       },
     ],
   },
