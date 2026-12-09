@@ -18,7 +18,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { Params, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { animate, style, transition, trigger } from '@angular/animations';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -39,7 +39,6 @@ import {
   STUFEN,
   gueteAus,
 } from './karten-daten';
-import { MerkenKnopfComponent } from '../shared/merkliste/merken-knopf.component';
 import { KartenAktionenComponent, KopierVariante } from './karten-aktionen/karten-aktionen.component';
 import { herkunftDomain, herkunftText, tragtHerkunftsangaben } from './herkunft-text';
 import { CONTENT_TYPE_REGISTRY, typLabel } from '../shared/content-type-registry';
@@ -62,7 +61,6 @@ import { TextStueck, textStuecke } from '../shared/vorlagen-luecke';
 import { istAenderbar } from './aenderbar';
 import { TeamMotivComponent } from '../shared/teams/team-motiv.component';
 import { KettenBandComponent, KettenStand } from '../shared/ketten-band/ketten-band.component';
-import { kannVorlageSein, vorlageAdresse } from '../beitragsformular/vorlage';
 import { FunktionenService } from '../services/funktionen.service';
 import { DETAIL_NETZ_SCHALTER } from '../netz/netz';
 import { Ausloeser, UebergangService } from '../netz/uebergang';
@@ -135,7 +133,6 @@ export const SATZ_WARTEN_MS = 250;
     MatTooltipModule,
     RelativeTimePipe,
     KartenAktionenComponent,
-    MerkenKnopfComponent,
     FremdesBildComponent,
     SiegelComponent,
     RouterLink,
@@ -309,19 +306,6 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
       return null;
     }
     return anzahl === 1 ? '1 Variante' : `${anzahl} Varianten`;
-  }
-
-  /**
-   * „Darauf aufbauen“ (Zusammen-Review A2): die Adresse von „Als Vorlage nehmen“ als
-   * sichtbarer Link an der vollen Karte, nur fuer Angemeldete und nur an fremden Kommentaren
-   * und Hintergrundinfos. Nicht in Vorschau, Album und schlichter Trefferkarte (dort bleibt
-   * der Eintrag im ⋮-Menue). Gespeichert wird wie bisher eine Variante.
-   */
-  get aufbauenAdresse(): { pfad: string; queryParams: Params } | null {
-    if (!this.istVoll || this.vorschau || this.eigenesAlbum || this.schlicht || this.istEigen || !this.angemeldet) {
-      return null;
-    }
-    return kannVorlageSein(this.daten.typ) ? vorlageAdresse(this.daten.typ, this.daten.id) : null;
   }
 
   /**

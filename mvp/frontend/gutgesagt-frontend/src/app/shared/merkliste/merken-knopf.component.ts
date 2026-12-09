@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { AuthService } from '../../auth/auth.service';
 import { MerklisteService } from '../../services/merkliste.service';
@@ -18,18 +19,26 @@ export const MERKEN_TEXTE = {
 } as const;
 
 /**
- * Der Knopf „Merken“ an der Beitragskarte (#758): Symbol mit Wort, nach dem Tippen
- * „Gemerkt“. Nur angemeldet, mit Art.-9-Einwilligung und mit eingeschaltetem Schalter
+ * Der Knopf „Merken“ (#758): Symbol mit Wort, nach dem Tippen „Gemerkt“. Mit ``symbol``
+ * nur das Lesezeichen als runder Knopf in der Aktionsleiste der Karte (09.12.): ausgefuellt,
+ * wenn gemerkt; Wort als Tooltip und Name, der Zustand zusaetzlich in aria-pressed. Nur angemeldet, mit Art.-9-Einwilligung und mit eingeschaltetem Schalter
  * `merkliste`; sonst
  * steht nichts da. Keine Zahl: Wie oft andere etwas gemerkt haben, zeigt Gut gesagt nicht.
  */
 @Component({
   selector: 'app-merken-knopf',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule],
+  imports: [CommonModule, MatButtonModule, MatIconModule, MatTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button *ngIf="sichtbar()" mat-button type="button" class="merken-knopf"
+    <button *ngIf="sichtbar() && symbol" mat-icon-button type="button" class="merken-knopf merken-symbol"
+            [class.ist-gemerkt]="gemerkt()" [attr.aria-pressed]="gemerkt()" [attr.aria-busy]="laeuft() || null"
+            [attr.aria-label]="gemerkt() ? texte.gemerkt : texte.merken"
+            [matTooltip]="gemerkt() ? texte.gemerkt : texte.merken" matTooltipPosition="above"
+            (click)="umschalten(); $event.stopPropagation()">
+      <mat-icon aria-hidden="true">{{ gemerkt() ? 'bookmark' : 'bookmark_border' }}</mat-icon>
+    </button>
+    <button *ngIf="sichtbar() && !symbol" mat-button type="button" class="merken-knopf"
             [class.ist-gemerkt]="gemerkt()" [attr.aria-pressed]="gemerkt()" [attr.aria-busy]="laeuft() || null" (click)="umschalten()">
       <mat-icon aria-hidden="true">{{ gemerkt() ? 'bookmark' : 'bookmark_border' }}</mat-icon>
       <span>{{ gemerkt() ? texte.gemerkt : texte.merken }}</span>
@@ -41,6 +50,15 @@ export const MERKEN_TEXTE = {
       .merken-knopf { min-height: 44px; min-width: 44px; padding: 0 12px; color: var(--akzent-schrift); }
       .merken-knopf mat-icon { margin-right: 6px; }
       .merken-knopf.ist-gemerkt { font-weight: 700; }
+      /* Wie Teilen und ⋮ daneben: 40 px, am Handy 44 px (B7); gemerkt in der Akzentfarbe */
+      .merken-symbol { width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0;
+        display: flex; align-items: center; justify-content: center; color: var(--text-leise); }
+      .merken-symbol mat-icon { margin: 0; font-size: 24px; width: 24px; height: 24px; }
+      .merken-symbol.ist-gemerkt { color: var(--akzent-schrift); }
+      .merken-symbol:hover { background-color: var(--mulde); }
+      @media (max-width: 599px) {
+        .merken-symbol { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+      }
     `,
   ],
 })
@@ -48,6 +66,9 @@ export class MerkenKnopfComponent {
   @Input({ required: true }) set inhaltId(id: string) {
     this.id.set(id);
   }
+
+  /** Nur das Lesezeichen, ohne Wort (Aktionsleiste der Karte). */
+  @Input() symbol = false;
 
   readonly texte = MERKEN_TEXTE;
   private readonly merkliste = inject(MerklisteService);
