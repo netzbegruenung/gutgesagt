@@ -891,7 +891,7 @@ _Avoid_: Feature-Flag, Toggle, Flag
 _Avoid_: Sammelschalter, Gruppenschalter, Master-Switch
 
 **Probiermodus**:
-Ohne Konto ausprobieren, was Gut gesagt kann (Schalter `probiermodus`): Neben „Anmelden“ steht „Ausprobieren“, ein Band unter dem Kopf sagt „Probe – nur du siehst das“. Kommentar und Einwurf werden zur **Probe**, Abstimmen und Häppchen laufen nur in der Seite; alles auf erfundenen Beispieldaten mit der Marke „Beispiel“, ohne Anfrage an den Server und ohne Gegenlesen des eigenen Texts. Nach dem Anmelden kommen zuerst die Einwilligungen, dann je Probe „Veröffentlichen“ oder „Verwerfen“.
+Ohne Konto ausprobieren, was Gut gesagt kann (Schalter `probiermodus`): „Ausprobieren“ steht auf der Anmeldeseite unter „Noch kein Konto?“ und am Desktop neben „Anmelden“ im Kopf (am Handy nicht im Kopf), ein Band unter dem Kopf sagt „Probe – nur du siehst das“. Kommentar und Einwurf werden zur **Probe**, Abstimmen und Häppchen laufen nur in der Seite; alles auf erfundenen Beispieldaten mit der Marke „Beispiel“, ohne Anfrage an den Server und ohne Gegenlesen des eigenen Texts. Nach dem Anmelden kommen zuerst die Einwilligungen, dann je Probe „Veröffentlichen“ oder „Verwerfen“.
 _Avoid_: Demo-Modus, Testmodus, Gastmodus, Sandbox
 
 **Probe**:

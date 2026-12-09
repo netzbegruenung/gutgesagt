@@ -78,36 +78,6 @@ describe('Probiermodus: Band, Knopf und Rückkehr nach der Anmeldung', () => {
       expect(await zeigt('/probieren/kommentar')).toEqual({ band: false, knopf: false });
     });
 
-    // Sebastian 09.12.: „Ausprobieren nicht so prominent mobil“. Am Handy nur der Weg zurück
-    describe('nurLaufend (Kopf am Handy)', () => {
-      async function knopfNurLaufend(adresse: string): Promise<boolean> {
-        await router.navigateByUrl(adresse);
-        const knopf = TestBed.createComponent(ProbeKnopfComponent);
-        knopf.componentRef.setInput('nurLaufend', true);
-        knopf.detectChanges();
-        return !!knopf.nativeElement.querySelector('[data-testid="probe-knopf"]');
-      }
-
-      it('fehlt, solange keine Probe läuft', async () => {
-        TestBed.inject(ProbeService).verwerfen();
-        expect(await knopfNurLaufend('/search')).toBeFalse();
-      });
-
-      it('führt bei laufender Probe zurück', async () => {
-        expect(await knopfNurLaufend('/search')).toBeTrue();
-      });
-
-      it('fehlt auch bei laufender Probe mit Schalter aus', async () => {
-        schalter.set(false);
-        expect(await knopfNurLaufend('/search')).toBeFalse();
-      });
-    });
-
-    it('ohne nurLaufend (Desktop): auch ohne laufende Probe da', async () => {
-      TestBed.inject(ProbeService).verwerfen();
-      expect((await zeigt('/search')).knopf).toBeTrue();
-    });
-
     it('angemeldet: kein Band', async () => {
       info.next({ isAuthenticated: true });
       expect((await zeigt('/probieren/kommentar')).band).toBeFalse();

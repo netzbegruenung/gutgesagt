@@ -68,9 +68,8 @@
     </ng-container>
     <ng-template #anmeldenKnopf>
       <!-- Auf der Anmeldeseite selbst nicht: Dort fuehrte der Knopf nur auf sich selbst -->
-      <!-- "Ausprobieren" am Handy nur als Weg zurück in eine laufende Probe; anfangen auf der
-           Anmeldeseite unter "Noch kein Konto?" (Sebastian 09.12.) -->
-      <app-probe-knopf *ngIf="!aufAnmeldung" [nurLaufend]="true"></app-probe-knopf>
+      <!-- Kein "Ausprobieren" im Handy-Kopf: es steht auf der Anmeldeseite unter "Noch kein Konto?",
+           dort auch der Weg zurück in eine laufende Probe (Sebastian 09.12.) -->
       <button *ngIf="!aufAnmeldung" mat-button type="button" class="anmelden-knopf" data-rundgang="anmelden" (click)="login.emit()">Anmelden</button>
     </ng-template>
   </div>
