@@ -558,3 +558,48 @@ def test_schnellweg_atomar_legt_an_und_gibt_frei(speicher):
     dienst.aus_vorrat_freigeben(MONTAG, "einladen")
     assert angelegt == [(MONTAG, "einladen")]
     assert frei == {(MONTAG, "einladen")}
+
+
+def test_spickzettel_regeln_je_regel_einmal_mit_masche_und_bester_antwort(speicher):
+    speicher.daten[(VORWOCHE, "antworten")] = _mit_masche(
+        "antworten", "Angst vor Kosten", "💸"
+    )
+    # Dieselbe Regel mit anderem Leerraum und Großschreibung zählt nur einmal
+    speicher.daten[(MONTAG, "antworten")] = {
+        **_mit_masche("antworten", "Neid"),
+        "regel": "  " + STARTINHALT["antworten"]["regel"].upper() + " ",
+    }
+    speicher.daten[(MONTAG, "einladen")] = {
+        **copy.deepcopy(STARTINHALT["einladen"]),
+        "masche": None,
+        "masche_motiv": None,
+    }
+    # Spätere Wochen gehören nicht dazu
+    speicher.daten[(MONTAG + timedelta(days=7), "nachfragen")] = STARTINHALT[
+        "nachfragen"
+    ]
+
+    regeln = _dienst(speicher).spickzettel_regeln()
+
+    assert len(regeln) == 2
+    erste = next(r for r in regeln if r.masche == "Angst vor Kosten")
+    assert erste.regel == STARTINHALT["antworten"]["regel"]
+    assert erste.antwort == STARTINHALT["antworten"]["antworten"][1]["text"]
+    assert erste.masche_motiv == "💸"
+    ohne = next(r for r in regeln if r.regel == STARTINHALT["einladen"]["regel"])
+    assert ohne.masche is None and ohne.masche_motiv is None
+
+
+def test_spickzettel_regeln_mit_cache_und_lesefehler_leer(speicher):
+    speicher.daten[(MONTAG, "antworten")] = STARTINHALT["antworten"]
+    dienst = _dienst(speicher)
+    assert len(dienst.spickzettel_regeln()) == 1
+    speicher.daten[(MONTAG, "einladen")] = STARTINHALT["einladen"]
+    # Aus dem Cache: der neue Eintrag kommt erst nach Ablauf
+    assert len(dienst.spickzettel_regeln()) == 1
+
+    def kaputt(_woche):
+        raise RuntimeError("db weg")
+
+    speicher.regeln_bis = kaputt
+    assert _dienst(speicher).spickzettel_regeln() == []

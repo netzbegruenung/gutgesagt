@@ -442,3 +442,39 @@ def test_admin_liste_mit_motiven_fuer_die_masche(speicher):
     assert daten["motiv_kategorien"][0]["schluessel"] == "tiere-natur"
     assert daten["grenzen"]["masche"] == 40
     assert daten["grenzen"]["hilfe"] == 120
+
+
+REGELN_URL = "/api/v1/haeppchen/regeln"
+
+
+def test_regeln_schalter_aus_leer_und_nie_404(speicher):
+    speicher[(MONTAG, "antworten")] = STARTINHALT["antworten"]
+    speicher.frei.add((MONTAG, "antworten"))
+    schalter, client = _client(False)
+    with schalter:
+        antwort = client.get(REGELN_URL)
+
+    assert antwort.status_code == 200
+    assert antwort.json() == {"aktiv": False, "regeln": []}
+
+
+def test_regeln_nur_freigegebene_ohne_anmeldung(speicher):
+    speicher[(MONTAG, "antworten")] = STARTINHALT["antworten"]
+    speicher[(MONTAG, "einladen")] = STARTINHALT["einladen"]
+    speicher.frei.add((MONTAG, "antworten"))
+    schalter, client = _client(True)
+    with schalter:
+        daten = client.get(REGELN_URL).json()
+
+    # Der Entwurf (einladen) fehlt; die Aussage selbst steht nicht in der Antwort
+    assert daten == {
+        "aktiv": True,
+        "regeln": [
+            {
+                "regel": STARTINHALT["antworten"]["regel"],
+                "antwort": STARTINHALT["antworten"]["antworten"][1]["text"],
+                "masche": STARTINHALT["antworten"]["masche"],
+                "masche_motiv": STARTINHALT["antworten"]["masche_motiv"],
+            }
+        ],
+    }

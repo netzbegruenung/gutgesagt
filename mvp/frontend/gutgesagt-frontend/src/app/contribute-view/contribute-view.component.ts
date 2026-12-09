@@ -24,7 +24,7 @@ export const MEINE_BEITRAEGE_SATZ = 'Was du schon beigetragen hast und wie oft e
  * „Meine Aussagen“ nur, solange es den Reiter gibt (Besuch beim App-Start, wie dort).
  */
 export interface DeinsKachel {
-  tab: Exclude<MeineTab, 'gemerkt'>;
+  tab: Exclude<MeineTab, 'gemerkt' | 'spickzettel'>;
   icon: string;
   titel: string;
   satz: string;

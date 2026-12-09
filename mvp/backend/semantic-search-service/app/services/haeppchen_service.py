@@ -273,6 +273,21 @@ class Auffrischen:
     andere_motiv: Optional[str]
 
 
+@dataclass(frozen=True)
+class SpickzettelRegel:
+    """
+    Eine Regel fuer den Reiter "Spickzettel" (GLOSSARY.md "Spickzettel"): Regel, beste
+    Antwort und Masche eines freigegebenen Haeppchens. Nur oeffentlicher Uebungstext; welche
+    Regeln eine Person in ihrem Spickzettel hat, weiss nur ihr Browser.
+    """
+
+    regel: str
+    # Text der besten Antwort ("So klingt das"), zum Kopieren
+    antwort: str
+    masche: Optional[str]
+    masche_motiv: Optional[str]
+
+
 class HaeppchenService:
     def __init__(
         self,
@@ -320,6 +335,8 @@ class HaeppchenService:
         self._cache: Optional[Tuple[date, List[Haeppchen], int, float]] = None
         # (Woche, Fragen zum Auffrischen, gelesen um); eigener Cache, erst bei Bedarf
         self._auffrischen_cache: Optional[Tuple[date, List[Auffrischen], float]] = None
+        # (Woche, Regeln fuer den Spickzettel, gelesen um); erst bei Bedarf
+        self._regeln_cache: Optional[Tuple[date, List[SpickzettelRegel], float]] = None
         self._sperre = threading.Lock()
 
     def diese_woche(self) -> date:
@@ -389,6 +406,49 @@ class HaeppchenService:
                 fragen = []
             self._auffrischen_cache = (woche, fragen, self._uhr())
             return fragen
+
+    def spickzettel_regeln(self) -> List[SpickzettelRegel]:
+        """
+        Regel, beste Antwort und Masche aller freigegebenen Haeppchen bis heute, je Regel einmal
+        (gleicher Schluessel wie "N von M"; bei mehreren gilt das zuerst gelesene). Der
+        Reiter "Spickzettel" ordnet damit die Regeln aus dem Browser zu, ohne dass der
+        Browser etwas anderes als die Regel speichern oder senden muss. Fehler beim Lesen
+        gelten als keine.
+        """
+        woche = self.diese_woche()
+        with self._sperre:
+            c = self._regeln_cache
+            if (
+                c is not None
+                and c[0] == woche
+                and self._uhr() - c[2] < self._cache_sekunden
+            ):
+                return c[1]
+            try:
+                regeln: Dict[str, SpickzettelRegel] = {}
+                for roh in self._regeln_bis(woche):
+                    h = _haeppchen(woche, "antworten", roh)
+                    if h is None:
+                        continue
+                    regeln.setdefault(
+                        _regel_schluessel(h.inhalt.regel),
+                        SpickzettelRegel(
+                            regel=h.inhalt.regel,
+                            antwort=h.inhalt.antworten[
+                                "abc".index(h.inhalt.beste)
+                            ].text,
+                            masche=h.inhalt.masche,
+                            masche_motiv=h.inhalt.masche_motiv,
+                        ),
+                    )
+                liste = list(regeln.values())
+            except Exception as e:
+                logger.error(
+                    f"Regeln fuer den Spickzettel nicht gelesen: {type(e).__name__}"
+                )
+                liste = []
+            self._regeln_cache = (woche, liste, self._uhr())
+            return liste
 
     def _auffrischen_lesen(self, woche: date) -> List[Auffrischen]:
         vorwoche = woche - timedelta(days=7)

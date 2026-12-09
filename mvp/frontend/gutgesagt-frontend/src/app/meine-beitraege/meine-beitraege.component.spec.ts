@@ -29,6 +29,8 @@ import { VotingService } from '../services/voting.service';
 import { LoggingService } from '../services/logging.service';
 import { PUNKTE_EINWILLIGUNG_AUS } from '../shared/punkte-einwilligung/punkte-einwilligung.testing';
 import { FortschrittStandService } from '../fortschritt/fortschritt-navigation';
+import { FunktionenService } from '../services/funktionen.service';
+import { HaeppchenService } from '../services/haeppchen.service';
 
 describe('MeineBeitraegeComponent', () => {
   let fixture: ComponentFixture<MeineBeitraegeComponent>;
@@ -285,6 +287,51 @@ describe('MeineBeitraegeComponent', () => {
       for (const tab of tabs()) {
         expect(tab.scrollWidth).withContext(tab.textContent!).toBeLessThanOrEqual(tab.clientWidth);
       }
+    });
+
+    it('zeigt den Reiter „Spickzettel“ nur mit Schalter haeppchen, alle fünf in einer Zeile (ADR 0007)', async () => {
+      besuchStand = new BehaviorSubject<any>({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 2 });
+      konfigurieren(() => of({ beitraege: [beitrag()], gesamt: 1 }), [
+        {
+          provide: MerklisteService,
+          useValue: {
+            an: signal(true).asReadonly(),
+            eingewilligt: () => true,
+            einwilligungOffen: () => false,
+            bereit: () => true,
+            eintraege: signal([]).asReadonly(),
+            laden: () => of([]),
+            istGemerkt: () => false,
+            sicherstellen: () => undefined,
+          },
+        },
+        { provide: ContentService, useValue: { beitragLaden: () => of() } },
+        { provide: HaeppchenService, useValue: { regeln: () => of([]) } },
+      ]);
+      await TestBed.compileComponents();
+      const haeppchenAn = signal(false);
+      const funktionen = TestBed.inject(FunktionenService);
+      const echt = funktionen.an.bind(funktionen);
+      spyOn(funktionen, 'an').and.callFake((name: string) => (name === 'haeppchen' ? haeppchenAn.asReadonly() : echt(name)));
+      fixture = TestBed.createComponent(MeineBeitraegeComponent);
+      fixture.detectChanges();
+      expect(namen()).not.toContain('Spickzettel');
+
+      haeppchenAn.set(true);
+      fixture.detectChanges();
+      expect(namen()).toEqual(['Meine Beiträge', 'Meine Einwürfe', 'Meine Aussagen', 'Gemerkt', 'Spickzettel']);
+      const leiste = fixture.nativeElement.querySelector('[role="tablist"]') as HTMLElement;
+      leiste.style.width = '328px';
+      expect(new Set(tabs().map((tab) => tab.offsetTop)).size).toBe(1);
+      expect(leiste.scrollWidth).toBeLessThanOrEqual(leiste.clientWidth);
+
+      tabWaehlen('Spickzettel');
+      expect(sichtbar('app-spickzettel-reiter')).toBeTrue();
+      expect(sichtbar('app-album')).toBeFalse();
+
+      haeppchenAn.set(false);
+      fixture.detectChanges();
+      expect(sichtbar('app-album')).toBeTrue();
     });
 
     it('zeigt unter "Meine Einwürfe" die eigenen Einwuerfe statt der Beitraege', async () => {

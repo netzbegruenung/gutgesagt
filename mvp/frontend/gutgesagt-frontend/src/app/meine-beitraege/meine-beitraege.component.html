@@ -113,4 +113,10 @@
          *ngIf="gemerktAn" [hidden]="aktiverTab !== 'gemerkt'">
         <app-gemerkt *ngIf="gemerktGeoeffnet"></app-gemerkt>
     </div>
+
+    <!-- Spickzettel (ADR 0007): die Regeln aus den Häppchen, nur aus dem Browser; erst beim ersten Oeffnen -->
+    <div id="meine-bereich-spickzettel" role="tabpanel" aria-labelledby="meine-tab-spickzettel"
+         *ngIf="spickzettelAn" [hidden]="aktiverTab !== 'spickzettel'">
+        <app-spickzettel-reiter *ngIf="spickzettelGeoeffnet" (zuGemerkt)="tabWaehlen('gemerkt')"></app-spickzettel-reiter>
+    </div>
 </div>

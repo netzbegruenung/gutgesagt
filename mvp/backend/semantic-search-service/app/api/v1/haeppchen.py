@@ -7,6 +7,9 @@ Kontern-Haeppchen der Woche (services/haeppchen_service.py, Schalter ``haeppchen
   sperrte am Gateway ein ganzes Saal-WLAN (docs/ARCHITECTURE.md). Nur oeffentlicher
   Uebungstext, nichts zur Person; der Tipp wird nur im Browser ausgewertet.
   ``POST /gezaehlt`` zaehlt ein geuebtes Haeppchen als reine Wochenzahl (#935).
+  ``GET /regeln`` liefert Regel, beste Antwort und Masche aller freigegebenen Haeppchen bis
+  heute fuer den Reiter "Spickzettel"; welche davon im Spickzettel stehen, weiss nur der
+  Browser.
 - Mit Schalter ``haeppchen_punkte`` (services/haeppchen_punkte_service.py), nur
   angemeldet: ``POST /geuebt`` meldet ein zu Ende geuebtes Haeppchen (Woche, Art und ob
   der erste Tipp der beste war; nie der Tipp selbst) und antwortet mit dem eigenen
@@ -54,6 +57,7 @@ from services.haeppchen_service import (
     HaeppchenService,
     HaeppchenInzwischenGeaendert,
     HaeppchenUngueltig,
+    SpickzettelRegel,
     get_haeppchen_service,
 )
 from services.haeppchen_punkte_service import (
@@ -111,6 +115,19 @@ class AuffrischenEintrag(BaseModel):
     # Die zweite Masche zur Wahl, aus frueheren Haeppchen
     andere_masche: str
     andere_motiv: Optional[str] = None
+
+
+class RegelEintrag(BaseModel):
+    regel: str
+    antwort: str
+    masche: Optional[str] = None
+    masche_motiv: Optional[str] = None
+
+
+class RegelnResponse(BaseModel):
+    # false: Schalter haeppchen aus (200 statt 404 wie bei /woche)
+    aktiv: bool = True
+    regeln: List[RegelEintrag] = []
 
 
 class MotivEintrag(BaseModel):
@@ -204,6 +221,26 @@ async def woche(service: HaeppchenService = Depends(_service)) -> WocheResponse:
         regeln_gesamt=regeln,
         auffrischen=[_auffrischen(a) for a in fragen],
     )
+
+
+def _regel(r: SpickzettelRegel) -> RegelEintrag:
+    return RegelEintrag(
+        regel=r.regel,
+        antwort=r.antwort,
+        masche=r.masche,
+        masche_motiv=r.masche_motiv,
+    )
+
+
+@router.get("/regeln", response_model=RegelnResponse)
+async def regeln(service: HaeppchenService = Depends(_service)) -> RegelnResponse:
+    # Regel, beste Antwort und Masche aller freigegebenen Haeppchen bis heute, fuer den Reiter
+    # "Spickzettel" in "Meine Beitraege". Nur oeffentlicher Uebungstext; der Browser
+    # schickt nicht mit, welche Regeln in seinem Spickzettel stehen.
+    if not await asyncio.to_thread(schalter_wirksam, SCHALTER):
+        return RegelnResponse(aktiv=False)
+    liste = await asyncio.to_thread(service.spickzettel_regeln)
+    return RegelnResponse(regeln=[_regel(r) for r in liste])
 
 
 class GezaehltRequest(BaseModel):
