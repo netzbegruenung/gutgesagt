@@ -956,6 +956,20 @@ html:has(app-mobile-header) {
 }
 
 /*
+ * Band des Probiermodus (probieren/probe-band.component.ts): Nur solange es steht, schneidet
+ * main mit clip statt hidden ab. clip ist kein Scroll-Container, so klebt das Band unter dem
+ * Kopf; anderswo beginnt nichts ungeplant zu kleben. Fokussiertes bleibt unter dem Band
+ * sichtbar (WCAG 2.4.11); 76 px ist das Band am Handy mit dreizeiligem Text.
+ */
+main#hauptinhalt:has(app-probe-band .band) {
+    overflow: clip;
+}
+
+html:has(app-probe-band .band) {
+    scroll-padding-top: calc(var(--kopf-klebt, 0px) + 76px + var(--spacing-sm, 8px));
+}
+
+/*
  * Fortschritt am Handy: Die Reiterleiste klebt unter dem festen Kopf, sonst schob sie, wer
  * scrollt, halb unter ihn (Screenshot 08.12.). Unter dem Kopf (z-index 100), ueber dem
  * Inhalt; ein Rand in Seitenfarbe deckt die runden Ecken ab. Am Desktop scrollt der Kopf

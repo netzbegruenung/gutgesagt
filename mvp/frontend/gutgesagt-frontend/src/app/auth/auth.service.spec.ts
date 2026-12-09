@@ -55,6 +55,16 @@ describe('AuthService', () => {
       expect(sessionStorage.getItem(KOMMENTAR_ENTWURF_SCHLUESSEL)).toBeNull();
     });
 
+    it('entfernt die Proben aus dem Probiermodus (Jura 09.12.)', () => {
+      spyOn(console, 'error');
+      sessionStorage.setItem('gutgesagt-probe', '{"proben":[],"hinweis":false}');
+
+      service.logout();
+      httpMock.expectOne(logoutUrl).flush(null, { status: 500, statusText: 'Server Error' });
+
+      expect(sessionStorage.getItem('gutgesagt-probe')).toBeNull();
+    });
+
     it('entfernt den Merker der angezeigten Meilensteine des Kontos (#351)', () => {
       spyOn(console, 'error');
       service.setUserInfo({ isAuthenticated: true, userId: 'kim-1', userName: 'Kim', claims: null });

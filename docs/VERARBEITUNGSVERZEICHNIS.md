@@ -536,6 +536,39 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   `SEMANTIC_SEARCH_K_WOERTER`, Jura sieht sie vor dem Einschalten; Drosselung nur im
   Arbeitsspeicher; der Frontend-nginx schreibt für `POST /api/v1/ankunft` keine Zeile.
 
+### T21 Update-Mail (DSFA V34; gebaut, ausgeschaltet)
+
+- **Zweck:** Personen, die es ausdrücklich wollen, höchstens alle 28 Tage per Mail über
+  Neuigkeiten zu Gut gesagt informieren (GLOSSARY.md „Update-Mail“, Jura-Akte 09.12.2026).
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a: eigenes Häkchen in den
+  Datenschutz-Einstellungen, nichts vorbelegt, an keine andere Einwilligung gekoppelt, Wortlaut
+  mit Kennung `update-mail-2026-12-09`; Nachweis nach Art. 7 Abs. 1. Gefragt wird nur in der
+  App, nie per Rundmail. Widerruf jederzeit in den Einstellungen oder mit einem Klick über den
+  Abmeldelink (Art. 7 Abs. 3).
+- **Betroffene:** angemeldete Personen, die eingewilligt haben.
+- **Daten:** je Antwort Kennung, Ja/Nein, Kennung des Wortlauts, Zeitpunkt, Weg (App oder
+  Abmeldelink) und ob die Adresse im Realm beim Einwilligen bestätigt war
+  (`update_mail_einwilligung`); die Mail-Adresse aus dem Realm, nur beim Versand und nur für
+  Konten mit Einwilligung und bestätigter Adresse, ohne eigene Liste in der App; je Versand nur
+  Zeitpunkt, Betreff und Anzahlen (`update_mail_versand`), keine Adressen, keine Kennungen.
+- **Empfänger:** Mailversand der verdigado eG als Auftragsverarbeiter (wie T1); die Liste der
+  Empfänger:innen verlässt den Auftragsverarbeiter nie und ist für niemanden sichtbar, auch
+  Admins sehen nur die Zahl.
+- **Fristen:** bis zum Widerruf; der Nachweis danach drei Jahre (Fristenlauf), mit dem Konto
+  sofort (LK „Ablauf“, Schritt 2).
+- **TOM:** Schalter `update_mail`, Obergrenze Standard aus; kein Öffnungs- oder Klick-Zähler,
+  keine Kennung in Links außer dem Abmelde-Token, Bilder eingebettet; Abmelde-Token per HMAC
+  ohne Kennung im Klartext, nur mit dem Geheimnis zuzuordnen; im Link der Mail hinter `#`;
+  `List-Unsubscribe` mit One-Click (RFC 8058) muss es in der Query tragen, dort steht es mit der
+  IP des Mailanbieters im Protokoll des vorgelagerten Gateways (T10, 14 Tage); das
+  Frontend-nginx schreibt für `/api/v1/update-mail/abbestellen` keine Zeile; abgemeldet wird
+  nur per POST, ein GET leitet zur Seite weiter; höchstens ein Versand je 28 Tage,
+  serverseitig mit Tabellensperre (ein Versand ohne zugestellte Mail sperrt nicht); wer
+  während eines Versands widerruft, bekommt keine Mail mehr; Test nur an die eigene Adresse
+  des Admins; kein Log mit Adressen oder Kennungen.
+- **Offen:** ob der AVV zwischen Netzbegrünung und verdigado den neuen Zweck deckt (Art. 28
+  Abs. 3; Jura-Akte 09.12.2026, Review Punkt 5).
+
 ## Offen
 
 Gesammelt in DSFA 8.6: AV-Vertrag (F1), SMTP-Server (F2), Verschlüsselung der Sicherungen (F3),

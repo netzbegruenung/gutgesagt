@@ -375,6 +375,14 @@ _Avoid_: Sortier-Runde (früherer Arbeitsname), Quest (bringt hier keine Punkte)
 Ein Thema, das die Themenwahl beim Anlegen einer Aussage oder beim Einwerfen in einer eigenen Zeile „Vorschlag:“ über der Liste anbietet (gestrichelter Chip „+ Thema“, dazu „Übernehmen“), weil der getippte Text den Aussagen mit diesem Thema und seinem Namen nahekommt; höchstens drei, beim Einwerfen zwei. Die Liste selbst hebt nichts hervor. Ein Tipp übernimmt es; von selbst gesetzt wird nichts, die Zuordnung bleibt von Hand. Beim nachträglichen Zuordnen (Ergebnis- und Detailseite, Admin-Seite) gibt es keine Vorschläge, damit das Testset möglichst unbeeinflusst bleibt. Vorerst aus, bis es etwa 200 Zuordnungen von Hand gibt. Messung in `tests/regression/THEMEN.md` des Semantic-Search-Service.
 _Avoid_: Auto-Tagging, Klassifikation, automatische Zuordnung
 
+**Blogbeitrag**:
+Eine Neuigkeit zu einem Release, geschrieben als eine Markdown-Datei unter `blog/` nach `blog/_vorlage.md`: Titelbild, 3–5 Neuigkeiten mit je Bild und einem Satz, „Als Nächstes“, höchstens 300 Wörter. Daraus entstehen die Blogseite mit RSS und die Kanalfassungen (Entscheidung 09.12.2026, docs/BLOG.md). Kein Beitrag im Sinne der App: Er steht nicht in der Suche und wird nicht bewertet. Im Code und in Dateinamen kurz „Beitrag“ (`blog_bauen.py`, `beitrag-entwurf.sh`).
+_Avoid_: Post, Release Notes, Changelog (das ist die Änderungsliste von `scripts/changelog.sh`)
+
+**Kanalfassung**:
+Die Fassung eines Blogbeitrags für einen Kanal, als Abschnitt „## Kanal: …“ in derselben Datei: Mastodon (höchstens 500 Zeichen plus Alt-Texte), Chatbegrünung (eine Zeile plus Thread-Text), Instagram (ein Satz, reine Promo). Sie erscheint nicht auf der Blogseite.
+_Avoid_: Social-Media-Text, Teaser
+
 ## Nutzung und Bewertung
 
 **Nutzung**:
@@ -689,6 +697,10 @@ _Avoid_: Opt-in, Freigabe, Sichtbarkeitseinstellung
 Die Regel, wann die App eine Einwilligungsfrage stellen darf (#788, Basisfunktion): höchstens eine neue Frage je Besuch und höchstens vier im ersten Monat des Kontos. Ein Besuch ist ein Laden der App im Tab; was schon gefragt wurde, steht nur im Arbeitsspeicher, nicht im Browser und nicht auf dem Server. Die Art.-9-Einwilligung und das Team beim Einlösen eines Teamlinks gehören zum Beitreten und kommen immer, verbrauchen aber den Besuch. Die Frage nach Punkten und Meilensteinen kommt erst beim Öffnen von „Meine Beiträge“ nach der ersten Stimme oder einem „Ja, gepostet“ im selben Besuch, nie direkt nach einem Lob; die Zustimmung zur Sichtbarkeit wartet, wenn im Besuch schon eine Frage kam. Die Wortlaute bleiben dieselben. Die Regel steht an einer Stelle im Frontend (`shared/einwilligungs-budget`).
 _Avoid_: Consent-Management, Einwilligungswand
 
+**Update-Mail**:
+Eine Mail mit Neuigkeiten zu Gut gesagt, höchstens alle 28 Tage, an Konten, die in den Datenschutz-Einstellungen das Häkchen „Neuigkeiten per Mail“ gesetzt haben (Schalter `update_mail`, Jura-Akte 09.12.2026). Das Häkchen ist eine eigene Einwilligung nach Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO mit eigener Kennung (`update-mail-2026-12-09`), nichts vorbelegt, an keine andere gekoppelt; gefragt wird nur in der App, nie per Rundmail, und es ist keine Frage im Sinn des Einwilligungs-Budgets. Empfänger:innen sind nur Konten mit Einwilligung und bestätigter Adresse im Realm; die Adresse liest der Server erst beim Versand, eine Adressliste gibt es in der App nicht. Ein Admin schreibt sie auf der Admin-Seite „Update-Mail“ (Betreff, Markdown, bis zu drei Bilder), sieht eine Vorschau, schickt einen Test an die eigene Adresse und verschickt nach einer Rückfrage mit der Zahl der Empfänger:innen. Kein Öffnungs- oder Klick-Zähler, keine Kennung in Links; abbestellen geht mit einem Klick über den Abmeldelink (signiertes Token ohne Kennung im Klartext, dazu `List-Unsubscribe`) oder in den Datenschutz-Einstellungen. Eine Dienst-Info (geänderte Nutzungsbedingungen, Sicherheitsvorfall) ist keine Update-Mail und enthält keinen Update-Teil.
+_Avoid_: Newsletter, Rundmail, Marketing-Mail
+
 **Meine Einwürfe**:
 Der Tab in „Meine Beiträge“, in dem eine Person ihre eigenen Einwürfe mit ihrer Stufe sieht: Ausformulierte führen zu ihren Beiträgen, verworfene sind als solche erkennbar. Ist keiner der Beiträge eines ausformulierten Einwurfs mehr sichtbar, steht statt „Ausformuliert“ „Beitrag gesperrt“ oder „Beitrag gelöscht“, und es gibt nichts anzusehen; so auch beim Einwerfen. Im Fangkorb steht Ausformuliertes nicht. Nach dem Ausformulieren des eigenen Einwurfs führt „Zu meinen Einwürfen“ hierher; nach einem fremden geht es mit „Zum Fangkorb“ in den Fangkorb. Hier erfährt der Einwerfer, was aus seinen Fundstücken geworden ist. Die Karten bieten dieselben Griffe wie im Fangkorb; ein offener Einwurf lässt sich von hier aus gleich destillieren.
 _Avoid_: Meine Funde, Mein Fangkorb, Eingereichtes
@@ -861,6 +873,14 @@ _Avoid_: Moderator, Redaktion
 **Schalter**:
 Eine Funktion, die sich ein- und ausschalten lässt, ohne den Code zu ändern. Ein Schalter hat zwei Teile: die **Obergrenze**, die der Server aus seiner Umgebung setzt, und den **Admin-Wert**, den ein Admin auf der Admin-Seite „Schalter“ setzt. Wirksam ist der Schalter nur, wenn beide an sind; ohne Admin-Wert ist er aus. Über die Obergrenze hinaus einschalten kann kein Admin, ausschalten jederzeit; jede Änderung steht mit Zeitpunkt und Kennung des Admins im Verlauf (#708). Seit dem Schalter-Umbau (27.11.2026) gibt es vier **Pakete** und sieben Einzelschalter (`team_quests` und `teams_oeffentlich` wirken nur mit `teams`, `muster_stimmen` nur mit `spielgefuehl_buehne`, `danke_ohne_konto` nur mit `wirkungs_echo`; dazu `merkliste`, `aufrufe_zaehlen`, `k_ankuenfte`), alle mit Obergrenze von Haus aus aus. Was früher hinter einem eigenen Schalter stand und nicht in einem Paket aufgeht, ist eine **Basisfunktion** ohne Schalter; vier davon haben einen **Not-Aus**. Abzeichen am Anzeigenamen gibt es nicht mehr, nur in der Rangliste. Die Tabelle steht in `docs/ARCHITECTURE.md`, „Schalter nach dem Umbau“.
 _Avoid_: Feature-Flag, Toggle, Flag
+
+**Probiermodus**:
+Ohne Konto ausprobieren, was Gut gesagt kann (Schalter `probiermodus`): Neben „Anmelden“ steht „Ausprobieren“, ein Band unter dem Kopf sagt „Probe – nur du siehst das“. Kommentar und Einwurf werden zur **Probe**, Abstimmen und Häppchen laufen nur in der Seite; alles auf erfundenen Beispieldaten mit der Marke „Beispiel“, ohne Anfrage an den Server und ohne Gegenlesen des eigenen Texts. Nach dem Anmelden kommen zuerst die Einwilligungen, dann je Probe „Veröffentlichen“ oder „Verwerfen“.
+_Avoid_: Demo-Modus, Testmodus, Gastmodus, Sandbox
+
+**Probe**:
+Was jemand im Probiermodus abgelegt hat, ein Kommentar oder ein Einwurf: liegt nur im Tab (sessionStorage `gutgesagt-probe`, ohne Kennung), gestrichelt in Bernstein mit leerem Siegelplatz. Höchstens eine je Art. Veröffentlicht wird sie erst mit Konto und eigenem Klick; „Verwerfen“ löscht sie sofort.
+_Avoid_: Entwurf (das ist der angefangene Kommentar im Formular), Gast-Beitrag, Testbeitrag
 
 **Paket**:
 Ein Schalter, der mehrere früher getrennte Schalter ersetzt, die nur zusammen Sinn ergeben: `teams` (Teams, Team-Fortschritt), `spielgefuehl_buehne` (Punkte, Spielgefühl als eine Frage, Rangliste), `wirkungs_echo` (Wirkungs-Echo und Danke-Knopf) und `k_begruessung` (Begrüßung nach dem Kampagnenwort und Saal-Spruch). Es trägt Name, Obergrenze und Admin-Wert seines früheren Hauptschalters; die Admin-Werte der früheren Teile zählen nicht mehr.

@@ -29,6 +29,16 @@ function stand(teil: Partial<Art9EinwilligungStand> = {}): Art9EinwilligungStand
 }
 
 /** Die Art.-9-Einwilligung (#489): eigenes Haekchen, nichts vorbelegt, widerrufbar. */
+const UPDATE_MAIL_URL = `${environment.baseUrl}/api/v1/update-mail/einwilligung`;
+function updateMail(aktiv: boolean, eingewilligt: boolean) {
+  return {
+    aktiv,
+    eingewilligt,
+    wortlaut: eingewilligt ? 'update-mail-2026-12-09' : null,
+    aktueller_wortlaut: { kennung: 'update-mail-2026-12-09', text: 'Ich möchte höchstens alle vier Wochen eine Mail …' },
+  };
+}
+
 describe('EinwilligungComponent', () => {
   let fixture: ComponentFixture<EinwilligungComponent>;
   let http: HttpTestingController;
@@ -92,6 +102,10 @@ describe('EinwilligungComponent', () => {
       if (!offen.length) break;
       offen.forEach((r) => r.flush({ spielgefuehl: null, punkte: null, rangliste: null, abzeichen: null }));
     }
+    // Das Häkchen „Neuigkeiten per Mail“ lädt die Seite selbst (eigene Tests unten).
+    http
+      .match({ method: 'GET', url: UPDATE_MAIL_URL })
+      .forEach((r) => r.flush(updateMail(false, false)));
     http.verify();
   });
 
@@ -206,6 +220,17 @@ describe('EinwilligungComponent', () => {
       ohne.flush(null, { status: 204, statusText: 'No Content' });
       http.expectNone({ method: 'POST', url: URL });
       expect(router.navigateByUrl).toHaveBeenCalledWith('/einwerfen');
+    });
+
+    it('ohne Einwilligung weiter: eine Probe aus dem Probiermodus geht sofort (Jura 09.12.)', async () => {
+      sessionStorage.setItem('gutgesagt-probe', JSON.stringify({ proben: [{ art: 'kommentar', titel: 'Titel', text: 'Ein Text hier' }], hinweis: false }));
+      starten();
+      standLiefern(stand({ nutzungsbedingungen: NB_FEHLT }));
+      await anhaken('nb-haekchen');
+      knopf('Weiter').click();
+      http.expectOne({ method: 'POST', url: NB_URL }).flush(null, { status: 204, statusText: 'No Content' });
+      http.expectOne({ method: 'POST', url: `${URL}/ohne` }).flush(null, { status: 204, statusText: 'No Content' });
+      expect(sessionStorage.getItem('gutgesagt-probe')).toBeNull();
     });
 
     it('beide Haekchen: erst die Nutzungsbedingungen, dann die Einwilligung', async () => {
@@ -627,6 +652,38 @@ describe('EinwilligungComponent', () => {
       standLiefern(stand({ eingewilligt: true, wortlaut: WORTLAUT.kennung, eingewilligt_am: '2026-11-20T10:00:00Z' }));
 
       expect(el().querySelector('app-punkte-einwilligung')).not.toBeNull();
+    });
+  });
+
+  // Update-Mail (Jura-Akte 09.12.2026): eigenes Häkchen, nur in der Übersicht.
+  describe('Neuigkeiten per Mail', () => {
+    function haekchen(): HTMLInputElement | null {
+      return el().querySelector('[data-testid=update-mail-haekchen] input[type=checkbox]');
+    }
+
+    it('steht nach der Einwilligung in der Übersicht, getrennt und nicht vorbelegt', () => {
+      starten(null);
+      http.expectOne(UPDATE_MAIL_URL).flush(updateMail(true, false));
+      standLiefern(stand({ eingewilligt: true, wortlaut: WORTLAUT.kennung, eingewilligt_am: '2026-11-20T10:00:00Z' }));
+
+      expect(haekchen()).not.toBeNull();
+      expect(haekchen()!.checked).toBeFalse();
+    });
+
+    it('steht nicht neben der ersten Frage', () => {
+      starten();
+      http.expectOne(UPDATE_MAIL_URL).flush(updateMail(true, false));
+      standLiefern(stand());
+
+      expect(haekchen()).toBeNull();
+    });
+
+    it('mit gespeichertem Ja immer, auch ohne Art.-9-Einwilligung, zum Abbestellen', () => {
+      starten();
+      http.expectOne(UPDATE_MAIL_URL).flush(updateMail(false, true));
+      standLiefern(stand());
+
+      expect(haekchen()!.checked).toBeTrue();
     });
   });
 

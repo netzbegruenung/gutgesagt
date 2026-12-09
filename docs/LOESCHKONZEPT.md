@@ -115,6 +115,8 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    `punkte_einwilligung` (jede Antwort auf die Einwilligung „Punkte und Meilensteine“, auch
    ein Widerruf; #351), in `rangliste_einwilligung` (jede Antwort auf die Einwilligung zur
    Rangliste samt Wahl des Anzeigenamens und Ranglistenname, auch ein Nein; #793), in
+   `update_mail_einwilligung` (jede Antwort auf „Neuigkeiten per Mail“, auch ein Widerruf über
+   den Abmeldelink; Update-Mail), in
    `spielgefuehl` (jede Antwort auf die Frage „Spielgefühl“ samt Stufe, Namenswahl und
    Ranglistenname, auch „Aus“), in `nutzungsbedingungen_zustimmungen` (jede Zustimmung zu den
    Nutzungsbedingungen in der App mit Zeitpunkt und Stand), in `team_mitgliedschaften` (jede
@@ -277,6 +279,8 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 | Zustimmung zur Sichtbarkeit der Abzeichen (`abzeichen_sichtbarkeit`) | solange das Konto besteht | — Nachweis der Zustimmung (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
 | Einwilligung „Punkte und Meilensteine“ (`punkte_einwilligung`, #351) | solange das Konto besteht | — Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
 | Einwilligung zur Rangliste (`rangliste_einwilligung`, #793) | solange das Konto besteht | — Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2); Plätze und Punkte werden nicht gespeichert |
+| Einwilligung „Neuigkeiten per Mail“ (`update_mail_einwilligung`, Update-Mail): Kennung, ja/nein, Kennung des Wortlauts, Zeitpunkt, Weg (App oder Abmeldelink), ob die Adresse im Realm bestätigt war | bis zum Widerruf, der Nachweis danach drei Jahre (Jura-Akte 09.12.2026) | Fristenlauf (`nachweise_loeschen_vor`): alle Zeilen einer Kennung, deren jüngste Antwort ein Nein von vor drei Jahren ist; mit dem Konto sofort (Schritt 2). Die Adresse steht nie in der App |
+| Versand der Update-Mail (`update_mail_versand`): Zeitpunkt, Betreff, Anzahl versandt und fehlgeschlagen | unbefristet (kein Personenbezug) | — keine Kennung, keine Adresse |
 | Spielgefühl (`spielgefuehl`): Kennung, Stufe, Namenswahl, Kennung des Wortlauts, Zeitpunkt, Ranglistenname | solange das Konto besteht | — Nachweis jeder gewählten Stufe (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2); ein neu gewürfelter Name ist eine neue Zeile, frühere Namen stehen nur im Nachweis. Plätze und Punkte werden nicht gespeichert |
 | Mitgliedschaften in Teams (`team_mitgliedschaften`): Kennung, Teamname, Motiv, Saison, Nummer, Tag des Beitritts, Kennung des Wortlauts und Zeitpunkt der Einwilligung, Merker für den einmaligen Hinweis nach einer Umbenennung in ein Team nach Gruppe (gelöscht, sobald gezeigt) | bis „Team verlassen“ (sofort gelöscht, Widerruf der Einwilligung für dieses Team) oder bis zur Löschung des Kontos | — die Einwilligung `team-2026-11-26` steht an der Mitgliedschaft und geht mit ihr; kein Bezug zur Einladung. Mit dem Konto sofort (Schritt 2), unter „Teams“ |
 | Einwilligung „Team öffentlich am Namen zeigen“ (`team_oeffentlich`): Kennung, ja/nein, Kennung des Wortlauts, Zeitpunkt | solange das Konto besteht | — nur die jüngste Antwort je Konto; Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
@@ -400,7 +404,8 @@ Verzeichnis der Verarbeitungstätigkeiten).
 |---|---|---|
 | Nutzungsereignisse (`usage_events`), Einzelzeilen | 90 Tage, danach nur Zähler je Beitrag | abschaltbarer Bereinigungsjob (`SEMANTIC_SEARCH_ENABLE_BEREINIGUNGSJOB`, Standard an), `usage_retention_days` in `core/config.py`; Datenschutzerklärung „Verwendung von Beiträgen“ |
 | Anmelde-Cookie | 14 Tage nach letzter Nutzung | Browser und BFF; Datenschutzerklärung „Anmelde-Cookie“ |
-| Angefangener Kommentar im Browser (sessionStorage, E1) | bis zum Schließen des Tabs, höchstens 1 Stunde ab dem ersten Sichern; sofort beim Speichern, Leeren, Abmelden und Widerruf der Art.-9-Einwilligung | Anwendung im Browser (`beitragsformular/kommentar-entwurf.ts`); Datenschutzerklärung „Weitere Einträge“ |
+| Angefangener Kommentar im Browser (sessionStorage `gutgesagt-kommentar-entwurf`, E1) | bis zum Schließen des Tabs, höchstens 1 Stunde ab dem ersten Sichern; sofort beim Speichern, Leeren, Abmelden und Widerruf der Art.-9-Einwilligung | Anwendung im Browser (`beitragsformular/kommentar-entwurf.ts`); Datenschutzerklärung „Im Browser gespeichert“ |
+| Probe im Browser (sessionStorage `gutgesagt-probe`, Probiermodus, Schalter `probiermodus`) | bis zum Schließen des Tabs; sofort bei „Verwerfen“, nach dem letzten veröffentlichten oder verworfenen Entwurf, beim Abmelden und wenn die Person nach dem Anmelden ohne Art.-9-Einwilligung weitergeht | Anwendung im Browser (`probieren/probe-speicher.ts`); Datenschutzerklärung „Im Browser gespeichert“ |
 | Merker „neue Version geladen“ im Browser (sessionStorage, nur ein Zeitpunkt) | zehn Minuten nach dem Neuladen (die geöffnete App löscht ihn dann; ist sie zu dem Zeitpunkt nicht offen, beim nächsten Aufruf), spätestens beim Schließen des Tabs | Anwendung im Browser (`shared/neue-version.ts`); Datenschutzerklärung „Weitere Einträge“ |
 | Zugriffsprotokolle des vorgelagerten Webservers | 14 Tage | Betrieb am Host; Datenschutzerklärung „Protokolldateien“ |
 | Zugriffsprotokolle des Webservers der Anwendung, Protokolle der Anwendung | **keine**; Ziel 14 Tage, noch nicht ausgerollt | Betrieb am Host; unter „Was nicht gelöscht wird“ (#485, #336) |
@@ -838,7 +843,7 @@ docker exec -i gutgesagt-app-postgres psql -U app_user -d gutgesagt_app \
 #   -v ON_ERROR_STOP=1 -v uid="$KENNUNG"
 
 docker exec -i gutgesagt-app-postgres psql -U app_user -d gutgesagt_app -c \
-  "VACUUM FULL votes, content_reports, raw_inputs, raw_input_content_links, raw_input_drafts, usage_events, users, gesehene_nutzung, muster_hinweise, art9_einwilligungen, art9_ohne_einwilligung, abzeichen_sichtbarkeit, punkte_einwilligung, rangliste_einwilligung, spielgefuehl, nutzungsbedingungen_zustimmungen, team_mitgliedschaften, team_oeffentlich, merkliste, loeschauftraege;"
+  "VACUUM FULL votes, content_reports, raw_inputs, raw_input_content_links, raw_input_drafts, usage_events, users, gesehene_nutzung, muster_hinweise, art9_einwilligungen, art9_ohne_einwilligung, abzeichen_sichtbarkeit, punkte_einwilligung, rangliste_einwilligung, update_mail_einwilligung, spielgefuehl, nutzungsbedingungen_zustimmungen, team_mitgliedschaften, team_oeffentlich, merkliste, loeschauftraege;"
 ```
 
 ```bash

@@ -68,6 +68,9 @@ DELETE FROM punkte_einwilligung WHERE user_id         = :'uid';
 -- Merkliste (#758): nur fuers eigene Konto, geht ganz
 DELETE FROM merkliste WHERE user_id                   = :'uid';
 DELETE FROM rangliste_einwilligung WHERE user_id      = :'uid';
+-- Update-Mail: jede Antwort auf "Neuigkeiten per Mail" samt Nachweis (die Adresse
+-- steht nie in der App, sie geht mit dem Konto im Realm)
+DELETE FROM update_mail_einwilligung WHERE user_id    = :'uid';
 -- Spielgefuehl: jede Antwort samt Ranglistennamen
 DELETE FROM spielgefuehl WHERE user_id                = :'uid';
 -- Geuebte Kontern-Haeppchen mit Punkten (#931): Woche, Art, Punkte

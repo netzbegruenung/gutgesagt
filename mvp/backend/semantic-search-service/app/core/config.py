@@ -230,6 +230,12 @@ class Settings(BaseSettings):
     # Wohin Antworten gehen; ohne Angabe an den Absender. Die Mail der Entscheidung
     # nennt die Antwort als Weg, gegen sie vorzugehen: keine Adresse, die nichts annimmt.
     mail_antwort_an: Optional[str] = None
+    # Update-Mail (domain/update_mail.py, Schalter update_mail): Schluessel der
+    # Abmelde-Tokens (mindestens 32 Zeichen; wer ihn wechselt, macht die Abmeldelinks
+    # verschickter Mails ungueltig) und die Anschrift des Vereins fuer den Fuss, Zeilen
+    # durch "|" getrennt (wie im Impressum). Fehlt eins, verschickt die Admin-Seite nichts.
+    update_mail_geheimnis: Optional[str] = None
+    update_mail_anschrift: Optional[str] = None
 
     # Admin users (comma-separated list)
     admin_users: str = ""
@@ -336,6 +342,14 @@ class Settings(BaseSettings):
     # Anregungen Stufe 1 (#804, domain/anregung.py): Posts als Anregung mit Kniff und
     # Lernpunkten; ohne den Schalter speichert der Server die neuen Felder nicht.
     anregungen_aktiv: bool = False
+    # Update-Mail (domain/update_mail.py, Jura-Akte 09.12.2026): eigenes Haekchen in den
+    # Datenschutz-Einstellungen und die Admin-Seite "Update-Mail"; Widerruf und Abmeldelink
+    # wirken auch ohne den Schalter.
+    update_mail_aktiv: bool = False
+    # Probiermodus "Ausprobieren" (Jura-Akte 09.12.2026): Besucher probieren Kommentar und
+    # Einwurf ohne Konto, nur im sessionStorage des Tabs, auf Beispieldaten; der Server
+    # bekommt dabei nichts. Aus, bis Jura den Diff geprueft hat.
+    probiermodus_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):
     # Basisfunktionen ohne Admin-Wert. Standard an; SEMANTIC_SEARCH_<NAME>_AKTIV=false

@@ -441,6 +441,34 @@
         Einstellen des Beitrags oder der Aussage.<br>
         <strong>Dauer:</strong> keine Speicherung; die Zählung wie eben beschrieben.
       </p>
+      <!-- Probiermodus (Schalter probiermodus, Jura-Akte 09.12.2026, Bedingung 6); Entwurf zur Prüfung durch Jura -->
+      <ng-container *ngIf="probiermodus()">
+        <h3 id="ausprobieren">Ausprobieren ohne Konto</h3>
+        <p data-testid="dse-ausprobieren">
+          Mit „Ausprobieren“ kannst du ohne Konto einen Kommentar schreiben, etwas einwerfen,
+          abstimmen und ein Häppchen üben. Was du dabei schreibst oder wählst, <strong>geht nicht an unsere Server</strong>:
+          Was du schreibst, bleibt im Speicher deines Browsers für diesen Tab (siehe „Im Browser
+          gespeichert“), Abstimmen und Häppchen nicht einmal dort. Der Fangkorb, die Karten zum
+          Abstimmen und das Häppchen sind erfundene Beispiele ohne Namen. Deinen eigenen Text lesen
+          wir ohne Konto nicht gegen; wie das Gegenlesen aussieht, zeigt ein fester Beispieltext.
+        </p>
+        <p>
+          Meldest du dich danach an, fragen wir zuerst die Einwilligungen wie bei jeder ersten
+          Anmeldung. Erst danach zeigen wir dir jeden Entwurf ganz, und du entscheidest einzeln:
+          „Veröffentlichen“ oder „Verwerfen“. Beim Kommentar wählst du vorher, worauf er antwortet:
+          die Beispiel-Aussage oder eine andere. Diese Aussage legen wir dabei als neue Aussage an,
+          sichtbar wie jede Aussage; gibt es sie schon, nehmen wir die vorhandene. Ohne deinen Klick
+          veröffentlichen wir nichts. Gehst
+          du ohne Einwilligung zu besonderen Daten weiter, veröffentlichen wir nichts und löschen
+          die Probe. Was du veröffentlichst, gilt danach wie jeder andere Beitrag oder Einwurf.
+        </p>
+        <p>
+          <strong>Rechtsgrundlage:</strong> § 25 Absatz 2 Nummer 2 TDDDG für den Eintrag im
+          Browser; nach dem Veröffentlichen wie für Beiträge und Einwürfe beschrieben.<br>
+          <strong>Dauer:</strong> bis du den Tab schließt, verwirfst oder alles veröffentlicht
+          hast.
+        </p>
+      </ng-container>
     </section>
 
     <mat-divider></mat-divider>
@@ -1251,6 +1279,51 @@
 
     <mat-divider></mat-divider>
 
+    <!-- Update-Mail (Schalter update_mail): Absatz nach der Jura-Akte vom 09.12.2026, Bedingung 8;
+         steht, solange der Schalter an ist oder Antworten gespeichert sind (Jura F3) -->
+    <section *ngIf="updateMailZeigen()" class="legal-section" id="neuigkeiten-per-mail" tabindex="-1" data-testid="dse-update-mail">
+      <h2>Neuigkeiten per Mail</h2>
+      <p *ngIf="!updateMail()" data-testid="dse-update-mail-aus">
+        Die Mail ist gerade ausgeschaltet; gespeicherte Antworten bewahren wir wie hier
+        beschrieben auf.
+      </p>
+      <p>
+        Wenn du in den Datenschutz-Einstellungen das Häkchen „Neuigkeiten per Mail“ setzt,
+        schicken wir dir <strong>höchstens alle vier Wochen</strong> eine Mail mit Neuigkeiten zu
+        Gut gesagt. Das Häkchen ist eine eigene Einwilligung, getrennt von allen anderen und
+        ohne Folgen für die Nutzung, wenn du es nicht setzt.
+      </p>
+      <p>
+        Gespeichert werden deine Kennung, deine Antwort samt Zeitpunkt und Kennung des Wortlauts,
+        ob du in der App oder über den Link in der Mail geantwortet hast und ob deine
+        Mail-Adresse im Anmeldedienst bestätigt war. <strong>Eine eigene Liste mit
+        Mail-Adressen führen wir nicht:</strong> Deine Adresse lesen wir erst beim Versand aus dem
+        Anmeldedienst, und nur, wenn sie bestätigt ist. Verschickt wird über den Mailversand der
+        App, den die verdigado eG als unser Auftragsverarbeiter betreibt (siehe „Wo deine Daten
+        liegen“); die Liste verlässt den Auftragsverarbeiter nicht. Wir zählen nicht, ob du die
+        Mail öffnest oder auf Links klickst, und Bilder stecken in der Mail selbst, nichts wird
+        nachgeladen. Die Links tragen keine Kennung von dir, außer dem Link zum Abbestellen: Er
+        enthält ein signiertes Zeichen, das nur wir deinem Konto zuordnen können und das nur
+        zum Abbestellen taugt. Bestellt dein Mailprogramm über die Kopfzeile selbst ab, steht
+        das Zeichen mit der Adresse deines Mailanbieters 14 Tage im Protokoll unseres Gateways.
+        Vom Versand speichern wir nur Zeitpunkt, Betreff und Anzahl.
+      </p>
+      <p>
+        Abbestellen kannst du jederzeit im Profilmenü unter „Datenschutz-Einstellungen“ oder mit einem Klick
+        auf den Link in jeder Mail, ohne Anmeldung.
+      </p>
+      <p>
+        <strong>Zweck:</strong> dich über Neuigkeiten zu Gut gesagt informieren.<br>
+        <strong>Rechtsgrundlage:</strong> deine Einwilligung nach Artikel 6 Absatz 1 Buchstabe a
+        und, weil die Liste zeigen kann, dass du bei einer politischen Plattform mitmachst,
+        Artikel 9 Absatz 2 Buchstabe a DSGVO.<br>
+        <strong>Dauer:</strong> bis zu deinem Widerruf; den Nachweis deiner Einwilligung und des
+        Widerrufs heben wir danach drei Jahre auf, mit deinem Konto geht er sofort.
+      </p>
+    </section>
+
+    <mat-divider *ngIf="updateMailZeigen()"></mat-divider>
+
     <section class="legal-section">
       <h2>Einwürfe in den Fangkorb</h2>
       <p>
@@ -1434,6 +1507,30 @@
         ab; sie wird beim nächsten Aufruf der Seite aus deinem Browser entfernt.
       </p>
 
+      <!-- Im Browser gespeichert: Entwürfe im Speicher des Tabs (Jura-Akte 09.12.2026, Bedingung 6:
+           beide Schlüssel nennen); Entwurf zur Prüfung durch Jura -->
+      <h3>Im Browser gespeichert</h3>
+      <p data-testid="dse-kommentar-entwurf">
+        Schreibst du einen Kommentar und wechselst kurz in eine andere App, merkt sich dein Browser
+        unter dem festen Schlüssel „gutgesagt-kommentar-entwurf“ im Speicher dieses Tabs
+        (sessionStorage) den angefangenen Kommentar bis zum Schließen des Tabs, höchstens eine
+        Stunde lang: Titel, Text, Kurz- und Langfassung, Zweck und Stil, die Aussage, auf die er
+        antwortet, und einen Prüfwert, der ihn deinem Konto zuordnet, nicht deinen Namen. Wir
+        löschen ihn, sobald du den Kommentar speicherst, das Formular leerst, dich abmeldest oder
+        deine Einwilligung widerrufst. Er verlässt dein Gerät nicht von selbst.
+      </p>
+      <p *ngIf="probiermodus()" data-testid="dse-probe-geraet">
+        Probierst du über „Ausprobieren“ ohne Konto, merkt sich dein Browser unter dem festen
+        Schlüssel „gutgesagt-probe“ im Speicher dieses Tabs (sessionStorage) deinen Probe-Kommentar
+        (Titel und Text), deinen Probe-Einwurf (Link und Hinweis) und ob die Karte „noch nicht
+        veröffentlicht“ schon steht. Der Eintrag enthält keine Kennung, keinen Prüfwert und keinen
+        Zeitpunkt und geht nicht an uns. Er <strong>bleibt nur in diesem Tab (und in Kopien,
+        die du selbst davon machst), bis du ihn schließt</strong>. Wir löschen ihn sofort, wenn du „Verwerfen“ wählst, wenn du nach dem
+        Anmelden jeden Entwurf veröffentlicht oder verworfen hast, wenn du dich abmeldest und wenn
+        du ohne Einwilligung zu besonderen Daten weitergehst (§ 25 Abs. 2 Nr. 2 TDDDG, für diese von dir gestartete
+        Funktion).
+      </p>
+
       <h3>Weitere Einträge</h3>
       <p>
         Nur bis zum Schließen des Tabs merkt sich der Browser außerdem: die Seite, auf die du
@@ -1443,14 +1540,6 @@
         einen Link über das Teilen-Menü deines Geräts an Gut gesagt schickst, dessen Titel,
         Text und Adresse, bis das Formular für den Einwurf sie übernimmt. Diese Einträge verlassen dein
         Gerät nicht von selbst.
-      </p>
-      <p>
-        Schreibst du einen Kommentar und wechselst kurz in eine andere App, merkt sich dein Browser
-        den angefangenen Kommentar bis zum Schließen des Tabs, höchstens eine Stunde lang: Titel,
-        Text, Kurz- und Langfassung, Zweck und Stil, die Aussage, auf die er antwortet, und einen
-        Prüfwert, der ihn deinem Konto zuordnet, nicht deinen Namen. Wir löschen ihn, sobald du den
-        Kommentar speicherst, das Formular leerst, dich abmeldest oder deine Einwilligung
-        widerrufst. Er verlässt dein Gerät nicht von selbst.
       </p>
       <p>
         Sagst du ohne Konto bei einer Einladung zu einem Team „Ja, speichert …“, merkt sich dein
@@ -1866,7 +1955,7 @@
     </section>
 
     <div class="update-notice">
-      <p><strong>Stand:</strong> 8. Dezember 2026</p>
+      <p><strong>Stand:</strong> 9. Dezember 2026</p>
     </div>
   </div>
 </div>

@@ -43,6 +43,8 @@ export class PublicEndpoints {
     '/api/v1/haeppchen/gezaehlt',  // Wochenzahl geübter Häppchen, ohne Kennung (#935)
     '/api/v1/ereignis',            // Meldungen und Danke ohne Konto, neutraler Sammelpfad (#799)
     '/api/v1/ankunft',             // Ankunft mit Kampagnenwort, ohne Kennung
+    '/api/v1/update-mail/abbestellen', // Abmeldelink der Update-Mail, ohne Konto
+    '/api/v1/update-mail/datenschutz', // Absatz der Datenschutzerklärung, auch für Besucher
     '/api/v1/content/recent',   // oeffentlich am BFF; fehlte hier, ein anonymer
                                 // Besucher wurde deshalb auf /login umgeleitet
     '/api/v1/content/beitrag/', // eigene Adresse eines Beitrags (#300), oeffentlich am BFF

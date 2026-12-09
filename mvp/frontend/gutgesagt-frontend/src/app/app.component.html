@@ -58,7 +58,9 @@
                                 }
                             </button>
                         } @else if (!aufAnmeldeseite) {
-                            <!-- Anonym nur "Anmelden": kein "Nicht angemeldet", kein Avatar-Platzhalter (#599) -->
+                            <!-- Anonym nur "Anmelden": kein "Nicht angemeldet", kein Avatar-Platzhalter (#599);
+                                 mit Schalter probiermodus davor "Ausprobieren" -->
+                            <app-probe-knopf></app-probe-knopf>
                             <button mat-raised-button class="dark-green-button anmelden-knopf" data-rundgang="anmelden" (click)="login()">
                                 Anmelden
                             </button>
@@ -78,6 +80,9 @@
                 </div>
             </div>
         </div>
+
+        <!-- Band des Probiermodus: klebt unter dem Kopf (main schneidet mit overflow: clip, nicht hidden) -->
+        <app-probe-band></app-probe-band>
 
         <!--
             Seitentitel am Desktop unter dem Kopf (23.11.2026): Neben den sichtbaren Zielen war
