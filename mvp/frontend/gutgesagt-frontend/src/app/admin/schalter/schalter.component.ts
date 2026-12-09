@@ -31,7 +31,7 @@ const TITEL: Record<string, string> = {
   muster_stimmen: 'Muster-Hinweise aus Zustimmungen',
   teams_oeffentlich: 'Teams am Anzeigenamen',
   merkliste: 'Merkliste',
-  aufrufe_zaehlen: 'Aufrufe und Besucher pro Tag',
+  aufrufe_zaehlen: 'Aufrufe pro Tag',
   danke_ohne_konto: 'Danke-Knopf ohne Konto',
   k_ankuenfte: 'Ankünfte je Kampagnenwort und Tag',
   k_gruss: 'Gruß zur Sticker-Aktion',
@@ -39,6 +39,7 @@ const TITEL: Record<string, string> = {
   update_mail: 'Update-Mail (Neuigkeiten per Mail)',
   haeppchen: 'Kontern-Häppchen der Woche',
   probiermodus: 'Probiermodus „Ausprobieren“',
+  wochen_serie: 'Wochen-Serie der Häppchen',
 };
 
 /**

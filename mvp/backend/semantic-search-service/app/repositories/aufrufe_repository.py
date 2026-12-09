@@ -1,31 +1,25 @@
 """
-Repository fuer Seitenaufrufe und Besucher je Tag (#761, services/aufrufe_service.py).
+Repository fuer Seitenaufrufe je Seite und Tag (#761, services/aufrufe_service.py).
 
-``aufrufe_heute``: je Tagespseudonym des laufenden Tages die Zahl der Aufrufe. Das
-Pseudonym lebt nur bis zum Ende seines Tages; ``verdichten_vor`` macht daraus eine
-Zeile in ``aufrufe_tage`` (Aufrufe, Besucher) und loescht die Pseudonyme.
+``aufrufe_seiten``: je UTC-Tag und Seite die Zahl der Aufrufe, ohne Pseudonym, ohne
+Adresse und ohne Kennung (Jura 09.12.2026: kein Besucher-Hash).
 """
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import List, Optional
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from infrastructure.database.connection import AppDatabase, get_app_database
-from infrastructure.database.models import AufrufHeuteZeile, AufrufTagZeile
-
-# Hoechstens so viele Aufrufe zaehlt ein Besucher an einem Tag: Wer die Zahl mit
-# Anfragen in die Hoehe treiben will, kommt nicht weit.
-AUFRUFE_JE_BESUCHER_HOECHSTENS = 500
+from infrastructure.database.models import AufrufSeiteZeile
 
 
 @dataclass(frozen=True)
 class AufrufTag:
     tag: date
     aufrufe: int
-    besucher: int
 
 
 class AufrufeRepository:
@@ -33,81 +27,47 @@ class AufrufeRepository:
         """``db``: eine AppDatabase; ohne Angabe die globale."""
         self.db = db if db is not None else get_app_database()
 
-    def zaehlen(self, tag: date, pseudonym: str) -> None:
-        """Einen Aufruf zaehlen: neue Zeile oder eins mehr, hoechstens bis zur Grenze."""
+    def zaehlen(self, tag: date, seite: str) -> None:
+        """Einen Aufruf zaehlen: neue Zeile oder eins mehr."""
         with self.db.get_session() as session:
-            einfuegen = pg_insert(AufrufHeuteZeile).values(
-                tag=tag, pseudonym=pseudonym, aufrufe=1
+            einfuegen = pg_insert(AufrufSeiteZeile).values(
+                tag=tag, seite=seite, aufrufe=1
             )
             session.execute(
                 einfuegen.on_conflict_do_update(
-                    index_elements=[AufrufHeuteZeile.tag, AufrufHeuteZeile.pseudonym],
-                    set_={
-                        "aufrufe": func.least(
-                            AufrufHeuteZeile.aufrufe + 1, AUFRUFE_JE_BESUCHER_HOECHSTENS
-                        )
-                    },
+                    index_elements=[AufrufSeiteZeile.tag, AufrufSeiteZeile.seite],
+                    set_={"aufrufe": AufrufSeiteZeile.aufrufe + 1},
                 )
             )
 
-    def verdichten_vor(self, heute: date) -> int:
-        """
-        Alle Tage vor ``heute`` zu Tageszahlen verdichten und ihre Pseudonyme loeschen,
-        in einer Transaktion. Ein Nachzuegler fuer einen schon verdichteten Tag kommt
-        dazu (Aufrufe und Besucher addiert). Gibt die Zahl geloeschter Zeilen zurueck.
-        """
-        with self.db.get_session() as session:
-            # Loeschen und Zaehlen in einem Schritt: Was zwischen einem SELECT und dem
-            # DELETE dazukaeme, ginge sonst verloren.
-            geloescht = session.execute(
-                delete(AufrufHeuteZeile)
-                .where(AufrufHeuteZeile.tag < heute)
-                .returning(AufrufHeuteZeile.tag, AufrufHeuteZeile.aufrufe)
-            ).all()
-            je_tag: dict = {}
-            for tag, aufrufe in geloescht:
-                summe, besucher = je_tag.get(tag, (0, 0))
-                je_tag[tag] = (summe + aufrufe, besucher + 1)
-            for tag, (aufrufe, besucher) in je_tag.items():
-                einfuegen = pg_insert(AufrufTagZeile).values(
-                    tag=tag, aufrufe=int(aufrufe), besucher=int(besucher)
-                )
-                session.execute(
-                    einfuegen.on_conflict_do_update(
-                        index_elements=[AufrufTagZeile.tag],
-                        set_={
-                            "aufrufe": AufrufTagZeile.aufrufe
-                            + einfuegen.excluded.aufrufe,
-                            "besucher": AufrufTagZeile.besucher
-                            + einfuegen.excluded.besucher,
-                        },
-                    )
-                )
-            return len(geloescht)
-
     def heute(self, tag: date) -> AufrufTag:
-        """Der laufende Tag bisher, aus den Pseudonymen gezaehlt (ohne sie zu nennen)."""
+        """Der laufende Tag bisher, ueber alle Seiten."""
         with self.db.get_session() as session:
-            aufrufe, besucher = session.execute(
-                select(
-                    func.coalesce(func.sum(AufrufHeuteZeile.aufrufe), 0),
-                    func.count(AufrufHeuteZeile.pseudonym),
-                ).where(AufrufHeuteZeile.tag == tag)
-            ).one()
-            return AufrufTag(tag=tag, aufrufe=int(aufrufe), besucher=int(besucher))
+            aufrufe = session.execute(
+                select(func.coalesce(func.sum(AufrufSeiteZeile.aufrufe), 0)).where(
+                    AufrufSeiteZeile.tag == tag
+                )
+            ).scalar_one()
+            return AufrufTag(tag=tag, aufrufe=int(aufrufe))
 
-    def tage(self, ab: date) -> List[AufrufTag]:
-        """Die verdichteten Tage ab ``ab``, neueste zuerst."""
+    def tage(self, ab: date, vor: date) -> List[AufrufTag]:
+        """Die Tage von ``ab`` bis vor ``vor`` ueber alle Seiten, neueste zuerst."""
         with self.db.get_session() as session:
             zeilen = session.execute(
-                select(AufrufTagZeile)
-                .where(AufrufTagZeile.tag >= ab)
-                .order_by(AufrufTagZeile.tag.desc())
-            ).scalars()
-            return [
-                AufrufTag(tag=z.tag, aufrufe=z.aufrufe, besucher=z.besucher)
-                for z in zeilen
-            ]
+                select(AufrufSeiteZeile.tag, func.sum(AufrufSeiteZeile.aufrufe))
+                .where(AufrufSeiteZeile.tag >= ab, AufrufSeiteZeile.tag < vor)
+                .group_by(AufrufSeiteZeile.tag)
+                .order_by(AufrufSeiteZeile.tag.desc())
+            ).all()
+            return [AufrufTag(tag=t, aufrufe=int(n)) for t, n in zeilen]
+
+    def loeschen_vor(self, grenze: datetime) -> int:
+        """Zeilen von Tagen vor ``grenze`` loeschen (Loeschfrist); Zahl der Zeilen."""
+        with self.db.get_session() as session:
+            ergebnis = session.execute(
+                delete(AufrufSeiteZeile).where(AufrufSeiteZeile.tag < grenze.date())
+            )
+            return ergebnis.rowcount or 0
 
 
 _repository: Optional[AufrufeRepository] = None

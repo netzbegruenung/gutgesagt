@@ -7,12 +7,12 @@ import { Buchstabe, HaeppchenArt } from '../services/haeppchen.service';
 
 export const HAEPPCHEN_NAME = 'Kontern-Häppchen';
 
-export const EINSTIEG_KNOPF = '🥨 In 1 Minute kontern';
-export const EINSTIEG_FRAGE = 'Was sagst du darauf?';
+/** Das Zeichen des Spielens (🎯 Volltreffer, Entscheidung 09.12.2026; ersetzt die Brezel). */
+export const SPIEL_ZEICHEN = '🎯';
 
-/** „Später“ hat den Stand gemerkt: der Knopf auf der Startseite führt zurück. */
+/** „Später“ hat den Stand gemerkt: der Knopf in der Tür „Spielen“ führt zurück. */
 export function weiterKnopf(nochSchritte: number): string {
-  return `🥨 Weiter: noch ${nochSchritte} ${nochSchritte === 1 ? 'Schritt' : 'Schritte'}`;
+  return `${SPIEL_ZEICHEN} Weiter: noch ${nochSchritte} ${nochSchritte === 1 ? 'Schritt' : 'Schritte'}`;
 }
 
 export const SPAETER = 'Später';
@@ -55,7 +55,7 @@ export const AUFFRISCHEN_WAR = 'Die Masche war:';
 export const AUS_DEM_SPICKZETTEL = 'Aus deinem Spickzettel:';
 export const ZUM_NEUEN_HAEPPCHEN = 'Zum neuen Häppchen';
 export const MIT_QUELLE = 'mit Quelle';
-/** „🥨 3 Häppchen geschafft“, aus den gemerkten Wochen im Browser (wie „Geschafft“, nie „geübt“). */
+/** „🎯 3 Häppchen geschafft“, aus den gemerkten Wochen im Browser (wie „Geschafft“, nie „geübt“). */
 export function geschafftZeile(n: number): string {
   return n === 1 ? '1 Häppchen geschafft' : `${n} Häppchen geschafft`;
 }
@@ -70,8 +70,6 @@ export function spickzettelZeile(neu: boolean, n: number, m: number): string {
 }
 
 export interface ArtTexte {
-  /** Etikett über der Aussage auf der Startseite, wenn das Häppchen keine Masche nennt */
-  einstiegEtikett: string;
   /** Überschrift beim Wählen */
   frage: string;
   /** Chip neben der Frage, optional */
@@ -94,7 +92,6 @@ export interface ArtTexte {
 
 export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
   antworten: {
-    einstiegEtikett: 'Diese Woche liest du oft',
     frage: 'Was wirkt?',
     hinweis: '👀 viele lesen mit',
     eigenerEntwurf: false,
@@ -106,7 +103,6 @@ export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
     karteArt: '💬 Antworten',
   },
   nachfragen: {
-    einstiegEtikett: 'Diese Woche hörst du oft',
     frage: 'Was öffnet?',
     eigenerEntwurf: false,
     beste: (b) => `${b} öffnet am besten`,
@@ -117,7 +113,6 @@ export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
     karteArt: '❓ Nachfragen',
   },
   einladen: {
-    einstiegEtikett: 'Diese Woche sagst du oft',
     frage: 'Was lädt ein?',
     eigenerEntwurf: true,
     beste: (b) => `${b} lädt am besten ein`,

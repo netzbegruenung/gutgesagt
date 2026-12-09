@@ -572,6 +572,15 @@
         Wie viele Antworten es gibt und wie viele in den letzten sieben Tagen dazukamen,
         berechnen wir beim Aufruf aus den öffentlichen Beiträgen; dafür speichern wir nichts.
       </p>
+      <!-- Aufrufe zählen (#761), Jura 09.12.2026: nur Aufrufe je Seite und Tag, ohne Besucher -->
+      <p *ngIf="aufrufeZaehlen()" data-testid="dse-aufrufe">
+        Wie oft die Startseite, die Suche, Themen und einzelne Beiträge aufgerufen werden, zählen wir
+        am Server je Seite und Tag. Dafür speichern wir nichts in deinem Browser und nichts zu dir:
+        keine Kennung, keine Adresse, keinen Prüfwert und nicht, wonach du suchst. Besucherinnen und
+        Besucher zählen wir nicht. Gegen Überlast begrenzen wir nur im Arbeitsspeicher und für wenige
+        Minuten, wie oft von einer Adresse aus gezählt wird, ohne die Seite. So sehen wir, was gelesen
+        wird (Art. 6 Abs. 1 lit. f DSGVO).
+      </p>
       <!-- Fangkorb diese Woche (Wortlaut Jura 08.12.2026) -->
       <p *ngIf="!satzFeed()" data-testid="dse-fangkorb-woche">
         Außerdem zeigt die Startseite auch ohne Anmeldung grob, wie viele Einwürfe in den letzten
@@ -1620,7 +1629,10 @@
         passte. Die Punkte siehst nur du, in der Saison-Rangliste zählen sie mit, wenn du dort
         mitspielst. Wir löschen die Zeilen nach <strong>400 Tagen</strong>, sofort, wenn du das
         Spielgefühl ausschaltest oder deine Einwilligung zu besonderen Daten widerrufst, und mit
-        deinem Konto. Bist du in einem Team, zählt ein
+        deinem Konto.
+        <!-- Wochen-Serie (Schalter wochen_serie, Weg c): Wortlaut Jura 09.12.2026, wörtlich -->
+        <span *ngIf="wochenSerie()" data-testid="dse-wochen-serie">Aus diesen Zeilen zeigen wir dir auch, wie viele Wochen in Folge du mindestens ein Häppchen zu Ende geübt hast und deinen bisher längsten Lauf; eine Woche Pause im Monat unterbricht die Serie nicht. Das siehst nur du. Es zählt nicht für Punkte, Rangliste oder Team, und Erinnerungen per Mail oder Push schicken wir dafür nicht. Weil wir die Zeilen nach 400 Tagen löschen, reicht auch der Rekord höchstens so weit zurück.</span>
+        Bist du in einem Team, zählt ein
         geübtes Häppchen in der Wochenzahl deines Teams mit: nur als Zahl, ohne Kennung, erst ab
         5 Mitgliedern, gerundet und erst nach Ende der Woche.
       </p>

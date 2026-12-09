@@ -87,22 +87,24 @@ listens on 5432 inside the container.
 #### Start page: order and priority of the cards
 
 The start page (`search-view.component.html`) stacks its cards in this fixed order. Rule: per
-visit at most one card that points the person somewhere new (review Spielgefühl 25.11.).
+visit at most one card that points the person somewhere new (review Spielgefühl 25.11.). Since the
+two doors (Zwei Türen, V4, decision of the maintainer 09.12.2026) the top holds only the slogan and
+two doors of equal size; what used to stand between them and „Frisch aus der Community“ moved down.
 
 | # | Card | Who sees it | Shown when |
 |---|------|-------------|------------|
-| 0 | Trichter: Kontern-Häppchen der Woche as the first screen (`app-haeppchen-einstieg trichter`, #934); the search follows below, on phones on the second screen | signed in and not the very first visit (`erster_besuch` false) | a released Häppchen this week; then card 6 drops the Häppchen. New visitors see the search first as before |
-| 1 | Hero and search; the subtitle carries the Bestandszahl (`app-hero-unterzeile`, `/getMetrics`, no Schalter) and its growth („diese Woche“, last seven days); the closing question „ist deine die nächste?“ links to Beitragen (Rundgang 28.11.) | everyone | always; without a number the plain subtitle |
-| 1a | Team line „Dein Team: [Pille] →“, one link to Meine Teams (`app-team-zeile`, no number, no Jura needed; Rückkehr-Rundgang 07.12.2026) | signed in with a team of the current season (`GET /teams/meine`) | always for them; a quiet text line directly below the search, no card |
-| 1b | Greeting of the sticker campaign (`app-k-gruss`, Schalter `k_gruss`): one slim line pointing at the search above („Servus! …“), with a close button | everyone who opened the app with a Kampagnenwort of the campaign (words only in `SEMANTIC_SEARCH_K_GRUSS_WOERTER`, text in `K_GRUSS`, `search-view/k-gruss.component.ts`) | once per page load: gone after closing or after leaving the start page, nothing stored in the browser; displaces no other card |
+| 1 | Slogan „Nie wieder sprachlos“, nothing else | everyone | always |
+| D | Two doors (`start-tueren/`): „Spielen“ (`app-spielen-tuer`, 🎯) and „Spruch kontern“ (`app-kontern-tuer`: the search field inside, the Bestandszahl „N Antworten parat · +N diese Woche“ from `/getMetrics`, the growth only from 3, no Schalter). „Spielen“ shows, in this order: the open Kontern-Häppchen of the week with its Masche (not the Aussage), the ticks of the week's arts and the Spickzettel, „🎯 Los geht’s“ / „🎯 Weiter: …“; all done: „✅ Diese Woche geschafft“ with the button to the Konter-Probe, else „Neues Häppchen ab Montag“; no Häppchen: the Konter-Probe; neither: no door, „Spruch kontern“ spans the width. Signed in with `wochen_serie`: the Wochen-Serie below the ticks | everyone; the ticks signed in, or signed out with progress on this device | phones: one below the other; from 900 px side by side. Signed in and not the very first visit (`erster_besuch` false) sees „Spielen“ first, everyone else „Spruch kontern“ first (rule of the Trichter, #934); only „Spielen“ changes place, so a started search text stays |
+| 1a | Team line „Dein Team: [Pille] →“, one link to Meine Teams (`app-team-zeile`, no number, no Jura needed; Rückkehr-Rundgang 07.12.2026) | signed in with a team of the current season (`GET /teams/meine`) | always for them; a quiet text line directly below the doors, no card |
+| 1b | Greeting of the sticker campaign (`app-k-gruss`, Schalter `k_gruss`): one slim line pointing at the search („Servus! …“), with a close button | everyone who opened the app with a Kampagnenwort of the campaign (words only in `SEMANTIC_SEARCH_K_GRUSS_WOERTER`, text in `K_GRUSS`, `search-view/k-gruss.component.ts`) | once per page load: gone after closing or after leaving the start page, nothing stored in the browser; displaces no other card |
 | 2 | Rundgang line (`app-rundgang-band`, Willkommen) | everyone | until answered; signed in without „Ein Konto brauchst du nicht“ (`WILLKOMMEN_ANGEMELDET`) |
-| 2b | „Im Fangkorb diese Woche“ (`app-fangkorb-woche`, rough numbers only) | signed out | there were Einwürfe in the last seven days; directly below „Neu hier?“ (card 2), before the Saal-Spruch and „Frisch aus der Community“ (UX review 08.12.2026); not while sign-in is still unknown |
-| 2a | „Heute im Netz zur BDK:“ while the BDK window runs (`anlass: "bdk"`, admin settings `bdk_hinweis_von`/`bdk_hinweis_bis`), otherwise „Aussage der Woche:“ (`app-saal-spruch`, Rückkehr-Rundgang 07.12.2026) | everyone, Schalter `saal_spruch` | during the BDK window an admin has set a Saal-Spruch for today (Europe/Berlin), otherwise the latest Saal-Spruch since Monday, but not in a week with a released Kontern-Häppchen (card 0/6 carries the Aussage der Woche then); not while a Rundgang offer (`imInhalt`: Willkommen, home screen, app install) is on the start page, except the slim Willkommen line („Neu hier?“, or its Kampagnenwort greeting such as „Von der BDK?“); signed in only when card 3 shows no own news (it also wins over a suggestion of card 4, Rundgang 2, 28.11.2026); without hits for the Spruch (`antworten: false` from `GET /saal-spruch/heute`) the button reads „Antwort beitragen“ and opens the Kommentar form; the flag is counted in the background (at most every 5 min per Spruch, stale-while-revalidate), so `/heute` never waits for a search |
 | 3 | „Seit deinem letzten Besuch“ | signed in | not on the very first visit (`erster_besuch` from `POST /users/me/besuch`); next to a suggestion of card 4 only with news about the person's own Beiträge (`EIGENES_NEUES`: answers, uses, Wirkungs-Echo, ausformulierte Einwürfe). Extra tile „Nächster Schritt · Vorschlag holen“ when card 4 has a suggestion the person clicked away (`naechsterSchrittHolbar$`); a click clears the browser entry and lets card 4 win for this App-Start (`vorschlagGewuenscht$`) |
-| 3a | „Im Fangkorb diese Woche“ (same box as 2b, with a link to the Fangkorb) | signed in | there were Einwürfe in the last seven days; directly below card 3 |
-| 4 | „Dein nächster Schritt“ | signed in, Schalter `naechster_schritt` | has a suggestion (the search tip `suchen` only on the very first visit, `erster_besuch`; Rückkehr-Rundgang 07.12.2026), card 3 shows no own news and there is no Saal-Spruch today (card 2a), or the person fetched one through the tile in card 3 |
+| 4 | „Dein nächster Schritt“ | signed in, Schalter `naechster_schritt` | has a suggestion (never the search tip `suchen` any more: the door „Spruch kontern“ shows the field, 09.12.2026), card 3 shows no own news and there is no Saal-Spruch today (card 2a), or the person fetched one through the tile in card 3 |
+| 2a | „Heute im Netz zur BDK:“ while the BDK window runs (`anlass: "bdk"`, admin settings `bdk_hinweis_von`/`bdk_hinweis_bis`), otherwise „Aussage der Woche:“ (`app-saal-spruch`, Rückkehr-Rundgang 07.12.2026); below card 4 since the doors | everyone, Schalter `saal_spruch` | during the BDK window an admin has set a Saal-Spruch for today (Europe/Berlin), otherwise the latest Saal-Spruch since Monday, but not in a week with a released Kontern-Häppchen (the door „Spielen“ carries the week then); not while a Rundgang offer (`imInhalt`: Willkommen, home screen, app install) is on the start page, except the slim Willkommen line („Neu hier?“, or its Kampagnenwort greeting such as „Von der BDK?“); signed in only when card 3 shows no own news (it also wins over a suggestion of card 4, Rundgang 2, 28.11.2026); without hits for the Spruch (`antworten: false` from `GET /saal-spruch/heute`) the button reads „Antwort beitragen“ and opens the Kommentar form; the flag is counted in the background (at most every 5 min per Spruch, stale-while-revalidate), so `/heute` never waits for a search |
 | 5 | Saison goal | everyone, Schalter `saison_ziel` | from the threshold (#782) |
-| 6 | Oft genutzt, Kontern-Häppchen der Woche (`app-haeppchen-einstieg`, Schalter `haeppchen`, only with a Häppchen this week; the Aussage der Woche with one button), Konter-Probe (Häppchen not when card 0 shows it), Frisch aus der Community, the action tiles Einwerfen, Beitragen and Themen im Überblick (one tile kind, `app-start-kachel`; three side by side from 720 px), „Was hat dich gestört?“ as a text line below them (Schalter `feedback_gestoert`), About as the quiet closing card | everyone | as each card decides |
+| 6a | Oft genutzt | everyone | as it decides (#364) |
+| 6b | „Im Fangkorb diese Woche“ (`app-fangkorb-woche`, rough numbers only; signed in with a link to the Fangkorb) | everyone once sign-in is known | there were Einwürfe in the last seven days; directly before „Frisch aus der Community“ |
+| 6 | Frisch aus der Community, the action tiles Einwerfen, Beitragen and Themen im Überblick (one tile kind, `app-start-kachel`; three side by side from 720 px), „Was hat dich gestört?“ as a text line below them (Schalter `feedback_gestoert`), About as the quiet closing card | everyone | as each card decides |
 
 Cards 2a, 3 and 4 are never shown together: own news wins (it is what the person caused), then
 on its days the Saal-Spruch (the occasion of the day, above all for people who just signed up at
@@ -284,10 +286,11 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | Endpoint | Asked by | Empty or off |
 |----------|----------|--------------|
 | `GET /api/v1/saisons/aktuell` | start page, every 5 min | `balken: null`, `aktiv: false` |
-| `GET /api/v1/metrics/getMetrics` | start page (Bestandszahl in the subtitle), every 5 min | always 200 with counts; 0 on a failed count (the last number stays); `zuwachs` always (basic function, no switch), `null` only when the growth query fails |
-| `GET /api/v1/konter-probe` | start page, page Konter-Probe | `proben: []`, `aktiv: false` |
-| `GET /api/v1/haeppchen/woche` | start page (every 5 min), page Kontern-Häppchen, only while `haeppchen` is not surely off; only released Häppchen (#933) | `haeppchen: []`, `aktiv: false`, `woche: null` |
+| `GET /api/v1/metrics/getMetrics` | start page (Bestandszahl in the door „Spruch kontern“), every 5 min | always 200 with counts; 0 on a failed count (the last number stays); `zuwachs` always (basic function, no switch), `null` only when the growth query fails |
+| `GET /api/v1/konter-probe` | start page (door „Spielen“, every 5 min), page Konter-Probe | `proben: []`, `aktiv: false` |
+| `GET /api/v1/haeppchen/woche` | start page (door „Spielen“, every 5 min), page Kontern-Häppchen, only while `haeppchen` is not surely off; only released Häppchen (#933) | `haeppchen: []`, `aktiv: false`, `woche: null` |
 | `POST /api/v1/haeppchen/geuebt` | page Kontern-Häppchen, signed in with Art. 9 consent, once per finished Häppchen when `haeppchen_punkte` is on (#931): week, art and whether the first tip was best; 15 or 5 points once per week and art | `aktiv: false` |
+| `GET /api/v1/haeppchen/serie` | start page (door „Spielen“, every 5 min), only signed in and while `wochen_serie` is not surely off: the own Wochen-Serie computed from the `haeppchen_geuebt` rows (`domain/wochen_serie.py`), nothing stored | `aktiv: false`; signed in but Spielgefühl below „Nur für mich“, without Art. 9 consent, Startkonto or a read error `sichtbar: false`; not in the BFF's anonymous list, so a call without sign-in gets 401 from the BFF, which is why the app asks only when signed in |
 | `POST /api/v1/haeppchen/gezaehlt` | page Kontern-Häppchen, once per device, week and art when a Häppchen is finished (#935): +1 for week and art, no identifier, no tip | `gezaehlt: false` |
 | `GET /api/v1/nachbarn/aussage/{id}?tiefe=2` | Aussageseite `/aussage/:id`, only while `detail_netz` is not surely off; also once per Netz node the pointer or focus rests on for 200 ms (preload, silent, taken by the page at most once within 15 s); `tiefe=2` adds `weiter` per neighbour (at most 3 each, 24 in total, „ähnlich“ only from cache); 404 for an Aussage that is not curated | `aktiv: false` (page says "nicht verfügbar") |
 | `GET /api/v1/nachbarn/beitrag/{id}?tiefe=2` | Beitragsseite, only while `detail_netz` is not surely off; preload as for Aussagen; 404 for a hidden Beitrag | `nachbarn: []`, `aktiv: false` |
@@ -663,23 +666,24 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   stops the button regardless of the variable, and
   the feedback cleanup deletes all entries of the category (`domain/feedback_gestoert.py`).
 - `SEMANTIC_SEARCH_AUFRUFE_ZAEHLEN_AKTIV` - upper bound of the Schalter `aufrufe_zaehlen`
-  (#761, default `false`, own switch-on hint: DPO answer on § 25 TDDDG and the DSFA line); takes
+  (#761, default `false`, cleared by Jura 09.12.2026, DSE sentence behind the switch); takes
   effect only when an admin switches it on too. Then `middleware/aufrufe_zaehlen.py` counts, after
   a successful response, requests the app makes anyway (`GET /api/v1/content/recent`,
   `GET /api/v1/content/beitrag/{id}`, `POST /api/v1/search/searchByText`,
-  `GET /api/v1/search/thema/{key}`); the browser sends no extra request. The same page of the
-  same visitor within 5 minutes counts once (in-memory check value until midnight). The service
-  counts per day pseudonym of the visitor (`aufrufe_heute`, Anschluss with its own prefix, no IP,
-  no cookie) and an hourly task condenses past days into `aufrufe_tage` (views, visitors).
-  Admins read them via `GET /api/v1/aufrufe` (Kennzahlen).
+  `GET /api/v1/search/thema/{key}`); the browser sends no extra request. Every request counts,
+  per page (`start`, `suche`, `thema|<key>`, `beitrag|<id>`) and UTC day in `aufrufe_seiten`;
+  no visitors, no day pseudonym, no IP, no cookie (Jura 09.12.2026). The only per-address state
+  is the in-memory rate limit. `aufrufe_heute` and `aufrufe_tage` are no longer written.
+  Admins read daily sums via `GET /api/v1/aufrufe` (Kennzahlen).
 - `DOCKER_CONTAINER` - set to `true` inside containers to enforce strict path validation
 
 #### Schalter nach dem Umbau (27.11.2026)
 
-Since the switch-over before v1.0.0 there are 4 packages and 20 single switches (7 at the
+Since the switch-over before v1.0.0 there are 4 packages and 22 single switches (7 at the
 switch-over, then `team_live` 28.11.2026, `sortierrunde` 01.12.2026, `gegenlesen_ton`, #897,
 `haeppchen`, `satz_feed` 08.12.2026, `haeppchen_punkte`, `team_stand`, `detail_netz`,
-`detail_netz_gesucht`, `rangliste_fortschritt`, `k_gruss`, `anregungen` and `update_mail` 09.12.2026)
+`detail_netz_gesucht`, `rangliste_fortschritt`, `k_gruss`, `anregungen` and `update_mail` 09.12.2026,
+`wochen_serie` 09.12.2026)
 (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an upper
 bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry); the admin page shows two groups, "Pakete" and "Einzelschalter". A package
@@ -693,7 +697,7 @@ their variable as an **emergency off**, joined on 30.11. by the new basic functi
 leaderboard of the Spielgefühl package.
 
 `GET /api/v1/funktionen` reports the 4 packages, the public single switches (all except
-`aufrufe_zaehlen` and `gegenlesen_ton`) and the emergency-off functions `gepostet_ohne_konto`, `null_treffer_anzahl`,
+`gegenlesen_ton`) and the emergency-off functions `gepostet_ohne_konto`, `null_treffer_anzahl`,
 `suche_rueckmeldung`, `feedback_gestoert` (the latter also `false` from 31.12.2026), plus the derived `bdk_hinweis`
 (package `k_begruessung` on and today, German time, between the admin settings `bdk_hinweis_von`
 and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis.py`).
@@ -709,7 +713,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `muster_stimmen` | single | – | `spielgefuehl_buehne` | cleared |
 | `teams_oeffentlich` | single | – | `teams` | waiting (Art. 9, DPO); the trust line before login is only true while it is off |
 | `merkliste` | single | – | – | waiting |
-| `aufrufe_zaehlen` | single, not public | – | – | waiting (§ 25 TDDDG) |
+| `aufrufe_zaehlen` | single | – | – (views per page and day only, no visitors) | cleared (Jura 09.12.2026, DSE sentence behind the switch) |
 | `danke_ohne_konto` | single | – | `wirkungs_echo`; Variante B: each click +1 on the Beitrag at the neutral path `POST /api/v1/ereignis` (`art: danke`, `content_id` in the body only), no check value, no visitor marker, nothing in the browser; throttled per address in memory only, without the Beitrag. The old path `/usage/content/{id}/danke` answers 404 without an account | cleared (Jura 09.12.2026, DSE sentence behind the switch) |
 | `k_ankuenfte` | single | – | – | cleared (Jura file 08.12.2026, J4, decision of the maintainer 08.12.; DSE sentence behind the switch; show the word list to legal before switching on) |
 | `k_gruss` | single | – | – (greeting of the sticker campaign, display only) | cleared (display only, nothing stored) |
@@ -717,6 +721,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `team_stand` | single | – | `teams`; sentences only, no new number: one sentence instead of three times „weniger als 10“ (`alle_unter_zehn`, completed week, from 5 members; with `haeppchen_punkte` the Häppchen count too and their row stays next to the sentence), a line under the team quest saying that the stand of the week comes on Monday (not while the team shows a live stand, `team_live` from 20 members), and „Dein „Ja, gepostet“ zählt diese Woche auch für dein Team.“ after „Ja, gepostet“ when `POST /users/me/gepostet` reports `teams_gezaehlt` ≥ 1 (teams the server counted this report for, once per person, team and week; no team name) | cleared (Jura 09.12.2026, checked with #946 at 882abfac; holds while the wording stays unchanged, changed wording goes to Jura first) |
 | `haeppchen` | single | – | – (no points; points are a separate switch `haeppchen_punkte`). Admins create a Häppchen as a draft (also via the admin API, e.g. a script) and release it with one click (`POST /api/v1/moderation/haeppchen/{woche}/{art}/freigabe`, #933); only released ones appear | cleared (Jura 09.12.2026: fixed localStorage key without identifier, DSE paragraph in place; the Spickzettel authorship is no legal reservation) |
 | `haeppchen_punkte` | single | – | `haeppchen`, `spielgefuehl_buehne`; points as a capped Quest (15 best choice, 5 staying on, once per week and art, ADR 0004 addendum 08.12.2026), milestone „Drei Häppchen“, mini leaderboard only with Saison-Rangliste, team goal „🎯 N Häppchen“ from 5 members (#936, max(3, half the members), completed weeks only); stores week, art and points per person (`haeppchen_geuebt`, 400 days) | cleared by the maintainer (08.12.2026, under today's Spielgefühl and team consent, no extra buttons); switching on is his call, per Jura 09.12.2026 not before the DSFA has been sent (#678) plus one working day |
+| `wochen_serie` | single | – | `haeppchen_punkte` (and with it `haeppchen`, `spielgefuehl_buehne`); Wochen-Serie in the door „Spielen“ (`GET /api/v1/haeppchen/serie`): weeks in a row with at least one finished Häppchen, one pause per calendar month, the running week never counts as missed, record; computed per request from `haeppchen_geuebt`, no new column; only the person sees it, from „Nur für mich“; no points, no reminder, no effect on leaderboard or team (ADR 0004 addendum 09.12.2026) | cleared (Jura 09.12.2026, path c, no new consent); effective only with `haeppchen_punkte`, so not before the DSFA dispatch (#678) plus one working day |
 | `rangliste_fortschritt` | single | – | `spielgefuehl_buehne`; below 10 participants `GET /api/v1/rangliste` returns `fortschritt` to every signed-in person: the count of participants, counted like the list (prerequisites and season points, same cache), only from 6 (`FORTSCHRITT_AB`), no names, cached 120 s, left out if counting fails; the page shows „N von 10 machen schon mit“ with a bar; people who do not take part get an invitation to the Spielgefühl choice (below 6 „Die Rangliste startet ab 10. Mach mit, wenn du magst.“), participants below 6 keep „Die Rangliste erscheint, sobald 10 mitmachen.“; the privacy policy adds one sentence | cleared (Jura 08.12.2026, consent wording unchanged) |
 | `detail_netz` | single | – | – (Aussageseite `/aussage/:id`, Netz and Merkmale on Aussage and Beitrag pages; neighbours only from existing links: Antwort, Variante, ähnlich, gleiches Thema; `api/v1/nachbarn.py`) | cleared (Jura 08.12.2026); the Merkmal "aus dem Fangkorb" only as yes/no, anything more (Einwurf text, time, chain) goes to Jura first |
 | `detail_netz_gesucht` | single | – | `detail_netz` and emergency off `null_treffer_anzahl` (Merkmal "rund N-mal ohne Antwort gesucht" on the Aussageseite: searches without hits, from 3, rounded to tens from 10; public so the privacy page adds "und auf der Seite der Aussage") | cleared (Jura 08.12.2026: true label, DSE half-sentence) |

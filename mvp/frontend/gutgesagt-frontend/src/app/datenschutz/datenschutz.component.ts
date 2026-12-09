@@ -182,6 +182,8 @@ export class DatenschutzComponent {
   readonly detailNetzGesucht = this.funktionen.an('detail_netz_gesucht');
   /** Häppchen-Punkte (Schalter haeppchen_punkte, #931): Woche, Art, Punkte je Person. */
   readonly haeppchenPunkte = this.funktionen.an('haeppchen_punkte');
+  /** Wochen-Serie (Schalter wochen_serie, Jura 09.12.2026): ein Satz im Punkte-Absatz. */
+  readonly wochenSerie = this.funktionen.an('wochen_serie');
   readonly spielgefuehlTitel = DSE_SPIELGEFUEHL_TITEL;
   readonly spielgefuehlEinleitung = DSE_SPIELGEFUEHL_EINLEITUNG;
   readonly spielgefuehlAus = DSE_SPIELGEFUEHL_AUS;
@@ -262,6 +264,8 @@ export class DatenschutzComponent {
   readonly kAnkuenfte = this.funktionen.an('k_ankuenfte');
   /** Anregungen (#804): Absatz und erweiterter Zweck der Herkunftsangabe (Jura-Ampel 09.12.2026). */
   readonly anregungen = this.funktionen.an('anregungen');
+  /** Aufrufe je Seite und Tag am Server, ohne Besucher (#761, Jura 09.12.2026). */
+  readonly aufrufeZaehlen = this.funktionen.an('aufrufe_zaehlen');
   /** Update-Mail: Absatz „Neuigkeiten per Mail“ (Jura-Akte 09.12.2026, Bedingung 8). */
   readonly updateMail = this.funktionen.an('update_mail');
   /**

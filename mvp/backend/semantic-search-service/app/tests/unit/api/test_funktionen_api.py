@@ -31,6 +31,7 @@ GEMELDET = {
     "muster_stimmen",
     "teams_oeffentlich",
     "merkliste",
+    "aufrufe_zaehlen",
     "danke_ohne_konto",
     "k_ankuenfte",
     "k_gruss",
@@ -45,6 +46,7 @@ GEMELDET = {
     "anregungen",
     "update_mail",
     "probiermodus",
+    "wochen_serie",
     "gepostet_ohne_konto",
     "null_treffer_anzahl",
     "feedback_gestoert",
@@ -74,6 +76,7 @@ ALLE_OBERGRENZEN = dict(
     anregungen_aktiv=True,
     update_mail_aktiv=True,
     probiermodus_aktiv=True,
+    wochen_serie_aktiv=True,
 )
 
 
@@ -189,11 +192,12 @@ def test_feedback_gestoert_ab_dem_stichtag_aus(werte):
         assert _funktionen()["feedback_gestoert"] is True
 
 
-def test_herkunft_pruefen_und_aufrufe_nicht_oeffentlich(werte):
+def test_herkunft_pruefen_nicht_oeffentlich_aufrufe_schon(werte):
     funktionen = _funktionen(aufrufe_zaehlen_aktiv=True)
 
     assert "herkunft_pruefen" not in funktionen
-    assert "aufrufe_zaehlen" not in funktionen
+    # Seit Jura 09.12.2026 fuer den DSE-Satz
+    assert "aufrufe_zaehlen" in funktionen
 
 
 def _antwort(**obergrenzen) -> dict:
