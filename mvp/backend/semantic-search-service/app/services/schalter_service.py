@@ -162,9 +162,11 @@ PAKET_SCHALTER = (
 )
 
 
-# Einzelschalter, von Haus aus aus. Die acht heiklen (teams_oeffentlich, merkliste,
-# aufrufe_zaehlen, danke_ohne_konto, satz_feed, anregungen, update_mail, probiermodus) und haeppchen warten auf Recht; ihr
-# Hinweis sagt, was fehlt. k_ankuenfte ist seit der Jura-Akte 08.12. freigegeben.
+# Einzelschalter, von Haus aus aus. Die sieben heiklen (teams_oeffentlich, merkliste,
+# aufrufe_zaehlen, danke_ohne_konto, anregungen, update_mail, probiermodus) warten auf
+# Recht; ihr Hinweis sagt, was fehlt. k_ankuenfte ist seit der Jura-Akte 08.12.
+# freigegeben, haeppchen, team_stand und satz_feed seit Jura 09.12.2026; ihr Hinweis sagt,
+# was beim Einschalten weiter gilt.
 EINZEL_SCHALTER = (
     Schalterart(
         name="team_quests",
@@ -208,6 +210,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="team_stand",
+        # Jura 09.12.2026: geprueft mit #946 (882abfac)
+        rechtlich_freigegeben=True,
         feld="team_stand_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_TEAM_STAND_AKTIV",
         erklaerung=(
@@ -219,8 +223,8 @@ EINZEL_SCHALTER = (
             "Wirkt nur zusammen mit dem Paket Teams."
         ),
         einschalt_hinweis=(
-            "Vor dem Einschalten: Jura prüft die Wortlaute im PR (Abschnitt Fachfrage); "
-            "der Satz für kleine Teams ist wortgleich mit der Jura-Fassung vom 08.12.2026"
+            "Jura 09.12.2026: frei, geprüft mit #946 (882abfac); gilt, solange die Texte "
+            "seitdem unverändert sind, geänderte Wortlaute vorher zu Jura"
         ),
         # Die App blendet die Saetze danach ein
         oeffentlich=True,
@@ -360,20 +364,23 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="satz_feed",
+        # Jura 09.12.2026: geprueft mit Diff #940 (abb3ca2b)
+        rechtlich_freigegeben=True,
         feld="satz_feed_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_SATZ_FEED_AKTIV",
         erklaerung=(
             "Satz-Feed: Unter dem eigenen Satz im Fangkorb gibt es den Knopf „Ja, ohne "
             "Namen auf die Startseite“. Freigegebene Sätze stehen nach der Wartezeit "
-            "(Einstellung satz_feed_wartezeit_stunden) bis zu sieben Tage im Kasten „Im "
-            "Fangkorb diese Woche“: nur Satz, Thema, Netzwerk als Wort und grobes Alter, "
+            "(Einstellung satz_feed_wartezeit_stunden) bis zu sieben Tage im Fangkorb-Kasten "
+            "der Startseite (Zeile „Diese Woche: …“): nur Satz, Thema, Netzwerk als Wort und grobes Alter, "
             "höchstens einer je Einwurf, mit „Melden“. Aus: nur die Wochenzahlen."
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Aus lassen, bis Jura den Diff geprüft hat (Akte 08.12.2026): Knopf mit "
-            "Erklärungstext je Satz, DSE-Sätze hinter diesem Schalter, DSFA-Risiko Feed, "
-            "VVT-Empfänger"
+            "Jura 09.12.2026: frei, geprüft mit Diff #940 (abb3ca2b). Die Wartezeit vor "
+            "dem Erscheinen bleibt; Melden ist bedient, auf Meldungen reagiert jemand "
+            "binnen weniger Tage. Eine tägliche Durchsicht der Warteschlange wird "
+            "empfohlen, ist aber keine Pflicht (Sebastian 09.12.: ohne Vorabmoderation)."
         ),
         # Die Datenschutzerklaerung blendet ihre Saetze danach ein, die Destillier-Ansicht
         # den Knopf, die Startseite den Feed
@@ -399,6 +406,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="haeppchen",
+        # Jura 09.12.2026: localStorage-Schluessel fest, ohne Kennung, DSE-Absatz steht
+        rechtlich_freigegeben=True,
         feld="haeppchen_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_HAEPPCHEN_AKTIV",
         erklaerung=(
@@ -408,10 +417,10 @@ EINZEL_SCHALTER = (
             "Tipp, Spickzettel und „Später“ bleiben nur im Browser; keine Punkte."
         ),
         einschalt_hinweis=(
-            "Vor dem Einschalten: Kurzprüfung Jura zum Fortschritt im Browser "
-            "(localStorage „gutgesagt-haeppchen“, fester Schlüssel ohne Person, § 25 Abs. 2 "
-            "Nr. 2 TDDDG) und DSE-Satz dazu; Freigabe der Urheber für die "
-            "Spickzettel-Kurzfassungen der Cheatsheets"
+            "Jura 09.12.2026: frei; localStorage „gutgesagt-haeppchen“ bleibt ein fester "
+            "Schlüssel ohne Kennung, der DSE-Absatz steht. Die Urheberfrage der "
+            "Spickzettel ist kein Jura-Vorbehalt. Punkte (haeppchen_punkte) erst nach dem "
+            "DSFA-Versand (#678) plus einem Werktag"
         ),
         # Die Startseite fragt ihren Endpunkt nur, wenn der Schalter nicht sicher aus ist
         oeffentlich=True,
@@ -468,9 +477,11 @@ EINZEL_SCHALTER = (
         einschalt_hinweis=(
             "Einschalten entscheidet der Maintainer (08.12.2026: ohne Zusatzknöpfe unter der "
             "heutigen Spielgefühl- und Team-Einwilligung, kalkuliertes Risiko, Jura-Akte "
-            "08.12.2026; ADR 0004, Ergänzung 08.12.2026: Häppchen als gedeckelte Quest)"
+            "08.12.2026; ADR 0004, Ergänzung 08.12.2026: Häppchen als gedeckelte Quest). "
+            "Jura 09.12.2026: erst nach dem DSFA-Versand (#678) plus einem Werktag"
         ),
-        # Kein Gate durch Jura mehr (Entscheidung Maintainer 08.12.2026)
+        # Kein Gate durch Jura mehr (Entscheidung Maintainer 08.12.2026); Jura 09.12.2026
+        # nennt nur noch den Zeitpunkt (nach dem DSFA-Versand #678 plus ein Werktag)
         rechtlich_freigegeben=True,
         oeffentlich=True,
     ),
