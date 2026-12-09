@@ -152,6 +152,13 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   // Gelbes Band hinter der Suche auf der Startseite (bewusst nicht Sonne, #512), Willkommen,
   // Hilfe-Kasten (#389)
   --kopf: #f6ff7c;
+  // Probiermodus (Klickdummy 09.12.2026): Bernstein, gestrichelt, nie Gruen. Schrift auf Grund
+  // 11,9:1, Rand auf Weiss 5,4:1 und auf Grund 4,9:1 (WCAG 1.4.11 braucht 3:1)
+  --probe-grund: #fff3df;
+  --probe-schraffur: rgba(166, 84, 0, 0.1);
+  --probe-ink: #4a2900;
+  --probe-rand: #a65400;
+  --probe-tag: #ffe2b8;
 
   // Kleine Markierungen (Fokusring, aktiver Reiter, Ladekreis) und gruene Linien (Kachelrand,
   // Randstrich). Im Hellen Tanne bzw. Klee; im Dunkeln Markierungen in Grashalm,
@@ -310,6 +317,12 @@ html[data-theme='dark'] {
     --karte-bild: #24221e;
     --karte-post: #28201b;
     --kopf: #18212a; // Schiefer ohne Gruenstich
+    // Probiermodus im Dunkeln: Bernstein hell auf dunklem Braun (Schrift 12,0:1, Rand 6,7:1)
+    --probe-grund: #2b2213;
+    --probe-schraffur: rgba(232, 160, 74, 0.1);
+    --probe-ink: #ffdcae;
+    --probe-rand: #e39a43;
+    --probe-tag: #44331a;
 
     // Schrift, Ueberschriften und Links hellgrau statt Grashalm ("zu limonig", 07.11.);
     // Gruen bleibt Knopf-Fuellung (Klee) und kleine Markierung (Grashalm).

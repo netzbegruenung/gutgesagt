@@ -874,6 +874,14 @@ _Avoid_: Moderator, Redaktion
 Eine Funktion, die sich ein- und ausschalten lässt, ohne den Code zu ändern. Ein Schalter hat zwei Teile: die **Obergrenze**, die der Server aus seiner Umgebung setzt, und den **Admin-Wert**, den ein Admin auf der Admin-Seite „Schalter“ setzt. Wirksam ist der Schalter nur, wenn beide an sind; ohne Admin-Wert ist er aus. Über die Obergrenze hinaus einschalten kann kein Admin, ausschalten jederzeit; jede Änderung steht mit Zeitpunkt und Kennung des Admins im Verlauf (#708). Seit dem Schalter-Umbau (27.11.2026) gibt es vier **Pakete** und sieben Einzelschalter (`team_quests` und `teams_oeffentlich` wirken nur mit `teams`, `muster_stimmen` nur mit `spielgefuehl_buehne`, `danke_ohne_konto` nur mit `wirkungs_echo`; dazu `merkliste`, `aufrufe_zaehlen`, `k_ankuenfte`), alle mit Obergrenze von Haus aus aus. Was früher hinter einem eigenen Schalter stand und nicht in einem Paket aufgeht, ist eine **Basisfunktion** ohne Schalter; vier davon haben einen **Not-Aus**. Abzeichen am Anzeigenamen gibt es nicht mehr, nur in der Rangliste. Die Tabelle steht in `docs/ARCHITECTURE.md`, „Schalter nach dem Umbau“.
 _Avoid_: Feature-Flag, Toggle, Flag
 
+**Probiermodus**:
+Ohne Konto ausprobieren, was Gut gesagt kann (Schalter `probiermodus`): Neben „Anmelden“ steht „Ausprobieren“, ein Band unter dem Kopf sagt „Probe – nur du siehst das“. Kommentar und Einwurf werden zur **Probe**, Abstimmen und Häppchen laufen nur in der Seite; alles auf erfundenen Beispieldaten mit der Marke „Beispiel“, ohne Anfrage an den Server und ohne Gegenlesen des eigenen Texts. Nach dem Anmelden kommen zuerst die Einwilligungen, dann je Probe „Veröffentlichen“ oder „Verwerfen“.
+_Avoid_: Demo-Modus, Testmodus, Gastmodus, Sandbox
+
+**Probe**:
+Was jemand im Probiermodus abgelegt hat, ein Kommentar oder ein Einwurf: liegt nur im Tab (sessionStorage `gutgesagt-probe`, ohne Kennung), gestrichelt in Bernstein mit leerem Siegelplatz. Höchstens eine je Art. Veröffentlicht wird sie erst mit Konto und eigenem Klick; „Verwerfen“ löscht sie sofort.
+_Avoid_: Entwurf (das ist der angefangene Kommentar im Formular), Gast-Beitrag, Testbeitrag
+
 **Paket**:
 Ein Schalter, der mehrere früher getrennte Schalter ersetzt, die nur zusammen Sinn ergeben: `teams` (Teams, Team-Fortschritt), `spielgefuehl_buehne` (Punkte, Spielgefühl als eine Frage, Rangliste), `wirkungs_echo` (Wirkungs-Echo und Danke-Knopf) und `k_begruessung` (Begrüßung nach dem Kampagnenwort und Saal-Spruch). Es trägt Name, Obergrenze und Admin-Wert seines früheren Hauptschalters; die Admin-Werte der früheren Teile zählen nicht mehr.
 _Avoid_: Bündel, Feature-Set

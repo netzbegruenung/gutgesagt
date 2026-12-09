@@ -51,6 +51,7 @@ EINZEL_NAMEN = {
     "rangliste_fortschritt",
     "anregungen",
     "update_mail",
+    "probiermodus",
 }
 HEIKEL = {
     "teams_oeffentlich",
@@ -63,6 +64,8 @@ HEIKEL = {
     "anregungen",
     # Update-Mail: aus, bis Jura den Diff und die AVV-Frage geprueft hat (09.12.)
     "update_mail",
+    # Probiermodus: aus, bis Jura den Diff geprueft hat (Akte 09.12.2026)
+    "probiermodus",
 }
 # Wartet auf die Jura-Pruefung der Wortlaute im PR (Team-Stand, 08.12.2026)
 WARTET_AUF_JURA = {"team_stand"}
@@ -487,3 +490,14 @@ def test_schalter_der_datenschutzerklaerung_meldet_funktionen(name):
     gemeldet = set(oeffentliche_schalter()) | set(NOTAUS_OEFFENTLICH)
     gemeldet.add("feedback_gestoert")
     assert name in gemeldet
+
+
+def test_probiermodus_von_haus_aus_aus_und_oeffentlich():
+    """Probiermodus (Jura-Akte 09.12.2026): Obergrenze aus, die App fragt ihn ohne
+    Anmeldung (GET /api/v1/funktionen), der Hinweis nennt die Jura-Pruefung."""
+    art = SCHALTER["probiermodus"]
+    assert art.umgebungsvariable == "SEMANTIC_SEARCH_PROBIERMODUS_AKTIV"
+    assert Settings().probiermodus_aktiv is False
+    assert art.oeffentlich is True
+    assert not art.rechtlich_freigegeben
+    assert "Jura" in art.einschalt_hinweis
