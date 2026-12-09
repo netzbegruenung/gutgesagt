@@ -8,6 +8,7 @@ import { wegmarkenGeraetEntfernen } from '../shared/wegmarken-geraet/wegmarken-g
 import { haeppchenGeraetEntfernen } from '../haeppchen/haeppchen-geraet';
 import { kommentarEntwurfLoeschen } from '../beitragsformular/kommentar-entwurf';
 import { weggeklicktEntfernen } from '../naechster-schritt/naechster-schritt';
+import { probeLoeschen } from '../probieren/probe-speicher';
 import { BehaviorSubject, Observable, map, tap } from 'rxjs';
 import { ANLASS_PARAM, Anmeldeanlass } from './anmeldeanlass';
 import { meldetAnmeldung } from './sitzung';
@@ -92,6 +93,8 @@ export class AuthService {
     haeppchenGeraetEntfernen();
     // Der Kommentar-Entwurf im Tab gehört zu dieser Anmeldung (E1).
     kommentarEntwurfLoeschen();
+    // Proben aus dem Probiermodus, die nach der Anmeldung noch nicht entschieden sind (Jura 09.12.).
+    probeLoeschen();
     // Was auf der Karte „Dein nächster Schritt“ weggeklickt ist, gehört zu dieser Anmeldung (#789).
     weggeklicktEntfernen();
     // „Zuletzt von dir genutzt“ gehört zu dieser Anmeldung (Jura 28.11.).

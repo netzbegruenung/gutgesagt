@@ -6,6 +6,9 @@ import { of } from 'rxjs';
 import { catchError, map, switchMap, take } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { dseMusterStimmen } from './dse-muster-stimmen';
+
+/** Absatz „Neuigkeiten per Mail“: Schalter und ob Antworten gespeichert sind (ohne Anmeldung). */
+export const UPDATE_MAIL_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/update-mail/datenschutz`;
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -169,6 +172,8 @@ export class DatenschutzComponent {
   readonly spielgefuehlBuehne = this.funktionen.an('spielgefuehl_buehne');
   /** Kontern-Häppchen (Schalter haeppchen): der Absatz zum Browser-Speicher steht nur, wenn es an ist. */
   readonly haeppchen = this.funktionen.an('haeppchen');
+  /** Probiermodus (Schalter probiermodus, Jura-Akte 09.12.2026): „Ausprobieren ohne Konto“ und der Probe-Schlüssel. */
+  readonly probiermodus = this.funktionen.an('probiermodus');
   /**
    * Merkmal „rund N-mal ohne Antwort gesucht“ auf der Aussageseite (Schalter
    * detail_netz_gesucht, Jura 08.12.2026): der Halbsatz „und auf der Seite der Aussage“ und
@@ -254,6 +259,28 @@ export class DatenschutzComponent {
   readonly anregungen = this.funktionen.an('anregungen');
   /** Aufrufe je Seite und Tag am Server, ohne Besucher (#761, Jura 09.12.2026). */
   readonly aufrufeZaehlen = this.funktionen.an('aufrufe_zaehlen');
+  /** Update-Mail: Absatz „Neuigkeiten per Mail“ (Jura-Akte 09.12.2026, Bedingung 8). */
+  readonly updateMail = this.funktionen.an('update_mail');
+  /**
+   * Ist der Schalter aus, fragt die Seite, ob Antworten gespeichert sind (Jura F3): Dann
+   * bleibt der Absatz mit einem Zusatz stehen. Antwortet der Server nicht, bleibt er auch.
+   */
+  private readonly updateMailGespeichert = toSignal(
+    toObservable(this.updateMail).pipe(
+      switchMap((an) =>
+        !an && this.http
+          ? this.http
+              .get<{ gespeichert: boolean }>(UPDATE_MAIL_DATENSCHUTZ_URL)
+              .pipe(
+                map((antwort) => antwort?.gespeichert !== false),
+                catchError(() => of(true)),
+              )
+          : of(false),
+      ),
+    ),
+    { initialValue: false },
+  );
+  readonly updateMailZeigen = computed(() => this.updateMail() === true || this.updateMailGespeichert());
   readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;
 
   // Der Datenschutzbeauftragte ist ueber die Vereinsadresse erreichbar, nicht privat.

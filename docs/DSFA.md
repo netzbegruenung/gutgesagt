@@ -1109,6 +1109,75 @@ aus 8.3.
   zählende Art.-9-Einwilligung der Autorin kein Satz; verworfene Einwürfe nicht.
 - **Ergebnis:** Risiko (R11).
 
+#### V34 Update-Mail (Entwurf 09.12.2026; Schalter `update_mail` aus)
+
+- **Zweck:** höchstens alle 28 Tage eine Mail mit Neuigkeiten zu Gut gesagt an Personen, die es
+  ausdrücklich wollen (GLOSSARY.md „Update-Mail“, Jura-Akte 09.12.2026).
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a: Auf der Liste einer
+  politisch ausgerichteten Plattform zu stehen, kann eine politische Meinung zeigen. Eigenes,
+  nicht vorbelegtes Häkchen in den Datenschutz-Einstellungen, an keine andere Einwilligung
+  gekoppelt, Wortlaut `update-mail-2026-12-09`; § 7 Abs. 2 Nr. 2 UWG bzw. §§ 823, 1004 BGB nach
+  demselben Maßstab tragen damit ebenfalls. Bestand nur in der App gefragt, nie per Rundmail.
+- **Daten:** Kennung, Antwort samt Zeitpunkt, Kennung des Wortlauts, Weg und ob die Adresse im
+  Realm bestätigt war (`update_mail_einwilligung`); die Adresse nur beim Versand aus dem Realm;
+  je Versand Zeitpunkt, Betreff, Anzahlen (`update_mail_versand`).
+- **Frist:** bis zum Widerruf, der Nachweis danach drei Jahre; mit dem Konto sofort (LK).
+- **Empfänger:** Mailversand der verdigado eG als Auftragsverarbeiter; die Liste verlässt den
+  Auftragsverarbeiter nie. Admins sehen nur die Zahl der Empfänger:innen.
+- **Risiko:** gering. Die Liste zeigt, wer bei einer politischen Plattform mitmacht (R1, Art.-9-
+  Nähe); bekäme sie jemand Unbefugtes, wäre das ein Rückschluss auf politische Haltung. Es gibt
+  sie aber nur flüchtig im Arbeitsspeicher während eines Versands.
+- **Maßnahmen:** keine Adressliste in der App; Versand nur an Konten mit Einwilligung und
+  `emailVerified=true`, vor jeder Mail noch einmal geprüft (Widerruf während des Versands
+  zählt); kein Öffnungs- oder Klick-Zähler, keine Kennung in Links außer dem Abmelde-Token,
+  Bilder eingebettet (sonst § 25 TDDDG); Abmelde-Token per HMAC ohne Kennung im Klartext, nur
+  mit dem Geheimnis zuzuordnen. Im Link der Mail steht es hinter `#` (keine Zeile im
+  Frontend-nginx); die `List-Unsubscribe`-Adresse trägt es nach RFC 8058 in der Query, dort
+  landet es mit der IP des Mailanbieters im Protokoll des Gateways (14 Tage, pseudonym). Nur
+  POST meldet ab, ein GET leitet zur Seite weiter; ein Linkscanner, der die Seite samt Skript
+  ausführt, kann abbestellen (hingenommen: ein falsches Nein schadet niemandem). Höchstens ein
+  Versand je 28 Tage, serverseitig erzwungen; Test nur an die eigene Adresse; Protokoll nur mit
+  Zeitpunkt, Betreff, Anzahl; Logs ohne Adressen und Kennungen; Dienst-Infos bleiben ein eigener
+  Mailtyp ohne Update-Teil.
+- **Offen:** AVV-Abdeckung des neuen Zwecks (Art. 28 Abs. 3), vor dem Einschalten.
+- **Ergebnis:** Risiko gering, nach den Maßnahmen tragbar; Einschalten nach Jura-Prüfung des Diffs
+  und Klärung des AVV.
+
+#### V35 Probiermodus „Ausprobieren“ ohne Konto (Entwurf 09.12.2026; Schalter `probiermodus` aus)
+
+- **Zweck:** Besucher:innen probieren Kommentar, Einwurf, Abstimmen und ein Häppchen aus, bevor
+  sie ein Konto haben (GLOSSARY.md „Probiermodus“, Jura-Akte 09.12.2026).
+- **Rechtsgrundlage:** für den Eintrag im Browser § 25 Abs. 2 Nr. 2 TDDDG (von der Person
+  gestartete Funktion); eine Verarbeitung am Server gibt es im Probiermodus nicht. Nach dem
+  Anmelden gilt für das Veröffentlichen dasselbe wie für Beiträge (V1) und Einwürfe (V4), erst nach
+  den Einwilligungen und mit eigenem Klick je Entwurf. Beim Kommentar wählt die Person die Aussage
+  selbst (Beispiel-Aussage bestätigen oder eine echte nennen); sie wird als Aussage angelegt oder
+  eine gleiche vorhandene genommen, und der Satz über den Knöpfen sagt das.
+- **Daten:** nur im sessionStorage des Tabs unter `gutgesagt-probe`: Titel und Text des
+  Probe-Kommentars, Link und Hinweis des Probe-Einwurfs, ob die Karte „noch nicht veröffentlicht“
+  steht. Keine Kennung, kein Prüfwert, kein Zeitpunkt. Abstimmen und Häppchen nur in der Seite.
+  Kein Gegenlesen des eigenen Texts (kein Aufruf von `/api/v1/gegenlesen`); gezeigt wird ein
+  fester Beispieltext. Fangkorb, Karten und Häppchen sind erfundene Beispieldaten ohne Namen.
+- **Frist:** bis der Tab schließt; sofort bei „Verwerfen“, nach dem letzten veröffentlichten oder
+  verworfenen Entwurf, beim Abmelden und wenn die Person ohne Art.-9-Einwilligung weitergeht
+  (LOESCHKONZEPT.md).
+- **Empfänger:** niemand; der Eintrag verlässt das Gerät nicht.
+- **Risiko:** Der Entwurf kann politische Meinung enthalten (Art. 9) und liegt im Browser; wer
+  dasselbe Gerät im selben Tab nutzt, kann ihn lesen; „Tab duplizieren“ im Browser kopiert den
+  Eintrag in den neuen Tab (Restrisiko, gering; die DSE nennt es: „und in Kopien, die du selbst
+  davon machst“). **Nachtrag Minderjährige:** Besucher:innen
+  ohne Konto können minderjährig sein; ihr Alter kennt der Dienst nicht. Der Probiermodus fragt
+  keine Einwilligung ab und schickt nichts an den Server, Art. 8 DSGVO greift deshalb nicht.
+  Veröffentlichen geht erst mit Konto, also mit Einladung oder Mitgliedschaft und den
+  Einwilligungen wie heute. Der Hinweis am Ende ist sachlich, ohne Schuld- oder Verlustsprache,
+  erscheint höchstens einmal von selbst, und „Verwerfen“ wiegt gleich viel wie „Anmelden und
+  behalten“ (Art. 5 Abs. 1 lit. a, Fairness; DSA Art. 25 als Leitlinie).
+- **Maßnahmen:** Schalter mit Obergrenze von Haus aus aus; Test, dass im Probiermodus keine Anfrage
+  an den Server geht (`probieren/probieren.component.spec.ts`); fester Schlüssel ohne Kennung,
+  Felder beim Lesen auf die bekannten beschränkt und gekürzt; kein beforeunload-Dialog;
+  Einwilligungsseite nennt den Entwurf nicht (Art. 7 Abs. 4).
+- **Ergebnis:** Risiko gering.
+
 #### Nicht gebaut
 
 Ranglisten, Quests, Level, Krone und Wochenthema (`docs/VISION.md:99-103`,

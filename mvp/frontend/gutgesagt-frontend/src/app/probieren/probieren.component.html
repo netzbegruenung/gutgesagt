@@ -1,0 +1,188 @@
+<div class="spalte">
+  @switch (ansicht()) {
+    @case ('kommentar') {
+      <h2 class="titel" tabindex="-1" #titel>Kommentar</h2>
+      <p class="zitat"><span class="tag beispiel">{{ texte.beispiel }}</span> <span class="visually-hidden">Antwort auf: </span>„{{ aussage }}“</p>
+      <form [formGroup]="kommentar" (ngSubmit)="kommentarAblegen()" novalidate>
+        <label class="label" for="probe-titel">Titel</label>
+        <input class="feld" id="probe-titel" formControlName="titel" [attr.maxlength]="titelMax"
+               [attr.aria-invalid]="fehlerAn(kommentar, 'titel')" aria-describedby="probe-titel-fehler" autocomplete="off">
+        @if (fehlerAn(kommentar, 'titel')) {
+          <p class="fehler" role="alert" id="probe-titel-fehler">Mindestens 3 Zeichen.</p>
+        }
+        <label class="label" for="probe-text">Text</label>
+        <textarea class="feld" id="probe-text" formControlName="text" [attr.maxlength]="textMax"
+                  [attr.aria-invalid]="fehlerAn(kommentar, 'text')" aria-describedby="probe-text-fehler"></textarea>
+        @if (fehlerAn(kommentar, 'text')) {
+          <p class="fehler" role="alert" id="probe-text-fehler">Mindestens 10 Zeichen.</p>
+        }
+        <!-- Kein Gegenlesen des eigenen Texts ohne Konto (Jura Bedingung 3): nur ein fester Beispieltext -->
+        <p class="ohne-gl" data-testid="probe-gegenlesen-gesperrt"><span aria-hidden="true">🔒</span> {{ texte.gegenlesenMitKonto }}</p>
+        <details class="beispiel" data-testid="probe-gegenlesen-beispiel">
+          <summary>{{ texte.soLiest }}</summary>
+          <p class="zitat"><span class="tag beispiel">{{ texte.beispiel }}</span> {{ gegenlesen.text }}</p>
+          <ul class="gegenlesen" aria-label="Gegenlesen am Beispiel">
+            @for (r of gegenlesen.regeln; track r.name) {
+              <li><span aria-hidden="true">{{ r.erfuellt ? '✓' : '·' }}</span>{{ r.name }}<span class="visually-hidden">{{ r.erfuellt ? ', erfüllt' : ', offen' }}</span></li>
+            }
+          </ul>
+        </details>
+        <button type="submit" class="knopf breit probe" data-testid="probe-kommentar-ablegen"><span aria-hidden="true">👁</span> Nur bei mir ablegen</button>
+      </form>
+    }
+
+    @case ('einwerfen') {
+      <h2 class="titel" tabindex="-1" #titel>Einwerfen</h2>
+      <form [formGroup]="einwurf" (ngSubmit)="einwerfen()" novalidate>
+        <label class="label" for="probe-link">Link</label>
+        <input class="feld" id="probe-link" type="url" inputmode="url" formControlName="link" placeholder="https://…"
+               [attr.aria-invalid]="fehlerAn(einwurf, 'link')" aria-describedby="probe-einwurf-fehler" autocomplete="off">
+        <label class="label" for="probe-hinweis">Hinweis für andere</label>
+        <textarea class="feld" id="probe-hinweis" formControlName="hinweis" aria-describedby="probe-einwurf-fehler"></textarea>
+        @if (einwurfLeer() || fehlerAn(einwurf, 'link')) {
+          <p class="fehler" role="alert" id="probe-einwurf-fehler">{{ einwurfLeer() ? 'Ein Link oder ein Hinweis.' : 'Ein Link beginnt mit https://' }}</p>
+        }
+        <button type="submit" class="knopf breit probe" data-testid="probe-einwerfen"><span aria-hidden="true">🧺</span> {{ texte.einwerfen }}</button>
+      </form>
+    }
+
+    @case ('fangkorb') {
+      <h2 class="titel" tabindex="-1" #titel>Fangkorb <span class="tag beispiel">{{ texte.beispiel }}</span></h2>
+      <ul class="karten">
+        @if (einwurfProbe(); as e) {
+          @if (e.art === 'einwurf') {
+            <li>
+              <article class="karte probe" data-testid="probe-karte">
+                <div class="kk"><span class="typ" aria-hidden="true">🧺</span>
+                  <div><span class="tag"><span aria-hidden="true">👁</span> {{ texte.nurBeiMir }}</span><h3>{{ e.hinweis || e.link }}</h3></div>
+                </div>
+                <span class="siegel-platz leer" role="img" aria-label="Noch kein Siegel"></span>
+                @if (e.hinweis && e.link) { <p class="satz">{{ e.link }}</p> }
+              </article>
+            </li>
+          }
+        }
+        @for (k of fangkorb; track k.id) {
+          <li>
+            <article class="karte" data-testid="beispiel-karte">
+              <div class="kk"><span class="typ" aria-hidden="true">{{ k.emoji }}</span>
+                <div><span class="tag beispiel">{{ texte.beispiel }}</span><h3>{{ k.titel }}</h3></div>
+              </div>
+              <span class="siegel-platz"><app-siegel [guete]="k.guete"></app-siegel></span>
+              <p class="satz">{{ k.text }}</p>
+            </article>
+          </li>
+        }
+      </ul>
+      <p><a class="knopf breit" routerLink="/probieren/meine">Meine Probe</a></p>
+    }
+
+    @case ('abstimmen') {
+      <h2 class="titel" tabindex="-1" #titel>Was hilft? <span class="tag beispiel">{{ texte.beispiel }}</span></h2>
+      <ul class="karten">
+        @for (k of karten; track k.id) {
+          <li>
+            <article class="karte" data-testid="beispiel-karte">
+              <div class="kk"><span class="typ" aria-hidden="true">{{ k.emoji }}</span><div><span class="tag beispiel">{{ texte.beispiel }}</span><h3 [id]="'abst-' + k.id">{{ k.titel }}</h3></div></div>
+              <span class="siegel-platz"><app-siegel [guete]="k.guete"></app-siegel></span>
+              <p class="satz">{{ k.text }}</p>
+              <div class="fuss">
+                <button type="button" class="daumen" [attr.aria-pressed]="stimmen()[k.id] === 'hoch'" aria-label="Hilft" [attr.aria-describedby]="'abst-' + k.id" (click)="abstimmen(k.id, 'hoch')">👍</button>
+                <button type="button" class="daumen" [attr.aria-pressed]="stimmen()[k.id] === 'runter'" aria-label="Hilft nicht" [attr.aria-describedby]="'abst-' + k.id" (click)="abstimmen(k.id, 'runter')">👎</button>
+                @if (stimmen()[k.id]) {
+                  <span class="tag"><span aria-hidden="true">👁</span> {{ texte.nurBeiMir }}</span>
+                }
+              </div>
+            </article>
+          </li>
+        }
+      </ul>
+    }
+
+    @case ('haeppchen') {
+      @if (wahl(); as w) {
+        <p class="schritte">wählen · <b>verstehen</b> · merken</p>
+        <div class="ergebnis">
+          <span class="em" aria-hidden="true">{{ w.wirkt ? '🎯' : '🤏' }}</span>
+          <h2 class="titel" tabindex="-1" #titel>{{ w.wirkt ? 'Gut gewählt' : 'Knapp daneben' }}</h2>
+        </div>
+        <p class="zitat">{{ beste.text }}</p>
+        <ul class="gegenlesen" aria-label="Darum wirkt es">
+          @for (m of merkmale; track m) {
+            <li><span aria-hidden="true">✓</span>{{ m }}</li>
+          }
+        </ul>
+        <p><button type="button" class="knopf breit" (click)="nochmal()">Nochmal</button></p>
+      } @else {
+        <p class="schritte"><b>wählen</b> · verstehen · merken</p>
+        <p class="zitat"><span class="tag beispiel">{{ texte.beispiel }}</span> „{{ aussage }}“</p>
+        <h2 class="titel" tabindex="-1" #titel>Was wirkt?</h2>
+        <div class="wahl">
+          @for (h of haeppchen; track h.buchstabe) {
+            <button type="button" (click)="waehlen(h)"><span class="bst" aria-hidden="true">{{ h.buchstabe }}</span><span><span class="visually-hidden">{{ h.buchstabe }}: </span>{{ h.text }}</span></button>
+          }
+        </div>
+      }
+    }
+
+    @case ('meine') {
+      <!-- Der Seitentitel heißt schon „Meine Probe“: hier nur fürs Vorlesen und als Fokusziel -->
+      <h2 class="titel visually-hidden" tabindex="-1" #titel>Meine Probe</h2>
+      @if (probe.proben().length) {
+        @if (probe.hinweis()) {
+          <app-probe-hinweis [proben]="probe.proben()"></app-probe-hinweis>
+        }
+        <ul class="karten">
+          @for (p of probe.proben(); track p.art) {
+            <li>
+              <article class="karte probe" data-testid="probe-karte">
+                @if (p.art === 'kommentar') {
+                  <div class="kk"><span class="typ" aria-hidden="true">💬</span>
+                    <div><span class="tag"><span aria-hidden="true">👁</span> {{ texte.nurBeiMir }}</span><h3>{{ p.titel }}</h3></div>
+                  </div>
+                  <span class="siegel-platz leer" role="img" aria-label="Noch kein Siegel"></span>
+                  <p class="satz">{{ p.text }}</p>
+                } @else {
+                  <div class="kk"><span class="typ" aria-hidden="true">🧺</span>
+                    <div><span class="tag"><span aria-hidden="true">👁</span> {{ texte.nurBeiMir }}</span><h3>{{ p.hinweis || p.link }}</h3></div>
+                  </div>
+                  <span class="siegel-platz leer" role="img" aria-label="Noch kein Siegel"></span>
+                  @if (p.hinweis && p.link) { <p class="satz">{{ p.link }}</p> }
+                }
+              </article>
+            </li>
+          }
+        </ul>
+        <p><a class="knopf breit probe" routerLink="/probieren"><span aria-hidden="true">✏️</span> Weiter probieren</a></p>
+      } @else {
+        <div class="leer">
+          <span class="em" aria-hidden="true">🌱</span>
+          <a class="knopf" routerLink="/probieren">Etwas ausprobieren</a>
+        </div>
+      }
+    }
+
+    @default {
+      <h2 class="titel" tabindex="-1" #titel>Was probierst du?</h2>
+      <div class="kacheln">
+        <a class="kachel" routerLink="/probieren/kommentar" data-testid="kachel-kommentar">
+          <span class="em" aria-hidden="true">💬</span>Kommentar schreiben
+          @if (kommentarProbe()) { <span class="haken">✓ {{ texte.nurBeiMir }}</span> }
+        </a>
+        <a class="kachel" routerLink="/probieren/einwerfen" data-testid="kachel-einwerfen">
+          <span class="em" aria-hidden="true">🧺</span>Einwerfen
+          @if (einwurfProbe()) { <span class="haken">✓ {{ texte.nurBeiMir }}</span> }
+        </a>
+        <a class="kachel" routerLink="/probieren/abstimmen" data-testid="kachel-abstimmen">
+          <span class="em" aria-hidden="true">👍</span>Abstimmen
+        </a>
+        <a class="kachel" routerLink="/probieren/haeppchen" data-testid="kachel-haeppchen">
+          <span class="em" aria-hidden="true">🍪</span>Häppchen
+        </a>
+      </div>
+      @if (probe.proben().length) {
+        <p><a class="knopf breit" routerLink="/probieren/meine">Meine Probe ({{ probe.proben().length }})</a></p>
+      }
+    }
+  }
+</div>

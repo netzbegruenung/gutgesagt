@@ -132,6 +132,7 @@ class LoeschfristenService:
         ankuenfte: Optional[AnkunftRepository] = None,
         team_stunden: Optional[TeamFortschrittRepository] = None,
         haeppchen_geuebt: Optional[Any] = None,
+        update_mail: Optional[Any] = None,
     ):
         self._meldungen = meldungen
         self._einwuerfe = einwuerfe
@@ -147,6 +148,8 @@ class LoeschfristenService:
         self._team_stunden = team_stunden
         # Geuebte Kontern-Haeppchen (haeppchen_geuebt): nach HAEPPCHEN_GEUEBT_TAGE
         self._haeppchen_geuebt = haeppchen_geuebt
+        # Nachweis der Update-Mail-Einwilligung: NACHWEIS_JAHRE nach dem Widerruf
+        self._update_mail = update_mail
         # True, wenn der letzte Lauf Suchereignisse nicht verdichten konnte.
         self.verdichten_offen = False
 
@@ -212,6 +215,14 @@ class LoeschfristenService:
                 self._haeppchen_geuebt.loeschen_vor,
                 _grenze(heute, HAEPPCHEN_GEUEBT_TAGE),
                 "practised Kontern-Haeppchen",
+            )
+        if self._update_mail is not None:
+            from domain.update_mail import NACHWEIS_JAHRE
+
+            await self._frist_anwenden(
+                self._update_mail.nachweise_loeschen_vor,
+                _grenze(heute, NACHWEIS_JAHRE * 365),
+                "Update-Mail consent proofs after withdrawal",
             )
         if self._konten is not None:
             await self._nie_benutzte_konten(heute)
