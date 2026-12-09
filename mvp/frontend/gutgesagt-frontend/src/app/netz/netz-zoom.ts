@@ -1,8 +1,10 @@
+import { ZoomTransform, zoomIdentity } from 'd3-zoom';
+
 /**
  * Zoom im Netz: der Ausschnitt als Massstab und Verschiebung der Weltgruppe (`<g class="welt">`).
  *
- * Reine Rechnung, ohne DOM: Knoepfe und Tasten (+ − 0) und das Mausrad nach einem Klick ins Netz
- * rechnen hier, ebenso spaeter Ziehen und Zwei-Finger-Zoom. Beschriftung, Fokusring und Linien
+ * Reine Rechnung, ohne DOM: Knoepfe und Tasten (+ − 0) rechnen hier; Mausrad (nach einem Klick
+ * ins Netz), Ziehen und Zwei-Finger-Zoom laufen ueber d3-zoom mit denselben Grenzen. Beschriftung, Fokusring und Linien
  * behalten ihre Groesse auf dem Bildschirm (Gegenskalierung, `vector-effect`), nur die Abstaende
  * wachsen. Ab RING2_AB ist der aeussere Ring beschriftet und bedienbar.
  */
@@ -60,6 +62,11 @@ export function eingefasst(sicht: Sicht, breite: number, hoehe: number): Sicht {
 export function zoomenAuf(sicht: Sicht, k: number, ziel: { x: number; y: number }, breite: number, hoehe: number): Sicht {
   const neu = begrenzt(k);
   return eingefasst({ k: neu, x: breite / 2 - ziel.x * neu, y: hoehe / 2 - ziel.y * neu }, breite, hoehe);
+}
+
+/** Dieselbe Sicht als Transform fuer d3-zoom (Gesten). */
+export function alsTransform(sicht: Sicht): ZoomTransform {
+  return zoomIdentity.translate(sicht.x, sicht.y).scale(sicht.k);
 }
 
 export function gleich(a: Sicht, b: Sicht): boolean {

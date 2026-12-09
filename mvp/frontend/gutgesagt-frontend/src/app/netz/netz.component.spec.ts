@@ -240,28 +240,93 @@ describe('NetzComponent', () => {
       expect(fixture.componentInstance.sicht.k).toBe(1);
     });
 
-    it('laesst das Mausrad der Seite, bis man ins Netz klickt', () => {
-      const buehne = element().querySelector<HTMLElement>('.buehne')!;
-      const svg = element().querySelector<SVGSVGElement>('svg.graf')!;
-      spyOn(svg, 'getBoundingClientRect').and.returnValue({ left: 0, top: 0, width: 600, height: 500 } as DOMRect);
-      const drehen = () => {
-        const rad = new WheelEvent('wheel', { deltaY: -200, clientX: 300, clientY: 250, cancelable: true });
-        buehne.dispatchEvent(rad);
-        return rad;
-      };
+    describe('Gesten (d3-zoom)', () => {
+      // d3 rechnet Zeigerpositionen ueber die Bildschirmlage des SVG: im Dokument zeichnen
+      beforeEach(() => document.body.appendChild(element()));
+      afterEach(() => element().remove());
 
-      expect(drehen().defaultPrevented).toBeFalse();
-      expect(fixture.componentInstance.sicht.k).toBe(1);
+      function svg(): SVGSVGElement {
+        return element().querySelector<SVGSVGElement>('svg.graf')!;
+      }
 
-      buehne.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-      expect(drehen().defaultPrevented).toBeTrue();
-      expect(fixture.componentInstance.sicht.k).toBeGreaterThan(1);
+      function mitte(): { x: number; y: number } {
+        const box = svg().getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+      }
 
-      // Ein Klick daneben gibt das Rad der Seite zurueck
-      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-      const k = fixture.componentInstance.sicht.k;
-      expect(drehen().defaultPrevented).toBeFalse();
-      expect(fixture.componentInstance.sicht.k).toBe(k);
+      it('laesst das Mausrad der Seite, bis man ins Netz klickt', () => {
+        const buehne = element().querySelector<HTMLElement>('.buehne')!;
+        const drehen = () => {
+          const rad = new WheelEvent('wheel', { deltaY: -200, ...{ clientX: mitte().x, clientY: mitte().y }, bubbles: true, cancelable: true });
+          svg().dispatchEvent(rad);
+          return rad;
+        };
+
+        expect(drehen().defaultPrevented).toBeFalse();
+        expect(fixture.componentInstance.sicht.k).toBe(1);
+
+        buehne.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        expect(drehen().defaultPrevented).toBeTrue();
+        expect(fixture.componentInstance.sicht.k).toBeGreaterThan(1);
+
+        // Ein Klick daneben gibt das Rad der Seite zurueck
+        document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        const k = fixture.componentInstance.sicht.k;
+        expect(drehen().defaultPrevented).toBeFalse();
+        expect(fixture.componentInstance.sicht.k).toBe(k);
+      });
+
+      it('verschiebt gezoomt mit Ziehen, in den Grenzen; eingepasst bleibt das Bild stehen', async () => {
+        const netz = fixture.componentInstance;
+        const ziehen = (dx: number) => {
+          const { x, y } = mitte();
+          svg().dispatchEvent(new MouseEvent('mousedown', { clientX: x, clientY: y, bubbles: true, view: window }));
+          window.dispatchEvent(new MouseEvent('mousemove', { clientX: x + dx, clientY: y, bubbles: true, view: window }));
+          window.dispatchEvent(new MouseEvent('mouseup', { clientX: x + dx, clientY: y, bubbles: true, view: window }));
+        };
+
+        ziehen(80);
+        expect(netz.sicht).toEqual({ k: 1, x: 0, y: 0 });
+        // d3 schluckt den Klick direkt nach einem Ziehen (bis zum naechsten Takt)
+        await new Promise((fertig) => setTimeout(fertig));
+
+        knopf('Vergrößern').click();
+        fixture.detectChanges();
+        expect(netz.sicht.k).toBe(1.5);
+        const vorher = netz.sicht.x;
+        ziehen(40);
+        expect(netz.sicht.x).toBeGreaterThan(vorher);
+        // Weit hinaus: die Grenze (Ueberhang von Ring 2) haelt
+        ziehen(5000);
+        expect(netz.sicht.x).toBeCloseTo(netz.breite * 0.15 * netz.sicht.k, 0);
+      });
+
+      it('zoomt mit zwei Fingern; ein Finger rollt eingepasst die Seite', () => {
+        const netz = fixture.componentInstance;
+        const { x, y } = mitte();
+        const finger = (id: number, fx: number) => new Touch({ identifier: id, target: svg(), clientX: fx, clientY: y });
+        const tippen = (typ: string, beruehrt: Touch[], geaendert: Touch[]) => {
+          const e = new TouchEvent(typ, { touches: beruehrt, changedTouches: geaendert, bubbles: true, cancelable: true });
+          svg().dispatchEvent(e);
+          return e;
+        };
+
+        // Ein Finger, eingepasst: d3 haelt sich heraus, die Seite rollt
+        const eins = finger(1, x);
+        tippen('touchstart', [eins], [eins]);
+        expect(tippen('touchmove', [finger(1, x)], [finger(1, x - 30)]).defaultPrevented).toBeFalse();
+        tippen('touchend', [], [eins]);
+
+        // Zwei Finger auseinander: vergroessern
+        const a = finger(1, x - 20);
+        const b = finger(2, x + 20);
+        tippen('touchstart', [a], [a]);
+        tippen('touchstart', [a, b], [b]);
+        const weiter = [finger(1, x - 60), finger(2, x + 60)];
+        tippen('touchmove', weiter, weiter);
+        tippen('touchend', [], weiter);
+        expect(netz.sicht.k).toBeCloseTo(3, 1);
+      });
     });
   });
 

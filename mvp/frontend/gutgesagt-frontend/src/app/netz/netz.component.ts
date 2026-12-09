@@ -40,7 +40,22 @@ import {
   wegZu,
 } from './netz';
 import { NetzStandService } from './netz-stand';
-import { EINGEPASST, MASSSTAB_MAX, RING2_AB, Sicht, ZOOM_STUFE, eingefasst, gleich, zoomen, zoomenAuf } from './netz-zoom';
+import { Selection, select } from 'd3-selection';
+import { D3ZoomEvent, ZoomBehavior, zoom } from 'd3-zoom';
+
+import {
+  EINGEPASST,
+  MASSSTAB_MAX,
+  MASSSTAB_MIN,
+  RING2_AB,
+  Sicht,
+  ZOOM_STUFE,
+  alsTransform,
+  eingefasst,
+  gleich,
+  zoomen,
+  zoomenAuf,
+} from './netz-zoom';
 import { VerlaufEintrag, VerlaufService } from './verlauf.service';
 
 /** Das, was in der Mitte steht. */
@@ -275,27 +290,57 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     this.sichtSetzen(EINGEPASST, true);
   }
 
+  /** d3-zoom an der Buehne: Mausrad (nach Klick ins Netz), Ziehen, Zwei-Finger-Zoom. */
+  private zoomer: ZoomBehavior<SVGSVGElement, unknown> | null = null;
+  private zoomFlaeche: Selection<SVGSVGElement, unknown, null, undefined> | null = null;
+
   /**
-   * Mausrad: nur nach einem Klick ins Netz, dann um den Mauszeiger, ohne Uebergang (jedes
-   * Ereignis ist schon ein kleiner Schritt). Laeuft ausserhalb der Zone; nur ein Zoom prueft.
+   * Gesten ueber d3-zoom, gerechnet mit netz-zoom.ts (Grenzen ueber `constrain`). d3 haelt nur den
+   * Stand der Geste; die Sicht gehoert dieser Komponente, Knoepfe und Tasten gleichen d3 nach.
+   * Ausserhalb der Zone: Jede Geste prueft nur dieses Netz, nicht die ganze App.
    */
-  private rad(ereignis: WheelEvent): void {
-    if (!this.radAn || this.liste) {
-      return;
-    }
-    const svg = (this.host.nativeElement as HTMLElement).querySelector('svg.graf');
-    const box = svg?.getBoundingClientRect();
-    if (!box?.width) {
-      return;
-    }
-    const zeile = ereignis.deltaMode === 1 ? 16 : ereignis.deltaMode === 2 ? 400 : 1;
-    const k = this.sicht.k * Math.pow(2, (-ereignis.deltaY * zeile) / 400);
-    const um = { x: ((ereignis.clientX - box.left) * this.breite) / box.width, y: ((ereignis.clientY - box.top) * this.hoehe) / box.height };
-    const neu = zoomen(this.sicht, k, um, this.breite, this.hoehe);
-    // Am Anschlag rollt die Seite weiter, sonst bliebe sie haengen
-    if (!gleich(neu, this.sicht)) {
-      ereignis.preventDefault();
-      this.zone.run(() => this.sichtSetzen(neu));
+  private gestenAnmelden(svg: SVGSVGElement): void {
+    const zoomer = zoom<SVGSVGElement, unknown>()
+      .scaleExtent([MASSSTAB_MIN, MASSSTAB_MAX])
+      .constrain((t) => alsTransform(eingefasst({ k: t.k, x: t.x, y: t.y }, this.breite, this.hoehe)))
+      .clickDistance(4)
+      // Immer auf Beruehrung hoeren (auch Geraete, die maxTouchPoints nicht melden); ohne Finger kommt nichts
+      .touchable(() => true)
+      .filter((e: Event) => {
+        if (this.liste) {
+          return false;
+        }
+        // Das Rad gehoert der Seite, bis man ins Netz klickt; Strg+Rad bleibt der Browser-Zoom
+        if (e.type === 'wheel') {
+          return this.radAn && !(e as WheelEvent).ctrlKey;
+        }
+        // Eingepasst rollt ein Finger die Seite; zwei Finger zoomen, gezoomt zieht auch einer
+        if (e.type === 'touchstart') {
+          return (e as TouchEvent).touches.length > 1 || this.sicht.k > 1;
+        }
+        return !(e as MouseEvent).ctrlKey && !(e as MouseEvent).button;
+      })
+      .on('zoom', (e: D3ZoomEvent<SVGSVGElement, unknown>) => {
+        // Nur Gesten; das Nachgleichen (Knopf, Taste, neue Mitte) setzt die Sicht selbst
+        if (!e.sourceEvent) {
+          return;
+        }
+        const t = e.transform;
+        this.sichtSetzen({ k: t.k, x: t.x, y: t.y });
+        this.cdr.detectChanges();
+      });
+    const flaeche = select(svg);
+    this.zone.runOutsideAngular(() => flaeche.call(zoomer).on('dblclick.zoom', null));
+    this.zoomer = zoomer;
+    this.zoomFlaeche = flaeche;
+    this.destroyRef.onDestroy(() => flaeche.on('.zoom', null));
+  }
+
+  /** d3 auf den Stand der Sicht bringen, ohne ein Ereignis fuer eine Geste. */
+  private gestenNachziehen(): void {
+    const flaeche = this.zoomFlaeche;
+    if (flaeche && this.zoomer) {
+      this.zone.runOutsideAngular(() => this.zoomer!.transform(flaeche, alsTransform(this.sicht)));
     }
   }
 
@@ -308,6 +353,9 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     const warOffen = this.ring2Offen;
     this.sicht = neu;
     this.sanft = sanft && !this.reduziert;
+    if (sanft) {
+      this.gestenNachziehen();
+    }
     // Die Linien enden am Rand der Knoten, die ihre Groesse auf dem Bildschirm behalten; gleitet
     // das Bild gerade, zeichnet sie das naechste Bild ohnehin (und die gemerkten bleiben ganz)
     if (Date.now() >= this.gleitetBis) {
@@ -375,6 +423,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       // Jede neue Mitte steht eingepasst da (auch nach Zurueck/Vor, Liste, Weg)
       this.sicht = EINGEPASST;
       this.sanft = false;
+      this.gestenNachziehen();
     }
     this.mitte = { id: this.zentrum.id, art: this.zentrum.art, text: this.zentrum.text };
     this.ring = this.nachbarn ?? [];
@@ -456,9 +505,10 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     }
     // Das Rad nicht passiv (sonst kein preventDefault) und ausserhalb der Zone: gewoehnliches
     // Rollen der Seite ueber dem Netz loest keine Pruefung der App aus
-    const rad = (e: WheelEvent) => this.rad(e);
-    this.zone.runOutsideAngular(() => buehne.addEventListener('wheel', rad, { passive: false }));
-    this.destroyRef.onDestroy(() => buehne.removeEventListener('wheel', rad));
+    const svg = buehne.querySelector<SVGSVGElement>('svg.graf');
+    if (svg) {
+      this.gestenAnmelden(svg);
+    }
     if (typeof ResizeObserver === 'undefined') {
       return;
     }
@@ -468,6 +518,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
         this.breite = breite;
         // Der Ausschnitt rechnet in Bildpunkten der Buehne: an die neue Groesse anpassen
         this.sicht = eingefasst(this.sicht, this.breite, this.schmal ? 460 : 500);
+        this.gestenNachziehen();
         this.legen(false);
         this.cdr.markForCheck();
       }
@@ -731,6 +782,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       // Bewegung bleibt das Bild wie es ist, bis das neue Netz kommt (ngOnChanges passt dann ein).
       this.sicht = EINGEPASST;
       this.sanft = false;
+      this.gestenNachziehen();
       const neu = vorlaeufig(this.mitte, this.ring, k.id);
       this.mitte = neu.mitte;
       this.ring = neu.nachbarn;

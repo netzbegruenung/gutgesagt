@@ -295,6 +295,8 @@
   width: 100%;
   height: auto;
   overflow: visible;
+  /* Eingepasst rollt ein Finger die Seite, zwei Finger zoomen das Netz (nicht die Seite) */
+  touch-action: pan-y;
   /* Ring 1 mit Beschriftung liegt ganz im deckenden Teil (Kontrast), erst Ring 2 im Verlauf */
   -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 100%);
   mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 100%);
@@ -311,6 +313,9 @@
 /* Gezoomt: die Welt endet an der Buehne (sonst ragte sie ueber Legende und Seite), nur der Rand blendet aus */
 .graf.gezoomt {
   overflow: hidden;
+  /* Gezoomt verschiebt auch ein Finger das Netz */
+  touch-action: none;
+  cursor: grab;
   -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 72%, transparent 100%);
   mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 72%, transparent 100%);
 }
