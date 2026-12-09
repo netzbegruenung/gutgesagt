@@ -373,13 +373,32 @@ describe('BeitragskarteComponent', () => {
       expect(team.tagName).toBe('BUTTON');
       expect(team.querySelector('[data-testid="motiv-emoji"]')!.textContent).toBe('🚲');
       const tooltip = fixture.debugElement.query(By.css('[data-testid="autor-team"]')).injector.get(MatTooltip);
-      expect(tooltip.message).toBe('Erste Entdecker');
+      expect(tooltip.message).toBe('Team Erste Entdecker');
+      // Tooltip und Name gleich: kein zweites Vorlesen ueber aria-describedby
+      expect(team.hasAttribute('aria-describedby')).toBeFalse();
 
       const zeigen$ = spyOn(tooltip, 'show');
       const klick = new MouseEvent('click', { bubbles: true, cancelable: true });
       const weiter = jasmine.createSpy('weiter');
       fixture.nativeElement.addEventListener('click', weiter);
       team.dispatchEvent(klick);
+
+      expect(zeigen$).toHaveBeenCalled();
+      expect(weiter).not.toHaveBeenCalled();
+    });
+
+    it('zeigt den Langtext von „+N“ beim Antippen, ohne die Karte auszuloesen', () => {
+      const teams = ['Vorhut', 'Bayreuth', 'Winter 26'].map((name) => ({ name, motiv: 'waage', motiv_name: 'Waage' }));
+      zeigen(ausSuchergebnis(paket('commentary_result', { autor_name: 'Kim G.', autor_teams: teams })));
+
+      const mehr = element('.autor-teams-mehr');
+      expect(mehr.tagName).toBe('BUTTON');
+      const tooltip = fixture.debugElement.query(By.css('.autor-teams-mehr')).injector.get(MatTooltip);
+      expect(tooltip.message).toBe('und 1 weiteres Team: Winter 26');
+      const zeigen$ = spyOn(tooltip, 'show');
+      const weiter = jasmine.createSpy('weiter');
+      fixture.nativeElement.addEventListener('click', weiter);
+      mehr.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 
       expect(zeigen$).toHaveBeenCalled();
       expect(weiter).not.toHaveBeenCalled();
