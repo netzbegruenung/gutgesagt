@@ -210,6 +210,28 @@ def test_obergrenze_standard_aus_und_hinweis_auf_der_admin_seite():
     assert Settings().merkliste_aktiv is False
     art = SCHALTER["merkliste"]
     assert art.gruppe == EINZELSCHALTER
-    assert not art.rechtlich_freigegeben
-    for teil in ("Einwilligungswortlaut", "DSFA", "DSE"):
+    # Jura 09.12.2026: frei, der Hinweis nennt, was weiter gilt
+    assert art.rechtlich_freigegeben
+    for teil in ("Art.-9-Einwilligung", "Widerruf", "DSE"):
         assert teil in art.einschalt_hinweis
+
+
+class TestDatenschutz:
+    """Absatz der DSE: an oder Eintraege gespeichert (Jura 09.12.2026), ohne Anmeldung."""
+
+    def test_an_ohne_datenbank(self, merkliste):
+        antwort = _client(an=True).get(f"{URL}/datenschutz")
+        assert antwort.json() == {"aktiv": True, "gespeichert": True}
+        merkliste.gibt_eintraege.assert_not_called()
+
+    @pytest.mark.parametrize("gespeichert", [True, False])
+    def test_aus_fragt_ob_eintraege_da_sind(self, merkliste, gespeichert):
+        merkliste.gibt_eintraege.return_value = gespeichert
+        antwort = _client(an=False).get(f"{URL}/datenschutz")
+        assert antwort.status_code == 200
+        assert antwort.json() == {"aktiv": False, "gespeichert": gespeichert}
+
+    def test_datenbank_weg_gilt_gespeichert(self, merkliste):
+        merkliste.gibt_eintraege.side_effect = RuntimeError("weg")
+        antwort = _client(an=False).get(f"{URL}/datenschutz")
+        assert antwort.json() == {"aktiv": False, "gespeichert": True}

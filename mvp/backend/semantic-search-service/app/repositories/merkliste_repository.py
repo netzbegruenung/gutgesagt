@@ -106,6 +106,25 @@ class MerklisteRepository:
         with self.db.get_session() as eigene:
             return eigene.execute(abfrage).rowcount
 
+    def gibt_eintraege(self) -> bool:
+        """Ob irgendeine Merkliste Eintraege hat (fuer den Absatz der Datenschutzerklaerung)."""
+        with self.db.get_session() as session:
+            return bool(
+                session.execute(select(MerklisteZeile.user_id).limit(1)).first()
+            )
+
+    def anzahl(self) -> int:
+        """Alle Eintraege aller Merklisten (Wartung: merkliste_leeren)."""
+        with self.db.get_session() as session:
+            return session.execute(
+                select(func.count()).select_from(MerklisteZeile)
+            ).scalar_one()
+
+    def alle_loeschen(self) -> int:
+        """Alle Merklisten leeren (Schalter laenger als drei Monate aus, LOESCHKONZEPT)."""
+        with self.db.get_session() as session:
+            return session.execute(delete(MerklisteZeile)).rowcount
+
     def loeschen_fuer_beitrag(self, content_id: uuid.UUID) -> int:
         """Alle Eintraege zu einem Beitrag, der endgueltig entfernt wird."""
         with self.db.get_session() as session:

@@ -1147,6 +1147,18 @@
         gelöschter Beitrag nach 30 Tagen (siehe „Beiträge, die du einstellst“). Ändert die Autorin oder der Autor den Titel so, dass er etwas anderes behauptet, löschen wir die Bewertungen dazu; sagt der Text einer Aussage unter gleichem Titel später etwas ganz anderes, verfallen die Bewertungen dazu und werden gelöscht.
         Eine eigene Frist hat sie nicht.
       </p>
+      <!-- Merkliste (Schalter merkliste, #758), Jura 09.12.2026 -->
+      <p *ngIf="merklisteZeigen()" data-testid="dse-merkliste">
+        Du kannst Beiträge auch merken und unter „Meine Beiträge“ im Reiter „Gemerkt“
+        wiederfinden; dafür speichern wir deine Kennung, den Beitrag und den Zeitpunkt. Deine
+        Merkliste siehst nur du, und es gibt sie nur mit deiner Einwilligung nach Artikel 9 (siehe
+        „Deine Zustimmung und deine Einwilligung“). Widerrufst du sie, löschen wir die Merkliste;
+        einzelne Beiträge kannst du jederzeit wieder entfernen. Sonst löschen wir einen Eintrag mit
+        deinem Konto oder wenn der Beitrag endgültig entfernt wird.<span *ngIf="!merkliste()"
+          data-testid="dse-merkliste-aus"> Die Merkliste ist gerade ausgeschaltet; gespeicherte Einträge
+          bewahren wir wie hier beschrieben auf, und ist sie länger als drei Monate aus, löschen wir
+          sie.</span>
+      </p>
     </section>
 
     <mat-divider></mat-divider>

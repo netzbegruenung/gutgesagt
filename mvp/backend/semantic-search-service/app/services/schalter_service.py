@@ -265,6 +265,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="merkliste",
+        # Jura 09.12.2026: frei ohne eigene Kennung, gedeckt von der Art.-9-Einwilligung
+        rechtlich_freigegeben=True,
         feld="merkliste_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_MERKLISTE_AKTIV",
         erklaerung=(
@@ -273,9 +275,10 @@ EINZEL_SCHALTER = (
             "Merkliste. Nur die Person selbst sieht sie."
         ),
         einschalt_hinweis=(
-            "Aus lassen (Jura 26.11.): Zweck steht nicht im Wortlaut der "
-            "Einwilligung; braucht neuen Einwilligungswortlaut + DSFA-Abschnitt + "
-            "DSE-Absatz (neuer Zweck, politisches Interesse)"
+            "Jura 09.12.2026: frei ohne eigene Kennung. Nur die Person sieht ihre "
+            "Merkliste, nur mit Art.-9-Einwilligung, beim Widerruf gelöscht; die DSE "
+            "zeigt ihren Satz unter „Bewertungen“. Die nächste Fassung des "
+            "Art.-9-Wortlauts nennt „was ich mir merke“"
         ),
         oeffentlich=True,
     ),

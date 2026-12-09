@@ -481,12 +481,15 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   Hinweis (409 each). The waiting time is at least 24 hours. Withdrawing is always
   possible, also while off; withdrawing the Art. 9 consent clears all releases.
 - `SEMANTIC_SEARCH_MERKLISTE_AKTIV` - upper bound of the Schalter `merkliste` (#758, default
-  `false` until a consent wording, a DSFA section and a privacy policy paragraph name it);
+  `false`; legally cleared 09.12.2026, the privacy policy shows its paragraph while it is on);
   takes effect only when an admin switches it on too. Then signed-in persons with the Art. 9
   consent save Beiträge (`/api/v1/merkliste`, table `merkliste`); withdrawing the consent
   deletes the list. Off, `GET` answers 200 with `aktiv: false` and an empty list, saving
   answers 404 (both without touching the database), removing stays open so entries from a time
-  „on“ can always be taken back, and the frontend hides the button and the tab „Gemerkt“. On,
+  „on“ can always be taken back, and the frontend hides the button and the tab „Gemerkt“.
+  `GET /api/v1/merkliste/datenschutz` (anonymous at the BFF, two booleans) tells the privacy
+  policy whether entries are stored, so its paragraph stays while the switch is off; after
+  three months off an admin empties all lists with `mvp/scripts/manual/merkliste_leeren.py`. On,
   `GET` marks each entry `sichtbar` (one Qdrant lookup for the list), so the tab does not
   request blocked or deleted Beiträge (no 404 on every opening).
 - `SEMANTIC_SEARCH_ANTWORTEN_HINWEIS_AKTIV` - upper bound of the Schalter `antworten_hinweis`
@@ -714,7 +717,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `team_live` | single | – | `teams`; ends after the admin setting `team_live_bis` (default 2026-12-06, German time) even when on | cleared (Jura file 28.11.2026) |
 | `muster_stimmen` | single | – | `spielgefuehl_buehne` | cleared |
 | `teams_oeffentlich` | single | – | `teams` | cleared (Jura 09.12.2026, consent `team-oeffentlich-2026-12-09`); the trust line names the teams at the name, the DPO's advice comes with the DSFA |
-| `merkliste` | single | – | – | waiting |
+| `merkliste` | single | – | – | cleared (Jura 09.12.2026, covered by the Art. 9 consent; the next wording names „was ich mir merke“) |
 | `aufrufe_zaehlen` | single | – | – (views per page and day only, no visitors) | cleared (Jura 09.12.2026, DSE sentence behind the switch) |
 | `danke_ohne_konto` | single | – | `wirkungs_echo`; Variante B: each click +1 on the Beitrag at the neutral path `POST /api/v1/ereignis` (`art: danke`, `content_id` in the body only), no check value, no visitor marker, nothing in the browser; throttled per address in memory only, without the Beitrag. The old path `/usage/content/{id}/danke` answers 404 without an account | cleared (Jura 09.12.2026, DSE sentence behind the switch) |
 | `k_ankuenfte` | single | – | – | cleared (Jura file 08.12.2026, J4, decision of the maintainer 08.12.; DSE sentence behind the switch; show the word list to legal before switching on) |

@@ -28,6 +28,7 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/anregungen")]           // Anregungen, nur lesend (#804)
     [InlineData("/api/v1/update-mail/abbestellen")] // Abmeldelink der Update-Mail
     [InlineData("/api/v1/update-mail/datenschutz")] // Absatz der Datenschutzerklaerung
+    [InlineData("/api/v1/merkliste/datenschutz")]   // Absatz der Datenschutzerklaerung
     [InlineData("/api/v1/saal-spruch/heute")]    // Saal-Spruch, nur Text
     [InlineData("/api/v1/haeppchen/woche")]      // Kontern-Haeppchen, nur Uebungstext
     [InlineData("/api/v1/haeppchen/gezaehlt")]   // Wochenzahl geuebter Haeppchen (#935)

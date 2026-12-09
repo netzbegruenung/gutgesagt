@@ -104,6 +104,19 @@ class TestMerkliste:
         assert _ids(merkliste, ANDERE) == []
 
 
+class TestLeeren:
+    def test_gibt_eintraege_und_alle_loeschen(self, merkliste):  # noqa: F811
+        assert merkliste.gibt_eintraege() is False
+        merkliste.merken(PERSON, uuid.uuid4())
+        merkliste.merken(ANDERE, uuid.uuid4())
+        assert merkliste.gibt_eintraege() is True
+        assert merkliste.anzahl() == 2
+
+        assert merkliste.alle_loeschen() == 2
+        assert merkliste.anzahl() == 0
+        assert merkliste.gibt_eintraege() is False
+
+
 class TestWiderruf:
     def test_widerruf_loescht_die_merkliste(self, datenbank, merkliste):  # noqa: F811
         merkliste.merken(PERSON, uuid.uuid4())

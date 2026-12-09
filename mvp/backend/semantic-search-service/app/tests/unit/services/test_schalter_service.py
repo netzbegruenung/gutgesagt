@@ -56,7 +56,6 @@ EINZEL_NAMEN = {
     "wochen_serie",
 }
 HEIKEL = {
-    "merkliste",
     "update_mail",
 }
 # Jura 09.12.2026: haeppchen, team_stand und satz_feed rechtlich frei; ihr Hinweis sagt,
@@ -200,6 +199,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         *JURA_09_12,
         # Jura 09.12.2026: Stufe 1 mit den sieben Bedingungen der Akte
         "anregungen",
+        # Jura 09.12.2026: gedeckt von der Art.-9-Einwilligung, DSE-Satz
+        "merkliste",
         # Jura 09.12.2026: neue Kennung mit dem Widerrufsort im Profilmenue
         "teams_oeffentlich",
         # Jura 09.12.2026, geprueft mit #966 (b07aff8b)
@@ -240,7 +241,7 @@ def test_jura_09_12_bedingungen_im_hinweis():
     assert "Im Fangkorb diese Woche" not in SCHALTER["satz_feed"].erklaerung
 
 
-@pytest.mark.parametrize("name", ["merkliste"])
+@pytest.mark.parametrize("name", [])
 def test_aus_lassen_laut_jura_26_11(name):
     hinweis = SCHALTER[name].einschalt_hinweis
     assert hinweis.startswith("Aus lassen (Jura 26.11.): ")
@@ -262,6 +263,14 @@ def test_anregungen_stufe_1_frei_hinweis_nennt_bedingungen():
     ):
         assert teil in hinweis
     assert "Stufe 2/3" in hinweis
+
+
+def test_merkliste_frei_hinweis_nennt_bedingungen():
+    art = SCHALTER["merkliste"]
+    assert art.rechtlich_freigegeben
+    hinweis = art.einschalt_hinweis
+    assert hinweis.startswith("Jura 09.12.2026: frei")
+    assert "Art.-9-Einwilligung" in hinweis and "Widerruf" in hinweis
 
 
 def test_teams_oeffentlich_frei_mit_neuer_kennung():

@@ -82,6 +82,10 @@ public static class EndpointPolicy
         // Ob der Absatz "Neuigkeiten per Mail" in der Datenschutzerklaerung steht (Schalter an
         // oder Antworten gespeichert); nur zwei Wahrheitswerte, nur lesend.
         "/api/v1/update-mail/datenschutz",
+        // Ob der Absatz zur Merkliste in der Datenschutzerklaerung steht (Schalter an oder
+        // Eintraege gespeichert); nur zwei Wahrheitswerte, nur lesend. Die Merkliste selbst
+        // unter /api/v1/merkliste bleibt hinter dem Gate.
+        "/api/v1/merkliste/datenschutz",
         // Einladungen (#429): Wer den Link oeffnet, hat noch kein Konto. Nur Pruefen und
         // Einloesen; Liste, Anlegen und Abschalten unter /api/v1/einladungen sind admin-only.
         "/api/v1/einladungen/pruefen",

@@ -351,9 +351,10 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 - **Zweck:** Beiträge, die eine Person öfter braucht, für sie selbst vormerken und unter „Meine
   Beiträge“, „Gemerkt“ wiederfinden (#758).
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b, zusätzlich Art.-9-Einwilligung: Was jemand merkt,
-  kann politische Meinungen erkennen lassen. Ohne Einwilligung kein Merken (403). Offen vor
-  dem Einschalten (neuer Zweck): eigener Einwilligungswortlaut, DSFA-Abschnitt und Absatz der
-  Datenschutzerklärung; Entwürfe im PR zu #758.
+  kann politische Meinungen erkennen lassen. Ohne Einwilligung kein Merken (403). Jura
+  09.12.2026: gedeckt von der Art.-9-Einwilligung ohne eigene Kennung (nur selbst sichtbar,
+  beim Widerruf gelöscht); die nächste Fassung nennt „was ich mir merke“ (#976). DSE
+  „Bewertungen“.
 - **Betroffene:** angemeldete Personen, die etwas merken.
 - **Daten:** Kennung, Beitrag, Zeitpunkt des letzten Merkens (Tabelle `merkliste`).
 - **Empfänger:** nur die Person selbst; keine Zähler für andere. Admins nur in der Datenbank.
