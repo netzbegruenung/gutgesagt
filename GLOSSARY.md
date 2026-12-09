@@ -375,6 +375,14 @@ _Avoid_: Sortier-Runde (früherer Arbeitsname), Quest (bringt hier keine Punkte)
 Ein Thema, das die Themenwahl beim Anlegen einer Aussage oder beim Einwerfen in einer eigenen Zeile „Vorschlag:“ über der Liste anbietet (gestrichelter Chip „+ Thema“, dazu „Übernehmen“), weil der getippte Text den Aussagen mit diesem Thema und seinem Namen nahekommt; höchstens drei, beim Einwerfen zwei. Die Liste selbst hebt nichts hervor. Ein Tipp übernimmt es; von selbst gesetzt wird nichts, die Zuordnung bleibt von Hand. Beim nachträglichen Zuordnen (Ergebnis- und Detailseite, Admin-Seite) gibt es keine Vorschläge, damit das Testset möglichst unbeeinflusst bleibt. Vorerst aus, bis es etwa 200 Zuordnungen von Hand gibt. Messung in `tests/regression/THEMEN.md` des Semantic-Search-Service.
 _Avoid_: Auto-Tagging, Klassifikation, automatische Zuordnung
 
+**Blogbeitrag**:
+Eine Neuigkeit zu einem Release, geschrieben als eine Markdown-Datei unter `blog/` nach `blog/_vorlage.md`: Titelbild, 3–5 Neuigkeiten mit je Bild und einem Satz, „Als Nächstes“, höchstens 300 Wörter. Daraus entstehen die Blogseite mit RSS und die Kanalfassungen (Entscheidung 09.12.2026, docs/BLOG.md). Kein Beitrag im Sinne der App: Er steht nicht in der Suche und wird nicht bewertet. Im Code und in Dateinamen kurz „Beitrag“ (`blog_bauen.py`, `beitrag-entwurf.sh`).
+_Avoid_: Post, Release Notes, Changelog (das ist die Änderungsliste von `scripts/changelog.sh`)
+
+**Kanalfassung**:
+Die Fassung eines Blogbeitrags für einen Kanal, als Abschnitt „## Kanal: …“ in derselben Datei: Mastodon (höchstens 500 Zeichen plus Alt-Texte), Chatbegrünung (eine Zeile plus Thread-Text), Instagram (ein Satz, reine Promo). Sie erscheint nicht auf der Blogseite.
+_Avoid_: Social-Media-Text, Teaser
+
 ## Nutzung und Bewertung
 
 **Nutzung**:
