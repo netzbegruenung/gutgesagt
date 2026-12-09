@@ -297,6 +297,8 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
       min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 4px 16px; cursor: pointer;
       color: var(--akzent-schrift); font-weight: 600; border-top: 1px solid var(--linie);
     }
+    .aufklapp > summary::before, .abgelaufen > summary::before { content: '▸'; width: 1em; }
+    .aufklapp[open] > summary::before, .abgelaufen[open] > summary::before { content: '▾'; }
     .abgelaufen > summary { border-top: 0; font-size: 17px; font-weight: 700; background: var(--karte-kommentar); }
     .bereich-schalter { margin-left: auto; }
     .einstellung-block { padding: 8px 0; border-top: 1px solid var(--linie); }
