@@ -84,6 +84,19 @@
   display: none;
 }
 
+// Mit Merken stehen rechts drei Knoepfe: Auch am Desktop nimmt Kopieren dann das Kurzwort
+// (Bild: "Kopieren"), sonst braeche "Bildunterschrift kopieren" in der 450-px-Karte in zwei
+// Zeilen. Was er kopiert, sagen Tooltip und Name weiter.
+.aktionen.mit-merken .kopieren-knopf.mit-kurzwort {
+  .kopieren-wort--lang {
+    display: none;
+  }
+
+  .kopieren-wort--kurz {
+    display: inline;
+  }
+}
+
 .kopieren-knopf {
   min-width: 180px;
   height: 44px;

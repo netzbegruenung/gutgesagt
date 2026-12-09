@@ -16,6 +16,7 @@ import {
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 
 import { typEmoji, typLabel } from '../shared/content-type-registry';
@@ -38,7 +39,7 @@ import {
   vorlaeufig,
   wegZu,
 } from './netz';
-import { NetzStandService, StandPunkt } from './netz-stand';
+import { NetzStandService } from './netz-stand';
 import { VerlaufEintrag, VerlaufService } from './verlauf.service';
 
 /** Das, was in der Mitte steht. */
@@ -128,8 +129,8 @@ export function himmel(breite: number, hoehe: number): Stern[] {
  * Bedienung: Klick, Enter oder Leertaste auf einen Nachbarn ruecken ihn in die Mitte, ohne
  * die Seite neu aufzubauen: Das Netz gleitet sofort um (die Nachbarn des Ziels sind aus Ring 2
  * schon bekannt), die Adresse wechselt per Router, kommt das echte Netz, gleitet es an seinen
- * Platz. Wechselt die Seite die Route (Aussage ↔ Beitrag), traegt NetzStandService das Bild
- * hinueber. Pfeiltasten wandern durch Mitte und Ring 1; Enter auf der Mitte springt zum
+ * Platz. Das Netz steht im Rahmen von Aussage- und Beitragsseite (NetzRahmenComponent) und
+ * bleibt beim Wechsel zwischen ihnen stehen, auch bei Zurueck/Vor. Pfeiltasten wandern durch Mitte und Ring 1; Enter auf der Mitte springt zum
  * Seitenkopf. Daneben dieselben Verbindungen als Liste, eine Legende zum Ein- und Ausblenden
  * und der Weg bisher. Mit reduzierter Bewegung springt das Netz ohne Animation.
  */
@@ -183,8 +184,6 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   /** Fuer Screenreader: was nach einem Wechsel in der Mitte steht (der Fokus bleibt am Knoten). */
   ansage = '';
   private vorladenZeit: ReturnType<typeof setTimeout> | undefined;
-  /** Ziel des letzten Klicks (auch ohne Umruecken bei weniger Bewegung). */
-  private zielBeimKlick: string | null = null;
   private sterneFuer = '';
   /** Die Ranken wachsen gerade (Masken an den Verbindungen, Knospen an den Knoten). */
   rankt = false;
@@ -203,20 +202,20 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   private readonly vorrat = inject(NachbarnService);
   private readonly stand = inject(NetzStandService);
   private readonly injector = inject(Injector);
-  /** Beim letzten Klick stand der Fokus im Netz (fuer das Netz der naechsten Seite). */
-  private fokusBeimKlick = false;
+  /** Zurueck/Vor mit Fokus im Netz: Kommt diese Mitte, geht der Fokus auf ihren Knoten. */
+  private fokusFolgt: string | null = null;
 
   constructor() {
-    // Beim Abbau (die Seite wechselt die Route): das Bild fuer das naechste Netz merken
     this.destroyRef.onDestroy(() => {
       this.lauf++;
       clearTimeout(this.vorladenZeit);
-      if (this.mitte && this.knoten.length) {
-        const punkte: Record<string, StandPunkt> = {};
-        for (const k of this.knoten) {
-          punkte[k.id] = { dx: k.x - this.breite / 2, dy: k.y - this.hoehe / 2, o: k.o };
-        }
-        this.stand.merken({ mitte: this.zielBeimKlick ?? this.mitte.id, punkte, fokus: this.fokusBeimKlick });
+    });
+    // Zurueck/Vor zwischen Seiten mit Netz: sofort umruecken wie beim Klick, ohne zu navigieren
+    this.stand.vorruecken.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ id, fokus }) => {
+      this.fokusFolgt = fokus ? id : null;
+      const k = this.knoten.find((x) => x.id === id && x.tiefe > 0);
+      if (k) {
+        this.ruecken(k, fokus);
       }
     });
   }
@@ -263,35 +262,13 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     const erstes = !this.knoten.length;
     this.mitte = { id: this.zentrum.id, art: this.zentrum.art, text: this.zentrum.text };
     this.ring = this.nachbarn ?? [];
+    this.fokusNachholen();
     if (!erstes) {
-      // Gleiche Seite, neues Netz (nach einem Klick, aus Liste oder Weg): vom jetzigen Bild aus gleiten
+      // Neues Netz (nach einem Klick, aus Liste oder Weg, Zurueck/Vor): vom jetzigen Bild aus gleiten
       this.legen(true);
       return;
     }
-    const bild = this.stand.nehmen(this.zentrum.id);
     this.legen(false);
-    if (bild) {
-      // Kam die Seite erst nach dem Rollen des Routers (Ladekreis), rueckt das Netz jetzt an seine Stelle
-      afterNextRender(() => this.stand.ausrichten(), { injector: this.injector });
-    }
-    if (bild?.fokus) {
-      // Tastatur: Der Fokus kommt mit, auf den Knoten, der jetzt die Mitte ist
-      const id = this.zentrum.id;
-      this.fokusKnoten = id;
-      afterNextRender(
-        () => this.knotenElement(id)?.focus({ preventScroll: true }),
-        { injector: this.injector },
-      );
-    }
-    if (bild && !this.reduziert) {
-      // Anschluss an das Netz der vorigen Seite: dort beginnen, wo es aufgehoert hat
-      const start = new Map<string, { x: number; y: number; o: number }>();
-      for (const [id, p] of Object.entries(bild.punkte)) {
-        start.set(id, { x: this.breite / 2 + p.dx, y: this.hoehe / 2 + p.dy, o: p.o });
-      }
-      this.gleiten(start, false);
-      return;
-    }
     if (this.ranken && !this.gerankt && !this.reduziert) {
       this.rankenLassen();
     }
@@ -561,6 +538,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   /** Klick auf einen Link in Liste oder Weg: Der Weg geht weiter. */
   imNetzWeiter(): void {
     this.verlauf.sprungAusDemNetz();
+    // Wie beim Klick auf einen Knoten: Das Netz bleibt an seiner Stelle, die Seite rollt nicht nach oben
+    this.stand.halten(this.host.nativeElement as HTMLElement);
   }
 
   readonly toene = [0, 1, 2, 3, 4];
@@ -590,12 +569,20 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     this.verlauf.sprungAusDemNetz();
     const host = this.host.nativeElement as HTMLElement;
     const fokusImNetz = typeof document !== 'undefined' && host.contains(document.activeElement);
-    this.fokusBeimKlick = fokusImNetz;
-    this.zielBeimKlick = k.id;
     this.stand.halten(host);
+    this.ruecken(k, fokusImNetz);
+    this.router.navigate(weg);
+  }
+
+  /**
+   * Den Knoten sofort in die Mitte ruecken, bevor die Seite sein Netz hat: Die Nachbarn des
+   * Ziels sind aus Ring 2 schon bekannt. Mit reduzierter Bewegung wartet das Bild auf das Netz.
+   */
+  private ruecken(k: Knoten, fokusImNetz: boolean): void {
+    // Das Netz des Ziels holt jetzt der Wechsel selbst; ein spaeteres Vorladen fragte doppelt
+    clearTimeout(this.vorladenZeit);
     this.ansage = `Jetzt in der Mitte: ${k.text}`;
     if (!this.reduziert && this.mitte) {
-      // Sofort umruecken: die Nachbarn des Ziels sind aus Ring 2 schon bekannt
       const neu = vorlaeufig(this.mitte, this.ring, k.id);
       this.mitte = neu.mitte;
       this.ring = neu.nachbarn;
@@ -608,7 +595,17 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     } else {
       this.cdr.detectChanges();
     }
-    this.router.navigate(weg);
+  }
+
+  /** Nach Zurueck/Vor mit Fokus im Netz: der Fokus auf den Knoten der neuen Mitte. */
+  private fokusNachholen(): void {
+    const id = this.fokusFolgt;
+    if (!id || this.zentrum.id !== id) {
+      return;
+    }
+    this.fokusFolgt = null;
+    this.fokusKnoten = id;
+    afterNextRender(() => this.knotenElement(id)?.focus({ preventScroll: true }), { injector: this.injector });
   }
 
   taste(ereignis: KeyboardEvent, k: Knoten): void {

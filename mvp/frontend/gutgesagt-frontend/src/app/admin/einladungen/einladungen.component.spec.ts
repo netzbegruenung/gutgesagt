@@ -11,6 +11,15 @@ import { environment } from '../../../environments/environment';
 
 const URL = `${environment.baseUrl}/api/v1/einladungen`;
 
+/** Heute plus n Tage nach UTC (JJJJ-MM-TT): Anlegen nimmt nur Tage ab heute an. */
+function inUtcTagen(tage: number): string {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + tage);
+  return d.toISOString().slice(0, 10);
+}
+const BALD = inUtcTagen(14);
+const SPAETER = inUtcTagen(20);
+
 const GRUPPE: Einladung = {
   id: 'e1',
   code: 'GruppenCode123',
@@ -69,7 +78,7 @@ describe('EinladungenComponent', () => {
     const komponente = fixture.componentInstance;
     komponente.notiz = 'Persönlicher Link';
     komponente.erlaubteEinloesungen = 1;
-    komponente.gueltigBis = '2026-11-13';
+    komponente.gueltigBis = BALD;
 
     komponente.anlegen();
 
@@ -77,7 +86,7 @@ describe('EinladungenComponent', () => {
     expect(anfrage.request.body).toEqual({
       notiz: 'Persönlicher Link',
       erlaubte_einloesungen: 1,
-      gueltig_bis: '2026-11-13',
+      gueltig_bis: BALD,
     });
     anfrage.flush({ ...GRUPPE, id: 'e2', notiz: 'Persönlicher Link', erlaubte_einloesungen: 1, einloesungen: 0 });
     fixture.detectChanges();
@@ -91,7 +100,7 @@ describe('EinladungenComponent', () => {
     const komponente = fixture.componentInstance;
     komponente.notiz = 'Vorbereitet';
     komponente.erlaubteEinloesungen = 30;
-    komponente.gueltigBis = '2026-11-13';
+    komponente.gueltigBis = BALD;
     komponente.abgeschaltetAnlegen = true;
     fixture.detectChanges();
     expect(el().querySelector('[data-testid="abgeschaltet-anlegen"]')).not.toBeNull();
@@ -102,7 +111,7 @@ describe('EinladungenComponent', () => {
     expect(anfrage.request.body).toEqual({
       notiz: 'Vorbereitet',
       erlaubte_einloesungen: 30,
-      gueltig_bis: '2026-11-13',
+      gueltig_bis: BALD,
       abgeschaltet: true,
     });
     anfrage.flush({ ...GRUPPE, id: 'e2', notiz: 'Vorbereitet', abgeschaltet: true, zustand: 'abgeschaltet' });
@@ -326,6 +335,130 @@ describe('EinladungenComponent', () => {
       expect(el().querySelector('[data-testid="aendern-fehler"]')!.textContent).toContain('Schon 5-mal eingelöst');
       expect(el().querySelector('[data-testid="aendern-zeile"]')).not.toBeNull();
     });
+
+    it('übersetzt eine 422-Liste in einen Satz und nennt bei 502 den Grund', () => {
+      laden([LAUFEND]);
+      oeffnen();
+      fixture.componentInstance.neueErlaubte = 4;
+      fixture.detectChanges();
+
+      speichern().click();
+      http
+        .expectOne(`${URL}/e1`)
+        .flush({ detail: [{ loc: ['body', 'erlaubte_einloesungen'], msg: 'x', type: 'less_than_equal' }] }, { status: 422, statusText: 'x' });
+      fixture.detectChanges();
+      const fehler = () => el().querySelector('[data-testid="aendern-fehler"]')!.textContent!;
+      expect(fehler()).toContain('Erlaubte Einlösungen: eine ganze Zahl von 1 bis 1000.');
+
+      speichern().click();
+      http.expectOne(`${URL}/e1`).flush('', { status: 502, statusText: 'Bad Gateway' });
+      fixture.detectChanges();
+      expect(fehler()).toContain('Die Einladung konnte nicht geändert werden. Der Server war gerade nicht erreichbar (502).');
+    });
+  });
+
+  describe('Anlegen: vorab prüfen und Gründe nennen', () => {
+    // Feste Uhr: Tests und Komponente rechnen „heute“ sonst getrennt, um Mitternacht (UTC) verschieden
+    beforeEach(() => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date('2026-12-09T12:00:00Z'));
+    });
+    afterEach(() => jasmine.clock().uninstall());
+
+    function ausgefuellt() {
+      laden([]);
+      const k = fixture.componentInstance;
+      k.notiz = 'Teamlink';
+      k.erlaubteEinloesungen = 30;
+      k.gueltigBis = '2026-12-23';
+      return k;
+    }
+
+    function problem(): string | null {
+      fixture.detectChanges();
+      return el().querySelector('[data-testid="anlegen-problem"]')?.textContent?.trim() ?? null;
+    }
+
+    it('nimmt heute bis ein Jahr voraus an, mit min und max am Datumsfeld', () => {
+      const k = ausgefuellt();
+      expect(k.kannAnlegen).toBeTrue();
+      expect(problem()).toBeNull();
+      const feld = el().querySelector('input[name="gueltigBis"]') as HTMLInputElement;
+      expect(feld.min).toBe('2026-12-09');
+      expect(feld.max).toBe('2027-12-10');
+
+      k.gueltigBis = '2027-12-10';
+      expect(k.kannAnlegen).toBeTrue();
+    });
+
+    for (const [fall, tag, text] of [
+      ['in der Vergangenheit', '2026-12-08', 'darf nicht in der Vergangenheit liegen'],
+      ['mehr als ein Jahr voraus', '2027-12-11', 'ein Jahr ab heute'],
+      ['leer', '', 'Bitte „Gültig bis“ wählen'],
+    ]) {
+      it(`hält „Gültig bis“ ${fall} zurück, ohne zu senden`, () => {
+        const k = ausgefuellt();
+        k.gueltigBis = tag;
+
+        k.anlegen();
+
+        expect(k.kannAnlegen).toBeFalse();
+        expect(problem()).toContain(text);
+        const feld = el().querySelector('input[name="gueltigBis"]') as HTMLInputElement;
+        expect(feld.getAttribute('aria-invalid')).toBe('true');
+        http.expectNone((r) => r.method === 'POST');
+      });
+    }
+
+    for (const zahl of [0, 1001, 2.5, null]) {
+      it(`hält „Erlaubte Einlösungen“ ${zahl} zurück, ohne zu senden`, () => {
+        const k = ausgefuellt();
+        k.erlaubteEinloesungen = zahl as unknown as number;
+
+        k.anlegen();
+
+        expect(k.kannAnlegen).toBeFalse();
+        expect(problem()).toBe('Erlaubte Einlösungen: 1 bis 1000.');
+        http.expectNone((r) => r.method === 'POST');
+      });
+    }
+
+    function anlegenMit(body: object | null, status: number) {
+      const k = ausgefuellt();
+      k.anlegen();
+      http.expectOne((r) => r.method === 'POST' && r.url === URL).flush(body, { status, statusText: 'x' });
+      fixture.detectChanges();
+      return el().querySelector('p.warnung[role="alert"]:not([data-testid])')!.textContent!.trim();
+    }
+
+    it('übersetzt eine 422-Liste in einen Satz', () => {
+      const text = anlegenMit({ detail: [{ loc: ['body', 'gueltig_bis'], msg: 'Value error, x', type: 'value_error' }] }, 422);
+      expect(text).toBe(
+        'Die Einladung konnte nicht angelegt werden. Gültig bis: ein Tag von heute bis höchstens 366 Tage voraus (nach UTC).',
+      );
+    });
+
+    it('nennt fehlende Adminrechte (403)', () => {
+      expect(anlegenMit({ detail: 'Admin privileges required' }, 403)).toContain('keine Adminrechte (403)');
+    });
+
+    it('nennt einen nicht erreichbaren Server (keine Antwort)', () => {
+      expect(anlegenMit(null, 0)).toContain('nicht erreichbar (keine Antwort)');
+    });
+
+    it('nennt bei einem Serverfehler den Status', () => {
+      expect(anlegenMit({ detail: 'Internal error' }, 500)).toBe('Die Einladung konnte nicht angelegt werden. (Status 500)');
+    });
+  });
+
+  it('nennt beim Umschalten den Grund aus einer 422-Liste', () => {
+    laden([GRUPPE]);
+
+    (el().querySelector('[data-testid="schalten"]') as HTMLButtonElement).click();
+    http.expectOne(`${URL}/e1`).flush({ detail: [{ loc: ['body'], msg: 'x', type: 'value_error' }] }, { status: 422, statusText: 'x' });
+    fixture.detectChanges();
+
+    expect(el().textContent).toContain('Die Einladung konnte nicht umgeschaltet werden. Die Eingabe ist ungültig.');
   });
 
   it('warnt, wenn Einloesen nicht eingerichtet ist', () => {
@@ -412,6 +545,14 @@ describe('EinladungenComponent', () => {
       expect((block.querySelector('input[name="teamName"]') as HTMLInputElement).maxLength).toBe(40);
     });
 
+    it('nennt am Saisonfeld die vorgeschlagene Saison statt eines festen Beispiels', () => {
+      mitTeams([], true, 'Frühjahr 27');
+
+      const hinweis = el().querySelector('[data-testid="saison-hinweis"]')!.textContent!;
+      expect(hinweis).toContain('vorgeschlagen „Frühjahr 27“');
+      expect(hinweis).not.toContain('Winter 26/27');
+    });
+
     it('schlägt die laufende oder nächste angelegte Saison vor, nicht die Einstellung', () => {
       mitTeams([], true, 'Winter 26/27');
 
@@ -426,7 +567,7 @@ describe('EinladungenComponent', () => {
       const k = fixture.componentInstance;
       k.notiz = 'Stand BDK';
       k.erlaubteEinloesungen = 50;
-      k.gueltigBis = '2026-12-06';
+      k.gueltigBis = BALD;
       k.teamName = '  BDK 26 Berlin ';
       k.teamMotiv = '⚖️';
 
@@ -436,7 +577,7 @@ describe('EinladungenComponent', () => {
       expect(anfrage.request.body).toEqual({
         notiz: 'Stand BDK',
         erlaubte_einloesungen: 50,
-        gueltig_bis: '2026-12-06',
+        gueltig_bis: BALD,
         team_name: 'BDK 26 Berlin',
         team_motiv: '⚖️',
         team_saison: '2026',
@@ -824,7 +965,7 @@ describe('EinladungenComponent', () => {
       const k = fixture.componentInstance;
       tippen('notiz', 'Selbsttest');
       tippen('erlaubteEinloesungen', '30');
-      tippen('gueltigBis', '2026-12-24');
+      tippen('gueltigBis', SPAETER);
       tippen('teamName', 'Selbsttest');
       tippen('teamSaison', 'Winter');
       k.teamMotiv = '⚖️';
@@ -842,7 +983,7 @@ describe('EinladungenComponent', () => {
 
       expect(k.notiz).toBe('');
       expect(k.erlaubteEinloesungen).toBe(1);
-      expect(k.gueltigBis).not.toBe('2026-12-24');
+      expect(k.gueltigBis).not.toBe(SPAETER);
       expect(k.teamName).toBe('');
       expect(k.teamSaison).toBe('Winter 26/27');
       expect(k.teamMotiv).toBe('🌱');
@@ -861,7 +1002,7 @@ describe('EinladungenComponent', () => {
       const k = fixture.componentInstance;
       tippen('notiz', 'Persönlicher Link');
       tippen('erlaubteEinloesungen', '5');
-      tippen('gueltigBis', '2026-12-24');
+      tippen('gueltigBis', SPAETER);
       fixture.detectChanges();
 
       (el().querySelector('button[type="submit"]') as HTMLButtonElement).click();
@@ -872,7 +1013,7 @@ describe('EinladungenComponent', () => {
 
       expect(k.notiz).toBe('');
       expect(k.erlaubteEinloesungen).toBe(1);
-      expect(k.gueltigBis).not.toBe('2026-12-24');
+      expect(k.gueltigBis).not.toBe(SPAETER);
       expect((el().querySelector('input[name="erlaubteEinloesungen"]') as HTMLInputElement).value).toBe('1');
       expect(el().querySelector('form .mat-form-field-invalid')).toBeNull();
     });

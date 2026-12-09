@@ -18,7 +18,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { Params, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { animate, style, transition, trigger } from '@angular/animations';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -39,7 +39,6 @@ import {
   STUFEN,
   gueteAus,
 } from './karten-daten';
-import { MerkenKnopfComponent } from '../shared/merkliste/merken-knopf.component';
 import { KartenAktionenComponent, KopierVariante } from './karten-aktionen/karten-aktionen.component';
 import { herkunftDomain, herkunftText, tragtHerkunftsangaben } from './herkunft-text';
 import { CONTENT_TYPE_REGISTRY, typLabel } from '../shared/content-type-registry';
@@ -62,7 +61,6 @@ import { TextStueck, textStuecke } from '../shared/vorlagen-luecke';
 import { istAenderbar } from './aenderbar';
 import { TeamMotivComponent } from '../shared/teams/team-motiv.component';
 import { KettenBandComponent, KettenStand } from '../shared/ketten-band/ketten-band.component';
-import { kannVorlageSein, vorlageAdresse } from '../beitragsformular/vorlage';
 import { FunktionenService } from '../services/funktionen.service';
 import { DETAIL_NETZ_SCHALTER } from '../netz/netz';
 import { Ausloeser, UebergangService } from '../netz/uebergang';
@@ -135,7 +133,6 @@ export const SATZ_WARTEN_MS = 250;
     MatTooltipModule,
     RelativeTimePipe,
     KartenAktionenComponent,
-    MerkenKnopfComponent,
     FremdesBildComponent,
     SiegelComponent,
     RouterLink,
@@ -203,7 +200,7 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   @Input() aufklappbar = false;
   /**
    * Im eigenen Album (Meine Beitraege, Variante A 20.11.): Aendern, Teilen als Hauptknopf
-   * und im ⋮-Menue Kopieren, Oeffnen, Als Vorlage und Loeschen statt Abstimmen und
+   * und im ⋮-Menue Kopieren, Oeffnen, Darauf aufbauen und Loeschen statt Abstimmen und
    * Kopieren; ohne "Von: Du" (es sind alles die eigenen) und ohne die Werte der Suche.
    */
   @Input() eigenesAlbum = false;
@@ -312,19 +309,6 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   }
 
   /**
-   * „Darauf aufbauen“ (Zusammen-Review A2): die Adresse von „Als Vorlage nehmen“ als
-   * sichtbarer Link an der vollen Karte, nur fuer Angemeldete und nur an fremden Kommentaren
-   * und Hintergrundinfos. Nicht in Vorschau, Album und schlichter Trefferkarte (dort bleibt
-   * der Eintrag im ⋮-Menue). Gespeichert wird wie bisher eine Variante.
-   */
-  get aufbauenAdresse(): { pfad: string; queryParams: Params } | null {
-    if (!this.istVoll || this.vorschau || this.eigenesAlbum || this.schlicht || this.istEigen || !this.angemeldet) {
-      return null;
-    }
-    return kannVorlageSein(this.daten.typ) ? vorlageAdresse(this.daten.typ, this.daten.id) : null;
-  }
-
-  /**
    * Wer etwas eingestellt hat, sieht nur, wer angemeldet ist: Ohne Anmeldung steht in
    * der Meta-Zeile allein das Alter.
    */
@@ -333,15 +317,17 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   }
 
   /**
-   * Das Alter ("vor 2 Tagen") in der Meta-Zeile; nicht in der schlanken Karte der Startseite und
-   * nicht, wenn es oben schon als Pille steht („vor 5 Std.“, Geschwaetzigkeit 09.12.).
+   * Das Alter ("vor 2 Tagen") in der Meta-Zeile, als <time> mit datetime. Unter 24 Stunden kurz
+   * („vor 1 Std.“) und dann an jeder vollen Karte, auch schlank und schlicht: Bis 09.12. stand es
+   * dort als Pille neben dem Siegel und machte am Handy den Titel zu schmal. Älter nicht in der
+   * schlanken Karte der Startseite und nicht in der schlichten Trefferkarte.
    */
   get zeigtAlter(): boolean {
-    return !this.schlank && !this.schlicht && !!this.daten.erstellt && !this.alterAlsPille;
+    return !!this.daten.erstellt && (this.alterKurz || (!this.schlank && !this.schlicht));
   }
 
-  /** Das Alter steht oben als Pille (unter 24 Stunden, volle Karte mit Beitragskopf, kein Einwurf). */
-  get alterAlsPille(): boolean {
+  /** Das Alter kurz („vor 1 Std.“): unter 24 Stunden, volle Karte mit Beitragskopf, kein Einwurf. */
+  get alterKurz(): boolean {
     return this.istVoll && this.istNeu && !this.einwurfAngaben;
   }
 
@@ -349,8 +335,9 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   @ViewChild(KartenAktionenComponent) private aktionen?: KartenAktionenComponent;
 
   /**
-   * „Melden“ klein am Ende der Meta-Zeile (Meldeweg, Basisfunktion), zusätzlich zum
-   * Eintrag im ⋮-Menü; in der Zeile, die es schon gibt, damit die Karte nicht höher wird
+   * „Melden“ klein am Ende der Meta-Zeile (Meldeweg, Basisfunktion, DSA Art. 16): der
+   * einzige Meldeweg an der Karte, seit 09.12. ohne Eintrag im ⋮-Menü; für alle sichtbar,
+   * auch ohne Anmeldung. In der Zeile, die es schon gibt, damit die Karte nicht höher wird
    * (Entscheidung 26.11.). Nur an der vollen Karte mit Leiste, nie in der Vorschau und nie
    * im eigenen Album.
    */
@@ -358,7 +345,7 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     return this.istVoll && !this.vorschau && !this.eigenesAlbum && !!this.daten.id;
   }
 
-  /** Derselbe Melde-Dialog wie im ⋮-Menü der Leiste. */
+  /** Der Melde-Dialog der Leiste (Beitrag und Typ). */
   melden(): void {
     this.aktionen?.openReportDialog();
   }

@@ -196,9 +196,17 @@ export class NachbarnService {
    * ohne Warten landet. Fehler bleiben still; die Seite fragt dann selbst.
    */
   vorladen(knoten: Pick<NetzNachbar, 'id' | 'art'>): void {
-    const abfrage: Observable<unknown> =
+    this.vorab(knoten).pipe(catchError(() => EMPTY)).subscribe();
+  }
+
+  /**
+   * Wie vorladen, aber zum Abwarten (netz-vorab.ts): eine Antwort, dann fertig. Die Seite
+   * nimmt sie danach ohne Warten aus dem Vorrat.
+   */
+  vorab(knoten: Pick<NetzNachbar, 'id' | 'art'>): Observable<AussageNetz | BeitragNetz | null> {
+    const abfrage: Observable<AussageNetz | BeitragNetz | null> =
       knoten.art === 'aussage' ? this.aussageHolen(knoten.id, true) : this.beitragHolen(knoten.id, true);
-    abfrage.pipe(take(1), catchError(() => EMPTY)).subscribe();
+    return abfrage.pipe(take(1));
   }
 
   /**
@@ -216,12 +224,18 @@ export class NachbarnService {
     if (frisch) {
       return frisch;
     }
+    // Eine 404 bleibt liegen (die Seite fragte sonst gleich noch einmal, und das Gateway zaehlt
+    // jede 404); andere Fehler nicht, dort fragt die Seite neu.
     const antwort$ = abfrage(true).pipe(
+      map((wert): { wert: T } | { fehler: unknown } => ({ wert })),
       catchError((fehler) => {
-        this.vorrat.delete(url);
-        return throwError(() => fehler);
+        if ((fehler as { status?: number })?.status !== 404) {
+          this.vorrat.delete(url);
+        }
+        return of({ fehler });
       }),
       shareReplay({ bufferSize: 1, refCount: false }),
+      switchMap((r) => ('fehler' in r ? throwError(() => r.fehler) : of(r.wert))),
     );
     this.vorrat.set(url, { bis: jetzt + VORRAT_MS, antwort$ });
     if (this.vorrat.size > VORRAT_HOECHSTENS) {

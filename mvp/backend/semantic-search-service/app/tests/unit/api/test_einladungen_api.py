@@ -504,3 +504,156 @@ class TestLoeschen:
     def test_nur_admins(self, client, service):
         assert client.delete(f"{BASIS}/{uuid.uuid4()}").status_code in (401, 403)
         service.loeschen.assert_not_called()
+
+
+class TestEingabefehlerAlsText:
+    """
+    Anlegen, Aendern und Umbenennen antworten auf eine ungueltige Eingabe mit einem Satz
+    statt der Liste von pydantic (api/v1/einladung_eingabefehler.py): Die Admin-Seite
+    zeigte sonst nur "konnte nicht angelegt werden" ohne Grund. Nie mit dem Eingabewert.
+    """
+
+    @pytest.mark.parametrize(
+        "werte, erwartet",
+        [
+            ({"gueltig_bis": "2199-01-01"}, "Gültig bis: ein Tag von heute"),
+            ({"gueltig_bis": "2020-01-01"}, "Gültig bis: ein Tag von heute"),
+            ({"gueltig_bis": ""}, "Gültig bis: ein Tag von heute"),
+            ({"erlaubte_einloesungen": 1001}, "Erlaubte Einlösungen: eine ganze Zahl"),
+            ({"erlaubte_einloesungen": None}, "Erlaubte Einlösungen: eine ganze Zahl"),
+            ({"notiz": "  "}, "Notiz: nicht leer"),
+        ],
+    )
+    def test_anlegen_nennt_das_feld(self, client, service, werte, erwartet):
+        body = {
+            "notiz": "Kreisverband",
+            "erlaubte_einloesungen": 5,
+            "gueltig_bis": IN_ZWEI_WOCHEN.isoformat(),
+            **werte,
+        }
+
+        response = client.post(BASIS, headers=ADMIN, json=body)
+
+        assert response.status_code == 422
+        detail = response.json()["detail"]
+        assert isinstance(detail, str)
+        assert detail.startswith(erwartet)
+        service.anlegen.assert_not_called()
+
+    def test_mehrere_felder_in_einem_satz(self, client):
+        response = client.post(
+            BASIS,
+            headers=ADMIN,
+            json={
+                "notiz": "x",
+                "erlaubte_einloesungen": 0,
+                "gueltig_bis": "2199-01-01",
+            },
+        )
+
+        detail = response.json()["detail"]
+        assert "Erlaubte Einlösungen" in detail
+        assert "Gültig bis" in detail
+
+    def test_text_aus_dem_validator(self, client):
+        response = client.post(
+            BASIS,
+            headers=ADMIN,
+            json={
+                "notiz": "x",
+                "erlaubte_einloesungen": 1,
+                "gueltig_bis": IN_ZWEI_WOCHEN.isoformat(),
+                "team_name": "Team <b>",
+                "team_motiv": "🌱",
+            },
+        )
+
+        assert response.status_code == 422
+        detail = response.json()["detail"]
+        assert detail == "Der Teamname enthaelt ein Zeichen, das nicht geht."
+        assert "<b>" not in detail
+
+    def test_freitext_steht_nie_im_satz(self, client):
+        geheim = "Notiz-Wert-der-nicht-zurueckkommt"
+        response = client.post(
+            BASIS,
+            headers=ADMIN,
+            json={"notiz": geheim * 10, "erlaubte_einloesungen": 1, "gueltig_bis": "x"},
+        )
+
+        assert response.status_code == 422
+        assert geheim not in response.text
+
+    def test_aendern_nennt_das_feld(self, client, service):
+        response = client.patch(
+            f"{BASIS}/{EINLADUNG.id}",
+            headers=ADMIN,
+            json={"erlaubte_einloesungen": 0},
+        )
+
+        assert response.status_code == 422
+        assert response.json()["detail"].startswith("Erlaubte Einlösungen")
+        service.aendern.assert_not_called()
+
+    def test_aendern_nennt_beim_tag_das_jahr_ab_dem_anlegen(self, client):
+        response = client.patch(
+            f"{BASIS}/{EINLADUNG.id}", headers=ADMIN, json={"gueltig_bis": "kein Tag"}
+        )
+
+        assert response.status_code == 422
+        assert response.json()["detail"] == (
+            "Gültig bis: ein Datum, höchstens ein Jahr ab dem Anlegen."
+        )
+
+    def test_aendern_ohne_aenderung_als_satz(self, client):
+        response = client.patch(f"{BASIS}/{EINLADUNG.id}", headers=ADMIN, json={})
+
+        assert response.status_code == 422
+        assert isinstance(response.json()["detail"], str)
+
+    def test_umbenennen_nennt_das_feld(self, client):
+        response = client.post(
+            f"{BASIS}/teams/umbenennen",
+            headers=ADMIN,
+            json={"saison": "Winter", "alter_name": "A", "neuer_name": "B", "art": "x"},
+        )
+
+        assert response.status_code == 422
+        assert response.json()["detail"].startswith("Teamart")
+
+    def test_einloesen_behaelt_die_liste(self, client):
+        # Die Einloese-Seite liest das Feld aus detail[].loc (einladung.component.ts)
+        response = client.post(f"{BASIS}/einloesen", json={"code": "x"})
+
+        assert response.status_code == 422
+        assert isinstance(response.json()["detail"], list)
+
+    def test_nicht_admin_bekommt_403_vor_dem_satz(self, client):
+        response = client.post(
+            BASIS, headers=MITWIRKEND, json={"notiz": "x", "erlaubte_einloesungen": 0}
+        )
+
+        assert response.status_code == 403
+
+
+def test_satz_nimmt_nur_den_text_eines_eingabefehlers():
+    """Ein beliebiger ValueError traegt keinen Text hinaus (core/fehler.py, #486)."""
+    from api.v1.einladung_eingabefehler import Eingabefehler, eingabefehler_als_satz
+
+    satz = eingabefehler_als_satz(
+        [
+            {
+                "type": "value_error",
+                "loc": ("body", "team_name"),
+                "ctx": {"error": ValueError("host=db-intern geheim")},
+            },
+            {
+                "type": "value_error",
+                "loc": ("body",),
+                "ctx": {"error": Eingabefehler("Ein Team braucht ein Motiv")},
+            },
+        ],
+        "POST /api/v1/einladungen",
+    )
+
+    assert satz == "Teamname: ungültige Angabe. Ein Team braucht ein Motiv."

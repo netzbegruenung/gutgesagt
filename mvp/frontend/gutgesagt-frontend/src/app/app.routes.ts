@@ -14,6 +14,7 @@ import { ROUTES } from './shared/constants/app.constants';
 import { ohneSuchtextZumStart } from './result-view/ohne-suchtext.guard';
 import { SUCHTEXT_PARAM } from './shared/formular-adresse';
 import { EINWURF_PARAM, alteEinwurfAdresseUmleiten } from './destillieren/einwurf-adresse';
+import { netzVorab } from './netz/netz-vorab';
 
 /**
  * Das Ziel des Zurueck-Pfeils: eine Ebene hoeher in der Hierarchie, nicht der
@@ -130,22 +131,6 @@ export const routes: Routes = [
         // auch fuer Besucher, die die Karte in der Suche sehen.
         path: 'varianten/:id',
         loadComponent: () => import('./varianten/varianten.component').then(m => m.VariantenComponent),
-        canActivate: [PublicGuard],
-        data: { parent: '/search' }
-    },
-    {
-        // Die eigene Adresse eines Beitrags, fuer alle Beitragstypen (#300). Oeffentlich
-        // wie die Suche: Sichtbare Beitraege koennen auch Besucher finden und kopieren.
-        path: 'beitrag/:id',
-        loadComponent: () => import('./beitrag-ansicht/beitrag-ansicht.component').then(m => m.BeitragAnsichtComponent),
-        canActivate: [PublicGuard],
-        data: { parent: '/search' }
-    },
-    {
-        // Die eigene Seite einer Aussage mit bester Antwort, Merkmalen und Netz (Schalter
-        // detail_netz); bei Schalter aus "nicht verfuegbar". Oeffentlich wie die Suche.
-        path: 'aussage/:id',
-        loadComponent: () => import('./netz/aussage-ansicht.component').then(m => m.AussageAnsichtComponent),
         canActivate: [PublicGuard],
         data: { parent: '/search' }
     },
@@ -419,5 +404,33 @@ export const routes: Routes = [
         ]
     },
     { path: '', redirectTo: '/search', pathMatch: 'full' }, // Default route
+    {
+        // Nach der Startseiten-Weiterleitung: Der Rahmen hat den leeren Pfad und wuerde sonst "/" fangen.
+        // Beitrags- und Aussageseite in einem Rahmen, der das Netz traegt (netz/netz-rahmen):
+        // Wechsel zwischen ihnen tauschen nur den Inhalt, das Netz bleibt und gleitet um.
+        // PublicGuard am Rahmen: Die Sitzung prueft der Einstieg einmal (check-session), nicht
+        // jeder Schritt im Netz (wie /result, #642); die Seiten sind oeffentlich.
+        path: '',
+        loadComponent: () => import('./netz/netz-rahmen.component').then(m => m.NetzRahmenComponent),
+        canActivate: [PublicGuard],
+        children: [
+            {
+                // Die eigene Adresse eines Beitrags, fuer alle Beitragstypen (#300). Oeffentlich
+                // wie die Suche: Sichtbare Beitraege koennen auch Besucher finden und kopieren.
+                path: 'beitrag/:id',
+                loadComponent: () => import('./beitrag-ansicht/beitrag-ansicht.component').then(m => m.BeitragAnsichtComponent),
+                resolve: { vorab: netzVorab },
+                data: { parent: '/search' }
+            },
+            {
+                // Die eigene Seite einer Aussage mit bester Antwort, Merkmalen und Netz (Schalter
+                // detail_netz); bei Schalter aus "nicht verfuegbar". Oeffentlich wie die Suche.
+                path: 'aussage/:id',
+                loadComponent: () => import('./netz/aussage-ansicht.component').then(m => m.AussageAnsichtComponent),
+                resolve: { vorab: netzVorab },
+                data: { parent: '/search' }
+            },
+        ]
+    },
     { path: '**', redirectTo: '/search' } // Fallback route - redirect to search for anonymous users
 ];

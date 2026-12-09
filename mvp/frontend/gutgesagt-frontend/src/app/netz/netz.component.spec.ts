@@ -172,44 +172,39 @@ describe('NetzComponent', () => {
     expect(live.textContent).toContain('Jetzt in der Mitte: Strom ist zu teuer');
   });
 
-  it('merkt sich auch bei weniger Bewegung das Ziel und den Fokus fuer die naechste Seite', () => {
-    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
-    const stand = TestBed.inject(NetzStandService);
-    knoten()[1].focus();
-    knoten()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-    fixture.destroy();
+  it('rueckt bei Zurueck/Vor die Mitte sofort um, ohne selbst zu navigieren', () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
+    TestBed.inject(NetzStandService).vorruecken.next({ id: 'a-2', fokus: false });
+    fixture.detectChanges();
 
-    expect(stand.nehmen('k-1')?.fokus).toBeTrue();
+    expect(element().querySelector('.ist-zentrum')?.getAttribute('data-knoten')).toBe('a-2');
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 
-  it('merkt sich das Bild fuer die naechste Seite (Aussage und Beitrag sind eigene Seiten)', () => {
+  it('setzt nach Zurueck/Vor mit Fokus im Netz den Fokus auf die neue Mitte', async () => {
     spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
-    const stand = TestBed.inject(NetzStandService);
-    knoten()[1].dispatchEvent(new MouseEvent('click'));
-    fixture.destroy();
+    document.body.appendChild(element());
+    // Die Mitte, zu der es zurueckgeht, ist hier kein Nachbar: Der Fokus folgt, sobald ihr Netz da ist
+    TestBed.inject(NetzStandService).vorruecken.next({ id: 'a-9', fokus: true });
+    fixture.componentRef.setInput('zentrum', { id: 'a-9', art: 'aussage', text: 'Bahn ist zu teuer' });
+    fixture.componentRef.setInput('nachbarn', nachbarn);
+    fixture.detectChanges();
+    await fixture.whenStable();
 
-    const bild = stand.nehmen('k-1');
-    expect(bild).not.toBeNull();
-    expect(Object.keys(bild!.punkte)).toContain('a-1');
-    expect(stand.nehmen('k-1')).toBeNull();
+    expect(document.activeElement?.getAttribute('data-knoten')).toBe('a-9');
+    element().remove();
   });
 
-  it('nimmt den Fokus mit auf die naechste Seite, wenn er im Netz stand', async () => {
+  it('bleibt bei einem neuen Netz derselbe und gleitet (kein Neuaufbau beim Wechsel)', () => {
     spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
-    const ziel = knoten()[1];
-    ziel.focus();
-    ziel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-    fixture.destroy();
+    const mitteVorher = element().querySelector('[data-knoten="a-1"]');
+    fixture.componentRef.setInput('zentrum', { id: 'a-2', art: 'aussage', text: 'Strom ist zu teuer' });
+    fixture.componentRef.setInput('nachbarn', [{ id: 'a-1', art: 'aussage', text: 'Die Wärmepumpe ist teuer', kante: 'aehnlich' }]);
+    fixture.detectChanges();
 
-    const neu = TestBed.createComponent(NetzComponent);
-    neu.componentRef.setInput('zentrum', { id: 'k-1', art: 'commentary', text: 'Eine Antwort' });
-    neu.componentRef.setInput('nachbarn', [{ id: 'a-1', art: 'aussage', text: 'Die Wärmepumpe ist teuer', kante: 'antwort' }]);
-    document.body.appendChild(neu.nativeElement);
-    neu.detectChanges();
-    await neu.whenStable();
-
-    expect(document.activeElement?.getAttribute('data-knoten')).toBe('k-1');
-    neu.nativeElement.remove();
+    // Der alte Mittelknoten ist dasselbe Element, jetzt als Nachbar
+    expect(element().querySelector('[data-knoten="a-1"]')).toBe(mitteVorher);
+    expect(element().querySelector('.ist-zentrum')?.getAttribute('data-knoten')).toBe('a-2');
   });
 
   it('fuehrt mit Enter auf einem Nachbarn zu dessen Seite', async () => {
@@ -274,6 +269,15 @@ describe('NetzComponent', () => {
     fixture.detectChanges();
 
     expect(element().querySelector('.pfad')).toBeNull();
+  });
+
+  it('haelt auch bei einem Link aus Liste oder Weg das Netz an seiner Stelle', () => {
+    const halten = spyOn(TestBed.inject(NetzStandService), 'halten');
+    fixture.componentInstance.ansichtWechseln();
+    fixture.detectChanges();
+    element().querySelector<HTMLAnchorElement>('.l-zeile')!.dispatchEvent(new MouseEvent('click', { cancelable: true }));
+
+    expect(halten).toHaveBeenCalledWith(element());
   });
 
   it('merkt sich den Weg und zeigt ihn ab dem zweiten Knoten', () => {

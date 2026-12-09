@@ -250,7 +250,8 @@ realm (`Keycloak:Authority`) and ends sessions from another realm, e.g. after a 
 `GET /api/check-session` and `GET /api/user-info` always answer 200; whether someone is logged
 in is the field `isAuthenticated` (`false` for visitors, also right after the BFF ended a
 session). The frontend asks on every page view (`AppComponent`, the guards) and reads only the
-field (`src/app/auth/sitzung.ts`). Reason: test and production sit behind the verdigado IPv4
+field (`src/app/auth/sitzung.ts`); steps within one page family do not count as a new view (the
+result page per search, the Netz between Aussage and Beitrag: the guard sits on the shell route). Reason: test and production sit behind the verdigado IPv4
 gateway, whose fail2ban bans an IP for 10 minutes after 20 responses 401 in 5 minutes
 (`haproxy-auth-flood`; 50 × 404 for `haproxy-probing`). In a hall WLAN hundreds of visitors
 share one IP (BDK), so a 401 for every visitor would lock out the whole hall. Real 401s stay
@@ -883,8 +884,9 @@ bound default `false`; like every switch they also need the admin value.
 
 `meldeweg_sichtbar` (group Grundfunktionen, upper bound `SEMANTIC_SEARCH_MELDEWEG_SICHTBAR_AKTIV`,
 default off, public, no condition for switching on: preliminary legal assessment 26.11. without
-conditions): "Melden" as a small button at the end of the meta line of every Beitrag card (no extra height), in
-addition to the ⋮ menu entry, and "Kontakt" in the footer link row (until Rundgang 28.11. "Melden &
+conditions): "Melden" as a small button at the end of the meta line of every Beitrag card (no extra height);
+since 09.12.2026 the only reporting route on the card (the ⋮ menu entry was removed); the
+Aussagekarte has the same "Melden" in its footer, independent of login, and "Kontakt" in the footer link row (until Rundgang 28.11. "Melden &
 Kontakt" with a sentence on the reporting route and the function address; now the help dialog explains
 "Melden" on the card), linking to the imprint section
 DSA-Kontaktstelle (Art. 11/12, with reports under Art. 16; `/impressum#melden`). Display only: the

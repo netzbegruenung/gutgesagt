@@ -140,50 +140,51 @@ describe('AussageAnsichtComponent', () => {
     expect(text()).toContain('Die Aussage lässt sich gerade nicht anzeigen.');
   });
 
-  it('behaelt beim Wechsel im Netz Kopf und Netz, bis die neue Aussage da ist (kein Neuladen)', async () => {
+  it('gibt dem Rahmen das Netz und Enter auf der Mitte fuehrt zum Kopf', async () => {
+    await oeffnen(of(netz()));
+    const inhalt = TestBed.inject(NetzStandService).inhalt();
+
+    expect(inhalt?.zentrum.id).toBe('a-1');
+    expect(inhalt?.nachbarn.map((n) => n.id)).toEqual(['k-1']);
+    expect(inhalt?.ranken).toBeFalse();
+    // Das Netz zeichnet der Rahmen, nicht die Seite
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-netz')).toBeNull();
+  });
+
+  it('behaelt beim Wechsel Kopf und Netz, bis die neue Aussage da ist (kein Neuladen)', async () => {
     await oeffnen(of(netz()));
     const neu = new Subject<AussageNetz | null>();
     nachbarn.aussage.and.returnValue(neu);
     const el = fixture.nativeElement as HTMLElement;
-    TestBed.inject(NetzStandService).halten(el.querySelector('app-netz')!);
+    const stand = TestBed.inject(NetzStandService);
 
     params.next(convertToParamMap({ id: 'a-2' }));
     fixture.detectChanges();
     expect(el.querySelector('h1')?.textContent).toContain('Alle Windräder sind laut');
-    expect(el.querySelector('app-netz')).not.toBeNull();
+    expect(stand.inhalt()?.zentrum.id).toBe('a-1');
     expect(el.querySelector('mat-spinner')).toBeNull();
     expect(el.querySelector('.aussage-ansicht')?.getAttribute('aria-busy')).toBe('true');
 
     neu.next(netz({ aussage: { id: 'a-2', text: 'Strom ist zu teuer', themen: [] } }));
     fixture.detectChanges();
     expect(el.querySelector('h1')?.textContent).toContain('Strom ist zu teuer');
+    expect(stand.inhalt()?.zentrum.id).toBe('a-2');
   });
 
-  it('laedt ohne Sprung im Netz (Zurueck, Link) wie bisher mit Ladekreis', async () => {
-    await oeffnen(of(netz()));
-    nachbarn.aussage.and.returnValue(new Subject<AussageNetz | null>());
-
-    params.next(convertToParamMap({ id: 'a-2' }));
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('mat-spinner')).not.toBeNull();
-    expect(el.querySelector('h1')).toBeNull();
-  });
-
-  it('setzt den Fokus auf den Kopf, wenn die neue Aussage kein Netz hat', async () => {
+  it('setzt den Fokus ohne Rollen auf den Kopf und nimmt das Netz weg, wenn die neue Aussage keins hat', async () => {
     await oeffnen(of(netz()));
     document.body.appendChild(fixture.nativeElement);
     const el = fixture.nativeElement as HTMLElement;
-    el.querySelector<SVGGElement>('app-netz .knoten')!.focus();
-    TestBed.inject(NetzStandService).halten(el.querySelector('app-netz')!);
     nachbarn.aussage.and.returnValue(of(netz({ aussage: { id: 'a-2', text: 'Strom ist zu teuer', themen: [] }, nachbarn: [] })));
+    const fokus = spyOn(HTMLElement.prototype, 'focus').and.callThrough();
 
     params.next(convertToParamMap({ id: 'a-2' }));
     fixture.detectChanges();
     await new Promise((fertig) => setTimeout(fertig));
 
-    expect(el.querySelector('app-netz')).toBeNull();
+    expect(TestBed.inject(NetzStandService).inhalt()).toBeNull();
     expect(document.activeElement).toBe(el.querySelector('h1'));
+    expect(fokus).toHaveBeenCalledWith({ preventScroll: true });
     el.remove();
   });
 });
