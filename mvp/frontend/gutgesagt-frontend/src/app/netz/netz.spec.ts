@@ -4,8 +4,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { of } from 'rxjs';
 
 import { FunktionenService } from '../services/funktionen.service';
-import { NACHBARN_URL, NachbarnService, NetzNachbar, kantenSatz, netzLage, umbrechen, vorlaeufig, wegZu } from './netz';
+import { NACHBARN_URL, NachbarnService, VORRAT_MS, NetzNachbar, kantenSatz, netzLage, umbrechen, vorlaeufig, wegZu } from './netz';
 import { VerlaufService } from './verlauf.service';
+import { STILLE_ABFRAGE } from '../shared/selbst-nachladen';
 
 describe('Netz', () => {
   describe('NachbarnService', () => {
@@ -90,20 +91,17 @@ describe('Netz', () => {
       expect(nachbarn[0].weiter?.map((w) => w.id)).toEqual(['c']);
     });
 
-    it('fragt dieselbe Aussage kurz nacheinander nur einmal (Vorrat)', () => {
-      const service = TestBed.inject(NachbarnService);
-      const antwort = { aktiv: true, aussage: { id: 'a-1', text: 'T', themen: [] }, antworten: [], nachbarn: [], gesucht: null };
-      let erst: unknown = null;
-      let dann: unknown = null;
-      service.aussage('a-1').subscribe((e) => (erst = e));
-      http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`).flush(antwort);
-      service.aussage('a-1').subscribe((e) => (dann = e));
+    const AUSSAGE = { aktiv: true, aussage: { id: 'a-1', text: 'T', themen: [] }, antworten: [], nachbarn: [], gesucht: null };
 
-      http.expectNone(`${NACHBARN_URL}/aussage/a-1?tiefe=2`);
-      expect(dann).toEqual(erst);
+    it('ohne Vorladen fragt die Seite jedes Mal frisch (Antworten, Moderation)', () => {
+      const service = TestBed.inject(NachbarnService);
+      service.aussage('a-1').subscribe();
+      http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`).flush(AUSSAGE);
+      service.aussage('a-1').subscribe();
+      http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`).flush(AUSSAGE);
     });
 
-    it('laedt beim Zeigen vor, die Seite nimmt dann den Vorrat', () => {
+    it('laedt beim Zeigen vor; die Seite nimmt das Vorgeladene einmal, danach frisch', () => {
       const service = TestBed.inject(NachbarnService);
       service.vorladen({ id: 'b-2', art: 'commentary' });
       http.expectOne(`${NACHBARN_URL}/beitrag/b-2?tiefe=2`).flush({ aktiv: true, nachbarn: [] });
@@ -112,11 +110,38 @@ describe('Netz', () => {
       service.beitrag('b-2').subscribe((e) => (ergebnis = e));
       http.expectNone(() => true);
       expect(ergebnis).toEqual([]);
+
+      service.beitrag('b-2').subscribe();
+      http.expectOne(`${NACHBARN_URL}/beitrag/b-2?tiefe=2`).flush({ aktiv: true, nachbarn: [] });
+    });
+
+    it('fragt beim Vorladen dasselbe nicht doppelt und still (kein Sprung zur Anmeldung)', () => {
+      const service = TestBed.inject(NachbarnService);
+      service.vorladen({ id: 'a-1', art: 'aussage' });
+      service.vorladen({ id: 'a-1', art: 'aussage' });
+      const anfrage = http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`);
+      expect(anfrage.request.context.get(STILLE_ABFRAGE)).toBeTrue();
+      anfrage.flush(AUSSAGE);
+    });
+
+    it('Vorgeladenes verfaellt nach kurzer Zeit', () => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date(2026, 11, 9, 12, 0, 0));
+      try {
+        const service = TestBed.inject(NachbarnService);
+        service.vorladen({ id: 'a-1', art: 'aussage' });
+        http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`).flush(AUSSAGE);
+        jasmine.clock().tick(VORRAT_MS + 1);
+        service.aussage('a-1').subscribe();
+        http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`).flush(AUSSAGE);
+      } finally {
+        jasmine.clock().uninstall();
+      }
     });
 
     it('behaelt Fehler nicht im Vorrat', () => {
       const service = TestBed.inject(NachbarnService);
-      service.aussage('a-1').subscribe({ error: () => undefined });
+      service.vorladen({ id: 'a-1', art: 'aussage' });
       http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`).flush('x', { status: 500, statusText: 'Fehler' });
       service.aussage('a-1').subscribe({ error: () => undefined });
       http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`);

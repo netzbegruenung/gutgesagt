@@ -204,9 +204,11 @@
 }
 
 .treffer { fill: transparent; }
+
+/* Ring 2 ist nur Ausblick: nicht bedienbar, auch nicht mit der Maus (ragt sonst in die Legende) */
+.knoten.tiefe-2 { pointer-events: none; }
 .k-aussage .k-form { fill: var(--n-aussage); }
 .k-beitrag .k-form { fill: var(--n-beitrag); }
-.knoten-geht.k-aussage .k-form { fill: var(--n-aussage); }
 
 .knoten .k-form {
   transform-box: fill-box;

@@ -95,6 +95,7 @@
       </g>
     </svg>
     <p class="vorschau" aria-hidden="true">{{ vorschau }}</p>
+    <p class="cdk-visually-hidden" aria-live="polite">{{ ansage }}</p>
     <button *ngIf="weitere > 0" type="button" class="weitere" (click)="zurListe()">
       +{{ weitere }} weitere Verbindungen in der Liste ansehen
     </button>

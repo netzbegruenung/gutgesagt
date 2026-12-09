@@ -3,7 +3,7 @@ import { Router, provideRouter } from '@angular/router';
 
 import { NachbarnService, NetzNachbar } from './netz';
 import { NetzStandService } from './netz-stand';
-import { NetzComponent, RANKEN_HOECHSTENS_MS } from './netz.component';
+import { NetzComponent, RANKEN_HOECHSTENS_MS, VORLADEN_NACH_MS } from './netz.component';
 
 describe('NetzComponent', () => {
   let fixture: ComponentFixture<NetzComponent>;
@@ -112,11 +112,50 @@ describe('NetzComponent', () => {
     expect(document.activeElement).toBe(ziel);
   });
 
-  it('laedt beim Zeigen eines Nachbarn dessen Netz vor', () => {
+  it('laedt erst nach kurzem Verweilen auf einem Nachbarn dessen Netz vor', fakeAsync(() => {
+    knoten()[3].dispatchEvent(new MouseEvent('mouseenter'));
+    tick(VORLADEN_NACH_MS / 2);
+    knoten()[3].dispatchEvent(new MouseEvent('mouseleave'));
     knoten()[2].dispatchEvent(new MouseEvent('mouseenter'));
+    tick(VORLADEN_NACH_MS);
     knoten()[1].dispatchEvent(new FocusEvent('focus'));
+    tick(VORLADEN_NACH_MS);
 
     expect(vorrat.vorladen.calls.allArgs().map(([n]) => n.id)).toEqual(['a-2', 'k-1']);
+  }));
+
+  it('laedt fuer Ring 2 nichts vor, und Ring 2 nimmt keine Klicks', fakeAsync(() => {
+    fixture.componentRef.setInput('nachbarn', [
+      { ...nachbarn[0], weiter: [{ id: 'a-7', art: 'aussage', text: 'Weiter weg', kante: 'antwort' }] },
+    ]);
+    fixture.detectChanges();
+    const weit = element().querySelector<SVGGElement>('.knoten[data-knoten="a-7"]')!;
+    weit.dispatchEvent(new MouseEvent('mouseenter'));
+    tick(VORLADEN_NACH_MS);
+    weit.dispatchEvent(new MouseEvent('click'));
+
+    expect(vorrat.vorladen).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+  }));
+
+  it('sagt nach dem Wechsel an, was jetzt in der Mitte steht', () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
+    const live = element().querySelector('[aria-live="polite"]')!;
+    expect(live.textContent?.trim()).toBe('');
+    knoten()[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+
+    expect(live.textContent).toContain('Jetzt in der Mitte: Strom ist zu teuer');
+  });
+
+  it('merkt sich auch bei weniger Bewegung das Ziel und den Fokus fuer die naechste Seite', () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
+    const stand = TestBed.inject(NetzStandService);
+    knoten()[1].focus();
+    knoten()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.destroy();
+
+    expect(stand.nehmen('k-1')?.fokus).toBeTrue();
   });
 
   it('merkt sich das Bild fuer die naechste Seite (Aussage und Beitrag sind eigene Seiten)', () => {

@@ -13,9 +13,9 @@ export const DETAIL_NETZ_SCHALTER = 'detail_netz';
 export const NACHBARN_URL = `${environment.baseUrl}/api/v1/nachbarn`;
 /** Mit der zweiten Ebene (je Nachbar seine Nachbarn, leicht und gedeckelt im Suchdienst). */
 const TIEFE = '?tiefe=2';
-/** So lange gilt eine Antwort als frisch (Vorladen beim Zeigen, Zurueck im Netz). */
-export const VORRAT_MS = 60_000;
-const VORRAT_HOECHSTENS = 30;
+/** So lange gilt Vorgeladenes (Hover, Fokus) als frisch; die Seite nimmt es nur einmal. */
+export const VORRAT_MS = 15_000;
+const VORRAT_HOECHSTENS = 12;
 
 /** Die Arten der Verbindung, in der Reihenfolge von Legende und Liste. */
 export type KantenArt = 'antwort' | 'variante' | 'aehnlich' | 'thema';
@@ -26,11 +26,11 @@ export const KANTEN_ARTEN: KantenArt[] = ['antwort', 'variante', 'aehnlich', 'th
  * (WCAG 1.4.1), sondern auch im Zeichen am Knoten und in der Linie (durchgezogen,
  * doppelt, gestrichelt, gepunktet).
  */
-export const KANTE: Record<KantenArt, { name: string; zeichen: string; linie: string }> = {
-  antwort: { name: 'Antwort', zeichen: '💬', linie: 'durchgezogen' },
-  variante: { name: 'Variante', zeichen: '🔀', linie: 'doppelt' },
-  aehnlich: { name: 'Ähnlich', zeichen: '≈', linie: 'gestrichelt' },
-  thema: { name: 'Gleiches Thema', zeichen: '#', linie: 'gepunktet' },
+export const KANTE: Record<KantenArt, { name: string; linie: string }> = {
+  antwort: { name: 'Antwort', linie: 'durchgezogen' },
+  variante: { name: 'Variante', linie: 'doppelt' },
+  aehnlich: { name: 'Ähnlich', linie: 'gestrichelt' },
+  thema: { name: 'Gleiches Thema', linie: 'gepunktet' },
 };
 
 export interface NetzThema {
@@ -107,14 +107,23 @@ function gueltige(nachbarn: NetzNachbar[] | undefined): NetzNachbar[] {
 export class NachbarnService {
   private readonly http = inject(HttpClient);
   private readonly funktionen = inject(FunktionenService);
-  /** Kurzer Vorrat je Adresse: Vorladen beim Zeigen und der Wechsel im Netz fragen nicht doppelt. */
+  /**
+   * Vorgeladenes je Adresse: Der Wechsel im Netz landet ohne Warten. Nur Vorladen legt hinein,
+   * die Seite nimmt es einmal heraus; sonst fragt sie frisch (neue Antworten, Moderation).
+   */
   private readonly vorrat = new Map<string, { bis: number; antwort$: Observable<unknown> }>();
 
   /** Die Aussage mit Antworten und Nachbarn; null bei Schalter aus. 404 kommt als Fehler. */
   aussage(id: string): Observable<AussageNetz | null> {
+    return this.aussageHolen(id, false);
+  }
+
+  private aussageHolen(id: string, vorladen: boolean): Observable<AussageNetz | null> {
     return this.wennAn(() =>
-      this.ausVorrat(`${NACHBARN_URL}/aussage/${encodeURIComponent(id)}${TIEFE}`, () =>
-        this.http.get<Partial<AussageNetz> & { aktiv?: boolean }>(`${NACHBARN_URL}/aussage/${encodeURIComponent(id)}${TIEFE}`),
+      this.ausVorrat(`${NACHBARN_URL}/aussage/${encodeURIComponent(id)}${TIEFE}`, vorladen, (still) =>
+        this.http.get<Partial<AussageNetz> & { aktiv?: boolean }>(`${NACHBARN_URL}/aussage/${encodeURIComponent(id)}${TIEFE}`, {
+          context: still ? stillerKontext() : undefined,
+        }),
       ).pipe(
         map((antwort) =>
           antwort?.aktiv === false || !antwort?.aussage
@@ -133,8 +142,12 @@ export class NachbarnService {
 
   /** Die Nachbarn eines Beitrags; null bei Schalter aus. Eine Beigabe: Fehler heissen leer. */
   beitrag(id: string): Observable<NetzNachbar[] | null> {
+    return this.beitragHolen(id, false);
+  }
+
+  private beitragHolen(id: string, vorladen: boolean): Observable<NetzNachbar[] | null> {
     return this.wennAn(() =>
-      this.ausVorrat(`${NACHBARN_URL}/beitrag/${encodeURIComponent(id)}${TIEFE}`, () =>
+      this.ausVorrat(`${NACHBARN_URL}/beitrag/${encodeURIComponent(id)}${TIEFE}`, vorladen, () =>
         this.http.get<{ aktiv?: boolean; nachbarn?: NetzNachbar[] }>(`${NACHBARN_URL}/beitrag/${encodeURIComponent(id)}${TIEFE}`, {
           context: stillerKontext(),
         }),
@@ -151,18 +164,27 @@ export class NachbarnService {
    * ohne Warten landet. Fehler bleiben still; die Seite fragt dann selbst.
    */
   vorladen(knoten: Pick<NetzNachbar, 'id' | 'art'>): void {
-    const abfrage: Observable<unknown> = knoten.art === 'aussage' ? this.aussage(knoten.id) : this.beitrag(knoten.id);
+    const abfrage: Observable<unknown> =
+      knoten.art === 'aussage' ? this.aussageHolen(knoten.id, true) : this.beitragHolen(knoten.id, true);
     abfrage.pipe(take(1), catchError(() => EMPTY)).subscribe();
   }
 
-  /** Eine frische Antwort aus dem Vorrat, sonst neu; Fehler bleiben nicht im Vorrat. */
-  private ausVorrat<T>(url: string, abfrage: () => Observable<T>): Observable<T> {
+  /**
+   * Vorladen legt (still, ohne Sprung zur Anmeldung) in den Vorrat, solange dort nichts Frisches
+   * liegt; die Seite nimmt Frisches einmal heraus oder fragt neu. Fehler bleiben nicht liegen.
+   */
+  private ausVorrat<T>(url: string, vorladen: boolean, abfrage: (still: boolean) => Observable<T>): Observable<T> {
     const jetzt = Date.now();
     const da = this.vorrat.get(url);
-    if (da && da.bis > jetzt) {
-      return da.antwort$ as Observable<T>;
+    const frisch = da && da.bis > jetzt ? (da.antwort$ as Observable<T>) : null;
+    if (!vorladen) {
+      this.vorrat.delete(url);
+      return frisch ?? abfrage(false);
     }
-    const antwort$ = abfrage().pipe(
+    if (frisch) {
+      return frisch;
+    }
+    const antwort$ = abfrage(true).pipe(
       catchError((fehler) => {
         this.vorrat.delete(url);
         return throwError(() => fehler);

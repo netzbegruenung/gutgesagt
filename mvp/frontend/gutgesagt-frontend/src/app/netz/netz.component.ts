@@ -92,6 +92,9 @@ export function artZeichen(art: string): string {
 }
 
 /** Der Sternenhimmel: fest je Groesse (gleiche Sterne bei jedem Bild), nach aussen deutlicher. */
+/** So lange muss man auf einem Nachbarn verweilen, bis sein Netz vorgeladen wird. */
+export const VORLADEN_NACH_MS = 200;
+
 export function himmel(breite: number, hoehe: number): Stern[] {
   let z = 1234567;
   const zufall = () => {
@@ -164,6 +167,12 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   sterne: Stern[] = [];
   weitere = 0;
   vorschau = '';
+  /** Fuer Screenreader: was nach einem Wechsel in der Mitte steht (der Fokus bleibt am Knoten). */
+  ansage = '';
+  private vorladenZeit: ReturnType<typeof setTimeout> | undefined;
+  /** Ziel des letzten Klicks (auch ohne Umruecken bei weniger Bewegung). */
+  private zielBeimKlick: string | null = null;
+  private sterneFuer = '';
   /** Die Ranken wachsen gerade (Masken an den Verbindungen, Knospen an den Knoten). */
   rankt = false;
   private gerankt = false;
@@ -188,12 +197,13 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     // Beim Abbau (die Seite wechselt die Route): das Bild fuer das naechste Netz merken
     this.destroyRef.onDestroy(() => {
       this.lauf++;
+      clearTimeout(this.vorladenZeit);
       if (this.mitte && this.knoten.length) {
         const punkte: Record<string, StandPunkt> = {};
         for (const k of this.knoten) {
           punkte[k.id] = { dx: k.x - this.breite / 2, dy: k.y - this.hoehe / 2, o: k.o };
         }
-        this.stand.merken({ mitte: this.mitte.id, punkte, fokus: this.fokusBeimKlick });
+        this.stand.merken({ mitte: this.zielBeimKlick ?? this.mitte.id, punkte, fokus: this.fokusBeimKlick });
       }
     });
   }
@@ -247,12 +257,16 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     }
     const bild = this.stand.nehmen(this.zentrum.id);
     this.legen(false);
+    if (bild) {
+      // Kam die Seite erst nach dem Rollen des Routers (Ladekreis), rueckt das Netz jetzt an seine Stelle
+      afterNextRender(() => this.stand.ausrichten(), { injector: this.injector });
+    }
     if (bild?.fokus) {
       // Tastatur: Der Fokus kommt mit, auf den Knoten, der jetzt die Mitte ist
       const id = this.zentrum.id;
       this.fokusKnoten = id;
       afterNextRender(
-        () => (this.host.nativeElement as HTMLElement).querySelector<SVGGElement>(`[data-knoten="${id}"]`)?.focus({ preventScroll: true }),
+        () => this.knotenElement(id)?.focus({ preventScroll: true }),
         { injector: this.injector },
       );
     }
@@ -349,7 +363,11 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       return;
     }
     this.hoehe = this.schmal ? 460 : 500;
-    this.sterne = himmel(this.breite, this.hoehe);
+    // Der Himmel haengt nur an der Groesse: sonst baut jeder Filter und Wechsel ihn neu
+    if (this.sterneFuer !== `${this.breite}x${this.hoehe}`) {
+      this.sterne = himmel(this.breite, this.hoehe);
+      this.sterneFuer = `${this.breite}x${this.hoehe}`;
+    }
     const alt = new Map(this.knoten.map((k) => [k.id, { x: k.x, y: k.y, o: k.o }]));
     const lage = netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus);
     this.weitere = lage.weitere;
@@ -540,11 +558,18 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       this.zumKopf.emit();
       return;
     }
+    if (k.tiefe === 2) {
+      // Ring 2 ist nur Ausblick: nicht bedienbar (Tastatur und Screenreader erreichen ihn auch nicht)
+      return;
+    }
     const weg = wegZu(k.nachbar!);
     this.verlauf.sprungAusDemNetz();
     const host = this.host.nativeElement as HTMLElement;
     const fokusImNetz = typeof document !== 'undefined' && host.contains(document.activeElement);
     this.fokusBeimKlick = fokusImNetz;
+    this.zielBeimKlick = k.id;
+    this.stand.halten(host);
+    this.ansage = `Jetzt in der Mitte: ${k.text}`;
     if (!this.reduziert && this.mitte) {
       // Sofort umruecken: die Nachbarn des Ziels sind aus Ring 2 schon bekannt
       const neu = vorlaeufig(this.mitte, this.ring, k.id);
@@ -554,8 +579,10 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       this.legen(true);
       this.cdr.detectChanges();
       if (fokusImNetz) {
-        host.querySelector<SVGGElement>(`[data-knoten="${k.id}"]`)?.focus({ preventScroll: true });
+        this.knotenElement(k.id)?.focus({ preventScroll: true });
       }
+    } else {
+      this.cdr.detectChanges();
     }
     this.router.navigate(weg);
   }
@@ -579,20 +606,28 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     const naechster = bedienbar[(i + (vor ? 1 : -1) + n) % n];
     this.fokusKnoten = naechster.id;
     this.cdr.detectChanges();
-    (this.host.nativeElement as HTMLElement).querySelector<SVGGElement>(`[data-knoten="${naechster.id}"]`)?.focus();
+    this.knotenElement(naechster.id)?.focus();
   }
 
   /** Hover und Fokus: die Zeile unter dem Netz, und das Netz des Knotens schon holen. */
   zeigen(k: Knoten | null): void {
     if (!k) {
       this.vorschau = '';
+      clearTimeout(this.vorladenZeit);
       return;
     }
     this.vorschau =
       k.tiefe === 0 ? `In der Mitte: ${k.text}` : k.tiefe === 1 ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${k.text}` : k.text;
-    if (k.tiefe > 0) {
-      this.vorrat.vorladen(k);
+    clearTimeout(this.vorladenZeit);
+    if (k.tiefe === 1) {
+      // Erst nach kurzem Verweilen: Wer nur mit der Maus darueberfaehrt, loest keine Abfragen aus
+      this.vorladenZeit = setTimeout(() => this.vorrat.vorladen(k), VORLADEN_NACH_MS);
     }
+  }
+
+  private knotenElement(id: string): SVGGElement | null {
+    const sicher = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id;
+    return (this.host.nativeElement as HTMLElement).querySelector<SVGGElement>(`[data-knoten="${sicher}"]`);
   }
 
   kantenSatz(n: NetzNachbar): string {
