@@ -290,6 +290,20 @@ class TestLoeschantraege:
         daten = client.get(BASIS, headers=ADMIN).json()
         assert daten["loeschantraege"] == []
         assert daten["antrag_frist_tage"] == 30
+        assert daten["antraege_fehler"] is False
+
+    def test_fehler_bei_antraegen_laesst_die_auftraege_stehen(
+        self, client, dienst, antraege
+    ):
+        antraege.offene.side_effect = RuntimeError("Tabelle weg")
+
+        antwort = client.get(BASIS, headers=ADMIN)
+
+        assert antwort.status_code == 200
+        daten = antwort.json()
+        assert daten["antraege_fehler"] is True
+        assert daten["loeschantraege"] == []
+        assert "auftraege" in daten
 
     def test_liste_mit_antrag_name_und_ueberfaellig(
         self, client, antraege, monkeypatch

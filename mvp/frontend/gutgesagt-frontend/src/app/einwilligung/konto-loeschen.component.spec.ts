@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
@@ -92,6 +92,37 @@ describe('KontoLoeschenComponent', () => {
     expect(f.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
     expect(knopf(f)?.disabled).toBeFalse();
   });
+
+  it('schon beantragt: sagt, wie man es zurücknimmt (Mail)', () => {
+    konto.stand.and.returnValue(of(beantragt));
+    const link = erzeugen().nativeElement.querySelector('.konto-loeschen-zurueck a') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toMatch(/^mailto:/);
+  });
+
+  it('aus dem Profilmenü (#konto-loeschen): scrollt hin und setzt den Fokus', fakeAsync(() => {
+    const vorher = location.hash;
+    history.replaceState(null, '', '#konto-loeschen');
+    try {
+      const f = erzeugen();
+      document.body.appendChild(f.nativeElement);
+      const section = f.nativeElement.querySelector('#konto-loeschen') as HTMLElement;
+      const scroll = spyOn(section, 'scrollIntoView');
+      tick();
+      expect(scroll).toHaveBeenCalled();
+      expect(document.activeElement).toBe(section);
+      f.nativeElement.remove();
+    } finally {
+      history.replaceState(null, '', vorher || location.pathname + location.search);
+    }
+  }));
+
+  it('ohne Anker kein Sprung', fakeAsync(() => {
+    const f = erzeugen();
+    const section = f.nativeElement.querySelector('#konto-loeschen') as HTMLElement;
+    const scroll = spyOn(section, 'scrollIntoView');
+    tick();
+    expect(scroll).not.toHaveBeenCalled();
+  }));
 
   it('Stand nicht lesbar: Knopf bleibt (Beantragen ist wiederholbar)', () => {
     konto.stand.and.returnValue(throwError(() => new Error('weg')));

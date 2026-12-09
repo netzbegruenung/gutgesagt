@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../auth/auth.service';
+import { LEGAL_ENTITY } from '../shared/legal-entity';
 import {
   BestaetigungsDialogComponent,
   BestaetigungsDialogDaten,
@@ -44,12 +45,13 @@ type Zustand = 'laedt' | 'offen' | 'sendet' | 'beantragt' | 'fehler';
               Beantragt am {{ stand()?.beantragt_am | date: 'dd.MM.yyyy' }}. Wir löschen dein Konto bis
               {{ stand()?.frist | date: 'dd.MM.yyyy' }}.
             </p>
+            <p class="konto-loeschen-zurueck">Doch nicht? Schreib an <a [href]="'mailto:' + kontaktMail">{{ kontaktMail }}</a>.</p>
           }
           @case ('fehler') {
             <p class="warnung" role="alert">Das hat nicht geklappt. Bitte versuch es gleich noch einmal.</p>
           }
           @default {
-            <p>Deine Beiträge bleiben ohne deinen Namen. Ein Netzbegrünung-Konto bleibt bestehen.</p>
+            <p>Deine Beiträge bleiben, aber ohne deinen Namen.</p>
           }
         }
       </div>
@@ -102,6 +104,12 @@ type Zustand = 'laedt' | 'offen' | 'sendet' | 'beantragt' | 'fehler';
         font-size: var(--schrift-text);
         line-height: 1.3;
       }
+      .konto-loeschen-zurueck {
+        margin-top: 4px;
+      }
+      .konto-loeschen-zurueck a {
+        color: var(--akzent-schrift);
+      }
       p {
         margin: 0;
         font-size: 14px;
@@ -119,15 +127,38 @@ export class KontoLoeschenComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
 
   readonly anker = KONTO_LOESCHEN_ANKER;
+  readonly kontaktMail = LEGAL_ENTITY.KONTAKT_MAIL;
+  private angesprungen = false;
   readonly zustand = signal<Zustand>('laedt');
   readonly stand = signal<LoeschantragStand | null>(null);
   private rueckfrageOffen = false;
 
   ngOnInit(): void {
     this.konto.stand().subscribe({
-      next: (stand) => this.setzen(stand),
+      next: (stand) => {
+        this.setzen(stand);
+        this.anspringen();
+      },
       // Ohne Stand bleibt der Knopf: Beantragen ist wiederholbar
-      error: () => this.zustand.set('offen'),
+      error: () => {
+        this.zustand.set('offen');
+        this.anspringen();
+      },
+    });
+  }
+
+  /**
+   * Aus dem Profilmenü (#konto-loeschen): Die Karte entsteht erst nach dem Laden der Seite,
+   * der Router findet den Anker dann nicht mehr. Einmal hinscrollen und den Fokus setzen
+   * (WCAG 2.4.3), wie datenschutz.component.ts beim Widerrufskasten.
+   */
+  private anspringen(): void {
+    if (this.angesprungen || location.hash !== '#' + KONTO_LOESCHEN_ANKER) return;
+    this.angesprungen = true;
+    setTimeout(() => {
+      const ziel = document.getElementById(KONTO_LOESCHEN_ANKER);
+      ziel?.scrollIntoView({ block: 'start' });
+      ziel?.focus({ preventScroll: true });
     });
   }
 

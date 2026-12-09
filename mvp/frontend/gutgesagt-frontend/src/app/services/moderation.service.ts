@@ -216,6 +216,8 @@ export interface LoeschauftraegeResponse {
   /** Fehlt bei einem älteren Dienst. */
   antrag_frist_tage?: number;
   loeschantraege?: Loeschantrag[];
+  /** Die Anträge ließen sich nicht lesen; die Aufträge stehen trotzdem da. */
+  antraege_fehler?: boolean;
 }
 
 /** Was der Löschablauf geändert hat. */

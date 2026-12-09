@@ -32,7 +32,7 @@ const AUSFUEHREN_FRAGE: BestaetigungsDialogDaten = {
 const ANTRAG_ERLEDIGT_FRAGE: BestaetigungsDialogDaten = {
   titel: 'Löschung erledigt?',
   text:
-    'Nur nach dem ganzen Ablauf des Löschkonzepts: Sitzung beenden, PostgreSQL, Qdrant, Konto im Realm. ' +
+    'Nur nach dem ganzen Ablauf im Löschkonzept (Abschnitt „Ablauf“, mit der Liste gelöschter Konten). ' +
     'Danach verschwindet der Antrag aus der Liste.',
   ja: 'Erledigt',
   nein: 'Abbrechen',
@@ -111,10 +111,11 @@ const ANTRAG_ERLEDIGT_FRAGE: BestaetigungsDialogDaten = {
       <section class="antraege" aria-labelledby="loeschantraege-titel" data-testid="loeschantraege">
         <h3 id="loeschantraege-titel">Konto löschen</h3>
         <p class="hinweis">
-          Wer in der App „Konto löschen“ wählt, steht hier. Binnen {{ antragFristTage }} Tagen den Ablauf des
-          Löschkonzepts ausführen (Konto, PostgreSQL, Qdrant), dann „Erledigt“.
+          Wer in der App „Konto löschen“ wählt, steht hier. Binnen {{ antragFristTage }} Tagen den Ablauf im
+          Löschkonzept ausführen (Abschnitt „Ablauf“, mit der Liste gelöschter Konten), dann „Erledigt“.
         </p>
-        <p *ngIf="antraege.length === 0" class="leer">Keine offenen Löschanträge.</p>
+        <p *ngIf="antraegeFehler" class="leer" role="alert">Löschanträge gerade nicht lesbar, neuer Versuch in Kürze …</p>
+        <p *ngIf="!antraegeFehler && antraege.length === 0" class="leer">Keine offenen Löschanträge.</p>
         <div
           *ngFor="let a of antraege"
           class="auftrag mat-elevation-z1"
@@ -169,6 +170,7 @@ export class LoeschauftraegeComponent implements OnInit {
   /** Löschanträge (Konto löschen in der App). */
   antraege: Loeschantrag[] = [];
   antragFristTage = 30;
+  antraegeFehler = false;
   /** Kennung des Antrags, der gerade als erledigt vermerkt wird. */
   erledigend: string | null = null;
   /** Kennung des Auftrags, der gerade ausgeführt wird. */
@@ -189,6 +191,7 @@ export class LoeschauftraegeComponent implements OnInit {
         this.fristTage = stand.daten.frist_tage;
         this.auftraege = stand.daten.auftraege;
         this.antraege = stand.daten.loeschantraege ?? [];
+        this.antraegeFehler = stand.daten.antraege_fehler === true;
         this.antragFristTage = stand.daten.antrag_frist_tage ?? this.antragFristTage;
         this.anzahl.emit(stand.daten.auftraege.length + this.antraege.length);
       }
