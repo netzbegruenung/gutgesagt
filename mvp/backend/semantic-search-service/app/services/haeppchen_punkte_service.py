@@ -22,6 +22,10 @@ die beste Antwort war (``erledigt``); den Tipp selbst erfaehrt der Server nie. D
   rechnet der Punktestand bei jedem Abruf aus den Zeilen (``punkte_je_tag``, Stufe
   Quests, gezaehlt am Montag der Woche), wie alle Punkte nicht gespeichert.
 - Meilenstein "Drei Haeppchen": ab drei erledigten Haeppchen, nur im Haeppchen gezeigt.
+- Wochen-Serie (Schalter ``wochen_serie``, ADR 0004, Ergaenzung 09.12.2026): ``serie``
+  rechnet aus denselben Zeilen bei jedem Abruf, wie viele Wochen in Folge geuebt wurde, und
+  den Rekord (domain/wochen_serie.py). Nichts wird dafuer gespeichert; keine Punkte, kein
+  Einfluss auf Rangliste oder Team. Nur die Person selbst sieht sie, ab "Nur fuer mich".
 
 Was der Server nicht erfaehrt: den Tipp selbst, die Regeln im Spickzettel,
 "Spaeter". Die Zeilen gehen nach HAEPPCHEN_GEUEBT_TAGE, bei Spielgefuehl "Aus", beim
@@ -39,12 +43,14 @@ from core.config import Settings
 from core.config import settings as globale_settings
 from core.logging import get_logger
 from domain.team_fortschritt import Art
+from domain.wochen_serie import WochenSerie, serie_berechnen
 from repositories.haeppchen_geuebt_repository import HaeppchenGeuebtRepository
 from services.haeppchen_service import ARTEN, HaeppchenUngueltig
 
 logger = get_logger(__name__)
 
 SCHALTER = "haeppchen_punkte"
+SERIE_SCHALTER = "wochen_serie"
 MEILENSTEIN_NAME = "Drei Häppchen"
 MEILENSTEIN_SCHWELLE = 3
 # Loeschfrist der Zeilen: gut eine Saison und die Summe der vorigen in der Rangliste
@@ -147,6 +153,16 @@ class HaeppchenPunkteService:
             return Haeppchenstand(sammelt=False)
         return await self._stand(user_id, self._diese_woche())
 
+    async def serie(self, user_id: str) -> Optional[WochenSerie]:
+        """
+        Die eigene Wochen-Serie aus den vorhandenen Zeilen; None ohne Spielgefuehl ab "Nur
+        fuer mich" und fuer Startkonten. Liest nur, schreibt nichts.
+        """
+        if not await self._sammelt(user_id):
+            return None
+        zeilen = await asyncio.to_thread(self._repository.von, user_id)
+        return serie_berechnen([woche for woche, _a, _p in zeilen], self._diese_woche())
+
     def punkte_je_tag(self, user_id: str) -> Dict[date, int]:
         """
         Fuer den Punktestand (services/punkte_service.py): Haeppchen-Punkte je Montag der
@@ -190,6 +206,15 @@ def haeppchen_punkte_wirksam(einstellungen: Optional[Settings] = None) -> bool:
     from services.spielgefuehl_service import buehne_aktiv
 
     return schalter_wirksam(SCHALTER, einstellungen) and buehne_aktiv(einstellungen)
+
+
+def wochen_serie_wirksam(einstellungen: Optional[Settings] = None) -> bool:
+    """Schalter wochen_serie: wirkt nur mit haeppchen_punkte (VORAUSSETZUNG) samt Modell."""
+    from services.schalter_service import schalter_wirksam
+
+    return schalter_wirksam(SERIE_SCHALTER, einstellungen) and haeppchen_punkte_wirksam(
+        einstellungen
+    )
 
 
 def _diese_woche() -> date:

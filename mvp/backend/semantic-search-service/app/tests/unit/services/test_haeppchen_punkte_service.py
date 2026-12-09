@@ -129,3 +129,44 @@ def test_schalter_aus_keine_punkte_im_punktestand():
     speicher.zeilen[("kim", MONTAG, "antworten")] = 15
     dienst, _ = _dienst(speicher, wirksam=False)
     assert dienst.punkte_je_tag("kim") == {}
+
+
+# --- Wochen-Serie (Schalter wochen_serie, ADR 0004, Ergaenzung 09.12.2026) -------------
+
+
+def test_serie_aus_den_vorhandenen_zeilen():
+    speicher = Speicher()
+    for woche, art in [
+        (date(2026, 11, 23), "antworten"),
+        (date(2026, 11, 30), "antworten"),
+        (date(2026, 11, 30), "nachfragen"),
+        (MONTAG, "einladen"),
+    ]:
+        speicher.zeilen[("kim", woche, art)] = 5
+    speicher.zeilen[("anna", date(2026, 11, 16), "antworten")] = 5
+    dienst, _ = _dienst(speicher)
+
+    serie = _lauf(dienst.serie("kim"))
+
+    assert (serie.zahl, serie.rekord) == (3, 3)
+    assert serie.wochen[-3:] == ["ja", "ja", "ja"]
+
+
+def test_serie_nur_ab_nur_fuer_mich_und_nie_fuer_startkonten():
+    speicher = Speicher()
+    speicher.zeilen[("kim", MONTAG, "antworten")] = 5
+    speicher.zeilen[("start-1", MONTAG, "antworten")] = 5
+    dienst, _ = _dienst(speicher, eingewilligt=False)
+    assert _lauf(dienst.serie("kim")) is None
+    dienst, _ = _dienst(speicher, settings=Settings(startkonten="start-1"))
+    assert _lauf(dienst.serie("start-1")) is None
+
+
+def test_serie_schreibt_nichts():
+    speicher = Speicher()
+    speicher.zeilen[("kim", MONTAG, "antworten")] = 15
+    vorher = dict(speicher.zeilen)
+    dienst, team = _dienst(speicher)
+    _lauf(dienst.serie("kim"))
+    assert speicher.zeilen == vorher
+    assert team == []

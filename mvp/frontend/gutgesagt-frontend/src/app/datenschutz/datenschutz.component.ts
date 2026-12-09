@@ -182,6 +182,8 @@ export class DatenschutzComponent {
   readonly detailNetzGesucht = this.funktionen.an('detail_netz_gesucht');
   /** Häppchen-Punkte (Schalter haeppchen_punkte, #931): Woche, Art, Punkte je Person. */
   readonly haeppchenPunkte = this.funktionen.an('haeppchen_punkte');
+  /** Wochen-Serie (Schalter wochen_serie, Jura 09.12.2026): ein Satz im Punkte-Absatz. */
+  readonly wochenSerie = this.funktionen.an('wochen_serie');
   readonly spielgefuehlTitel = DSE_SPIELGEFUEHL_TITEL;
   readonly spielgefuehlEinleitung = DSE_SPIELGEFUEHL_EINLEITUNG;
   readonly spielgefuehlAus = DSE_SPIELGEFUEHL_AUS;

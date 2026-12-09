@@ -336,6 +336,10 @@ class Settings(BaseSettings):
     # und dem Not-Aus null_treffer_anzahl.
     detail_netz_gesucht_aktiv: bool = False
     haeppchen_punkte_aktiv: bool = False
+    # Wochen-Serie der Kontern-Haeppchen (ADR 0004, Ergaenzung 09.12.2026, Jura 09.12.2026):
+    # gerechnet aus den Zeilen von haeppchen_punkte, nichts zusaetzlich gespeichert; wirkt
+    # nur mit haeppchen_punkte.
+    wochen_serie_aktiv: bool = False
     # Fortschritt bis zur Rangliste (unter 10 die Zahl ab 6 fuer alle Angemeldeten, Einladung);
     # wirkt nur mit spielgefuehl_buehne.
     rangliste_fortschritt_aktiv: bool = False

@@ -11,6 +11,10 @@ Kontern-Haeppchen der Woche (services/haeppchen_service.py, Schalter ``haeppchen
   angemeldet: ``POST /geuebt`` meldet ein zu Ende geuebtes Haeppchen (Woche, Art und ob
   der erste Tipp der beste war; nie der Tipp selbst) und antwortet mit dem eigenen
   Stand; ohne wirksamen Schalter mit 200 und ``aktiv: false``.
+- Mit Schalter ``wochen_serie`` (wirkt nur mit ``haeppchen_punkte``): ``GET /serie`` liefert
+  die eigene Wochen-Serie fuer die Tuer "Spielen" der Startseite, gerechnet aus den
+  Punkte-Zeilen. Die Startseite fragt automatisch: immer 200, ohne Anmeldung, ohne
+  Spielgefuehl ab "Nur fuer mich" oder bei einem Lesefehler mit ``sichtbar: false``.
 - ``admin_router`` unter /api/v1/moderation/haeppchen, nur Admins: Haeppchen ab dieser
   Woche mit Status lesen, je Woche und Art als Entwurf festlegen (auch ein Skript, das
   Entwuerfe schreibt), mit einem Klick freigeben (``POST .../freigabe``) und entfernen,
@@ -27,6 +31,7 @@ from pydantic import BaseModel, ConfigDict
 from core.fehler import INTERNER_FEHLER, UNGUELTIGE_ANFRAGE
 from core.logging import get_logger, log_pseudonym
 from dependencies import (
+    get_current_user_optional,
     get_haeppchen_rate_limiter,
     require_admin,
     require_art9_einwilligung,
@@ -55,6 +60,7 @@ from services.haeppchen_punkte_service import (
     HaeppchenPunkteService,
     Haeppchenstand,
     get_haeppchen_punkte_service,
+    wochen_serie_wirksam,
 )
 from services.schalter_service import schalter_wirksam
 
@@ -400,3 +406,52 @@ async def geuebt(
         logger.error(f"Haeppchen not recorded: {type(e).__name__}")
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     return _stand(dienst, stand)
+
+
+# --- Wochen-Serie (Schalter wochen_serie) -------------------------------------------
+
+
+class SerieResponse(BaseModel):
+    # false: Schalter wochen_serie wirkt nicht (statt 404, die Startseite fragt)
+    aktiv: bool = True
+    # false: ohne Anmeldung, ohne Spielgefuehl ab "Nur fuer mich", Startkonto, Lesefehler
+    sichtbar: bool = False
+    # Wochen in Folge mit mindestens einem Haeppchen, die laufende erst, wenn geuebt
+    zahl: int = 0
+    # Laengste Serie in den Zeilen der letzten 400 Tage
+    rekord: int = 0
+    # Die Pause des Monats der laufenden Woche ist genutzt
+    pause_genutzt: bool = False
+    # Die letzten acht Wochen, die letzte ist die laufende: ja, pause, nein, offen
+    wochen: List[str] = []
+
+
+def _serie_wirksam() -> bool:
+    return wochen_serie_wirksam()
+
+
+@router.get("/serie", response_model=SerieResponse)
+async def serie(
+    current_user: Optional[str] = Depends(get_current_user_optional),
+    wirksam: bool = Depends(_serie_wirksam),
+    dienst: HaeppchenPunkteService = Depends(_punkte_service),
+) -> SerieResponse:
+    if not wirksam:
+        return SerieResponse(aktiv=False)
+    if not current_user:
+        return SerieResponse()
+    try:
+        stand = await dienst.serie(current_user)
+    except Exception as e:
+        # Beiwerk der Startseite: ohne Serie statt 500
+        logger.error(f"Haeppchen series not read: {type(e).__name__}")
+        return SerieResponse()
+    if stand is None:
+        return SerieResponse()
+    return SerieResponse(
+        sichtbar=True,
+        zahl=stand.zahl,
+        rekord=stand.rekord,
+        pause_genutzt=stand.pause_genutzt,
+        wochen=list(stand.wochen),
+    )
