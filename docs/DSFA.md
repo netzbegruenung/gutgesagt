@@ -1109,6 +1109,40 @@ aus 8.3.
   zählende Art.-9-Einwilligung der Autorin kein Satz; verworfene Einwürfe nicht.
 - **Ergebnis:** Risiko (R11).
 
+#### V34 Update-Mail (Entwurf 09.12.2026; Schalter `update_mail` aus)
+
+- **Zweck:** höchstens alle 28 Tage eine Mail mit Neuigkeiten zu Gut gesagt an Personen, die es
+  ausdrücklich wollen (GLOSSARY.md „Update-Mail“, Jura-Akte 09.12.2026).
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a: Auf der Liste einer
+  politisch ausgerichteten Plattform zu stehen, kann eine politische Meinung zeigen. Eigenes,
+  nicht vorbelegtes Häkchen in den Datenschutz-Einstellungen, an keine andere Einwilligung
+  gekoppelt, Wortlaut `update-mail-2026-12-09`; § 7 Abs. 2 Nr. 2 UWG bzw. §§ 823, 1004 BGB nach
+  demselben Maßstab tragen damit ebenfalls. Bestand nur in der App gefragt, nie per Rundmail.
+- **Daten:** Kennung, Antwort samt Zeitpunkt, Kennung des Wortlauts, Weg und ob die Adresse im
+  Realm bestätigt war (`update_mail_einwilligung`); die Adresse nur beim Versand aus dem Realm;
+  je Versand Zeitpunkt, Betreff, Anzahlen (`update_mail_versand`).
+- **Frist:** bis zum Widerruf, der Nachweis danach drei Jahre; mit dem Konto sofort (LK).
+- **Empfänger:** Mailversand der verdigado eG als Auftragsverarbeiter; die Liste verlässt den
+  Auftragsverarbeiter nie. Admins sehen nur die Zahl der Empfänger:innen.
+- **Risiko:** gering. Die Liste zeigt, wer bei einer politischen Plattform mitmacht (R1, Art.-9-
+  Nähe); bekäme sie jemand Unbefugtes, wäre das ein Rückschluss auf politische Haltung. Es gibt
+  sie aber nur flüchtig im Arbeitsspeicher während eines Versands.
+- **Maßnahmen:** keine Adressliste in der App; Versand nur an Konten mit Einwilligung und
+  `emailVerified=true`, vor jeder Mail noch einmal geprüft (Widerruf während des Versands
+  zählt); kein Öffnungs- oder Klick-Zähler, keine Kennung in Links außer dem Abmelde-Token,
+  Bilder eingebettet (sonst § 25 TDDDG); Abmelde-Token per HMAC ohne Kennung im Klartext, nur
+  mit dem Geheimnis zuzuordnen. Im Link der Mail steht es hinter `#` (keine Zeile im
+  Frontend-nginx); die `List-Unsubscribe`-Adresse trägt es nach RFC 8058 in der Query, dort
+  landet es mit der IP des Mailanbieters im Protokoll des Gateways (14 Tage, pseudonym). Nur
+  POST meldet ab, ein GET leitet zur Seite weiter; ein Linkscanner, der die Seite samt Skript
+  ausführt, kann abbestellen (hingenommen: ein falsches Nein schadet niemandem). Höchstens ein
+  Versand je 28 Tage, serverseitig erzwungen; Test nur an die eigene Adresse; Protokoll nur mit
+  Zeitpunkt, Betreff, Anzahl; Logs ohne Adressen und Kennungen; Dienst-Infos bleiben ein eigener
+  Mailtyp ohne Update-Teil.
+- **Offen:** AVV-Abdeckung des neuen Zwecks (Art. 28 Abs. 3), vor dem Einschalten.
+- **Ergebnis:** Risiko gering, nach den Maßnahmen tragbar; Einschalten nach Jura-Prüfung des Diffs
+  und Klärung des AVV.
+
 #### Nicht gebaut
 
 Ranglisten, Quests, Level, Krone und Wochenthema (`docs/VISION.md:99-103`,

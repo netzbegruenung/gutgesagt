@@ -1251,6 +1251,51 @@
 
     <mat-divider></mat-divider>
 
+    <!-- Update-Mail (Schalter update_mail): Absatz nach der Jura-Akte vom 09.12.2026, Bedingung 8;
+         steht, solange der Schalter an ist oder Antworten gespeichert sind (Jura F3) -->
+    <section *ngIf="updateMailZeigen()" class="legal-section" id="neuigkeiten-per-mail" tabindex="-1" data-testid="dse-update-mail">
+      <h2>Neuigkeiten per Mail</h2>
+      <p *ngIf="!updateMail()" data-testid="dse-update-mail-aus">
+        Die Mail ist gerade ausgeschaltet; gespeicherte Antworten bewahren wir wie hier
+        beschrieben auf.
+      </p>
+      <p>
+        Wenn du in den Datenschutz-Einstellungen das Häkchen „Neuigkeiten per Mail“ setzt,
+        schicken wir dir <strong>höchstens alle vier Wochen</strong> eine Mail mit Neuigkeiten zu
+        Gut gesagt. Das Häkchen ist eine eigene Einwilligung, getrennt von allen anderen und
+        ohne Folgen für die Nutzung, wenn du es nicht setzt.
+      </p>
+      <p>
+        Gespeichert werden deine Kennung, deine Antwort samt Zeitpunkt und Kennung des Wortlauts,
+        ob du in der App oder über den Link in der Mail geantwortet hast und ob deine
+        Mail-Adresse im Anmeldedienst bestätigt war. <strong>Eine eigene Liste mit
+        Mail-Adressen führen wir nicht:</strong> Deine Adresse lesen wir erst beim Versand aus dem
+        Anmeldedienst, und nur, wenn sie bestätigt ist. Verschickt wird über den Mailversand der
+        App, den die verdigado eG als unser Auftragsverarbeiter betreibt (siehe „Wo deine Daten
+        liegen“); die Liste verlässt den Auftragsverarbeiter nicht. Wir zählen nicht, ob du die
+        Mail öffnest oder auf Links klickst, und Bilder stecken in der Mail selbst, nichts wird
+        nachgeladen. Die Links tragen keine Kennung von dir, außer dem Link zum Abbestellen: Er
+        enthält ein signiertes Zeichen, das nur wir deinem Konto zuordnen können und das nur
+        zum Abbestellen taugt. Bestellt dein Mailprogramm über die Kopfzeile selbst ab, steht
+        das Zeichen mit der Adresse deines Mailanbieters 14 Tage im Protokoll unseres Gateways.
+        Vom Versand speichern wir nur Zeitpunkt, Betreff und Anzahl.
+      </p>
+      <p>
+        Abbestellen kannst du jederzeit im Profilmenü unter „Datenschutz-Einstellungen“ oder mit einem Klick
+        auf den Link in jeder Mail, ohne Anmeldung.
+      </p>
+      <p>
+        <strong>Zweck:</strong> dich über Neuigkeiten zu Gut gesagt informieren.<br>
+        <strong>Rechtsgrundlage:</strong> deine Einwilligung nach Artikel 6 Absatz 1 Buchstabe a
+        und, weil die Liste zeigen kann, dass du bei einer politischen Plattform mitmachst,
+        Artikel 9 Absatz 2 Buchstabe a DSGVO.<br>
+        <strong>Dauer:</strong> bis zu deinem Widerruf; den Nachweis deiner Einwilligung und des
+        Widerrufs heben wir danach drei Jahre auf, mit deinem Konto geht er sofort.
+      </p>
+    </section>
+
+    <mat-divider *ngIf="updateMailZeigen()"></mat-divider>
+
     <section class="legal-section">
       <h2>Einwürfe in den Fangkorb</h2>
       <p>

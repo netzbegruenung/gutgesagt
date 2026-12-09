@@ -50,6 +50,7 @@ EINZEL_NAMEN = {
     "haeppchen_punkte",
     "rangliste_fortschritt",
     "anregungen",
+    "update_mail",
 }
 HEIKEL = {
     "teams_oeffentlich",
@@ -58,6 +59,8 @@ HEIKEL = {
     "danke_ohne_konto",
     # Anregungen Stufe 1: aus, bis Jura den Diff und die TTPA-Frage geprueft hat (09.12.)
     "anregungen",
+    # Update-Mail: aus, bis Jura den Diff und die AVV-Frage geprueft hat (09.12.)
+    "update_mail",
 }
 # Jura 09.12.2026: haeppchen, team_stand und satz_feed rechtlich frei; ihr Hinweis sagt,
 # was beim Einschalten weiter gilt
@@ -175,7 +178,7 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
     """Go 27.11.: freigegeben sind Pakete, team_quests und muster_stimmen, seit der
     Jura-Akte 28.11. auch team_live, seit der Jura-Kurzpruefung 01.12. sortierrunde,
     dazu gegenlesen_ton ohne Rechtsfrage (#897), seit der Jura-Akte 08.12. k_ankuenfte
-    und k_gruss, seit Jura 09.12. haeppchen, team_stand und satz_feed; die fuenf
+    und k_gruss, seit Jura 09.12. haeppchen, team_stand und satz_feed; die sechs
     heiklen warten auf Recht.
     """
     dienst, _, _ = _dienst()

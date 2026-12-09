@@ -14,10 +14,10 @@ Datenbank nicht erreichbar, gilt aus (wie ohne Eintrag), bis der naechste Versuc
 gelingt.
 
 Seit dem Schalter-Umbau (27.11.2026, docs/ARCHITECTURE.md "Schalter nach dem Umbau")
-gibt es nur noch vier Pakete (PAKET_SCHALTER) und neunzehn Einzelschalter
+gibt es nur noch vier Pakete (PAKET_SCHALTER) und zwanzig Einzelschalter
 (EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
 gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte, team_stand, rangliste_fortschritt und k_gruss, seit 09.12.
-anregungen). Die frueheren Schalter der
+anregungen und update_mail). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -162,10 +162,11 @@ PAKET_SCHALTER = (
 )
 
 
-# Einzelschalter, von Haus aus aus. Die fuenf heiklen (teams_oeffentlich, merkliste,
-# aufrufe_zaehlen, danke_ohne_konto, anregungen) warten auf Recht; ihr Hinweis sagt, was
-# fehlt. k_ankuenfte ist seit der Jura-Akte 08.12. freigegeben, haeppchen, team_stand und
-# satz_feed seit Jura 09.12.2026; ihr Hinweis sagt, was beim Einschalten weiter gilt.
+# Einzelschalter, von Haus aus aus. Die sechs heiklen (teams_oeffentlich, merkliste,
+# aufrufe_zaehlen, danke_ohne_konto, anregungen, update_mail) warten auf Recht; ihr Hinweis
+# sagt, was fehlt. k_ankuenfte ist seit der Jura-Akte 08.12. freigegeben, haeppchen,
+# team_stand und satz_feed seit Jura 09.12.2026; ihr Hinweis sagt, was beim Einschalten
+# weiter gilt.
 EINZEL_SCHALTER = (
     Schalterart(
         name="team_quests",
@@ -520,6 +521,27 @@ EINZEL_SCHALTER = (
             "„Anregungen“ steht hinter diesem Schalter"
         ),
         # Die App blendet Seite, Formularfelder und DSE-Absatz danach ein
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="update_mail",
+        feld="update_mail_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_UPDATE_MAIL_AKTIV",
+        erklaerung=(
+            "Update-Mail: Häkchen „Neuigkeiten per Mail“ in den Datenschutz-Einstellungen "
+            "(eigene Einwilligung, nichts vorbelegt) und die Admin-Seite „Update-Mail“: "
+            "Betreff und Text schreiben, Vorschau, Test an die eigene Adresse, Versand an "
+            "alle mit Einwilligung und bestätigter Adresse, höchstens alle 28 Tage. Kein "
+            "Öffnungs- oder Klick-Zähler; Abbestellen mit einem Klick wirkt auch ohne "
+            "Schalter."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Aus lassen, bis Jura den Diff geprüft hat (Akte 09.12.2026) und geklärt ist, "
+            "dass der AVV mit verdigado den Versand deckt; der DSE-Absatz "
+            "„Neuigkeiten per Mail“ steht hinter diesem Schalter"
+        ),
+        # Die Datenschutzerklaerung blendet ihren Absatz danach ein
         oeffentlich=True,
     ),
 )

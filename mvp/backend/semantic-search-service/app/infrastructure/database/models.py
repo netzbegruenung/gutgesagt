@@ -1617,3 +1617,51 @@ class MerklisteZeile(Base):
         Index("idx_merkliste_user_gemerkt", "user_id", "gemerkt_am"),
         Index("idx_merkliste_content", "content_id"),
     )
+
+
+class UpdateMailEinwilligungZeile(Base):
+    """
+    Eine Antwort auf die Einwilligung "Neuigkeiten per Mail" (Update-Mail,
+    domain/update_mail.py): ``eingewilligt`` ja oder nein, ``wortlaut`` die Kennung des
+    Wortlauts, ``beantwortet_am`` der Zeitpunkt, ``weg`` woher die Antwort kam ("app"
+    oder "link" fuer den Abmeldelink), ``email_bestaetigt`` ob die Adresse des Kontos im
+    Realm beim Einwilligen bestaetigt war (None: Realm nicht erreichbar oder nicht
+    eingerichtet). Es gilt die juengste Zeile der Kennung; ein Widerruf ist eine neue
+    Zeile mit nein (Art. 7 Abs. 1 DSGVO). Die Adresse selbst steht nie hier: Sie wird
+    erst beim Versand aus dem Realm gelesen.
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-09-update-mail.sql dokumentiert das Schema.
+    Loeschen: docs/LOESCHKONZEPT.md (mit dem Konto; nach dem Widerruf drei Jahre).
+    """
+
+    __tablename__ = "update_mail_einwilligung"
+
+    id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(String(255), nullable=False)
+    eingewilligt = Column(Boolean, nullable=False)
+    wortlaut = Column(String(64), nullable=False)
+    beantwortet_am = Column(DateTime(timezone=True), nullable=False)
+    weg = Column(String(16), nullable=False)
+    email_bestaetigt = Column(Boolean, nullable=True)
+
+    __table_args__ = (
+        Index("idx_update_mail_einwilligung_user", "user_id", "beantwortet_am"),
+    )
+
+
+class UpdateMailVersandZeile(Base):
+    """
+    Ein Versand der Update-Mail: nur Zeitpunkt, Betreff und Anzahlen, nie Adressen oder
+    Kennungen. ``laeuft`` bis der Versand durch ist. Der juengste Zeitpunkt sperrt den
+    naechsten Versand fuer MINDESTABSTAND_TAGE (domain/update_mail.py).
+    """
+
+    __tablename__ = "update_mail_versand"
+
+    id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    versendet_am = Column(DateTime(timezone=True), nullable=False)
+    betreff = Column(String(200), nullable=False)
+    anzahl = Column(Integer, nullable=False, default=0)
+    fehlgeschlagen = Column(Integer, nullable=False, default=0)
+    laeuft = Column(Boolean, nullable=False, default=True)
