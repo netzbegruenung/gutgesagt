@@ -4,6 +4,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTooltip } from '@angular/material/tooltip';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 
 import { BeitragskarteComponent } from './beitragskarte.component';
@@ -349,14 +350,69 @@ describe('BeitragskarteComponent', () => {
       zeigen(ausSuchergebnis(paket('commentary_result', { autor_name: 'Kim G.', autor_teams: teams })));
 
       const zeile = element('[data-testid="autor-teams"]');
-      const pillen = Array.from(zeile.querySelectorAll('[data-testid="team-pille"]')) as HTMLElement[];
-      expect(pillen.map((p) => p.textContent!.trim())).toEqual(['BDK 26 Berlin', 'Bayreuth']);
-      expect(pillen[0].querySelector('img')!.getAttribute('src')).toBe('/meilensteine/vogel.svg');
+      const motive = Array.from(zeile.querySelectorAll('[data-testid="autor-team"]')) as HTMLElement[];
+      // Nur das Motiv steht sichtbar am Namen; der Teamname ist zugaenglicher Name
+      expect(motive.map((t) => t.getAttribute('aria-label'))).toEqual(['Team BDK 26 Berlin', 'Team Bayreuth']);
+      expect(motive.map((t) => t.textContent!.trim())).toEqual(['', '']);
+      expect(motive[0].querySelector('img')!.getAttribute('src')).toBe('/meilensteine/vogel.svg');
+      expect(zeile.querySelector('[data-testid="team-pille"]')).toBeNull();
       // Keine Nummer am Namen (Datenminimierung)
       expect(zeile.textContent).not.toContain('Nr.');
       const mehr = zeile.querySelector('.autor-teams-mehr')!;
       expect(mehr.textContent!.trim()).toBe('+2');
       expect(mehr.getAttribute('aria-label')).toBe('und 2 weitere Teams: Vorhut, Winter 26');
+    });
+
+    it('zeigt den Teamnamen als Tooltip und beim Antippen, ohne die Karte auszuloesen', () => {
+      zeigen(ausSuchergebnis(paket('commentary_result', {
+        autor_name: 'Kim G.',
+        autor_teams: [{ name: 'Erste Entdecker', motiv: '🚲', motiv_name: 'Fahrrad' }],
+      })));
+
+      const team = element('[data-testid="autor-team"]');
+      expect(team.tagName).toBe('BUTTON');
+      expect(team.querySelector('[data-testid="motiv-emoji"]')!.textContent).toBe('🚲');
+      const tooltip = fixture.debugElement.query(By.css('[data-testid="autor-team"]')).injector.get(MatTooltip);
+      expect(tooltip.message).toBe('Team Erste Entdecker');
+      // Tooltip und Name gleich: kein zweites Vorlesen ueber aria-describedby
+      expect(team.hasAttribute('aria-describedby')).toBeFalse();
+
+      const zeigen$ = spyOn(tooltip, 'show');
+      const klick = new MouseEvent('click', { bubbles: true, cancelable: true });
+      const weiter = jasmine.createSpy('weiter');
+      fixture.nativeElement.addEventListener('click', weiter);
+      team.dispatchEvent(klick);
+
+      expect(zeigen$).toHaveBeenCalled();
+      expect(weiter).not.toHaveBeenCalled();
+    });
+
+    it('zeigt den Langtext von „+N“ beim Antippen, ohne die Karte auszuloesen', () => {
+      const teams = ['Vorhut', 'Bayreuth', 'Winter 26'].map((name) => ({ name, motiv: 'waage', motiv_name: 'Waage' }));
+      zeigen(ausSuchergebnis(paket('commentary_result', { autor_name: 'Kim G.', autor_teams: teams })));
+
+      const mehr = element('.autor-teams-mehr');
+      expect(mehr.tagName).toBe('BUTTON');
+      const tooltip = fixture.debugElement.query(By.css('.autor-teams-mehr')).injector.get(MatTooltip);
+      expect(tooltip.message).toBe('und 1 weiteres Team: Winter 26');
+      const zeigen$ = spyOn(tooltip, 'show');
+      const weiter = jasmine.createSpy('weiter');
+      fixture.nativeElement.addEventListener('click', weiter);
+      mehr.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+
+      expect(zeigen$).toHaveBeenCalled();
+      expect(weiter).not.toHaveBeenCalled();
+    });
+
+    it('zeigt fuer ein Team ohne bekanntes Motiv das Gruppen-Symbol', () => {
+      zeigen(ausSuchergebnis(paket('commentary_result', {
+        autor_name: 'Kim G.',
+        autor_teams: [{ name: 'Vorhut', motiv: null, motiv_name: null }],
+      })));
+
+      const team = element('[data-testid="autor-team"]');
+      expect(team.getAttribute('aria-label')).toBe('Team Vorhut');
+      expect(team.querySelector('mat-icon')!.textContent!.trim()).toBe('groups');
     });
 
     it('zeigt ohne Teams vom Server nichts am Namen', () => {

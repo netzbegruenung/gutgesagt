@@ -122,7 +122,10 @@ export interface HaeppchenAdminListe {
   woche: string;
   arten: HaeppchenArt[];
   grenzen: Record<string, number>;
-  vorlagen: Record<HaeppchenArt, HaeppchenInhalt>;
+  /** Je Art das nächste Häppchen aus dem Vorrat, das noch nicht gelaufen ist; null: aufgebraucht */
+  vorlagen: Record<HaeppchenArt, HaeppchenInhalt | null>;
+  /** Je Art, wie viele im Vorrat noch nicht gelaufen sind (älterer Suchdienst: fehlt) */
+  vorrat_uebrig?: Partial<Record<HaeppchenArt, number>>;
   /** Motive für die Masche: die feste Emoji-Liste der Team-Motive */
   motive?: TeamMotivEintrag[];
   motiv_kategorien?: TeamMotivKategorie[];
@@ -134,7 +137,7 @@ function istArt(art: unknown): art is HaeppchenArt {
 
 /**
  * Kontern-Häppchen der Woche (Schalter „haeppchen“, Glossar „Kontern-Häppchen“): die
- * Häppchen dieser Woche für Startseite und Übung, die Pflege für Admins (Seite „Schalter“).
+ * Häppchen dieser Woche für Startseite und Übung, die Pflege für Admins (Seite „Häppchen“).
  */
 @Injectable({ providedIn: 'root' })
 export class HaeppchenService {
@@ -259,6 +262,11 @@ export class HaeppchenService {
    */
   freigeben(woche: string, art: HaeppchenArt, inhalt: HaeppchenInhalt): Observable<HaeppchenAdminListe> {
     return this.http.post<HaeppchenAdminListe>(`${this.admin}/${woche}/${art}/freigabe`, { inhalt });
+  }
+
+  /** Schnellweg: das nächste ungelaufene Häppchen aus dem Vorrat festlegen und gleich freigeben. */
+  ausVorrat(woche: string, art: HaeppchenArt): Observable<HaeppchenAdminListe> {
+    return this.http.post<HaeppchenAdminListe>(`${this.admin}/${woche}/${art}/vorrat`, {});
   }
 
   entfernen(woche: string, art: HaeppchenArt): Observable<void> {

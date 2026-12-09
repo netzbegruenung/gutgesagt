@@ -18,6 +18,7 @@ wird die laufende Woche mit kurzem Cache, weil die Startseite bei jedem Aufruf f
 ist die Datenbank nicht erreichbar, gibt es diese Woche kein Haeppchen.
 """
 
+import copy
 import re
 import threading
 import time
@@ -287,12 +288,22 @@ class HaeppchenService:
         ] = None,
         cache_sekunden: float = CACHE_SEKUNDEN,
         uhr: Callable[[], float] = time.monotonic,
+        alle_inhalte: Optional[Callable[[], List[Dict[str, Any]]]] = None,
+        vorrat: Optional[Dict[str, List[Dict[str, Any]]]] = None,
+        anlegen: Optional[Callable[[date, str, Dict[str, Any]], bool]] = None,
     ):
         """
         ``fuer_woche``: Art -> roher Inhalt der Woche. ``ab``: (Woche, Art, Inhalt) ab
         einer Woche. ``regeln_bis``: rohe Inhalte aller Wochen bis einschliesslich der
-        Woche (fuer die Zahl der Regeln im Spickzettel).
+        Woche (fuer die Zahl der Regeln im Spickzettel). ``alle_inhalte``: die rohen
+        Inhalte aller gespeicherten Haeppchen, Entwuerfe eingeschlossen (welche aus dem
+        Vorrat schon gelaufen oder verplant sind); ohne gilt keiner als gelaufen.
+        ``vorrat``: Vorrat je Art, ohne Angabe VORRAT (Tests setzen einen eigenen).
         """
+        self._alle_inhalte = alle_inhalte
+        self._vorrat = vorrat
+        # Nur anlegen, nie ersetzen (False: gab es schon); ohne Angabe pruefen + setzen
+        self._anlegen = anlegen
         self._fuer_woche = fuer_woche
         self._ab = ab
         self._regeln_bis = regeln_bis
@@ -478,6 +489,68 @@ class HaeppchenService:
             )
         self._vergessen()
 
+    def vorlagen(self) -> Dict[str, Tuple[Optional[Dict[str, Any]], int]]:
+        """
+        Je Art das naechste Haeppchen aus dem Vorrat, das noch nicht gelaufen ist, und wie
+        viele noch uebrig sind (Admin-Seite). Gelaufen ist eines, dessen Aussage schon in
+        einem gespeicherten Haeppchen steht, egal welcher Woche, Art oder ob freigegeben:
+        So nimmt der Schnellweg nichts zweimal, auch nichts, das schon als Entwurf
+        verplant ist. Ist der Vorrat einer Art aufgebraucht: (None, 0).
+        """
+        gelaufen = self._gelaufene_aussagen()
+        ergebnis: Dict[str, Tuple[Optional[Dict[str, Any]], int]] = {}
+        for art in ARTEN:
+            offen = [
+                v
+                for v in (self._vorrat if self._vorrat is not None else VORRAT).get(
+                    art, []
+                )
+                if _regel_schluessel(v.get("aussage", "")) not in gelaufen
+            ]
+            ergebnis[art] = (copy.deepcopy(offen[0]) if offen else None, len(offen))
+        return ergebnis
+
+    def aus_vorrat_freigeben(self, woche: date, art: str) -> HaeppchenInhalt:
+        """
+        Der Schnellweg "Vorlage nehmen + freigeben": das naechste ungelaufene Haeppchen der
+        Art aus dem Vorrat fuer die Woche festlegen und gleich freigeben. Nur, solange es
+        fuer Woche und Art noch keines gibt; einen Entwurf ersetzt der Schnellweg nicht.
+        """
+        self._pruefen(woche, art)
+        if any(w == woche and a == art for w, a, _ in self._ab(woche)):
+            raise HaeppchenInzwischenGeaendert(
+                "Für diese Woche und Art gibt es schon ein Häppchen. Bitte die Liste "
+                "ansehen."
+            )
+        vorlage, _ = self.vorlagen()[art]
+        if vorlage is None:
+            raise HaeppchenUngueltig(
+                "Der Vorrat für diese Art ist aufgebraucht. Bitte selbst schreiben."
+            )
+        inhalt = inhalt_pruefen(vorlage)
+        if self._anlegen is not None:
+            # Atomar: legt in der Zwischenzeit jemand einen Entwurf an, bleibt er stehen
+            angelegt = self._anlegen(woche, art, inhalt.model_dump())
+            self._vergessen()
+            if not angelegt:
+                raise HaeppchenInzwischenGeaendert(
+                    "Für diese Woche und Art gibt es schon ein Häppchen. Bitte die Liste "
+                    "ansehen."
+                )
+        else:
+            self.setzen(woche, art, vorlage)
+        self.freigeben(woche, art, inhalt.model_dump())
+        return inhalt
+
+    def _gelaufene_aussagen(self) -> Set[str]:
+        if self._alle_inhalte is None:
+            return set()
+        return {
+            _regel_schluessel(i.get("aussage", ""))
+            for i in self._alle_inhalte()
+            if isinstance(i, dict)
+        }
+
     def setzen(self, woche: date, art: str, roh: Dict[str, Any]) -> HaeppchenInhalt:
         """Haeppchen fuer Woche und Art als Entwurf festlegen oder ersetzen (dann wieder Entwurf)."""
         self._pruefen(woche, art)
@@ -536,115 +609,129 @@ def _haeppchen(woche: date, art: str, roh: Any) -> Optional[Haeppchen]:
         return None
 
 
-# Startinhalt (Klickdummy 08.12.2026): je Art ein Haeppchen, das der Admin als Vorlage
-# uebernehmen kann. Eigene Formulierungen; als Quelle nur der Werktitel, keine Namen.
+# Vorrat je Art (Admin-Seite "Haeppchen", 09.12.2026): Haeppchen, die der Admin mit einem
+# Klick fuer eine Woche uebernimmt und freigibt ("Vorlage nehmen + freigeben"). Der
+# Schnellweg nimmt je Art das erste, das noch nicht gelaufen ist (``vorlagen``);
+# neue hinten anhaengen. Eigene Formulierungen; als Quelle nur der Werktitel, keine Namen.
+# Der erste Eintrag je Art ist der Startinhalt des Klickdummys vom 08.12.2026.
+VORRAT: Dict[str, List[Dict[str, Any]]] = {
+    "antworten": [
+        {
+            "kontext": "📰 Zeitungskommentar",
+            "aussage": "Die Wärmepumpe ist ein teurer Zwang. Im Altbau frierst du damit.",
+            "antworten": [
+                {
+                    "text": "Erst informieren, dann posten. Schon mal was von Förderung gehört?",
+                    "urteil": "klingt nach Befehl",
+                },
+                {
+                    "text": "Wärmepumpe im Altbau? Hält warm. Mit Förderung oft billiger als Gas.",
+                    "urteil": "wirkt",
+                    "mit_quelle": True,
+                },
+                {
+                    "text": "Nein, das ist kein Zwang, und frieren tut da keiner. Alles Mythos.",
+                    "urteil": "verteidigt nur",
+                },
+            ],
+            "beste": "b",
+            "regel": "🌱 Sag, wofür du bist.",
+            "beispiel": "„Mit Wärmepumpe ist dir der Gaspreis egal.“",
+            "warum_begriff": "Hoffnung statt Kritik",
+            "warum": "Die beste Antwort zeigt, was du gewinnst, und weckt weniger Abwehr.",
+            "quelle": (
+                "Cheatsheet Kommunikationspsychologie Grundlagen, Abschnitt Emotionale "
+                "Ansprache"
+            ),
+            "masche": "Angst vor Kosten",
+            "masche_motiv": "💸",
+            "hilfe": "Achte darauf, wer hier Angst macht und was man gewinnt.",
+        },
+    ],
+    "nachfragen": [
+        {
+            "kontext": "👪 Familienchat",
+            "aussage": "Das Heizungsgesetz ruiniert den Mittelstand. Das weiß doch jeder.",
+            "antworten": [
+                {
+                    "text": "Und was kostet dich Gas, wenn der Preis wieder steigt?",
+                    "urteil": "lenkt ab",
+                    "etikett": "↩️ Gegenfrage",
+                },
+                {
+                    "text": "Wie genau ruiniert es den Mittelstand? Erklär's mir mal.",
+                    "urteil": "öffnet",
+                    "etikett": "🔧 Wie genau?",
+                },
+                {
+                    "text": "Woher hast du das? Und was würde dich umstimmen?",
+                    "urteil": "macht defensiv",
+                    "etikett": "🔍 Woher?",
+                },
+            ],
+            "beste": "b",
+            "restsatz": "Manchmal bringt eine echte Frage mehr als jedes Argument.",
+            "regel": "🔧 Frag nach dem Wie.",
+            "beispiel": "„Wie genau?“ statt „Warum?“",
+            "warum_begriff": "Frag nach dem Wie, nicht nach dem Warum",
+            "warum": (
+                "Ein Wie lässt die Person selbst merken, wo ihr Wissen endet; ein Warum lädt "
+                "nur zur Rechtfertigung ein."
+            ),
+            "quelle": (
+                "Cheatsheet Kommunikationspsychologie Grundlagen, Abschnitt Konflikt- und "
+                "Abwehrmanagement; Forschung zur Illusion der Erklärtiefe"
+            ),
+            "masche": "Das weiß doch jeder",
+            "masche_motiv": "📣",
+            "hilfe": "Achte darauf, welche Frage wirklich wissen will, wie es gemeint ist.",
+        },
+    ],
+    "einladen": [
+        {
+            "kontext": "👥 Deine Gruppe",
+            "aussage": (
+                "Ihr müsst endlich aufs Rad umsteigen, sonst wird das nichts mit dem Klima!"
+            ),
+            "antworten": [
+                {
+                    "text": "Rad statt Auto: Pflicht für alle, denen das Klima wichtig ist.",
+                    "urteil": "bleibt Pflicht",
+                },
+                {
+                    "text": (
+                        "Probier's eine Woche: Mit dem Rad bist du oft schneller als im Stau."
+                    ),
+                    "urteil": "lädt ein",
+                },
+                {
+                    "text": "Wer noch jeden Weg mit dem Auto fährt, hat nichts verstanden.",
+                    "urteil": "urteilt nur",
+                },
+            ],
+            "beste": "b",
+            "restsatz": "Gut gemeint, aber „Ihr müsst“ klingt nach Befehl.",
+            "regel": "🌱 Lad ein, statt zu fordern.",
+            "beispiel": "„Probier's eine Woche“ statt „Ihr müsst“.",
+            "warum_begriff": "Reaktanz",
+            "warum": (
+                "„Du musst …“ weckt Trotz. Die beste Antwort lädt ein und lässt die "
+                "Entscheidung bei den anderen."
+            ),
+            "quelle": (
+                "Cheatsheet Kommunikationspsychologie Grundlagen, Abschnitt Barrieren und "
+                "Abwehr"
+            ),
+            "masche": "Druck mit „Ihr müsst“",
+            "masche_motiv": "📢",
+            "hilfe": "Achte darauf, welche Antwort die Wahl bei den anderen lässt.",
+        },
+    ],
+}
+
+# Der erste Eintrag je Art (Startinhalt vom 08.12.2026)
 STARTINHALT: Dict[str, Dict[str, Any]] = {
-    "antworten": {
-        "kontext": "📰 Zeitungskommentar",
-        "aussage": "Die Wärmepumpe ist ein teurer Zwang. Im Altbau frierst du damit.",
-        "antworten": [
-            {
-                "text": "Erst informieren, dann posten. Schon mal was von Förderung gehört?",
-                "urteil": "klingt nach Befehl",
-            },
-            {
-                "text": "Wärmepumpe im Altbau? Hält warm. Mit Förderung oft billiger als Gas.",
-                "urteil": "wirkt",
-                "mit_quelle": True,
-            },
-            {
-                "text": "Nein, das ist kein Zwang, und frieren tut da keiner. Alles Mythos.",
-                "urteil": "verteidigt nur",
-            },
-        ],
-        "beste": "b",
-        "regel": "🌱 Sag, wofür du bist.",
-        "beispiel": "„Mit Wärmepumpe ist dir der Gaspreis egal.“",
-        "warum_begriff": "Hoffnung statt Kritik",
-        "warum": "Die beste Antwort zeigt, was du gewinnst, und weckt weniger Abwehr.",
-        "quelle": (
-            "Cheatsheet Kommunikationspsychologie Grundlagen, Abschnitt Emotionale "
-            "Ansprache"
-        ),
-        "masche": "Angst vor Kosten",
-        "masche_motiv": "💸",
-        "hilfe": "Achte darauf, wer hier Angst macht und was man gewinnt.",
-    },
-    "nachfragen": {
-        "kontext": "👪 Familienchat",
-        "aussage": "Das Heizungsgesetz ruiniert den Mittelstand. Das weiß doch jeder.",
-        "antworten": [
-            {
-                "text": "Und was kostet dich Gas, wenn der Preis wieder steigt?",
-                "urteil": "lenkt ab",
-                "etikett": "↩️ Gegenfrage",
-            },
-            {
-                "text": "Wie genau ruiniert es den Mittelstand? Erklär's mir mal.",
-                "urteil": "öffnet",
-                "etikett": "🔧 Wie genau?",
-            },
-            {
-                "text": "Woher hast du das? Und was würde dich umstimmen?",
-                "urteil": "macht defensiv",
-                "etikett": "🔍 Woher?",
-            },
-        ],
-        "beste": "b",
-        "restsatz": "Manchmal bringt eine echte Frage mehr als jedes Argument.",
-        "regel": "🔧 Frag nach dem Wie.",
-        "beispiel": "„Wie genau?“ statt „Warum?“",
-        "warum_begriff": "Frag nach dem Wie, nicht nach dem Warum",
-        "warum": (
-            "Ein Wie lässt die Person selbst merken, wo ihr Wissen endet; ein Warum lädt "
-            "nur zur Rechtfertigung ein."
-        ),
-        "quelle": (
-            "Cheatsheet Kommunikationspsychologie Grundlagen, Abschnitt Konflikt- und "
-            "Abwehrmanagement; Forschung zur Illusion der Erklärtiefe"
-        ),
-        "masche": "Das weiß doch jeder",
-        "masche_motiv": "📣",
-        "hilfe": "Achte darauf, welche Frage wirklich wissen will, wie es gemeint ist.",
-    },
-    "einladen": {
-        "kontext": "👥 Deine Gruppe",
-        "aussage": (
-            "Ihr müsst endlich aufs Rad umsteigen, sonst wird das nichts mit dem Klima!"
-        ),
-        "antworten": [
-            {
-                "text": "Rad statt Auto: Pflicht für alle, denen das Klima wichtig ist.",
-                "urteil": "bleibt Pflicht",
-            },
-            {
-                "text": (
-                    "Probier's eine Woche: Mit dem Rad bist du oft schneller als im Stau."
-                ),
-                "urteil": "lädt ein",
-            },
-            {
-                "text": "Wer noch jeden Weg mit dem Auto fährt, hat nichts verstanden.",
-                "urteil": "urteilt nur",
-            },
-        ],
-        "beste": "b",
-        "restsatz": "Gut gemeint, aber „Ihr müsst“ klingt nach Befehl.",
-        "regel": "🌱 Lad ein, statt zu fordern.",
-        "beispiel": "„Probier's eine Woche“ statt „Ihr müsst“.",
-        "warum_begriff": "Reaktanz",
-        "warum": (
-            "„Du musst …“ weckt Trotz. Die beste Antwort lädt ein und lässt die "
-            "Entscheidung bei den anderen."
-        ),
-        "quelle": (
-            "Cheatsheet Kommunikationspsychologie Grundlagen, Abschnitt Barrieren und "
-            "Abwehr"
-        ),
-        "masche": "Druck mit „Ihr müsst“",
-        "masche_motiv": "📢",
-        "hilfe": "Achte darauf, welche Antwort die Wahl bei den anderen lässt.",
-    },
+    art: liste[0] for art, liste in VORRAT.items()
 }
 
 
@@ -664,6 +751,8 @@ def get_haeppchen_service() -> HaeppchenService:
             loeschen=lambda w, a: get_haeppchen_repository().loeschen(w, a),
             freigegebene_ab=lambda w: get_haeppchen_repository().freigegebene_ab(w),
             freigeben=lambda w, a, g: get_haeppchen_repository().freigeben(w, a, g),
+            alle_inhalte=lambda: get_haeppchen_repository().alle_inhalte(),
+            anlegen=lambda w, a, i: get_haeppchen_repository().anlegen(w, a, i),
         )
     return _service
 
