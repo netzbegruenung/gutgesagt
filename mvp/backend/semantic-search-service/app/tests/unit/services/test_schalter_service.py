@@ -59,10 +59,8 @@ HEIKEL = {
     "merkliste",
     # Anregungen Stufe 1: aus, bis Jura den Diff und die TTPA-Frage geprueft hat (09.12.)
     "anregungen",
-    # Update-Mail: aus, bis Jura den Diff und die AVV-Frage geprueft hat (09.12.)
+    # Update-Mail: Code frei (Jura 09.12.), rechtlich frei erst mit dem AVV
     "update_mail",
-    # Probiermodus: aus, bis Jura den Diff geprueft hat (Akte 09.12.2026)
-    "probiermodus",
 }
 # Jura 09.12.2026: haeppchen, team_stand und satz_feed rechtlich frei; ihr Hinweis sagt,
 # was beim Einschalten weiter gilt
@@ -205,6 +203,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         *JURA_09_12,
         # Jura 09.12.2026: neue Kennung mit dem Widerrufsort im Profilmenue
         "teams_oeffentlich",
+        # Jura 09.12.2026, geprueft mit #966 (b07aff8b)
+        "probiermodus",
         # Jura 09.12.2026: nur Aufrufe je Seite und Tag, ohne Besucher-Hash
         "aufrufe_zaehlen",
         # Jura 09.12.2026: Variante B (+1 ohne Pruefwert, Beitrag nur im Body)
@@ -551,8 +551,17 @@ def test_probiermodus_von_haus_aus_aus_und_oeffentlich():
     assert art.umgebungsvariable == "SEMANTIC_SEARCH_PROBIERMODUS_AKTIV"
     assert Settings().probiermodus_aktiv is False
     assert art.oeffentlich is True
+    assert art.rechtlich_freigegeben
+    assert "Jura 09.12.2026: frei" in art.einschalt_hinweis
+
+
+def test_update_mail_code_frei_recht_erst_mit_avv():
+    """Jura 09.12.2026: Code frei, rechtlich_freigegeben erst, wenn der AVV den Versand deckt."""
+    art = SCHALTER["update_mail"]
     assert not art.rechtlich_freigegeben
-    assert "Jura" in art.einschalt_hinweis
+    hinweis = art.einschalt_hinweis
+    assert "Code frei (#965, 4f68561d)" in hinweis and "Opt-in" in hinweis
+    assert "AVV" in hinweis and "SPF/DKIM" in hinweis and "Secrets" in hinweis
 
 
 def test_wochen_serie_nur_mit_haeppchen_punkte():
