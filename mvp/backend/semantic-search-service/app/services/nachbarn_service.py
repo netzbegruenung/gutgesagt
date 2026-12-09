@@ -348,8 +348,11 @@ class NachbarnService:
         if not offen:
             return ergebnis
 
-        aussagen = await self._aussagen.zu_antworten(offen)
-        verknuepft = await asyncio.to_thread(self._varianten.verknuepfte, offen)
+        # Qdrant und PostgreSQL zugleich: beide liegen auf dem Weg der Suche.
+        aussagen, verknuepft = await asyncio.gather(
+            self._aussagen.zu_antworten(offen),
+            asyncio.to_thread(self._varianten.verknuepfte, offen),
+        )
         kandidaten = list(
             dict.fromkeys(v for id_ in offen for v in verknuepft.get(id_, []))
         )

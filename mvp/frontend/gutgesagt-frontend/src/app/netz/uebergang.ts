@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
-import { ActivatedRouteSnapshot, Router, ViewTransitionInfo } from '@angular/router';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, ViewTransitionInfo } from '@angular/router';
 
 import type { KartenDaten } from '../beitragskarte/karten-daten';
 
@@ -14,6 +14,8 @@ export const RUECKFOKUS_WARTEN_MS = 15000;
 /** Name der Karte im Uebergang; immer nur an einer Karte zugleich. */
 export const KARTEN_NAME = 'karte';
 
+/** Danach vergisst der Tab, welche Keimlinge schon gepulst haben. */
+const GEZEIGT_HOECHSTENS = 2000;
 const KLASSEN = ['vt-aktiv', 'vt-vor', 'vt-zurueck', 'vt-weniger'];
 const BEITRAG_PFAD = 'beitrag/:id';
 
@@ -26,6 +28,8 @@ interface Herkunft {
   /** Die Adresse der Seite mit der Karte: Nur der Weg dorthin ist der Rueckweg. */
   url: string;
   um: number;
+  /** Die Beitragsseite ist erreicht (fuer den Rueckweg ohne View Transitions). */
+  angekommen?: boolean;
 }
 
 /** Die tiefste aktive Route und, wenn sie die Beitragsseite ist, ihre ID. */
@@ -59,6 +63,31 @@ export class UebergangService {
   private benannt: HTMLElement[] = [];
   /** Zaehlt die Uebergaenge: Das Ende eines alten raeumt einen neueren nicht ab. */
   private lauf = 0;
+  /** Karten, deren Keimling schon gepulst hat (nur im Speicher des Tabs). */
+  private gezeigt = new Set<string>();
+
+  constructor() {
+    // Ohne View Transitions ruft der Router `erstellt` nie auf: Den Rueckweg erkennt dann
+    // das Ende der Navigation, damit der Fokus trotzdem zur Karte zurueckkehrt.
+    // `?.`: Router-Attrappen in Specs anderer Seiten haben oft keine events.
+    this.router.events?.subscribe((e) => {
+      if (e instanceof NavigationEnd && !this.mitViewTransitions) {
+        this.navigiert(e.urlAfterRedirects);
+      }
+    });
+  }
+
+  /** Ob der Keimling dieser Karte zum ersten Mal im Tab erscheint (dann pulsiert er). */
+  erstesZeigen(id: string): boolean {
+    if (this.gezeigt.has(id)) {
+      return false;
+    }
+    if (this.gezeigt.size >= GEZEIGT_HOECHSTENS) {
+      this.gezeigt.clear();
+    }
+    this.gezeigt.add(id);
+    return true;
+  }
 
   /** Ob der Browser View Transitions kann; sonst spielt die Seite nur ihre eigenen Animationen. */
   get mitViewTransitions(): boolean {
@@ -142,6 +171,21 @@ export class UebergangService {
       }
     };
     transition.finished.then(ende, ende);
+  }
+
+  private navigiert(url: string): void {
+    const h = this.herkunft;
+    if (!h) {
+      return;
+    }
+    if (beitragId(this.router.routerState.snapshot.root) === h.id) {
+      h.angekommen = true;
+    } else if (h.angekommen && url === h.url) {
+      this.rueckFokus = { id: h.id, von: h.von, bis: Date.now() + RUECKFOKUS_WARTEN_MS };
+      this.herkunft = null;
+    } else if (h.angekommen) {
+      this.herkunft = null;
+    }
   }
 
   private benennen(karte: HTMLElement): void {

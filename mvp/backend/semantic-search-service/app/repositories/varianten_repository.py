@@ -101,7 +101,7 @@ class VariantenRepository:
                     VarianteZeile.original_id.in_(ids),
                 )
             )
-            .order_by(VarianteZeile.variante_id)
+            .order_by(VarianteZeile.variante_id, VarianteZeile.original_id)
         )
         gesucht = set(ids)
         originale: Dict[UUID, UUID] = {}

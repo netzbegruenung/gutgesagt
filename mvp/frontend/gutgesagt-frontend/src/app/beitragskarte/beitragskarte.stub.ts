@@ -26,4 +26,5 @@ export class BeitragskarteStubComponent {
   @Input() aufklappbar = false;
   @Input() kopierWort: string | null = null;
   @Input() titelFokussierbar = false;
+  @Input() einstieg = false;
 }

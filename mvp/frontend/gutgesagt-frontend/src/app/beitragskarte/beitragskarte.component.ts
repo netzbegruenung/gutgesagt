@@ -131,6 +131,9 @@ function nutzungsZeile(label: string, nutzung: number, zuwachs: number): Nutzung
  * Die Hoehe ergibt sich aus dem Inhalt. Langer Text wird gekuerzt und laesst sich mit
  * "mehr" aufklappen; ob gekuerzt wurde, misst die Karte am Element selbst.
  */
+/** So lange wartet ein Tipp auf den Satz, ob ein zweiter Klick (Markieren) folgt. */
+export const SATZ_WARTEN_MS = 250;
+
 @Component({
   selector: 'app-beitragskarte',
   standalone: true,
@@ -228,6 +231,13 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
    * Fokus nach dem Einstieg dorthin.
    */
   @Input() titelFokussierbar = false;
+  /**
+   * Einstieg in die Beitragsseite mit Keimling, Satz-Tipp und Uebergang (Schalter detail_netz):
+   * nur fuer Trefferkarten der Suche, die als einzige die Zahl der Nachbarn tragen.
+   */
+  @Input() einstieg = false;
+  private puls: boolean | null = null;
+  private satzZeit?: ReturnType<typeof setTimeout>;
 
   /** Primaerknopf oder Menueeintrag auf einer Einwurf-Karte. */
   @Output() aktion = new EventEmitter<EinwurfAktion>();
@@ -399,6 +409,7 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
 
   ngOnDestroy(): void {
     this.beobachter?.disconnect();
+    clearTimeout(this.satzZeit);
   }
 
   /**
@@ -412,17 +423,35 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     }
     const von = this.uebergang.rueckFokusNehmen(this.daten.id, this.karteElement?.nativeElement ?? null);
     if (von) {
-      setTimeout(() => this.fokusZurueck(von));
+      const zeit = setTimeout(() => this.fokusZurueck(von));
+      this.destroyRef.onDestroy(() => clearTimeout(zeit));
     }
+  }
+
+  /**
+   * Der Keimling pulsiert nur beim ersten Zeigen dieser Karte im Tab. Gefragt wird einmal,
+   * wenn er zum ersten Mal erscheint (das Template liest es nur unter einstiegAn).
+   */
+  get pulsen(): boolean {
+    if (this.puls === null) {
+      this.puls = this.uebergang.erstesZeigen(this.daten.id);
+    }
+    return this.puls;
   }
 
   /** Einstieg in die Beitragsseite mit Merkmalen und Netz: nur mit Schalter detail_netz. */
   get einstiegAn(): boolean {
-    return this.istVoll && this.ansichtVerlinkt && !this.vorschau && !!this.daten?.id && this.netzAn();
+    return this.einstieg && this.istVoll && this.ansichtVerlinkt && !this.vorschau && !!this.daten?.id && this.netzAn();
   }
 
-  /** Titel, Satz oder Keimling angetippt: Die Karte gleitet gleich auf die Beitragsseite. */
-  einstieg(von: Ausloeser): void {
+  /**
+   * Titel, Satz oder Keimling angetippt: Die Karte gleitet gleich auf die Beitragsseite.
+   * Nicht mit Zusatztaste oder Mittelklick, die oeffnen einen neuen Tab.
+   */
+  einsteigen(von: Ausloeser, ereignis?: MouseEvent): void {
+    if (ereignis && (ereignis.button !== 0 || ereignis.ctrlKey || ereignis.metaKey || ereignis.shiftKey || ereignis.altKey)) {
+      return;
+    }
     if (this.einstiegAn) {
       this.uebergang.starten(this.daten, von, this.karteElement?.nativeElement ?? null);
     }
@@ -433,18 +462,26 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
    * Text, nicht auf dem Platzhalter (der oeffnet seinen Dialog) und nicht mit Zusatztasten.
    */
   satzAntippen(ereignis: MouseEvent): void {
+    clearTimeout(this.satzZeit);
     if (!this.einstiegAn || ereignis.button !== 0 || ereignis.ctrlKey || ereignis.metaKey || ereignis.shiftKey || ereignis.altKey) {
       return;
     }
-    if ((ereignis.target as HTMLElement | null)?.closest?.('.vorlagen-luecke')) {
+    // Doppel- und Dreifachklick markieren ein Wort bzw. den Absatz.
+    if (ereignis.detail > 1 || (ereignis.target as HTMLElement | null)?.closest?.('.vorlagen-luecke') || this.markiert()) {
       return;
     }
-    const markiert = typeof window !== 'undefined' ? (window.getSelection?.()?.toString() ?? '') : '';
-    if (markiert) {
-      return;
-    }
-    this.einstieg('satz');
-    this.router.navigate(this.beitragAdresse);
+    // Kurz warten: Kommt ein zweiter Klick (Doppelklick zum Markieren), bricht er hier ab.
+    this.satzZeit = setTimeout(() => {
+      if (this.markiert()) {
+        return;
+      }
+      this.einsteigen('satz');
+      this.router.navigate(this.beitragAdresse);
+    }, SATZ_WARTEN_MS);
+  }
+
+  private markiert(): boolean {
+    return typeof window !== 'undefined' && !!window.getSelection?.()?.toString();
   }
 
   private fokusZurueck(von: Ausloeser): void {

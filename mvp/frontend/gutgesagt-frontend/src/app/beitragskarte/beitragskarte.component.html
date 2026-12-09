@@ -60,7 +60,7 @@
         <ng-template #titelInhalt><button *ngIf="aufklappbar; else titelNormal" type="button" class="aufklapp-knopf"
             [attr.aria-expanded]="offen" [attr.aria-controls]="koerperId"
             (click)="aufklappenUmschalten($event)"><span class="aufklapp-titel">{{ titelAnzeige }}</span><mat-icon class="aufklapp-pfeil" aria-hidden="true">{{ offen ? 'expand_less' : 'expand_more' }}</mat-icon></button><ng-template #titelNormal><a *ngIf="titelVerlinkt; else titelText" class="titel-link"
-            [routerLink]="beitragAdresse" (click)="einstieg('titel')">{{ titelAnzeige }}</a><ng-template #titelText>{{ titelAnzeige }}</ng-template></ng-template></ng-template>
+            [routerLink]="beitragAdresse" (click)="einsteigen('titel', $event)">{{ titelAnzeige }}</a><ng-template #titelText>{{ titelAnzeige }}</ng-template></ng-template></ng-template>
         <!-- Zweck und Stil als kleine Zeile ueber dem Titel (Designrunde 17.11., Variante A) -->
         <div class="titel-block">
             <ng-container *ngIf="istVoll && !zu"><ng-container *ngTemplateOutlet="angaben"></ng-container></ng-container>
@@ -108,8 +108,8 @@
                  Als Kreis "1×" war sie nicht zu deuten, als Pille hier kuerzte sie den Titel. -->
             <!-- Keimling (Schalter detail_netz): Einstieg in Merkmale und Netz, nur als Zeichen -->
             <app-keimling *ngIf="einstiegAn" class="karte-keimling" [adresse]="beitragAdresse"
-                          [anzahl]="daten.nachbarn ?? null" [beschreibtVon]="titelAnzeige ? titelId : null"
-                          (geklickt)="einstieg('keimling')"></app-keimling>
+                          [anzahl]="daten.nachbarn ?? null" [pulsen]="pulsen" [beschreibtVon]="titelAnzeige ? titelId : null"
+                          (geklickt)="einsteigen('keimling', $event)"></app-keimling>
         </div>
     </header>
 

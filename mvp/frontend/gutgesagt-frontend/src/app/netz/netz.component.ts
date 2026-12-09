@@ -7,6 +7,7 @@ import {
   ElementRef,
   EventEmitter,
   Input,
+  NgZone,
   OnChanges,
   Output,
   ViewChild,
@@ -109,7 +110,7 @@ export function artZeichen(art: string): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './netz.component.html',
   styleUrl: './netz.component.css',
-  host: { '[class.rankt]': 'rankt', '(animationend)': 'animationEnde()' },
+  host: { '[class.rankt]': 'rankt' },
 })
 export class NetzComponent implements OnChanges, AfterViewInit {
   @Input({ required: true }) zentrum!: NetzZentrum;
@@ -155,6 +156,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly zone = inject(NgZone);
 
   get zentrumIstAussage(): boolean {
     return this.zentrum?.art === 'aussage';
@@ -208,7 +210,10 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     this.gerankt = true;
     this.rankt = true;
     this.bereit = true;
-    const zeit = setTimeout(() => this.rankenBeenden(), RANKEN_HOECHSTENS_MS);
+    // Ausserhalb der Zone: die Sicherung soll whenStable und Hydration nicht 8 s aufhalten.
+    const zeit = this.zone.runOutsideAngular(() =>
+      setTimeout(() => this.zone.run(() => this.rankenBeenden()), RANKEN_HOECHSTENS_MS),
+    );
     this.destroyRef.onDestroy(() => clearTimeout(zeit));
   }
 
@@ -220,7 +225,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     const host = this.host.nativeElement as HTMLElement;
     const laufen = host.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running');
     if (!laufen) {
-      this.rankenBeenden();
+      this.zone.run(() => this.rankenBeenden());
     }
   }
 
@@ -232,6 +237,16 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
+    // animationend ausserhalb der Zone: Jede Knospe meldet mehrere, das soll nicht jedes Mal
+    // die ganze App pruefen. Nur das Ende des Rankens laeuft wieder in der Zone.
+    const host = this.host.nativeElement as HTMLElement;
+    const ende = () => {
+      if (this.rankt) {
+        this.animationEnde();
+      }
+    };
+    this.zone.runOutsideAngular(() => host.addEventListener('animationend', ende));
+    this.destroyRef.onDestroy(() => host.removeEventListener('animationend', ende));
     const buehne = this.buehne?.nativeElement;
     if (!buehne || typeof ResizeObserver === 'undefined') {
       return;

@@ -7,7 +7,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, provideRouter } from '@angular/router';
 import { BehaviorSubject, EMPTY } from 'rxjs';
 
-import { BeitragskarteComponent } from './beitragskarte.component';
+import { BeitragskarteComponent, SATZ_WARTEN_MS } from './beitragskarte.component';
 import { ausSuchergebnis } from './karten-daten';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { ContentService } from '../services/content.service';
@@ -53,6 +53,7 @@ describe('Beitragskarte: Einstieg in Merkmale und Netz', () => {
   function zeigen(inputs: Record<string, unknown> = {}, felder: Record<string, unknown> = {}): HTMLElement {
     fixture = TestBed.createComponent(BeitragskarteComponent);
     fixture.componentRef.setInput('daten', daten(felder));
+    fixture.componentRef.setInput('einstieg', true);
     for (const [name, wert] of Object.entries(inputs)) {
       fixture.componentRef.setInput(name, wert);
     }
@@ -64,8 +65,9 @@ describe('Beitragskarte: Einstieg in Merkmale und Netz', () => {
 
   beforeEach(async () => {
     netzAn = signal(true);
-    uebergang = jasmine.createSpyObj('UebergangService', ['starten', 'rueckFokusNehmen']);
+    uebergang = jasmine.createSpyObj('UebergangService', ['starten', 'rueckFokusNehmen', 'erstesZeigen']);
     uebergang.rueckFokusNehmen.and.returnValue(null);
+    uebergang.erstesZeigen.and.returnValue(true);
     const auth = jasmine.createSpyObj('AuthService', ['getUserInfo', 'login']);
     auth.getUserInfo.and.returnValue({ isAuthenticated: false } as UserInfo);
     (auth as any).userInfo$ = new BehaviorSubject<UserInfo | null>({ isAuthenticated: false } as UserInfo);
@@ -108,6 +110,12 @@ describe('Beitragskarte: Einstieg in Merkmale und Netz', () => {
     expect(uebergang.starten).not.toHaveBeenCalled();
   });
 
+  it('nur auf Trefferkarten der Suche (Eingabe einstieg)', () => {
+    expect(keimling(zeigen({ einstieg: false }, { nachbarn_anzahl: 3 }))).toBeNull();
+    const el = zeigen({ einstieg: false }, { nachbarn_anzahl: 3 });
+    expect(el.querySelector('.karte-text.antippbar')).toBeNull();
+  });
+
   it('mit Nachbarn: Link zur Beitragsseite, Zahl, Name, mit dem Titel verknüpft', () => {
     const el = zeigen({}, { nachbarn_anzahl: 4 });
     const k = keimling(el)!;
@@ -117,9 +125,15 @@ describe('Beitragskarte: Einstieg in Merkmale und Netz', () => {
     expect(k.querySelector('.zahl')!.textContent!.trim()).toBe('4');
     expect(k.querySelector('.zahl')!.getAttribute('aria-hidden')).toBe('true');
     const titel = el.querySelector('.karte-titel')!;
-    expect(k.getAttribute('aria-describedby')).toBe(titel.id);
-    // Nur ein Zeichen, kein Erklaersatz
-    expect(k.textContent!.trim()).toBe('4');
+    // Beschreibung: Titel und, fuer Screenreader, die Zahl der Verbindungen
+    const [titelId, zahlId] = k.getAttribute('aria-describedby')!.split(' ');
+    expect(titelId).toBe(titel.id);
+    expect(document.getElementById(zahlId) ?? k.querySelector(`#${zahlId}`)).not.toBeNull();
+    expect(k.querySelector(`#${zahlId}`)!.textContent!.trim()).toBe('4 Verbindungen');
+    expect(k.querySelector(`#${zahlId}`)!.classList).toContain('visually-hidden');
+    // Sichtbar nur ein Zeichen, kein Erklaersatz
+    const sichtbar = Array.from(k.querySelectorAll('span:not(.visually-hidden)')).map((s) => s.textContent!.trim());
+    expect(sichtbar).toEqual(['4']);
   });
 
   it('ohne Netz: Umriss, ohne Zahl, eigener Name; unbekannt: gefüllt, still', () => {
@@ -149,7 +163,15 @@ describe('Beitragskarte: Einstieg in Merkmale und Netz', () => {
     expect(getComputedStyle(still.querySelector('.teil-1')!).animationName).toBe('none');
   });
 
-  it('Titel, Keimling und Satz melden den Einstieg mit der angetippten Karte', () => {
+  it('pulsiert nur beim ersten Zeigen der Karte', () => {
+    uebergang.erstesZeigen.and.returnValue(false);
+    const k = keimling(zeigen({}, { nachbarn_anzahl: 2 }))!;
+    expect(uebergang.erstesZeigen).toHaveBeenCalledWith(ID);
+    expect(k.classList).not.toContain('pulst');
+    expect(getComputedStyle(k.querySelector('.teil-1')!).animationName).toBe('none');
+  });
+
+  it('Titel, Keimling und Satz melden den Einstieg mit der angetippten Karte', fakeAsync(() => {
     const el = zeigen({}, { nachbarn_anzahl: 1 });
     const karte = el.querySelector('article.karte');
     (el.querySelector('a.titel-link') as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
@@ -158,12 +180,34 @@ describe('Beitragskarte: Einstieg in Merkmale und Netz', () => {
     keimling(el)!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     expect(uebergang.starten.calls.mostRecent().args[1]).toBe('keimling');
 
-    (el.querySelector('.karte-text') as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
+    (el.querySelector('.karte-text') as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, detail: 1 }));
+    expect(router.navigate).not.toHaveBeenCalled();
+    tick(SATZ_WARTEN_MS);
     expect(uebergang.starten.calls.mostRecent().args[1]).toBe('satz');
     expect(router.navigate).toHaveBeenCalledWith(['/beitrag', ID]);
+  }));
+
+  it('Klick mit Zusatztaste (neuer Tab) meldet keinen Einstieg', () => {
+    const el = zeigen({}, { nachbarn_anzahl: 1 });
+    const titel = el.querySelector('a.titel-link') as HTMLElement;
+    titel.addEventListener('click', (e) => e.preventDefault());
+    titel.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+    keimling(el)!.addEventListener('click', (e) => e.preventDefault());
+    keimling(el)!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 1 }));
+    expect(uebergang.starten).not.toHaveBeenCalled();
   });
 
-  it('der Satz öffnet nicht beim Markieren, mit Zusatztaste oder auf dem Platzhalter', () => {
+  it('Doppelklick zum Markieren öffnet die Seite nicht', fakeAsync(() => {
+    const el = zeigen({}, { nachbarn_anzahl: 1 });
+    const satz = el.querySelector('.karte-text') as HTMLElement;
+    satz.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, detail: 1 }));
+    satz.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, detail: 2 }));
+    tick(SATZ_WARTEN_MS * 2);
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(uebergang.starten).not.toHaveBeenCalled();
+  }));
+
+  it('der Satz öffnet nicht beim Markieren, mit Zusatztaste oder auf dem Platzhalter', fakeAsync(() => {
     const el = zeigen({}, { text: 'Sag es so: [Hier deine Stadt] heizt grün.' });
     const satz = el.querySelector('.karte-text') as HTMLElement;
     satz.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, ctrlKey: true }));
@@ -176,8 +220,9 @@ describe('Beitragskarte: Einstieg in Merkmale und Netz', () => {
     satz.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
     window.getSelection()!.removeAllRanges();
 
+    tick(SATZ_WARTEN_MS);
     expect(router.navigate).not.toHaveBeenCalled();
-  });
+  }));
 
   it('eingeklappt (Trefferseite): der Titel bleibt Aufklapp-Knopf, der Keimling ist der Einstieg', () => {
     const el = zeigen({ aufklappbar: true, schlicht: true }, { nachbarn_anzahl: 2 });

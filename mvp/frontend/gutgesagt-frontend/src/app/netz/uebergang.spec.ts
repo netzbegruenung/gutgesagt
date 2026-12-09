@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, Router, UrlTree, ViewTransitionInfo, convertToParamMap } from '@angular/router';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, UrlTree, ViewTransitionInfo, convertToParamMap } from '@angular/router';
+import { Subject } from 'rxjs';
 
 import type { KartenDaten } from '../beitragskarte/karten-daten';
 import { KARTEN_NAME, UebergangService } from './uebergang';
@@ -14,7 +15,8 @@ const DATEN = { id: 'b-1', titel: 'Wärmepumpen sparen Geld' } as KartenDaten;
 
 describe('UebergangService (Einstieg Detailseite, Variante A)', () => {
   let service: UebergangService;
-  let router: { url: string; ziel: string | null };
+  let router: { url: string; ziel: string | null; stand: ActivatedRouteSnapshot };
+  let ereignisse: Subject<unknown>;
   let weniger: boolean;
   let karte: HTMLElement;
 
@@ -28,7 +30,8 @@ describe('UebergangService (Einstieg Detailseite, Variante A)', () => {
   const html = () => document.documentElement.classList;
 
   beforeEach(() => {
-    router = { url: '/result?searchQuery=Heizung', ziel: null };
+    router = { url: '/result?searchQuery=Heizung', ziel: null, stand: route('result') };
+    ereignisse = new Subject<unknown>();
     weniger = false;
     TestBed.configureTestingModule({
       providers: [
@@ -40,6 +43,10 @@ describe('UebergangService (Einstieg Detailseite, Variante A)', () => {
             },
             getCurrentNavigation: () => (router.ziel ? { finalUrl: router.ziel as unknown as UrlTree } : null),
             serializeUrl: (u: unknown) => String(u),
+            events: ereignisse,
+            get routerState() {
+              return { snapshot: { root: router.stand } };
+            },
           },
         },
       ],
@@ -132,5 +139,35 @@ describe('UebergangService (Einstieg Detailseite, Variante A)', () => {
     const { info: i, transition } = info(route('beitrag/:id', 'b-1'), route('beitrag/:id', 'b-2'));
     service.erstellt(i);
     expect(transition.skipTransition).toHaveBeenCalled();
+  });
+
+  it('ohne View Transitions: der Rückweg zur Trefferseite gibt den Fokus trotzdem zurück', () => {
+    spyOnProperty(UebergangService.prototype, 'mitViewTransitions', 'get').and.returnValue(false);
+    service.starten(DATEN, 'keimling', karte);
+    const herkunft = router.url;
+    router.stand = route('beitrag/:id', 'b-1');
+    ereignisse.next(new NavigationEnd(1, '/beitrag/b-1', '/beitrag/b-1'));
+    expect(service.rueckFokusNehmen('b-1', karte)).toBeNull();
+
+    router.stand = route('result');
+    ereignisse.next(new NavigationEnd(2, herkunft, herkunft));
+    expect(service.rueckFokusNehmen('b-1', karte)).toBe('keimling');
+    expect(service.rueckFokusNehmen('b-1', karte)).toBeNull();
+  });
+
+  it('ohne View Transitions: woandershin ist kein Rückweg', () => {
+    spyOnProperty(UebergangService.prototype, 'mitViewTransitions', 'get').and.returnValue(false);
+    service.starten(DATEN, 'titel', karte);
+    router.stand = route('beitrag/:id', 'b-1');
+    ereignisse.next(new NavigationEnd(1, '/beitrag/b-1', '/beitrag/b-1'));
+    router.stand = route('hilfe');
+    ereignisse.next(new NavigationEnd(2, '/hilfe', '/hilfe'));
+    expect(service.rueckFokusNehmen('b-1', karte)).toBeNull();
+  });
+
+  it('der Keimling einer Karte pulsiert nur beim ersten Zeigen', () => {
+    expect(service.erstesZeigen('b-1')).toBeTrue();
+    expect(service.erstesZeigen('b-1')).toBeFalse();
+    expect(service.erstesZeigen('b-2')).toBeTrue();
   });
 });

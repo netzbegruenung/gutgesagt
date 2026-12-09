@@ -26,7 +26,7 @@ import { KartenDaten, KartenKennzahlen, KartenVariante } from './karten-daten';
       <li *ngFor="let karte of daten; trackBy: nachId">
         <app-beitragskarte [daten]="karte" [variante]="variante" [titelEbene]="titelEbene"
                            [antwortAufZeigen]="antwortAufZeigen" [schlank]="schlank"
-                           [schlicht]="schlicht" [aufklappbar]="aufklappbar"
+                           [schlicht]="schlicht" [aufklappbar]="aufklappbar" [einstieg]="einstieg"
                            (kennzahlen)="kennzahlen.emit($event)">
         </app-beitragskarte>
         <!-- Suchrueckmeldung (GLOSSARY.md): klein und leise unter der Karte, nur auf der Trefferseite -->
@@ -128,6 +128,8 @@ export class KartenlisteComponent {
   @Input() schlicht = false;
   /** Durchgereicht an die Karten: eingeklappt bis zum Antippen. */
   @Input() aufklappbar = false;
+  /** Trefferkarten der Suche: Keimling und Einstieg in die Beitragsseite (detail_netz). */
+  @Input() einstieg = false;
 
   /** Unter jeder Karte den Link "Passt nicht zu meiner Suche" (Suchrueckmeldung, nur Trefferseite). */
   @Input() unpassendMelden = false;
