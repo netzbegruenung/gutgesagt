@@ -87,6 +87,7 @@ class HaeppchenPunkteService:
         team_zaehlen: Optional[Callable[[str, Art, str], Awaitable[None]]] = None,
         punkte_woche: Optional[PunkteWoche] = None,
         wirksam: Optional[Callable[[], bool]] = None,
+        art9: Optional[Callable[[str], bool]] = None,
         jetzt: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
     ):
         self._repository = repository
@@ -97,6 +98,7 @@ class HaeppchenPunkteService:
         self._team_zaehlen = team_zaehlen or _team_zaehlen
         self._punkte_woche = punkte_woche
         self._wirksam = wirksam or (lambda: haeppchen_punkte_wirksam(self._settings))
+        self._art9 = art9 or _art9_eingewilligt
         self._jetzt = jetzt
 
     @property
@@ -156,9 +158,12 @@ class HaeppchenPunkteService:
     async def serie(self, user_id: str) -> Optional[WochenSerie]:
         """
         Die eigene Wochen-Serie aus den vorhandenen Zeilen; None ohne Spielgefuehl ab "Nur
-        fuer mich" und fuer Startkonten. Liest nur, schreibt nichts.
+        fuer mich", ohne Art.-9-Einwilligung (Jura 09.12.2026: "Nur fuer mich" bleibt nach
+        deren Widerruf stehen) und fuer Startkonten. Liest nur, schreibt nichts.
         """
         if not await self._sammelt(user_id):
+            return None
+        if not await asyncio.to_thread(self._art9, user_id):
             return None
         zeilen = await asyncio.to_thread(self._repository.von, user_id)
         return serie_berechnen([woche for woche, _a, _p in zeilen], self._diese_woche())
@@ -234,6 +239,12 @@ def _punkte_eingewilligt(user_id: str) -> bool:
     from services.spielgefuehl_service import punkte_eingewilligt
 
     return punkte_eingewilligt(user_id)
+
+
+def _art9_eingewilligt(user_id: str) -> bool:
+    from services.art9_einwilligung_service import get_art9_einwilligung_service
+
+    return get_art9_einwilligung_service().eingewilligt(user_id)
 
 
 async def _team_zaehlen(user_id: str, art: Art, gegenstand: str) -> None:

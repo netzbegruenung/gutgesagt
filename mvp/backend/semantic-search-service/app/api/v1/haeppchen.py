@@ -414,7 +414,8 @@ async def geuebt(
 class SerieResponse(BaseModel):
     # false: Schalter wochen_serie wirkt nicht (statt 404, die Startseite fragt)
     aktiv: bool = True
-    # false: ohne Anmeldung, ohne Spielgefuehl ab "Nur fuer mich", Startkonto, Lesefehler
+    # false: ohne Anmeldung, ohne Spielgefuehl ab "Nur fuer mich", ohne Art.-9-Einwilligung,
+    # Startkonto, Lesefehler
     sichtbar: bool = False
     # Wochen in Folge mit mindestens einem Haeppchen, die laufende erst, wenn geuebt
     zahl: int = 0
