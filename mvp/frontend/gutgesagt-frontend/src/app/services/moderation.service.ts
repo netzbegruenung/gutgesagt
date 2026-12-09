@@ -20,6 +20,14 @@ export interface Schalter {
   gruppe: string;
   /** Hinweis steht und der Schalter ist nicht rechtlich freigegeben. */
   wartet_auf_recht: boolean;
+  /** Name auf der Admin-Seite (ältere Dienste: fehlt). */
+  titel?: string;
+  /** Eigener Schalter, den der Bereichsschalter nicht mitsetzt. */
+  einzeln?: boolean;
+  /** Paket, von dem andere Schalter im Bereich abhängen. */
+  paket?: boolean;
+  /** Schalter, ohne den dieser nicht wirkt. */
+  voraussetzung?: string | null;
 }
 
 /** Eine Admin-Einstellung mit Textwert, etwa ``aktuelle_saison`` (Teams). */
@@ -328,6 +336,11 @@ export class ModerationService {
   /** Admin-Wert setzen; Einschalten über die Obergrenze hinaus lehnt der Server mit 409 ab. */
   schalterSetzen(name: string, an: boolean): Observable<SchalterListe> {
     return this.http.put<SchalterListe>(`${this.baseUrl}/schalter/${encodeURIComponent(name)}`, { an });
+  }
+
+  /** Bereichsschalter: alle Schalter des Bereichs außer den einzelnen an oder aus; 404: unbekannt. */
+  bereichSetzen(bereich: string, an: boolean): Observable<SchalterListe> {
+    return this.http.put<SchalterListe>(`${this.baseUrl}/schalter/bereich/${encodeURIComponent(bereich)}`, { an });
   }
 
   /** Textwert einer Einstellung setzen (etwa aktuelle_saison); 422: ungültig, 404: unbekannt. */

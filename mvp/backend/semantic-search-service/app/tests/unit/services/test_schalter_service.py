@@ -15,11 +15,15 @@ import pytest
 
 from core.config import Settings
 from services.schalter_service import (
-    EINZELSCHALTER,
+    BEITRAEGE,
     GRUPPEN,
     NOTAUS,
-    PAKETE,
     SCHALTER,
+    SPIELEN,
+    TEAMS,
+    VERANSTALTUNG,
+    ZAEHLEN,
+    UnbekannterBereich,
     VORAUSSETZUNG,
     ObergrenzeAus,
     SchalterService,
@@ -129,11 +133,9 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 
 def test_genau_vier_pakete_und_die_einzelschalter():
     assert len(BASISFUNKTIONEN) == 21
-    assert {n for n, a in SCHALTER.items() if a.gruppe == PAKETE} == PAKET_NAMEN
-    assert {n for n, a in SCHALTER.items() if a.gruppe == EINZELSCHALTER} == (
-        EINZEL_NAMEN
-    )
-    assert GRUPPEN == (PAKETE, EINZELSCHALTER)
+    assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
+    assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
+    assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
 
 
 @pytest.mark.parametrize("name", sorted(ENTFALLEN))
@@ -601,3 +603,99 @@ def test_wochen_serie_nur_mit_haeppchen_punkte():
     assert VORAUSSETZUNG["wochen_serie"] == "haeppchen_punkte"
     assert "haeppchen_punkte" in art.einschalt_hinweis
     assert "#678" in art.einschalt_hinweis
+
+
+# --- Bereiche und Bereichsschalter (Schalter zusammenlegen, 09.12.2026) -------------
+
+ZUORDNUNG = {
+    TEAMS: {"teams", "team_quests", "team_stand", "teams_oeffentlich"},
+    SPIELEN: {
+        "spielgefuehl_buehne",
+        "rangliste_fortschritt",
+        "muster_stimmen",
+        "haeppchen",
+        "haeppchen_punkte",
+        "wochen_serie",
+    },
+    BEITRAEGE: {
+        "wirkungs_echo",
+        "danke_ohne_konto",
+        "satz_feed",
+        "anregungen",
+        "merkliste",
+        "detail_netz",
+        "detail_netz_gesucht",
+        "sortierrunde",
+        "gegenlesen_ton",
+        "probiermodus",
+    },
+    ZAEHLEN: {"aufrufe_zaehlen", "k_ankuenfte", "update_mail"},
+    VERANSTALTUNG: {"k_begruessung", "k_gruss", "team_live"},
+}
+
+
+def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
+    for bereich, namen in ZUORDNUNG.items():
+        assert {n for n, a in SCHALTER.items() if a.gruppe == bereich} == namen
+    assert all(a.titel for a in SCHALTER.values())
+    assert len({a.titel for a in SCHALTER.values()}) == len(SCHALTER)
+
+
+def test_einzeln_nur_haeppchen_punkte_und_update_mail():
+    # Fest (Sebastian 09.12.2026): Update-Mail wartet auf Recht, an haeppchen_punkte
+    # knuepft Jura eine Frist; beide setzt der Bereichsschalter nie mit
+    assert {n for n, a in SCHALTER.items() if a.einzeln} == {
+        "haeppchen_punkte",
+        "update_mail",
+    }
+    assert SCHALTER["update_mail"].rechtlich_freigegeben is False
+
+
+def test_stand_traegt_titel_paket_und_voraussetzung():
+    dienst, _, _ = _dienst()
+    stand = {s.name: s for s in dienst.stand(Settings())}
+    assert stand["teams"].paket is True and stand["team_quests"].paket is False
+    assert stand["team_quests"].voraussetzung == "teams"
+    assert stand["merkliste"].voraussetzung is None
+    assert stand["update_mail"].einzeln is True
+    assert stand["satz_feed"].titel == "Sätze auf der Startseite"
+
+
+def test_bereich_an_setzt_alle_mit_obergrenze_ausser_einzelnen():
+    dienst, werte, gesetzt = _dienst({"haeppchen": True})
+    obergrenzen = Settings(**{SCHALTER[n].feld: True for n in ZUORDNUNG[SPIELEN]})
+    obergrenzen = obergrenzen.model_copy(update={"muster_stimmen_aktiv": False})
+
+    geaendert = dienst.bereich_setzen(SPIELEN, True, "admin-1", obergrenzen)
+
+    # haeppchen war schon an, muster_stimmen ohne Obergrenze, haeppchen_punkte einzeln
+    assert set(geaendert) == {
+        "spielgefuehl_buehne",
+        "rangliste_fortschritt",
+        "wochen_serie",
+    }
+    assert all(admin == "admin-1" and an for _, an, admin in gesetzt)
+    assert "haeppchen_punkte" not in werte
+    assert dienst.admin_wert("spielgefuehl_buehne") is True
+
+
+def test_bereich_aus_setzt_alle_ausser_einzelnen_auch_ohne_obergrenze():
+    an = {n: True for n in ZUORDNUNG[ZAEHLEN]}
+    dienst, werte, _ = _dienst(dict(an))
+
+    geaendert = dienst.bereich_setzen(ZAEHLEN, False, "admin-1", Settings())
+
+    assert set(geaendert) == {"aufrufe_zaehlen", "k_ankuenfte"}
+    assert werte["update_mail"] is True
+
+
+def test_bereich_ohne_aenderung_schreibt_nichts():
+    dienst, _, gesetzt = _dienst()
+    assert dienst.bereich_setzen(TEAMS, False, "admin-1", Settings()) == []
+    assert gesetzt == []
+
+
+def test_unbekannter_bereich():
+    dienst, _, _ = _dienst()
+    with pytest.raises(UnbekannterBereich):
+        dienst.bereich_setzen("pakete", True, "admin-1", Settings())

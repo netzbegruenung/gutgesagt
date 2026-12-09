@@ -205,11 +205,11 @@ def test_ohne_einwilligung_403(merkliste, art9_einwilligung_ohne_datenbank):
 
 
 def test_obergrenze_standard_aus_und_hinweis_auf_der_admin_seite():
-    from services.schalter_service import EINZELSCHALTER, SCHALTER
+    from services.schalter_service import BEITRAEGE, SCHALTER
 
     assert Settings().merkliste_aktiv is False
     art = SCHALTER["merkliste"]
-    assert art.gruppe == EINZELSCHALTER
+    assert art.gruppe == BEITRAEGE
     # Jura 09.12.2026: frei, der Hinweis nennt, was weiter gilt
     assert art.rechtlich_freigegeben
     for teil in ("Art.-9-Einwilligung", "Widerruf", "DSE"):

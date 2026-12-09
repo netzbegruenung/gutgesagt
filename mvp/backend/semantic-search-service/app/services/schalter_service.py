@@ -21,6 +21,13 @@ anregungen, update_mail, probiermodus und wochen_serie). Die frueheren Schalter 
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
+
+Schalter zusammenlegen (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich
+(GRUPPEN: Teams, Spielen, Beitraege und Startseite, Zaehlen und Mail, Veranstaltung). Der
+Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
+(``bereich_setzen``), ausser den einzelnen (``Schalterart.einzeln``: haeppchen_punkte,
+update_mail). Obergrenzen, Admin-Werte, rechtlich_freigegeben und einschalt_hinweis bleiben
+je Schalter, wie vorher; es gibt keine Datenmigration, und nichts wirkt anders.
 """
 
 import threading
@@ -46,11 +53,16 @@ DSFA_HINWEIS = (
 # sagt nur noch, welche Schutzgrenze weiter gilt.
 GO_27_11 = "Go des Vorstands angenommen (Sebastian, 27.11.)"
 
-# Abschnitte der Admin-Seite "Schalter", in dieser Reihenfolge (Schalter-Umbau 27.11.:
-# vier Pakete, daneben die Einzelschalter). Die Seite zeigt je Gruppe einen Abschnitt.
-PAKETE = "Pakete"
-EINZELSCHALTER = "Einzelschalter"
-GRUPPEN = (PAKETE, EINZELSCHALTER)
+# Bereiche der Admin-Seite "Schalter", in dieser Reihenfolge (Schalter zusammenlegen,
+# Sebastian 09.12.2026): je Bereich ein Bereichsschalter, der alle seine Schalter auf einmal
+# setzt (``bereich_setzen``), ausser denen mit ``einzeln``; die einzelnen Schalter stehen
+# darunter zum Aufklappen. Die Admin-Werte bleiben je Schalter gespeichert, wie vorher.
+TEAMS = "teams"
+SPIELEN = "spielen"
+BEITRAEGE = "beitraege"
+ZAEHLEN = "zaehlen"
+VERANSTALTUNG = "veranstaltung"
+GRUPPEN = (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
 
 
 @dataclass(frozen=True)
@@ -68,21 +80,27 @@ class Schalterart:
     # Eigene Bedingung fuers Einschalten auf Prod, die die Admin-Seite statt des
     # allgemeinen DSFA-Hinweises zeigt (etwa ein DSFA-Nachtrag oder ein Jura-OK).
     einschalt_hinweis: Optional[str] = None
-    # Abschnitt auf der Admin-Seite, einer aus GRUPPEN
-    gruppe: str = EINZELSCHALTER
+    # Bereich auf der Admin-Seite, einer aus GRUPPEN
+    gruppe: str = ""
+    # Name auf der Admin-Seite
+    titel: str = ""
     # Rechtlich freigegeben, obwohl ein Hinweis steht (der Hinweis sagt dann, was
     # weiter gilt): Die Admin-Seite zeigt den Schalter nicht als "wartet auf Recht".
     rechtlich_freigegeben: bool = False
     # Nur bei Paketen: die frueheren Schalter, die das Paket ersetzt (Doku, Tests).
     # Im Code fragt man den Paketnamen, nie einen Teil.
     teile: Tuple[str, ...] = ()
+    # Eigener Schalter, den der Bereichsschalter nicht mitsetzt: fachlich noetig, etwa
+    # weil Jura an ihn eine eigene Frist knuepft (haeppchen_punkte) oder er auf Recht
+    # wartet (update_mail).
+    einzeln: bool = False
 
     def __post_init__(self):
         # Beim Import auffallen statt mit 500 auf der Admin-Seite
         if self.gruppe not in GRUPPEN:
             raise ValueError(f"Unbekannte Gruppe {self.gruppe!r} fuer {self.name}")
-        if self.teile and self.gruppe != PAKETE:
-            raise ValueError(f"Nur Pakete haben Teile: {self.name}")
+        if not self.titel:
+            raise ValueError(f"Ohne Titel: {self.name}")
 
 
 # Pakete (Schalter-Umbau 27.11., GLOSSARY.md "Paket"): je Paket ein Schalter, der die
@@ -93,7 +111,8 @@ class Schalterart:
 PAKET_SCHALTER = (
     Schalterart(
         name="teams",
-        gruppe=PAKETE,
+        gruppe=TEAMS,
+        titel="Teams über Einladungen",
         teile=("teams", "team_fortschritt", "teamlink_vertrauenssatz"),
         rechtlich_freigegeben=True,
         feld="teams_aktiv",
@@ -112,7 +131,8 @@ PAKET_SCHALTER = (
     ),
     Schalterart(
         name="spielgefuehl_buehne",
-        gruppe=PAKETE,
+        gruppe=SPIELEN,
+        titel="Punkte und Rangliste",
         teile=("punkte", "spielgefuehl_buehne", "rangliste"),
         rechtlich_freigegeben=True,
         feld="spielgefuehl_buehne_aktiv",
@@ -128,7 +148,8 @@ PAKET_SCHALTER = (
     ),
     Schalterart(
         name="wirkungs_echo",
-        gruppe=PAKETE,
+        gruppe=BEITRAEGE,
+        titel="Wirkungs-Echo und Danke-Knopf",
         teile=("wirkungs_echo", "danke_knopf"),
         rechtlich_freigegeben=True,
         feld="wirkungs_echo_aktiv",
@@ -144,7 +165,8 @@ PAKET_SCHALTER = (
     ),
     Schalterart(
         name="k_begruessung",
-        gruppe=PAKETE,
+        gruppe=VERANSTALTUNG,
+        titel="BDK-Begrüßung und Saal-Spruch",
         teile=("k_begruessung", "saal_spruch"),
         rechtlich_freigegeben=True,
         feld="k_begruessung_aktiv",
@@ -168,6 +190,8 @@ PAKET_SCHALTER = (
 EINZEL_SCHALTER = (
     Schalterart(
         name="team_quests",
+        gruppe=TEAMS,
+        titel="Team-Quests",
         rechtlich_freigegeben=True,
         feld="team_quests_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV",
@@ -186,6 +210,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="team_live",
+        gruppe=VERANSTALTUNG,
+        titel="Team-Fortschritt quasi-live",
         rechtlich_freigegeben=True,
         feld="team_live_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_TEAM_LIVE_AKTIV",
@@ -208,6 +234,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="team_stand",
+        gruppe=TEAMS,
+        titel="Team-Stand in Sätzen",
         # Jura 09.12.2026: geprueft mit #946 (882abfac)
         rechtlich_freigegeben=True,
         feld="team_stand_aktiv",
@@ -229,6 +257,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="muster_stimmen",
+        gruppe=SPIELEN,
+        titel="Muster-Hinweise aus Zustimmungen",
         rechtlich_freigegeben=True,
         feld="muster_stimmen_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_MUSTER_STIMMEN_AKTIV",
@@ -245,6 +275,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="teams_oeffentlich",
+        gruppe=TEAMS,
+        titel="Teams am Anzeigenamen",
         # Jura 09.12.2026: frei mit der Kennung team-oeffentlich-2026-12-09
         rechtlich_freigegeben=True,
         feld="teams_oeffentlich_aktiv",
@@ -265,6 +297,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="merkliste",
+        gruppe=BEITRAEGE,
+        titel="Merkliste",
         # Jura 09.12.2026: frei ohne eigene Kennung, gedeckt von der Art.-9-Einwilligung
         rechtlich_freigegeben=True,
         feld="merkliste_aktiv",
@@ -284,6 +318,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="aufrufe_zaehlen",
+        gruppe=ZAEHLEN,
+        titel="Aufrufe pro Tag",
         # Jura 09.12.2026: nur Aufrufe je Seite und Tag am Server, ohne Besucher-Hash
         rechtlich_freigegeben=True,
         feld="aufrufe_zaehlen_aktiv",
@@ -304,6 +340,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="danke_ohne_konto",
+        gruppe=BEITRAEGE,
+        titel="Danke-Knopf ohne Konto",
         # Jura 09.12.2026: Variante B, +1 ohne Pruefwert, Beitrag nur im Body
         rechtlich_freigegeben=True,
         feld="danke_ohne_konto_aktiv",
@@ -322,6 +360,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="k_ankuenfte",
+        gruppe=ZAEHLEN,
+        titel="Ankünfte je Kampagnenwort und Tag",
         feld="k_ankuenfte_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_K_ANKUENFTE_AKTIV",
         erklaerung=(
@@ -340,6 +380,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="k_gruss",
+        gruppe=VERANSTALTUNG,
+        titel="Gruß zur Sticker-Aktion",
         # Nur Anzeige im Browser, speichert nichts (Jura-Akte 08.12.2026, J4)
         rechtlich_freigegeben=True,
         feld="k_gruss_aktiv",
@@ -355,6 +397,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="sortierrunde",
+        gruppe=BEITRAEGE,
+        titel="Themen-Runde",
         rechtlich_freigegeben=True,
         feld="sortierrunde_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_SORTIERRUNDE_AKTIV",
@@ -375,6 +419,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="satz_feed",
+        gruppe=BEITRAEGE,
+        titel="Sätze auf der Startseite",
         # Jura 09.12.2026: geprueft mit Diff #940 (abb3ca2b)
         rechtlich_freigegeben=True,
         feld="satz_feed_aktiv",
@@ -399,6 +445,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="gegenlesen_ton",
+        gruppe=BEITRAEGE,
+        titel="Ton im Gegenlesen",
         # Keine Rechtsfrage: liest wie jede Regel des Gegenlesens nur Titel und Text,
         # speichert nichts; der Hinweis sagt, was vor dem Einschalten zu pruefen ist.
         rechtlich_freigegeben=True,
@@ -417,6 +465,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="haeppchen",
+        gruppe=SPIELEN,
+        titel="Kontern-Häppchen der Woche",
         # Jura 09.12.2026: localStorage-Schluessel fest, ohne Kennung, DSE-Absatz steht
         rechtlich_freigegeben=True,
         feld="haeppchen_aktiv",
@@ -438,6 +488,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="detail_netz",
+        gruppe=BEITRAEGE,
+        titel="Aussage-Seite mit Netz",
         # Keine Rechtsfrage: zeigt nur, was oeffentlich schon an anderer Stelle steht
         # (Antworten, Varianten, aehnliche Aussagen, Themen), und speichert nichts.
         rechtlich_freigegeben=True,
@@ -460,6 +512,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="detail_netz_gesucht",
+        gruppe=BEITRAEGE,
+        titel="„N-mal gesucht“ auf der Aussage-Seite",
         feld="detail_netz_gesucht_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_DETAIL_NETZ_GESUCHT_AKTIV",
         erklaerung=(
@@ -474,6 +528,9 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="haeppchen_punkte",
+        gruppe=SPIELEN,
+        titel="Punkte fürs Häppchen",
+        einzeln=True,
         feld="haeppchen_punkte_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_HAEPPCHEN_PUNKTE_AKTIV",
         erklaerung=(
@@ -498,6 +555,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="wochen_serie",
+        gruppe=SPIELEN,
+        titel="Wochen-Serie der Häppchen",
         feld="wochen_serie_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_WOCHEN_SERIE_AKTIV",
         erklaerung=(
@@ -521,6 +580,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="rangliste_fortschritt",
+        gruppe=SPIELEN,
+        titel="Fortschritt bis zur Rangliste",
         feld="rangliste_fortschritt_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_RANGLISTE_FORTSCHRITT_AKTIV",
         erklaerung=(
@@ -540,6 +601,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="anregungen",
+        gruppe=BEITRAEGE,
+        titel="Anregungen (Seite, Kniff, „Darum wirkt’s“)",
         # Jura 09.12.2026: Stufe 1 frei mit den sieben Bedingungen der Akte (alle gebaut)
         rechtlich_freigegeben=True,
         feld="anregungen_aktiv",
@@ -571,6 +634,9 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="update_mail",
+        gruppe=ZAEHLEN,
+        titel="Update-Mail (Neuigkeiten per Mail)",
+        einzeln=True,
         # Jura 09.12.2026: Code frei, rechtlich frei erst mit dem AVV (dann True)
         feld="update_mail_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_UPDATE_MAIL_AKTIV",
@@ -594,6 +660,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="probiermodus",
+        gruppe=BEITRAEGE,
+        titel="Probiermodus „Ausprobieren“",
         # Jura 09.12.2026: frei, geprueft auf b07aff8b (#966)
         rechtlich_freigegeben=True,
         feld="probiermodus_aktiv",
@@ -648,6 +716,10 @@ class UnbekannterSchalter(KeyError):
     pass
 
 
+class UnbekannterBereich(KeyError):
+    pass
+
+
 class ObergrenzeAus(RuntimeError):
     """Einschalten ueber die Obergrenze hinaus: der Server erlaubt es nicht."""
 
@@ -664,6 +736,13 @@ class Schalterstand:
     gruppe: str
     # Ein Hinweis steht und der Schalter ist nicht rechtlich freigegeben
     wartet_auf_recht: bool
+    titel: str = ""
+    # Nicht im Bereichsschalter (Schalterart.einzeln)
+    einzeln: bool = False
+    # Paket: der Schalter, von dem die anderen im Bereich abhaengen
+    paket: bool = False
+    # Name des Schalters, ohne den dieser nicht wirkt (VORAUSSETZUNG), sonst None
+    voraussetzung: Optional[str] = None
 
 
 class SchalterService:
@@ -775,6 +854,32 @@ class SchalterService:
             for art in sorted(SCHALTER.values(), key=lambda a: GRUPPEN.index(a.gruppe))
         ]
 
+    def bereich_setzen(
+        self, gruppe: str, an: bool, admin: str, einstellungen: Settings
+    ) -> List[str]:
+        """
+        Bereichsschalter: alle Schalter des Bereichs ausser den einzelnen auf einmal an
+        oder aus. Gesetzt wird je Schalter wie mit ``setzen`` (Verlauf je Schalter); beim
+        Einschalten bleiben Schalter ohne Obergrenze aus, Schalter mit dem Wert schon
+        unveraendert. Gibt die Namen der geaenderten Schalter zurueck.
+        """
+        if gruppe not in GRUPPEN:
+            raise UnbekannterBereich(gruppe)
+        werte = self.admin_werte(frisch=True)
+        geaendert = []
+        for art in SCHALTER.values():
+            if art.gruppe != gruppe or art.einzeln:
+                continue
+            if bool(werte.get(art.name, False)) == an:
+                continue
+            if an and not getattr(einstellungen, art.feld):
+                continue
+            self._setzen(art.name, an, admin)
+            geaendert.append(art.name)
+        with self._sperre:
+            self._werte = None
+        return geaendert
+
     def setzen(self, name: str, an: bool, admin: str, einstellungen: Settings) -> None:
         """Admin-Wert setzen. Ausschalten geht immer, Einschalten nur unter der Obergrenze."""
         art = _art(name)
@@ -816,6 +921,10 @@ def _stand(
         dsfa_hinweis=hinweis,
         gruppe=art.gruppe,
         wartet_auf_recht=bool(hinweis) and not art.rechtlich_freigegeben,
+        titel=art.titel,
+        einzeln=art.einzeln,
+        paket=bool(art.teile),
+        voraussetzung=VORAUSSETZUNG.get(art.name),
     )
 
 

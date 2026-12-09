@@ -13,52 +13,33 @@ import { ohneRechte, selbstNachladen } from '../../shared/selbst-nachladen';
 import { SaisonsComponent } from '../saisons/saisons.component';
 
 /**
- * Anzeigenamen der Schalter (Schalter-Umbau 27.11.: vier Pakete, acht Einzelschalter);
- * unbekannte zeigen ihren technischen Namen.
+ * Bereiche der Seite in der Reihenfolge des Servers (schalter_service.GRUPPEN, Schalter
+ * zusammenlegen 09.12.2026); unbekannte zeigen ihren technischen Namen.
  */
-const TITEL: Record<string, string> = {
-  // Pakete
-  teams: 'Paket Teams',
-  spielgefuehl_buehne: 'Paket Spielgefühl',
-  wirkungs_echo: 'Paket Wirkungs-Echo',
-  k_begruessung: 'Paket BDK-Begrüßung',
-  // Einzelschalter
-  team_quests: 'Team-Quests',
-  team_live: 'Team-Fortschritt quasi-live',
-  team_stand: 'Team-Stand in Sätzen',
-  muster_stimmen: 'Muster-Hinweise aus Zustimmungen',
-  teams_oeffentlich: 'Teams am Anzeigenamen',
-  merkliste: 'Merkliste',
-  aufrufe_zaehlen: 'Aufrufe pro Tag',
-  danke_ohne_konto: 'Danke-Knopf ohne Konto',
-  k_ankuenfte: 'Ankünfte je Kampagnenwort und Tag',
-  k_gruss: 'Gruß zur Sticker-Aktion',
-  anregungen: 'Anregungen (Seite, Kniff, „Darum wirkt’s“)',
-  update_mail: 'Update-Mail (Neuigkeiten per Mail)',
-  haeppchen: 'Kontern-Häppchen der Woche',
-  probiermodus: 'Probiermodus „Ausprobieren“',
-  wochen_serie: 'Wochen-Serie der Häppchen',
+const BEREICH_NAME: Record<string, string> = {
+  teams: 'Teams',
+  spielen: 'Spielen',
+  beitraege: 'Beiträge und Startseite',
+  zaehlen: 'Zählen und Mail',
+  veranstaltung: 'Veranstaltung (BDK)',
 };
 
-/**
- * Einzelschalter, die nur zusammen mit einem Paket wirken: Name → [[Voraussetzung, Anzeige]],
- * wie im Backend (schalter_service.VORAUSSETZUNG). Die Zustandszeile nennt die erste, die
- * nicht wirkt.
- */
-const VORAUSSETZUNG: Record<string, [string, string][]> = {
-  team_quests: [['teams', 'Paket Teams']],
-  team_live: [['teams', 'Paket Teams']],
-  team_stand: [['teams', 'Paket Teams']],
-  teams_oeffentlich: [['teams', 'Paket Teams']],
-  // Der Zweck Zustimmungen steht im Wortlaut des Spielgefühls
-  muster_stimmen: [['spielgefuehl_buehne', 'Paket Spielgefühl']],
-  // Ohne Danke-Knopf (Paket Wirkungs-Echo) kein Danke ohne Konto
-  danke_ohne_konto: [['wirkungs_echo', 'Paket Wirkungs-Echo']],
+/** Abgelaufene oder seltene Bereiche: zugeklappt (BDK vorbei). */
+const ZUGEKLAPPT = new Set(['veranstaltung']);
+
+/** Einstellungen je Bereich; „saisons“ steht im Reiter Saisons, unbekannte unter „Weitere“. */
+const EINSTELLUNG_BEREICH: Record<string, string> = {
+  aktuelle_saison: 'saisons',
+  team_live_bis: 'veranstaltung',
+  bdk_hinweis_von: 'veranstaltung',
+  bdk_hinweis_bis: 'veranstaltung',
+  satz_feed_wartezeit_stunden: 'beitraege',
 };
 
 /** Status je Schalter für Pille und Filter (siehe status()). */
 export type SchalterStatus = 'an' | 'frei' | 'recht' | 'gesperrt';
-export type SchalterFilter = 'alle' | SchalterStatus;
+
+export type Reiter = 'schalter' | 'saisons';
 
 const STATUS_TEXT: Record<SchalterStatus, string> = {
   an: 'an',
@@ -67,30 +48,28 @@ const STATUS_TEXT: Record<SchalterStatus, string> = {
   gesperrt: 'gesperrt (Server)',
 };
 
-const FILTER: { wert: SchalterFilter; text: string }[] = [
-  { wert: 'alle', text: 'Alle' },
-  { wert: 'an', text: 'An' },
-  { wert: 'frei', text: 'Frei einschaltbar' },
-  { wert: 'recht', text: 'Wartet auf Recht' },
-  { wert: 'gesperrt', text: 'Gesperrt' },
-];
+/** Ohne Bereich vom Server (älterer Dienst) landet ein Schalter hier. */
+const OHNE_GRUPPE = 'weitere';
 
-/** Ohne Gruppe vom Server (älterer Dienst) landet ein Schalter hier. */
-const OHNE_GRUPPE = 'Weitere';
-
-export interface SchalterGruppe {
+export interface SchalterBereich {
   name: string;
-  /** Schalter der Gruppe, die zum Filter passen */
-  schalter: Schalter[];
-  /** Wirksame Schalter der ganzen Gruppe, unabhängig vom Filter */
+  titel: string;
+  /** Setzt der Bereichsschalter */
+  gemeinsam: Schalter[];
+  /** Eigene Schalter (Schalter.einzeln), immer sichtbar */
+  einzeln: Schalter[];
+  einstellungen: Einstellung[];
+  /** Wirksame Schalter des Bereichs */
   an: number;
   gesamt: number;
+  zugeklappt: boolean;
 }
 
 /** Anzeigenamen der Einstellungen; unbekannte zeigen ihren technischen Namen. */
 const EINSTELLUNG_TITEL: Record<string, string> = {
   // Rundgang 2 (28.11.2026): nicht verwechseln mit dem Abschnitt „Saisons“ darunter
   aktuelle_saison: 'Rückfall-Saisonname (nur ohne laufende Saison)',
+  satz_feed_wartezeit_stunden: 'Wartezeit bis zur Startseite (Stunden)',
   // Jura-Akte 28.11.2026: danach wirkt team_live nicht mehr, auch wenn er an steht
   team_live_bis: 'Team-Fortschritt quasi-live bis (BDK-Ende)',
   // Rundgang 28.11.: Hinweis zum Einladungslink in der Hilfe, nur mit Paket k_begruessung; seit dem
@@ -105,8 +84,10 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
  * beidem. Ist die Obergrenze aus, ist der Umschalter gesperrt. Die Seite lädt selbst nach,
  * nach dem Umschalten aus der Antwort des Servers.
  *
- * Gruppiert nach dem Feld ``gruppe`` des Servers, in dessen Reihenfolge (Sebastian 25.11.);
- * je Schalter eine Zeile mit Status-Pille, Details zum Aufklappen und Filter nach Status.
+ * Schalter zusammenlegen (Sebastian 09.12.2026): je Bereich eine Karte mit Bereichsschalter,
+ * der alle Schalter des Bereichs auf einmal setzt, außer den eigenen (``einzeln``, immer
+ * sichtbar). Die übrigen stehen zum Aufklappen darunter, abgelaufene Bereiche sind ganz
+ * zugeklappt. Saisons haben einen eigenen Reiter.
  */
 @Component({
   selector: 'app-schalter',
@@ -125,120 +106,156 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
   ],
   template: `
     <h2>Schalter</h2>
-    <p class="hinweis">
-      Ein Schalter wirkt nur, wenn der Server ihn erlaubt und er hier eingeschaltet ist. Ohne Eintrag hier ist er aus.
-    </p>
+    <div class="reiter" role="tablist" aria-label="Schalter oder Saisons">
+      <button type="button" role="tab" id="reiter-schalter" aria-controls="tafel-schalter" data-testid="reiter"
+              [attr.aria-selected]="reiter === 'schalter'" [attr.tabindex]="reiter === 'schalter' ? 0 : -1"
+              (click)="reiter = 'schalter'" (keydown)="reiterTaste($event)">Schalter</button>
+      <button type="button" role="tab" id="reiter-saisons" aria-controls="tafel-saisons" data-testid="reiter"
+              [attr.aria-selected]="reiter === 'saisons'" [attr.tabindex]="reiter === 'saisons' ? 0 : -1"
+              (click)="reiter = 'saisons'" (keydown)="reiterTaste($event)">Saisons</button>
+    </div>
 
     <div *ngIf="liste === null" class="laedt" role="status">
       <mat-spinner diameter="32"></mat-spinner>
       <span>{{ fehler ? 'Schalter gerade nicht erreichbar, neuer Versuch in Kürze …' : 'Lade Schalter …' }}</span>
     </div>
+    <div *ngIf="liste !== null && fehler" class="laedt klein" role="status">
+      <mat-spinner diameter="16"></mat-spinner>
+      <span>Aktualisieren gerade nicht möglich, neuer Versuch in Kürze …</span>
+    </div>
 
-    <ng-container *ngIf="liste !== null">
-      <div *ngIf="fehler" class="laedt klein" role="status">
-        <mat-spinner diameter="16"></mat-spinner>
-        <span>Aktualisieren gerade nicht möglich, neuer Versuch in Kürze …</span>
-      </div>
+    <div id="tafel-schalter" role="tabpanel" aria-labelledby="reiter-schalter" [hidden]="reiter !== 'schalter'">
+      <ng-container *ngIf="liste !== null">
+        <p class="hinweis">Wirkt nur, wenn der Server ihn erlaubt und er hier an ist.</p>
 
-      <div class="filter" role="group" aria-label="Schalter filtern" data-testid="filter">
-        <button
-          *ngFor="let f of filterListe"
-          type="button"
-          class="chip"
-          data-testid="filter-chip"
-          [attr.aria-pressed]="filter === f.wert"
-          (click)="filter = f.wert"
+        <ng-container *ngFor="let b of bereiche(); trackBy: nachBereich">
+          <section *ngIf="!b.zugeklappt" class="gruppe mat-elevation-z1" [attr.aria-labelledby]="'bereich-' + b.name"
+                   data-testid="bereich">
+            <ng-container *ngTemplateOutlet="bereichInhalt; context: { $implicit: b }"></ng-container>
+          </section>
+          <details *ngIf="b.zugeklappt" class="gruppe abgelaufen mat-elevation-z1" data-testid="bereich-zugeklappt">
+            <summary>{{ b.titel }} <span class="zaehler">{{ b.an }} von {{ b.gesamt }} an</span></summary>
+            <ng-container *ngTemplateOutlet="bereichInhalt; context: { $implicit: b }"></ng-container>
+          </details>
+        </ng-container>
+      </ng-container>
+    </div>
+
+    <div id="tafel-saisons" role="tabpanel" aria-labelledby="reiter-saisons" [hidden]="reiter !== 'saisons'">
+      <ng-container *ngIf="reiter === 'saisons'">
+        <app-saisons></app-saisons>
+        <ng-container *ngFor="let e of einstellungenFuer('saisons')">
+          <ng-container *ngTemplateOutlet="einstellungZeile; context: { $implicit: e }"></ng-container>
+        </ng-container>
+      </ng-container>
+    </div>
+
+    <ng-template #bereichInhalt let-b>
+      <div class="gruppe-kopf">
+        <h3 [id]="'bereich-' + b.name">{{ b.titel }}</h3>
+        <span class="zaehler" data-testid="bereich-zaehler">{{ b.an }} von {{ b.gesamt }} an</span>
+        <mat-slide-toggle
+          *ngIf="b.gemeinsam.length > 0"
+          class="bereich-schalter"
+          data-testid="bereich-schalter"
+          [checked]="bereichAn(b)"
+          [disabled]="setzend !== null || (!bereichAn(b) && !bereichEinschaltbar(b))"
+          [aria-label]="'Bereich ' + b.titel + ': alle Schalter'"
+          (change)="bereichUmschalten(b, $event)"
         >
-          {{ f.text }} <span class="anzahl">{{ anzahl(f.wert) }}</span>
-        </button>
+          {{ bereichText(b) }}
+        </mat-slide-toggle>
       </div>
-      <p class="leer" role="status" data-testid="filter-leer">
-        <ng-container *ngIf="gruppen().length === 0">Kein Schalter passt zu diesem Filter.</ng-container>
-      </p>
-
-      <section
-        *ngFor="let g of gruppen(); let i = index; trackBy: nachGruppe"
-        class="gruppe mat-elevation-z1"
-        [attr.aria-labelledby]="'gruppe-' + i"
-        data-testid="gruppe"
-      >
-        <h3 [id]="'gruppe-' + i" class="gruppe-kopf">
-          <span>{{ g.name }}</span>
-          <span class="zaehler" data-testid="gruppe-zaehler">{{ g.an }} von {{ g.gesamt }} an</span>
-        </h3>
+      <ul *ngIf="b.einzeln.length > 0" class="zeilen" data-testid="einzeln">
+        <ng-container *ngFor="let s of b.einzeln; trackBy: nachName">
+          <ng-container *ngTemplateOutlet="zeile; context: { $implicit: s }"></ng-container>
+        </ng-container>
+      </ul>
+      <details *ngIf="b.gemeinsam.length > 0" class="aufklapp" data-testid="bereich-schalter-liste"
+               [open]="aufgeklappt.has(b.name)" (toggle)="bereichKlappen(b, $event)">
+        <summary>Einzeln ansehen ({{ b.gemeinsam.length }})</summary>
         <ul class="zeilen">
-          <li *ngFor="let s of g.schalter; trackBy: nachName" class="schalter" data-testid="schalter">
-            <div class="zeile">
-              <h4>{{ titel(s) }}</h4>
-              <div class="steuer">
-                <span class="pille" [ngClass]="rechtOffenAn(s) ? 'pille-recht' : 'pille-' + status(s)" data-testid="status">{{ statusText(s) }}</span>
-                <button
-                  mat-icon-button
-                  type="button"
-                  class="aufklappen"
-                  data-testid="aufklappen"
-                  [attr.aria-expanded]="offen.has(s.name)"
-                  [attr.aria-controls]="'details-' + s.name"
-                  [attr.aria-label]="'Details zu ' + titel(s)"
-                  (click)="umklappen(s)"
-                >
-                  <mat-icon aria-hidden="true">{{ offen.has(s.name) ? 'expand_less' : 'expand_more' }}</mat-icon>
-                </button>
-                <mat-slide-toggle
-                  [checked]="s.admin_wert"
-                  [disabled]="!s.obergrenze && !s.admin_wert || setzend !== null"
-                  [aria-label]="titel(s) + ', Admin'"
-                  [aria-describedby]="'zustand-' + s.name"
-                  (change)="umschalten(s, $event)"
-                >
-                  Admin
-                </mat-slide-toggle>
-              </div>
-            </div>
-            <!-- Sichtbar, wenn aufgeklappt oder wenn der Admin-Wert an ist, aber nicht wirkt -->
-            <p
-              class="zustand"
-              [id]="'zustand-' + s.name"
-              [class.wirkt]="s.wirksam"
-              [hidden]="!zustandSichtbar(s)"
-              data-testid="zustand"
-            >
-              {{ zustand(s) }}
-            </p>
-            <div class="details" [id]="'details-' + s.name" [hidden]="!offen.has(s.name)" data-testid="details">
-              <p>{{ s.erklaerung }}</p>
-              <p class="obergrenze" [class.aus]="!s.obergrenze">
-                <mat-icon aria-hidden="true">{{ s.obergrenze ? 'check_circle' : 'block' }}</mat-icon>
-                Server erlaubt: {{ s.obergrenze ? 'ja' : 'nein' }}
-                <code>{{ s.umgebungsvariable }}</code>
-              </p>
-              <p *ngIf="!s.obergrenze" class="gesperrt" data-testid="gesperrt">
-                Gesperrt: Erst wenn der Server ihn erlaubt, lässt er sich hier einschalten.
-              </p>
-              <p *ngIf="kopplung(s) as k" class="kopplung">
-                <mat-icon aria-hidden="true">link</mat-icon>
-                <span data-testid="kopplung">{{ k }}</span>
-              </p>
-              <p *ngIf="s.dsfa_hinweis" class="dsfa" data-testid="dsfa-hinweis">
-                <mat-icon aria-hidden="true">gavel</mat-icon>
-                {{ s.dsfa_hinweis }}
-              </p>
-            </div>
-          </li>
+          <ng-container *ngFor="let s of b.gemeinsam; trackBy: nachName">
+            <ng-container *ngTemplateOutlet="zeile; context: { $implicit: s }"></ng-container>
+          </ng-container>
         </ul>
-      </section>
+      </details>
+      <details *ngIf="b.einstellungen.length > 0" class="aufklapp" data-testid="bereich-einstellungen">
+        <summary>Einstellungen ({{ b.einstellungen.length }})</summary>
+        <ng-container *ngFor="let e of b.einstellungen">
+          <ng-container *ngTemplateOutlet="einstellungZeile; context: { $implicit: e }"></ng-container>
+        </ng-container>
+      </details>
+    </ng-template>
 
-      <!-- Einstellungen mit Textwert, etwa der Rückfall-Saisonname der Teams -->
-      <section *ngFor="let e of einstellungen" class="karte mat-elevation-z1" data-testid="einstellung">
-        <div class="kopf">
-          <h3 [id]="'einstellung-titel-' + e.name">{{ einstellungTitel(e) }}</h3>
+    <ng-template #zeile let-s>
+      <li class="schalter" data-testid="schalter">
+        <div class="zeile">
+          <h4>{{ titel(s) }}</h4>
+          <div class="steuer">
+            <span class="pille" [ngClass]="rechtOffenAn(s) ? 'pille-recht' : 'pille-' + status(s)" data-testid="status">{{ statusText(s) }}</span>
+            <button
+              mat-icon-button
+              type="button"
+              class="aufklappen"
+              data-testid="aufklappen"
+              [attr.aria-expanded]="offen.has(s.name)"
+              [attr.aria-controls]="'details-' + s.name"
+              [attr.aria-label]="'Details zu ' + titel(s)"
+              (click)="umklappen(s)"
+            >
+              <mat-icon aria-hidden="true">{{ offen.has(s.name) ? 'expand_less' : 'expand_more' }}</mat-icon>
+            </button>
+            <mat-slide-toggle
+              [checked]="s.admin_wert"
+              [disabled]="!s.obergrenze && !s.admin_wert || setzend !== null"
+              [aria-label]="titel(s) + ', Admin'"
+              [aria-describedby]="'zustand-' + s.name"
+              (change)="umschalten(s, $event)"
+            >
+              Admin
+            </mat-slide-toggle>
+          </div>
         </div>
+        <!-- Sichtbar, wenn aufgeklappt oder wenn der Admin-Wert an ist, aber nicht wirkt -->
+        <p class="zustand" [id]="'zustand-' + s.name" [class.wirkt]="s.wirksam" [hidden]="!zustandSichtbar(s)" data-testid="zustand">
+          {{ zustand(s) }}
+        </p>
+        <div class="details" [id]="'details-' + s.name" [hidden]="!offen.has(s.name)" data-testid="details">
+          <p>{{ s.erklaerung }}</p>
+          <p class="obergrenze" [class.aus]="!s.obergrenze">
+            <mat-icon aria-hidden="true">{{ s.obergrenze ? 'check_circle' : 'block' }}</mat-icon>
+            Server erlaubt: {{ s.obergrenze ? 'ja' : 'nein' }}
+            <code>{{ s.umgebungsvariable }}</code>
+          </p>
+          <p *ngIf="!s.obergrenze" class="gesperrt" data-testid="gesperrt">
+            Gesperrt: Erst wenn der Server ihn erlaubt, lässt er sich hier einschalten.
+          </p>
+          <p *ngIf="s.einzeln" class="kopplung" data-testid="eigener-schalter">
+            <mat-icon aria-hidden="true">tune</mat-icon>
+            <span>Eigener Schalter: Der Bereichsschalter setzt ihn nicht mit.</span>
+          </p>
+          <p *ngIf="kopplung(s) as k" class="kopplung">
+            <mat-icon aria-hidden="true">link</mat-icon>
+            <span data-testid="kopplung">{{ k }}</span>
+          </p>
+          <p *ngIf="s.dsfa_hinweis" class="dsfa" data-testid="dsfa-hinweis">
+            <mat-icon aria-hidden="true">gavel</mat-icon>
+            {{ s.dsfa_hinweis }}
+          </p>
+        </div>
+      </li>
+    </ng-template>
+
+    <!-- Einstellung mit Textwert; ersetzt eine laufende Saison den Wert, ist er zugeklappt
+         (Rundgang 2, 28.11.2026) -->
+    <ng-template #einstellungZeile let-e>
+      <div class="einstellung-block" data-testid="einstellung">
+        <h4 [id]="'einstellung-titel-' + e.name">{{ einstellungTitel(e) }}</h4>
         <p *ngIf="e.hinweis" class="dsfa" data-testid="einstellung-hinweis">
           <mat-icon aria-hidden="true">info</mat-icon>
           {{ e.hinweis }}
         </p>
-        <!-- Ersetzt eine laufende Saison den Wert, ist er zugeklappt (Rundgang 2, 28.11.2026):
-             sonst stehen zwei Eingaben namens „Saison“ auf der Seite -->
         <details *ngIf="e.ersetzt; else einstellungOffen" class="zugeklappt" data-testid="einstellung-zugeklappt">
           <summary>Gilt gerade nicht · ansehen oder ändern</summary>
           <ng-container *ngTemplateOutlet="einstellungInhalt; context: { $implicit: e }"></ng-container>
@@ -246,24 +263,21 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
         <ng-template #einstellungOffen>
           <ng-container *ngTemplateOutlet="einstellungInhalt; context: { $implicit: e }"></ng-container>
         </ng-template>
-      </section>
-      <ng-template #einstellungInhalt let-e>
-        <p>{{ e.erklaerung }}</p>
-        <form class="einstellung" (ngSubmit)="einstellungSpeichern(e)">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>{{ einstellungTitel(e) }}</mat-label>
-            <input matInput [name]="e.name" [(ngModel)]="entwuerfe[e.name]" [maxlength]="e.max_laenge" required />
-            <mat-hint>Standard: {{ e.standard }} · höchstens {{ e.max_laenge }} Zeichen</mat-hint>
-          </mat-form-field>
-          <button mat-stroked-button type="submit" data-testid="einstellung-speichern"
-                  [disabled]="!einstellungGeaendert(e) || setzend !== null">Speichern</button>
-        </form>
-        <p class="zustand" role="status" data-testid="einstellung-stand">Gespeichert: {{ e.wert }}</p>
-      </ng-template>
-      <!-- Saisons mit Gemeinschaftsziel (#782) -->
-      <app-saisons></app-saisons>
-      <!-- Kontern-Häppchen und Saal-Sprüche: eigene Seite „Häppchen“ (/admin/haeppchen) -->
-    </ng-container>
+      </div>
+    </ng-template>
+    <ng-template #einstellungInhalt let-e>
+      <p>{{ e.erklaerung }}</p>
+      <form class="einstellung" (ngSubmit)="einstellungSpeichern(e)">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ einstellungTitel(e) }}</mat-label>
+          <input matInput [name]="e.name" [(ngModel)]="entwuerfe[e.name]" [maxlength]="e.max_laenge" required />
+          <mat-hint>Standard: {{ e.standard }} · höchstens {{ e.max_laenge }} Zeichen</mat-hint>
+        </mat-form-field>
+        <button mat-stroked-button type="submit" data-testid="einstellung-speichern"
+                [disabled]="!einstellungGeaendert(e) || setzend !== null">Speichern</button>
+      </form>
+      <p class="zustand" role="status" data-testid="einstellung-stand">Gespeichert: {{ e.wert }}</p>
+    </ng-template>
   `,
   styles: [`
     h2 { margin: 0 0 8px; }
@@ -271,22 +285,29 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
     .laedt { display: flex; align-items: center; gap: 12px; margin: 16px 0; }
     .laedt.klein { margin: 0 0 8px; font-size: 0.875rem; color: var(--text-leise); }
 
-    /* Filter als Chips; der gewählte trägt aria-pressed */
-    .filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
-    .chip {
-      display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px;
-      font: inherit; font-size: 0.875rem; color: var(--text); background: var(--flaeche);
-      border: 1px solid var(--feldrand); border-radius: 18px; cursor: pointer;
+    /* Reiter Schalter | Saisons */
+    .reiter { display: flex; gap: 4px; margin: 0 0 12px; border-bottom: 1px solid var(--linie); }
+    .reiter button {
+      min-height: 44px; padding: 8px 16px; font: inherit; font-size: var(--schrift-text); color: var(--text);
+      background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer;
     }
-    .chip[aria-pressed="true"] { background: var(--primaer-tint); border-color: var(--primaer-text); font-weight: 700; }
-    .chip:focus-visible, .aufklappen:focus-visible { outline: 2px solid var(--primaer-text); outline-offset: 2px; }
-    .chip .anzahl { color: var(--text-leise); font-weight: 400; }
-    .leer { margin: 4px 0 8px; min-height: 1em; color: var(--text-leise); }
+    .reiter button[aria-selected="true"] { border-bottom-color: var(--primaer-text); font-weight: 700; color: var(--akzent-schrift); }
+    .reiter button:focus-visible, .aufklappen:focus-visible, summary:focus-visible { outline: 2px solid var(--primaer-text); outline-offset: 2px; }
+    .aufklapp > summary, .abgelaufen > summary {
+      min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 4px 16px; cursor: pointer;
+      color: var(--akzent-schrift); font-weight: 600; border-top: 1px solid var(--linie);
+    }
+    .abgelaufen > summary { border-top: 0; font-size: 17px; font-weight: 700; background: var(--karte-kommentar); }
+    .bereich-schalter { margin-left: auto; }
+    .einstellung-block { padding: 8px 0; border-top: 1px solid var(--linie); }
+    .einstellung-block h4 { margin: 4px 16px; font-size: var(--schrift-text); font-weight: 600; }
+    .einstellung-block p { margin: 4px 16px; }
 
     /* Je Gruppe eine Karte, Kopf als Band in Klee-zart wie die übrigen Admin-Karten (Admin-Design 21.11.) */
     .gruppe, .karte { overflow: hidden; margin-bottom: 16px; overflow-wrap: anywhere; background: var(--flaeche); }
+    .gruppe-kopf h3 { margin: 0; font: inherit; }
     .gruppe-kopf {
-      display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap;
+      display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap;
       margin: 0; padding: 10px 16px; background: var(--karte-kommentar);
       font-family: inherit; font-size: 17px; font-weight: 700; color: var(--akzent-schrift);
     }
@@ -346,11 +367,11 @@ export class SchalterComponent implements OnInit {
   einstellungen: Einstellung[] = [];
   /** Eingaben je Einstellung; Nachladen überschreibt nur, was niemand geändert hat. */
   entwuerfe: Record<string, string> = {};
-  /** Gewählter Filter, nur im Speicher. */
-  filter: SchalterFilter = 'alle';
+  reiter: Reiter = 'schalter';
   /** Namen der aufgeklappten Schalter; bleibt beim Nachladen erhalten. */
   readonly offen = new Set<string>();
-  readonly filterListe = FILTER;
+  /** Bereiche, deren Schalterliste aufgeklappt ist; bleibt beim Nachladen erhalten. */
+  readonly aufgeklappt = new Set<string>();
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly moderation = inject(ModerationService);
@@ -366,7 +387,7 @@ export class SchalterComponent implements OnInit {
   }
 
   titel(s: Schalter): string {
-    return TITEL[s.name] ?? s.name;
+    return s.titel || s.name;
   }
 
   /**
@@ -393,36 +414,102 @@ export class SchalterComponent implements OnInit {
     return this.rechtOffenAn(s) ? 'an, Recht offen' : STATUS_TEXT[this.status(s)];
   }
 
-  anzahl(filter: SchalterFilter): number {
-    const liste = this.liste ?? [];
-    return filter === 'alle' ? liste.length : liste.filter((s) => this.status(s) === filter).length;
-  }
-
-  /** Gruppen in der Reihenfolge des Servers; Gruppen ohne passenden Schalter fehlen. */
-  gruppen(): SchalterGruppe[] {
-    const gruppen: SchalterGruppe[] = [];
+  /** Bereiche in der Reihenfolge des Servers, mit ihren Einstellungen. */
+  bereiche(): SchalterBereich[] {
+    const bereiche: SchalterBereich[] = [];
+    const holen = (name: string): SchalterBereich => {
+      let b = bereiche.find((x) => x.name === name);
+      if (!b) {
+        b = {
+          name, titel: BEREICH_NAME[name] ?? name, gemeinsam: [], einzeln: [], einstellungen: [],
+          an: 0, gesamt: 0, zugeklappt: ZUGEKLAPPT.has(name),
+        };
+        bereiche.push(b);
+      }
+      return b;
+    };
     for (const s of this.liste ?? []) {
-      const name = s.gruppe || OHNE_GRUPPE;
-      let g = gruppen.find((x) => x.name === name);
-      if (!g) {
-        g = { name, schalter: [], an: 0, gesamt: 0 };
-        gruppen.push(g);
-      }
-      g.gesamt++;
+      const b = holen(s.gruppe || OHNE_GRUPPE);
+      (s.einzeln ? b.einzeln : b.gemeinsam).push(s);
+      b.gesamt++;
       if (s.wirksam) {
-        g.an++;
-      }
-      if (this.filter === 'alle' || this.status(s) === this.filter) {
-        g.schalter.push(s);
+        b.an++;
       }
     }
-    return gruppen.filter((g) => g.schalter.length > 0);
+    for (const e of this.einstellungen) {
+      const name = EINSTELLUNG_BEREICH[e.name] ?? OHNE_GRUPPE;
+      if (name !== 'saisons') {
+        holen(name).einstellungen.push(e);
+      }
+    }
+    return bereiche;
   }
 
-  /** Gruppen und Zeilen entstehen bei jedem Durchlauf neu: nach Namen verfolgen, sonst baut
-   * Angular die Abschnitte jedes Mal neu und der Fokus ginge beim Aufklappen verloren. */
-  nachGruppe(_: number, g: SchalterGruppe): string {
-    return g.name;
+  einstellungenFuer(bereich: string): Einstellung[] {
+    return this.einstellungen.filter((e) => EINSTELLUNG_BEREICH[e.name] === bereich);
+  }
+
+  nachBereich(_: number, b: SchalterBereich): string {
+    return b.name;
+  }
+
+  /** Bereichsschalter an: alle Schalter, die er setzt, sind beim Admin an. */
+  bereichAn(b: SchalterBereich): boolean {
+    return b.gemeinsam.length > 0 && b.gemeinsam.every((s) => s.admin_wert);
+  }
+
+  /** Einschalten bringt etwas: mindestens einer ist aus und der Server erlaubt ihn. */
+  bereichEinschaltbar(b: SchalterBereich): boolean {
+    return b.gemeinsam.some((s) => !s.admin_wert && s.obergrenze);
+  }
+
+  bereichText(b: SchalterBereich): string {
+    const an = b.gemeinsam.filter((s) => s.admin_wert).length;
+    if (an === 0) {
+      return 'Alle aus';
+    }
+    return an === b.gemeinsam.length ? 'Alle an' : `Teils an (${an} von ${b.gemeinsam.length})`;
+  }
+
+  bereichKlappen(b: SchalterBereich, ereignis: Event): void {
+    if ((ereignis.target as HTMLDetailsElement).open) {
+      this.aufgeklappt.add(b.name);
+    } else {
+      this.aufgeklappt.delete(b.name);
+    }
+  }
+
+  bereichUmschalten(b: SchalterBereich, ereignis: MatSlideToggleChange): void {
+    const vorher = new Map((this.liste ?? []).map((s) => [s.name, s.admin_wert]));
+    this.setzend = b.name;
+    this.moderation.bereichSetzen(b.name, ereignis.checked).subscribe({
+      next: (daten) => {
+        this.setzend = null;
+        this.uebernehmen(daten);
+        const geaendert = daten.schalter.filter((s) => vorher.has(s.name) && vorher.get(s.name) !== s.admin_wert).length;
+        const text =
+          geaendert === 0
+            ? `${b.titel}: nichts geändert, der Server erlaubt keinen weiteren.`
+            : `${b.titel}: ${geaendert} Schalter ${ereignis.checked ? 'ein' : 'aus'}geschaltet.`;
+        this.snackBar.open(text, 'OK', { duration: 4000 });
+      },
+      error: () => {
+        this.setzend = null;
+        ereignis.source.checked = this.bereichAn(b);
+        this.snackBar.open('Bereich nicht gesetzt, bitte gleich noch einmal versuchen.', 'OK', { duration: 6000 });
+      },
+    });
+  }
+
+  /** Pfeiltasten wechseln den Reiter (WAI-ARIA Tabs). */
+  reiterTaste(ereignis: KeyboardEvent): void {
+    if (ereignis.key !== 'ArrowLeft' && ereignis.key !== 'ArrowRight') {
+      return;
+    }
+    ereignis.preventDefault();
+    this.reiter = this.reiter === 'schalter' ? 'saisons' : 'schalter';
+    const ziel = (ereignis.currentTarget as HTMLElement)?.parentElement?.querySelector<HTMLElement>(`#reiter-${this.reiter}`);
+    ziel?.focus();
   }
 
   nachName(_: number, s: Schalter): string {
@@ -456,9 +543,9 @@ export class SchalterComponent implements OnInit {
       return `${admin} · wirksam: aus (Server erlaubt nicht)`;
     }
     if (s.admin_wert) {
-      const fehlt = (VORAUSSETZUNG[s.name] ?? []).find(([name]) => this.schalter(name)?.wirksam === false);
-      if (fehlt) {
-        return `${admin} · wirksam: aus, weil ${fehlt[1]} aus`;
+      const voraus = s.voraussetzung ? this.schalter(s.voraussetzung) : undefined;
+      if (voraus && !voraus.wirksam) {
+        return `${admin} · wirksam: aus, weil ${this.titel(voraus)} aus`;
       }
     }
     return `${admin} · wirksam: aus`;
@@ -466,12 +553,11 @@ export class SchalterComponent implements OnInit {
 
   /** Mit welchen Schaltern dieser zusammenhängt, für die Details; null ohne Kopplung. */
   kopplung(s: Schalter): string | null {
-    const teile: string[] = [];
-    const voraus = VORAUSSETZUNG[s.name] ?? [];
-    if (voraus.length > 0) {
-      teile.push(`Wirkt nur zusammen mit: ${voraus.map(([, anzeige]) => anzeige).join(', ')}.`);
+    if (!s.voraussetzung) {
+      return null;
     }
-    return teile.length > 0 ? teile.join(' ') : null;
+    const voraus = this.schalter(s.voraussetzung);
+    return `Wirkt nur zusammen mit: ${voraus ? this.titel(voraus) : s.voraussetzung}.`;
   }
 
   private schalter(name: string): Schalter | undefined {
