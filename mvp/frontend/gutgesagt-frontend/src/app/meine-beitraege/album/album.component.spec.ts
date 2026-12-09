@@ -211,14 +211,16 @@ describe('AlbumComponent', () => {
   });
 
   describe('Suche', () => {
-    it('gibt es bis 6 Beitraege nicht, ab 7 mit der Zahl im Namen', () => {
+    // Geschwaetzigkeit 09.12.: die Zahl steht im Deckel und in der Trefferzeile, nicht noch im Suchfeld
+    it('gibt es bis 6 Beitraege nicht, ab 7 mit der Zahl nur in der Trefferzeile', () => {
       erstellen(viele(6));
       expect(el().querySelector('[role="search"]')).toBeNull();
 
       erstellen(viele(7));
       expect(el().querySelector('[role="search"]')).not.toBeNull();
-      expect(text('.feld--suche .feld-name')).toBe('In deinen 7 Beiträgen suchen');
-      expect(text('[data-testid="treffer"]')).toBe('7 Beiträge · nach Thema, meistgenutzte zuerst');
+      expect(text('.feld--suche .feld-name')).toBe('In deinen Beiträgen suchen');
+      expect(text('[data-testid="treffer"]')).toBe('7 Beiträge');
+      expect(el().querySelector('[data-testid="treffer"]')?.getAttribute('aria-live')).toBe('polite');
     });
 
     it('filtert beim Tippen nach kurzer Pause und nennt die Treffer', fakeAsync(() => {
@@ -247,7 +249,7 @@ describe('AlbumComponent', () => {
       fixture.detectChanges();
 
       expect(el().querySelector('[data-testid="nichts-gefunden"]')).toBeNull();
-      expect(text('[data-testid="treffer"]')).toBe('10 Beiträge · nach Thema, meistgenutzte zuerst');
+      expect(text('[data-testid="treffer"]')).toBe('10 Beiträge');
       // Auch der Text im Feld ist weg, und der Fokus landet im Suchfeld statt auf der Seite
       const leer = el().querySelector('input[type="search"]') as HTMLInputElement;
       expect(leer.value).toBe('');
@@ -344,7 +346,11 @@ describe('AlbumComponent', () => {
       erstellen(viele(300));
 
       expect(karten().length).toBe(KARTEN_JE_ABSCHNITT);
-      expect(text('.mehr-zeigen')).toBe('Alle 100 zu Klima zeigen');
+      // Sichtbar nur „Alle zeigen“, vorgelesen mit dem Thema (Geschwaetzigkeit 09.12.)
+      const knopf = el().querySelector<HTMLButtonElement>('.mehr-zeigen button')!;
+      expect(Array.from(knopf.childNodes).filter((n) => !(n instanceof HTMLElement && n.classList.contains('cdk-visually-hidden')))
+        .map((n) => n.textContent).join('').replace(/\s+/g, ' ').trim()).toBe('Alle zeigen');
+      expect(text('.mehr-zeigen')).toBe('Alle zeigen: Klima');
     });
 
     it('klappen auf und zu und zeigen auf Wunsch alle Karten, der Fokus geht auf die erste neue', () => {

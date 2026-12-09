@@ -30,7 +30,8 @@
                               [class.zu-lang]="textLaenge > plattformGrenze">{{ plattformHinweis }}</mat-hint>
                     <!-- Solange das Feld leer ist; beim Tippen steht hier der Plattform-Hinweis -->
                     <mat-hint *ngIf="!textLaenge" class="aufzaehlung-hinweis">{{ aufzaehlungHinweis }}</mat-hint>
-                    <mat-hint align="end">{{ textLaenge }} / {{ textMax }}</mat-hint>
+                    <!-- Zaehler erst ab 80 %, vorher die Grenze nur fuer Screenreader (Geschwaetzigkeit 09.12.) -->
+                    <mat-hint align="end" class="zaehler"><ng-container *ngIf="zaehlerSichtbar(textLaenge, textMax); else textGrenze">{{ textLaenge }} / {{ textMax }}<span class="cdk-visually-hidden"> Zeichen</span></ng-container><ng-template #textGrenze><span class="cdk-visually-hidden">Höchstens {{ textMax }} Zeichen</span></ng-template></mat-hint>
                     <mat-error *ngIf="commentaryForm.get('text')?.hasError('required')">Der Kommentar fehlt.</mat-error>
                     <mat-error *ngIf="commentaryForm.get('text')?.hasError('minlength')">Mindestens 10 Zeichen.</mat-error>
                     <mat-error *ngIf="commentaryForm.get('text')?.hasError('maxlength')">Höchstens {{ textMax }} Zeichen.</mat-error>
@@ -48,7 +49,7 @@
                               cdkTextareaAutosize cdkAutosizeMinRows="2" cdkAutosizeMaxRows="4"
                               [aria-describedby]="zeigtTitelVorschlag ? 'titel-vorschlag' : ''"
                               (keydown.enter)="$event.preventDefault()"></textarea>
-                    <mat-hint align="end">{{ titelLaenge }} / {{ titelMax }}</mat-hint>
+                    <mat-hint align="end" class="zaehler"><ng-container *ngIf="zaehlerSichtbar(titelLaenge, titelMax); else titelGrenze">{{ titelLaenge }} / {{ titelMax }}<span class="cdk-visually-hidden"> Zeichen</span></ng-container><ng-template #titelGrenze><span class="cdk-visually-hidden">Höchstens {{ titelMax }} Zeichen</span></ng-template></mat-hint>
                     <mat-error *ngIf="commentaryForm.get('title')?.hasError('required')">Der Titel fehlt.</mat-error>
                     <mat-error *ngIf="commentaryForm.get('title')?.hasError('minlength')">Mindestens 3 Zeichen.</mat-error>
                     <mat-error *ngIf="commentaryForm.get('title')?.hasError('maxlength')">Höchstens {{ titelMax }} Zeichen.</mat-error>
@@ -91,7 +92,7 @@
                                       placeholder="Der Punkt in einem Satz"
                                       cdkTextareaAutosize cdkAutosizeMinRows="2" cdkAutosizeMaxRows="6"></textarea>
                             <mat-hint>für Mastodon/Bluesky/X</mat-hint>
-                            <mat-hint align="end">{{ kurzLaenge }} / {{ kurzMax }}</mat-hint>
+                            <mat-hint align="end" class="zaehler"><ng-container *ngIf="zaehlerSichtbar(kurzLaenge, kurzMax); else kurzGrenze">{{ kurzLaenge }} / {{ kurzMax }}<span class="cdk-visually-hidden"> Zeichen</span></ng-container><ng-template #kurzGrenze><span class="cdk-visually-hidden">Höchstens {{ kurzMax }} Zeichen</span></ng-template></mat-hint>
                             <mat-error *ngIf="commentaryForm.get('kurz')?.hasError('maxlength')">Höchstens {{ kurzMax }} Zeichen.</mat-error>
                         </mat-form-field>
                         <!-- Kürzungsvorschlag aus den eigenen Sätzen, nur auf Klick, ohne KI (#403) -->
@@ -103,7 +104,7 @@
                                       placeholder="Mit Begründung und Herkunft"
                                       cdkTextareaAutosize cdkAutosizeMinRows="4" cdkAutosizeMaxRows="20"></textarea>
                             <mat-hint class="aufzaehlung-hinweis">{{ aufzaehlungHinweis }}</mat-hint>
-                            <mat-hint align="end">{{ langLaenge }} / {{ langMax }}</mat-hint>
+                            <mat-hint align="end" class="zaehler"><ng-container *ngIf="zaehlerSichtbar(langLaenge, langMax); else langGrenze">{{ langLaenge }} / {{ langMax }}<span class="cdk-visually-hidden"> Zeichen</span></ng-container><ng-template #langGrenze><span class="cdk-visually-hidden">Höchstens {{ langMax }} Zeichen</span></ng-template></mat-hint>
                             <mat-error *ngIf="commentaryForm.get('lang')?.hasError('maxlength')">Höchstens {{ langMax }} Zeichen.</mat-error>
                         </mat-form-field>
                     </div>

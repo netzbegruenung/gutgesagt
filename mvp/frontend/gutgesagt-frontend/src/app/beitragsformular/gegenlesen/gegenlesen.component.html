@@ -5,7 +5,7 @@
             [class.gut]="istGut" [attr.aria-expanded]="offen" aria-controls="gegenlesen-inhalt gegenlesen-fuss"
             (click)="umschalten()">
         <app-siegel [guete]="ergebnis.guete"></app-siegel>
-        <span id="gegenlesen-titel" class="gegenlesen-zeile-text">Gegenlesen: {{ zeile }}</span>
+        <span id="gegenlesen-titel" class="gegenlesen-zeile-text">Gegenlesen<ng-container *ngIf="zeile">: {{ zeile }}</ng-container></span>
         <span class="gegenlesen-pfeil" aria-hidden="true">{{ offen ? '▴' : '▾' }}</span>
     </button>
     <ng-template #kopf>

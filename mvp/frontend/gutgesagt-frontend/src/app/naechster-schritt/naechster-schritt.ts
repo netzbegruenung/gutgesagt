@@ -26,6 +26,10 @@ export interface Anzeige {
   satz: string;
   /** Die Aussage ohne Antwort, als Zitat unter dem Satz. */
   zitat?: string;
+  /** Der Satz steht nur fuer Screenreader da; Titel, Zitat und Knopf sagen es (Geschwaetzigkeit 09.12.). */
+  satzNurVorlesen?: boolean;
+  /** Wie viele danach gesucht haben (ab 2), sichtbar „🔍 12 suchten danach“; vorgelesen im Satz. */
+  gesucht?: number;
   /** Ein zweiter, kleiner Satz, etwa wo sich etwas aendern laesst. */
   hinweis?: string;
   /** Ohne Knopf steht nur „Anderer Vorschlag“ bzw. „Ausblenden“ da (Such-Tipp). */
@@ -101,6 +105,8 @@ export function anzeige(vorschlag: Vorschlag): Anzeige | null {
           : 'Auf diese Aussage gibt es noch keine Antwort. Magst du antworten?';
       return {
         satz,
+        satzNurVorlesen: true,
+        ...(personen > 1 ? { gesucht: personen } : {}),
         zitat: aussage.statement_text,
         knopf: 'Antworten',
         ziel: FORMULAR_PFAD.commentary,

@@ -106,7 +106,7 @@ describe('HeroUnterzeileComponent', () => {
     anfrage.flush({ ...BESTAND, zuwachs: { neu_7_tage: 12, zuletzt_ergaenzt: null } });
     fixture.detectChanges();
 
-    expect(text()).toBe('800 Antworten, 10 neu diese Woche – ist deine die nächste?');
+    expect(text()).toBe('800 Antworten · +10 diese Woche – ist deine die nächste?');
     // Die Zahl der Aussagen fällt weg, das Pflänzchen auch
     expect(text()).not.toMatch(/Spr(u|ü)ch/);
     expect(text()).not.toContain('\u{1F331}');
@@ -120,7 +120,7 @@ describe('HeroUnterzeileComponent', () => {
     nutzer.next({ isAuthenticated: false, userId: null, userName: null, claims: null });
     laden({ ...BESTAND, zuwachs: { neu_7_tage: 12, zuletzt_ergaenzt: null } });
 
-    expect(text()).toBe('800 Antworten, 10 neu diese Woche – ist deine die nächste?');
+    expect(text()).toBe('800 Antworten · +10 diese Woche – ist deine die nächste?');
     expect(beitragenLink()).toBeNull();
     const knopf = fixture.nativeElement.querySelector('[data-testid="hero-mitmachen"]') as HTMLButtonElement;
     expect(knopf.tagName).toBe('BUTTON');
@@ -138,7 +138,7 @@ describe('HeroUnterzeileComponent', () => {
 
   it('auch nach dem Startbestand-Import nie mehr neu als Antworten', () => {
     laden({ content_count: 98, statement_count: 38, commentary_count: 98, reference_count: 0, zuwachs: { neu_7_tage: 98, zuletzt_ergaenzt: null } });
-    expect(text()).toBe('90 Antworten, 90 neu diese Woche – ist deine die nächste?');
+    expect(text()).toBe('90 Antworten · +90 diese Woche – ist deine die nächste?');
   });
 
   it('unter 3 neuen „aus der Community“, auch wenn der letzte Kommentar von gestern ist', () => {
@@ -157,7 +157,7 @@ describe('HeroUnterzeileComponent', () => {
     laden({ ...BESTAND, zuwachs: { neu_7_tage: 12, zuletzt_ergaenzt: null } });
     const teile = Array.from(fixture.nativeElement.querySelectorAll('.teil')) as HTMLElement[];
     expect(teile.map((t) => t.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
-      '800 Antworten, 10 neu diese Woche –',
+      '800 Antworten · +10 diese Woche –',
       'ist deine die nächste?',
     ]);
     expect(teile.every((t) => getComputedStyle(t).whiteSpace === 'nowrap')).toBeTrue();
@@ -184,15 +184,15 @@ describe('HeroUnterzeileComponent', () => {
     expect(nachladen.request.context.get(STILLE_ABFRAGE)).toBeTrue();
     nachladen.flush({ ...BESTAND, commentary_count: 0 });
     fixture.detectChanges();
-    expect(text()).toContain('800 Antworten, 10 neu diese Woche');
+    expect(text()).toContain('800 Antworten · +10 diese Woche');
     tick(BESTAND_NACHLADEN_MS);
     http.expectOne(METRICS).flush({ ...BESTAND, statement_count: 0 });
     fixture.detectChanges();
-    expect(text()).toContain('10 neu diese Woche');
+    expect(text()).toContain('+10 diese Woche');
     tick(BESTAND_NACHLADEN_MS);
     http.expectOne(METRICS).flush('kaputt', { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
-    expect(text()).toContain('10 neu diese Woche');
+    expect(text()).toContain('+10 diese Woche');
     fixture.destroy();
   }));
 
@@ -202,7 +202,7 @@ describe('HeroUnterzeileComponent', () => {
     tick(BESTAND_NACHLADEN_MS);
     http.expectOne(METRICS).flush({ ...BESTAND, commentary_count: 1003, zuwachs: { neu_7_tage: 5, zuletzt_ergaenzt: null } });
     fixture.detectChanges();
-    expect(text()).toBe('1.000 Antworten, 5 neu diese Woche – ist deine die nächste?');
+    expect(text()).toBe('1.000 Antworten · +5 diese Woche – ist deine die nächste?');
     fixture.destroy();
   }));
 });

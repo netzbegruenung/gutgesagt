@@ -48,9 +48,15 @@ export const NAECHSTER_SCHRITT_URL = `${environment.baseUrl}/api/v1/usage/users/
     @if (sichtbar(); as eintrag) {
       <section class="naechster-schritt" aria-labelledby="naechster-schritt-titel">
         <h2 id="naechster-schritt-titel" tabindex="-1">Dein nächster Schritt</h2>
-        <p class="naechster-schritt-satz">{{ eintrag.anzeige.satz }}</p>
+        <p class="naechster-schritt-satz" [class.visually-hidden]="eintrag.anzeige.satzNurVorlesen">{{ eintrag.anzeige.satz }}</p>
         @if (eintrag.anzeige.zitat) {
           <blockquote class="naechster-schritt-zitat">„{{ eintrag.anzeige.zitat }}“</blockquote>
+        }
+        <!-- Sichtbar „🔍 12 suchten danach“ (Sebastian 09.12.); vorgelesen steht es im Satz darueber, daher nicht doppelt -->
+        @if (eintrag.anzeige.gesucht) {
+          <p class="naechster-schritt-gesucht" aria-hidden="true">
+            <mat-icon class="naechster-schritt-lupe">search</mat-icon>{{ eintrag.anzeige.gesucht }} suchten danach
+          </p>
         }
         @if (eintrag.anzeige.hinweis) {
           <p class="naechster-schritt-hinweis">{{ eintrag.anzeige.hinweis }}</p>
@@ -113,6 +119,21 @@ export const NAECHSTER_SCHRITT_URL = `${environment.baseUrl}/api/v1/usage/users/
         border-left: 3px solid var(--akzent-tanne);
         font-style: italic;
         overflow-wrap: anywhere;
+      }
+
+      .naechster-schritt-gesucht {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin: 0 0 var(--spacing-sm, 8px);
+        font-weight: 600;
+        color: var(--akzent-schrift);
+      }
+
+      .naechster-schritt-lupe {
+        width: 20px;
+        height: 20px;
+        font-size: 20px;
       }
 
       .naechster-schritt-hinweis {

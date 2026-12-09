@@ -36,8 +36,8 @@
         <app-team-pille [name]="team.team_name" [motiv]="team.motiv" [motivName]="team.motiv_name"
                         [motivZierde]="!!team.motiv_name" [nummer]="team.nummer"
                         [saison]="team.saison" [vergangen]="!team.aktuelle_saison"></app-team-pille>
-        <!-- Der Name des Motivs steht sichtbar daneben (visuell lesbar), nicht nur als Titel -->
-        <span *ngIf="team.motiv_name" class="team-motiv-name" data-testid="team-motiv-name">Motiv: {{ team.motiv_name }}</span>
+        <!-- Der Name des Motivs steht sichtbar daneben (visuell lesbar), nicht nur als Titel; „Motiv:“ nur vorgelesen (09.12.) -->
+        <span *ngIf="team.motiv_name" class="team-motiv-name" data-testid="team-motiv-name"><span class="cdk-visually-hidden">Motiv: </span>{{ team.motiv_name }}</span>
         <span class="team-seit">seit {{ tag(team.eingetreten_am) }}</span>
         <!-- Einmal nach der Umbenennung in ein Team nach Gruppe (Jura-Nachfrage 08.12.2026); danach nicht wieder -->
         <p *ngIf="umbenennungFuer.has(team.id)" class="team-umbenennung-hinweis" data-testid="team-umbenennung-hinweis">{{ umbenennungHinweis(team.team_name, team.aktuelle_saison) }}</p>

@@ -30,7 +30,7 @@ import { EINLADUNG_EINLOESEN, EINLADUNG_PFAD } from '../shared/einladung/einladu
  */
 export const HILFE_PARAM = 'hilfe';
 
-/** Abschnitt mit allen Rundgängen: Ziel von „Rundgänge“ unter „Mehr“ und des letzten Schritts jedes Rundgangs. */
+/** Abschnitt mit allen Rundgängen: Ziel von „Rundgänge“ unter „Mehr“ und je eines Rundgang-Schritts ohne Konto und angemeldet. */
 export const HILFE_RUNDGAENGE = 'rundgaenge';
 
 /** Abschnitt „Mitmachen“: wie man ein Konto bekommt (Ziel der Startseite für Abgemeldete). */

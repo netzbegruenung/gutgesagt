@@ -72,11 +72,11 @@ describe('AntwortAufComponent', () => {
     fixture.detectChanges();
   }
 
-  it('ist ein optionales Feld mit Beispiel und einer Hilfezeile', () => {
+  it('ist ein optionales Feld mit Beispiel, leer ohne Hilfezeile (Geschwaetzigkeit 09.12.)', () => {
     expect(seite().querySelector('mat-label')!.textContent).toContain('Antwort auf (optional)');
     const feld: HTMLTextAreaElement = seite().querySelector('.antwort-eingabe')!;
     expect(feld.placeholder).toContain('z. B.');
-    expect(seite().querySelectorAll('mat-hint').length).toBe(1);
+    expect(seite().querySelectorAll('mat-hint').length).toBe(0);
     expect(seite().textContent).not.toContain('Diese Aussage wird gespeichert');
     expect(seite().querySelector('.input-instruction')).toBeNull();
   });
@@ -178,8 +178,11 @@ describe('AntwortAufComponent', () => {
     expect(component.feldZustand).toBe('ohne-wahl');
     expect(gemeldet[gemeldet.length - 1].neuGewaehlt).toBeUndefined();
 
+    // Leer kein Hinweis: „(optional)“ im Namen sagt es (Geschwaetzigkeit 09.12.)
     tippen('');
-    expect(hinweis().textContent).toContain('Die Aussage, auf die du reagierst');
+    expect(seite().querySelector('mat-hint')).toBeNull();
+    expect(seite().textContent).not.toContain('oder leer lassen');
+    expect(seite().querySelector('mat-label')?.textContent).toContain('(optional)');
     expect(component.feldZustand).toBe('leer');
   });
 

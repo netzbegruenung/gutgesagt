@@ -370,7 +370,7 @@ describe('RundgangService', () => {
       expect(service.aktiv()?.index).toBe(2);
       expect(service.aktiv()?.rundgang.schritte[2].titel).toBe('Mit Konto mitmachen');
       // Die Daten selbst bleiben: Ein neuer Start hat wieder alle fünf
-      expect(RUNDGAENGE['antwort-finden'].schritte.length).toBe(6); // je Rolle fünf
+      expect(RUNDGAENGE['antwort-finden'].schritte.length).toBe(5); // ohne Konto fünf, angemeldet vier
       await service.starten('antwort-finden');
       expect(service.aktiv()?.rundgang.schritte.length).toBe(5);
     });

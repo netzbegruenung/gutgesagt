@@ -111,7 +111,11 @@ describe('MeineTeamsComponent', () => {
     // Der Name steht sichtbar daneben; das Zeichen selbst liest der Screenreader nicht doppelt
     expect(emoji.getAttribute('aria-hidden')).toBe('true');
     expect(emoji.getAttribute('title')).toBe('Spross');
-    expect(eintrag.querySelector('[data-testid="team-motiv-name"]')!.textContent).toContain('Motiv: Spross');
+    // Sichtbar nur der Name, „Motiv:“ hoeren Screenreader (Geschwaetzigkeit 09.12.)
+    const name = eintrag.querySelector('[data-testid="team-motiv-name"]')!;
+    expect(name.textContent).toContain('Motiv: Spross');
+    expect(name.querySelector('.cdk-visually-hidden')?.textContent).toBe('Motiv: ');
+    expect(Array.from(name.childNodes).filter((n) => !(n instanceof HTMLElement)).map((n) => n.textContent).join('').trim()).toBe('Spross');
     expect(eintrag.querySelector('.medaillon.emoji')).not.toBeNull();
   });
 

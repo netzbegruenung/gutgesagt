@@ -47,6 +47,11 @@ describe('PunkteComponent (#352)', () => {
     return element.querySelector('h2')?.textContent ?? undefined;
   }
 
+  /** Die Wirkung je Stufe; die Gesamtzahl steht im Kopf der Seite Fortschritt, nicht hier (09.12.). */
+  function wirkung(element: HTMLElement): string | undefined {
+    return element.querySelector('[data-stufe="wirkung"] .punkte-wert')?.textContent?.trim();
+  }
+
   beforeEach(() => {
     sichtbarkeit = 'visible';
     spyOnProperty(document, 'visibilityState', 'get').and.callFake(() => sichtbarkeit);
@@ -70,8 +75,7 @@ describe('PunkteComponent (#352)', () => {
   it('zeigt den Stand gesamt und je Stufe und sagt, dass nur die Person ihn sieht', () => {
     const element = erstellen(stand());
 
-    expect(titel(element)).toContain('32');
-    expect(element.querySelector('[data-stufe="wirkung"]')?.textContent).toContain('30');
+    expect(wirkung(element)).toBe('30');
     expect(element.querySelector('[data-stufe="tun"]')?.textContent).toContain('2');
     // Seit 20.11.2026 stecken auch die Punkte fuers Bewerten in dieser Stufe.
     expect(element.querySelector('[data-stufe="tun"]')?.textContent).toContain('Bewertungen');
@@ -84,7 +88,9 @@ describe('PunkteComponent (#352)', () => {
   it('sagt in der Überschrift, dass die Aufschlüsselung alle Punkte seit Beginn zählt', () => {
     const element = erstellen(stand({ tun: 23, bewertungen: 4, wirkung: 25, gesamt: 48 }));
 
-    expect(titel(element)?.replace(/\s+/g, ' ')).toContain('deine 48 Punkte insgesamt');
+    // Ohne die Zahl: die steht schon im Kopf „Deine Punkte insgesamt“ (Geschwaetzigkeit 09.12.)
+    expect(titel(element)?.replace(/\s+/g, ' ').trim()).toBe('So setzen sich deine Punkte insgesamt zusammen');
+    expect(titel(element)).not.toContain('48');
   });
 
   it('sagt bei der Rangliste, dass dort nur die Punkte einer Saison zählen, auch ohne laufende', () => {
@@ -99,13 +105,13 @@ describe('PunkteComponent (#352)', () => {
   it('spricht bei einem Punkt in der Einzahl', () => {
     const element = erstellen(stand({ tun: 1, wirkung: 0, gesamt: 1 }));
 
-    expect(titel(element)?.replace(/\s+/g, ' ')).toContain('So kommt dein 1 Punkt zustande');
+    expect(titel(element)?.replace(/\s+/g, ' ').trim()).toBe('So kommt dein Punkt zustande');
   });
 
   it('zeigt 0 Punkte, wenn das Konto sammelt, aber noch nichts hat', () => {
     const element = erstellen(stand({ tun: 0, wirkung: 0, gesamt: 0 }));
 
-    expect(titel(element)).toContain('0');
+    expect(wirkung(element)).toBe('0');
   });
 
   // Punkte fuers Tun kommen seit 28.11.2026 ab dem Speichern (ADR 0004): kein Hinweis
@@ -193,7 +199,7 @@ describe('PunkteComponent (#352)', () => {
     fixture.detectChanges();
 
     expect(holen).toHaveBeenCalledTimes(2);
-    expect(titel(element)).toContain('42');
+    expect(wirkung(element)).toBe('40');
   });
 
   it('lädt nicht nach, wenn der Tab verborgen wird', () => {
@@ -212,7 +218,7 @@ describe('PunkteComponent (#352)', () => {
     fixture.detectChanges();
 
     expect(holen).toHaveBeenCalledTimes(2);
-    expect(titel(element)).toContain('32');
+    expect(wirkung(element)).toBe('30');
   });
 
   it('lädt in Abständen nach, aber nur solange die Seite sichtbar ist', fakeAsync(() => {
@@ -221,7 +227,7 @@ describe('PunkteComponent (#352)', () => {
     tick(PUNKTE_NACHLADEN_MS);
     fixture.detectChanges();
     expect(holen).toHaveBeenCalledTimes(2);
-    expect(titel(element)).toContain('52');
+    expect(wirkung(element)).toBe('50');
 
     sichtbarkeit = 'hidden';
     tick(PUNKTE_NACHLADEN_MS * 3);
@@ -275,7 +281,7 @@ describe('PunkteComponent (#352)', () => {
     antwort.next(stand());
     fixture.detectChanges();
     expect(element.querySelector('.punkte-platzhalter')).toBeNull();
-    expect(titel(element)).toContain('32');
+    expect(wirkung(element)).toBe('30');
 
     fixture.destroy();
     discardPeriodicTasks();
@@ -303,7 +309,7 @@ describe('PunkteComponent (#352)', () => {
     tick(PUNKTE_NACHLADEN_MS);
     fixture.detectChanges();
     expect(element.querySelector('.punkte-platzhalter')).toBeNull();
-    expect(titel(element)).toContain('32');
+    expect(wirkung(element)).toBe('30');
 
     fixture.destroy();
     discardPeriodicTasks();
