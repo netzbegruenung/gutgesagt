@@ -2,77 +2,49 @@
 @use '../shared/styles/hero-styles' as *;
 
 // Abstaende der Startseite aus der Abstandsskala (--spacing-*), mobil je eine Stufe kleiner.
-// Nach #694 stand weniger Text da und alles wirkte gedraengt (Designrunde 17.11.).
-// Grenze mobil: Bei 360 x 740 bleiben Suchfeld und Suchen-Knopf ohne Scrollen sichtbar.
+// Grenze mobil (Zwei Türen 09.12.2026): Bei 360 x 740 stehen beide Türen im ersten Bildschirm.
 
-// Titel und Untertitel auf Weiss, mittig begrenzt
+// Oben nur der Slogan, mittig
 .start-hero {
   max-width: 720px;
   margin: 0 auto;
   padding: var(--spacing-xl) var(--page-margin) 0;
   text-align: center;
 
-  @media (max-width: 599px) {
-    padding: var(--spacing-lg) var(--page-margin-mobile) 0;
+  @media (max-width: 899px) {
+    padding: var(--spacing-sm) var(--page-margin-mobile) 0;
   }
 }
 
-// Mehr Abstand zwischen Claim und Untertitel; nur hier, die geteilten _hero-styles bleiben
 .start-hero .hero-title {
-  margin-bottom: var(--spacing-md);
-}
-
-.start-hero .hero-subtitle {
   margin: 0;
-}
-
-// Claim und Untertitel mobil
-@media (max-width: 599px) {
-  .start-hero .hero-title {
-    margin-bottom: var(--spacing-sm);
-    font-size: 34px;
-  }
-
-  .start-hero .hero-subtitle {
-    font-size: 15px;
-    font-weight: normal;
-    color: var(--text-leise);
-  }
-}
-
-// Die Unterzeile mit Bestandszahl bricht unterhalb etwa 620 px um: zwei Zeilen frei halten,
-// sonst springt das Suchfeld, wenn die Zahl ankommt (hero-unterzeile.component.ts)
-@media (max-width: 767px) {
-  .start-hero app-hero-unterzeile {
-    min-height: 2lh;
-  }
-}
-
-// Gelbes Band: Suchfeld, Knopf, Hinweis, Beispielzeile
-.such-band {
-  margin-top: var(--spacing-xl);
-  padding: var(--spacing-xl) var(--spacing-md);
-  background-color: var(--kopf);
 
   @media (max-width: 599px) {
-    margin-top: var(--spacing-lg);
-    padding: var(--spacing-lg) var(--spacing-md);
+    font-size: 30px;
   }
 }
 
-.such-band-inhalt {
-  max-width: 720px;
+// Zwei gleich große Türen (start-tueren/tueren.css): am Handy untereinander, ab 900 px
+// nebeneinander; fehlt „Spielen“, geht „Spruch kontern“ über die ganze Breite. Die
+// Tür-Komponenten sind display: contents, ihre Abschnitte sind die Zellen.
+.tueren {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  max-width: 1000px;
   margin: 0 auto;
-  text-align: center;
+  padding: 10px var(--spacing-md) 0;
+  box-sizing: border-box;
+
+  @media (min-width: 900px) {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--spacing-lg);
+    padding-top: var(--spacing-lg);
+  }
 }
 
-.start-suche {
-  display: block;
-  margin-top: 4px;
-  text-align: left;
-}
-
-// Abstand vom gelben Band zum Willkommen. Der Rand am Element faellt mit dem Rand des
+// Abstand von den Türen zum Willkommen. Der Rand am Element faellt mit dem Rand des
 // Bandes darin zusammen (der groessere gilt); ist das Willkommen ausgeblendet, faellt er
 // mit dem Rand der Kacheln zusammen, es entsteht keine Luecke.
 app-rundgang-band {

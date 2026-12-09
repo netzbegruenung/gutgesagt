@@ -50,43 +50,45 @@ describe('SearchViewComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  // Startseite 16.11.: ohne Markenzeile darueber, das Logo im Kopf nennt den Namen
-  it('zeigt Ueberschrift und Untertitel ohne Markenzeile darueber', () => {
+  // Startseite 16.11.: ohne Markenzeile darueber; seit den Zwei Türen (09.12.2026) nur der Slogan
+  it('zeigt oben nur den Slogan, ohne Markenzeile und ohne Unterzeile', () => {
     const hero: HTMLElement = fixture.nativeElement.querySelector('.start-hero');
 
-    expect(hero.firstElementChild).toBe(hero.querySelector('.hero-title'));
+    expect(hero.children.length).toBe(1);
     expect(hero.querySelector('.hero-title')!.textContent!.trim()).toBe('Nie wieder sprachlos');
-    expect(hero.querySelector('.hero-subtitle')!.textContent!.trim()).toBe('Bewährte Argumente aus der Community.');
     expect(hero.textContent).not.toContain('Gut gesagt');
+    expect(hero.textContent).not.toContain('ist deine die nächste?');
   });
 
-  it('stellt unter Titel und Untertitel das Such-Band mit Suchfeld, ohne Erklaer- und Beispielzeile', () => {
+  it('stellt unter den Slogan die Türen, die Suche steht in der Tür „Spruch kontern“', () => {
     const hero: HTMLElement = fixture.nativeElement.querySelector('.start-hero');
-    const band: HTMLElement = fixture.nativeElement.querySelector('.such-band');
+    const tueren = hero.nextElementSibling as HTMLElement;
 
-    expect(hero.querySelector('.hero-title')).toBeTruthy();
-    expect(hero.nextElementSibling).toBe(band);
-    expect(band.querySelector('.such-band-inhalt')!.firstElementChild!.tagName.toLowerCase()).toBe('app-search');
-    expect(band.textContent).not.toContain('Antwort finden – verwenden');
-    // Designrunde 17.11.: Statt „Beispiel probieren“ tippt das Feld Hot Takes vor
-    expect(band.textContent).not.toContain('Beispiel probieren');
+    expect(tueren.classList).toContain('tueren');
+    expect(tueren.querySelector('section.tuer.kontern app-search')).toBeTruthy();
+    // Kein eigenes Such-Band, keine Häppchen- oder Konter-Probe-Karte mehr
+    expect(fixture.nativeElement.querySelector('.such-band-inhalt')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-haeppchen-einstieg')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-konter-probe-einstieg')).toBeNull();
+    expect(tueren.textContent).not.toContain('Beispiel probieren');
   });
 
-  it('stellt Willkommen und "Seit deinem letzten Besuch" unter das Suchfeld (Nutzerfuehrung 13.11.)', () => {
-    const band: HTMLElement = fixture.nativeElement.querySelector('.such-band');
-    // Direkt unter der Suche die stille Team-Zeile (Rückkehr-Rundgang 07.12.2026, Hebel 3)
-    const team = band.nextElementSibling as HTMLElement;
-    expect(team.tagName.toLowerCase()).toBe('app-team-zeile');
-    // Dann der Gruß zur Sticker-Aktion (Schalter k_gruss), dann das Willkommen
-    const gruss = team.nextElementSibling as HTMLElement;
-    expect(gruss.tagName.toLowerCase()).toBe('app-k-gruss');
-    const willkommen = gruss.nextElementSibling as HTMLElement;
-
-    expect(willkommen.tagName.toLowerCase()).toBe('app-rundgang-band');
-    // Dazwischen der Saal-Spruch (Schalter saal_spruch), nur an Tagen mit Spruch
-    const spruch = willkommen.nextElementSibling as HTMLElement;
-    expect(spruch.tagName.toLowerCase()).toBe('app-saal-spruch');
-    expect(spruch.nextElementSibling!.tagName.toLowerCase()).toBe('app-seit-letztem-besuch');
+  it('stellt unter die Türen Team, Gruß, Willkommen, eigenes Neues und den Vorschlag, dann das nach unten Geschobene', () => {
+    const tueren: HTMLElement = fixture.nativeElement.querySelector('.tueren');
+    const reihe: string[] = [];
+    for (let k = tueren.nextElementSibling; k && k.tagName.toLowerCase() !== 'app-recent-content'; k = k.nextElementSibling) {
+      reihe.push(k.tagName.toLowerCase());
+    }
+    expect(reihe).toEqual([
+      'app-team-zeile',
+      'app-k-gruss',
+      'app-rundgang-band',
+      'app-seit-letztem-besuch',
+      'app-naechster-schritt',
+      'app-saal-spruch',
+      'app-saison-ziel',
+      'app-oft-genutzt',
+    ]);
   });
 
   // Persona-Runde 18.11.: Der Weg ohne Konto (Community-Karten) kommt vor den Kacheln
@@ -96,38 +98,29 @@ describe('SearchViewComponent', () => {
     expect(community.nextElementSibling!.classList).toContain('start-kacheln');
   });
 
-  // UX-Blick 08.12.2026: drei Bildschirme tief sah den Kasten niemand
+  // Zwei Türen 09.12.2026: der Kasten rückt nach unten, direkt vor „Frisch aus der Community“
   describe('Platz von "Im Fangkorb diese Woche"', () => {
     function kaesten(): HTMLElement[] {
       return Array.from(fixture.nativeElement.querySelectorAll('app-fangkorb-woche'));
     }
 
-    it('steht ohne Konto direkt unter "Neu hier?" und vor "Frisch aus der Community"', () => {
-      TestBed.inject(AuthService).setUserInfo({ isAuthenticated: false, userId: null, userName: null, claims: null });
-      fixture.detectChanges();
+    for (const angemeldet of [false, true]) {
+      it(`steht ${angemeldet ? 'mit' : 'ohne'} Konto einmal, direkt vor "Frisch aus der Community"`, () => {
+        TestBed.inject(AuthService).setUserInfo({ isAuthenticated: angemeldet, userId: angemeldet ? 'u1' : null, userName: null, claims: null });
+        fixture.detectChanges();
 
-      expect(kaesten().length).toBe(1);
-      const kasten = kaesten()[0];
-      expect(kasten.previousElementSibling!.tagName.toLowerCase()).toBe('app-rundgang-band');
-      const community: HTMLElement = fixture.nativeElement.querySelector('app-recent-content');
-      expect(kasten.compareDocumentPosition(community) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    });
-
-    it('steht mit Konto direkt unter "Seit deinem letzten Besuch"', () => {
-      TestBed.inject(AuthService).setUserInfo({ isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null });
-      fixture.detectChanges();
-
-      expect(kaesten().length).toBe(1);
-      expect(kaesten()[0].previousElementSibling!.tagName.toLowerCase()).toBe('app-seit-letztem-besuch');
-    });
+        expect(kaesten().length).toBe(1);
+        expect(kaesten()[0].nextElementSibling!.tagName.toLowerCase()).toBe('app-recent-content');
+      });
+    }
 
     it('fehlt, solange die Anmeldung nicht geklaert ist', () => {
       expect(kaesten()).toEqual([]);
     });
   });
 
-  it('laesst nur das Suchfeld auf dem Start Hot Takes vortippen (Designrunde 17.11.)', () => {
-    const suche = fixture.debugElement.query(By.css('.such-band app-search')).componentInstance as SearchComponent;
+  it('laesst das Suchfeld in der Tür Hot Takes vortippen (Designrunde 17.11.)', () => {
+    const suche = fixture.debugElement.query(By.css('.tuer.kontern app-search')).componentInstance as SearchComponent;
 
     expect(suche.beispielAnimation).toBeTrue();
   });
@@ -198,14 +191,12 @@ describe('SearchViewComponent', () => {
     expect(suche.autofokus).toBe(window.matchMedia('(min-width: 960px) and (hover: hover) and (pointer: fine)').matches);
   });
 
-  it('zeigt keine Statistik-Kacheln; Metriken nur für die Bestandszahl der Unterzeile', () => {
+  it('zeigt keine Statistik-Kacheln; Metriken nur für die Bestandszahl in der Tür', () => {
     const http = TestBed.inject(HttpTestingController);
 
     expect(fixture.nativeElement.querySelector('.metric-card')).toBeNull();
     const anfragen = http.match((anfrage) => anfrage.url.includes('metrics'));
     expect(anfragen.map((anfrage) => anfrage.request.url)).toEqual([jasmine.stringMatching(/\/api\/v1\/metrics\/getMetrics$/)]);
-    // Die Unterzeile traegt die Schrift der Startseite (Klasse hero-subtitle)
-    expect(fixture.nativeElement.querySelector('.start-hero app-hero-unterzeile.hero-subtitle')).toBeTruthy();
   });
 });
 
@@ -267,8 +258,10 @@ describe('SearchViewComponent mit Anker #suchen', () => {
   });
 });
 
-describe('SearchViewComponent: Trichter für Rückkehrende (#934)', () => {
-  function seite(angemeldet: boolean, ersterBesuch: boolean): HTMLElement {
+describe('SearchViewComponent: Reihenfolge der Türen (Trichter #934, Zwei Türen 09.12.2026)', () => {
+  let besuch: BehaviorSubject<BesuchResponse | null>;
+
+  function seite(angemeldet: boolean): ComponentFixture<SearchViewComponent> {
     TestBed.configureTestingModule({
       providers: [
         provideAnimations(),
@@ -283,60 +276,45 @@ describe('SearchViewComponent: Trichter für Rückkehrende (#934)', () => {
           provide: AuthService,
           useValue: { userInfo$: new BehaviorSubject({ isAuthenticated: angemeldet, userId: 'kim', userName: null, claims: null }) },
         },
-        { provide: HaeppchenService, useValue: { woche: () => of(haeppchenWoche()) } },
+        { provide: HaeppchenService, useValue: { woche: () => of(haeppchenWoche()), serie: () => of(null) } },
       ],
       imports: [SearchViewComponent],
     });
     // Der echte Dienst für alles andere der Startseite, nur der Besuch ist vorgegeben
-    TestBed.inject(UsageTrackingService).besuchStand$.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: ersterBesuch } as BesuchResponse);
+    besuch = TestBed.inject(UsageTrackingService).besuchStand$ as BehaviorSubject<BesuchResponse | null>;
     const fixture = TestBed.createComponent(SearchViewComponent);
     fixture.detectChanges();
-    return fixture.nativeElement;
+    return fixture;
   }
 
-  const vorDerSuche = (el: HTMLElement, knoten: Element | null) =>
-    !!knoten && !!(knoten.compareDocumentPosition(el.querySelector('.such-band')!) & Node.DOCUMENT_POSITION_FOLLOWING);
+  function reihe(el: HTMLElement): string[] {
+    return Array.from(el.querySelectorAll('.tueren section.tuer')).map((t) => (t.classList.contains('spielen') ? 'spielen' : 'kontern'));
+  }
 
-  it('wer wiederkommt, sieht zuerst das Häppchen der Woche, die Suche darunter', () => {
-    const el = seite(true, false);
-    const karte = el.querySelector('[data-testid="haeppchen-einstieg"]');
-    expect(karte?.classList).toContain('trichter');
-    expect(vorDerSuche(el, karte)).toBeTrue();
-    expect(el.querySelectorAll('[data-testid="haeppchen-einstieg"]').length).toBe(1);
-    expect(karte?.textContent).toContain('🥨 In 1 Minute kontern üben');
+  it('wer angemeldet wiederkommt, sieht zuerst „Spielen“', () => {
+    const fixture = seite(true);
+    besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: false } as BesuchResponse);
+    fixture.detectChanges();
+    expect(reihe(fixture.nativeElement)).toEqual(['spielen', 'kontern']);
+    expect(fixture.nativeElement.textContent).not.toContain('🥨');
   });
 
-  it('die Trichter-Karte ist kompakt: keine Mindesthöhe, nicht mittig im Bildschirm (Sebastian 08.12.2026)', () => {
-    seite(true, false);
-    // Unabhängig von der Fensterbreite des Testbrowsers: alle Regeln für die Trichter-Karte,
-    // auch in Media-Queries, dürfen sie weder strecken noch mittig setzen
-    const regeln: CSSStyleRule[] = [];
-    const sammeln = (liste: CSSRuleList) => {
-      for (const r of Array.from(liste)) {
-        if (r instanceof CSSStyleRule && r.selectorText.includes('.diese-woche.trichter')) {
-          regeln.push(r);
-        } else if (r instanceof CSSGroupingRule) {
-          sammeln(r.cssRules);
-        }
-      }
-    };
-    for (const blatt of Array.from(document.styleSheets)) {
-      sammeln(blatt.cssRules);
-    }
-    expect(regeln.length).toBeGreaterThan(0);
-    for (const r of regeln) {
-      expect(r.style.minHeight).withContext(r.cssText).toBe('');
-      expect(r.style.justifyContent).withContext(r.cssText).not.toBe('center');
-    }
-  });
-
-  it('beim ersten Besuch und ohne Konto zuerst die Suche wie bisher', () => {
+  it('beim ersten Besuch und ohne Konto zuerst „Spruch kontern“', () => {
     for (const [angemeldet, erster] of [[true, true], [false, false]]) {
       TestBed.resetTestingModule();
-      const el = seite(angemeldet, erster);
-      const karte = el.querySelector('[data-testid="haeppchen-einstieg"]');
-      expect(karte?.classList).not.toContain('trichter');
-      expect(vorDerSuche(el, karte)).toBeFalse();
+      const fixture = seite(angemeldet);
+      besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: erster } as BesuchResponse);
+      fixture.detectChanges();
+      expect(reihe(fixture.nativeElement)).toEqual(['kontern', 'spielen']);
     }
+  });
+
+  it('die Tür „Spruch kontern“ bleibt beim Umstellen dieselbe: ein angefangener Suchtext bleibt', () => {
+    const fixture = seite(true);
+    const vorher = fixture.nativeElement.querySelector('.tuer.kontern');
+    besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: false } as BesuchResponse);
+    fixture.detectChanges();
+    expect(reihe(fixture.nativeElement)).toEqual(['spielen', 'kontern']);
+    expect(fixture.nativeElement.querySelector('.tuer.kontern')).toBe(vorher);
   });
 });

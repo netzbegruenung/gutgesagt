@@ -11,7 +11,6 @@ import { environment } from '../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 import { stillerKontext } from '../shared/selbst-nachladen';
 import { SeitLetztemBesuchService } from '../seit-letztem-besuch/seit-letztem-besuch.service';
-import { UsageTrackingService } from '../services/usage-tracking.service';
 import {
   NaechsterSchrittAntwort,
   SUCHFELD_ID,
@@ -168,15 +167,13 @@ export class NaechsterSchrittComponent {
 
   private readonly vorschlaege = signal<Vorschlag[]>([]);
   private readonly weggeklickt = signal<ReturnType<typeof weggeklicktLesen>>({});
-  /** Der allererste Besuch dieses Kontos (Antwort auf den Besuch); nur dann „suchen“. */
-  private readonly ersterBesuch = signal(false);
   /** Ob schon Vorschläge da sind (gemerkt oder geantwortet); vorher meldet die Karte nichts. */
   private geladen = false;
   /** Für Screenreader nach dem Wegklicken. */
   readonly ansage = signal('');
 
   readonly aktuell = computed(() => {
-    const offen = offeneVorschlaege(this.vorschlaege(), this.weggeklickt(), this.ersterBesuch());
+    const offen = offeneVorschlaege(this.vorschlaege(), this.weggeklickt());
     const erster = offen[0];
     const daten = erster ? anzeige(erster) : null;
     return erster && daten ? { vorschlag: erster, anzeige: daten, weitere: offen.length > 1 } : null;
@@ -202,24 +199,9 @@ export class NaechsterSchrittComponent {
     // Aufräumen bei jedem Laden der Startseite, auch ohne Anmeldung:
     // Abgelaufenes fällt weg, damit kein Eintrag länger als sieben Tage liegt.
     this.weggeklickt.set(weggeklicktLesen());
-    // Der Besuch entscheidet über „suchen“; kommt seine Antwort nach den Vorschlägen, neu melden
-    const besuch = inject(UsageTrackingService).besuchStand$;
-    this.ersterBesuch.set(besuch.value?.erster_besuch === true);
     if (gemerkt) {
       this.melden();
     }
-    besuch
-      .pipe(
-        map((stand) => stand?.erster_besuch === true),
-        distinctUntilChanged(),
-        takeUntilDestroyed(),
-      )
-      .subscribe((erster) => {
-        this.ersterBesuch.set(erster);
-        if (this.geladen) {
-          this.melden();
-        }
-      });
     const angemeldet$ = inject(AuthService).userInfo$.pipe(
       map((info) => info?.isAuthenticated === true),
       distinctUntilChanged(),
@@ -277,8 +259,8 @@ export class NaechsterSchrittComponent {
 
   /** Ob ein weggeklickter Vorschlag wieder gezeigt werden könnte (Rückweg im Block). */
   private holbar(): boolean {
-    const alle = offeneVorschlaege(this.vorschlaege(), {}, this.ersterBesuch());
-    return alle.length > offeneVorschlaege(this.vorschlaege(), this.weggeklickt(), this.ersterBesuch()).length;
+    const alle = offeneVorschlaege(this.vorschlaege(), {});
+    return alle.length > offeneVorschlaege(this.vorschlaege(), this.weggeklickt()).length;
   }
 
   /** Wegklicken: nur im Browser gemerkt, dann der nächste Vorschlag oder nichts mehr. */

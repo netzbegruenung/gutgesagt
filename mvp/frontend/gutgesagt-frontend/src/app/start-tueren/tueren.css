@@ -1,0 +1,329 @@
+/* Zwei Türen der Startseite (Klickdummy „Zwei Türen“, V4, 09.12.2026). Farben aus dem Theme,
+   hell und dunkel. Lesbarkeit (Sebastian 09.12.2026): Fließtext ab 16 px, Meta ab 14 px. */
+
+:host {
+  display: contents;
+}
+
+.tuer {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 24px 26px 26px;
+  border-radius: 18px;
+  box-shadow: var(--elevation-2, 0 2px 8px rgba(0, 0, 0, 0.12));
+  color: var(--text);
+}
+
+.tuer.spielen {
+  background: var(--karte-kommentar);
+  border: 2px solid var(--kachel-rand);
+}
+
+.tuer.kontern {
+  background: var(--kopf);
+  border: 2px solid var(--kopf);
+}
+
+.tuer-kopf {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tuer-symbol {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background: var(--flaeche);
+  font-size: 40px;
+  line-height: 1;
+}
+
+.tuer h2 {
+  margin: 0;
+  font-family: GrueneType, Roboto, sans-serif;
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 1.05;
+  color: var(--akzent-schrift);
+}
+
+.tuer.kontern h2 {
+  color: var(--band-akzent-schrift);
+}
+
+.tuer-unter {
+  margin: 2px 0 0;
+  font-size: 16px;
+  color: var(--text-leise);
+}
+
+.tuer.kontern .tuer-unter {
+  color: var(--text);
+}
+
+/* Masche der Woche: erst die Warnung, kein Gegner-Spruch (Prebunking) */
+.masche {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--kachel-rand);
+  border-radius: 12px;
+  background: var(--flaeche);
+}
+
+.masche .motiv {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.masche small {
+  display: block;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-leise);
+}
+
+.masche strong {
+  font-size: 18px;
+}
+
+.geschafft {
+  margin: 0;
+  font-family: PTSans-bold, sans-serif;
+  font-size: 22px;
+}
+
+.naechste {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text-leise);
+}
+
+/* Häkchen der Woche: je Art ein Kreis mit ihrem Symbol, geschafft voll mit Haken */
+.fortschritt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.pips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 19px;
+}
+
+.pip.voll {
+  background: var(--primaer);
+}
+
+.pip.offen {
+  border: 2px dashed var(--feldrand);
+  background: var(--flaeche);
+}
+
+.haken {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--akzent-tanne);
+  border-radius: 50%;
+  background: var(--flaeche);
+  color: var(--akzent-klee);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.spick {
+  font-size: 16px;
+}
+
+/* Wochen-Serie: leise, ohne Verlust-Texte (ADR 0004, Ergänzung 09.12.2026) */
+.serie {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--kachel-rand);
+  border-radius: 12px;
+  background: var(--flaeche);
+}
+
+.serie p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.s-zahl {
+  font-family: PTSans-bold, sans-serif;
+  font-size: 18px;
+}
+
+.s-zahl.leise {
+  color: var(--text-leise);
+}
+
+.s-rekord,
+.s-pause {
+  font-size: 14px;
+  color: var(--text-leise);
+}
+
+.s-punkte {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wp {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.wp.ja {
+  background: var(--akzent-tanne);
+}
+
+.wp.nein {
+  border: 2px solid var(--feldrand);
+}
+
+.wp.offen {
+  border: 2px dashed var(--feldrand);
+}
+
+.wp.pause {
+  border: 1.5px solid var(--info-rand);
+  background: var(--info-tint);
+  color: var(--info-text);
+}
+
+.wp.jetzt {
+  outline: 2px solid var(--akzent);
+  outline-offset: 2px;
+}
+
+.luft {
+  flex: 1;
+}
+
+/* Ein Hauptknopf je Tür, ganze Breite */
+.knopf {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--primaer);
+  color: #ffffff;
+  font-family: PTSans-bold, sans-serif;
+  font-size: 18px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.knopf:hover {
+  filter: brightness(1.08);
+}
+
+.knopf:focus-visible {
+  outline: 3px solid var(--akzent);
+  outline-offset: 2px;
+}
+
+.tuer-suche {
+  display: block;
+  text-align: left;
+}
+
+/* Handy: kompakt, damit beide Türen im ersten Bildschirm stehen (360 x 740) */
+@media (max-width: 899px) {
+  .tuer {
+    gap: 10px;
+    padding: 12px 14px 14px;
+  }
+
+  .tuer-symbol {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 28px;
+  }
+
+  .tuer h2 {
+    font-size: 26px;
+  }
+
+  .tuer-unter {
+    margin: 0;
+  }
+
+  .masche {
+    padding: 5px 10px;
+  }
+
+  .masche .motiv {
+    font-size: 24px;
+  }
+
+  .masche strong {
+    font-size: 16px;
+  }
+
+  .pip {
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+  }
+
+  .serie {
+    gap: 4px;
+    padding: 6px 10px;
+  }
+
+  .s-zahl {
+    font-size: 16px;
+  }
+
+  .knopf {
+    min-height: 48px;
+    font-size: 17px;
+  }
+}

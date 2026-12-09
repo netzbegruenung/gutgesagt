@@ -271,18 +271,13 @@ export function weggeklicktEntfernen(): void {
 }
 
 /**
- * Die Vorschläge ohne die weggeklickten, in der Reihenfolge des Servers. „suchen“ nur beim
- * ersten Besuch (`ersterBesuch`, Antwort auf den Besuch): Wer wiederkommt, weiß, was ihn
- * geärgert hat, und kam auch nach dem Kontern wieder auf denselben Satz (Rückkehr-Rundgang
- * 07.12.2026, Hebel 1). Unbekannt gilt als Rückkehr. Den Besuch kennt nur das Frontend:
- * Der Server-Abruf ist ein reines GET und weiß nicht, ob der Besuch gerade erst angelegt wurde.
+ * Die Vorschläge ohne die weggeklickten, in der Reihenfolge des Servers. „suchen“ nie mehr:
+ * Das Suchfeld steht in der Tür „Spruch kontern“ oben auf der Startseite (Zwei Türen,
+ * 09.12.2026); vorher kam es nur beim ersten Besuch (Rückkehr-Rundgang 07.12.2026, Hebel 1).
  */
 export function offeneVorschlaege(
   vorschlaege: readonly Vorschlag[],
   weggeklickt: Partial<Record<VorschlagArt, string>>,
-  ersterBesuch = false,
 ): Vorschlag[] {
-  return vorschlaege.filter(
-    (v) => !weggeklickt[v.art] && (v.art !== 'suchen' || ersterBesuch) && anzeige(v) !== null,
-  );
+  return vorschlaege.filter((v) => !weggeklickt[v.art] && v.art !== 'suchen' && anzeige(v) !== null);
 }

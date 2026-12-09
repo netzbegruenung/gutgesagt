@@ -1,8 +1,7 @@
 /**
- * Bestandszahl auf der Startseite (Entscheidung des Maintainers vom 25.11.2026, Wortlaut seit
- * dem Rundgang 28.11.): Die Unterzeile unter „Nie wieder sprachlos“ zeigt, wie viel schon da ist,
- * etwa „800 Antworten · +10 diese Woche – ist deine die nächste?“
- * (hero-unterzeile.component.ts). Nur Inhalte, keine Personen, keine Nutzung, keine Konten.
+ * Bestandszahl auf der Startseite (Entscheidung des Maintainers vom 25.11.2026; seit den Zwei
+ * Türen 09.12.2026 in der Tür „Spruch kontern“): zeigt, wie viel schon da ist, etwa „800 Antworten
+ * parat“ (start-tueren/kontern-tuer.component.ts). Nur Inhalte, keine Personen, keine Nutzung, keine Konten.
  *
  * Gezählt wird, was /getMetrics ohnehin für alle liefert: sichtbare Kommentare und Aussagen ohne
  * unbeantwortete Suchanfragen (Vormoderation). Abgerundet auf runde Stufen, damit die Zahl nicht

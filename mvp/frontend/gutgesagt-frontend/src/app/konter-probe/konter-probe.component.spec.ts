@@ -6,7 +6,6 @@ import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 
 import { KonterProbeComponent } from './konter-probe.component';
-import { KONTER_PROBE_NACHFRAGEN_MS, KonterProbeEinstiegComponent } from './konter-probe-einstieg.component';
 import {
   KONTER_PROBE_PFAD,
   KonterProbe,
@@ -217,64 +216,6 @@ describe('KonterProbeComponent', () => {
     tick(2000);
     fixture.detectChanges();
     expect(alle('[data-testid="tipp"]').length).toBe(3);
-    fixture.destroy();
-  }));
-});
-
-describe('KonterProbeEinstiegComponent', () => {
-  let service: jasmine.SpyObj<KonterProbeService>;
-
-  function erstellen(): ComponentFixture<KonterProbeEinstiegComponent> {
-    const fixture = TestBed.createComponent(KonterProbeEinstiegComponent);
-    fixture.detectChanges();
-    return fixture;
-  }
-
-  beforeEach(async () => {
-    service = jasmine.createSpyObj('KonterProbeService', ['proben']);
-    await TestBed.configureTestingModule({
-      imports: [KonterProbeEinstiegComponent],
-      providers: [provideRouter([]), { provide: KonterProbeService, useValue: service }],
-    }).compileComponents();
-  });
-
-  it('erscheint ohne Schalter mit passender Aussage (Basisfunktion)', () => {
-    service.proben.and.returnValue(of([probe()]));
-    const fixture = erstellen();
-    const link = fixture.nativeElement.querySelector('a') as HTMLAnchorElement;
-    expect(service.proben).toHaveBeenCalledTimes(1);
-    expect(fixture.nativeElement.querySelector('h2').textContent.trim()).toBe('Konter-Probe');
-    expect(link.textContent!.trim()).toBe('Mitspielen');
-    expect(link.getAttribute('href')).toBe('/konter-probe');
-  });
-
-  it('erscheint ohne passende Aussage nicht', () => {
-    service.proben.and.returnValue(of([]));
-    const fixture = erstellen();
-    expect(fixture.nativeElement.querySelector('section')).toBeNull();
-  });
-
-  it('fragt nach einem Ladefehler von selbst erneut', fakeAsync(() => {
-    service.proben.and.returnValues(throwError(() => ({ status: 500 })), of([probe()]));
-    const fixture = erstellen();
-    expect(fixture.nativeElement.querySelector('section')).toBeNull();
-
-    tick(2000);
-    fixture.detectChanges();
-    expect(service.proben).toHaveBeenCalledTimes(2);
-    expect(fixture.nativeElement.querySelector('section')).not.toBeNull();
-    fixture.destroy();
-  }));
-
-  it('fragt ohne passende Aussage spaeter erneut', fakeAsync(() => {
-    service.proben.and.returnValues(of([]), of([probe()]));
-    const fixture = erstellen();
-    expect(fixture.nativeElement.querySelector('section')).toBeNull();
-
-    tick(KONTER_PROBE_NACHFRAGEN_MS);
-    fixture.detectChanges();
-    expect(service.proben).toHaveBeenCalledTimes(2);
-    expect(fixture.nativeElement.querySelector('section')).not.toBeNull();
     fixture.destroy();
   }));
 });

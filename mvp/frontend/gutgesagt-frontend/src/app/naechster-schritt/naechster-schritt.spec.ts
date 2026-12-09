@@ -169,14 +169,11 @@ describe('Dein nächster Schritt (#789)', () => {
 
     it('lässt weggeklickte Arten aus, Reihenfolge wie vom Server', () => {
       const liste: Vorschlag[] = [{ art: 'suchen' }, { art: 'einwerfen' }, BRACHE];
-      expect(offeneVorschlaege(liste, { suchen: tagVon(heute) }, true).map((v) => v.art)).toEqual(['einwerfen', 'brachflaeche']);
+      expect(offeneVorschlaege(liste, { einwerfen: tagVon(heute) }).map((v) => v.art)).toEqual(['brachflaeche']);
     });
 
-    it('„suchen“ nur beim ersten Besuch, nicht bei der Rückkehr (Rückkehr-Rundgang 07.12.2026, Hebel 1)', () => {
+    it('„suchen“ nie, auch nicht beim ersten Besuch: das zeigt die Tür „Spruch kontern“ (Zwei Türen 09.12.2026)', () => {
       const liste: Vorschlag[] = [{ art: 'suchen' }, { art: 'einwerfen' }];
-      expect(offeneVorschlaege(liste, {}, true).map((v) => v.art)).toEqual(['suchen', 'einwerfen']);
-      expect(offeneVorschlaege(liste, {}, false).map((v) => v.art)).toEqual(['einwerfen']);
-      // Unbekannt (Besuch noch ohne Antwort) gilt als Rückkehr
       expect(offeneVorschlaege(liste, {}).map((v) => v.art)).toEqual(['einwerfen']);
     });
   });
@@ -375,38 +372,16 @@ describe('Dein nächster Schritt (#789)', () => {
       expect(weg.classList).toContain('mat-mdc-outlined-button');
     });
 
-    it('beim ersten Besuch der Such-Tipp ohne Hauptknopf, bei der Rückkehr nie (Rückkehr-Rundgang 07.12.2026)', () => {
+    it('auch beim ersten Besuch kein Such-Tipp, die Karte zeigt den nächsten Vorschlag', () => {
       const fixture = starten(true, true);
       besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: true });
       http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [{ art: 'suchen' }, { art: 'einwerfen' }] });
-      fixture.detectChanges();
-      const karte: HTMLElement = fixture.nativeElement.querySelector('.naechster-schritt');
-      expect(karte.textContent).toContain('Tipp: Gib oben den Spruch ein');
-      expect(karte.querySelector('.naechster-schritt-los')).toBeNull();
-      expect(karte.querySelector('.naechster-schritt-weg')!.textContent!.trim()).toBe('Anderer Vorschlag');
-
-      // Rückkehr: „Was hat dich zuletzt geärgert?“ kommt nicht wieder, auch nicht nach dem Kontern
-      besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: false });
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('.naechster-schritt').textContent).toContain('Wirf es ein');
       expect(fixture.nativeElement.textContent).not.toContain('Tipp: Gib oben');
     });
 
-    it('Vorschläge vor dem Besuch: erst ohne Such-Tipp, mit „erster_besuch“ dann der Tipp', () => {
-      const fixture = starten(true, true);
-      besuch.next(null);
-      http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [{ art: 'suchen' }] });
-      const neues = TestBed.inject(SeitLetztemBesuchService);
-      // Besuch noch offen: gilt als Rückkehr, kein Vorschlag; der Block wartet ohnehin auf den Besuch
-      expect(neues.naechsterSchrittDa$.value).toBeFalse();
-
-      besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: true });
-      fixture.detectChanges();
-      expect(neues.naechsterSchrittDa$.value).toBeTrue();
-      expect(fixture.nativeElement.querySelector('.naechster-schritt').textContent).toContain('Tipp: Gib oben');
-    });
-
-    it('bei der Rückkehr nur „suchen“: keine Karte, der Block mit den allgemeinen Zahlen steht', () => {
+    it('nur „suchen“: keine Karte, der Block mit den allgemeinen Zahlen steht', () => {
       starten(true, true);
       http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [{ art: 'suchen' }] });
       expect(TestBed.inject(SeitLetztemBesuchService).naechsterSchrittDa$.value).toBeFalse();
