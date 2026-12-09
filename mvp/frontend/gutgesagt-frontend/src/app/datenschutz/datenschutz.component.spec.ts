@@ -2384,13 +2384,13 @@ describe('DatenschutzComponent - Anregungen', () => {
     const seite = seiteMit(true);
     const absatz = text(seite, 'dse-anregungen');
 
-    expect(absatz).toContain('Posts erscheinen zusätzlich auf der Seite „Anregungen“ als Anregung');
+    expect(absatz).toContain('Posts, zu denen beim Einstellen ein Kniff angegeben ist, erscheinen zusätzlich auf der Seite „Anregungen“ als Anregung');
     expect(absatz).toContain('Kniff und den Lernpunkten');
     expect(absatz).toContain('widersprechen, indem du den Post meldest');
     expect(absatz).toContain('erfasst alle Posts mit demselben Link oder demselben „Gepostet von“');
     expect(absatz).toContain('Der Link öffnet die Plattform erst, wenn du darauf klickst');
     expect(absatz).toContain('„Mach ich auch“ kopiert die Vorlage wie „Kopieren“');
     expect(absatz).toContain('eine eigene Zählung gibt es nicht');
-    expect(text(seite, 'dse-gepostet-von-anregung')).toBe('und ihn als Anregung zu zeigen');
+    expect(text(seite, 'dse-gepostet-von-anregung')).toBe(', und ihn als Anregung vorzustellen');
   });
 });

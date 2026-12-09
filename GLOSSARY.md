@@ -258,11 +258,11 @@ Im Code heißt es kurz „fremdes Bild“ (`app-fremdes-bild`, `istFremdeAdresse
 _Avoid_: externes Bild; „fremd“ ohne Bezug auf Bild oder Server (das ist ein Paar-Label)
 
 **Post**:
-Ein Beitrag, der einen gelungenen Beitrag aus einem sozialen Netzwerk als Vorbild zum Teilen festhält. Er ist fertig und wird so verwendet; ein Einwurf mit demselben Link ist dagegen Material, aus dem erst ein Beitrag werden soll. Sein Link ist Pflicht und ersetzt die Herkunft. Mit dem Schalter `anregungen` erscheint jeder sichtbare Post zusätzlich als Anregung.
+Ein Beitrag, der einen gelungenen Beitrag aus einem sozialen Netzwerk als Vorbild zum Teilen festhält. Er ist fertig und wird so verwendet; ein Einwurf mit demselben Link ist dagegen Material, aus dem erst ein Beitrag werden soll. Sein Link ist Pflicht und ersetzt die Herkunft. Mit dem Schalter `anregungen` erscheint jeder sichtbare Post mit Kniff zusätzlich als Anregung.
 _Avoid_: Social-Media-Post, Posting
 
 **Anregung**:
-Ein Post, gezeigt auf der Seite „Anregungen“ als Kachel zum Selbstposten: mit Kniff, Lernpunkten und Kopiervorlage, ohne Bild oder Zitat aus dem Original; das Original öffnet erst ein Klick. Keine eigene Beitragsart, sondern eine Ansicht auf Posts (#804, Schalter `anregungen`).
+Ein Post mit mindestens einem Kniff, gezeigt auf der Seite „Anregungen“ als Kachel zum Selbstposten: mit Kniff, Lernpunkten und Kopiervorlage, ohne Bild oder Zitat aus dem Original; das Original öffnet erst ein Klick. Keine eigene Beitragsart, sondern eine Ansicht auf Posts (#804, Schalter `anregungen`).
 _Avoid_: Inspiration, Feed-Eintrag
 
 **Kniff**:

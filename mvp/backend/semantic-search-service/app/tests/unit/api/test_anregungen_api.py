@@ -89,7 +89,9 @@ def test_neueste_posts_mit_kniff_und_lernpunkten(schalter, namen):
     assert eintrag["lernpunkte"] == ["Erst die Pointe, dann die Zahl"]
     assert eintrag["kopiervorlage"] == "[Hier dein Ort] hat jetzt …"
     assert eintrag["author"] == "@buergerenergie"
-    dienst.get_recent.assert_awaited_once_with(30, feld_gleich=None)
+    dienst.get_recent.assert_awaited_once_with(
+        30, feld_gleich=None, feld_nicht_leer="kniffe"
+    )
 
 
 def test_besucher_ohne_namen_angemeldete_mit_namen_nie_kennung(schalter, namen):
@@ -108,7 +110,9 @@ def test_filter_nach_kniff_und_grenze(schalter):
     client, dienst = _client()
 
     assert client.get(f"{URL}?kniff=vorleben&limit=5").status_code == 200
-    dienst.get_recent.assert_awaited_once_with(5, feld_gleich=("kniffe", "vorleben"))
+    dienst.get_recent.assert_awaited_once_with(
+        5, feld_gleich=("kniffe", "vorleben"), feld_nicht_leer="kniffe"
+    )
     assert client.get(f"{URL}?kniff=clickbait").status_code == 422
     assert client.get(f"{URL}?limit={ANREGUNGEN_HOECHSTENS + 1}").status_code == 422
 

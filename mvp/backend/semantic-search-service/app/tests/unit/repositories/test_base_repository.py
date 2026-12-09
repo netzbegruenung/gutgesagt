@@ -767,6 +767,33 @@ class TestGesperrteBeitraege:
         such_filter = client.scroll.call_args.kwargs["scroll_filter"]
         assert self._gesperrte_ausgeschlossen(such_filter.must_not)
 
+    @pytest.mark.asyncio
+    async def test_get_recent_nur_mit_gefuelltem_feld(self, repository_mit_client):
+        # Anregungen (#804, Entscheidung 09.12.): nur Posts mit Kniff, auch ohne Filter
+        from qdrant_client.models import IsEmptyCondition
+
+        repository, client, _ = repository_mit_client
+
+        await repository.get_recent(limit=10, feld_nicht_leer="kniffe")
+
+        such_filter = client.scroll.call_args.kwargs["scroll_filter"]
+        leer = [b for b in such_filter.must_not if isinstance(b, IsEmptyCondition)]
+        rest = [b for b in such_filter.must_not if not isinstance(b, IsEmptyCondition)]
+        assert [b.is_empty.key for b in leer] == ["kniffe"]
+        assert self._gesperrte_ausgeschlossen(rest)
+
+    @pytest.mark.asyncio
+    async def test_get_recent_mit_feld_gleich(self, repository_mit_client):
+        from qdrant_client.models import FieldCondition
+
+        repository, client, _ = repository_mit_client
+
+        await repository.get_recent(limit=10, feld_gleich=("kniffe", "humor"))
+
+        such_filter = client.scroll.call_args.kwargs["scroll_filter"]
+        bedingungen = [b for b in such_filter.must if isinstance(b, FieldCondition)]
+        assert any(b.key == "kniffe" and b.match.value == "humor" for b in bedingungen)
+
     @staticmethod
     def _punkt(punkt_id: str, payload: dict):
         return MagicMock(id=punkt_id, payload=payload)

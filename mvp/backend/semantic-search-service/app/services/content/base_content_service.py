@@ -200,16 +200,22 @@ class BaseContentService(
         return await self._repository.get(item_id)
 
     async def get_recent(
-        self, limit: int, feld_gleich: Optional[Tuple[str, str]] = None
+        self,
+        limit: int,
+        feld_gleich: Optional[Tuple[str, str]] = None,
+        feld_nicht_leer: Optional[str] = None,
     ) -> List[TContentDbEntry]:
         """
         Die neuesten sichtbaren Beitraege dieses Typs ("Frisch aus der Community");
         mit ``feld_gleich`` (Feld, Wert) nur die, deren Feld den Wert hat (Anregungen:
-        ein Kniff).
+        ein Kniff), mit ``feld_nicht_leer`` nur die, deren Feld gefuellt ist
+        (Anregungen: nur Posts mit Kniff).
         """
-        if feld_gleich is None:
+        if feld_gleich is None and feld_nicht_leer is None:
             return await self._repository.get_recent(limit=limit)
-        return await self._repository.get_recent(limit=limit, feld_gleich=feld_gleich)
+        return await self._repository.get_recent(
+            limit=limit, feld_gleich=feld_gleich, feld_nicht_leer=feld_nicht_leer
+        )
 
     async def add(self, input_db_entry: TContentDbEntry) -> uuid.UUID:
         """

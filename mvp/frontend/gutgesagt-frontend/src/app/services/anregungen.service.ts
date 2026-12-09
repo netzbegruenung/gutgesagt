@@ -28,7 +28,7 @@ export interface Anregung {
   ist_eigener_beitrag?: boolean | null;
 }
 
-/** GET /api/v1/anregungen: nur mit dem Schalter `anregungen`, sonst 404. Zählt nichts. */
+/** GET /api/v1/anregungen: nur Posts mit Kniff; ohne Schalter 200 mit `aktiv: false`. Zählt nichts. */
 @Injectable({ providedIn: 'root' })
 export class AnregungenService {
   private readonly http = inject(HttpClient);

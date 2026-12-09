@@ -1,8 +1,10 @@
 """
-Anregungen Stufe 1 (#804, GLOSSARY.md "Anregung"): die sichtbaren Posts als Anregung zum
-Selbstposten, neueste zuerst, optional nach einem Kniff gefiltert.
+Anregungen Stufe 1 (#804, GLOSSARY.md "Anregung"): die sichtbaren Posts mit Kniff als Anregung
+zum Selbstposten, neueste zuerst, optional nach einem Kniff gefiltert.
 
-Nur mit dem Schalter ``anregungen`` (sonst 404); ohne Anmeldung lesbar wie die Suche.
+Nur mit dem Schalter ``anregungen`` (sonst 200 mit ``aktiv: false``, kein 404 wegen der
+404-Sperre); ohne Anmeldung lesbar wie die Suche. Nur Posts mit mindestens einem Kniff
+(Entscheidung 09.12.2026); ``kniff`` grenzt auf einen ein.
 Die Felder sind die der Suche: Wer einen Post eingestellt hat, sehen nur Angemeldete
 (``als_responses``), die Kennung nie. Gezaehlt wird nichts, auch kein Abruf (Jura-Ampel
 09.12.2026); die Seite holt kein Bild und nichts von der Plattform.
@@ -51,7 +53,9 @@ async def anregungen(
     try:
         # Ein Listenfeld trifft in Qdrant, wenn ein Eintrag gleich ist.
         posts = await post_service.get_recent(
-            limit, feld_gleich=("kniffe", kniff) if kniff else None
+            limit,
+            feld_gleich=("kniffe", kniff) if kniff else None,
+            feld_nicht_leer="kniffe",
         )
         return AnregungenResponse(
             anregungen=als_responses(PostResponse, posts, aufrufer)
