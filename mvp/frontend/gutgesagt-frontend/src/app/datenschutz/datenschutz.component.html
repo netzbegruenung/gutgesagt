@@ -830,8 +830,8 @@
         Schritt vor; wir speichern dafür nichts zusätzlich.
       </p>
       <!-- Wirkungs-Echo und Danke (#790, #791), Jura vorläufig 26.11.: der Zählerstand des Echos
-           und die Sätze zum Danke hängen am Paket wirkungs_echo. Ein Satz für Danke ohne
-           Konto fehlt bewusst: danke_ohne_konto erfüllt Variante B nicht und bleibt aus. -->
+           und die Sätze zum Danke hängen am Paket wirkungs_echo. Danke ohne Konto (Variante B,
+           Jura 09.12.2026): eigener Satz hinter danke_ohne_konto, nur zusammen mit wirkungs_echo. -->
       <p *ngIf="wirkungsEcho()" data-testid="dse-wirkungs-echo">
         An deinen Beiträgen zeigen wir dir, wie oft andere sie verwendet und sich dafür bedankt
         haben.<ng-container *ngIf="wirkungsEcho()"> Hast du einen fremden Beitrag kopiert, kannst du
@@ -839,13 +839,13 @@
         gedankt hat.</ng-container> Dafür speichern wir je Beitrag nur zwei Summen, ohne Kennung und
         ohne Zeitpunkt.<ng-container *ngIf="wirkungsEcho()"> Damit dein Danke je Beitrag und Tag nur
         einmal zählt, nutzen wir einen eigenen Tages-Prüfwert, gebildet wie beim Kopieren und wie
-        dieser mit dem Tageswechsel gelöscht.</ng-container><ng-container *ngIf="wirkungsEcho()"> Was seit deinem letzten Besuch an Echo und an Danke dazukam, merken wir uns als zwei weitere Zählerstände zu deiner Kennung.</ng-container>
+        dieser mit dem Tageswechsel gelöscht.</ng-container><span *ngIf="dankeOhneKonto()" data-testid="dse-danke-ohne-konto"> Auch ohne Anmeldung kannst du danken. Dann zählen wir an dem Beitrag nur eins dazu, ohne Kennung, ohne Prüfwert und ohne etwas in deinem Browser zu speichern; klickst du mehrmals, zählt jeder Klick. Gegen Missbrauch begrenzen wir nur im Arbeitsspeicher, wie oft von einer Adresse aus gedankt wird, ohne festzuhalten, welchem Beitrag; welcher Beitrag es ist, steht nicht in der Adresse der Anfrage. Rechtsgrundlage dafür ist Artikel 6 Absatz 1 Buchstabe f DSGVO.</span><ng-container *ngIf="wirkungsEcho()"> Was seit deinem letzten Besuch an Echo und an Danke dazukam, merken wir uns als zwei weitere Zählerstände zu deiner Kennung.</ng-container>
       </p>
       <p>
         <strong>Zweck:</strong> dir zeigen, dass deine Beiträge anderen helfen.<br>
         <strong>Rechtsgrundlage:</strong> Artikel 6 Absatz 1 Buchstabe f DSGVO — unser
         berechtigtes Interesse ist, Mitwirkende über die Wirkung ihrer Beiträge zu
-        informieren.<!-- Danke als Art.-9-Datum, juristische Vorgabe vom 27.11. (vorläufig) --><span *ngIf="wirkungsEcho()" data-testid="dse-danke-einwilligung"> Wenn du selbst ‚Danke‘ sagst, verarbeiten wir das mit deiner Einwilligung nach Artikel 9 Absatz 2 Buchstabe a DSGVO (siehe ‚Deine Zustimmung und deine Einwilligung‘); ohne diese Einwilligung gibt es den Knopf nicht.</span><br>
+        informieren.<!-- Danke als Art.-9-Datum, juristische Vorgabe vom 27.11. (vorläufig) --><span *ngIf="wirkungsEcho()" data-testid="dse-danke-einwilligung"> Wenn du <ng-container *ngIf="!dankeOhneKonto()">selbst</ng-container><ng-container *ngIf="dankeOhneKonto()">angemeldet</ng-container> ‚Danke‘ sagst, verarbeiten wir das mit deiner Einwilligung nach Artikel 9 Absatz 2 Buchstabe a DSGVO (siehe ‚Deine Zustimmung und deine Einwilligung‘); ohne diese Einwilligung gibt es den Knopf <ng-container *ngIf="dankeOhneKonto()">für Angemeldete </ng-container>nicht.</span><br>
         <strong>Dauer:</strong> bis zur Löschung deines Kontos.
       </p>
 

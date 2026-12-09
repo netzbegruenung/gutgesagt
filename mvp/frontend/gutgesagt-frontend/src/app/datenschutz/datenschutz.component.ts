@@ -244,6 +244,11 @@ export class DatenschutzComponent {
    * die Sätze zum Danke und zum Tages-Prüfwert.
    */
   readonly wirkungsEcho = this.funktionen.an('wirkungs_echo');
+  /**
+   * Danke ohne Konto (Variante B, Jura 09.12.2026): +1 am Beitrag ohne Prüfwert. Der Server
+   * meldet ihn nur zusammen mit wirkungs_echo als an (abhängige Schalter).
+   */
+  readonly dankeOhneKonto = this.funktionen.an('danke_ohne_konto');
   /** Paket BDK-Begrüßung: Begrüßung nach dem Kampagnenwort ?k=. */
   readonly kBegruessung = this.funktionen.an('k_begruessung');
   /** Gruß zur Sticker-Aktion: derselbe Begrüßungssatz. */

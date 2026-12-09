@@ -87,6 +87,18 @@ class TestDanke:
         assert WirkungService(repo).danke_sagen(None, None, BEITRAG, MITTAG) is False
         repo.danke_zaehlen.assert_not_called()
 
+    def test_ohne_konto_je_klick_ohne_pruefwert(self):
+        """Variante B (Jura 09.12.2026): nur +1 am Beitrag, kein Pruefwert, kein Tag."""
+        repo = Mock()
+        dienst = WirkungService(repo)
+
+        dienst.danke_ohne_konto(BEITRAG)
+        dienst.danke_ohne_konto(BEITRAG)
+
+        assert repo.danke_hochzaehlen.call_count == 2
+        repo.danke_hochzaehlen.assert_called_with(BEITRAG)
+        repo.danke_zaehlen.assert_not_called()
+
     def test_anderer_pruefwert_als_die_nutzung(self):
         """Eine Kopie verbraucht kein Danke und umgekehrt."""
         from services.entdoppelung import danke_pruefwert, pruefwert

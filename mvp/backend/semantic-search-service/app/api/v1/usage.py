@@ -1420,7 +1420,6 @@ async def _echo_zaehlen(person: str, content_id: str, laden: BeitragLader) -> No
 @router.post("/content/{content_id}/danke", response_model=DankeResponse)
 async def danke_sagen(
     content_id: str,
-    request: Request,
     aufrufer: Optional[str] = Depends(get_current_user_optional),
     laden: BeitragLader = Depends(get_beitrag_laden),
     settings: Settings = Depends(get_settings),
@@ -1431,28 +1430,22 @@ async def danke_sagen(
     Beitrag und Tag, entdoppelt wie die Nutzung (Tages-Pruefwert,
     services/entdoppelung.py); keine Punkte. Die Autorin sieht nur die Summe.
 
-    Angemeldet nur mit Art.-9-Einwilligung (403 wie beim Abstimmen); ohne Konto nur
-    mit dem Unterschalter ``danke_ohne_konto``, entdoppelt ueber das
-    Besuchermerkmal. Eigene Beitraege und Startkonten zaehlen nicht, ohne Fehler.
+    Nur angemeldet, mit Art.-9-Einwilligung (403 wie beim Abstimmen). Ohne Konto
+    dankt man am neutralen Pfad POST /api/v1/ereignis (api/v1/ereignis.py,
+    Variante B): Hier stuenden Adresse und Beitrag zusammen im Protokoll, deshalb ohne
+    Konto immer 404. Eigene Beitraege und Startkonten zaehlen nicht, ohne Fehler.
     Ohne Schalter 404.
     """
     angemeldet = bool(aufrufer) and aufrufer != ANONYM
-    if not schalter_wirksam("wirkungs_echo", settings) or (
-        not angemeldet and not schalter_wirksam("danke_ohne_konto", settings)
-    ):
+    if not schalter_wirksam("wirkungs_echo", settings) or not angemeldet:
         raise HTTPException(status_code=404, detail="Not found")
     try:
         content_uuid = uuid.UUID(content_id)
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid content ID format")
-    if angemeldet:
-        # Erst nach dem Schalter, damit ein ausgeschalteter die Datenbank nicht fragt.
-        await asyncio.to_thread(require_art9_einwilligung, aufrufer)
-    if await limiter.is_rate_limited(
-        f"danke:user:{aufrufer}"
-        if angemeldet
-        else f"danke:{derive_client_key(request)}"
-    ):
+    # Erst nach dem Schalter, damit ein ausgeschalteter die Datenbank nicht fragt.
+    await asyncio.to_thread(require_art9_einwilligung, aufrufer)
+    if await limiter.is_rate_limited(f"danke:user:{aufrufer}"):
         raise HTTPException(status_code=429, detail="Too many requests. Please wait.")
     try:
         beitrag = await laden(content_uuid)
@@ -1464,15 +1457,13 @@ async def danke_sagen(
         raise HTTPException(status_code=500, detail="Internal server error")
     if beitrag is None:
         raise HTTPException(status_code=404, detail="Content not found")
-    if (angemeldet and beitrag.original_author == aufrufer) or settings.ist_startkonto(
-        aufrufer
-    ):
+    if beitrag.original_author == aufrufer or settings.ist_startkonto(aufrufer):
         return DankeResponse(gezaehlt=False)
     try:
         gezaehlt = await asyncio.to_thread(
             get_wirkung_service().danke_sagen,
-            aufrufer if angemeldet else None,
-            None if angemeldet else besucher_merkmal(request),
+            aufrufer,
+            None,
             content_uuid,
         )
     except Exception as e:
