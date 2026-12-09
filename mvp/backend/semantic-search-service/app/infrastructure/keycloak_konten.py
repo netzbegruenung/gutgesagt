@@ -11,6 +11,7 @@ Was hinausgeht, sind Mail-Adresse und Name. Den Code der Einladung erfaehrt Keyc
 nicht (services/einladung_service.py).
 """
 
+import re
 from datetime import datetime
 from typing import Callable, Dict, Iterable, List, Mapping, Optional
 
@@ -63,6 +64,8 @@ MAIL_AKTIONEN_BESTAETIGT = ["UPDATE_PASSWORD"]
 ANMELDEN_PFAD = "einladung/anmelden"
 ZEITLIMIT_SEKUNDEN = 10.0
 KONTEN_JE_SEITE = 100
+# Kennungen sind die ids der Konten (UUIDs); alles andere geht nicht als Pfad hinaus.
+_KENNUNG = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 
 
 class KeycloakKonten:
@@ -432,6 +435,51 @@ class KeycloakKonten:
             konten.extend(seite)
             if len(seite) < KONTEN_JE_SEITE:
                 return konten
+
+    def bestaetigte_adressen(self, kennungen: Iterable[str]) -> Dict[str, str]:
+        """
+        Update-Mail (services/update_mail_service.py): je Kennung die Adresse, wenn das
+        Konto aktiv und die Adresse bestaetigt ist (emailVerified). Gefragt wird jedes
+        Konto einzeln, nie die Liste aller Konten: Gelesen werden nur die Adressen der
+        Kennungen mit Einwilligung. Konten, die es nicht mehr gibt, fehlen; andere Fehler
+        des Realms werfen (httpx.HTTPStatusError), damit kein halber Versand entsteht.
+        """
+        liste = [k for k in dict.fromkeys(kennungen) if _KENNUNG.match(k)]
+        if not liste:
+            return {}
+        adressen: Dict[str, str] = {}
+        with self._client() as http:
+            sitzung = _Sitzung(self, http)
+            for kennung in liste:
+                konto = self._konto_lesen(sitzung, kennung)
+                if konto is None:
+                    continue
+                adresse = konto.get("email")
+                if (
+                    konto.get("enabled") is True
+                    and konto.get("emailVerified") is True
+                    and isinstance(adresse, str)
+                    and adresse
+                ):
+                    adressen[kennung] = adresse
+        return adressen
+
+    def email_bestaetigt(self, kennung: str) -> Optional[bool]:
+        """Ob die Adresse des Kontos bestaetigt ist; None ohne Konto."""
+        if not _KENNUNG.match(kennung):
+            return None
+        with self._client() as http:
+            konto = self._konto_lesen(_Sitzung(self, http), kennung)
+        if konto is None:
+            return None
+        return konto.get("emailVerified") is True
+
+    def _konto_lesen(self, sitzung: "_Sitzung", kennung: str) -> Optional[dict]:
+        antwort = sitzung.anfrage("GET", f"{self._admin}/{kennung}")
+        if antwort.status_code == 404:
+            return None
+        antwort.raise_for_status()
+        return antwort.json()
 
     def _benutzt(self, sitzung: "_Sitzung", konto_id: str) -> bool:
         for teil in ("credentials", "federated-identity"):

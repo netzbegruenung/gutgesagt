@@ -771,6 +771,14 @@ OFFEN = {
     # Kontern-Haeppchen pflegen (Admin): oeffentlicher Uebungstext, keine Daten von Nutzenden
     ("PUT", "/api/v1/moderation/haeppchen/{woche}/{art}"),
     ("POST", "/api/v1/moderation/haeppchen/{woche}/{art}/freigabe"),
+    # Update-Mail: Widerruf geht immer; ein Ja braucht keine Art.-9-Einwilligung zur
+    # Mitwirkung, es ist eine eigene (domain/update_mail.py). Abbestellen ohne Konto.
+    ("PUT", "/api/v1/update-mail/einwilligung"),
+    ("POST", "/api/v1/update-mail/abbestellen"),
+    # Update-Mail schreiben und verschicken (Admin): keine Daten von Nutzenden
+    ("POST", "/api/v1/moderation/update-mail/vorschau"),
+    ("POST", "/api/v1/moderation/update-mail/test"),
+    ("POST", "/api/v1/moderation/update-mail/versand"),
     # Herkunft pruefen anstossen (Admin, #759): keine Daten von Nutzenden
     ("POST", "/api/v1/herkunft-pruefen/lauf"),
     ("POST", "/api/v1/sperren/{sperre_id}/widerspruch"),

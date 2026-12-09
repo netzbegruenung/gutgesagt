@@ -172,6 +172,25 @@ mail never undoes a Meldung or decision; the log says `SMTP delivery failed (<er
 without the address. Check after setting the variables: report a Beitrag on the test system with
 your own address, then dismiss the Meldung in the moderation; both mails must arrive.
 
+### ✉️ Update-Mail
+
+The Update-Mail (GLOSSARY.md, switch `update_mail`) uses the same SMTP settings. The `From`
+address stays `SEMANTIC_SEARCH_MAIL_ABSENDER`; its display name becomes „Netzbegrünung e.V. / Gut
+gesagt“. Every mail carries `List-Unsubscribe` and `List-Unsubscribe-Post` pointing at
+`<SEMANTIC_SEARCH_APP_URL>/api/v1/update-mail/abbestellen`, so the app URL must route `/api/` to
+the BFF. Addresses come from the realm at sending time, through the same admin client as
+invitations (`SEMANTIC_SEARCH_KEYCLOAK_*`). The admin page says what is missing.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SEMANTIC_SEARCH_UPDATE_MAIL_AKTIV` | `false` | Upper bound of the switch `update_mail` |
+| `SEMANTIC_SEARCH_UPDATE_MAIL_GEHEIMNIS` | unset | Key for the unsubscribe tokens (HMAC-SHA256), at least 32 characters, a secret. Changing it invalidates the unsubscribe links of mails already sent (the privacy settings still work) |
+| `SEMANTIC_SEARCH_UPDATE_MAIL_ANSCHRIFT` | unset | Name and postal address of the association for the footer, lines separated by `|`, as in the legal notice |
+
+Check after setting the variables: switch on `update_mail` on the test system, tick „Neuigkeiten
+per Mail“ in the privacy settings, send a test from `/admin/update-mail` and click its
+unsubscribe link.
+
 ### 🎚 Schalter: upper bound and admin value (#708)
 
 **Since the switch-over of 27.11.2026** there are only 4 packages (`teams`,
