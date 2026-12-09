@@ -162,11 +162,9 @@ PAKET_SCHALTER = (
 )
 
 
-# Einzelschalter, von Haus aus aus. Die sieben heiklen (teams_oeffentlich, merkliste,
-# aufrufe_zaehlen, danke_ohne_konto, anregungen, update_mail, probiermodus) warten auf
-# Recht; ihr Hinweis sagt, was fehlt. k_ankuenfte ist seit der Jura-Akte 08.12.
-# freigegeben, haeppchen, team_stand und satz_feed seit Jura 09.12.2026; ihr Hinweis sagt,
-# was beim Einschalten weiter gilt.
+# Einzelschalter, von Haus aus aus. Wer noch auf Recht wartet, traegt kein
+# rechtlich_freigegeben, sein Hinweis sagt, was fehlt. Bei den freigegebenen sagt der
+# Hinweis, was beim Einschalten weiter gilt (Jura-Akten 08.12. und 09.12.2026).
 EINZEL_SCHALTER = (
     Schalterart(
         name="team_quests",
@@ -264,6 +262,8 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="merkliste",
+        # Jura 09.12.2026: frei ohne eigene Kennung, gedeckt von der Art.-9-Einwilligung
+        rechtlich_freigegeben=True,
         feld="merkliste_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_MERKLISTE_AKTIV",
         erklaerung=(
@@ -272,9 +272,10 @@ EINZEL_SCHALTER = (
             "Merkliste. Nur die Person selbst sieht sie."
         ),
         einschalt_hinweis=(
-            "Aus lassen (Jura 26.11.): Zweck steht nicht im Wortlaut der "
-            "Einwilligung; braucht neuen Einwilligungswortlaut + DSFA-Abschnitt + "
-            "DSE-Absatz (neuer Zweck, politisches Interesse)"
+            "Jura 09.12.2026: frei ohne eigene Kennung. Nur die Person sieht ihre "
+            "Merkliste, nur mit Art.-9-Einwilligung, beim Widerruf gelöscht; die DSE "
+            "zeigt ihren Satz unter „Bewertungen“. Die nächste Fassung des "
+            "Art.-9-Wortlauts nennt „was ich mir merke“"
         ),
         oeffentlich=True,
     ),

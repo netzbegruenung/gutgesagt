@@ -73,9 +73,8 @@ def test_liste_ohne_eintrag_aus(werte):
     assert stand["spielgefuehl_buehne"]["wartet_auf_recht"] is False
     assert stand["merkliste"]["obergrenze"] is False
     assert stand["merkliste"]["gruppe"] == "Einzelschalter"
-    assert stand["merkliste"]["wartet_auf_recht"] is True
     # Jura 09.12.2026: rechtlich frei, der Hinweis sagt, was weiter gilt
-    for name in ("haeppchen", "team_stand", "satz_feed"):
+    for name in ("haeppchen", "team_stand", "satz_feed", "merkliste"):
         assert stand[name]["wartet_auf_recht"] is False
         assert "Jura 09.12.2026" in stand[name]["dsfa_hinweis"]
     # Nur noch Pakete und Einzelschalter (Schalter-Umbau 27.11., team_live seit 28.11.,

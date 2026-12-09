@@ -303,8 +303,8 @@ class Settings(BaseSettings):
     # Teams oeffentlich am Namen (eigene Einwilligung, domain/teams.py): aus, bis die
     # Datenschutzbeauftragte geraten hat.
     teams_oeffentlich_aktiv: bool = False
-    # Merkliste (#758): braucht vor dem Einschalten Einwilligungswortlaut,
-    # DSFA-Abschnitt und DSE-Absatz (Hinweis auf der Admin-Seite).
+    # Merkliste (#758): Jura 09.12.2026 frei, gedeckt von der Art.-9-Einwilligung; die DSE
+    # zeigt ihren Satz.
     merkliste_aktiv: bool = False
     # Seitenaufrufe und Besucher je Tag (#761, services/aufrufe_service.py): erst nach
     # der Antwort auf die DSB-Frage 2 (#495).

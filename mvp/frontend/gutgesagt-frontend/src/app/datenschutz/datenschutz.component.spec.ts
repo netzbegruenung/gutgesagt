@@ -1531,6 +1531,21 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(text).toContain('Diese Anzeige am Namen ist noch nicht eingeschaltet.');
   });
 
+  it('merkliste: ein Absatz unter „Bewertungen“ (Jura 09.12.2026), ohne Schalter keiner', () => {
+    const mit = seiteMit('merkliste').querySelector('[data-testid="dse-merkliste"]')?.textContent?.replace(/\s+/g, ' ').trim();
+    expect(mit).toBe(
+      'Du kannst Beiträge auch merken und unter „Meine Beiträge“ im Reiter „Gemerkt“ wiederfinden. Gespeichert wird ' +
+        'deine Kennung, der Beitrag und der Zeitpunkt. Deine Merkliste siehst nur du, und es gibt sie nur mit deiner ' +
+        'Einwilligung nach Artikel 9 (siehe „Deine Zustimmung und deine Einwilligung“). Widerrufst du sie, löschen wir ' +
+        'die Merkliste; einzelne Beiträge kannst du jederzeit wieder entfernen. Sonst löschen wir einen Eintrag mit ' +
+        'deinem Konto oder wenn der Beitrag endgültig entfernt wird.',
+    );
+  });
+
+  it('ohne merkliste: kein Absatz zur Merkliste', () => {
+    expect(seiteMit('teams').querySelector('[data-testid="dse-merkliste"]')).toBeNull();
+  });
+
   const QUESTS =
     'In Teams gibt es gemeinsame Wochenaufgaben (Quests). Am Team speichern wir je Woche nur Thema und Ziel der ' +
     'Quest, ohne Namen. Ob das Team sie schafft, berechnen wir bei jedem Abruf aus der Mitwirkung der Mitglieder; ' +

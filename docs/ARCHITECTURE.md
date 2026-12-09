@@ -478,7 +478,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   Hinweis (409 each). The waiting time is at least 24 hours. Withdrawing is always
   possible, also while off; withdrawing the Art. 9 consent clears all releases.
 - `SEMANTIC_SEARCH_MERKLISTE_AKTIV` - upper bound of the Schalter `merkliste` (#758, default
-  `false` until a consent wording, a DSFA section and a privacy policy paragraph name it);
+  `false`; legally cleared 09.12.2026, the privacy policy shows its paragraph while it is on);
   takes effect only when an admin switches it on too. Then signed-in persons with the Art. 9
   consent save Beiträge (`/api/v1/merkliste`, table `merkliste`); withdrawing the consent
   deletes the list. Off, `GET` answers 200 with `aktiv: false` and an empty list, saving
@@ -708,7 +708,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `team_live` | single | – | `teams`; ends after the admin setting `team_live_bis` (default 2026-12-06, German time) even when on | cleared (Jura file 28.11.2026) |
 | `muster_stimmen` | single | – | `spielgefuehl_buehne` | cleared |
 | `teams_oeffentlich` | single | – | `teams` | waiting (Art. 9, DPO); the trust line before login is only true while it is off |
-| `merkliste` | single | – | – | waiting |
+| `merkliste` | single | – | – | cleared (Jura 09.12.2026, covered by the Art. 9 consent; the next wording names „was ich mir merke“) |
 | `aufrufe_zaehlen` | single, not public | – | – | waiting (§ 25 TDDDG) |
 | `danke_ohne_konto` | single | – | `wirkungs_echo` | waiting (not Variante B) |
 | `k_ankuenfte` | single | – | – | cleared (Jura file 08.12.2026, J4, decision of the maintainer 08.12.; DSE sentence behind the switch; show the word list to legal before switching on) |

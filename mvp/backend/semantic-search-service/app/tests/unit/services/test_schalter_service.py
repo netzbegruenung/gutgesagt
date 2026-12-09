@@ -55,7 +55,6 @@ EINZEL_NAMEN = {
 }
 HEIKEL = {
     "teams_oeffentlich",
-    "merkliste",
     "aufrufe_zaehlen",
     "danke_ohne_konto",
     # Anregungen Stufe 1: aus, bis Jura den Diff und die TTPA-Frage geprueft hat (09.12.)
@@ -204,6 +203,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "rangliste_fortschritt",
         # Jura 09.12.2026
         *JURA_09_12,
+        # Jura 09.12.2026: gedeckt von der Art.-9-Einwilligung, DSE-Satz
+        "merkliste",
     }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == HEIKEL
     for name in HEIKEL:
@@ -236,11 +237,19 @@ def test_jura_09_12_bedingungen_im_hinweis():
     assert "Im Fangkorb diese Woche" not in SCHALTER["satz_feed"].erklaerung
 
 
-@pytest.mark.parametrize("name", ["teams_oeffentlich", "merkliste", "aufrufe_zaehlen"])
+@pytest.mark.parametrize("name", ["teams_oeffentlich", "aufrufe_zaehlen"])
 def test_aus_lassen_laut_jura_26_11(name):
     hinweis = SCHALTER[name].einschalt_hinweis
     assert hinweis.startswith("Aus lassen (Jura 26.11.): ")
     assert len(hinweis) > len("Aus lassen (Jura 26.11.): ") + 10
+
+
+def test_merkliste_frei_hinweis_nennt_bedingungen():
+    art = SCHALTER["merkliste"]
+    assert art.rechtlich_freigegeben
+    hinweis = art.einschalt_hinweis
+    assert hinweis.startswith("Jura 09.12.2026: frei")
+    assert "Art.-9-Einwilligung" in hinweis and "Widerruf" in hinweis
 
 
 def test_danke_ohne_konto_nicht_einschalten():

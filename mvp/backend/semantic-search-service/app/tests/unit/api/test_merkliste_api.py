@@ -210,6 +210,7 @@ def test_obergrenze_standard_aus_und_hinweis_auf_der_admin_seite():
     assert Settings().merkliste_aktiv is False
     art = SCHALTER["merkliste"]
     assert art.gruppe == EINZELSCHALTER
-    assert not art.rechtlich_freigegeben
-    for teil in ("Einwilligungswortlaut", "DSFA", "DSE"):
+    # Jura 09.12.2026: frei, der Hinweis nennt, was weiter gilt
+    assert art.rechtlich_freigegeben
+    for teil in ("Art.-9-Einwilligung", "Widerruf", "DSE"):
         assert teil in art.einschalt_hinweis
