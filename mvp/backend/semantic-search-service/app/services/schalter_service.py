@@ -162,11 +162,9 @@ PAKET_SCHALTER = (
 )
 
 
-# Einzelschalter, von Haus aus aus. Die sieben heiklen (teams_oeffentlich, merkliste,
-# aufrufe_zaehlen, danke_ohne_konto, anregungen, update_mail, probiermodus) warten auf
-# Recht; ihr Hinweis sagt, was fehlt. k_ankuenfte ist seit der Jura-Akte 08.12.
-# freigegeben, haeppchen, team_stand und satz_feed seit Jura 09.12.2026; ihr Hinweis sagt,
-# was beim Einschalten weiter gilt.
+# Einzelschalter, von Haus aus aus. Wer noch auf Recht wartet, traegt kein
+# rechtlich_freigegeben, sein Hinweis sagt, was fehlt. Bei den freigegebenen sagt der
+# Hinweis, was beim Einschalten weiter gilt (Jura-Akten 08.12. und 09.12.2026).
 EINZEL_SCHALTER = (
     Schalterart(
         name="team_quests",
@@ -247,18 +245,21 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="teams_oeffentlich",
+        # Jura 09.12.2026: frei mit der Kennung team-oeffentlich-2026-12-09
+        rechtlich_freigegeben=True,
         feld="teams_oeffentlich_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_TEAMS_OEFFENTLICH_AKTIV",
         erklaerung=(
             "Teams der aktuellen Saison am Anzeigenamen, die andere Angemeldete "
             "sehen, nur mit eigener Einwilligung; wirkt nur zusammen mit dem Paket "
-            "Teams. Aus, bis die Datenschutzbeauftragte geraten hat."
+            "Teams. Widerruf im Profilmenü unter „Datenschutz-Einstellungen“."
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Aus lassen (Jura 26.11.): Art. 9, Wortlaut ungeprüft, Rat der "
-            "Datenschutzbeauftragten offen; kein DSE-Absatz. Die Vertrauenszeile vor "
-            "dem Anmelden stimmt nur, solange dieser Schalter aus ist"
+            "Jura 09.12.2026: frei mit eigener Einwilligung (Kennung "
+            "team-oeffentlich-2026-12-09), nur für Angemeldete sichtbar; die DSE zeigt "
+            "ihren Absatz unter „Teams“, die Vertrauenszeile nennt die Teams am Namen. "
+            "Der Rat der Datenschutzbeauftragten geht mit der DSFA mit"
         ),
         oeffentlich=True,
     ),

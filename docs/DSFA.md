@@ -945,8 +945,12 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
 - **Empfänger:** nur die Person selbst, unter „Meine Teams“. Admins sehen je Team nur die Zahl
   der Mitglieder: keine Liste, kein Export, keine Schnittstelle für fremde Teams.
 - **Öffentliche Anzeige am Namen:** eigener Schalter, aus; dazu eine zweite, gesonderte
-  Einwilligung („Team öffentlich am Namen zeigen“, Standard nein). Bedingung für das Einschalten:
-  Rat der Datenschutzbeauftragten (Abschnitt 6, Frage 8). Mindestgröße eines Teams für die Anzeige: offen (Frage 8).
+  Einwilligung („Team öffentlich am Namen zeigen“, Standard nein; Kennung
+  `team-oeffentlich-2026-12-09`, Widerruf im Profilmenü unter „Datenschutz-Einstellungen“).
+  Sichtbar nur für Angemeldete, nie für Besucher. Jura 09.12.2026: frei, Restrisiko gering
+  (freiwillig, einzeln, widerruflich); der Rat der Datenschutzbeauftragten ist keine gesetzliche
+  Voraussetzung und geht mit dieser DSFA mit (Abschnitt 6, Frage 8). Mindestgröße eines Teams
+  für die Anzeige: offen (Frage 8).
 - **Frist:** „Team verlassen“ widerruft die Einwilligung für dieses Team und löscht die
   Mitgliedschaft sofort; ebenso mit dem Konto. Die Nummer wird nicht neu vergeben. Nachweise der
   Einwilligung bis zur Kontolöschung. In Sicherungen bis zu deren Ablauf (V17).

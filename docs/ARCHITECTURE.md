@@ -584,7 +584,9 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   - Own teams only: `GET /api/v1/teams/meine` (all Saisons, newest first),
     `DELETE /api/v1/teams/meine/{id}` ("Team verlassen", deletes at once, also with the switch
     off; the number is never reassigned) and `PUT /api/v1/teams/oeffentlich` (second consent
-    `team-oeffentlich-2026-11-25`; withdrawing always works).
+    `team-oeffentlich-2026-12-09`, which names the withdrawal in the profile menu under
+    „Datenschutz-Einstellungen“; `-2026-11-25` stays valid for stored answers; withdrawing always
+    works).
   - "Leute einladen" under "Meine Teams": `GET /api/v1/teams/meine/{id}/teamlink` answers
     `{code, plaetze}` of one active Teamlink of that team (same name and Saison; not
     switched off, not expired, not used up), the one with the most places left. `plaetze` is
@@ -634,7 +636,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   of them once per switch-off (one query at start-up on a server without the feature). With several
   workers each sees part of the check values and releases less often, never too early.
 - `SEMANTIC_SEARCH_TEAMS_OEFFENTLICH_AKTIV` - upper bound of the Schalter `teams_oeffentlich`
-  (default `false`; stays off on production until the data protection officer has advised).
+  (default `false`; legally cleared 09.12.2026 with the consent `team-oeffentlich-2026-12-09`).
   Own bound, deliberately not coupled to `SEMANTIC_SEARCH_ABZEICHEN_SICHTBAR_AKTIV`; works only
   together with `teams`, and an admin has to switch it on too. While on, logged-in viewers get
   `autor_teams` `[{name, motiv, motiv_name}]` at a post, the teams of the current Saison of
@@ -707,7 +709,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `team_quests` | single | – | `teams`; quest points only with wording -28 and `spielgefuehl_buehne` | cleared |
 | `team_live` | single | – | `teams`; ends after the admin setting `team_live_bis` (default 2026-12-06, German time) even when on | cleared (Jura file 28.11.2026) |
 | `muster_stimmen` | single | – | `spielgefuehl_buehne` | cleared |
-| `teams_oeffentlich` | single | – | `teams` | waiting (Art. 9, DPO); the trust line before login is only true while it is off |
+| `teams_oeffentlich` | single | – | `teams` | cleared (Jura 09.12.2026, consent `team-oeffentlich-2026-12-09`); the trust line names the teams at the name, the DPO's advice comes with the DSFA |
 | `merkliste` | single | – | – | waiting |
 | `aufrufe_zaehlen` | single, not public | – | – | waiting (§ 25 TDDDG) |
 | `danke_ohne_konto` | single | – | `wirkungs_echo` | waiting (not Variante B) |
@@ -755,8 +757,8 @@ The admin page groups all switches by `Schalterart.gruppe` (Grundfunktionen, Tea
 Punkte & Anerkennung, order in `GRUPPEN`) and shows a status per switch: on, free to switch on,
 waiting for legal clearance (`wartet_auf_recht`: a hint is set and the switch is not
 `rechtlich_freigegeben`) or locked by the server. `teams` is legally cleared (25.11.) and may be
-switched on before the DSFA is adopted; `teams_oeffentlich` stays off until the data protection
-officer has advised.
+switched on before the DSFA is adopted; `teams_oeffentlich` is cleared since 09.12.2026 (own
+consent, the DPO's advice comes with the DSFA).
 
 | Schalter | Upper bound | Default | Public | Condition for switching on (issue) |
 |----------|-------------|---------|--------|------------------------------------|

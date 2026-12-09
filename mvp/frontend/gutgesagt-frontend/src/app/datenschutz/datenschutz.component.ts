@@ -226,6 +226,8 @@ export class DatenschutzComponent {
   readonly musterStimmenSatz = computed(() => dseMusterStimmen(this.musterStimmenSeit()));
   /** Paket Teams (#784): mit ihm entfällt der Satz „Die Team-Summe ist noch nicht eingeschaltet“. */
   readonly teams = this.funktionen.an('teams');
+  /** Teams am Namen (Schalter teams_oeffentlich, Jura 09.12.2026): eigener Absatz unter „Teams“. */
+  readonly teamsOeffentlich = this.funktionen.an('teams_oeffentlich');
   /** Themen-Runde (Schalter sortierrunde): ein Satz unter „Beiträge, die du einstellst“. */
   readonly sortierrunde = this.funktionen.an('sortierrunde');
   readonly sortierrundeSatz = dseSortierrunde();

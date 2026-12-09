@@ -159,13 +159,20 @@ KNOPF_NEIN = "Nein, ohne Team weiter"
 
 # --- Einwilligung "Team öffentlich am Namen zeigen" ------------------------------
 
-# Wortlaut noch nicht juristisch geprueft: Er wird erst gezeigt, wenn der Schalter
-# teams_oeffentlich wirkt, und der bleibt aus, bis Datenschutzbeauftragte und Jura ihn
-# freigegeben haben (dabei auch den Satz der Datenschutzerklaerung zur Speicherung
-# dieser Antwort mit Kennung und Zeitpunkt vorlegen).
-OEFFENTLICH_KENNUNG = "team-oeffentlich-2026-11-25"
+# Gezeigt wird der Wortlaut nur, wenn der Schalter teams_oeffentlich wirkt. Jura
+# 09.12.2026: neue Kennung nur fuer den richtigen Widerrufsort (Profilmenue >
+# Datenschutz-Einstellungen statt "Meine Teams", wie #961). Die Fassung -11-25 bleibt
+# wortgleich gueltig fuer gespeicherte Antworten und offene Tabs; neu gefragt wird nicht.
+OEFFENTLICH_KENNUNG = "team-oeffentlich-2026-12-09"
 
 OEFFENTLICH_WORTLAUTE: Dict[str, str] = {
+    "team-oeffentlich-2026-12-09": (
+        "Ich willige ausdrücklich ein, dass andere Angemeldete an meinem Namen sehen, "
+        "in welchen Teams der aktuellen Saison ich bin (Art. 9 Abs. 2 lit. a DSGVO). "
+        "Besucher ohne Anmeldung sehen es nie. Ich kann das jederzeit im Profilmenü "
+        "unter „Datenschutz-Einstellungen“ zurücknehmen; dann verschwinden die Teams "
+        "sofort von meinem Namen."
+    ),
     "team-oeffentlich-2026-11-25": (
         "Ich willige ausdrücklich ein, dass andere Angemeldete an meinem Namen sehen, "
         "in welchen Teams der aktuellen Saison ich bin (Art. 9 Abs. 2 lit. a DSGVO). "

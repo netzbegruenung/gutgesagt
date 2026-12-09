@@ -228,11 +228,25 @@
       </p>
       <p>
         <!-- Jura 01.12.2026: Ort seit dem Umzug von „Meine Teams“ auf „Fortschritt“ -->
-        Deine Teams siehst nur du, auf der Seite „Fortschritt“ im Reiter „Teams“. Unsere
+        <ng-container *ngIf="!teamsOeffentlich()">Deine Teams siehst nur du,</ng-container><ng-container
+          *ngIf="teamsOeffentlich()">Deine Teams findest du</ng-container> auf der Seite „Fortschritt“ im Reiter „Teams“. Unsere
         Administratorinnen und Administratoren sehen je Team nur, wie viele dabei sind, keine
         Namen und keine Liste.
+        <ng-container *ngIf="!teamsOeffentlich()">
         Andere sehen deine Teams nicht. Sollen sie später an deinem Namen erscheinen können,
         fragen wir dich vorher gesondert. Diese Anzeige am Namen ist noch nicht eingeschaltet.
+        </ng-container>
+      </p>
+      <!-- Teams am Namen (Schalter teams_oeffentlich), Jura 09.12.2026 -->
+      <p *ngIf="teamsOeffentlich()" data-testid="dse-teams-oeffentlich">
+        Andere sehen deine Teams nur, wenn du es selbst wählst: Dann sehen andere Angemeldete an
+        deinem Namen, in welchen Teams der aktuellen Saison du bist. Besucherinnen und Besucher
+        ohne Anmeldung sehen es nie. Dafür fragen wir dich gesondert, nichts ist vorausgewählt;
+        deine Antwort speichern wir mit der Fassung des Wortlauts und dem Zeitpunkt. Weil ein Team
+        auf deine politische Meinung schließen lassen kann, ist Rechtsgrundlage deine
+        ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Du kannst
+        sie jederzeit im Profilmenü unter „Datenschutz-Einstellungen“ zurücknehmen; dann
+        verschwinden die Teams sofort von deinem Namen.
       </p>
       <p>
         Mit derselben Einwilligung darf die Zahl deiner Beiträge, Bewertungen und Kommentare und

@@ -1531,6 +1531,30 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(text).toContain('Diese Anzeige am Namen ist noch nicht eingeschaltet.');
   });
 
+  const TEAMS_OEFFENTLICH =
+    'Andere sehen deine Teams nur, wenn du es selbst wählst: Dann sehen andere Angemeldete an deinem Namen, in ' +
+    'welchen Teams der aktuellen Saison du bist. Besucherinnen und Besucher ohne Anmeldung sehen es nie. Dafür ' +
+    'fragen wir dich gesondert, nichts ist vorausgewählt; deine Antwort speichern wir mit der Fassung des Wortlauts ' +
+    'und dem Zeitpunkt. Weil ein Team auf deine politische Meinung schließen lassen kann, ist Rechtsgrundlage deine ' +
+    'ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Du kannst sie jederzeit im ' +
+    'Profilmenü unter „Datenschutz-Einstellungen“ zurücknehmen; dann verschwinden die Teams sofort von deinem Namen.';
+
+  it('teams_oeffentlich: eigener Absatz zur Anzeige am Namen (Jura 09.12.2026), „nur du“ entfällt', () => {
+    const text = abschnittIn(seiteMit('teams', 'teams_oeffentlich'), 'Teams');
+
+    expect(text).toContain('Deine Teams findest du auf der Seite „Fortschritt“');
+    expect(text).not.toContain('Deine Teams siehst nur du');
+    expect(text).not.toContain('Diese Anzeige am Namen ist noch nicht eingeschaltet.');
+    expect(text).toContain(TEAMS_OEFFENTLICH);
+  });
+
+  it('ohne teams_oeffentlich: kein Absatz zur Anzeige am Namen', () => {
+    const text = abschnittIn(seiteMit('teams'), 'Teams');
+
+    expect(text).toContain('Deine Teams siehst nur du, auf der Seite „Fortschritt“');
+    expect(text).not.toContain('Andere sehen deine Teams nur, wenn du es selbst wählst');
+  });
+
   const QUESTS =
     'In Teams gibt es gemeinsame Wochenaufgaben (Quests). Am Team speichern wir je Woche nur Thema und Ziel der ' +
     'Quest, ohne Namen. Ob das Team sie schafft, berechnen wir bei jedem Abruf aus der Mitwirkung der Mitglieder; ' +

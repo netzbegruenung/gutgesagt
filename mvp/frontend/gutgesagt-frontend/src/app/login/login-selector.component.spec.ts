@@ -321,7 +321,7 @@ describe('LoginSelectorComponent: Vertrauenszeile (Basisfunktion)', () => {
     const link = el.querySelector('a') as HTMLAnchorElement;
     expect(VERTRAUENSZEILE).toBe(
       'Was du beiträgst, erscheint unter deinem Anzeigenamen. Wie viel du sonst mitmachst, sehen andere nicht, ' +
-        'außer als Teil der Summe deiner Teams und, wenn du sie selbst wählst, in der Rangliste.',
+        'außer als Teil der Summe deiner Teams und, wenn du es selbst wählst, in der Rangliste oder mit deinen Teams an deinem Namen.',
     );
     // Wortlaut Jura vorläufig 26.11.: „… in der Rangliste. · Datenschutz“
     expect(el.textContent?.replace(/\s+/g, ' ').trim()).toBe(`${VERTRAUENSZEILE} · Datenschutz`);
