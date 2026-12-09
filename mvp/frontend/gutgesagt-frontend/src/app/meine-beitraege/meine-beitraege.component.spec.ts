@@ -686,6 +686,8 @@ describe('MeineBeitraegeComponent', () => {
       // Nebenknopf: "Beitragen" bleibt der einzige Hauptknopf der Seite
       expect(antworten.classList).not.toContain('dark-green-button');
       expect(antworten.getAttribute('href')).toBe('/workflow/add-commentary?aussage=a-1&von=hier-fehlt-eine-antwort');
+      // „Melden“ im Fuß jeder Karte (DSA Art. 16, 09.12.): die Karte kennt ihre Aussage
+      expect(eintraege().map((e) => !!e.querySelector('.aussagekarte-fuss button.melden-knopf'))).toEqual([true, true, true]);
       expect(
         (fixture.nativeElement.querySelector('.alle-unbeantworteten') as HTMLAnchorElement).getAttribute('href'),
       ).toBe('/hier-fehlt-eine-antwort');

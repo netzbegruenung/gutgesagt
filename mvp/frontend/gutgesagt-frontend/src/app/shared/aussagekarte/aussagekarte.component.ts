@@ -38,8 +38,9 @@ export const AUSSAGE_INHALTSTYP = 'statement';
  * Gekuerzt wird nur sichtbar: Screenreader hoeren ueber aria-describedby am
  * Knopf immer den vollen Text.
  *
- * Im Fuss neben "Antworten" klein "Melden" wie an Beitraegen: sichtbar fuer alle, mit und
- * ohne Konto (DSA Art. 16, Entscheidung 09.12.), sobald die Karte ihre aussageId kennt.
+ * Im Fuss neben "Antworten" klein "Melden" wie an Beitraegen: unabhaengig von der Anmeldung
+ * (DSA Art. 16, Entscheidung 09.12.), sobald die Karte ihre aussageId kennt. Ihre Seiten sind
+ * derzeit nur angemeldet erreichbar (AuthGuard).
  * "Aussage entfernen" fuer Admins (entfernbar) steht im Menue. Entfernen meldet die Karte
  * nur (entfernen); Rueckfrage und Aufruf macht die Seite.
  */

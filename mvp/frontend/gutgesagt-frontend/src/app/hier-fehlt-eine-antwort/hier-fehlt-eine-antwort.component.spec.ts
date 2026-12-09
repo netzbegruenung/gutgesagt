@@ -490,10 +490,11 @@ describe('HierFehltEineAntwortComponent', () => {
       als({});
       liefern(ZWEI);
 
-      expect(karten().map((k) => [k.aussageId, !!k.aussageId, k.entfernbar])).toEqual([
-        ['a-1', true, false],
-        ['a-2', true, false],
+      expect(karten().map((k) => [k.aussageId, k.entfernbar])).toEqual([
+        ['a-1', false],
+        ['a-2', false],
       ]);
+      expect(fixture.nativeElement.querySelectorAll('.aussagekarte-fuss button.melden-knopf').length).toBe(2);
     });
 
     it('bietet Admins "Aussage entfernen" an', () => {

@@ -188,6 +188,9 @@ describe('AussagekarteComponent', () => {
   it('zeigt „Melden“ auch neben dem Admin-Menü, und das Menü hat keinen Melde-Eintrag', async () => {
     const el = erstellen({ entfernbar: true });
     expect(el.querySelector('.aussagekarte-fuss button.melden-knopf')).not.toBeNull();
+    // Der breiteste Fuß: „Antworten“, „Melden“ und ⋮ ohne Überlauf
+    const fuss = el.querySelector('.aussagekarte-fuss') as HTMLElement;
+    expect(fuss.scrollWidth).toBeLessThanOrEqual(fuss.clientWidth);
     (el.querySelector('button.menue-knopf') as HTMLButtonElement).click();
     fixture.detectChanges();
     await fixture.whenStable();

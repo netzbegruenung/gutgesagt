@@ -229,7 +229,7 @@ Die eigene Seite einer Aussage unter `/aussage/…` (Schalter `detail_netz`): ob
 _Avoid_: Detailseite, Aussage-Detail
 
 **Aussagekarte**:
-Eine unbeantwortete Aussage als Karte, im Stil der Karte eines Beitrags: das Kopfband mit der Aussage, darunter die Nachfrage als Marke und die Themen, im Fuß „Antworten“, klein „Melden“ wie an Beiträgen (für alle sichtbar, mit und ohne Konto, seit 09.12.2026; vorher im Menü und nur angemeldet) und für Admins ein Menü mit „Aussage entfernen“ (endgültig, nach Rückfrage). Sie steht in „Hier fehlt eine Antwort“ und im leeren Zustand von „Meine Beiträge“. Inhalte erscheinen als Karten: Beiträge und Einwürfe als Karte, Aussagen als Aussagekarte.
+Eine unbeantwortete Aussage als Karte, im Stil der Karte eines Beitrags: das Kopfband mit der Aussage, darunter die Nachfrage als Marke und die Themen, im Fuß „Antworten“, klein „Melden“ wie an Beiträgen (seit 09.12.2026 unabhängig von der Anmeldung; vorher im Menü und nur angemeldet; ihre Seiten sind derzeit nur angemeldet erreichbar) und für Admins ein Menü mit „Aussage entfernen“ (endgültig, nach Rückfrage). Sie steht in „Hier fehlt eine Antwort“ und im leeren Zustand von „Meine Beiträge“. Inhalte erscheinen als Karten: Beiträge und Einwürfe als Karte, Aussagen als Aussagekarte.
 _Avoid_: Aussagezeile, Statement-Karte
 
 **Zu dieser Antwort**:
