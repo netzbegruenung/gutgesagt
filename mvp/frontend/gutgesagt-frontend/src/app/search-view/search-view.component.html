@@ -1,68 +1,54 @@
-<!-- Titel und Untertitel auf Weiss, direkt darunter die Suche im schmalen gelben
-     Band: auf dem Handy soll das Suchfeld ohne Scrollen dastehen. -->
-<!-- Ohne Markenzeile darueber: Das Logo im Kopf nennt den Namen schon (Startseite 16.11.) -->
-<!-- Trichter für Rückkehrende (#934): Häppchen der Woche zuerst, die Suche darunter -->
-@if ((trichter$ | async) === true) {
-    <app-haeppchen-einstieg trichter></app-haeppchen-einstieg>
-}
-
+<!-- Oben nur der Slogan, darunter zwei gleich große Türen (Zwei Türen, V4, Entscheidung
+     Maintainer 09.12.2026): „Spielen“ und „Spruch kontern“. Die Bestandszahl steht in der Tür
+     „Spruch kontern“. Reihenfolge und Vorrang: docs/ARCHITECTURE.md, „Start page: order and
+     priority of the cards“. -->
 <section class="start-hero">
     <div class="hero-title">
         Nie wieder sprachlos
     </div>
-    <!-- Mit Bestandszahl statt eigener Karte (Entscheidung 25.11.2026), ohne Zahl die bisherige Zeile -->
-    <app-hero-unterzeile class="hero-subtitle"></app-hero-unterzeile>
 </section>
 
-<section class="such-band">
-    <div class="such-band-inhalt">
-        <!-- Ohne Erklaerzeile darueber: Die Beschriftung des Feldes sagt, was hinein gehoert (Startseite 16.11.) -->
-        <!-- Statt „Beispiel probieren“: Das Feld tippt Hot Takes vor (Designrunde 17.11.);
-             das Startbeispiel zeigt auch der Rundgang -->
-        <app-search class="start-suche" data-rundgang="startsuche" feldId="suche" [autofokus]="autofokus" [beispielAnimation]="true"
-                    [ohneBeispiel]="(trichter$ | async) === true"></app-search>
-    </div>
-</section>
+<!-- Wer angemeldet wiederkommt, sieht am Handy zuerst „Spielen“, Neue zuerst „Spruch kontern“
+     (Regel des Trichters, #934). Die Tür „Spruch kontern“ bleibt dabei stehen, nur „Spielen“
+     wechselt den Platz: so bleibt ein angefangener Suchtext erhalten. Ohne Häppchen und ohne
+     Konter-Probe gibt es „Spielen“ nicht, dann geht „Spruch kontern“ über die ganze Breite. -->
+<div class="tueren">
+    @if ((spielenZuerst$ | async) === true) {
+        <app-spielen-tuer></app-spielen-tuer>
+    }
+    <app-kontern-tuer data-rundgang="startsuche" [autofokus]="autofokus"></app-kontern-tuer>
+    @if ((spielenZuerst$ | async) !== true) {
+        <app-spielen-tuer></app-spielen-tuer>
+    }
+</div>
 
-<!-- Das eigene Team als stille Zeile direkt unter der Suche, ohne Zahl (Rueckkehr-Rundgang
+<!-- Das eigene Team als stille Zeile direkt unter den Türen, ohne Zahl (Rueckkehr-Rundgang
      07.12.2026, Hebel 3); nur mit Team der laufenden Saison -->
 <app-team-zeile></app-team-zeile>
 
-<!-- Reihenfolge und Vorrang der Karten: docs/ARCHITECTURE.md, „Start page: order and priority
-     of the cards“. Pro Besuch hoechstens eine Karte mit neuer Richtung (Review 25.11.). -->
+<!-- Pro Besuch hoechstens eine Karte mit neuer Richtung (Review 25.11.). -->
 
 <!-- Gruß zur Sticker-Aktion (Schalter k_gruss): nur mit einem Wort aus SEMANTIC_SEARCH_K_GRUSS_WOERTER,
-     einmal je geöffneter Seite, direkt unter dem Suchfeld, auf das er zeigt -->
+     einmal je geöffneter Seite, unter den Türen, er zeigt auf das Suchfeld -->
 <app-k-gruss></app-k-gruss>
 
-<!-- Willkommen beim ersten Besuch unter dem Suchfeld statt darueber: Mobil stand das
-     Suchfeld sonst erst weit unten (Nutzerfuehrung 13.11.) -->
+<!-- Willkommen beim ersten Besuch unter den Türen -->
 <app-rundgang-band ort="start"></app-rundgang-band>
-
-<!-- Lebenszeichen des Fangkorbs, auch ohne Konto: nur grobe Zahlen (Jura-Grenze 07.12.2026);
-     ohne Einwuerfe in dieser Woche gibt es den Kasten nicht. Weit oben, sonst sieht ihn niemand
-     (UX-Blick 08.12.2026): ohne Konto direkt unter „Neu hier?“, mit Konto direkt unter „Seit
-     deinem letzten Besuch“; solange die Anmeldung nicht geklaert ist, keiner von beiden. -->
-@if ((anonym$ | async) === true) {
-    <app-fangkorb-woche></app-fangkorb-woche>
-}
-
-<!-- Saal-Spruch (Schalter saal_spruch): nur an Tagen mit Spruch; geht nur allgemeinen
-     Zahlen vor, nicht eigenem Neuem oder Vorschlag; wartet auf Rundgang-Angebote -->
-<app-saal-spruch></app-saal-spruch>
 
 <!-- Fuer Angemeldete, nur wenn es Neues gibt (Nutzerfuehrung 13.11.); nicht beim ersten
      Besuch, neben „Dein nächster Schritt“ nur mit Neuem zu eigenen Beitraegen (Review 25.11.) -->
 <app-seit-letztem-besuch></app-seit-letztem-besuch>
 
-<!-- Fangkorb diese Woche mit Konto: direkt unter dem eigenen Neuen (siehe oben) -->
-@if ((angemeldet$ | async) === true) {
-    <app-fangkorb-woche></app-fangkorb-woche>
-}
-
 <!-- Ein Vorschlag aus dem eigenen Stand, nur fuer Angemeldete (#789, Schalter naechster_schritt);
-     tritt hinter eigenes Neues im Block darueber zurueck -->
+     tritt hinter eigenes Neues im Block darueber zurueck. „Suchen“ schlaegt er nicht mehr vor,
+     das zeigt die Tür „Spruch kontern“ schon (Zwei Türen 09.12.2026) -->
 <app-naechster-schritt></app-naechster-schritt>
+
+<!-- Ab hier, was die Türen nach unten geschoben haben (Zwei Türen 09.12.2026) -->
+
+<!-- Saal-Spruch (Schalter saal_spruch): nur an Tagen mit Spruch; geht nur allgemeinen
+     Zahlen vor, nicht eigenem Neuem oder Vorschlag; wartet auf Rundgang-Angebote -->
+<app-saal-spruch></app-saal-spruch>
 
 <!-- Gemeinschaftsziel der Saison (#782): nur mit Schalter saison_ziel und ab der Schwelle -->
 <app-saison-ziel></app-saison-ziel>
@@ -70,14 +56,12 @@
 <!-- Entfaellt ganz, solange zu wenig genutzt wurde (#364). -->
 <app-oft-genutzt></app-oft-genutzt>
 
-<!-- Kontern-Häppchen der Woche (Schalter haeppchen): Aussage der Woche mit einem Knopf, nur
-     mit Häppchen für diese Woche; neben der Konter-Probe, weil beides Üben ist -->
-@if ((trichter$ | async) !== true) {
-    <app-haeppchen-einstieg></app-haeppchen-einstieg>
+<!-- Lebenszeichen des Fangkorbs, auch ohne Konto: nur grobe Zahlen (Jura-Grenze 07.12.2026);
+     ohne Einwuerfe in dieser Woche gibt es den Kasten nicht. Direkt vor „Frisch aus der
+     Community“; solange die Anmeldung nicht geklaert ist, nicht (sein Link haengt daran). -->
+@if ((anmeldungGeklaert$ | async) === true) {
+    <app-fangkorb-woche></app-fangkorb-woche>
 }
-
-<!-- Konter-Probe (#786): nur mit Schalter und passender Aussage -->
-<app-konter-probe-einstieg></app-konter-probe-einstieg>
 
 <app-recent-content id="recent-content"></app-recent-content>
 

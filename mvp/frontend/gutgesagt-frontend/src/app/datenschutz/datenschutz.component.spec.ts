@@ -2400,6 +2400,29 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
       'Geübte Kontern-Häppchen zählen in einer eigenen Wochenzahl deines Teams mit (siehe ‚Kontern-Häppchen‘).',
     );
   });
+
+  it('Wochen-Serie (Schalter wochen_serie): Juras Satz wörtlich im Punkte-Absatz, nur mit dem Schalter', () => {
+    const seite = (schalter: string[]) => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [DatenschutzComponent],
+        providers: [
+          provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+          { provide: FunktionenService, useValue: { an: (name: string) => signal(schalter.includes(name)) } },
+        ],
+      });
+      const fixture = TestBed.createComponent(DatenschutzComponent);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+    const mit = seite(['haeppchen', 'haeppchen_punkte', 'wochen_serie']);
+    const satz = mit.querySelector('[data-testid="dse-haeppchen-punkte"] [data-testid="dse-wochen-serie"]')?.textContent?.replace(/\s+/g, ' ').trim();
+    // Wortlaut Jura 09.12.2026, nicht ändern
+    expect(satz).toBe(
+      'Aus diesen Zeilen zeigen wir dir auch, wie viele Wochen in Folge du mindestens ein Häppchen zu Ende geübt hast und deinen bisher längsten Lauf; eine Woche Pause im Monat unterbricht die Serie nicht. Das siehst nur du. Es zählt nicht für Punkte, Rangliste oder Team, und Erinnerungen per Mail oder Push schicken wir dafür nicht. Weil wir die Zeilen nach 400 Tagen löschen, reicht auch der Rekord höchstens so weit zurück.',
+    );
+    expect(seite(['haeppchen', 'haeppchen_punkte']).querySelector('[data-testid="dse-wochen-serie"]')).toBeNull();
+  });
 });
 
 /** Anregungen (#804): Absatz nach der Jura-Ampel vom 09.12.2026, Bedingung 7, nur mit dem Schalter. */

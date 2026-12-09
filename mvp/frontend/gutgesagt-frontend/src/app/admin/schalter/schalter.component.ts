@@ -39,6 +39,7 @@ const TITEL: Record<string, string> = {
   update_mail: 'Update-Mail (Neuigkeiten per Mail)',
   haeppchen: 'Kontern-Häppchen der Woche',
   probiermodus: 'Probiermodus „Ausprobieren“',
+  wochen_serie: 'Wochen-Serie der Häppchen',
 };
 
 /**

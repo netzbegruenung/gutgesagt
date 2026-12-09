@@ -182,7 +182,7 @@
 
             @case ('merken') {
                 <div class="geschafft">
-                    <h1 #kopf tabindex="-1"><span aria-hidden="true">🥨</span> {{ T.GESCHAFFT }}</h1>
+                    <h1 #kopf tabindex="-1"><span aria-hidden="true">🎯</span> {{ T.GESCHAFFT }}</h1>
                     @if (belohnung.stand()?.punkte_dazu; as dazu) {
                         <span class="punkte-chip" data-testid="punkte-chip" aria-hidden="true"><span class="stern">⭐</span>+{{ dazu }} Punkte</span>
                     }
@@ -212,7 +212,7 @@
 
             @case ('weiter') {
                 @if (belohnung.team()) {
-                    <h1 class="bild2-titel" #kopf tabindex="-1"><span aria-hidden="true">🥨</span> {{ T.TEAM_ZAEHLT }}</h1>
+                    <h1 class="bild2-titel" #kopf tabindex="-1"><span aria-hidden="true">🎯</span> {{ T.TEAM_ZAEHLT }}</h1>
                 } @else {
                     <h1 class="visually-hidden" #kopf tabindex="-1">Wie geht's weiter?</h1>
                 }
@@ -239,7 +239,7 @@
                     @if (s.sammelt) {
                         <section class="medaille-block" aria-label="Deine Punkte" data-testid="meilenstein">
                             <div class="medaille" [class.neu]="s.meilenstein_neu">
-                                <div class="rund" aria-hidden="true">🥨</div>
+                                <div class="rund" aria-hidden="true">🎯</div>
                                 <div>
                                     <b>{{ T.meilensteinTitel(s.meilenstein_name, s.meilenstein_neu) }}</b>
                                     <small>{{ T.meilensteinStand(s.haeppchen_gesamt, s.meilenstein_schwelle) }}@if (s.punkte_woche !== null) { · <span aria-hidden="true">⭐</span> {{ T.punkteWoche(s.punkte_woche) }}}</small>
@@ -281,7 +281,7 @@
 <ng-template #endeBlock>
 <div class="ende">
     @if (geuebt() > 0 && !belohnung.sammelt()) {
-        <p class="geuebt" data-testid="geuebt"><span aria-hidden="true">🥨</span> {{ T.geschafftZeile(geuebt()) }}</p>
+        <p class="geuebt" data-testid="geuebt"><span aria-hidden="true">🎯</span> {{ T.geschafftZeile(geuebt()) }}</p>
     }
     @if (nochEins(); as naechste) {
         <button mat-stroked-button type="button" class="gross breit zweit" data-testid="noch-eins" (click)="nochEinsUeben(naechste)">
