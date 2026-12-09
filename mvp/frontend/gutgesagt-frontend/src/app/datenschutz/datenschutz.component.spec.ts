@@ -1533,7 +1533,8 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
 
   const TEAMS_OEFFENTLICH =
     'Andere sehen deine Teams nur, wenn du es selbst wählst: Dann sehen andere Angemeldete an deinem Namen, in ' +
-    'welchen Teams der aktuellen Saison du bist. Besucherinnen und Besucher ohne Anmeldung sehen es nie. Dafür ' +
+    'welchen Teams der aktuellen Saison du bist. Besucherinnen und Besucher ohne Anmeldung sehen es nie. Den Teamnamen ' +
+    'wählt, wer das Team anlegt; schau ihn dir an, bevor du die Teams an deinem Namen zeigst. Dafür ' +
     'fragen wir dich gesondert, nichts ist vorausgewählt; deine Antwort speichern wir mit der Fassung des Wortlauts ' +
     'und dem Zeitpunkt. Weil ein Team auf deine politische Meinung schließen lassen kann, ist Rechtsgrundlage deine ' +
     'ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Du kannst sie jederzeit im ' +

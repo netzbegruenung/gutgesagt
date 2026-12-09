@@ -950,7 +950,8 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
   Sichtbar nur für Angemeldete, nie für Besucher. Jura 09.12.2026: frei, Restrisiko gering
   (freiwillig, einzeln, widerruflich); der Rat der Datenschutzbeauftragten ist keine gesetzliche
   Voraussetzung und geht mit dieser DSFA mit (Abschnitt 6, Frage 8). Mindestgröße eines Teams
-  für die Anzeige: offen (Frage 8).
+  für die Anzeige (Frage 8): keine Mindestgröße; die Anzeige verrät nur die eigene, eingewilligte
+  Zugehörigkeit.
 - **Frist:** „Team verlassen“ widerruft die Einwilligung für dieses Team und löscht die
   Mitgliedschaft sofort; ebenso mit dem Konto. Die Nummer wird nicht neu vergeben. Nachweise der
   Einwilligung bis zur Kontolöschung. In Sicherungen bis zu deren Ablauf (V17).

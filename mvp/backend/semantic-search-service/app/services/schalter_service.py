@@ -259,7 +259,7 @@ EINZEL_SCHALTER = (
             "Jura 09.12.2026: frei mit eigener Einwilligung (Kennung "
             "team-oeffentlich-2026-12-09), nur für Angemeldete sichtbar; die DSE zeigt "
             "ihren Absatz unter „Teams“, die Vertrauenszeile nennt die Teams am Namen. "
-            "Der Rat der Datenschutzbeauftragten geht mit der DSFA mit"
+            "Der Rat des DSB geht mit der DSFA mit"
         ),
         oeffentlich=True,
     ),
