@@ -144,10 +144,10 @@ def quest_einwilligung_seit(
 ) -> Optional[datetime]:
     """
     Seit wann Quest-Punkte fuer die Kennung zaehlen duerfen: die Einwilligung zum
-    Wortlaut mit Quest-Punkten (domain/spielgefuehl.py ``QUEST_WORTLAUT``) ab
+    Wortlaut mit Quest-Punkten (domain/spielgefuehl.py ``QUEST_WORTLAUTE``) ab
     ``fuer_mich``, ohne Unterbrechung bis heute; None ohne sie. Nur mit wirksamem
-    Schalter ``spielgefuehl_buehne`` (juristische Vorgabe vom 27.11.): Nur ``-28``
-    traegt Quest-Punkte, und die Datenschutzerklaerung nennt sie nur mit dem Schalter;
+    Schalter ``spielgefuehl_buehne`` (juristische Vorgabe vom 27.11.): Nur ``-11-28``
+    und ``-12-09`` tragen Quest-Punkte, und die Datenschutzerklaerung nennt sie nur mit dem Schalter;
     ohne ihn wird die Tabelle nicht gefragt. Synchron.
     """
     if not buehne_aktiv(einstellungen):
@@ -159,7 +159,7 @@ def stimmen_eingewilligte(kennungen: Iterable[str]) -> Set[str]:
     """
     Die Kennungen, deren Zustimmungen in die Muster-Hinweise einfliessen duerfen: Stufe
     ab ``fuer_mich`` zu einem Wortlaut aus ``STIMMEN_WORTLAUTE`` (domain/spielgefuehl.py,
-    ``-27`` oder ``-28``) und eine
+    ``-27``, ``-11-28`` oder ``-12-09``) und eine
     geltende Art.-9-Einwilligung. Ohne diese gibt es keine Stimmen (ihr Widerruf loescht
     sie), also auch keinen Hinweis daraus, auch nicht aus einem Paar-Pruefwert von davor.
     Fragt den Schalter nicht; das tun die Aufrufer.
@@ -271,8 +271,8 @@ class SpielgefuehlService:
     def stand(self, user_id: str) -> SpielgefuehlStand:
         """
         Ohne Antwort, zu einem nicht mehr geltenden Wortlaut oder mit ``neu_fragen``
-        (Antwort ab ``fuer_mich`` zu ``-26`` oder ``-27``) ist die Stufe None: Die App
-        fragt neu. Bis dahin gilt die bisherige Antwort fuer das, was ihr Wortlaut nennt
+        (Antwort ab ``fuer_mich`` zu ``-26`` oder ``-27``; ``-11-28`` gilt wie ``-12-09``)
+        ist die Stufe None: Die App fragt neu. Bis dahin gilt die bisherige Antwort fuer das, was ihr Wortlaut nennt
         (Punkte und Rangliste, keine Quest-Punkte).
         """
         antwort = self._repository.lesen(user_id)

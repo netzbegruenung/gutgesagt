@@ -30,7 +30,7 @@ Ein eigener Hinweis der Art ``zustimmung`` nach derselben Regel, sieben Tage Fen
 MUSTER_FRIST_TAGE Frist, dieselben Paar-Pruefwerte mit eigenem Praefix. Gemeldet wird
 nur bei einer Zustimmung (nicht bei einer Ablehnung) und nur, wenn beide Konten zum
 Spielgefuehl-Wortlaut mit Zustimmungen eingewilligt haben (domain/spielgefuehl.py
-``STIMMEN_WORTLAUTE``, -27 oder -28, geprueft in api/v1/voting.py); das Admin-Dashboard prueft das
+``STIMMEN_WORTLAUTE``, -27, -11-28 oder -12-09, geprueft in api/v1/voting.py); das Admin-Dashboard prueft das
 beim Zeigen erneut. Keine Wirkung auf Punkte oder Rangliste.
 
 Abgleich mit der Einwilligung (Art. 17, Bedingung Jura zu #863): Derselbe Lauf loescht
