@@ -200,9 +200,22 @@ export interface Loeschauftrag {
   neu_eingewilligt_am: string | null;
 }
 
+/** Konto löschen in der App (Glossar „Löschantrag“): ein Admin löscht von Hand nach dem Löschkonzept. */
+export interface Loeschantrag {
+  id: string;
+  user_id: string;
+  anzeigename: string | null;
+  beantragt_am: string;
+  frist: string;
+  ueberfaellig: boolean;
+}
+
 export interface LoeschauftraegeResponse {
   frist_tage: number;
   auftraege: Loeschauftrag[];
+  /** Fehlt bei einem älteren Dienst. */
+  antrag_frist_tage?: number;
+  loeschantraege?: Loeschantrag[];
 }
 
 /** Was der Löschablauf geändert hat. */
@@ -326,6 +339,11 @@ export class ModerationService {
    */
   loeschauftragAusfuehren(id: string): Observable<LoeschauftragAusgefuehrt> {
     return this.http.post<LoeschauftragAusgefuehrt>(`${this.baseUrl}/loeschauftraege/${encodeURIComponent(id)}/ausfuehren`, {});
+  }
+
+  /** Nach der Löschung von Hand: den Löschantrag entfernen. */
+  loeschantragErledigt(id: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/loeschauftraege/antraege/${encodeURIComponent(id)}/erledigt`, {});
   }
 
   /** Stand aller Schalter (#708): Obergrenze, Admin-Wert, wirksam. */

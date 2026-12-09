@@ -19,6 +19,7 @@ from sqlalchemy import text
 
 from api.v1.einwurf import _einwuerfe_fuer_aufrufer
 from infrastructure.database.models import (
+    LoeschantragZeile,
     UpdateMailEinwilligungZeile,
     AbzeichenSichtbarkeitZeile,
     EinstellungZeile,
@@ -353,6 +354,14 @@ def spuren(datenbank, einwuerfe):
                 beantwortet_am=datetime.now(timezone.utc),
                 weg="app",
                 email_bestaetigt=True,
+            )
+        )
+        # Ein Loeschantrag aus der App (Konto loeschen).
+        s.add(
+            LoeschantragZeile(
+                user_id=PERSON,
+                beantragt_am=datetime.now(timezone.utc),
+                frist=datetime.now(timezone.utc),
             )
         )
         # Die Zustimmung zu den Nutzungsbedingungen in der App.

@@ -57,6 +57,7 @@ JE_SPALTE_EINE = {
     "haeppchen_geuebt.user_id": 1,
     "nutzungsbedingungen_zustimmungen.user_id": 1,
     "loeschauftraege.user_id": 1,
+    "loeschantraege.user_id": 1,
     "votes.user_id": 1,
     "raw_inputs.submitted_by": 1,
     "raw_inputs.destilled_by": 1,

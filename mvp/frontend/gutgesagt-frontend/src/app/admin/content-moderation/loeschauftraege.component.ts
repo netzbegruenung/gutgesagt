@@ -7,7 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { filter } from 'rxjs';
-import { Loeschauftrag, LoeschauftragAusgefuehrt, ModerationService } from '../../services/moderation.service';
+import { Loeschantrag, Loeschauftrag, LoeschauftragAusgefuehrt, ModerationService } from '../../services/moderation.service';
 import { ZuTunService } from '../../services/zu-tun.service';
 import { kurzeKennung } from './kennung';
 import {
@@ -29,12 +29,24 @@ const AUSFUEHREN_FRAGE: BestaetigungsDialogDaten = {
   nein: 'Abbrechen',
 };
 
+const ANTRAG_ERLEDIGT_FRAGE: BestaetigungsDialogDaten = {
+  titel: 'Löschung erledigt?',
+  text:
+    'Nur nach dem ganzen Ablauf des Löschkonzepts: Sitzung beenden, PostgreSQL, Qdrant, Konto im Realm. ' +
+    'Danach verschwindet der Antrag aus der Liste.',
+  ja: 'Erledigt',
+  nein: 'Abbrechen',
+};
+
 /**
  * Löschaufträge nach dem Widerruf der Art.-9-Einwilligung (Glossar „Löschauftrag“, DSFA R9b).
  * Ein Admin führt binnen der Frist den Löschablauf aus; überfällige stehen hervorgehoben oben.
  * Die Liste lädt selbst nach: Sie kommt aus dem ZuTunService (nachladeStrom), den auch die Zahl
  * am Umschalter und „Zu tun“ nutzen, also ohne eigenen Takt und ohne doppelte Anfragen.
  * Niemand muss die Seite neu laden.
+ *
+ * Darunter die Löschanträge (Konto löschen in der App, Glossar „Löschantrag“) aus derselben
+ * Antwort: Die Löschung macht ein Admin von Hand nach dem Löschkonzept, dann „Erledigt“.
  */
 @Component({
   selector: 'app-loeschauftraege',
@@ -94,6 +106,36 @@ const AUSFUEHREN_FRAGE: BestaetigungsDialogDaten = {
           </ng-template>
         </button>
       </div>
+
+      <!-- Konto löschen in der App: Löschung von Hand, dann „Erledigt“ -->
+      <section class="antraege" aria-labelledby="loeschantraege-titel" data-testid="loeschantraege">
+        <h3 id="loeschantraege-titel">Konto löschen</h3>
+        <p class="hinweis">
+          Wer in der App „Konto löschen“ wählt, steht hier. Binnen {{ antragFristTage }} Tagen den Ablauf des
+          Löschkonzepts ausführen (Konto, PostgreSQL, Qdrant), dann „Erledigt“.
+        </p>
+        <p *ngIf="antraege.length === 0" class="leer">Keine offenen Löschanträge.</p>
+        <div
+          *ngFor="let a of antraege"
+          class="auftrag mat-elevation-z1"
+          [class.ueberfaellig]="a.ueberfaellig"
+          data-testid="loeschantrag"
+        >
+          <div class="person">
+            <strong [title]="a.user_id">{{ a.anzeigename || kurzeKennung(a.user_id) }}</strong>
+            <details class="kennung-voll"><summary>Kennung</summary><code>{{ a.user_id }}</code></details>
+          </div>
+          <div>Beantragt am {{ datum(a.beantragt_am) }}</div>
+          <div class="frist">
+            <mat-icon *ngIf="a.ueberfaellig" aria-hidden="true">warning</mat-icon>
+            {{ a.ueberfaellig ? 'Überfällig seit' : 'Frist bis' }} {{ datum(a.frist) }}
+          </div>
+          <button mat-stroked-button type="button" [disabled]="erledigend !== null" (click)="erledigt(a)">
+            <mat-icon>task_alt</mat-icon>
+            Erledigt
+          </button>
+        </div>
+      </section>
     </ng-container>
   `,
   styles: [`
@@ -109,6 +151,8 @@ const AUSFUEHREN_FRAGE: BestaetigungsDialogDaten = {
     .auftrag.ueberfaellig .frist { color: var(--fehler); font-weight: 700; }
     .frist, .neu-eingewilligt { display: flex; align-items: center; gap: 4px; }
     .im-knopf { display: inline-block; margin-right: 8px; vertical-align: middle; }
+    .antraege { margin-top: 24px; }
+    .antraege h3 { margin: 0 0 8px; }
     .kennung-voll { font-size: var(--schrift-meta); color: var(--text-leise); overflow-wrap: anywhere; }
   `],
 })
@@ -122,6 +166,11 @@ export class LoeschauftraegeComponent implements OnInit {
   auftraege: Loeschauftrag[] | null = null;
   fristTage = 7;
   fehler = false;
+  /** Löschanträge (Konto löschen in der App). */
+  antraege: Loeschantrag[] = [];
+  antragFristTage = 30;
+  /** Kennung des Antrags, der gerade als erledigt vermerkt wird. */
+  erledigend: string | null = null;
   /** Kennung des Auftrags, der gerade ausgeführt wird. */
   ausfuehrend: string | null = null;
   private readonly destroyRef = inject(DestroyRef);
@@ -139,7 +188,9 @@ export class LoeschauftraegeComponent implements OnInit {
       if (stand.daten) {
         this.fristTage = stand.daten.frist_tage;
         this.auftraege = stand.daten.auftraege;
-        this.anzahl.emit(stand.daten.auftraege.length);
+        this.antraege = stand.daten.loeschantraege ?? [];
+        this.antragFristTage = stand.daten.antrag_frist_tage ?? this.antragFristTage;
+        this.anzahl.emit(stand.daten.auftraege.length + this.antraege.length);
       }
     });
   }
@@ -171,6 +222,35 @@ export class LoeschauftraegeComponent implements OnInit {
                 : fehler?.status === 404
                   ? 'Den Löschauftrag gibt es nicht mehr, etwa nach einer Kontolöschung.'
                   : 'Löschablauf fehlgeschlagen; der Auftrag bleibt offen. Erneut ausführen holt nach, was fehlt.';
+            this.snackBar.open(text, 'OK', { duration: 8000 });
+            this.laden();
+          },
+        });
+      });
+  }
+
+  erledigt(antrag: Loeschantrag): void {
+    if (this.erledigend !== null) {
+      return;
+    }
+    this.dialog
+      .open(BestaetigungsDialogComponent, { data: ANTRAG_ERLEDIGT_FRAGE, autoFocus: 'dialog' })
+      .afterClosed()
+      .pipe(filter((ja) => ja === true))
+      .subscribe(() => {
+        this.erledigend = antrag.id;
+        this.moderation.loeschantragErledigt(antrag.id).subscribe({
+          next: () => {
+            this.erledigend = null;
+            this.snackBar.open('Löschantrag erledigt.', 'OK', { duration: 5000 });
+            this.laden();
+          },
+          error: (fehler) => {
+            this.erledigend = null;
+            const text =
+              fehler?.status === 404
+                ? 'Den Löschantrag gibt es nicht mehr.'
+                : 'Das hat nicht geklappt; der Antrag bleibt. Bitte erneut versuchen.';
             this.snackBar.open(text, 'OK', { duration: 8000 });
             this.laden();
           },

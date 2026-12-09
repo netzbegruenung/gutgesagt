@@ -80,6 +80,9 @@ SPALTEN = {
     # Loeschauftraege nach dem Widerruf (DSFA R9b): Ein offener muss die Kennung
     # treffen, unter der Beitraege und Einwuerfe dann stehen.
     "loeschauftraege": ("user_id",),
+    # Loeschantrag aus der App (Konto loeschen): Er muss die Kennung treffen, die
+    # der Admin danach loescht. Je Person hoechstens einer (eindeutig).
+    "loeschantraege": ("user_id",),
     "votes": ("user_id",),
     "raw_inputs": ("submitted_by", "destilled_by"),
     "raw_input_drafts": ("user_id",),
@@ -164,6 +167,8 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     ("votes", "user_id"): ("content_id",),
     ("merkliste", "user_id"): ("content_id",),
     ("haeppchen_geuebt", "user_id"): ("woche", "art"),
+    # Haben beide Kennungen einen Loeschantrag, bleibt der der neuen.
+    ("loeschantraege", "user_id"): (),
     # Teams: je Person eine Antwort auf "Team oeffentlich am Namen zeigen" und je Team
     # und Saison eine Mitgliedschaft; die der neuen Kennung bleibt.
     ("team_oeffentlich", "konto_kennung"): (),

@@ -123,7 +123,8 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    Mitgliedschaft in einem Team samt Kennung des Wortlauts und Zeitpunkt der Einwilligung), in
    `team_oeffentlich` (die Antwort auf „Team öffentlich am Namen zeigen“), in `merkliste`
    (gemerkte Beiträge mit Zeitpunkt, #758) und die in
-   `loeschauftraege` (offene und erledigte Löschaufträge nach einem Widerruf)
+   `loeschauftraege` (offene und erledigte Löschaufträge nach einem Widerruf),
+   `loeschantraege` (der Löschantrag aus der App)
    löschen; in `einstellungen` die Kennung eines Admins (`geaendert_von`) auf `NULL` setzen,
    der Wert bleibt; ebenso jeden Muster-Hinweis
    (`muster_hinweise`, #352), der die Person nennt. Der Anzeigename steht **nur dort** — weder in Qdrant
@@ -174,6 +175,25 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    (`BFF/Services/ManagedUserService.cs:128`).
    Steht die Kennung im **Archiv der Keycloak-Zeitpunkte** (unten), dort ihre Zeile löschen:
    `sed -i '/^<kennung>,/d' /opt/gutgesagt-archiv/nb-zeitpunkte-keycloak.txt`.
+
+## Konto löschen in der App (Löschantrag)
+
+Seit Dezember 2026 (App-Stores: Apple 5.1.1(v), Google Play „Kontolöschung“) beantragt eine
+Person die Löschung selbst: „Konto löschen“ auf den Datenschutz-Einstellungen
+(`/einwilligung#konto-loeschen`, auch im Profilmenü), eine Rückfrage, dann
+`POST /api/v1/konto/loeschantrag` und die Abmeldung. Das legt einen **Löschantrag** an
+(Tabelle `loeschantraege`: Kennung, beantragt am, Frist; je Person höchstens einer, ein zweiter
+Klick legt keinen neuen an). Er braucht keine Art.-9-Einwilligung.
+
+- **Frist:** ein Monat (30 Tage, `FRIST_TAGE` in `repositories/loeschantrag_repository.py`),
+  Art. 12 Abs. 3 DSGVO.
+- **Admins** sehen offene Anträge unter „Moderation“, „Löschaufträge“, Abschnitt „Konto
+  löschen“, überfällige hervorgehoben; der tägliche Löschfrist-Task meldet überfällige als
+  WARNING (nur die Zahl).
+- **Ausführen:** der ganze [Ablauf](#ablauf) oben für die Kennung des Antrags, dann
+  „Erledigt“ (`POST /api/v1/moderation/loeschauftraege/antraege/{id}/erledigt`): Das entfernt den
+  Antrag. `person_loeschen.sql` löscht ihn ebenfalls mit.
+- Die Löschung selbst bleibt Handarbeit; automatisch läuft nichts.
 
 ## Löschauftrag nach dem Widerruf
 
@@ -274,6 +294,7 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 | Muster-Hinweise (`muster_hinweise`) | 56 Tage (8 Wochen) | letzter Tag mit gegenseitiger Nutzung bzw. Zustimmung (`letzter_tag`, je Art eine Zeile); sofort: alle Hinweise der Person bei Spielgefühl „Aus“ (bzw. „Punkte und Meilensteine“ Nein), die der Art `zustimmung` beim Widerruf der Art.-9-Einwilligung oder bei einer Antwort zu einem Wortlaut ohne Zustimmungen; sonst spätestens der nächste tägliche Lauf, wenn nicht mehr beide Konten wirksam eingewilligt haben |
 | Löschaufträge (`loeschauftraege`), offen | keine | — sie sind Arbeit und bleiben, bis ein Admin den Löschablauf ausführt (Frist dafür: sieben Tage ab dem Widerruf, unter „Löschauftrag nach dem Widerruf“) |
 | Löschaufträge, erledigt | 365 Tage (entschieden 13.11.2026) | Ausführung (`erledigt_am`); mit dem Konto sofort (Schritt 2) |
+| Löschanträge (`loeschantraege`) | bis zur Kontolöschung | „Erledigt“ oder `person_loeschen.sql` entfernt ihn; Frist für die Löschung: ein Monat ab Antrag |
 | Merkliste (`merkliste`, #758): gemerkter Beitrag und Zeitpunkt | solange die Person ihn gemerkt hat | — geht beim Entfernen aus der Merkliste, mit dem Konto (Schritt 2), beim Widerruf der Art.-9-Einwilligung und mit dem endgültig entfernten Beitrag; höchstens 500 Einträge je Person. Schaltet ein Admin den Schalter wieder aus, bleiben die Einträge, Entfernen bleibt für die Person offen. Bleibt der Schalter `merkliste` länger als 3 Monate aus, löscht ein Admin die Einträge (Befehl: `docker exec -i gutgesagt-semantic-search python - --ausfuehren < merkliste_leeren.py`, Skript `mvp/scripts/manual/merkliste_leeren.py`). Bei einem kurzen Aus bleiben sie. Die DSE nennt die Merkliste, solange der Schalter an ist oder Einträge gespeichert sind (Jura 09.12.2026) |
 | Zustimmung zur Sichtbarkeit der Abzeichen (`abzeichen_sichtbarkeit`) | solange das Konto besteht | — Nachweis der Zustimmung (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
 | Einwilligung „Punkte und Meilensteine“ (`punkte_einwilligung`, #351) | solange das Konto besteht | — Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |

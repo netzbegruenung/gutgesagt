@@ -87,4 +87,6 @@ UPDATE einstellungen SET geaendert_von = NULL WHERE geaendert_von = :'uid';
 -- Loeschauftraege nach einem Widerruf, offene wie erledigte: Die Kontoloeschung
 -- erledigt mehr als jeder Auftrag.
 DELETE FROM loeschauftraege WHERE user_id             = :'uid';
+-- Loeschantrag aus der App (Konto loeschen): mit der Loeschung erledigt
+DELETE FROM loeschantraege WHERE user_id              = :'uid';
 COMMIT;

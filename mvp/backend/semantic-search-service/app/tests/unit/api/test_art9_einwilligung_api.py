@@ -761,6 +761,9 @@ OFFEN = {
     ("PUT", "/api/v1/moderation/feed-satz/{satz_id}/aus-dem-feed"),
     # Loeschauftrag ausfuehren (Admin, nach dem Widerruf einer anderen Person)
     ("POST", "/api/v1/moderation/loeschauftraege/{auftrag_id}/ausfuehren"),
+    # Konto loeschen geht immer, auch ohne Einwilligung; "Erledigt" setzt ein Admin
+    ("POST", "/api/v1/konto/loeschantrag"),
+    ("POST", "/api/v1/moderation/loeschauftraege/antraege/{antrag_id}/erledigt"),
     # Schalter setzen (Admin, #708): keine Daten von Nutzenden
     ("PUT", "/api/v1/moderation/schalter/{name}"),
     ("PUT", "/api/v1/moderation/schalter/bereich/{gruppe}"),

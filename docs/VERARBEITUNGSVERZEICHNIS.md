@@ -91,7 +91,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   einem Teamlink dazu Teamname, Motiv, Saison und Teamart, bei einem Team nach Gruppe der Tag
   der schriftlichen Zustimmung der Gruppenleitung ohne Namen (Mitgliedschaften unter T13).
   Im Browser bis zum Tabschluss, höchstens eine Stunde, ein angefangener Kommentar mit Prüfwert
-  des Kontos (DSE „Weitere Einträge“, E1).
+  des Kontos (DSE „Weitere Einträge“, E1). Nach „Konto löschen“ in der App der Löschantrag
+  (Kennung, beantragt am, Frist; LK „Konto löschen in der App“) bis zur Kontolöschung.
   Schon das Konto kann eine politische Nähe erkennen lassen (Art. 9).
 - **Empfänger:** wie oben; der Anzeigename ist für andere Angemeldete sichtbar, nicht für
   Besucher.

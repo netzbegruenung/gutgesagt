@@ -22,6 +22,7 @@ import { LEGAL_ENTITY } from '../shared/legal-entity';
 import { PunkteEinwilligungComponent } from '../shared/punkte-einwilligung/punkte-einwilligung.component';
 import { PunkteEinwilligungService } from '../shared/punkte-einwilligung/punkte-einwilligung.service';
 import { WiderrufbarComponent } from './widerrufbar.component';
+import { KontoLoeschenComponent } from './konto-loeschen.component';
 import { UpdateMailEinwilligungComponent } from '../shared/update-mail-einwilligung/update-mail-einwilligung.component';
 import { UpdateMailEinwilligungService } from '../shared/update-mail-einwilligung/update-mail-einwilligung.service';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
@@ -82,6 +83,7 @@ type Zustand = 'laedt' | 'frage' | 'sendet' | 'eingewilligt' | 'widerruft' | 'fe
     PunkteEinwilligungComponent,
     UpdateMailEinwilligungComponent,
     WiderrufbarComponent,
+    KontoLoeschenComponent,
   ],
   templateUrl: './einwilligung.component.html',
   styleUrls: ['./einwilligung.component.css'],

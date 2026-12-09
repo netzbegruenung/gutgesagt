@@ -269,7 +269,7 @@ describe('MobileHeaderComponent', () => {
   });
 
   // Navigation Variante 3 (22.11.2026): Das Profilbild oeffnet nur noch das Konto
-  it('oeffnet am Profilbild nur das Konto: Profilbild, Datenschutz, Abmelden', async () => {
+  it('oeffnet am Profilbild nur das Konto: Profilbild, Datenschutz, Konto löschen, Abmelden', async () => {
     const komponente = fixture.componentInstance;
     komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
     fixture.detectChanges();
@@ -290,6 +290,7 @@ describe('MobileHeaderComponent', () => {
     expect(eintraege).toEqual([
       jasmine.stringContaining('Profilbild wählen'),
       jasmine.stringContaining('Datenschutz-Einstellungen'),
+      jasmine.stringContaining('Konto löschen'),
       jasmine.stringContaining('Abmelden'),
     ]);
     expect(eintraege.join(' ')).not.toContain('Meine Beiträge');
