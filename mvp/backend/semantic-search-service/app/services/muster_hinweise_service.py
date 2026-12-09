@@ -212,8 +212,8 @@ class MusterHinweiseService:
         """
         Alle Hinweise loeschen, bei denen nicht mehr beide Konten wirksam eingewilligt
         haben (Art. 17 DSGVO; Bedingung Jura zu #863): Nutzungen nach
-        ``eingewilligte``, Zustimmungen nach ``stimmen_eingewilligte`` (Wortlaut -27
-        oder -28 ab "Nur fuer mich" und Art.-9-Einwilligung). So geht auch ein Hinweis, der
+        ``eingewilligte``, Zustimmungen nach ``stimmen_eingewilligte`` (Wortlaut -27,
+        -11-28 oder -12-09 ab "Nur fuer mich" und Art.-9-Einwilligung). So geht auch ein Hinweis, der
         waehrend eines Widerrufs entstand, spaetestens nach einem Lauf. Liefert die
         Anzahl.
         """

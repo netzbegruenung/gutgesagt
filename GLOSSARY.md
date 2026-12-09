@@ -618,7 +618,7 @@ Eine Frage in drei Stufen statt der Einwilligungen „Punkte und Meilensteine“
 _Avoid_: Gamification-Einwilligung, Spielmodus
 
 **Ranglistenname**:
-Der Name einer Person in der Rangliste: zufällig aus festen Listen (Eigenschaft, Tier, Zahl, etwa „Flinke Amsel 42“), beim ersten Ja echt zufällig gewürfelt und mit der Einwilligung gespeichert, ohne Freitext. Aus der Kennung lässt er sich nicht ausrechnen; die Person behält ihn, auch über Saisons hinweg. Stehen zwei gleiche Namen in einer Liste, bekommt der zweite eine Nummer („(2)“). Den Anzeigenamen zeigt die Rangliste nur, wenn die Person ihn unter „Meine Beiträge“ selbst wählt.
+Der Name einer Person in der Rangliste: zufällig aus festen Listen (Eigenschaft, Tier, Zahl, etwa „Flinke Amsel 42“), beim ersten Ja echt zufällig gewürfelt und mit der Einwilligung gespeichert, ohne Freitext. Aus der Kennung lässt er sich nicht ausrechnen; die Person behält ihn, auch über Saisons hinweg. Stehen zwei gleiche Namen in einer Liste, bekommt der zweite eine Nummer („(2)“). Den Anzeigenamen zeigt die Rangliste nur, wenn die Person ihn selbst wählt (bei der Spielgefühl-Frage auf „Fortschritt“ oder im Profilmenü unter „Datenschutz-Einstellungen“).
 _Avoid_: Spitzname, Nickname
 
 **Quest**:
