@@ -161,7 +161,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   readonly dankeOhneKontoAn = inject(FunktionenService).an('danke_ohne_konto');
   /** „Ja, gepostet“ auch ohne Konto (#799), nur als Wochenzähler „Meldungen ohne Konto“. */
   readonly gepostetOhneKontoAn = inject(FunktionenService).an('gepostet_ohne_konto');
-  /** Nach „Ja, gepostet“ „zählt auch für dein Team“ (Schalter team_stand, wartet auf Jura). */
+  /** Nach „Ja, gepostet“ „zählt auch für dein Team“ (Schalter team_stand, Jura 09.12.2026 frei). */
   readonly teamStandAn = inject(FunktionenService).an('team_stand');
   /**
    * Schon „Ja, gepostet“ getippt, mit oder ohne Konto (#643, #799): Danach fragt diese

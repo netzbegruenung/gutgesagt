@@ -58,8 +58,6 @@ HEIKEL = {
     "merkliste",
     "aufrufe_zaehlen",
     "danke_ohne_konto",
-    # Satz-Feed: aus, bis Jura den Diff geprueft hat (Akte 08.12.2026)
-    "satz_feed",
     # Anregungen Stufe 1: aus, bis Jura den Diff und die TTPA-Frage geprueft hat (09.12.)
     "anregungen",
     # Update-Mail: aus, bis Jura den Diff und die AVV-Frage geprueft hat (09.12.)
@@ -67,10 +65,9 @@ HEIKEL = {
     # Probiermodus: aus, bis Jura den Diff geprueft hat (Akte 09.12.2026)
     "probiermodus",
 }
-# Wartet auf die Jura-Pruefung der Wortlaute im PR (Team-Stand, 08.12.2026)
-WARTET_AUF_JURA = {"team_stand"}
-# Wartet wie die heiklen auf Recht, aber auf eine Kurzpruefung, nicht auf "aus lassen"
-WARTET_AUF_KURZPRUEFUNG = {"haeppchen"}
+# Jura 09.12.2026: haeppchen, team_stand und satz_feed rechtlich frei; ihr Hinweis sagt,
+# was beim Einschalten weiter gilt
+JURA_09_12 = {"haeppchen", "team_stand", "satz_feed"}
 # Die 21 Basisfunktionen (Liste Sebastian/Jura 27.11.) und abzeichen_sichtbar sowie
 # die frueheren Teile der Pakete: kein Schalter mehr.
 BASISFUNKTIONEN = {
@@ -184,7 +181,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
     """Go 27.11.: freigegeben sind Pakete, team_quests und muster_stimmen, seit der
     Jura-Akte 28.11. auch team_live, seit der Jura-Kurzpruefung 01.12. sortierrunde,
     dazu gegenlesen_ton ohne Rechtsfrage (#897), seit der Jura-Akte 08.12. k_ankuenfte
-    und k_gruss; die fuenf heiklen und haeppchen warten auf Recht.
+    und k_gruss, seit Jura 09.12. haeppchen, team_stand und satz_feed; die sieben
+    heiklen warten auf Recht.
     """
     dienst, _, _ = _dienst()
     stand = {s.name: s for s in dienst.stand(Settings())}
@@ -204,12 +202,38 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "haeppchen_punkte",
         # Jura 08.12.2026: Zahl unter zehn fuer alle Angemeldeten, ab sechs, ohne Namen
         "rangliste_fortschritt",
+        # Jura 09.12.2026
+        *JURA_09_12,
     }
-    assert {n for n, s in stand.items() if s.wartet_auf_recht} == (
-        HEIKEL | WARTET_AUF_JURA | WARTET_AUF_KURZPRUEFUNG
-    )
-    for name in HEIKEL | WARTET_AUF_KURZPRUEFUNG:
+    assert {n for n, s in stand.items() if s.wartet_auf_recht} == HEIKEL
+    for name in HEIKEL:
         assert stand[name].dsfa_hinweis
+
+
+@pytest.mark.parametrize("name", sorted(JURA_09_12))
+def test_jura_09_12_hinweis_sagt_was_weiter_gilt(name):
+    """Der Hinweis nennt die Freigabe und die Bedingung, die beim Einschalten weiter gilt."""
+    hinweis = SCHALTER[name].einschalt_hinweis
+    assert "Jura 09.12.2026" in hinweis
+    assert "Vor dem Einschalten" not in hinweis and "Aus lassen" not in hinweis
+
+
+def test_jura_09_12_bedingungen_im_hinweis():
+    assert "haeppchen_punkte" in SCHALTER["haeppchen"].einschalt_hinweis
+    assert "#678" in SCHALTER["haeppchen"].einschalt_hinweis
+    assert "#678" in SCHALTER["haeppchen_punkte"].einschalt_hinweis
+    team_stand = SCHALTER["team_stand"].einschalt_hinweis
+    assert "#946" in team_stand and "882abfac" in team_stand
+    hinweis = SCHALTER["satz_feed"].einschalt_hinweis
+    assert "#940" in hinweis and "abb3ca2b" in hinweis
+    assert hinweis == (
+        "Jura 09.12.2026: frei, geprüft mit Diff #940 (abb3ca2b). Die Wartezeit vor dem "
+        "Erscheinen bleibt; Melden ist bedient, auf Meldungen reagiert jemand binnen "
+        "weniger Tage. Eine tägliche Durchsicht der Warteschlange wird empfohlen, ist aber "
+        "keine Pflicht (Sebastian 09.12.: ohne Vorabmoderation)."
+    )
+    # Den Kastentitel gibt es seit #962 nicht mehr
+    assert "Im Fangkorb diese Woche" not in SCHALTER["satz_feed"].erklaerung
 
 
 @pytest.mark.parametrize("name", ["teams_oeffentlich", "merkliste", "aufrufe_zaehlen"])
