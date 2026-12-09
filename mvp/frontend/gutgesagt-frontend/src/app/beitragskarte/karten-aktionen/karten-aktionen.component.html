@@ -61,7 +61,7 @@
                 (click)="teilen()">
             <mat-icon aria-hidden="true">share</mat-icon>
         </button>
-        <button mat-icon-button type="button" class="menue-knopf" data-rundgang="aufbauen"
+        <button mat-icon-button type="button" class="menue-knopf" [attr.data-rundgang]="kannAlsVorlage ? 'aufbauen' : null"
                 [matMenuTriggerFor]="menue"
                 [aria-disabled]="vorschau"
                 [tabIndex]="vorschau ? -1 : undefined"

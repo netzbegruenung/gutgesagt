@@ -309,7 +309,7 @@ describe('Beitragskarte: Zusammen-Paket', () => {
       expect(el.querySelector('.karte-weiterbauen .karte-varianten')!.textContent).toContain('2 Varianten');
     });
 
-    it('gibt Merken an die Leiste, nicht am eigenen Beitrag, nicht in Vorschau und Album', () => {
+    it('gibt Merken an die Leiste, nicht am eigenen Beitrag und nicht in der Vorschau', () => {
       const leiste = () => fixture.debugElement.query(By.directive(KartenAktionenComponent))?.componentInstance as KartenAktionenComponent;
       zeigen(beitrag());
       expect(leiste().merkbar).toBeTrue();

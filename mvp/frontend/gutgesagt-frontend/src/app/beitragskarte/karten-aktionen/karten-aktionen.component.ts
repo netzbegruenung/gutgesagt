@@ -598,16 +598,16 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     { initialValue: false },
   );
 
-  /**
-   * Teilen im ⋮-Menue statt als Knopf: auf der schlichten Trefferkarte immer, am Handy,
-   * sobald Merken in der Leiste steht. Sonst liefe die Leiste bei 360 px ueber oder kuerzte
-   * „Kopieren“. Merken bleibt sichtbar, weil es seinen Zustand zeigt.
-   */
   /** Wie der Merken-Knopf selbst: angemeldet, Schalter `merkliste` und Einwilligung. */
   private get merkenDa(): boolean {
     return this.merkliste.bereit() && !!this.authService.getUserInfo()?.isAuthenticated;
   }
 
+  /**
+   * Teilen im ⋮-Menue statt als Knopf: auf der schlichten Trefferkarte immer, am Handy,
+   * sobald Merken in der Leiste steht. Sonst liefe die Leiste bei 360 px ueber oder kuerzte
+   * „Kopieren“. Merken bleibt sichtbar, weil es seinen Zustand zeigt.
+   */
   get teilenImMenueJetzt(): boolean {
     return this.teilenImMenue || (this.handy() && this.merkbar && !this.vorschau && this.merkenDa);
   }

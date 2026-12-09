@@ -131,6 +131,17 @@ describe('MerkenKnopfComponent (#758)', () => {
       expect(knopf()!.getAttribute('aria-pressed')).toBe('true');
     });
 
+    it('loest mit dem Klick nichts an der Karte aus', () => {
+      merkliste.umschalten.and.returnValue(of(true));
+      const weiter = jasmine.createSpy('weiter');
+      fixture.nativeElement.addEventListener('click', weiter);
+
+      knopf()!.click();
+
+      expect(merkliste.umschalten).toHaveBeenCalled();
+      expect(weiter).not.toHaveBeenCalled();
+    });
+
     it('ist mindestens 40 px gross, wie Teilen und ⋮ daneben', () => {
       const r = knopf()!.getBoundingClientRect();
       expect(r.width).toBeGreaterThanOrEqual(40);

@@ -1510,6 +1510,13 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(document.querySelector('.mat-mdc-menu-panel')!.textContent).not.toContain('Als Vorlage nehmen');
     });
 
+    it('setzt den Rundgang-Anker nur, wo es „Darauf aufbauen“ gibt', () => {
+      component.typ = 'post';
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.menue-knopf').hasAttribute('data-rundgang')).toBeFalse();
+    });
+
     it('fuehrt angemeldet ins Formular des Typs mit der Vorlage', () => {
       const navigieren = (TestBed.inject(Router) as jasmine.SpyObj<Router>).navigate;
 
