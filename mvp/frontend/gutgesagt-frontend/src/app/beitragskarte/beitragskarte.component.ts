@@ -1,4 +1,5 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
@@ -13,10 +14,11 @@ import {
   Output,
   SimpleChanges,
   ViewChild,
+  inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { Params, RouterLink } from '@angular/router';
+import { Params, Router, RouterLink } from '@angular/router';
 import { animate, style, transition, trigger } from '@angular/animations';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -60,6 +62,10 @@ import { istAenderbar } from './aenderbar';
 import { TeamPilleComponent } from '../shared/teams/team-pille.component';
 import { KettenBandComponent, KettenStand } from '../shared/ketten-band/ketten-band.component';
 import { kannVorlageSein, vorlageAdresse } from '../beitragsformular/vorlage';
+import { FunktionenService } from '../services/funktionen.service';
+import { DETAIL_NETZ_SCHALTER } from '../netz/netz';
+import { KeimlingComponent } from '../netz/keimling.component';
+import { Ausloeser, UebergangService } from '../netz/uebergang';
 import { TEAMS_AM_NAMEN, TeamAmNamen } from '../shared/teams/teams';
 
 const NEU_STUNDEN = 24;
@@ -143,6 +149,7 @@ function nutzungsZeile(label: string, nutzung: number, zuwachs: number): Nutzung
     FremdesBildComponent,
     SiegelComponent,
     RouterLink,
+    KeimlingComponent,
   ],
   templateUrl: './beitragskarte.component.html',
   styleUrls: ['./beitragskarte.component.scss'],
@@ -159,7 +166,7 @@ function nutzungsZeile(label: string, nutzung: number, zuwachs: number): Nutzung
     ]),
   ],
 })
-export class BeitragskarteComponent implements OnChanges, OnDestroy {
+export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Input() variante: KartenVariante = 'voll';
   @Input({ required: true }) daten!: KartenDaten;
   /** Formular-Vorschau: Aktionen sichtbar, aber ohne Wirkung. */
@@ -216,6 +223,11 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
    * Aussageseite; null: wie sonst.
    */
   @Input() kopierWort: string | null = null;
+  /**
+   * Die Ueberschrift ist per Skript fokussierbar (tabindex -1): Die Beitragsseite setzt den
+   * Fokus nach dem Einstieg dorthin.
+   */
+  @Input() titelFokussierbar = false;
 
   /** Primaerknopf oder Menueeintrag auf einer Einwurf-Karte. */
   @Output() aktion = new EventEmitter<EinwurfAktion>();
@@ -229,8 +241,16 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
   nutzung: number | null = null;
   /** Aufgeklappt (nur mit aufklappbar). */
   offen = false;
+  private readonly nummer = naechsteKarte++;
   /** Ziel von aria-controls des Aufklapp-Knopfs; eindeutig, auch wenn ein Beitrag zweimal dasteht. */
-  readonly koerperId = `karte-koerper-${naechsteKarte++}`;
+  readonly koerperId = `karte-koerper-${this.nummer}`;
+  /** Die Ueberschrift; der Keimling verweist auf sie (aria-describedby). */
+  readonly titelId = `karte-titel-${this.nummer}`;
+  /** Schalter detail_netz: Keimling, Satz-Tipp und Uebergang zur Beitragsseite. */
+  readonly netzAn = inject(FunktionenService).an(DETAIL_NETZ_SCHALTER);
+  private readonly uebergang = inject(UebergangService);
+  private readonly router = inject(Router);
+  @ViewChild('karteElement') private karteElement?: ElementRef<HTMLElement>;
   /** Siegel und Stimm-Zaehler (#427); nach einer Stimme neu geladen. */
   guete: KartenGuete | undefined;
   nutzungAnimiert = false;
@@ -379,6 +399,67 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.beobachter?.disconnect();
+  }
+
+  /**
+   * Zurueck von der Beitragsseite: Die Karte, von der aus sie geoeffnet wurde, bekommt den
+   * Fokus wieder, auf Titel oder Keimling, je nachdem, was angetippt war. Die Suche laedt
+   * neu, darum fragt jede neue Karte einmal nach.
+   */
+  ngAfterViewInit(): void {
+    if (!this.einstiegAn) {
+      return;
+    }
+    const von = this.uebergang.rueckFokusNehmen(this.daten.id, this.karteElement?.nativeElement ?? null);
+    if (von) {
+      setTimeout(() => this.fokusZurueck(von));
+    }
+  }
+
+  /** Einstieg in die Beitragsseite mit Merkmalen und Netz: nur mit Schalter detail_netz. */
+  get einstiegAn(): boolean {
+    return this.istVoll && this.ansichtVerlinkt && !this.vorschau && !!this.daten?.id && this.netzAn();
+  }
+
+  /** Titel, Satz oder Keimling angetippt: Die Karte gleitet gleich auf die Beitragsseite. */
+  einstieg(von: Ausloeser): void {
+    if (this.einstiegAn) {
+      this.uebergang.starten(this.daten, von, this.karteElement?.nativeElement ?? null);
+    }
+  }
+
+  /**
+   * Ein Tipp auf den Satz oeffnet die Beitragsseite, wie der Titel; nicht beim Markieren von
+   * Text, nicht auf dem Platzhalter (der oeffnet seinen Dialog) und nicht mit Zusatztasten.
+   */
+  satzAntippen(ereignis: MouseEvent): void {
+    if (!this.einstiegAn || ereignis.button !== 0 || ereignis.ctrlKey || ereignis.metaKey || ereignis.shiftKey || ereignis.altKey) {
+      return;
+    }
+    if ((ereignis.target as HTMLElement | null)?.closest?.('.vorlagen-luecke')) {
+      return;
+    }
+    const markiert = typeof window !== 'undefined' ? (window.getSelection?.()?.toString() ?? '') : '';
+    if (markiert) {
+      return;
+    }
+    this.einstieg('satz');
+    this.router.navigate(this.beitragAdresse);
+  }
+
+  private fokusZurueck(von: Ausloeser): void {
+    const karte = this.karteElement?.nativeElement;
+    const keimling = karte?.querySelector<HTMLElement>('app-keimling a');
+    const titel = karte?.querySelector<HTMLElement>('a.titel-link');
+    const ziel = von === 'keimling' ? (keimling ?? titel) : (titel ?? keimling);
+    if (!ziel) {
+      return;
+    }
+    ziel.focus({ preventScroll: true });
+    const lage = ziel.getBoundingClientRect();
+    if (lage.top < 0 || lage.bottom > (window.innerHeight || 0)) {
+      ziel.scrollIntoView({ block: 'center' });
+    }
   }
 
   get istVoll(): boolean {

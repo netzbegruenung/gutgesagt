@@ -68,6 +68,14 @@ interface Kante {
 }
 
 const DAUER_MS = 450;
+/**
+ * Spaetestens dann endet das Ranken (Masken weg), auch wenn der Browser kein animationend
+ * meldet; sonst endet es mit der letzten Animation (gut 1,6 s).
+ */
+export const RANKEN_HOECHSTENS_MS = 8000;
+
+/** Laufende Nummer fuer die IDs der Masken, falls zwei Netze auf einer Seite stehen. */
+let naechstesNetz = 0;
 const ZEILE_PX = 15;
 
 function zeichenBreite(schmal: boolean): number {
@@ -101,10 +109,16 @@ export function artZeichen(art: string): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './netz.component.html',
   styleUrl: './netz.component.css',
+  host: { '[class.rankt]': 'rankt', '(animationend)': 'animationEnde()' },
 })
 export class NetzComponent implements OnChanges, AfterViewInit {
   @Input({ required: true }) zentrum!: NetzZentrum;
   @Input() nachbarn: NetzNachbar[] = [];
+  /**
+   * Nach dem Einstieg von einer Karte (Variante A): Die Verbindungen wachsen wie Ranken aus der
+   * Mitte, die Nachbarn oeffnen sich wie Knospen. Nur beim ersten Zeichnen, nie bei weniger Bewegung.
+   */
+  @Input() ranken = false;
   /** Enter auf der Mitte: Die Seite setzt den Fokus auf ihren Kopf. */
   @Output() zumKopf = new EventEmitter<void>();
 
@@ -129,6 +143,10 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   /** Der Knoten, der gerade in die Mitte wandert, bevor die Seite wechselt. */
   wandert: string | null = null;
   vorschau = '';
+  /** Die Ranken wachsen gerade (Masken an den Verbindungen, Knospen an den Knoten). */
+  rankt = false;
+  private gerankt = false;
+  private readonly maskenPraefix = `netz-${naechstesNetz++}-ranke`;
   /** Die Legende ist am Handy zugeklappt, sonst offen. */
   filterOffen = typeof window === 'undefined' || !window.matchMedia?.('(max-width: 599px)').matches;
 
@@ -170,7 +188,47 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     this.bereit = false;
     this.fokusKnoten = null;
     this.legen();
+    if (this.ranken && !this.gerankt && !this.reduziert) {
+      this.rankenLassen();
+      return;
+    }
     this.anstossen();
+  }
+
+  /** ID der Maske, unter der die Verbindung i waechst. */
+  maskeId(i: number): string {
+    return `${this.maskenPraefix}-${i}`;
+  }
+
+  /**
+   * Die Knoten stehen gleich an ihrem Platz (kein Herausfahren aus der Mitte); die Verbindungen
+   * wachsen per stroke-dashoffset einer Maske, danach faellt die Maske weg.
+   */
+  private rankenLassen(): void {
+    this.gerankt = true;
+    this.rankt = true;
+    this.bereit = true;
+    const zeit = setTimeout(() => this.rankenBeenden(), RANKEN_HOECHSTENS_MS);
+    this.destroyRef.onDestroy(() => clearTimeout(zeit));
+  }
+
+  /** Nach jeder Animation: Laeuft keine mehr, sind Ranken und Knospen fertig. */
+  animationEnde(): void {
+    if (!this.rankt) {
+      return;
+    }
+    const host = this.host.nativeElement as HTMLElement;
+    const laufen = host.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running');
+    if (!laufen) {
+      this.rankenBeenden();
+    }
+  }
+
+  private rankenBeenden(): void {
+    if (this.rankt) {
+      this.rankt = false;
+      this.cdr.markForCheck();
+    }
   }
 
   ngAfterViewInit(): void {

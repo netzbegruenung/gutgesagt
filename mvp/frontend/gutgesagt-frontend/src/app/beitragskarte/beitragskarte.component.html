@@ -1,4 +1,4 @@
-<article class="karte" [ngClass]="kartenKlassen">
+<article #karteElement class="karte" [ngClass]="kartenKlassen">
 
     <!-- Zuerst, worauf der Beitrag antwortet, dann Titel und Text: sonst lasen sich
          Kurzfassung und Aussage wie zwei gleichrangige Saetze (#599) -->
@@ -60,17 +60,18 @@
         <ng-template #titelInhalt><button *ngIf="aufklappbar; else titelNormal" type="button" class="aufklapp-knopf"
             [attr.aria-expanded]="offen" [attr.aria-controls]="koerperId"
             (click)="aufklappenUmschalten($event)"><span class="aufklapp-titel">{{ titelAnzeige }}</span><mat-icon class="aufklapp-pfeil" aria-hidden="true">{{ offen ? 'expand_less' : 'expand_more' }}</mat-icon></button><ng-template #titelNormal><a *ngIf="titelVerlinkt; else titelText" class="titel-link"
-            [routerLink]="beitragAdresse">{{ titelAnzeige }}</a><ng-template #titelText>{{ titelAnzeige }}</ng-template></ng-template></ng-template>
+            [routerLink]="beitragAdresse" (click)="einstieg('titel')">{{ titelAnzeige }}</a><ng-template #titelText>{{ titelAnzeige }}</ng-template></ng-template></ng-template>
         <!-- Zweck und Stil als kleine Zeile ueber dem Titel (Designrunde 17.11., Variante A) -->
         <div class="titel-block">
             <ng-container *ngIf="istVoll && !zu"><ng-container *ngTemplateOutlet="angaben"></ng-container></ng-container>
-            <h3 class="karte-titel" *ngIf="titelEbene === 3"><ng-container *ngTemplateOutlet="titelInhalt"></ng-container></h3>
-            <h4 class="karte-titel" *ngIf="titelEbene === 4"><ng-container *ngTemplateOutlet="titelInhalt"></ng-container></h4>
+            <h3 class="karte-titel" *ngIf="titelEbene === 3" [id]="titelId" [attr.tabindex]="titelFokussierbar ? -1 : null"><ng-container *ngTemplateOutlet="titelInhalt"></ng-container></h3>
+            <h4 class="karte-titel" *ngIf="titelEbene === 4" [id]="titelId" [attr.tabindex]="titelFokussierbar ? -1 : null"><ng-container *ngTemplateOutlet="titelInhalt"></ng-container></h4>
         </div>
 
-        <div class="karte-badges" *ngIf="!istKopf && !zu">
+        <!-- Eingeklappt (Trefferseite) bleibt hier nur der Keimling: Der Titel ist dort der Aufklapp-Knopf -->
+        <div class="karte-badges" *ngIf="!istKopf && (!zu || einstiegAn)">
             <!-- Siegel (#427): zeigt die Guete, kein Knopf zum Abstimmen; Antippen erklaert sie -->
-            <button type="button" class="siegel-knopf" *ngIf="istVoll && guete as g"
+            <button type="button" class="siegel-knopf" *ngIf="!zu && istVoll && guete as g"
                     [matMenuTriggerFor]="siegelMenue"
                     [attr.aria-label]="siegelBeschriftung"
                     (click)="$event.stopPropagation()" (keyup.enter)="$event.stopPropagation()">
@@ -96,7 +97,7 @@
             </mat-menu>
             <!-- Als Wort statt Symbol mit Tooltip: am Handy gibt es keinen Tooltip (#616) -->
             <!-- Am Handy untereinander, damit der Titel neben den Woertern Platz behaelt -->
-            <span class="karte-pillen" *ngIf="istVoll && (istNeu || istBeliebt)">
+            <span class="karte-pillen" *ngIf="!zu && istVoll && (istNeu || istBeliebt)">
                 <!-- Das Alter statt „neu“: „neu“ ist am Siegel ein Beitrag ohne Güte, „frisch“ heißt 7 Tage (GLOSSARY) -->
                 <span class="badge badge-neu" *ngIf="istNeu">{{ neuMarke }}</span>
                 <!-- Wort plus neutrales Motiv statt Feuer-Emoji (bei verdigado "brauche Hilfe"); nicht "beliebt" (GLOSSARY: Avoid) -->
@@ -105,6 +106,10 @@
             </span>
             <!-- Die Nutzung steht beschriftet in der Meta-Zeile unten ("1× genutzt", #599):
                  Als Kreis "1×" war sie nicht zu deuten, als Pille hier kuerzte sie den Titel. -->
+            <!-- Keimling (Schalter detail_netz): Einstieg in Merkmale und Netz, nur als Zeichen -->
+            <app-keimling *ngIf="einstiegAn" class="karte-keimling" [adresse]="beitragAdresse"
+                          [anzahl]="daten.nachbarn ?? null" [beschreibtVon]="titelAnzeige ? titelId : null"
+                          (geklickt)="einstieg('keimling')"></app-keimling>
         </div>
     </header>
 
@@ -240,8 +245,11 @@
             </div>
 
             <!-- Platzhalter "[Hier …]" als Feld zum Ausfuellen (#640, R38); Antippen oeffnet den Platzhalter-Dialog (P19) -->
+            <!-- Mit detail_netz oeffnet auch ein Tipp auf den Satz die Beitragsseite (Zeiger;
+                 die Tastatur nimmt den Titel oder den Keimling) -->
             <p #textElement class="karte-text" *ngIf="angezeigterText"
-               [class.aufgeklappt]="textAufgeklappt"><ng-container *ngFor="let stueck of textStueckeAnzeige"><mark *ngIf="stueck.luecke; else stueckText" class="vorlagen-luecke" (click)="platzhalterAntippen()">{{ stueck.text }}</mark><ng-template #stueckText>{{ stueck.text }}</ng-template></ng-container></p>
+               [class.aufgeklappt]="textAufgeklappt" [class.antippbar]="einstiegAn"
+               (click)="satzAntippen($event)"><ng-container *ngFor="let stueck of textStueckeAnzeige"><mark *ngIf="stueck.luecke; else stueckText" class="vorlagen-luecke" (click)="platzhalterAntippen()">{{ stueck.text }}</mark><ng-template #stueckText>{{ stueck.text }}</ng-template></ng-container></p>
             <button type="button" class="mehr-knopf" *ngIf="textGekuerzt || textAufgeklappt"
                     [attr.aria-expanded]="textAufgeklappt"
                     (click)="textUmschalten()">{{ textAufgeklappt ? 'weniger' : 'mehr' }}</button>

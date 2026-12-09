@@ -10,7 +10,7 @@ import { KartenDaten, KartenVariante } from './karten-daten';
 @Component({
   selector: 'app-beitragskarte',
   standalone: true,
-  template: '<article class="karte-stub">{{ daten?.titel }}</article>',
+  template: '<article class="karte-stub"><h3 class="karte-titel" [attr.tabindex]="titelFokussierbar ? -1 : null">{{ daten?.titel }}</h3></article>',
 })
 export class BeitragskarteStubComponent {
   @Input() daten?: KartenDaten;
@@ -25,4 +25,5 @@ export class BeitragskarteStubComponent {
   @Input() schlicht = false;
   @Input() aufklappbar = false;
   @Input() kopierWort: string | null = null;
+  @Input() titelFokussierbar = false;
 }

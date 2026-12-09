@@ -1013,3 +1013,76 @@ html:has(app-hauptnavigation.hauptnavigation--leiste) .mat-mdc-snack-bar-contain
         scroll-padding-bottom: calc(var(--unterleiste-sichtbar, 64px) + var(--feste-leiste-hoehe, 73px) + 16px);
     }
 }
+
+/*
+ * Übergang Trefferkarte ↔ Beitragsseite (Variante A „Ranken“, Schalter detail_netz,
+ * netz/uebergang.ts). Die Seite blendet über, die angetippte Karte gleitet als eigene Ebene
+ * (Name „karte“) in ca. 350 ms an ihren Platz; danach rankt das Netz (netz.component.css).
+ * Hier global, weil Komponenten-CSS die ::view-transition-Elemente nicht erreicht.
+ * Die Klassen an <html> setzt der Dienst nur während eines Übergangs.
+ */
+html.vt-aktiv:not(.vt-weniger) app-beitrag-ansicht .karte {
+    view-transition-name: karte;
+}
+
+html.vt-zurueck app-netz {
+    view-transition-name: netz;
+}
+
+::view-transition-group(karte) {
+    animation-duration: 0.35s;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+html.vt-aktiv::view-transition-old(root) {
+    animation: vt-raus 0.18s ease-in both;
+}
+
+html.vt-aktiv::view-transition-new(root) {
+    animation: vt-rein 0.24s ease-out 0.08s both;
+}
+
+/* Zurück, wenn die Treffer noch laden (die Karte fehlt im neuen Bild): sie gleitet zurück nach links */
+html.vt-zurueck::view-transition-old(karte):only-child {
+    animation: vt-karte-zurueck 0.3s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+/* Das Netz zieht sich zusammen, statt hart zu verschwinden */
+html.vt-zurueck::view-transition-old(netz) {
+    animation: vt-welken 0.25s ease-in both;
+    transform-origin: top center;
+}
+
+/* Weniger Bewegung: keine benannte Karte, nur eine kurze Überblendung */
+html.vt-weniger::view-transition-old(root) {
+    animation: vt-raus 0.15s ease-in both;
+}
+
+html.vt-weniger::view-transition-new(root) {
+    animation: vt-rein 0.15s ease-out both;
+}
+
+@keyframes vt-raus {
+    to { opacity: 0; }
+}
+
+@keyframes vt-rein {
+    from { opacity: 0; }
+}
+
+@keyframes vt-karte-zurueck {
+    to { opacity: 0; transform: translateX(-32px); }
+}
+
+@keyframes vt-welken {
+    to { opacity: 0; transform: scale(0.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation-duration: 0.15s !important;
+        animation-delay: 0s !important;
+    }
+}
