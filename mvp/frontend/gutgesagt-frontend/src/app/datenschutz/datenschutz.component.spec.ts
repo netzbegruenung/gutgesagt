@@ -928,11 +928,12 @@ describe('DatenschutzComponent', () => {
       );
     });
 
-    it('Gerätespeicher: der angefangene Kommentar bis zum Tabschluss, höchstens eine Stunde (E1, 14.11.2026)', () => {
-      const text = abschnitt('Weitere Einträge').replace(/\s+/g, ' ');
+    it('Gerätespeicher: der angefangene Kommentar bis zum Tabschluss, höchstens eine Stunde (E1, 14.11.2026), mit Schlüssel (Jura 09.12.)', () => {
+      const text = abschnitt('Im Browser gespeichert').replace(/\s+/g, ' ');
 
       expect(text).toContain(
-        'Schreibst du einen Kommentar und wechselst kurz in eine andere App, merkt sich dein Browser den ' +
+        'Schreibst du einen Kommentar und wechselst kurz in eine andere App, merkt sich dein Browser unter dem ' +
+          'festen Schlüssel „gutgesagt-kommentar-entwurf“ im Speicher dieses Tabs (sessionStorage) den ' +
           'angefangenen Kommentar bis zum Schließen des Tabs, höchstens eine Stunde lang: Titel, Text, Kurz- und ' +
           'Langfassung, Zweck und Stil, die Aussage, auf die er antwortet, und einen Prüfwert, der ihn deinem Konto ' +
           'zuordnet, nicht deinen Namen. Wir löschen ihn, sobald du den Kommentar speicherst, das Formular leerst, ' +
@@ -2169,8 +2170,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 8. Dezember 2026', () => {
-    expect(stand(seite())).toBe('8. Dezember 2026');
+  it('Stand: 9. Dezember 2026', () => {
+    expect(stand(seite())).toBe('9. Dezember 2026');
   });
 
   /** Auflösung des Widerspruchs zu „Keine Übermittlung außerhalb der EU“ u. a. (Jura 28./30.11.2026). */
@@ -2474,5 +2475,44 @@ describe('DatenschutzComponent - Neuigkeiten per Mail', () => {
     expect(absatz).toContain('mit einem Klick auf den Link in jeder Mail, ohne Anmeldung');
     expect(absatz).toContain('Artikel 9 Absatz 2 Buchstabe a DSGVO');
     expect(absatz).toContain('drei Jahre');
+  });
+});
+
+/** Probiermodus (Schalter probiermodus, Jura-Akte 09.12.2026, Bedingung 6). */
+describe('DatenschutzComponent: Probiermodus', () => {
+  function seiteMit(an: boolean): HTMLElement {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'probiermodus') } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('an: „Ausprobieren ohne Konto“ und der Probe-Schlüssel unter „Im Browser gespeichert“', () => {
+    const seite = seiteMit(true);
+    const ausprobieren = abschnittIn(seite, 'Ausprobieren ohne Konto');
+    expect(ausprobieren).toContain('Was du dabei schreibst oder wählst, geht nicht an unsere Server');
+    expect(ausprobieren).toContain('Deinen eigenen Text lesen wir ohne Konto nicht gegen');
+    expect(ausprobieren).toContain('Ohne deinen Klick veröffentlichen wir nichts');
+    const browser = abschnittIn(seite, 'Im Browser gespeichert');
+    expect(browser).toContain('„gutgesagt-probe“');
+    expect(browser).toContain('„gutgesagt-kommentar-entwurf“');
+    expect(browser).toContain('bleibt nur in diesem Tab (und in Kopien, die du selbst davon machst), bis du ihn schließt');
+    expect(browser).toContain('keine Kennung, keinen Prüfwert und keinen Zeitpunkt');
+  });
+
+  it('aus: kein Absatz zum Ausprobieren, der Kommentar-Schlüssel steht trotzdem', () => {
+    const seite = seiteMit(false);
+    expect(seite.querySelector('[data-testid="dse-ausprobieren"]')).toBeNull();
+    expect(seite.querySelector('[data-testid="dse-probe-geraet"]')).toBeNull();
+    expect(abschnittIn(seite, 'Im Browser gespeichert')).toContain('„gutgesagt-kommentar-entwurf“');
   });
 });

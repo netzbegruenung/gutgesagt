@@ -110,6 +110,27 @@ export class RouteConfigService {
           showContributeButton: false
         };
 
+      // Probiermodus (Schalter probiermodus), ohne Konto; „Meine Probe“ mit eigenem Titel
+      case ROUTES.PROBIEREN:
+      case `${ROUTES.PROBIEREN}/kommentar`:
+      case `${ROUTES.PROBIEREN}/einwerfen`:
+      case `${ROUTES.PROBIEREN}/fangkorb`:
+      case `${ROUTES.PROBIEREN}/abstimmen`:
+      case `${ROUTES.PROBIEREN}/haeppchen`:
+      case `${ROUTES.PROBIEREN}/uebernehmen`:
+        return {
+          pageTitle: PAGE_TITLES.PROBIEREN,
+          showBackButton: true,
+          showContributeButton: false
+        };
+
+      case `${ROUTES.PROBIEREN}/meine`:
+        return {
+          pageTitle: PAGE_TITLES.MEINE_PROBE,
+          showBackButton: true,
+          showContributeButton: false
+        };
+
       // Kontern-Häppchen der Woche (Schalter haeppchen), ohne Konto
       case ROUTES.HAEPPCHEN:
         return {

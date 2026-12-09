@@ -38,6 +38,7 @@ const TITEL: Record<string, string> = {
   anregungen: 'Anregungen (Seite, Kniff, „Darum wirkt’s“)',
   update_mail: 'Update-Mail (Neuigkeiten per Mail)',
   haeppchen: 'Kontern-Häppchen der Woche',
+  probiermodus: 'Probiermodus „Ausprobieren“',
 };
 
 /**
