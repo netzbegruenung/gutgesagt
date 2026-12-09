@@ -99,6 +99,9 @@ function nutzungsZeile(label: string, nutzung: number, zuwachs: number): Nutzung
   return { label, nutzung, zuwachs, vorgelesen: `${label}: ${nutzung}-mal genutzt${davon}` };
 }
 
+/** So lange wartet ein Tipp auf den Satz, ob ein zweiter Klick (Markieren) folgt. */
+export const SATZ_WARTEN_MS = 250;
+
 /**
  * Die eine Karte fuer Beitraege, in drei Varianten (siehe KartenVariante).
  *
@@ -118,9 +121,6 @@ function nutzungsZeile(label: string, nutzung: number, zuwachs: number): Nutzung
  * Die Hoehe ergibt sich aus dem Inhalt. Langer Text wird gekuerzt und laesst sich mit
  * "mehr" aufklappen; ob gekuerzt wurde, misst die Karte am Element selbst.
  */
-/** So lange wartet ein Tipp auf den Satz, ob ein zweiter Klick (Markieren) folgt. */
-export const SATZ_WARTEN_MS = 250;
-
 @Component({
   selector: 'app-beitragskarte',
   standalone: true,
@@ -446,9 +446,32 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
       if (this.markiert()) {
         return;
       }
-      this.einsteigen('satz');
-      this.router.navigate(this.beitragAdresse);
+      this.satzOeffnen();
     }, SATZ_WARTEN_MS);
+  }
+
+  /**
+   * Aufgeklappte Akkordeon-Karte (Trefferseite): Der Titel ist dort der Aufklapp-Knopf, darum
+   * nimmt der Satz den Einstieg auch fuer die Tastatur an (role link, Enter).
+   */
+  get satzAlsLink(): boolean {
+    return this.einstiegAn && this.aufklappbar && this.offen;
+  }
+
+  satzTaste(ereignis: Event): void {
+    if (!this.satzAlsLink || (ereignis.target as HTMLElement | null)?.closest?.('.vorlagen-luecke')) {
+      return;
+    }
+    ereignis.preventDefault();
+    this.satzOeffnen();
+  }
+
+  private satzOeffnen(): void {
+    if (!this.einstiegAn) {
+      return;
+    }
+    this.einsteigen('satz');
+    this.router.navigate(this.beitragAdresse);
   }
 
   private markiert(): boolean {

@@ -242,10 +242,11 @@
 
             <!-- Platzhalter "[Hier …]" als Feld zum Ausfuellen (#640, R38); Antippen oeffnet den Platzhalter-Dialog (P19) -->
             <!-- Mit detail_netz oeffnet auch ein Tipp auf den Satz die Beitragsseite (Zeiger;
-                 die Tastatur nimmt den Titel) -->
+                 die Tastatur nimmt den Titel, auf aufgeklappten Akkordeon-Karten den Satz) -->
             <p #textElement class="karte-text" *ngIf="angezeigterText"
                [class.aufgeklappt]="textAufgeklappt" [class.antippbar]="einstiegAn"
-               (click)="satzAntippen($event)"><ng-container *ngFor="let stueck of textStueckeAnzeige"><mark *ngIf="stueck.luecke; else stueckText" class="vorlagen-luecke" (click)="platzhalterAntippen()">{{ stueck.text }}</mark><ng-template #stueckText>{{ stueck.text }}</ng-template></ng-container></p>
+               [attr.role]="satzAlsLink ? 'link' : null" [attr.tabindex]="satzAlsLink ? 0 : null"
+               (click)="satzAntippen($event)" (keydown.enter)="satzTaste($event)"><ng-container *ngFor="let stueck of textStueckeAnzeige"><mark *ngIf="stueck.luecke; else stueckText" class="vorlagen-luecke" (click)="platzhalterAntippen()">{{ stueck.text }}</mark><ng-template #stueckText>{{ stueck.text }}</ng-template></ng-container></p>
             <button type="button" class="mehr-knopf" *ngIf="textGekuerzt || textAufgeklappt"
                     [attr.aria-expanded]="textAufgeklappt"
                     (click)="textUmschalten()">{{ textAufgeklappt ? 'weniger' : 'mehr' }}</button>

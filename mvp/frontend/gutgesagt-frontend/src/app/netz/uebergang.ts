@@ -4,7 +4,10 @@ import { ActivatedRouteSnapshot, NavigationEnd, Router, ViewTransitionInfo } fro
 
 import type { KartenDaten } from '../beitragskarte/karten-daten';
 
-/** Womit jemand die Beitragsseite geoeffnet hat; dorthin kehrt der Fokus zurueck. */
+/**
+ * Womit jemand die Beitragsseite geoeffnet hat. Der Fokus kehrt in beiden Faellen auf den
+ * Titel zurueck (eingeklappt auf den Aufklapp-Knopf); der Wert bleibt fuer die Specs lesbar.
+ */
 export type Ausloeser = 'titel' | 'satz';
 
 /** So lange nach dem Antippen gilt eine Navigation noch als Einstieg von dieser Karte. */

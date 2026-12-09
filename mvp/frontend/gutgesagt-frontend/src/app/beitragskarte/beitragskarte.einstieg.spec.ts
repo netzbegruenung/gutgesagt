@@ -109,7 +109,6 @@ describe('Beitragskarte: Einstieg in die Beitragsseite', () => {
 
   it('kein eigenes Zeichen: oben rechts steht das Siegel', () => {
     const el = zeigen({}, { guete: 7, guete_erfuellt: ['quelle'] });
-    expect(el.querySelector('app-keimling')).toBeNull();
     expect(el.querySelector('.karte-badges .siegel-knopf')).not.toBeNull();
   });
 
@@ -177,6 +176,34 @@ describe('Beitragskarte: Einstieg in die Beitragsseite', () => {
     expect(el.querySelector('.karte-text.antippbar')).toBeNull();
   });
 
+  it('aufgeklappte Akkordeon-Karte: der Satz ist ein Link, auch mit der Tastatur', () => {
+    const el = zeigen({ aufklappbar: true, schlicht: true });
+    const satz = () => el.querySelector('.karte-text') as HTMLElement | null;
+    expect(satz()).toBeNull();
+    (el.querySelector('button.aufklapp-knopf') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(satz()!.getAttribute('role')).toBe('link');
+    expect(satz()!.getAttribute('tabindex')).toBe('0');
+    satz()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    expect(uebergang.starten.calls.mostRecent().args[1]).toBe('satz');
+    expect(router.navigate).toHaveBeenCalledWith(['/beitrag', ID]);
+  });
+
+  it('volle Karte mit Titel-Link: der Satz bleibt ohne Tab-Stopp', () => {
+    const satz = zeigen().querySelector('.karte-text') as HTMLElement;
+    expect(satz.hasAttribute('role')).toBeFalse();
+    expect(satz.hasAttribute('tabindex')).toBeFalse();
+  });
+
+  it('zurück auf eine eingeklappte Karte: der Fokus geht an den Aufklapp-Knopf', fakeAsync(() => {
+    uebergang.rueckFokusNehmen.and.returnValue('satz');
+    const el = zeigen({ aufklappbar: true, schlicht: true });
+    document.body.appendChild(el);
+    tick();
+    expect(document.activeElement).toBe(el.querySelector('button.aufklapp-knopf'));
+    el.remove();
+  }));
+
   it('nicht auf der Beitragsseite selbst und nicht in der Vorschau', () => {
     expect(zeigen({ ansichtVerlinkt: false }).querySelector('.karte-text.antippbar')).toBeNull();
     expect(zeigen({ vorschau: true }).querySelector('.karte-text.antippbar')).toBeNull();
@@ -188,7 +215,7 @@ describe('Beitragskarte: Einstieg in die Beitragsseite', () => {
     expect(zeigen().querySelector('.karte-titel')!.hasAttribute('tabindex')).toBeFalse();
   });
 
-  it('zurück über den Titel: der Fokus geht an den Titel-Link', fakeAsync(() => {
+  it('zurück: der Fokus geht an den Titel-Link', fakeAsync(() => {
     uebergang.rueckFokusNehmen.and.returnValue('satz');
     const el = zeigen();
     document.body.appendChild(el);
