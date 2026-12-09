@@ -1,5 +1,6 @@
 import type { VorhandenDto } from './dubletteDtos';
 import type { Thema } from './themenDtos';
+import type { PunkteflugAntwort } from '../../shared/punkteflug/punkteflug';
 
 import type { Stil, Zweck } from '../../shared/zweck-stil';
 
@@ -51,6 +52,8 @@ export interface CommentaryReference {
 
 export interface AddCommentaryResponse {
     id: string;
+    /** Flug und Level (Schalter punkteflug, #564), nur bei einem neu angelegten; sonst null */
+    punkteflug?: PunkteflugAntwort | null;
     /** Die Aussage, an der der Kommentar jetzt haengt; null ohne Aussage. */
     statement_id?: string | null;
     /** Text der tatsaechlich verknuepften Aussage (kann eine vorhandene, aehnliche sein). */

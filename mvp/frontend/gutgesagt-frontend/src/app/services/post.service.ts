@@ -1,6 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { tap } from 'rxjs/operators';
+import { PunkteflugMeldungService } from '../shared/punkteflug/punkteflug-meldung.service';
+import type { PunkteflugAntwort } from '../shared/punkteflug/punkteflug';
 import { mitCc0Wortlaut } from '../shared/consent-hinweis';
 import { environment } from '../../environments/environment';
 import { LoggingService } from './logging.service';
@@ -27,6 +30,8 @@ export interface AddPostRequest extends AussageInAnfrage {
 /** Die ID und woran der Post jetzt haengt (#619). */
 export interface AddPostResponse extends AussageInAntwort {
   id: string;
+  /** Flug und Level (Schalter punkteflug, #564); null oder fehlend ohne */
+  punkteflug?: PunkteflugAntwort | null;
 }
 
 @Injectable({
@@ -34,6 +39,7 @@ export interface AddPostResponse extends AussageInAntwort {
 })
 export class PostService {
   private baseApiUrl = `${environment.baseUrl}/api/v1/post`;
+  private readonly punkteflug = inject(PunkteflugMeldungService);
 
   constructor(
     private http: HttpClient,
@@ -42,7 +48,9 @@ export class PostService {
 
   addPost(request: AddPostRequest): Observable<AddPostResponse> {
     this.logger.debug('Adding new post:', request.post.title);
-    return this.http.post<AddPostResponse>(`${this.baseApiUrl}/addPost`, mitCc0Wortlaut(request));
+    return this.http
+      .post<AddPostResponse>(`${this.baseApiUrl}/addPost`, mitCc0Wortlaut(request))
+      .pipe(tap((antwort) => this.punkteflug.melden(antwort?.punkteflug)));
   }
 
   /** Ein Post per ID, flach wie bei /commentary/getById - kein Suchergebnis. */

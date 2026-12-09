@@ -650,8 +650,12 @@ Gut gesagt als Ort, an dem Mitwirkende Beiträge gemeinsam herstellen und dabei 
 _Avoid_: Kommandozentrale, Armee, Agentur
 
 **Level**:
-Was eine Person mit ihren Punkten erreicht, in aufsteigender Folge; ein höheres Level schaltet neue Aktionen frei. Wie Punktestand, Quests und Meilenstein-Abzeichen sieht die Person es nur selbst, solange sie nicht gesondert zustimmt, es anderen Angemeldeten zu zeigen. Bis `2026-11-12` im Wortlaut der Art.-9-Einwilligung genannt (#559), seit `2026-11-13` nicht mehr; gebaut wird es mit [#564](https://git.verdigado.com/Netzbegruenung/gutgesagt/issues/564).
-_Avoid_: Rang
+Was eine Person mit ihren Punkten erreicht, in aufsteigender Folge, als Zahl ab 1. Seit [#564](https://git.verdigado.com/Netzbegruenung/gutgesagt/issues/564) (Entscheidung Maintainer 09.12.2026) ist es nur eine Darstellung der Punkte: Es wird bei jedem Abruf aus den Gesamtpunkten gerechnet, die Schwellen stehen in der Konfiguration, gespeichert wird nichts, und es entstehen keine neuen Daten je Konto. Sinken die Punkte (Sperre, Löschen, Spielgefühl „Aus“, Häppchen nach 400 Tagen), sinkt das Level mit. Es schaltet nichts frei. Nur die Person selbst sieht es, ab Spielgefühl „Nur für mich“; es geht nicht in die Saison-Rangliste und nicht in Teams. Sichtbar wird es mit dem Punkteflug (Schalter `punkteflug`). Bis `2026-11-12` im Wortlaut der Art.-9-Einwilligung genannt (#559), seit `2026-11-13` nicht mehr; ob der Wortlaut der Spielgefühl-Einwilligung es deckt, prüft Jura vor dem Einschalten.
+_Avoid_: Rang, Stufe (das sind die drei Herkünfte der Punkte)
+
+**Punkteflug**:
+Nach einer Aktion mit Punkten (Häppchen, Stimme, Beitrag) fliegen Sternchen zum Setzling: am Desktop ein Topf am rechten Rand, auf dem Handy eine Pille unten rechts. Mit jedem Punkt wächst der Setzling bis zum nächsten Level; ist er voll, blüht die Knospe (Level-up), die Blüte wandert ins Beet darunter, und ein neuer Keim beginnt. Der Level-up wird einmal gefeiert, aus Level vorher und nachher in der Antwort der Aktion, ohne Speicher. Ohne Konto, bei Spielgefühl „Aus“ und ohne Einwilligung gibt es keinen Setzling; bei reduzierter Bewegung fliegt nichts, der Setzling steht sofort auf dem neuen Stand. Hinter dem Schalter `punkteflug`.
+_Avoid_: Punkteglas, Sternchenglas, Fortschrittsbalken
 
 **Merkliste**:
 Die Beiträge, die eine angemeldete Person mit „Merken“ an der Karte für sich vorgemerkt hat, zuletzt gemerkt zuerst; sie stehen unter Meine Beiträge im Reiter „Gemerkt“. Nur die Person selbst sieht sie, Zähler für andere gibt es nicht. Nur mit Art.-9-Einwilligung; sie geht mit dem Konto, beim Widerruf und mit einem endgültig entfernten Beitrag. Hinter einem Schalter (#758).

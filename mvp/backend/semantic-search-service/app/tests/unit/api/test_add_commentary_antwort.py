@@ -100,6 +100,7 @@ class TestAddCommentaryAntwort:
             "statement_text": None,
             "aussage_neu": False,
             "verknuepft": True,
+            "punkteflug": None,
             "vorhanden": None,
             "themen": [],
         }
@@ -282,6 +283,7 @@ class TestAddCommentaryAntwort:
             "statement_text": None,
             "aussage_neu": False,
             "verknuepft": False,
+            "punkteflug": None,
             "vorhanden": None,
             "themen": [],
         }
@@ -339,6 +341,7 @@ class TestAddCommentaryAntwort:
             "statement_text": None,
             "aussage_neu": False,
             "verknuepft": False,
+            "punkteflug": None,
             "vorhanden": {"titel": VORHANDEN_TITEL, "eigen": True},
             "themen": [],
         }
@@ -375,6 +378,7 @@ class TestAddCommentaryAntwort:
             "statement_text": None,
             "aussage_neu": False,
             "verknuepft": False,
+            "punkteflug": None,
             "vorhanden": {"titel": VORHANDEN_TITEL, "eigen": True},
             "themen": [],
         }
@@ -405,6 +409,7 @@ class TestAddCommentaryAntwort:
             "statement_text": "Waermepumpen sind zu teuer",
             "aussage_neu": False,
             "verknuepft": True,
+            "punkteflug": None,
             "vorhanden": {"titel": VORHANDEN_TITEL, "eigen": True},
             "themen": [],
         }
@@ -555,6 +560,7 @@ class TestAddCommentaryAntwort:
             "statement_text": None,
             "aussage_neu": False,
             "verknuepft": False,
+            "punkteflug": None,
             "vorhanden": {"titel": VORHANDEN_TITEL, "eigen": False},
             "themen": [],
         }

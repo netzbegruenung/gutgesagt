@@ -7,6 +7,7 @@ from domain.themen import ThemenDerAussage
 from dtos.beitrag import VorhandenDto
 from dtos.statement import ThemaDto
 from domain.models.commentary import Commentary
+from domain.models.punkteflug import PunkteflugResponse
 from utils.aufzaehlung import beitrag_mit_punkten
 
 
@@ -147,3 +148,6 @@ class AddCommentaryResponse(BaseModel):
     # zustimmen (Stimme), den eigenen mit vorhanden_nehmen nehmen oder mit
     # trotz_dublette_von trotzdem speichern. Ohne Dublette None.
     vorhanden: Optional[VorhandenDto] = None
+    # Flug und Level (Schalter punkteflug), nur wenn ein Kommentar neu angelegt wurde;
+    # sonst null
+    punkteflug: Optional[PunkteflugResponse] = None

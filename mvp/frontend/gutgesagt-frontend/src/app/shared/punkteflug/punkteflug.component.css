@@ -1,0 +1,357 @@
+/* Setzling (Punkteflug, #564). Farben nur aus Theme-Tokens (custom-theme.scss), auch im Dunkeln. */
+
+/* --- Schmal (bis 1279 px): Pille unten rechts, über der unteren Leiste ------------------- */
+.setzling {
+    position: fixed;
+    right: 12px;
+    bottom: calc(var(--unterleiste-hoehe, 0px) + 12px);
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 2px 12px 2px 6px;
+    border: 2px solid var(--akzent-tanne);
+    border-radius: 999px;
+    background: var(--flaeche);
+    color: var(--akzent-schrift);
+    text-decoration: none;
+    box-shadow: var(--elevation-2, 0 2px 8px rgba(0, 0, 0, 0.15));
+}
+
+.setzling:focus-visible {
+    outline: 3px solid var(--akzent);
+    outline-offset: 2px;
+}
+
+.pflanze {
+    display: block;
+    width: 28px;
+    height: 44px;
+    overflow: visible;
+}
+
+.leiste {
+    width: 56px;
+    height: 10px;
+    border: 1px solid var(--feldrand);
+    border-radius: 6px;
+    background: var(--mulde);
+    overflow: hidden;
+}
+
+.leiste i {
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: var(--akzent-klee);
+}
+
+.lvl {
+    font-family: GrueneType, Roboto, sans-serif;
+    font-size: 20px;
+    line-height: 1;
+    color: var(--akzent-schrift);
+}
+
+/* Das Wort „Level“ steht nur am Desktop; in der Pille sagt es der zugängliche Name */
+.lvl small,
+.beet {
+    display: none;
+}
+
+/* --- Breit (ab 1280 px): Topf am rechten Rand ------------------------------------------- */
+@media (min-width: 1280px) {
+    .setzling {
+        top: 50%;
+        right: max(16px, calc((100vw - 1400px) / 2 - 112px));
+        bottom: auto;
+        transform: translateY(-50%);
+        flex-direction: column;
+        gap: 6px;
+        padding: 8px;
+        border: 0;
+        border-radius: 16px;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .pflanze {
+        width: 96px;
+        height: 152px;
+    }
+
+    .leiste {
+        display: none;
+    }
+
+    .lvl {
+        font-size: 22px;
+    }
+
+    .lvl small {
+        display: inline;
+        font-family: PTSans, Roboto, sans-serif;
+        font-size: 16px;
+        color: var(--text-leise);
+    }
+
+    .beet {
+        display: flex;
+        gap: 2px;
+        min-height: 24px;
+        align-items: flex-end;
+    }
+
+    .beet svg {
+        width: 20px;
+        height: 24px;
+    }
+}
+
+/* --- Pflanze (Bildsprache wie feier-keim: Tanne-Stiel, Klee/Grashalm-Blätter) ------------- */
+.stiel,
+.mini-stiel {
+    fill: none;
+    stroke: var(--akzent-tanne);
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+
+.mini-stiel {
+    stroke-width: 3;
+}
+
+.blatt-l,
+.blatt.links,
+.mini-blatt {
+    fill: var(--akzent-klee);
+}
+
+.blatt-r,
+.blatt.rechts {
+    fill: var(--akzent);
+}
+
+.blatt {
+    transform-box: fill-box;
+    transform: scale(0);
+}
+
+.blatt.links {
+    transform-origin: 100% 100%;
+}
+
+.blatt.rechts {
+    transform-origin: 0% 100%;
+}
+
+.blatt.da {
+    transform: scale(1);
+}
+
+.knospe {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+}
+
+.knospe path {
+    fill: var(--akzent-klee);
+    stroke: var(--akzent-tanne);
+    stroke-width: 2;
+}
+
+.bluete {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    transform: scale(0);
+}
+
+.blueht .bluete {
+    transform: scale(1);
+}
+
+.blueht .knospe {
+    transform: scale(0) !important;
+}
+
+.bluetenblatt {
+    fill: var(--emoji-grund);
+    stroke: var(--akzent-tanne);
+    stroke-width: 1.6;
+}
+
+.mitte {
+    fill: var(--stern-grund);
+    stroke: var(--akzent-tanne);
+    stroke-width: 1.6;
+}
+
+.topf {
+    fill: var(--primaer);
+}
+
+.topf-rand {
+    fill: var(--akzent-klee);
+}
+
+/* --- Level-up: Freude, kein Druck ------------------------------------------------------- */
+.levelup {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 40, 26, 0.55);
+}
+
+.box {
+    width: min(360px, calc(100vw - 32px));
+    padding: 24px 28px 26px;
+    border-radius: 24px;
+    background: var(--flaeche);
+    color: var(--text);
+    text-align: center;
+    box-shadow: var(--elevation-6, 0 10px 40px rgba(0, 0, 0, 0.3));
+}
+
+.bild {
+    width: 114px;
+    height: 180px;
+    overflow: visible;
+}
+
+.bild .bluete,
+.bild .blatt {
+    transform: none;
+}
+
+.funken path {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+}
+
+.funke-1,
+.funke-4 {
+    fill: var(--akzent-tanne);
+}
+
+.funke-2 {
+    fill: var(--akzent-klee);
+}
+
+.funke-3 {
+    fill: var(--akzent);
+}
+
+.box h2 {
+    margin: 4px 0 2px;
+    font-family: GrueneType, Roboto, sans-serif;
+    font-weight: 400;
+    font-size: 44px;
+    color: var(--akzent-schrift);
+}
+
+.box p {
+    margin: 0 0 18px;
+    font-size: 18px;
+}
+
+.weiter {
+    min-height: 48px;
+    padding: 12px 26px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--primaer);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.weiter:focus-visible {
+    outline: 3px solid var(--akzent);
+    outline-offset: 2px;
+}
+
+/* --- Bewegung nur, wenn das Gerät sie erlaubt (FEIER_BEWEGUNG) --------------------------- */
+:host(.bewegt) .stiel {
+    transition: d 0.4s;
+}
+
+:host(.bewegt) .blatt {
+    transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+:host(.bewegt) .knospe {
+    transition: transform 0.35s;
+}
+
+:host(.bewegt) .bluete {
+    transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+:host(.bewegt) .leiste i {
+    transition: width 0.3s;
+}
+
+:host(.bewegt) .wackeln {
+    animation: wackeln-a 0.32s ease-out;
+}
+
+:host(.bewegt) .wackeln-2 {
+    animation: wackeln-b 0.32s ease-out;
+}
+
+/* Zwei gleiche Keyframes: Der Klassenwechsel startet die Animation je Stern neu */
+@keyframes wackeln-a {
+    40% {
+        transform: scale(1.08);
+    }
+}
+
+@keyframes wackeln-b {
+    40% {
+        transform: scale(1.08);
+    }
+}
+
+:host(.bewegt) .box {
+    animation: auf 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes auf {
+    from {
+        transform: scale(0.7);
+        opacity: 0;
+    }
+}
+
+:host(.bewegt) .funken path {
+    animation: funkeln 1.2s ease-out both;
+}
+
+:host(.bewegt) .funke-2 {
+    animation-delay: 0.15s;
+}
+
+:host(.bewegt) .funke-3 {
+    animation-delay: 0.3s;
+}
+
+:host(.bewegt) .funke-4 {
+    animation-delay: 0.45s;
+}
+
+@keyframes funkeln {
+    0% {
+        transform: scale(0) rotate(0);
+    }
+    50% {
+        transform: scale(1.3) rotate(45deg);
+    }
+    100% {
+        transform: scale(1) rotate(90deg);
+    }
+}

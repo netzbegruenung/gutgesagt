@@ -95,6 +95,12 @@ def _gespeichert_id(typ_dienst) -> uuid.UUID:
     return typ_dienst.add.await_args.args[0].id
 
 
+def _ohne_flug(antwort: dict) -> dict:
+    """Der Post traegt ``punkteflug`` (ohne Schalter null), das Bild nicht."""
+    assert antwort.pop("punkteflug", None) is None
+    return antwort
+
+
 @pytest.mark.api
 @pytest.mark.parametrize("url, anfrage, status, typ, relevanz", ARTEN)
 class TestAntwortAuf:
@@ -106,7 +112,7 @@ class TestAntwortAuf:
         resp = TestClient(app).post(url, json=anfrage(), headers=HEADERS)
 
         assert resp.status_code == status, resp.text
-        assert resp.json() == {
+        assert _ohne_flug(resp.json()) == {
             "id": str(_gespeichert_id(typ_dienst)),
             "statement_id": None,
             "statement_text": None,
@@ -257,7 +263,7 @@ class TestAntwortAuf:
             )
 
         assert resp.status_code == status, resp.text
-        assert resp.json() == {
+        assert _ohne_flug(resp.json()) == {
             "id": str(_gespeichert_id(typ_dienst)),
             "statement_id": None,
             "statement_text": None,

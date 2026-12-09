@@ -1,0 +1,79 @@
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+import { FortschrittStandService } from '../../fortschritt/fortschritt-navigation';
+import { FunktionenService } from '../../services/funktionen.service';
+import { Flug, Levelstand, PunkteflugAntwort, flugAus, levelAus } from './punkteflug';
+import { PunkteflugMeldungService } from './punkteflug-meldung.service';
+
+/**
+ * Stand des Setzlings und die Flüge nach Punkte-Aktionen (Punkteflug, #564).
+ *
+ * Den Grundstand liefert FortschrittStandService aus `GET /users/me/punkte` (nur mit
+ * Spielgefühl ab „Nur für mich“ und Punkten); Häppchen, Stimme und Beitrag melden ihre
+ * Antwort mit `melden()`. Gefeiert wird ein Level-up genau einmal, aus Level vorher und
+ * nachher in der Antwort; gespeichert wird nichts, auch nicht im Browser. Ohne Schalter,
+ * ohne Konto oder bei Spielgefühl „Aus“ gibt es keinen Stand und keinen Setzling.
+ */
+@Injectable({ providedIn: 'root' })
+export class PunkteflugService {
+  private readonly an = inject(FunktionenService).an('punkteflug');
+  private readonly grund = signal<Levelstand | null>(null);
+  private readonly gemeldet = signal<Levelstand | null>(null);
+  private naechsteId = 1;
+
+  /** Der laufende Flug; die Komponente zeigt ihn und ruft danach `angekommen()`. */
+  readonly flug = signal<Flug | null>(null);
+
+  /** Was der Setzling gerade zeigt: der zuletzt gemeldete Stand, sonst der vom Server. */
+  readonly stand = computed<Levelstand | null>(() => (this.an() ? (this.gemeldet() ?? this.grund()) : null));
+
+  constructor() {
+    const ende = inject(DestroyRef);
+    inject(PunkteflugMeldungService)
+      .gemeldet$.pipe(takeUntilDestroyed(ende))
+      .subscribe((antwort) => this.melden(antwort));
+    inject(FortschrittStandService)
+      .level$.pipe(takeUntilDestroyed(ende))
+      .subscribe((level) => {
+        // Ein neuer Grundstand vom Server ersetzt die gemeldeten (oder nimmt den Setzling
+        // weg: abgemeldet, Spielgefühl „Aus“). Während eines Flugs nicht dazwischen.
+        this.grund.set(level);
+        if (!this.flug()) {
+          this.gemeldet.set(null);
+        }
+      });
+  }
+
+  /** Antwort einer Punkte-Aktion; ohne `punkteflug` (null) passiert nichts. */
+  melden(antwort: PunkteflugAntwort | null | undefined): void {
+    if (!antwort || !this.an()) {
+      return;
+    }
+    const flug = flugAus(antwort, this.stand(), this.naechsteId++);
+    if (!flug) {
+      // Nichts dazu, kein Level-up: nur still den neuen Stand übernehmen (etwa gesunken)
+      const stand = levelAus(antwort);
+      if (stand) {
+        this.gemeldet.set(stand);
+      }
+      return;
+    }
+    // Ein Flug, der noch läuft, landet sofort; der neue beginnt von dort
+    const laufend = this.flug();
+    if (laufend) {
+      this.gemeldet.set(laufend.nachher);
+      flug.vorher = laufend.nachher;
+    }
+    this.flug.set(flug);
+  }
+
+  /** Die Komponente meldet: Sterne gelandet (oder ohne Bewegung sofort). */
+  angekommen(flug: Flug): void {
+    if (this.flug()?.id !== flug.id) {
+      return;
+    }
+    this.gemeldet.set(flug.nachher);
+    this.flug.set(null);
+  }
+}
