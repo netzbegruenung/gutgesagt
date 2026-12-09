@@ -50,9 +50,26 @@ describe('KonternTuerComponent: Tür „Spruch kontern“ der Startseite', () =>
     expect(el.textContent).not.toContain('ist deine die nächste?');
   });
 
+  // Entscheidung Maintainer 09.12.2026: „„+N“ behalten“, nur wenn N > 0
+  it('mit Zuwachs „N Antworten parat · +N diese Woche“, gerundet und nie mehr als der Bestand', () => {
+    fixture.detectChanges();
+    http.match(METRICS).forEach((r) => r.flush({ ...BESTAND, commentary_count: 98, zuwachs: { neu_7_tage: 98, zuletzt_ergaenzt: null } }));
+    fixture.detectChanges();
+    expect(text(fixture.nativeElement, '[data-testid="bestand"]')).toBe('90 Antworten parat · +90 diese Woche');
+  });
+
+  for (const zuwachs of [null, { neu_7_tage: null, zuletzt_ergaenzt: '2026-12-01' }, { neu_7_tage: 0, zuletzt_ergaenzt: null }, { neu_7_tage: 2, zuletzt_ergaenzt: null }]) {
+    it(`ohne Zuwachs (${JSON.stringify(zuwachs)}) kein „+0“`, () => {
+      fixture.detectChanges();
+      http.match(METRICS).forEach((r) => r.flush({ ...BESTAND, zuwachs }));
+      fixture.detectChanges();
+      expect(text(fixture.nativeElement, '[data-testid="bestand"]')).toBe('800 Antworten parat');
+    });
+  }
+
   it('ohne Bestandszahl (zu wenig oder Fehler) die Zeile ohne Zahl', () => {
     fixture.detectChanges();
-    http.match(METRICS).forEach((r) => r.flush({ ...BESTAND, commentary_count: 3 }));
+    http.match(METRICS).forEach((r) => r.flush({ ...BESTAND, commentary_count: 3, zuwachs: { neu_7_tage: 3, zuletzt_ergaenzt: null } }));
     fixture.detectChanges();
     expect(text(fixture.nativeElement, '[data-testid="bestand"]')).toBe('Antworten aus der Community');
   });

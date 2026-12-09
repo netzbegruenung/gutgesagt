@@ -60,8 +60,9 @@ export function serieWochenLaut(wochen: readonly (keyof typeof WOCHE_LAUT)[]): s
 // --- Tür „Spruch kontern“ ---
 
 export const KONTERN = 'Spruch kontern';
-export function antwortenParat(n: number): string {
-  return `${n.toLocaleString('de-DE')} Antworten parat`;
+export function antwortenParat(n: number, neu: number | null = null): string {
+  const bestand = `${n.toLocaleString('de-DE')} Antworten parat`;
+  return neu ? `${bestand} · +${neu.toLocaleString('de-DE')} diese Woche` : bestand;
 }
 /** Ohne Bestandszahl (zu wenig, Fehler oder noch keine Antwort) */
 export const KONTERN_UNTER = 'Antworten aus der Community';

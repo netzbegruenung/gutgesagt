@@ -5,9 +5,15 @@ import { catchError, map, scan } from 'rxjs/operators';
 
 import { SearchComponent } from '../search/search.component';
 import { MetricsService } from '../services/metrics.service';
-import { bestandszahl } from '../search-view/bestandszahl';
+import { bestandszahl, zuwachsZahl } from '../search-view/bestandszahl';
 import { nachladeStrom } from '../shared/selbst-nachladen';
 import * as T from './tueren-texte';
+
+/** Bestand und Zuwachs („+N diese Woche“, null ohne) für die Unterzeile. */
+interface Zahl {
+  bestand: number;
+  neu: number | null;
+}
 
 /** So oft lädt die Zahl nach; sie ist abgerundet und ändert sich selten. */
 export const BESTAND_NACHLADEN_MS = 5 * 60 * 1000;
@@ -15,7 +21,7 @@ export const BESTAND_NACHLADEN_MS = 5 * 60 * 1000;
 /**
  * Tür „Spruch kontern“ oben auf der Startseite (Zwei Türen, V4, Entscheidung Maintainer
  * 09.12.2026): das Suchfeld direkt in der Tür, darüber die Bestandszahl („800 Antworten
- * parat“). Die Zahl hängt an keinem Schalter, zählt nur, was für alle sichtbar ist, und ist
+ * parat · +8 diese Woche“, der Zuwachs nur ab 3 neuen). Die Zahl hängt an keinem Schalter, zählt nur, was für alle sichtbar ist, und ist
  * abgerundet (search-view/bestandszahl.ts); ohne Zahl steht die Zeile ohne Zahl. Eine
  * gescheiterte Zählung behält die letzte Zahl. Die Klasse `such-band` gibt dem Suchknopf die
  * Farben des gelben Bands (styles.css).
@@ -52,16 +58,19 @@ export class KonternTuerComponent {
   readonly unterzeile = toSignal(
     concat(this.zahl(false), nachladeStrom(() => this.zahl(true), { ms: BESTAND_NACHLADEN_MS }).pipe(map((l) => (l.fehler === null ? l.daten : null)))).pipe(
       // Eine gescheiterte Zählung (null) behält die letzte Zahl
-      scan((letzte: number | null, neu: number | null) => neu ?? letzte, null),
-      map((n) => (n !== null ? T.antwortenParat(n) : T.KONTERN_UNTER)),
+      scan((letzte: Zahl | null, neu: Zahl | null) => neu ?? letzte, null),
+      map((z) => (z !== null ? T.antwortenParat(z.bestand, z.neu) : T.KONTERN_UNTER)),
     ),
     { initialValue: T.KONTERN_UNTER },
   );
 
-  /** Abgerundete Zahl der Antworten; null bei zu wenig Bestand, Ausfall (0) oder Fehler. */
-  private zahl(still: boolean): Observable<number | null> {
+  /** Abgerundete Zahl der Antworten mit Zuwachs; null bei zu wenig Bestand, Ausfall (0) oder Fehler. */
+  private zahl(still: boolean): Observable<Zahl | null> {
     return this.metrics.getMetrics(still).pipe(
-      map((m) => bestandszahl(m?.commentary_count, m?.statement_count)?.kommentare ?? null),
+      map((m) => {
+        const bestand = bestandszahl(m?.commentary_count, m?.statement_count)?.kommentare;
+        return bestand !== undefined ? { bestand, neu: zuwachsZahl(m?.zuwachs, m?.commentary_count) } : null;
+      }),
       catchError(() => of(null)),
     );
   }
