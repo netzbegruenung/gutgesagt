@@ -1709,6 +1709,23 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     expect(texte(seite, '.gruppe > h2 .gruppe-label')).toEqual(['Zur Aussage:', 'Zur Aussage:', 'Zur Aussage:']);
   });
 
+  // Geschwaetzigkeit 09.12.: bei genau einem Treffer „Beste Antwort“ und die Zahl nur fuer Screenreader
+  it('zeigt bei genau einem Treffer kein Etikett „Beste Antwort“ und keine Zahl, vorgelesen bleiben sie', async () => {
+    const seite = await oeffnen(false, antwort({ p: [direkt('post', 'p-1', 0.6)] }));
+    const beste = seite.querySelector<HTMLElement>('.beste-ueberschrift')!;
+    expect(beste.textContent?.trim()).toBe('Beste Antwort');
+    expect(beste.classList).toContain('visually-hidden');
+    expect(beste.getAttribute('tabindex')).toBe('-1');
+    for (const zahl of Array.from(seite.querySelectorAll('.gruppe-zahl'))) {
+      expect(zahl.classList).toContain('visually-hidden');
+    }
+  });
+
+  it('zeigt bei mehreren Treffern „Beste Antwort“ sichtbar', async () => {
+    const seite = await oeffnen(false, antwort({ k: [direkt('commentary', 'k-1', 0.6), direkt('commentary', 'k-2', 0.5)] }));
+    expect(seite.querySelector('.beste-ueberschrift')!.classList).not.toContain('visually-hidden');
+  });
+
   it('zeigt Treffer, auch wenn nur Posts oder nur Bilder passen', async () => {
     let seite = await oeffnen(false, antwort({ p: [direkt('post', 'p-1', 0.6)] }));
     expect(seite.querySelector('.unified-empty-state')).toBeNull();

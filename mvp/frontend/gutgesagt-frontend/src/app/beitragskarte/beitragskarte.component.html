@@ -260,13 +260,15 @@
             </div>
 
             <!-- Ohne Herkunft keine Zeile: "Keine Herkunft hinterlegt" las sich wie ein Mangel (#599) -->
-            <div class="karte-quellen" *ngIf="zeigtQuellen && daten.quellen.length">
+            <div class="karte-quellen" *ngIf="zeigtQuellen && quellenAnzeige.length">
                 <ul>
-                    <li class="quelle" *ngFor="let quelle of daten.quellen; let i = index">
-                        <span class="quelle-icon" aria-hidden="true" *ngIf="!schlicht">📚</span>
+                    <!-- Gleiche Adressen nur einmal; verschiedene Adressen derselben Domain bleiben (Geschwaetzigkeit 09.12.) -->
+                    <li class="quelle" *ngFor="let quelle of quellenAnzeige; let i = index">
+                        <!-- 📚 traegt die Zeile sichtbar, das Wort hoeren nur Screenreader (09.12.) -->
+                        <span class="quelle-icon" aria-hidden="true">📚</span>
                         <!-- Die Domain statt der rohen Adresse (#640, R47); die volle Adresse im Tooltip -->
                         <ng-container *ngIf="quelle.url; else ohneAdresse">
-                            <span class="quelle-wort">{{ schlicht ? 'Quelle:' : 'Herkunft:' }}</span>
+                            <span class="quelle-wort cdk-visually-hidden">{{ schlicht ? 'Quelle:' : 'Herkunft:' }}</span>
                             <a class="quelle-link" [href]="quelle.url"
                                target="_blank" rel="noopener noreferrer"
                                [matTooltip]="quellenTooltip(quelle)" matTooltipPosition="above">{{ quellenDomain(quelle.url) }}</a>

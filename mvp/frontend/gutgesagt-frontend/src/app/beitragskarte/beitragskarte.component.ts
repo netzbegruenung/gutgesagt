@@ -896,6 +896,22 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
     return [this.daten.extra?.postAutor, name].filter(Boolean).join(' · ');
   }
 
+  /** Die Quellen ohne doppelte Adressen; Quellen ohne Adresse bleiben alle (Geschwaetzigkeit 09.12.). */
+  get quellenAnzeige(): KartenQuelle[] {
+    const gesehen = new Set<string>();
+    return this.daten.quellen.filter((quelle) => {
+      const url = quelle.url?.trim();
+      if (!url) {
+        return true;
+      }
+      if (gesehen.has(url)) {
+        return false;
+      }
+      gesehen.add(url);
+      return true;
+    });
+  }
+
   /** Die Herkunft als Domain ("lfu.bayern.de", #640, R47). */
   quellenDomain(url: string): string {
     return herkunftDomain(url);

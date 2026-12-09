@@ -58,13 +58,15 @@ describe('NichtDabeiComponent', () => {
     return Array.from(seite.querySelectorAll('.aehnliche-aussage .aussage-text')).map((e) => (e.textContent ?? '').trim());
   }
 
-  it('zeigt "Nicht dabei?", aehnliche Aussagen mit "passt vielleicht" und den Knopf', () => {
+  it('zeigt "Nicht dabei?", aehnliche Aussagen ohne "passt vielleicht" und den Knopf', () => {
     const seite = starten();
 
     expect(seite.querySelector('.nicht-dabei-titel')?.textContent).toContain('Nicht dabei?');
     expect(seite.querySelector('.aehnliche-titel')?.textContent).toContain('Ähnliche Aussagen');
     expect(aehnliche(seite)).toEqual(['Wärmepumpen lohnen sich nicht', 'Heizen mit Strom ist teuer']);
-    expect(seite.querySelectorAll('.passt-vielleicht').length).toBe(2);
+    // Die Ueberschrift „Ähnliche Aussagen“ sagt es (Geschwaetzigkeit 09.12.)
+    expect(seite.querySelector('.passt-vielleicht')).toBeNull();
+    expect(seite.textContent).not.toContain('passt vielleicht');
     expect(seite.querySelector('button.neu')?.textContent).toContain('Antworten');
     expect(statementService.aehnlicheAussagen).toHaveBeenCalledOnceWith('Wärmepumpen sind zu teuer');
   });
@@ -186,7 +188,7 @@ describe('NichtDabeiComponent', () => {
     const seite = starten();
     ohneTreffer();
     expect(seite.querySelector('.antworten-zahl')).toBeNull();
-    expect(seite.querySelector('.passt-vielleicht')).toBeTruthy();
+    expect(seite.querySelector('.aehnliche-aussage')).toBeTruthy();
   });
 
   it('bietet ohne Treffer "Antworten" zuerst fuer die aehnliche Aussage an (#617)', () => {

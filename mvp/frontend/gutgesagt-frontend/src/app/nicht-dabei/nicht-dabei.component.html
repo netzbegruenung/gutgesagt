@@ -2,12 +2,12 @@
     <h2 *ngIf="titelZeigen" [id]="titelId" class="nicht-dabei-titel">{{ titel }}</h2>
 
     <ng-container *ngIf="aehnliche.length">
+        <!-- Die Ueberschrift sagt „vielleicht“ schon; kein „passt vielleicht“ je Eintrag (Geschwaetzigkeit 09.12.) -->
         <p class="aehnliche-titel" [id]="listenId">Ähnliche Aussagen</p>
         <ul class="aehnliche" [attr.aria-labelledby]="listenId">
             <li *ngFor="let aussage of aehnliche" class="aehnliche-eintrag">
                 <a class="aehnliche-aussage" [routerLink]="['/result']" [queryParams]="sucheNach(aussage)">
                     <span class="aussage-text">{{ aussage.text }}</span>
-                    <span class="passt-vielleicht">passt vielleicht</span>
                 </a>
                 <!-- Ohne Treffer: die vorhandenen Antworten als eigener Link, daneben das Schreiben
                      (UX-Review 26.11.); erst fuer die aehnliche Aussage, dann fuer die eigene Formulierung (#617) -->

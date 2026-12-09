@@ -404,9 +404,32 @@ describe('BeitragskarteComponent', () => {
       const link = element<HTMLAnchorElement>('.quelle-link');
       expect(link.textContent!.trim()).toBe('lfu.bayern.de');
       expect(link.getAttribute('href')).toBe(url);
+      // Das Wort nur für Screenreader, sichtbar trägt 📚 die Zeile (Geschwaetzigkeit 09.12.)
       expect(element('.quelle').textContent).toContain('Herkunft:');
+      expect(element('.quelle-wort').classList).toContain('cdk-visually-hidden');
+      expect(element('.quelle-icon').getAttribute('aria-hidden')).toBe('true');
       expect(component.quellenTooltip(component.daten.quellen[0])).toContain(url);
       expect(fixture.nativeElement.textContent).not.toContain('vogelschlag');
+    });
+
+    it('zeigt gleiche Adressen nur einmal, verschiedene derselben Domain beide', () => {
+      zeigen(
+        ausSuchergebnis(
+          paket('commentary_result', {
+            references: [
+              { reference_id: 'r-1', created: '', reference_text: 'https://www.ise.fraunhofer.de/studie' },
+              { reference_id: 'r-2', created: '', reference_text: 'https://www.ise.fraunhofer.de/studie' },
+              { reference_id: 'r-3', created: '', reference_text: 'https://www.ise.fraunhofer.de/andere' },
+            ],
+          }),
+        ),
+      );
+
+      const links = Array.from(fixture.nativeElement.querySelectorAll('.quelle-link')) as HTMLAnchorElement[];
+      expect(links.map((a) => a.getAttribute('href'))).toEqual([
+        'https://www.ise.fraunhofer.de/studie',
+        'https://www.ise.fraunhofer.de/andere',
+      ]);
     });
   });
 
@@ -1187,7 +1210,7 @@ describe('BeitragskarteComponent', () => {
         }),
       );
 
-    it('laesst schlicht "passt auf Mastodon/Bluesky/X", 📚, Datum und den Teilen-Knopf weg', () => {
+    it('laesst schlicht "passt auf Mastodon/Bluesky/X", Datum und den Teilen-Knopf weg', () => {
       zeigen(voll());
       expect(element('.fassung-marke')).toBeTruthy();
       expect(element('.quelle-icon')).toBeTruthy();
@@ -1199,8 +1222,10 @@ describe('BeitragskarteComponent', () => {
       zeigen(voll(), { schlicht: true });
       expect(element('.karte--schlicht')).toBeTruthy();
       expect(element('.fassung-marke')).toBeNull();
-      expect(element('.quelle-icon')).toBeNull();
+      // 📚 statt des Worts, auch schlicht (Geschwaetzigkeit 09.12.); „Quelle:“ hoeren Screenreader
+      expect(element('.quelle-icon')).toBeTruthy();
       expect(element('.quelle-wort').textContent!.trim()).toBe('Quelle:');
+      expect(element('.quelle-wort').classList).toContain('cdk-visually-hidden');
       expect(element('.quelle-link').textContent!.trim()).toBe('umweltbundesamt.de');
       expect(element('.karte-meta')?.textContent ?? '').not.toMatch(/vor|gerade/);
       expect(element('.teilen-knopf')).withContext('Teilen steht im ⋮-Menue').toBeNull();

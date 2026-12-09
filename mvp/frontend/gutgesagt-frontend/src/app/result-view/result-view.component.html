@@ -173,14 +173,15 @@
                     <span *ngSwitchCase="'ohne'" class="gruppe-label">Passt zu deinem Suchtext</span>
                 </ng-container>&ngsp;
                 <span class="gruppe-aussage" *ngIf="gruppe.art !== 'erkannt' && gruppe.text">„{{ gruppe.text }}“&ngsp;</span>
-                <span class="gruppe-zahl">{{ gruppe.anzahl }} <span class="visually-hidden">Treffer</span></span>
+                <span class="gruppe-zahl" [class.visually-hidden]="einzigerTreffer">{{ gruppe.anzahl }} <span class="visually-hidden">Treffer</span></span>
             </h2>
 
             <div class="typ-block" *ngFor="let block of gruppe.bloecke; trackBy: nachTyp" [id]="block.id" [attr.data-typ]="block.typ">
                 <!-- V3 (Designrunde 17.11.): die beste Antwort ganz, alle anderen Karten eingeklappt
                      unter einer kleinen Ueberschrift mit Zahl; die Titel tragen die Typen -->
                 <ng-container *ngIf="block.beste as beste">
-                    <h3 class="typ-ueberschrift beste-ueberschrift" tabindex="-1">Beste Antwort</h3>
+                    <!-- Bei genau einem Treffer nur fuer Screenreader: ohne Vergleich ist er nicht „der beste“ -->
+                    <h3 class="typ-ueberschrift beste-ueberschrift" [class.visually-hidden]="einzigerTreffer" tabindex="-1">Beste Antwort</h3>
                     <app-kartenliste class="beste-antwort" [daten]="[beste]" [schlicht]="true" [titelEbene]="4" [antwortAufZeigen]="false"
                                      [unpassendMelden]="suchRueckmeldungAn" [gemeldet]="gemeldet" (unpassend)="unpassendMelden($event)"
                                      (kennzahlen)="besteKennzahlen = $event"></app-kartenliste>

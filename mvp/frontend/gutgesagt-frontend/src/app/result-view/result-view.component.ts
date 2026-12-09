@@ -297,6 +297,11 @@ export class ResultViewComponent implements OnInit, OnDestroy {
   private anzahlAlle: Record<TrefferTyp, number> = anzahlJeTyp(null);
   /** Gruppen, die ohne Aufklappen dastehen, und die weniger passenden darunter. */
   hauptGruppen: AnsichtGruppe[] = [];
+  /**
+   * Genau ein Treffer auf der Seite: dann sind „Beste Antwort“ und die Zahl „1“ nur fuer
+   * Screenreader da (Ueberschrift und Fokusziel bleiben; Geschwaetzigkeit 09.12.).
+   */
+  einzigerTreffer = false;
   weitereGruppen: AnsichtGruppe[] = [];
   weitereAnzahl = 0;
   /**
@@ -490,6 +495,7 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     this.hauptGruppen = this.ansicht.filter((g) => !g.weniger);
     this.weitereGruppen = this.ansicht.filter((g) => g.weniger);
     this.weitereAnzahl = this.weitereGruppen.reduce((summe, g) => summe + g.anzahl, 0);
+    this.einzigerTreffer = this.ansicht.reduce((summe, g) => summe + g.anzahl, 0) === 1;
     this.zweispaltig = mitZweiterSpalte(this.hauptGruppen[0]);
     this.cdr.markForCheck();
   }
