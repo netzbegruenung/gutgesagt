@@ -20,6 +20,9 @@ from services.nachbarn_service import (
     NETZ_ANTWORTEN,
     THEMA,
     VARIANTE,
+    WEITER_HOECHSTENS,
+    WEITER_JE,
+    Nachbar,
     NachbarnService,
     beste_zuerst,
     zwischenspeicher_leeren,
@@ -66,6 +69,7 @@ def _service(
     zu_antwort=(),
     original=None,
     varianten=(),
+    zu_antworten=None,
 ):
     aussagen = MagicMock()
     aussagen.settings = SimpleNamespace(aussage_vorschlag_schwelle=0.885)
@@ -82,6 +86,10 @@ def _service(
         side_effect=lambda text, t, hoechstens=None: list(t)
     )
     aussagen.zu_antwort = AsyncMock(return_value=list(zu_antwort))
+    zu_antworten = zu_antworten or {}
+    aussagen.zu_antworten = AsyncMock(
+        side_effect=lambda ids: {i: zu_antworten[i] for i in ids if i in zu_antworten}
+    )
     themen = themen or {}
     var = MagicMock()
     var.original_von.return_value = original
@@ -249,3 +257,121 @@ async def test_mehr_antworten_als_nachgeschlagen():
     ]
     service = _service(kuratiert=[_aussage(A, "Text", [(i, 0.5) for i in ids])])
     assert (await service.aussage(A)).mehr_antworten is True
+
+
+# --- Zweite Ebene (?tiefe=2): leicht, gedeckelt, ohne neue Vektorsuche ---
+
+
+def _ring(*eintraege):
+    return [Nachbar(id=i, art=art, text="T", kante=k) for i, art, k in eintraege]
+
+
+async def test_weiter_je_nachbar_hoechstens_drei_antworten_zuerst():
+    antworten = [uuid.UUID(int=800 + i) for i in range(5)]
+    service = _service(
+        kuratiert=[
+            _aussage(A2, "Strom", [(i, 0.9 - n / 10) for n, i in enumerate(antworten)])
+        ],
+        sichtbar=[_kurz(i) for i in antworten],
+        themen={A2: [THEMA_1]},
+        meistgenutzt=[SimpleNamespace(statement_id=A3, text="Windraeder")],
+    )
+    ring = _ring((A2, AUSSAGE, AEHNLICH))
+
+    await service.weiter(A, ring)
+
+    assert [(n.id, n.kante) for n in ring[0].weiter] == [
+        (i, ANTWORT) for i in antworten[:WEITER_JE]
+    ]
+    # Batch: eine Abfrage fuer alle Aussagen im Ring, eine fuer alle Antworten
+    assert service._aussagen.kuratierte.await_count == 1
+    assert service._aussagen.sichtbare_antworten.await_count == 1
+
+
+async def test_weiter_thema_fuellt_auf_ohne_mitte_und_ring_zu_wiederholen():
+    service = _service(
+        kuratiert=[_aussage(A2, "Strom"), _aussage(A3, "Wind")],
+        themen={A2: [THEMA_1]},
+        meistgenutzt=[
+            SimpleNamespace(statement_id=A, text="die Mitte"),
+            SimpleNamespace(statement_id=A3, text="schon im Ring"),
+            SimpleNamespace(statement_id=K2, text="neu"),
+        ],
+    )
+    ring = _ring((A2, AUSSAGE, AEHNLICH), (A3, AUSSAGE, THEMA))
+
+    await service.weiter(A, ring)
+
+    assert [(n.id, n.kante, n.thema) for n in ring[0].weiter] == [(K2, THEMA, THEMA_1)]
+    # Jedes Thema wird einmal nachgeschlagen, nicht je Nachbar
+    assert service._meistgenutzte.await_count == 1
+
+
+async def test_weiter_aehnlich_nur_aus_dem_zwischenspeicher():
+    nachbarn_service._aehnliche_gemerkt[A2] = (
+        nachbarn_service._uhr() + 100,
+        "Strom",
+        [(A3, "Wind")],
+    )
+    service = _service(
+        kuratiert=[_aussage(A2, "Strom"), _aussage(A3, "Wind"), _aussage(K2, "X")]
+    )
+    ring = _ring((A2, AUSSAGE, AEHNLICH), (K2, AUSSAGE, THEMA))
+
+    await service.weiter(A, ring)
+
+    assert [(n.id, n.kante) for n in ring[0].weiter] == [(A3, AEHNLICH)]
+    assert ring[1].weiter == []
+    service._aussagen.search_filtered.assert_not_awaited()
+    service._aussagen.ohne_widerspruch.assert_not_awaited()
+
+
+async def test_weiter_gemerkte_aber_gesperrte_aehnliche_fallen_weg():
+    nachbarn_service._aehnliche_gemerkt[A2] = (
+        nachbarn_service._uhr() + 100,
+        "Strom",
+        [(A3, "gesperrt")],
+    )
+    service = _service(kuratiert=[_aussage(A2, "Strom")])
+    ring = _ring((A2, AUSSAGE, AEHNLICH))
+    await service.weiter(A, ring)
+    assert ring[0].weiter == []
+
+
+async def test_weiter_beitraege_im_ring_ueber_ihre_aussagen_in_einer_abfrage():
+    service = _service(
+        zu_antworten={K1: [_aussage(A2, " Strom ")], K2: [_aussage(A, "Mitte")]}
+    )
+    ring = _ring((K1, "commentary", ANTWORT), (K2, "commentary", VARIANTE))
+
+    await service.weiter(A, ring)
+
+    assert [(n.id, n.art, n.kante, n.text) for n in ring[0].weiter] == [
+        (A2, AUSSAGE, ANTWORT, "Strom")
+    ]
+    assert ring[1].weiter == []
+    service._aussagen.zu_antworten.assert_awaited_once_with([K1, K2])
+
+
+async def test_weiter_insgesamt_hoechstens_vierundzwanzig_und_keine_doppelten():
+    ring_ids = [uuid.UUID(int=900 + i) for i in range(10)]
+    antworten = [uuid.UUID(int=2000 + i) for i in range(40)]
+    service = _service(
+        # Jede Aussage im Ring hat dieselben 40 Antworten: Doppelte duerfen nicht kommen
+        kuratiert=[_aussage(i, "T", [(a, 0.5) for a in antworten]) for i in ring_ids],
+        sichtbar=[_kurz(a) for a in antworten],
+    )
+    ring = _ring(*[(i, AUSSAGE, THEMA) for i in ring_ids])
+
+    await service.weiter(A, ring)
+
+    alle = [n.id for r in ring for n in r.weiter]
+    assert len(alle) <= WEITER_HOECHSTENS
+    assert len(alle) == len(set(alle))
+    assert all(len(r.weiter) <= WEITER_JE for r in ring)
+
+
+async def test_weiter_ohne_ring_fragt_nichts():
+    service = _service()
+    await service.weiter(A, [])
+    service._aussagen.kuratierte.assert_not_awaited()
