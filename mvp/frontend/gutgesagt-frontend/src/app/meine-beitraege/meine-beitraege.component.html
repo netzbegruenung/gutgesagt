@@ -45,7 +45,8 @@
                                               [ebene]="3"
                                               knopf="neben"
                                               [antwortenPfad]="kommentarFormular"
-                                              [antwortenParams]="beantwortenParams(aussage)"></app-aussagekarte>
+                                              [antwortenParams]="beantwortenParams(aussage)"
+                                              [aussageId]="aussage.statement_id"></app-aussagekarte>
                         </li>
                     </ul>
                     <a class="alle-unbeantworteten" [routerLink]="hierFehltEineAntwortPfad">Alle in „Hier fehlt eine Antwort“</a>

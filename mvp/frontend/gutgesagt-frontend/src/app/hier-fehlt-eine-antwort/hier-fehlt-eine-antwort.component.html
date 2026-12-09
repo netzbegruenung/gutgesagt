@@ -32,7 +32,6 @@
                                   [antwortenPfad]="kommentarFormular"
                                   [antwortenParams]="beantwortenParams(aussage)"
                                   [aussageId]="aussage.statement_id"
-                                  [meldbar]="angemeldet"
                                   [entfernbar]="istAdmin"
                                   (entfernen)="entfernen(aussage, liste)">
                     <div class="aussage-themen" *ngIf="themen.length">
