@@ -37,6 +37,22 @@ class TestVariantenRepository:
         assert repo.original_von(erste) == original
         assert repo.original_von(original) is None
 
+    def test_verknuepfte_je_beitrag_original_zuerst(self, datenbank):  # noqa: F811
+        repo = VariantenRepository(datenbank)
+        original, ohne = uuid.uuid4(), uuid.uuid4()
+        erste, zweite = sorted([uuid.uuid4(), uuid.uuid4()])
+        repo.festhalten(erste, original)
+        repo.festhalten(zweite, original)
+
+        verknuepft = repo.verknuepfte([original, erste, ohne])
+
+        # Wie varianten_von und original_von, fuer alle in einer Abfrage (Keimling)
+        assert verknuepft == {
+            original: repo.varianten_von(original),
+            erste: [original],
+        }
+        assert repo.verknuepfte([]) == {}
+
     def test_gesperrte_variante_zaehlt_erst_nach_aufheben_wieder(
         self, datenbank  # noqa: F811
     ):

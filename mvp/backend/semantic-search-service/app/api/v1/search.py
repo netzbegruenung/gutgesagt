@@ -7,6 +7,7 @@ from typing import List, Optional
 
 from core.config import settings
 from core.logging import get_logger
+from api.v1.nachbarn import nachbarn_ergaenzen
 
 # Search scoring constants live in the orchestrator (single source of truth);
 # re-exported here for backwards compatibility / external references.
@@ -480,6 +481,8 @@ async def search_by_text(
         await guete_ergaenzen(orchestrator.inhalte())
         orchestrator.fuer_aufrufer(aufrufer)
         orchestrator.varianten_ergaenzen(varianten)
+        # Keimling an der Karte (Schalter detail_netz): wie viele Nachbarn das Netz zeigt
+        await nachbarn_ergaenzen(orchestrator.inhalte())
         try:
             orchestrator.themen_ergaenzen(themen_service)
         except Exception as e:

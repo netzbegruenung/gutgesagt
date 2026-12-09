@@ -11,12 +11,13 @@ nicht sichtbare Aussage bzw. einen solchen Beitrag.
 import asyncio
 import logging
 import uuid
-from typing import List, Optional
+from typing import List, Optional, Sequence
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from core.fehler import INTERNER_FEHLER
+from dtos.beitrag import BeitragResponse
 from dependencies import (
     get_aussage_themen_service,
     get_statement_service,
@@ -193,3 +194,23 @@ async def beitrag_netz(beitrag_id: uuid.UUID) -> BeitragNetzResponse:
     if nachbarn is None:
         raise HTTPException(status_code=404, detail="Beitrag nicht gefunden.")
     return BeitragNetzResponse(nachbarn=[_nachbar(n) for n in nachbarn])
+
+
+async def nachbarn_ergaenzen(beitraege: Sequence[BeitragResponse]) -> None:
+    """
+    Setzt an jedem Beitrag ``nachbarn_anzahl``, nur mit Schalter detail_netz: wie viele
+    Nachbarn /beitrag/{id} zeigen wuerde, fuer den Keimling an der Trefferkarte. Aus
+    einer Abfrage je Quelle fuer alle Treffer, gemerkt wie das Netz. Scheitert es,
+    bleibt es bei None: Die Treffer kommen trotzdem.
+    """
+    if not beitraege or not await asyncio.to_thread(schalter_wirksam, SCHALTER):
+        return
+    try:
+        anzahl = await get_nachbarn_service().anzahl_je_beitrag(
+            [b.id for b in beitraege]
+        )
+    except Exception as e:
+        logger.warning(f"Neighbour counts not readable: {type(e).__name__}")
+        return
+    for beitrag in beitraege:
+        beitrag.nachbarn_anzahl = anzahl.get(beitrag.id, 0)

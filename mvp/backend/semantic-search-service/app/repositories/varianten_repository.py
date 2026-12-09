@@ -83,6 +83,41 @@ class VariantenRepository:
         with self.db.get_session() as session:
             return session.execute(abfrage).scalars().first()
 
+    def verknuepfte(self, beitrag_ids: Sequence[UUID]) -> Dict[UUID, List[UUID]]:
+        """
+        Je Beitrag sein Original und seine Varianten, in einer Abfrage fuer alle (Zahl
+        der Nachbarn an der Trefferkarte): das Original zuerst, dann die Varianten wie
+        bei ``varianten_von``. Beitraege ohne Verknuepfung fehlen; Sichtbarkeit prueft
+        der Aufrufer.
+        """
+        ids = list(beitrag_ids)
+        if not ids:
+            return {}
+        abfrage = (
+            select(VarianteZeile.variante_id, VarianteZeile.original_id)
+            .where(
+                or_(
+                    VarianteZeile.variante_id.in_(ids),
+                    VarianteZeile.original_id.in_(ids),
+                )
+            )
+            .order_by(VarianteZeile.variante_id)
+        )
+        gesucht = set(ids)
+        originale: Dict[UUID, UUID] = {}
+        varianten: Dict[UUID, List[UUID]] = {}
+        with self.db.get_session() as session:
+            for variante_id, original_id in session.execute(abfrage).all():
+                if variante_id in gesucht:
+                    originale.setdefault(variante_id, original_id)
+                if original_id in gesucht:
+                    varianten.setdefault(original_id, []).append(variante_id)
+        return {
+            id_: ([originale[id_]] if id_ in originale else []) + varianten.get(id_, [])
+            for id_ in ids
+            if id_ in originale or id_ in varianten
+        }
+
     def verknuepfungen_entfernen(self, beitrag_id: UUID) -> int:
         """
         Die Verknuepfungen eines Beitrags loesen, der geloescht oder entfernt wird: als
