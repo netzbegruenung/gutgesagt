@@ -247,7 +247,8 @@
         auf deine politische Meinung schließen lassen kann, ist Rechtsgrundlage deine
         ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Du kannst
         sie jederzeit im Profilmenü unter „Datenschutz-Einstellungen“ zurücknehmen; dann
-        verschwinden die Teams sofort von deinem Namen.
+        verschwinden die Teams sofort von deinem Namen. Diese Antwort bewahren wir als Nachweis auf,
+        bis dein Konto gelöscht wird.
       </p>
       <p>
         Mit derselben Einwilligung darf die Zahl deiner Beiträge, Bewertungen und Kommentare und
@@ -265,7 +266,8 @@
       </p>
       <p>
         <strong>Zweck:</strong> dir zu zeigen, in welchen Teams du dabei bist, und die Nummer in
-        deinem Team zu vergeben und die Summe deines Teams zu bilden.<br>
+        deinem Team zu vergeben und die Summe deines Teams zu bilden<ng-container
+          *ngIf="teamsOeffentlich()">, und, wenn du es wählst, sie an deinem Namen zu zeigen</ng-container>.<br>
         <strong>Rechtsgrundlage:</strong> deine ausdrückliche Einwilligung nach Artikel 6 Absatz
         1 Buchstabe a und Artikel 9 Absatz 2 Buchstabe a DSGVO, denn zusammen mit dem Namen des
         Teams kann die Angabe auf deine politische Haltung und deinen Ort schließen lassen. Du

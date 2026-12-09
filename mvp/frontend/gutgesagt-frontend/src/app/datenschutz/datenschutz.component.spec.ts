@@ -1538,7 +1538,8 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     'fragen wir dich gesondert, nichts ist vorausgewählt; deine Antwort speichern wir mit der Fassung des Wortlauts ' +
     'und dem Zeitpunkt. Weil ein Team auf deine politische Meinung schließen lassen kann, ist Rechtsgrundlage deine ' +
     'ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Du kannst sie jederzeit im ' +
-    'Profilmenü unter „Datenschutz-Einstellungen“ zurücknehmen; dann verschwinden die Teams sofort von deinem Namen.';
+    'Profilmenü unter „Datenschutz-Einstellungen“ zurücknehmen; dann verschwinden die Teams sofort von deinem Namen. ' +
+    'Diese Antwort bewahren wir als Nachweis auf, bis dein Konto gelöscht wird.';
 
   it('teams_oeffentlich: eigener Absatz zur Anzeige am Namen (Jura 09.12.2026), „nur du“ entfällt', () => {
     const text = abschnittIn(seiteMit('teams', 'teams_oeffentlich'), 'Teams');
@@ -1547,6 +1548,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(text).not.toContain('Deine Teams siehst nur du');
     expect(text).not.toContain('Diese Anzeige am Namen ist noch nicht eingeschaltet.');
     expect(text).toContain(TEAMS_OEFFENTLICH);
+    expect(text).toContain('die Summe deines Teams zu bilden, und, wenn du es wählst, sie an deinem Namen zu zeigen.');
   });
 
   it('ohne teams_oeffentlich: kein Absatz zur Anzeige am Namen', () => {

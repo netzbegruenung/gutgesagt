@@ -161,8 +161,8 @@ KNOPF_NEIN = "Nein, ohne Team weiter"
 
 # Gezeigt wird der Wortlaut nur, wenn der Schalter teams_oeffentlich wirkt. Jura
 # 09.12.2026: neue Kennung nur fuer den richtigen Widerrufsort (Profilmenue >
-# Datenschutz-Einstellungen statt "Meine Teams", wie #961). Die Fassung -11-25 bleibt
-# wortgleich gueltig fuer gespeicherte Antworten und offene Tabs; neu gefragt wird nicht.
+# Datenschutz-Einstellungen statt "Meine Teams", wie #961). Die Fassung -11-25 bleibt mit
+# ihrem Wortlaut gueltig fuer gespeicherte Antworten und offene Tabs; neu gefragt wird nicht.
 OEFFENTLICH_KENNUNG = "team-oeffentlich-2026-12-09"
 
 OEFFENTLICH_WORTLAUTE: Dict[str, str] = {

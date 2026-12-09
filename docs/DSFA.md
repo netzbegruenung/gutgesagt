@@ -196,7 +196,8 @@ Verhältnismäßigkeit des Grundbetriebs ohne Punkte: 8.5.
 8. Teams (V23, nicht im Betrieb): Trägt eine eigene ausdrückliche Einwilligung die Speicherung der
    Teamzugehörigkeit, die nur die Person selbst sieht? Unter welchen Bedingungen darf das Team
    mit einer zweiten Einwilligung am Namen für andere Angemeldete erscheinen (Mindestgröße eines
-   Teams, Saison)? Gebündelt mit Frage 6.
+   Teams, Saison)? Gebündelt mit Frage 6. Jura 09.12.2026 zur zweiten Hälfte: keine Mindestgröße;
+   die Anzeige verrät nur die eigene, eingewilligte Zugehörigkeit (V23).
 
 ## 7. Vor dem Einschalten der Punkte
 
@@ -944,7 +945,7 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
   Wortlauts (`team-2026-11-25`) und Zeitpunkt.
 - **Empfänger:** nur die Person selbst, unter „Meine Teams“. Admins sehen je Team nur die Zahl
   der Mitglieder: keine Liste, kein Export, keine Schnittstelle für fremde Teams.
-- **Öffentliche Anzeige am Namen:** eigener Schalter, aus; dazu eine zweite, gesonderte
+- **Öffentliche Anzeige am Namen:** eigener Schalter, Standard aus; dazu eine zweite, gesonderte
   Einwilligung („Team öffentlich am Namen zeigen“, Standard nein; Kennung
   `team-oeffentlich-2026-12-09`, Widerruf im Profilmenü unter „Datenschutz-Einstellungen“).
   Sichtbar nur für Angemeldete, nie für Besucher. Jura 09.12.2026: frei, Restrisiko gering
@@ -1204,7 +1205,7 @@ empfiehlt sie schon vor dem Einschalten der Punkte.
 | R7 | **Scoring und Zweckentfremdung** durch Punkte (V11) | Abschnitt 3 | Risiko (wie Risiko 3) |
 | R8 | **Rückschluss auf einzelne Stimmen** über kleine Zähler oder die Güte (V5) | M5: Summen und Stimmenanteil der Güte erst ab drei verschiedenen Stimmenden, darunter keine Zahl in der Antwort; ohne Startkonten und eigene Stimme; Gewicht der Stimmen gedeckelt (#427) | geringes Risiko |
 | R9 | **Widerruf ohne volle Folgen**: Beiträge, Einwürfe, Sätze (und ohne #658 auch Stimmen) bleiben nach dem Widerruf der Art.-9-Einwilligung mit Kennung und Anzeigenamen (V2) | R9a (#658, gebaut): Stimmen werden beim Widerruf gelöscht; R9b (#661, gebaut als Löschauftrag): ein Admin anonymisiert Beiträge, Einwürfe und Sätze wie bei der Kontolöschung binnen sieben Tagen (V2) | Risiko; geringes Risiko, wenn der Ablauf ohne Admin läuft |
-| R10 | **Teamzugehörigkeit** (V23, nicht im Betrieb): Zuordnung Person – Gruppe – Ort | eigene Einwilligung vor dem Speichern, keine Kennung der Einladung, nur selbst sichtbar, Admins nur Zahlen, Schalter aus; öffentliche Anzeige erst nach Frage 8; Team-Summe: von der Einwilligung team-2026-11-25 umfasst, nicht eingeschaltet; nur Teammitglieder, ab 5, gerundet, abgeschlossene Wochen. | Risiko, hinnehmbar, solange nur selbst sichtbar |
+| R10 | **Teamzugehörigkeit** (V23, nicht im Betrieb): Zuordnung Person – Gruppe – Ort | eigene Einwilligung vor dem Speichern, keine Kennung der Einladung, nur selbst sichtbar, Admins nur Zahlen, Schalter aus; Anzeige am Namen nur mit zweiter, eigener Einwilligung, nur für Angemeldete (Jura 09.12.2026); Team-Summe: von der Einwilligung team-2026-11-25 umfasst, nicht eingeschaltet; nur Teammitglieder, ab 5, gerundet, abgeschlossene Wochen. | Risiko, hinnehmbar, solange nur selbst sichtbar |
 | R11 | **Feed**: Sätze ohne Namen öffentlich auf der Startseite (V33, nicht im Betrieb); Angemeldete sehen denselben Satz im Fangkorb mit Namen, ein Satz kann die Aussage Dritter fast wörtlich wiedergeben und ist über Suchmaschinen auffindbar | Einwilligung je Satz mit Erklärung in Ich-Form, Standard aus, Widerruf mit einem Klick; nur Satz, Thema, Netzwerk als Wort, grobes Alter; Wartezeit vor dem Erscheinen, Filter für @ und Adressen, Melden, Admins nehmen heraus, höchstens sieben Tage; Dritte: Satz in der DSE mit Grundlage (Art. 6 Abs. 1 lit. f, Art. 9 Abs. 2 lit. e) und Widerspruch als eigener Absatz (Art. 21), kein Satz aus dem Hinweis des Einwurfs | Risiko; Namen Dritter erkennt kein Filter, dafür Wartezeit und Moderation |
 
 ### 8.4 Risikomethode und Einstufung (DSK-Kurzpapier Nr. 18)

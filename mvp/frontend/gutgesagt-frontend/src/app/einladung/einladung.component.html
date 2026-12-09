@@ -151,7 +151,9 @@
       </h2>
       <ng-container *ngTemplateOutlet="ticket; context: { zeile: beitritt.neu ? null : 'Du bist schon dabei', name: beitritt.name, nummer: beitritt.nummer, nummerText: 'Deine Nummer' }"></ng-container>
       <!-- Ein Ort für Teams in allen Hinweisen (Rundgang 2, V9): seit 01.12. „Fortschritt“ → „Teams“ -->
-      <p *ngIf="beitritt.neu">Deine Teams stehen unter „Fortschritt“ → „Teams“. Nur du siehst sie.</p>
+      <p *ngIf="beitritt.neu" data-testid="team-sichtbarkeit">Deine Teams stehen unter „Fortschritt“ → „Teams“.
+        <ng-container *ngIf="!amNamenGewaehlt">Nur du siehst sie.</ng-container>
+        <ng-container *ngIf="amNamenGewaehlt">Andere Angemeldete sehen sie an deinem Namen.</ng-container></p>
       <p *ngIf="!beitritt.neu">Dieser Link zählt für dich nicht noch einmal. Gib ihn gern weiter.</p>
       <!-- Erst der leichte erste Schritt (Suchen), dann die Teams (UX-Review 25.11., Vorschlag 5) -->
       <p data-testid="erster-spruch-satz">{{ ersterSpruch.satz }}</p>
