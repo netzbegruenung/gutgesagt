@@ -43,7 +43,7 @@ import { UpdateMailEinwilligungService } from './update-mail-einwilligung.servic
         margin: 4px 0 0;
       }
       .stand:empty {
-        display: none;
+        margin: 0; /* leer, aber im Barrierebaum: sonst sagt der Screenreader die erste Meldung nicht an */
       }
       .fehler {
         color: var(--fehler);

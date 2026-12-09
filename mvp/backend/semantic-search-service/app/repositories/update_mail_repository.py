@@ -7,13 +7,13 @@ Adressen stehen in keiner der beiden Tabellen; der Versand liest sie aus dem Rea
 """
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Set
 from uuid import UUID
 
 from sqlalchemy import delete, func, insert, select, text, update
 
-from domain.update_mail import GELTENDE_WORTLAUTE
+from domain.update_mail import ABBRUCH_STUNDEN, GELTENDE_WORTLAUTE
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import (
     UpdateMailEinwilligungZeile,
@@ -40,6 +40,42 @@ class Versand:
     anzahl: int
     fehlgeschlagen: int
     laeuft: bool
+
+    @property
+    def abgebrochen(self) -> bool:
+        """Laeuft seit ABBRUCH_STUNDEN ohne Abschluss: der Dienst wurde mitten im Versand beendet."""
+        am = self.versendet_am
+        if am.tzinfo is None:
+            am = am.replace(tzinfo=timezone.utc)
+        return self.laeuft and am < datetime.now(timezone.utc) - timedelta(
+            hours=ABBRUCH_STUNDEN
+        )
+
+
+def _sperrt():
+    """
+    Ob ein Versand fuer den Mindestabstand zaehlt: Er hat Mails verschickt, oder er laeuft
+    noch (juenger als ABBRUCH_STUNDEN). Ein Versand, bei dem jede Mail scheiterte (SMTP
+    falsch eingerichtet), sperrt nicht 28 Tage lang.
+    """
+    v = UpdateMailVersandZeile
+    return (v.anzahl > 0) | (
+        v.laeuft.is_(True)
+        & (
+            v.versendet_am
+            > func.now() - text(f"interval '{int(ABBRUCH_STUNDEN)} hours'")
+        )
+    )
+
+
+def _versand(zeile) -> "Versand":
+    return Versand(
+        versendet_am=zeile.versendet_am,
+        betreff=zeile.betreff,
+        anzahl=zeile.anzahl,
+        fehlgeschlagen=zeile.fehlgeschlagen,
+        laeuft=zeile.laeuft,
+    )
 
 
 def _juengste():
@@ -169,21 +205,25 @@ class UpdateMailRepository:
     # -- Versand ----------------------------------------------------------------
 
     def letzter_versand(self) -> Optional[Versand]:
+        """Der juengste Versand, auch ein gescheiterter (fuer die Anzeige)."""
         with self.db.get_session() as session:
             zeile = session.execute(
                 select(UpdateMailVersandZeile)
                 .order_by(UpdateMailVersandZeile.versendet_am.desc())
                 .limit(1)
             ).scalar_one_or_none()
-            if zeile is None:
-                return None
-            return Versand(
-                versendet_am=zeile.versendet_am,
-                betreff=zeile.betreff,
-                anzahl=zeile.anzahl,
-                fehlgeschlagen=zeile.fehlgeschlagen,
-                laeuft=zeile.laeuft,
-            )
+            return _versand(zeile) if zeile is not None else None
+
+    def sperrender_versand(self) -> Optional[Versand]:
+        """Der juengste Versand, der fuer den Mindestabstand zaehlt (siehe _sperrt)."""
+        with self.db.get_session() as session:
+            zeile = session.execute(
+                select(UpdateMailVersandZeile)
+                .where(_sperrt())
+                .order_by(UpdateMailVersandZeile.versendet_am.desc())
+                .limit(1)
+            ).scalar_one_or_none()
+            return _versand(zeile) if zeile is not None else None
 
     def versand_beginnen(
         self, betreff: str, mindestabstand_tage: int
@@ -202,7 +242,8 @@ class UpdateMailRepository:
                 .select_from(UpdateMailVersandZeile)
                 .where(
                     UpdateMailVersandZeile.versendet_am
-                    > func.now() - text(f"interval '{int(mindestabstand_tage)} days'")
+                    > func.now() - text(f"interval '{int(mindestabstand_tage)} days'"),
+                    _sperrt(),
                 )
             ).scalar()
             if zu_frueh:
@@ -220,13 +261,14 @@ class UpdateMailRepository:
             ).scalar_one()
 
     def versand_abschliessen(
-        self, versand_id: UUID, anzahl: int, fehlgeschlagen: int
+        self, versand_id: UUID, anzahl: int, fehlgeschlagen: int, fertig: bool = True
     ) -> None:
+        """Schreibt die Zahlen; ``fertig=False`` ist ein Zwischenstand, der Versand laeuft weiter."""
         with self.db.get_session() as session:
             session.execute(
                 update(UpdateMailVersandZeile)
                 .where(UpdateMailVersandZeile.id == versand_id)
-                .values(anzahl=anzahl, fehlgeschlagen=fehlgeschlagen, laeuft=False)
+                .values(anzahl=anzahl, fehlgeschlagen=fehlgeschlagen, laeuft=not fertig)
             )
 
 

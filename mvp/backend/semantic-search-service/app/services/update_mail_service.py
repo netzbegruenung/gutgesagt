@@ -15,9 +15,11 @@ Update-Mail (domain/update_mail.py, GLOSSARY.md "Update-Mail", Jura-Akte 09.12.2
 
 import base64
 import logging
+import threading
+import time
 from dataclasses import dataclass
-from datetime import datetime, timedelta
-from typing import Dict, List, Optional
+from datetime import datetime, timedelta, timezone
+from typing import Dict, List, Optional, Tuple
 from uuid import UUID
 
 from core.config import Settings
@@ -32,6 +34,22 @@ from infrastructure.mail.versand import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Token -> Kennung fuer alle, die je geantwortet haben. Das Abbestellen ist anonym und
+# antwortet immer 200: Ohne Karte kostete jedes geratene Token N HMACs und eine Abfrage
+# ueber die ganze Tabelle. Mit Karte ist ein fremdes Token ein Nachschlagen; neu
+# gebaut wird hoechstens alle TOKEN_KARTE_SEKUNDEN und nach einer neuen Einwilligung
+# (token_karte_verwerfen). Die Karte steht nur im Arbeitsspeicher.
+TOKEN_KARTE_SEKUNDEN = 600
+_token_karte: Tuple[float, str, Dict[str, str]] = (0.0, "", {})
+_token_karte_sperre = threading.Lock()
+
+
+def token_karte_verwerfen() -> None:
+    """Nach einer neuen Einwilligung: Die naechste Abmeldung baut die Karte neu."""
+    global _token_karte
+    with _token_karte_sperre:
+        _token_karte = (0.0, "", {})
 
 
 class NichtEingerichtet(RuntimeError):
@@ -183,10 +201,19 @@ class UpdateMailService:
         return self._adressen.bestaetigte_adressen(kennungen)
 
     def naechster_versand_ab(self) -> Optional[datetime]:
-        letzter = self._repo.letzter_versand()
+        """Ab wann der naechste Versand geht; zaehlt nur ein Versand, der Mails verschickt hat."""
+        letzter = self._repo.sperrender_versand()
         if letzter is None:
             return None
         return letzter.versendet_am + timedelta(days=um.MINDESTABSTAND_TAGE)
+
+    def _zu_frueh(self) -> Optional[datetime]:
+        ab = self.naechster_versand_ab()
+        if ab is None:
+            return None
+        if ab.tzinfo is None:
+            ab = ab.replace(tzinfo=timezone.utc)
+        return ab if ab > datetime.now(timezone.utc) else None
 
     def versand_vorbereiten(
         self, inhalt: Inhalt, bestaetigte_anzahl: int
@@ -198,6 +225,10 @@ class UpdateMailService:
         """
         self._eingerichtet()
         um.pruefen(inhalt)
+        # Erst die billige Sperre, dann je Kennung der Realm
+        ab = self._zu_frueh()
+        if ab is not None:
+            raise ZuFrueh(ab)
         empfaenger = self.empfaenger()
         if len(empfaenger) != bestaetigte_anzahl or not empfaenger:
             raise AnzahlGeaendert(len(empfaenger))
@@ -208,13 +239,26 @@ class UpdateMailService:
             raise ZuFrueh(self.naechster_versand_ab())
         return Vorbereitet(versand_id=versand_id, inhalt=inhalt, empfaenger=empfaenger)
 
+    def _gilt_noch(self, kennung: str) -> bool:
+        """Wer waehrend eines laufenden Versands widerruft, bekommt keine Mail mehr."""
+        antwort = self._repo.lesen(kennung)
+        return antwort is not None and antwort.gilt
+
     def versenden(self, vorbereitet: Vorbereitet) -> None:
         """Je Empfaenger:in eine Mail; gezaehlt wird, nie genannt."""
         gesendet = 0
         fehlgeschlagen = 0
         try:
-            for kennung, adresse in vorbereitet.empfaenger.items():
+            for nummer, (kennung, adresse) in enumerate(
+                vorbereitet.empfaenger.items(), start=1
+            ):
+                if nummer % um.ZWISCHENSTAND_ALLE == 0:
+                    self._repo.versand_abschliessen(
+                        vorbereitet.versand_id, gesendet, fehlgeschlagen, fertig=False
+                    )
                 try:
+                    if not self._gilt_noch(kennung):
+                        continue
                     self._versand.senden(  # type: ignore[union-attr]
                         self._mail(kennung, adresse, vorbereitet.inhalt)
                     )
@@ -234,6 +278,22 @@ class UpdateMailService:
 
     # -- Abbestellen ---------------------------------------------------------------
 
+    def _kennung_zum_token(self, token: str, geheimnis: str) -> Optional[str]:
+        global _token_karte
+        with _token_karte_sperre:
+            stand, fuer, karte = _token_karte
+            if (
+                fuer != geheimnis
+                or time.monotonic() - stand > TOKEN_KARTE_SEKUNDEN
+                or not stand
+            ):
+                karte = {
+                    um.abmelde_token(kennung, geheimnis): kennung
+                    for kennung in self._repo.beantwortete()
+                }
+                _token_karte = (time.monotonic(), geheimnis, karte)
+        return karte.get(token)
+
     def abbestellen(self, token: Optional[str]) -> bool:
         """
         True, wenn das Token zu einer Kennung gehoert (danach bekommt sie keine
@@ -243,13 +303,23 @@ class UpdateMailService:
         geheimnis = self._settings.update_mail_geheimnis
         if not um.geheimnis_gueltig(geheimnis) or not um.token_form_gueltig(token):
             return False
-        kennung = um.kennung_zum_token(token, self._repo.eingewilligte(), geheimnis)  # type: ignore[arg-type]
-        if kennung is not None:
-            juengste = self._repo.lesen(kennung)
-            wortlaut = juengste.wortlaut if juengste else um.AKTUELLER_WORTLAUT
-            self._repo.antworten(kennung, False, wortlaut, um.WEG_LINK)
-            return True
-        return (
-            um.kennung_zum_token(token, self._repo.beantwortete(), geheimnis)  # type: ignore[arg-type]
-            is not None
+        kennung = self._kennung_zum_token(token, geheimnis)  # type: ignore[arg-type]
+        if kennung is None:
+            return False
+        juengste = self._repo.lesen(kennung)
+        if juengste is not None and juengste.eingewilligt:
+            self._repo.antworten(kennung, False, juengste.wortlaut, um.WEG_LINK)
+        return True
+
+    def abbestellen_seite(self, token: Optional[str]) -> Optional[str]:
+        """
+        Wohin ein GET auf die List-Unsubscribe-Adresse fuehrt (Mailprogramme ohne RFC 8058
+        oeffnen sie im Browser): auf die Seite, die per POST abmeldet. Ein GET meldet selbst
+        nie ab. None ohne App-Adresse.
+        """
+        app_url = self._settings.app_url
+        if not app_url:
+            return None
+        return um.abbestellen_link(
+            app_url, token if um.token_form_gueltig(token) else None
         )

@@ -48,6 +48,11 @@ GELTENDE_WORTLAUTE: FrozenSet[str] = frozenset({"update-mail-2026-12-09"})
 # Zwischen zwei Versaenden liegen mindestens so viele Tage ("hoechstens einmal im
 # Monat"); der Server erzwingt es (repositories/update_mail_repository.py).
 MINDESTABSTAND_TAGE = 28
+# Ein Versand, der so lange ohne Abschluss "laeuft" (Neustart mitten im Versand), gilt als
+# abgebrochen: Er sperrt nur mit schon gezaehlten Mails und heisst auf der Admin-Seite so.
+ABBRUCH_STUNDEN = 24
+# Nach so vielen Mails schreibt der Versand den Zwischenstand, damit ein Abbruch zaehlt.
+ZWISCHENSTAND_ALLE = 25
 
 # Nach dem Widerruf bleibt der Nachweis so lange (Jura 09.12.2026: Vorschlag), dann
 # loescht ihn der Fristenlauf (services/loeschfristen_service.py).

@@ -106,6 +106,36 @@ class TestVersand:
             )
         assert repo.versand_beginnen("Zwei", 28) is not None
 
+    def test_versand_ohne_zugestellte_mail_sperrt_nicht(self, datenbank):  # noqa: F811
+        # SMTP falsch eingerichtet: jede Mail scheitert, der naechste Versuch geht gleich
+        repo = UpdateMailRepository(datenbank)
+        erster = repo.versand_beginnen("Eins", 28)
+        repo.versand_abschliessen(erster, anzahl=0, fehlgeschlagen=7)
+        assert repo.sperrender_versand() is None
+        assert repo.letzter_versand().fehlgeschlagen == 7
+        assert repo.versand_beginnen("Zwei", 28) is not None
+
+    def test_abgebrochener_versand_sperrt_nur_mit_gezaehlten_mails(
+        self, datenbank  # noqa: F811
+    ):
+        repo = UpdateMailRepository(datenbank)
+        erster = repo.versand_beginnen("Eins", 28)
+        with datenbank.get_session() as c:
+            c.execute(
+                text(
+                    "UPDATE update_mail_versand SET versendet_am ="
+                    " now() - interval '25 hours' WHERE id = :id"
+                ),
+                {"id": erster},
+            )
+        # Laeuft seit 25 Stunden ohne Mail: abgebrochen, sperrt nicht
+        assert repo.letzter_versand().abgebrochen is True
+        assert repo.sperrender_versand() is None
+        # Mit Zwischenstand zaehlt er: Es sind schon Mails raus
+        repo.versand_abschliessen(erster, anzahl=3, fehlgeschlagen=0, fertig=False)
+        assert repo.sperrender_versand() is not None
+        assert repo.versand_beginnen("Zwei", 28) is None
+
     def test_protokoll_kennt_keine_adressen(self, datenbank):  # noqa: F811
         with datenbank.get_session() as c:
             spalten = set(

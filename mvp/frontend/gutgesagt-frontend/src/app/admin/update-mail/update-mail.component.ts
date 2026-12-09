@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -8,7 +8,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Subject } from 'rxjs';
-import { filter, switchMap } from 'rxjs/operators';
+import { filter, switchMap, tap } from 'rxjs/operators';
 
 import { environment } from '../../../environments/environment';
 import {
@@ -21,7 +21,15 @@ import { NACHLADEN_MS, nachladeStrom, ohneRechte } from '../../shared/selbst-nac
 export interface UpdateMailStand {
   aktiv: boolean;
   fehlt: string[];
-  letzter_versand: { am: string; betreff: string; anzahl: number; fehlgeschlagen: number; laeuft: boolean } | null;
+  letzter_versand: {
+    am: string;
+    betreff: string;
+    anzahl: number;
+    fehlgeschlagen: number;
+    laeuft: boolean;
+    /** Lief einen Tag ohne Abschluss (Neustart mitten im Versand). */
+    abgebrochen?: boolean;
+  } | null;
   naechster_versand_ab: string | null;
   mindestabstand_tage: number;
 }
@@ -79,7 +87,8 @@ const BASIS = `${environment.baseUrl}/api/v1/moderation/update-mail`;
           <ng-container *ngIf="stand!.letzter_versand as l; else keiner">
             Letzter Versand: {{ l.am | date: 'dd.MM.yyyy, HH:mm' }} Uhr, „{{ l.betreff }}“,
             <ng-container *ngIf="l.laeuft">läuft noch</ng-container>
-            <ng-container *ngIf="!l.laeuft">an {{ l.anzahl }} verschickt<ng-container *ngIf="l.fehlgeschlagen">, {{ l.fehlgeschlagen }} nicht zugestellt</ng-container></ng-container>.
+            <ng-container *ngIf="l.abgebrochen">abgebrochen nach {{ l.anzahl }} Mails</ng-container>
+            <ng-container *ngIf="!l.laeuft && !l.abgebrochen">an {{ l.anzahl }} verschickt<ng-container *ngIf="l.fehlgeschlagen">, {{ l.fehlgeschlagen }} nicht zugestellt</ng-container></ng-container>.
           </ng-container>
           <ng-template #keiner>Noch kein Versand.</ng-template>
           <ng-container *ngIf="gesperrtBis as bis">
@@ -132,7 +141,7 @@ const BASIS = `${environment.baseUrl}/api/v1/moderation/update-mail`;
         <p *ngIf="fehler" role="alert" class="fehler" data-testid="fehler">{{ fehler }}</p>
 
         <section *ngIf="vorschauSicher !== null" class="vorschau" aria-labelledby="vorschau-titel">
-          <h3 id="vorschau-titel">Vorschau</h3>
+          <h3 id="vorschau-titel" tabindex="-1" #vorschauTitel>Vorschau</h3>
           <p>Betreff: <strong>{{ vorschauBetreff }}</strong></p>
           <!-- sandbox ohne Rechte: kein Skript, keine Formulare, keine Navigation aus dem Rahmen,
                fremder Ursprung. Darum darf das HTML ungefiltert hinein: Angulars Filter nähme die
@@ -183,7 +192,7 @@ const BASIS = `${environment.baseUrl}/api/v1/moderation/update-mail`;
         min-height: 44px;
       }
       .meldung:empty {
-        display: none;
+        margin: 0; /* leer, aber im Barrierebaum (Live-Region) */
       }
       .fehler {
         color: var(--fehler);
@@ -205,6 +214,8 @@ export class UpdateMailAdminComponent implements OnInit {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
   private readonly anstoss$ = new Subject<void>();
+
+  @ViewChild('vorschauTitel') vorschauTitel?: ElementRef<HTMLElement>;
 
   readonly bilderMax = BILDER_MAX;
   stand: UpdateMailStand | null = null;
@@ -325,7 +336,9 @@ export class UpdateMailAdminComponent implements OnInit {
         this.laeuft = false;
         this.vorschauSicher = this.sanitizer.bypassSecurityTrustHtml(v.html);
         this.vorschauBetreff = v.betreff;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+        // Sehende und Screenreader landen bei der neuen Vorschau
+        this.vorschauTitel?.nativeElement.focus();
       },
       error: (f) => this.gescheitert(f),
     });
@@ -351,7 +364,7 @@ export class UpdateMailAdminComponent implements OnInit {
       .get<{ anzahl: number }>(`${BASIS}/empfaenger`)
       .pipe(
         switchMap(({ anzahl }) => {
-          this.laeuft = false;
+          // laeuft bleibt an, bis der Dialog zu ist: kein zweiter Dialog per Doppelklick
           const daten: BestaetigungsDialogDaten = {
             titel: anzahl === 1 ? 'An 1 Person verschicken?' : `An ${anzahl} Personen verschicken?`,
             text:
@@ -365,6 +378,12 @@ export class UpdateMailAdminComponent implements OnInit {
             .open(BestaetigungsDialogComponent, { data: daten, autoFocus: 'dialog' })
             .afterClosed()
             .pipe(
+              tap((ja) => {
+                if (ja !== true) {
+                  this.laeuft = false;
+                  this.cdr.markForCheck();
+                }
+              }),
               filter((ja) => ja === true),
               switchMap(() => {
                 this.beginnen();

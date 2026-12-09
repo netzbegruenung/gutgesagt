@@ -13,9 +13,10 @@ type Zustand = 'laeuft' | 'abbestellt' | 'ungueltig' | 'fehler';
 /**
  * Ziel des Abmeldelinks jeder Update-Mail (Jura-Akte 09.12.2026): abbestellen mit einem
  * Klick, ohne Anmeldung. Das Token steht hinter „#t=“ und geht so in kein
- * Zugriffsprotokoll; die Seite schickt es per POST und nimmt es danach aus der Adresse.
- * Ein GET meldet nie ab (RFC 8058): Linkscanner, die Links vorab öffnen, führen kein
- * Skript aus.
+ * Zugriffsprotokoll der App; die Seite schickt es per POST und nimmt es danach aus der
+ * Adresse. Ein GET meldet nie ab (RFC 8058). Ein Linkscanner, der die Seite samt Skript
+ * ausführt, kann abbestellen; das ist hingenommen (ein falsches Nein schadet niemandem,
+ * eine Bestätigungs-Rückfrage wäre ein zweiter Klick).
  */
 @Component({
   selector: 'app-update-mail-abbestellen',
@@ -23,13 +24,14 @@ type Zustand = 'laeuft' | 'abbestellt' | 'ungueltig' | 'fehler';
   imports: [CommonModule, RouterLink, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main class="abbestellen inhalt-spalte inhalt-spalte--lesen" [ngSwitch]="zustand">
+    <!-- Kein <main>: die App-Hülle hat schon eines -->
+    <section class="abbestellen inhalt-spalte inhalt-spalte--lesen" aria-labelledby="abbestellen-titel" [ngSwitch]="zustand">
       <ng-container *ngSwitchCase="'laeuft'">
-        <h1>Abbestellen …</h1>
+        <h1 id="abbestellen-titel">Abbestellen …</h1>
         <p role="status">Einen Moment.</p>
       </ng-container>
       <ng-container *ngSwitchCase="'abbestellt'">
-        <h1>Abbestellt</h1>
+        <h1 id="abbestellen-titel">Abbestellt</h1>
         <p role="status">Du bekommst keine Neuigkeiten per Mail mehr.</p>
         <p>
           Einschalten kannst du sie wieder unter
@@ -37,18 +39,18 @@ type Zustand = 'laeuft' | 'abbestellt' | 'ungueltig' | 'fehler';
         </p>
       </ng-container>
       <ng-container *ngSwitchCase="'ungueltig'">
-        <h1>Link ungültig</h1>
-        <p>
+        <h1 id="abbestellen-titel">Link ungültig</h1>
+        <p role="status">
           Dieser Link gilt nicht mehr. Abbestellen geht auch nach dem Anmelden unter
           <a [routerLink]="einstellungenPfad">{{ einstellungen }}</a>.
         </p>
       </ng-container>
       <ng-container *ngSwitchCase="'fehler'">
-        <h1>Abbestellen</h1>
+        <h1 id="abbestellen-titel">Abbestellen</h1>
         <p role="alert">Das hat nicht geklappt.</p>
         <button mat-flat-button color="primary" type="button" (click)="senden()">Noch einmal</button>
       </ng-container>
-    </main>
+    </section>
   `,
   styles: [
     `

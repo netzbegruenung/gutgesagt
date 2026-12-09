@@ -124,6 +124,26 @@ describe('UpdateMailAdminComponent (Admin-Seite „Update-Mail“)', () => {
     knopf('An alle verschicken').click();
     http.expectOne({ method: 'GET', url: `${URL}/empfaenger` }).flush({ anzahl: 3 });
     http.expectNone({ method: 'POST', url: `${URL}/versand` });
+    fixture.detectChanges();
+    expect(knopf('An alle verschicken').disabled).toBeFalse();
+  });
+
+  it('nennt einen abgebrochenen Versand so und sperrt nicht', () => {
+    starten({
+      ...STAND,
+      letzter_versand: {
+        am: new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString(),
+        betreff: 'Gut gesagt-Update: Alt',
+        anzahl: 0,
+        fehlgeschlagen: 0,
+        laeuft: false,
+        abgebrochen: true,
+      },
+      naechster_versand_ab: null,
+    });
+    expect(el().querySelector('[data-testid=letzter]')?.textContent).toContain('abgebrochen nach 0 Mails');
+    ausfuellen();
+    expect(knopf('An alle verschicken').disabled).toBeFalse();
   });
 
   it('sperrt den Versand bis 28 Tage nach dem letzten', () => {

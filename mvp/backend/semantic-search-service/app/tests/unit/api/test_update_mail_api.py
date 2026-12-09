@@ -155,9 +155,23 @@ class TestAbbestellen:
         assert antwort.status_code == 200
         assert antwort.json() == {"abbestellt": False}
 
-    def test_get_meldet_nicht_ab(self, dienst):
-        # RFC 8058: Ein GET (etwa ein Linkscanner) darf nicht abmelden.
-        assert _client(dienst).get(f"{ABBESTELLEN}?t=v1.abc").status_code == 405
+    def test_get_meldet_nicht_ab_sondern_fuehrt_zur_seite(self, dienst):
+        # RFC 8058: Ein GET (Linkscanner, Mailprogramm ohne One-Click) meldet nicht ab,
+        # sondern fuehrt zur Seite, die erst per POST abmeldet.
+        dienst.abbestellen_seite.return_value = (
+            "https://app.example/update-mail/abbestellen#t=v1.abc"
+        )
+        antwort = _client(dienst).get(f"{ABBESTELLEN}?t=v1.abc", follow_redirects=False)
+        assert antwort.status_code == 303
+        assert antwort.headers["location"] == dienst.abbestellen_seite.return_value
+        dienst.abbestellen_seite.assert_called_once_with("v1.abc")
+        dienst.abbestellen.assert_not_called()
+
+    def test_get_ohne_app_adresse(self, dienst):
+        dienst.abbestellen_seite.return_value = None
+        assert (
+            _client(dienst).get(ABBESTELLEN, follow_redirects=False).status_code == 404
+        )
         dienst.abbestellen.assert_not_called()
 
 

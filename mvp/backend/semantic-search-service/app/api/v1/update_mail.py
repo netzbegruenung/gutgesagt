@@ -31,7 +31,7 @@ from datetime import datetime
 from typing import List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 from core.config import Settings
@@ -51,6 +51,7 @@ from services.update_mail_service import (
     NichtEingerichtet,
     UpdateMailService,
     ZuFrueh,
+    token_karte_verwerfen,
 )
 
 logger = get_logger(__name__)
@@ -145,6 +146,9 @@ async def einwilligung_antworten(
             exc_info=True,
         )
         raise HTTPException(status_code=500, detail="Internal server error")
+    if request.eingewilligt:
+        # Neue Kennung mit Ja: die Token-Karte des Abbestellens neu bauen
+        token_karte_verwerfen()
     return Response(status_code=204)
 
 
@@ -153,6 +157,22 @@ async def einwilligung_antworten(
 
 class AbbestellenResponse(BaseModel):
     abbestellt: bool
+
+
+@router.get("/abbestellen", include_in_schema=False)
+async def abbestellen_im_browser(
+    t: Optional[str] = None,
+    dienst: UpdateMailService = Depends(get_update_mail_service),
+):
+    """
+    Mailprogramme ohne RFC 8058 oeffnen die List-Unsubscribe-Adresse im Browser: weiter
+    zur Seite, die per POST abmeldet (Token hinter "#"). Ein GET meldet selbst nie ab;
+    Linkscanner rufen so nur die Seite auf.
+    """
+    ziel = dienst.abbestellen_seite(t if isinstance(t, str) and len(t) <= 100 else None)
+    if ziel is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    return RedirectResponse(ziel, status_code=303)
 
 
 @router.post("/abbestellen", response_model=AbbestellenResponse)
@@ -221,6 +241,8 @@ class LetzterVersand(BaseModel):
     anzahl: int
     fehlgeschlagen: int
     laeuft: bool
+    # Lief seit einem Tag ohne Abschluss (Neustart mitten im Versand)
+    abgebrochen: bool = False
 
 
 class StandResponse(BaseModel):
@@ -283,7 +305,8 @@ async def stand(
                 betreff=letzter.betreff,
                 anzahl=letzter.anzahl,
                 fehlgeschlagen=letzter.fehlgeschlagen,
-                laeuft=letzter.laeuft,
+                laeuft=letzter.laeuft and not letzter.abgebrochen,
+                abgebrochen=letzter.abgebrochen,
             )
             if letzter
             else None

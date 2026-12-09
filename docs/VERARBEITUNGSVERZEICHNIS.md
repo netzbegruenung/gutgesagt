@@ -555,11 +555,15 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 - **Fristen:** bis zum Widerruf; der Nachweis danach drei Jahre (Fristenlauf), mit dem Konto
   sofort (LK „Ablauf“, Schritt 2).
 - **TOM:** Schalter `update_mail`, Obergrenze Standard aus; kein Öffnungs- oder Klick-Zähler,
-  keine Kennung in Links, Bilder eingebettet; Abmeldelink mit HMAC-Token ohne Kennung im
-  Klartext, Token hinter `#` (kein Zugriffsprotokoll), `List-Unsubscribe` mit One-Click (RFC
-  8058, nur POST); das Frontend-nginx schreibt für `/api/v1/update-mail/abbestellen` keine
-  Zeile; höchstens ein Versand je 28 Tage, serverseitig mit Tabellensperre; Test nur an die
-  eigene Adresse des Admins; kein Log mit Adressen oder Kennungen.
+  keine Kennung in Links außer dem Abmelde-Token, Bilder eingebettet; Abmelde-Token per HMAC
+  ohne Kennung im Klartext, nur mit dem Geheimnis zuzuordnen; im Link der Mail hinter `#`;
+  `List-Unsubscribe` mit One-Click (RFC 8058) muss es in der Query tragen, dort steht es mit der
+  IP des Mailanbieters im Protokoll des vorgelagerten Gateways (T10, 14 Tage); das
+  Frontend-nginx schreibt für `/api/v1/update-mail/abbestellen` keine Zeile; abgemeldet wird
+  nur per POST, ein GET leitet zur Seite weiter; höchstens ein Versand je 28 Tage,
+  serverseitig mit Tabellensperre (ein Versand ohne zugestellte Mail sperrt nicht); wer
+  während eines Versands widerruft, bekommt keine Mail mehr; Test nur an die eigene Adresse
+  des Admins; kein Log mit Adressen oder Kennungen.
 - **Offen:** ob der AVV zwischen Netzbegrünung und verdigado den neuen Zweck deckt (Art. 28
   Abs. 3; Jura-Akte 09.12.2026, Review Punkt 5).
 

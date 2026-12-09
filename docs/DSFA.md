@@ -1128,10 +1128,15 @@ aus 8.3.
   Nähe); bekäme sie jemand Unbefugtes, wäre das ein Rückschluss auf politische Haltung. Es gibt
   sie aber nur flüchtig im Arbeitsspeicher während eines Versands.
 - **Maßnahmen:** keine Adressliste in der App; Versand nur an Konten mit Einwilligung und
-  `emailVerified=true`; kein Öffnungs- oder Klick-Zähler, keine Kennung in Links, Bilder
-  eingebettet (sonst § 25 TDDDG); Abmeldelink mit HMAC-Token ohne Kennung im Klartext, nur POST
-  meldet ab (Linkscanner melden niemanden ab), keine Zugriffsprotokollzeile; höchstens ein Versand
-  je 28 Tage, serverseitig erzwungen; Test nur an die eigene Adresse; Protokoll nur mit
+  `emailVerified=true`, vor jeder Mail noch einmal geprüft (Widerruf während des Versands
+  zählt); kein Öffnungs- oder Klick-Zähler, keine Kennung in Links außer dem Abmelde-Token,
+  Bilder eingebettet (sonst § 25 TDDDG); Abmelde-Token per HMAC ohne Kennung im Klartext, nur
+  mit dem Geheimnis zuzuordnen. Im Link der Mail steht es hinter `#` (keine Zeile im
+  Frontend-nginx); die `List-Unsubscribe`-Adresse trägt es nach RFC 8058 in der Query, dort
+  landet es mit der IP des Mailanbieters im Protokoll des Gateways (14 Tage, pseudonym). Nur
+  POST meldet ab, ein GET leitet zur Seite weiter; ein Linkscanner, der die Seite samt Skript
+  ausführt, kann abbestellen (hingenommen: ein falsches Nein schadet niemandem). Höchstens ein
+  Versand je 28 Tage, serverseitig erzwungen; Test nur an die eigene Adresse; Protokoll nur mit
   Zeitpunkt, Betreff, Anzahl; Logs ohne Adressen und Kennungen; Dienst-Infos bleiben ein eigener
   Mailtyp ohne Update-Teil.
 - **Offen:** AVV-Abdeckung des neuen Zwecks (Art. 28 Abs. 3), vor dem Einschalten.

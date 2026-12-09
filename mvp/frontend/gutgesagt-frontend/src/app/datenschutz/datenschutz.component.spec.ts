@@ -2430,6 +2430,7 @@ describe('DatenschutzComponent - Neuigkeiten per Mail', () => {
     expect(absatz).toContain('die verdigado eG als unser Auftragsverarbeiter');
     expect(absatz).toContain('die Liste verlässt den Auftragsverarbeiter nicht');
     expect(absatz).toContain('Wir zählen nicht, ob du die Mail öffnest oder auf Links klickst');
+    expect(absatz).toContain('außer dem Link zum Abbestellen');
     expect(absatz).toContain('mit einem Klick auf den Link in jeder Mail, ohne Anmeldung');
     expect(absatz).toContain('Artikel 9 Absatz 2 Buchstabe a DSGVO');
     expect(absatz).toContain('drei Jahre');

@@ -21,6 +21,7 @@ from domain.update_mail import (
 from infrastructure.mail.versand import MailNichtVerschickt
 from repositories.update_mail_repository import UpdateMailAntwort, Versand
 from services.update_mail_service import (
+    token_karte_verwerfen,
     AnzahlGeaendert,
     KeineAdresse,
     NichtEingerichtet,
@@ -138,12 +139,21 @@ class TestVersand:
         repo = MagicMock()
         repo.eingewilligte.return_value = ["kim-1", "bo-2"]
         repo.versand_beginnen.return_value = uuid4() if beginnen else None
-        repo.letzter_versand.return_value = Versand(
-            versendet_am=datetime.now(timezone.utc) - timedelta(days=3),
-            betreff="Alt",
-            anzahl=4,
-            fehlgeschlagen=0,
-            laeuft=False,
+        repo.sperrender_versand.return_value = (
+            None
+            if beginnen
+            else Versand(
+                versendet_am=datetime.now(timezone.utc) - timedelta(days=3),
+                betreff="Alt",
+                anzahl=4,
+                fehlgeschlagen=0,
+                laeuft=False,
+            )
+        )
+        repo.lesen.return_value = UpdateMailAntwort(
+            eingewilligt=True,
+            wortlaut=AKTUELLER_WORTLAUT,
+            beantwortet_am=datetime.now(timezone.utc),
         )
         return repo
 
@@ -158,10 +168,53 @@ class TestVersand:
         repo = self._repo(beginnen=False)
         with pytest.raises(ZuFrueh) as fehler:
             _dienst(repo=repo).versand_vorbereiten(INHALT, 1)
-        erwartet = repo.letzter_versand.return_value.versendet_am + timedelta(days=28)
+        erwartet = repo.sperrender_versand.return_value.versendet_am + timedelta(
+            days=28
+        )
         assert fehler.value.ab == erwartet
-        repo.versand_beginnen.assert_called_once_with(
-            "Gut gesagt-Update: Drei Neuigkeiten", 28
+        # Erst die Sperre, ohne den Realm zu fragen
+        repo.eingewilligte.assert_not_called()
+        repo.versand_beginnen.assert_not_called()
+
+    def test_zu_frueh_beim_beginnen_trotz_freier_anzeige(self):
+        # Zwei Klicks zugleich: die Tabellensperre entscheidet
+        repo = self._repo()
+        repo.versand_beginnen.return_value = None
+        with pytest.raises(ZuFrueh):
+            _dienst(repo=repo).versand_vorbereiten(INHALT, 1)
+
+    def test_widerruf_waehrend_des_versands_wird_beachtet(self):
+        repo = self._repo()
+        realm = Realm({**ADRESSEN, "bo-2": "bo@example.org"})
+        post = Postausgang()
+        dienst = _dienst(repo=repo, realm=realm, post=post)
+        vorbereitet = dienst.versand_vorbereiten(INHALT, 2)
+        nein = UpdateMailAntwort(
+            eingewilligt=False,
+            wortlaut=AKTUELLER_WORTLAUT,
+            beantwortet_am=datetime.now(timezone.utc),
+        )
+        repo.lesen.side_effect = lambda k: (
+            nein if k == "bo-2" else repo.lesen.return_value
+        )
+        dienst.versenden(vorbereitet)
+        assert [m.an for m in post.mails] == ["kim@example.org"]
+        repo.versand_abschliessen.assert_called_once_with(vorbereitet.versand_id, 1, 0)
+
+    def test_zwischenstand_zaehlt_mit(self, monkeypatch):
+        import domain.update_mail as um_modul
+
+        monkeypatch.setattr(um_modul, "ZWISCHENSTAND_ALLE", 2)
+        repo = self._repo()
+        realm = Realm({**ADRESSEN, "bo-2": "bo@example.org"})
+        dienst = _dienst(repo=repo, realm=realm, post=Postausgang())
+        vorbereitet = dienst.versand_vorbereiten(INHALT, 2)
+        dienst.versenden(vorbereitet)
+        assert repo.versand_abschliessen.call_args_list[0].kwargs == {"fertig": False}
+        assert repo.versand_abschliessen.call_args_list[-1].args == (
+            vorbereitet.versand_id,
+            2,
+            0,
         )
 
     def test_versand_an_alle_mit_abmeldelink_und_kopfzeilen(self, caplog):
@@ -201,15 +254,28 @@ class TestVersand:
 
 
 class TestAbbestellen:
+    @pytest.fixture(autouse=True)
+    def _frische_karte(self):
+        token_karte_verwerfen()
+        yield
+        token_karte_verwerfen()
+
     def _repo(self):
         repo = MagicMock()
-        repo.eingewilligte.return_value = ["kim-1"]
         repo.beantwortete.return_value = {"kim-1", "bo-2"}
-        repo.lesen.return_value = UpdateMailAntwort(
-            eingewilligt=True,
-            wortlaut=AKTUELLER_WORTLAUT,
-            beantwortet_am=datetime.now(timezone.utc),
-        )
+        antworten = {
+            "kim-1": UpdateMailAntwort(
+                eingewilligt=True,
+                wortlaut=AKTUELLER_WORTLAUT,
+                beantwortet_am=datetime.now(timezone.utc),
+            ),
+            "bo-2": UpdateMailAntwort(
+                eingewilligt=False,
+                wortlaut=AKTUELLER_WORTLAUT,
+                beantwortet_am=datetime.now(timezone.utc),
+            ),
+        }
+        repo.lesen.side_effect = antworten.get
         return repo
 
     def test_token_meldet_ab(self):
@@ -229,6 +295,30 @@ class TestAbbestellen:
         assert not _dienst(repo=repo).abbestellen(abmelde_token("kim-1", "x" * 40))
         assert not _dienst(repo=repo).abbestellen("unsinn")
         repo.antworten.assert_not_called()
+
+    def test_geratene_tokens_kosten_keine_neue_rechnung(self):
+        repo = self._repo()
+        dienst = _dienst(repo=repo)
+        for i in range(20):
+            assert not dienst.abbestellen("v1." + ("A" * 42) + str(i % 10))
+        assert repo.beantwortete.call_count == 1
+
+    def test_neue_einwilligung_baut_die_karte_neu(self):
+        repo = self._repo()
+        dienst = _dienst(repo=repo)
+        assert not dienst.abbestellen(abmelde_token("neu-3", GEHEIMNIS))
+        repo.beantwortete.return_value = {"kim-1", "bo-2", "neu-3"}
+        token_karte_verwerfen()
+        assert dienst.abbestellen(abmelde_token("neu-3", GEHEIMNIS))
+
+    def test_get_fuehrt_zur_seite_mit_token_hinter_raute(self):
+        token = abmelde_token("kim-1", GEHEIMNIS)
+        assert _dienst().abbestellen_seite(token) == (
+            f"https://gutgesagt.example/update-mail/abbestellen#t={token}"
+        )
+        assert _dienst().abbestellen_seite("<script>") == (
+            "https://gutgesagt.example/update-mail/abbestellen"
+        )
 
     def test_ohne_geheimnis_geht_kein_token(self):
         repo = self._repo()
