@@ -1,8 +1,8 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { NetzNachbar } from './netz';
-import { NetzComponent } from './netz.component';
+import { NetzComponent, RANKEN_HOECHSTENS_MS } from './netz.component';
 
 describe('NetzComponent', () => {
   let fixture: ComponentFixture<NetzComponent>;
@@ -133,5 +133,75 @@ describe('NetzComponent', () => {
     const pfad = element().querySelector('.pfad');
     expect(pfad?.textContent).toContain('Die Wärmepumpe ist teuer');
     expect(pfad?.querySelector('[aria-current="location"]')?.textContent).toContain('Strom ist zu teuer');
+  });
+});
+
+describe('NetzComponent: Ranken nach dem Einstieg (Variante A)', () => {
+  let weniger: boolean;
+
+  const nachbarn: NetzNachbar[] = [
+    { id: 'a-1', art: 'aussage', text: 'Die Aussage dazu', kante: 'antwort' },
+    { id: 'k-2', art: 'commentary', text: 'Eine Variante', kante: 'variante' },
+  ];
+
+  function zeigen(ranken: boolean): ComponentFixture<NetzComponent> {
+    const fixture = TestBed.createComponent(NetzComponent);
+    fixture.componentRef.setInput('zentrum', { id: 'k-1', art: 'commentary', text: 'Wärmepumpen sparen Geld' });
+    fixture.componentRef.setInput('nachbarn', nachbarn);
+    fixture.componentRef.setInput('ranken', ranken);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  beforeEach(async () => {
+    weniger = false;
+    const echt = window.matchMedia.bind(window);
+    spyOn(window, 'matchMedia').and.callFake((q: string) =>
+      q.includes('reduce') ? ({ matches: weniger } as MediaQueryList) : echt(q),
+    );
+    await TestBed.configureTestingModule({ imports: [NetzComponent], providers: [provideRouter([])] }).compileComponents();
+  });
+
+  it('die Verbindungen wachsen unter je einer Maske, die Knoten stehen gleich an ihrem Platz', fakeAsync(() => {
+    const fixture = zeigen(true);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.classList).toContain('rankt');
+    const kanten = Array.from(el.querySelectorAll('.kante'));
+    const masken = kanten.map((k) => k.getAttribute('mask'));
+    expect(masken.every((m) => /^url\(#netz-\d+-ranke-\d\)$/.test(m ?? ''))).toBeTrue();
+    for (const m of masken) {
+      const id = m!.slice(5, -1);
+      expect(el.querySelector(`mask[id="${id}"] path.ranke-maske`)?.getAttribute('pathLength')).toBe('1');
+    }
+    expect(el.querySelectorAll('.knoten.unsichtbar').length).toBe(0);
+
+    tick(RANKEN_HOECHSTENS_MS);
+    fixture.detectChanges();
+    expect(el.classList).not.toContain('rankt');
+    expect(el.querySelector('.kante')!.hasAttribute('mask')).toBeFalse();
+    expect(el.querySelector('mask')).toBeNull();
+  }));
+
+  it('endet mit der letzten Animation, nicht erst nach der Höchstzeit', () => {
+    const fixture = zeigen(true);
+    const el = fixture.nativeElement as HTMLElement;
+    spyOn(el, 'getAnimations').and.returnValue([{ playState: 'running' } as Animation]);
+    el.dispatchEvent(new Event('animationend'));
+    fixture.detectChanges();
+    expect(el.classList).toContain('rankt');
+
+    (el.getAnimations as jasmine.Spy).and.returnValue([{ playState: 'finished' } as Animation]);
+    el.dispatchEvent(new Event('animationend'));
+    fixture.detectChanges();
+    expect(el.classList).not.toContain('rankt');
+    fixture.destroy();
+  });
+
+  it('ohne Einstieg und bei weniger Bewegung rankt nichts', () => {
+    expect((zeigen(false).nativeElement as HTMLElement).classList).not.toContain('rankt');
+    weniger = true;
+    const el = zeigen(true).nativeElement as HTMLElement;
+    expect(el.classList).not.toContain('rankt');
+    expect(el.querySelector('mask')).toBeNull();
   });
 });

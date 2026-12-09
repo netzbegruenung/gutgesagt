@@ -27,7 +27,7 @@ Woher die drei Stufen kommen:
   der Woche einen Beitrag gespeichert hat, der heute sichtbar ist; gezaehlt am
   Montag nach der Woche, je Tag gedeckelt. Nur mit Schalter team_quests, sonst bleibt die Stufe 0. Nur mit Schalter
   spielgefuehl_buehne und der Einwilligung zum Spielgefuehl-Wortlaut mit Quest-Punkten
-  (spielgefuehl-2026-11-28, juristische Vorgabe vom 27.11.), und es zaehlen nur
+  (spielgefuehl-2026-11-28 oder -12-09, juristische Vorgabe vom 27.11.), und es zaehlen nur
   Beitraege ab dieser Einwilligung: keine rueckwirkende
   Gutschrift fuer Wochen davor (``quest_einwilligung_seit``).
 

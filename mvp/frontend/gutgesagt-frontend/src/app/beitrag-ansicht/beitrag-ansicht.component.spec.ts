@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, Observable, of, throwError } from 'rxjs';
 
 import { BeitragAnsichtComponent } from './beitrag-ansicht.component';
 import { beitragsLink } from '../shared/beitrags-link';
@@ -11,6 +11,8 @@ import { LoggingService } from '../services/logging.service';
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { BeitragskarteStubComponent } from '../beitragskarte/beitragskarte.stub';
 import { NachbarnService, NetzNachbar } from '../netz/netz';
+import { UebergangService } from '../netz/uebergang';
+import { KartenDaten } from '../beitragskarte/karten-daten';
 
 describe('BeitragAnsichtComponent', () => {
   let fixture: ComponentFixture<BeitragAnsichtComponent>;
@@ -33,6 +35,7 @@ describe('BeitragAnsichtComponent', () => {
     antwort: Observable<BeitragAnsicht>,
     id = 'b-1',
     nachbarn: NetzNachbar[] | null = null,
+    uebergang: Partial<UebergangService> | null = null,
   ): Promise<void> {
     const nachbarnService = jasmine.createSpyObj('NachbarnService', ['beitrag']);
     nachbarnService.beitrag.and.returnValue(of(nachbarn));
@@ -51,6 +54,7 @@ describe('BeitragAnsichtComponent', () => {
         { provide: ContentService, useValue: contentService },
         { provide: NachbarnService, useValue: nachbarnService },
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['warn', 'error']) },
+        ...(uebergang ? [{ provide: UebergangService, useValue: uebergang }] : []),
       ],
     })
       .overrideComponent(BeitragAnsichtComponent, {
@@ -227,6 +231,73 @@ describe('BeitragAnsichtComponent', () => {
       await oeffnen(fehler(404));
       fixture.detectChanges();
       expect(kontext()).toBeNull();
+    });
+  });
+
+  describe('Einstieg von einer Karte (detail_netz, Variante A)', () => {
+    const VORAB: KartenDaten = {
+      id: 'b-1',
+      typ: 'commentary',
+      titel: 'Aus der Trefferliste',
+      text: 'Satz',
+      erstellt: '2026-11-01T12:00:00Z',
+      autor: null,
+      autorName: null,
+      nutzung: 2,
+      quellen: [],
+    };
+    const NETZ: NetzNachbar[] = [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }];
+
+    function einstieg(felder: Partial<UebergangService> = {}): Partial<UebergangService> {
+      return {
+        vorlaeufig: (id: string) => (id === 'b-1' ? VORAB : null),
+        kamUeberEinstieg: (id: string) => id === 'b-1',
+        weniger: false,
+        mitViewTransitions: true,
+        ...felder,
+      } as Partial<UebergangService>;
+    }
+
+    function netz(): HTMLElement | null {
+      return fixture.nativeElement.querySelector('app-netz');
+    }
+
+    it('die Karte steht schon beim ersten Bild da, bevor der Beitrag geladen ist', async () => {
+      await oeffnen(NEVER, 'b-1', NETZ, einstieg());
+      expect(karte()?.daten?.titel).toBe('Aus der Trefferliste');
+      expect(fixture.nativeElement.querySelector('mat-spinner')).toBeNull();
+    });
+
+    it('der Fokus geht auf die Überschrift der Seite', async () => {
+      await oeffnen(of(beitrag()), 'b-1', NETZ, einstieg());
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.karte-titel'));
+      expect(karte()?.titelFokussierbar).toBeTrue();
+    });
+
+    it('das Netz rankt herein; die Nachbarn fragt die Seite nur einmal an', async () => {
+      await oeffnen(of(beitrag()), 'b-1', NETZ, einstieg());
+      fixture.detectChanges();
+      expect(netz()?.classList).toContain('rankt');
+      const nachbarn = TestBed.inject(NachbarnService) as jasmine.SpyObj<NachbarnService>;
+      expect(nachbarn.beitrag).toHaveBeenCalledTimes(1);
+    });
+
+    it('bei weniger Bewegung rankt nichts, ohne View Transitions gleitet die Seite selbst', async () => {
+      await oeffnen(of(beitrag()), 'b-1', NETZ, einstieg({ weniger: true, mitViewTransitions: false }));
+      fixture.detectChanges();
+      expect(netz()?.classList).not.toContain('rankt');
+      expect(fixture.nativeElement.querySelector('.beitrag-ansicht.eintritt')).not.toBeNull();
+    });
+
+    it('ohne Einstieg (Link, Netz): kein Fokuswechsel, kein Ranken', async () => {
+      const vorher = document.activeElement;
+      await oeffnen(of(beitrag()), 'b-1', NETZ);
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(vorher);
+      expect(netz()?.classList).not.toContain('rankt');
+      expect(fixture.nativeElement.querySelector('.eintritt')).toBeNull();
     });
   });
 });

@@ -1,4 +1,5 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
@@ -13,10 +14,11 @@ import {
   Output,
   SimpleChanges,
   ViewChild,
+  inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { Params, RouterLink } from '@angular/router';
+import { Params, Router, RouterLink } from '@angular/router';
 import { animate, style, transition, trigger } from '@angular/animations';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -61,6 +63,9 @@ import { istAenderbar } from './aenderbar';
 import { TeamPilleComponent } from '../shared/teams/team-pille.component';
 import { KettenBandComponent, KettenStand } from '../shared/ketten-band/ketten-band.component';
 import { kannVorlageSein, vorlageAdresse } from '../beitragsformular/vorlage';
+import { FunktionenService } from '../services/funktionen.service';
+import { DETAIL_NETZ_SCHALTER } from '../netz/netz';
+import { Ausloeser, UebergangService } from '../netz/uebergang';
 import { TEAMS_AM_NAMEN, TeamAmNamen } from '../shared/teams/teams';
 
 const NEU_STUNDEN = 24;
@@ -93,6 +98,9 @@ function nutzungsZeile(label: string, nutzung: number, zuwachs: number): Nutzung
   const davon = zuwachs ? `, ${zuwachs} davon in den letzten 7 Tagen` : '';
   return { label, nutzung, zuwachs, vorgelesen: `${label}: ${nutzung}-mal genutzt${davon}` };
 }
+
+/** So lange wartet ein Tipp auf den Satz, ob ein zweiter Klick (Markieren) folgt. */
+export const SATZ_WARTEN_MS = 250;
 
 /**
  * Die eine Karte fuer Beitraege, in drei Varianten (siehe KartenVariante).
@@ -147,7 +155,7 @@ function nutzungsZeile(label: string, nutzung: number, zuwachs: number): Nutzung
     ]),
   ],
 })
-export class BeitragskarteComponent implements OnChanges, OnDestroy {
+export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Input() variante: KartenVariante = 'voll';
   @Input({ required: true }) daten!: KartenDaten;
   /** Formular-Vorschau: Aktionen sichtbar, aber ohne Wirkung. */
@@ -204,6 +212,17 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
    * Aussageseite; null: wie sonst.
    */
   @Input() kopierWort: string | null = null;
+  /**
+   * Die Ueberschrift ist per Skript fokussierbar (tabindex -1): Die Beitragsseite setzt den
+   * Fokus nach dem Einstieg dorthin.
+   */
+  @Input() titelFokussierbar = false;
+  /**
+   * Einstieg in die Beitragsseite ueber Titel und Satz, mit Uebergang (Schalter detail_netz):
+   * nur fuer Trefferkarten der Suche.
+   */
+  @Input() einstieg = false;
+  private satzZeit?: ReturnType<typeof setTimeout>;
 
   /** Primaerknopf oder Menueeintrag auf einer Einwurf-Karte. */
   @Output() aktion = new EventEmitter<EinwurfAktion>();
@@ -219,6 +238,11 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
   offen = false;
   /** Ziel von aria-controls des Aufklapp-Knopfs; eindeutig, auch wenn ein Beitrag zweimal dasteht. */
   readonly koerperId = `karte-koerper-${naechsteKarte++}`;
+  /** Schalter detail_netz: Satz-Tipp und Uebergang zur Beitragsseite. */
+  readonly netzAn = inject(FunktionenService).an(DETAIL_NETZ_SCHALTER);
+  private readonly uebergang = inject(UebergangService);
+  private readonly router = inject(Router);
+  @ViewChild('karteElement') private karteElement?: ElementRef<HTMLElement>;
   /** Siegel und Stimm-Zaehler (#427); nach einer Stimme neu geladen. */
   guete: KartenGuete | undefined;
   nutzungAnimiert = false;
@@ -367,6 +391,104 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.beobachter?.disconnect();
+    clearTimeout(this.satzZeit);
+  }
+
+  /**
+   * Zurueck von der Beitragsseite: Die Karte, von der aus sie geoeffnet wurde, bekommt den
+   * Fokus wieder, auf den Titel (eingeklappt auf den Aufklapp-Knopf). Die Suche laedt
+   * neu, darum fragt jede neue Karte einmal nach.
+   */
+  ngAfterViewInit(): void {
+    if (!this.einstiegAn) {
+      return;
+    }
+    const von = this.uebergang.rueckFokusNehmen(this.daten.id, this.karteElement?.nativeElement ?? null);
+    if (von) {
+      const zeit = setTimeout(() => this.fokusZurueck());
+      this.destroyRef.onDestroy(() => clearTimeout(zeit));
+    }
+  }
+
+  /** Einstieg in die Beitragsseite mit Merkmalen und Netz: nur mit Schalter detail_netz. */
+  get einstiegAn(): boolean {
+    return this.einstieg && this.istVoll && this.ansichtVerlinkt && !this.vorschau && !!this.daten?.id && this.netzAn();
+  }
+
+  /**
+   * Titel oder Satz angetippt: Die Karte gleitet gleich auf die Beitragsseite.
+   * Nicht mit Zusatztaste oder Mittelklick, die oeffnen einen neuen Tab.
+   */
+  einsteigen(von: Ausloeser, ereignis?: MouseEvent): void {
+    if (ereignis && (ereignis.button !== 0 || ereignis.ctrlKey || ereignis.metaKey || ereignis.shiftKey || ereignis.altKey)) {
+      return;
+    }
+    if (this.einstiegAn) {
+      this.uebergang.starten(this.daten, von, this.karteElement?.nativeElement ?? null);
+    }
+  }
+
+  /**
+   * Ein Tipp auf den Satz oeffnet die Beitragsseite, wie der Titel; nicht beim Markieren von
+   * Text, nicht auf dem Platzhalter (der oeffnet seinen Dialog) und nicht mit Zusatztasten.
+   */
+  satzAntippen(ereignis: MouseEvent): void {
+    clearTimeout(this.satzZeit);
+    if (!this.einstiegAn || ereignis.button !== 0 || ereignis.ctrlKey || ereignis.metaKey || ereignis.shiftKey || ereignis.altKey) {
+      return;
+    }
+    // Doppel- und Dreifachklick markieren ein Wort bzw. den Absatz.
+    if (ereignis.detail > 1 || (ereignis.target as HTMLElement | null)?.closest?.('.vorlagen-luecke') || this.markiert()) {
+      return;
+    }
+    // Kurz warten: Kommt ein zweiter Klick (Doppelklick zum Markieren), bricht er hier ab.
+    this.satzZeit = setTimeout(() => {
+      if (this.markiert()) {
+        return;
+      }
+      this.satzOeffnen();
+    }, SATZ_WARTEN_MS);
+  }
+
+  /**
+   * Aufgeklappte Akkordeon-Karte (Trefferseite): Der Titel ist dort der Aufklapp-Knopf, darum
+   * nimmt der Satz den Einstieg auch fuer die Tastatur an (role link, Enter).
+   */
+  get satzAlsLink(): boolean {
+    return this.einstiegAn && this.aufklappbar && this.offen;
+  }
+
+  satzTaste(ereignis: Event): void {
+    if (!this.satzAlsLink || (ereignis.target as HTMLElement | null)?.closest?.('.vorlagen-luecke')) {
+      return;
+    }
+    ereignis.preventDefault();
+    this.satzOeffnen();
+  }
+
+  private satzOeffnen(): void {
+    if (!this.einstiegAn) {
+      return;
+    }
+    this.einsteigen('satz');
+    this.router.navigate(this.beitragAdresse);
+  }
+
+  private markiert(): boolean {
+    return typeof window !== 'undefined' && !!window.getSelection?.()?.toString();
+  }
+
+  private fokusZurueck(): void {
+    const karte = this.karteElement?.nativeElement;
+    const ziel = karte?.querySelector<HTMLElement>('a.titel-link') ?? karte?.querySelector<HTMLElement>('button.aufklapp-knopf');
+    if (!ziel) {
+      return;
+    }
+    ziel.focus({ preventScroll: true });
+    const lage = ziel.getBoundingClientRect();
+    if (lage.top < 0 || lage.bottom > (window.innerHeight || 0)) {
+      ziel.scrollIntoView({ block: 'center' });
+    }
   }
 
   get istVoll(): boolean {

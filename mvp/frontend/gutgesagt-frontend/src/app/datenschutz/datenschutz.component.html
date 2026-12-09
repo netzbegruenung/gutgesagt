@@ -246,7 +246,7 @@
         In Teams gibt es gemeinsame Wochenaufgaben (Quests). Am Team speichern wir je Woche nur
         Thema und Ziel der Quest, ohne Namen. Ob das Team sie schafft, berechnen wir bei jedem
         Abruf aus der Mitwirkung der Mitglieder; die Mitglieder sehen nur die Summe des Teams, und
-        erst ab fünf Mitgliedern.<!-- Quest-Stufe mit team_live, Jura-Akte 28.11.2026 --><span *ngIf="teamLive()" data-testid="dse-team-live-quest"> Wie weit das Team mit seiner Quest ist, zeigen wir in Dritteln, zur vollen Stunde aktualisiert.</span><!-- Quest-Punkte nur mit spielgefuehl_buehne und Wortlaut -28, juristische Vorgabe vom 27.11. --><span *ngIf="spielgefuehlBuehne()" data-testid="dse-quest-punkte"> Hast du beim Spielgefühl ‚Nur für mich‘ oder ‚In der Saison-Rangliste mitspielen‘ gewählt und dabei auch den Quest-Punkten zugestimmt, bringen dir erfüllte Quests auch Punkte, für Beiträge, die du ab dieser Zustimmung speicherst.</span>
+        erst ab fünf Mitgliedern.<!-- Quest-Stufe mit team_live, Jura-Akte 28.11.2026 --><span *ngIf="teamLive()" data-testid="dse-team-live-quest"> Wie weit das Team mit seiner Quest ist, zeigen wir in Dritteln, zur vollen Stunde aktualisiert.</span><!-- Quest-Punkte nur mit spielgefuehl_buehne und Wortlaut -11-28 oder -12-09, juristische Vorgabe vom 27.11. --><span *ngIf="spielgefuehlBuehne()" data-testid="dse-quest-punkte"> Hast du beim Spielgefühl ‚Nur für mich‘ oder ‚In der Saison-Rangliste mitspielen‘ gewählt und dabei auch den Quest-Punkten zugestimmt, bringen dir erfüllte Quests auch Punkte, für Beiträge, die du ab dieser Zustimmung speicherst.</span>
       </p>
       <p>
         <strong>Zweck:</strong> dir zu zeigen, in welchen Teams du dabei bist, und die Nummer in
@@ -1006,7 +1006,7 @@
         „Spielgefühl“ oben.<br></ng-container>
         <ng-container *ngIf="!spielgefuehlBuehne()"><strong>Rechtsgrundlage:</strong> deine eigene, freiwillige Einwilligung „Punkte und
         Meilensteine“ nach Artikel 6 Absatz 1 Buchstabe a und Artikel 9 Absatz 2 Buchstabe a
-        DSGVO. Du gibst sie selbst unter „Meine Beiträge“ (Häkchen oder Frage mit zwei
+        DSGVO. Du gibst sie selbst auf der Seite „Fortschritt“ (Häkchen oder Frage mit zwei
         gleichwertigen Knöpfen) oder mit einem eigenen Häkchen in den
         „Datenschutz-Einstellungen“; nichts ist vorausgewählt. Sie ist getrennt von der
         Einwilligung zu deiner Mitwirkung (siehe „Rückschlüsse auf deine politische
@@ -1032,7 +1032,8 @@
         dir. Danach gilt: Wenn du es erlaubst, sehen andere
         Angemeldete an deinen Beiträgen neben deinem Anzeigenamen, wie viele Meilensteine du
         erreicht hast, nur diese Zahl und ohne die Meilensteine für dein eigenes Tun. Wir fragen dich einmal, sobald du
-        den ersten erreicht hast, der dafür zählt; ändern kannst du deine Antwort jederzeit unter „Meine Beiträge“, ein Nein gilt
+        den ersten erreicht hast, der dafür zählt; ändern kannst du deine Antwort jederzeit auf der Seite
+        „Fortschritt“ im Reiter „Meilensteine“, ausschalten auch im Profilmenü unter „Datenschutz-Einstellungen“; ein Nein gilt
         sofort. Ohne Anmeldung sieht niemand ein Abzeichen. Wir speichern deine Antwort mit
         Zeitpunkt als Nachweis, bis dein Konto gelöscht wird; die Zahl selbst speichern wir
         nicht, sondern berechnen sie im Arbeitsspeicher alle 15 Minuten neu. Widerrufst du die

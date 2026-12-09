@@ -1205,7 +1205,8 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
       expect(eingeklappt.length).toBe(4);
       eingeklappt.forEach((karte) => {
         expect(karte.querySelector('.aufklapp-knopf')?.getAttribute('aria-expanded')).toBe('false');
-        expect(karte.querySelector('.karte-inhalt, .karte-fuss, .karte-badges')).toBeNull();
+        // Eingeklappt bleibt oben rechts nur das Siegel (Sebastian 09.12.), keine Pillen
+        expect(karte.querySelector('.karte-inhalt, .karte-fuss, .karte-pillen')).toBeNull();
       });
       expect(texte(seite, '.eingeklappte-karten .aufklapp-titel')).toEqual(['Titel k-3', 'Titel h-1', 'Titel b-1', 'Titel p-1']);
       expect(seite.querySelectorAll('.karte--schlicht').length).withContext('alle Karten schlicht').toBe(5);
