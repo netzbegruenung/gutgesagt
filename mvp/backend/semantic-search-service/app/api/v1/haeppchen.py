@@ -345,7 +345,15 @@ async def aus_vorrat(
     logger.info(
         f"Haeppchen {art} aus dem Vorrat freigegeben von {log_pseudonym(admin_user)}"
     )
-    return await asyncio.to_thread(_liste, service)
+    try:
+        return await asyncio.to_thread(_liste, service)
+    except Exception as e:
+        # Freigegeben ist es; die Seite laedt die Liste selbst nach
+        logger.error(
+            f"Liste nach dem Schnellweg nicht geladen: {type(e).__name__}",
+            exc_info=True,
+        )
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
 
 
 @admin_router.delete("/{woche}/{art}", status_code=204)

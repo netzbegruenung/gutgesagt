@@ -19,7 +19,7 @@ export function saalTag(iso: string): string {
 }
 
 /**
- * Saal-Sprüche auf der Seite „Schalter“ (Paket „k_begruessung“, Glossar „Saal-Spruch“): je
+ * Saal-Sprüche auf der Seite „Häppchen“ (eingeklappt) (Paket „k_begruessung“, Glossar „Saal-Spruch“): je
  * Tag ein öffentlicher Spruch, der gerade unter Beiträgen zur BDK im Netz kursiert; die
  * Startseite zeigt ihn an diesem Tag als „Heute im Netz zur BDK:“, außerhalb des
  * BDK-Zeitfensters als „Aussage der Woche:“ bis Sonntag (Rückkehr-Rundgang 07.12.2026). Festlegen, ersetzen und

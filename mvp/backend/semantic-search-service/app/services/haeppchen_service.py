@@ -290,6 +290,7 @@ class HaeppchenService:
         uhr: Callable[[], float] = time.monotonic,
         alle_inhalte: Optional[Callable[[], List[Dict[str, Any]]]] = None,
         vorrat: Optional[Dict[str, List[Dict[str, Any]]]] = None,
+        anlegen: Optional[Callable[[date, str, Dict[str, Any]], bool]] = None,
     ):
         """
         ``fuer_woche``: Art -> roher Inhalt der Woche. ``ab``: (Woche, Art, Inhalt) ab
@@ -301,6 +302,8 @@ class HaeppchenService:
         """
         self._alle_inhalte = alle_inhalte
         self._vorrat = vorrat
+        # Nur anlegen, nie ersetzen (False: gab es schon); ohne Angabe pruefen + setzen
+        self._anlegen = anlegen
         self._fuer_woche = fuer_woche
         self._ab = ab
         self._regeln_bis = regeln_bis
@@ -524,7 +527,18 @@ class HaeppchenService:
             raise HaeppchenUngueltig(
                 "Der Vorrat für diese Art ist aufgebraucht. Bitte selbst schreiben."
             )
-        inhalt = self.setzen(woche, art, vorlage)
+        inhalt = inhalt_pruefen(vorlage)
+        if self._anlegen is not None:
+            # Atomar: legt in der Zwischenzeit jemand einen Entwurf an, bleibt er stehen
+            angelegt = self._anlegen(woche, art, inhalt.model_dump())
+            self._vergessen()
+            if not angelegt:
+                raise HaeppchenInzwischenGeaendert(
+                    "Für diese Woche und Art gibt es schon ein Häppchen. Bitte die Liste "
+                    "ansehen."
+                )
+        else:
+            self.setzen(woche, art, vorlage)
         self.freigeben(woche, art, inhalt.model_dump())
         return inhalt
 
@@ -597,7 +611,7 @@ def _haeppchen(woche: date, art: str, roh: Any) -> Optional[Haeppchen]:
 
 # Vorrat je Art (Admin-Seite "Haeppchen", 09.12.2026): Haeppchen, die der Admin mit einem
 # Klick fuer eine Woche uebernimmt und freigibt ("Vorlage nehmen + freigeben"). Der
-# Schnellweg nimmt je Art das erste, das noch nicht gelaufen ist (``naechste_vorlage``);
+# Schnellweg nimmt je Art das erste, das noch nicht gelaufen ist (``vorlagen``);
 # neue hinten anhaengen. Eigene Formulierungen; als Quelle nur der Werktitel, keine Namen.
 # Der erste Eintrag je Art ist der Startinhalt des Klickdummys vom 08.12.2026.
 VORRAT: Dict[str, List[Dict[str, Any]]] = {
@@ -738,6 +752,7 @@ def get_haeppchen_service() -> HaeppchenService:
             freigegebene_ab=lambda w: get_haeppchen_repository().freigegebene_ab(w),
             freigeben=lambda w, a, g: get_haeppchen_repository().freigeben(w, a, g),
             alle_inhalte=lambda: get_haeppchen_repository().alle_inhalte(),
+            anlegen=lambda w, a, i: get_haeppchen_repository().anlegen(w, a, i),
         )
     return _service
 
