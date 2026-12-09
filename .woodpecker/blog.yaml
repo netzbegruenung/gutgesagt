@@ -1,0 +1,31 @@
+# Blog (docs/BLOG.md): baut die statische Seite aus blog/ mit scripts/blog_bauen.py und prueft
+# alle Blogbeitraege, Entwuerfe eingeschlossen, gegen blog/_vorlage.md. Eigener Workflow, nicht
+# in ci: ein roter Blog-Lauf laesst den Pflichtstatus ci/woodpecker/pr/ci in Ruhe.
+# Woodpecker hat keinen Artefakt-Speicher: das Ergebnis (build/blog.tar.gz) lebt nur im
+# Workspace dieses Laufs; der Schritt zeigt Inhalt und Pruefsumme. Der Upload nach
+# gutgesagt.net/blog per SFTP folgt, wenn das Secret angelegt ist (docs/BLOG.md, "Bei dir").
+# Pfadfilter auf Workflow-Ebene: ohne Aenderung am Blog oder an dem, was er liest, laeuft nichts
+# (und meldet keinen Status; der Workflow ist keine Pflicht fuer main).
+when:
+  - event: [pull_request, push]
+    branch: main
+    path:
+      include:
+        - blog/**
+        - scripts/blog_bauen.py
+        - mvp/frontend/gutgesagt-frontend/src/theme/custom-theme.scss
+        - mvp/frontend/gutgesagt-frontend/public/fonts/**
+        - mvp/frontend/gutgesagt-frontend/public/marke/**
+        - .woodpecker/blog.yaml
+  - event: manual
+
+steps:
+  # Nur Standardbibliothek
+  - name: blog
+    image: python:3.13-slim
+    commands:
+      - python3 scripts/blog_bauen.py --ziel build/blog
+      - python3 scripts/blog_bauen.py --entwuerfe --ziel build/blog-vorschau
+      - tar -czf build/blog.tar.gz -C build blog
+      - tar -tzf build/blog.tar.gz
+      - sha256sum build/blog.tar.gz
