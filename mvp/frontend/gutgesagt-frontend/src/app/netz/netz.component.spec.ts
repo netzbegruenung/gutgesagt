@@ -276,29 +276,72 @@ describe('NetzComponent', () => {
         expect(fixture.componentInstance.sicht.k).toBe(k);
       });
 
-      it('verschiebt gezoomt mit Ziehen, in den Grenzen; eingepasst bleibt das Bild stehen', async () => {
+      function ziehen(dx: number, start: Element = svg()): void {
+        const { x, y } = mitte();
+        start.dispatchEvent(new MouseEvent('mousedown', { clientX: x, clientY: y, bubbles: true, view: window }));
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: x + dx, clientY: y, bubbles: true, view: window }));
+        window.dispatchEvent(new MouseEvent('mouseup', { clientX: x + dx, clientY: y, bubbles: true, view: window }));
+      }
+
+      function vergroessern(): void {
+        knopf('Vergrößern').click();
+        fixture.detectChanges();
+      }
+
+      it('verschiebt gezoomt mit Ziehen, in den Grenzen; eingepasst bleibt das Bild stehen', () => {
         const netz = fixture.componentInstance;
-        const ziehen = (dx: number) => {
-          const { x, y } = mitte();
-          svg().dispatchEvent(new MouseEvent('mousedown', { clientX: x, clientY: y, bubbles: true, view: window }));
-          window.dispatchEvent(new MouseEvent('mousemove', { clientX: x + dx, clientY: y, bubbles: true, view: window }));
-          window.dispatchEvent(new MouseEvent('mouseup', { clientX: x + dx, clientY: y, bubbles: true, view: window }));
-        };
 
         ziehen(80);
         expect(netz.sicht).toEqual({ k: 1, x: 0, y: 0 });
-        // d3 schluckt den Klick direkt nach einem Ziehen (bis zum naechsten Takt)
-        await new Promise((fertig) => setTimeout(fertig));
+        expect((svg() as unknown as { __zooming?: unknown }).__zooming).toBeFalsy();
 
-        knopf('Vergrößern').click();
-        fixture.detectChanges();
+        vergroessern();
         expect(netz.sicht.k).toBe(1.5);
         const vorher = netz.sicht.x;
         ziehen(40);
+        // d3 kennt den Stand des Knopfs: Ziehen verschiebt, ohne den Massstab zu verlieren
+        expect(netz.sicht.k).toBe(1.5);
         expect(netz.sicht.x).toBeGreaterThan(vorher);
         // Weit hinaus: die Grenze (Ueberhang von Ring 2) haelt
         ziehen(5000);
         expect(netz.sicht.x).toBeCloseTo(netz.breite * 0.15 * netz.sicht.k, 0);
+      });
+
+      it('beginnt nach einer neuen Mitte wieder eingepasst, auch fuer d3', () => {
+        const netz = fixture.componentInstance;
+        vergroessern();
+        ziehen(40);
+        fixture.componentRef.setInput('zentrum', { id: 'a-2', art: 'aussage', text: 'Strom ist zu teuer' });
+        fixture.detectChanges();
+        expect(netz.sicht).toEqual({ k: 1, x: 0, y: 0 });
+        // Haette d3 den alten Stand behalten, sprange das Bild beim naechsten Rad dorthin zurueck
+        element().querySelector<HTMLElement>('.buehne')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        svg().dispatchEvent(new WheelEvent('wheel', { deltaY: -20, clientX: mitte().x, clientY: mitte().y, bubbles: true, cancelable: true }));
+        expect(netz.sicht.k).toBeLessThan(1.2);
+      });
+
+      it('laesst gezoomt Klicks auf Knoten durch, nicht aber nach einem Ziehen', async () => {
+        const netz = fixture.componentInstance;
+        vergroessern();
+        const aktiviert = spyOn(netz, 'aktivieren').and.stub();
+        const knoten = element().querySelector<SVGGElement>('.knoten[data-knoten="a-2"]')!;
+
+        knoten.dispatchEvent(new MouseEvent('click', { bubbles: true, view: window }));
+        expect(aktiviert).toHaveBeenCalledTimes(1);
+
+        ziehen(60, knoten);
+        knoten.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+        expect(aktiviert).toHaveBeenCalledTimes(1);
+        await new Promise((fertig) => setTimeout(fertig));
+      });
+
+      it('ruht in der Listenansicht', () => {
+        const netz = fixture.componentInstance;
+        vergroessern();
+        const vorher = { ...netz.sicht };
+        netz.liste = true;
+        ziehen(60);
+        expect(netz.sicht).toEqual(vorher);
       });
 
       it('zoomt mit zwei Fingern; ein Finger rollt eingepasst die Seite', () => {
@@ -315,7 +358,9 @@ describe('NetzComponent', () => {
         const eins = finger(1, x);
         tippen('touchstart', [eins], [eins]);
         expect(tippen('touchmove', [finger(1, x)], [finger(1, x - 30)]).defaultPrevented).toBeFalse();
+        expect((svg() as unknown as { __zooming?: unknown }).__zooming).toBeFalsy();
         tippen('touchend', [], [eins]);
+        expect(netz.sicht).toEqual({ k: 1, x: 0, y: 0 });
 
         // Zwei Finger auseinander: vergroessern
         const a = finger(1, x - 20);
@@ -326,6 +371,13 @@ describe('NetzComponent', () => {
         tippen('touchmove', weiter, weiter);
         tippen('touchend', [], weiter);
         expect(netz.sicht.k).toBeCloseTo(3, 1);
+
+        // d3 und Sicht stimmen nach der Geste ueberein: der Knopf rechnet von 3 aus (gezeichnet
+        // wird im naechsten Frame, hier gleich)
+        fixture.detectChanges();
+        knopf('Verkleinern').click();
+        fixture.detectChanges();
+        expect(netz.sicht.k).toBeCloseTo(2, 5);
       });
     });
   });

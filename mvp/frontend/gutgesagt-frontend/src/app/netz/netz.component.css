@@ -316,6 +316,10 @@
   /* Gezoomt verschiebt auch ein Finger das Netz */
   touch-action: none;
   cursor: grab;
+}
+
+.graf.gezoomt:active {
+  cursor: grabbing;
   -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 72%, transparent 100%);
   mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 72%, transparent 100%);
 }

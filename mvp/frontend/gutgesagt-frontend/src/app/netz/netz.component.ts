@@ -310,31 +310,49 @@ export class NetzComponent implements OnChanges, AfterViewInit {
         if (this.liste) {
           return false;
         }
-        // Das Rad gehoert der Seite, bis man ins Netz klickt; Strg+Rad bleibt der Browser-Zoom
+        // Das Rad gehoert der Seite, bis man ins Netz klickt; danach auch die Trackpad-Geste
+        // (sie kommt als Rad mit Strg), vorher bleibt Strg+Rad der Browser-Zoom
         if (e.type === 'wheel') {
-          return this.radAn && !(e as WheelEvent).ctrlKey;
+          return this.radAn;
         }
         // Eingepasst rollt ein Finger die Seite; zwei Finger zoomen, gezoomt zieht auch einer
         if (e.type === 'touchstart') {
           return (e as TouchEvent).touches.length > 1 || this.sicht.k > 1;
         }
-        return !(e as MouseEvent).ctrlKey && !(e as MouseEvent).button;
+        // Ziehen mit der Maus nur gezoomt (eingepasst gibt es nichts zu verschieben)
+        return !(e as MouseEvent).ctrlKey && !(e as MouseEvent).button && this.sicht.k > 1;
       })
       .on('zoom', (e: D3ZoomEvent<SVGSVGElement, unknown>) => {
         // Nur Gesten; das Nachgleichen (Knopf, Taste, neue Mitte) setzt die Sicht selbst
-        if (!e.sourceEvent) {
+        if (!e.sourceEvent || this.weg) {
           return;
         }
         const t = e.transform;
         this.sichtSetzen({ k: t.k, x: t.x, y: t.y });
-        this.cdr.detectChanges();
+        // Ein Bild je Frame, auch wenn Maus oder Finger oefter melden
+        if (!this.bildAngefragt) {
+          this.bildAngefragt = true;
+          requestAnimationFrame(() => {
+            this.bildAngefragt = false;
+            if (!this.weg) {
+              this.cdr.detectChanges();
+            }
+          });
+        }
       });
     const flaeche = select(svg);
     this.zone.runOutsideAngular(() => flaeche.call(zoomer).on('dblclick.zoom', null));
     this.zoomer = zoomer;
     this.zoomFlaeche = flaeche;
-    this.destroyRef.onDestroy(() => flaeche.on('.zoom', null));
+    this.destroyRef.onDestroy(() => {
+      this.weg = true;
+      flaeche.on('.zoom', null);
+    });
   }
+
+  /** Nach dem Abbau: Reste einer laufenden Geste (Fenster-Listener von d3) zeichnen nichts mehr. */
+  private weg = false;
+  private bildAngefragt = false;
 
   /** d3 auf den Stand der Sicht bringen, ohne ein Ereignis fuer eine Geste. */
   private gestenNachziehen(): void {
