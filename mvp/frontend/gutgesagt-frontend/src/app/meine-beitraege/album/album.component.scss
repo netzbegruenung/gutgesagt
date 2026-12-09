@@ -98,7 +98,7 @@
 }
 
 .zahl-zusatz {
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   font-weight: 700;
   color: var(--band-akzent-schrift);
 }
@@ -153,7 +153,7 @@
 }
 
 .naechster-name {
-  font-size: 15px;
+  font-size: var(--schrift-text);
   font-weight: 700;
 }
 
@@ -291,7 +291,7 @@
   overflow: hidden;
   background: var(--seite-grund);
   color: var(--text-leise);
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   line-height: 16px;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -548,7 +548,7 @@
   border-radius: 10px 10px 0 0;
   background: var(--primaer);
   color: white;
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   font-weight: 700;
   line-height: 1;
 }

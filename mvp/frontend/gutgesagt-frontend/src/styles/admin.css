@@ -64,7 +64,7 @@ app-admin-layout .mat-mdc-card-content:last-child {
 /* Tabellen in den Karten: Kopf klein und leise, Zahlen bündig */
 app-admin-layout .mat-mdc-card-content thead th {
   color: var(--text-leise);
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   font-weight: 700;
   vertical-align: bottom;
 }

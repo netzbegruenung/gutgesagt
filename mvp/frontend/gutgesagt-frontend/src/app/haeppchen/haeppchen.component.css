@@ -65,7 +65,7 @@ h1:focus {
 .pfad li span {
   display: block;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
   white-space: nowrap;
 }
@@ -95,7 +95,7 @@ h1:focus {
 
 .ueberspringen {
   gap: 4px;
-  font-size: 15px;
+  font-size: var(--schrift-text);
   line-height: 1;
 }
 
@@ -124,7 +124,7 @@ h1:focus {
   background: var(--mulde);
   border: 1px solid var(--linie);
   color: var(--text-leise);
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   white-space: nowrap;
 }
 
@@ -402,7 +402,7 @@ h1:focus {
 
 .warum .innen {
   padding-top: 10px;
-  font-size: 15px;
+  font-size: var(--schrift-text);
   line-height: 1.45;
 }
 
@@ -411,7 +411,7 @@ h1:focus {
 }
 
 .warum .quelle {
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
 }
 
@@ -467,7 +467,7 @@ a.gross {
   gap: 4px 8px;
   padding: 10px 14px;
   background: var(--karte-kommentar);
-  font-size: 13px;
+  font-size: var(--schrift-meta);
 }
 
 .mitnehmen .rumpf {
@@ -493,7 +493,7 @@ a.gross {
   margin: 14px 0 0;
   text-align: center;
   color: var(--text-leise);
-  font-size: 15px;
+  font-size: var(--schrift-text);
 }
 
 @media (max-width: 599px) {
@@ -547,7 +547,7 @@ a.gross {
   min-height: 44px;
   margin-top: 4px;
   color: var(--text-leise);
-  font-size: 15px;
+  font-size: var(--schrift-text);
 }
 
 .zur-suche:hover {
@@ -742,7 +742,7 @@ button.maske:focus-visible {
 
 .team-karte .leise {
   color: var(--text-leise);
-  font-size: 15px;
+  font-size: var(--schrift-text);
 }
 
 .rang-mini {

@@ -249,7 +249,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
         border: 1px dashed var(--hinweis-rand);
         color: var(--hinweis-text);
         background: var(--hinweis-tint);
-        font-size: 13px;
+        font-size: var(--schrift-meta);
       }
       .status.frei {
         border: 1px solid var(--akzent-tanne);

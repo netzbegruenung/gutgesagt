@@ -184,13 +184,13 @@ describe('SpielgefuehlComponent', () => {
     http.expectNone((r) => r.method === 'GET' && r.url === URL);
   });
 
-  it('offene Frage luftiger gesetzt: Absätze 15 px statt 14 px (Rundgang 28.11.)', () => {
+  it('offene Frage luftiger gesetzt: Absätze 16 px (Rundgang 28.11., Fließtext-Untergrenze 09.12.2026)', () => {
     erstellen();
     laden(stand());
 
     const einleitung = el().querySelector('.spielgefuehl-einleitung') as HTMLElement;
-    expect(getComputedStyle(einleitung).fontSize).toBe('15px');
-    expect(parseFloat(getComputedStyle(einleitung).lineHeight)).toBeCloseTo(24, 0);
+    expect(getComputedStyle(einleitung).fontSize).toBe('16px');
+    expect(parseFloat(getComputedStyle(einleitung).lineHeight)).toBeCloseTo(25.6, 0);
   });
 
   it('nennt einmal den Hinweis zu den Abzeichen', () => {

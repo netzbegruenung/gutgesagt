@@ -50,6 +50,10 @@
     --font-size-h3-desktop: 30px;
     --font-size-h3-tablet: 25px;
     --font-size-h3-mobile: 22px;
+    /* Untergrenzen Lesbarkeit (09.12.2026): Meta (Zahlen, Etiketten, Fuß) und Fließtext, auch am Handy */
+    --schrift-meta: 14px;
+    --schrift-text: 16px;
+    --mat-tooltip-supporting-text-size: var(--schrift-meta);
 
     /* Z-index scale for consistent layering */
     --z-index-dropdown: 1000;
@@ -564,7 +568,7 @@ app-rundgang-band .rundgang-knopf.voll {
 }
 
 .text-small {
-    font-size: 12px;
+    font-size: var(--schrift-meta);
 }
 
 .text-xlarge {

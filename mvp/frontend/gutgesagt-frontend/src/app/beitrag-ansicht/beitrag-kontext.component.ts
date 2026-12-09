@@ -114,7 +114,7 @@ export const WEITERE_ANTWORTEN = 'Weitere Antworten zu dieser Aussage';
 
       .typ-name {
         color: var(--text-leise);
-        font-size: 0.85rem;
+        font-size: var(--schrift-meta);
         white-space: nowrap;
       }
     `,

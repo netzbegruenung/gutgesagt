@@ -84,7 +84,7 @@
     border-radius: 10px;
     background: var(--akzent-tanne);
     color: var(--flaeche);
-    font-size: 12px;
+    font-size: var(--schrift-meta);
     font-weight: 700;
     line-height: 20px;
     text-align: center;
@@ -178,7 +178,7 @@
     min-height: 64px;
     padding: 6px 2px;
     color: var(--text-leise);
-    font-size: 12px;
+    font-size: var(--schrift-meta);
     line-height: 1.2;
     text-align: center;
     overflow-wrap: anywhere;
