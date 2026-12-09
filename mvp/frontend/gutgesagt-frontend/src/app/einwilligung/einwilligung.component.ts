@@ -22,6 +22,8 @@ import { LEGAL_ENTITY } from '../shared/legal-entity';
 import { PunkteEinwilligungComponent } from '../shared/punkte-einwilligung/punkte-einwilligung.component';
 import { PunkteEinwilligungService } from '../shared/punkte-einwilligung/punkte-einwilligung.service';
 import { WiderrufbarComponent } from './widerrufbar.component';
+import { UpdateMailEinwilligungComponent } from '../shared/update-mail-einwilligung/update-mail-einwilligung.component';
+import { UpdateMailEinwilligungService } from '../shared/update-mail-einwilligung/update-mail-einwilligung.service';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
 import { SpielgefuehlComponent } from '../meine-beitraege/spielgefuehl.component';
 import { SpielgefuehlService } from '../services/spielgefuehl.service';
@@ -78,6 +80,7 @@ type Zustand = 'laedt' | 'frage' | 'sendet' | 'eingewilligt' | 'widerruft' | 'fe
     MatCheckboxModule,
     MatDialogModule,
     PunkteEinwilligungComponent,
+    UpdateMailEinwilligungComponent,
     WiderrufbarComponent,
   ],
   templateUrl: './einwilligung.component.html',
@@ -119,6 +122,9 @@ export class EinwilligungComponent implements OnInit {
   );
   readonly fortschrittPfad = ROUTES.FORTSCHRITT;
   private punkteEingewilligt = false;
+  /** Ein Ja zur Update-Mail ist gespeichert: Das Häkchen steht dann immer, zum Abbestellen. */
+  private updateMailEingewilligt = false;
+  private readonly updateMailDienst = inject(UpdateMailEinwilligungService);
 
   constructor(
     private einwilligung: Art9EinwilligungService,
@@ -129,6 +135,9 @@ export class EinwilligungComponent implements OnInit {
     this.punkteDienst.stand$
       .pipe(takeUntilDestroyed())
       .subscribe((stand) => (this.punkteEingewilligt = !!stand?.eingewilligt));
+    this.updateMailDienst.stand$
+      .pipe(takeUntilDestroyed())
+      .subscribe((stand) => (this.updateMailEingewilligt = !!stand?.eingewilligt));
   }
 
   /** Label am Haekchen: der erste Satz des aktuellen Wortlauts, unveraendert (#620). */
@@ -172,6 +181,8 @@ export class EinwilligungComponent implements OnInit {
     // Der eigene Stand der Punkte-Einwilligung: Wer eingewilligt hat, sieht das Häkchen
     // zum Widerrufen immer, auch wenn diese Seite die erste im Besuch ist.
     this.punkteDienst.laden().subscribe();
+    // Ebenso die Update-Mail: Wer Ja gesagt hat, sieht das Häkchen zum Abbestellen immer.
+    this.updateMailDienst.laden().subscribe();
   }
 
   /**
@@ -182,6 +193,15 @@ export class EinwilligungComponent implements OnInit {
    */
   get punkteHaekchenZeigen(): boolean {
     return this.punkteEingewilligt || this.zustand === 'eingewilligt' || this.zustand === 'widerruft';
+  }
+
+  /**
+   * Das Häkchen „Neuigkeiten per Mail“ wie das der Punkte: nur in der Übersicht
+   * (Datenschutz-Einstellungen), nicht neben der ersten Frage nach Nutzungsbedingungen und
+   * Art.-9-Einwilligung, damit es nicht wie ein Teil davon aussieht. Mit gespeichertem Ja immer.
+   */
+  get updateMailZeigen(): boolean {
+    return this.updateMailEingewilligt || this.zustand === 'eingewilligt' || this.zustand === 'widerruft';
   }
 
   /**

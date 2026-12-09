@@ -50,6 +50,7 @@ EINZEL_NAMEN = {
     "haeppchen_punkte",
     "rangliste_fortschritt",
     "anregungen",
+    "update_mail",
     "probiermodus",
 }
 HEIKEL = {
@@ -61,6 +62,8 @@ HEIKEL = {
     "satz_feed",
     # Anregungen Stufe 1: aus, bis Jura den Diff und die TTPA-Frage geprueft hat (09.12.)
     "anregungen",
+    # Update-Mail: aus, bis Jura den Diff und die AVV-Frage geprueft hat (09.12.)
+    "update_mail",
     # Probiermodus: aus, bis Jura den Diff geprueft hat (Akte 09.12.2026)
     "probiermodus",
 }
