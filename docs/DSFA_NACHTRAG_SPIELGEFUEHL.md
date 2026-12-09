@@ -63,7 +63,9 @@ Sichtbar wird nur, wer es wählt, auf Wunsch unter Zufallsnamen. Fristen sind ku
 Tage), Ereignisse ohne Konto tragen kein Besuchermerkmal [Prüfvermerk 3: gilt für den Deckel; der Tages-Prüfwert entsteht aus dem Merkmal und gilt bis zum Tageswechsel], und kleine Zahlen sind gesperrt.
 **Ausgenommen** und deshalb aus: teams_oeffentlich, merkliste, aufrufe_zaehlen. Für sie wäre
 ein hohes Restrisiko möglich, also gesonderte Prüfung und gegebenenfalls Konsultation der
-Aufsicht (Art. 36, bis 8 Wochen 📖) nach der BDK.
+Aufsicht (Art. 36, bis 8 Wochen 📖) nach der BDK. [Stand 09.12.2026: merkliste gesondert
+geprüft, Jura frei, Restrisiko gering: nur selbst sichtbar, gedeckt von der Art.-9-Einwilligung,
+beim Widerruf gelöscht; „was ich mir merke“ kommt in die nächste Fassung des Wortlauts (#976).]
 
 ## Prüfvermerke am Code
 
