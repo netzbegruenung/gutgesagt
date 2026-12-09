@@ -49,6 +49,7 @@ EINZEL_NAMEN = {
     "detail_netz_gesucht",
     "haeppchen_punkte",
     "rangliste_fortschritt",
+    "anregungen",
 }
 HEIKEL = {
     "teams_oeffentlich",
@@ -57,6 +58,8 @@ HEIKEL = {
     "danke_ohne_konto",
     # Satz-Feed: aus, bis Jura den Diff geprueft hat (Akte 08.12.2026)
     "satz_feed",
+    # Anregungen Stufe 1: aus, bis Jura den Diff und die TTPA-Frage geprueft hat (09.12.)
+    "anregungen",
 }
 # Wartet auf die Jura-Pruefung der Wortlaute im PR (Team-Stand, 08.12.2026)
 WARTET_AUF_JURA = {"team_stand"}

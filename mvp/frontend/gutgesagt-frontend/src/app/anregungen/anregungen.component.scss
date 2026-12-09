@@ -1,0 +1,86 @@
+// Seite „Anregungen“: am Handy eine Spalte, ab 600 px ein Raster wie die Kartenliste.
+.anregungen {
+  margin: var(--spacing-lg, 24px) var(--spacing-md, 16px);
+  max-width: 1200px;
+  color: var(--text);
+}
+
+@media (min-width: 1232px) {
+  .anregungen {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+.anregungen-titel {
+  margin: 0 0 var(--spacing-sm, 8px);
+  font-size: 28px;
+}
+
+.anregungen-einleitung,
+.satz {
+  margin: 0 0 var(--spacing-md, 16px);
+  font-size: 17px;
+  max-width: 720px;
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm, 8px);
+  margin: 0 0 var(--spacing-lg, 24px);
+}
+
+.filter-knopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--feldrand);
+  border-radius: 999px;
+  background: var(--flaeche);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.filter-knopf mat-icon {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+}
+
+.filter-knopf[aria-pressed='true'] {
+  background: var(--primaer);
+  border-color: var(--primaer);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.filter-knopf:focus-visible {
+  outline: 2px solid var(--primaer-text);
+  outline-offset: 2px;
+}
+
+.laedt {
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-xl, 32px) 0;
+}
+
+.raster {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-md, 16px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 600px) {
+  .raster {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+}

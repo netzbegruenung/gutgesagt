@@ -417,4 +417,24 @@ describe('ReportDialogComponent', () => {
       expect(element().querySelector('[data-testid="melden-an-konto"]')).toBeNull();
     });
   });
+
+  describe('Original ist rechtswidrig (Anregungen #804)', () => {
+    it('steht nur an einem Post', () => {
+      expect(fixture.componentInstance.reasons.map((g) => g.value)).not.toContain('original_illegal');
+    });
+
+    it('verlangt am Post eine Begründung zum Original', async () => {
+      fixture = TestBed.createComponent(ReportDialogComponent);
+      fixture.componentInstance.data.contentType = 'post';
+      fixture.detectChanges();
+      const grund = fixture.componentInstance.reasons.find((g) => g.value === 'original_illegal')!;
+      expect(grund.label).toBe('Original ist rechtswidrig');
+
+      fixture.componentInstance.selectedReason = 'original_illegal';
+      await gutenGlaubenErklaeren();
+
+      expect(meldenKnopf().disabled).toBeTrue();
+      expect(element().textContent).toContain('Warum ist das Original rechtswidrig?');
+    });
+  });
 });

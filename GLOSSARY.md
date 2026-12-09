@@ -205,7 +205,7 @@ Früheres Oberflächenwort für eine unbeantwortete Aussage; seit 01.12.2026 hei
 _Avoid_: Platzhalter (das ist die Stelle „[Hier …]“ im Text), offene Frage
 
 **Schreibhilfe**:
-Ein Kniff, mit dem ein Text besser ankommt, etwa der Küchenzuruf („Was würdest du in einem Satz durch die Küche rufen?“) als Leitfrage für die Kurzfassung, der Aufhänger vor der Begründung, die Lesenden als Hauptfigur oder Zahlen, die in den Alltag übersetzt sind. Anders als eine Schreibregel ist sie ein Angebot.
+Etwas, mit dem ein Text besser ankommt, etwa der Küchenzuruf („Was würdest du in einem Satz durch die Küche rufen?“) als Leitfrage für die Kurzfassung, der Aufhänger vor der Begründung, die Lesenden als Hauptfigur oder Zahlen, die in den Alltag übersetzt sind. Anders als eine Schreibregel ist sie ein Angebot.
 _Avoid_: Tipp, Trick
 
 ## Beiträge
@@ -258,8 +258,28 @@ Im Code heißt es kurz „fremdes Bild“ (`app-fremdes-bild`, `istFremdeAdresse
 _Avoid_: externes Bild; „fremd“ ohne Bezug auf Bild oder Server (das ist ein Paar-Label)
 
 **Post**:
-Ein Beitrag, der einen gelungenen Beitrag aus einem sozialen Netzwerk als Vorbild zum Teilen festhält. Er ist fertig und wird so verwendet; ein Einwurf mit demselben Link ist dagegen Material, aus dem erst ein Beitrag werden soll. Sein Link ist Pflicht und ersetzt die Herkunft.
+Ein Beitrag, der einen gelungenen Beitrag aus einem sozialen Netzwerk als Vorbild zum Teilen festhält. Er ist fertig und wird so verwendet; ein Einwurf mit demselben Link ist dagegen Material, aus dem erst ein Beitrag werden soll. Sein Link ist Pflicht und ersetzt die Herkunft. Mit dem Schalter `anregungen` erscheint jeder sichtbare Post mit Kniff zusätzlich als Anregung.
 _Avoid_: Social-Media-Post, Posting
+
+**Anregung**:
+Ein Post mit mindestens einem Kniff, gezeigt auf der Seite „Anregungen“ als Kachel zum Selbstposten: mit Kniff, Lernpunkten und Kopiervorlage, ohne Bild oder Zitat aus dem Original; das Original öffnet erst ein Klick. Keine eigene Beitragsart, sondern eine Ansicht auf Posts (#804, Schalter `anregungen`).
+_Avoid_: Inspiration, Feed-Eintrag
+
+**Kniff**:
+Was an einem Post funktioniert, gewählt aus einer festen Liste (höchstens zwei): Humor, Vorleben, Zahl im Alltag, Vorher – nachher, Von vor Ort, Mitmachen. Anders als eine Schreibhilfe beschreibt er einen fertigen Post, nicht einen Text im Entstehen.
+_Avoid_: Trick, Kategorie, Masche
+
+**Lernpunkt**:
+Ein Satz in eigenen Worten (höchstens drei je Post, je bis 280 Zeichen), was man aus einem Post für den eigenen lernen kann. Keine Namen oder Beschreibungen anderer Personen.
+_Avoid_: Takeaway, Erkenntnis
+
+**Kopiervorlage**:
+Ein Text in eigenen Worten an einer Anregung (bis 2000 Zeichen), den andere als Gerüst für ihren eigenen Post kopieren, gern mit Platzhaltern „[Hier …]“. Kein Auszug aus dem Original.
+_Avoid_: Template, Mustertext
+
+**Mach ich auch**:
+Der Kopierknopf einer Anregung: kopiert die Kopiervorlage (sonst die Lernpunkte, sonst den Text) über den vorhandenen Kopierweg, mit „Ja, gepostet“ und Danke wie an jedem Beitrag. Danke geht an die Person, die den Post eingestellt hat, nie an „Gepostet von“.
+_Avoid_: Nachmachen, Übernehmen
 
 ### Zustände eines Beitrags
 
@@ -459,7 +479,7 @@ Was jede Person beim Melden ankreuzt: dass sie in gutem Glauben davon überzeugt
 _Avoid_: Bestätigung, Einverständnis, Zustimmung (das ist der CC0-Hinweis)
 
 **Meldegrund**:
-Warum jemand einen Beitrag meldet, gewählt aus einer festen Liste: Spam oder unerwünschte Werbung, Unangemessener Inhalt, Erfunden oder sachlich falsch, Dublette, Rechtswidriger Inhalt, Andere. „Erfunden oder sachlich falsch“ ist der Grund für erfundene Erlebnisse oder Zahlen; „Dublette“ heißt, dass der gemeldete Beitrag einem vorhandenen fast gleicht. Was genau nicht stimmt, schreibt die Person in die Beschreibung der Meldung; bei „Rechtswidriger Inhalt“ muss sie dort begründen, warum (Art. 16 Abs. 2 lit. a DSA), bei den anderen Gründen ist die Beschreibung freiwillig. Der Meldegrund „Rechtswidriger Inhalt“ ist nicht der gleichnamige Sperrgrund: Ob ein Beitrag wirklich rechtswidrig ist, entscheidet erst ein Admin.
+Warum jemand einen Beitrag meldet, gewählt aus einer festen Liste: Spam oder unerwünschte Werbung, Unangemessener Inhalt, Erfunden oder sachlich falsch, Dublette, Rechtswidriger Inhalt, nur an Posts „Original ist rechtswidrig“, Andere. „Erfunden oder sachlich falsch“ ist der Grund für erfundene Erlebnisse oder Zahlen; „Dublette“ heißt, dass der gemeldete Beitrag einem vorhandenen fast gleicht. Was genau nicht stimmt, schreibt die Person in die Beschreibung der Meldung; bei „Rechtswidriger Inhalt“ und „Original ist rechtswidrig“ muss sie dort begründen, warum (Art. 16 Abs. 2 lit. a DSA), bei den anderen Gründen ist die Beschreibung freiwillig. Der Meldegrund „Rechtswidriger Inhalt“ ist nicht der gleichnamige Sperrgrund: Ob ein Beitrag wirklich rechtswidrig ist, entscheidet erst ein Admin.
 _Avoid_: Kategorie, Report-Grund
 
 **Feedback**:

@@ -16,6 +16,9 @@ import { erwarteCc0Hinweis } from '../shared/cc0-hinweis/cc0-hinweis.testing';
 import { erwarteSprachhinweisZumBeitrag } from '../shared/components/sprachhinweis/sprachhinweis.testing';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { of as vonWert } from 'rxjs';
+import { signal } from '@angular/core';
+import { FunktionenService } from '../services/funktionen.service';
+import { ANREGUNG_FORMULAR_TEXTE } from './add-post.component';
 
 /** Zweispaltig wie am Desktop: Gegenlesen neben der Vorschau (Nutzerfuehrung 13.11.). */
 const ZWEISPALTIG = { provide: BreakpointObserver, useValue: { observe: () => vonWert({ matches: false, breakpoints: {} }) } };
@@ -295,5 +298,112 @@ describe('AddPostComponent', () => {
       component.zuruecksetzen();
       expect(dialogOeffnen).not.toHaveBeenCalled();
     });
+  });
+});
+
+
+/** Anregungen (#804): Kniff, Lernpunkte, Kopiervorlage und die Jura-Sätze nur mit dem Schalter. */
+describe('AddPostComponent - Anregungen', () => {
+  let fixture: ComponentFixture<AddPostComponent>;
+  let component: AddPostComponent;
+  let schalterAn: boolean;
+
+  const WERTE = {
+    url: 'https://www.instagram.com/p/abc123/',
+    author: '@klimaverein',
+    title: 'Ein Reel, das Wärmepumpen ohne Fachjargon erklärt',
+    text: 'Zeigt in 30 Sekunden, wie eine Wärmepumpe aus kalter Luft Wärme holt.',
+  };
+
+  function erstellen(an: boolean): void {
+    schalterAn = an;
+    TestBed.configureTestingModule({
+      imports: [AddPostComponent, NoopAnimationsModule],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        ZWEISPALTIG,
+        {
+          provide: FunktionenService,
+          useValue: {
+            an: (name: string) => signal(schalterAn && name === 'anregungen'),
+            liste: () => signal([]),
+            frisch: () => vonWert(false),
+            stand$: () => vonWert(false),
+          },
+        },
+      ],
+    }).overrideComponent(AddPostComponent, {
+      remove: { imports: [BeitragskarteComponent] },
+      add: { imports: [BeitragskarteStubComponent] },
+    });
+    fixture = TestBed.createComponent(AddPostComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  }
+
+  function text(): string {
+    return (fixture.nativeElement as HTMLElement).textContent ?? '';
+  }
+
+  it('ohne Schalter weder Felder noch Sätze, und nichts Neues in der Anfrage', () => {
+    erstellen(false);
+    const senden = spyOn(TestBed.inject(PostService), 'addPost').and.returnValue(of({ id: 'p-1' }));
+
+    expect(fixture.nativeElement.querySelector('[data-testid="anregung-angaben"]')).toBeNull();
+    expect(text()).not.toContain(ANREGUNG_FORMULAR_TEXTE.gepostetVonRegel);
+    component.postForm.patchValue(WERTE);
+    component.speichern();
+
+    const post = senden.calls.mostRecent().args[0].post;
+    expect('kniffe' in post).toBeFalse();
+    expect('lernpunkte' in post).toBeFalse();
+    expect('kopiervorlage' in post).toBeFalse();
+  });
+
+  it('mit Schalter: Satz zu „Gepostet von“ wörtlich, Satz zu Personen, Platzhalter „eigene Worte“', () => {
+    erstellen(true);
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('[data-testid="gepostet-von-regel"]')?.textContent).toBe(
+      '‚Gepostet von‘ nur bei öffentlichen Konten von Organisationen, Mandatsträger:innen oder Creators, oder wenn der Post selbst offen politisch ist. Sonst leer lassen.',
+    );
+    expect(element.querySelector('#author')?.getAttribute('aria-describedby')).toBe('gepostet-von-regel personen-regel');
+    expect(element.querySelector('[data-testid="anregung-regel"]')?.textContent).toBe(
+      'Keine Konten von Kindern oder Jugendlichen; in Titel und Lernpunkten keine Namen oder Beschreibungen anderer Personen.',
+    );
+    for (const id of ['#lernpunkt-0', '#lernpunkt-1', '#lernpunkt-2', '#kopiervorlage', '#text']) {
+      expect(element.querySelector(id)?.getAttribute('placeholder')).toBe('In eigenen Worten – den Post nicht abschreiben');
+    }
+  });
+
+  it('fragt nicht, wessen Post es ist', () => {
+    erstellen(true);
+    expect(text()).not.toContain('Wessen Post');
+  });
+
+  it('höchstens zwei Kniffe', () => {
+    erstellen(true);
+    component.kniffUmschalten('humor');
+    component.kniffUmschalten('vorleben');
+    component.kniffUmschalten('mitmachen');
+
+    expect(component.postForm.value.kniffe).toEqual(['humor', 'vorleben']);
+    component.kniffUmschalten('humor');
+    expect(component.postForm.value.kniffe).toEqual(['vorleben']);
+  });
+
+  it('schickt Kniff, ausgefüllte Lernpunkte und Kopiervorlage mit', () => {
+    erstellen(true);
+    const senden = spyOn(TestBed.inject(PostService), 'addPost').and.returnValue(of({ id: 'p-1' }));
+    component.postForm.patchValue({ ...WERTE, lernpunkt0: ' Kurz ', lernpunkt1: '', lernpunkt2: 'Mit Ort', kopiervorlage: '  ' });
+    component.kniffUmschalten('von_vor_ort');
+
+    component.speichern();
+
+    expect(senden.calls.mostRecent().args[0].post).toEqual(
+      jasmine.objectContaining({ kniffe: ['von_vor_ort'], lernpunkte: ['Kurz', 'Mit Ort'], kopiervorlage: null }),
+    );
   });
 });

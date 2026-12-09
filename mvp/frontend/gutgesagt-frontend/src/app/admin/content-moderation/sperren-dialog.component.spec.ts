@@ -63,6 +63,55 @@ describe('SperrenDialogComponent', () => {
     expect(schliessen).toHaveBeenCalledWith({ sperrgrund: null, begruendung: 'Bleibt.' });
   });
 
+  describe('verwandte Posts (Anregungen #804)', () => {
+    const VERWANDTE = [
+      { id: 'p2', title: 'Gleicher Link', gruende: ['link'] },
+      { id: 'p3', title: null, gruende: ['gepostet_von'] },
+    ];
+
+    it('nennt sie mit Grund; vorausgewählt nur gleicher Link', () => {
+      const fixture = erzeugen({ art: 'sperren', titel: 'T', verwandte: VERWANDTE });
+      const text = fixture.nativeElement.querySelector('[data-testid="sperren-verwandte"]')?.textContent ?? '';
+      expect(text).toContain('„Gleicher Link“ (gleicher Link)');
+      expect(text).toContain('„ohne Titel“ (gleiches „Gepostet von“)');
+
+      const c = fixture.componentInstance;
+      c.sperrgrund = 'rechtswidrig';
+      c.begruendung = 'Original rechtswidrig';
+      c.bestaetigen();
+
+      expect(schliessen.calls.mostRecent().args[0].verwandte).toEqual(['p2']);
+    });
+
+    it('gleiches Konto einzeln angehakt, Link abgewählt', () => {
+      const fixture = erzeugen({ art: 'sperren', titel: 'T', verwandte: VERWANDTE });
+      const c = fixture.componentInstance;
+      c.umschalten('p3', true);
+      c.umschalten('p2', false);
+      c.sperrgrund = 'rechtswidrig';
+      c.begruendung = 'Widerspruch des Kontos';
+      c.bestaetigen();
+
+      expect(schliessen.calls.mostRecent().args[0].verwandte).toEqual(['p3']);
+    });
+
+    it('alles abgewählt: keine verwandten', () => {
+      const fixture = erzeugen({ art: 'sperren', titel: 'T', verwandte: VERWANDTE });
+      const c = fixture.componentInstance;
+      c.umschalten('p2', false);
+      c.sperrgrund = 'rechtswidrig';
+      c.begruendung = 'Nur dieser';
+      c.bestaetigen();
+
+      expect('verwandte' in schliessen.calls.mostRecent().args[0]).toBeFalse();
+    });
+
+    it('ohne verwandte kein Kasten', () => {
+      const fixture = erzeugen({ art: 'sperren', titel: 'T' });
+      expect(fixture.nativeElement.querySelector('[data-testid="sperren-verwandte"]')).toBeNull();
+    });
+  });
+
   it('nennt dem Admin, dass der Autor Grund und Begründung liest', () => {
     const fixture = erzeugen({ art: 'sperren', titel: 'T' });
 

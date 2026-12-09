@@ -73,3 +73,78 @@ app-formular-hilfe {
     margin: 12px 16px 0;
   }
 }
+
+// Anregungen (#804): Regelsaetze, Kniff-Wahl und die Kachel-Vorschau
+.feld-regel {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--text-leise);
+}
+
+.anregung-angaben {
+  margin: 8px 0 12px;
+  padding: 12px 16px 4px;
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+}
+
+.anregung-angaben legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.feld-unterbeschriftung {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.kniff-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.kniff-knopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--feldrand);
+  border-radius: 999px;
+  background: var(--flaeche);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.kniff-knopf mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+.kniff-knopf[aria-pressed='true'] {
+  background: var(--primaer);
+  border-color: var(--primaer);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.kniff-knopf:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.kniff-knopf:focus-visible {
+  outline: 2px solid var(--primaer-text);
+  outline-offset: 2px;
+}
+
+.vorschau-unter {
+  margin: 16px 0 8px;
+  font-size: 15px;
+}

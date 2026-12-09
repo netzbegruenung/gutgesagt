@@ -250,6 +250,8 @@ export class DatenschutzComponent {
   readonly kGruss = this.funktionen.an('k_gruss');
   /** Ankünfte je Kampagnenwort und Tag: der Satz aus der Jura-Akte 08.12.2026 (J4). */
   readonly kAnkuenfte = this.funktionen.an('k_ankuenfte');
+  /** Anregungen (#804): Absatz und erweiterter Zweck der Herkunftsangabe (Jura-Ampel 09.12.2026). */
+  readonly anregungen = this.funktionen.an('anregungen');
   readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;
 
   // Der Datenschutzbeauftragte ist ueber die Vereinsadresse erreichbar, nicht privat.

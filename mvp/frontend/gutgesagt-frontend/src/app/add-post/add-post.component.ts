@@ -43,6 +43,23 @@ import { ThemenAuswahlComponent } from '../shared/themen/themen-auswahl.componen
 import { AussageThemenComponent } from '../shared/themen/aussage-themen.component';
 import { einspaltig } from '../beitragsformular/gegenlesen/einspaltig';
 import { AUFZAEHLUNG_HINWEIS, mitPunkten } from '../shared/aufzaehlung';
+import { FunktionenService } from '../services/funktionen.service';
+import { KNIFFE, KNIFFE_HOECHSTENS, KOPIERVORLAGE_MAX, KniffWert, LERNPUNKT_MAX, LERNPUNKTE_HOECHSTENS } from '../shared/kniffe';
+import { AnregungKachelComponent } from '../anregungen/anregung-kachel.component';
+import type { Anregung } from '../services/anregungen.service';
+import { MatIconModule } from '@angular/material/icon';
+
+/**
+ * Sätze am Post-Formular für Anregungen (#804), wörtlich aus der Jura-Ampel vom 09.12.2026
+ * (Bedingungen 1 und 5); nur mit dem Schalter `anregungen`.
+ */
+export const ANREGUNG_FORMULAR_TEXTE = {
+  gepostetVonRegel:
+    '‚Gepostet von‘ nur bei öffentlichen Konten von Organisationen, Mandatsträger:innen oder Creators, oder wenn der Post selbst offen politisch ist. Sonst leer lassen.',
+  personenRegel:
+    'Keine Konten von Kindern oder Jugendlichen; in Titel und Lernpunkten keine Namen oder Beschreibungen anderer Personen.',
+  eigeneWorte: 'In eigenen Worten – den Post nicht abschreiben',
+} as const;
 
 /**
  * Wie beim Bild: Der Post-Titel beschreibt, er folgt der Behauptungsregel fuer
@@ -100,6 +117,8 @@ function zuruecksetzenFrage(mitThemen: boolean): BestaetigungsDialogDaten {
     SprachhinweisComponent,
     FormularLeisteComponent,
     Cc0HinweisComponent,
+    AnregungKachelComponent,
+    MatIconModule,
   ],
 })
 export class AddPostComponent implements OnChanges {
@@ -112,6 +131,14 @@ export class AddPostComponent implements OnChanges {
   readonly titelMax = TITEL_MAX;
   readonly textMax = TEXT_MAX;
   readonly autorMax = AUTOR_MAX;
+  /** Anregungen (#804): Kniff, Lernpunkte und Kopiervorlage nur mit dem Schalter. */
+  readonly anregungenAn = inject(FunktionenService).an('anregungen');
+  readonly texte = ANREGUNG_FORMULAR_TEXTE;
+  readonly kniffe = KNIFFE;
+  readonly kniffeHoechstens = KNIFFE_HOECHSTENS;
+  readonly lernpunktNummern = Array.from({ length: LERNPUNKTE_HOECHSTENS }, (_, i) => i);
+  readonly lernpunktMax = LERNPUNKT_MAX;
+  readonly kopiervorlageMax = KOPIERVORLAGE_MAX;
 
   /** Aus dem Destillier-Ablauf: Satz als Titel, Link des Einwurfs, der Einwurf als Kopf. */
   @Input() vorbefuellung: Vorbefuellung | null = null;
@@ -167,6 +194,11 @@ export class AddPostComponent implements OnChanges {
       title: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(TITEL_MAX)]],
       text: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(TEXT_MAX)]],
       themen: [[] as string[]],
+      kniffe: [[] as KniffWert[]],
+      lernpunkt0: ['', [Validators.maxLength(LERNPUNKT_MAX)]],
+      lernpunkt1: ['', [Validators.maxLength(LERNPUNKT_MAX)]],
+      lernpunkt2: ['', [Validators.maxLength(LERNPUNKT_MAX)]],
+      kopiervorlage: ['', [Validators.maxLength(KOPIERVORLAGE_MAX)]],
     });
     this.themenWahl = new ThemenWahl(this.postForm.get('themen')!);
     // Die Plattform folgt dem Link, bis die Person sie selbst waehlt.
@@ -217,7 +249,19 @@ export class AddPostComponent implements OnChanges {
   }
 
   leeren(): void {
-    this.postForm.reset({ url: '', platform: '', author: '', title: '', text: '', themen: [] });
+    this.postForm.reset({
+      url: '',
+      platform: '',
+      author: '',
+      title: '',
+      text: '',
+      themen: [],
+      kniffe: [],
+      lernpunkt0: '',
+      lernpunkt1: '',
+      lernpunkt2: '',
+      kopiervorlage: '',
+    });
     // Die Plattform folgt danach wieder dem Link
     this.postForm.get('platform')!.markAsPristine();
     this.antwortAuf?.leeren();
@@ -251,6 +295,59 @@ export class AddPostComponent implements OnChanges {
   }
 
   readonly aufzaehlungHinweis = AUFZAEHLUNG_HINWEIS;
+
+  kniffGewaehlt(wert: KniffWert): boolean {
+    return (this.postForm.value.kniffe ?? []).includes(wert);
+  }
+
+  get kniffeVoll(): boolean {
+    return (this.postForm.value.kniffe ?? []).length >= KNIFFE_HOECHSTENS;
+  }
+
+  kniffUmschalten(wert: KniffWert): void {
+    const gewaehlt: KniffWert[] = this.postForm.value.kniffe ?? [];
+    const neu = gewaehlt.includes(wert)
+      ? gewaehlt.filter((k) => k !== wert)
+      : gewaehlt.length < KNIFFE_HOECHSTENS
+        ? [...gewaehlt, wert]
+        : gewaehlt;
+    this.postForm.get('kniffe')!.setValue(neu);
+  }
+
+  /** Die ausgefüllten Lernpunkte, in Reihenfolge, ohne Leerraum am Rand. */
+  private get lernpunkte(): string[] {
+    const werte = this.postForm.value;
+    return [werte.lernpunkt0, werte.lernpunkt1, werte.lernpunkt2]
+      .map((punkt: string | null | undefined) => (punkt ?? '').trim())
+      .filter((punkt) => !!punkt);
+  }
+
+  private anregungVorschauCache?: { werte: unknown; anregung: Anregung };
+
+  /** Die Kachel unter „Anregungen“ als Vorschau, zwischengespeichert wie die Karte. */
+  get vorschauAnregung(): Anregung {
+    const werte = this.postForm.value;
+    const cache = this.anregungVorschauCache;
+    if (cache && cache.werte === werte) {
+      return cache.anregung;
+    }
+    const anregung: Anregung = {
+      id: 'vorschau',
+      title: werte.title || 'Titel',
+      text: werte.text || null,
+      platform: werte.platform ? plattformName(werte.platform) : 'Web',
+      author: (werte.author ?? '').trim() || null,
+      url: werte.url || null,
+      kniffe: werte.kniffe ?? [],
+      lernpunkte: this.lernpunkte,
+      kopiervorlage: (werte.kopiervorlage ?? '').trim() || null,
+      created: '',
+      autor_name: null,
+      ist_eigener_beitrag: true,
+    };
+    this.anregungVorschauCache = { werte, anregung };
+    return anregung;
+  }
 
   /**
    * Die Vorschau als KartenDaten, zwischengespeichert, solange sich nichts aendert.
@@ -311,6 +408,14 @@ export class AddPostComponent implements OnChanges {
         // Optional (#618): leer bleibt leer, damit kein Konto Dritter erfunden wird.
         author: (author ?? '').trim() || null,
         url: url.trim(),
+        // Anregungen (#804): nur mit dem Schalter; der Server speichert sie sonst nicht.
+        ...(this.anregungenAn()
+          ? {
+              kniffe: this.postForm.value.kniffe ?? [],
+              lernpunkte: this.lernpunkte,
+              kopiervorlage: (this.postForm.value.kopiervorlage ?? '').trim() || null,
+            }
+          : {}),
       },
       ...aussage,
     };

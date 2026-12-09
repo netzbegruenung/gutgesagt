@@ -158,6 +158,17 @@ describe('ContentModerationComponent', () => {
     expect(moderation.getReports.calls.allArgs().filter((args) => args[3] !== true).length).toBe(2);
   });
 
+  it('gibt verwandte Posts aus dem Dialog beim Sperren mit und nennt sie an der Meldung (#804)', () => {
+    dialogErgebnis({ sperrgrund: 'unterstellung', begruendung: 'Widerspruch.', verwandte: ['p2'] });
+    mitMeldungen([meldung({ verwandte_posts: [{ id: 'p2', title: 'X', gruende: ['link'] }] })]);
+
+    expect(fixture.nativeElement.querySelector('[data-testid="meldung-verwandte"]')?.textContent).toContain('Erfasst auch 1 Post');
+    knopf('Sperren')!.click();
+
+    expect((dialog.open.calls.mostRecent().args[1]!.data as any).verwandte.length).toBe(1);
+    expect(moderation.sperren).toHaveBeenCalledWith('beitrag-1', 'unterstellung', 'Widerspruch.', ['p2']);
+  });
+
   describe('gemeldete Aussage', () => {
     const AUSSAGE = () =>
       meldung({ content_id: 'aussage-1', content_type: 'statement', content: { status: 'visible', text: 'Windräder töten die Vögel' } });

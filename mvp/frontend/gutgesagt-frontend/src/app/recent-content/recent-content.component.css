@@ -47,3 +47,16 @@
     /* Uses global responsive h2 styles */
   }
 }
+
+/* Anregungen (#804): ein Einstiegslink unter der Überschrift, nur mit Schalter */
+.anregungen-einstieg {
+  margin: calc(-1 * var(--spacing-sm)) 0 var(--spacing-md);
+}
+
+.anregungen-einstieg a {
+  display: inline-block;
+  min-height: 24px;
+  padding: 10px 0;
+  color: var(--primaer-text);
+  font-weight: 600;
+}

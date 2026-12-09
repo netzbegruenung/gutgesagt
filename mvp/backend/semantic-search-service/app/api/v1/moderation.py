@@ -79,7 +79,7 @@ class ReportContentRequest(BaseModel):
     description: Optional[str] = Field(
         None,
         max_length=1000,
-        description="Description (max 1000 characters); required for illegal_content",
+        description="Description (max 1000 characters); required for illegal_content and original_illegal",
     )
     # Angaben nach Art. 16 Abs. 2 DSA (#438); der DSA gilt fuer Gut gesagt.
     # Name und E-Mail-Adresse sind freiwillig
@@ -171,6 +171,9 @@ class SperrenRequest(BaseModel):
         max_length=2000,
         description="Was genau am Beitrag gegen die Nutzungsbedingungen verstoesst",
     )
+    # Verwandte Posts (Anregungen #804): mit demselben Grund mitsperren. Nur IDs, die
+    # der Dienst selbst als verwandt erkennt, zaehlen (ModerationService.verwandte_sperren).
+    verwandte: List[uuid.UUID] = Field(default_factory=list, max_length=100)
 
 
 class SperreBestaetigenRequest(BaseModel):
@@ -184,6 +187,8 @@ class SperreResponse(BaseModel):
 
     success: bool
     message: str
+    # Wie viele verwandte Posts mitgesperrt wurden (#804); nur beim Sperren
+    verwandte_gesperrt: int = 0
 
 
 class GesperrteResponse(BaseModel):
@@ -566,7 +571,20 @@ async def sperren(
         ):
             raise HTTPException(status_code=404, detail="Beitrag nicht gefunden")
 
-        return SperreResponse(success=True, message=f"Beitrag {content_id} gesperrt")
+        mit = 0
+        if anfrage.verwandte:
+            mit = await moderation_service.verwandte_sperren(
+                str(content_id),
+                [str(i) for i in anfrage.verwandte],
+                gesperrt_von=admin_user,
+                sperrgrund=anfrage.sperrgrund,
+                begruendung=anfrage.begruendung,
+            )
+        return SperreResponse(
+            success=True,
+            message=f"Beitrag {content_id} gesperrt",
+            verwandte_gesperrt=mit,
+        )
 
     except SchonGesperrt:
         raise HTTPException(status_code=409, detail="Beitrag ist schon gesperrt")
