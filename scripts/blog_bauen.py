@@ -28,6 +28,7 @@ THEME = FRONTEND / "src" / "theme" / "custom-theme.scss"
 SCHRIFTEN = ["GrueneTypeNeue-Regular.woff2", "PTS55F.ttf", "PTS75F.ttf"]
 MARKE = {"logo.svg": "marke/logo.svg", "favicon.svg": "marke/favicon-v4.svg"}
 BASIS_URL = "https://gutgesagt.net/blog/"
+ATOM = "http://www.w3.org/2005/Atom"
 
 # Tokens, die die Seite nutzt; Werte hell und dunkel aus dem Frontend
 FARBEN = [
@@ -129,6 +130,14 @@ def woerter(text: str) -> int:
 def pruefen(beitrag: Beitrag) -> list[str]:
     """Befunde gegen blog/_vorlage.md; leer heißt gültig."""
     befunde = []
+    name = re.fullmatch(r"(\d{4}-\d{2}-\d{2})-(v\d+-\d+-\d+)", beitrag.slug)
+    if not name:
+        befunde.append("Dateiname nicht im Format JJJJ-MM-TT-vX-Y-Z.md")
+    elif (name.group(1), name.group(2)) != (
+        beitrag.kopf.get("datum"),
+        beitrag.kopf.get("version", "").replace(".", "-"),
+    ):
+        befunde.append("Dateiname passt nicht zu datum und version im Frontmatter")
     for feld in PFLICHT:
         if not beitrag.kopf.get(feld):
             befunde.append(f"Frontmatter: {feld} fehlt")
@@ -154,9 +163,11 @@ def pruefen(beitrag: Beitrag) -> list[str]:
             if not alt.strip():
                 befunde.append(f"Neuigkeit „{titel}“: Alt-Text am Bild fehlt")
             befunde += _bild_pruefen(beitrag, ziel, f"Neuigkeit „{titel}“")
-        satz = BILD.sub("", inhalt).replace("Als Nächstes:", "").strip()
+        satz = BILD.sub("", inhalt.split("Als Nächstes:")[0]).strip()
         if not satz:
             befunde.append(f"Neuigkeit „{titel}“: Satz fehlt")
+        elif len(satz) > 200 or "\n\n" in satz:
+            befunde.append(f"Neuigkeit „{titel}“: ein Satz, höchstens 200 Zeichen")
     if not re.search(r"^Als Nächstes: +\S", beitrag.text, re.M):
         befunde.append("Zeile „Als Nächstes: …“ fehlt")
     anzahl = woerter(beitrag.text)
@@ -188,6 +199,7 @@ def _mastodon_pruefen(beitrag: Beitrag) -> list[str]:
         return []
     befunde = []
     post, _, alt_block = mastodon.partition("Alt-Texte:")
+    # Strenger als Mastodon, das jede Adresse als 23 Zeichen zählt: hier zählt sie voll
     post = " ".join(post.split())
     if len(post) > 500:
         befunde.append(f"Mastodon: höchstens 500 Zeichen, gezählt {len(post)}")
@@ -263,9 +275,11 @@ def _inline(text: str, praefix: str) -> str:
         wort, ziel = m.group(1), m.group(2)
         return f'<a href="{ziel}">{wort}</a>' if _sichere_url(html.unescape(ziel)) else wort
 
+    # Fett zuerst, sonst träfe es auch Adressen in schon erzeugten Attributen
+    teile = re.split(r"(!?\[[^\]]*\]\([^)\s]+\))", text)
+    text = "".join(t if i % 2 else FETT.sub(r"<strong>\1</strong>", t) for i, t in enumerate(teile))
     text = BILD.sub(bild, text)
-    text = LINK.sub(link, text)
-    return FETT.sub(r"<strong>\1</strong>", text)
+    return LINK.sub(link, text)
 
 
 _MASSE_WURZEL: list = []  # blog/-Wurzel beim Bauen, für width/height der Bilder
@@ -384,7 +398,7 @@ def _rahmen(titel: str, inhalt: str, wurzel: str, beschreibung: str, robots: boo
 </head>
 <body>
 <a class="sprung" href="#inhalt">Zum Inhalt</a>
-<header><div class="innen"><a href="{wurzel}"><img src="{wurzel}logo.svg" alt="" width="40" height="40">Gut gesagt</a></div></header>
+<header><div class="innen"><a href="{wurzel or './'}"><img src="{wurzel}logo.svg" alt="" width="40" height="40">Gut gesagt</a></div></header>
 <main id="inhalt">
 {inhalt}
 </main>
@@ -432,12 +446,14 @@ def indexseite(liste: list[Beitrag]) -> str:
 
 
 def feed(liste: list[Beitrag], basis_url: str) -> str:
+    ET.register_namespace("atom", ATOM)
     rss = ET.Element("rss", version="2.0")
     kanal = ET.SubElement(rss, "channel")
     ET.SubElement(kanal, "title").text = "Gut gesagt: Neuigkeiten"
     ET.SubElement(kanal, "link").text = basis_url
     ET.SubElement(kanal, "description").text = "Was neu ist bei Gut gesagt"
     ET.SubElement(kanal, "language").text = "de"
+    ET.SubElement(kanal, f"{{{ATOM}}}link", href=f"{basis_url}feed.xml", rel="self", type="application/rss+xml")
     for b in liste:
         url = f"{basis_url}{b.slug}/"
         zeit = datetime(b.datum.year, b.datum.month, b.datum.day, 12, tzinfo=timezone.utc)

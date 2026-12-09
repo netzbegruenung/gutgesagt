@@ -109,6 +109,8 @@ def test_gueltiger_beitrag_hat_keine_befunde(quelle):
         (("rundgang.png: Rundgang, Schritt 1", "rundgang.png:"), "Alt-Text"),
         (("Zeile: ", "Erste: "), "Zeile"),
         (("## Kanal: Instagram\n", "## Kanal: Insta\n"), "Instagram"),
+        (("datum: 2026-12-09", "datum: 2026-12-10"), "Dateiname passt nicht"),
+        (("ganz ohne Anleitung.", "ganz ohne Anleitung. " + "Noch mehr Text. " * 12), "ein Satz"),
     ],
 )
 def test_pruefen_meldet_verstoesse_gegen_die_vorlage(quelle, ersetzen, befund):
@@ -118,6 +120,12 @@ def test_pruefen_meldet_verstoesse_gegen_die_vorlage(quelle, ersetzen, befund):
     befunde = blog_bauen.pruefen(blog_bauen.lies_beitrag(anlegen(quelle, text=text)))
 
     assert any(befund in b for b in befunde), befunde
+
+
+def test_dateiname_im_format_datum_version(quelle):
+    befunde = blog_bauen.pruefen(blog_bauen.lies_beitrag(anlegen(quelle, name="neu.md")))
+
+    assert any("Dateiname" in b for b in befunde)
 
 
 def test_hoechstens_fuenf_neuigkeiten(quelle):
@@ -158,6 +166,13 @@ def test_markdown_escaped_html_und_kennt_bild_link_fett():
     assert "<strong>fett</strong>" in html
     assert '<a href="https://gutgesagt.net/">Link</a>' in html
     assert '<img src="bilder/a.png" alt="Alt &quot;mit&quot; Zeichen"' in html
+
+
+def test_fett_zerbricht_keine_adressen():
+    html = blog_bauen.markdown_zu_html("[x](https://a.de/**b**) und **c**")
+
+    assert '<a href="https://a.de/**b**">x</a>' in html
+    assert "<strong>c</strong>" in html
 
 
 def test_markdown_laesst_keine_javascript_links_durch():
@@ -293,6 +308,8 @@ def test_feed_ist_gueltiges_rss_mit_absoluten_links(gebaut):
     wurzel = ET.parse(gebaut / "feed.xml").getroot()
 
     assert wurzel.tag == "rss" and wurzel.get("version") == "2.0"
+    selbst = wurzel.find("./channel/{http://www.w3.org/2005/Atom}link")
+    assert selbst.get("rel") == "self" and selbst.get("href") == "https://gutgesagt.net/blog/feed.xml"
     eintraege = wurzel.findall("./channel/item")
     assert len(eintraege) == 1
     eintrag = eintraege[0]

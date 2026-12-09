@@ -30,7 +30,8 @@ KANDIDATEN = "_kandidaten"  # blog/bilder/_kandidaten/: geladen, aber nicht im R
 
 PR_ZEILE = re.compile(r"^- (.+) \(\[#(\d+)\]\([^)]*/pulls/\d+\)\)$", re.M)
 MD_BILD = re.compile(r"!\[([^\]]*)\]\((\S+?)\)")
-IMG_TAG = re.compile(r"<img\b[^>]*?\bsrc=\"([^\"]+)\"", re.I)
+IMG_TAG = re.compile(r"<img\b[^>]*>", re.I)
+ATTR = re.compile(r"\b(src|alt)=\"([^\"]*)\"", re.I)
 
 
 def prs_aus_changelog(text: str) -> list[tuple[int, str]]:
@@ -45,7 +46,10 @@ def prs_aus_changelog(text: str) -> list[tuple[int, str]]:
 def bilder_aus_text(text: str) -> list[tuple[str, str]]:
     """(Alt-Text, Adresse) in Reihenfolge, jede Adresse einmal."""
     treffer = [(m.start(), m.group(1), m.group(2)) for m in MD_BILD.finditer(text)]
-    treffer += [(m.start(), "", m.group(1)) for m in IMG_TAG.finditer(text)]
+    for m in IMG_TAG.finditer(text):
+        attribute = {k.lower(): v for k, v in ATTR.findall(m.group(0))}
+        if attribute.get("src"):
+            treffer.append((m.start(), attribute.get("alt", ""), attribute["src"]))
     gesehen, bilder = set(), []
     for _, alt, url in sorted(treffer):
         if url not in gesehen:
@@ -62,6 +66,19 @@ def forgejo_anhang(url: str) -> bool:
         and teile.hostname == "git.verdigado.com"
         and "/attachments/" in teile.path
     )
+
+
+def endung(daten: bytes) -> str:
+    """Dateiendung aus den ersten Bytes; Forgejo-Anhänge haben keine."""
+    if daten.startswith(b"\x89PNG"):
+        return ".png"
+    if daten.startswith(b"\xff\xd8"):
+        return ".jpg"
+    if daten.startswith(b"GIF8"):
+        return ".gif"
+    if daten[:4] == b"RIFF" and daten[8:12] == b"WEBP":
+        return ".webp"
+    return ".bin"
 
 
 def entwurf(vorlage: str, version: str, datum: str, prs: list) -> str:
@@ -113,9 +130,9 @@ def ausfuehren(
         kandidaten = [b for b in bilder_aus_text(body) if not b[0].lower().startswith("vorher")]
         for i, (alt, url) in enumerate(kandidaten, start=1):
             if forgejo_anhang(url):
-                pfad = f"bilder/{KANDIDATEN}/{ordner}/pr{nr}-{i}.png"
                 try:
                     daten = holen(url)
+                    pfad = f"bilder/{KANDIDATEN}/{ordner}/pr{nr}-{i}{endung(daten)}"
                     (blog / pfad).parent.mkdir(parents=True, exist_ok=True)
                     (blog / pfad).write_bytes(daten)
                     url = pfad
@@ -137,11 +154,12 @@ def _status(fehler: Exception) -> str:
 
 def holen_mit_token(token: str | None) -> Callable[[str], bytes]:
     def holen(url: str) -> bytes:
-        kopf = {"Accept": "application/json"}
-        # Token nur an die API und an Anhänge von git.verdigado.com
+        anfrage = urllib.request.Request(url, headers={"Accept": "application/json"})
+        # Token nur an die API und an Anhänge von git.verdigado.com, und nie mit einer
+        # Weiterleitung weiter: urllib übernähme normale Header auch zu einem fremden Host
         if token and (url.startswith(API + "/") or forgejo_anhang(url)):
-            kopf["Authorization"] = f"token {token}"
-        with urllib.request.urlopen(urllib.request.Request(url, headers=kopf), timeout=ZEITLIMIT_S) as antwort:
+            anfrage.add_unredirected_header("Authorization", f"token {token}")
+        with urllib.request.urlopen(anfrage, timeout=ZEITLIMIT_S) as antwort:
             return antwort.read()
 
     return holen

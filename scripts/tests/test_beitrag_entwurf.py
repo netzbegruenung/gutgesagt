@@ -37,8 +37,54 @@ def test_bilder_aus_markdown_und_img_ohne_doppelte():
 
     assert beitrag_entwurf.bilder_aus_text(text) == [
         ("vorher hell", ANHANG),
-        ("", "https://git.verdigado.com/attachments/aaaa"),
+        ("x", "https://git.verdigado.com/attachments/aaaa"),
     ]
+
+
+def test_img_tag_mit_alt_vorher_faellt_weg_wie_markdown():
+    text = '<img alt="vorher" src="https://git.verdigado.com/attachments/a"> <img src="https://git.verdigado.com/attachments/b" alt="nachher">'
+
+    assert beitrag_entwurf.bilder_aus_text(text) == [
+        ("vorher", "https://git.verdigado.com/attachments/a"),
+        ("nachher", "https://git.verdigado.com/attachments/b"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "daten, endung",
+    [(b"\x89PNGxx", ".png"), (b"\xff\xd8\xffxx", ".jpg"), (b"GIF89a", ".gif"), (b"RIFF0000WEBPx", ".webp")],
+)
+def test_endung_aus_den_ersten_bytes(daten, endung):
+    assert beitrag_entwurf.endung(daten) == endung
+
+
+def test_token_geht_nicht_mit_einer_weiterleitung_mit(monkeypatch):
+    gesendet = []
+
+    class Antwort:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b"{}"
+
+    def urlopen(anfrage, timeout):
+        gesendet.append(anfrage)
+        return Antwort()
+
+    monkeypatch.setattr(beitrag_entwurf.urllib.request, "urlopen", urlopen)
+    holen = beitrag_entwurf.holen_mit_token("geheim")
+
+    holen(ANHANG)
+    holen("https://example.org/attachments/x")
+
+    anhang, fremd = gesendet
+    assert anhang.unredirected_hdrs == {"Authorization": "token geheim"}
+    assert "Authorization" not in anhang.headers
+    assert not fremd.has_header("Authorization")
 
 
 @pytest.mark.parametrize(
