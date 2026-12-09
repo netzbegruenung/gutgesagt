@@ -2399,3 +2399,39 @@ describe('DatenschutzComponent - Anregungen', () => {
     expect(text(seite, 'dse-gepostet-von-anregung')).toBe(', und ihn als Anregung vorzustellen');
   });
 });
+
+/** Update-Mail: Absatz „Neuigkeiten per Mail“ nach der Jura-Akte vom 09.12.2026, nur mit dem Schalter. */
+describe('DatenschutzComponent - Neuigkeiten per Mail', () => {
+  function seiteMit(an: boolean): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'update_mail') } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('ohne Schalter kein Absatz', () => {
+    expect(seiteMit(false).querySelector('[data-testid="dse-update-mail"]')).toBeNull();
+  });
+
+  it('mit Schalter: Daten, Auftragsverarbeiter, kein Tracking, Abbestellen, Grundlage, Frist', () => {
+    const absatz = (seiteMit(true).querySelector('[data-testid="dse-update-mail"]')?.textContent ?? '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    expect(absatz).toContain('höchstens einmal im Monat');
+    expect(absatz).toContain('Eine eigene Liste mit Mail-Adressen führen wir nicht');
+    expect(absatz).toContain('die verdigado eG als unser Auftragsverarbeiter');
+    expect(absatz).toContain('die Liste verlässt den Auftragsverarbeiter nicht');
+    expect(absatz).toContain('Wir zählen nicht, ob du die Mail öffnest oder auf Links klickst');
+    expect(absatz).toContain('mit einem Klick auf den Link in jeder Mail, ohne Anmeldung');
+    expect(absatz).toContain('Artikel 9 Absatz 2 Buchstabe a DSGVO');
+    expect(absatz).toContain('drei Jahre');
+  });
+});

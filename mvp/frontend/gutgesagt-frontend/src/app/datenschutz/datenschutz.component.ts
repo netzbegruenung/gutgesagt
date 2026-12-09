@@ -252,6 +252,8 @@ export class DatenschutzComponent {
   readonly kAnkuenfte = this.funktionen.an('k_ankuenfte');
   /** Anregungen (#804): Absatz und erweiterter Zweck der Herkunftsangabe (Jura-Ampel 09.12.2026). */
   readonly anregungen = this.funktionen.an('anregungen');
+  /** Update-Mail: Absatz „Neuigkeiten per Mail“ (Jura-Akte 09.12.2026, Bedingung 8). */
+  readonly updateMail = this.funktionen.an('update_mail');
   readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;
 
   // Der Datenschutzbeauftragte ist ueber die Vereinsadresse erreichbar, nicht privat.

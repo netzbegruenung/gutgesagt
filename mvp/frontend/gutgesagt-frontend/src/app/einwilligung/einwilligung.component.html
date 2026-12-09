@@ -155,6 +155,10 @@
     </ng-container>
     <!-- Eigene, freiwillige Einwilligung, getrennt von der zur Mitwirkung (#351); nur mit Punkten -->
     <app-punkte-einwilligung *ngIf="punkteHaekchenZeigen" ueberschrift="Punkte und Meilensteine"></app-punkte-einwilligung>
+    <!-- Eigene Einwilligung zur Update-Mail (Jura-Akte 09.12.2026): getrennt von allen anderen,
+         nichts vorbelegt; nicht im ersten Schritt mit den Nutzungsbedingungen. Wer schon Ja gesagt
+         hat, sieht es immer, um abzubestellen. -->
+    <app-update-mail-einwilligung *ngIf="updateMailZeigen" [selbstLaden]="false"></app-update-mail-einwilligung>
     <!-- Widerruf jederzeit, auch bei ausgeschalteten Schaltern (Art. 7 Abs. 3 DSGVO); zeigt kein Ja.
          Die Spielgefuehl-Zeile fehlt, solange die Karte oben die Stufe samt „Aus“ zeigt. -->
     <app-widerrufbar [spielgefuehlKarteDaneben]="true"></app-widerrufbar>

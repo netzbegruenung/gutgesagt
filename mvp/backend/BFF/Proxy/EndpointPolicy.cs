@@ -74,6 +74,11 @@ public static class EndpointPolicy
         "/api/v1/suchrueckmeldung/senden",
         // Einladungen (#429): Wer den Link oeffnet, hat noch kein Konto. Nur Pruefen und
         // Einloesen; Liste, Anlegen und Abschalten unter /api/v1/einladungen sind admin-only.
+        // Update-Mail abbestellen (Schalter update_mail; wirkt auch ohne ihn): Wer den
+        // Link in der Mail oeffnet oder der Mailanbieter (List-Unsubscribe-Post, RFC 8058)
+        // ist nicht angemeldet. Nur dieser Pfad, nur POST mit signiertem Token; Einwilligung
+        // unter /api/v1/update-mail/einwilligung und die Admin-Seite bleiben hinter dem Gate.
+        "/api/v1/update-mail/abbestellen",
         "/api/v1/einladungen/pruefen",
         "/api/v1/einladungen/einloesen",
         // Die Varianten eines Beitrags (#356): Ziel von "N Varianten" an der Karte,

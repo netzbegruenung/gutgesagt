@@ -60,6 +60,7 @@ describe('AdminLayoutComponent', () => {
       'Themen',
       'Einladungen',
       'Links',
+      'Update-Mail',
       'Schalter',
     ]);
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
@@ -68,6 +69,7 @@ describe('AdminLayoutComponent', () => {
       '/admin/themen',
       '/admin/einladungen',
       '/admin/links',
+      '/admin/update-mail',
       '/admin/schalter',
     ]);
   });

@@ -68,6 +68,9 @@ SPALTEN = {
     "merkliste": ("user_id",),
     # Einwilligung zur Rangliste (#793): geht mit der Person mit.
     "rangliste_einwilligung": ("user_id",),
+    # Einwilligung "Neuigkeiten per Mail" (Update-Mail): geht mit der Person mit. Abmeldelinks
+    # aus Mails vor dem Lauf gelten danach nicht mehr (Token haengt an der Kennung).
+    "update_mail_einwilligung": ("user_id",),
     # Spielgefuehl (domain/spielgefuehl.py): geht mit der Person mit.
     "spielgefuehl": ("user_id",),
     # Geuebte Kontern-Haeppchen (#931): gehen mit der Person mit.

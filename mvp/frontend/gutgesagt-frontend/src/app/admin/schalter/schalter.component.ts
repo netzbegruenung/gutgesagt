@@ -36,6 +36,7 @@ const TITEL: Record<string, string> = {
   k_ankuenfte: 'Ankünfte je Kampagnenwort und Tag',
   k_gruss: 'Gruß zur Sticker-Aktion',
   anregungen: 'Anregungen (Seite, Kniff, Lernpunkte)',
+  update_mail: 'Update-Mail (Neuigkeiten per Mail)',
   haeppchen: 'Kontern-Häppchen der Woche',
 };
 

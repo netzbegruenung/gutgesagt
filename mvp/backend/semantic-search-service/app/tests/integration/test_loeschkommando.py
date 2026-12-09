@@ -19,6 +19,7 @@ from sqlalchemy import text
 
 from api.v1.einwurf import _einwuerfe_fuer_aufrufer
 from infrastructure.database.models import (
+    UpdateMailEinwilligungZeile,
     AbzeichenSichtbarkeitZeile,
     EinstellungZeile,
     TeamMitgliedschaftZeile,
@@ -341,6 +342,17 @@ def spuren(datenbank, einwuerfe):
         s.add(
             HaeppchenGeuebtZeile(
                 user_id=PERSON, woche=date(2026, 11, 23), art="antworten", punkte=15
+            )
+        )
+        # Die Einwilligung "Neuigkeiten per Mail" (Update-Mail) samt Nachweis.
+        s.add(
+            UpdateMailEinwilligungZeile(
+                user_id=PERSON,
+                eingewilligt=True,
+                wortlaut="update-mail-2026-12-09",
+                beantwortet_am=datetime.now(timezone.utc),
+                weg="app",
+                email_bestaetigt=True,
             )
         )
         # Die Zustimmung zu den Nutzungsbedingungen in der App.

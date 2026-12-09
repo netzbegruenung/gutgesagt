@@ -35,6 +35,10 @@ from api.v1.statement import router as statement_router
 from api.v1.generic_text import router as generic_text_router
 from api.v1.post import router as post_router
 from api.v1.anregungen import router as anregungen_router
+from api.v1.update_mail import (
+    admin_router as update_mail_admin_router,
+    router as update_mail_router,
+)
 from api.v1.image import router as image_router
 from api.v1.einwurf import router as einwurf_router
 from api.v1.seeding import router as seeding_router
@@ -503,6 +507,15 @@ app.include_router(health_router, prefix="/api/v1", tags=["monitoring"])
 # Suchrueckmeldung (GLOSSARY.md): eigener Pfad, kein Feedback
 app.include_router(
     suche_rueckmeldung_router, prefix="/api/v1/suchrueckmeldung", tags=["suche"]
+)
+# Update-Mail (Schalter update_mail): Einwilligung und Abbestellen, der Versand nur Admins
+app.include_router(
+    update_mail_router, prefix="/api/v1/update-mail", tags=["update-mail"]
+)
+app.include_router(
+    update_mail_admin_router,
+    prefix="/api/v1/moderation/update-mail",
+    tags=["moderation"],
 )
 app.include_router(feedback_router, prefix="/api/v1/feedback", tags=["feedback"])
 app.include_router(

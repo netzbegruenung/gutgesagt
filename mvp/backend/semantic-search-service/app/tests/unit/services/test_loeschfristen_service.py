@@ -21,6 +21,7 @@ from services.loeschfristen_service import (
     SCHALTER_VERLAUF_TAGE,
     SPERRE_NACH_AUFHEBUNG_TAGE,
     LoeschfristenService,
+    _grenze,
     loeschen_im_takt,
 )
 
@@ -522,3 +523,17 @@ async def test_geuebte_haeppchen_nach_400_tagen(
     haeppchen.loeschen_vor.assert_called_once_with(
         datetime(2025, 9, 24, tzinfo=timezone.utc)
     )
+
+
+async def test_update_mail_nachweis_drei_jahre_nach_widerruf(
+    meldungen, einwuerfe, beitraege, moderation, sperren
+):
+    """Update-Mail (Jura 09.12.2026): Nachweis bis zum Widerruf, danach drei Jahre."""
+    update_mail = Mock(**{"nachweise_loeschen_vor.return_value": 1})
+    service = LoeschfristenService(
+        meldungen, einwuerfe, beitraege, moderation, sperren, update_mail=update_mail
+    )
+
+    await service.fristen_anwenden(HEUTE)
+
+    update_mail.nachweise_loeschen_vor.assert_called_once_with(_grenze(HEUTE, 3 * 365))
