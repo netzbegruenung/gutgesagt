@@ -528,6 +528,24 @@ describe('EinladungComponent mit Team', () => {
       expect(anfrage.request.body.oeffentlich).toBeTrue();
       expect(anfrage.request.body.oeffentlich_kennung).toBe('team-oeffentlich-2026-11-25');
       anfrage.flush({ team: { name: 'BDK 26 Berlin', motiv: 'vogel', saison: '2026' }, nummer: 37, neu: true });
+      fixture.detectChanges();
+
+      // Wer die Anzeige am Namen gewählt hat, liest nicht „Nur du siehst sie“ (Review #973)
+      const sichtbar = el().querySelector('[data-testid="team-sichtbarkeit"]')?.textContent ?? '';
+      expect(sichtbar).toContain('Andere Angemeldete sehen sie an deinem Namen.');
+      expect(sichtbar).not.toContain('Nur du siehst sie');
+    });
+
+    it('ohne die zweite Frage: „Nur du siehst sie“ nach dem Beitritt', () => {
+      starten('Code123');
+      pruefen({ einloesbar: true, team: team(OEFFENTLICH) }, true);
+      klick('team-ja');
+      http
+        .expectOne(`${URL}/beitreten`)
+        .flush({ team: { name: 'BDK 26 Berlin', motiv: 'vogel', saison: '2026' }, nummer: 37, neu: true });
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="team-sichtbarkeit"]')?.textContent).toContain('Nur du siehst sie.');
     });
 
     it('meldet „schon dabei“ mit der vorhandenen Nummer, wenn /beitreten neu=false sagt', () => {

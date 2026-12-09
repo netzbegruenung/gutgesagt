@@ -276,6 +276,8 @@ export class EinladungComponent implements OnInit {
   /** Ohne Konto „Konto anlegen“ gedrückt, ohne bei der Team-Frage gewählt zu haben. */
   teamWahlFehlt = false;
   beitritt: Beitritt | null = null;
+  /** Hat die Person beim Beitritt „Team öffentlich am Namen zeigen“ gewählt (teams_oeffentlich)? */
+  amNamenGewaehlt = false;
   beitrittFehler: BeitrittFehler = 'unbekannt';
   /**
    * Nach dem Rücksprung mit „Ja“ vom Anlegen, aber ohne Mitgliedschaft (zur Adresse gab es
@@ -400,6 +402,7 @@ export class EinladungComponent implements OnInit {
       return;
     }
     const mitJa = !!merker?.kennung;
+    this.amNamenGewaehlt = mitJa && !!merker?.oeffentlich;
     if (!antwort.einloesbar) {
       if (angemeldet && antwort.team && antwort.team.eigene_nummer != null) {
         // Auch nach Ablauf: Ein Mitglied sieht seine Nummer statt „gilt nicht“.
@@ -482,6 +485,7 @@ export class EinladungComponent implements OnInit {
       return;
     }
     this.stand = 'tritt_bei';
+    this.amNamenGewaehlt = antwort.oeffentlich;
     this.einladungService.beitreten(this.code, antwort).subscribe({
       next: (antwort) => {
         this.beitritt = {
