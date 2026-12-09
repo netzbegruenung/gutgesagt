@@ -512,7 +512,7 @@ EINZEL_SCHALTER = (
             "Anregungen Stufe 1 (#804): Die Seite „Anregungen“ zeigt sichtbare Posts mit Kniff als "
             "Kacheln ohne fremdes Bild, mit Kniff, Lernpunkten und „Mach ich auch“ "
             "(Kopieren); das Post-Formular fragt Kniff, Lernpunkte und Kopiervorlage ab. "
-            "Nichts wird gezählt, der Link öffnet die Plattform erst auf Klick."
+            "Keine eigene Zählung; „Mach ich auch“ zählt wie Kopieren. Der Link öffnet die Plattform erst auf Klick."
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
