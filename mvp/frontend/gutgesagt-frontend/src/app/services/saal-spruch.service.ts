@@ -49,7 +49,7 @@ export interface SaalSpruchListe {
 
 /**
  * Saal-Spruch (Paket „k_begruessung“, Glossar „Saal-Spruch“): der Spruch für
- * die Startseite und die Pflege für Admins (Seite „Schalter“).
+ * die Startseite und die Pflege für Admins (Seite „Häppchen“).
  */
 @Injectable({ providedIn: 'root' })
 export class SaalSpruchService {
