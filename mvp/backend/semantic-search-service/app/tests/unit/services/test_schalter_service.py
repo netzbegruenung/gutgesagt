@@ -56,7 +56,6 @@ EINZEL_NAMEN = {
     "wochen_serie",
 }
 HEIKEL = {
-    "teams_oeffentlich",
     "merkliste",
     # Anregungen Stufe 1: aus, bis Jura den Diff und die TTPA-Frage geprueft hat (09.12.)
     "anregungen",
@@ -202,6 +201,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "rangliste_fortschritt",
         # Jura 09.12.2026
         *JURA_09_12,
+        # Jura 09.12.2026: neue Kennung mit dem Widerrufsort im Profilmenue
+        "teams_oeffentlich",
         # Jura 09.12.2026, geprueft mit #966 (b07aff8b)
         "probiermodus",
         # Jura 09.12.2026: nur Aufrufe je Seite und Tag, ohne Besucher-Hash
@@ -240,11 +241,24 @@ def test_jura_09_12_bedingungen_im_hinweis():
     assert "Im Fangkorb diese Woche" not in SCHALTER["satz_feed"].erklaerung
 
 
-@pytest.mark.parametrize("name", ["teams_oeffentlich", "merkliste"])
+@pytest.mark.parametrize("name", ["merkliste"])
 def test_aus_lassen_laut_jura_26_11(name):
     hinweis = SCHALTER[name].einschalt_hinweis
     assert hinweis.startswith("Aus lassen (Jura 26.11.): ")
     assert len(hinweis) > len("Aus lassen (Jura 26.11.): ") + 10
+
+
+def test_teams_oeffentlich_frei_mit_neuer_kennung():
+    """Jura 09.12.2026: frei mit der Kennung, die den Widerruf im Profilmenue nennt."""
+    from domain.teams import OEFFENTLICH_KENNUNG, OEFFENTLICH_WORTLAUTE
+
+    art = SCHALTER["teams_oeffentlich"]
+    assert art.rechtlich_freigegeben
+    assert art.einschalt_hinweis.startswith("Jura 09.12.2026: frei")
+    assert OEFFENTLICH_KENNUNG in art.einschalt_hinweis
+    assert "Datenschutz-Einstellungen" in OEFFENTLICH_WORTLAUTE[OEFFENTLICH_KENNUNG]
+    # Die alte Fassung bleibt fuer gespeicherte Antworten gueltig
+    assert "team-oeffentlich-2026-11-25" in OEFFENTLICH_WORTLAUTE
 
 
 def test_danke_ohne_konto_frei_als_variante_b():

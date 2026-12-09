@@ -17,14 +17,14 @@ import { KampagnenwortService } from '../shared/kampagnenwort.service';
 export const WARTELISTE_TEXT = 'Bitte setzt mich auf die Warteliste für eine Einladung.';
 
 /**
- * Vertrauenszeile über den Anmeldewegen, Wortlaut der vorläufigen juristischen Einschätzung
- * vom 26.11.2026 für den internen Test: nennt Team-Summe und Rangliste als die zwei Wege, auf
- * denen andere etwas von deiner Mitwirkung sehen. Dahinter „ · Datenschutz“ als Link. Nur hier
- * ändern.
+ * Vertrauenszeile über den Anmeldewegen (Jura vorläufig 26.11.2026, ergänzt 09.12.2026 für
+ * teams_oeffentlich): nennt Team-Summe, Rangliste und die Teams am Namen als die Wege, auf
+ * denen andere etwas von deiner Mitwirkung sehen. Stimmt mit und ohne den Schalter, deshalb
+ * fragt sie keinen. Dahinter „ · Datenschutz“ als Link. Nur hier ändern.
  */
 export const VERTRAUENSZEILE =
   'Was du beiträgst, erscheint unter deinem Anzeigenamen. Wie viel du sonst mitmachst, sehen andere nicht, ' +
-  'außer als Teil der Summe deiner Teams und, wenn du sie selbst wählst, in der Rangliste.';
+  'außer als Teil der Summe deiner Teams und, wenn du es selbst wählst, in der Rangliste oder mit deinen Teams an deinem Namen.';
 
 /**
  * Hinweis unter „Noch kein Konto?“, nur mit Kampagnenwort ``bdk`` (UX-Review 26.11.2026,

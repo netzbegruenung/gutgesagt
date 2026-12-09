@@ -245,18 +245,21 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="teams_oeffentlich",
+        # Jura 09.12.2026: frei mit der Kennung team-oeffentlich-2026-12-09
+        rechtlich_freigegeben=True,
         feld="teams_oeffentlich_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_TEAMS_OEFFENTLICH_AKTIV",
         erklaerung=(
             "Teams der aktuellen Saison am Anzeigenamen, die andere Angemeldete "
             "sehen, nur mit eigener Einwilligung; wirkt nur zusammen mit dem Paket "
-            "Teams. Aus, bis die Datenschutzbeauftragte geraten hat."
+            "Teams. Widerruf im Profilmenü unter „Datenschutz-Einstellungen“."
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Aus lassen (Jura 26.11.): Art. 9, Wortlaut ungeprüft, Rat der "
-            "Datenschutzbeauftragten offen; kein DSE-Absatz. Die Vertrauenszeile vor "
-            "dem Anmelden stimmt nur, solange dieser Schalter aus ist"
+            "Jura 09.12.2026: frei mit eigener Einwilligung (Kennung "
+            "team-oeffentlich-2026-12-09), nur für Angemeldete sichtbar; die DSE zeigt "
+            "ihren Absatz unter „Teams“, die Vertrauenszeile nennt die Teams am Namen. "
+            "Der Rat des DSB geht mit der DSFA mit"
         ),
         oeffentlich=True,
     ),
