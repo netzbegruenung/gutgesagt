@@ -556,6 +556,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="update_mail",
+        # Jura 09.12.2026: Code frei, rechtlich frei erst mit dem AVV (dann True)
         feld="update_mail_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_UPDATE_MAIL_AKTIV",
         erklaerung=(
@@ -568,15 +569,18 @@ EINZEL_SCHALTER = (
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Aus lassen, bis Jura den Diff geprüft hat (Akte 09.12.2026) und geklärt ist, "
-            "dass der AVV mit verdigado den Versand deckt; der DSE-Absatz "
-            "„Neuigkeiten per Mail“ steht hinter diesem Schalter"
+            "Jura 09.12.2026: Code frei (#965, 4f68561d), nur als Opt-in. Rechtlich frei "
+            "erst, wenn der AVV Netzbegrünung–verdigado den Versand deckt; dann auf True "
+            "setzen. Dazu Absender, SPF/DKIM und Secrets. Der DSE-Absatz „Neuigkeiten per "
+            "Mail“ steht hinter diesem Schalter."
         ),
         # Die Datenschutzerklaerung blendet ihren Absatz danach ein
         oeffentlich=True,
     ),
     Schalterart(
         name="probiermodus",
+        # Jura 09.12.2026: frei, geprueft auf b07aff8b (#966)
+        rechtlich_freigegeben=True,
         feld="probiermodus_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_PROBIERMODUS_AKTIV",
         erklaerung=(
@@ -588,9 +592,9 @@ EINZEL_SCHALTER = (
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Aus lassen, bis Jura den Diff geprüft hat (Akte 09.12.2026, Bedingungen 1–6 "
-            "im PR); die DSE-Absätze „Ausprobieren ohne Konto“ und der Probe-Satz unter "
-            "„Im Browser gespeichert“ stehen hinter diesem Schalter"
+            "Jura 09.12.2026: frei (geprüft mit #966, b07aff8b); die DSE-Absätze "
+            "„Ausprobieren ohne Konto“ und der Probe-Satz unter „Im Browser gespeichert“ "
+            "stehen hinter diesem Schalter"
         ),
         # Kopf, Seite und DSE-Absatz fragen ihn ohne Anmeldung
         oeffentlich=True,
