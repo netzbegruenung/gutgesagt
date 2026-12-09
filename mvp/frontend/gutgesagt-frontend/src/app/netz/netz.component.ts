@@ -7,6 +7,7 @@ import {
   ElementRef,
   EventEmitter,
   Input,
+  NgZone,
   OnChanges,
   Output,
   ViewChild,
@@ -68,6 +69,14 @@ interface Kante {
 }
 
 const DAUER_MS = 450;
+/**
+ * Spaetestens dann endet das Ranken (Masken weg), auch wenn der Browser kein animationend
+ * meldet; sonst endet es mit der letzten Animation (gut 1,6 s).
+ */
+export const RANKEN_HOECHSTENS_MS = 8000;
+
+/** Laufende Nummer fuer die IDs der Masken, falls zwei Netze auf einer Seite stehen. */
+let naechstesNetz = 0;
 const ZEILE_PX = 15;
 
 function zeichenBreite(schmal: boolean): number {
@@ -101,10 +110,16 @@ export function artZeichen(art: string): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './netz.component.html',
   styleUrl: './netz.component.css',
+  host: { '[class.rankt]': 'rankt' },
 })
 export class NetzComponent implements OnChanges, AfterViewInit {
   @Input({ required: true }) zentrum!: NetzZentrum;
   @Input() nachbarn: NetzNachbar[] = [];
+  /**
+   * Nach dem Einstieg von einer Karte (Variante A): Die Verbindungen wachsen wie Ranken aus der
+   * Mitte, die Nachbarn oeffnen sich wie Knospen. Nur beim ersten Zeichnen, nie bei weniger Bewegung.
+   */
+  @Input() ranken = false;
   /** Enter auf der Mitte: Die Seite setzt den Fokus auf ihren Kopf. */
   @Output() zumKopf = new EventEmitter<void>();
 
@@ -129,6 +144,10 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   /** Der Knoten, der gerade in die Mitte wandert, bevor die Seite wechselt. */
   wandert: string | null = null;
   vorschau = '';
+  /** Die Ranken wachsen gerade (Masken an den Verbindungen, Knospen an den Knoten). */
+  rankt = false;
+  private gerankt = false;
+  private readonly maskenPraefix = `netz-${naechstesNetz++}-ranke`;
   /** Die Legende ist am Handy zugeklappt, sonst offen. */
   filterOffen = typeof window === 'undefined' || !window.matchMedia?.('(max-width: 599px)').matches;
 
@@ -137,6 +156,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly zone = inject(NgZone);
 
   get zentrumIstAussage(): boolean {
     return this.zentrum?.art === 'aussage';
@@ -170,10 +190,63 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     this.bereit = false;
     this.fokusKnoten = null;
     this.legen();
+    if (this.ranken && !this.gerankt && !this.reduziert) {
+      this.rankenLassen();
+      return;
+    }
     this.anstossen();
   }
 
+  /** ID der Maske, unter der die Verbindung i waechst. */
+  maskeId(i: number): string {
+    return `${this.maskenPraefix}-${i}`;
+  }
+
+  /**
+   * Die Knoten stehen gleich an ihrem Platz (kein Herausfahren aus der Mitte); die Verbindungen
+   * wachsen per stroke-dashoffset einer Maske, danach faellt die Maske weg.
+   */
+  private rankenLassen(): void {
+    this.gerankt = true;
+    this.rankt = true;
+    this.bereit = true;
+    // Ausserhalb der Zone: die Sicherung soll whenStable und Hydration nicht 8 s aufhalten.
+    const zeit = this.zone.runOutsideAngular(() =>
+      setTimeout(() => this.zone.run(() => this.rankenBeenden()), RANKEN_HOECHSTENS_MS),
+    );
+    this.destroyRef.onDestroy(() => clearTimeout(zeit));
+  }
+
+  /** Nach jeder Animation: Laeuft keine mehr, sind Ranken und Knospen fertig. */
+  animationEnde(): void {
+    if (!this.rankt) {
+      return;
+    }
+    const host = this.host.nativeElement as HTMLElement;
+    const laufen = host.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running');
+    if (!laufen) {
+      this.zone.run(() => this.rankenBeenden());
+    }
+  }
+
+  private rankenBeenden(): void {
+    if (this.rankt) {
+      this.rankt = false;
+      this.cdr.markForCheck();
+    }
+  }
+
   ngAfterViewInit(): void {
+    // animationend ausserhalb der Zone: Jede Knospe meldet mehrere, das soll nicht jedes Mal
+    // die ganze App pruefen. Nur das Ende des Rankens laeuft wieder in der Zone.
+    const host = this.host.nativeElement as HTMLElement;
+    const ende = () => {
+      if (this.rankt) {
+        this.animationEnde();
+      }
+    };
+    this.zone.runOutsideAngular(() => host.addEventListener('animationend', ende));
+    this.destroyRef.onDestroy(() => host.removeEventListener('animationend', ende));
     const buehne = this.buehne?.nativeElement;
     if (!buehne || typeof ResizeObserver === 'undefined') {
       return;

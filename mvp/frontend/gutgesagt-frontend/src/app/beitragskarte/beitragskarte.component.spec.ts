@@ -1255,14 +1255,20 @@ describe('BeitragskarteComponent', () => {
     });
 
     it('zeigt eingeklappt nur Symbol, Titel und Pfeil im Knopf; die volle Karte erst aufgeklappt', () => {
-      zeigen(voll(), { schlicht: true, aufklappbar: true, titelEbene: 4 });
+      zeigen(ausSuchergebnis(paket('commentary_result', { text: 'M'.repeat(200), guete: 7, guete_erfuellt: ['quelle'] })), {
+        schlicht: true,
+        aufklappbar: true,
+        titelEbene: 4,
+      });
       const knopf = element<HTMLButtonElement>('h4.karte-titel button.aufklapp-knopf');
       expect(knopf).toBeTruthy();
       expect(knopf.textContent).toContain('Test Title');
       expect(knopf.getAttribute('aria-expanded')).toBe('false');
       expect(knopf.getAttribute('aria-controls')).toBe(component.koerperId);
       expect(element('.karte-icon')).toBeTruthy();
-      expect(element('.karte-inhalt, .karte-fuss, .karte-badges, .karte-angaben, .titel-link')).toBeNull();
+      expect(element('.karte-inhalt, .karte-fuss, .karte-pillen, .karte-angaben, .titel-link')).toBeNull();
+      // Das Siegel bleibt auch eingeklappt oben rechts (Sebastian 09.12.)
+      expect(element('.karte-badges .siegel-knopf')).toBeTruthy();
       expect(element(`#${component.koerperId}`).hidden).toBeTrue();
       expect(element('.karte--zu')).toBeTruthy();
 

@@ -1,4 +1,4 @@
-<article class="karte" [ngClass]="kartenKlassen">
+<article #karteElement class="karte" [ngClass]="kartenKlassen">
 
     <!-- Zuerst, worauf der Beitrag antwortet, dann Titel und Text: sonst lasen sich
          Kurzfassung und Aussage wie zwei gleichrangige Saetze (#599) -->
@@ -60,15 +60,16 @@
         <ng-template #titelInhalt><button *ngIf="aufklappbar; else titelNormal" type="button" class="aufklapp-knopf"
             [attr.aria-expanded]="offen" [attr.aria-controls]="koerperId"
             (click)="aufklappenUmschalten($event)"><span class="aufklapp-titel">{{ titelAnzeige }}</span><mat-icon class="aufklapp-pfeil" aria-hidden="true">{{ offen ? 'expand_less' : 'expand_more' }}</mat-icon></button><ng-template #titelNormal><a *ngIf="titelVerlinkt; else titelText" class="titel-link"
-            [routerLink]="beitragAdresse">{{ titelAnzeige }}</a><ng-template #titelText>{{ titelAnzeige }}</ng-template></ng-template></ng-template>
+            [routerLink]="beitragAdresse" (click)="einsteigen('titel', $event)">{{ titelAnzeige }}</a><ng-template #titelText>{{ titelAnzeige }}</ng-template></ng-template></ng-template>
         <!-- Zweck und Stil als kleine Zeile ueber dem Titel (Designrunde 17.11., Variante A) -->
         <div class="titel-block">
             <ng-container *ngIf="istVoll && !zu"><ng-container *ngTemplateOutlet="angaben"></ng-container></ng-container>
-            <h3 class="karte-titel" *ngIf="titelEbene === 3"><ng-container *ngTemplateOutlet="titelInhalt"></ng-container></h3>
-            <h4 class="karte-titel" *ngIf="titelEbene === 4"><ng-container *ngTemplateOutlet="titelInhalt"></ng-container></h4>
+            <h3 class="karte-titel" *ngIf="titelEbene === 3" [attr.tabindex]="titelFokussierbar ? -1 : null"><ng-container *ngTemplateOutlet="titelInhalt"></ng-container></h3>
+            <h4 class="karte-titel" *ngIf="titelEbene === 4" [attr.tabindex]="titelFokussierbar ? -1 : null"><ng-container *ngTemplateOutlet="titelInhalt"></ng-container></h4>
         </div>
 
-        <div class="karte-badges" *ngIf="!istKopf && !zu">
+        <!-- Das Siegel bleibt oben rechts, auch eingeklappt (Sebastian 09.12.); die Pillen nur aufgeklappt -->
+        <div class="karte-badges" *ngIf="!istKopf && (!zu || (istVoll && guete))">
             <!-- Siegel (#427): zeigt die Guete, kein Knopf zum Abstimmen; Antippen erklaert sie -->
             <button type="button" class="siegel-knopf" *ngIf="istVoll && guete as g"
                     [matMenuTriggerFor]="siegelMenue"
@@ -96,7 +97,7 @@
             </mat-menu>
             <!-- Als Wort statt Symbol mit Tooltip: am Handy gibt es keinen Tooltip (#616) -->
             <!-- Am Handy untereinander, damit der Titel neben den Woertern Platz behaelt -->
-            <span class="karte-pillen" *ngIf="istVoll && (istNeu || istBeliebt)">
+            <span class="karte-pillen" *ngIf="!zu && istVoll && (istNeu || istBeliebt)">
                 <!-- Das Alter statt „neu“: „neu“ ist am Siegel ein Beitrag ohne Güte, „frisch“ heißt 7 Tage (GLOSSARY) -->
                 <span class="badge badge-neu" *ngIf="istNeu">{{ neuMarke }}</span>
                 <!-- Wort plus neutrales Motiv statt Feuer-Emoji (bei verdigado "brauche Hilfe"); nicht "beliebt" (GLOSSARY: Avoid) -->
@@ -240,8 +241,12 @@
             </div>
 
             <!-- Platzhalter "[Hier …]" als Feld zum Ausfuellen (#640, R38); Antippen oeffnet den Platzhalter-Dialog (P19) -->
+            <!-- Mit detail_netz oeffnet auch ein Tipp auf den Satz die Beitragsseite (Zeiger;
+                 die Tastatur nimmt den Titel, auf aufgeklappten Akkordeon-Karten den Satz) -->
             <p #textElement class="karte-text" *ngIf="angezeigterText"
-               [class.aufgeklappt]="textAufgeklappt"><ng-container *ngFor="let stueck of textStueckeAnzeige"><mark *ngIf="stueck.luecke; else stueckText" class="vorlagen-luecke" (click)="platzhalterAntippen()">{{ stueck.text }}</mark><ng-template #stueckText>{{ stueck.text }}</ng-template></ng-container></p>
+               [class.aufgeklappt]="textAufgeklappt" [class.antippbar]="einstiegAn"
+               [attr.role]="satzAlsLink ? 'link' : null" [attr.tabindex]="satzAlsLink ? 0 : null"
+               (click)="satzAntippen($event)" (keydown.enter)="satzTaste($event)"><ng-container *ngFor="let stueck of textStueckeAnzeige"><mark *ngIf="stueck.luecke; else stueckText" class="vorlagen-luecke" (click)="platzhalterAntippen()">{{ stueck.text }}</mark><ng-template #stueckText>{{ stueck.text }}</ng-template></ng-container></p>
             <button type="button" class="mehr-knopf" *ngIf="textGekuerzt || textAufgeklappt"
                     [attr.aria-expanded]="textAufgeklappt"
                     (click)="textUmschalten()">{{ textAufgeklappt ? 'weniger' : 'mehr' }}</button>

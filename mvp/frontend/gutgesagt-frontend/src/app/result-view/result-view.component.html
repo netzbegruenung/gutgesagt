@@ -183,7 +183,7 @@
                 <ng-container *ngIf="block.beste as beste">
                     <!-- Bei genau einem Treffer nur fuer Screenreader: ohne Vergleich ist er nicht „der beste“ -->
                     <h3 class="typ-ueberschrift beste-ueberschrift" [class.visually-hidden]="einzigerTreffer" tabindex="-1">Beste Antwort</h3>
-                    <app-kartenliste class="beste-antwort" [daten]="[beste]" [schlicht]="true" [titelEbene]="4" [antwortAufZeigen]="false"
+                    <app-kartenliste [einstieg]="true" class="beste-antwort" [daten]="[beste]" [schlicht]="true" [titelEbene]="4" [antwortAufZeigen]="false"
                                      [unpassendMelden]="suchRueckmeldungAn" [gemeldet]="gemeldet" (unpassend)="unpassendMelden($event)"
                                      (kennzahlen)="besteKennzahlen = $event"></app-kartenliste>
                     <!-- Was die schlichte Karte nicht zeigt; nur am Desktop ab 1024 px sichtbar (CSS) -->
@@ -196,10 +196,10 @@
                         <h3 class="typ-ueberschrift weitere-ueberschrift" [attr.tabindex]="block.beste ? null : -1">{{ block.weitereTitel }}</h3>
                     </div>
                     <!-- Desktop ab 1024 px (Maintainer 18.11.): die naechsten vier offen, zu zweit, erst dann eingeklappte -->
-                    <app-kartenliste *ngIf="block.offen.length" class="offene-karten" [daten]="block.offen" [schlicht]="true"
+                    <app-kartenliste [einstieg]="true" *ngIf="block.offen.length" class="offene-karten" [daten]="block.offen" [schlicht]="true"
                                      [unpassendMelden]="suchRueckmeldungAn" [gemeldet]="gemeldet" (unpassend)="unpassendMelden($event)"
                                      [titelEbene]="4" [antwortAufZeigen]="false"></app-kartenliste>
-                    <app-kartenliste *ngIf="block.weitere.length" class="eingeklappte-karten" [daten]="block.weitere" [schlicht]="true" [aufklappbar]="!imBereich"
+                    <app-kartenliste [einstieg]="true" *ngIf="block.weitere.length" class="eingeklappte-karten" [daten]="block.weitere" [schlicht]="true" [aufklappbar]="!imBereich"
                                      [unpassendMelden]="suchRueckmeldungAn" [gemeldet]="gemeldet" (unpassend)="unpassendMelden($event)"
                                      [titelEbene]="4" [antwortAufZeigen]="false"></app-kartenliste>
                 </ng-container>

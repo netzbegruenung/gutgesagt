@@ -266,8 +266,55 @@ summary:focus-visible {
   .k-label { font-size: 12px; }
 }
 
+/*
+  Ranken (Variante A, nach dem Einstieg von einer Karte): Die Verbindungen wachsen aus der
+  Mitte (stroke-dashoffset der Maske), die Nachbarn oeffnen sich danach wie Knospen, zuletzt
+  ihre Beschriftung. Beginnt nach dem Gleiten der Karte (0,3 s), fertig nach gut 1,6 s.
+*/
+.ranke-maske {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 28;
+  stroke-linecap: round;
+  stroke-dasharray: 1 2;
+  animation: netz-ranke 0.5s cubic-bezier(0.4, 0, 0.2, 1) calc(300ms + var(--i) * 110ms) both;
+}
+
+:host(.rankt) .kanten {
+  opacity: 1;
+  transition: none;
+}
+
+:host(.rankt) .knoten:not(.ist-zentrum) :is(.k-flaeche, .k-em, image) {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: netz-knospe 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) calc(600ms + var(--i) * 110ms) both;
+}
+
+:host(.rankt) .knoten:not(.ist-zentrum) :is(.k-pille, .k-label) {
+  animation: netz-aufgehen 0.3s ease-out calc(800ms + var(--i) * 110ms) both;
+}
+
+@keyframes netz-ranke {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes netz-knospe {
+  0% { transform: scale(0.15); opacity: 0.6; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+@keyframes netz-aufgehen {
+  from { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .knoten,
   .kanten,
   .k-flaeche { transition: none; }
+
+  .ranke-maske,
+  :host(.rankt) .knoten * { animation: none !important; }
 }
