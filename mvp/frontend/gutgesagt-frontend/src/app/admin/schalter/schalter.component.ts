@@ -303,12 +303,12 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
     .schalter:first-child { border-top: 0; }
     .zeile { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-height: 48px; }
     /* Name links, Pille, Aufklappen und Umschalter rechts; schmal rutschen sie in eine zweite Zeile */
-    .zeile h4 { flex: 1 1 180px; margin: 0; font-size: 15px; font-weight: 600; }
+    .zeile h4 { flex: 1 1 180px; margin: 0; font-size: var(--schrift-text); font-weight: 600; }
     .steuer { display: flex; align-items: center; gap: 4px; margin-left: auto; }
     .steuer .pille { margin-right: 4px; }
     .pille {
       display: inline-block; padding: 2px 10px; border-radius: 12px; border: 1px solid transparent;
-      font-size: 0.8125rem; line-height: 1.4; color: var(--text); white-space: nowrap;
+      font-size: var(--schrift-meta); line-height: 1.4; color: var(--text); white-space: nowrap;
     }
     .pille-an { background: var(--primaer-tint); border-color: var(--primaer-text); font-weight: 600; }
     .pille-frei { background: var(--info-tint); border-color: var(--info-rand); }
@@ -321,7 +321,7 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
     .obergrenze, .dsfa, .kopplung { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .kopplung { flex-wrap: nowrap; align-items: flex-start; }
     .kopplung mat-icon { flex-shrink: 0; }
-    .obergrenze code { font-size: 0.8125rem; color: var(--text-leise); }
+    .obergrenze code { font-size: var(--schrift-meta); color: var(--text-leise); }
     .obergrenze.aus, .gesperrt { color: var(--text-leise); }
     .dsfa {
       align-items: flex-start; flex-wrap: nowrap; margin-top: 8px; padding: 8px 12px;

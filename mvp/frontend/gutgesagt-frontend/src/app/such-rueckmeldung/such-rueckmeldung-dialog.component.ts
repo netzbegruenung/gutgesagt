@@ -74,7 +74,7 @@ export const SUCH_RUECKMELDUNG_DANKE = 'Danke, das hilft uns, die Suche zu verbe
         margin-top: 0;
       }
       .hinweis {
-        font-size: 0.85rem;
+        font-size: var(--schrift-meta);
         color: var(--text-leise);
       }
       .fehler {

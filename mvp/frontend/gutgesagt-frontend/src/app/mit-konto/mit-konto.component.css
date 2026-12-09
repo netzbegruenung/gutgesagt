@@ -52,7 +52,7 @@
     padding: var(--spacing-sm) var(--spacing-md);
     border-left: 3px solid var(--band-akzent-schrift);
     color: var(--text);
-    font-size: 15px;
+    font-size: var(--schrift-text);
     font-weight: 500;
     line-height: 1.4;
 }
@@ -140,7 +140,7 @@
     border-radius: 999px;
     background: var(--knopf-auf-band-grund);
     color: var(--knopf-auf-band-schrift);
-    font-size: 13px;
+    font-size: var(--schrift-meta);
     font-weight: 700;
     letter-spacing: 0.02em;
 }
@@ -326,7 +326,7 @@
     }
 
     .mk-einleitung {
-        font-size: 15px;
+        font-size: var(--schrift-text);
     }
 
     .mk-schritt {
