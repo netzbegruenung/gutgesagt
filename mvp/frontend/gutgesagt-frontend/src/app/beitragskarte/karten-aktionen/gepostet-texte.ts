@@ -50,7 +50,7 @@ export const GEPOSTET_OHNE_KONTO_DANK = 'Danke! Schön, dass du öffentlich kont
  * Der nächste Schritt unter dem Dank (UX-Review 26.11.2026, Befund 5): Nach dem Kontern
  * endete der Weg sonst. Ein einziger Vorschlag, mit und ohne Konto, ohne Druck.
  */
-export const GEPOSTET_WEITER = 'Noch etwas, das dich ärgert?';
+export const GEPOSTET_WEITER = 'Noch ein Spruch, der dich sprachlos macht?';
 /** Der Link dazu: auf die Startseite, Fokus ins Suchfeld. */
 export const GEPOSTET_WEITER_LINK = 'Antwort suchen';
 

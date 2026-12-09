@@ -29,7 +29,7 @@
 
 .gewaehlt-label {
     margin: 0 0 6px;
-    font-size: 0.85rem;
+    font-size: var(--schrift-meta);
     color: var(--text-leise);
 }
 
@@ -82,7 +82,7 @@
 
 .vorschlaege-titel {
     margin: 0 0 4px;
-    font-size: 0.85rem;
+    font-size: var(--schrift-meta);
     color: var(--text-leise);
 }
 
@@ -151,7 +151,7 @@
     border-radius: 8px;
     background: var(--primaer);
     color: white;
-    font-size: 0.75rem;
+    font-size: var(--schrift-meta);
     font-weight: 600;
 }
 

@@ -58,8 +58,9 @@ public static class EndpointPolicy
         // Konto. Aus oder unpassend antwortet er 200 mit gezaehlt: false, nie 404.
         "/api/v1/haeppchen/gezaehlt",
         // Neutraler Sammelpfad (#799): Meldungen ohne Konto, die Art steht nur im Body,
-        // damit Zugriffsprotokolle keinen Rueckschluss zulassen. Hinter dem Schalter
-        // gepostet_ohne_konto, aus antwortet er mit 404.
+        // damit Zugriffsprotokolle keinen Rueckschluss zulassen. "Ja, gepostet" hinter dem
+        // Not-Aus gepostet_ohne_konto; "danke" (Beitrag nur im Body, Variante B) hinter
+        // wirkungs_echo und danke_ohne_konto. Aus antwortet er mit 404.
         "/api/v1/ereignis",
         // Ankuenfte je Kampagnenwort und Tag: das Wort steht nur im Body, gezaehlt wird
         // ohne Kennung. Hinter dem Schalter k_ankuenfte, aus antwortet er 200 mit

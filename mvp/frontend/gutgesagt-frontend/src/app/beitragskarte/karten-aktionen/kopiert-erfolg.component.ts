@@ -158,7 +158,7 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
       }
       .kopiert-erfolg p {
         margin: 0;
-        font-size: 15px;
+        font-size: var(--schrift-text);
         line-height: 1.45;
         overflow-wrap: anywhere;
       }
@@ -231,13 +231,13 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
       }
       .erfolg-gepostet-dank {
         margin: var(--spacing-xs) 0 0;
-        font-size: 15px;
+        font-size: var(--schrift-text);
         line-height: 1.45;
         overflow-wrap: anywhere;
       }
       .erfolg-weiter {
         margin: var(--spacing-xs) 0 0;
-        font-size: 15px;
+        font-size: var(--schrift-text);
         line-height: 1.45;
         overflow-wrap: anywhere;
       }

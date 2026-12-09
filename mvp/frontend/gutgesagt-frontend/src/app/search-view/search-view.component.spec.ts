@@ -303,7 +303,8 @@ describe('SearchViewComponent: Trichter für Rückkehrende (#934)', () => {
     expect(karte?.classList).toContain('trichter');
     expect(vorDerSuche(el, karte)).toBeTrue();
     expect(el.querySelectorAll('[data-testid="haeppchen-einstieg"]').length).toBe(1);
-    expect(karte?.textContent).toContain('🥨 In 1 Minute kontern üben');
+    expect(karte?.textContent).toContain('🥨 In 1 Minute kontern');
+    expect(karte?.textContent).not.toContain('üben');
   });
 
   it('die Trichter-Karte ist kompakt: keine Mindesthöhe, nicht mittig im Bildschirm (Sebastian 08.12.2026)', () => {

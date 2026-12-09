@@ -146,7 +146,7 @@ export interface GepostetAntwort {
  */
 export type MeldungOhneKontoErgebnis = 'gezaehlt' | 'nicht_angeboten' | 'fehler';
 
-/** Antwort von POST /content/{id}/danke (#791). */
+/** Antwort von POST /content/{id}/danke (#791) und von POST /ereignis mit art danke. */
 export interface DankeAntwort {
   gezaehlt: boolean;
 }
@@ -245,12 +245,15 @@ export class UsageTrackingService {
   private statusSeit: number | null = null;
 
   private readonly budget = inject(EinwilligungsBudgetService);
+  /** Ohne Anmeldung geht das Danke an den neutralen Sammelpfad (Variante B). */
+  private angemeldet = false;
 
   constructor(
     private http: HttpClient,
     private loggingService: LoggingService,
     authService: AuthService,
   ) {
+    authService.userInfo$.subscribe((info) => (this.angemeldet = !!info?.isAuthenticated));
     authService.userInfo$
       .pipe(
         map((info) => (info?.isAuthenticated ? info.userId : null)),
@@ -618,10 +621,16 @@ export class UsageTrackingService {
    * Startkonto), ``nicht_angeboten`` (403 ohne Einwilligung, die meldet der
    * Auth-Interceptor selbst mit Knopf zur Einwilligung, oder 404, Schalter aus) und
    * ``fehler`` für alles andere.
+   *
+   * Ohne Anmeldung (Schalter ``danke_ohne_konto``, Variante B, Jura 09.12.2026) an den
+   * neutralen Sammelpfad: Der Beitrag steht nur im Body, damit kein Protokoll Adresse und
+   * Beitrag zusammen festhält; im Browser wird nichts gemerkt.
    */
   dankeSagen(inhaltId: string): Observable<DankeErgebnis> {
-    return this.http
-      .post<DankeAntwort>(`${this.apiUrl}/content/${encodeURIComponent(inhaltId)}/danke`, {})
+    const anfrage = this.angemeldet
+      ? this.http.post<DankeAntwort>(`${this.apiUrl}/content/${encodeURIComponent(inhaltId)}/danke`, {})
+      : this.http.post<DankeAntwort>(`${environment.baseUrl}/api/v1/ereignis`, { art: 'danke', content_id: inhaltId });
+    return anfrage
       .pipe(
         map((antwort): DankeErgebnis => (antwort?.gezaehlt === true ? 'gezaehlt' : 'nicht_gezaehlt')),
         catchError((error) => {

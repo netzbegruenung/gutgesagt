@@ -31,7 +31,7 @@
 
 .spielgefuehl.spielgefuehl--frage p {
   margin-bottom: var(--spacing-md);
-  font-size: 15px;
+  font-size: var(--schrift-text);
   line-height: 1.6;
 }
 

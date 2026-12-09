@@ -183,12 +183,12 @@
   border-radius: 8px;
   background: var(--akzent-tanne);
   color: var(--flaeche);
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   font-weight: 600;
 }
 
 .meilenstein-untertitel {
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   font-style: italic;
   color: var(--text-leise);
 }
@@ -200,7 +200,7 @@
 
 .meilenstein-stand {
   flex: none;
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   font-weight: 600;
   color: var(--text-leise);
   font-variant-numeric: tabular-nums;
@@ -230,13 +230,13 @@
   padding: 1px 8px;
   border: 1px solid var(--feldrand);
   border-radius: 10px;
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
 }
 
 .meilensteine-bildnachweis {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
 }
 

@@ -85,13 +85,13 @@ app-formular-hilfe {
 // Unter dem Herkunftsfeld, solange es leer ist: warum sie sich bei Zahlen lohnt
 .herkunft-satz {
   margin: -12px 0 0;
-  font-size: 0.85rem;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
 }
 
 .zuruecksetzen {
   align-self: auto;
-  font-size: 0.9rem;
+  font-size: var(--schrift-text);
 }
 
 // Im Formular direkt ueber der Leiste; die Trennlinie traegt die Leiste mobil selbst.

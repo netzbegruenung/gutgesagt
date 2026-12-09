@@ -371,11 +371,20 @@ describe('AddPostComponent - Anregungen', () => {
     );
     expect(element.querySelector('#author')?.getAttribute('aria-describedby')).toBe('gepostet-von-regel personen-regel');
     expect(element.querySelector('[data-testid="anregung-regel"]')?.textContent).toBe(
-      'Keine Konten von Kindern oder Jugendlichen; in Titel und Lernpunkten keine Namen oder Beschreibungen anderer Personen.',
+      'Keine Konten von Kindern oder Jugendlichen; in Titel und im Feld „Darum wirkt’s“ keine Namen oder Beschreibungen anderer Personen.',
     );
     for (const id of ['#lernpunkt-0', '#lernpunkt-1', '#lernpunkt-2', '#kopiervorlage', '#text']) {
       expect(element.querySelector(id)?.getAttribute('placeholder')).toBe('In eigenen Worten – den Post nicht abschreiben');
     }
+  });
+
+  it('Felder heißen „Darum wirkt’s (1)“ bis „(3)“, ohne „lernen“ (Review 09.12.2026)', () => {
+    erstellen(true);
+    const element = fixture.nativeElement as HTMLElement;
+    const labels = Array.from(element.querySelectorAll('[data-testid="anregung-angaben"] mat-label')).map((l) => l.textContent!.trim());
+    expect(labels).toContain('Darum wirkt’s (1)');
+    expect(labels).toContain('Darum wirkt’s (3)');
+    expect(labels.join(' ')).not.toMatch(/lernen/i);
   });
 
   it('fragt nicht, wessen Post es ist', () => {

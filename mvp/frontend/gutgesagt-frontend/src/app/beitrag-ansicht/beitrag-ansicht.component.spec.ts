@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, NEVER, Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, Observable, Subject, of, throwError } from 'rxjs';
 
 import { BeitragAnsichtComponent } from './beitrag-ansicht.component';
 import { beitragsLink } from '../shared/beitrags-link';
@@ -11,6 +11,7 @@ import { LoggingService } from '../services/logging.service';
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { BeitragskarteStubComponent } from '../beitragskarte/beitragskarte.stub';
 import { NachbarnService, NetzNachbar } from '../netz/netz';
+import { NetzStandService } from '../netz/netz-stand';
 import { UebergangService } from '../netz/uebergang';
 import { KartenDaten } from '../beitragskarte/karten-daten';
 
@@ -37,7 +38,7 @@ describe('BeitragAnsichtComponent', () => {
     nachbarn: NetzNachbar[] | null = null,
     uebergang: Partial<UebergangService> | null = null,
   ): Promise<void> {
-    const nachbarnService = jasmine.createSpyObj('NachbarnService', ['beitrag']);
+    const nachbarnService = jasmine.createSpyObj('NachbarnService', ['beitrag', 'vorladen']);
     nachbarnService.beitrag.and.returnValue(of(nachbarn));
     contentService = jasmine.createSpyObj('ContentService', ['beitragLaden']);
     contentService.beitragLaden.and.returnValue(antwort);
@@ -115,6 +116,37 @@ describe('BeitragAnsichtComponent', () => {
       params.next(convertToParamMap({ id: 'b-2' }));
 
       expect(contentService.beitragLaden).toHaveBeenCalledWith('b-2');
+    });
+
+    it('behaelt beim Wechsel im Netz Karte und Netz, bis der neue Beitrag da ist (kein Neuladen)', async () => {
+      await oeffnen(of(beitrag()), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
+      fixture.detectChanges();
+      const neu = new Subject<BeitragAnsicht>();
+      contentService.beitragLaden.and.returnValue(neu);
+      TestBed.inject(NetzStandService).halten(fixture.nativeElement.querySelector('app-netz'));
+
+      params.next(convertToParamMap({ id: 'b-2' }));
+      fixture.detectChanges();
+      expect(karte()?.daten?.id).toBe('b-1');
+      expect(fixture.nativeElement.querySelector('app-netz')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('mat-spinner')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.beitrag-ansicht')?.getAttribute('aria-busy')).toBe('true');
+
+      neu.next(beitrag({ id: 'b-2', title: 'Neu' }));
+      fixture.detectChanges();
+      expect(karte()?.daten?.id).toBe('b-2');
+      expect(fixture.nativeElement.querySelector('.beitrag-ansicht')?.hasAttribute('aria-busy')).toBeFalse();
+    });
+
+    it('laedt ohne Sprung im Netz (Zurueck, Link) wie bisher neu', async () => {
+      await oeffnen(of(beitrag()), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
+      fixture.detectChanges();
+      contentService.beitragLaden.and.returnValue(new Subject<BeitragAnsicht>());
+
+      params.next(convertToParamMap({ id: 'b-2' }));
+      fixture.detectChanges();
+      expect(karte()).toBeNull();
+      expect(fixture.nativeElement.querySelector('mat-spinner')).not.toBeNull();
     });
   });
 

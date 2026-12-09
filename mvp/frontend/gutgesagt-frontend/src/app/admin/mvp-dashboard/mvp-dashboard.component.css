@@ -180,7 +180,7 @@
 }
 
 .weekly-comparison .week-value .label {
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
   font-weight: normal;
 }
@@ -213,7 +213,7 @@
   }
 
   .metric-card mat-card-title.mat-mdc-card-title {
-    font-size: 13px;
+    font-size: var(--schrift-meta);
     line-height: 1.25;
   }
 

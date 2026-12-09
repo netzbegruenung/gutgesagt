@@ -240,7 +240,7 @@ export type StartVorrang = 'offen' | 'block' | 'spruch' | 'karte';
  * an seinen Tagen der Saal-Spruch, dann der eine Vorschlag, sonst der Block mit den
  * allgemeinen Zahlen. Der Saal-Spruch verdrängt die allgemeinen Zahlen (Auftrag
  * Strategiewichtel Nr. 3, #846) und seit Rundgang 2 (28.11.2026) auch den Vorschlag: Der
- * ist eine allgemeine Aufforderung („Was hat dich zuletzt geärgert?“), der
+ * ist eine allgemeine Aufforderung („Was hat dich zuletzt sprachlos gemacht?“), der
  * Saal-Spruch der Anlass des Tages, gerade für die am BDK-Stand neu Angemeldeten. Nichts
  * Persönliches tritt zurück. `undefined` heißt „Antwort steht noch aus“ (beim Saal-Spruch
  * 'offen': dann zeigt keine Karte etwas, höchstens START_WARTEZEIT_MS), null beim Stand

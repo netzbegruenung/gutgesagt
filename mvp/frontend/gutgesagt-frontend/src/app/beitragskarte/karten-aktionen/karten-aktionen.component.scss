@@ -32,7 +32,7 @@
 .stimm-zahl {
   min-width: 1ch;
   margin-left: calc(-1 * var(--spacing-sm) + 2px);
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
   font-variant-numeric: tabular-nums;
 }
@@ -134,7 +134,7 @@
     max-width: 100%;
     height: 44px;
     padding: 0 10px;
-    font-size: 15px;
+    font-size: var(--schrift-text);
     overflow: hidden;
 
     // Ist der Platz knapp (360 px, "Bildunterschrift kopieren"), kuerzt das Wort mit "…"
