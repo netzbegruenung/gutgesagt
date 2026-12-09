@@ -23,6 +23,7 @@ from services.schalter_service import (
     TEAMS,
     VERANSTALTUNG,
     ZAEHLEN,
+    BereichTeilweiseGesetzt,
     UnbekannterBereich,
     VORAUSSETZUNG,
     ObergrenzeAus,
@@ -699,3 +700,41 @@ def test_unbekannter_bereich():
     dienst, _, _ = _dienst()
     with pytest.raises(UnbekannterBereich):
         dienst.bereich_setzen("pakete", True, "admin-1", Settings())
+
+
+def test_bereich_lesefehler_wirft_statt_nichts_zu_tun():
+    def kaputt():
+        raise RuntimeError("db weg")
+
+    dienst, _, gesetzt = _dienst(lesen=kaputt)
+    with pytest.raises(RuntimeError):
+        dienst.bereich_setzen(ZAEHLEN, False, "admin-1", Settings())
+    assert gesetzt == []
+
+
+def test_bereich_teilfehler_nennt_gesetzte_und_vergisst_den_cache():
+    werte = {"teams": True, "team_quests": True, "team_stand": True}
+    gesetzt = []
+
+    def setzen(name, an, admin):
+        if len(gesetzt) == 1:
+            raise RuntimeError("db weg")
+        werte[name] = an
+        gesetzt.append(name)
+
+    dienst = SchalterService(
+        admin_werte_lesen=lambda: dict(werte), admin_wert_setzen=setzen, uhr=Uhr()
+    )
+    dienst.admin_werte()
+    with pytest.raises(BereichTeilweiseGesetzt) as fehler:
+        dienst.bereich_setzen(TEAMS, False, "admin-1", Settings())
+    assert fehler.value.geaendert == gesetzt and len(gesetzt) == 1
+    # Kein Cache mit dem alten Stand
+    assert dienst.admin_wert(gesetzt[0]) is False
+
+
+def test_bereich_an_laesst_admin_wert_ohne_obergrenze_an():
+    dienst, werte, gesetzt = _dienst({"merkliste": True})
+    dienst.bereich_setzen(BEITRAEGE, True, "admin-1", Settings())
+    assert werte["merkliste"] is True
+    assert gesetzt == []

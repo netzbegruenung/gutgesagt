@@ -3,6 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { of } from 'rxjs';
 import { SchalterComponent } from './schalter.component';
 import { SaisonsComponent } from '../saisons/saisons.component';
 import { Einstellung, Schalter } from '../../services/moderation.service';
@@ -66,8 +68,10 @@ const BESTAND: Schalter[] = [
 describe('SchalterComponent', () => {
   let fixture: ComponentFixture<SchalterComponent>;
   let http: HttpTestingController;
+  let dialog: jasmine.SpyObj<MatDialog>;
 
   beforeEach(async () => {
+    dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
     await TestBed.configureTestingModule({
       imports: [SchalterComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations()],
@@ -76,6 +80,7 @@ describe('SchalterComponent', () => {
         remove: { imports: [SaisonsComponent] },
         add: { imports: [SaisonsStubComponent] },
       })
+      .overrideProvider(MatDialog, { useValue: dialog })
       .compileComponents();
 
     fixture = TestBed.createComponent(SchalterComponent);
@@ -97,7 +102,7 @@ describe('SchalterComponent', () => {
 
   function bereich(titel: string): HTMLElement {
     const alle = Array.from(seite().querySelectorAll<HTMLElement>('[data-testid="bereich"], [data-testid="bereich-zugeklappt"]'));
-    const b = alle.find((x) => x.querySelector('h3')?.textContent?.trim() === titel);
+    const b = alle.find((x) => (x.querySelector('h3') ?? x.querySelector('summary > span'))?.textContent?.trim() === titel);
     if (!b) {
       throw new Error(`Bereich ${titel} fehlt`);
     }
@@ -115,14 +120,13 @@ describe('SchalterComponent', () => {
   }
 
   const knopf = (el: HTMLElement) => el.querySelector('mat-slide-toggle button') as HTMLButtonElement;
-  const bereichKnopf = (b: HTMLElement) =>
-    b.querySelector('[data-testid="bereich-schalter"] button') as HTMLButtonElement | null;
+  const an = (b: HTMLElement) => b.querySelector('[data-testid="bereich-an"]') as HTMLButtonElement;
+  const aus = (b: HTMLElement) => b.querySelector('[data-testid="bereich-aus"]') as HTMLButtonElement;
 
   it('zeigt je Bereich eine Karte in der Reihenfolge des Servers', () => {
     laden();
     const titel = Array.from(seite().querySelectorAll('[data-testid="bereich"] h3')).map((h) => h.textContent!.trim());
     expect(titel).toEqual(['Teams', 'Spielen', 'Beiträge und Startseite', 'Zählen und Mail']);
-    expect(bereich('Spielen').querySelector('[data-testid="bereich-zaehler"]')!.textContent).toContain('2 von 3 an');
   });
 
   it('klappt die Veranstaltung (BDK) mit ihrem Enddatum ganz zu', () => {
@@ -146,64 +150,123 @@ describe('SchalterComponent', () => {
     expect(liste.textContent).toContain('Kontern-Häppchen der Woche');
   });
 
-  it('nennt den Zustand des Bereichs am Bereichsschalter', () => {
+  it('nennt den Stand des Bereichs neben „Alle an“ und „Alle aus“', () => {
     laden();
-    expect(bereich('Teams').querySelector('[data-testid="bereich-schalter"]')!.textContent).toContain('Alle aus');
-    expect(bereich('Spielen').querySelector('[data-testid="bereich-schalter"]')!.textContent).toContain('Alle an');
-    expect(bereichKnopf(bereich('Spielen'))!.getAttribute('aria-checked')).toBe('true');
-    expect(bereichKnopf(bereich('Teams'))!.getAttribute('aria-label')).toBe('Bereich Teams: alle Schalter');
+    const stand = (t: string) => bereich(t).querySelector('[data-testid="bereich-zaehler"]')!.textContent!.trim();
+    expect(stand('Teams')).toBe('alle aus');
+    expect(stand('Spielen')).toBe('alle an');
+    const gruppe = bereich('Teams').querySelector('[data-testid="bereich-schalter"]') as HTMLElement;
+    expect(gruppe.getAttribute('role')).toBe('group');
+    expect(gruppe.getAttribute('aria-labelledby')).toBe('bereich-teams bereich-stand-teams');
+    expect(an(bereich('Spielen')).disabled).toBeTrue();
+    expect(aus(bereich('Teams')).disabled).toBeTrue();
   });
 
-  it('zeigt „teils an“, wenn nur ein Teil an ist', () => {
+  it('zeigt „n von m an“, wenn nur ein Teil an ist', () => {
     laden([
       schalter({ name: 'teams', gruppe: 'teams', admin_wert: true, wirksam: true }),
       schalter({ name: 'team_quests', gruppe: 'teams' }),
     ]);
-    expect(bereich('Teams').querySelector('[data-testid="bereich-schalter"]')!.textContent).toContain('Teils an (1 von 2)');
-    expect(bereichKnopf(bereich('Teams'))!.getAttribute('aria-checked')).toBe('false');
+    expect(bereich('Teams').querySelector('[data-testid="bereich-zaehler"]')!.textContent!.trim()).toBe('1 von 2 an');
   });
 
-  it('sperrt den Bereichsschalter, wenn der Server keinen weiteren erlaubt', () => {
+  it('sperrt „Alle an“, wenn der Server keinen weiteren erlaubt', () => {
     laden();
     // Beiträge: nur die Merkliste, ohne Obergrenze
-    expect(bereichKnopf(bereich('Beiträge und Startseite'))!.disabled).toBeTrue();
-    expect(bereichKnopf(bereich('Teams'))!.disabled).toBeFalse();
+    expect(an(bereich('Beiträge und Startseite')).disabled).toBeTrue();
+    expect(an(bereich('Teams')).disabled).toBeFalse();
+  });
+
+  it('„Alle aus“ geht, wenn einer an ist und der Rest keine Obergrenze hat', () => {
+    laden([
+      schalter({ name: 'teams', gruppe: 'teams', admin_wert: true, wirksam: true }),
+      schalter({ name: 'team_quests', gruppe: 'teams', obergrenze: false }),
+    ]);
+    expect(an(bereich('Teams')).disabled).toBeTrue();
+    expect(aus(bereich('Teams')).disabled).toBeFalse();
+    aus(bereich('Teams')).click();
+    http.expectOne(`${URL}/bereich/teams`).flush({ schalter: BESTAND, einstellungen: [] });
+    expect(dialog.open).not.toHaveBeenCalled();
   });
 
   it('ohne Schalter für den Bereichsschalter kein Bereichsschalter', () => {
     laden([schalter({ name: 'update_mail', gruppe: 'zaehlen', einzeln: true })]);
-    expect(bereichKnopf(bereich('Zählen und Mail'))).toBeNull();
+    expect(bereich('Zählen und Mail').querySelector('[data-testid="bereich-schalter"]')).toBeNull();
   });
 
-  it('setzt einen Bereich mit einem Aufruf und meldet, wie viele sich geändert haben', () => {
+  it('„Alle an“ bei allem aus: ohne Rückfrage, ein Aufruf, Meldung mit Anzahl', () => {
     laden();
-    bereichKnopf(bereich('Teams'))!.click();
+    an(bereich('Teams')).click();
     fixture.detectChanges();
-
+    expect(dialog.open).not.toHaveBeenCalled();
     const anfrage = http.expectOne(`${URL}/bereich/teams`);
     expect(anfrage.request.method).toBe('PUT');
     expect(anfrage.request.body).toEqual({ an: true });
     anfrage.flush({
-      schalter: BESTAND.map((s) =>
-        s.gruppe === 'teams' ? { ...s, admin_wert: true, wirksam: true } : s,
-      ),
+      schalter: BESTAND.map((s) => (s.gruppe === 'teams' ? { ...s, admin_wert: true, wirksam: true } : s)),
       einstellungen: [SAISON, BDK_ENDE],
     });
     fixture.detectChanges();
-
-    expect(bereichKnopf(bereich('Teams'))!.getAttribute('aria-checked')).toBe('true');
+    expect(bereich('Teams').querySelector('[data-testid="bereich-zaehler"]')!.textContent!.trim()).toBe('alle an');
     expect(document.body.textContent).toContain('Teams: 2 Schalter eingeschaltet.');
   });
 
-  it('nimmt den Bereichsschalter bei einem Fehler zurück', () => {
+  describe('„Alle an“, wenn der Bereich teils an ist (Sebastian 09.12.2026)', () => {
+    const TEILS: Schalter[] = [
+      schalter({ name: 'satz_feed', titel: 'Sätze auf der Startseite', admin_wert: true, wirksam: true }),
+      schalter({ name: 'probiermodus', titel: 'Probiermodus „Ausprobieren“' }),
+      schalter({ name: 'merkliste', titel: 'Merkliste' }),
+      schalter({ name: 'anregungen', titel: 'Anregungen', obergrenze: false }),
+    ];
+
+    it('fragt nach und nennt nur die Schalter, die angehen', () => {
+      laden(TEILS);
+      dialog.open.and.returnValue({ afterClosed: () => of(false) } as unknown as MatDialogRef<unknown>);
+      an(bereich('Beiträge und Startseite')).click();
+
+      const daten = dialog.open.calls.mostRecent().args[1]!.data as { titel: string; text: string; ja: string; nein: string };
+      expect(daten.titel).toBe('Beiträge und Startseite: alle an?');
+      expect(daten.text).toBe('Dadurch gehen an: Probiermodus „Ausprobieren“, Merkliste.');
+      expect(daten.ja).toBe('Einschalten');
+      expect(daten.nein).toBe('Abbrechen');
+    });
+
+    it('Abbrechen setzt nichts', () => {
+      laden(TEILS);
+      dialog.open.and.returnValue({ afterClosed: () => of(false) } as unknown as MatDialogRef<unknown>);
+      an(bereich('Beiträge und Startseite')).click();
+      http.expectNone(`${URL}/bereich/beitraege`);
+    });
+
+    it('Bestätigen schaltet den Bereich ein', () => {
+      laden(TEILS);
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as unknown as MatDialogRef<unknown>);
+      an(bereich('Beiträge und Startseite')).click();
+      const anfrage = http.expectOne(`${URL}/bereich/beitraege`);
+      expect(anfrage.request.body).toEqual({ an: true });
+      anfrage.flush({ schalter: TEILS, einstellungen: [] });
+    });
+  });
+
+  it('holt nach einem Fehler gleich den Stand, der Server kann teilweise gesetzt haben', () => {
     laden();
-    bereichKnopf(bereich('Teams'))!.click();
-    fixture.detectChanges();
+    an(bereich('Teams')).click();
     http.expectOne(`${URL}/bereich/teams`).flush({}, { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
-
-    expect(bereichKnopf(bereich('Teams'))!.getAttribute('aria-checked')).toBe('false');
     expect(document.body.textContent).toContain('Bereich nicht gesetzt');
+    http.expectOne(URL).flush({
+      schalter: BESTAND.map((s) => (s.name === 'teams' ? { ...s, admin_wert: true } : s)),
+      einstellungen: [],
+    });
+    fixture.detectChanges();
+    expect(bereich('Teams').querySelector('[data-testid="bereich-zaehler"]')!.textContent!.trim()).toBe('1 von 2 an');
+  });
+
+  it('nennt im zugeklappten Bereich den Titel nur einmal', () => {
+    laden();
+    const bdk = seite().querySelector('[data-testid="bereich-zugeklappt"]') as HTMLElement;
+    expect(bdk.querySelectorAll('h3').length).toBe(0);
+    expect(bdk.textContent!.match(/Veranstaltung \(BDK\)/g)!.length).toBe(1);
   });
 
   it('zeigt je Schalter Name, Erklärung, Obergrenze und den Hinweis', () => {
@@ -313,6 +376,17 @@ describe('SchalterComponent', () => {
       expect(document.activeElement).toBe(reiter()[1]);
       expect(reiter()[1].getAttribute('tabindex')).toBe('0');
       expect(reiter()[0].getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('Ende und Pos1 springen zum letzten und ersten Reiter', () => {
+      laden();
+      reiter()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.reiter).toBe('saisons');
+      reiter()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.reiter).toBe('schalter');
+      expect(document.activeElement).toBe(reiter()[0]);
     });
   });
 

@@ -8,6 +8,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSlideToggleChange, MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatDialog } from '@angular/material/dialog';
+import { filter } from 'rxjs/operators';
+import {
+  BestaetigungsDialogComponent,
+  BestaetigungsDialogDaten,
+} from '../../shared/components/bestaetigungs-dialog/bestaetigungs-dialog.component';
 import { Einstellung, ModerationService, Schalter, SchalterListe } from '../../services/moderation.service';
 import { ohneRechte, selbstNachladen } from '../../shared/selbst-nachladen';
 import { SaisonsComponent } from '../saisons/saisons.component';
@@ -36,7 +42,7 @@ const EINSTELLUNG_BEREICH: Record<string, string> = {
   satz_feed_wartezeit_stunden: 'beitraege',
 };
 
-/** Status je Schalter für Pille und Filter (siehe status()). */
+/** Status je Schalter für die Pille (siehe status()). */
 export type SchalterStatus = 'an' | 'frei' | 'recht' | 'gesperrt';
 
 export type Reiter = 'schalter' | 'saisons';
@@ -67,7 +73,7 @@ export interface SchalterBereich {
 
 /** Anzeigenamen der Einstellungen; unbekannte zeigen ihren technischen Namen. */
 const EINSTELLUNG_TITEL: Record<string, string> = {
-  // Rundgang 2 (28.11.2026): nicht verwechseln mit dem Abschnitt „Saisons“ darunter
+  // Rundgang 2 (28.11.2026): steht im Reiter Saisons, nicht verwechseln mit den Saisons darüber
   aktuelle_saison: 'Rückfall-Saisonname (nur ohne laufende Saison)',
   satz_feed_wartezeit_stunden: 'Wartezeit bis zur Startseite (Stunden)',
   // Jura-Akte 28.11.2026: danach wirkt team_live nicht mehr, auch wenn er an steht
@@ -134,7 +140,7 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
             <ng-container *ngTemplateOutlet="bereichInhalt; context: { $implicit: b }"></ng-container>
           </section>
           <details *ngIf="b.zugeklappt" class="gruppe abgelaufen mat-elevation-z1" data-testid="bereich-zugeklappt">
-            <summary>{{ b.titel }} <span class="zaehler">{{ b.an }} von {{ b.gesamt }} an</span></summary>
+            <summary><span [id]="'bereich-' + b.name">{{ b.titel }}</span> <span class="zaehler">{{ b.an }} von {{ b.gesamt }} an</span></summary>
             <ng-container *ngTemplateOutlet="bereichInhalt; context: { $implicit: b }"></ng-container>
           </details>
         </ng-container>
@@ -151,20 +157,18 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
     </div>
 
     <ng-template #bereichInhalt let-b>
-      <div class="gruppe-kopf">
-        <h3 [id]="'bereich-' + b.name">{{ b.titel }}</h3>
-        <span class="zaehler" data-testid="bereich-zaehler">{{ b.an }} von {{ b.gesamt }} an</span>
-        <mat-slide-toggle
-          *ngIf="b.gemeinsam.length > 0"
-          class="bereich-schalter"
-          data-testid="bereich-schalter"
-          [checked]="bereichAn(b)"
-          [disabled]="setzend !== null || (!bereichAn(b) && !bereichEinschaltbar(b))"
-          [aria-label]="'Bereich ' + b.titel + ': alle Schalter'"
-          (change)="bereichUmschalten(b, $event)"
-        >
-          {{ bereichText(b) }}
-        </mat-slide-toggle>
+      <div class="gruppe-kopf" [class.ohne-titel]="b.zugeklappt">
+        <h3 *ngIf="!b.zugeklappt" [id]="'bereich-' + b.name">{{ b.titel }}</h3>
+        <ng-container *ngIf="b.gemeinsam.length > 0">
+          <span class="zaehler" data-testid="bereich-zaehler" [id]="'bereich-stand-' + b.name">{{ bereichText(b) }}</span>
+          <div class="bereich-knoepfe" role="group" [attr.aria-labelledby]="'bereich-' + b.name + ' bereich-stand-' + b.name"
+               data-testid="bereich-schalter">
+            <button mat-stroked-button type="button" data-testid="bereich-an"
+                    [disabled]="setzend !== null || !bereichEinschaltbar(b)" (click)="bereichAn(b)">Alle an</button>
+            <button mat-stroked-button type="button" data-testid="bereich-aus"
+                    [disabled]="setzend !== null || !bereichAusschaltbar(b)" (click)="bereichSetzen(b, false)">Alle aus</button>
+          </div>
+        </ng-container>
       </div>
       <ul *ngIf="b.einzeln.length > 0" class="zeilen" data-testid="einzeln">
         <ng-container *ngFor="let s of b.einzeln; trackBy: nachName">
@@ -300,7 +304,9 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
     .aufklapp > summary::before, .abgelaufen > summary::before { content: '▸'; width: 1em; }
     .aufklapp[open] > summary::before, .abgelaufen[open] > summary::before { content: '▾'; }
     .abgelaufen > summary { border-top: 0; font-size: 17px; font-weight: 700; background: var(--karte-kommentar); }
-    .bereich-schalter { margin-left: auto; }
+    .bereich-knoepfe { display: flex; gap: 8px; margin-left: auto; }
+    .gruppe-kopf.ohne-titel { background: none; }
+    .gruppe-kopf.ohne-titel .zaehler { margin-left: 0; }
     .einstellung-block { padding: 8px 0; border-top: 1px solid var(--linie); }
     .einstellung-block h4 { margin: 4px 16px; font-size: var(--schrift-text); font-weight: 600; }
     .einstellung-block p { margin: 4px 16px; }
@@ -378,6 +384,7 @@ export class SchalterComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly moderation = inject(ModerationService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
 
   ngOnInit(): void {
     const folgen = {
@@ -393,7 +400,7 @@ export class SchalterComponent implements OnInit {
   }
 
   /**
-   * Status für Pille und Filter: wirksam → an; sonst wartet ein Schalter mit offenem
+   * Status für die Pille: wirksam → an; sonst wartet ein Schalter mit offenem
    * rechtlichen Hinweis auf Recht (auch wenn der Server ihn noch sperrt, das ist meist der
    * Grund); sonst gesperrt, wenn der Server ihn nicht erlaubt; sonst frei einschaltbar.
    */
@@ -455,22 +462,27 @@ export class SchalterComponent implements OnInit {
     return b.name;
   }
 
-  /** Bereichsschalter an: alle Schalter, die er setzt, sind beim Admin an. */
-  bereichAn(b: SchalterBereich): boolean {
-    return b.gemeinsam.length > 0 && b.gemeinsam.every((s) => s.admin_wert);
+  /** Schalter, die „Alle an“ einschaltet: aus und vom Server erlaubt. */
+  gehenAn(b: SchalterBereich): Schalter[] {
+    return b.gemeinsam.filter((s) => !s.admin_wert && s.obergrenze);
   }
 
-  /** Einschalten bringt etwas: mindestens einer ist aus und der Server erlaubt ihn. */
   bereichEinschaltbar(b: SchalterBereich): boolean {
-    return b.gemeinsam.some((s) => !s.admin_wert && s.obergrenze);
+    return this.gehenAn(b).length > 0;
   }
 
+  /** Ausschalten geht, sobald einer an ist, auch ohne Obergrenze. */
+  bereichAusschaltbar(b: SchalterBereich): boolean {
+    return b.gemeinsam.some((s) => s.admin_wert);
+  }
+
+  /** Stand des Bereichsschalters: Admin-Werte der Schalter, die er setzt. */
   bereichText(b: SchalterBereich): string {
     const an = b.gemeinsam.filter((s) => s.admin_wert).length;
     if (an === 0) {
-      return 'Alle aus';
+      return 'alle aus';
     }
-    return an === b.gemeinsam.length ? 'Alle an' : `Teils an (${an} von ${b.gemeinsam.length})`;
+    return an === b.gemeinsam.length ? 'alle an' : `${an} von ${b.gemeinsam.length} an`;
   }
 
   bereichKlappen(b: SchalterBereich, ereignis: Event): void {
@@ -481,35 +493,73 @@ export class SchalterComponent implements OnInit {
     }
   }
 
-  bereichUmschalten(b: SchalterBereich, ereignis: MatSlideToggleChange): void {
+  /**
+   * „Alle an“: Ist der Bereich teils an, erst nachfragen und nennen, was angeht, damit
+   * bewusst ausgeschaltete Schalter nicht unbemerkt mit angehen (Sebastian 09.12.2026).
+   */
+  bereichAn(b: SchalterBereich): void {
+    const gehenAn = this.gehenAn(b);
+    if (gehenAn.length === 0) {
+      return;
+    }
+    if (!this.bereichAusschaltbar(b)) {
+      this.bereichSetzen(b, true);
+      return;
+    }
+    this.dialog
+      .open(BestaetigungsDialogComponent, {
+        data: {
+          titel: `${b.titel}: alle an?`,
+          text: `Dadurch gehen an: ${gehenAn.map((s) => this.titel(s)).join(', ')}.`,
+          ja: 'Einschalten',
+          nein: 'Abbrechen',
+        } satisfies BestaetigungsDialogDaten,
+        autoFocus: 'dialog',
+      })
+      .afterClosed()
+      .pipe(filter((ja) => ja === true))
+      .subscribe(() => this.bereichSetzen(b, true));
+  }
+
+  bereichSetzen(b: SchalterBereich, an: boolean): void {
+    if (this.setzend !== null) {
+      return;
+    }
     const vorher = new Map((this.liste ?? []).map((s) => [s.name, s.admin_wert]));
     this.setzend = b.name;
-    this.moderation.bereichSetzen(b.name, ereignis.checked).subscribe({
+    this.moderation.bereichSetzen(b.name, an).subscribe({
       next: (daten) => {
         this.setzend = null;
         this.uebernehmen(daten);
         const geaendert = daten.schalter.filter((s) => vorher.has(s.name) && vorher.get(s.name) !== s.admin_wert).length;
         const text =
           geaendert === 0
-            ? `${b.titel}: nichts geändert, der Server erlaubt keinen weiteren.`
-            : `${b.titel}: ${geaendert} Schalter ${ereignis.checked ? 'ein' : 'aus'}geschaltet.`;
+            ? `${b.titel}: nichts geändert.`
+            : `${b.titel}: ${geaendert} Schalter ${an ? 'ein' : 'aus'}geschaltet.`;
         this.snackBar.open(text, 'OK', { duration: 4000 });
       },
       error: () => {
         this.setzend = null;
-        ereignis.source.checked = this.bereichAn(b);
         this.snackBar.open('Bereich nicht gesetzt, bitte gleich noch einmal versuchen.', 'OK', { duration: 6000 });
+        // Der Server kann teilweise gesetzt haben: gleich den Stand holen
+        this.moderation.getSchalter(true).subscribe({ next: (daten) => this.uebernehmen(daten), error: () => undefined });
       },
     });
   }
 
-  /** Pfeiltasten wechseln den Reiter (WAI-ARIA Tabs). */
+  /** Pfeiltasten, Pos1 und Ende wechseln den Reiter (WAI-ARIA Tabs). */
   reiterTaste(ereignis: KeyboardEvent): void {
-    if (ereignis.key !== 'ArrowLeft' && ereignis.key !== 'ArrowRight') {
+    const ziele: Record<string, Reiter> = {
+      ArrowLeft: this.reiter === 'schalter' ? 'saisons' : 'schalter',
+      ArrowRight: this.reiter === 'schalter' ? 'saisons' : 'schalter',
+      Home: 'schalter',
+      End: 'saisons',
+    };
+    if (!(ereignis.key in ziele)) {
       return;
     }
     ereignis.preventDefault();
-    this.reiter = this.reiter === 'schalter' ? 'saisons' : 'schalter';
+    this.reiter = ziele[ereignis.key];
     const ziel = (ereignis.currentTarget as HTMLElement)?.parentElement?.querySelector<HTMLElement>(`#reiter-${this.reiter}`);
     ziel?.focus();
   }

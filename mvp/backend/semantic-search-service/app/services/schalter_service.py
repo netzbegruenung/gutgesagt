@@ -720,6 +720,14 @@ class UnbekannterBereich(KeyError):
     pass
 
 
+class BereichTeilweiseGesetzt(RuntimeError):
+    """Setzen im Bereich brach ab; ``geaendert`` sind die bis dahin gesetzten Schalter."""
+
+    def __init__(self, geaendert: List[str]):
+        super().__init__(f"bis zum Fehler gesetzt: {', '.join(geaendert) or 'keiner'}")
+        self.geaendert = list(geaendert)
+
+
 class ObergrenzeAus(RuntimeError):
     """Einschalten ueber die Obergrenze hinaus: der Server erlaubt es nicht."""
 
@@ -865,19 +873,30 @@ class SchalterService:
         """
         if gruppe not in GRUPPEN:
             raise UnbekannterBereich(gruppe)
-        werte = self.admin_werte(frisch=True)
-        geaendert = []
-        for art in SCHALTER.values():
-            if art.gruppe != gruppe or art.einzeln:
-                continue
-            if bool(werte.get(art.name, False)) == an:
-                continue
-            if an and not getattr(einstellungen, art.feld):
-                continue
-            self._setzen(art.name, an, admin)
-            geaendert.append(art.name)
-        with self._sperre:
-            self._werte = None
+        # Streng: ein Lesefehler darf "alle aus" nicht stumm zum Nichtstun machen
+        werte = self.admin_werte_streng()
+        geaendert: List[str] = []
+        try:
+            for art in SCHALTER.values():
+                if art.gruppe != gruppe or art.einzeln:
+                    continue
+                if bool(werte.get(art.name, False)) == an:
+                    continue
+                if an and not getattr(einstellungen, art.feld):
+                    continue
+                self._setzen(art.name, an, admin)
+                geaendert.append(art.name)
+        except Exception as e:
+            teil = ", ".join(geaendert) or "keiner"
+            logger.error(
+                f"Bereich {gruppe} nur teilweise gesetzt ({teil}): {type(e).__name__}",
+                exc_info=True,
+            )
+            raise BereichTeilweiseGesetzt(geaendert) from e
+        finally:
+            # Auch nach einem Teilfehler nicht mit dem alten Stand antworten
+            with self._sperre:
+                self._werte = None
         return geaendert
 
     def setzen(self, name: str, an: bool, admin: str, einstellungen: Settings) -> None:

@@ -22,6 +22,7 @@ from services.einstellungen_service import (
 )
 from services.saison_service import get_saison_service
 from services.schalter_service import (
+    BereichTeilweiseGesetzt,
     ObergrenzeAus,
     SchalterService,
     UnbekannterBereich,
@@ -116,14 +117,14 @@ def _hinweis(name: str) -> Optional[str]:
     if saison is not None:
         return (
             f"Gilt gerade nicht: Die Saison „{saison}“ ist die aktuelle Saison der "
-            "Teams, bis die nächste beginnt (Abschnitt Saisons)."
+            "Teams, bis die nächste beginnt (Reiter Saisons)."
         )
     naechste = saisons.vorschlag()
     if naechste is None:
         return None
     return (
         f"Gilt bis zum Beginn der Saison „{naechste}“. Neue Teamlinks bekommen "
-        "schon sie als Vorschlag (Abschnitt Saisons)."
+        "schon sie als Vorschlag (Reiter Saisons)."
     )
 
 
@@ -196,6 +197,9 @@ def bereich_setzen(
         geaendert = dienst.bereich_setzen(gruppe, anfrage.an, admin_user, settings)
     except UnbekannterBereich:
         raise HTTPException(status_code=404, detail="Bereich nicht gefunden")
+    except BereichTeilweiseGesetzt:
+        # Welche gesetzt sind, protokolliert der Dienst
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     except Exception as e:
         logger.error(
             f"Bereich {gruppe} nicht gesetzt: {type(e).__name__}", exc_info=True
