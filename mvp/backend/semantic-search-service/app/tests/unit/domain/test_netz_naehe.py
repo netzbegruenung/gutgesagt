@@ -12,8 +12,7 @@ from core.config import (
     NAEHE_BONUS_DIREKT,
     NAEHE_GEWICHT_KOSINUS,
     NAEHE_GEWICHT_THEMEN,
-    NAEHE_KOSINUS_OBEN,
-    NAEHE_KOSINUS_UNTEN,
+    NAEHE_KOSINUS_SPANNE,
     NAEHE_PAAR_AB,
     NAEHE_PAARE_HOECHSTENS,
 )
@@ -22,11 +21,13 @@ from domain.netz_naehe import (
     NaeheKnoten,
     gestreckt,
     jaccard,
-    naehe,
     naehe_im_netz,
 )
 
 pytestmark = pytest.mark.unit
+
+UNTEN, OBEN = NAEHE_KOSINUS_SPANNE[2]
+MITTE = uuid.UUID(int=0)
 
 
 def _id(n: int) -> uuid.UUID:
@@ -41,13 +42,33 @@ def _vektor(kosinus_zu_x: float):
 X = [1.0, 0.0]
 
 
+def naehe(a: NaeheKnoten, b: NaeheKnoten, kante=None):
+    """
+    Die Naehe zweier Knoten ueber den Weg, den der Dienst nimmt; ohne Kante ueber
+    "aehnlich" (kein Zuschlag, gleich der Naehe eines Paars).
+    """
+    kanten, _ = naehe_im_netz([a, b], [(a.id, b.id, kante or "aehnlich")], mitte=MITTE)
+    return kanten.get((a.id, b.id))
+
+
 def test_gestreckt_bildet_die_spanne_auf_null_bis_eins_ab():
-    assert gestreckt(NAEHE_KOSINUS_UNTEN) == 0
-    assert gestreckt(NAEHE_KOSINUS_OBEN) == 1
+    assert gestreckt(UNTEN) == 0
+    assert gestreckt(OBEN) == 1
     assert gestreckt(0.1) == 0
     assert gestreckt(0.999) == 1
-    mitte = (NAEHE_KOSINUS_UNTEN + NAEHE_KOSINUS_OBEN) / 2
-    assert gestreckt(mitte) == pytest.approx(0.5)
+    assert gestreckt((UNTEN + OBEN) / 2) == pytest.approx(0.5)
+
+
+def test_gestreckt_je_paarart():
+    # Aussage ("query: ") zu Beitrag ("passage: ") hat eine eigene, tiefere Spanne
+    unten, oben = NAEHE_KOSINUS_SPANNE[1]
+    assert gestreckt(unten, 1) == 0
+    assert gestreckt(oben, 1) == 1
+    a = NaeheKnoten(_id(1), X, frozenset())
+    beitrag = NaeheKnoten(_id(2), _vektor(oben), frozenset(), aussage=False)
+    aussage = NaeheKnoten(_id(3), _vektor(oben), frozenset())
+    assert naehe(a, beitrag) == 1
+    assert naehe(a, aussage) < 1
 
 
 def test_jaccard_nur_wenn_beide_themen_haben():
@@ -60,15 +81,15 @@ def test_jaccard_nur_wenn_beide_themen_haben():
 
 def test_naehe_mischt_kosinus_und_themen_nach_gewicht():
     a = NaeheKnoten(_id(1), X, frozenset({"klima"}))
-    b = NaeheKnoten(_id(2), _vektor(NAEHE_KOSINUS_OBEN), frozenset({"klima"}))
-    c = NaeheKnoten(_id(3), _vektor(NAEHE_KOSINUS_OBEN), frozenset({"energie"}))
+    b = NaeheKnoten(_id(2), _vektor(OBEN), frozenset({"klima"}))
+    c = NaeheKnoten(_id(3), _vektor(OBEN), frozenset({"energie"}))
     assert naehe(a, b) == pytest.approx(NAEHE_GEWICHT_KOSINUS + NAEHE_GEWICHT_THEMEN)
     assert naehe(a, c) == pytest.approx(NAEHE_GEWICHT_KOSINUS, abs=0.01)
 
 
 def test_ohne_themen_zaehlt_der_kosinus_allein():
     a = NaeheKnoten(_id(1), X, frozenset())
-    b = NaeheKnoten(_id(2), _vektor(NAEHE_KOSINUS_OBEN), frozenset({"klima"}))
+    b = NaeheKnoten(_id(2), _vektor(OBEN), frozenset({"klima"}))
     assert naehe(a, b) == pytest.approx(1)
 
 
@@ -80,7 +101,7 @@ def test_ohne_vektor_zaehlen_die_themen_allein():
 
 def test_direkte_verknuepfung_bekommt_zuschlag_bis_hoechstens_eins():
     a = NaeheKnoten(_id(1), X, frozenset())
-    mittel = NaeheKnoten(_id(2), _vektor(NAEHE_KOSINUS_UNTEN), frozenset())
+    mittel = NaeheKnoten(_id(2), _vektor(UNTEN), frozenset())
     gleich = NaeheKnoten(_id(3), X, frozenset())
     assert naehe(a, mittel, "antwort") == pytest.approx(NAEHE_BONUS_DIREKT)
     assert naehe(a, mittel, "variante") == pytest.approx(NAEHE_BONUS_DIREKT)
@@ -94,8 +115,9 @@ def test_ohne_jeden_anhalt_gilt_die_grundnaehe_der_kante():
     b = NaeheKnoten(_id(2), None, frozenset({"klima"}))
     assert naehe(a, b, "variante") == GRUNDNAEHE["variante"]
     assert naehe(a, b, "antwort") == GRUNDNAEHE["antwort"]
-    # Ohne Kante und ohne Anhalt gibt es keine Naehe
-    assert naehe(a, b) is None
+    # Ohne Kante und ohne Anhalt gibt es kein Paar
+    _, paare = naehe_im_netz([a, b], [], mitte=MITTE)
+    assert paare == []
 
 
 def test_naehe_im_netz_gibt_jeder_kante_eine_naehe():
@@ -143,6 +165,14 @@ def test_starke_paare_gedeckelt_und_stabil_geordnet():
     assert len(paare) == NAEHE_PAARE_HOECHSTENS
     assert paare == nochmal
     assert all(str(p.a) < str(p.b) for p in paare)
+
+
+def test_abweichende_vektorlaenge_wirft_nur_sich_selbst_hinaus():
+    kurz = NaeheKnoten(_id(1), [1.0], frozenset())
+    a = NaeheKnoten(_id(2), X, frozenset())
+    b = NaeheKnoten(_id(3), X, frozenset())
+    _, paare = naehe_im_netz([kurz, a, b], [], mitte=MITTE)
+    assert [(p.a, p.b) for p in paare] == [(a.id, b.id)]
 
 
 def test_unbekannte_knoten_in_kanten_bleiben_ohne_naehe():

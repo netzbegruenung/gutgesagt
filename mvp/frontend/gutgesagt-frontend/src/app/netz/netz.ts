@@ -440,7 +440,9 @@ function feinlage(
 ): void {
   const beweglich = knoten.filter((k) => k.tiefe > 0);
   const je = new Map(beweglich.map((k) => [k.id, k]));
+  // Nach Schluessel geordnet: dieselben Paare in anderer Reihenfolge ergeben dasselbe Bild
   const federn = [...paare.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([schluessel, naehe]) => {
       const [a, b] = schluessel.split('|');
       return { a: je.get(a), b: je.get(b), naehe };

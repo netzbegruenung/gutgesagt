@@ -64,7 +64,7 @@
       <g class="hoefe" aria-hidden="true">
         <g *ngFor="let h of hoefe; trackBy: nachThema">
           <ellipse [attr.cx]="h.x" [attr.cy]="h.y" [attr.rx]="h.rx" [attr.ry]="h.ry" [attr.fill]="'url(#' + hofId(h.ton) + ')'" />
-          <text *ngIf="h.name" class="hof-name" text-anchor="middle" [attr.x]="h.x" [attr.y]="h.y + h.ry - 6">{{ h.name }}</text>
+          <text *ngIf="h.name && !schmal" class="hof-name" text-anchor="middle" [attr.x]="h.x" [attr.y]="h.y + h.ry - 6">{{ h.name }}</text>
         </g>
       </g>
 

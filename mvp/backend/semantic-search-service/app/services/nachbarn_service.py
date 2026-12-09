@@ -484,7 +484,12 @@ class NachbarnService:
             themen[mitte_id] = mitte_themen
         an_kanten, paare = naehe_im_netz(
             [
-                NaeheKnoten(i, vektoren.get(i), frozenset(themen.get(i, [])))
+                NaeheKnoten(
+                    i,
+                    vektoren.get(i),
+                    frozenset(themen.get(i, [])),
+                    aussage=alle[i] == AUSSAGE,
+                )
                 for i in ids
             ],
             kanten,

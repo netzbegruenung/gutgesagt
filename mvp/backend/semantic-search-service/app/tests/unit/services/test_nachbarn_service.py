@@ -437,6 +437,25 @@ async def test_naehe_ohne_vektoren_nimmt_themen_und_grundnaehe():
     assert ring[1].naehe == GRUNDNAEHE[ANTWORT]
 
 
+async def test_naehe_ohne_vektor_eines_knotens_kein_paar_aus_kosinus():
+    # vektoren() laesst Gesperrte und Punkte ohne Vektor weg: K1 kommt nicht zurueck
+    service = _service()
+    gleich = [1.0, 0.0]
+    _mit_vektoren(service, {A: gleich, A2: gleich, A3: gleich})
+    ring = [
+        Nachbar(id=A2, art=AUSSAGE, text="a2", kante=AEHNLICH),
+        Nachbar(id=A3, art=AUSSAGE, text="a3", kante=AEHNLICH),
+        Nachbar(id=K1, art="commentary", text="k1", kante=ANTWORT),
+    ]
+
+    paare = await service.naehe(A, AUSSAGE, ring, [])
+
+    assert all(K1 not in (p.a, p.b) for p in paare)
+    assert any({p.a, p.b} == {A2, A3} for p in paare)
+    # Ohne Vektor und ohne Themen: nur die Grundnaehe der Kante
+    assert ring[2].naehe == GRUNDNAEHE[ANTWORT]
+
+
 async def test_naehe_ohne_ring_fragt_nichts():
     service = _service()
     abruf = _mit_vektoren(service, {})

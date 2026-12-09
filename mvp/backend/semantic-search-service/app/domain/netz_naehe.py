@@ -5,7 +5,8 @@ bis 1 (fast gleich). Das Netz legt danach Nahes dicht beieinander und Fernes wei
 Eine reine Rechnung aus dem, was es schon gibt:
 
 - der Kosinus der Einbettungen (dasselbe Mass wie die Suche), auf die Spanne gestreckt, in
-  der e5 ueberhaupt unterscheidet (NAEHE_KOSINUS_UNTEN..OBEN in core/config.py);
+  der e5 ueberhaupt unterscheidet, je Paarart (NAEHE_KOSINUS_SPANNE in core/config.py:
+  Aussagen und Beitraege sind verschieden eingebettet);
 - der Anteil gemeinsamer Themen (Jaccard), nur wenn beide Knoten Themen haben: Beitraege
   und Aussagen ohne Thema sind darin unbekannt, nicht fern;
 - ein Zuschlag fuer eine direkte Verknuepfung (antwort, variante).
@@ -17,6 +18,7 @@ Wer hier Knoten hineingibt, hat sie schon auf Sichtbarkeit geprueft (services/
 nachbarn_service.py): Was nicht gezeigt wird, fliesst nicht ein. Nichts wird gespeichert.
 """
 
+from collections import Counter
 from dataclasses import dataclass
 from typing import Dict, FrozenSet, List, Optional, Sequence, Tuple
 import uuid
@@ -27,8 +29,7 @@ from core.config import (
     NAEHE_BONUS_DIREKT,
     NAEHE_GEWICHT_KOSINUS,
     NAEHE_GEWICHT_THEMEN,
-    NAEHE_KOSINUS_OBEN,
-    NAEHE_KOSINUS_UNTEN,
+    NAEHE_KOSINUS_SPANNE,
     NAEHE_PAAR_AB,
     NAEHE_PAARE_HOECHSTENS,
 )
@@ -52,6 +53,8 @@ class NaeheKnoten:
     vektor: Optional[Sequence[float]]
     # Themenschluessel; leer heisst unbekannt (Beitraege, Aussagen ohne Thema)
     themen: FrozenSet[str]
+    # Aussage ("query: ") oder Beitrag ("passage: "): bestimmt die Spanne des Kosinus
+    aussage: bool = True
 
 
 @dataclass(frozen=True)
@@ -63,12 +66,10 @@ class Paar:
     naehe: float
 
 
-def gestreckt(kosinus: float) -> float:
-    """Den Kosinus auf 0..1 strecken: unter UNTEN 0, ueber OBEN 1."""
-    anteil = (kosinus - NAEHE_KOSINUS_UNTEN) / (
-        NAEHE_KOSINUS_OBEN - NAEHE_KOSINUS_UNTEN
-    )
-    return min(1.0, max(0.0, anteil))
+def gestreckt(kosinus: float, aussagen: int = 2) -> float:
+    """Den Kosinus auf 0..1 strecken, je nachdem wie viele der beiden Aussagen sind."""
+    unten, oben = NAEHE_KOSINUS_SPANNE[aussagen]
+    return min(1.0, max(0.0, (kosinus - unten) / (oben - unten)))
 
 
 def jaccard(a: FrozenSet[str], b: FrozenSet[str]) -> Optional[float]:
@@ -78,19 +79,10 @@ def jaccard(a: FrozenSet[str], b: FrozenSet[str]) -> Optional[float]:
     return len(a & b) / len(a | b)
 
 
-def _kosinus(a: Sequence[float], b: Sequence[float]) -> Optional[float]:
-    va = np.asarray(a, dtype=np.float32)
-    vb = np.asarray(b, dtype=np.float32)
-    laenge = float(np.linalg.norm(va) * np.linalg.norm(vb))
-    if va.shape != vb.shape or laenge == 0:
-        return None
-    return float(va @ vb) / laenge
-
-
 def _gemischt(kosinus: Optional[float], themen: Optional[float]) -> Optional[float]:
     teile = []
     if kosinus is not None:
-        teile.append((NAEHE_GEWICHT_KOSINUS, gestreckt(kosinus)))
+        teile.append((NAEHE_GEWICHT_KOSINUS, kosinus))
     if themen is not None:
         teile.append((NAEHE_GEWICHT_THEMEN, themen))
     if not teile:
@@ -106,18 +98,6 @@ def _mit_kante(grund: Optional[float], kante: Optional[str]) -> Optional[float]:
     return round(min(1.0, grund), 2)
 
 
-def naehe(
-    a: NaeheKnoten, b: NaeheKnoten, kante: Optional[str] = None
-) -> Optional[float]:
-    """Die Naehe zweier Knoten, mit der Kante zwischen ihnen (falls es eine gibt)."""
-    kosinus = (
-        _kosinus(a.vektor, b.vektor)
-        if a.vektor is not None and b.vektor is not None
-        else None
-    )
-    return _mit_kante(_gemischt(kosinus, jaccard(a.themen, b.themen)), kante)
-
-
 def _kosinus_matrix(
     knoten: List[NaeheKnoten],
 ) -> Dict[uuid.UUID, Dict[uuid.UUID, float]]:
@@ -125,7 +105,10 @@ def _kosinus_matrix(
     mit = [k for k in knoten if k.vektor is not None and len(k.vektor)]
     if len(mit) < 2:
         return {}
-    laenge = len(mit[0].vektor)
+    # Die haeufigste Laenge gilt (im Uebergang zwischen Modellen); kleinere Laenge bei Gleichstand
+    laenge = min(
+        Counter(len(k.vektor) for k in mit).most_common(), key=lambda x: (-x[1], x[0])
+    )[0]
     mit = [k for k in mit if len(k.vektor) == laenge]
     m = np.asarray([k.vektor for k in mit], dtype=np.float32)
     normen = np.linalg.norm(m, axis=1, keepdims=True)
@@ -153,7 +136,10 @@ def naehe_im_netz(
 
     def zwischen(a: NaeheKnoten, b: NaeheKnoten, kante: Optional[str]):
         k = kos.get(a.id, {}).get(b.id)
-        return _mit_kante(_gemischt(k, jaccard(a.themen, b.themen)), kante)
+        gestreckter = (
+            None if k is None else gestreckt(k, int(a.aussage) + int(b.aussage))
+        )
+        return _mit_kante(_gemischt(gestreckter, jaccard(a.themen, b.themen)), kante)
 
     an_kanten: Dict[Tuple[uuid.UUID, uuid.UUID], float] = {}
     verbunden = set()

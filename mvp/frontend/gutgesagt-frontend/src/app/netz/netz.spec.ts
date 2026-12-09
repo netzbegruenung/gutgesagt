@@ -315,9 +315,11 @@ describe('Netz', () => {
     });
 
     it('ist stabil: gleiche Daten, gleiches Bild', () => {
-      const ring = [mit('a', 0.9, { motiv: 'x' }), mit('b', 0.2), mit('c', 0.6, { motiv: 'x' }, ), mit('d', null)];
-      const paare = [{ a: 'b', b: 'd', naehe: 0.7 }];
+      const ring = [mit('a', 0.9, { motiv: 'x' }), mit('b', 0.2), mit('c', 0.6, { motiv: 'x' }), mit('d', null)];
+      const paare = [{ a: 'b', b: 'd', naehe: 0.7 }, { a: 'a', b: 'c', naehe: 0.9 }, { a: 'c', b: 'd', naehe: 0.65 }];
       expect(netzLage(mitte, ring, 1000, 500, new Set(), paare)).toEqual(netzLage(mitte, ring, 1000, 500, new Set(), paare));
+      // Dieselben Paare in anderer Reihenfolge: dasselbe Bild
+      expect(netzLage(mitte, ring, 1000, 500, new Set(), [...paare].reverse())).toEqual(netzLage(mitte, ring, 1000, 500, new Set(), paare));
     });
 
     it('haelt Beschriftungen in Ring 1 auseinander, auch bei sehr nahen Paaren', () => {
