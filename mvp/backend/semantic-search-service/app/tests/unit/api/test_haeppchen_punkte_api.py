@@ -91,3 +91,78 @@ def test_geuebt_ungueltig_422():
     )
     assert antwort.status_code == 422
     assert antwort.json()["detail"] == "Unbekannte Art."
+
+
+# --- GET /serie (Schalter wochen_serie) ---------------------------------------------
+
+
+def _serie_client(wirksam=True, serie=None):
+    from domain.wochen_serie import WochenSerie
+
+    dienst = Mock()
+    dienst.serie = AsyncMock(
+        return_value=(
+            serie
+            if serie is not None
+            else WochenSerie(
+                zahl=4,
+                rekord=6,
+                pause_genutzt=False,
+                wochen=["ja", "ja", "nein", "nein", "ja", "ja", "ja", "ja"],
+            )
+        )
+    )
+    app = FastAPI()
+    app.include_router(modul.router, prefix=URL)
+    app.dependency_overrides[modul._punkte_service] = lambda: dienst
+    app.dependency_overrides[modul._serie_wirksam] = lambda: wirksam
+    return TestClient(app), dienst
+
+
+def test_serie_schalter_aus_200_aktiv_false():
+    client, dienst = _serie_client(wirksam=False)
+    antwort = client.get(f"{URL}/serie", headers=KIM)
+    assert antwort.status_code == 200
+    assert antwort.json() == {
+        "aktiv": False,
+        "sichtbar": False,
+        "zahl": 0,
+        "rekord": 0,
+        "pause_genutzt": False,
+        "wochen": [],
+    }
+    dienst.serie.assert_not_called()
+
+
+def test_serie_ohne_anmeldung_200_nicht_sichtbar():
+    """Die Startseite fragt automatisch: nie 401 (Gateway-fail2ban)."""
+    client, dienst = _serie_client()
+    antwort = client.get(f"{URL}/serie")
+    assert antwort.status_code == 200
+    assert antwort.json()["aktiv"] is True
+    assert antwort.json()["sichtbar"] is False
+    dienst.serie.assert_not_called()
+
+
+def test_serie_angemeldet():
+    client, dienst = _serie_client()
+    daten = client.get(f"{URL}/serie", headers=KIM).json()
+    assert daten["sichtbar"] is True
+    assert (daten["zahl"], daten["rekord"]) == (4, 6)
+    assert len(daten["wochen"]) == 8
+    dienst.serie.assert_awaited_once_with("kim")
+
+
+def test_serie_ohne_einwilligung_nicht_sichtbar():
+    client, dienst = _serie_client()
+    dienst.serie = AsyncMock(return_value=None)
+    daten = client.get(f"{URL}/serie", headers=KIM).json()
+    assert (daten["aktiv"], daten["sichtbar"]) == (True, False)
+
+
+def test_serie_lesefehler_200_nicht_sichtbar():
+    client, dienst = _serie_client()
+    dienst.serie = AsyncMock(side_effect=RuntimeError("db"))
+    antwort = client.get(f"{URL}/serie", headers=KIM)
+    assert antwort.status_code == 200
+    assert antwort.json()["sichtbar"] is False

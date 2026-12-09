@@ -81,6 +81,7 @@ from repositories.sperre_repository import SperreRepository
 from repositories.team_fortschritt_repository import TeamFortschrittRepository
 from repositories.team_repository import TeamRepository
 from services.ankunft_service import ANKUNFT_TAGE
+from services.aufrufe_service import AUFRUFE_TAGE
 from services.moderation_service import ModerationService
 from utils.utc_tag import heute_utc, sekunden_bis_mitternacht, wochenbeginn
 
@@ -133,6 +134,7 @@ class LoeschfristenService:
         team_stunden: Optional[TeamFortschrittRepository] = None,
         haeppchen_geuebt: Optional[Any] = None,
         update_mail: Optional[Any] = None,
+        aufrufe: Optional[Any] = None,
     ):
         self._meldungen = meldungen
         self._einwuerfe = einwuerfe
@@ -145,6 +147,8 @@ class LoeschfristenService:
         self._schalter = schalter
         self._teams = teams
         self._ankuenfte = ankuenfte
+        # Aufrufe je Seite und Tag (#761) nach AUFRUFE_TAGE
+        self._aufrufe = aufrufe
         self._team_stunden = team_stunden
         # Geuebte Kontern-Haeppchen (haeppchen_geuebt): nach HAEPPCHEN_GEUEBT_TAGE
         self._haeppchen_geuebt = haeppchen_geuebt
@@ -199,6 +203,12 @@ class LoeschfristenService:
                 self._ankuenfte.loeschen_vor,
                 _grenze(heute, ANKUNFT_TAGE),
                 "Ankuenfte per Kampagnenwort and day",
+            )
+        if self._aufrufe is not None:
+            await self._frist_anwenden(
+                self._aufrufe.loeschen_vor,
+                _grenze(heute, AUFRUFE_TAGE),
+                "Aufrufe per page and day",
             )
         if self._team_stunden is not None:
             await self._frist_anwenden(

@@ -306,8 +306,8 @@ class Settings(BaseSettings):
     # Merkliste (#758): braucht vor dem Einschalten Einwilligungswortlaut,
     # DSFA-Abschnitt und DSE-Absatz (Hinweis auf der Admin-Seite).
     merkliste_aktiv: bool = False
-    # Seitenaufrufe und Besucher je Tag (#761, services/aufrufe_service.py): erst nach
-    # der Antwort auf die DSB-Frage 2 (#495).
+    # Seitenaufrufe je Seite und Tag, ohne Besucher (#761, services/aufrufe_service.py;
+    # Jura 09.12.2026).
     aufrufe_zaehlen_aktiv: bool = False
     danke_ohne_konto_aktiv: bool = False
     # Ankuenfte je Kampagnenwort und Tag (services/ankunft_service.py)
@@ -336,6 +336,10 @@ class Settings(BaseSettings):
     # und dem Not-Aus null_treffer_anzahl.
     detail_netz_gesucht_aktiv: bool = False
     haeppchen_punkte_aktiv: bool = False
+    # Wochen-Serie der Kontern-Haeppchen (ADR 0004, Ergaenzung 09.12.2026, Jura 09.12.2026):
+    # gerechnet aus den Zeilen von haeppchen_punkte, nichts zusaetzlich gespeichert; wirkt
+    # nur mit haeppchen_punkte.
+    wochen_serie_aktiv: bool = False
     # Fortschritt bis zur Rangliste (unter 10 die Zahl ab 6 fuer alle Angemeldeten, Einladung);
     # wirkt nur mit spielgefuehl_buehne.
     rangliste_fortschritt_aktiv: bool = False
