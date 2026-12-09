@@ -40,7 +40,11 @@
             <button type="button" class="lernen-knopf" [attr.aria-expanded]="offen()" [attr.aria-controls]="koerperId"
                     (click)="umschalten()">
                 <mat-icon aria-hidden="true">{{ offen() ? 'expand_less' : 'expand_more' }}</mat-icon>
-                {{ anregung.lernpunkte.length ? 'Was du daraus lernen kannst' : 'Worum es geht' }}
+                @if (anregung.lernpunkte.length) {
+                    <span class="funkeln" aria-hidden="true">✨</span> Darum wirkt’s
+                } @else {
+                    Worum es geht
+                }
             </button>
             <div class="lernteil" [id]="koerperId" [hidden]="!offen()">
                 @if (anregung.lernpunkte.length) {

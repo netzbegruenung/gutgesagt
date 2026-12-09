@@ -262,23 +262,23 @@ Ein Beitrag, der einen gelungenen Beitrag aus einem sozialen Netzwerk als Vorbil
 _Avoid_: Social-Media-Post, Posting
 
 **Anregung**:
-Ein Post mit mindestens einem Kniff, gezeigt auf der Seite „Anregungen“ als Kachel zum Selbstposten: mit Kniff, Lernpunkten und Kopiervorlage, ohne Bild oder Zitat aus dem Original; das Original öffnet erst ein Klick. Keine eigene Beitragsart, sondern eine Ansicht auf Posts (#804, Schalter `anregungen`).
+Ein Post mit mindestens einem Kniff, gezeigt auf der Seite „Anregungen“ als Kachel zum Selbstposten: mit Kniff, „Darum wirkt’s“ und Kopiervorlage, ohne Bild oder Zitat aus dem Original; das Original öffnet erst ein Klick. Keine eigene Beitragsart, sondern eine Ansicht auf Posts (#804, Schalter `anregungen`).
 _Avoid_: Inspiration, Feed-Eintrag
 
 **Kniff**:
 Was an einem Post funktioniert, gewählt aus einer festen Liste (höchstens zwei): Humor, Vorleben, Zahl im Alltag, Vorher – nachher, Von vor Ort, Mitmachen. Anders als eine Schreibhilfe beschreibt er einen fertigen Post, nicht einen Text im Entstehen.
 _Avoid_: Trick, Kategorie, Masche
 
-**Lernpunkt**:
-Ein Satz in eigenen Worten (höchstens drei je Post, je bis 280 Zeichen), was man aus einem Post für den eigenen lernen kann. Keine Namen oder Beschreibungen anderer Personen.
-_Avoid_: Takeaway, Erkenntnis
+**Darum wirkt’s**:
+Ein Satz in eigenen Worten (höchstens drei je Post, je bis 280 Zeichen), warum ein Post wirkt, aufklappbar unter „✨ Darum wirkt’s“ an der Anregung. Keine Namen oder Beschreibungen anderer Personen. Lernen passiert, steht aber nicht drauf (Spielen statt Lernen, 09.12.2026). Wo das Feld für Menschen benannt wird, heißt es „Darum wirkt’s“ (intern `lernpunkte`), auch in der Datenschutzerklärung und im Satz zu Personen im Post-Formular (Jura 09.12.2026); Code, API und Datenbank bleiben bei `lernpunkte`.
+_Avoid_: Lernpunkt, Takeaway, Erkenntnis
 
 **Kopiervorlage**:
 Ein Text in eigenen Worten an einer Anregung (bis 2000 Zeichen), den andere als Gerüst für ihren eigenen Post kopieren, gern mit Platzhaltern „[Hier …]“. Kein Auszug aus dem Original.
 _Avoid_: Template, Mustertext
 
 **Mach ich auch**:
-Der Kopierknopf einer Anregung: kopiert die Kopiervorlage (sonst die Lernpunkte, sonst den Text) über den vorhandenen Kopierweg, mit „Ja, gepostet“ und Danke wie an jedem Beitrag. Danke geht an die Person, die den Post eingestellt hat, nie an „Gepostet von“.
+Der Kopierknopf einer Anregung: kopiert die Kopiervorlage (sonst „Darum wirkt’s“, sonst den Text) über den vorhandenen Kopierweg, mit „Ja, gepostet“ und Danke wie an jedem Beitrag. Danke geht an die Person, die den Post eingestellt hat, nie an „Gepostet von“.
 _Avoid_: Nachmachen, Übernehmen
 
 ### Zustände eines Beitrags
@@ -421,7 +421,7 @@ Die Summe „öffentlich gepostet“ je Beitrag, die nur die Autorin sieht, in �
 _Avoid_: Reichweite, Shares
 
 **Danke**:
-Ein Klick auf „Danke an die Autorin“ (wo die Karte den Namen zeigt: „Danke an Anna“, mit dem ersten Wort des Anzeigenamens) nach dem Kopieren; solange der Erfolgskasten steht, steht der Knopf darin neben „Ja, gepostet“, sonst unter der Aktionsleiste. Beide bleiben getrennte Handlungen: „Ja, gepostet“ sagt kein Danke. Die Autorin sieht je Beitrag nur die Summe („5 Danke“), nie von wem. Höchstens ein Danke je Person (ohne Konto: Besuchermerkmal), Beitrag und Tag, entdoppelt wie die Nutzung über einen Tages-Prüfwert; keine Punkte, eigene Beiträge und Startkonten zählen nicht. Angemeldet nur mit Art.-9-Einwilligung, ohne Konto nur mit dem Unterschalter. Paket `wirkungs_echo` (früher Schalter `danke_knopf`), Unterschalter `danke_ohne_konto` (#791).
+Ein Klick auf „Danke an die Autorin“ (wo die Karte den Namen zeigt: „Danke an Anna“, mit dem ersten Wort des Anzeigenamens) nach dem Kopieren; solange der Erfolgskasten steht, steht der Knopf darin neben „Ja, gepostet“, sonst unter der Aktionsleiste. Beide bleiben getrennte Handlungen: „Ja, gepostet“ sagt kein Danke. Die Autorin sieht je Beitrag nur die Summe („5 Danke“), nie von wem. Mit Konto höchstens ein Danke je Person, Beitrag und Tag, entdoppelt wie die Nutzung über einen Tages-Prüfwert, nur mit Art.-9-Einwilligung; keine Punkte, eigene Beiträge und Startkonten zählen nicht. Ohne Konto nur mit dem Unterschalter und als Variante B (Jura 09.12.2026): jeder Klick zählt eins am Beitrag, ohne Prüfwert und ohne Besuchermerkmal, der Beitrag steht nur im Body des neutralen Pfads `/api/v1/ereignis`. Paket `wirkungs_echo` (früher Schalter `danke_knopf`), Unterschalter `danke_ohne_konto` (#791).
 _Avoid_: Like (das ist eine Stimme), Kudos
 
 **Oft genutzt**:
@@ -463,7 +463,7 @@ Das Lesen eines Beitrags beim Schreiben gegen feste Regeln, ohne generative KI: 
 _Avoid_: Prüfung, Lektorat, Check, Validierung
 
 **Anmerkung**:
-Was das Gegenlesen an einem Beitrag beim Schreiben findet, je Regel höchstens eine, mit einem Satz dazu, wie es besser geht. Die meisten ziehen von der Güte ab; das Erlebnis ohne Platzhalter und die Parteistimme sowie Fragen statt Argument bei Gleichgesinnten sind Anmerkungen ohne Abzug.
+Was das Gegenlesen an einem Beitrag beim Schreiben findet, je Regel höchstens eine, mit einem Satz dazu, wie es besser geht. Die meisten ziehen von der Güte ab; das Erlebnis ohne Platzhalter und die Parteistimme sowie Fragen statt Argument bei Gleichgesinnten sind Anmerkungen ohne Abzug. In der Oberfläche heißen sie „Tipps“ (Zeile „Gegenlesen: 2 Tipps“), daneben nennt das Gegenlesen eine erfüllte Regel als Stärke („💪 Setzt eigene Begriffe“).
 _Avoid_: Hinweis (das ist der Freitext an einem Einwurf; der CC0-Hinweis steht über dem Absende-Knopf), Warnung, Fehler
 
 **Sprachhinweis**:
@@ -682,7 +682,7 @@ Eine freiwillige Übung in drei Schritten (Schalter `haeppchen`): 🗨️ wähle
 _Avoid_: Quiz, Lektion, Challenge, Streak
 
 **Spickzettel**:
-Die Regeln, die eine Person in Kontern-Häppchen geübt hat, nur im Browser unter dem festen Schlüssel `gutgesagt-haeppchen`. Am Ende eines Häppchens steht „Neu im Spickzettel · N von M“: N Regeln im Spickzettel, M verschiedene Regeln aller Häppchen bis heute. Daneben zählt der Browser „X Häppchen geübt“ nur aus den gemerkten acht Wochen; beim Abmelden wird der Eintrag gelöscht. Beides zählt nicht für Punkte, Rangliste oder Team.
+Die Regeln, die eine Person in Kontern-Häppchen geübt hat, nur im Browser unter dem festen Schlüssel `gutgesagt-haeppchen`. Am Ende eines Häppchens steht „Neu im Spickzettel · N von M“: N Regeln im Spickzettel, M verschiedene Regeln aller Häppchen bis heute. Daneben zählt der Browser „X Häppchen geschafft“ nur aus den gemerkten acht Wochen; beim Abmelden wird der Eintrag gelöscht. Beides zählt nicht für Punkte, Rangliste oder Team.
 _Avoid_: Lernfortschritt, Sammlung
 
 **Wochen-Serie**:

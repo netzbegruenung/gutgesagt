@@ -14,6 +14,7 @@ import { HAEPPCHEN_SCHLUESSEL, HaeppchenGeraet } from './haeppchen-geraet';
 import { WOCHE, woche } from './haeppchen-test-daten';
 import { HAEPPCHEN_ARTEN, HaeppchenArt, HaeppchenService, HaeppchenWoche } from '../services/haeppchen.service';
 import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
+import * as T from './haeppchen-texte';
 
 function text(el: HTMLElement, selektor: string): string {
   return (el.querySelector(selektor)?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -337,7 +338,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     klick('[data-testid="weiter"]');
     expect(text(el, 'h1')).toBe('🎯 Geschafft');
     expect(el.querySelector('[data-testid="weiter"]')).toBeNull();
-    expect(text(el, '[data-testid="noch-eins"]')).toBe('Noch eins? ❓ Nachfragen üben');
+    expect(text(el, '[data-testid="noch-eins"]')).toBe('Noch eins? ❓ Nachfragen');
     expect(el.textContent).toContain('Neues Häppchen ab Montag');
     klick('[data-testid="noch-eins"]');
     expect(text(el, 'h1')).toBe('Was öffnet?');
@@ -538,4 +539,16 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     fixture.destroy();
     tick(120_000);
   }));
+});
+
+describe('Häppchen-Texte: spielen statt üben (Review 09.12.2026)', () => {
+  it('sagt „geschafft“ und „kontern“, nie „üben“', () => {
+    expect(T.geschafftZeile(1)).toBe('1 Häppchen geschafft');
+    expect(T.geschafftZeile(3)).toBe('3 Häppchen geschafft');
+    expect(T.weiterKnopf(1)).toBe('🎯 Weiter: noch 1 Schritt');
+    expect(T.nochEins('antworten')).toBe('Noch eins? 💬 Antworten');
+    for (const satz of [T.weiterKnopf(2), T.geschafftZeile(2)]) {
+      expect(satz).not.toMatch(/üb/i);
+    }
+  });
 });

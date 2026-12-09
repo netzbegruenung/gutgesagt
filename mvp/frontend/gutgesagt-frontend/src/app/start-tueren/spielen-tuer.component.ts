@@ -6,7 +6,7 @@ import { distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
 import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
-import { MASCHE_MOTIV, SPIEL_ZEICHEN, weiterUebenKnopf } from '../haeppchen/haeppchen-texte';
+import { MASCHE_MOTIV, SPIEL_ZEICHEN, weiterKnopf as weiterUebenKnopf } from '../haeppchen/haeppchen-texte';
 import { SpickzettelComponent } from '../haeppchen/spickzettel.component';
 import { KonterProbeService } from '../konter-probe/konter-probe';
 import { HaeppchenArt, HaeppchenService, HaeppchenWoche, WochenSerie } from '../services/haeppchen.service';

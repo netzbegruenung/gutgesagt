@@ -22,6 +22,7 @@
     <!-- Kompakt klappen nur die Anmerkungen und der Fuss; die Inhaltsfragen bleiben sichtbar (18.11.) -->
     <div id="gegenlesen-inhalt" class="gegenlesen-inhalt" [hidden]="kompakt && !offen">
         <div class="gegenlesen-ergebnis">
+            <p *ngIf="staerke as s" class="gegenlesen-staerke"><span aria-hidden="true">💪</span> {{ s }}</p>
             <ul *ngIf="ergebnis.anmerkungen.length || zeigtHerkunftHinweis" class="gegenlesen-anmerkungen">
                 <li *ngIf="zeigtHerkunftHinweis" class="gegenlesen-anmerkung herkunft-fehlt">{{ herkunftHinweis }}</li>
                 <li *ngFor="let a of ergebnis.anmerkungen" class="gegenlesen-anmerkung">{{ a.text }}</li>

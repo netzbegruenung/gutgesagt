@@ -76,7 +76,7 @@ export function anzeige(vorschlag: Vorschlag): Anzeige | null {
       return null;
     case 'einwerfen':
       return {
-        satz: 'Etwas gesehen, das dich nervt? Wirf es ein, das dauert nur ein paar Sekunden.',
+        satz: 'Etwas gesehen, das dich sprachlos macht? Wirf es ein, das dauert nur ein paar Sekunden.',
         knopf: 'Einwerfen',
         ziel: ROUTES.RAW_INPUT,
       };

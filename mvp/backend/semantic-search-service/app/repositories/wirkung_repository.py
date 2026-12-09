@@ -36,6 +36,11 @@ class WirkungRepository:
         with self.db.get_session() as session:
             self._hochzaehlen(session, content_id, "oeffentlich_gepostet")
 
+    def danke_hochzaehlen(self, content_id: uuid.UUID) -> None:
+        """Die Summe Danke dieses Beitrags um eins erhoehen, ohne Pruefwert (ohne Konto)."""
+        with self.db.get_session() as session:
+            self._hochzaehlen(session, content_id, "danke")
+
     def danke_zaehlen(self, content_id: uuid.UUID, pruefwert: str, tag: date) -> bool:
         """
         Ein Danke zaehlen, wenn ``pruefwert`` heute neu ist (Tages-Pruefwert wie bei

@@ -142,7 +142,7 @@ describe('SpielenTuerComponent: Tür „Spielen“ der Startseite', () => {
     proben = () => of([{} as KonterProbe]);
     starten();
     expect(text(el, 'h2')).toBe('Spielen');
-    expect(text(el, '[data-testid="konter-probe"]')).toBe('🗳️ Konter-Probe Welche Antwort wirkt am besten?');
+    expect(text(el, '[data-testid="konter-probe"]')).toBe('🗳️ Konter-Probe Welche nehmen die meisten?');
     expect(text(el, '[data-testid="spielen-knopf"]')).toBe('🎯 Mitspielen');
     ende();
   }));

@@ -14,7 +14,8 @@ export const LOS = `${SPIEL_ZEICHEN} Los geht’s`;
 export const GESCHAFFT = 'Diese Woche geschafft';
 export const NEUES_AB_MONTAG = 'Neues Häppchen ab Montag';
 export const KONTER_PROBE = 'Konter-Probe';
-export const KONTER_PROBE_FRAGE = 'Welche Antwort wirkt am besten?';
+/** Nutzung, nicht Wirkung (Review 09.12.2026, wie auf der Seite Konter-Probe) */
+export const KONTER_PROBE_FRAGE = 'Welche nehmen die meisten?';
 export const KONTER_PROBE_KNOPF = `${SPIEL_ZEICHEN} Mitspielen`;
 
 /** Die drei Arten mit Symbol, wie auf der Merkkarte des Häppchens. */

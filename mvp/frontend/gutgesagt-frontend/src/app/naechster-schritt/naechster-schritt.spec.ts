@@ -50,6 +50,7 @@ describe('Dein nächster Schritt (#789)', () => {
 
     it('Regel 2: noch kein Einwurf, zum Einwerfen', () => {
       const a = anzeige({ art: 'einwerfen' })!;
+      expect(a.satz).toBe('Etwas gesehen, das dich sprachlos macht? Wirf es ein, das dauert nur ein paar Sekunden.');
       expect(a.knopf).toBe('Einwerfen');
       expect(a.ziel).toBe('/einwerfen');
     });
@@ -375,7 +376,7 @@ describe('Dein nächster Schritt (#789)', () => {
       http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [{ art: 'suchen' }, { art: 'einwerfen' }] });
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('.naechster-schritt').textContent).toContain('Wirf es ein');
-      expect(fixture.nativeElement.textContent).not.toContain('Tipp: Gib oben');
+      expect(fixture.nativeElement.textContent).not.toContain('sprachlos gemacht? Gib es oben ein');
     });
 
     it('nur „suchen“: keine Karte, der Block mit den allgemeinen Zahlen steht', () => {
