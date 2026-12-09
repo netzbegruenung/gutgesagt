@@ -64,13 +64,17 @@ describe('Beitragskarte: Melden in der Meta-Zeile', () => {
     return fixture.nativeElement.querySelector('.karte-meta .melden-knopf');
   }
 
+  /** Die Einträge des ⋮-Menüs, die etwas mit Melden zu tun haben (nach Text, nicht nach Klasse). */
   async function menueMelden(): Promise<string[]> {
     (fixture.nativeElement.querySelector('.menue-knopf') as HTMLButtonElement).click();
     fixture.detectChanges();
     await fixture.whenStable();
-    return Array.from(document.querySelectorAll('.mat-mdc-menu-panel .melden-eintrag')).map((e) =>
+    const eintraege = Array.from(document.querySelectorAll('.mat-mdc-menu-panel [mat-menu-item]')).map((e) =>
       e.textContent!.replace(/\s+/g, ' ').trim(),
     );
+    // Das Menü ist wirklich offen: sonst wäre eine leere Liste immer richtig
+    expect(eintraege.length).toBeGreaterThan(0);
+    return eintraege.filter((e) => /meld/i.test(e));
   }
 
   beforeEach(async () => {
@@ -109,7 +113,7 @@ describe('Beitragskarte: Melden in der Meta-Zeile', () => {
 
   afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = '')));
 
-  it('ohne Schalter: „Melden“ am Ende der Meta-Zeile, Name „Beitrag melden“, der Menüeintrag bleibt', async () => {
+  it('ohne Schalter: „Melden“ am Ende der Meta-Zeile, Name „Beitrag melden“, nicht mehr im ⋮-Menü', async () => {
     zeigen();
 
     const k = knopf()!;
@@ -119,8 +123,35 @@ describe('Beitragskarte: Melden in der Meta-Zeile', () => {
     expect(k.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
     expect(k.querySelector('.melden-wort')!.textContent!.trim()).toBe('Melden');
     expect(fixture.nativeElement.querySelector('.melden-zeile')).toBeNull();
-    expect(await menueMelden()).toEqual(['flagInhalt melden']);
+    // Melden nur im Fuß (Entscheidung 09.12.)
+    expect(await menueMelden()).toEqual([]);
   });
+
+  // DSA Art. 16: Der Meldeweg ist an jeder vollen Karte im Fuß sichtbar, ohne Anmeldung und
+  // angemeldet, auf jeder Seite mit Karten (Feed, Trefferseite, Beitragsseite, Startseite schlank)
+  for (const [ort, inputs] of [
+    ['Feed', {}],
+    ['schlichte Trefferkarte', { schlicht: true }],
+    ['Beitragsseite', { ansichtVerlinkt: false, teilbar: true }],
+    ['schlanke Startseiten-Karte', { schlank: true }],
+    ['Beitrag-Sheet', { abstimmenSichtbar: false, ansichtVerlinkt: false }],
+  ] as const) {
+    for (const angemeldet of [false, true]) {
+      it(`ist im Fuß sichtbar: ${ort}, ${angemeldet ? 'angemeldet' : 'Besucher'} (DSA)`, () => {
+        const info = { isAuthenticated: angemeldet, userId: angemeldet ? 'kim' : null } as UserInfo;
+        auth.getUserInfo.and.returnValue(info);
+        (auth as any).userInfo$.next(info);
+        zeigen(inputs, { autor_name: 'Kim G.' });
+
+        const k = knopf()!;
+        expect(k).withContext(ort).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('.karte-fuss')!.contains(k)).toBeTrue();
+        expect(getComputedStyle(k).display).not.toBe('none');
+        expect(getComputedStyle(k).visibility).toBe('visible');
+        expect(k.getBoundingClientRect().width).toBeGreaterThan(0);
+      });
+    }
+  }
 
   it('macht die Karte nicht höher: die Meta-Zeile ist nicht höher als ihr Text', () => {
     zeigen();

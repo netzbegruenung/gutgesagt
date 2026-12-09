@@ -1625,8 +1625,8 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(leiste.querySelector('.teilen-knopf')).toBeNull();
     });
 
-    it('fuehrt im Menue Als Bild teilen, Kopieren, Oeffnen, Als Vorlage und Loeschen, ohne Melden', () => {
-      expect(menue()).toEqual(['Als Bild teilen', 'Kopieren', 'Beitrag öffnen', 'Als Vorlage nehmen', 'Beitrag löschen']);
+    it('fuehrt im Menue Als Bild teilen, Kopieren, Oeffnen, Darauf aufbauen und Loeschen, ohne Melden', () => {
+      expect(menue()).toEqual(['Als Bild teilen', 'Kopieren', 'Beitrag öffnen', 'Darauf aufbauen', 'Beitrag löschen']);
     });
 
     it('meldet Ändern und Löschen nach aussen', () => {

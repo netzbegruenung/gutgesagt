@@ -139,7 +139,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
 
   /**
    * Eigenes Album in Meine Beitraege (Variante A, 20.11.): Aendern, Teilen als Hauptknopf,
-   * im Menue Kopieren, Oeffnen, Als Vorlage und Loeschen; kein Abstimmen, kein Melden.
+   * im Menue Kopieren, Oeffnen, Darauf aufbauen und Loeschen; kein Abstimmen, kein Melden.
    */
   @Input() album = false;
   /**
@@ -689,7 +689,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   /**
-   * "Als Vorlage nehmen" (#356): nur angemeldet und nur, wo sich das Formular
+   * "Darauf aufbauen" (#356, frueher "Als Vorlage nehmen"): nur angemeldet und nur, wo sich das Formular
    * vorbelegen laesst (Kommentar, Hintergrundinfo). Besucher sehen den Eintrag
    * nicht: Das Formular verlangt ohnehin eine Anmeldung.
    */
