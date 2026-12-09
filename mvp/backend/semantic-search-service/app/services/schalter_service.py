@@ -373,15 +373,16 @@ EINZEL_SCHALTER = (
         erklaerung=(
             "Satz-Feed: Unter dem eigenen Satz im Fangkorb gibt es den Knopf „Ja, ohne "
             "Namen auf die Startseite“. Freigegebene Sätze stehen nach der Wartezeit "
-            "(Einstellung satz_feed_wartezeit_stunden) bis zu sieben Tage im Kasten „Im "
-            "Fangkorb diese Woche“: nur Satz, Thema, Netzwerk als Wort und grobes Alter, "
+            "(Einstellung satz_feed_wartezeit_stunden) bis zu sieben Tage im Fangkorb-Kasten "
+            "der Startseite (Zeile „Diese Woche: …“): nur Satz, Thema, Netzwerk als Wort und grobes Alter, "
             "höchstens einer je Einwurf, mit „Melden“. Aus: nur die Wochenzahlen."
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Jura 09.12.2026: frei, geprüft mit Diff #940 (abb3ca2b). Nur einschalten, "
-            "wenn die Moderation vor dem Erscheinen läuft, jemand sie tatsächlich "
-            "bearbeitet und der Melden-Knopf bedient ist"
+            "Jura 09.12.2026: frei, geprüft mit Diff #940 (abb3ca2b). Die Wartezeit vor "
+            "dem Erscheinen bleibt; Melden ist bedient, auf Meldungen reagiert jemand "
+            "binnen weniger Tage. Eine tägliche Durchsicht der Warteschlange wird "
+            "empfohlen, ist aber keine Pflicht (Sebastian 09.12.: ohne Vorabmoderation)."
         ),
         # Die Datenschutzerklaerung blendet ihre Saetze danach ein, die Destillier-Ansicht
         # den Knopf, die Startseite den Feed

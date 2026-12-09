@@ -180,7 +180,7 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
     """Go 27.11.: freigegeben sind Pakete, team_quests und muster_stimmen, seit der
     Jura-Akte 28.11. auch team_live, seit der Jura-Kurzpruefung 01.12. sortierrunde,
     dazu gegenlesen_ton ohne Rechtsfrage (#897), seit der Jura-Akte 08.12. k_ankuenfte
-    und k_gruss, seit Jura 09.12. haeppchen, team_stand und satz_feed; die fuenf
+    und k_gruss, seit Jura 09.12. haeppchen, team_stand und satz_feed; die sieben
     heiklen warten auf Recht.
     """
     dienst, _, _ = _dienst()
@@ -227,7 +227,14 @@ def test_jura_09_12_bedingungen_im_hinweis():
     assert "#946" in team_stand and "882abfac" in team_stand
     hinweis = SCHALTER["satz_feed"].einschalt_hinweis
     assert "#940" in hinweis and "abb3ca2b" in hinweis
-    assert "Moderation" in hinweis and "Melden" in hinweis
+    assert hinweis == (
+        "Jura 09.12.2026: frei, geprüft mit Diff #940 (abb3ca2b). Die Wartezeit vor dem "
+        "Erscheinen bleibt; Melden ist bedient, auf Meldungen reagiert jemand binnen "
+        "weniger Tage. Eine tägliche Durchsicht der Warteschlange wird empfohlen, ist aber "
+        "keine Pflicht (Sebastian 09.12.: ohne Vorabmoderation)."
+    )
+    # Den Kastentitel gibt es seit #962 nicht mehr
+    assert "Im Fangkorb diese Woche" not in SCHALTER["satz_feed"].erklaerung
 
 
 @pytest.mark.parametrize("name", ["teams_oeffentlich", "merkliste"])
