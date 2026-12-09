@@ -68,12 +68,6 @@
     overflow-wrap: anywhere;
 }
 
-.passt-vielleicht {
-    font-size: 0.8rem;
-    color: var(--text-leise);
-    white-space: nowrap;
-}
-
 /* Unter der Aussage: vorhandene Antworten ansehen, dann selbst antworten; je mindestens 44 px hoch */
 .aehnliche-wege {
     display: flex;

@@ -297,6 +297,11 @@ export class ResultViewComponent implements OnInit, OnDestroy {
   private anzahlAlle: Record<TrefferTyp, number> = anzahlJeTyp(null);
   /** Gruppen, die ohne Aufklappen dastehen, und die weniger passenden darunter. */
   hauptGruppen: AnsichtGruppe[] = [];
+  /**
+   * Genau ein Treffer auf der Seite: dann sind „Beste Antwort“ und die Zahl „1“ nur fuer
+   * Screenreader da (Ueberschrift und Fokusziel bleiben; Geschwaetzigkeit 09.12.).
+   */
+  einzigerTreffer = false;
   weitereGruppen: AnsichtGruppe[] = [];
   weitereAnzahl = 0;
   /**
@@ -490,6 +495,7 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     this.hauptGruppen = this.ansicht.filter((g) => !g.weniger);
     this.weitereGruppen = this.ansicht.filter((g) => g.weniger);
     this.weitereAnzahl = this.weitereGruppen.reduce((summe, g) => summe + g.anzahl, 0);
+    this.einzigerTreffer = this.ansicht.reduce((summe, g) => summe + g.anzahl, 0) === 1;
     this.zweispaltig = mitZweiterSpalte(this.hauptGruppen[0]);
     this.cdr.markForCheck();
   }
@@ -575,16 +581,23 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     suchRueckmeldungOeffnen(this.dialog, this.suchRueckmeldungKontext(karte?.id ?? null))
       .afterClosed()
       .subscribe((gesendet) => {
+        const seite = this.host.nativeElement as HTMLElement;
         // Nur fuer dieselbe Suche; eine neue Suche beginnt leer
         if (gesendet && this.searchQuery === suchtext) {
           this.gemeldet = new Set([...this.gemeldet, karte?.id ?? NICHTS_PASSEND]);
-          // Der Knopf, auf den der Dialog den Fokus zurueckgab, ist jetzt der Dank: Fokus dorthin
+          // Der Knopf ist jetzt der Dank (Karte: der Menuepunkt ist weg): Fokus auf den Dank
           this.cdr.detectChanges();
-          const seite = this.host.nativeElement as HTMLElement;
           const dank = karte
             ? Array.from(seite.querySelectorAll<HTMLElement>('[data-gemeldet]')).find((e) => e.dataset['gemeldet'] === karte.id)
             : seite.querySelector<HTMLElement>('.nichts-passend-danke');
           dank?.focus();
+        } else if (karte) {
+          // Abgebrochen: Der Menuepunkt, auf den der Dialog zurueckwill, ist mit dem Menue weg;
+          // der Fokus geht auf das ⋮ der Karte statt auf die Seite
+          Array.from(seite.querySelectorAll<HTMLElement>('[data-karte]'))
+            .find((e) => e.dataset['karte'] === karte.id)
+            ?.querySelector<HTMLElement>('.menue-knopf')
+            ?.focus();
         }
       });
   }

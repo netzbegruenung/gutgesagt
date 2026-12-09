@@ -100,6 +100,15 @@ describe('HierFehltEineAntwortComponent', () => {
     expect(zeilen[1].textContent).toContain('Windräder sind hässlich');
   });
 
+  // Geschwaetzigkeit 09.12.: eine Zeile Einleitung, kein Etikett „Unbeantwortete Aussage“ je Karte
+  it('sagt in einer Zeile, was hier steht, und trägt kein Etikett an den Karten', () => {
+    liefern([{ statement_id: 'a-1', statement_text: 'Wärmepumpen sind zu teuer', personen_ohne_treffer: 3 }]);
+
+    const einleitung = element().querySelector('p.einleitung')!;
+    expect(einleitung.textContent?.replace(/\s+/g, ' ').trim()).toBe('Ohne Antwort oder nichts Passendes gefunden · meistgesucht zuerst');
+    expect(text()).not.toMatch(/unbeantwortete aussage/i);
+  });
+
   it('markiert, wonach ohne Treffer gesucht wurde, mit der Zahl der Personen, sonst ohne Zahl (#645)', () => {
     liefern([
       { statement_id: 'a-1', statement_text: 'Wärmepumpen sind zu teuer', personen_ohne_treffer: 3 },

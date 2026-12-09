@@ -534,6 +534,8 @@ describe('ResultViewComponent: Nicht dabei?', () => {
     const rat = bereich.querySelector('.keine-antwort-noetig')!;
     const knoepfe = bereich.querySelector('app-nicht-dabei')!;
     expect(rat.compareDocumentPosition(knoepfe) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Ohne Treffer bleibt der Rat aufgeklappt (Review #962): erst ob, dann wie
+    expect((rat as HTMLDetailsElement).open).toBeTrue();
   });
 
   // P23: Ohne Konto führen die Knöpfe zur Anmeldung; das steht vorher da
@@ -1710,6 +1712,23 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     expect(texte(seite, '.gruppe > h2 .gruppe-label')).toEqual(['Zur Aussage:', 'Zur Aussage:', 'Zur Aussage:']);
   });
 
+  // Geschwaetzigkeit 09.12.: bei genau einem Treffer „Beste Antwort“ und die Zahl nur fuer Screenreader
+  it('zeigt bei genau einem Treffer kein Etikett „Beste Antwort“ und keine Zahl, vorgelesen bleiben sie', async () => {
+    const seite = await oeffnen(false, antwort({ p: [direkt('post', 'p-1', 0.6)] }));
+    const beste = seite.querySelector<HTMLElement>('.beste-ueberschrift')!;
+    expect(beste.textContent?.trim()).toBe('Beste Antwort');
+    expect(beste.classList).toContain('visually-hidden');
+    expect(beste.getAttribute('tabindex')).toBe('-1');
+    for (const zahl of Array.from(seite.querySelectorAll('.gruppe-zahl'))) {
+      expect(zahl.classList).toContain('visually-hidden');
+    }
+  });
+
+  it('zeigt bei mehreren Treffern „Beste Antwort“ sichtbar', async () => {
+    const seite = await oeffnen(false, antwort({ k: [direkt('commentary', 'k-1', 0.6), direkt('commentary', 'k-2', 0.5)] }));
+    expect(seite.querySelector('.beste-ueberschrift')!.classList).not.toContain('visually-hidden');
+  });
+
   it('zeigt Treffer, auch wenn nur Posts oder nur Bilder passen', async () => {
     let seite = await oeffnen(false, antwort({ p: [direkt('post', 'p-1', 0.6)] }));
     expect(seite.querySelector('.unified-empty-state')).toBeNull();
@@ -1766,6 +1785,22 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     expect(unten.compareDocumentPosition(rat) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(text(unten)).toContain('Nicht dabei?');
     expect(text(rat)).toContain('Nicht jede Aussage braucht eine Antwort');
+  });
+
+  // Geschwaetzigkeit 09.12.: der Knopf „Antworten“ sagt es; der Rat zugeklappt nur mit dem ersten Satz
+  it('zeigt unter den Treffern keinen Satz vor „Antworten“ und den Rat zugeklappt', async () => {
+    const seite = await oeffnen(true, GEMISCHT());
+    const unten = seite.querySelector('.nicht-dabei-unten')!;
+    expect(unten.querySelector('.neu-anlegen-satz')).toBeNull();
+    expect(text(unten)).not.toContain('Schreib selbst');
+    expect(unten.querySelector('.neu-anlegen-knopf button')?.textContent).toContain('Antworten');
+
+    const rat = seite.querySelector<HTMLDetailsElement>('details.keine-antwort-noetig')!;
+    expect(rat).withContext('Rat als <details>').not.toBeNull();
+    expect(rat.open).toBeFalse();
+    expect(rat.querySelector('summary strong')?.textContent?.trim()).toBe('Nicht jede Aussage braucht eine Antwort.');
+    expect(rat.querySelector('summary mat-icon')?.getAttribute('aria-hidden')).toBe('true');
+    expect(text(rat)).toContain('Bei Trollen mit wenig Reichweite lieber gar nicht antworten.');
   });
 
   it('beginnt eine neue Suche zugeklappt und mit Themen der neuen Treffer', async () => {

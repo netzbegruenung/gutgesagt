@@ -129,8 +129,18 @@ describe('MeilensteineComponent (#351)', () => {
     expect(eintraege[0].textContent).toContain('Erstmals genutzt');
     expect(eintraege[0].querySelector('.meilenstein-stand')).toBeNull();
     expect(eintraege[1].classList).not.toContain('erreicht');
-    expect(eintraege[1].querySelector('.meilenstein-stand')?.textContent).toContain('3 von 10');
-    expect(eintraege[1].querySelector('.meilenstein-balken .balken-fuellung')?.getAttribute('style')).toContain('width: 30%');
+    // Am Balken nur „3/10“ (Geschwaetzigkeit 09.12.); vorgelesen wird der Balken selbst
+    expect(eintraege[1].querySelector('.meilenstein-stand')?.textContent?.trim()).toBe('3/10');
+    expect(eintraege[1].querySelector('.meilenstein-stand')?.getAttribute('aria-hidden')).toBe('true');
+    const eigenerBalken = eintraege[1].querySelector('.meilenstein-balken')!;
+    expect(eigenerBalken.querySelector('.balken-fuellung')?.getAttribute('style')).toContain('width: 30%');
+    expect(eigenerBalken.getAttribute('role')).toBe('progressbar');
+    expect(eigenerBalken.getAttribute('aria-hidden')).toBeNull();
+    expect(eigenerBalken.getAttribute('aria-label')).toBe('10-mal genutzt');
+    expect(eigenerBalken.getAttribute('aria-valuemin')).toBe('0');
+    expect(eigenerBalken.getAttribute('aria-valuenow')).toBe('3');
+    expect(eigenerBalken.getAttribute('aria-valuemax')).toBe('10');
+    expect(eigenerBalken.getAttribute('aria-valuetext')).toBe('3 von 10');
     expect(element.querySelector('h2')?.textContent).toContain('1 von 2 erreicht');
     const balken = element.querySelector('.meilensteine-balken[role="progressbar"]')!;
     expect(balken.getAttribute('aria-valuenow')).toBe('1');
@@ -298,15 +308,25 @@ describe('MeilensteineComponent (#351)', () => {
     expect(element.textContent).toContain('Nur du siehst deine Meilensteine.');
   });
 
-  it('nennt den Zustand als Text, nicht nur über die Farbe', () => {
+  // Der Zustand steht als Text im Gruppenkopf (WCAG 1.4.1), nicht noch einmal unter jeder Karte (Geschwaetzigkeit 09.12.)
+  it('nennt den Zustand als Text im Gruppenkopf, nicht unter jeder Karte', () => {
     const element = erstellen([
       meilenstein({ erreicht: true, stand: 1 }),
       meilenstein({ kennung: 'x', schwelle: 10, stand: 2 }),
       meilenstein({ kennung: 'y' }),
     ]);
 
-    const status = Array.from(element.querySelectorAll('.meilenstein-status')).map((e) => e.textContent?.replace(/\s+/g, ' ').trim());
-    expect(status).toEqual(['Erreicht', 'Noch offen: 2 von 10', 'Noch offen']);
+    expect(element.querySelectorAll('.meilenstein-status').length).toBe(0);
+    const eintraege = Array.from(element.querySelectorAll<HTMLElement>('.meilenstein'));
+    for (const eintrag of eintraege) {
+      expect(eintrag.textContent).not.toContain('Erreicht');
+      expect(eintrag.textContent).not.toContain('Noch offen');
+    }
+    expect(element.querySelector('[data-testid="meilensteine-erreicht"]')?.textContent).toContain('Erreicht (1)');
+    expect(element.querySelector('[data-testid="meilensteine-offen"]')?.textContent).toContain('Noch offen (2)');
+    // Offen mit Schwelle 1: kein Balken, keine Zahl
+    expect(eintraege[2].querySelector('.meilenstein-balken')).toBeNull();
+    expect(eintraege[2].querySelector('.meilenstein-stand')).toBeNull();
   });
 
   describe('Zustimmung zur Sichtbarkeit', () => {

@@ -78,13 +78,17 @@
                 </span>
                 <span class="meilenstein-untertitel">{{ meilenstein.untertitel }}</span>
                 <span class="meilenstein-beschreibung">{{ meilenstein.beschreibung }}</span>
-                <!-- Zustand als Text, nicht nur ueber Farbe -->
-                <span *ngIf="meilenstein.erreicht" class="meilenstein-status">Erreicht</span>
-                <span *ngIf="!meilenstein.erreicht" class="meilenstein-status">
-                    Noch offen<ng-container *ngIf="meilenstein.schwelle > 1">: <span class="meilenstein-stand">{{ meilenstein.stand }} von {{ meilenstein.schwelle }}</span></ng-container>
-                </span>
-                <span *ngIf="!meilenstein.erreicht && meilenstein.schwelle > 1" class="meilenstein-balken balken" aria-hidden="true">
-                    <span class="balken-fuellung" [style.width.%]="anteil(meilenstein.stand, meilenstein.schwelle)"></span>
+                <!-- Der Zustand steht als Text im Gruppenkopf („Erreicht“, „Noch offen“; WCAG 1.4.1), nicht
+                     unter jeder Karte (Geschwaetzigkeit 09.12.). Offen mit Schwelle nur „3/10“ am Balken;
+                     vorgelesen wird der Balken mit dem Namen des Meilensteins und „3 von 10“. -->
+                <span *ngIf="!meilenstein.erreicht && meilenstein.schwelle > 1" class="meilenstein-fortschritt">
+                    <span class="meilenstein-balken balken" role="progressbar"
+                          [attr.aria-label]="meilenstein.name"
+                          aria-valuemin="0" [attr.aria-valuemax]="meilenstein.schwelle" [attr.aria-valuenow]="meilenstein.stand"
+                          [attr.aria-valuetext]="meilenstein.stand + ' von ' + meilenstein.schwelle">
+                        <span class="balken-fuellung" [style.width.%]="anteil(meilenstein.stand, meilenstein.schwelle)"></span>
+                    </span>
+                    <span class="meilenstein-stand" aria-hidden="true">{{ meilenstein.stand }}/{{ meilenstein.schwelle }}</span>
                 </span>
                 <!-- Wegmarke auf dem Geraet (28.11.2026): steht nur in diesem Browser, nichts davon beim Server -->
                 <span *ngIf="aufGeraet(meilenstein)" class="meilenstein-geraet">Auf diesem Gerät</span>

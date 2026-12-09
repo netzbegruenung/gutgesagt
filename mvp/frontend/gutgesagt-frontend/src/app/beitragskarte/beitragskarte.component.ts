@@ -207,6 +207,8 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
    * Kopieren; ohne "Von: Du" (es sind alles die eigenen) und ohne die Werte der Suche.
    */
   @Input() eigenesAlbum = false;
+  /** Trefferseite: „Passt nicht zu meiner Suche“ im ⋮-Menue der Leiste (Suchrueckmeldung). */
+  @Input() unpassendMelden = false;
   /**
    * Das Wort am Kopier-Knopf statt "Kopieren", etwa "Antwort verwenden" auf der
    * Aussageseite; null: wie sonst.
@@ -232,6 +234,8 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   @Output() aendern = new EventEmitter<KartenDaten>();
   /** Im eigenen Album: "Beitrag löschen" angetippt; Rueckfrage und Loeschen macht die Seite. */
   @Output() loeschen = new EventEmitter<KartenDaten>();
+  /** „Passt nicht zu meiner Suche“ im ⋮-Menue angetippt. */
+  @Output() unpassend = new EventEmitter<KartenDaten>();
 
   nutzung: number | null = null;
   /** Aufgeklappt (nur mit aufklappbar). */
@@ -328,9 +332,17 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     return !this.eigenesAlbum && this.angemeldet && (!!this.daten.autor || !!this.daten.autorName || this.daten.eigen != null);
   }
 
-  /** Das Alter ("vor 2 Tagen") in der Meta-Zeile; nicht in der schlanken Karte der Startseite. */
+  /**
+   * Das Alter ("vor 2 Tagen") in der Meta-Zeile; nicht in der schlanken Karte der Startseite und
+   * nicht, wenn es oben schon als Pille steht („vor 5 Std.“, Geschwaetzigkeit 09.12.).
+   */
   get zeigtAlter(): boolean {
-    return !this.schlank && !this.schlicht && !!this.daten.erstellt;
+    return !this.schlank && !this.schlicht && !!this.daten.erstellt && !this.alterAlsPille;
+  }
+
+  /** Das Alter steht oben als Pille (unter 24 Stunden, volle Karte mit Beitragskopf, kein Einwurf). */
+  get alterAlsPille(): boolean {
+    return this.istVoll && this.istNeu && !this.einwurfAngaben;
   }
 
   /** Die Aktionsleiste; nur die volle Karte hat eine. */
@@ -1004,6 +1016,22 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     const plattform = this.daten.extra?.plattform;
     const name = PLATTFORMEN.find((eintrag) => eintrag.wert === plattform)?.name ?? plattform;
     return [this.daten.extra?.postAutor, name].filter(Boolean).join(' · ');
+  }
+
+  /** Die Quellen ohne doppelte Adressen; Quellen ohne Adresse bleiben alle (Geschwaetzigkeit 09.12.). */
+  get quellenAnzeige(): KartenQuelle[] {
+    const gesehen = new Set<string>();
+    return this.daten.quellen.filter((quelle) => {
+      const url = quelle.url?.trim();
+      if (!url) {
+        return true;
+      }
+      if (gesehen.has(url)) {
+        return false;
+      }
+      gesehen.add(url);
+      return true;
+    });
   }
 
   /** Die Herkunft als Domain ("lfu.bayern.de", #640, R47). */
