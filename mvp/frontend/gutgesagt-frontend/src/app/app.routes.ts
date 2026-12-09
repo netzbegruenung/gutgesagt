@@ -5,6 +5,7 @@ import { AdminGuard } from './auth/admin.guard';
 import { PublicGuard } from './auth/public.guard';
 import { ShareTargetGuard } from './share-target/share-target.guard';
 import { abkuerzungGuard } from './abkuerzung/abkuerzung.guard';
+import { probierenGuard } from './probieren/probieren.guard';
 import {
     gespeichertEltern,
     vonHierFehltEineAntwort,
@@ -154,6 +155,28 @@ export const routes: Routes = [
         loadComponent: () => import('./haeppchen/haeppchen.component').then(m => m.HaeppchenComponent),
         canActivate: [PublicGuard],
         data: { parent: '/search' }
+    },
+    {
+        // Probiermodus nach dem Anmelden (Jura-Akte 09.12.2026, Bedingung 5): je Entwurf
+        // „Veröffentlichen“ oder „Verwerfen“, erst nach den Einwilligungen
+        path: 'probieren/uebernehmen',
+        loadComponent: () => import('./probieren/probe-uebernehmen.component').then(m => m.ProbeUebernehmenComponent),
+        canActivate: [AuthGuard],
+        data: { parent: '/search' }
+    },
+    {
+        // Probiermodus „Ausprobieren“ (Schalter probiermodus): ohne Konto, nur im Tab, keine
+        // Anfrage an den Server; der Guard prüft Schalter und Anmeldung
+        path: 'probieren',
+        loadComponent: () => import('./probieren/probieren.component').then(m => m.ProbierenComponent),
+        canActivate: [probierenGuard],
+        data: { parent: '/search' }
+    },
+    {
+        path: 'probieren/:ansicht',
+        loadComponent: () => import('./probieren/probieren.component').then(m => m.ProbierenComponent),
+        canActivate: [probierenGuard],
+        data: { parent: '/probieren' }
     },
     {
         // Anregungen (#804, Schalter anregungen): ohne Konto lesbar, die Seite prüft den Schalter selbst

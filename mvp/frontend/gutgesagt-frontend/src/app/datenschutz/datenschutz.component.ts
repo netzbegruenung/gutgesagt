@@ -169,6 +169,8 @@ export class DatenschutzComponent {
   readonly spielgefuehlBuehne = this.funktionen.an('spielgefuehl_buehne');
   /** Kontern-Häppchen (Schalter haeppchen): der Absatz zum Browser-Speicher steht nur, wenn es an ist. */
   readonly haeppchen = this.funktionen.an('haeppchen');
+  /** Probiermodus (Schalter probiermodus, Jura-Akte 09.12.2026): „Ausprobieren ohne Konto“ und der Probe-Schlüssel. */
+  readonly probiermodus = this.funktionen.an('probiermodus');
   /**
    * Merkmal „rund N-mal ohne Antwort gesucht“ auf der Aussageseite (Schalter
    * detail_netz_gesucht, Jura 08.12.2026): der Halbsatz „und auf der Seite der Aussage“ und

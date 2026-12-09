@@ -1109,6 +1109,38 @@ aus 8.3.
   zählende Art.-9-Einwilligung der Autorin kein Satz; verworfene Einwürfe nicht.
 - **Ergebnis:** Risiko (R11).
 
+#### V34 Probiermodus „Ausprobieren“ ohne Konto (Entwurf 09.12.2026; Schalter `probiermodus` aus)
+
+- **Zweck:** Besucher:innen probieren Kommentar, Einwurf, Abstimmen und ein Häppchen aus, bevor
+  sie ein Konto haben (GLOSSARY.md „Probiermodus“, Jura-Akte 09.12.2026).
+- **Rechtsgrundlage:** für den Eintrag im Browser § 25 Abs. 2 Nr. 2 TDDDG (von der Person
+  gestartete Funktion); eine Verarbeitung am Server gibt es im Probiermodus nicht. Nach dem
+  Anmelden gilt für das Veröffentlichen dasselbe wie für Beiträge (V1) und Einwürfe (V4), erst nach
+  den Einwilligungen und mit eigenem Klick je Entwurf.
+- **Daten:** nur im sessionStorage des Tabs unter `gutgesagt-probe`: Titel und Text des
+  Probe-Kommentars, Link und Hinweis des Probe-Einwurfs, ob die Karte „noch nicht veröffentlicht“
+  steht. Keine Kennung, kein Prüfwert, kein Zeitpunkt. Abstimmen und Häppchen nur in der Seite.
+  Kein Gegenlesen des eigenen Texts (kein Aufruf von `/api/v1/gegenlesen`); gezeigt wird ein
+  fester Beispieltext. Fangkorb, Karten und Häppchen sind erfundene Beispieldaten ohne Namen.
+- **Frist:** bis der Tab schließt; sofort bei „Verwerfen“, nach dem letzten veröffentlichten oder
+  verworfenen Entwurf, beim Abmelden und wenn die Person ohne Art.-9-Einwilligung weitergeht
+  (LOESCHKONZEPT.md).
+- **Empfänger:** niemand; der Eintrag verlässt das Gerät nicht.
+- **Risiko:** Der Entwurf kann politische Meinung enthalten (Art. 9) und liegt im Browser; wer
+  dasselbe Gerät im selben Tab nutzt, kann ihn lesen; „Tab duplizieren“ im Browser kopiert den
+  Eintrag in den neuen Tab (Restrisiko, gering). **Nachtrag Minderjährige:** Besucher:innen
+  ohne Konto können minderjährig sein; ihr Alter kennt der Dienst nicht. Der Probiermodus fragt
+  keine Einwilligung ab und schickt nichts an den Server, Art. 8 DSGVO greift deshalb nicht.
+  Veröffentlichen geht erst mit Konto, also mit Einladung oder Mitgliedschaft und den
+  Einwilligungen wie heute. Der Hinweis am Ende ist sachlich, ohne Schuld- oder Verlustsprache,
+  erscheint höchstens einmal von selbst, und „Verwerfen“ wiegt gleich viel wie „Anmelden und
+  behalten“ (Art. 5 Abs. 1 lit. a, Fairness; DSA Art. 25 als Leitlinie).
+- **Maßnahmen:** Schalter mit Obergrenze von Haus aus aus; Test, dass im Probiermodus keine Anfrage
+  an den Server geht (`probieren/probieren.component.spec.ts`); fester Schlüssel ohne Kennung,
+  Felder beim Lesen auf die bekannten beschränkt und gekürzt; kein beforeunload-Dialog;
+  Einwilligungsseite nennt den Entwurf nicht (Art. 7 Abs. 4).
+- **Ergebnis:** Risiko gering.
+
 #### Nicht gebaut
 
 Ranglisten, Quests, Level, Krone und Wochenthema (`docs/VISION.md:99-103`,

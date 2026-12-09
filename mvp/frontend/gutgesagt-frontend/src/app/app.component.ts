@@ -29,6 +29,9 @@ import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { PAGE_TITLES, aufEinladung, ohneAnmeldeKnopf } from './shared/constants/app.constants';
 import { RundgangComponent } from './rundgang/rundgang.component';
 import { RundgangBandComponent } from './rundgang/rundgang-band.component';
+import { ProbeBandComponent } from './probieren/probe-band.component';
+import { ProbeKnopfComponent } from './probieren/probe-knopf.component';
+import { probeNachAnmeldung } from './probieren/probe-nach-anmeldung';
 import { RundgangService } from './rundgang/rundgang.service';
 import { KampagnenwortService } from './shared/kampagnenwort.service';
 import { NEU_HINWEIS } from './rundgang/rundgang-daten';
@@ -55,6 +58,8 @@ import { ZuletztGenutztService } from './shared/zuletzt-genutzt.service';
     HauptnavigationComponent,
     KontoMenueComponent,
     WegmarkeMomentComponent,
+    ProbeBandComponent,
+    ProbeKnopfComponent,
 ],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css'],
@@ -120,6 +125,8 @@ export class AppComponent implements OnInit, OnDestroy {
     hilfeNachAnmeldung(this.destroyRef);
     // Nach der Anmeldung zum Abstimmen: ein Satz, dass es jetzt geht
     hinweisNachAnmeldung(this.destroyRef);
+    // Probiermodus: mit Proben im Tab nach dem Anmelden (und den Einwilligungen) zur Übernahme
+    probeNachAnmeldung(this.destroyRef);
   }
 
   ngOnInit() {

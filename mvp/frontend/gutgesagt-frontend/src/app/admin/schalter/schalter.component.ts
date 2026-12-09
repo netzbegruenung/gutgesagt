@@ -37,6 +37,7 @@ const TITEL: Record<string, string> = {
   k_gruss: 'Gruß zur Sticker-Aktion',
   anregungen: 'Anregungen (Seite, Kniff, Lernpunkte)',
   haeppchen: 'Kontern-Häppchen der Woche',
+  probiermodus: 'Probiermodus „Ausprobieren“',
 };
 
 /**

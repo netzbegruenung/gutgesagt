@@ -1,0 +1,498 @@
+/*
+ * Bildsprache des Probiermodus (Klickdummy 09.12.2026): gestrichelt in Bernstein mit Schraffur =
+ * liegt nur bei dir; durchgezogen mit Siegel = veröffentlicht. Farben aus den Tokens
+ * --probe-* (theme/custom-theme.scss, hell und dunkel, Kontraste dort).
+ */
+:host {
+  display: block;
+}
+
+:host *,
+:host *::before,
+:host *::after {
+  box-sizing: border-box;
+}
+
+.spalte {
+  max-width: var(--lesespalte, 640px);
+  margin: 0 auto;
+  padding: 16px var(--spacing-md, 16px) 32px;
+}
+
+.titel {
+  margin: 8px 0 16px;
+  font-size: 24px;
+  line-height: 1.2;
+  color: var(--akzent-schrift);
+}
+
+.titel:focus {
+  /* Nur Fokusziel nach dem Wechsel der Ansicht, kein Bedienelement */
+  outline: none;
+}
+
+/* Kacheln: was probierst du? */
+.kacheln {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (min-width: 900px) {
+  .kacheln {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.kachel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 128px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 2px dashed var(--probe-rand);
+  background: var(--probe-grund);
+  color: var(--probe-ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 17px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kachel .em {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.haken {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+/* Karten */
+.karten {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.karte {
+  position: relative;
+  border-radius: 12px;
+  background: var(--flaeche);
+  color: var(--text);
+  border: 2px solid var(--feldrand);
+  overflow: hidden;
+}
+
+.kk {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 64px 10px 12px;
+  background: var(--karte-kommentar);
+}
+
+.kk .typ {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.kk h3 {
+  margin: 2px 0 0;
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.satz {
+  margin: 0;
+  padding: 10px 12px 12px;
+  white-space: pre-line;
+}
+
+.siegel-platz {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+}
+
+.siegel-platz.leer {
+  border: 2px dashed var(--probe-rand);
+  border-radius: 50%;
+}
+
+.karte.probe {
+  border: 2px dashed var(--probe-rand);
+}
+
+.karte.probe .kk {
+  background: repeating-linear-gradient(135deg, var(--probe-schraffur) 0 6px, transparent 6px 14px), var(--probe-grund);
+  color: var(--probe-ink);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--probe-tag);
+  color: var(--probe-ink);
+}
+
+.tag.beispiel {
+  background: var(--mulde);
+  color: var(--text);
+}
+
+.fuss {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
+.daumen {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 22px;
+  border: 2px solid var(--feldrand);
+  background: var(--flaeche);
+  color: var(--text);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.daumen[aria-pressed='true'] {
+  border: 2px dashed var(--probe-rand);
+  background: var(--probe-grund);
+}
+
+/* Formular */
+.zitat {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--feldrand);
+  background: var(--mulde);
+  color: var(--text);
+}
+
+.label {
+  display: block;
+  margin: 14px 0 6px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.feld {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--feldrand);
+  border-radius: 8px;
+  background: var(--flaeche);
+  color: var(--text);
+  font: inherit;
+}
+
+textarea.feld {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.feld:focus-visible {
+  outline: 3px solid var(--akzent-tanne);
+  outline-offset: 1px;
+}
+
+.fehler {
+  margin: 6px 0 0;
+  color: var(--fehler);
+  font-size: 14px;
+}
+
+.ohne-gl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 16px 0 4px;
+  color: var(--text-leise);
+}
+
+details.beispiel {
+  margin: 0 0 16px;
+}
+
+details.beispiel summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--primaer-text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.gegenlesen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gegenlesen li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 16px;
+  background: var(--primaer-tint);
+  color: var(--text);
+}
+
+/* Knöpfe */
+.knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 20px;
+  border-radius: 24px;
+  border: 2px solid var(--primaer);
+  background: var(--flaeche);
+  color: var(--akzent-schrift);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.knopf.probe {
+  border: 2px dashed var(--probe-rand);
+  background: var(--probe-grund);
+  color: var(--probe-ink);
+}
+
+.knopf.breit {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.knopf:focus-visible,
+.kachel:focus-visible,
+.daumen:focus-visible,
+.h-knopf:focus-visible,
+.wahl button:focus-visible {
+  outline: 3px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
+/* Häppchen */
+.schritte {
+  color: var(--text-leise);
+  margin: 0 0 8px;
+}
+
+.wahl {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wahl button {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-height: 48px;
+  padding: 12px;
+  border: 2px solid var(--feldrand);
+  border-radius: 12px;
+  background: var(--flaeche);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bst {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--mulde);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ergebnis {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+
+.ergebnis .em {
+  font-size: 44px;
+  line-height: 1;
+}
+
+.leer {
+  text-align: center;
+}
+
+.leer .em {
+  display: block;
+  font-size: 56px;
+  margin: 16px 0;
+}
+
+/* Karte „noch nicht veröffentlicht“ (B Karte im Fluss) */
+.h-karte {
+  margin: 0 0 18px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 2px dashed var(--probe-rand);
+  background: var(--flaeche);
+  color: var(--text);
+  text-align: center;
+}
+
+.h-stapel {
+  position: relative;
+  width: 220px;
+  max-width: 100%;
+  height: 64px;
+  margin: 4px auto 14px;
+}
+
+.h-stapel .blatt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 2px dashed var(--probe-rand);
+  border-radius: 12px;
+  background: var(--probe-grund);
+  color: var(--probe-ink);
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.blatt-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.h-stapel .b1 {
+  z-index: 3;
+}
+
+.h-stapel .b2 {
+  z-index: 2;
+  transform: translate(8px, -6px) rotate(3deg);
+}
+
+.h-stapel .b3 {
+  z-index: 1;
+  transform: translate(-8px, -10px) rotate(-3deg);
+}
+
+.h-stapel .mehr {
+  position: absolute;
+  right: -6px;
+  bottom: -10px;
+  z-index: 5;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: var(--probe-rand);
+  color: var(--flaeche);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.h-titel {
+  margin: 0 0 4px;
+  font-size: 20px;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.h-titel:focus {
+  outline: none;
+}
+
+.h-satz {
+  margin: 0 0 14px;
+  color: var(--text);
+}
+
+/* Beide Knöpfe gleich groß und gleich auffällig (Jura Bedingung 4) */
+.h-knoepfe {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.h-knopf {
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 24px;
+  border: 2px solid var(--primaer);
+  background: var(--flaeche);
+  color: var(--akzent-schrift);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.h-einladung {
+  margin: 14px 0 0;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.h-einladung a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--primaer-text);
+  text-decoration: underline;
+}
+
+.cc0 {
+  margin: 16px 0 10px;
+  font-size: 14px;
+  color: var(--text-leise);
+}
+
+.schritt-zahl {
+  color: var(--text-leise);
+  margin: 0;
+}
+
+@media (max-width: 380px) {
+  .h-knoepfe {
+    grid-template-columns: 1fr;
+  }
+}

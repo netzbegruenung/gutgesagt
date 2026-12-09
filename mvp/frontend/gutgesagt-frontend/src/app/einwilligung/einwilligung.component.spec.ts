@@ -208,6 +208,17 @@ describe('EinwilligungComponent', () => {
       expect(router.navigateByUrl).toHaveBeenCalledWith('/einwerfen');
     });
 
+    it('ohne Einwilligung weiter: eine Probe aus dem Probiermodus geht sofort (Jura 09.12.)', async () => {
+      sessionStorage.setItem('gutgesagt-probe', JSON.stringify({ proben: [{ art: 'kommentar', titel: 'Titel', text: 'Ein Text hier' }], hinweis: false }));
+      starten();
+      standLiefern(stand({ nutzungsbedingungen: NB_FEHLT }));
+      await anhaken('nb-haekchen');
+      knopf('Weiter').click();
+      http.expectOne({ method: 'POST', url: NB_URL }).flush(null, { status: 204, statusText: 'No Content' });
+      http.expectOne({ method: 'POST', url: `${URL}/ohne` }).flush(null, { status: 204, statusText: 'No Content' });
+      expect(sessionStorage.getItem('gutgesagt-probe')).toBeNull();
+    });
+
     it('beide Haekchen: erst die Nutzungsbedingungen, dann die Einwilligung', async () => {
       starten();
       standLiefern(stand({ nutzungsbedingungen: NB_FEHLT }));

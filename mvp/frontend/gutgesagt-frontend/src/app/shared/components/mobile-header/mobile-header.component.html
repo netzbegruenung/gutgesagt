@@ -68,6 +68,8 @@
     </ng-container>
     <ng-template #anmeldenKnopf>
       <!-- Auf der Anmeldeseite selbst nicht: Dort fuehrte der Knopf nur auf sich selbst -->
+      <!-- Mit Schalter probiermodus davor "Ausprobieren" -->
+      <app-probe-knopf *ngIf="!aufAnmeldung"></app-probe-knopf>
       <button *ngIf="!aufAnmeldung" mat-button type="button" class="anmelden-knopf" data-rundgang="anmelden" (click)="login.emit()">Anmelden</button>
     </ng-template>
   </div>
