@@ -19,6 +19,7 @@ import { Merkmal, aussageMerkmale, beitragMerkmale } from './merkmale';
 import { AussageNetz, NachbarnService, NetzAntwort } from './netz';
 import type { NetzZentrum } from './netz.component';
 import { NetzStandService } from './netz-stand';
+import { VorabAblage } from './netz-vorab';
 
 type Zustand = 'laedt' | 'da' | 'nichtDa' | 'stoerung';
 
@@ -194,6 +195,7 @@ export class AussageAnsichtComponent implements OnInit {
   ) {}
 
   private readonly netzStand = inject(NetzStandService);
+  private readonly ablage = inject(VorabAblage);
   /** Ein Wechsel im Netz laeuft: alter Inhalt steht noch (aria-busy). */
   wechselt = false;
 
@@ -301,7 +303,7 @@ export class AussageAnsichtComponent implements OnInit {
     if (!beste) {
       return of({ ...stand, karte: null });
     }
-    return this.contentService.beitragLaden(beste.id).pipe(
+    return (this.ablage.nehmen(beste.id) ?? this.contentService.beitragLaden(beste.id)).pipe(
       map((beitrag) => ({ ...stand, karte: ausEinzelansicht(beitrag) })),
       catchError(() => of({ ...stand, karte: null })),
     );

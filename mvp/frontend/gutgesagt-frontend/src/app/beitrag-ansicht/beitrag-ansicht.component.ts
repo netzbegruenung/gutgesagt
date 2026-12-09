@@ -30,6 +30,7 @@ import { Merkmal, beitragMerkmale } from '../netz/merkmale';
 import { BeitragNetz, NachbarnService, NetzNachbar, NetzPaar } from '../netz/netz';
 import type { NetzZentrum } from '../netz/netz.component';
 import { NetzStandService } from '../netz/netz-stand';
+import { VorabAblage } from '../netz/netz-vorab';
 import { UebergangService } from '../netz/uebergang';
 
 type Zustand = 'laedt' | 'da' | 'nichtDa' | 'stoerung';
@@ -218,6 +219,7 @@ export class BeitragAnsichtComponent implements OnInit {
 
   private readonly uebergang = inject(UebergangService);
   private readonly netzStand = inject(NetzStandService);
+  private readonly ablage = inject(VorabAblage);
   /** Ein Wechsel im Netz laeuft: alter Inhalt steht noch (aria-busy). */
   wechselt = false;
   /** Der Fokus stand beim Wechsel im Netz: Hat der neue Beitrag keins, geht er auf den Titel. */
@@ -380,7 +382,8 @@ export class BeitragAnsichtComponent implements OnInit {
   }
 
   private laden(id: string): Observable<{ zustand: Zustand; karte: KartenDaten | null; kontext: Kontext }> {
-    return this.contentService.beitragLaden(id).pipe(
+    // Nach einem Wechsel im Netz hat der Resolver schon gefragt (auch eine 404 zaehlt nur einmal)
+    return (this.ablage.nehmen(id) ?? this.contentService.beitragLaden(id)).pipe(
       map((beitrag) => ({
         zustand: 'da' as Zustand,
         karte: ausEinzelansicht(beitrag),

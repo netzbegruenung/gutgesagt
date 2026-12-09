@@ -389,6 +389,15 @@ describe('NetzComponent', () => {
     expect(element().querySelector('.pfad')).toBeNull();
   });
 
+  it('haelt auch bei einem Link aus Liste oder Weg das Netz an seiner Stelle', () => {
+    const halten = spyOn(TestBed.inject(NetzStandService), 'halten');
+    fixture.componentInstance.ansichtWechseln();
+    fixture.detectChanges();
+    element().querySelector<HTMLAnchorElement>('.l-zeile')!.dispatchEvent(new MouseEvent('click', { cancelable: true }));
+
+    expect(halten).toHaveBeenCalledWith(element());
+  });
+
   it('merkt sich den Weg und zeigt ihn ab dem zweiten Knoten', () => {
     expect(element().querySelector('.pfad')).toBeNull();
     fixture.componentInstance.imNetzWeiter();

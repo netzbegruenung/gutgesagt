@@ -224,12 +224,18 @@ export class NachbarnService {
     if (frisch) {
       return frisch;
     }
+    // Eine 404 bleibt liegen (die Seite fragte sonst gleich noch einmal, und das Gateway zaehlt
+    // jede 404); andere Fehler nicht, dort fragt die Seite neu.
     const antwort$ = abfrage(true).pipe(
+      map((wert): { wert: T } | { fehler: unknown } => ({ wert })),
       catchError((fehler) => {
-        this.vorrat.delete(url);
-        return throwError(() => fehler);
+        if ((fehler as { status?: number })?.status !== 404) {
+          this.vorrat.delete(url);
+        }
+        return of({ fehler });
       }),
       shareReplay({ bufferSize: 1, refCount: false }),
+      switchMap((r) => ('fehler' in r ? throwError(() => r.fehler) : of(r.wert))),
     );
     this.vorrat.set(url, { bis: jetzt + VORRAT_MS, antwort$ });
     if (this.vorrat.size > VORRAT_HOECHSTENS) {

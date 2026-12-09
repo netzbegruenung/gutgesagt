@@ -177,7 +177,17 @@ describe('Netz', () => {
       }
     });
 
-    it('behaelt Fehler nicht im Vorrat', () => {
+    it('behaelt eine 404 einmal im Vorrat: die Seite fragt eine tote Adresse nicht noch einmal', () => {
+      const service = TestBed.inject(NachbarnService);
+      service.vorladen({ id: 'a-9', art: 'aussage' });
+      http.expectOne(`${NACHBARN_URL}/aussage/a-9?tiefe=2`).flush('x', { status: 404, statusText: 'Fehlt' });
+      let fehler: { status?: number } | null = null;
+      service.aussage('a-9').subscribe({ error: (f) => (fehler = f) });
+      http.expectNone(`${NACHBARN_URL}/aussage/a-9?tiefe=2`);
+      expect(fehler!.status).toBe(404);
+    });
+
+    it('behaelt andere Fehler nicht im Vorrat', () => {
       const service = TestBed.inject(NachbarnService);
       service.vorladen({ id: 'a-1', art: 'aussage' });
       http.expectOne(`${NACHBARN_URL}/aussage/a-1?tiefe=2`).flush('x', { status: 500, statusText: 'Fehler' });

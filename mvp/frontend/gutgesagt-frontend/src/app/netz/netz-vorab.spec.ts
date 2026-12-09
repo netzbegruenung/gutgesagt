@@ -4,7 +4,8 @@ import { Observable, Subject, firstValueFrom, of } from 'rxjs';
 
 import { BeitragAnsicht, ContentService } from '../services/content.service';
 import { AussageNetz, NachbarnService } from './netz';
-import { netzVorab } from './netz-vorab';
+import { VorabAblage, netzVorab } from './netz-vorab';
+import { HttpErrorResponse } from '@angular/common/http';
 
 describe('netzVorab', () => {
   let nachbarn: jasmine.SpyObj<NachbarnService>;
@@ -63,10 +64,23 @@ describe('netzVorab', () => {
     expect(content.beitragLaden).toHaveBeenCalledWith('b-7');
   });
 
-  it('haelt bei einem Fehler nichts auf (die Seite fragt dann selbst)', async () => {
+  it('haelt bei einem Fehler nichts auf und legt ihn fuer die Seite ab (eine 404 nur einmal)', async () => {
     nachbarn.vorab.and.returnValue(of(null));
-    content.beitragLaden.and.returnValue(new Observable((s) => s.error(new Error('weg'))));
+    content.beitragLaden.and.returnValue(new Observable((s) => s.error(new HttpErrorResponse({ status: 404 }))));
 
     expect(await firstValueFrom(aufloesen('beitrag/:id', 'b-1'))).toBeTrue();
+    const ablage = TestBed.inject(VorabAblage);
+    await expectAsync(firstValueFrom(ablage.nehmen('b-1')!)).toBeRejectedWith(jasmine.objectContaining({ status: 404 }));
+    // Nur einmal: danach fragt die Seite wieder selbst
+    expect(ablage.nehmen('b-1')).toBeNull();
+    expect(content.beitragLaden).toHaveBeenCalledTimes(1);
+  });
+
+  it('wartet auf den Beitrag, auch wenn die Nachbarn fehlen', async () => {
+    nachbarn.vorab.and.returnValue(new Observable((s) => s.error(new HttpErrorResponse({ status: 404 }))));
+    content.beitragLaden.and.returnValue(of({ id: 'b-1' } as BeitragAnsicht));
+
+    expect(await firstValueFrom(aufloesen('beitrag/:id', 'b-1'))).toBeTrue();
+    expect(await firstValueFrom(TestBed.inject(VorabAblage).nehmen('b-1')!)).toEqual(jasmine.objectContaining({ id: 'b-1' }));
   });
 });
