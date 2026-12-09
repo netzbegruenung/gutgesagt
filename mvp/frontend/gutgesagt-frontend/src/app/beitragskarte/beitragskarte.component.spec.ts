@@ -614,7 +614,7 @@ describe('BeitragskarteComponent', () => {
         const etikett = getComputedStyle(element('.karte-kopf .karte-eigene-leute'));
 
         expect(zeile.color).toBe(TANNE);
-        expect(zeile.fontSize).toBe('11px');
+        expect(zeile.fontSize).toBe('14px');
         expect(zeile.textTransform).toBe('uppercase');
         expect(etikett.backgroundColor).toBe('rgba(0, 0, 0, 0)');
         expect(etikett.color).toBe(TANNE);

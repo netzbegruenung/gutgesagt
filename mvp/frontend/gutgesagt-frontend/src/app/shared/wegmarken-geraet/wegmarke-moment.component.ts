@@ -86,7 +86,7 @@ import { WegmarkenGeraetService } from './wegmarken-geraet.service';
         margin: 0;
       }
       .wegmarke-moment-art {
-        font-size: 13px;
+        font-size: var(--schrift-meta);
         color: var(--text-leise);
       }
       .wegmarke-moment-titel {
