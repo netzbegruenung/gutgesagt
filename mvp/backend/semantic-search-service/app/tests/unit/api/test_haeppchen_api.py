@@ -65,6 +65,8 @@ def speicher():
             cache_sekunden=0,
             freigegebene_ab=lambda w: {k for k in daten.frei if k[0] >= w},
             freigeben=daten.freigeben,
+            alle_inhalte=lambda: list(daten.values()),
+            vorrat={a: [STARTINHALT[a]] for a in STARTINHALT},
         )
     )
     yield daten
@@ -142,7 +144,39 @@ def test_admin_liste_mit_vorlagen_auch_bei_schalter_aus(speicher):
     assert daten["woche"] == "2026-12-07"
     assert daten["arten"] == ["antworten", "nachfragen", "einladen"]
     assert set(daten["vorlagen"]) == {"antworten", "nachfragen", "einladen"}
+    assert (
+        daten["vorlagen"]["antworten"]["aussage"] == STARTINHALT["antworten"]["aussage"]
+    )
+    assert daten["vorrat_uebrig"] == {"antworten": 1, "nachfragen": 1, "einladen": 1}
     assert daten["grenzen"]["aussage"] == 200
+
+
+def test_schnellweg_aus_dem_vorrat(speicher):
+    schalter, client = _client(False)
+    with schalter:
+        antwort = client.post(f"{ADMIN_URL}/2026-12-07/einladen/vorrat", headers=ADMIN)
+        assert antwort.status_code == 200
+        daten = antwort.json()
+        eintrag = next(h for h in daten["haeppchen"] if h["art"] == "einladen")
+        assert eintrag["freigegeben"] is True
+        assert eintrag["inhalt"]["aussage"] == STARTINHALT["einladen"]["aussage"]
+        # Vorrat aufgebraucht: keine Vorlage mehr, der naechste Klick sagt es
+        assert daten["vorlagen"]["einladen"] is None
+        assert daten["vorrat_uebrig"]["einladen"] == 0
+        leer = client.post(f"{ADMIN_URL}/2026-12-14/einladen/vorrat", headers=ADMIN)
+        assert leer.status_code == 422
+        assert "aufgebraucht" in leer.json()["detail"]
+        # Schon belegt: 409, nichts ersetzt
+        doppelt = client.post(f"{ADMIN_URL}/2026-12-07/einladen/vorrat", headers=ADMIN)
+        assert doppelt.status_code == 409
+
+
+def test_schnellweg_nur_fuer_admins(speicher):
+    schalter, client = _client(True)
+    with schalter:
+        antwort = client.post(f"{ADMIN_URL}/2026-12-07/einladen/vorrat", headers=PERSON)
+    assert antwort.status_code == 403
+    assert speicher == {}
 
 
 def test_festlegen_und_entfernen(speicher):

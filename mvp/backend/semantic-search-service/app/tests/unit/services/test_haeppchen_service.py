@@ -11,6 +11,8 @@ import pytest
 from services.haeppchen_service import (
     ARTEN,
     STARTINHALT,
+    VORRAT,
+    HaeppchenInzwischenGeaendert,
     HaeppchenService,
     HaeppchenUngueltig,
     inhalt_pruefen,
@@ -394,3 +396,111 @@ def test_auffrischen_aeltere_maschen_reihum_je_woche():
     gewaehlt = {andere(date(2026, 12, 9) + timedelta(days=7 * n)) for n in range(3)}
     # Fest je Woche, aber reihum: in drei Wochen alle drei
     assert gewaehlt == {"Befehlston", "Neid", "Schwarzmalen"}
+
+
+# --- Vorrat und Schnellweg (Admin-Seite "Haeppchen", 09.12.2026) -------------------
+
+
+def _vorrat_dienst(speicher, vorrat):
+    frei = set()
+
+    def freigeben(w, a, gesehen=None):
+        if (w, a) not in speicher.daten:
+            return None
+        frei.add((w, a))
+        return True
+
+    dienst = HaeppchenService(
+        fuer_woche=speicher.fuer_woche,
+        ab=speicher.ab,
+        regeln_bis=speicher.regeln_bis,
+        setzen=speicher.setzen,
+        loeschen=speicher.loeschen,
+        heute=lambda: MITTWOCH,
+        freigeben=freigeben,
+        alle_inhalte=lambda: list(speicher.daten.values()),
+        vorrat=vorrat,
+    )
+    return dienst, frei
+
+
+def _zweite(art):
+    return {
+        **copy.deepcopy(STARTINHALT[art]),
+        "aussage": f"Noch eine Aussage zu {art}.",
+    }
+
+
+def test_vorrat_je_art_gueltig_und_startinhalt_vorn():
+    assert set(VORRAT) == set(ARTEN)
+    for art, liste in VORRAT.items():
+        assert liste and liste[0] == STARTINHALT[art]
+        for roh in liste:
+            inhalt_pruefen(copy.deepcopy(roh))
+
+
+def test_vorlage_ist_das_erste_ungelaufene(speicher):
+    vorrat = {art: [STARTINHALT[art], _zweite(art)] for art in ARTEN}
+    dienst, _ = _vorrat_dienst(speicher, vorrat)
+    assert dienst.vorlagen()["antworten"] == (STARTINHALT["antworten"], 2)
+
+    # Gelaufen zaehlt nach der Aussage, in jeder Woche und auch als Entwurf
+    speicher.daten[(date(2026, 11, 30), "antworten")] = {
+        **STARTINHALT["antworten"],
+        "aussage": "  die wärmepumpe ist ein teurer zwang. im altbau frierst du damit. ",
+    }
+    vorlage, uebrig = dienst.vorlagen()["antworten"]
+    assert vorlage["aussage"] == "Noch eine Aussage zu antworten."
+    assert uebrig == 1
+
+    speicher.daten[(date(2026, 12, 21), "nachfragen")] = _zweite("antworten")
+    assert dienst.vorlagen()["antworten"] == (None, 0)
+    # Andere Arten bleiben unberuehrt
+    assert dienst.vorlagen()["einladen"][1] == 2
+
+
+def test_vorlage_ist_eine_kopie(speicher):
+    dienst, _ = _vorrat_dienst(speicher, {art: [STARTINHALT[art]] for art in ARTEN})
+    vorlage, _ = dienst.vorlagen()["antworten"]
+    vorlage["aussage"] = "geaendert"
+    assert STARTINHALT["antworten"]["aussage"] != "geaendert"
+
+
+def test_schnellweg_legt_fest_und_gibt_frei(speicher):
+    vorrat = {art: [STARTINHALT[art], _zweite(art)] for art in ARTEN}
+    dienst, frei = _vorrat_dienst(speicher, vorrat)
+    inhalt = dienst.aus_vorrat_freigeben(MONTAG, "nachfragen")
+    assert inhalt.aussage == STARTINHALT["nachfragen"]["aussage"]
+    assert (MONTAG, "nachfragen") in speicher.daten
+    assert frei == {(MONTAG, "nachfragen")}
+
+    # Die naechste Woche bekommt das naechste
+    naechste = dienst.aus_vorrat_freigeben(MONTAG + timedelta(days=7), "nachfragen")
+    assert naechste.aussage == "Noch eine Aussage zu nachfragen."
+
+    with pytest.raises(HaeppchenUngueltig, match="aufgebraucht"):
+        dienst.aus_vorrat_freigeben(MONTAG + timedelta(days=14), "nachfragen")
+
+
+def test_schnellweg_ersetzt_keinen_entwurf(speicher):
+    dienst, frei = _vorrat_dienst(speicher, {art: [STARTINHALT[art]] for art in ARTEN})
+    entwurf = _zweite("antworten")
+    speicher.daten[(MONTAG, "antworten")] = entwurf
+    with pytest.raises(HaeppchenInzwischenGeaendert):
+        dienst.aus_vorrat_freigeben(MONTAG, "antworten")
+    assert speicher.daten[(MONTAG, "antworten")] is entwurf
+    assert frei == set()
+
+
+def test_schnellweg_nicht_fuer_vergangene_wochen(speicher):
+    dienst, _ = _vorrat_dienst(speicher, {art: [STARTINHALT[art]] for art in ARTEN})
+    with pytest.raises(HaeppchenUngueltig):
+        dienst.aus_vorrat_freigeben(date(2026, 11, 30), "antworten")
+
+
+def test_ohne_alle_inhalte_gilt_nichts_als_gelaufen(speicher):
+    dienst = _dienst(speicher)
+    assert dienst.vorlagen()["antworten"] == (
+        STARTINHALT["antworten"],
+        len(VORRAT["antworten"]),
+    )

@@ -45,6 +45,10 @@ import { ZuTunComponent } from './zu-tun/zu-tun.component';
           <mat-icon aria-hidden="true">mail</mat-icon>
           <span>Update-Mail</span>
         </a>
+        <a routerLink="/admin/haeppchen" routerLinkActive="aktiv" ariaCurrentWhenActive="page">
+          <mat-icon aria-hidden="true">extension</mat-icon>
+          <span>Häppchen</span>
+        </a>
         <a routerLink="/admin/schalter" routerLinkActive="aktiv" ariaCurrentWhenActive="page">
           <mat-icon aria-hidden="true">toggle_on</mat-icon>
           <span>Schalter</span>
@@ -129,7 +133,7 @@ import { ZuTunComponent } from './zu-tun/zu-tun.component';
       }
     }
 
-    /* Am Handy ohne Symbol und in zwei Zeilen: sechs Einträge passen nicht in eine ("Ther…" war abgeschnitten) */
+    /* Am Handy ohne Symbol, je drei Einträge in einer Zeile: alle passen nicht in eine ("Ther…" war abgeschnitten) */
     @container (max-width: 479px) {
       .admin-nav {
         display: grid;

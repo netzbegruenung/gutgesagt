@@ -4,13 +4,15 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { of, throwError } from 'rxjs';
 
-import { HaeppchenPflegeComponent, tagePlus, wocheText } from './haeppchen-pflege.component';
+import { HaeppchenPflegeComponent, tagePlus, wocheKurz, wocheText } from './haeppchen-pflege.component';
+import { SaalSpruecheComponent } from '../saal-sprueche/saal-sprueche.component';
+import { Component } from '@angular/core';
 import { HaeppchenAdminListe, HaeppchenService } from '../../services/haeppchen.service';
 import { WOCHE, inhalt } from '../../haeppchen/haeppchen-test-daten';
 
 function liste(extra: Partial<HaeppchenAdminListe> = {}): HaeppchenAdminListe {
   return {
-    haeppchen: [{ woche: WOCHE, art: 'antworten', inhalt: inhalt() }],
+    haeppchen: [{ woche: WOCHE, art: 'antworten', inhalt: inhalt(), freigegeben: true }],
     schalter_wirksam: false,
     woche: WOCHE,
     arten: ['antworten', 'nachfragen', 'einladen'],
@@ -23,24 +25,35 @@ function liste(extra: Partial<HaeppchenAdminListe> = {}): HaeppchenAdminListe {
       { schluessel: 'aktivitaeten', name: 'Aktivitäten' },
       { schluessel: 'gegenstaende', name: 'Gegenstände' },
     ],
-    vorlagen: { antworten: inhalt(), nachfragen: inhalt('🔧 Frag nach dem Wie.'), einladen: inhalt('🌱 Lad ein.') },
+    vorlagen: { antworten: inhalt(), nachfragen: inhalt('🔧 Frag nach dem Wie.'), einladen: null },
+    vorrat_uebrig: { antworten: 1, nachfragen: 1, einladen: 0 },
     ...extra,
   };
 }
 
-describe('HaeppchenPflegeComponent: Häppchen je Woche und Art', () => {
+/** Die Saal-Sprüche haben eine eigene Spec; hier ohne eigene Abrufe. */
+@Component({ selector: 'app-saal-sprueche', standalone: true, template: '<p>Saal-Sprüche-Liste</p>' })
+class SaalSpruecheStubComponent {}
+
+describe('HaeppchenPflegeComponent: Seite „Häppchen“', () => {
   let fixture: ComponentFixture<HaeppchenPflegeComponent>;
   let service: jasmine.SpyObj<HaeppchenService>;
   let snack: jasmine.SpyObj<MatSnackBar>;
   let dialog: jasmine.SpyObj<MatDialog>;
+  const el = () => fixture.nativeElement as HTMLElement;
+  const zeile = (art: string) => el().querySelector(`[data-testid="haeppchen-eintrag"][data-art="${art}"]`) as HTMLElement;
 
   beforeEach(() => {
-    service = jasmine.createSpyObj<HaeppchenService>('HaeppchenService', ['liste', 'festlegen', 'entfernen', 'freigeben']);
+    service = jasmine.createSpyObj<HaeppchenService>('HaeppchenService', ['liste', 'festlegen', 'entfernen', 'freigeben', 'ausVorrat']);
     service.liste.and.returnValue(of(liste()));
     snack = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     TestBed.configureTestingModule({
       imports: [HaeppchenPflegeComponent],
       providers: [provideNoopAnimations(), { provide: HaeppchenService, useValue: service }],
+    });
+    TestBed.overrideComponent(HaeppchenPflegeComponent, {
+      remove: { imports: [SaalSpruecheComponent] },
+      add: { imports: [SaalSpruecheStubComponent] },
     });
     TestBed.overrideProvider(MatSnackBar, { useValue: snack });
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
@@ -48,34 +61,96 @@ describe('HaeppchenPflegeComponent: Häppchen je Woche und Art', () => {
     fixture = TestBed.createComponent(HaeppchenPflegeComponent);
   });
 
-  it('Wochen als Montage, lesbar', () => {
-    expect(tagePlus('2026-12-28', 7)).toBe('2027-01-04');
-    expect(wocheText('2026-12-07')).toBe('Woche ab Mo 07.12.2026');
-  });
-
-  it('listet die Häppchen und den Schalterstand', fakeAsync(() => {
-    fixture.detectChanges();
-    const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelectorAll('[data-testid="haeppchen-eintrag"]').length).toBe(1);
-    expect(el.textContent).toContain('Schalter: aus');
-    expect(fixture.componentInstance.wochen.length).toBe(8);
+  afterEach(fakeAsync(() => {
     fixture.destroy();
     tick(60_000);
   }));
 
-  it('Entwurf: Status und genau ein Klick zum Freigeben (#933)', fakeAsync(() => {
+  it('Wochen als Montage, lesbar', () => {
+    expect(tagePlus('2026-12-28', 7)).toBe('2027-01-04');
+    expect(wocheText('2026-12-07')).toBe('Woche ab Mo 07.12.2026');
+    expect(wocheKurz('2026-12-07')).toBe('ab 07.12.');
+  });
+
+  it('Tür zu bei Schalter aus, je Art eine Zeile, die nächsten vier Wochen', fakeAsync(() => {
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid="tuer"]')!.textContent).toContain('Tür „Spielen“ ist zu');
+    expect(el().querySelector('[data-testid="tuer-grund"]')!.textContent).toContain('Schalter Kontern-Häppchen ist aus');
+    expect(el().querySelectorAll('[data-testid="haeppchen-eintrag"]').length).toBe(3);
+    expect(zeile('antworten').querySelector('[data-testid="haeppchen-status"]')!.textContent!.trim()).toBe('Freigegeben');
+    expect(zeile('nachfragen').querySelector('[data-testid="haeppchen-status"]')!.textContent!.trim()).toBe('leer');
+    expect(el().querySelectorAll('[data-testid="naechste-woche"]').length).toBe(4);
+    expect(fixture.componentInstance.naechsteWochen[0]).toBe('2026-12-14');
+    // Das lange Formular erst bei „Bearbeiten“
+    expect(el().querySelector('[data-testid="haeppchen-formular"]')).toBeNull();
+  }));
+
+  it('Tür offen mit Schalter an und einem freigegebenen Häppchen', fakeAsync(() => {
+    service.liste.and.returnValue(of(liste({ schalter_wirksam: true })));
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid="tuer"]')!.textContent).toContain('ist offen');
+  }));
+
+  it('Entwurf: genau ein Klick zum Freigeben (#933)', fakeAsync(() => {
     service.liste.and.returnValue(of(liste({ haeppchen: [{ woche: WOCHE, art: 'antworten', inhalt: inhalt(), freigegeben: false }] })));
     service.freigeben.and.returnValue(of(liste({ haeppchen: [{ woche: WOCHE, art: 'antworten', inhalt: inhalt(), freigegeben: true }] })));
     fixture.detectChanges();
-    const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('[data-testid="haeppchen-status"]')?.textContent?.trim()).toBe('Entwurf');
-    (el.querySelector('[data-testid="haeppchen-freigeben"]') as HTMLButtonElement).click();
+    expect(zeile('antworten').querySelector('[data-testid="haeppchen-status"]')!.textContent!.trim()).toBe('Entwurf');
+    (zeile('antworten').querySelector('[data-testid="haeppchen-freigeben"]') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(service.freigeben).toHaveBeenCalledWith(WOCHE, 'antworten', jasmine.objectContaining({ regel: '🌱 Sag, wofür du bist.' }));
-    expect(el.querySelector('[data-testid="haeppchen-status"]')?.textContent?.trim()).toBe('Freigegeben');
-    expect(el.querySelector('[data-testid="haeppchen-freigeben"]')).toBeNull();
-    fixture.destroy();
-    tick(60_000);
+    expect(zeile('antworten').querySelector('[data-testid="haeppchen-status"]')!.textContent!.trim()).toBe('Freigegeben');
+    expect(zeile('antworten').querySelector('[data-testid="haeppchen-freigeben"]')).toBeNull();
+    tick();
+  }));
+
+  it('Schnellweg „Vorlage nehmen + freigeben“ nur mit Vorrat', fakeAsync(() => {
+    service.ausVorrat.and.returnValue(of(liste({
+      haeppchen: [
+        { woche: WOCHE, art: 'antworten', inhalt: inhalt(), freigegeben: true },
+        { woche: WOCHE, art: 'nachfragen', inhalt: inhalt('🔧 Frag nach dem Wie.'), freigegeben: true },
+      ],
+      vorlagen: { antworten: inhalt(), nachfragen: null, einladen: null },
+    })));
+    fixture.detectChanges();
+    expect(zeile('einladen').querySelector('[data-testid="haeppchen-vorrat"]')).toBeNull();
+    expect(zeile('einladen').querySelector('[data-testid="vorrat-leer"]')).not.toBeNull();
+    (zeile('nachfragen').querySelector('[data-testid="haeppchen-vorrat"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(service.ausVorrat).toHaveBeenCalledWith(WOCHE, 'nachfragen');
+    expect(zeile('nachfragen').querySelector('[data-testid="haeppchen-status"]')!.textContent!.trim()).toBe('Freigegeben');
+    tick();
+  }));
+
+  it('Schnellweg: Fehlertext des Servers und neu geladene Liste', fakeAsync(() => {
+    service.ausVorrat.and.returnValue(throwError(() => ({ status: 409, error: { detail: 'Für diese Woche und Art gibt es schon ein Häppchen.' } })));
+    fixture.detectChanges();
+    fixture.componentInstance.ausVorrat(WOCHE, 'nachfragen');
+    expect(snack.open).toHaveBeenCalledWith('Für diese Woche und Art gibt es schon ein Häppchen.', 'OK', jasmine.any(Object));
+    expect(service.liste).toHaveBeenCalledTimes(2);
+  }));
+
+  it('Bearbeiten öffnet das Formular mit dem Inhalt, Abbrechen schließt es', fakeAsync(() => {
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    c.bearbeiten(WOCHE, 'antworten');
+    fixture.detectChanges();
+    tick();
+    expect(el().querySelector('[data-testid="haeppchen-formular"]')).not.toBeNull();
+    expect(c.inhalt.regel).toBe('🌱 Sag, wofür du bist.');
+    expect(document.activeElement?.id).toBe('formular-titel');
+    (el().querySelector('[data-testid="haeppchen-abbrechen"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid="haeppchen-formular"]')).toBeNull();
+  }));
+
+  it('Chip der nächsten Woche öffnet ein leeres Formular für diese Woche', fakeAsync(() => {
+    fixture.detectChanges();
+    (el().querySelector('[data-testid="naechste-woche"] .chip') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    tick();
+    expect(fixture.componentInstance.bearbeitet).toEqual({ woche: '2026-12-14', art: 'antworten' });
+    expect(fixture.componentInstance.inhalt.aussage).toBe('');
   }));
 
   it('Entfernen erst nach Rückfrage', fakeAsync(() => {
@@ -88,45 +163,43 @@ describe('HaeppchenPflegeComponent: Häppchen je Woche und Art', () => {
     dialog.open.and.returnValue({ afterClosed: () => of(true) } as unknown as MatDialogRef<unknown>);
     c.entfernen(c.liste!.haeppchen[0]);
     expect(service.entfernen).toHaveBeenCalledWith(WOCHE, 'antworten');
-    fixture.destroy();
-    tick(60_000);
   }));
 
-  it('Vorlage füllt das Formular, Speichern schickt Woche, Art und Inhalt', fakeAsync(() => {
+  it('Vorlage füllt das Formular, Speichern schickt Woche, Art und Inhalt und schließt', fakeAsync(() => {
     fixture.detectChanges();
     const c = fixture.componentInstance;
+    c.bearbeiten('2026-12-14', 'nachfragen');
     expect(c.vollstaendig()).toBeFalse();
-    c.art = 'nachfragen';
     c.vorlage();
     expect(c.inhalt.regel).toBe('🔧 Frag nach dem Wie.');
     expect(c.vollstaendig()).toBeTrue();
     service.festlegen.and.returnValue(of(liste()));
     c.speichern();
-    expect(service.festlegen).toHaveBeenCalledWith(WOCHE, 'nachfragen', jasmine.objectContaining({ regel: '🔧 Frag nach dem Wie.' }));
+    expect(service.festlegen).toHaveBeenCalledWith('2026-12-14', 'nachfragen', jasmine.objectContaining({ regel: '🔧 Frag nach dem Wie.' }));
     expect(snack.open).toHaveBeenCalled();
-    fixture.destroy();
-    tick(60_000);
+    expect(c.bearbeitet).toBeNull();
+    tick();
   }));
 
-  it('zeigt den Prüftext des Servers bei 422', fakeAsync(() => {
+  it('zeigt den Prüftext des Servers bei 422 und lässt das Formular offen', fakeAsync(() => {
     fixture.detectChanges();
     const c = fixture.componentInstance;
-    c.vorlage();
+    c.bearbeiten(WOCHE, 'antworten');
     service.festlegen.and.returnValue(throwError(() => ({ status: 422, error: { detail: 'Bitte prüfen: regel: fehlt.' } })));
     c.speichern();
     expect(snack.open).toHaveBeenCalledWith('Bitte prüfen: regel: fehlt.', 'OK', jasmine.any(Object));
-    fixture.destroy();
-    tick(60_000);
+    expect(c.bearbeitet).not.toBeNull();
+    tick();
   }));
 
   it('Masche mit Motiv aus der Emoji-Liste und Hilfe: Felder, gespeichert im Inhalt, leer als null', fakeAsync(() => {
     fixture.detectChanges();
-    const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('[data-testid="haeppchen-masche"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="haeppchen-hilfe"]')).not.toBeNull();
-    expect(el.querySelector('app-motiv-auswahl')).not.toBeNull();
     const c = fixture.componentInstance;
-    c.vorlage();
+    c.bearbeiten(WOCHE, 'antworten');
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid="haeppchen-masche"]')).not.toBeNull();
+    expect(el().querySelector('[data-testid="haeppchen-hilfe"]')).not.toBeNull();
+    expect(el().querySelector('app-motiv-auswahl')).not.toBeNull();
     c.inhalt.masche = 'Angst vor Kosten';
     c.inhalt.masche_motiv = '💸';
     c.inhalt.hilfe = '';
@@ -137,20 +210,29 @@ describe('HaeppchenPflegeComponent: Häppchen je Woche und Art', () => {
       'antworten',
       jasmine.objectContaining({ masche: 'Angst vor Kosten', masche_motiv: '💸', hilfe: null }),
     );
-    fixture.destroy();
-    tick(60_000);
+    tick();
   }));
 
   it('Motiv ohne Masche wird nicht mitgeschickt', fakeAsync(() => {
     fixture.detectChanges();
     const c = fixture.componentInstance;
-    c.vorlage();
+    c.bearbeiten(WOCHE, 'antworten');
     c.inhalt.masche = ' ';
     c.inhalt.masche_motiv = '🎭';
     service.festlegen.and.returnValue(of(liste()));
     c.speichern();
     expect(service.festlegen).toHaveBeenCalledWith(WOCHE, 'antworten', jasmine.objectContaining({ masche: null, masche_motiv: null }));
-    fixture.destroy();
-    tick(60_000);
+    tick();
+  }));
+
+  it('Saal-Sprüche eingeklappt; ihre Liste lädt erst beim Aufklappen', fakeAsync(() => {
+    fixture.detectChanges();
+    const details = el().querySelector('[data-testid="saal-sprueche-aufklapper"]') as HTMLDetailsElement;
+    expect(details.open).toBeFalse();
+    expect(el().querySelector('app-saal-sprueche')).toBeNull();
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    fixture.detectChanges();
+    expect(el().querySelector('app-saal-sprueche')).not.toBeNull();
   }));
 });

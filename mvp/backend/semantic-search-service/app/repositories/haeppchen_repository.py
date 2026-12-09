@@ -50,6 +50,11 @@ class HaeppchenRepository:
                 ).scalars()
             )
 
+    def alle_inhalte(self) -> List[Dict[str, Any]]:
+        """Die Inhalte aller Haeppchen, auch Entwuerfe (welche aus dem Vorrat gelaufen sind)."""
+        with self.db.get_session() as session:
+            return list(session.execute(select(HaeppchenZeile.inhalt)).scalars())
+
     def freigegebene_ab(self, woche: date) -> Set[Tuple[date, str]]:
         """(Woche, Art) der freigegebenen Haeppchen ab dieser Woche (Admin-Liste)."""
         with self.db.get_session() as session:
