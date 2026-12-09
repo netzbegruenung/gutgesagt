@@ -477,6 +477,24 @@ describe('AppComponent - Desktop-Kopf', () => {
       expect(seitentitel().classList).toContain('visually-hidden');
     });
 
+    // Desktop ausgewogen (09.12.2026): Mit RouteConfig.spalte steht der Seitenkopf in derselben
+    // mittigen Spalte wie der Inhalt, sonst am Seitenrahmen.
+    it('setzt den Seitenkopf nur mit Spalte in die Lesespalte', () => {
+      const komponente = fixture.componentInstance;
+      komponente.pageTitle = 'Kontern-Häppchen';
+      komponente.showBackButton = true;
+      komponente.seitenkopfSpalte = 'lesen';
+      fixture.detectChanges();
+      const seitenkopf = fixture.nativeElement.querySelector('.seitenkopf') as HTMLElement;
+      expect(seitenkopf.classList).toContain('inhalt-spalte');
+      expect(seitenkopf.classList).toContain('inhalt-spalte--lesen');
+
+      komponente.seitenkopfSpalte = undefined;
+      fixture.detectChanges();
+      expect(seitenkopf.classList).not.toContain('inhalt-spalte');
+      expect(seitenkopf.classList).not.toContain('inhalt-spalte--lesen');
+    });
+
     // Am Handy klebt der Kopf nur ausserhalb von main: main ist mit overflow: hidden ein
     // Scroll-Container, daran wirkte position: sticky nicht, und der Kopf scrollte unter die
     // Statusleiste.

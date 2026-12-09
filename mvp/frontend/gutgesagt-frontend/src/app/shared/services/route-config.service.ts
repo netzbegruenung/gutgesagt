@@ -9,6 +9,12 @@ export interface RouteConfig {
   mobilePageTitle?: string;
   showBackButton: boolean;
   showContributeButton: boolean;
+  /**
+   * Steht der Inhalt der Seite in einer mittigen Spalte (.inhalt-spalte, styles.css), steht
+   * der Seitenkopf am Desktop (Zurueck und Titel) in derselben Spalte und fluchtet mit ihr.
+   * Ohne Angabe beginnt er am Seitenrahmen.
+   */
+  spalte?: 'lesen' | 'formular';
 }
 
 @Injectable({
@@ -131,12 +137,14 @@ export class RouteConfigService {
           showContributeButton: false
         };
 
-      // Kontern-Häppchen der Woche (Schalter haeppchen), ohne Konto
+      // Kontern-Häppchen der Woche (Schalter haeppchen), ohne Konto; am Desktop Titel und
+      // Übung in einer Lesespalte („noch nicht so ganz balanced“, 09.12.2026)
       case ROUTES.HAEPPCHEN:
         return {
           pageTitle: PAGE_TITLES.HAEPPCHEN,
           showBackButton: true,
-          showContributeButton: false
+          showContributeButton: false,
+          spalte: 'lesen'
         };
 
       // Konter-Probe (#786), ohne Konto spielbar
