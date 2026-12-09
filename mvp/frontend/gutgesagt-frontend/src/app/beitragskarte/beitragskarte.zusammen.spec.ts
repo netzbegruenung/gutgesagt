@@ -4,10 +4,12 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
 import { BehaviorSubject } from 'rxjs';
 
 import { BeitragskarteComponent } from './beitragskarte.component';
+import { KartenAktionenComponent } from './karten-aktionen/karten-aktionen.component';
 import { KartenDaten, ausEinwurf, ausSuchergebnis } from './karten-daten';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { ContentService } from '../services/content.service';
@@ -20,8 +22,8 @@ import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinwei
 
 /**
  * Zusammen-Paket (Zusammen-Review 28.11.2026): an der Einwurf-Karte die Personen an den
- * Saetzen und das Band Fund · Satz · Beitrag (C1); an der vollen Karte „Darauf aufbauen“
- * statt „Als Vorlage nehmen“ im ⋮-Menue (A2).
+ * Saetzen und das Band Fund · Satz · Beitrag (C1). „Darauf aufbauen“ stand nach A2 als Link
+ * an der Karte; seit Variante A (09.12.) ist es der erste Eintrag im ⋮-Menue.
  */
 describe('Beitragskarte: Zusammen-Paket', () => {
   const ID = '123e4567-e89b-12d3-a456-426614174877';
@@ -259,7 +261,7 @@ describe('Beitragskarte: Zusammen-Paket', () => {
     });
   });
 
-  describe('Darauf aufbauen (A2)', () => {
+  describe('Darauf aufbauen und Merken (Variante A, 09.12.)', () => {
     async function menueEintraege(): Promise<string[]> {
       (fixture.nativeElement.querySelector('.menue-knopf') as HTMLButtonElement).click();
       fixture.detectChanges();
@@ -269,39 +271,54 @@ describe('Beitragskarte: Zusammen-Paket', () => {
       );
     }
 
-    it('steht als Link an der vollen Karte und fuehrt ins Formular mit der Vorlage', async () => {
+    afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((e) => (e.innerHTML = '')));
+
+    it('steht als erster Eintrag im ⋮-Menue statt in einer eigenen Zeile', async () => {
       const el = zeigen(beitrag());
 
-      const link = el.querySelector<HTMLAnchorElement>('.karte-aufbauen')!;
-      expect(link.textContent!.replace(/\s+/g, ' ').trim()).toBe('edit_noteDarauf aufbauen');
-      expect(link.getAttribute('href')).toBe(`/workflow/add-commentary?vorlage=${ID}`);
-      // Nicht doppelt: im ⋮-Menue steht „Als Vorlage nehmen“ dann nicht mehr
-      expect(await menueEintraege()).not.toContain('call_splitAls Vorlage nehmen');
+      expect(el.querySelector('.karte-aufbauen')).toBeNull();
+      expect((await menueEintraege())[0]).toBe('edit_noteDarauf aufbauen');
     });
 
-    it('steht neben den Varianten in einer Zeile', () => {
-      const el = zeigen(beitrag({ varianten: 2 }));
+    it('fuehrt ins Formular mit der Vorlage', async () => {
+      zeigen(beitrag());
+      const navigieren = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      await menueEintraege();
 
-      const zeile = el.querySelector('.karte-weiterbauen')!;
-      expect(zeile.querySelector('.karte-aufbauen')).not.toBeNull();
-      expect(zeile.querySelector('.karte-varianten')!.textContent).toContain('2 Varianten');
+      (document.querySelector('.mat-mdc-menu-panel .als-vorlage') as HTMLButtonElement).click();
+
+      expect(navigieren).toHaveBeenCalledOnceWith(['/workflow/add-commentary'], { queryParams: { vorlage: ID } });
     });
 
-    it('fehlt ohne Anmeldung, am eigenen Beitrag, in Vorschau, Album und schlichter Trefferkarte', () => {
-      angemeldet(false);
-      expect(zeigen(beitrag()).querySelector('.karte-aufbauen')).toBeNull();
-
-      angemeldet(true);
-      expect(zeigen(beitrag({ ist_eigener_beitrag: true })).querySelector('.karte-aufbauen')).toBeNull();
-      expect(zeigen(beitrag(), { vorschau: true }).querySelector('.karte-aufbauen')).toBeNull();
-      expect(zeigen(beitrag(), { eigenesAlbum: true }).querySelector('.karte-aufbauen')).toBeNull();
-      expect(zeigen(beitrag(), { schlicht: true }).querySelector('.karte-aufbauen')).toBeNull();
-    });
-
-    it('in der schlichten Trefferkarte bleibt „Als Vorlage nehmen“ im ⋮-Menue', async () => {
+    it('steht auch in der schlichten Trefferkarte im ⋮-Menue', async () => {
       zeigen(beitrag(), { schlicht: true });
 
-      expect(await menueEintraege()).toContain('call_splitAls Vorlage nehmen');
+      expect(await menueEintraege()).toContain('edit_noteDarauf aufbauen');
+    });
+
+    it('fehlt ohne Anmeldung', async () => {
+      angemeldet(false);
+      zeigen(beitrag());
+
+      expect(await menueEintraege()).not.toContain('edit_noteDarauf aufbauen');
+    });
+
+    it('laesst die Varianten als eigenen Link stehen', () => {
+      const el = zeigen(beitrag({ varianten: 2 }));
+
+      expect(el.querySelector('.karte-weiterbauen .karte-varianten')!.textContent).toContain('2 Varianten');
+    });
+
+    it('gibt Merken an die Leiste, nicht am eigenen Beitrag, nicht in Vorschau und Album', () => {
+      const leiste = () => fixture.debugElement.query(By.directive(KartenAktionenComponent))?.componentInstance as KartenAktionenComponent;
+      zeigen(beitrag());
+      expect(leiste().merkbar).toBeTrue();
+      expect(fixture.nativeElement.querySelector('.karte-merken')).toBeNull();
+
+      zeigen(beitrag({ ist_eigener_beitrag: true }));
+      expect(leiste().merkbar).toBeFalse();
+      zeigen(beitrag(), { vorschau: true });
+      expect(leiste().merkbar).toBeFalse();
     });
   });
 });

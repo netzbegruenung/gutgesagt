@@ -431,8 +431,8 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Darauf aufbauen',
         symbol: 'edit_note',
-        text: 'Passt eine Antwort fast, nimm sie als Vorlage für deine Fassung – schneller als von vorn.',
-        // Ohne Treffer der Hinweis „noch nichts drin“: Der Zähler bleibt fest
+        text: 'Passt eine Antwort fast, tipp auf ⋮ und „Darauf aufbauen“: Sie wird zur Vorlage für deine Fassung, schneller als von vorn.',
+        // Der Anker sitzt am ⋮-Knopf der Karte (Variante A, 09.12.). Ohne Treffer der Hinweis „noch nichts drin“: Der Zähler bleibt fest
         ziel: [`${anker('treffer')} ${anker('aufbauen')}`, `${anker('treffer')} app-beitragskarte`, anker('keine-treffer')],
         seite: BEISPIEL_TREFFER,
       },

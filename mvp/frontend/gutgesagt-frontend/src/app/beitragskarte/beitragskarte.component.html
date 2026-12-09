@@ -317,7 +317,7 @@
                 [nutzung]="nutzung"
                 [andereTonlage]="daten.andereTonlage ?? null"
                 [album]="eigenesAlbum"
-                [vorlageAlsKnopf]="!!aufbauenAdresse"
+                [merkbar]="!vorschau && !eigenesAlbum && !istEigen"
                 [aenderbar]="aenderbar"
                 [unpassendMelden]="unpassendMelden"
                 (unpassend)="unpassend.emit(daten)"
@@ -327,21 +327,10 @@
                 (dislikeToggled)="gueteNachladen()"
                 (kopiert)="nutzungHochzaehlen()">
             </app-karten-aktionen>
-            <!-- Merkliste (#758): nur angemeldet und mit Schalter; der Knopf entscheidet selbst, ob er dasteht -->
-            <div class="karte-merken" *ngIf="!vorschau && !eigenesAlbum && !istEigen">
-                <app-merken-knopf [inhaltId]="daten.id"></app-merken-knopf>
-            </div>
-            <!--
-                Darauf aufbauen (Zusammen-Review A2): „Als Vorlage nehmen“ sichtbar statt im ⋮-Menue,
-                daneben die Varianten (#356), Beitraege, die auf diesem beruhen
-            -->
-            <div class="karte-weiterbauen" *ngIf="aufbauenAdresse || variantenAnzeige">
-                <a class="karte-aufbauen" data-rundgang="aufbauen" *ngIf="aufbauenAdresse as adresse"
-                   [routerLink]="adresse.pfad" [queryParams]="adresse.queryParams"
-                   (click)="$event.stopPropagation()">
-                    <mat-icon aria-hidden="true">edit_note</mat-icon>Darauf aufbauen
-                </a>
-                <a class="karte-varianten" *ngIf="variantenAnzeige as varianten"
+            <!-- „N Varianten“ (#356): Beitraege, die auf diesem beruhen. „Darauf aufbauen“ steht seit
+                 Variante A (09.12.) als erster Eintrag im ⋮-Menue, Merken als Lesezeichen in der Leiste. -->
+            <div class="karte-weiterbauen" *ngIf="variantenAnzeige as varianten">
+                <a class="karte-varianten"
                    [routerLink]="['/varianten', daten.id]"
                    (click)="$event.stopPropagation()">
                     <mat-icon aria-hidden="true">call_split</mat-icon>{{ varianten }}

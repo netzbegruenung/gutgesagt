@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Clipboard } from '@angular/cdk/clipboard';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -27,6 +28,8 @@ import { Observable, Subject, Subscription } from 'rxjs';
 import { debounceTime, map, take } from 'rxjs/operators';
 
 import { AuthService } from '../../auth/auth.service';
+import { MerkenKnopfComponent } from '../../shared/merkliste/merken-knopf.component';
+import { MerklisteService } from '../../services/merkliste.service';
 import { LoggingService } from '../../services/logging.service';
 import { GEPOSTET_NICHT_ANGEBOTEN, UsageTrackingService } from '../../services/usage-tracking.service';
 import { VotingService } from '../../services/voting.service';
@@ -82,7 +85,7 @@ export interface KopierVariante {
 @Component({
   selector: 'app-karten-aktionen',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, DankeKnopfComponent, KopiertErfolgComponent],
+  imports: [CommonModule, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, DankeKnopfComponent, KopiertErfolgComponent, MerkenKnopfComponent],
   templateUrl: './karten-aktionen.component.html',
   styleUrls: ['./karten-aktionen.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -140,10 +143,10 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
    */
   @Input() album = false;
   /**
-   * Die Karte zeigt „Darauf aufbauen“ als eigenen Knopf (Zusammen-Review A2): dann steht
-   * „Als Vorlage nehmen“ nicht noch einmal im ⋮-Menue. Das Album behaelt den Eintrag.
+   * Merken als Lesezeichen rechts in der Leiste (Variante A, 09.12.); aus am eigenen
+   * Beitrag. Ob der Knopf dasteht, entscheidet er selbst (Anmeldung, Schalter, Einwilligung).
    */
-  @Input() vorlageAlsKnopf = false;
+  @Input() merkbar = false;
   /** Im Album: der Knopf "Ändern" (nur Kommentar und Hintergrundinfo, istAenderbar). */
   @Input() aenderbar = false;
 
@@ -587,6 +590,26 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     }
     const satz = gepostetTeamSatz(this.usageTrackingService.gepostetTeamsGezaehlt(kennung) ?? 0);
     return satz ? `${dank} ${satz}` : dank;
+  }
+
+  private readonly merkliste = inject(MerklisteService);
+  private readonly handy = toSignal(
+    inject(BreakpointObserver).observe('(max-width: 599px)').pipe(map((stand) => stand.matches)),
+    { initialValue: false },
+  );
+
+  /**
+   * Teilen im ⋮-Menue statt als Knopf: auf der schlichten Trefferkarte immer, am Handy,
+   * sobald Merken in der Leiste steht. Sonst liefe die Leiste bei 360 px ueber oder kuerzte
+   * „Kopieren“. Merken bleibt sichtbar, weil es seinen Zustand zeigt.
+   */
+  /** Wie der Merken-Knopf selbst: angemeldet, Schalter `merkliste` und Einwilligung. */
+  private get merkenDa(): boolean {
+    return this.merkliste.bereit() && !!this.authService.getUserInfo()?.isAuthenticated;
+  }
+
+  get teilenImMenueJetzt(): boolean {
+    return this.teilenImMenue || (this.handy() && this.merkbar && !this.vorschau && this.merkenDa);
   }
 
   get teilenSichtbar(): boolean {

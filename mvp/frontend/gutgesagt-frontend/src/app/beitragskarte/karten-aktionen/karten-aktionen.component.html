@@ -50,16 +50,18 @@
     </div>
 
     <div class="rechts">
+        <!-- Merken (#758) als Lesezeichen in der Leiste (Variante A, 09.12.): ausgefuellt, wenn gemerkt -->
+        <app-merken-knopf *ngIf="merkbar && inhaltId && !vorschau" [inhaltId]="inhaltId" [symbol]="true"></app-merken-knopf>
         <!-- Teilen (B7, docs/VISION.md): das Teilen-Menue, wo das Geraet eines hat, sonst Link kopieren.
              Ohne Tooltip: Der Name sagt es schon, sonst kaeme es doppelt an. -->
-        <button mat-icon-button type="button" class="teilen-knopf" *ngIf="teilenSichtbar && !teilenImMenue"
+        <button mat-icon-button type="button" class="teilen-knopf" *ngIf="teilenSichtbar && !teilenImMenueJetzt"
                 [aria-disabled]="vorschau"
                 [tabIndex]="vorschau ? -1 : undefined"
                 [attr.aria-label]="teilenBeschriftung"
                 (click)="teilen()">
             <mat-icon aria-hidden="true">share</mat-icon>
         </button>
-        <button mat-icon-button type="button" class="menue-knopf"
+        <button mat-icon-button type="button" class="menue-knopf" data-rundgang="aufbauen"
                 [matMenuTriggerFor]="menue"
                 [aria-disabled]="vorschau"
                 [tabIndex]="vorschau ? -1 : undefined"
@@ -70,8 +72,13 @@
     </div>
 
     <mat-menu #menue="matMenu">
-        <!-- Schlichte Karte (Trefferseite): Teilen hier statt als eigener Knopf -->
-        <button mat-menu-item type="button" class="teilen-eintrag" *ngIf="teilenSichtbar && teilenImMenue"
+        <!-- Darauf aufbauen (#356, Variante A 09.12.): erster Eintrag; fuehrt ins Formular mit der Vorlage -->
+        <button mat-menu-item type="button" class="als-vorlage" *ngIf="kannAlsVorlage" (click)="alsVorlageNehmen()">
+            <mat-icon>edit_note</mat-icon>
+            <span>Darauf aufbauen</span>
+        </button>
+        <!-- Schlichte Karte (Trefferseite) und Handy neben Merken: Teilen hier statt als eigener Knopf -->
+        <button mat-menu-item type="button" class="teilen-eintrag" *ngIf="teilenSichtbar && teilenImMenueJetzt"
                 [attr.aria-label]="teilenBeschriftung" (click)="teilen()">
             <mat-icon>share</mat-icon>
             <span>Teilen</span>
@@ -85,10 +92,6 @@
         <button mat-menu-item type="button" class="zweite-kopie" *ngIf="zweiteKopie as zweite" (click)="zweiteKopieren()">
             <mat-icon>content_copy</mat-icon>
             <span>{{ zweite.wort }}</span>
-        </button>
-        <button mat-menu-item type="button" class="als-vorlage" *ngIf="kannAlsVorlage && !vorlageAlsKnopf" (click)="alsVorlageNehmen()">
-            <mat-icon>call_split</mat-icon>
-            <span>Als Vorlage nehmen</span>
         </button>
         <!-- Suchrueckmeldung (GLOSSARY.md), nur auf der Trefferseite: hier statt als Link unter jeder Karte (09.12.) -->
         <button mat-menu-item type="button" class="unpassend-eintrag" data-testid="unpassend-melden" *ngIf="unpassendMelden && !vorschau"

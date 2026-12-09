@@ -7,7 +7,8 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, provideRouter } from '@angular/router';
-import { Subject, of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 
 import { KartenAktionenComponent } from './karten-aktionen.component';
 import { AuthService } from '../../auth/auth.service';
@@ -15,6 +16,7 @@ import { LoggingService } from '../../services/logging.service';
 import { UsageTrackingService } from '../../services/usage-tracking.service';
 import { VotingService } from '../../services/voting.service';
 import { FunktionenService } from '../../services/funktionen.service';
+import { MerklisteService } from '../../services/merkliste.service';
 import { TEILEN_LINK_KOPIERT, TEILEN_NAVIGATOR, TeilenNavigator } from '../../shared/teilen.service';
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
 import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
@@ -46,6 +48,10 @@ describe('KartenAktionenComponent - Abstimmen', () => {
   let meilensteinHinweis: jasmine.SpyObj<MeilensteinHinweisService>;
   /** Das Teilen-Menue des Geraets; ohne share wie am Desktop ohne Web Share API. */
   let nav: TeilenNavigator;
+  /** Breite unter 600 px (Handy) */
+  let handy$: BehaviorSubject<BreakpointState>;
+  /** Merkliste angeboten (Schalter und Einwilligung) */
+  let merklisteBereit: ReturnType<typeof signal<boolean>>;
 
   function stimmeAendern(stimme: 'like' | 'dislike' | null | undefined, vorher?: 'like' | 'dislike' | null): void {
     component.stimme = stimme;
@@ -75,6 +81,9 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     nav = {};
     const authServiceSpy = jasmine.createSpyObj('AuthService', ['getUserInfo', 'login']);
     authServiceSpy.getUserInfo.and.returnValue({ isAuthenticated: true, userId: 'test-user' });
+    authServiceSpy.userInfo$ = new BehaviorSubject({ isAuthenticated: true, userId: 'test-user' });
+    handy$ = new BehaviorSubject<BreakpointState>({ matches: false, breakpoints: {} });
+    merklisteBereit = signal(false);
 
     await TestBed.configureTestingModule({
       imports: [KartenAktionenComponent],
@@ -92,6 +101,17 @@ describe('KartenAktionenComponent - Abstimmen', () => {
         { provide: TEILEN_NAVIGATOR, useFactory: () => nav },
         { provide: MeilensteinHinweisService, useValue: jasmine.createSpyObj('MeilensteinHinweisService', ['bestaetigen']) },
         { provide: WegmarkenGeraetService, useValue: jasmine.createSpyObj('WegmarkenGeraetService', ['antwortGepostet']) },
+        { provide: BreakpointObserver, useValue: { observe: () => handy$.asObservable() } },
+        {
+          provide: MerklisteService,
+          useValue: {
+            bereit: () => merklisteBereit(),
+            eintraege: signal([]).asReadonly(),
+            istGemerkt: () => false,
+            sicherstellen: () => undefined,
+            umschalten: () => of(true),
+          },
+        },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -803,7 +823,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(document.querySelector('.zweite-kopie')).toBeNull();
     });
 
-    it('zeigt die zweite Variante ganz oben im ⋮-Menue (#641; "Link kopieren" ist im Teilen aufgegangen)', () => {
+    it('zeigt die zweite Variante oben im ⋮-Menue, nach „Darauf aufbauen“ (#641; "Link kopieren" ist im Teilen aufgegangen)', () => {
       fixture.componentRef.setInput('zweiteKopie', { text: 'Test text\n\nHerkunft: https://example.org', wort: 'Mit Herkunft kopieren' });
       fixture.detectChanges();
 
@@ -811,8 +831,8 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       fixture.detectChanges();
 
       const eintraege = Array.from(document.querySelectorAll('.mat-mdc-menu-item-text')).map((eintrag) => eintrag.textContent!.trim());
-      // „Als Bild teilen“ (Basisfunktion) steht wie bisher mit Schalter davor
-      expect(eintraege.slice(0, 2)).toEqual(['Als Bild teilen', 'Mit Herkunft kopieren']);
+      // „Darauf aufbauen“ zuerst (Variante A, 09.12.), „Als Bild teilen“ (Basisfunktion) wie bisher davor
+      expect(eintraege.slice(0, 3)).toEqual(['Darauf aufbauen', 'Als Bild teilen', 'Mit Herkunft kopieren']);
       expect(eintraege).not.toContain('Link kopieren');
       expect(fixture.nativeElement.querySelectorAll('.kopieren button').length).toBe(1);
     });
@@ -1383,6 +1403,41 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(nav.share).toHaveBeenCalledTimes(1);
     });
 
+    // Variante A (09.12.): Am Handy steht Merken in der Leiste, Teilen rueckt ins ⋮-Menue
+    it('rueckt am Handy ins ⋮-Menue, sobald Merken in der Leiste steht', () => {
+      fixture.componentRef.setInput('merkbar', true);
+      merklisteBereit.set(true);
+      handy$.next({ matches: true, breakpoints: {} });
+
+      expect(knopf()).toBeNull();
+      expect(fixture.nativeElement.querySelector('.rechts app-merken-knopf')).not.toBeNull();
+      fixture.nativeElement.querySelector('.menue-knopf').click();
+      fixture.detectChanges();
+      expect(document.querySelector('.mat-mdc-menu-panel .teilen-eintrag')).not.toBeNull();
+    });
+
+    it('bleibt am Handy ein Knopf, wenn Merken nicht angeboten wird', () => {
+      fixture.componentRef.setInput('merkbar', true);
+      handy$.next({ matches: true, breakpoints: {} });
+      expect(knopf()).not.toBeNull();
+
+      merklisteBereit.set(true);
+      fixture.componentRef.setInput('merkbar', false);
+      expect(knopf()).not.toBeNull();
+    });
+
+    it('bleibt am Desktop neben Merken ein Knopf', () => {
+      fixture.componentRef.setInput('merkbar', true);
+      merklisteBereit.set(true);
+
+      expect(knopf()).not.toBeNull();
+      const rechts: HTMLElement = fixture.nativeElement.querySelector('.rechts');
+      const reihe = Array.from(rechts.children).map((e) =>
+        e.tagName.toLowerCase() === 'app-merken-knopf' ? 'merken' : e.classList.contains('teilen-knopf') ? 'teilen' : e.classList.contains('menue-knopf') ? 'menue' : e.tagName,
+      );
+      expect(reihe).toEqual(['merken', 'teilen', 'menue']);
+    });
+
     it('hat ohne teilenImMenue keinen Teilen-Eintrag im Menue', () => {
       expect(knopf()).not.toBeNull();
       fixture.nativeElement.querySelector('.menue-knopf').click();
@@ -1439,7 +1494,22 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     });
   });
 
-  describe('Als Vorlage nehmen (#356)', () => {
+  describe('Darauf aufbauen (#356, Variante A 09.12.)', () => {
+    afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((e) => (e.innerHTML = '')));
+
+    it('ist der erste Eintrag im ⋮-Menue, mit Symbol, und der ⋮-Knopf traegt den Rundgang-Anker', () => {
+      fixture.detectChanges();
+      const menueKnopf: HTMLElement = fixture.nativeElement.querySelector('.menue-knopf');
+      expect(menueKnopf.getAttribute('data-rundgang')).toBe('aufbauen');
+      menueKnopf.click();
+      fixture.detectChanges();
+
+      const eintraege = Array.from(document.querySelectorAll('.mat-mdc-menu-panel [mat-menu-item]')) as HTMLElement[];
+      expect(eintraege[0].classList).toContain('als-vorlage');
+      expect(eintraege[0].textContent!.replace(/\s+/g, ' ').trim()).toBe('edit_noteDarauf aufbauen');
+      expect(document.querySelector('.mat-mdc-menu-panel')!.textContent).not.toContain('Als Vorlage nehmen');
+    });
+
     it('fuehrt angemeldet ins Formular des Typs mit der Vorlage', () => {
       const navigieren = (TestBed.inject(Router) as jasmine.SpyObj<Router>).navigate;
 
