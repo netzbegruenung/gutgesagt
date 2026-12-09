@@ -144,7 +144,7 @@ describe('KonterProbeComponent', () => {
 
     expect(text('#konter-probe-frage')).toBe('Welche nehmen die meisten?');
     expect(text('.einleitung')).toBe(
-      'Drei echte Antworten aus der Community. Welche wird am meisten genutzt? Dein Tipp bleibt in deinem Browser.',
+      'Drei echte Antworten aus der Community. Dein Tipp bleibt in deinem Browser.',
     );
     expect(fixture.nativeElement.textContent).not.toContain('am besten wirkt');
   });

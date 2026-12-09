@@ -579,6 +579,8 @@ describe('HaeppchenEinstiegComponent: Aussage der Woche auf der Startseite', () 
     expect(text(el, '[data-testid="haeppchen-aussage"]')).toBe('„Die Wärmepumpe ist ein teurer Zwang.“');
     expect(el.querySelector('[data-testid="haeppchen-aussage"]')?.tagName).toBe('BLOCKQUOTE');
     expect(el.querySelector('.aussage-gross')).toBeNull();
+    const karte = el.querySelector('[data-testid="haeppchen-einstieg"]')!;
+    expect(el.querySelector('#' + karte.getAttribute('aria-describedby'))?.tagName).toBe('BLOCKQUOTE');
     const knoepfe = el.querySelectorAll('a, button');
     expect(knoepfe.length).toBe(1);
     expect(text(el, '[data-testid="haeppchen-knopf"]')).toBe('🥨 In 1 Minute kontern');
@@ -604,7 +606,7 @@ describe('HaeppchenEinstiegComponent: Aussage der Woche auf der Startseite', () 
   it('Einladen: Etikett in derselben Form wie die anderen Arten, ohne „üben“', fakeAsync(() => {
     antwort = of(woche('einladen'));
     const el = starten();
-    expect(text(el, 'h2.etikett')).toBe('Diese Woche in deiner Gruppe');
+    expect(text(el, 'h2.etikett')).toBe('Diese Woche sagst du oft');
     TestBed.resetTestingModule();
     tick(10 * 60_000);
   }));

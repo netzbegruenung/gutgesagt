@@ -270,7 +270,7 @@ Was an einem Post funktioniert, gewählt aus einer festen Liste (höchstens zwei
 _Avoid_: Trick, Kategorie, Masche
 
 **Darum wirkt’s**:
-Ein Satz in eigenen Worten (höchstens drei je Post, je bis 280 Zeichen), warum ein Post wirkt, aufklappbar unter „✨ Darum wirkt’s“ an der Anregung. Keine Namen oder Beschreibungen anderer Personen. Lernen passiert, steht aber nicht drauf (Spielen statt Lernen, 09.12.2026). Im Code, in der API und in der Datenbank heißt das Feld weiter `lernpunkte`; die Datenschutzerklärung sagt noch „Lernpunkte“, bis Jura sie anpasst.
+Ein Satz in eigenen Worten (höchstens drei je Post, je bis 280 Zeichen), warum ein Post wirkt, aufklappbar unter „✨ Darum wirkt’s“ an der Anregung. Keine Namen oder Beschreibungen anderer Personen. Lernen passiert, steht aber nicht drauf (Spielen statt Lernen, 09.12.2026). Im Code, in der API und in der Datenbank heißt das Feld weiter `lernpunkte`; die Datenschutzerklärung und der Satz zu Personen im Post-Formular sagen noch „Lernpunkte“, bis Jura sie anpasst.
 _Avoid_: Lernpunkt, Takeaway, Erkenntnis
 
 **Kopiervorlage**:

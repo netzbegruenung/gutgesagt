@@ -85,7 +85,7 @@ describe('AboutComponent', () => {
 
     it('erklärt die Kette nicht selbst und lässt „Antworten oder liegen lassen?“ der Hilfe', () => {
       expect(seite.querySelector('.kette')).toBeNull();
-      expect(seite.querySelector('.nicht-jede-aussage')).toBeNull();
+      expect(seite.querySelector('.antworten-oder-liegen-lassen')).toBeNull();
       expect(einzeilig(seite)).not.toContain('Antworten oder liegen lassen?');
     });
 

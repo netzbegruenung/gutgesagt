@@ -37,7 +37,7 @@ import { SpickzettelComponent } from './spickzettel.component';
       </section>
     } @else {
       @if (karte(); as k) {
-      <section class="diese-woche" [class.trichter]="trichter()" aria-labelledby="haeppchen-einstieg-etikett" data-testid="haeppchen-einstieg">
+      <section class="diese-woche" [class.trichter]="trichter()" aria-labelledby="haeppchen-einstieg-etikett" aria-describedby="haeppchen-einstieg-aussage" data-testid="haeppchen-einstieg">
         <h2 id="haeppchen-einstieg-etikett" class="etikett" [class.masche]="k.masche">
           @if (k.masche; as m) {
             <span aria-hidden="true">{{ m.motiv }}</span> {{ T.MASCHE }} {{ m.name }}
@@ -45,7 +45,7 @@ import { SpickzettelComponent } from './spickzettel.component';
             {{ k.etikett }}
           }
         </h2>
-        <blockquote class="aussage" data-testid="haeppchen-aussage">„{{ k.aussage }}“</blockquote>
+        <blockquote id="haeppchen-einstieg-aussage" class="aussage" data-testid="haeppchen-aussage">„{{ k.aussage }}“</blockquote>
         <p class="nachfrage">{{ frage }}</p>
         <a mat-flat-button color="primary" class="knopf-breit" data-testid="haeppchen-knopf"
            [routerLink]="ziel" [queryParams]="{ art: k.art }">{{ k.knopf }}</a>

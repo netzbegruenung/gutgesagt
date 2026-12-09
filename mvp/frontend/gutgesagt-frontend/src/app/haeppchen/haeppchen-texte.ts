@@ -117,7 +117,7 @@ export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
     karteArt: '❓ Nachfragen',
   },
   einladen: {
-    einstiegEtikett: 'Diese Woche in deiner Gruppe',
+    einstiegEtikett: 'Diese Woche sagst du oft',
     frage: 'Was lädt ein?',
     eigenerEntwurf: true,
     beste: (b) => `${b} lädt am besten ein`,

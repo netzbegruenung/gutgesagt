@@ -44,15 +44,19 @@ const NOCH_LEER: Gegengelesen = { guete: null, anmerkungen: [] };
 /**
  * Welche erfüllte Regel das Gegenlesen als Stärke nennt (Review 09.12.2026, Fund 7: „das
  * sitzt schon“), in dieser Reihenfolge. Nur Regeln, die bei jedem Gegenlesen geprüft werden;
- * die Verneinung nur bei behauptenden Titeln, die übernommenen Wörter nur mit Aussage.
+ * die Verneinung nur bei behauptenden Titeln, die übernommenen Wörter nur mit Aussage, Spott
+ * nicht für Gleichgesinnte (dort merkt der Dienst nur Spott gegen die Person an).
  */
 const STAERKEN: readonly Anmerkung['art'][] = ['schluesselwoerter', 'verneinung', 'satzlaenge', 'passiv', 'floskel', 'haeme'];
 
 /** Die erste erfüllte Regel aus STAERKEN, positiv gesagt (KRITERIUM_ERFUELLT); sonst null. */
-export function staerke(
-  ergebnis: Gegengelesen,
-  { aussage, titelIstBehauptung }: { aussage: string; titelIstBehauptung: boolean },
-): string | null {
+export interface GeprueftMit {
+  aussage: string;
+  titelIstBehauptung: boolean;
+  zweck?: GegenlesenZweck | null;
+}
+
+export function staerke(ergebnis: Gegengelesen, { aussage, titelIstBehauptung, zweck = null }: GeprueftMit): string | null {
   if (ergebnis.guete === null) {
     return null;
   }
@@ -61,7 +65,8 @@ export function staerke(
     (a) =>
       !angemerkt.has(a) &&
       (a !== 'schluesselwoerter' || !!aussage.trim()) &&
-      (a !== 'verneinung' || titelIstBehauptung),
+      (a !== 'verneinung' || titelIstBehauptung) &&
+      (a !== 'haeme' || zweck !== 'eigene_leute'),
   );
   return art ? KRITERIUM_ERFUELLT[art] : null;
 }
@@ -177,10 +182,19 @@ export class GegenlesenComponent implements OnChanges {
     return this.ergebnis.guete !== null && !this.ergebnis.anmerkungen.length && !this.zeigtHerkunftHinweis;
   }
 
-  /** Eine erfüllte Regel, positiv, über den Tipps (staerke). */
+  /**
+   * Eine erfüllte Regel, positiv, über den Tipps (staerke): gerechnet mit der Eingabe, gegen
+   * die das stehende Ergebnis geprüft wurde, nicht mit der aktuellen (sonst lobte etwa eine
+   * neu eingetragene Aussage nach einem 429 übernommene Wörter, die nie geprüft wurden).
+   */
   get staerke(): string | null {
-    return staerke(this.ergebnis, { aussage: this.aussage ?? '', titelIstBehauptung: this.titelIstBehauptung });
+    return this.geprueftMit ? staerke(this.ergebnis, this.geprueftMit) : null;
   }
+
+  /** Die Eingabe der laufenden Anfrage (switchMap: nur die letzte kann antworten). */
+  private angefragt: GeprueftMit | null = null;
+  /** Die Eingabe, zu der `ergebnis` gehört. */
+  private geprueftMit: GeprueftMit | null = null;
 
   /** Die kompakte Zeile: die Zahl; vor dem ersten Gegenlesen leer, dann steht nur „Gegenlesen“ (09.12.). */
   get zeile(): string {
@@ -219,8 +233,9 @@ export class GegenlesenComponent implements OnChanges {
             a.herkunftOhneFundstelle === b.herkunftOhneFundstelle &&
             a.zweck === b.zweck,
         ),
-        switchMap((e) =>
-          !e.titel && !e.text
+        switchMap((e) => {
+          this.angefragt = { aussage: e.aussage, titelIstBehauptung: e.titelIstBehauptung, zweck: e.zweck };
+          return !e.titel && !e.text
             ? of(NOCH_LEER)
             : service
                 .gegenlesen(e.titel, e.text, e.aussage, e.titelIstBehauptung, {
@@ -234,8 +249,8 @@ export class GegenlesenComponent implements OnChanges {
                       fehler instanceof HttpErrorResponse && fehler.status === 429 ? ZU_VIELE : null,
                     ),
                   ),
-                ),
-        ),
+                );
+        }),
         takeUntilDestroyed(inject(DestroyRef)),
       )
       .subscribe((ergebnis) => {
@@ -243,6 +258,7 @@ export class GegenlesenComponent implements OnChanges {
         this.verfuegbar = ergebnis !== null;
         if (ergebnis) {
           this.ergebnis = ergebnis;
+          this.geprueftMit = this.angefragt;
           if (this.kompakt && !this.vonHandGeschaltet && (ergebnis.anmerkungen.length || this.zeigtHerkunftHinweis)) {
             this.offen = true;
           }

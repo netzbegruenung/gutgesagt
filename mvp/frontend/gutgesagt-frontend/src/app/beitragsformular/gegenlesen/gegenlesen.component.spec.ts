@@ -198,7 +198,28 @@ describe('GegenlesenComponent', () => {
     // Post: die Verneinungsregel gilt nicht für beschreibende Titel
     expect(staerke({ guete: 10, anmerkungen: [] }, { aussage: '', titelIstBehauptung: false })).toBe('Kurze Sätze');
     expect(staerke({ guete: null, anmerkungen: [] }, { aussage: 'x', titelIstBehauptung: true })).toBeNull();
+    // Gleichgesinnte: Spott merkt der Dienst nur gegen die Person an, also kein Lob „Ohne Spott“
+    const fastAlles: Gegengelesen = {
+      guete: 5,
+      anmerkungen: (['verneinung', 'satzlaenge', 'passiv', 'floskel'] as const).map((art) => ({ art, stelle: 'text' as const, text: '', woerter: [] })),
+    };
+    expect(staerke(fastAlles, { aussage: '', titelIstBehauptung: true })).toBe('Ohne Spott');
+    expect(staerke(fastAlles, { aussage: '', titelIstBehauptung: true, zweck: 'eigene_leute' })).toBeNull();
   });
+
+  it('lobt keine Regel, die gegen die neue Eingabe noch nicht geprüft ist (429 lässt das alte Ergebnis stehen)', fakeAsync(() => {
+    schreibe('Nicht die Wärmepumpe ist das Problem');
+    tick(GEGENLESEN_VERZOEGERUNG_MS);
+    http.expectOne(PFAD).flush(MIT_ANMERKUNG);
+    fixture.detectChanges();
+    expect(element().querySelector('.gegenlesen-staerke')!.textContent).toContain('Kurze Sätze');
+
+    schreibe('Nicht die Wärmepumpe ist das Problem', '', 'Wärmepumpen sind zu teuer');
+    tick(GEGENLESEN_VERZOEGERUNG_MS);
+    http.expectOne(PFAD).flush({}, { status: 429, statusText: 'Too Many Requests' });
+    fixture.detectChanges();
+    expect(element().querySelector('.gegenlesen-staerke')!.textContent).not.toContain('Setzt eigene Begriffe');
+  }));
 
   it('zeigt die Stärke über den Tipps, mit 💪 als Schmuck', fakeAsync(() => {
     schreibe('Nicht die Wärmepumpe ist das Problem', '', 'Wärmepumpen sind zu teuer');
