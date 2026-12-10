@@ -213,8 +213,9 @@ Klick legt keinen neuen an). Er braucht keine Art.-9-Einwilligung.
   löschen“, überfällige hervorgehoben; der tägliche Löschfrist-Task meldet überfällige als
   WARNING (nur die Zahl).
 - **Ausführen:** der ganze [Ablauf](#ablauf) oben für die Kennung des Antrags, mit der
-  Bestätigung per Mail vor Schritt 4 (die App sagt der Person „Wenn es erledigt ist, schreiben
-  wir dir eine kurze Mail.“). `person_loeschen.sql` erledigt den Antrag dabei; „Erledigt“
+  Bestätigung per Mail vor Schritt 4 (die App sagt der Person „Wenn wir eine bestätigte Adresse
+  von dir haben, schreiben wir dir eine kurze Mail, sobald es erledigt ist.“, die DSE nennt die
+  Mail und den Rückzug ohne Bezug; Jura 10.12.2026). `person_loeschen.sql` erledigt den Antrag dabei; „Erledigt“
   (`POST /api/v1/moderation/loeschauftraege/antraege/{id}/erledigt`) braucht es nur, wenn die
   Löschung anders lief. Beides nimmt die Kennung heraus, vergibt eine neue ID (das Log kennt
   die alte mit dem Pseudonym) und kürzt die Zeitpunkte auf den Tag: Als Nachweis bleiben

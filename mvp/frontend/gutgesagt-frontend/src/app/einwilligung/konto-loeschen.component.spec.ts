@@ -83,7 +83,7 @@ describe('KontoLoeschenComponent', () => {
     const text = f.nativeElement.querySelector('[data-testid="konto-loeschen-beantragt"]')?.textContent ?? '';
     expect(text).toContain('10.12.2026');
     expect(text).toContain('09.01.2027');
-    expect(text).toContain('Wenn es erledigt ist, schreiben wir dir eine kurze Mail.');
+    expect(text).toContain('Wenn wir eine bestätigte Adresse von dir haben, schreiben wir dir eine kurze Mail, sobald es erledigt ist.');
   });
 
   it('Fehler beim Beantragen: Hinweis, bleibt angemeldet, Knopf für einen neuen Versuch', () => {

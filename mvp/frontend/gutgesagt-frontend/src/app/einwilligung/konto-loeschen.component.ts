@@ -44,7 +44,7 @@ type Zustand = 'laedt' | 'offen' | 'sendet' | 'beantragt' | 'fehler';
           @case ('beantragt') {
             <p role="status" data-testid="konto-loeschen-beantragt">
               Beantragt am {{ stand()?.beantragt_am | date: 'dd.MM.yyyy' }}. Wir löschen dein Konto spätestens
-              bis {{ stand()?.frist | date: 'dd.MM.yyyy' }}. Wenn es erledigt ist, schreiben wir dir eine kurze Mail.
+              bis {{ stand()?.frist | date: 'dd.MM.yyyy' }}. Wenn wir eine bestätigte Adresse von dir haben, schreiben wir dir eine kurze Mail, sobald es erledigt ist.
             </p>
             <p class="konto-loeschen-zurueck">Doch nicht? Schreib an <a [href]="'mailto:' + kontaktMail">{{ kontaktMail }}</a>.</p>
           }
