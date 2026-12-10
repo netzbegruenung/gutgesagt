@@ -141,6 +141,7 @@ class LoeschfristenService:
         update_mail: Optional[Any] = None,
         aufrufe: Optional[Any] = None,
         team_duelle: Optional[Any] = None,
+        loeschantraege: Optional[Any] = None,
     ):
         self._meldungen = meldungen
         self._einwuerfe = einwuerfe
@@ -162,6 +163,9 @@ class LoeschfristenService:
         self._update_mail = update_mail
         # Duellwerte und Duelle (Duell der Woche) nach TEAM_DUELLE_TAGE
         self._team_duelle = team_duelle
+        # Loeschantraege aus der App (Konto loeschen): ueberfaellige melden, Nachweise
+        # erledigter nach ERLEDIGTER_LOESCHAUFTRAG_TAGE loeschen
+        self._loeschantraege = loeschantraege
         # True, wenn der letzte Lauf Suchereignisse nicht verdichten konnte.
         self.verdichten_offen = False
 
@@ -200,6 +204,13 @@ class LoeschfristenService:
                 "completed Loeschauftraege",
             )
             await self._ueberfaellige_melden()
+        if self._loeschantraege is not None:
+            await self._frist_anwenden(
+                self._loeschantraege.erledigte_loeschen_vor,
+                _grenze(heute, ERLEDIGTER_LOESCHAUFTRAG_TAGE),
+                "completed Loeschantraege",
+            )
+            await self._ueberfaellige_antraege_melden()
         if self._schalter is not None:
             await self._frist_anwenden(
                 self._schalter.verlauf_loeschen_vor,
@@ -281,6 +292,24 @@ class LoeschfristenService:
             logger.error(
                 f"Error deleting Team data of never used accounts: {type(e).__name__}",
                 exc_info=True,
+            )
+
+    async def _ueberfaellige_antraege_melden(self) -> None:
+        """Ueberfaellige Loeschantraege (Konto loeschen) als WARNING, ohne Kennungen."""
+        try:
+            n = await asyncio.to_thread(
+                self._loeschantraege.ueberfaellige_zaehlen, datetime.now(timezone.utc)
+            )
+        except Exception as e:
+            logger.error(
+                f"Error counting overdue Loeschantraege: {type(e).__name__}",
+                exc_info=True,
+            )
+            return
+        if n:
+            logger.warning(
+                f"{n} Loeschantraege past their month, delete the accounts and mark "
+                "them done under Moderation > Loeschauftraege"
             )
 
     async def _ueberfaellige_melden(self) -> None:

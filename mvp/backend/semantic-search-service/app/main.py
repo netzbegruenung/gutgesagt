@@ -51,6 +51,7 @@ from api.v1.voting import router as voting_router
 from api.v1.moderation import router as moderation_router
 from api.v1.vormoderation import router as vormoderation_router
 from api.v1.loeschauftraege import router as loeschauftraege_router
+from api.v1.konto import router as konto_router
 from api.v1.schalter import router as schalter_router
 from api.v1.funktionen import router as funktionen_router
 from api.v1.merkliste import router as merkliste_router
@@ -457,6 +458,8 @@ app.include_router(
     prefix="/api/v1/moderation/loeschauftraege",
     tags=["moderation"],
 )
+# Konto loeschen in der App (Loeschantrag), ohne Einwilligung und ohne Schalter
+app.include_router(konto_router, prefix="/api/v1/konto", tags=["konto"])
 # Schalter mit Obergrenze und Admin-Wert (#708), admin-only
 app.include_router(
     schalter_router, prefix="/api/v1/moderation/schalter", tags=["moderation"]

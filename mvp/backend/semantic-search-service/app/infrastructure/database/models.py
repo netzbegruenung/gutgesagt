@@ -1404,6 +1404,32 @@ class LoeschauftragZeile(Base):
     )
 
 
+class LoeschantragZeile(Base):
+    """
+    Ein Loeschantrag (GLOSSARY.md "Loeschantrag"): Die Person hat in der App die
+    Loeschung ihres Kontos beantragt, wann und bis wann ein Admin den Ablauf des
+    Loeschkonzepts ausfuehrt (``frist``, ein Monat nach Art. 12 Abs. 3 DSGVO).
+
+    Je Person hoechstens ein Antrag mit Kennung (``user_id`` eindeutig): Ein zweiter
+    Klick legt keinen zweiten an. Ist die Loeschung ausgefuehrt ("Erledigt" oder
+    person_loeschen.sql), bekommt die Zeile ``erledigt_am`` und verliert die Kennung:
+    Als Nachweis bleiben nur die Zeitpunkte (Jura 10.12.2026: jeder Auftrag mit Datum
+    nachvollziehbar), ERLEDIGTER_LOESCHAUFTRAG_TAGE lang (services/loeschfristen_service.py).
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-10-loeschantraege.sql dokumentiert das Schema.
+    """
+
+    __tablename__ = "loeschantraege"
+
+    id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    # NULL, sobald erledigt (ohne Kennung bleibt nur der Nachweis)
+    user_id = Column(String(255), nullable=True, unique=True)
+    beantragt_am = Column(DateTime(timezone=True), nullable=False)
+    frist = Column(DateTime(timezone=True), nullable=False)
+    erledigt_am = Column(DateTime(timezone=True), nullable=True)
+
+
 class SchalterZeile(Base):
     """
     Admin-Wert eines Schalters (GLOSSARY.md "Schalter", #708): ob ein Admin ihn

@@ -8,6 +8,7 @@ import { AuthService } from '../../../auth/auth.service';
 import { EINWILLIGUNG_PFAD } from '../../../services/art9-einwilligung.service';
 import { profilbildDialogOeffnen } from '../../profilbild/profilbild-dialog.component';
 import { DATENSCHUTZ_EINSTELLUNGEN } from '../../fangkorb-texte';
+import { KONTO_LOESCHEN_ANKER } from '../../../einwilligung/konto-loeschen.service';
 
 /**
  * Das Profilmenü am Profilbild, Desktop und mobil (Navigation Variante 3, 22.11.2026):
@@ -30,6 +31,11 @@ import { DATENSCHUTZ_EINSTELLUNGEN } from '../../fangkorb-texte';
       <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="einwilligung()">
         <mat-icon aria-hidden="true">fact_check</mat-icon>
         <span>{{ datenschutzEinstellungen }}</span>
+      </button>
+      <!-- Konto löschen (App-Stores 09.12.2026): leicht zu finden, führt zur Karte mit Rückfrage -->
+      <button mat-menu-item type="button" class="profilmenue-eintrag" data-testid="konto-loeschen-eintrag" (click)="kontoLoeschen()">
+        <mat-icon aria-hidden="true">person_remove</mat-icon>
+        <span>Konto löschen</span>
       </button>
       <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="abmelden()">
         <mat-icon aria-hidden="true">logout</mat-icon>
@@ -59,6 +65,10 @@ export class KontoMenueComponent {
 
   einwilligung(): void {
     this.router.navigate([EINWILLIGUNG_PFAD]);
+  }
+
+  kontoLoeschen(): void {
+    this.router.navigate([EINWILLIGUNG_PFAD], { fragment: KONTO_LOESCHEN_ANKER });
   }
 
   abmelden(): void {

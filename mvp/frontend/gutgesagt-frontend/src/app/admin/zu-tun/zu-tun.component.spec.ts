@@ -45,7 +45,7 @@ describe('ZuTunComponent', () => {
     expect(text(punkt('zu-tun-meldungen'))).toBe('2 offene Meldungen, älteste seit 3 Tagen');
     const link: HTMLAnchorElement = punkt('zu-tun-meldungen').querySelector('a')!;
     expect(link.getAttribute('href')).toBe('/admin/moderation?ansicht=pending');
-    expect(text(punkt('zu-tun-loeschauftraege'))).toBe('Keine offenen Löschaufträge');
+    expect(text(punkt('zu-tun-loeschauftraege'))).toBe('Keine offenen Löschungen');
   });
 
   it('hebt ueberfaellige Loeschauftraege hervor und verlinkt ihre Liste', () => {
@@ -53,7 +53,7 @@ describe('ZuTunComponent', () => {
     loeschauftraege$.next({ daten: { anzahl: 3, ueberfaellig: 1 }, fehler: false });
     fixture.detectChanges();
 
-    expect(text(punkt('zu-tun-loeschauftraege'))).toBe('3 offene Löschaufträgewarning1 überfällig');
+    expect(text(punkt('zu-tun-loeschauftraege'))).toBe('3 offene Löschungenwarning1 überfällig');
     expect(punkt('zu-tun-ueberfaellig')).not.toBeNull();
     expect(punkt('zu-tun-loeschauftraege').querySelector('a')!.getAttribute('href')).toBe(
       '/admin/moderation?ansicht=loeschauftraege',
@@ -65,7 +65,7 @@ describe('ZuTunComponent', () => {
     loeschauftraege$.next({ daten: { anzahl: 0, ueberfaellig: 0 }, fehler: false });
     fixture.detectChanges();
 
-    expect(text(punkt('zu-tun-nichts'))).toBe('Nichts zu tun. Keine Meldungen, keine Löschaufträge.');
+    expect(text(punkt('zu-tun-nichts'))).toBe('Nichts zu tun. Keine Meldungen, keine Löschungen.');
     expect(punkt('zu-tun-meldungen')).toBeNull();
   });
 

@@ -165,3 +165,6 @@
     <app-widerrufbar [spielgefuehlKarteDaneben]="true"></app-widerrufbar>
   </mat-card-content>
 </mat-card>
+<!-- Konto löschen (App-Stores 09.12.2026): eigene kleine Karte unter der Einwilligung, auch ohne
+     Einwilligung und ohne Zustimmung zu den Nutzungsbedingungen. Anker auch fürs Profilmenü. -->
+<app-konto-loeschen *ngIf="zustand !== 'laedt'"></app-konto-loeschen>
