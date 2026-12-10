@@ -131,6 +131,50 @@ describe('MeineTeamsComponent', () => {
     expect(el().querySelector('.meine-teams-status')!.textContent).toContain('Duell der Woche von Team BDK 26 Berlin');
   });
 
+  it('bietet „Ohne Duell weiter“ für jedes gespeicherte Ja, auch ohne Duell und in vergangenen Saisons (Jura 10.12.2026)', () => {
+    // m1: aktuelle Saison, Schalter aus oder „nicht ins Duell“ (kein duell); m2: vergangene Saison
+    laden({
+      ...stand(),
+      teams: [
+        team({ id: 'm1', duell_ja_gespeichert: true }),
+        team({ id: 'm2', team_name: 'Bayreuth', saison: '2025', aktuelle_saison: false, duell_ja_gespeichert: true }),
+        team({ id: 'm3', team_name: 'Ohne Ja', duell_ja_gespeichert: false }),
+      ],
+    });
+
+    expect(el().querySelectorAll('[data-testid="duell-ja-rest"]').length).toBe(2);
+    expect(el().querySelector('[data-testid="team-vergangen"] [data-testid="duell-ja-rest"]')).not.toBeNull();
+
+    (el().querySelector('[data-testid="duell-zurueck"]') as HTMLButtonElement).click();
+    const anfrage = http.expectOne(`${URL}/meine/m1/duell`);
+    expect(anfrage.request.method).toBe('PUT');
+    expect(anfrage.request.body).toEqual({ teilnehmen: false, wortlaut: '' });
+    anfrage.flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+    expect(el().querySelectorAll('[data-testid="duell-ja-rest"]').length).toBe(1);
+    http.expectOne(`${URL}/meine`).flush(stand());
+    fixture.detectChanges();
+    expect(el().querySelector('.meine-teams-status')!.textContent).toContain('Du bist ohne Duell dabei.');
+  });
+
+  it('zeigt den Rest-Widerruf nicht, wenn das Duell selbst steht', () => {
+    const duell = {
+      eingewilligt: true,
+      kennung: 'team-duell-2026-12-10',
+      text: 'Wortlaut',
+      knopf_ja: 'Ja, mit ins Duell',
+      knopf_nein: 'Nein, ohne Duell',
+      laufend: { teilnahme: 'wartet' as const, partner: null, liste: 0, beantwortet: 0, thema_name: null },
+      ergebnis: null,
+      wimpel: 0,
+      bestmarke_stufe: 0,
+      bestmarke_neu: false,
+    };
+    laden({ ...stand(), teams: [team({ id: 'm1', duell, duell_ja_gespeichert: true })] });
+    expect(el().querySelector('[data-testid="duell"]')).not.toBeNull();
+    expect(el().querySelector('[data-testid="duell-ja-rest"]')).toBeNull();
+  });
+
   it('zeigt ein Emoji-Motiv als Zeichen und den Namen des Motivs sichtbar daneben', () => {
     laden({ ...stand(), teams: [team({ id: 'm3', motiv: '🌱', motiv_name: 'Spross' })] });
 

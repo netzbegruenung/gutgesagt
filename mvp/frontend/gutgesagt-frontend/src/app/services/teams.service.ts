@@ -144,6 +144,11 @@ export interface MeinTeam {
   umbenennung_hinweis?: boolean;
   /** Nur mit Schalter team_duelle und nur für die aktuelle Saison; fehlt oder null: nichts zeigen. */
   duell?: TeamDuell | null;
+  /**
+   * Ein gespeichertes Ja zum Duell, unabhängig von Schalter, „nicht ins Duell“ und Saison: Fehlt
+   * ``duell``, steht trotzdem „Ohne Duell weiter“ (Widerruf jederzeit); fehlt bei älteren Servern.
+   */
+  duell_ja_gespeichert?: boolean;
 }
 
 export interface MeineTeams {

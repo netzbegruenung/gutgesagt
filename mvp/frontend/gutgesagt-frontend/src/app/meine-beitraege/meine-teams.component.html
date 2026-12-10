@@ -137,6 +137,16 @@
                         [mitgliedschaftId]="team.id" [teamName]="team.team_name"
                         [motiv]="team.motiv" [motivName]="team.motiv_name"
                         (geaendert)="duellGeaendert($event)" (fehlgeschlagen)="duellFehler()"></app-team-duell>
+        <!-- Widerruf jederzeit (Jura 10.12.2026): ein gespeichertes Ja ohne sichtbares Duell
+             (Schalter aus, „nicht ins Duell“, andere Saison) lässt sich trotzdem zurücknehmen -->
+        <p *ngIf="team.duell_ja_gespeichert && !(team.aktuelle_saison && team.duell)" class="duell-ja-rest"
+           data-testid="duell-ja-rest">
+            {{ duellJaRest }}
+            <button mat-stroked-button type="button" data-testid="duell-zurueck" [disabled]="duellRestLaeuft !== null"
+                    (click)="duellZuruecknehmen(team)" [attr.aria-label]="duellZurueck + ': ' + team.team_name">
+                {{ duellZurueck }}
+            </button>
+        </p>
     </ng-template>
 
     <!-- Nur mit wirksamem Schalter teams_oeffentlich; der Wortlaut steht vor dem Umschalter -->

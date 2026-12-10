@@ -13,6 +13,8 @@ export const DUELL_WARTET = 'Euer Team ist ab Montag dabei, sobald genug mitmach
 export const DUELL_OHNE = 'Du bist ohne Duell dabei.';
 export const DUELL_DOCH = 'Doch mitmachen';
 export const DUELL_ZURUECK = 'Ohne Duell weiter';
+/** Ein gespeichertes Ja, obwohl das Duell gerade nicht erscheint (Schalter aus, „nicht ins Duell“, andere Saison). */
+export const DUELL_JA_GESPEICHERT = 'Du hast dem Duell der Woche zugestimmt.';
 export const DUELL_ANTWORTEN = 'Jetzt antworten';
 export const DUELL_BESTMARKE = 'Gegen eure Bestmarke';
 export const DUELL_LETZTE_WOCHE = 'Letzte Woche';

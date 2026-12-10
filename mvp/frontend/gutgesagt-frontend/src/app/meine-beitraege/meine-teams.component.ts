@@ -31,6 +31,7 @@ import { TEILEN_NAVIGATOR, TeilenService } from '../shared/teilen.service';
 import { AUS_NACHLADEN_MS, NACHLADEN_MS, nachladeStrom, ohneRechte } from '../shared/selbst-nachladen';
 import { TeamPilleComponent } from '../shared/teams/team-pille.component';
 import { TeamDuellComponent } from './team-duell.component';
+import { DUELL_JA_GESPEICHERT, DUELL_OHNE, DUELL_ZURUECK } from '../shared/duell-texte';
 import {
   MEINE_TEAMS_TITEL,
   TEAM_ALLE_UNTER_ZEHN,
@@ -193,6 +194,11 @@ export class MeineTeamsComponent implements OnInit {
    * er bleibt aber stehen, bis die Karte geschlossen wird.
    */
   readonly umbenennungFuer = new Set<string>();
+  /** Widerruf jederzeit (Jura 10.12.2026): Satz und Knopf für ein gespeichertes Ja ohne sichtbares Duell. */
+  readonly duellJaRest = DUELL_JA_GESPEICHERT;
+  readonly duellZurueck = DUELL_ZURUECK;
+  /** Mitgliedschaft, deren Duell-Ja gerade zurückgenommen wird, sonst null. */
+  duellRestLaeuft: string | null = null;
 
   private readonly teamsService = inject(TeamsService);
   private readonly dialog = inject(MatDialog);
@@ -408,6 +414,32 @@ export class MeineTeamsComponent implements OnInit {
     this.ansage = ansage;
     this.cdr.markForCheck();
     this.anstoss$.next();
+  }
+
+  /** „Ohne Duell weiter“ ohne sichtbares Duell: nimmt das gespeicherte Ja zurück (geht immer). */
+  duellZuruecknehmen(team: MeinTeam): void {
+    if (this.duellRestLaeuft !== null) return;
+    this.duellRestLaeuft = team.id;
+    this.fehler = null;
+    this.teamsService
+      .duell(team.id, false, '')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.duellRestLaeuft = null;
+          if (this.stand) {
+            this.stand = {
+              ...this.stand,
+              teams: this.stand.teams.map((t) => (t.id === team.id ? { ...t, duell_ja_gespeichert: false } : t)),
+            };
+          }
+          this.duellGeaendert(DUELL_OHNE);
+        },
+        error: () => {
+          this.duellRestLaeuft = null;
+          this.duellFehler();
+        },
+      });
   }
 
   duellFehler(): void {
