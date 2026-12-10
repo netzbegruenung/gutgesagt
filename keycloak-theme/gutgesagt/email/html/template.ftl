@@ -10,15 +10,19 @@
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
 <title>Gut gesagt</title>
+<#-- Linkfarbe nur für Links in Absätzen: Der Knopf steht in keinem <p>. Manche Webmailer entfernen
+     das style-Attribut an <a> (Links umgeschrieben); dann färbte die Regel den Knopftext dunkelgrün
+     auf dunkelgrün (10.12.). Deshalb tragen Knopftext und Klartextlink Farbe und Umbruch zusätzlich
+     an einem umgebenden Element, das solche Clients stehen lassen. -->
 <style>
-  .gg-inhalt a { color: #007830; text-decoration: underline; }
+  .gg-inhalt p a { color: #007830; text-decoration: underline; }
   .gg-inhalt p { margin: 0 0 14px 0; }
 </style>
 </head>
 <body style="margin:0;padding:0;background:#ffffff;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;">
 <tr><td align="center" style="padding:16px 12px 24px 12px;">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;table-layout:fixed;background:#ffffff;">
 <tr><td style="padding:8px 24px 0 24px;font-family:'PT Sans',Arial,Helvetica,sans-serif;font-size:24px;line-height:1.2;font-weight:bold;font-style:italic;color:#005437;"><span aria-hidden="true">&#128077;&nbsp;</span>Gut gesagt</td></tr>
 <tr><td class="gg-inhalt" style="padding:24px 24px 8px 24px;font-family:'PT Sans',Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#212121;">
 <#nested>
@@ -38,8 +42,9 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0;background:#f6ff7c;">
 <tr><td bgcolor="#f6ff7c" style="padding:20px 20px 14px 20px;background:#f6ff7c;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr><td align="center" bgcolor="#005437" style="border-radius:6px;background:#005437;">
-<a href="${href}" target="_blank" style="display:block;padding:14px 20px;font-family:'PT Sans',Arial,Helvetica,sans-serif;font-size:17px;font-weight:bold;line-height:1.2;color:#ffffff;text-decoration:none;border-radius:6px;border:1px solid #005437;">${label}</a>
+<#-- Bulletproof-Knopf: Fläche und Abstand an der Zelle, Farbe am Link und am <span> darin -->
+<tr><td align="center" bgcolor="#005437" style="padding:14px 20px;border-radius:6px;background:#005437;font-family:'PT Sans',Arial,Helvetica,sans-serif;font-size:17px;font-weight:bold;line-height:1.2;color:#ffffff;">
+<a href="${href}" target="_blank" style="display:inline-block;font-family:'PT Sans',Arial,Helvetica,sans-serif;font-size:17px;font-weight:bold;line-height:1.2;color:#ffffff;text-decoration:none;"><span style="color:#ffffff;text-decoration:none;">${label}</span></a>
 </td></tr>
 </table>
 <p style="margin:10px 0 0 0;text-align:center;font-family:'PT Sans',Arial,Helvetica,sans-serif;font-size:14px;line-height:1.45;color:#666666;">${hinweis}</p>
@@ -48,6 +53,6 @@
 </#macro>
 <#macro gruss><#if user.firstName?has_content>${msg("gutgesagtHallo", user.firstName)}<#else>${msg("gutgesagtHalloOhneName")}</#if></#macro>
 <#macro klartextlink href>
-<p style="margin:0 0 14px 0;font-size:14px;color:#666666;">${msg("gutgesagtLinkKlartext")}<br><a href="${href}" style="color:#007830;word-break:break-all;">${href}</a></p>
+<p style="margin:0 0 14px 0;font-size:14px;color:#666666;word-break:break-all;overflow-wrap:anywhere;word-wrap:break-word;">${msg("gutgesagtLinkKlartext")}<br><a href="${href}" style="color:#007830;word-break:break-all;overflow-wrap:anywhere;word-wrap:break-word;">${href}</a></p>
 <p style="margin:0 0 14px 0;font-size:14px;color:#666666;">${msg("gutgesagtSpamHinweis")}</p>
 </#macro>

@@ -152,6 +152,12 @@ Die Mails laden nichts nach (kein Bild). Die Texte kommen nur aus dem Theme (Ent
 20.11.): keine Realm overrides (*Realm settings → Localization*) für diese Keys anlegen, sie
 gingen den Texten des Themes vor.
 
+Manche Webmailer entfernen das `style`-Attribut an Links. Deshalb steht in den Mails nichts
+Wichtiges nur am `<a>`: Der Knopf hat Fläche und Abstand an der Tabellenzelle und die weiße
+Schrift zusätzlich an einem `<span>` im Link, der Klartextlink bricht über sein `<p>` um, und
+die Linkfarbe im `<style>` gilt nur für Links in Absätzen (10.12.: Knopf ohne sichtbaren Text,
+Mail durch den Link vielfach verbreitert).
+
 Auf dem Keycloak liegt `themes/gutgesagt` als Verweis auf einen festen Git-Stand dieses Repos.
 Keycloak liest Themes aus `themes/` bei jedem Aufruf; ein neues Theme ist ohne Neustart wählbar
 (*Realm settings → Themes*: Login theme und Email theme `gutgesagt`). Ein neuer Stand eines schon
