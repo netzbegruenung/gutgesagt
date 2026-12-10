@@ -51,8 +51,8 @@ export const DSE_SPIELGEFUEHL_RANGLISTE_FORTSCHRITT =
  * bevor der Schalter rechtlich_freigegeben wird.
  */
 export const DSE_SPIELGEFUEHL_RANGLISTE_EINLADUNG =
-  'Spielst du nicht in der Rangliste mit, zeigen wir dir nach deiner ersten Aktion mit Punkten ' +
-  'einmal einen Hinweis darauf, mit der Zahl der Mitspielenden ab sechs und ohne Namen. Dass ' +
+  'Spielst du nicht in der Rangliste mit, zeigen wir dir nach deiner ersten Aktion, für die es ' +
+  'Punkte geben kann, einmal einen Hinweis darauf, mit der Zahl der Mitspielenden ab sechs und ohne Namen. Dass ' +
   'du ihn gesehen hast, speichern wir mit der Saison bis zur Löschung deines Kontos, damit er ' +
   'nicht wiederkommt.';
 

@@ -5,6 +5,7 @@ import { EMPTY, of, timer } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 
 import { environment } from '../../../environments/environment';
+import { AuthService } from '../../auth/auth.service';
 import { FunktionenService } from '../../services/funktionen.service';
 import { RanglisteFortschritt } from '../../services/rangliste.service';
 import { EinwilligungsBudgetService } from '../einwilligungs-budget/einwilligungs-budget.service';
@@ -36,6 +37,9 @@ export const KARTE_WARTEN_MS = 3000;
  *
  * - Ob sie kommt, entscheidet der Server (nicht mitspielen, noch nie gezeigt, Saison läuft);
  *   die App fragt erst nach einer Punkte-Aktion und höchstens einmal je Besuch.
+ * - Grenzen: Zwei Tabs oder Geräte, die gleichzeitig fragen, können beide die Karte zeigen;
+ *   scheitert der Vermerk, kommt sie im nächsten Besuch noch einmal. Für einen Wegweiser
+ *   vertretbar.
  * - Gezeigt heißt gesehen: Sobald sie steht, vermerkt der Server das je Person und Saison
  *   (`POST /einladung/gesehen`), auf allen Geräten. Im Browser wird nichts gespeichert.
  * - Einwilligungs-Budget: Stand in diesem Besuch schon eine Einwilligungsfrage, wartet die
@@ -45,6 +49,7 @@ export const KARTE_WARTEN_MS = 3000;
 export class RanglisteEinladungService {
   private readonly http = inject(HttpClient);
   private readonly budget = inject(EinwilligungsBudgetService);
+  private readonly auth = inject(AuthService);
   private readonly an = inject(FunktionenService).an('rangliste_einladung_karte');
   private readonly url = `${environment.baseUrl}/api/v1/rangliste/einladung`;
   /** In diesem Besuch schon beim Server gefragt: dann nicht noch einmal. */
@@ -61,7 +66,8 @@ export class RanglisteEinladungService {
 
   /** Nach einer Punkte-Aktion: einmal je Besuch fragen, ob die Karte kommt. */
   nachAktion(): void {
-    if (this.gefragt || !this.an() || this.budget.frageImBesuch()) {
+    // Ohne Konto (etwa „Ja, gepostet“ ohne Anmeldung) gibt es nichts zu fragen.
+    if (this.gefragt || !this.an() || this.budget.frageImBesuch() || !this.auth.getUserInfo()?.isAuthenticated) {
       return;
     }
     this.gefragt = true;

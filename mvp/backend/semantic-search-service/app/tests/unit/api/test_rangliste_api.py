@@ -441,6 +441,19 @@ def test_einladung_gesehen_ohne_saison_nichts(dienst, einladung):
     merker.merken.assert_not_called()
 
 
+def test_einladung_gesehen_fehler_500_ohne_details(dienst, einladung):
+    _, merker = einladung
+    dienst.laufende_saison.return_value = SAISON
+    merker.merken.side_effect = RuntimeError("geheim")
+
+    antwort = TestClient(_client_karte().app, raise_server_exceptions=False).post(
+        EINLADUNG + "/gesehen", headers=KIM
+    )
+
+    assert antwort.status_code == 500
+    assert "geheim" not in antwort.text
+
+
 def test_einladung_ohne_anmeldung_401(dienst, einladung):
     client = _client_karte()
     assert client.get(EINLADUNG).status_code == 401

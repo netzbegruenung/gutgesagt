@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 
 import { environment } from '../../../environments/environment';
 import { FunktionenService } from '../../services/funktionen.service';
+import { AuthService } from '../../auth/auth.service';
 import { EinwilligungsBudgetService } from '../einwilligungs-budget/einwilligungs-budget.service';
 import { ABSTAND_NACH_LOB_MS } from '../einwilligungs-budget/einwilligungs-budget';
 import { PunkteflugMeldungService } from '../punkteflug/punkteflug-meldung.service';
@@ -26,12 +27,13 @@ describe('RanglisteEinladungService: einmal nach der ersten Punkte-Aktion (10.12
   let budget: EinwilligungsBudgetService;
   let jetzt: number;
 
-  function bauen(schalter = true): void {
+  function bauen(schalter = true, angemeldet = true): void {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: FunktionenService, useValue: { an: () => signal(schalter) } },
+        { provide: AuthService, useValue: { getUserInfo: () => ({ isAuthenticated: angemeldet }) } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -72,6 +74,14 @@ describe('RanglisteEinladungService: einmal nach der ersten Punkte-Aktion (10.12
 
   it('ohne Schalter fragt sie nie', fakeAsync(() => {
     bauen(false);
+    meldung.melden(null);
+    tick(KARTE_WARTEN_MS);
+    http.expectNone(URL);
+    expect(dienst.karte()).toBeNull();
+  }));
+
+  it('ohne Anmeldung fragt sie nicht (etwa „Ja, gepostet“ ohne Konto)', fakeAsync(() => {
+    bauen(true, false);
     meldung.melden(null);
     tick(KARTE_WARTEN_MS);
     http.expectNone(URL);

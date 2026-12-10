@@ -166,6 +166,8 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     ("votes", "user_id"): ("content_id",),
     ("merkliste", "user_id"): ("content_id",),
     ("haeppchen_geuebt", "user_id"): ("woche", "art"),
+    # Einladungskarte: je Person und Saison ein Vermerk; der der neuen Kennung bleibt.
+    ("rangliste_einladung", "user_id"): ("saison",),
     # Teams: je Person eine Antwort auf "Team oeffentlich am Namen zeigen" und je Team
     # und Saison eine Mitgliedschaft; die der neuen Kennung bleibt.
     ("team_oeffentlich", "konto_kennung"): (),

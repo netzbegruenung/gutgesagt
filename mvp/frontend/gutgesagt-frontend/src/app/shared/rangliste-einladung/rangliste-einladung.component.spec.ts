@@ -31,10 +31,17 @@ describe('RanglisteEinladungComponent: Karte mit Zahl, Leiste und zwei Knöpfen'
 
   beforeEach(() => dienst.schliessen.calls.reset());
 
-  it('ohne Karte steht nichts da, nur die Live-Region', () => {
+  it('ohne Karte steht nichts da, nur die leere Live-Region', () => {
     const el = bauen(null);
     expect(el.querySelector('[data-testid=rangliste-einladung]')).toBeNull();
-    expect(el.querySelector('[aria-live=polite]')).not.toBeNull();
+    expect(el.querySelector('[aria-live=polite]')!.textContent!.trim()).toBe('');
+  });
+
+  it('die Live-Region sagt nur die kurze Statuszeile, die Karte steht daneben', () => {
+    const el = bauen(mit());
+    const ansage = el.querySelector('[aria-live=polite]')!;
+    expect(ansage.textContent!.trim()).toBe('Saison-Rangliste: 7 von 10 machen schon mit.');
+    expect(ansage.contains(el.querySelector('[data-testid=rangliste-einladung]'))).toBeFalse();
   });
 
   it('zeigt „N von 10 machen schon mit“ mit Leiste, die Zahl im Text', () => {
@@ -84,14 +91,33 @@ describe('RanglisteEinladungComponent: Karte mit Zahl, Leiste und zwei Knöpfen'
     expect(el.querySelector('[data-testid=einladung-wahl]')!.getAttribute('href')).toBe('/einwilligung#spielgefuehl');
   });
 
-  it('„Später“ und Escape schließen die Karte', () => {
+  it('„Später“ schließt die Karte, Escape auch mit dem Fokus außerhalb', () => {
     const el = bauen(mit());
     (el.querySelector('[data-testid=einladung-spaeter]') as HTMLButtonElement).click();
     expect(dienst.schliessen).toHaveBeenCalledTimes(1);
 
     karte.set(mit());
     fixture.detectChanges();
-    el.querySelector('[data-testid=rangliste-einladung]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(dienst.schliessen).toHaveBeenCalledTimes(2);
+
+    // Ohne Karte tut Escape nichts
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(dienst.schliessen).toHaveBeenCalledTimes(2);
+  });
+
+  it('stand der Fokus in der Karte, geht er nach „Später“ dorthin zurück, wo er vorher war', () => {
+    const vorher = document.createElement('button');
+    document.body.appendChild(vorher);
+    const el = bauen(mit());
+    document.body.appendChild(el);
+    vorher.focus();
+    (el.querySelector('[data-testid=einladung-spaeter]') as HTMLButtonElement).focus();
+
+    (el.querySelector('[data-testid=einladung-spaeter]') as HTMLButtonElement).click();
+
+    expect(document.activeElement).toBe(vorher);
+    vorher.remove();
+    el.remove();
   });
 });

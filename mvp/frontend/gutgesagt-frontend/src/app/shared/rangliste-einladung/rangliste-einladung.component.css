@@ -5,7 +5,8 @@
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: calc(var(--unterleiste-sichtbar, 0px) + var(--setzling-abstand, 12px));
+  /* --setzling-meldung: über einer Snackbar (styles.css), wie der Setzling */
+  bottom: calc(var(--unterleiste-sichtbar, 0px) + var(--setzling-abstand, 12px) + var(--setzling-meldung, 0px));
   z-index: 16;
   box-sizing: border-box;
   padding: 16px;
@@ -61,7 +62,7 @@
 }
 
 /* Zwei gleich gewichtete Knöpfe untereinander, gleich breit und hoch (48 px Ziel, WCAG 2.5.8);
-   nebeneinander bräche „Zur Spielgefühl-Wahl“ um */
+   nebeneinander bräche „Zur Spielgefühl-Wahl“ um; bei starkem Zoom darf der Text umbrechen (WCAG 1.4.10) */
 .einladung-knoepfe {
   display: flex;
   flex-direction: column;
@@ -71,5 +72,4 @@
 .einladung-knoepfe > * {
   width: 100%;
   min-height: 48px;
-  white-space: nowrap;
 }

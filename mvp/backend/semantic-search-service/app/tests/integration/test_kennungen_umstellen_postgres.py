@@ -161,6 +161,25 @@ class TestPostgresUmschreiben:
         assert len(stimmen) == 2  # die eine aus spuren dazu
         assert _kennung_irgendwo(datenbank, PERSON) == []
 
+    def test_einladungs_merker_beider_kennungen_zur_selben_saison(
+        self, datenbank, spuren
+    ):
+        """Beide Kennungen haben die Karte in derselben Saison gesehen: einer bleibt."""
+        from infrastructure.database.models import RanglisteEinladungZeile
+
+        with datenbank.get_session() as s:
+            # spuren hat schon einen Merker der alten Kennung zu "saison-1"
+            s.add(RanglisteEinladungZeile(user_id=NEU, saison="saison-1"))
+
+        _umschreiben(datenbank)
+
+        with datenbank.get_session() as s:
+            zeilen = sorted(
+                (z.user_id, z.saison) for z in s.query(RanglisteEinladungZeile)
+            )
+        assert zeilen == [(NEU, "saison-1")]
+        assert _kennung_irgendwo(datenbank, PERSON) == []
+
     def test_offener_loeschauftrag_der_neuen_kennung_gewinnt(self, datenbank, spuren):
         """Je Person hoechstens ein offener Auftrag: der der alten geht, erledigte ziehen um."""
         from datetime import datetime, timezone
