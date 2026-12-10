@@ -387,7 +387,8 @@ class Settings(BaseSettings):
     # bekommt dabei nichts. Jura 09.12.2026: frei (geprueft mit #966, b07aff8b).
     probiermodus_aktiv: bool = False
     # Blockieren (App-Stores 09.12.2026, Apple 1.2, Play UGC): Wer eine Person blockiert,
-    # sieht ihre Beitraege, Einwuerfe und Saetze nicht mehr; die Liste steht unter
+    # sieht ihre Kommentare, Hintergrundinfos, Einwuerfe und Saetze nicht mehr (Posts und
+    # Bilder bleiben, sie sind anonym); die Liste steht unter
     # "Meine Beitraege". Aus, bis Jura die neue Liste je Konto geprueft hat.
     blockieren_aktiv: bool = False
     #

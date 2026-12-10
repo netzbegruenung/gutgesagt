@@ -1585,8 +1585,8 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
 
   it('blockieren: Absatz unter „Meldungen von Beiträgen“ im Wortlaut von Jura (10.12.2026)', () => {
     expect(abschnittIn(seiteMit('blockieren'), 'Meldungen von Beiträgen')).toContain(
-      'Blockieren. Blockierst du jemanden, speichern wir, wen und seit wann, damit du die Beiträge, Einwürfe und ' +
-        'Sätze dieser Person nicht mehr siehst. Die Person erfährt davon nichts, und außer dir sieht niemand die ' +
+      'Blockieren. Blockierst du jemanden, speichern wir, wen und seit wann, damit du Kommentare, Hintergrundinfos, ' +
+        'Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder bleiben sichtbar. Die Person erfährt davon nichts, und außer dir sieht niemand die ' +
         'Liste. Du hebst es in „Meine Beiträge“ unter „Blockiert“ auf. Mit deinem oder ihrem Konto wird der Eintrag ' +
         'gelöscht, ebenso, wenn wir die Funktion drei Monate lang ausgeschaltet haben. Grundlage ist der ' +
         'Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO), für die blockierte Person unser und dein berechtigtes ' +

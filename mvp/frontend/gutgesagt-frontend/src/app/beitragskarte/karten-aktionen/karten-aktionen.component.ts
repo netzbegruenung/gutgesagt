@@ -726,7 +726,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     }
     const daten: BestaetigungsDialogDaten = {
       titel: this.autorName ? `${this.autorName} blockieren?` : 'Person blockieren?',
-      text: 'Ihre Beiträge, Einwürfe und Sätze verschwinden für dich aus Suche, Startseite und Fangkorb. Sie erfährt davon nichts. Aufheben unter „Meine Beiträge“.',
+      text: 'Ihre Kommentare, Hintergrundinfos, Einwürfe und Sätze verschwinden für dich aus Suche, Startseite und Fangkorb; Posts und Bilder bleiben. Sie erfährt davon nichts. Aufheben unter „Meine Beiträge“.',
       ja: 'Blockieren',
       nein: 'Abbrechen',
       warnung: true,

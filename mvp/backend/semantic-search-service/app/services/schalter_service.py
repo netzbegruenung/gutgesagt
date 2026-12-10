@@ -748,9 +748,10 @@ EINZEL_SCHALTER = (
         umgebungsvariable="SEMANTIC_SEARCH_BLOCKIEREN_AKTIV",
         erklaerung=(
             "Blockieren (App-Stores: Apple 1.2, Google Play UGC): Im ⋮-Menü eines "
-            "Beitrags „Person blockieren“. Danach sieht man ihre Beiträge, Einwürfe und "
-            "Sätze nicht mehr; die blockierte Person erfährt nichts. Die Liste steht "
-            "unter „Meine Beiträge“ und lässt sich dort aufheben."
+            "Beitrags „Person blockieren“. Danach sieht man ihre Kommentare, "
+            "Hintergrundinfos, Einwürfe und Sätze nicht mehr (Posts und Bilder "
+            "bleiben); die blockierte Person erfährt nichts. Die Liste steht unter "
+            "„Meine Beiträge“ und lässt sich dort aufheben."
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(

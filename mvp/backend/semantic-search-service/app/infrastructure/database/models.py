@@ -1356,7 +1356,8 @@ class LoeschauftragZeile(Base):
 class BlockierungZeile(Base):
     """
     Wer wen blockiert (GLOSSARY.md "Blockieren", Schalter ``blockieren``): Die Person
-    ``user_id`` sieht Beitraege, Einwuerfe und Saetze von ``blockiert`` nicht mehr.
+    ``user_id`` sieht Kommentare, Hintergrundinfos, Einwuerfe und Saetze von ``blockiert``
+    nicht mehr (Posts und Bilder bleiben, sie sind anonym).
     Je Paar hoechstens eine Zeile. Die blockierte Person erfaehrt davon nichts; keine
     Antwort nennt ihr die Zeile, anderen auch nicht.
 
