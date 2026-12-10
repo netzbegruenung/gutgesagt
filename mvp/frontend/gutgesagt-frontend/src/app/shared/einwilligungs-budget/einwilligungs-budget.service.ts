@@ -77,6 +77,15 @@ export class EinwilligungsBudgetService {
     this.gezeigtImBesuch.add(frage);
   }
 
+  /**
+   * Ob in diesem Besuch schon eine Einwilligungsfrage stand. Die Einladungskarte zur
+   * Rangliste ist keine Frage, wartet dann aber auf einen späteren Besuch: höchstens eine
+   * Bitte je Besuch.
+   */
+  frageImBesuch(): boolean {
+    return this.gezeigtImBesuch.size > 0;
+  }
+
   /** Ein Gewinn mit Lob: eine Stimme oder „Ja, gepostet“. */
   gewinn(): void {
     this.gewinnUm = this.jetzt();

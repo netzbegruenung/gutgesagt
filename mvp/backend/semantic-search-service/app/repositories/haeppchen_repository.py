@@ -39,14 +39,16 @@ class HaeppchenRepository:
             return [(z.woche, z.art, z.inhalt) for z in zeilen]
 
     def inhalte_bis(self, woche: date) -> List[Dict[str, Any]]:
-        """Die freigegebenen Inhalte aller Wochen bis einschliesslich dieser."""
+        """Die freigegebenen Inhalte aller Wochen bis einschliesslich dieser, neueste zuerst."""
         with self.db.get_session() as session:
             return list(
                 session.execute(
-                    select(HaeppchenZeile.inhalt).where(
+                    select(HaeppchenZeile.inhalt)
+                    .where(
                         HaeppchenZeile.woche <= woche,
                         HaeppchenZeile.freigegeben.is_(True),
                     )
+                    .order_by(HaeppchenZeile.woche.desc())
                 ).scalars()
             )
 

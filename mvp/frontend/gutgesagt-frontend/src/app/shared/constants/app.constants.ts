@@ -114,6 +114,7 @@ export const MEINE_REITER_TITEL = {
   einwuerfe: 'Meine Einwürfe',
   aussagen: 'Meine Aussagen',
   gemerkt: 'Gemerkt',
+  spickzettel: 'Spickzettel',
 } as const;
 
 /** Reiter der Seite „Fortschritt“ in der Adresse: /fortschritt?tab=meilensteine. */

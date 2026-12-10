@@ -14,6 +14,9 @@ nicht (409).
   schon mitspielen, erst ab sechs (``FORTSCHRITT_AB``), ohne Namen.
 - ``PUT /einwilligung``: Ja oder Nein und die Wahl des Anzeigenamens, jederzeit; ein
   Ja nur mit wirksamem Schalter und nicht im Spielgefuehl-Modell.
+- ``GET /einladung`` und ``POST /einladung/gesehen`` (Schalter
+  ``rangliste_einladung_karte``): ob die Einladungskarte jetzt einmal kommt, und der
+  Vermerk, dass sie gezeigt wurde (je Person und Saison, ``rangliste_einladung``).
 
 Kein teilbarer Link, keine Linkvorschau, kein Export: Es gibt nur diesen Abruf fuer
 die angemeldete Person.
@@ -38,10 +41,14 @@ from domain.rangliste import (
     Platz,
     UnbekannterWortlaut,
 )
+from domain.spielgefuehl import Stufe
+from repositories.rangliste_einladung_repository import (
+    get_rangliste_einladung_repository,
+)
 from services import rangliste_service
 from services.rangliste_service import RanglisteService, get_rangliste_service
 from services.schalter_service import schalter_wirksam
-from services.spielgefuehl_service import buehne_aktiv
+from services.spielgefuehl_service import buehne_aktiv, get_spielgefuehl_service
 
 logger = get_logger(__name__)
 
@@ -260,6 +267,99 @@ async def einwilligung(
     except Exception as e:
         logger.error(
             f"Einwilligung Rangliste fuer {log_pseudonym(current_user)} nicht gespeichert: {type(e).__name__}",
+            exc_info=True,
+        )
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    return Response(status_code=204)
+
+
+# --- Einladungskarte (Schalter rangliste_einladung_karte, 10.12.2026) ----------------
+
+
+class EinladungResponse(BaseModel):
+    # true: die App zeigt die Karte jetzt, einmal
+    zeigen: bool
+    # Gewaehlte Stufe des Spielgefuehls (aus, fuer_mich) oder null ohne Wahl: Die App
+    # fuehrt danach zur Wahl auf "Fortschritt" oder, bei "Nur fuer mich", in die
+    # Datenschutz-Einstellungen, wo die Wahl dann steht
+    stufe: Optional[str] = None
+    # Wie beim Fortschritt: die Zahl erst ab ``ab``; null ab zehn oder wenn die
+    # Zaehlung scheitert (dann zeigt die Karte keine Zahl)
+    fortschritt: Optional[FortschrittResponse] = None
+    min_teilnehmende: int = MIN_TEILNEHMENDE
+
+
+def _einladung_aus() -> EinladungResponse:
+    return EinladungResponse(zeigen=False)
+
+
+@router.get("/einladung", response_model=EinladungResponse)
+async def einladung(
+    current_user: str = Depends(require_user),
+    dienst: Optional[RanglisteService] = Depends(_dienst_oder_aus),
+    settings: Settings = Depends(get_settings),
+) -> EinladungResponse:
+    """
+    Ob die Einladungskarte jetzt kommt: einmal, nach der ersten Aktion mit Punkten (die
+    App fragt erst dann), fuer alle Angemeldeten, die nicht in der Rangliste mitspielen,
+    auch ohne Wahl und bei "Aus". Nie, solange keine Saison laeuft. Fragt nichts und
+    speichert nichts; gezeigt vermerkt erst ``POST /einladung/gesehen``. Faellt etwas aus,
+    kommt die Karte nicht (200 mit ``zeigen: false``), sie ist nur ein Wegweiser.
+    """
+    if dienst is None or not schalter_wirksam("rangliste_einladung_karte", settings):
+        return _einladung_aus()
+    try:
+        stand_spiel, gezeigt = await asyncio.gather(
+            asyncio.to_thread(get_spielgefuehl_service().stand, current_user),
+            asyncio.to_thread(
+                get_rangliste_einladung_repository().schon_gezeigt, current_user
+            ),
+        )
+        if gezeigt or stand_spiel.stufe == Stufe.RANGLISTE:
+            return _einladung_aus()
+        stand = await dienst.stand(current_user, mit_fortschritt=True)
+    except Exception as e:
+        logger.error(
+            f"Einladungskarte fuer {log_pseudonym(current_user)} nicht geprueft: {type(e).__name__}",
+            exc_info=True,
+        )
+        return _einladung_aus()
+    if stand.saison is None or stand.rangliste is not None:
+        return _einladung_aus()
+    return EinladungResponse(
+        zeigen=True,
+        stufe=stand_spiel.stufe.value if stand_spiel.stufe is not None else None,
+        fortschritt=(
+            FortschrittResponse(teilnehmende=stand.fortschritt.teilnehmende)
+            if stand.fortschritt
+            else None
+        ),
+    )
+
+
+@router.post("/einladung/gesehen", status_code=204)
+async def einladung_gesehen(
+    current_user: str = Depends(require_user),
+    dienst: Optional[RanglisteService] = Depends(_dienst_oder_aus),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """
+    Die Karte stand auf dem Bildschirm: vermerkt mit der laufenden Saison, damit sie auf
+    keinem Geraet wiederkommt. Ohne Schalter oder Saison passiert nichts (204).
+    """
+    if dienst is None or not schalter_wirksam("rangliste_einladung_karte", settings):
+        return Response(status_code=204)
+    try:
+        saison = await asyncio.to_thread(dienst.laufende_saison)
+        if saison is not None:
+            await asyncio.to_thread(
+                get_rangliste_einladung_repository().merken,
+                current_user,
+                str(saison.id),
+            )
+    except Exception as e:
+        logger.error(
+            f"Einladungskarte fuer {log_pseudonym(current_user)} nicht vermerkt: {type(e).__name__}",
             exc_info=True,
         )
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)

@@ -33,6 +33,10 @@ import { AlbumComponent } from './album/album.component';
 import { GemerktComponent } from './gemerkt.component';
 import { ZuletztGenutztComponent } from './zuletzt-genutzt.component';
 import { MerklisteService } from '../services/merkliste.service';
+import { FunktionenService } from '../services/funktionen.service';
+import { HAEPPCHEN_SCHALTER } from '../services/haeppchen.service';
+import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
+import { SpickzettelReiterComponent } from './spickzettel-reiter.component';
 import { AlbumEintrag, albumEintrag, naechsterMeilenstein } from './album/album';
 import { AlsAppHinweisComponent } from '../rundgang/als-app-hinweis.component';
 
@@ -41,9 +45,9 @@ export const ERSTE_SCHRITTE = 3;
 
 /**
  * Die Tabs: eigene Beitraege, "Meine Einwuerfe" und, je mit Schalter, "Meine Aussagen"
- * (#760) und die Merkliste (#758).
+ * (#760), die Merkliste (#758) und der Spickzettel (ADR 0007).
  */
-export type MeineTab = 'beitraege' | 'einwuerfe' | 'aussagen' | 'gemerkt';
+export type MeineTab = 'beitraege' | 'einwuerfe' | 'aussagen' | 'gemerkt' | 'spickzettel';
 
 /**
  * name: voller Name für Screenreader und Seitentitel; kurz: sichtbar, damit alle Reiter auch
@@ -61,6 +65,8 @@ export const MEINE_TABS: ReadonlyArray<MeinReiter> = [
   { wert: 'aussagen', name: MEINE_REITER_TITEL.aussagen, kurz: 'Aussagen' },
   /** Die Merkliste (#758); nur mit eingeschaltetem Schalter. */
   { wert: 'gemerkt', name: MEINE_REITER_TITEL.gemerkt, kurz: 'Gemerkt' },
+  /** Die Regeln aus den Häppchen (ADR 0007); nur mit Schalter haeppchen und Speicher im Browser. */
+  { wert: 'spickzettel', name: MEINE_REITER_TITEL.spickzettel, kurz: 'Spick\u00ADzettel' },
 ];
 
 /**
@@ -89,6 +95,7 @@ export const MEINE_TABS: ReadonlyArray<MeinReiter> = [
     BlockiertListeComponent,
     AussagekarteComponent,
     GemerktComponent,
+    SpickzettelReiterComponent,
     ZuletztGenutztComponent,
     AlsAppHinweisComponent
   ],
@@ -98,6 +105,8 @@ export const MEINE_TABS: ReadonlyArray<MeinReiter> = [
 })
 export class MeineBeitraegeComponent implements OnInit, OnDestroy {
   private readonly merkliste = inject(MerklisteService);
+  private readonly funktionen = inject(FunktionenService);
+  private readonly haeppchenGeraet = inject(HAEPPCHEN_GERAET);
   private readonly spielgefuehl = inject(SpielgefuehlService);
   private readonly fortschritt = inject(FortschrittStandService);
   /** Der Weg zu „Meine Teams“ auf „Fortschritt“; immer da (Jura 01.12.2026, Team-Aufklapper). */
@@ -107,6 +116,8 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
   tab: MeineTab = 'beitraege';
   /** Ab dem ersten Oeffnen bleibt der Merkliste-Tab stehen. */
   gemerktGeoeffnet = false;
+  /** Ab dem ersten Oeffnen bleibt der Spickzettel-Tab stehen. */
+  spickzettelGeoeffnet = false;
   /** Ab dem ersten Oeffnen bleibt der Einwurf-Tab stehen, damit Wechseln nicht neu laedt. */
   einwuerfeGeoeffnet = false;
   aussagenGeoeffnet = false;
@@ -157,10 +168,21 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
     return this.merkliste.an();
   }
 
-  /** Die Tabs; „Meine Aussagen“ und „Gemerkt“ nur, solange ihr Schalter an ist. */
+  /**
+   * Ob es den Reiter „Spickzettel“ gibt: Schalter haeppchen an und der Speicher im Browser
+   * nicht per Not-Aus aus (HAEPPCHEN_GERAET), denn nur dort stehen die Regeln.
+   */
+  get spickzettelAn(): boolean {
+    return this.haeppchenGeraet && this.funktionen.an(HAEPPCHEN_SCHALTER)();
+  }
+
+  /** Die Tabs; „Meine Aussagen“, „Gemerkt“ und „Spickzettel“ nur, solange ihr Schalter an ist. */
   get tabs(): ReadonlyArray<MeinReiter> {
     return MEINE_TABS.filter(
-      (eintrag) => (eintrag.wert !== 'aussagen' || this.aussagenAn) && (eintrag.wert !== 'gemerkt' || this.gemerktAn),
+      (eintrag) =>
+        (eintrag.wert !== 'aussagen' || this.aussagenAn) &&
+        (eintrag.wert !== 'gemerkt' || this.gemerktAn) &&
+        (eintrag.wert !== 'spickzettel' || this.spickzettelAn),
     );
   }
 
@@ -179,12 +201,18 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
     if (this.gemerktAn) {
       teile.push('Merkliste');
     }
+    if (this.spickzettelAn) {
+      teile.push('Spickzettel');
+    }
     return `Meine ${teile.slice(0, -1).join(', ')} und ${teile[teile.length - 1]}`;
   }
 
-  /** Der angezeigte Tab: „Gemerkt“ bei ausgeschaltetem Schalter faellt auf Meine Beitraege zurueck. */
+  /** Der angezeigte Tab: „Gemerkt“ oder „Spickzettel“ bei ausgeschaltetem Schalter fallen auf Meine Beitraege zurueck. */
   get aktiverTab(): MeineTab {
-    return this.tab === 'gemerkt' && !this.gemerktAn ? 'beitraege' : this.tab;
+    if ((this.tab === 'gemerkt' && !this.gemerktAn) || (this.tab === 'spickzettel' && !this.spickzettelAn)) {
+      return 'beitraege';
+    }
+    return this.tab;
   }
 
   ngOnInit() {
@@ -354,6 +382,7 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
     this.einwuerfeGeoeffnet ||= tab === 'einwuerfe';
     this.aussagenGeoeffnet ||= tab === 'aussagen';
     this.gemerktGeoeffnet ||= tab === 'gemerkt';
+    this.spickzettelGeoeffnet ||= tab === 'spickzettel';
   }
 
   /** Pfeiltasten, Pos1 und Ende waehlen den Tab und setzen den Fokus mit. */

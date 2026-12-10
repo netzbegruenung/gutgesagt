@@ -68,6 +68,8 @@ SPALTEN = {
     "merkliste": ("user_id",),
     # Einwilligung zur Rangliste (#793): geht mit der Person mit.
     "rangliste_einwilligung": ("user_id",),
+    # Einladungskarte zur Rangliste gezeigt (10.12.2026): geht mit der Person mit.
+    "rangliste_einladung": ("user_id",),
     # Einwilligung "Neuigkeiten per Mail" (Update-Mail): geht mit der Person mit. Abmeldelinks
     # aus Mails vor dem Lauf gelten danach nicht mehr (Token haengt an der Kennung).
     "update_mail_einwilligung": ("user_id",),
@@ -169,6 +171,8 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     # Je Paar eine Blockierung: Hat die neue Kennung dasselbe Paar, bleibt ihre.
     ("blockierungen", "user_id"): ("blockiert",),
     ("blockierungen", "blockiert"): ("user_id",),
+    # Einladungskarte: je Person und Saison ein Vermerk; der der neuen Kennung bleibt.
+    ("rangliste_einladung", "user_id"): ("saison",),
     # Teams: je Person eine Antwort auf "Team oeffentlich am Namen zeigen" und je Team
     # und Saison eine Mitgliedschaft; die der neuen Kennung bleibt.
     ("team_oeffentlich", "konto_kennung"): (),
