@@ -52,6 +52,19 @@ class HaeppchenRepository:
                 ).scalars()
             )
 
+    def freigegebene_bis(self, woche: date) -> List[Tuple[date, str, Dict[str, Any]]]:
+        """(Woche, Art, Inhalt) der Freigegebenen bis einschliesslich dieser Woche, neueste zuerst."""
+        with self.db.get_session() as session:
+            zeilen = session.execute(
+                select(HaeppchenZeile.woche, HaeppchenZeile.art, HaeppchenZeile.inhalt)
+                .where(
+                    HaeppchenZeile.woche <= woche,
+                    HaeppchenZeile.freigegeben.is_(True),
+                )
+                .order_by(HaeppchenZeile.woche.desc(), HaeppchenZeile.art)
+            ).all()
+            return [(z.woche, z.art, z.inhalt) for z in zeilen]
+
     def alle_inhalte(self) -> List[Dict[str, Any]]:
         """Die Inhalte aller Haeppchen, auch Entwuerfe (welche aus dem Vorrat gelaufen sind)."""
         with self.db.get_session() as session:
@@ -134,8 +147,16 @@ class HaeppchenRepository:
             return ergebnis.rowcount == 1
 
     def loeschen(self, woche: date, art: str) -> None:
-        """Entfernt das Haeppchen; ohne Haeppchen passiert nichts."""
+        """
+        Entfernt das Haeppchen; ohne Haeppchen passiert nichts. Die Eintraege im Spickzettel
+        im Konto gehen in derselben Transaktion mit (Jura 10.12.2026).
+        """
+        from repositories.spickzettel_repository import (
+            spickzettel_loeschen_fuer_haeppchen,
+        )
+
         with self.db.get_session() as session:
+            spickzettel_loeschen_fuer_haeppchen(session, woche, art)
             session.execute(
                 delete(HaeppchenZeile).where(
                     HaeppchenZeile.woche == woche, HaeppchenZeile.art == art

@@ -35,6 +35,7 @@ import {
   HaeppchenWoche,
 } from '../services/haeppchen.service';
 import { HaeppchenGeraet, einstiegsArt, naechsteArt, vorwoche } from './haeppchen-geraet';
+import { SpickzettelKontoService } from '../services/spickzettel-konto.service';
 import * as T from './haeppchen-texte';
 
 /**
@@ -70,6 +71,7 @@ export type Bildschirm = 'auffrischen' | 'waehlen' | 'verstehen' | 'merken' | 'w
 export class HaeppchenComponent implements OnInit {
   private readonly service = inject(HaeppchenService);
   private readonly geraet = inject(HaeppchenGeraet);
+  private readonly konto = inject(SpickzettelKontoService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
@@ -275,6 +277,8 @@ export class HaeppchenComponent implements OnInit {
       return;
     }
     this.spickNeu.set(this.geraet.regelMerken(h.inhalt.regel));
+    // Mit Art.-9-Einwilligung auch ins Konto (Jura 10.12.2026); ohne bleibt sie nur hier
+    this.konto.merken(woche.woche, h.art);
     this.spickN.set(this.geraet.regelnImSpickzettel());
     // Messung (#935): nur beim ersten Mal je Woche und Art auf diesem Gerät, nur +1
     if (!this.geraet.erledigt(woche.woche).includes(h.art)) {

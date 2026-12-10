@@ -86,6 +86,9 @@ public static class EndpointPolicy
         // Eintraege gespeichert); nur zwei Wahrheitswerte, nur lesend. Die Merkliste selbst
         // unter /api/v1/merkliste bleibt hinter dem Gate.
         "/api/v1/merkliste/datenschutz",
+        // Ebenso fuer den Spickzettel im Konto (spickzettel_konto); der Spickzettel selbst
+        // unter /api/v1/spickzettel bleibt hinter dem Gate.
+        "/api/v1/spickzettel/datenschutz",
         // Ob der Absatz zum Blockieren in der Datenschutzerklaerung steht (Schalter an oder
         // Eintraege gespeichert); nur zwei Wahrheitswerte, nur lesend. Liste, Blockieren
         // und Aufheben unter /api/v1/blockieren bleiben hinter dem Gate.
