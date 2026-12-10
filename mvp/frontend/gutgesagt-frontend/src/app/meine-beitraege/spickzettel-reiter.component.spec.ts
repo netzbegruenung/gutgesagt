@@ -86,7 +86,9 @@ describe('SpickzettelReiterComponent', () => {
   const kontoBereit = signal(false);
   const abgelehnt = signal(false);
   let kontoListe: KontoEintrag[];
+  const schalterAn = signal(true);
   let konto: {
+    schalterAn: () => boolean;
     bereit: () => boolean;
     uebernahmeAbgelehnt: () => boolean;
     ablehnen: jasmine.Spy;
@@ -127,7 +129,9 @@ describe('SpickzettelReiterComponent', () => {
         return true;
       }),
     };
+    schalterAn.set(true);
     konto = {
+      schalterAn: () => schalterAn(),
       bereit: () => kontoBereit(),
       uebernahmeAbgelehnt: () => abgelehnt(),
       ablehnen: jasmine.createSpy('ablehnen').and.callFake(() => abgelehnt.set(true)),
@@ -137,7 +141,24 @@ describe('SpickzettelReiterComponent', () => {
     };
   });
 
-  it('ohne Konto: „Nur auf diesem Gerät“, kein Angebot, Entfernen nur im Browser', async () => {
+  it('ohne Schalter: kein „Entfernen“, alles wie bisher', async () => {
+    schalterAn.set(false);
+    const el = await erstellen();
+    expect(el.querySelector('[data-testid="entfernen"]')).toBeNull();
+    expect(el.textContent).toContain(SPICKZETTEL_TEXTE.nurHier);
+  });
+
+  it('Widerruf in der Sitzung: Karten aus dem Konto verschwinden', async () => {
+    kontoBereit.set(true);
+    kontoListe = [{ ...IM_KONTO, regel: 'Nur im Konto.' }];
+    const el = await erstellen();
+    expect(el.textContent).toContain('Nur im Konto.');
+    kontoBereit.set(false);
+    fixture.detectChanges();
+    expect(el.textContent).not.toContain('Nur im Konto.');
+  });
+
+  it('ohne Einwilligung: „Nur auf diesem Gerät“, kein Angebot, Entfernen nur im Browser', async () => {
     const el = await erstellen();
 
     expect(el.textContent).toContain(SPICKZETTEL_TEXTE.nurHier);

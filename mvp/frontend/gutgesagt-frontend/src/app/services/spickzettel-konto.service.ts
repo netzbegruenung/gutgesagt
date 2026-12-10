@@ -59,6 +59,11 @@ export class SpickzettelKontoService {
     this.zustand.zustand$.pipe(takeUntilDestroyed()).subscribe(() => this.abgelehnt.set(false));
   }
 
+  /** Ob der Schalter an ist (dann gibt es „Entfernen“ im Reiter, auch ohne Einwilligung). */
+  schalterAn(): boolean {
+    return this.funktionen.an(SPICKZETTEL_KONTO_SCHALTER)() === true;
+  }
+
   /** Schalter an und eingewilligt: Der Spickzettel steht (auch) im Konto. */
   bereit(): boolean {
     return !!this.http && this.funktionen.an(SPICKZETTEL_KONTO_SCHALTER)() === true && this.einwilligung() === 'eingewilligt';

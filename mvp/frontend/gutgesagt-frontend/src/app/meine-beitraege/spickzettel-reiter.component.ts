@@ -166,7 +166,7 @@ export function wiederholenRunde<K extends Pick<SpickzettelKarte, 'masche' | 'an
         @if (uebernahmeAngebot().length; as n) {
           <div class="uebernahme" role="group" data-testid="uebernahme">
             <p>{{ T.uebernehmenFrage(n) }}</p>
-            <button type="button" class="knopf" (click)="uebernehmen()" [disabled]="unterwegs()" data-testid="uebernehmen">{{ T.uebernehmen }}</button>
+            <button type="button" class="knopf zwei" (click)="uebernehmen()" [disabled]="unterwegs()" data-testid="uebernehmen">{{ T.uebernehmen }}</button>
             <button type="button" class="knopf zwei" (click)="nein()" data-testid="nein">{{ T.nein }}</button>
           </div>
         }
@@ -191,9 +191,11 @@ export function wiederholenRunde<K extends Pick<SpickzettelKarte, 'masche' | 'an
                   {{ kopiert() === k.regel ? T.kopiert : '📋 ' + T.kopieren }}
                 </button>
               }
-              <button type="button" class="entfernen" (click)="entfernen(k)" [attr.aria-label]="T.entfernen + ': ' + k.regel" data-testid="entfernen">
-                {{ T.entfernen }}
-              </button>
+              @if (entfernbar()) {
+                <button type="button" class="entfernen" (click)="entfernen(k)" [attr.aria-label]="T.entfernen + ': ' + k.regel" data-testid="entfernen">
+                  {{ T.entfernen }}
+                </button>
+              }
             </li>
           }
         </ul>
@@ -269,6 +271,8 @@ export class SpickzettelReiterComponent {
   private readonly kontoEintraege = signal<KontoEintrag[]>([]);
   private readonly kontoGeladen = signal(false);
   readonly unterwegs = signal(false);
+  /** „Entfernen“ gibt es mit dem Schalter spickzettel_konto (auch ohne Einwilligung, dann nur im Browser). */
+  readonly entfernbar = computed(() => this.konto.schalterAn());
   /** Ob der Spickzettel (auch) im Konto steht; sonst „Nur auf diesem Gerät“. */
   readonly imKonto = computed(() => this.konto.bereit() && this.kontoGeladen());
   readonly karten = computed(() => spickzettelKarten(this.geraetRegeln(), this.server(), this.kontoEintraege()));
@@ -296,8 +300,15 @@ export class SpickzettelReiterComponent {
   constructor() {
     // Erst wenn Schalter und Einwilligung feststehen (beide laden nach), einmal das Konto lesen
     effect(() => {
-      if (this.konto.bereit() && !untracked(() => this.kontoGeladen())) {
+      const bereit = this.konto.bereit();
+      if (bereit && !untracked(() => this.kontoGeladen())) {
         untracked(() => this.kontoLaden());
+      } else if (!bereit && untracked(() => this.kontoGeladen())) {
+        // Widerruf oder Schalter aus in dieser Sitzung: keine Karten aus dem Konto mehr zeigen
+        untracked(() => {
+          this.kontoEintraege.set([]);
+          this.kontoGeladen.set(false);
+        });
       }
     });
   }
