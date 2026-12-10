@@ -18,7 +18,10 @@ from typing import Dict, FrozenSet, List, Optional
 
 from domain.models.statement import AntwortKurz, StatementDbEntry, angelegt_am
 from domain.themen import NACH_SCHLUESSEL
+from core.logging import get_logger
 from services.blockieren_service import ausblendbar
+
+logger = get_logger(__name__)
 
 # Wie viele weitere Antworten die Seite zeigt; der Rest steht in der Suche, auf die
 # "Antwort auf" verlinkt.
@@ -110,7 +113,13 @@ async def _ohne_blockierte(
     pruefen = [a.id for a in antworten if ausblendbar(a.content_type)]
     if not blockiert or not pruefen:
         return antworten
-    autoren = await statement_service.antworten_mit_autor(pruefen)
+    try:
+        autoren = await statement_service.antworten_mit_autor(pruefen)
+    except Exception as e:
+        # Ohne Autorinnen keine Kommentare und Texte: lieber zu wenig als Blockierte.
+        # Aussage, Posts und Bilder bleiben.
+        logger.warning(f"Autorinnen weiterer Antworten fehlen: {type(e).__name__}")
+        return [a for a in antworten if not ausblendbar(a.content_type)]
     return [
         a for a in antworten if not (a.id in autoren and autoren[a.id][1] in blockiert)
     ]

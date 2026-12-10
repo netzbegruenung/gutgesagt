@@ -7,7 +7,9 @@ Blockieren (GLOSSARY.md "Blockieren", App-Stores: Apple 1.2, Google Play UGC; Sc
   blockieren. Die Kennung loest der Dienst selbst auf; sie geht nie an die App. Mit
   ``sichtbar`` (die Beitraege, die die Seite gerade zeigt) nennt die Antwort unter
   ``ausblenden``, welche davon auch von ihr sind: Die App blendet sie sofort aus, statt
-  erst beim naechsten Laden. Das verraet nicht mehr als das Neuladen.
+  erst beim naechsten Laden. Der Dienst prueft jede genannte ID, nicht nur gezeigte: Er
+  sagt damit fuer Kommentare und Texte, ob sie von der eben blockierten Person sind. Das
+  steht dort ohnehin als Name; Posts und Bilder (anonym) nennt er nie.
 - ``DELETE /api/v1/blockieren/{id}``: aufheben, nur eigene.
 
 Ohne Schalter 404. Ohne Art.-9-Einwilligung erreichbar: Blockieren schuetzt die Person,

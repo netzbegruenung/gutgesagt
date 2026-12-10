@@ -40,13 +40,14 @@ describe('BlockierenService', () => {
     expect([...karten.ausgeblendet()]).toEqual(['a']);
   });
 
-  it('Aufheben zeigt die ausgeblendeten Karten wieder', () => {
-    karten.ausblenden(['a']);
+  it('Aufheben zeigt nur die Karten dieser Blockierung wieder', () => {
+    karten.ausblenden('x', ['a']);
+    karten.ausblenden('y', ['b']);
 
     dienst.aufheben('x').subscribe();
     http.expectOne((r) => r.method === 'DELETE').flush(null);
 
-    expect(karten.ausgeblendet().size).toBe(0);
+    expect([...karten.ausgeblendet()]).toEqual(['b']);
   });
 
   it('eine zweimal gezeigte Karte bleibt angemeldet, bis beide weg sind', () => {

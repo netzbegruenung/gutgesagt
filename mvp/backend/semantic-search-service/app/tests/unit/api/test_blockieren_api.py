@@ -136,6 +136,23 @@ def test_blockieren_nennt_die_sichtbaren_beitraege_der_person(repo, schalter):
     assert "anna-1" not in antwort.text
 
 
+def test_blockieren_bleibt_wenn_die_pruefung_scheitert(repo, schalter):
+    """Scheitert das Nachschlagen, verschwinden die anderen erst beim naechsten Laden."""
+    client = _client()
+    dienst = client.app.dependency_overrides[get_statement_service]()
+    dienst.antworten_mit_autor.side_effect = RuntimeError("weg")
+
+    antwort = client.post(
+        URL,
+        json={"inhalt_id": str(BEITRAG), "sichtbar": [str(ZWEITER)]},
+        headers=KIM,
+    )
+
+    assert antwort.status_code == 201
+    assert antwort.json()["ausblenden"] == [str(BEITRAG)]
+    repo.blockieren.assert_called_once_with("kim-1", "anna-1")
+
+
 def test_blockieren_hoechstens_200_sichtbare(repo, schalter):
     sichtbar = [str(uuid.uuid4()) for _ in range(201)]
 

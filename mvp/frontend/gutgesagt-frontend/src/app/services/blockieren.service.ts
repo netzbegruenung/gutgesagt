@@ -29,6 +29,8 @@ export const SICHTBAR_HOECHSTENS = 200;
 @Injectable({ providedIn: 'root' })
 export class BlockiertAusblenden {
   private readonly gezeigt = new Map<string, number>();
+  /** Je Blockierung die Karten, die mit ihr verschwunden sind. */
+  private readonly je = new Map<string, string[]>();
   readonly ausgeblendet = signal<ReadonlySet<string>>(new Set());
 
   anmelden(id: string): void {
@@ -45,13 +47,19 @@ export class BlockiertAusblenden {
     return [...this.gezeigt.keys()].slice(0, SICHTBAR_HOECHSTENS);
   }
 
-  ausblenden(ids: string[]): void {
-    this.ausgeblendet.update((alt) => new Set([...alt, ...ids]));
+  ausblenden(blockierung: string, ids: string[]): void {
+    this.je.set(blockierung, [...(this.je.get(blockierung) ?? []), ...ids]);
+    this.neuBerechnen();
   }
 
-  /** Nach dem Aufheben: Was der Dienst weiter ausblendet, fehlt beim nächsten Laden ohnehin. */
-  zuruecksetzen(): void {
-    this.ausgeblendet.set(new Set());
+  /** Nach dem Aufheben: Die Karten dieser Blockierung kommen wieder, die anderer nicht. */
+  zuruecknehmen(blockierung: string): void {
+    this.je.delete(blockierung);
+    this.neuBerechnen();
+  }
+
+  private neuBerechnen(): void {
+    this.ausgeblendet.set(new Set([...this.je.values()].flat()));
   }
 }
 
@@ -78,7 +86,7 @@ export class BlockierenService {
       .post<BlockiertNeu>(this.url, { inhalt_id: inhaltId, sichtbar }, { withCredentials: true })
       .pipe(
         tap((antwort) => {
-          this.karten.ausblenden(antwort.ausblenden?.length ? antwort.ausblenden : [inhaltId]);
+          this.karten.ausblenden(antwort.id, antwort.ausblenden?.length ? antwort.ausblenden : [inhaltId]);
           this.geaendert.update((n) => n + 1);
         }),
       );
@@ -89,7 +97,7 @@ export class BlockierenService {
       .delete<void>(`${this.url}/${encodeURIComponent(id)}`, { withCredentials: true })
       .pipe(
         tap(() => {
-          this.karten.zuruecksetzen();
+          this.karten.zuruecknehmen(id);
           this.geaendert.update((n) => n + 1);
         }),
       );

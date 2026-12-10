@@ -26,8 +26,9 @@ describe('Beitragskarte: Person blockieren', () => {
   let angemeldet: boolean;
   let dialog: jasmine.SpyObj<MatDialog>;
 
-  function zeigen(felder: Record<string, unknown> = {}): void {
+  function zeigen(felder: Record<string, unknown> = {}, eingaben: Record<string, unknown> = {}): void {
     fixture = TestBed.createComponent(BeitragskarteComponent);
+    Object.entries(eingaben).forEach(([name, wert]) => fixture.componentRef.setInput(name, wert));
     fixture.componentRef.setInput(
       'daten',
       ausSuchergebnis({
@@ -144,24 +145,30 @@ describe('Beitragskarte: Person blockieren', () => {
     zeigen();
     expect(karten.gezeigte()).toContain(ID);
 
-    karten.ausblenden([ID]);
+    karten.ausblenden('b1', [ID]);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.classList).toContain('ausgeblendet');
     fixture.destroy();
     expect(karten.gezeigte()).not.toContain(ID);
-    karten.zuruecksetzen();
   });
 
-  it('eigene Karten und Karten ohne Schalter melden sich nicht an', () => {
+  it('meldet sich auch an, wenn der Schalter erst nach dem Zeichnen kommt', () => {
     const karten = TestBed.inject(BlockiertAusblenden);
     schalter.set(false);
     zeigen();
-    expect(karten.gezeigte()).not.toContain(ID);
-    fixture.destroy();
+    expect(karten.gezeigte()).toContain(ID);
+  });
 
-    schalter.set(true);
-    zeigen({ ist_eigener_beitrag: true });
+  it('auf der eigenen Seite des Beitrags bleibt die Karte stehen', () => {
+    const karten = TestBed.inject(BlockiertAusblenden);
+    zeigen({}, { ansichtVerlinkt: false });
     expect(karten.gezeigte()).not.toContain(ID);
+
+    karten.ausblenden('b1', [ID]);
+    fixture.componentInstance.ausblenden();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.classList).not.toContain('ausgeblendet');
   });
 });

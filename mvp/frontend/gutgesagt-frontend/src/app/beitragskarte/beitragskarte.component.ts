@@ -257,7 +257,12 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     this.cdr.markForCheck();
   });
 
+  /**
+   * Unter seiner eigenen Adresse (Beitragsseite, ansichtVerlinkt aus) bleibt der Beitrag
+   * stehen: Wer sie aufruft, will ihn sehen (Glossar „Blockieren“).
+   */
   @HostBinding('class.ausgeblendet') get ausgeblendet(): boolean {
+    if (!this.ansichtVerlinkt) return false;
     return this.selbstAusgeblendet || (!!this.daten?.id && this.blockiertKarten.ausgeblendet().has(this.daten.id));
   }
 
@@ -267,9 +272,13 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     this.selbstAusgeblendet = true;
   }
 
-  /** Gezeigte fremde Karten meldet die Karte an, damit „Person blockieren“ sie mitnehmen kann. */
+  /**
+   * Gezeigte Karten meldet die Karte an, damit „Person blockieren“ sie mitnehmen kann. Ohne
+   * Blick auf Schalter und Anmeldung, die oft erst nach dem Zeichnen kommen: Eigene und
+   * anonyme sortiert der Dienst aus.
+   */
   private gezeigtMelden(): void {
-    const id = this.blockierenAn() && !this.vorschau && !this.istEigen ? (this.daten?.id ?? null) : null;
+    const id = !this.vorschau && this.ansichtVerlinkt ? (this.daten?.id ?? null) : null;
     if (id === this.angemeldeteId) return;
     if (this.angemeldeteId) this.blockiertKarten.abmelden(this.angemeldeteId);
     if (id) this.blockiertKarten.anmelden(id);
