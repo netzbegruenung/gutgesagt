@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { PunkteflugMeldungService } from '../shared/punkteflug/punkteflug-meldung.service';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
@@ -14,6 +15,7 @@ import { LoggingService } from './logging.service';
 export class GenericTextService {
   private baseApiUrl = `${environment.baseUrl}/api/v1/generic_text`;
   private addGenericTextApiUrl = `${this.baseApiUrl}/addGenericText`;
+  private readonly punkteflug = inject(PunkteflugMeldungService);
 
   constructor(
     private http: HttpClient,
@@ -25,6 +27,7 @@ export class GenericTextService {
     return this.http.post<AddGenericTextResponse>(this.addGenericTextApiUrl, mitCc0Wortlaut(request)).pipe(
       tap(response => {
         this.logger.info('Generic text added successfully:', response);
+        this.punkteflug.melden(response?.punkteflug);
       })
     );
   }

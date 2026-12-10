@@ -12,6 +12,7 @@ import { feedbackDialogOeffnen } from '../shared/feedback/feedback-dialog.compon
 import { ORGANISATION } from '../shared/organisation';
 import { FunktionenService } from '../services/funktionen.service';
 import { KampagnenwortService } from '../shared/kampagnenwort.service';
+import { PROBE_TEXTE } from '../probieren/probe-texte';
 
 /** Vorbelegt im Feedback-Dialog, damit die Warteliste von anderem Feedback zu trennen ist. */
 export const WARTELISTE_TEXT = 'Bitte setzt mich auf die Warteliste für eine Einladung.';
@@ -68,6 +69,9 @@ export class LoginSelectorComponent implements OnInit {
     ? inject(FunktionenService).an('k_begruessung')
     : signal(false);
   readonly bdkHinweisAn = computed(() => this.bdkWort && this.kBegruessungAn());
+  /** „Ausprobieren“ unter „Noch kein Konto?“, nur mit Schalter `probiermodus` (Sebastian 09.12.). */
+  readonly probiermodusAn = inject(FunktionenService).an('probiermodus');
+  readonly probeTexte = PROBE_TEXTE;
 
   constructor(
     private authService: AuthService,

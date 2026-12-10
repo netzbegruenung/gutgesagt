@@ -184,7 +184,7 @@
                 <div class="geschafft">
                     <h1 #kopf tabindex="-1"><span aria-hidden="true">🎯</span> {{ T.GESCHAFFT }}</h1>
                     @if (belohnung.stand()?.punkte_dazu; as dazu) {
-                        <span class="punkte-chip" data-testid="punkte-chip" aria-hidden="true"><span class="stern">⭐</span>+{{ dazu }} Punkte</span>
+                        <span class="punkte-chip" data-testid="punkte-chip" data-punkteflug-quelle aria-hidden="true"><span class="stern">⭐</span>+{{ dazu }} Punkte</span>
                     }
                 </div>
                 <!-- Einmal angesagt, nicht bei jedem Neuzeichnen -->

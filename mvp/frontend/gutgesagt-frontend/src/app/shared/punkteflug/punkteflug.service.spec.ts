@@ -1,0 +1,64 @@
+import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
+
+import { PunkteflugService } from './punkteflug.service';
+import { Levelstand, PunkteflugAntwort } from './punkteflug';
+import { FunktionenService } from '../../services/funktionen.service';
+import { FortschrittStandService } from '../../fortschritt/fortschritt-navigation';
+
+describe('PunkteflugService: Stand und Flüge (#564)', () => {
+  let level$: BehaviorSubject<Levelstand | null>;
+  let dienst: PunkteflugService;
+
+  function bauen(stand: Levelstand | null): void {
+    level$ = new BehaviorSubject<Levelstand | null>(stand);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: FunktionenService, useValue: { an: () => signal(true) } },
+        { provide: FortschrittStandService, useValue: { level$ } },
+      ],
+    });
+    dienst = TestBed.inject(PunkteflugService);
+  }
+
+  const aufstieg: PunkteflugAntwort = { punkte_dazu: 1, level_vorher: 2, level: 3, level_punkte: 0, level_spanne: 70 };
+
+  it('zwei Antworten mit demselben Stand vorher feiern das Level nur einmal', () => {
+    bauen({ level: 2, punkte: 49, spanne: 50 });
+    dienst.melden(aufstieg);
+    expect(dienst.flug()?.levelUp).toBeTrue();
+    // Die zweite Antwort (zweite Stimme kurz danach) hat denselben Stand vorher gelesen
+    dienst.melden({ ...aufstieg, level_punkte: 1 });
+    expect(dienst.flug()?.levelUp).toBeFalse();
+    dienst.angekommen(dienst.flug()!);
+    dienst.melden({ ...aufstieg, level_punkte: 2 });
+    expect(dienst.flug()?.levelUp).toBeFalse();
+    expect(dienst.stand()?.level).toBe(3);
+  });
+
+  it('abgemeldet während eines Flugs: kein Stand, kein Flug, auch nicht nach der Landung', () => {
+    bauen({ level: 2, punkte: 49, spanne: 50 });
+    dienst.melden(aufstieg);
+    const flug = dienst.flug()!;
+    level$.next(null);
+    expect(dienst.flug()).toBeNull();
+    dienst.angekommen(flug);
+    expect(dienst.stand()).toBeNull();
+  });
+
+  it('ohne Grundstand vom Server zählt keine Meldung', () => {
+    bauen(null);
+    dienst.melden(aufstieg);
+    expect(dienst.flug()).toBeNull();
+    expect(dienst.stand()).toBeNull();
+  });
+
+  it('ein neuer Grundstand ersetzt den gemeldeten, auch wenn er tiefer liegt', () => {
+    bauen({ level: 2, punkte: 10, spanne: 50 });
+    dienst.melden({ punkte_dazu: 0, level_vorher: 2, level: 2, level_punkte: 12, level_spanne: 50 });
+    expect(dienst.stand()?.punkte).toBe(12);
+    level$.next({ level: 1, punkte: 20, spanne: 30 });
+    expect(dienst.stand()).toEqual({ level: 1, punkte: 20, spanne: 30 });
+  });
+});

@@ -26,11 +26,13 @@ def dienst():
     return dienst
 
 
-def _client(dienst, aktiv: bool) -> TestClient:
+def _client(dienst, aktiv: bool, punkteflug: bool = False) -> TestClient:
     app = FastAPI()
     app.include_router(usage_router, prefix="/api/v1/usage")
     app.dependency_overrides[get_settings] = lambda: Settings(
-        spielgefuehl_buehne_aktiv=aktiv
+        spielgefuehl_buehne_aktiv=aktiv,
+        punkteflug_aktiv=punkteflug,
+        punkteflug_level_schwellen="20,50",
     )
     app.dependency_overrides[get_punkte_service] = lambda: dienst
     return TestClient(app)
@@ -60,6 +62,10 @@ def test_eigene_punkte_je_stufe_und_gesamt(dienst):
             "deckel_quests_je_tag": 8,
             "quests": False,
         },
+        # Ohne Schalter punkteflug kein Level
+        "level": None,
+        "level_punkte": None,
+        "level_spanne": None,
     }
     dienst.punkte.assert_awaited_once_with("kim-1")
 
@@ -77,6 +83,36 @@ def test_regeln_kommen_aus_der_konfiguration(dienst):
 
     assert regeln["nutzung"] == 7
     assert regeln["deckel_tun_je_tag"] == 5
+
+
+def test_mit_punkteflug_level_aus_den_gesamtpunkten(dienst):
+    """Level (Schalter punkteflug, #564): aus gesamt 28 bei Schwellen 20, 50 -> Level 2,
+    8 von 30 Punkten; nichts gespeichert."""
+    antwort = _client(dienst, aktiv=True, punkteflug=True).get(
+        URL, headers={"X-User": "kim-1"}
+    )
+
+    stand = antwort.json()
+    assert (stand["level"], stand["level_punkte"], stand["level_spanne"]) == (2, 8, 30)
+
+
+def test_punkteflug_ohne_paket_spielgefuehl_kein_level(dienst):
+    antwort = _client(dienst, aktiv=False, punkteflug=True).get(
+        URL, headers={"X-User": "kim-1"}
+    )
+
+    assert antwort.json()["level"] is None
+
+
+def test_punkteflug_ohne_sammeln_kein_level(dienst):
+    dienst.punkte = AsyncMock(
+        return_value=Punktestand(tun=0, quests=0, wirkung=0, sammelt=False)
+    )
+    antwort = _client(dienst, aktiv=True, punkteflug=True).get(
+        URL, headers={"X-User": "kim-1"}
+    )
+
+    assert antwort.json()["level"] is None
 
 
 def test_eigene_punkte_sammelt_nicht(dienst):

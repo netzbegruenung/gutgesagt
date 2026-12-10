@@ -259,6 +259,11 @@
     color: var(--akzent-schrift);
 }
 
+/* Ausprobieren: der Stift in Bernstein wie alles, was nur bei dir liegt (Probiermodus) */
+.weg-icon.probe-icon {
+    color: var(--probe-ink);
+}
+
 .weg-text {
     flex: 1;
     display: flex;

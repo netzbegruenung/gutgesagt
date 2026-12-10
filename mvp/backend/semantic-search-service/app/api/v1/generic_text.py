@@ -11,9 +11,12 @@ from dependencies import (
     get_aussage_themen_service,
     get_aufrufer,
     get_generic_text_service,
+    get_punkteflug_messer,
     get_reference_service,
     get_statement_service,
 )
+from services.punkteflug_service import PunkteflugMesser
+from domain.models.punkteflug import flug_antwort
 from dtos.generic_text import (
     AddGenericTextRequest,
     AddGenericTextResponse,
@@ -150,6 +153,7 @@ async def add_generic_text(
     themen_service: AussageThemenService = Depends(get_aussage_themen_service),
     varianten: VariantenRepository = Depends(get_varianten_repository),
     x_user: str = Header(...),
+    messer: PunkteflugMesser = Depends(get_punkteflug_messer),
 ) -> AddGenericTextResponse:
     try:
         logger.debug("/addGenericText was called")
@@ -163,6 +167,7 @@ async def add_generic_text(
         # Herkunftsangaben geprueft - sonst entstuenden Herkuenfte, die an keinem
         # Beitrag haengen.
         text = zu_pruefender_text(request.generictext)
+        punkte_vorher = None
         async with generic_text_service.sperre(text):
             gefunden = await generic_text_service.pruefe_dublette(text)
             try:
@@ -180,6 +185,9 @@ async def add_generic_text(
                     f"Generic text saved although an existing one is similar: {gefunden.vorhanden.id}"
                 )
             if pruefung.vorhanden is None:
+                # Punkteflug: Gesamtpunkte vorher, erst wenn angelegt wird (ohne
+                # Schalter kein Abruf)
+                punkte_vorher = await messer.vorher(x_user)
                 request.generictext.references = await _herkunft_anlegen(
                     request, reference_service, x_user
                 )
@@ -275,6 +283,8 @@ async def add_generic_text(
             themen=themen_dtos(themen),
             verknuepft=verknuepft,
             vorhanden=VorhandenDto.aus(dublette),
+            # Nur eine neu angelegte Hintergrundinfo kann Punkte bringen
+            punkteflug=flug_antwort(await messer.nachher(x_user, punkte_vorher)),
         )
 
     except HTTPException:

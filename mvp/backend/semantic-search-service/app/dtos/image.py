@@ -1,9 +1,10 @@
 from pydantic import BaseModel, field_validator
-from typing import List
+from typing import List, Optional
 from uuid import UUID
 
 from domain.cc0_hinweis import Cc0Wortlaut
 from domain.models.image import Image
+from domain.models.punkteflug import PunkteflugResponse
 from dtos.antwort_auf import AntwortAufAnfrage, AntwortAufErgebnis
 from dtos.beitrag import BeitragResponse
 from utils.aufzaehlung import beitrag_mit_punkten
@@ -36,6 +37,8 @@ class AddImageResponse(AntwortAufErgebnis):
     """Antwort auf addImage: die ID des gespeicherten Bildes und woran es haengt."""
 
     id: UUID
+    # Flug und Level (Schalter punkteflug); null ohne Schalter oder ohne Punkte
+    punkteflug: Optional[PunkteflugResponse] = None
 
 
 class BildResponse(BeitragResponse):

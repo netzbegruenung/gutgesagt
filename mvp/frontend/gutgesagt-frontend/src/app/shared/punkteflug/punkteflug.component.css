@@ -1,0 +1,352 @@
+/* Setzling (Punkteflug, #564). Farben nur aus Theme-Tokens (custom-theme.scss), auch im Dunkeln. */
+
+/* === Rand: nur nach Punkten zu sehen ==================================================== */
+
+/* --- Schmal (bis 1279 px): Pille unten rechts, über der unteren Leiste ------------------- */
+:host(:not(.seite)) .setzling {
+    position: fixed;
+    right: 12px;
+    /* --setzling-abstand: über festen Leisten; --setzling-meldung: über einer Snackbar (styles.css) */
+    bottom: calc(var(--unterleiste-sichtbar, 0px) + var(--setzling-abstand, 12px) + var(--setzling-meldung, 0px));
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 2px 12px 2px 6px;
+    border: 2px solid var(--akzent-tanne);
+    border-radius: 999px;
+    background: var(--flaeche);
+    color: var(--akzent-schrift);
+    text-decoration: none;
+    box-shadow: var(--elevation-2, 0 2px 8px rgba(0, 0, 0, 0.15));
+    /* Drin: unsichtbar (und inert); ohne Bewegung nur ausgeblendet */
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.15s, visibility 0s linear 0.15s;
+}
+
+:host(.draussen:not(.seite)) .setzling {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.15s, visibility 0s;
+}
+
+/* Mit Bewegung: vom rechten Rand herein- und wieder hinausfahren */
+:host(.bewegt:not(.seite)) .setzling {
+    opacity: 1;
+    transform: translateX(calc(100% + 24px));
+    transition: transform 0.3s cubic-bezier(0.3, 1.2, 0.5, 1), bottom 0.2s, visibility 0s linear 0.3s;
+}
+
+:host(.bewegt.draussen:not(.seite)) .setzling {
+    transform: none;
+    transition: transform 0.3s cubic-bezier(0.3, 1.2, 0.5, 1), bottom 0.2s, visibility 0s;
+}
+
+.setzling:focus-visible {
+    outline: 3px solid var(--akzent);
+    outline-offset: 2px;
+}
+
+.text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pflanze {
+    display: block;
+    width: 28px;
+    height: 44px;
+    overflow: visible;
+}
+
+.leiste {
+    display: block;
+    width: 56px;
+    height: 10px;
+    border: 1px solid var(--feldrand);
+    border-radius: 6px;
+    background: var(--mulde);
+    overflow: hidden;
+}
+
+.leiste i {
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: var(--akzent-klee);
+}
+
+/* In der Pille: Leiste, dann die Zahl */
+:host(:not(.seite)) .lvl {
+    order: 2;
+}
+
+.lvl {
+    font-family: GrueneType, Roboto, sans-serif;
+    font-size: 20px;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--akzent-schrift);
+}
+
+/* Das Wort „Level“ steht nur breit; in der Pille sagt es der zugängliche Name */
+.lvl small,
+.beet {
+    display: none;
+}
+
+/* --- Breit (ab 1280 px): Topf am rechten Rand ------------------------------------------- */
+@media (min-width: 1280px) {
+    :host(:not(.seite)) .setzling {
+        top: 50%;
+        right: 16px;
+        bottom: auto;
+        margin-top: -120px;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px 14px;
+        border: 2px solid var(--akzent-tanne);
+        border-radius: 20px;
+    }
+
+    :host(:not(.seite)) .text {
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    :host(:not(.seite)) .pflanze {
+        width: 96px;
+        height: 152px;
+    }
+
+    :host(:not(.seite)) .leiste {
+        display: none;
+    }
+
+    .lvl {
+        font-size: 22px;
+    }
+
+    .lvl small {
+        display: inline;
+        font-family: PTSans, Roboto, sans-serif;
+        font-size: 16px;
+        color: var(--text-leise);
+    }
+
+    .beet {
+        display: flex;
+        gap: 2px;
+        min-height: 24px;
+        align-items: flex-end;
+    }
+
+    .beet svg {
+        width: 20px;
+        height: 24px;
+    }
+}
+
+/* „Level N!“ nach einem Level-up, im Setzling selbst */
+.lvl.neu {
+    font-size: 24px;
+    color: var(--akzent-schrift);
+}
+
+/* === Seite Fortschritt: dauerhaft, groß, oben =========================================== */
+:host(.seite) {
+    display: block;
+    margin: var(--spacing-sm, 8px) 0 var(--spacing-md, 16px);
+}
+
+:host(.seite) .setzling {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 16px 20px;
+    border: 1px solid var(--linie);
+    border-radius: 16px;
+    background: var(--flaeche);
+}
+
+:host(.seite) .pflanze {
+    flex: none;
+    width: 96px;
+    height: 152px;
+}
+
+:host(.seite) .text {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+}
+
+:host(.seite) .lvl {
+    font-size: 40px;
+}
+
+:host(.seite) .lvl.neu {
+    font-size: 40px;
+}
+
+:host(.seite) .lvl small {
+    display: inline;
+    font-family: PTSans, Roboto, sans-serif;
+    font-size: 20px;
+    color: var(--text-leise);
+}
+
+:host(.seite) .leiste {
+    width: min(240px, 100%);
+    height: 14px;
+}
+
+:host(.seite) .beet {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: flex-end;
+}
+
+:host(.seite) .beet svg {
+    width: 28px;
+    height: 34px;
+}
+
+@media (min-width: 600px) {
+    :host(.seite) .pflanze {
+        width: 120px;
+        height: 190px;
+    }
+}
+
+/* --- Pflanze (Bildsprache wie feier-keim: Tanne-Stiel, Klee/Grashalm-Blätter) ------------- */
+.stiel,
+.mini-stiel {
+    fill: none;
+    stroke: var(--akzent-tanne);
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+
+.mini-stiel {
+    stroke-width: 3;
+}
+
+.blatt-l,
+.blatt.links,
+.mini-blatt {
+    fill: var(--akzent-klee);
+}
+
+.blatt-r,
+.blatt.rechts {
+    fill: var(--akzent);
+}
+
+.blatt {
+    transform-box: fill-box;
+    transform: scale(0);
+}
+
+.blatt.links {
+    transform-origin: 100% 100%;
+}
+
+.blatt.rechts {
+    transform-origin: 0% 100%;
+}
+
+.blatt.da {
+    transform: scale(1);
+}
+
+.knospe {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+}
+
+.knospe path {
+    fill: var(--akzent-klee);
+    stroke: var(--akzent-tanne);
+    stroke-width: 2;
+}
+
+.bluete {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    transform: scale(0);
+}
+
+.blueht .bluete {
+    transform: scale(1);
+}
+
+.blueht .knospe {
+    transform: scale(0) !important;
+}
+
+.bluetenblatt {
+    fill: var(--emoji-grund);
+    stroke: var(--akzent-tanne);
+    stroke-width: 1.6;
+}
+
+.mitte {
+    fill: var(--stern-grund);
+    stroke: var(--akzent-tanne);
+    stroke-width: 1.6;
+}
+
+.topf {
+    fill: var(--primaer);
+}
+
+.topf-rand {
+    fill: var(--akzent-klee);
+}
+/* --- Bewegung nur, wenn das Gerät sie erlaubt (FEIER_BEWEGUNG) --------------------------- */
+:host(.bewegt) .stiel {
+    transition: d 0.4s;
+}
+
+:host(.bewegt) .blatt {
+    transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+:host(.bewegt) .knospe {
+    transition: transform 0.35s;
+}
+
+:host(.bewegt) .bluete {
+    transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+:host(.bewegt) .leiste i {
+    transition: width 0.3s;
+}
+
+:host(.bewegt) .wackeln {
+    animation: wackeln-a 0.32s ease-out;
+}
+
+:host(.bewegt) .wackeln-2 {
+    animation: wackeln-b 0.32s ease-out;
+}
+
+/* Zwei gleiche Keyframes: Der Klassenwechsel startet die Animation je Stern neu */
+@keyframes wackeln-a {
+    40% {
+        transform: scale(1.08);
+    }
+}
+
+@keyframes wackeln-b {
+    40% {
+        transform: scale(1.08);
+    }
+}

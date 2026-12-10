@@ -34,6 +34,7 @@ import { GemerktComponent } from './gemerkt.component';
 import { ZuletztGenutztComponent } from './zuletzt-genutzt.component';
 import { MerklisteService } from '../services/merkliste.service';
 import { AlbumEintrag, albumEintrag, naechsterMeilenstein } from './album/album';
+import { AlsAppHinweisComponent } from '../rundgang/als-app-hinweis.component';
 
 /** So viele unbeantwortete Aussagen zeigt der leere Zustand als ersten Schritt (#645). */
 export const ERSTE_SCHRITTE = 3;
@@ -88,7 +89,8 @@ export const MEINE_TABS: ReadonlyArray<MeinReiter> = [
     BlockiertListeComponent,
     AussagekarteComponent,
     GemerktComponent,
-    ZuletztGenutztComponent
+    ZuletztGenutztComponent,
+    AlsAppHinweisComponent
   ],
   templateUrl: './meine-beitraege.component.html',
   styleUrls: ['../shared/tabs.css', '../shared/aussagekarte/aussagekarten.scss', './meine-beitraege.component.css'],

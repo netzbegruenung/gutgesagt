@@ -2,6 +2,8 @@ from fastapi import APIRouter, HTTPException, Depends, Header
 from typing import Optional, Dict, List
 import uuid
 
+import anyio
+
 from core.logging import get_logger
 from auth.authorization import validate_user_id, require_auth
 from domain.models.vote import VoteCreate, VoteResponse, VoteType
@@ -10,6 +12,7 @@ from core.config import Settings
 from dependencies import (
     get_beitrag_laden,
     get_muster_hinweise_service,
+    get_punkteflug_messer,
     get_settings,
     get_voting_service,
     require_art9_einwilligung,
@@ -20,6 +23,8 @@ from middleware.rate_limiter import check_voting_rate_limit
 from core.fehler import NICHT_ERREICHBAR, UNGUELTIGE_ANFRAGE, Validierungsfehler
 from domain.team_fortschritt import Art as TeamArt
 from services.team_fortschritt_service import team_zaehlen
+from services.punkteflug_service import PunkteflugMesser
+from domain.models.punkteflug import PunkteflugResponse
 
 logger = get_logger(__name__)
 
@@ -86,6 +91,35 @@ def _fuers_team_zaehlen(
     team_zaehlen(user_id, TeamArt.BEWERTUNG, str(content_id))
 
 
+def _gesamt_vorher(
+    messer: PunkteflugMesser, user_id: str, autorin: Optional[str]
+) -> Optional[int]:
+    """
+    Punkteflug: die Gesamtpunkte vor der Stimme (None: kein Flug, kein Abruf). Eine
+    Stimme zum eigenen Beitrag bringt keine Punkte (ADR 0004): dann gar nicht rechnen.
+    """
+    if autorin is not None and autorin == user_id:
+        return None
+    # Die Endpunkte laufen synchron im Threadpool von FastAPI; nur von dort aus geht
+    # anyio.from_thread.run in den Event-Loop, der den async Punktedienst rechnet.
+    return anyio.from_thread.run(messer.vorher, user_id)
+
+
+def _mit_flug(
+    result: VoteResponse,
+    messer: PunkteflugMesser,
+    user_id: str,
+    vorher: Optional[int],
+) -> VoteResponse:
+    """Haengt Flug und Level an die Antwort (Schalter punkteflug); Fehler nur im Log."""
+    if vorher is None:
+        return result
+    flug = anyio.from_thread.run(messer.nachher, user_id, vorher)
+    if flug is None:
+        return result
+    return result.model_copy(update={"punkteflug": PunkteflugResponse.aus(flug)})
+
+
 def zustimmung_fuer_muster(
     user_id: str, autorin: Optional[str], settings: Settings
 ) -> None:
@@ -122,6 +156,7 @@ def set_like(
     autorin: Optional[str] = Depends(nur_sichtbarer_beitrag),
     voting_service: VotingService = Depends(get_voting_service),
     settings: Settings = Depends(get_settings),
+    messer: PunkteflugMesser = Depends(get_punkteflug_messer),
 ) -> VoteResponse:
     """
     Set a like for a content item. Idempotent operation.
@@ -131,13 +166,15 @@ def set_like(
     logger.debug(f"Setting like for content {content_id}")
     try:
         vorher = voting_service.get_user_vote(user_id, content_id)
+        neu = vorher != VoteType.LIKE.value
+        punkte_vorher = _gesamt_vorher(messer, user_id, autorin) if neu else None
         result = voting_service.set_like(user_id, content_id)
-        if vorher != VoteType.LIKE.value:
+        if neu:
             _fuers_team_zaehlen(user_id, autorin, content_id)
             # Muster-Hinweise aus gegenseitigen Zustimmungen; Fehler nur im Log.
             zustimmung_fuer_muster(user_id, autorin, settings)
         logger.debug("Like set successfully")
-        return result
+        return _mit_flug(result, messer, user_id, punkte_vorher)
     except Validierungsfehler as e:
         logger.warning(f"Like validation error: {type(e).__name__}")
         raise HTTPException(status_code=400, detail=e.antworttext)
@@ -189,6 +226,7 @@ def set_dislike(
     user_id: str = Depends(get_current_user),
     autorin: Optional[str] = Depends(nur_sichtbarer_beitrag),
     voting_service: VotingService = Depends(get_voting_service),
+    messer: PunkteflugMesser = Depends(get_punkteflug_messer),
 ) -> VoteResponse:
     """
     Set a dislike for a content item. Idempotent operation.
@@ -198,11 +236,13 @@ def set_dislike(
     logger.debug(f"Setting dislike for content {content_id}")
     try:
         vorher = voting_service.get_user_vote(user_id, content_id)
+        neu = vorher != VoteType.DISLIKE.value
+        punkte_vorher = _gesamt_vorher(messer, user_id, autorin) if neu else None
         result = voting_service.set_dislike(user_id, content_id)
-        if vorher != VoteType.DISLIKE.value:
+        if neu:
             _fuers_team_zaehlen(user_id, autorin, content_id)
         logger.debug("Dislike set successfully")
-        return result
+        return _mit_flug(result, messer, user_id, punkte_vorher)
     except Validierungsfehler as e:
         logger.warning(f"Dislike validation error: {type(e).__name__}")
         raise HTTPException(status_code=400, detail=e.antworttext)

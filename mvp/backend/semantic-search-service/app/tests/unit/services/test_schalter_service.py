@@ -59,10 +59,13 @@ EINZEL_NAMEN = {
     "update_mail",
     "probiermodus",
     "wochen_serie",
+    "punkteflug",
     "blockieren",
 }
 HEIKEL = {
     "update_mail",
+    # Wartet auf Jura: deckt der Spielgefuehl-Wortlaut ein Level? (09.12.2026)
+    "punkteflug",
     # Blockieren: neue Liste je Konto, Jura-Fragen 10.12.2026
     "blockieren",
 }
@@ -620,6 +623,7 @@ ZUORDNUNG = {
         "haeppchen",
         "haeppchen_punkte",
         "wochen_serie",
+        "punkteflug",
     },
     BEITRAEGE: {
         "wirkungs_echo",
@@ -646,14 +650,29 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
     assert len({a.titel for a in SCHALTER.values()}) == len(SCHALTER)
 
 
-def test_einzeln_nur_haeppchen_punkte_und_update_mail():
-    # Fest (Sebastian 09.12.2026): Update-Mail wartet auf Recht, an haeppchen_punkte
-    # knuepft Jura eine Frist; beide setzt der Bereichsschalter nie mit
+def test_einzeln_nur_haeppchen_punkte_update_mail_und_punkteflug():
+    # Fest (Sebastian 09.12.2026): Update-Mail und Punkteflug warten auf Recht, an
+    # haeppchen_punkte knuepft Jura eine Frist; der Bereichsschalter setzt sie nie mit
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
         "haeppchen_punkte",
         "update_mail",
+        "punkteflug",
     }
     assert SCHALTER["update_mail"].rechtlich_freigegeben is False
+    assert SCHALTER["punkteflug"].rechtlich_freigegeben is False
+
+
+def test_punkteflug_aus_wartet_auf_jura_und_nur_mit_spielgefuehl():
+    """Punkteflug und Level (#564, Sebastian 09.12.2026): Standard aus, wartet auf Jura
+    (Wortlaut der Einwilligung), oeffentlich fuer die App, wirkt nur mit dem Paket
+    Spielgefuehl."""
+    art = SCHALTER["punkteflug"]
+    assert art.gruppe == SPIELEN
+    assert art.umgebungsvariable == "SEMANTIC_SEARCH_PUNKTEFLUG_AKTIV"
+    assert Settings().punkteflug_aktiv is False
+    assert art.oeffentlich is True
+    assert VORAUSSETZUNG["punkteflug"] == "spielgefuehl_buehne"
+    assert "Jura" in art.einschalt_hinweis
 
 
 def test_stand_traegt_titel_paket_und_voraussetzung():

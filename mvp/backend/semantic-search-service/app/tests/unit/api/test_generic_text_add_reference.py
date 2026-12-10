@@ -107,6 +107,7 @@ def test_add_generic_text_with_unknown_reference_is_stored(services):
         "aussage_neu": False,
         "verknuepft": True,
         "vorhanden": None,
+        "punkteflug": None,
         "themen": [],
     }
 
