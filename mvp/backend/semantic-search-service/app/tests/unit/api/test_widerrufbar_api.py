@@ -44,15 +44,6 @@ def team(monkeypatch):
     return repository
 
 
-@pytest.fixture(autouse=True)
-def duell(monkeypatch):
-    # Ohne Datenbank: gespeicherte Ja zum Duell der Woche
-    repository = MagicMock()
-    repository.gespeicherte_ja.return_value = []
-    monkeypatch.setattr("repositories.team_duell_repository._repository", repository)
-    return repository
-
-
 def _client() -> TestClient:
     # Keine Settings-Abhaengigkeit: Die Antwort haengt an keinem Schalter.
     app = FastAPI()
@@ -218,7 +209,9 @@ def test_team_oeffentlich_unbekannter_wortlaut_wird_ersetzt(abzeichen, team):
     assert daten["team_oeffentlich"] == {"wortlaut": OEFFENTLICH_KENNUNG}
 
 
-def test_duell_ja_widerrufbar_je_team_auch_ohne_schalter(abzeichen, duell):
+def test_duell_ja_widerrufbar_je_team_auch_ohne_schalter(
+    abzeichen, team_duell_ohne_datenbank
+):
     """
     Jura 10.12.2026: Das Duell-Ja ist jederzeit widerrufbar, auch bei Schalter
     team_duelle aus, bei "nicht ins Duell" und fuer Teams anderer Saisons. Der Endpunkt
@@ -229,6 +222,7 @@ def test_duell_ja_widerrufbar_je_team_auch_ohne_schalter(abzeichen, duell):
     from domain.team_duell import DUELL_KENNUNG
     from repositories.team_duell_repository import DuellAntwort
 
+    duell = team_duell_ohne_datenbank
     alt, neu = uuid.uuid4(), uuid.uuid4()
     duell.gespeicherte_ja.return_value = [
         DuellAntwort(neu, "Fuchs", "2027", True, DUELL_KENNUNG),

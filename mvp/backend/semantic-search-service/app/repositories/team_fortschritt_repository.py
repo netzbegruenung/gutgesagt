@@ -18,6 +18,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from domain.team_fortschritt import Art, Wochenzaehlung
 from infrastructure.database.connection import AppDatabase, get_app_database
+from repositories import duell_einstellungen
 from infrastructure.database.models import (
     TeamDuellEinstellungZeile,
     TeamDuellWocheZeile,
@@ -402,6 +403,9 @@ class TeamFortschrittRepository:
 
     @staticmethod
     def _team_loeschen(session, team_name: str, saison: str) -> int:
+        # Spaetere Saisons, die "nicht ins Duell" von diesem Team erben, schreiben es
+        # vorher fest; sonst ginge es mit dessen Zeile verloren
+        duell_einstellungen.festschreiben(session, team_name)
         n = 0
         for zeile in (
             TeamWocheZeile,
