@@ -76,6 +76,8 @@ describe('TeamDuellComponent', () => {
     const el = zeigen(duell({ eingewilligt: null }));
     expect(q(el, 'duell-wortlaut')?.textContent).toContain('Duellwert von Team Nordhafen');
     expect(q(el, 'duell-ja')?.textContent?.trim()).toBe('Ja, mit ins Duell');
+    // Gleich gewichtet: keiner der beiden Knöpfe ist gefüllt
+    expect(q(el, 'duell-ja')?.className).toBe(q(el, 'duell-nein')?.className ?? '');
     expect(q(el, 'duell-nein')?.textContent?.trim()).toBe('Nein, ohne Duell');
     expect(q(el, 'duell-paar')).toBeNull();
 
@@ -139,6 +141,8 @@ describe('TeamDuellComponent', () => {
     const el = zeigen(duell({ ergebnis: ergebnis({ doppelsieg: true, beantwortet: 12 }), wimpel: 3 }));
     expect(q(el, 'duell-doppelsieg')?.textContent).toContain('Doppelsieg: zusammen alle 12 beantwortet!');
     expect(q(el, 'duell-zusammen')).toBeNull();
+    // Beide haben gewonnen: kein „lag vorn“
+    expect(q(el, 'duell-vorn')).toBeNull();
     expect(q(el, 'duell-wimpel')?.textContent).toContain('3 Wimpel diese Saison');
   });
 
@@ -146,7 +150,7 @@ describe('TeamDuellComponent', () => {
     const el = zeigen(
       duell({
         laufend: { teilnahme: 'bestmarke', partner: null, liste: 0, beantwortet: 0, thema_name: null },
-        ergebnis: ergebnis({ partner: null, partner_wert: null, vorn: null, abstand: null }),
+        ergebnis: null,
         bestmarke_stufe: 3,
         bestmarke_neu: true,
       }),
@@ -164,8 +168,13 @@ describe('TeamDuellComponent', () => {
 
   it('wartet: ein Satz, kein Partner', () => {
     const el = zeigen(duell({ laufend: { teilnahme: 'wartet', partner: null, liste: 0, beantwortet: 0, thema_name: null } }));
-    expect(q(el, 'duell-wartet')?.textContent).toContain('sobald 5 mitmachen');
+    expect(q(el, 'duell-wartet')?.textContent).toContain('sobald genug mitmachen');
     expect(q(el, 'duell-paar')).toBeNull();
+  });
+
+  it('ein Ergebnis ohne Partner zeigt nichts', () => {
+    const el = zeigen(duell({ ergebnis: ergebnis({ partner: null, partner_wert: null, vorn: null }) }));
+    expect(q(el, 'duell-ergebnis')).toBeNull();
   });
 
   it('nimmt die Einwilligung zurück', () => {

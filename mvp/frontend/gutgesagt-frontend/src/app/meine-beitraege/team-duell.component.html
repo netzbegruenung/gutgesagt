@@ -1,14 +1,14 @@
 <!-- Duell der Woche (team_duelle): nur fuer Mitglieder, nur was der Server gerundet liefert.
      Kein Rot, kein Countdown, keine Tabelle (ADR 0004, Ergaenzung 10.12.2026). -->
-<section class="duell" [attr.aria-labelledby]="'duell-' + mitgliedschaftId" data-testid="duell">
+<section #bereich class="duell" tabindex="-1" [attr.aria-labelledby]="'duell-' + mitgliedschaftId" data-testid="duell">
 
-    <!-- Frage: Wortlaut vom Server (vorlaeufig, Jura prueft), zwei gleich grosse Knoepfe -->
+    <!-- Frage: Wortlaut vom Server (vorlaeufig, Jura prueft), zwei gleich gewichtete Knoepfe -->
     <ng-container *ngIf="frage; else nachFrage">
         <p class="duell-chip" [id]="'duell-' + mitgliedschaftId"><span aria-hidden="true">🤝</span> {{ neu }}</p>
         <p class="duell-satz"><b>{{ erklaerung }}</b></p>
         <p class="duell-wortlaut" [id]="'duell-wortlaut-' + mitgliedschaftId" data-testid="duell-wortlaut">{{ duell.text }}</p>
         <div class="duell-knoepfe">
-            <button mat-flat-button color="primary" type="button" data-testid="duell-ja" [disabled]="laeuft"
+            <button mat-stroked-button type="button" data-testid="duell-ja" [disabled]="laeuft"
                     [attr.aria-describedby]="'duell-wortlaut-' + mitgliedschaftId"
                     (click)="antworten(true)">{{ duell.knopf_ja }}</button>
             <button mat-stroked-button type="button" data-testid="duell-nein" [disabled]="laeuft"
@@ -54,7 +54,7 @@
             </ng-container>
 
             <!-- Nach Wochenende: erst das Gemeinsame, dann je Mitglied, wer vorn lag -->
-            <div *ngIf="duell.ergebnis as e" class="duell-ergebnis" data-testid="duell-ergebnis">
+            <div *ngIf="duell.ergebnis?.partner ? duell.ergebnis : null as e" class="duell-ergebnis" data-testid="duell-ergebnis">
                 <p class="duell-unter">{{ letzteWoche }}</p>
                 <p *ngIf="e.doppelsieg" class="duell-gross" data-testid="duell-doppelsieg"><span aria-hidden="true">🎉</span> {{ doppelsieg(e.liste) }}</p>
                 <p *ngIf="!e.doppelsieg && e.partner && e.liste" class="duell-gross" data-testid="duell-zusammen">{{ zusammen(e.beantwortet, e.liste) }}</p>
@@ -71,7 +71,7 @@
                             <i [style.width.%]="breite(e.partner_wert, e)"></i>
                         </div>
                     </div>
-                    <p *ngIf="vornText(e) as satz" class="duell-leise" data-testid="duell-vorn">{{ satz }}</p>
+                    <p *ngIf="!e.doppelsieg && vornText(e) as satz" class="duell-leise" data-testid="duell-vorn">{{ satz }}</p>
                 </div>
             </div>
 

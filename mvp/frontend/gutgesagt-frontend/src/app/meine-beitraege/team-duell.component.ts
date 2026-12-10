@@ -1,4 +1,17 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, Input, Output, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  ElementRef,
+  EventEmitter,
+  Injector,
+  Input,
+  Output,
+  ViewChild,
+  afterNextRender,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
@@ -30,11 +43,12 @@ import {
  * Duell der Woche unter einem eigenen Team der aktuellen Saison (Schalter `team_duelle`,
  * ADR 0004, Ergänzung 10.12.2026). Zeigt nur, was der Server für Mitglieder liefert:
  *
- * - nie gefragt: die Frage mit dem Wortlaut vom Server und zwei gleich großen Knöpfen;
+ * - nie gefragt: die Frage mit dem Wortlaut vom Server und zwei gleich gewichteten Knöpfen;
  * - während der Woche das gepaarte Team (Motiv, Name, Größenklasse) und den gemeinsamen
- *   Balken, nie den Stand je Team; ohne Partner die eigene Bestmarke;
+ *   Balken, nie den Stand je Team; ohne Partner die eigene Bestmarke (nur die Stufe);
  * - nach Wochenende zuerst, was beide zusammen geschafft haben (oder den Doppelsieg), dann die
- *   Werte je Mitglied als zwei Balken und wer „lag vorn“, knapp oder deutlich;
+ *   Werte je Mitglied als zwei Balken und wer „lag vorn“, knapp oder deutlich (beim Doppelsieg
+ *   nicht: dann haben beide gewonnen);
  * - Wimpel der Saison und die Bestmarke als Stufe 1 bis 5, eine neue Stufe hervorgehoben.
  *
  * Kein Rot, kein Countdown, keine Tabelle. Eine Antwort (auch das Zurücknehmen) geht sofort an
@@ -84,6 +98,9 @@ export class TeamDuellComponent {
   private readonly teamsService = inject(TeamsService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  /** Ziel des Fokus, wenn der geklickte Knopf nach einer Antwort verschwindet (WCAG 2.4.3). */
+  @ViewChild('bereich') private bereich?: ElementRef<HTMLElement>;
 
   /** Die Frage steht, solange nie geantwortet wurde, oder nach „Doch mitmachen“. */
   get frage(): boolean {
@@ -124,6 +141,7 @@ export class TeamDuellComponent {
           this.frageOffen = false;
           this.duell = { ...this.duell, eingewilligt: teilnehmen };
           this.cdr.markForCheck();
+          this.fokusHalten();
           this.geaendert.emit(
             teilnehmen
               ? `Du machst im Duell der Woche von Team ${this.teamName} mit.`
@@ -141,5 +159,18 @@ export class TeamDuellComponent {
   dochMitmachen(): void {
     this.frageOffen = true;
     this.cdr.markForCheck();
+    this.fokusHalten();
+  }
+
+  /** Nach dem Neuzeichnen: Fokus auf den Bereich, falls der geklickte Knopf weg ist. */
+  private fokusHalten(): void {
+    afterNextRender(
+      () => {
+        if (!document.activeElement || document.activeElement === document.body) {
+          this.bereich?.nativeElement.focus();
+        }
+      },
+      { injector: this.injector },
+    );
   }
 }

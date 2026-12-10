@@ -134,7 +134,6 @@
 }
 
 .duell-gross {
-  font-family: var(--schrift-titel, inherit);
   font-size: 1.25rem;
   line-height: 1.15;
   color: var(--primaer-text);

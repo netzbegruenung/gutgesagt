@@ -843,7 +843,7 @@ Die Belohnung für ein Team, das im Duell der Woche vorn lag oder einen Doppelsi
 _Avoid_: Pokal, Trophäe, Abzeichen (das gehört zu den Meilensteinen)
 
 **Bestmarke**:
-Der beste Wert je Mitglied eines Teams in der laufenden Saison, gezeigt nur seinen Mitgliedern als Stufe 1 bis 5 (ab 0,5, 1, 2, 4 und 7), ohne Wochenzahl. Teams mit 3 oder 4 Mitgliedern mit Duell-Einwilligung spielen nur gegen sie und erscheinen bei keinem anderen Team; Teams ohne Partner spielen in der Woche ebenso dagegen. Eine neue Stufe bringt keine Punkte und keinen Wimpel.
+Der beste Wert je Mitglied eines Teams in der laufenden Saison, gezeigt nur seinen Mitgliedern als Stufe 1 bis 5 (ab 0,5, 1, 2, 4 und 7), ohne Wochenzahl. Die Stufen heißen in der App Keim, Spross, Busch, Baum und Wald (wachsende Pflanze, keine Zahl). Teams mit 3 oder 4 Mitgliedern mit Duell-Einwilligung spielen nur gegen sie und erscheinen bei keinem anderen Team; Teams ohne Partner spielen in der Woche ebenso dagegen. Eine neue Stufe bringt keine Punkte und keinen Wimpel.
 _Avoid_: Rekord (das ist die Wochen-Serie), Highscore
 
 **Startbeispiel**:

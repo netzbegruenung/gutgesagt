@@ -65,7 +65,6 @@ export interface TeamLive {
   hinweis_neu: boolean;
 }
 
-/** Eine eigene Mitgliedschaft (GET /api/v1/teams/meine). */
 /** Das gepaarte Team im Duell der Woche: Name, Motiv, Größenklasse („10–24“); nie Personen. */
 export interface DuellPartner {
   name: string;
@@ -117,6 +116,7 @@ export interface TeamDuell {
   bestmarke_neu: boolean;
 }
 
+/** Eine eigene Mitgliedschaft (GET /api/v1/teams/meine). */
 export interface MeinTeam {
   /** Zum Verlassen: DELETE /api/v1/teams/meine/{id}. */
   id: string;
@@ -209,12 +209,12 @@ export class TeamsService {
     return this.http.get<OffenerTeamlink>(`${this.baseUrl}/meine/${encodeURIComponent(id)}/teamlink`);
   }
 
-  /** Einwilligung geben (``zeigen`` true, mit der Kennung des gezeigten Wortlauts) oder zurücknehmen. */
   /** Antwort auf die Duell-Frage eines eigenen Teams (Zurücknehmen: ``teilnehmen`` false). */
   duell(id: string, teilnehmen: boolean, wortlaut: string): Observable<unknown> {
     return this.http.put(`${this.baseUrl}/meine/${encodeURIComponent(id)}/duell`, { teilnehmen, wortlaut });
   }
 
+  /** Einwilligung geben (``zeigen`` true, mit der Kennung des gezeigten Wortlauts) oder zurücknehmen. */
   oeffentlich(zeigen: boolean, wortlaut: string): Observable<unknown> {
     return this.http.put(`${this.baseUrl}/oeffentlich`, { zeigen, wortlaut });
   }

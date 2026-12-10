@@ -8,12 +8,12 @@
 export const DUELL_TITEL = 'Duell der Woche';
 export const DUELL_NEU = 'Neu: Duell der Woche';
 export const DUELL_ERKLAERUNG =
-  'Zwei ähnlich große Teams, dieselbe Liste offener Aussagen. Schafft ihr sie zusammen, gewinnen beide.';
-export const DUELL_WARTET = 'Euer Team tritt montags an, sobald 5 mitmachen.';
+  'Zwei ähnlich große Teams, dieselbe Liste von Aussagen ohne Antwort. Schafft ihr sie zusammen, gewinnen beide.';
+export const DUELL_WARTET = 'Euer Team ist ab Montag dabei, sobald genug mitmachen.';
 export const DUELL_OHNE = 'Du bist ohne Duell dabei.';
 export const DUELL_DOCH = 'Doch mitmachen';
 export const DUELL_ZURUECK = 'Ohne Duell weiter';
-export const DUELL_ANTWORTEN = 'Offene Aussage beantworten';
+export const DUELL_ANTWORTEN = 'Jetzt antworten';
 export const DUELL_BESTMARKE = 'Gegen eure Bestmarke';
 export const DUELL_LETZTE_WOCHE = 'Letzte Woche';
 
@@ -49,13 +49,13 @@ export function duellWimpel(anzahl: number): string {
   return anzahl === 1 ? '1 Wimpel diese Saison' : `${anzahl} Wimpel diese Saison`;
 }
 
-/** Die fünf Stufen der Bestmarke (ab 0,5, 1, 2, 4 und 7 je Mitglied), Zahlen stehen nie da. */
+/** Die fünf Stufen der Bestmarke (ab 0,5, 1, 2, 4 und 7 je Mitglied; GLOSSARY.md „Bestmarke“), Zahlen stehen nie da. */
 export const BESTMARKE_STUFEN: ReadonlyArray<{ zeichen: string; name: string }> = [
   { zeichen: '🌱', name: 'Keim' },
   { zeichen: '🌿', name: 'Spross' },
   { zeichen: '🪴', name: 'Busch' },
   { zeichen: '🌳', name: 'Baum' },
-  { zeichen: '🏞️', name: 'Wald' },
+  { zeichen: '🌲', name: 'Wald' },
 ];
 
 /** Stufe 1 bis 5; sonst null. */
