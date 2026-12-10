@@ -278,6 +278,24 @@ def teams_ohne_datenbank():
 
 
 @pytest.fixture(autouse=True)
+def team_duell_ohne_datenbank(monkeypatch):
+    """
+    GET /teams/meine und /users/me/widerrufbar lesen gespeicherte Duell-Ja auch ohne
+    Schalter (Widerruf jederzeit). Ohne Ersatz oeffnete das das echte Repository. Der
+    Ersatz kennt keine Antworten; Tests mit Duell setzen einen eigenen Dienst
+    (dependency_overrides) bzw. ``team_duell_ohne_datenbank.gespeicherte_ja``.
+    """
+    from services.team_duell_service import TeamDuellService, team_duell_service_setzen
+
+    repository = MagicMock()
+    repository.gespeicherte_ja.return_value = []
+    monkeypatch.setattr("repositories.team_duell_repository._repository", repository)
+    team_duell_service_setzen(TeamDuellService(repository))
+    yield repository
+    team_duell_service_setzen(None)
+
+
+@pytest.fixture(autouse=True)
 def team_fortschritt_ohne_datenbank():
     """
     Der Wochenzaehler der Teams (services/team_fortschritt_service.py) haengt an den

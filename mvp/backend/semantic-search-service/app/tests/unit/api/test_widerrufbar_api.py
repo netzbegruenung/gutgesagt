@@ -44,6 +44,15 @@ def team(monkeypatch):
     return repository
 
 
+@pytest.fixture(autouse=True)
+def duell(monkeypatch):
+    # Ohne Datenbank: gespeicherte Ja zum Duell der Woche
+    repository = MagicMock()
+    repository.gespeicherte_ja.return_value = []
+    monkeypatch.setattr("repositories.team_duell_repository._repository", repository)
+    return repository
+
+
 def _client() -> TestClient:
     # Keine Settings-Abhaengigkeit: Die Antwort haengt an keinem Schalter.
     app = FastAPI()
@@ -61,6 +70,7 @@ def test_nichts_gespeichert_alles_null(abzeichen):
         "rangliste": None,
         "abzeichen": None,
         "team_oeffentlich": None,
+        "team_duelle": None,
     }
 
 
@@ -93,6 +103,7 @@ def test_gespeicherte_ja_mit_wortlaut(
         "rangliste": {"wortlaut": "rangliste-2026-11-25"},
         "abzeichen": {"wortlaut": "2026-11-09-b"},
         "team_oeffentlich": None,
+        "team_duelle": None,
     }
 
 
@@ -205,3 +216,40 @@ def test_team_oeffentlich_unbekannter_wortlaut_wird_ersetzt(abzeichen, team):
     daten = _client().get(URL, headers=KIM).json()
 
     assert daten["team_oeffentlich"] == {"wortlaut": OEFFENTLICH_KENNUNG}
+
+
+def test_duell_ja_widerrufbar_je_team_auch_ohne_schalter(abzeichen, duell):
+    """
+    Jura 10.12.2026: Das Duell-Ja ist jederzeit widerrufbar, auch bei Schalter
+    team_duelle aus, bei "nicht ins Duell" und fuer Teams anderer Saisons. Der Endpunkt
+    fragt keinen Schalter und filtert nicht; das Repository liefert jedes gespeicherte Ja.
+    """
+    import uuid
+
+    from domain.team_duell import DUELL_KENNUNG
+    from repositories.team_duell_repository import DuellAntwort
+
+    alt, neu = uuid.uuid4(), uuid.uuid4()
+    duell.gespeicherte_ja.return_value = [
+        DuellAntwort(neu, "Fuchs", "2027", True, DUELL_KENNUNG),
+        DuellAntwort(alt, "Eule", "2026", True, "team-duell-2099"),
+    ]
+
+    daten = _client().get(URL, headers=KIM).json()
+
+    duell.gespeicherte_ja.assert_called_once_with("kim-1")
+    assert daten["team_duelle"] == [
+        {
+            "mitgliedschaft_id": str(alt),
+            "team_name": "Eule",
+            "saison": "2026",
+            # Unbekannter Wortlaut wird ersetzt
+            "wortlaut": DUELL_KENNUNG,
+        },
+        {
+            "mitgliedschaft_id": str(neu),
+            "team_name": "Fuchs",
+            "saison": "2027",
+            "wortlaut": DUELL_KENNUNG,
+        },
+    ]

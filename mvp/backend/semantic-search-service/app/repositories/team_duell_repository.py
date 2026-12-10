@@ -96,6 +96,25 @@ class TeamDuellRepository:
         with self.db.get_session() as session:
             return [DuellAntwort(*zeile) for zeile in session.execute(abfrage).all()]
 
+    def gespeicherte_ja(self, konto: str) -> List[DuellAntwort]:
+        """
+        Die eigenen Mitgliedschaften mit gespeichertem Ja zum Duell, aller Saisons und
+        unabhaengig von Team-Einwilligung, Schalter und "nicht ins Duell": fuer den
+        Widerruf jederzeit (Art. 7 Abs. 3 DSGVO).
+        """
+        abfrage = select(
+            TeamMitgliedschaftZeile.id,
+            TeamMitgliedschaftZeile.team_name,
+            TeamMitgliedschaftZeile.saison,
+            TeamMitgliedschaftZeile.duell_antwort,
+            TeamMitgliedschaftZeile.duell_kennung,
+        ).where(
+            TeamMitgliedschaftZeile.konto_kennung == konto,
+            TeamMitgliedschaftZeile.duell_antwort.is_(True),
+        )
+        with self.db.get_session() as session:
+            return [DuellAntwort(*zeile) for zeile in session.execute(abfrage).all()]
+
     def antworten(
         self,
         konto: str,

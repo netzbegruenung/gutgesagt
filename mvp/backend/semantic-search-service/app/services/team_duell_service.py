@@ -81,6 +81,7 @@ from domain.team_fortschritt import SUMME_GEDECKT
 from domain.teams import wortlaut_pruefen
 from repositories.team_duell_repository import (
     Duell,
+    DuellAntwort,
     DuellWoche,
     TeamDuellRepository,
     TeamSchluessel,
@@ -307,6 +308,14 @@ class TeamDuellService:
         if team is None:
             raise KeineEigeneMitgliedschaft()
         return team
+
+    def gespeicherte_ja(self, kennung: str) -> List[DuellAntwort]:
+        """
+        Die eigenen Mitgliedschaften mit gespeichertem Ja, ohne Blick auf Schalter,
+        "nicht ins Duell" oder Saison: Zuruecknehmen muss immer gehen (Art. 7 Abs. 3
+        DSGVO), auch wenn ``staende`` nichts liefert. Synchron.
+        """
+        return self._repository.gespeicherte_ja(kennung)
 
     # --- Paaren ----------------------------------------------------------------
 

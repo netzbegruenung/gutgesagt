@@ -40,7 +40,7 @@ def _speicher():
     return Speicher(_team("Fuchs", 6) + _team("Eule", 7))
 
 
-def _client(speicher, settings=AN):
+def _client(speicher, settings=AN, saison=SAISON):
     team_repo = Mock()
     eigene = next(m for m in speicher.mitglieder if m.konto == PERSON)
     team_repo.meine.return_value = [
@@ -48,7 +48,7 @@ def _client(speicher, settings=AN):
             id=eigene.id,
             team_name="Fuchs",
             team_motiv="vogel",
-            saison=SAISON,
+            saison=saison,
             nummer=1,
             eingetreten_am=date(2026, 12, 1),
         )
@@ -185,3 +185,64 @@ def test_fremde_mitgliedschaft_404_ohne_anmeldung_401():
         client.put(f"/api/v1/teams/meine/{eigene.id}/duell", json=nein).status_code
         == 401
     )
+
+
+# --- Widerruf jederzeit (Jura 10.12.2026, Art. 7 Abs. 3 DSGVO) -------------------
+
+
+def _team_json(client):
+    antwort = client.get("/api/v1/teams/meine", headers={"X-User": PERSON})
+    assert antwort.status_code == 200
+    return antwort.json()["teams"][0]
+
+
+def _zuruecknehmen_geht(client, eigene):
+    pfad = f"/api/v1/teams/meine/{eigene.id}/duell"
+    nein = {"teilnehmen": False, "wortlaut": DUELL_KENNUNG}
+    assert client.put(pfad, json=nein, headers={"X-User": PERSON}).status_code == 204
+    assert _team_json(client)["duell_ja_gespeichert"] is False
+
+
+def test_gespeichertes_ja_bei_laufendem_duell():
+    client, _ = _client(_speicher())
+    team = _team_json(client)
+    assert team["duell"] is not None
+    assert team["duell_ja_gespeichert"] is True
+
+
+def test_ohne_schalter_bleibt_das_ja_sichtbar_und_widerrufbar():
+    client, eigene = _client(_speicher(), DUELLE_AUS)
+    team = _team_json(client)
+    assert team["duell"] is None
+    assert team["duell_ja_gespeichert"] is True
+    _zuruecknehmen_geht(client, eigene)
+
+
+def test_nicht_ins_duell_bleibt_das_ja_sichtbar_und_widerrufbar():
+    s = _speicher()
+    s.aus = {"Fuchs"}
+    client, eigene = _client(s)
+    team = _team_json(client)
+    assert team["duell"] is None
+    assert team["duell_ja_gespeichert"] is True
+    _zuruecknehmen_geht(client, eigene)
+
+
+def test_team_anderer_saison_bleibt_das_ja_sichtbar_und_widerrufbar():
+    s = _speicher()
+    for m in s.mitglieder:
+        if m.team == "Fuchs":
+            m.saison = "Sommer 26"
+    client, eigene = _client(s, saison="Sommer 26")
+    team = _team_json(client)
+    assert team["duell"] is None
+    assert team["duell_ja_gespeichert"] is True
+    _zuruecknehmen_geht(client, eigene)
+
+
+def test_ohne_ja_kein_widerruf():
+    s = _speicher()
+    for m in s.mitglieder:
+        m.duell = None
+    client, _ = _client(s, DUELLE_AUS)
+    assert _team_json(client)["duell_ja_gespeichert"] is False
