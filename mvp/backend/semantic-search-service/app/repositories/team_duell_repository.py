@@ -13,13 +13,12 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Collection, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
-from sqlalchemy import delete, exists, func, or_, select, text, update
-from sqlalchemy.orm import aliased
+from sqlalchemy import delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from infrastructure.database.connection import AppDatabase, get_app_database
+from repositories import duell_einstellungen
 from infrastructure.database.models import (
-    TeamDuellEinstellungZeile,
     TeamDuellWocheZeile,
     TeamDuellZeile,
     TeamMitgliedschaftZeile,
@@ -193,7 +192,6 @@ class TeamDuellRepository:
         """
         bedingungen = [
             TeamMitgliedschaftZeile.saison == saison,
-            TeamMitgliedschaftZeile.team_name.not_in(self._nicht_im_duell(saison)),
             TeamMitgliedschaftZeile.einwilligung_kennung.in_(list(team_kennungen)),
             TeamMitgliedschaftZeile.duell_antwort.is_(True),
             TeamMitgliedschaftZeile.duell_kennung.in_(list(duell_kennungen)),
@@ -206,31 +204,16 @@ class TeamDuellRepository:
             .group_by(TeamMitgliedschaftZeile.team_name)
         )
         with self.db.get_session() as session:
-            return dict(session.execute(abfrage).all())
-
-    @staticmethod
-    def _nicht_im_duell(saison: str):
-        """
-        Die Namen mit "nicht ins Duell" in der Saison: die eigene Zeile der Saison, ohne
-        sie eine Zeile desselben Namens aus einer anderen Saison (der Widerspruch gilt
-        ueber die Saison hinaus, wie TeamRepository.duell_einstellungen).
-        """
-        e = TeamDuellEinstellungZeile
-        eigene = aliased(TeamDuellEinstellungZeile)
-        return select(e.team_name).where(
-            e.nicht_im_duell.is_(True),
-            or_(
-                e.saison == saison,
-                ~exists().where(
-                    eigene.team_name == e.team_name, eigene.saison == saison
-                ),
-            ),
-        )
+            aus = duell_einstellungen.nicht_im_duell(session, saison)
+            return {t: n for t, n in session.execute(abfrage).all() if t not in aus}
 
     def nicht_im_duell(self, saison: str) -> Set[str]:
-        """Die Teams der Saison, die ein Admin auf "nicht ins Duell" gesetzt hat."""
+        """
+        Die Teams der Saison mit "nicht ins Duell", eigen oder aus der juengsten
+        frueheren Saison geerbt (repositories/duell_einstellungen.py).
+        """
         with self.db.get_session() as session:
-            return {n for (n,) in session.execute(self._nicht_im_duell(saison)).all()}
+            return duell_einstellungen.nicht_im_duell(session, saison)
 
     def motive(self, saison: str, teams: Iterable[str]) -> Dict[str, Optional[str]]:
         """Das Motiv je Team (aus irgendeiner Mitgliedschaft); keine Personen."""
@@ -297,7 +280,7 @@ class TeamDuellRepository:
                 return False
             # Unter der Sperre noch einmal: Ein Admin kann "nicht ins Duell" gesetzt
             # haben, nachdem der Dienst die Teilnehmer gelesen hat
-            aus = set(session.execute(self._nicht_im_duell(saison)).scalars())
+            aus = duell_einstellungen.nicht_im_duell(session, saison)
             zeilen = [
                 (t, n, None if p in aus else p) for t, n, p in zeilen if t not in aus
             ]

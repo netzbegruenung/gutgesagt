@@ -229,18 +229,37 @@ def test_duell_einstellung_geht_mit_umbenennen_und_unbekanntes_team(
     assert TeamDuellRepository(datenbank).nicht_im_duell(SAISON) == {"Fuchsbau"}
 
 
+def _saisons(db, *namen):
+    """Saisons in der Tabelle saisons, je ein Kalenderjahr ab 2026 in dieser Reihenfolge."""
+    with db.engine.begin() as c:
+        for i, name in enumerate(namen):
+            c.execute(
+                text(
+                    "INSERT INTO saisons (id, name, beginn, ende, ziel, angelegt_am) "
+                    "VALUES (gen_random_uuid(), :n, :b, :e, 5, now())"
+                ),
+                {"n": name, "b": date(2026 + i, 1, 1), "e": date(2026 + i, 12, 31)},
+            )
+
+
+def _mitglied(db, name, saison, konto=None):
+    teams = TeamService(TeamRepository(db), AN, saison=lambda: saison)
+    teams.beitreten(
+        konto or f"{name}-{saison}", Team(name, "vogel", saison), heute=HEUTE
+    )
+
+
 def test_nicht_ins_duell_gilt_ueber_die_saison_hinaus(datenbank):  # noqa: F811
     """
     Entscheidung 10.12.2026: Ein Team gleichen Namens in einer spaeteren Saison
     uebernimmt "nicht ins Duell" und den Tag der Info, bis ein Admin es dort aendert.
     """
+    _saisons(datenbank, SAISON, "2027")
     _beitreten(datenbank, FUCHS, 1)
     teams = TeamRepository(datenbank)
     teams.duell_einstellung_setzen("Fuchs", SAISON, True, date(2026, 12, 8), LAUFENDE)
     neue = "2027"
-    TeamService(teams, AN, saison=lambda: neue).beitreten(
-        "Fuchs-neu", Team("Fuchs", "vogel", neue), heute=date(2026, 12, 9)
-    )
+    _mitglied(datenbank, "Fuchs", neue)
 
     geerbt = teams.duell_einstellungen([("Fuchs", neue), ("Eule", neue)])
     assert geerbt == {("Fuchs", neue): DuellEinstellung(True, date(2026, 12, 8))}
@@ -255,6 +274,117 @@ def test_nicht_ins_duell_gilt_ueber_die_saison_hinaus(datenbank):  # noqa: F811
     teams.duell_einstellung_setzen("Fuchs", neue, False, None, LAUFENDE)
     assert TeamDuellRepository(datenbank).nicht_im_duell(neue) == set()
     assert TeamDuellRepository(datenbank).nicht_im_duell(SAISON) == {"Fuchs"}
+
+
+def test_geerbt_wird_aus_der_juengsten_frueheren_saison(datenbank):  # noqa: F811
+    """
+    Saison 1 an, Saison 2 ohne Zeile: Saison 3 erbt an (ueber Saison 2 hinweg).
+    Setzt Saison 2 aus, erbt Saison 3 aus; eine spaetere Saison vererbt nicht zurueck.
+    """
+    _saisons(datenbank, "S1", "S2", "S3")
+    for saison in ("S1", "S2", "S3"):
+        _mitglied(datenbank, "Fuchs", saison)
+    teams = TeamRepository(datenbank)
+    duelle = TeamDuellRepository(datenbank)
+
+    teams.duell_einstellung_setzen("Fuchs", "S1", True, None, LAUFENDE)
+    assert duelle.nicht_im_duell("S3") == {"Fuchs"}
+
+    teams.duell_einstellung_setzen("Fuchs", "S2", False, None, LAUFENDE)
+    assert duelle.nicht_im_duell("S3") == set()
+    assert teams.duell_einstellungen([("Fuchs", "S3")]) == {
+        ("Fuchs", "S3"): DuellEinstellung(False, None)
+    }
+    assert duelle.nicht_im_duell("S1") == {"Fuchs"}
+
+    # Nur S3 an: S1 und S2 bleiben, wie sie sind
+    teams.duell_einstellung_setzen("Fuchs", "S3", True, None, LAUFENDE)
+    assert duelle.nicht_im_duell("S2") == set()
+
+
+def test_umbenennen_in_der_erbenden_saison_behaelt_das_haekchen(
+    datenbank,  # noqa: F811
+):
+    _saisons(datenbank, "S1", "S2")
+    _mitglied(datenbank, "Fuchs", "S1")
+    _mitglied(datenbank, "Fuchs", "S2")
+    teams = TeamRepository(datenbank)
+    teams.duell_einstellung_setzen("Fuchs", "S1", True, date(2026, 12, 8), LAUFENDE)
+
+    teams.umbenennen(
+        saison="S2",
+        alt="Fuchs",
+        neu="Fuchsbau",
+        art="anlass",
+        zustimmung_am=None,
+        zeitpunkt=datetime(2026, 12, 9, tzinfo=timezone.utc),
+    )
+
+    assert teams.duell_einstellungen([("Fuchsbau", "S2"), ("Fuchs", "S1")]) == {
+        ("Fuchsbau", "S2"): DuellEinstellung(True, date(2026, 12, 8)),
+        ("Fuchs", "S1"): DuellEinstellung(True, date(2026, 12, 8)),
+    }
+
+
+def test_umbenennen_oder_loeschen_in_der_frueheren_saison_laesst_spaetere_erben(
+    datenbank,  # noqa: F811
+):
+    _saisons(datenbank, "S1", "S2", "S3")
+    for saison in ("S1", "S2", "S3"):
+        _mitglied(datenbank, "Fuchs", saison)
+    teams = TeamRepository(datenbank)
+    teams.duell_einstellung_setzen("Fuchs", "S1", True, None, LAUFENDE)
+
+    teams.umbenennen(
+        saison="S1",
+        alt="Fuchs",
+        neu="Fuchsbau",
+        art="anlass",
+        zustimmung_am=None,
+        zeitpunkt=datetime(2026, 12, 9, tzinfo=timezone.utc),
+    )
+    # Fuchsbau erbt in S2 auch, gibt es dort aber nicht; Fuchs in S2 behaelt es
+    assert "Fuchs" in TeamDuellRepository(datenbank).nicht_im_duell("S2")
+
+    # Loeschen von Fuchs in S2: S3 erbte von S2 (festgeschrieben) und behaelt es
+    TeamFortschrittRepository(datenbank).team_loeschen("Fuchs", "S2")
+    assert "Fuchs" in TeamDuellRepository(datenbank).nicht_im_duell("S3")
+    with datenbank.engine.connect() as c:
+        assert sorted(
+            c.execute(
+                text("SELECT team_name, saison FROM team_duell_einstellungen")
+            ).all()
+        ) == [("Fuchs", "S3"), ("Fuchsbau", "S1")]
+
+
+def test_haekchen_in_frueherer_saison_beendet_das_laufende_duell_der_erbenden(
+    datenbank,  # noqa: F811
+):
+    _saisons(datenbank, "S1", "S2")
+    _mitglied(datenbank, "Fuchs", "S1")
+    _mitglied(datenbank, "Fuchs", "S2")
+    repo = TeamDuellRepository(datenbank)
+    assert repo.woche_anlegen(
+        "S2",
+        LAUFENDE,
+        [("Fuchs", 5, "Eule"), ("Eule", 6, "Fuchs")],
+        [("Eule", "Fuchs", None, ["x"])],
+    )
+
+    TeamRepository(datenbank).duell_einstellung_setzen(
+        "Fuchs", "S1", True, None, LAUFENDE
+    )
+
+    with datenbank.engine.connect() as c:
+        assert (
+            c.execute(
+                text("SELECT count(*) FROM team_duelle WHERE saison = 'S2'")
+            ).scalar()
+            == 0
+        )
+        assert c.execute(
+            text("SELECT team_name, partner FROM team_duell_wochen WHERE saison = 'S2'")
+        ).all() == [("Eule", None)]
 
 
 def test_woche_anlegen_laesst_nicht_ins_duell_unter_der_sperre_weg(
