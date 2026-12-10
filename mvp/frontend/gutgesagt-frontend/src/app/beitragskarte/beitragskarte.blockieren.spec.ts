@@ -24,6 +24,7 @@ describe('Beitragskarte: Person blockieren', () => {
   let fixture: ComponentFixture<BeitragskarteComponent>;
   let schalter: ReturnType<typeof signal<boolean>>;
   let angemeldet: boolean;
+  let admin: boolean;
   let dialog: jasmine.SpyObj<MatDialog>;
 
   function zeigen(felder: Record<string, unknown> = {}, eingaben: Record<string, unknown> = {}): void {
@@ -65,9 +66,10 @@ describe('Beitragskarte: Person blockieren', () => {
   beforeEach(async () => {
     schalter = signal(true);
     angemeldet = true;
+    admin = false;
     dialog = jasmine.createSpyObj('MatDialog', ['open']);
     const auth = jasmine.createSpyObj('AuthService', ['getUserInfo', 'login']);
-    auth.getUserInfo.and.callFake(() => ({ isAuthenticated: angemeldet, userId: 'kim' }) as UserInfo);
+    auth.getUserInfo.and.callFake(() => ({ isAuthenticated: angemeldet, isAdmin: admin, userId: 'kim' }) as UserInfo);
     (auth as any).userInfo$ = new BehaviorSubject<UserInfo | null>({ isAuthenticated: true, userId: 'kim' } as UserInfo);
 
     await TestBed.configureTestingModule({
@@ -112,6 +114,13 @@ describe('Beitragskarte: Person blockieren', () => {
 
     schalter.set(false);
     zeigen();
+    expect(await menue()).not.toContain('blockPerson blockieren');
+  });
+
+  it('fehlt für Admins: ihre Blockierungen wirken nicht', async () => {
+    admin = true;
+    zeigen();
+    expect(fixture.componentInstance.blockierbar).toBeFalse();
     expect(await menue()).not.toContain('blockPerson blockieren');
   });
 

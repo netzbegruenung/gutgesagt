@@ -342,10 +342,12 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   /**
    * „Person blockieren“: angemeldet, fremder Beitrag mit Person dahinter (kein Einwurf, keine
    * Vorschau, kein eigenes Album, kein anonymer Post oder Bild). Ehemalige Personen lehnt der Dienst ab.
+   * Nicht für Admins: Sie moderieren und sehen alles, ihre Blockierungen wirken nicht
+   * (blockierte_kennungen); die Karte verschwände nur bis zum Neuladen.
    */
   get blockierbar(): boolean {
-    return this.blockierenAn() && this.zeigtAutor && !this.istEigen && !this.vorschau && !this.einwurfAngaben && !!this.daten.id &&
-      !['post', 'image'].includes(this.daten.typ ?? '');
+    return this.blockierenAn() && this.zeigtAutor && !this.istEigen && !this.istAdmin && !this.vorschau && !this.einwurfAngaben &&
+      !!this.daten.id && !['post', 'image'].includes(this.daten.typ ?? '');
   }
 
   /**
