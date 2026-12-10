@@ -243,6 +243,17 @@ describe('DatenschutzComponent', () => {
     });
   });
 
+  describe('Konto löschen in der App (Löschantrag, Jura 10.12.2026)', () => {
+    it('Frist unverzüglich, spätestens nach einem Monat; Nachweis ohne Bezug ein Jahr', () => {
+      const text = abschnitt('Deine Rechte').replace(/\s+/g, ' ');
+
+      expect(text).toContain('unter „Konto löschen“ oder per Mail an die Adresse oben');
+      expect(text).toContain('führen die Löschung unverzüglich, spätestens nach einem Monat, von Hand aus.');
+      expect(text).toContain('wann du sie beantragt hast und wann wir gelöscht haben, ohne Bezug zu dir, ein Jahr lang als Nachweis');
+      expect(text).not.toContain('innerhalb eines Monats');
+    });
+  });
+
   describe('Entdoppelte Nutzung, Punkte und Muster-Hinweise (#476, #499)', () => {
     it('Verwendung: Vermerk der ersten Kopie je Person und Tag, ablesbar „dieselbe Person“, nicht wer', () => {
       const text = abschnitt('Verwendung von Beiträgen');

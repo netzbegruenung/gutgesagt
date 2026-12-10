@@ -3,8 +3,9 @@ Repository fuer die Tabelle ``loeschantraege``: Konto loeschen in der App
 (GLOSSARY.md "Loeschantrag", docs/LOESCHKONZEPT.md "Konto loeschen in der App").
 
 Die Person beantragt; ein Admin fuehrt binnen FRIST_TAGE den Ablauf des
-Loeschkonzepts von Hand aus und vermerkt danach "Erledigt". Das loescht die Zeile:
-Ein Nachweis mit der Kennung bliebe sonst von der geloeschten Person stehen.
+Loeschkonzepts von Hand aus und vermerkt danach "Erledigt". Das setzt ``erledigt_am``
+und nimmt die Kennung heraus: Der Nachweis (beantragt, Frist, erledigt) bleibt ohne
+Person, bis die Loeschfristen ihn nach einem Jahr entfernen (Jura 10.12.2026).
 """
 
 import uuid
@@ -12,7 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import List, Optional
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from infrastructure.database.connection import AppDatabase, get_app_database
@@ -26,9 +27,11 @@ FRIST_TAGE = 30
 @dataclass(frozen=True)
 class Loeschantrag:
     id: uuid.UUID
-    user_id: str
+    # None, sobald erledigt
+    user_id: Optional[str]
     beantragt_am: datetime
     frist: datetime
+    erledigt_am: Optional[datetime] = None
 
 
 class LoeschantragRepository:
@@ -66,13 +69,13 @@ class LoeschantragRepository:
             return _antrag(zeile) if zeile is not None else None
 
     def offene(self) -> List[Loeschantrag]:
-        """Alle Antraege, die mit der fruehesten Frist zuerst."""
+        """Alle offenen Antraege, die mit der fruehesten Frist zuerst."""
         with self.db.get_session() as session:
             zeilen = (
                 session.execute(
-                    select(LoeschantragZeile).order_by(
-                        LoeschantragZeile.frist, LoeschantragZeile.id
-                    )
+                    select(LoeschantragZeile)
+                    .where(LoeschantragZeile.erledigt_am.is_(None))
+                    .order_by(LoeschantragZeile.frist, LoeschantragZeile.id)
                 )
                 .scalars()
                 .all()
@@ -80,14 +83,32 @@ class LoeschantragRepository:
             return [_antrag(z) for z in zeilen]
 
     def erledigen(self, antrag_id: uuid.UUID) -> bool:
-        """Den Antrag nach der Loeschung entfernen; False, wenn es ihn nicht (mehr) gibt."""
+        """
+        Nach der Loeschung: ``erledigt_am`` setzen und die Kennung herausnehmen. Ein
+        zweiter Klick (oder person_loeschen.sql davor) laesst den ersten Zeitpunkt
+        stehen. False, wenn es den Antrag nicht gibt.
+        """
         with self.db.get_session() as session:
             return (
                 session.execute(
-                    delete(LoeschantragZeile).where(LoeschantragZeile.id == antrag_id)
+                    update(LoeschantragZeile)
+                    .where(LoeschantragZeile.id == antrag_id)
+                    .values(
+                        user_id=None,
+                        erledigt_am=func.coalesce(
+                            LoeschantragZeile.erledigt_am, func.now()
+                        ),
+                    )
                 ).rowcount
                 > 0
             )
+
+    def erledigte_loeschen_vor(self, grenze: datetime) -> int:
+        """Nachweise erledigter Antraege loeschen, die vor ``grenze`` erledigt wurden."""
+        with self.db.get_session() as session:
+            return session.execute(
+                delete(LoeschantragZeile).where(LoeschantragZeile.erledigt_am < grenze)
+            ).rowcount
 
     def ueberfaellige_zaehlen(self, jetzt: datetime) -> int:
         """Antraege, deren Frist vor ``jetzt`` lag."""
@@ -95,7 +116,10 @@ class LoeschantragRepository:
             return session.execute(
                 select(func.count())
                 .select_from(LoeschantragZeile)
-                .where(LoeschantragZeile.frist < jetzt)
+                .where(
+                    LoeschantragZeile.erledigt_am.is_(None),
+                    LoeschantragZeile.frist < jetzt,
+                )
             ).scalar_one()
 
 
@@ -105,6 +129,7 @@ def _antrag(zeile: LoeschantragZeile) -> Loeschantrag:
         user_id=zeile.user_id,
         beantragt_am=zeile.beantragt_am,
         frist=zeile.frist,
+        erledigt_am=zeile.erledigt_am,
     )
 
 

@@ -14,7 +14,7 @@ import { KONTO_LOESCHEN_ANKER, KontoLoeschenService, LoeschantragStand } from '.
 export const KONTO_LOESCHEN_FRAGE: BestaetigungsDialogDaten = {
   titel: 'Konto löschen?',
   text:
-    'Wir löschen dein Konto innerhalb eines Monats. Deine Beiträge bleiben, aber ohne deinen Namen. ' +
+    'Wir löschen dein Konto unverzüglich, spätestens nach einem Monat. Deine Beiträge bleiben, aber ohne deinen Namen. ' +
     'Du wirst gleich abgemeldet.',
   ja: 'Konto löschen',
   nein: 'Abbrechen',
@@ -42,8 +42,8 @@ type Zustand = 'laedt' | 'offen' | 'sendet' | 'beantragt' | 'fehler';
         @switch (zustand()) {
           @case ('beantragt') {
             <p role="status" data-testid="konto-loeschen-beantragt">
-              Beantragt am {{ stand()?.beantragt_am | date: 'dd.MM.yyyy' }}. Wir löschen dein Konto bis
-              {{ stand()?.frist | date: 'dd.MM.yyyy' }}.
+              Beantragt am {{ stand()?.beantragt_am | date: 'dd.MM.yyyy' }}. Wir löschen dein Konto spätestens
+              bis {{ stand()?.frist | date: 'dd.MM.yyyy' }}.
             </p>
             <p class="konto-loeschen-zurueck">Doch nicht? Schreib an <a [href]="'mailto:' + kontaktMail">{{ kontaktMail }}</a>.</p>
           }

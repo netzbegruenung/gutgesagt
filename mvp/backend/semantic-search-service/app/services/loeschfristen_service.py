@@ -155,7 +155,8 @@ class LoeschfristenService:
         self._haeppchen_geuebt = haeppchen_geuebt
         # Nachweis der Update-Mail-Einwilligung: NACHWEIS_JAHRE nach dem Widerruf
         self._update_mail = update_mail
-        # Loeschantraege aus der App (Konto loeschen): nur ueberfaellige melden
+        # Loeschantraege aus der App (Konto loeschen): ueberfaellige melden, Nachweise
+        # erledigter nach ERLEDIGTER_LOESCHAUFTRAG_TAGE loeschen
         self._loeschantraege = loeschantraege
         # True, wenn der letzte Lauf Suchereignisse nicht verdichten konnte.
         self.verdichten_offen = False
@@ -196,6 +197,11 @@ class LoeschfristenService:
             )
             await self._ueberfaellige_melden()
         if self._loeschantraege is not None:
+            await self._frist_anwenden(
+                self._loeschantraege.erledigte_loeschen_vor,
+                _grenze(heute, ERLEDIGTER_LOESCHAUFTRAG_TAGE),
+                "completed Loeschantraege",
+            )
             await self._ueberfaellige_antraege_melden()
         if self._schalter is not None:
             await self._frist_anwenden(

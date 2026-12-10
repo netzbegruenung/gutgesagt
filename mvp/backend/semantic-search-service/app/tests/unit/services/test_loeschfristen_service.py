@@ -7,7 +7,7 @@ Datenart die anderen nicht aufhaelt, und der Hintergrund-Task.
 """
 
 import asyncio
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
@@ -90,7 +90,12 @@ class TestLoeschantraege:
 
     @pytest.fixture
     def loeschantraege(self):
-        return Mock(**{"ueberfaellige_zaehlen.return_value": 0})
+        return Mock(
+            **{
+                "ueberfaellige_zaehlen.return_value": 0,
+                "erledigte_loeschen_vor.return_value": 0,
+            }
+        )
 
     @pytest.fixture
     def service(
@@ -116,6 +121,12 @@ class TestLoeschantraege:
         warnungen = [r for r in caplog.records if r.levelname == "WARNING"]
         assert len(warnungen) == 1
         assert warnungen[0].getMessage().startswith("3 Loeschantraege past")
+
+    async def test_nachweise_erledigter_nach_einem_jahr(self, service, loeschantraege):
+        await service.fristen_anwenden(HEUTE)
+
+        [grenze] = loeschantraege.erledigte_loeschen_vor.call_args.args
+        assert grenze.date() == HEUTE - timedelta(days=ERLEDIGTER_LOESCHAUFTRAG_TAGE)
 
     async def test_keine_warning_ohne_ueberfaellige(self, service, caplog):
         with caplog.at_level("WARNING"):
