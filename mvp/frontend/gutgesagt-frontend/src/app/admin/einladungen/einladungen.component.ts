@@ -25,6 +25,7 @@ import {
   EinladungListe,
   EinladungService,
   EinladungTeamFelder,
+  TeamDuellEinstellen,
   TeamUmbenennen,
   einladungslink,
 } from '../../shared/einladung/einladung.service';
@@ -140,6 +141,18 @@ export class EinladungenComponent implements OnInit {
   /** Ansage nach dem Umbenennen, für Screenreader (role="status"). */
   umbenanntAnsage = '';
 
+  /**
+   * Duell der Woche (Jura 10.12.2026): der Satz für die Zustimmungsmail einer Gruppe und die einmalige
+   * Info an bestehende Teams nach Gruppe, vom Server. Verschickt wird er von hier aus nicht: Die App kennt
+   * keine Adresse einer Gruppenleitung.
+   */
+  duellGruppenSatz: string | null = null;
+  duellSatzKopiert = false;
+  /** Team, dessen Duell-Einstellung gerade gespeichert wird („Name|Saison“), sonst null. */
+  duellLaeuft: string | null = null;
+  duellFehler: string | null = null;
+  duellAnsage = '';
+
   notiz = '';
   erlaubteEinloesungen = 1;
   gueltigBis = inTagen(14);
@@ -212,6 +225,7 @@ export class EinladungenComponent implements OnInit {
       }
     }
     this.teamnameHinweis = liste.teamname_hinweis || TEAMNAME_HINWEIS;
+    this.duellGruppenSatz = liste.duell_gruppen_satz || null;
     const vorschlag = liste.saison_vorschlag ?? liste.aktuelle_saison ?? '';
     // Das Formular bleibt unberuehrt: nur ein unveraenderter Vorschlag folgt dem Server
     if (this.teamSaison === this.saisonVorschlag) {
@@ -676,6 +690,76 @@ export class EinladungenComponent implements OnInit {
         this.umbenennenLaeuft = false;
       },
     });
+  }
+
+  /** Gibt es ein Team nach Gruppe in der Liste? Dann steht der Satz für die Info über der Tabelle. */
+  get gruppenTeamDa(): boolean {
+    return (this.einladungen ?? []).some((e) => e.team?.art === 'gruppe');
+  }
+
+  private duellSchluessel(einladung: Einladung): string {
+    return `${einladung.team?.name}|${einladung.team?.saison}`;
+  }
+
+  duellSpeichert(einladung: Einladung): boolean {
+    return this.duellLaeuft === this.duellSchluessel(einladung);
+  }
+
+  /** „Nicht ins Duell“ setzen oder zurücknehmen (Widerspruch der Gruppenleitung); gilt fürs ganze Team. */
+  duellSetzen(einladung: Einladung, nichtImDuell: boolean) {
+    this.duellSpeichern(einladung, { nicht_im_duell: nichtImDuell });
+  }
+
+  /** Vermerken, dass die Info zum Duell heute an die Gruppenleitung gegangen ist. */
+  duellInfoVermerken(einladung: Einladung) {
+    this.duellSpeichern(einladung, { info_am: this.heute });
+  }
+
+  private duellSpeichern(einladung: Einladung, felder: Partial<TeamDuellEinstellen>) {
+    const team = einladung.team;
+    if (!team || this.duellLaeuft) {
+      return;
+    }
+    this.duellLaeuft = this.duellSchluessel(einladung);
+    this.duellFehler = null;
+    this.einladungService.teamDuellEinstellen({ saison: team.saison, name: team.name, ...felder }).subscribe({
+      next: (ergebnis) => {
+        this.duellLaeuft = null;
+        // Alle Links desselben Teams zeigen den neuen Stand
+        this.einladungen = (this.einladungen ?? []).map((e) =>
+          e.team && e.team.name === ergebnis.name && e.team.saison === ergebnis.saison
+            ? {
+                ...e,
+                team: { ...e.team, nicht_im_duell: ergebnis.nicht_im_duell, duell_info_am: ergebnis.duell_info_am },
+              }
+            : e,
+        );
+        this.duellAnsage =
+          'nicht_im_duell' in felder
+            ? ergebnis.nicht_im_duell
+              ? `${ergebnis.name} ist nicht im Duell der Woche.`
+              : `${ergebnis.name} kann wieder ins Duell der Woche.`
+            : `Info an ${ergebnis.name} als verschickt vermerkt.`;
+      },
+      error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
+        this.duellLaeuft = null;
+        const detail = fehler?.error?.detail;
+        this.duellFehler =
+          fehler?.status === 422 && typeof detail === 'string'
+            ? detail
+            : 'Die Einstellung zum Duell konnte nicht gespeichert werden.';
+      },
+    });
+  }
+
+  duellSatzKopieren() {
+    this.duellSatzKopiert = false;
+    this.kopierenFehler = false;
+    const kopieren = navigator.clipboard?.writeText(this.duellGruppenSatz ?? '') ?? Promise.reject();
+    kopieren.then(
+      () => (this.duellSatzKopiert = true),
+      () => (this.kopierenFehler = true),
+    );
   }
 
   link(einladung: Einladung): string {

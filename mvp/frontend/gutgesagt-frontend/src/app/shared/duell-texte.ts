@@ -2,7 +2,7 @@
  * Texte zum Duell der Woche (Schalter `team_duelle`, ADR 0004, Ergänzung 10.12.2026; Glossar
  * „Duell der Woche“, „Wimpel“, „Bestmarke“). Nie „verloren“, kein Countdown: Wer hinten lag,
  * liest zuerst, was beide zusammen geschafft haben. Den Wortlaut der Einwilligung liefert der
- * Server (vorläufig, Jura prüft), er steht hier nicht.
+ * Server (von Jura geprüft am 10.12.2026), er steht hier nicht.
  */
 
 export const DUELL_TITEL = 'Duell der Woche';
