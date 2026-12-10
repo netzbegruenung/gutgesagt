@@ -611,3 +611,35 @@ def test_spickzettel_regeln_mit_cache_und_lesefehler_leer(speicher):
 
     speicher.regeln_bis = kaputt
     assert _dienst(speicher).spickzettel_regeln() == []
+
+
+def test_spickzettel_regeln_nennen_das_neueste_haeppchen_wenn_bekannt(speicher):
+    # Fuer die Uebernahme in den Spickzettel im Konto (spickzettel_konto)
+    speicher.daten[(VORWOCHE, "antworten")] = STARTINHALT["antworten"]
+    speicher.daten[(MONTAG, "nachfragen")] = {
+        **copy.deepcopy(STARTINHALT["nachfragen"]),
+        "regel": STARTINHALT["antworten"]["regel"],
+    }
+    dienst = HaeppchenService(
+        fuer_woche=speicher.fuer_woche,
+        ab=speicher.ab,
+        regeln_bis=speicher.regeln_bis,
+        setzen=speicher.setzen,
+        loeschen=speicher.loeschen,
+        heute=lambda: MITTWOCH,
+        freigegebene_bis=lambda w: [
+            (x, a, i)
+            for (x, a), i in sorted(speicher.daten.items(), reverse=True)
+            if x <= w
+        ],
+    )
+
+    regeln = dienst.spickzettel_regeln()
+
+    assert [(r.woche, r.art) for r in regeln] == [(MONTAG, "nachfragen")]
+
+
+def test_spickzettel_regeln_ohne_herkunft_ohne_woche_und_art(speicher):
+    speicher.daten[(MONTAG, "antworten")] = STARTINHALT["antworten"]
+    (regel,) = _dienst(speicher).spickzettel_regeln()
+    assert regel.woche is None and regel.art is None

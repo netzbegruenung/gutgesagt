@@ -430,6 +430,31 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Beiträge“ (#862, #864). Rangliste nur mit Anmeldung (BFF und `require_user`), Mindestzahl 10.
   Zufallsname wählbar.
 
+### T16a Spickzettel im Konto (neben `haeppchen_geuebt`; gebaut, ausgeschaltet)
+
+- **Zweck:** Die Regeln, die eine Person in Kontern-Häppchen gelernt hat (Spickzettel, ADR 0007),
+  auf jedem Gerät zeigen, auf dem sie angemeldet ist. Lernhilfe, kein Spiel.
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a zusammen mit Art. 9 Abs. 2 lit. a über die bestehende
+  Art.-9-Einwilligung (T2), ohne eigenen Knopf, auf derselben Linie wie `haeppchen_geuebt` (T16;
+  Jura 10.12.2026): Eine gelernte Regel zu einem Thema kann zusammen mit dem Konto eine
+  politische Haltung andeuten. Ohne Einwilligung bleibt der Spickzettel nur im Browser
+  (`gutgesagt-haeppchen`). Restrisiko mittel, trägt der Verein: Der Wortlaut nennt Lernstände
+  nicht ausdrücklich (Punkt fürs Rechtstext-Ticket). Eigener Zweck „Spickzettel im Konto“ in der
+  DSE unter den Häppchen.
+- **Betroffene:** angemeldete Personen mit Art.-9-Einwilligung, die ein Häppchen zu Ende üben
+  oder Regeln aus dem Browser übernehmen.
+- **Daten:** je Eintrag Kennung, Häppchen (Woche, Art) und Tag (Tabelle `spickzettel`); kein
+  Text, Regel, Masche und Antwort kommen beim Lesen aus dem freigegebenen Häppchen.
+- **Empfänger:** nur die Person selbst; keine Zähler, kein Einfluss auf Punkte, Rangliste oder
+  Team. Admins nur in der Datenbank.
+- **Fristen:** LK „Fristen“: keine Höchstdauer, solange die Person den Eintrag behält; sofort
+  durch „Entfernen“, beim Widerruf der Art.-9-Einwilligung, mit dem Häppchen und mit dem Konto.
+  Spielgefühl „Aus“ ändert nichts.
+- **TOM:** hinter dem Schalter `spickzettel_konto` (Standard aus, wirkt nur mit `haeppchen`), nur
+  über die eigene Kennung aus der Anmeldung erreichbar (`X-User`, #284); Übernahme aus dem Browser
+  nur auf Klick, „Nein“ lässt den Eintrag im Browser bis zum Abmelden; Entfernen auch ohne
+  Einwilligung offen.
+
 ### T17 Team-Fortschritt und Team-Quests (DSFA V29; gebaut, ausgeschaltet)
 
 - **Zweck:** Mitgliedern eines Teams zeigen, was das Team in der letzten abgeschlossenen Woche
