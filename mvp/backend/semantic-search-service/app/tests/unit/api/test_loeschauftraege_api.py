@@ -359,3 +359,35 @@ class TestLoeschantraege:
 
         assert antwort.status_code == 403
         antraege.erledigen.assert_not_called()
+
+    def test_zurueckgezogen(self, client, antraege):
+        """Jura 10.12.2026: Rueckzug laesst nur den Tag stehen, ohne Kennung."""
+        antraege.zurueckziehen.return_value = True
+
+        antwort = client.post(f"{BASIS}/antraege/{ID}/zurueckgezogen", headers=ADMIN)
+
+        assert antwort.status_code == 204
+        antraege.zurueckziehen.assert_called_once_with(ID)
+        antraege.erledigen.assert_not_called()
+
+    def test_zurueckgezogen_unbekannt_404(self, client, antraege):
+        antraege.zurueckziehen.return_value = False
+
+        antwort = client.post(f"{BASIS}/antraege/{ID}/zurueckgezogen", headers=ADMIN)
+
+        assert antwort.status_code == 404
+
+    def test_zurueckgezogen_fehler_500(self, client, antraege):
+        antraege.zurueckziehen.side_effect = RuntimeError("Tabelle weg")
+
+        antwort = client.post(f"{BASIS}/antraege/{ID}/zurueckgezogen", headers=ADMIN)
+
+        assert antwort.status_code == 500
+
+    def test_zurueckgezogen_nur_fuer_admins(self, client, antraege):
+        antwort = client.post(
+            f"{BASIS}/antraege/{ID}/zurueckgezogen", headers={"X-User": "person-1"}
+        )
+
+        assert antwort.status_code == 403
+        antraege.zurueckziehen.assert_not_called()

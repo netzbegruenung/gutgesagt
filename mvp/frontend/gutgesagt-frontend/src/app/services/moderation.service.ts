@@ -348,6 +348,11 @@ export class ModerationService {
     return this.http.post<void>(`${this.baseUrl}/loeschauftraege/antraege/${encodeURIComponent(id)}/erledigt`, {});
   }
 
+  /** Die Person hat per Mail zurückgezogen: Es bleibt nur der Tag, ohne Kennung. */
+  loeschantragZurueckgezogen(id: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/loeschauftraege/antraege/${encodeURIComponent(id)}/zurueckgezogen`, {});
+  }
+
   /** Stand aller Schalter (#708): Obergrenze, Admin-Wert, wirksam. */
   getSchalter(still = false): Observable<SchalterListe> {
     return this.http.get<SchalterListe>(`${this.baseUrl}/schalter`, { context: still ? stillerKontext() : undefined });

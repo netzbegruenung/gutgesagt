@@ -93,7 +93,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Im Browser bis zum Tabschluss, höchstens eine Stunde, ein angefangener Kommentar mit Prüfwert
   des Kontos (DSE „Weitere Einträge“, E1). Nach „Konto löschen“ in der App der Löschantrag
   (Kennung, beantragt am, Frist; LK „Konto löschen in der App“) bis zur Kontolöschung, danach
-  ohne Kennung als Nachweis (beantragt, Frist, erledigt) 365 Tage.
+  ohne Kennung als Nachweis (beantragt, Frist, erledigt) 365 Tage; zurückgezogen nur der Tag
+  des Rückzugs ohne Kennung, 365 Tage.
   Schon das Konto kann eine politische Nähe erkennen lassen (Art. 9).
 - **Empfänger:** wie oben; der Anzeigename ist für andere Angemeldete sichtbar, nicht für
   Besucher.

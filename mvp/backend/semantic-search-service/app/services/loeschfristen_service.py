@@ -200,7 +200,7 @@ class LoeschfristenService:
             await self._frist_anwenden(
                 self._loeschantraege.erledigte_loeschen_vor,
                 _grenze(heute, ERLEDIGTER_LOESCHAUFTRAG_TAGE),
-                "completed Loeschantraege",
+                "completed or withdrawn Loeschantraege",
             )
             await self._ueberfaellige_antraege_melden()
         if self._schalter is not None:

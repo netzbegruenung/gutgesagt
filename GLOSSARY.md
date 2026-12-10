@@ -879,7 +879,7 @@ Was der Widerruf der Art.-9-Einwilligung anlegt: Ein Admin führt binnen sieben 
 _Avoid_: Löschantrag (den stellt eine Person selbst), Löschanfrage, Ticket
 
 **Löschantrag**:
-Was eine Person in der App mit „Konto löschen“ stellt (Datenschutz-Einstellungen, auch im Profilmenü), nach einer Rückfrage; danach ist sie abgemeldet. Ein Admin führt unverzüglich, spätestens nach einem Monat (intern 30 Tage), die Kontolöschung nach dem Löschkonzept von Hand aus und vermerkt ihn unter „Moderation“, „Löschaufträge“ als erledigt; danach bleibt er ohne Kennung als Nachweis mit Antrags-, Frist- und Erledigt-Datum, ein Jahr lang (Jura 10.12.2026). Je Person gibt es höchstens einen. Anders als der Löschauftrag geht dabei das ganze Konto.
+Was eine Person in der App mit „Konto löschen“ stellt (Datenschutz-Einstellungen, auch im Profilmenü), nach einer Rückfrage; danach ist sie abgemeldet. Ein Admin führt unverzüglich, spätestens nach einem Monat (intern 30 Tage), die Kontolöschung nach dem Löschkonzept von Hand aus und vermerkt ihn unter „Moderation“, „Löschaufträge“ als erledigt; danach bleibt er ohne Kennung als Nachweis mit Antrags-, Frist- und Erledigt-Datum, ein Jahr lang (Jura 10.12.2026). Vor dem Löschen des Keycloak-Kontos bekommt die Person eine kurze Mail, dass ihr Konto gelöscht ist; sie wird nicht aufbewahrt. Zieht sie den Antrag per Mail zurück, vermerkt ein Admin „Zurückgezogen“: Es bleibt nur der Tag, ohne Kennung, ein Jahr lang; die Mail wird sofort gelöscht. Je Person gibt es höchstens einen. Anders als der Löschauftrag geht dabei das ganze Konto.
 _Avoid_: Löschanfrage, Kündigung, Kontoauflösung
 
 **Löschfrist**:

@@ -771,9 +771,11 @@ OFFEN = {
     ("POST", "/api/v1/moderation/loeschauftraege/{auftrag_id}/ausfuehren"),
     # Blockieren schuetzt die Person, es setzt keine Mitwirkung voraus (Schalter blockieren)
     ("POST", "/api/v1/blockieren"),
-    # Konto loeschen geht immer, auch ohne Einwilligung; "Erledigt" setzt ein Admin
+    # Konto loeschen geht immer, auch ohne Einwilligung; "Erledigt" und
+    # "Zurueckgezogen" setzt ein Admin
     ("POST", "/api/v1/konto/loeschantrag"),
     ("POST", "/api/v1/moderation/loeschauftraege/antraege/{antrag_id}/erledigt"),
+    ("POST", "/api/v1/moderation/loeschauftraege/antraege/{antrag_id}/zurueckgezogen"),
     # Schalter setzen (Admin, #708): keine Daten von Nutzenden
     ("PUT", "/api/v1/moderation/schalter/{name}"),
     ("PUT", "/api/v1/moderation/schalter/bereich/{gruppe}"),

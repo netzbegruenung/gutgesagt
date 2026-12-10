@@ -1392,18 +1392,25 @@ class LoeschantragZeile(Base):
     Als Nachweis bleiben nur die Zeitpunkte (Jura 10.12.2026: jeder Auftrag mit Datum
     nachvollziehbar), ERLEDIGTER_LOESCHAUFTRAG_TAGE lang (services/loeschfristen_service.py).
 
-    Neue Tabelle: create_all legt sie beim Start an. Das Skript
-    postgres-app/migrations/2026-12-10-loeschantraege.sql dokumentiert das Schema.
+    Zieht die Person den Antrag zurueck ("Zurueckgezogen", Jura 10.12.2026), bleibt nur
+    ``zurueckgezogen_am`` (der Tag) als Nachweiszeile: ohne Kennung, ohne beantragt und
+    Frist.
+
+    Neue Tabelle: create_all legt sie beim Start an. Die Skripte
+    postgres-app/migrations/2026-12-10-loeschantraege.sql und
+    2026-12-11-loeschantrag-rueckzug.sql dokumentieren das Schema.
     """
 
     __tablename__ = "loeschantraege"
 
     id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    # NULL, sobald erledigt (ohne Kennung bleibt nur der Nachweis)
+    # NULL, sobald erledigt oder zurueckgezogen (ohne Kennung bleibt nur der Nachweis)
     user_id = Column(String(255), nullable=True, unique=True)
-    beantragt_am = Column(DateTime(timezone=True), nullable=False)
-    frist = Column(DateTime(timezone=True), nullable=False)
+    # NULL nur im Nachweis eines zurueckgezogenen Antrags
+    beantragt_am = Column(DateTime(timezone=True), nullable=True)
+    frist = Column(DateTime(timezone=True), nullable=True)
     erledigt_am = Column(DateTime(timezone=True), nullable=True)
+    zurueckgezogen_am = Column(DateTime(timezone=True), nullable=True)
 
 
 class SchalterZeile(Base):
