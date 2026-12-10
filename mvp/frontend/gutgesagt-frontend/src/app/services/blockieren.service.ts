@@ -11,7 +11,49 @@ export interface Blockiert {
   angelegt_am: string;
 }
 
+/** Antwort auf „Person blockieren“: dazu die gezeigten Karten derselben Person. */
+export interface BlockiertNeu extends Blockiert {
+  ausblenden?: string[];
+}
+
 export const BLOCKIEREN_SCHALTER = 'blockieren';
+
+/** So viele gezeigte Karten prüft der Dienst höchstens (api/v1/blockieren.py). */
+export const SICHTBAR_HOECHSTENS = 200;
+
+/**
+ * Welche Karten gerade zu sehen sind und welche nach „Person blockieren“ sofort verschwinden.
+ * Ohne HttpClient, damit jede Karte ihn ohne Weiteres bekommt. Der Dienst nennt die Karten
+ * derselben Person; die Kennung erfährt die App dabei nie.
+ */
+@Injectable({ providedIn: 'root' })
+export class BlockiertAusblenden {
+  private readonly gezeigt = new Map<string, number>();
+  readonly ausgeblendet = signal<ReadonlySet<string>>(new Set());
+
+  anmelden(id: string): void {
+    this.gezeigt.set(id, (this.gezeigt.get(id) ?? 0) + 1);
+  }
+
+  abmelden(id: string): void {
+    const anzahl = (this.gezeigt.get(id) ?? 0) - 1;
+    if (anzahl > 0) this.gezeigt.set(id, anzahl);
+    else this.gezeigt.delete(id);
+  }
+
+  gezeigte(): string[] {
+    return [...this.gezeigt.keys()].slice(0, SICHTBAR_HOECHSTENS);
+  }
+
+  ausblenden(ids: string[]): void {
+    this.ausgeblendet.update((alt) => new Set([...alt, ...ids]));
+  }
+
+  /** Nach dem Aufheben: Was der Dienst weiter ausblendet, fehlt beim nächsten Laden ohnehin. */
+  zuruecksetzen(): void {
+    this.ausgeblendet.set(new Set());
+  }
+}
 
 /**
  * Blockieren (Schalter `blockieren`, App-Stores: Apple 1.2, Play UGC). Der Dienst löst die
@@ -22,21 +64,34 @@ export const BLOCKIEREN_SCHALTER = 'blockieren';
 export class BlockierenService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.baseUrl}/api/v1/blockieren`;
+  private readonly karten = inject(BlockiertAusblenden);
   readonly geaendert = signal(0);
 
   liste(): Observable<{ blockiert: Blockiert[] }> {
     return this.http.get<{ blockiert: Blockiert[] }>(this.url, { withCredentials: true });
   }
 
-  blockieren(inhaltId: string): Observable<Blockiert> {
+  /** Schickt die gezeigten Karten mit; die der Person verschwinden sofort, nicht erst beim Neuladen. */
+  blockieren(inhaltId: string): Observable<BlockiertNeu> {
+    const sichtbar = this.karten.gezeigte().filter((id) => id !== inhaltId);
     return this.http
-      .post<Blockiert>(this.url, { inhalt_id: inhaltId }, { withCredentials: true })
-      .pipe(tap(() => this.geaendert.update((n) => n + 1)));
+      .post<BlockiertNeu>(this.url, { inhalt_id: inhaltId, sichtbar }, { withCredentials: true })
+      .pipe(
+        tap((antwort) => {
+          this.karten.ausblenden(antwort.ausblenden?.length ? antwort.ausblenden : [inhaltId]);
+          this.geaendert.update((n) => n + 1);
+        }),
+      );
   }
 
   aufheben(id: string): Observable<void> {
     return this.http
       .delete<void>(`${this.url}/${encodeURIComponent(id)}`, { withCredentials: true })
-      .pipe(tap(() => this.geaendert.update((n) => n + 1)));
+      .pipe(
+        tap(() => {
+          this.karten.zuruecksetzen();
+          this.geaendert.update((n) => n + 1);
+        }),
+      );
   }
 }

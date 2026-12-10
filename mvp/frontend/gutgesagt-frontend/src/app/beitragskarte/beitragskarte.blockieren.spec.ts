@@ -10,7 +10,7 @@ import { BehaviorSubject, of } from 'rxjs';
 import { BeitragskarteComponent } from './beitragskarte.component';
 import { ausSuchergebnis } from './karten-daten';
 import { AuthService, UserInfo } from '../auth/auth.service';
-import { BlockierenService } from '../services/blockieren.service';
+import { BlockiertAusblenden, BlockierenService } from '../services/blockieren.service';
 import { ContentService } from '../services/content.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { LoggingService } from '../services/logging.service';
@@ -137,5 +137,31 @@ describe('Beitragskarte: Person blockieren', () => {
 
     expect(fixture.nativeElement.classList).toContain('ausgeblendet');
     expect(getComputedStyle(fixture.nativeElement).display).toBe('none');
+  });
+
+  it('meldet sich als gezeigt an und verschwindet, wenn eine andere Karte ihre Person blockiert', () => {
+    const karten = TestBed.inject(BlockiertAusblenden);
+    zeigen();
+    expect(karten.gezeigte()).toContain(ID);
+
+    karten.ausblenden([ID]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.classList).toContain('ausgeblendet');
+    fixture.destroy();
+    expect(karten.gezeigte()).not.toContain(ID);
+    karten.zuruecksetzen();
+  });
+
+  it('eigene Karten und Karten ohne Schalter melden sich nicht an', () => {
+    const karten = TestBed.inject(BlockiertAusblenden);
+    schalter.set(false);
+    zeigen();
+    expect(karten.gezeigte()).not.toContain(ID);
+    fixture.destroy();
+
+    schalter.set(true);
+    zeigen({ ist_eigener_beitrag: true });
+    expect(karten.gezeigte()).not.toContain(ID);
   });
 });

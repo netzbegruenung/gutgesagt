@@ -15,6 +15,7 @@ import {
   Output,
   SimpleChanges,
   ViewChild,
+  effect,
   inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -63,7 +64,7 @@ import { istAenderbar } from './aenderbar';
 import { TeamMotivComponent } from '../shared/teams/team-motiv.component';
 import { KettenBandComponent, KettenStand } from '../shared/ketten-band/ketten-band.component';
 import { FunktionenService } from '../services/funktionen.service';
-import { BLOCKIEREN_SCHALTER } from '../services/blockieren.service';
+import { BLOCKIEREN_SCHALTER, BlockiertAusblenden } from '../services/blockieren.service';
 import { fokusDanach } from '../shared/fokus-danach';
 import { DETAIL_NETZ_SCHALTER } from '../netz/netz';
 import { Ausloeser, UebergangService } from '../netz/uebergang';
@@ -246,14 +247,33 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   readonly netzAn = inject(FunktionenService).an(DETAIL_NETZ_SCHALTER);
   /** Schalter blockieren: „Person blockieren“ im ⋮-Menü fremder Beiträge. */
   readonly blockierenAn = inject(FunktionenService).an(BLOCKIEREN_SCHALTER);
-  /** Nach „Person blockieren“: Die Karte verschwindet gleich, ohne Neuladen. */
-  @HostBinding('class.ausgeblendet') ausgeblendet = false;
+  /** Nach „Person blockieren“: Diese und die anderen gezeigten Karten der Person verschwinden gleich. */
+  private readonly blockiertKarten = inject(BlockiertAusblenden);
+  private selbstAusgeblendet = false;
+  private angemeldeteId: string | null = null;
   private readonly wirt = inject(ElementRef<HTMLElement>);
+  private readonly ausblendenBeobachten = effect(() => {
+    this.blockiertKarten.ausgeblendet();
+    this.cdr.markForCheck();
+  });
+
+  @HostBinding('class.ausgeblendet') get ausgeblendet(): boolean {
+    return this.selbstAusgeblendet || (!!this.daten?.id && this.blockiertKarten.ausgeblendet().has(this.daten.id));
+  }
 
   /** Nach dem Blockieren: Fokus weiter (WCAG 2.4.3), dann weg. */
   ausblenden(): void {
     fokusDanach(this.wirt.nativeElement);
-    this.ausgeblendet = true;
+    this.selbstAusgeblendet = true;
+  }
+
+  /** Gezeigte fremde Karten meldet die Karte an, damit „Person blockieren“ sie mitnehmen kann. */
+  private gezeigtMelden(): void {
+    const id = this.blockierenAn() && !this.vorschau && !this.istEigen ? (this.daten?.id ?? null) : null;
+    if (id === this.angemeldeteId) return;
+    if (this.angemeldeteId) this.blockiertKarten.abmelden(this.angemeldeteId);
+    if (id) this.blockiertKarten.anmelden(id);
+    this.angemeldeteId = id;
   }
   private readonly uebergang = inject(UebergangService);
   private readonly router = inject(Router);
@@ -408,10 +428,12 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
         this.gewaehlteFassung = this.vorschau ? 'mittel' : this.vorgewaehlteFassung;
       }
       this.textAufgeklappt = false;
+      this.gezeigtMelden();
     }
   }
 
   ngOnDestroy(): void {
+    if (this.angemeldeteId) this.blockiertKarten.abmelden(this.angemeldeteId);
     this.beobachter?.disconnect();
     clearTimeout(this.satzZeit);
   }

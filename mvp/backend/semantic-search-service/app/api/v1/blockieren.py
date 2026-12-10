@@ -4,7 +4,10 @@ Blockieren (GLOSSARY.md "Blockieren", App-Stores: Apple 1.2, Google Play UGC; Sc
 
 - ``GET  /api/v1/blockieren``: wen ich blockiere, mit Anzeigename, ohne Kennung.
 - ``POST /api/v1/blockieren`` mit ``inhalt_id``: die Person hinter einem Beitrag
-  blockieren. Die Kennung loest der Dienst selbst auf; sie geht nie an die App.
+  blockieren. Die Kennung loest der Dienst selbst auf; sie geht nie an die App. Mit
+  ``sichtbar`` (die Beitraege, die die Seite gerade zeigt) nennt die Antwort unter
+  ``ausblenden``, welche davon auch von ihr sind: Die App blendet sie sofort aus, statt
+  erst beim naechsten Laden. Das verraet nicht mehr als das Neuladen.
 - ``DELETE /api/v1/blockieren/{id}``: aufheben, nur eigene.
 
 Ohne Schalter 404. Ohne Art.-9-Einwilligung erreichbar: Blockieren schuetzt die Person,
@@ -16,12 +19,17 @@ from datetime import datetime
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from core.config import Settings
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger, log_pseudonym
-from dependencies import get_beitrag_laden, get_settings, require_user
+from dependencies import (
+    get_beitrag_laden,
+    get_settings,
+    get_statement_service,
+    require_user,
+)
 from repositories import blockierung_repository
 from services.anzeigename_service import (
     EHEMALIGE_PERSON_KENNUNG,
@@ -30,6 +38,7 @@ from services.anzeigename_service import (
 )
 from services.beitrag_laden import BeitragLader, BeitragUnlesbar
 from services.blockieren_service import ausblendbar
+from services.content.statement_service import StatementService
 from services.schalter_service import schalter_wirksam
 
 logger = get_logger(__name__)
@@ -44,6 +53,15 @@ class BlockiertResponse(BaseModel):
     angelegt_am: datetime
 
 
+class BlockiertNeuResponse(BlockiertResponse):
+    # Von den Beitraegen aus ``sichtbar`` die der blockierten Person, mit ``inhalt_id``
+    ausblenden: List[uuid.UUID] = []
+
+
+# So viele Beitraege prueft ein Aufruf hoechstens; weitere fallen beim naechsten Laden weg.
+SICHTBAR_HOECHSTENS = 200
+
+
 class BlockiertListe(BaseModel):
     blockiert: List[BlockiertResponse]
 
@@ -51,6 +69,8 @@ class BlockiertListe(BaseModel):
 class BlockierenAnfrage(BaseModel):
     # Der Beitrag, an dem die Person blockiert wird; die Kennung kennt nur der Dienst.
     inhalt_id: uuid.UUID
+    # Die Beitraege, die die Seite gerade zeigt (nur IDs); leer: nur ``inhalt_id``
+    sichtbar: List[uuid.UUID] = Field(default=[], max_length=SICHTBAR_HOECHSTENS)
 
 
 def _repository(
@@ -95,13 +115,35 @@ def liste(
     )
 
 
-@router.post("", response_model=BlockiertResponse, status_code=201)
+async def _auch_von(
+    person: str, ids: List[uuid.UUID], statement_service: StatementService
+) -> List[uuid.UUID]:
+    """Welche der Beitraege auch von der Person sind (ohne Posts und Bilder)."""
+    if not ids:
+        return []
+    try:
+        autoren = await statement_service.antworten_mit_autor(ids)
+    except Exception as e:
+        # Dann verschwinden sie erst beim naechsten Laden.
+        logger.warning(f"Weitere Beitraege nicht geprueft: {type(e).__name__}")
+        return []
+    return [
+        i
+        for i in ids
+        if i in autoren
+        and autoren[i][1] == person
+        and ausblendbar(autoren[i][0].content_type)
+    ]
+
+
+@router.post("", response_model=BlockiertNeuResponse, status_code=201)
 async def blockieren(
     anfrage: BlockierenAnfrage,
     current_user: str = Depends(require_user),
     repo=Depends(_repository),
     laden: BeitragLader = Depends(get_beitrag_laden),
-) -> BlockiertResponse:
+    statement_service: StatementService = Depends(get_statement_service),
+) -> BlockiertNeuResponse:
     try:
         beitrag = await laden(anfrage.inhalt_id)
     except BeitragUnlesbar:
@@ -128,10 +170,15 @@ async def blockieren(
             exc_info=True,
         )
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
-    return BlockiertResponse(
+    andere = [i for i in dict.fromkeys(anfrage.sichtbar) if i != anfrage.inhalt_id]
+    return BlockiertNeuResponse(
         id=eintrag.id,
         name=_namen([person]).get(person),
         angelegt_am=eintrag.angelegt_am,
+        ausblenden=[
+            anfrage.inhalt_id,
+            *await _auch_von(person, andere, statement_service),
+        ],
     )
 
 
