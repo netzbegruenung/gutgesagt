@@ -18,34 +18,58 @@
     gap: var(--spacing-sm) 28px;
 }
 
+/* Fester Umbruch der Links nur am Handy (siehe unten) */
+.umbruch {
+    display: none;
+}
+
 /*
- * Mobil umbrechend wie am Desktop, nur enger: frueher stand jeder Link auf einer
- * eigenen Zeile, rund 250 px, auf kurzen Seiten hoeher als der Inhalt (#644).
- * Ohne Trennpunkte, die beim Umbruch am Zeilenende haengen blieben (#512). Jeder
- * Link bleibt 44 px hoch (Tippziel). Der Satz "Ein Projekt von ..." darf umbrechen,
- * sonst laeuft er bei 360 px ueber den Rand.
- * Weniger Abstand nach oben: Die 44 px hohen Links tragen selbst rund 12 px Luft ueber
- * dem Text. Mit 24 px Rand und 12 px Polster standen am Handy zwischen letzter Zeile und
- * erstem Link rund 76 px (Fortschritt, Screenshot 08.12.: Absatz 8 + Karte 16 + 4 + 24 +
- * 12 + 12), jetzt rund 56 px; Seiten, deren Inhalt ohne eigenen Rand endet, rund 32 px.
+ * Am Handy kompakt (Sebastian 10.12.: „Fußzeile ist viel zu hoch“): Meta-Schrift (14 px),
+ * die Links in genau zwei Zeilen, „Hilfe · Über Gut gesagt · Impressum“ und „Datenschutz ·
+ * Nutzungsbedingungen · Kontakt“. Der Umbruch ist fest (.umbruch), so steht kein Punkt am
+ * Zeilenende (#512); jeder Link bleibt ganz (nowrap), der Punkt gehoert zum Link danach.
+ * Tippziel 24 px hoch (WCAG 2.2 AA 2.5.8) statt 44 px: vorher drei Zeilen zu 44 px, mit
+ * Traeger und Version rund 230 px, jetzt rund 120 px.
  */
 @media (max-width: 599px) {
     .footer {
-        margin-top: 16px;
-        padding: 0 16px 12px;
+        margin-top: 8px;
+        /* Seitenrand traegt schon .component-box; ein zweiter brach die zweite Zeile bei 360 px */
+        padding: 0 0 4px;
         gap: 4px;
-        font-size: var(--schrift-text);
+        font-size: var(--schrift-meta);
+        line-height: 1.4;
     }
 
     .footer-links {
-        gap: 0 20px;
+        gap: 0;
     }
 
+    .umbruch {
+        display: block;
+        flex-basis: 100%;
+        height: 0;
+    }
+
+    /* inline-block statt inline-flex: In Flex wird der Punkt ein eigener Kasten und erbt im
+       Dunkeln die Unterstreichung des Links */
     .footer-links > a,
     .footer-links > button {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
+        display: inline-block;
+        min-height: 24px;
+        line-height: 24px;
+        white-space: nowrap;
+    }
+
+    /* Trennpunkt vor jedem Link ausser dem ersten einer Zeile; inline-block, damit ihn die
+       Unterstreichung im Dunkeln nicht mitnimmt. Vorgelesen wird er nicht. */
+    .footer-links > :not(:first-child):not(.umbruch):not(.umbruch + *)::before {
+        content: '·';
+        content: '·' / '';
+        display: inline-block;
+        padding: 0 6px;
+        color: var(--text-leise);
+        text-decoration: none;
     }
 }
 
@@ -98,7 +122,7 @@
 @media (max-width: 899px) {
     .build-kennung {
         position: static;
-        padding: 0 16px 6px;
+        padding: 0 16px 4px;
         text-align: right;
     }
 }

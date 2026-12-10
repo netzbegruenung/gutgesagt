@@ -1,11 +1,13 @@
 <div class="component-box footer-container">
-    <!-- Zwei Zeilen: oben die Links, darunter der Traeger; keine Trennstriche,
-         die beim Umbruch am Zeilenende haengen bleiben (#512). -->
+    <!-- Zwei Zeilen: oben die Links, darunter der Traeger. Am Desktop ohne Trennzeichen; am
+         Handy „·“ nur innerhalb der beiden festen Zeilen, nie am Zeilenende (#512). -->
     <div class="footer">
         <nav class="footer-links" aria-label="Fußzeile">
             <button type="button" (click)="openHelpDialog()" class="help-button">Hilfe</button>
             <a routerLink="/about" class="about-link">Über Gut gesagt</a>
             <a routerLink="/impressum" class="legal-link">Impressum</a>
+            <!-- Am Handy fester Umbruch nach drei Links: zwei Zeilen, keine haengenden Punkte -->
+            <span class="umbruch" aria-hidden="true"></span>
             <a routerLink="/datenschutz" class="legal-link">Datenschutz</a>
             <a routerLink="/nutzungsbedingungen" class="legal-link">Nutzungsbedingungen</a>
             <!-- Meldeweg (Basisfunktion): zum Abschnitt DSA-Kontaktstelle im Impressum (Art. 11/12, Meldungen
