@@ -878,6 +878,10 @@ _Avoid_: Gelöschter Nutzer, Ehemaliges Mitglied, Anonym
 Was der Widerruf der Art.-9-Einwilligung anlegt: Ein Admin führt binnen sieben Tagen den Löschablauf für die Person aus. Ihre Beiträge zeigen danach „ehemalige Person“, ihre Einwürfe sind gelöscht, ihre Sätze an Einwürfen anderer tragen einen Platzhalter. Konto, Anzeigename und die Einwilligung als Nachweis bleiben. Was die Person nach einer neuen Einwilligung beiträgt, bleibt; ohne neue Einwilligung erfasst er alles. Je Person gibt es höchstens einen offenen; Admins sehen offene unter „Moderation“, „Löschaufträge“, überfällige hervorgehoben. Ein erledigter Auftrag geht nach seiner Löschfrist.
 _Avoid_: Löschantrag (den stellt eine Person selbst), Löschanfrage, Ticket
 
+**Löschantrag**:
+Was eine Person in der App mit „Konto löschen“ stellt (Datenschutz-Einstellungen, auch im Profilmenü), nach einer Rückfrage; danach ist sie abgemeldet. Ein Admin führt unverzüglich, spätestens nach einem Monat (intern 30 Tage), die Kontolöschung nach dem Löschkonzept von Hand aus und vermerkt ihn unter „Moderation“, „Löschaufträge“ als erledigt; danach bleibt er ohne Kennung als Nachweis mit Antrags-, Frist- und Erledigt-Datum, ein Jahr lang (Jura 10.12.2026). Je Person gibt es höchstens einen. Anders als der Löschauftrag geht dabei das ganze Konto.
+_Avoid_: Löschanfrage, Kündigung, Kontoauflösung
+
 **Löschfrist**:
 Wie lange eine Datenart gespeichert bleibt, bevor ein täglicher Task sie von selbst löscht. Die Fristen stehen im Löschkonzept. Eine Löschfrist ist etwas anderes als das Löschen auf Antrag einer Person.
 _Avoid_: Retention, Aufbewahrungszeit

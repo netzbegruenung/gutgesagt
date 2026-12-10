@@ -127,7 +127,8 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    (wen die Person blockiert und wer sie blockiert hat), in `merkliste`
    (gemerkte Beiträge mit Zeitpunkt, #758) und die in
    `loeschauftraege` (offene und erledigte Löschaufträge nach einem Widerruf)
-   löschen; in `einstellungen` die Kennung eines Admins (`geaendert_von`) auf `NULL` setzen,
+   löschen; in `loeschantraege` (der Löschantrag) die Kennung herausnehmen und `erledigt_am`
+   setzen, mit neuer ID und nur den Tagen (der Nachweis bleibt, siehe „Konto löschen in der App“); in `einstellungen` die Kennung eines Admins (`geaendert_von`) auf `NULL` setzen,
    der Wert bleibt; ebenso jeden Muster-Hinweis
    (`muster_hinweise`, #352), der die Person nennt. Der Anzeigename steht **nur dort** — weder in Qdrant
    noch in `raw_inputs` noch im Log —, die Karten lesen ihn beim Ausliefern dazu und
@@ -177,6 +178,35 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    (`BFF/Services/ManagedUserService.cs:128`).
    Steht die Kennung im **Archiv der Keycloak-Zeitpunkte** (unten), dort ihre Zeile löschen:
    `sed -i '/^<kennung>,/d' /opt/gutgesagt-archiv/nb-zeitpunkte-keycloak.txt`.
+
+## Konto löschen in der App (Löschantrag)
+
+Seit Dezember 2026 (App-Stores: Apple 5.1.1(v), Google Play „Kontolöschung“) beantragt eine
+Person die Löschung selbst: „Konto löschen“ auf den Datenschutz-Einstellungen
+(`/einwilligung#konto-loeschen`, auch im Profilmenü), eine Rückfrage, dann
+`POST /api/v1/konto/loeschantrag` und die Abmeldung. Das legt einen **Löschantrag** an
+(Tabelle `loeschantraege`: Kennung, beantragt am, Frist; je Person höchstens einer, ein zweiter
+Klick legt keinen neuen an). Er braucht keine Art.-9-Einwilligung.
+
+- **Frist:** unverzüglich, spätestens nach einem Monat (Art. 12 Abs. 3 DSGVO, so in der DSE);
+  intern 30 Tage, nie später als ein Kalendermonat (`FRIST_TAGE` in
+  `repositories/loeschantrag_repository.py`).
+- **Antrag per Mail:** vor dem Ablauf einen Antrag mit dem Eingangsdatum der Mail anlegen, damit
+  auch er als Nachweis bleibt (die Mail selbst nach dem Ablauf löschen):
+  `INSERT INTO loeschantraege (id, user_id, beantragt_am, frist) VALUES (gen_random_uuid(), '<kennung>', '<JJJJ-MM-TT>', LEAST('<JJJJ-MM-TT>'::date + 30, '<JJJJ-MM-TT>'::date + interval '1 month')) ON CONFLICT (user_id) DO NOTHING;`
+- **Zurückgezogen** („Doch nicht?“ per Mail): die Zeile mit der Kennung löschen und die Mail als
+  Nachweis des Rückzugs aufbewahren, 365 Tage wie erledigte Anträge.
+- **Admins** sehen offene Anträge unter „Moderation“, „Löschaufträge“, Abschnitt „Konto
+  löschen“, überfällige hervorgehoben; der tägliche Löschfrist-Task meldet überfällige als
+  WARNING (nur die Zahl).
+- **Ausführen:** der ganze [Ablauf](#ablauf) oben für die Kennung des Antrags.
+  `person_loeschen.sql` erledigt den Antrag dabei; „Erledigt“
+  (`POST /api/v1/moderation/loeschauftraege/antraege/{id}/erledigt`) braucht es nur, wenn die
+  Löschung anders lief. Beides nimmt die Kennung heraus, vergibt eine neue ID (das Log kennt
+  die alte mit dem Pseudonym) und kürzt die Zeitpunkte auf den Tag: Als Nachweis bleiben
+  beantragt am, Frist und erledigt am, ohne Person, 365 Tage (Jura 10.12.2026). Nachsehen:
+  `SELECT beantragt_am, frist, erledigt_am FROM loeschantraege WHERE user_id IS NULL ORDER BY beantragt_am;`
+- Die Löschung selbst bleibt Handarbeit; automatisch läuft nichts.
 
 ## Löschauftrag nach dem Widerruf
 
@@ -277,6 +307,8 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 | Muster-Hinweise (`muster_hinweise`) | 56 Tage (8 Wochen) | letzter Tag mit gegenseitiger Nutzung bzw. Zustimmung (`letzter_tag`, je Art eine Zeile); sofort: alle Hinweise der Person bei Spielgefühl „Aus“ (bzw. „Punkte und Meilensteine“ Nein), die der Art `zustimmung` beim Widerruf der Art.-9-Einwilligung oder bei einer Antwort zu einem Wortlaut ohne Zustimmungen; sonst spätestens der nächste tägliche Lauf, wenn nicht mehr beide Konten wirksam eingewilligt haben |
 | Löschaufträge (`loeschauftraege`), offen | keine | — sie sind Arbeit und bleiben, bis ein Admin den Löschablauf ausführt (Frist dafür: sieben Tage ab dem Widerruf, unter „Löschauftrag nach dem Widerruf“) |
 | Löschaufträge, erledigt | 365 Tage (entschieden 13.11.2026) | Ausführung (`erledigt_am`); mit dem Konto sofort (Schritt 2) |
+| Löschanträge (`loeschantraege`), offen | bis zur Kontolöschung | „Erledigt“ oder `person_loeschen.sql` nimmt die Kennung heraus; Frist für die Löschung: unverzüglich, spätestens ein Monat ab Antrag (intern 30 Tage) |
+| Löschanträge, erledigt (Nachweis ohne Kennung) | 365 Tage | Erledigt (`erledigt_am`); vom täglichen Task der Löschfristen gelöscht (Jura 10.12.2026: jeder Antrag mit Datum nachvollziehbar) |
 | Merkliste (`merkliste`, #758): gemerkter Beitrag und Zeitpunkt | solange die Person ihn gemerkt hat | — geht beim Entfernen aus der Merkliste, mit dem Konto (Schritt 2), beim Widerruf der Art.-9-Einwilligung und mit dem endgültig entfernten Beitrag; höchstens 500 Einträge je Person. Schaltet ein Admin den Schalter wieder aus, bleiben die Einträge, Entfernen bleibt für die Person offen. Bleibt der Schalter `merkliste` länger als 3 Monate aus, löscht ein Admin die Einträge (Befehl: `docker exec -i gutgesagt-semantic-search python - --ausfuehren < merkliste_leeren.py`, Skript `mvp/scripts/manual/merkliste_leeren.py`). Bei einem kurzen Aus bleiben sie. Die DSE nennt die Merkliste, solange der Schalter an ist oder Einträge gespeichert sind (Jura 09.12.2026) |
 | Blockieren (`blockierungen`, Schalter `blockieren`): wer wen blockiert, seit wann | solange die Person blockiert | — geht beim Aufheben in „Meine Beiträge“ und mit dem Konto einer der beiden Seiten (Schritt 2); Frist bei ausgeschaltetem Schalter: offen (Jura-Frage 10.12.2026) |
 | Zustimmung zur Sichtbarkeit der Abzeichen (`abzeichen_sichtbarkeit`) | solange das Konto besteht | — Nachweis der Zustimmung (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |

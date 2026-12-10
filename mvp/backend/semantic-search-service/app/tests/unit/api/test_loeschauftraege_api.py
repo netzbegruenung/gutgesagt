@@ -20,6 +20,8 @@ from repositories.loeschauftrag_repository import (
     PostgresBericht,
     StandGeaendert,
 )
+from repositories import loeschantrag_repository as antrag_modul
+from repositories.loeschantrag_repository import Loeschantrag
 from services import loeschauftrag_service as modul
 from services.loeschauftrag_service import (
     AnonymisierteBeitraege,
@@ -68,8 +70,17 @@ def dienst(repository, qdrant):
 
 
 @pytest.fixture
-def client(dienst, monkeypatch):
+def antraege():
+    """Loeschantraege (Konto loeschen in der App), ohne Datenbank."""
+    repo = MagicMock()
+    repo.offene.return_value = []
+    return repo
+
+
+@pytest.fixture
+def client(dienst, antraege, monkeypatch):
     monkeypatch.setattr(modul, "_service", dienst)
+    monkeypatch.setattr(antrag_modul, "_repository", antraege)
     app = FastAPI()
     app.include_router(router, prefix=BASIS)
     return TestClient(app, raise_server_exceptions=False)
@@ -270,3 +281,81 @@ class TestApi:
         qdrant.side_effect = RuntimeError("Qdrant weg")
 
         assert client.post(f"{BASIS}/{ID}/ausfuehren", headers=ADMIN).status_code == 500
+
+
+class TestLoeschantraege:
+    """Konto loeschen in der App: in derselben Liste, "Erledigt" entfernt den Antrag."""
+
+    def test_liste_ohne_antraege(self, client):
+        daten = client.get(BASIS, headers=ADMIN).json()
+        assert daten["loeschantraege"] == []
+        assert daten["antrag_frist_tage"] == 30
+        assert daten["antraege_fehler"] is False
+
+    def test_fehler_bei_antraegen_laesst_die_auftraege_stehen(
+        self, client, dienst, antraege
+    ):
+        antraege.offene.side_effect = RuntimeError("Tabelle weg")
+
+        antwort = client.get(BASIS, headers=ADMIN)
+
+        assert antwort.status_code == 200
+        daten = antwort.json()
+        assert daten["antraege_fehler"] is True
+        assert daten["loeschantraege"] == []
+        assert "auftraege" in daten
+
+    def test_liste_mit_antrag_name_und_ueberfaellig(
+        self, client, antraege, monkeypatch
+    ):
+        jetzt = datetime.now(timezone.utc)
+        antraege.offene.return_value = [
+            Loeschantrag(
+                id=ID,
+                user_id="person-1",
+                beantragt_am=jetzt - timedelta(days=31),
+                frist=jetzt - timedelta(days=1),
+            ),
+            Loeschantrag(
+                id=uuid.uuid4(),
+                user_id="person-2",
+                beantragt_am=jetzt,
+                frist=jetzt + timedelta(days=30),
+            ),
+        ]
+        from api.v1 import loeschauftraege as api_modul
+
+        monkeypatch.setattr(
+            api_modul, "_anzeigenamen", lambda kennungen: {"person-1": "Anna B."}
+        )
+
+        erster, zweiter = client.get(BASIS, headers=ADMIN).json()["loeschantraege"]
+
+        assert erster["id"] == str(ID)
+        assert erster["anzeigename"] == "Anna B."
+        assert erster["ueberfaellig"] is True
+        assert zweiter["anzeigename"] is None
+        assert zweiter["ueberfaellig"] is False
+
+    def test_erledigt(self, client, antraege):
+        antraege.erledigen.return_value = True
+
+        antwort = client.post(f"{BASIS}/antraege/{ID}/erledigt", headers=ADMIN)
+
+        assert antwort.status_code == 204
+        antraege.erledigen.assert_called_once_with(ID)
+
+    def test_erledigt_unbekannt_404(self, client, antraege):
+        antraege.erledigen.return_value = False
+
+        antwort = client.post(f"{BASIS}/antraege/{ID}/erledigt", headers=ADMIN)
+
+        assert antwort.status_code == 404
+
+    def test_erledigt_nur_fuer_admins(self, client, antraege):
+        antwort = client.post(
+            f"{BASIS}/antraege/{ID}/erledigt", headers={"X-User": "person-1"}
+        )
+
+        assert antwort.status_code == 403
+        antraege.erledigen.assert_not_called()

@@ -84,6 +84,9 @@ SPALTEN = {
     "loeschauftraege": ("user_id",),
     # Blockieren: beide Seiten ziehen mit um
     "blockierungen": ("user_id", "blockiert"),
+    # Loeschantrag aus der App (Konto loeschen): Er muss die Kennung treffen, die
+    # der Admin danach loescht. Je Person hoechstens einer (eindeutig).
+    "loeschantraege": ("user_id",),
     "votes": ("user_id",),
     "raw_inputs": ("submitted_by", "destilled_by"),
     "raw_input_drafts": ("user_id",),
@@ -171,6 +174,8 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     # Je Paar eine Blockierung: Hat die neue Kennung dasselbe Paar, bleibt ihre.
     ("blockierungen", "user_id"): ("blockiert",),
     ("blockierungen", "blockiert"): ("user_id",),
+    # Haben beide Kennungen einen Loeschantrag, bleibt der der neuen.
+    ("loeschantraege", "user_id"): (),
     # Einladungskarte: je Person und Saison ein Vermerk; der der neuen Kennung bleibt.
     ("rangliste_einladung", "user_id"): ("saison",),
     # Teams: je Person eine Antwort auf "Team oeffentlich am Namen zeigen" und je Team

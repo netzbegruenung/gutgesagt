@@ -91,4 +91,11 @@ UPDATE einstellungen SET geaendert_von = NULL WHERE geaendert_von = :'uid';
 DELETE FROM loeschauftraege WHERE user_id             = :'uid';
 -- Blockieren: wen die Person blockiert und wer sie blockiert hat
 DELETE FROM blockierungen WHERE user_id = :'uid' OR blockiert = :'uid';
+-- Loeschantrag (Konto loeschen): mit der Loeschung erledigt. Als Nachweis bleiben nur
+-- die Tage, mit neuer ID und ohne Kennung (wie repositories/loeschantrag_repository.py;
+-- Loeschfristen: 365 Tage)
+UPDATE loeschantraege SET id = gen_random_uuid(), user_id = NULL,
+    beantragt_am = date_trunc('day', beantragt_am), frist = date_trunc('day', frist),
+    erledigt_am = date_trunc('day', now())
+    WHERE user_id = :'uid';
 COMMIT;
