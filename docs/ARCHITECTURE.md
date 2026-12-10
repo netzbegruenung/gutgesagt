@@ -585,6 +585,24 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     name (`FOR SHARE`), so nobody lands under a name that was just renamed. The admin page
     shows teams, and so the rename, only while the switch `teams` is on; the endpoint itself
     also works with it off.
+  - Duell der Woche per team (Jura 10.12.2026): `PUT /api/v1/einladungen/teams/duell` (admin,
+    also with `team_duelle` off) with `saison`, `name` and `nicht_im_duell` and/or `info_am`
+    (date the one-time info to the group's leadership went out, not in the future) writes
+    `team_duell_einstellungen` (team, Saison, flag, date; no names, renamed and deleted with the
+    team). With `nicht_im_duell` the team is never paired, its members see nothing of the duel
+    (not even the question), and it leaves a running duel at once: its rows and duels from the
+    current Monday go, the paired team plays against its own Bestmarke for the rest of the
+    week; earlier weeks stay for Wimpel and Bestmarke, but no team sees the flagged team as
+    partner in last week's result any more. 404 for an unknown team; 422 only if both fields are missing or the
+    date lies in the future (sending the current values again is fine). Without its own
+    row a team inherits flag and date from the most recent earlier season (start date in
+    `saisons`) with a row for the same name; renaming or deleting a team first writes the
+    inherited setting as own rows (`repositories/duell_einstellungen.py`), and setting the flag
+    also ends the running duel in seasons that inherit it. `GET /api/v1/einladungen` carries `nicht_im_duell` and `duell_info_am` per
+    team and `duell_gruppen_satz`, the sentence for the consent mail of a new group and for the
+    one-time info to existing `gruppe` teams. The app knows no address of a group's
+    leadership: the admin sends both from their own mail and notes the date; without an
+    answer the team takes part.
   - Redeeming: `POST /api/v1/einladungen/pruefen` returns `team` with the greeting, the next
     number, `art` (with `gruppe` the greeting shows the sentence that the team is named after the
     group with its consent; `zustimmung_am` is never sent here) and the consent wording
@@ -701,11 +719,11 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
 
 #### Schalter nach dem Umbau (27.11.2026)
 
-Since the switch-over before v1.0.0 there are 4 packages and 24 single switches (7 at the
+Since the switch-over before v1.0.0 there are 4 packages and 25 single switches (7 at the
 switch-over, then `team_live` 28.11.2026, `sortierrunde` 01.12.2026, `gegenlesen_ton`, #897,
 `haeppchen`, `satz_feed` 08.12.2026, `haeppchen_punkte`, `team_stand`, `detail_netz`,
 `detail_netz_gesucht`, `rangliste_fortschritt`, `k_gruss`, `anregungen` and `update_mail` 09.12.2026,
-`wochen_serie` 09.12.2026, then `punkteflug`, `rangliste_einladung_karte` 10.12.2026)
+`wochen_serie` 09.12.2026, then `punkteflug`, `rangliste_einladung_karte` and `team_duelle` 10.12.2026)
 (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an upper
 bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry); the admin page shows two groups, "Pakete" and "Einzelschalter". A package
@@ -741,6 +759,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `k_gruss` | single | – | – (greeting of the sticker campaign, display only) | cleared (display only, nothing stored) |
 | `sortierrunde` | single | – | – (no points; points need a new Spielgefühl wording) | cleared (Jura short check 01.12.2026, DSE sentence behind the switch) |
 | `team_stand` | single | – | `teams`; sentences only, no new number: one sentence instead of three times „weniger als 10“ (`alle_unter_zehn`, completed week, from 5 members; with `haeppchen_punkte` the Häppchen count too and their row stays next to the sentence), a line under the team quest saying that the stand of the week comes on Monday (not while the team shows a live stand, `team_live` from 20 members), and „Dein „Ja, gepostet“ zählt diese Woche auch für dein Team.“ after „Ja, gepostet“ when `POST /users/me/gepostet` reports `teams_gezaehlt` ≥ 1 (teams the server counted this report for, once per person, team and week; no team name) | cleared (Jura 09.12.2026, checked with #946 at 882abfac; holds while the wording stays unchanged, changed wording goes to Jura first) |
+| `team_duelle` | single (not set by the area switch „Teams“) | – | `teams`; Duell der Woche (ADR 0004 addendum 10.12.2026, `domain/team_duell.py`, `services/team_duell_service.py`): own consent per person and team (`PUT /api/v1/teams/meine/{id}/duell`, wording `team-duell-2026-12-10`, checked by Jura 10.12.2026; revoking keeps Kennung and time of the last yes as proof); teams set to „nicht ins Duell“ by an admin (`PUT /api/v1/einladungen/teams/duell`) are left out; the first `GET /api/v1/teams/meine` or counted event of a week pairs the teams of the current Saison from 5 consenting members per size class (3–4: Bestmarke only) and writes `team_duell_wochen` (team, week, members on Monday, sum, partner) and `team_duelle` (pair, shared list of Aussage IDs, answered ones); use and approval from outside both teams (`POST /usage/content/{id}`, like), „Ja, gepostet“ and answers to list Aussagen (`addCommentary`) raise the sum, deduplicated and capped in process memory only; `GET /api/v1/teams/meine` carries `duell` per own team (partner and shared bar for the running week, values per member rounded to 0.5, `vorn`, `abstand`, `doppelsieg` for the last one only with a partner, `wimpel`, `bestmarke_stufe`), and `duell_ja_gespeichert` for every own team with a stored yes regardless of switch, flag and Saison, so „Ohne Duell weiter“ is always there (Jura 10.12.2026, Art. 7(3) GDPR; also listed in `GET /api/v1/usage/users/me/widerrufbar`); consents given during a week count from the next; visitor use counts at most 10 per author, team and week; a Doppelsieg counts like a Team-Quest for quest points (with `team_quests`). Rows go after 400 days; deleting a team clears its name as partner of the other team | waiting (Jura texts in, 10.12.2026; before switching on, the one-time info to existing `gruppe` teams goes out; legal release by the maintainer) |
 | `haeppchen` | single | – | – (no points; points are a separate switch `haeppchen_punkte`). Admins create a Häppchen as a draft (also via the admin API, e.g. a script) and release it with one click (`POST /api/v1/moderation/haeppchen/{woche}/{art}/freigabe`, #933); only released ones appear. Shortcut `POST .../{woche}/{art}/vorrat`: the next Häppchen of the in-code `VORRAT` whose statement is in no stored Häppchen yet, set and released at once (admin page "Häppchen") | cleared (Jura 09.12.2026: fixed localStorage key without identifier, DSE paragraph in place; the Spickzettel authorship is no legal reservation) |
 | `haeppchen_punkte` | single | – | `haeppchen`, `spielgefuehl_buehne`; points as a capped Quest (15 best choice, 5 staying on, once per week and art, ADR 0004 addendum 08.12.2026), milestone „Drei Häppchen“, mini leaderboard only with Saison-Rangliste, team goal „🎯 N Häppchen“ from 5 members (#936, max(3, half the members), completed weeks only); stores week, art and points per person (`haeppchen_geuebt`, 400 days) | cleared by the maintainer (08.12.2026, under today's Spielgefühl and team consent, no extra buttons); switching on is his call, per Jura 09.12.2026 not before the DSFA has been sent (#678) plus one working day |
 | `wochen_serie` | single | – | `haeppchen_punkte` (and with it `haeppchen`, `spielgefuehl_buehne`); Wochen-Serie in the door „Spielen“ (`GET /api/v1/haeppchen/serie`): weeks in a row with at least one finished Häppchen, one pause per calendar month, the running week never counts as missed, record; computed per request from `haeppchen_geuebt`, no new column; only the person sees it, from „Nur für mich“; no points, no reminder, no effect on leaderboard or team (ADR 0004 addendum 09.12.2026) | cleared (Jura 09.12.2026, path c, no new consent); effective only with `haeppchen_punkte`, so not before the DSFA dispatch (#678) plus one working day |
@@ -1047,8 +1066,10 @@ switch. With `team_quests` or `spielgefuehl_buehne` off the consent is not read 
   Muster-Hinweise naming the person. Withdrawing Art. 9 records a level above `aus` as `aus`.
 - `GET /api/v1/usage/users/me/widerrufbar` (signed in, always 200, no switch): the stored
   answers above no/`aus` (Spielgefühl level with its title, old points, Rangliste and badge
-  consents, „Team öffentlich am Namen zeigen" via `PUT /api/v1/teams/oeffentlich`) with their
-  wording; the privacy settings page, the privacy policy (box `#einwilligung-widerrufen`, signed
+  consents, „Team öffentlich am Namen zeigen" via `PUT /api/v1/teams/oeffentlich`, and as
+  `team_duelle` every membership with a stored yes to the Duell der Woche, all seasons, also with
+  `team_duelle` off or the team set to „nicht ins Duell", via `PUT /api/v1/teams/meine/{id}/duell`)
+  with their wording; the privacy settings page, the privacy policy (box `#einwilligung-widerrufen`, signed
   in only) show one "Ausschalten" line each and send the no to the `PUT` endpoints above
   (`einwilligung/widerrufbar.component.ts`, reloads itself with silent requests). Since 01.12.2026
   „Meine Beiträge" no longer shows the lines but always links to the privacy settings

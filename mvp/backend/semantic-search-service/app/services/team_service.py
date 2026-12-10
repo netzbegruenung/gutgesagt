@@ -47,6 +47,7 @@ from domain.teams import (
 )
 from repositories.team_repository import (
     AndereGruppe,
+    DuellEinstellung,
     GruppeNichtImNamen,
     Mitgliedschaft,
     NeutralerNameNoetig,
@@ -61,7 +62,7 @@ from repositories.team_repository import (
 )
 from services.einstellungen_service import aktuelle_saison, saison_vorschlag
 from services.schalter_service import schalter_wirksam
-from utils.utc_tag import heute_utc
+from utils.utc_tag import heute_utc, wochenbeginn
 
 logger = get_logger(__name__)
 
@@ -367,6 +368,40 @@ class TeamService:
             f"{ergebnis.mitglieder} members moved"
         )
         return ergebnis
+
+    # --- Duell der Woche: Admin-Einstellungen je Team ---------------------------
+
+    def duell_einstellungen(
+        self, teams: Iterable[Team]
+    ) -> Dict[Tuple[str, str], DuellEinstellung]:
+        """Fuer die Admin-Liste: je Team "nicht ins Duell" und der Tag der Info."""
+        return self._repository.duell_einstellungen((t.name, t.saison) for t in teams)
+
+    def duell_einstellung_setzen(
+        self,
+        name: str,
+        saison: str,
+        nicht_im_duell: Optional[bool] = None,
+        info_am: Optional[date] = None,
+    ) -> DuellEinstellung:
+        """
+        "Nicht ins Duell" setzen (Widerspruch der Gruppenleitung, Jura 10.12.2026) oder
+        den Tag vermerken, an dem die einmalige Info an die Gruppenleitung verschickt
+        ist. Geht auch bei ausgeschaltetem Schalter team_duelle: Info und Widerspruch
+        kommen vor dem Einschalten. TeamNichtGefunden (404).
+        """
+        einstellung = self._repository.duell_einstellung_setzen(
+            name,
+            saison,
+            nicht_im_duell,
+            info_am,
+            ab_woche=wochenbeginn(self._uhr().astimezone(timezone.utc).date()),
+        )
+        logger.info(
+            f"Team duel setting changed by admin: not in duel={einstellung.nicht_im_duell}, "
+            f"info noted={einstellung.info_am is not None}"
+        )
+        return einstellung
 
     # --- Oeffentlich am Namen --------------------------------------------------
 

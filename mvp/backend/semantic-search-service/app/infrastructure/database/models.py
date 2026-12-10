@@ -26,6 +26,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship
 
@@ -550,6 +551,13 @@ class TeamMitgliedschaftZeile(Base):
     umbenennung_hinweis = Column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
+    # Duell der Woche (ADR 0004, Ergaenzung 10.12.2026): eigene, freiwillige Einwilligung
+    # je Person und Team. ``duell_antwort`` null: nie gefragt, false: nein oder
+    # zurueckgenommen; Kennung des Wortlauts und Zeitpunkt nur bei ja. Geht mit der
+    # Mitgliedschaft. Spalten aus postgres-app/migrations/2026-12-10-team-duelle.sql.
+    duell_antwort = Column(Boolean, nullable=True)
+    duell_kennung = Column(String(64), nullable=True)
+    duell_zeitpunkt = Column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
         UniqueConstraint(
@@ -689,6 +697,71 @@ class TeamQuestZeile(Base):
     # Schluessel aus domain/themen.py; leer, wenn es keinen Bedarf gab.
     thema = Column(String(64), nullable=True)
     ziel = Column(Integer, nullable=False)
+
+
+class TeamDuellWocheZeile(Base):
+    """
+    Der Duellwert eines Teams in einer Woche (Duell der Woche, ADR 0004, Ergaenzung
+    10.12.2026): die Summe der gewichteten Wirkung bei anderen (``punkte``) und die Zahl
+    der Mitglieder mit Duell-Einwilligung am Montag (``mitglieder``), dazu die Paarung
+    (``partner``, null: gegen die eigene Bestmarke). Angelegt beim Paaren am Montag.
+    Bewusst ohne Kennung, ohne Beitrag und ohne Zeitpunkt; entdoppelt wird im
+    Arbeitsspeicher (services/team_duell_service.py). Geloescht nach 400 Tagen.
+    """
+
+    __tablename__ = "team_duell_wochen"
+
+    team_name = Column(String(40), primary_key=True)
+    saison = Column(String(20), primary_key=True)
+    # Der Montag der Kalenderwoche (UTC), wie team_wochen
+    woche = Column(Date, primary_key=True)
+    mitglieder = Column(Integer, nullable=False)
+    punkte = Column(Integer, nullable=False, server_default=text("0"))
+    partner = Column(String(40), nullable=True)
+
+    __table_args__ = (Index("idx_team_duell_wochen_woche", "woche"),)
+
+
+class TeamDuellZeile(Base):
+    """
+    Ein Duell der Woche: die beiden Teams (``team_a`` vor ``team_b`` im Alphabet), die
+    gemeinsame Liste offener Aussagen aus dem Bedarf (IDs der Aussagen) und welche davon
+    ein Mitglied eines der beiden Teams beantwortet hat (``zu``, nur Aussagen, nie wer).
+    Nichts zur Person. Geloescht nach 400 Tagen.
+    """
+
+    __tablename__ = "team_duelle"
+
+    saison = Column(String(20), primary_key=True)
+    woche = Column(Date, primary_key=True)
+    team_a = Column(String(40), primary_key=True)
+    team_b = Column(String(40), nullable=False)
+    # Schluessel aus domain/themen.py; null ohne Bedarf
+    thema = Column(String(64), nullable=True)
+    liste = Column(ARRAY(String(36)), nullable=False, server_default=text("'{}'"))
+    zu = Column(ARRAY(String(36)), nullable=False, server_default=text("'{}'"))
+
+
+class TeamDuellEinstellungZeile(Base):
+    """
+    Was ein Admin je Team zum Duell der Woche festhaelt (Jura 10.12.2026, Teams nach
+    Gruppe): ``nicht_im_duell`` setzt den Widerspruch einer Gruppenleitung um; das Team
+    wird nie gepaart und erscheint bei keinem anderen Team. ``info_am``: der Tag, an dem
+    die einmalige Info an die Gruppenleitung eines bestehenden Teams nach Gruppe
+    verschickt ist (nur Nachweis fuer Admins, kein Name). Ohne Zeile: im Duell, keine
+    Info vermerkt. Benannt und geloescht mit dem Team (repositories/team_repository.py
+    TEAM_TABELLEN, team_fortschritt_repository.py ``team_loeschen``). Nichts zur Person.
+    Tabelle aus postgres-app/migrations/2026-12-10-team-duelle.sql.
+    """
+
+    __tablename__ = "team_duell_einstellungen"
+
+    team_name = Column(String(40), primary_key=True)
+    saison = Column(String(20), primary_key=True)
+    nicht_im_duell = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    info_am = Column(Date, nullable=True)
 
 
 class VarianteZeile(Base):

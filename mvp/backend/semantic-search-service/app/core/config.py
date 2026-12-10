@@ -322,6 +322,10 @@ class Settings(BaseSettings):
     # zum Stand der Quest und "zaehlt auch fuer dein Team" nach "Ja, gepostet"; nur
     # Wortlaute, keine neuen Zahlen. Wartet auf die Jura-Pruefung; wirkt nur mit teams.
     team_stand_aktiv: bool = False
+    # Duell der Woche (ADR 0004, Ergaenzung 10.12.2026): eigene Duell-Einwilligung je
+    # Person und Team, Duellwert aus Wirkung bei anderen, Bestmarke, Wimpel. Wortlaut
+    # vorlaeufig, Jura prueft; wirkt nur mit teams.
+    team_duelle_aktiv: bool = False
     muster_stimmen_aktiv: bool = False
     # Teams oeffentlich am Namen (eigene Einwilligung, domain/teams.py): Jura 09.12.2026
     # frei mit der Kennung team-oeffentlich-2026-12-09.

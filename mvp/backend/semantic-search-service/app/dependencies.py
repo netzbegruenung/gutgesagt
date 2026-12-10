@@ -1,5 +1,6 @@
 import uuid
-from typing import Optional, Tuple, TYPE_CHECKING
+from datetime import date
+from typing import Dict, List, Optional, Tuple, TYPE_CHECKING
 from fastapi import Depends, Header, HTTPException
 
 if TYPE_CHECKING:
@@ -313,6 +314,27 @@ async def team_bedarf() -> Tuple[Optional[str], int]:
     return bedarf_aus(a.themen for a in liste)
 
 
+async def team_duell_liste() -> Tuple[Optional[str], List[str]]:
+    """
+    Die gemeinsame Liste fuers Duell der Woche: das Thema mit dem meisten Bedarf (wie bei
+    der Team-Quest) und die IDs seiner Aussagen ohne Antwort, in der Reihenfolge von "Hier
+    fehlt eine Antwort". Einmal je Woche beim Paaren (services/team_duell_service.py).
+    """
+    from services.team_fortschritt_service import bedarf_aus
+
+    statement_service = get_statement_service()
+    dienst = get_unbeantwortete_aussagen_service(
+        statement_service,
+        get_suchen_ohne_treffer_service(statement_service),
+        get_aussage_themen_service(statement_service),
+    )
+    liste = await dienst.liste(limit=TEAM_BEDARF_HOECHSTENS)
+    thema, _ = bedarf_aus(a.themen for a in liste)
+    if thema is None:
+        return None, []
+    return thema, [str(a.statement_id) for a in liste if thema in a.themen]
+
+
 def get_feedback_service() -> FeedbackService:
     return FeedbackService(get_feedback_repository())
 
@@ -340,6 +362,18 @@ def _sichtbare_beitraege(settings: Settings):
     return sichtbare_beitraege
 
 
+def _quest_tage_mit_doppelsiegen(kennung: str, beitraege) -> Dict[date, int]:
+    """Quest-Tage der Team-Quests plus Doppelsiege (beide Dienste fragen ihre Schalter)."""
+    from services.team_duell_service import get_team_duell_service
+    from services.team_fortschritt_service import get_team_fortschritt_service
+
+    beitraege = list(beitraege)
+    tage = dict(get_team_fortschritt_service().quest_tage(kennung, beitraege))
+    for tag, n in get_team_duell_service().doppelsieg_tage(kennung, beitraege).items():
+        tage[tag] = tage.get(tag, 0) + n
+    return tage
+
+
 def get_punkte_service(
     settings: Settings = Depends(get_settings),
 ) -> PunkteService:
@@ -354,7 +388,8 @@ def get_punkte_service(
         get_punkte_repository(),
         settings,
         # Team-Quests (#792): Der Dienst fragt seinen Schalter selbst.
-        quest_tage=get_team_fortschritt_service().quest_tage,
+        # Ein Doppelsieg im Duell der Woche zaehlt wie eine weitere Team-Quest.
+        quest_tage=_quest_tage_mit_doppelsiegen,
         quests_wirksam=get_team_fortschritt_service().quests_wirksam,
         # Kontern-Haeppchen: Der Dienst fragt seinen Schalter selbst.
         # Erst beim Abruf: ohne wirksamen Schalter keine Datenbank
@@ -687,9 +722,17 @@ def get_loeschfristen_service() -> LoeschfristenService:
         haeppchen_geuebt=get_haeppchen_geuebt_repository(),
         # Nachweis der Update-Mail-Einwilligung drei Jahre nach dem Widerruf.
         update_mail=_update_mail_repository(),
+        # Duellwerte und Duelle (Duell der Woche) nach 400 Tagen.
+        team_duelle=_team_duell_repository(),
         # Loeschantraege aus der App: ueberfaellige als WARNING.
         loeschantraege=_loeschantrag_repository(),
     )
+
+
+def _team_duell_repository():
+    from repositories.team_duell_repository import get_team_duell_repository
+
+    return get_team_duell_repository()
 
 
 def _update_mail_repository():

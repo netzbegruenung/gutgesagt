@@ -14,11 +14,11 @@ Datenbank nicht erreichbar, gilt aus (wie ohne Eintrag), bis der naechste Versuc
 gelingt.
 
 Seit dem Schalter-Umbau (27.11.2026, docs/ARCHITECTURE.md "Schalter nach dem Umbau")
-gibt es nur noch vier Pakete (PAKET_SCHALTER) und vierundzwanzig Einzelschalter
+gibt es nur noch vier Pakete (PAKET_SCHALTER) und fuenfundzwanzig Einzelschalter
 (EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
 gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte, team_stand, rangliste_fortschritt und k_gruss, seit 09.12.
 anregungen, update_mail, probiermodus und wochen_serie, danach punkteflug, seit 10.12.
-rangliste_einladung_karte, spickzettel_konto und blockieren). Die frueheren Schalter der
+rangliste_einladung_karte, team_duelle, spickzettel_konto und blockieren). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -27,7 +27,8 @@ Schalter zusammenlegen (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem B
 (GRUPPEN: Teams, Spielen, Beitraege und Startseite, Zaehlen und Mail, Veranstaltung). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
 (``bereich_setzen``), ausser den einzelnen (``Schalterart.einzeln``: haeppchen_punkte,
-update_mail, punkteflug, rangliste_einladung_karte, spickzettel_konto). Obergrenzen, Admin-Werte, rechtlich_freigegeben und einschalt_hinweis bleiben
+update_mail, punkteflug, rangliste_einladung_karte, team_duelle,
+spickzettel_konto). Obergrenzen, Admin-Werte, rechtlich_freigegeben und einschalt_hinweis bleiben
 je Schalter, wie vorher; es gibt keine Datenmigration, und nichts wirkt anders.
 """
 
@@ -254,6 +255,31 @@ EINZEL_SCHALTER = (
             "seitdem unverändert sind, geänderte Wortlaute vorher zu Jura"
         ),
         # Die App blendet die Saetze danach ein
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="team_duelle",
+        gruppe=TEAMS,
+        titel="Duell der Woche",
+        # Jura-Texte eingearbeitet (10.12.2026), die rechtliche Freigabe gibt der
+        # Maintainer: bis dahin einzeln und nicht rechtlich_freigegeben
+        einzeln=True,
+        feld="team_duelle_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_TEAM_DUELLE_AKTIV",
+        erklaerung=(
+            "Duell der Woche: Zwei ähnlich große Teams arbeiten eine Woche gegen "
+            "dieselbe Liste von Aussagen ohne Antwort; verglichen wird nach Wochenende "
+            "der Wert je Mitglied aus der Wirkung bei anderen. Kleine Teams spielen gegen "
+            "die eigene Bestmarke, wer vorn lag, bekommt einen Wimpel. Nur mit eigener "
+            "Duell-Einwilligung je Person und Team, ein Team erst ab 5. Wirkt nur "
+            "zusammen mit dem Paket Teams."
+        ),
+        einschalt_hinweis=(
+            "Vorher: Info an alle bestehenden Teams nach Gruppe verschicken und unter "
+            "Einladungen vermerken, Widersprüche als „nicht ins Duell“ setzen. Rechtliche "
+            "Freigabe durch den Maintainer steht aus; auf Prod aus lassen"
+        ),
+        # Die Datenschutzerklaerung blendet ihren Absatz danach ein
         oeffentlich=True,
     ),
     Schalterart(
@@ -1070,6 +1096,8 @@ VORAUSSETZUNG: Dict[str, str] = {
     "team_live": "teams",
     # Saetze zur Summe des Teams nur mit Teams
     "team_stand": "teams",
+    # Duelle zwischen Teams nur mit Teams (ADR 0004, Ergaenzung 10.12.2026)
+    "team_duelle": "teams",
     # Ohne Danke-Knopf (Paket Wirkungs-Echo) kein Danke ohne Konto
     "danke_ohne_konto": "wirkungs_echo",
     # Die Zahl steht nur auf der Aussageseite, die es nur mit dem Netz gibt

@@ -61,6 +61,7 @@ EINZEL_NAMEN = {
     "wochen_serie",
     "punkteflug",
     "rangliste_einladung_karte",
+    "team_duelle",
     "spickzettel_konto",
     "blockieren",
 }
@@ -70,6 +71,8 @@ HEIKEL = {
     "punkteflug",
     # Wartet auf Jura: Wegweiser, keine eigene Frage? (Akte 08.12.2026)
     "rangliste_einladung_karte",
+    # Jura-Texte da (10.12.2026), rechtliche Freigabe durch den Maintainer steht aus
+    "team_duelle",
     # Jura 10.12.2026 frei unter Auflagen: erst nach DSE, VVT, LK und DSFA-Satz
     "spickzettel_konto",
     # Blockieren: neue Liste je Konto, Jura-Fragen 10.12.2026
@@ -621,7 +624,7 @@ def test_wochen_serie_nur_mit_haeppchen_punkte():
 # --- Bereiche und Bereichsschalter (Schalter zusammenlegen, 09.12.2026) -------------
 
 ZUORDNUNG = {
-    TEAMS: {"teams", "team_quests", "team_stand", "teams_oeffentlich"},
+    TEAMS: {"teams", "team_quests", "team_stand", "teams_oeffentlich", "team_duelle"},
     SPIELEN: {
         "spielgefuehl_buehne",
         "rangliste_fortschritt",
@@ -658,20 +661,31 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
     assert len({a.titel for a in SCHALTER.values()}) == len(SCHALTER)
 
 
-def test_einzeln_nur_haeppchen_punkte_update_mail_punkteflug_und_einladungskarte():
+def test_einzeln_haeppchen_punkte_update_mail_punkteflug_einladungskarte_duelle():
     # Fest (Sebastian 09.12.2026): Update-Mail und Punkteflug warten auf Recht, an
     # haeppchen_punkte knuepft Jura eine Frist; der Bereichsschalter setzt sie nie mit.
-    # Die Einladungskarte (10.12.2026) wartet ebenfalls auf Jura.
+    # Die Einladungskarte und team_duelle (10.12.2026) warten ebenfalls auf Jura.
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
         "haeppchen_punkte",
         "update_mail",
         "punkteflug",
         "rangliste_einladung_karte",
+        "team_duelle",
         "spickzettel_konto",
     }
     assert SCHALTER["update_mail"].rechtlich_freigegeben is False
     assert SCHALTER["punkteflug"].rechtlich_freigegeben is False
     assert SCHALTER["rangliste_einladung_karte"].rechtlich_freigegeben is False
+    assert SCHALTER["team_duelle"].rechtlich_freigegeben is False
+
+
+def test_team_duelle_nur_mit_teams():
+    from services.schalter_service import VORAUSSETZUNG
+
+    assert VORAUSSETZUNG["team_duelle"] == "teams"
+    assert SCHALTER["team_duelle"].umgebungsvariable == (
+        "SEMANTIC_SEARCH_TEAM_DUELLE_AKTIV"
+    )
 
 
 def test_punkteflug_aus_wartet_auf_jura_und_nur_mit_spielgefuehl():
