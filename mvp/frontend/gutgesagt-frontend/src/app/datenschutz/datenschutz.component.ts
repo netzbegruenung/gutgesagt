@@ -186,7 +186,7 @@ export class DatenschutzComponent {
   readonly haeppchenPunkte = this.funktionen.an('haeppchen_punkte');
   /** Wochen-Serie (Schalter wochen_serie, Jura 09.12.2026): ein Satz im Punkte-Absatz. */
   readonly wochenSerie = this.funktionen.an('wochen_serie');
-  /** Punkteflug und Level (Schalter punkteflug, #564): ein Satz im Punkte-Absatz; Entwurf, wartet auf Jura. */
+  /** Punkteflug und Level (Schalter punkteflug, #564): ein Satz im Punkte-Absatz, Wortlaut Jura 10.12.2026. */
   readonly punkteflug = this.funktionen.an('punkteflug');
   readonly spielgefuehlTitel = DSE_SPIELGEFUEHL_TITEL;
   readonly spielgefuehlEinleitung = DSE_SPIELGEFUEHL_EINLEITUNG;
