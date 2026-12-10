@@ -24,6 +24,7 @@ from dtos.commentary import (
 from dtos.beitrag import VorhandenDto
 from services.dublette import Dublette, VorhandenWeg, entscheidung_anwenden
 from domain.team_fortschritt import Art as TeamArt
+from services.team_duell_service import duell_beantwortet_async
 from services.team_fortschritt_service import team_zaehlen_async
 from repositories.varianten_repository import (
     VariantenRepository,
@@ -266,6 +267,11 @@ async def add_commentary(
                     )
                 )
                 verknuepft = True
+                # Duell der Woche: Steht die Aussage auf der Liste eines Duells der
+                # Person, ist sie beantwortet (Fehler nur im Log)
+                await duell_beantwortet_async(
+                    x_user, str(commentary_id), str(statement_id)
+                )
                 # Antwort auf den Saal-Spruch: Die Startseite sagt es gleich (Fund 1)
                 antwort_gespeichert(request.statement_text, statement_text)
                 # Kam die Aussage per Text, gelten fuer sie die gewaehlten Themen

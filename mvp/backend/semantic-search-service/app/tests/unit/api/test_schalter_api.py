@@ -85,8 +85,8 @@ def test_liste_ohne_eintrag_aus(werte):
     # sortierrunde seit 01.12., gegenlesen_ton seit #897, haeppchen, satz_feed seit 08.12.,
     # haeppchen_punkte, team_stand, detail_netz, detail_netz_gesucht, rangliste_fortschritt
     # und k_gruss seit der Sticker-Aktion 08.12., anregungen, update_mail, probiermodus und
-    # wochen_serie seit 09.12., danach punkteflug)
-    assert len(stand) == 27
+    # wochen_serie seit 09.12., danach punkteflug, seit 10.12. team_duelle)
+    assert len(stand) == 28
     assert "punkte" not in stand and "sharepic" not in stand
 
 

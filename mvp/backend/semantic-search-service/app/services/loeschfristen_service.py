@@ -53,6 +53,8 @@ Kampagnenwort in services/ankunft_service.py (angewendet hier).
   (deutsche Zeit) der laufenden Woche. Danach bleibt nur der Wochenzaehler. Der Lauf um Mitternacht
   (UTC) faellt mit dem Wochenwechsel zusammen. Wirkt team_live nicht mehr, loescht
   schon der Takt live_im_takt alle (services/team_fortschritt_service.py).
+- Duell der Woche (team_duell_wochen, team_duelle): TEAM_DUELLE_TAGE nach der Woche;
+  ohne Kennung, nur Zahlen je Team und Woche und die Liste je Duell.
 - Stimmen haben keine eigene Frist: Aus ihnen entsteht die Guete eines Beitrags, sie
   leben so lange wie er und gehen mit ihm.
 
@@ -94,6 +96,9 @@ SPERRE_NACH_AUFHEBUNG_TAGE = 180
 NIE_BENUTZTES_KONTO_TAGE = 30
 ERLEDIGTER_LOESCHAUFTRAG_TAGE = 365
 SCHALTER_VERLAUF_TAGE = 365
+# Duell der Woche (ADR 0004, Ergaenzung 10.12.2026): Duellwert je Team und Woche und die
+# Duelle; wie haeppchen_geuebt 400 Tage, ob kuerzer, prueft Jura mit dem Wortlaut.
+TEAM_DUELLE_TAGE = 400
 LOESCH_TAKT_SEKUNDEN = 24 * 60 * 60
 # Scheitert das Verdichten der Suchereignisse, versucht der Task es nach dieser Zeit
 # erneut statt erst um Mitternacht: Das Pseudonym soll den Tag nicht lange ueberleben.
@@ -135,6 +140,7 @@ class LoeschfristenService:
         haeppchen_geuebt: Optional[Any] = None,
         update_mail: Optional[Any] = None,
         aufrufe: Optional[Any] = None,
+        team_duelle: Optional[Any] = None,
     ):
         self._meldungen = meldungen
         self._einwuerfe = einwuerfe
@@ -154,6 +160,8 @@ class LoeschfristenService:
         self._haeppchen_geuebt = haeppchen_geuebt
         # Nachweis der Update-Mail-Einwilligung: NACHWEIS_JAHRE nach dem Widerruf
         self._update_mail = update_mail
+        # Duellwerte und Duelle (Duell der Woche) nach TEAM_DUELLE_TAGE
+        self._team_duelle = team_duelle
         # True, wenn der letzte Lauf Suchereignisse nicht verdichten konnte.
         self.verdichten_offen = False
 
@@ -225,6 +233,12 @@ class LoeschfristenService:
                 self._haeppchen_geuebt.loeschen_vor,
                 _grenze(heute, HAEPPCHEN_GEUEBT_TAGE),
                 "practised Kontern-Haeppchen",
+            )
+        if self._team_duelle is not None:
+            await self._frist_anwenden(
+                self._team_duelle.loeschen_vor,
+                _grenze(heute, TEAM_DUELLE_TAGE),
+                "team duel values and pairings",
             )
         if self._update_mail is not None:
             from domain.update_mail import NACHWEIS_JAHRE

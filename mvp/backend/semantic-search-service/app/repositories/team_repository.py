@@ -24,6 +24,8 @@ from domain.teams import (
 )
 from infrastructure.database.models import (
     EinladungZeile,
+    TeamDuellWocheZeile,
+    TeamDuellZeile,
     TeamMitgliedschaftZeile,
     TeamNummerZeile,
     TeamOeffentlichZeile,
@@ -42,6 +44,7 @@ TEAM_TABELLEN = (
     TeamWocheZeile,
     TeamStundeZeile,
     TeamQuestZeile,
+    TeamDuellWocheZeile,
 )
 
 
@@ -483,6 +486,24 @@ class TeamRepository:
                 update(tabelle)
                 .where(tabelle.team_name == alt, tabelle.saison == saison)
                 .values(team_name=neu)
+            )
+        # Duell der Woche: der Name als Partner und in den Duellen (ohne Spalte team_name)
+        session.execute(
+            update(TeamDuellWocheZeile)
+            .where(
+                TeamDuellWocheZeile.partner == alt,
+                TeamDuellWocheZeile.saison == saison,
+            )
+            .values(partner=neu)
+        )
+        for spalte in ("team_a", "team_b"):
+            session.execute(
+                update(TeamDuellZeile)
+                .where(
+                    getattr(TeamDuellZeile, spalte) == alt,
+                    TeamDuellZeile.saison == saison,
+                )
+                .values(**{spalte: neu})
             )
         if art == TEAM_ART_GRUPPE:
             if art_vorher != TEAM_ART_GRUPPE:

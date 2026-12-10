@@ -794,6 +794,8 @@ OFFEN = {
     # (domain/teams.py); die aktuelle Saison setzt ein Admin.
     ("POST", "/api/v1/einladungen/beitreten"),
     ("PUT", "/api/v1/teams/oeffentlich"),
+    # Duell der Woche: eigene Einwilligung je Person und Team (domain/team_duell.py)
+    ("PUT", "/api/v1/teams/meine/{mitgliedschaft_id}/duell"),
     # Team umbenennen (Admin): Teamnamen, keine Daten von Nutzenden; der Hinweis
     # danach loescht nur einen Merker an der eigenen Mitgliedschaft
     ("POST", "/api/v1/einladungen/teams/umbenennen"),

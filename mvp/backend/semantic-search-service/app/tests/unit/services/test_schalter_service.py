@@ -60,11 +60,14 @@ EINZEL_NAMEN = {
     "probiermodus",
     "wochen_serie",
     "punkteflug",
+    "team_duelle",
 }
 HEIKEL = {
     "update_mail",
     # Wartet auf Jura: deckt der Spielgefuehl-Wortlaut ein Level? (09.12.2026)
     "punkteflug",
+    # Wartet auf Jura: Wortlaut team-duell-2026-12-10 vorlaeufig (10.12.2026)
+    "team_duelle",
 }
 # Jura 09.12.2026: haeppchen, team_stand und satz_feed rechtlich frei; ihr Hinweis sagt,
 # was beim Einschalten weiter gilt
@@ -612,7 +615,7 @@ def test_wochen_serie_nur_mit_haeppchen_punkte():
 # --- Bereiche und Bereichsschalter (Schalter zusammenlegen, 09.12.2026) -------------
 
 ZUORDNUNG = {
-    TEAMS: {"teams", "team_quests", "team_stand", "teams_oeffentlich"},
+    TEAMS: {"teams", "team_quests", "team_stand", "teams_oeffentlich", "team_duelle"},
     SPIELEN: {
         "spielgefuehl_buehne",
         "rangliste_fortschritt",
@@ -646,16 +649,28 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
     assert len({a.titel for a in SCHALTER.values()}) == len(SCHALTER)
 
 
-def test_einzeln_nur_haeppchen_punkte_update_mail_und_punkteflug():
+def test_einzeln_nur_haeppchen_punkte_update_mail_punkteflug_und_team_duelle():
     # Fest (Sebastian 09.12.2026): Update-Mail und Punkteflug warten auf Recht, an
-    # haeppchen_punkte knuepft Jura eine Frist; der Bereichsschalter setzt sie nie mit
+    # haeppchen_punkte knuepft Jura eine Frist; der Bereichsschalter setzt sie nie mit.
+    # Seit 10.12.2026 auch team_duelle (Wortlaut vorlaeufig, Jura prueft)
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
         "haeppchen_punkte",
         "update_mail",
         "punkteflug",
+        "team_duelle",
     }
     assert SCHALTER["update_mail"].rechtlich_freigegeben is False
     assert SCHALTER["punkteflug"].rechtlich_freigegeben is False
+    assert SCHALTER["team_duelle"].rechtlich_freigegeben is False
+
+
+def test_team_duelle_nur_mit_teams():
+    from services.schalter_service import VORAUSSETZUNG
+
+    assert VORAUSSETZUNG["team_duelle"] == "teams"
+    assert SCHALTER["team_duelle"].umgebungsvariable == (
+        "SEMANTIC_SEARCH_TEAM_DUELLE_AKTIV"
+    )
 
 
 def test_punkteflug_aus_wartet_auf_jura_und_nur_mit_spielgefuehl():

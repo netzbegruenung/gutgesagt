@@ -22,6 +22,8 @@ from services.beitrag_laden import BeitragLader, BeitragUnlesbar
 from middleware.rate_limiter import check_voting_rate_limit
 from core.fehler import NICHT_ERREICHBAR, UNGUELTIGE_ANFRAGE, Validierungsfehler
 from domain.team_fortschritt import Art as TeamArt
+from domain.team_duell import Wirkung as DuellWirkung
+from services.team_duell_service import duell_echo
 from services.team_fortschritt_service import team_zaehlen
 from services.punkteflug_service import PunkteflugMesser
 from domain.models.punkteflug import PunkteflugResponse
@@ -89,6 +91,17 @@ def _fuers_team_zaehlen(
     if autorin is not None and autorin == user_id:
         return
     team_zaehlen(user_id, TeamArt.BEWERTUNG, str(content_id))
+
+
+def _fuers_duell_zaehlen(
+    user_id: str, autorin: Optional[str], content_id: uuid.UUID
+) -> None:
+    """
+    Duell der Woche: eine Zustimmung ausserhalb beider Teams zaehlt fuer die Teams der
+    Autorin (services/team_duell_service.py); nur Zustimmung, Ablehnung zaehlt nie. Ohne
+    bekannte Autorin nichts. Fehler nur im Log.
+    """
+    duell_echo(user_id, None, str(content_id), autorin, DuellWirkung.ZUSTIMMUNG)
 
 
 def _gesamt_vorher(
@@ -171,6 +184,7 @@ def set_like(
         result = voting_service.set_like(user_id, content_id)
         if neu:
             _fuers_team_zaehlen(user_id, autorin, content_id)
+            _fuers_duell_zaehlen(user_id, autorin, content_id)
             # Muster-Hinweise aus gegenseitigen Zustimmungen; Fehler nur im Log.
             zustimmung_fuer_muster(user_id, autorin, settings)
         logger.debug("Like set successfully")

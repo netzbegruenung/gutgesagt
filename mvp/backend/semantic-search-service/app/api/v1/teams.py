@@ -22,7 +22,21 @@ from domain.teams import (
     OEFFENTLICH_WORTLAUTE,
     UnbekannterWortlaut,
 )
+from domain.team_duell import (
+    DUELL_KENNUNG,
+    DUELL_WORTLAUTE,
+    KNOPF_JA as DUELL_KNOPF_JA,
+    KNOPF_NEIN as DUELL_KNOPF_NEIN,
+)
 from services.einladung_service import EinladungService, KeinEigenesTeam
+from services.team_duell_service import (
+    DuellAus,
+    DuellStand,
+    KeineEigeneMitgliedschaft,
+    PartnerTeam,
+    TeamDuellService,
+    get_team_duell_service,
+)
 from services.team_fortschritt_service import (
     TeamFortschrittService,
     TeamStand,
@@ -104,6 +118,74 @@ class TeamLiveResponse(BaseModel):
     hinweis_neu: bool = False
 
 
+class DuellPartnerResponse(BaseModel):
+    """Das gepaarte Team: Name, Motiv, Groessenklasse ("10–24"); nie Personen."""
+
+    name: str
+    motiv: Optional[str] = None
+    motiv_name: Optional[str] = None
+    klasse: str
+
+
+class DuellLaufendResponse(BaseModel):
+    """
+    Die laufende Woche: ``teilnahme`` "duell" (mit Partner und gemeinsamem Balken
+    ``beantwortet`` von ``liste``), "bestmarke" (gegen die eigene Bestmarke) oder
+    "wartet" (diese Woche nicht dabei, etwa unter 3 bzw. 5 Mitgliedern mit
+    Duell-Einwilligung oder erst nach dem Montag eingewilligt). Nie der Stand je Team.
+    """
+
+    teilnahme: Literal["duell", "bestmarke", "wartet"]
+    partner: Optional[DuellPartnerResponse] = None
+    liste: int = 0
+    beantwortet: int = 0
+    thema_name: Optional[str] = None
+
+
+class DuellErgebnisResponse(BaseModel):
+    """
+    Die vorige Woche: Werte je Mitglied (auf 0,5 gerundet), wer vorn lag ("wir",
+    "partner", "gleichauf"), Abstand ("knapp", "deutlich") und Doppelsieg. Ohne Partner
+    (Bestmarke) nur ``eigener_wert``.
+    """
+
+    woche: date
+    eigener_wert: float
+    partner: Optional[DuellPartnerResponse] = None
+    partner_wert: Optional[float] = None
+    vorn: Optional[Literal["wir", "partner", "gleichauf"]] = None
+    abstand: Optional[Literal["knapp", "deutlich"]] = None
+    doppelsieg: bool = False
+    liste: int = 0
+    beantwortet: int = 0
+
+
+class TeamDuellResponse(BaseModel):
+    """
+    Duell der Woche (Schalter team_duelle, ADR 0004 Ergaenzung 10.12.2026), nur fuer
+    Mitglieder. ``eingewilligt``: eigene Antwort auf die Duell-Frage (null: nie gefragt).
+    Der Wortlaut ist vorlaeufig (Jura prueft). ``wimpel``: gewonnene Duelle der Saison;
+    ``bestmarke_stufe`` 0 bis 5, ``bestmarke_neu``: die vorige Woche hob die Stufe.
+    """
+
+    eingewilligt: Optional[bool] = None
+    kennung: str
+    text: str
+    knopf_ja: str
+    knopf_nein: str
+    laufend: DuellLaufendResponse
+    ergebnis: Optional[DuellErgebnisResponse] = None
+    wimpel: int = 0
+    bestmarke_stufe: int = 0
+    bestmarke_neu: bool = False
+
+
+class DuellAntwortRequest(BaseModel):
+    teilnehmen: bool
+    # Kennung des Wortlauts, der gezeigt wurde
+    wortlaut: str = Field(..., max_length=64)
+
+
 class MeinTeamResponse(BaseModel):
     # Zum Verlassen: DELETE /api/v1/teams/meine/{id}
     id: uuid.UUID
@@ -130,6 +212,8 @@ class MeinTeamResponse(BaseModel):
     # zeigen (Wortlaut im Frontend, shared/team-texte.ts), dann
     # POST /api/v1/teams/meine/{id}/umbenennung-gesehen
     umbenennung_hinweis: bool = False
+    # Nur mit Schalter team_duelle, Team der aktuellen Saison und deckender Einwilligung
+    duell: Optional[TeamDuellResponse] = None
 
 
 class MeineTeamsResponse(BaseModel):
@@ -208,6 +292,73 @@ def _quest_response(stand: Optional[TeamStand]) -> Optional[TeamQuestResponse]:
     )
 
 
+def _duell_dienst() -> TeamDuellService:
+    return get_team_duell_service()
+
+
+def _partner_response(
+    partner: Optional[PartnerTeam],
+) -> Optional[DuellPartnerResponse]:
+    if partner is None:
+        return None
+    return DuellPartnerResponse(
+        name=partner.name,
+        motiv=partner.motiv,
+        motiv_name=motiv_name(partner.motiv),
+        klasse=partner.klasse,
+    )
+
+
+def _duell_response(
+    team_name: str, stand: Optional[DuellStand]
+) -> Optional[TeamDuellResponse]:
+    if stand is None:
+        return None
+    laufend = stand.laufend
+    e = stand.ergebnis
+    return TeamDuellResponse(
+        eingewilligt=stand.eingewilligt,
+        kennung=DUELL_KENNUNG,
+        text=DUELL_WORTLAUTE[DUELL_KENNUNG].format(team=team_name),
+        knopf_ja=DUELL_KNOPF_JA,
+        knopf_nein=DUELL_KNOPF_NEIN,
+        laufend=DuellLaufendResponse(
+            teilnahme=laufend.teilnahme,
+            partner=_partner_response(laufend.partner),
+            liste=laufend.liste,
+            beantwortet=laufend.beantwortet,
+            thema_name=_thema_name(laufend.thema),
+        ),
+        ergebnis=(
+            DuellErgebnisResponse(
+                woche=e.woche,
+                eigener_wert=e.eigener_wert,
+                partner=_partner_response(e.partner),
+                partner_wert=e.partner_wert,
+                vorn=e.vorn,
+                abstand=e.abstand,
+                doppelsieg=e.doppelsieg,
+                liste=e.liste,
+                beantwortet=e.beantwortet,
+            )
+            if e is not None
+            else None
+        ),
+        wimpel=stand.wimpel,
+        bestmarke_stufe=stand.bestmarke_stufe,
+        bestmarke_neu=stand.bestmarke_neu,
+    )
+
+
+async def _duelle(dienst: TeamDuellService, user_id: str):
+    """Duell-Staende; scheitert das, fehlen sie, die Teams bleiben."""
+    try:
+        return await dienst.staende(user_id)
+    except Exception as e:
+        logger.error(f"Team duels not loaded: {type(e).__name__}")
+        return {}
+
+
 async def _staende(fortschritt: TeamFortschrittService, user_id: str):
     """Fortschritt und Quests; scheitert das, fehlen sie, die Teams bleiben."""
     try:
@@ -222,6 +373,7 @@ async def meine_teams(
     user_id: str = Depends(require_user),
     service: TeamService = Depends(_service),
     fortschritt: TeamFortschrittService = Depends(_fortschritt),
+    duelle_dienst: TeamDuellService = Depends(_duell_dienst),
 ):
     """
     Die eigenen Teams aller Saisons, neueste zuerst. Bei ausgeschaltetem Schalter teams
@@ -244,6 +396,7 @@ async def meine_teams(
         else None
     )
     staende = await _staende(fortschritt, user_id) if teams else {}
+    duelle = await _duelle(duelle_dienst, user_id) if teams else {}
     return MeineTeamsResponse(
         teams_aktiv=aktiv,
         aktuelle_saison=saison,
@@ -276,6 +429,7 @@ async def meine_teams(
                     staende.get((t.team_name, t.saison))
                 ),
                 umbenennung_hinweis=t.umbenennung_hinweis,
+                duell=_duell_response(t.team_name, duelle.get((t.team_name, t.saison))),
             )
             for t in teams
         ],
@@ -357,4 +511,33 @@ async def team_oeffentlich(
         raise HTTPException(status_code=422, detail="Unknown wording")
     except OeffentlichAus:
         raise HTTPException(status_code=409, detail="Not active")
+    return Response(status_code=204)
+
+
+@router.put("/meine/{mitgliedschaft_id}/duell", status_code=204)
+async def team_duell_antworten(
+    mitgliedschaft_id: uuid.UUID,
+    anfrage: DuellAntwortRequest,
+    user_id: str = Depends(require_user),
+    dienst: TeamDuellService = Depends(_duell_dienst),
+):
+    """
+    Duell-Einwilligung fuer ein eigenes Team geben (teilnehmen true) oder
+    zuruecknehmen (false). Ja nur bei wirksamem Schalter team_duelle (sonst 409),
+    Zuruecknehmen geht immer. Unbekannter Wortlaut: 422; keine eigene Mitgliedschaft: 404.
+    """
+    try:
+        await asyncio.to_thread(
+            dienst.antworten,
+            user_id,
+            mitgliedschaft_id,
+            anfrage.teilnehmen,
+            anfrage.wortlaut,
+        )
+    except UnbekannterWortlaut:
+        raise HTTPException(status_code=422, detail="Unknown wording")
+    except DuellAus:
+        raise HTTPException(status_code=409, detail="Not active")
+    except KeineEigeneMitgliedschaft:
+        raise HTTPException(status_code=404, detail="Not found")
     return Response(status_code=204)
