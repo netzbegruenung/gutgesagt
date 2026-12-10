@@ -288,7 +288,7 @@ Der Normalfall: Alle Nutzenden, auch Besucher, können den Beitrag finden und ko
 _Avoid_: Veröffentlicht, Freigegeben, Grün-Intern
 
 **Blockieren**:
-Eine angemeldete Person blendet eine andere für sich aus: im ⋮-Menü eines fremden Beitrags „Person blockieren“, nach einer Rückfrage. Danach sieht sie deren Kommentare und Texte in Suche und Neueste und deren Einwürfe und Sätze im Fangkorb nicht mehr (Posts und Bilder bleiben, sie sind anonym; Satz-Feed und Beitragsseite filtern nicht); die blockierte Person erfährt nichts, und niemand sonst sieht etwas davon. Die Liste „Blockiert“ steht in „Meine Beiträge“, dort hebt man es auf. Anders als Melden und Sperren betrifft es nur die eigene Ansicht. Hinter dem Schalter `blockieren`.
+Eine angemeldete Person blendet eine andere für sich aus: im ⋮-Menü eines fremden Beitrags „Person blockieren“, nach einer Rückfrage. Danach sieht sie deren Kommentare und Texte in Suche, Neueste und unter „Weitere Antworten“ auf der Beitragsseite, deren Einwürfe und Sätze im Fangkorb und deren Sätze im Satz-Feed nicht mehr, und andere Karten der Person auf der Seite verschwinden sofort mit (Posts und Bilder bleiben, sie sind anonym; ein Beitrag unter seiner eigenen Adresse bleibt, ebenso das Netz; Entscheidung Sebastian 10.12.2026); die blockierte Person erfährt nichts, und niemand sonst sieht etwas davon. Die Liste „Blockiert“ steht in „Meine Beiträge“, dort hebt man es auf. Anders als Melden und Sperren betrifft es nur die eigene Ansicht. Hinter dem Schalter `blockieren`.
 _Avoid_: Stummschalten, Muten, Ignorieren, Sperren
 
 **Gesperrt**:

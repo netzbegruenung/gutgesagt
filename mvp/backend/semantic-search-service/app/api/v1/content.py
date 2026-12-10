@@ -424,6 +424,7 @@ async def satz_feed(
     einwuerfe: EinwurfRepository = Depends(get_einwurf_repository),
     einwilligungen: Art9EinwilligungRepository = Depends(get_einwilligungen),
     settings: Settings = Depends(get_settings),
+    aufrufer: Aufrufer = Depends(get_aufrufer),
 ) -> SatzFeedResponse:
     """
     Satz-Feed fuer den Kasten "Im Fangkorb diese Woche", auch ohne Konto: Saetze, die
@@ -433,6 +434,10 @@ async def satz_feed(
 
     Automatisch abgerufen: bei Schalter ``satz_feed`` aus 200 mit ``aktiv: false``, ohne
     die Datenbank zu fragen.
+
+    Blockieren (Schalter ``blockieren``): Saetze blockierter Personen fallen vor der
+    Auswahl weg, damit der Feed voll bleibt. Das verraet nichts Neues: Im Fangkorb sehen
+    Angemeldete den Namen zu jedem Satz.
     """
     if not schalter_wirksam("satz_feed", settings):
         return SatzFeedResponse(aktiv=False)
@@ -449,6 +454,9 @@ async def satz_feed(
             f"Error in /recent/fangkorb/saetze: {type(e).__name__}", exc_info=True
         )
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    kandidaten = ohne_blockierte(
+        kandidaten, blockierte_kennungen(aufrufer.kennung), "user_id"
+    )
     saetze = feed_auswahl(kandidaten, zaehlende, jetzt, wartezeit)
     return SatzFeedResponse(
         aktiv=True,
@@ -553,7 +561,9 @@ async def beitrag_ansehen(
     aussage und weitere_antworten (#603): die Aussage, auf die der Beitrag
     antwortet (ID, Text, Themen), und bis zu fuenf weitere sichtbare Antworten zu ihr (ID,
     Typ, Titel); ohne Aussage None und []. Scheitert das Nachschlagen, bleibt die
-    Seite mit dem Beitrag allein (services/beitrag_kontext.py).
+    Seite mit dem Beitrag allein (services/beitrag_kontext.py). Weitere Antworten
+    blockierter Personen fallen weg (Schalter ``blockieren``); der Beitrag selbst
+    bleibt, denn wer seine Adresse aufruft, will ihn sehen.
     """
     nicht_da = HTTPException(status_code=404, detail="Beitrag nicht gefunden.")
     dienste = {
@@ -605,7 +615,9 @@ async def beitrag_ansehen(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
 
     try:
-        kontext = await kontext_laden(beitrag_id, statement_service)
+        kontext = await kontext_laden(
+            beitrag_id, statement_service, blockierte_kennungen(aufrufer.kennung)
+        )
     except Exception as e:
         logger.warning(f"Kontext zu /beitrag nicht ladbar: {type(e).__name__}")
         kontext = BeitragKontext()
