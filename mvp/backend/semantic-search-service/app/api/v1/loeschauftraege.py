@@ -181,8 +181,9 @@ def antrag_zurueckgezogen(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     if not entfernt:
         raise HTTPException(status_code=404, detail="Löschantrag nicht gefunden")
+    # Ohne Antrags-ID, wie beim Anlegen (api/v1/konto.py)
     logger.info(
-        f"Loeschantrag {antrag_id} zurueckgezogen, vermerkt von {log_pseudonym(admin_user)}"
+        f"Loeschantrag zurueckgezogen, vermerkt von {log_pseudonym(admin_user)}"
     )
 
 

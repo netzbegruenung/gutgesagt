@@ -175,7 +175,8 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    nicht aufbewahren: Das Skript legt keine Kopie ab und nennt die Adresse weder in der
    Ausgabe noch im Log; landet eine Kopie oder eine Antwort im Postfach des Absenders, sie
    löschen. Ohne bestätigte Adresse (etwa ein Beta-Zugang aus `managed-users.json`) geht
-   keine Mail; dann ohne sie weiter.
+   keine Mail; dann ohne sie weiter. Bei zwei Kennungen (nach dem Umstellen auf den Realm)
+   die Kennung im Realm nehmen, nur sie hat eine Adresse.
 4. **Konto.** Keycloak-Konto im Realm löschen, bzw. Eintrag aus
    `mvp/config/managed-users.json` entfernen, falls nicht schon vorab geschehen, und das
    BFF neu starten (Cache 5 min, `BFF/Services/ManagedUserService.cs:16`). Die Datei ist

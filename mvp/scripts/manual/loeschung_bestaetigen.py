@@ -55,6 +55,10 @@ def main() -> int:
     except MailNichtVerschickt as e:
         print(f"Versand gescheitert ({e}): keine Mail")
         return 1
+    except Exception as e:
+        # Nur der Typ: Fehler des Realms tragen die URL mit der Kennung.
+        print(f"Adresse nicht lesbar ({type(e).__name__}): keine Mail")
+        return 1
     print(AUSGABE[ergebnis])
     return 0 if ergebnis is Ergebnis.VERSCHICKT else 1
 

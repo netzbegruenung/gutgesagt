@@ -110,3 +110,12 @@ def test_skript_gescheiterter_versand_exit_1(skript, capsys):
     skript.versand.senden.side_effect = MailNichtVerschickt("SMTPServerDisconnected")
     assert skript("person-1") == 1
     assert "Versand gescheitert" in capsys.readouterr().out
+
+
+def test_skript_realm_fehler_exit_1_ohne_traceback(skript, adressen, capsys):
+    adressen.bestaetigte_adressen.side_effect = RuntimeError("https://realm/users/x")
+    assert skript("person-1") == 1
+    ausgabe = capsys.readouterr().out
+    assert "Adresse nicht lesbar (RuntimeError)" in ausgabe
+    assert "realm" not in ausgabe
+    skript.versand.senden.assert_not_called()

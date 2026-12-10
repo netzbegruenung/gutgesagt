@@ -380,6 +380,15 @@ describe('LoeschauftraegeComponent', () => {
       expect(moderation.getLoeschauftraege).toHaveBeenCalledTimes(2);
     });
 
+    it('„Zurückgezogen“ abgebrochen: nichts vermerkt', () => {
+      starten();
+      dialogAntwort(false);
+
+      knopf('Zurückgezogen')!.click();
+
+      expect(moderation.loeschantragZurueckgezogen).not.toHaveBeenCalled();
+    });
+
     it('ohne Anträge ein leerer Hinweis', () => {
       moderation.getLoeschauftraege.and.returnValue(of(antwort([])));
       starten();
