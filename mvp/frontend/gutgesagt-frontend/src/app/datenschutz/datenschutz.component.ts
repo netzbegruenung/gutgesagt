@@ -264,7 +264,7 @@ export class DatenschutzComponent {
   readonly teamDuelle = this.funktionen.an('team_duelle');
   /** Fortschritt bis zur Rangliste (rangliste_fortschritt, Jura 08.12.2026): ein Satz an der Stufe Rangliste. */
   readonly ranglisteFortschritt = this.funktionen.an('rangliste_fortschritt');
-  /** Einladungskarte zur Rangliste (rangliste_einladung_karte, Entwurf 10.12.2026 für Jura): ein Satz an der Stufe Rangliste. */
+  /** Einladungskarte zur Rangliste (rangliste_einladung_karte, Wortlaut Jura 10.12.2026): ein Satz an der Stufe Rangliste. */
   readonly ranglisteEinladung = this.funktionen.an('rangliste_einladung_karte');
   /**
    * Paket Wirkungs-Echo (#790, #791): dritte gespeicherte Zahl, der Zählerstand des Echos und
