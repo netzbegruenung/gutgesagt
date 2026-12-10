@@ -16,7 +16,7 @@ import { HttpClient } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, Subject } from 'rxjs';
+import { Observable, Subject, forkJoin } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { LoggingService } from '../services/logging.service';
@@ -35,9 +35,14 @@ export interface Widerrufbar {
   abzeichen: { wortlaut: string } | null;
   /** „Team öffentlich am Namen zeigen“; fehlt bei einem älteren Backend. */
   team_oeffentlich?: { wortlaut: string } | null;
+  /**
+   * Duell der Woche: je eigenem Team mit gespeichertem Ja, auch bei Schalter aus, „nicht ins Duell“
+   * und in anderen Saisons; null ohne ein solches Ja, fehlt bei einem älteren Backend.
+   */
+  team_duelle?: { mitgliedschaft_id: string; team_name: string; saison: string; wortlaut: string }[] | null;
 }
 
-export type WiderrufArt = 'spielgefuehl' | 'punkte' | 'rangliste' | 'abzeichen' | 'team_oeffentlich';
+export type WiderrufArt = 'spielgefuehl' | 'punkte' | 'rangliste' | 'abzeichen' | 'team_oeffentlich' | 'team_duelle';
 
 export interface WiderrufZeile {
   art: WiderrufArt;
@@ -53,7 +58,8 @@ let naechsteNummer = 0;
 /**
  * Widerruf jederzeit, auch wenn die Schalter aus sind (Art. 7 Abs. 3 DSGVO): je
  * gespeicherter Einwilligung zu Spielgefühl, Punkten, Rangliste, Abzeichen am Namen und
- * Teams am Namen („Team öffentlich am Namen zeigen“, auch bei Schalter teams_oeffentlich aus),
+ * Teams am Namen („Team öffentlich am Namen zeigen“, auch bei Schalter teams_oeffentlich aus)
+ * und zum Duell der Woche (alle Teams mit Ja in einer Zeile, auch bei Schalter team_duelle aus),
  * die nicht „aus“ ist, eine Zeile „… · Ausschalten“. Sie zeigt kein Ja und fragt nach
  * nichts; Einwilligen geht nur dort, wo die Frage steht. Die Punkte-Zeile fehlt, solange
  * das Häkchen „Punkte und Meilensteine“ darunter selbst den Widerruf anbietet.
@@ -315,6 +321,10 @@ export class WiderrufbarComponent implements OnInit {
     if (s?.team_oeffentlich) {
       zeilen.push({ art: 'team_oeffentlich', text: 'Teams am Namen: sichtbar' });
     }
+    if (s?.team_duelle?.length) {
+      const teams = s.team_duelle.map((d) => d.team_name).join(', ');
+      zeilen.push({ art: 'team_duelle', text: `Duell der Woche: dabei (${teams})` });
+    }
     const vorher = this.zeilen.length;
     this.zeilen = zeilen;
     // Erst mit einem Stand vom Server (oder nach 401): vorher hört noch niemand zu, und 0 hieße nichts.
@@ -392,6 +402,18 @@ export class WiderrufbarComponent implements OnInit {
               zeigen: false,
               wortlaut: s.team_oeffentlich.wortlaut,
             })
+          : null;
+      case 'team_duelle':
+        // Ein Ausschalten nimmt das Ja aller Teams zurück; ein Nein nimmt der Server immer an
+        return s?.team_duelle?.length
+          ? forkJoin(
+              s.team_duelle.map((d) =>
+                this.http.put(`${BASIS}/teams/meine/${encodeURIComponent(d.mitgliedschaft_id)}/duell`, {
+                  teilnehmen: false,
+                  wortlaut: d.wortlaut,
+                }),
+              ),
+            )
           : null;
       case 'abzeichen':
         return s?.abzeichen

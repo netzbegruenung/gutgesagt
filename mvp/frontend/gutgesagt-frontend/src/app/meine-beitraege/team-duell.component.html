@@ -1,0 +1,103 @@
+<!-- Duell der Woche (team_duelle): nur fuer Mitglieder, nur was der Server gerundet liefert.
+     Kein Rot, kein Countdown, keine Tabelle (ADR 0004, Ergaenzung 10.12.2026). -->
+<section #bereich class="duell" tabindex="-1" [attr.aria-labelledby]="'duell-' + mitgliedschaftId" data-testid="duell">
+
+    <!-- Frage: Wortlaut vom Server (Jura geprueft 10.12.2026), zwei gleich gewichtete Knoepfe -->
+    <ng-container *ngIf="frage; else nachFrage">
+        <p class="duell-chip" [id]="'duell-' + mitgliedschaftId"><span aria-hidden="true">🤝</span> {{ neu }}</p>
+        <p class="duell-satz"><b>{{ erklaerung }}</b></p>
+        <p class="duell-wortlaut" [id]="'duell-wortlaut-' + mitgliedschaftId" data-testid="duell-wortlaut">{{ duell.text }}</p>
+        <div class="duell-knoepfe">
+            <button mat-stroked-button type="button" data-testid="duell-ja" [disabled]="laeuft"
+                    [attr.aria-describedby]="'duell-wortlaut-' + mitgliedschaftId"
+                    (click)="antworten(true)">{{ duell.knopf_ja }}</button>
+            <button mat-stroked-button type="button" data-testid="duell-nein" [disabled]="laeuft"
+                    (click)="antworten(false)">{{ duell.knopf_nein }}</button>
+        </div>
+    </ng-container>
+
+    <ng-template #nachFrage>
+        <!-- Nein gesagt: eine Zeile, die Frage auf Wunsch noch einmal -->
+        <p *ngIf="duell.eingewilligt === false" class="duell-ohne" [id]="'duell-' + mitgliedschaftId" data-testid="duell-ohne">
+            {{ ohne }}
+            <button mat-button type="button" class="duell-leise-knopf" data-testid="duell-doch" (click)="dochMitmachen()">{{ doch }}</button>
+        </p>
+
+        <ng-container *ngIf="duell.eingewilligt">
+            <ng-container [ngSwitch]="duell.laufend.teilnahme">
+                <ng-container *ngSwitchCase="'duell'">
+                    <p class="duell-chip" [id]="'duell-' + mitgliedschaftId"><span aria-hidden="true">🤝</span> {{ titel }}</p>
+                    <div *ngIf="duell.laufend.partner as p" class="duell-paar" data-testid="duell-paar">
+                        <div class="duell-team">
+                            <app-team-motiv [motiv]="motiv" [name]="motivName" [groesse]="30" [zierde]="true"></app-team-motiv>
+                            <b>{{ teamName }}</b><small>ihr</small>
+                        </div>
+                        <span class="duell-und" aria-hidden="true">🤝</span>
+                        <div class="duell-team">
+                            <app-team-motiv [motiv]="p.motiv" [name]="p.motiv_name" [groesse]="30" [zierde]="true"></app-team-motiv>
+                            <b data-testid="duell-partner">{{ p.name }}</b><small>{{ p.klasse }} Mitglieder</small>
+                        </div>
+                    </div>
+                    <div *ngIf="duell.laufend.liste" class="duell-gemeinsam" data-testid="duell-gemeinsam">
+                        <p class="duell-zeile">
+                            <b>{{ zusammen(duell.laufend.beantwortet, duell.laufend.liste) }}</b>
+                            <span *ngIf="duell.laufend.thema_name" class="duell-leise">{{ duell.laufend.thema_name }}</span>
+                        </p>
+                        <div class="duell-balken" role="img" [attr.aria-label]="duell.laufend.beantwortet + ' von ' + duell.laufend.liste">
+                            <i [style.width.%]="anteil(duell.laufend.beantwortet, duell.laufend.liste)"></i>
+                        </div>
+                    </div>
+                    <a mat-flat-button color="primary" class="duell-los" routerLink="/hier-fehlt-eine-antwort" data-testid="duell-los">{{ antwortenText }}</a>
+                </ng-container>
+                <p *ngSwitchCase="'bestmarke'" class="duell-chip" [id]="'duell-' + mitgliedschaftId" data-testid="duell-bestmarke"><span aria-hidden="true">🎯</span> {{ bestmarkeText }}</p>
+                <p *ngSwitchDefault class="duell-ohne" [id]="'duell-' + mitgliedschaftId" data-testid="duell-wartet"><span aria-hidden="true">🤝</span> {{ wartet }}</p>
+            </ng-container>
+
+            <!-- Nach Wochenende: erst das Gemeinsame, dann je Mitglied, wer vorn lag -->
+            <div *ngIf="duell.ergebnis?.partner ? duell.ergebnis : null as e" class="duell-ergebnis" data-testid="duell-ergebnis">
+                <p class="duell-unter">{{ letzteWoche }}</p>
+                <p *ngIf="e.doppelsieg" class="duell-gross" data-testid="duell-doppelsieg"><span aria-hidden="true">🎉</span> {{ doppelsieg(e.liste) }}</p>
+                <p *ngIf="!e.doppelsieg && e.partner && e.liste" class="duell-gross" data-testid="duell-zusammen">{{ zusammen(e.beantwortet, e.liste) }}</p>
+                <div *ngIf="e.partner as p" class="duell-vergleich">
+                    <div class="duell-vg duell-vg-wir">
+                        <span class="duell-vg-name"><app-team-motiv [motiv]="motiv" [name]="motivName" [groesse]="18" [zierde]="true"></app-team-motiv>{{ teamName }}</span>
+                        <div class="duell-balken" role="img" [attr.aria-label]="teamName + ': ' + wert(e.eigener_wert) + ' je Mitglied'">
+                            <i [style.width.%]="breite(e.eigener_wert, e)"></i>
+                        </div>
+                    </div>
+                    <div class="duell-vg">
+                        <span class="duell-vg-name"><app-team-motiv [motiv]="p.motiv" [name]="p.motiv_name" [groesse]="18" [zierde]="true"></app-team-motiv>{{ p.name }}</span>
+                        <div class="duell-balken duell-balken-hell" role="img" [attr.aria-label]="p.name + ': ' + wert(e.partner_wert) + ' je Mitglied'">
+                            <i [style.width.%]="breite(e.partner_wert, e)"></i>
+                        </div>
+                    </div>
+                    <p *ngIf="!e.doppelsieg && vornText(e) as satz" class="duell-leise" data-testid="duell-vorn">{{ satz }}</p>
+                </div>
+            </div>
+
+            <p *ngIf="duell.wimpel" class="duell-wimpel" data-testid="duell-wimpel">
+                <svg class="duell-wimpel-bild" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+                    <path d="M5 2v20" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
+                    <path d="M6 3l14 5-14 5z" fill="currentColor"/>
+                </svg>
+                {{ wimpelText(duell.wimpel) }}
+            </p>
+
+            <!-- Bestmarke als Stufe, nie als Zahl; die neue Stufe einmal hervorgehoben -->
+            <div *ngIf="duell.bestmarke_stufe" class="duell-bestmarke" data-testid="duell-stufen">
+                <p class="duell-zeile"><b>{{ duell.bestmarke_neu ? bestmarkeNeu(duell.bestmarke_stufe) : bestmarkeStand(duell.bestmarke_stufe) }}</b></p>
+                <!-- Der Satz darueber sagt die Stufe; die Reihe ist nur Bild -->
+                <div class="duell-stufen" aria-hidden="true">
+                    <span *ngFor="let s of stufen; let i = index" class="duell-stufe"
+                          [class.erreicht]="i < duell.bestmarke_stufe"
+                          [class.neu]="duell.bestmarke_neu && i === duell.bestmarke_stufe - 1">
+                        <span class="duell-stufe-zeichen">{{ s.zeichen }}</span>{{ s.name }}
+                    </span>
+                </div>
+            </div>
+
+            <button mat-button type="button" class="duell-leise-knopf" data-testid="duell-zurueck" [disabled]="laeuft"
+                    [attr.aria-label]="zurueck + ': ' + teamName" (click)="antworten(false)">{{ zurueck }}</button>
+        </ng-container>
+    </ng-template>
+</section>

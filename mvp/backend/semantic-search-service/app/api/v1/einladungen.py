@@ -49,6 +49,7 @@ from domain.teams import (
     motiv_gueltig,
     motiv_name,
 )
+from domain.team_duell import DUELL_GRUPPEN_SATZ
 from domain.team_emoji import EMOJI_MOTIVE
 from services.anzeigename_service import angemeldet
 from services.einladung_service import (
@@ -68,6 +69,7 @@ from services.einladung_service import (
 )
 from services.team_service import (
     AndereGruppe,
+    DuellEinstellung,
     GruppeNichtImNamen,
     NeutralerNameNoetig,
     SchreibweiseBestaetigen,
@@ -365,6 +367,10 @@ class TeamAdminResponse(BaseModel):
     zustimmung_am: Optional[date] = None
     # Nur die Zahl, nie wer (keine Liste, kein Export)
     mitglieder: int
+    # Duell der Woche (Jura 10.12.2026): Haekchen "nicht ins Duell" (Widerspruch der
+    # Gruppenleitung) und Tag, an dem die einmalige Info verschickt ist
+    nicht_im_duell: bool = False
+    duell_info_am: Optional[date] = None
 
 
 class EinladungResponse(BaseModel):
@@ -382,8 +388,13 @@ class EinladungResponse(BaseModel):
 
     @classmethod
     def aus(
-        cls, e: Einladung, team: Optional[Team] = None, mitglieder: int = 0
+        cls,
+        e: Einladung,
+        team: Optional[Team] = None,
+        mitglieder: int = 0,
+        duell: Optional[DuellEinstellung] = None,
     ) -> "EinladungResponse":
+        duell = duell or DuellEinstellung()
         return cls(
             id=e.id,
             code=e.code,
@@ -403,6 +414,8 @@ class EinladungResponse(BaseModel):
                     art=team.art,
                     zustimmung_am=team.zustimmung_am,
                     mitglieder=mitglieder,
+                    nicht_im_duell=duell.nicht_im_duell,
+                    duell_info_am=duell.info_am,
                 )
                 if team
                 else None
@@ -439,6 +452,38 @@ class EinladungListeResponse(BaseModel):
     motive: List[MotivResponse] = []
     motiv_kategorien: List[MotivKategorieResponse] = []
     teamname_hinweis: Optional[str] = None
+    # Satz fuer die Zustimmungsmail einer Gruppenleitung und die einmalige Info an
+    # bestehende Teams nach Gruppe (Duell der Woche, Jura 10.12.2026); der Admin
+    # verschickt ihn selbst
+    duell_gruppen_satz: Optional[str] = None
+
+
+class TeamDuellEinstellenRequest(BaseModel):
+    """
+    Duell der Woche je Team (nur Admins): ``nicht_im_duell`` setzt den Widerspruch der
+    Gruppenleitung um, ``info_am`` vermerkt den Tag, an dem die einmalige Info an die
+    Gruppenleitung verschickt ist (nicht in der Zukunft). Fehlt ein Feld, bleibt es.
+    """
+
+    saison: str = Field(..., max_length=SAISON_MAX)
+    name: str = Field(..., max_length=TEAM_NAME_MAX)
+    nicht_im_duell: Optional[bool] = None
+    info_am: Optional[date] = None
+
+    @model_validator(mode="after")
+    def _etwas_und_nicht_kuenftig(self):
+        if self.nicht_im_duell is None and self.info_am is None:
+            raise Eingabefehler("Nichts zu aendern")
+        if self.info_am is not None and self.info_am > heute_utc():
+            raise Eingabefehler("Das Datum der Info liegt in der Zukunft")
+        return self
+
+
+class TeamDuellEinstellungResponse(BaseModel):
+    name: str
+    saison: str
+    nicht_im_duell: bool
+    duell_info_am: Optional[date] = None
 
 
 class CodeRequest(BaseModel):
@@ -598,17 +643,25 @@ class BeitretenResponse(BaseModel):
     neu: bool
 
 
-def _mit_team(e: Einladung, mitglieder: dict) -> EinladungResponse:
+def _mit_team(e: Einladung, mitglieder: dict, duell: dict) -> EinladungResponse:
     team = e.team
+    schluessel = (team.name, team.saison) if team else None
     return EinladungResponse.aus(
-        e, team, mitglieder.get((team.name, team.saison), 0) if team else 0
+        e,
+        team,
+        mitglieder.get(schluessel, 0) if team else 0,
+        duell.get(schluessel) if team else None,
     )
 
 
 def _antwort(service: EinladungService, e: Einladung) -> EinladungResponse:
     if not service.teams_wirksam or e.team is None:
         return EinladungResponse.aus(e)
-    return _mit_team(e, service.teams.mitglieder([e.team]))
+    return _mit_team(
+        e,
+        service.teams.mitglieder([e.team]),
+        service.teams.duell_einstellungen([e.team]),
+    )
 
 
 @router.get("", response_model=EinladungListeResponse)
@@ -625,9 +678,10 @@ async def einladungen_liste(
         )
     teams = service.teams
     mitglieder = teams.mitglieder(e.team for e in einladungen if e.team)
+    duell = teams.duell_einstellungen(e.team for e in einladungen if e.team)
     return EinladungListeResponse(
         einloesen_eingerichtet=service.einloesen_eingerichtet,
-        einladungen=[_mit_team(e, mitglieder) for e in einladungen],
+        einladungen=[_mit_team(e, mitglieder, duell) for e in einladungen],
         teams_aktiv=True,
         aktuelle_saison=teams.aktuelle_saison(),
         saison_vorschlag=teams.saison_vorschlag(),
@@ -642,6 +696,7 @@ async def einladungen_liste(
             for k, n in MOTIV_KATEGORIEN.items()
         ],
         teamname_hinweis=TEAMNAME_HINWEIS,
+        duell_gruppen_satz=DUELL_GRUPPEN_SATZ,
     )
 
 
@@ -770,6 +825,41 @@ async def team_umbenennen(
         art=request.art,
         zustimmung_am=request.zustimmung_am,
         mitglieder=ergebnis.mitglieder,
+    )
+
+
+@router.put("/teams/duell", response_model=TeamDuellEinstellungResponse)
+@eingabefehler_als_text
+async def team_duell_einstellen(
+    request: TeamDuellEinstellenRequest,
+    admin_user: str = Depends(require_admin),
+    service: EinladungService = Depends(get_einladung_service),
+):
+    """
+    Duell der Woche je Team (Jura 10.12.2026): "nicht ins Duell" setzen oder
+    zuruecknehmen, den Tag der einmaligen Info an die Gruppenleitung vermerken. Mit
+    "nicht ins Duell" verlaesst das Team ein laufendes Duell sofort. 404: kein solches
+    Team; 422: weder ``nicht_im_duell`` noch ``info_am`` angegeben, oder das Datum liegt
+    in der Zukunft (gleiche Werte wie bisher sind kein Fehler). Geht auch bei ausgeschaltetem
+    Schalter team_duelle (Info und Widerspruch kommen vor dem Einschalten).
+    """
+    if service.teams is None:
+        raise HTTPException(status_code=404, detail="Team not found")
+    try:
+        einstellung = await asyncio.to_thread(
+            service.teams.duell_einstellung_setzen,
+            request.name,
+            request.saison,
+            request.nicht_im_duell,
+            request.info_am,
+        )
+    except TeamNichtGefunden:
+        raise HTTPException(status_code=404, detail="Team not found")
+    return TeamDuellEinstellungResponse(
+        name=request.name,
+        saison=request.saison,
+        nicht_im_duell=einstellung.nicht_im_duell,
+        duell_info_am=einstellung.info_am,
     )
 
 

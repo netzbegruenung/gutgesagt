@@ -10,11 +10,13 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-from sqlalchemy import delete, func, select, text, tuple_, update
+from sqlalchemy import delete, func, or_, select, text, tuple_, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 
 from infrastructure.database.connection import AppDatabase, get_app_database
+from repositories import duell_einstellungen
+from repositories.duell_einstellungen import DuellEinstellung  # noqa: F401 (API, Tests)
 from repositories.einladung_repository import mit_nachweis
 from domain.teams import (
     TEAM_ART_ANLASS,
@@ -24,6 +26,9 @@ from domain.teams import (
 )
 from infrastructure.database.models import (
     EinladungZeile,
+    TeamDuellEinstellungZeile,
+    TeamDuellWocheZeile,
+    TeamDuellZeile,
     TeamMitgliedschaftZeile,
     TeamNummerZeile,
     TeamOeffentlichZeile,
@@ -42,6 +47,8 @@ TEAM_TABELLEN = (
     TeamWocheZeile,
     TeamStundeZeile,
     TeamQuestZeile,
+    TeamDuellWocheZeile,
+    TeamDuellEinstellungZeile,
 )
 
 
@@ -466,6 +473,9 @@ class TeamRepository:
                 raise AndereGruppe()
             if not nur_schreibweise:
                 raise SchreibweiseBestaetigen()
+        # Geerbtes "nicht ins Duell" vorher festschreiben: das umbenannte Team behaelt
+        # es, und Saisons, die von dieser erben, verlieren es nicht
+        duell_einstellungen.festschreiben(session, alt)
         session.execute(
             update(EinladungZeile)
             .where(
@@ -483,6 +493,24 @@ class TeamRepository:
                 update(tabelle)
                 .where(tabelle.team_name == alt, tabelle.saison == saison)
                 .values(team_name=neu)
+            )
+        # Duell der Woche: der Name als Partner und in den Duellen (ohne Spalte team_name)
+        session.execute(
+            update(TeamDuellWocheZeile)
+            .where(
+                TeamDuellWocheZeile.partner == alt,
+                TeamDuellWocheZeile.saison == saison,
+            )
+            .values(partner=neu)
+        )
+        for spalte in ("team_a", "team_b"):
+            session.execute(
+                update(TeamDuellZeile)
+                .where(
+                    getattr(TeamDuellZeile, spalte) == alt,
+                    TeamDuellZeile.saison == saison,
+                )
+                .values(**{spalte: neu})
             )
         if art == TEAM_ART_GRUPPE:
             if art_vorher != TEAM_ART_GRUPPE:
@@ -753,6 +781,141 @@ class TeamRepository:
             for kennung, name, motiv in session.execute(abfrage).all():
                 ergebnis.setdefault(kennung, []).append((name, motiv))
         return ergebnis
+
+    # --- Duell der Woche: Admin-Einstellungen je Team -------------------------
+
+    def duell_einstellungen(
+        self, teams: Iterable[Tuple[str, str]]
+    ) -> Dict[Tuple[str, str], DuellEinstellung]:
+        """
+        (Name, Saison) -> Einstellung; Teams ohne Einstellung fehlen (im Duell, keine
+        Info). Ohne eigene Zeile in der Saison gilt die der juengsten frueheren Saison
+        desselben Namens (repositories/duell_einstellungen.py): Der Widerspruch einer
+        Gruppe gilt ueber die Saison hinaus (Entscheidung 10.12.2026).
+        """
+        teams = list(set(teams))
+        if not teams:
+            return {}
+        with self.db.get_session() as session:
+            zeilen = duell_einstellungen.zeilen(session, {n for n, _ in teams})
+            beginn_je = duell_einstellungen.beginne(session)
+        ergebnis = {}
+        for name, saison in teams:
+            einstellung = duell_einstellungen.wirksam(
+                zeilen.get(name, {}), saison, beginn_je
+            )
+            if einstellung is not None:
+                ergebnis[(name, saison)] = einstellung
+        return ergebnis
+
+    def duell_einstellung_setzen(
+        self,
+        name: str,
+        saison: str,
+        nicht_im_duell: Optional[bool],
+        info_am: Optional[date],
+        ab_woche: date,
+    ) -> DuellEinstellung:
+        """
+        Setzt "nicht ins Duell" und/oder den Tag der Info (None: unveraendert, auch ein
+        aus einer frueheren Saison geerbter Wert bleibt). Mit ``nicht_im_duell`` true
+        verlaesst das Team das Duell sofort, auch in Saisons, die es erben: seine Zeilen und Duelle ab ``ab_woche``
+        (Montag der laufenden Woche) gehen, und beim gepaarten Team steht ab dann kein
+        Partner mehr (es spielt gegen die eigene Bestmarke). Fruehere Wochen bleiben.
+        TeamNichtGefunden: kein Teamlink und keine Mitgliedschaft.
+        """
+        with self.db.get_session() as session:
+            self._sperren(session, name, saison)
+            if not self._team_da(session, name, saison):
+                raise TeamNichtGefunden(name)
+            beginn_je = duell_einstellungen.beginne(session)
+            bisher = (
+                duell_einstellungen.wirksam(
+                    duell_einstellungen.zeilen(session, [name]).get(name, {}),
+                    saison,
+                    beginn_je,
+                )
+                or DuellEinstellung()
+            )
+            werte = {
+                "nicht_im_duell": (
+                    bisher.nicht_im_duell if nicht_im_duell is None else nicht_im_duell
+                ),
+                "info_am": bisher.info_am if info_am is None else info_am,
+            }
+            if nicht_im_duell is not None or info_am is not None:
+                einfuegen = pg_insert(TeamDuellEinstellungZeile).values(
+                    team_name=name, saison=saison, **werte
+                )
+                session.execute(
+                    einfuegen.on_conflict_do_update(
+                        index_elements=[
+                            TeamDuellEinstellungZeile.team_name,
+                            TeamDuellEinstellungZeile.saison,
+                        ],
+                        set_={k: getattr(einfuegen.excluded, k) for k in werte},
+                    )
+                )
+            if nicht_im_duell:
+                # Auch in Saisons, die das Haekchen jetzt erben (etwa die laufende, wenn
+                # es in einer frueheren gesetzt wird), endet das Duell sofort
+                jetzt = duell_einstellungen.zeilen(session, [name]).get(name, {})
+                for s in duell_einstellungen.team_saisons(session, name) | {saison}:
+                    e = duell_einstellungen.wirksam(jetzt, s, beginn_je)
+                    if e is not None and e.nicht_im_duell:
+                        self._duell_verlassen(session, name, s, ab_woche)
+            zeile = session.get(TeamDuellEinstellungZeile, (name, saison))
+            if zeile is None:
+                return bisher
+            return DuellEinstellung(bool(zeile.nicht_im_duell), zeile.info_am)
+
+    @staticmethod
+    def _duell_verlassen(session, name: str, saison: str, ab_woche: date) -> None:
+        session.execute(
+            delete(TeamDuellWocheZeile).where(
+                TeamDuellWocheZeile.team_name == name,
+                TeamDuellWocheZeile.saison == saison,
+                TeamDuellWocheZeile.woche >= ab_woche,
+            )
+        )
+        session.execute(
+            update(TeamDuellWocheZeile)
+            .where(
+                TeamDuellWocheZeile.partner == name,
+                TeamDuellWocheZeile.saison == saison,
+                TeamDuellWocheZeile.woche >= ab_woche,
+            )
+            .values(partner=None)
+        )
+        session.execute(
+            delete(TeamDuellZeile).where(
+                TeamDuellZeile.saison == saison,
+                TeamDuellZeile.woche >= ab_woche,
+                or_(TeamDuellZeile.team_a == name, TeamDuellZeile.team_b == name),
+            )
+        )
+
+    @staticmethod
+    def _team_da(session, name: str, saison: str) -> bool:
+        if session.execute(
+            select(EinladungZeile.id)
+            .where(
+                EinladungZeile.team_name == name, EinladungZeile.team_saison == saison
+            )
+            .limit(1)
+        ).first():
+            return True
+        return (
+            session.execute(
+                select(TeamMitgliedschaftZeile.id)
+                .where(
+                    TeamMitgliedschaftZeile.team_name == name,
+                    TeamMitgliedschaftZeile.saison == saison,
+                )
+                .limit(1)
+            ).first()
+            is not None
+        )
 
 
 _repository: Optional[TeamRepository] = None

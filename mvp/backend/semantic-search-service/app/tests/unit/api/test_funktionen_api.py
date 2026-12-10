@@ -48,6 +48,7 @@ GEMELDET = {
     "probiermodus",
     "wochen_serie",
     "punkteflug",
+    "team_duelle",
     "spickzettel_konto",
     "rangliste_einladung_karte",
     "blockieren",
@@ -82,6 +83,7 @@ ALLE_OBERGRENZEN = dict(
     probiermodus_aktiv=True,
     wochen_serie_aktiv=True,
     punkteflug_aktiv=True,
+    team_duelle_aktiv=True,
     rangliste_einladung_karte_aktiv=True,
     blockieren_aktiv=True,
 )

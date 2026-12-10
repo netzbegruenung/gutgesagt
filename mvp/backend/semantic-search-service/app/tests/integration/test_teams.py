@@ -21,6 +21,9 @@ from core.config import Settings
 from domain.interfaces.konten_im_realm import KontoErgebnis
 from domain.teams import EINWILLIGUNG_KENNUNG, OEFFENTLICH_KENNUNG
 from infrastructure.database.models import (
+    TeamDuellEinstellungZeile,
+    TeamDuellWocheZeile,
+    TeamDuellZeile,
     Base,
     EinladungZeile,
     EinstellungZeile,
@@ -68,6 +71,7 @@ LOESCHSKRIPT = (
 )
 MIGRATION = postgres.MIGRATIONEN / "2026-11-25-teams.sql"
 MIGRATION_UMBENENNEN = postgres.MIGRATIONEN / "2026-12-08-team-umbenennen.sql"
+MIGRATION_DUELLE = postgres.MIGRATIONEN / "2026-12-10-team-duelle.sql"
 MIGRATION_NACH_GRUPPE = postgres.MIGRATIONEN / "2026-11-26-teams-nach-gruppe.sql"
 MIGRATION_SAISON_ID = postgres.MIGRATIONEN / "2026-11-26-teamlink-saison-id.sql"
 GRUPPE = Team(
@@ -88,6 +92,9 @@ TABELLEN = [
     TeamStundeZeile.__table__,
     TeamQuestZeile.__table__,
     TeamUmbenennungZeile.__table__,
+    TeamDuellWocheZeile.__table__,
+    TeamDuellEinstellungZeile.__table__,
+    TeamDuellZeile.__table__,
 ]
 
 
@@ -314,6 +321,10 @@ def test_admin_sieht_nur_zahlen_und_mitgliedschaft_kennt_die_einladung_nicht(db)
         "einwilligung_zeitpunkt",
         # nur der Merker fuer den einmaligen Hinweis nach einer Umbenennung
         "umbenennung_hinweis",
+        # die eigene Duell-Einwilligung (Duell der Woche), ohne Bezug zur Einladung
+        "duell_antwort",
+        "duell_kennung",
+        "duell_zeitpunkt",
     }
     # Keine Spalte und kein Wert verweist auf die Einladung
     with db.engine.connect() as c:
@@ -377,6 +388,9 @@ def test_migration_auf_bestehender_einladungstabelle(postgres_url):
         Base.metadata.create_all(db.engine, tables=[SaisonZeile.__table__])
         postgres.migration(db, MIGRATION_SAISON_ID)
         postgres.migration(db, MIGRATION_UMBENENNEN)
+        # Duell-Einwilligung an der Mitgliedschaft und die Duell-Tabellen
+        postgres.migration(db, MIGRATION_DUELLE)
+        postgres.migration(db, MIGRATION_DUELLE)
         # Die Zaehler des Team-Fortschritts (eigene Migrationen); die Pruefung der
         # Teamart liest sie beim Anlegen eines Teamlinks mit
         Base.metadata.create_all(

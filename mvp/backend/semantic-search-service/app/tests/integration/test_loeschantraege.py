@@ -1,7 +1,8 @@
 """
 Loeschantraege (Konto loeschen in der App, GLOSSARY.md "Loeschantrag") gegen ein
 echtes PostgreSQL: hoechstens einer je Person, Frist, "Erledigt" laesst einen Nachweis
-ohne Kennung, die Zaehlung ueberfaelliger und die Migration.
+ohne Kennung, "Zurueckgezogen" nur den Tag, die Zaehlung ueberfaelliger und die
+Migrationen.
 """
 
 import uuid
@@ -18,6 +19,7 @@ from tests.integration.test_loeschkommando import (  # noqa: F401 (Fixtures)
 )
 
 MIGRATION = postgres.MIGRATIONEN / "2026-12-10-loeschantraege.sql"
+RUECKZUG = postgres.MIGRATIONEN / "2026-12-11-loeschantrag-rueckzug.sql"
 
 pytestmark = pytest.mark.integration
 
@@ -134,6 +136,7 @@ def test_migration_legt_dasselbe_schema_an_und_ist_wiederholbar(datenbank):
         c.execute(text("DROP TABLE loeschantraege"))
     postgres.migration(datenbank, MIGRATION)
     postgres.migration(datenbank, MIGRATION)
+    postgres.migration(datenbank, RUECKZUG)
     LoeschantragRepository(datenbank).beantragen(PERSON)
     with pytest.raises(Exception):
         with datenbank.engine.begin() as c:
@@ -144,3 +147,59 @@ def test_migration_legt_dasselbe_schema_an_und_ist_wiederholbar(datenbank):
                 ),
                 {"u": PERSON},
             )
+
+
+def test_zurueckziehen_laesst_nur_den_tag(antraege, datenbank):
+    """Jura 10.12.2026: nur "zurueckgezogen am <Tag>", ohne Kennung."""
+    antrag = antraege.beantragen(PERSON)
+
+    assert antraege.zurueckziehen(antrag.id) is True
+    assert antraege.stand(PERSON) is None
+    assert antraege.offene() == []
+    with datenbank.get_session() as s:
+        [zeile] = s.execute(
+            text(
+                "SELECT id, user_id, beantragt_am, frist, erledigt_am,"
+                " zurueckgezogen_am FROM loeschantraege"
+            )
+        ).all()
+    assert zeile.id != antrag.id
+    assert zeile.user_id is None
+    assert zeile.beantragt_am is None
+    assert zeile.frist is None
+    assert zeile.erledigt_am is None
+    assert zeile.zurueckgezogen_am == _tag(zeile.zurueckgezogen_am)
+
+    # Zweiter Klick und "Erledigt" danach finden ihn nicht mehr
+    assert antraege.zurueckziehen(antrag.id) is False
+    assert antraege.erledigen(antrag.id) is False
+    # Ein neuer Antrag geht wieder
+    assert antraege.beantragen(PERSON).user_id == PERSON
+
+
+def test_zurueckgezogene_zaehlen_nicht_und_gehen_nach_der_frist(antraege, datenbank):
+    antraege.zurueckziehen(antraege.beantragen(PERSON).id)
+
+    assert antraege.ueberfaellige_zaehlen(datetime.now(timezone.utc)) == 0
+    jahr = datetime.now(timezone.utc) - timedelta(days=365)
+    assert antraege.erledigte_loeschen_vor(jahr) == 0
+    with datenbank.get_session() as s:
+        s.execute(
+            text(
+                "UPDATE loeschantraege"
+                " SET zurueckgezogen_am = now() - interval '400 days'"
+            )
+        )
+    assert antraege.erledigte_loeschen_vor(jahr) == 1
+
+
+def test_migration_rueckzug_wiederholbar(datenbank):
+    """Auf der Tabelle der ersten Migration (NOT NULL) traegt sie den Rueckzug nach."""
+    with datenbank.engine.begin() as c:
+        c.execute(text("DROP TABLE loeschantraege"))
+    postgres.migration(datenbank, MIGRATION)
+    postgres.migration(datenbank, RUECKZUG)
+    postgres.migration(datenbank, RUECKZUG)
+    antraege = LoeschantragRepository(datenbank)
+
+    assert antraege.zurueckziehen(antraege.beantragen(PERSON).id) is True

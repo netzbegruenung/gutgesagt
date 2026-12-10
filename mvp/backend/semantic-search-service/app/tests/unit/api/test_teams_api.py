@@ -115,6 +115,7 @@ def team_repo():
     repo.oeffentlich_lesen.return_value = None
     repo.verlassen.return_value = True
     repo.oeffentliche_teams.return_value = {}
+    repo.duell_einstellungen.return_value = {}
     return repo
 
 
@@ -177,8 +178,13 @@ class TestAdmin:
             "art": "anlass",
             "zustimmung_am": None,
             "mitglieder": 36,
+            "nicht_im_duell": False,
+            "duell_info_am": None,
         }
         assert ohne_team["team"] is None
+        assert body["duell_gruppen_satz"].startswith(
+            "Macht euer Team beim freiwilligen Duell der Woche mit"
+        )
         # Nirgends eine Kennung von Mitgliedern
         assert "konto" not in repr(body)
         team_repo.meine.assert_not_called()
@@ -290,6 +296,8 @@ class TestAdmin:
             "art",
             "zustimmung_am",
             "mitglieder",
+            "nicht_im_duell",
+            "duell_info_am",
         }
 
     def test_gruppe_ohne_tag_abgeschaltet_vorbereiten(self, einladung_repo, team_repo):
@@ -1239,6 +1247,96 @@ class TestSaisonPerId:
         assert antwort.status_code == 422
         assert "Diese Saison gibt es nicht" in antwort.json()["detail"]
         einladung_repo.anlegen.assert_not_called()
+
+
+class TestTeamDuellEinstellen:
+    """Admin -> Einladungen: "nicht ins Duell" und Tag der Info je Team (Jura 10.12.)."""
+
+    PFAD = "/api/v1/einladungen/teams/duell"
+
+    def test_liste_zeigt_haekchen_und_tag_der_info(self, einladung_repo, team_repo):
+        from repositories.team_repository import DuellEinstellung
+
+        team_repo.duell_einstellungen.return_value = {
+            ("BDK 26 Berlin", "2026"): DuellEinstellung(True, date(2026, 12, 10))
+        }
+        body = (
+            _client(einladung_repo, team_repo)
+            .get("/api/v1/einladungen", headers=ADMIN)
+            .json()
+        )
+        team = body["einladungen"][0]["team"]
+        assert team["nicht_im_duell"] is True
+        assert team["duell_info_am"] == "2026-12-10"
+
+    def test_setzt_haekchen_und_info(self, einladung_repo, team_repo):
+        from repositories.team_repository import DuellEinstellung
+
+        gestern = heute_utc() - timedelta(days=1)
+        team_repo.duell_einstellung_setzen.return_value = DuellEinstellung(
+            True, gestern
+        )
+        antwort = _client(einladung_repo, team_repo).put(
+            self.PFAD,
+            headers=ADMIN,
+            json={
+                "saison": "2026",
+                "name": "Initiative Sonnenfeld",
+                "nicht_im_duell": True,
+                "info_am": gestern.isoformat(),
+            },
+        )
+        assert antwort.status_code == 200
+        assert antwort.json() == {
+            "name": "Initiative Sonnenfeld",
+            "saison": "2026",
+            "nicht_im_duell": True,
+            "duell_info_am": gestern.isoformat(),
+        }
+        args = team_repo.duell_einstellung_setzen.call_args
+        assert args.args == ("Initiative Sonnenfeld", "2026", True, gestern)
+        # Ab dem Montag der laufenden Woche verlaesst das Team das Duell
+        assert args.kwargs["ab_woche"].weekday() == 0
+
+    def test_geht_auch_ohne_schalter_team_duelle(self, einladung_repo, team_repo):
+        from repositories.team_repository import DuellEinstellung
+
+        team_repo.duell_einstellung_setzen.return_value = DuellEinstellung(False)
+        antwort = _client(einladung_repo, team_repo).put(
+            self.PFAD,
+            headers=ADMIN,
+            json={"saison": "2026", "name": "X", "nicht_im_duell": False},
+        )
+        assert antwort.status_code == 200
+
+    @pytest.mark.parametrize(
+        "werte",
+        [
+            {},
+            {"info_am": (heute_utc() + timedelta(days=1)).isoformat()},
+        ],
+    )
+    def test_nichts_oder_datum_in_der_zukunft_422(
+        self, einladung_repo, team_repo, werte
+    ):
+        antwort = _client(einladung_repo, team_repo).put(
+            self.PFAD, headers=ADMIN, json={"saison": "2026", "name": "X", **werte}
+        )
+        assert antwort.status_code == 422
+        team_repo.duell_einstellung_setzen.assert_not_called()
+
+    def test_unbekanntes_team_404_und_nur_admins(self, einladung_repo, team_repo):
+        from repositories.team_repository import TeamNichtGefunden
+
+        team_repo.duell_einstellung_setzen.side_effect = TeamNichtGefunden("X")
+        client = _client(einladung_repo, team_repo)
+        anfrage = {"saison": "2026", "name": "X", "nicht_im_duell": True}
+        assert client.put(self.PFAD, headers=ADMIN, json=anfrage).status_code == 404
+        nutzer = {"X-User": "user-001", "X-Is-Admin": "false"}
+        assert client.put(self.PFAD, headers=nutzer, json=anfrage).status_code in (
+            401,
+            403,
+        )
 
 
 class TestTeamUmbenennen:

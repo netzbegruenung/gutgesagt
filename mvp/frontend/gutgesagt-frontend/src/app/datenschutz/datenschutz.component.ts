@@ -260,6 +260,8 @@ export class DatenschutzComponent {
    * Mitgliederzahl und Quest-Satz.
    */
   readonly teamLive = this.funktionen.an('team_live');
+  /** Duell der Woche (Jura 10.12.2026): Absatz und Zusatz zur Team-Summe nur hinter dem Schalter. */
+  readonly teamDuelle = this.funktionen.an('team_duelle');
   /** Fortschritt bis zur Rangliste (rangliste_fortschritt, Jura 08.12.2026): ein Satz an der Stufe Rangliste. */
   readonly ranglisteFortschritt = this.funktionen.an('rangliste_fortschritt');
   /** Einladungskarte zur Rangliste (rangliste_einladung_karte, Wortlaut Jura 10.12.2026): ein Satz an der Stufe Rangliste. */

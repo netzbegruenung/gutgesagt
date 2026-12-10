@@ -6,6 +6,10 @@ Die Person beantragt; ein Admin fuehrt binnen FRIST_TAGE den Ablauf des
 Loeschkonzepts von Hand aus und vermerkt danach "Erledigt". Das setzt ``erledigt_am``
 und nimmt die Kennung heraus: Der Nachweis (beantragt, Frist, erledigt) bleibt ohne
 Person, bis die Loeschfristen ihn nach einem Jahr entfernen (Jura 10.12.2026).
+
+Zieht die Person den Antrag zurueck (per Mail, "Doch nicht?"), vermerkt ein Admin
+"Zurueckgezogen": Dann bleibt nur der Tag des Rueckzugs, ohne Kennung und ohne die
+Tage des Antrags (Jura 10.12.2026), ebenso ein Jahr.
 """
 
 import uuid
@@ -13,7 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import List, Optional
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from infrastructure.database.connection import AppDatabase, get_app_database
@@ -29,9 +33,11 @@ class Loeschantrag:
     id: uuid.UUID
     # None, sobald erledigt
     user_id: Optional[str]
-    beantragt_am: datetime
-    frist: datetime
+    # None nur im Nachweis eines zurueckgezogenen Antrags
+    beantragt_am: Optional[datetime]
+    frist: Optional[datetime]
     erledigt_am: Optional[datetime] = None
+    zurueckgezogen_am: Optional[datetime] = None
 
 
 class LoeschantragRepository:
@@ -77,7 +83,7 @@ class LoeschantragRepository:
             zeilen = (
                 session.execute(
                     select(LoeschantragZeile)
-                    .where(LoeschantragZeile.erledigt_am.is_(None))
+                    .where(*_OFFEN)
                     .order_by(LoeschantragZeile.frist, LoeschantragZeile.id)
                 )
                 .scalars()
@@ -96,20 +102,40 @@ class LoeschantragRepository:
             return (
                 session.execute(
                     update(LoeschantragZeile)
-                    .where(
-                        LoeschantragZeile.id == antrag_id,
-                        LoeschantragZeile.erledigt_am.is_(None),
-                    )
+                    .where(LoeschantragZeile.id == antrag_id, *_OFFEN)
                     .values(**_NACHWEIS)
                 ).rowcount
                 > 0
             )
 
+    def zurueckziehen(self, antrag_id: uuid.UUID) -> bool:
+        """
+        Die Person hat den Antrag zurueckgezogen: Es bleibt nur "zurueckgezogen am
+        <Tag>" mit neuer ID, ohne Kennung, ohne beantragt am und Frist (Jura 10.12.2026).
+        False, wenn es den offenen Antrag nicht (mehr) gibt.
+        """
+        with self.db.get_session() as session:
+            return (
+                session.execute(
+                    update(LoeschantragZeile)
+                    .where(LoeschantragZeile.id == antrag_id, *_OFFEN)
+                    .values(**_RUECKZUG)
+                ).rowcount
+                > 0
+            )
+
     def erledigte_loeschen_vor(self, grenze: datetime) -> int:
-        """Nachweise erledigter Antraege loeschen, die vor ``grenze`` erledigt wurden."""
+        """
+        Nachweise loeschen, die vor ``grenze`` erledigt oder zurueckgezogen wurden.
+        """
         with self.db.get_session() as session:
             return session.execute(
-                delete(LoeschantragZeile).where(LoeschantragZeile.erledigt_am < grenze)
+                delete(LoeschantragZeile).where(
+                    or_(
+                        LoeschantragZeile.erledigt_am < grenze,
+                        LoeschantragZeile.zurueckgezogen_am < grenze,
+                    )
+                )
             ).rowcount
 
     def ueberfaellige_zaehlen(self, jetzt: datetime) -> int:
@@ -118,12 +144,15 @@ class LoeschantragRepository:
             return session.execute(
                 select(func.count())
                 .select_from(LoeschantragZeile)
-                .where(
-                    LoeschantragZeile.erledigt_am.is_(None),
-                    LoeschantragZeile.frist < jetzt,
-                )
+                .where(*_OFFEN, LoeschantragZeile.frist < jetzt)
             ).scalar_one()
 
+
+# Offen: weder erledigt noch zurueckgezogen
+_OFFEN = (
+    LoeschantragZeile.erledigt_am.is_(None),
+    LoeschantragZeile.zurueckgezogen_am.is_(None),
+)
 
 # Was vom erledigten Antrag bleibt (auch person_loeschen.sql): neue ID, keine
 # Kennung, nur die Tage.
@@ -135,6 +164,15 @@ _NACHWEIS = dict(
     erledigt_am=func.date_trunc("day", func.now()),
 )
 
+# Was vom zurueckgezogenen Antrag bleibt: nur der Tag des Rueckzugs.
+_RUECKZUG = dict(
+    id=func.gen_random_uuid(),
+    user_id=None,
+    beantragt_am=None,
+    frist=None,
+    zurueckgezogen_am=func.date_trunc("day", func.now()),
+)
+
 
 def _antrag(zeile: LoeschantragZeile) -> Loeschantrag:
     return Loeschantrag(
@@ -143,6 +181,7 @@ def _antrag(zeile: LoeschantragZeile) -> Loeschantrag:
         beantragt_am=zeile.beantragt_am,
         frist=zeile.frist,
         erledigt_am=zeile.erledigt_am,
+        zurueckgezogen_am=zeile.zurueckgezogen_am,
     )
 
 

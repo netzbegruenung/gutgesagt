@@ -1117,6 +1117,157 @@ describe('EinladungenComponent', () => {
       expect(k.teamSaison).toBe('Winter');
     });
 
+    describe('Duell der Woche je Team (Jura 10.12.2026)', () => {
+      const DUELL = `${URL}/teams/duell`;
+      const SATZ = 'Macht euer Team beim freiwilligen Duell der Woche mit, sieht ein zweites Team …';
+      // Erfundene Gruppe mit zwei Links desselben Teams
+      const GRUPPEN_TEAM: Einladung = {
+        ...GRUPPE,
+        id: 'g1',
+        notiz: 'Gruppe, Link 1',
+        team: { name: 'Netzfeuerwehr', motiv: '🌱', saison: '2026', art: 'gruppe', zustimmung_am: '2026-12-01', mitglieder: 9 },
+      };
+      const ZWEITER_LINK: Einladung = { ...GRUPPEN_TEAM, id: 'g2', notiz: 'Gruppe, Link 2' };
+      const heute = () => new Date().toISOString().slice(0, 10);
+
+      function mitSatz(einladungen: Einladung[]) {
+        http.expectOne(URL).flush({
+          einloesen_eingerichtet: true,
+          einladungen,
+          teams_aktiv: true,
+          aktuelle_saison: '2026',
+          motive: MOTIVE,
+          motiv_kategorien: KATEGORIEN,
+          duell_gruppen_satz: SATZ,
+        });
+        fixture.detectChanges();
+      }
+
+      it('zeigt je Team das Häkchen und bei Gruppen den Stand der Info', () => {
+        mitSatz([TEAMLINK, { ...GRUPPEN_TEAM, team: { ...GRUPPEN_TEAM.team!, duell_info_am: '2026-12-09' } }]);
+
+        expect(el().querySelectorAll('[data-testid="nicht-im-duell"]').length).toBe(2);
+        const infos = el().querySelectorAll('[data-testid="duell-info"]');
+        expect(infos.length).toBe(1);
+        expect(infos[0].textContent).toContain('Duell-Info verschickt am 09.12.2026');
+        // Der Satz für die Info steht einmal über der Tabelle, weil es ein Team nach Gruppe gibt
+        expect(el().querySelector('[data-testid="duell-satz-text"]')!.textContent).toContain(SATZ);
+      });
+
+      it('zeigt den Satz nicht ohne Team nach Gruppe, aber im Formular bei „Team nach Gruppe“', () => {
+        mitSatz([TEAMLINK]);
+        expect(el().querySelector('[data-testid="duell-satz"]')).toBeNull();
+
+        fixture.componentInstance.teamArt = 'gruppe';
+        fixture.detectChanges();
+        const block = el().querySelector('[data-testid="team-block"]') as HTMLElement;
+        expect(block.querySelector('[data-testid="duell-satz-text"]')!.textContent).toContain(SATZ);
+      });
+
+      it('setzt „Nicht ins Duell“ für das ganze Team und sagt es an', () => {
+        mitSatz([GRUPPEN_TEAM, ZWEITER_LINK]);
+
+        const haekchen = el().querySelector('[data-testid="nicht-im-duell"] input') as HTMLInputElement;
+        haekchen.click();
+        fixture.detectChanges();
+
+        const anfrage = http.expectOne(DUELL);
+        expect(anfrage.request.method).toBe('PUT');
+        expect(anfrage.request.body).toEqual({ saison: '2026', name: 'Netzfeuerwehr', nicht_im_duell: true });
+        anfrage.flush({ name: 'Netzfeuerwehr', saison: '2026', nicht_im_duell: true, duell_info_am: null });
+        fixture.detectChanges();
+
+        const komponente = fixture.componentInstance;
+        expect(komponente.einladungen!.every((e) => e.team!.nicht_im_duell)).toBeTrue();
+        expect(el().querySelector('[data-testid="duell-ansage"]')!.textContent).toContain(
+          'Netzfeuerwehr ist nicht im Duell der Woche.',
+        );
+      });
+
+      it('vermerkt die Info mit dem heutigen Tag', () => {
+        mitSatz([GRUPPEN_TEAM]);
+
+        (el().querySelector('[data-testid="duell-info-vermerken"]') as HTMLButtonElement).click();
+        const anfrage = http.expectOne(DUELL);
+        expect(anfrage.request.body).toEqual({ saison: '2026', name: 'Netzfeuerwehr', info_am: heute() });
+        anfrage.flush({ name: 'Netzfeuerwehr', saison: '2026', nicht_im_duell: false, duell_info_am: heute() });
+        fixture.detectChanges();
+
+        expect(el().querySelector('[data-testid="duell-info"]')!.textContent).toContain('Duell-Info verschickt am');
+        expect(el().querySelector('[data-testid="duell-info-vermerken"]')).toBeNull();
+      });
+
+      it('meldet einen Fehler, ohne den Stand zu ändern', () => {
+        mitSatz([GRUPPEN_TEAM]);
+
+        (el().querySelector('[data-testid="nicht-im-duell"] input') as HTMLInputElement).click();
+        fixture.detectChanges();
+        http.expectOne(DUELL).flush({ detail: 'x' }, { status: 500, statusText: 'Fehler' });
+        fixture.detectChanges();
+
+        expect(el().querySelector('[data-testid="duell-fehler"]')!.textContent).toContain(
+          'Die Einstellung zum Duell konnte nicht gespeichert werden.',
+        );
+        expect(fixture.componentInstance.einladungen![0].team!.nicht_im_duell).toBeFalsy();
+        // Die Checkbox springt zurück
+        const input = el().querySelector('[data-testid="nicht-im-duell"] input') as HTMLInputElement;
+        expect(input.checked).toBeFalse();
+      });
+
+      it('sperrt während des Speicherns alle Duell-Checkboxen; ein ignorierter Klick springt zurück', () => {
+        const ANDERES: Einladung = {
+          ...GRUPPEN_TEAM,
+          id: 'g3',
+          team: { ...GRUPPEN_TEAM.team!, name: 'Sonnenwerk' },
+        };
+        mitSatz([GRUPPEN_TEAM, ANDERES]);
+
+        (el().querySelector('[data-testid="nicht-im-duell"] input') as HTMLInputElement).click();
+        fixture.detectChanges();
+        const inputs = Array.from(
+          el().querySelectorAll('[data-testid="nicht-im-duell"] input'),
+        ) as HTMLInputElement[];
+        expect(inputs.every((i) => i.disabled)).toBeTrue();
+        expect((el().querySelector('[data-testid="duell-info-vermerken"]') as HTMLButtonElement).disabled).toBeTrue();
+
+        const kasten = { checked: true };
+        fixture.componentInstance.duellSetzen(fixture.componentInstance.einladungen![1], true, kasten);
+        expect(kasten.checked).toBeFalse();
+        http.expectOne(DUELL).flush({ name: 'Netzfeuerwehr', saison: '2026', nicht_im_duell: true, duell_info_am: null });
+        fixture.detectChanges();
+        const danach = Array.from(
+          el().querySelectorAll('[data-testid="nicht-im-duell"] input'),
+        ) as HTMLInputElement[];
+        expect(danach.every((i) => !i.disabled)).toBeTrue();
+      });
+
+      it('zählt Teams nach Gruppe ohne Duell-Info je Team einmal', () => {
+        const VERSCHICKT: Einladung = {
+          ...GRUPPEN_TEAM,
+          id: 'g4',
+          team: { ...GRUPPEN_TEAM.team!, name: 'Sonnenwerk', duell_info_am: '2026-12-09' },
+        };
+        mitSatz([GRUPPEN_TEAM, ZWEITER_LINK, VERSCHICKT, TEAMLINK]);
+        expect(el().querySelector('[data-testid="duell-info-offen"]')!.textContent).toContain(
+          '1 Team nach Gruppe ohne Duell-Info',
+        );
+      });
+
+      it('meldet einen Kopierfehler beim Satz mit eigenem Text', async () => {
+        mitSatz([GRUPPEN_TEAM]);
+        const abgelehnt = Promise.reject(new Error('nein'));
+        abgelehnt.catch(() => undefined);
+        spyOn(navigator.clipboard, 'writeText').and.returnValue(abgelehnt);
+        (el().querySelector('[data-testid="duell-satz-kopieren"]') as HTMLButtonElement).click();
+        await new Promise((fertig) => setTimeout(fertig));
+        fixture.detectChanges();
+        expect(el().querySelector('[data-testid="duell-satz-kopierfehler"]')!.textContent).toContain(
+          'Den Satz bitte von Hand markieren',
+        );
+        expect(fixture.componentInstance.kopierenFehler).toBeFalse();
+      });
+    });
+
     describe('Team umbenennen', () => {
       // Erfundene Namen: ein Team nach Anlass mit dem Namen einer Gruppe darin
       const ANLASS: Einladung = {

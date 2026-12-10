@@ -234,3 +234,12 @@
   font-weight: 700;
   color: var(--akzent-schrift);
 }
+
+/* Widerruf jederzeit: gespeichertes Duell-Ja ohne sichtbares Duell (Jura 10.12.2026) */
+.duell-ja-rest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 8px 0 0;
+}

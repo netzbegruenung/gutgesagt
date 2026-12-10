@@ -321,3 +321,16 @@ tr.inaktiv td {
 .umbenannt-ansage:empty {
   margin: 0;
 }
+
+/* Duell der Woche: Satz für die Gruppenleitung, Häkchen je Team */
+.duell-satz {
+  margin: 0.75rem 0;
+}
+.duell-satz blockquote {
+  margin: 0.25rem 0 0.5rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid currentColor;
+}
+.duell-aus {
+  display: block;
+}

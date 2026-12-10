@@ -771,9 +771,11 @@ OFFEN = {
     ("POST", "/api/v1/moderation/loeschauftraege/{auftrag_id}/ausfuehren"),
     # Blockieren schuetzt die Person, es setzt keine Mitwirkung voraus (Schalter blockieren)
     ("POST", "/api/v1/blockieren"),
-    # Konto loeschen geht immer, auch ohne Einwilligung; "Erledigt" setzt ein Admin
+    # Konto loeschen geht immer, auch ohne Einwilligung; "Erledigt" und
+    # "Zurueckgezogen" setzt ein Admin
     ("POST", "/api/v1/konto/loeschantrag"),
     ("POST", "/api/v1/moderation/loeschauftraege/antraege/{antrag_id}/erledigt"),
+    ("POST", "/api/v1/moderation/loeschauftraege/antraege/{antrag_id}/zurueckgezogen"),
     # Schalter setzen (Admin, #708): keine Daten von Nutzenden
     ("PUT", "/api/v1/moderation/schalter/{name}"),
     ("PUT", "/api/v1/moderation/schalter/bereich/{gruppe}"),
@@ -807,9 +809,13 @@ OFFEN = {
     # (domain/teams.py); die aktuelle Saison setzt ein Admin.
     ("POST", "/api/v1/einladungen/beitreten"),
     ("PUT", "/api/v1/teams/oeffentlich"),
+    # Duell der Woche: eigene Einwilligung je Person und Team (domain/team_duell.py)
+    ("PUT", "/api/v1/teams/meine/{mitgliedschaft_id}/duell"),
     # Team umbenennen (Admin): Teamnamen, keine Daten von Nutzenden; der Hinweis
     # danach loescht nur einen Merker an der eigenen Mitgliedschaft
     ("POST", "/api/v1/einladungen/teams/umbenennen"),
+    # Duell je Team (Admin): Haekchen "nicht ins Duell" und Tag der Info, ohne Personen
+    ("PUT", "/api/v1/einladungen/teams/duell"),
     ("POST", "/api/v1/teams/meine/{mitgliedschaft_id}/umbenennung-gesehen"),
     ("PUT", "/api/v1/moderation/schalter/einstellungen/{name}"),
     ("PATCH", "/api/v1/feedback/{feedback_id}"),

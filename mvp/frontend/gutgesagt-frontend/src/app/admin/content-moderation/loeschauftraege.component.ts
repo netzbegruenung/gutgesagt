@@ -6,7 +6,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { filter } from 'rxjs';
+import { Observable, filter } from 'rxjs';
 import { Loeschantrag, Loeschauftrag, LoeschauftragAusgefuehrt, ModerationService } from '../../services/moderation.service';
 import { ZuTunService } from '../../services/zu-tun.service';
 import { kurzeKennung } from './kennung';
@@ -35,6 +35,15 @@ const ANTRAG_ERLEDIGT_FRAGE: BestaetigungsDialogDaten = {
     'Nur nach dem ganzen Ablauf im Löschkonzept (Abschnitt „Ablauf“, mit der Liste gelöschter Konten). ' +
     'Danach verschwindet der Antrag aus der Liste.',
   ja: 'Erledigt',
+  nein: 'Abbrechen',
+};
+
+const ANTRAG_ZURUECKGEZOGEN_FRAGE: BestaetigungsDialogDaten = {
+  titel: 'Antrag zurückgezogen?',
+  text:
+    'Nur wenn die Person per Mail zurückgezogen hat. Es bleibt nur der Tag, ohne Kennung. ' +
+    'Die Mail danach sofort löschen.',
+  ja: 'Zurückgezogen',
   nein: 'Abbrechen',
 };
 
@@ -112,7 +121,8 @@ const ANTRAG_ERLEDIGT_FRAGE: BestaetigungsDialogDaten = {
         <h3 id="loeschantraege-titel">Konto löschen</h3>
         <p class="hinweis">
           Wer in der App „Konto löschen“ wählt, steht hier. Binnen {{ antragFristTage }} Tagen den Ablauf im
-          Löschkonzept ausführen (Abschnitt „Ablauf“, mit der Liste gelöschter Konten), dann „Erledigt“.
+          Löschkonzept ausführen (Abschnitt „Ablauf“, mit der Liste gelöschter Konten, vor Schritt 4 die Mail
+          „Konto ist gelöscht“), dann „Erledigt“. Zieht jemand per Mail zurück: „Zurückgezogen“, dann die Mail löschen.
         </p>
         <p *ngIf="antraegeFehler" class="leer" role="alert">Löschanträge gerade nicht lesbar, neuer Versuch in Kürze …</p>
         <p *ngIf="!antraegeFehler && antraege.length === 0" class="leer">Keine offenen Löschanträge.</p>
@@ -131,10 +141,17 @@ const ANTRAG_ERLEDIGT_FRAGE: BestaetigungsDialogDaten = {
             <mat-icon *ngIf="a.ueberfaellig" aria-hidden="true">warning</mat-icon>
             {{ a.ueberfaellig ? 'Überfällig seit' : 'Frist bis' }} {{ datum(a.frist) }}
           </div>
-          <button mat-stroked-button type="button" [disabled]="erledigend !== null" (click)="erledigt(a)">
-            <mat-icon>task_alt</mat-icon>
-            Erledigt
-          </button>
+          <div class="knoepfe">
+            <button mat-stroked-button type="button" [disabled]="erledigend !== null" (click)="erledigt(a)">
+              <mat-icon>task_alt</mat-icon>
+              Erledigt
+            </button>
+            <button mat-button type="button" [disabled]="erledigend !== null" (click)="zurueckgezogen(a)"
+                    data-testid="loeschantrag-zurueckgezogen">
+              <mat-icon>undo</mat-icon>
+              Zurückgezogen
+            </button>
+          </div>
         </div>
       </section>
     </ng-container>
@@ -146,6 +163,7 @@ const ANTRAG_ERLEDIGT_FRAGE: BestaetigungsDialogDaten = {
     .auftrag { padding: 12px 16px; margin-bottom: 12px; display: grid; background: var(--flaeche); gap: 4px; overflow-wrap: anywhere;
                border-left: 4px solid transparent; }
     .auftrag button { justify-self: start; margin-top: 4px; }
+    .knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
     .auftrag.ueberfaellig { border-left-color: var(--fehler); }
     /* Links eckig: sonst biegt sich der Randstrich mit der runden Karte */
     .auftrag { border-radius: 0 var(--border-radius-large) var(--border-radius-large) 0; }
@@ -233,19 +251,38 @@ export class LoeschauftraegeComponent implements OnInit {
   }
 
   erledigt(antrag: Loeschantrag): void {
+    this.antragVermerken(antrag, ANTRAG_ERLEDIGT_FRAGE, (id) => this.moderation.loeschantragErledigt(id), 'Löschantrag erledigt.');
+  }
+
+  /** Jura 10.12.2026: Rückzug per Mail, es bleibt nur der Tag ohne Kennung. */
+  zurueckgezogen(antrag: Loeschantrag): void {
+    this.antragVermerken(
+      antrag,
+      ANTRAG_ZURUECKGEZOGEN_FRAGE,
+      (id) => this.moderation.loeschantragZurueckgezogen(id),
+      'Rückzug vermerkt. Jetzt die Mail löschen.'
+    );
+  }
+
+  private antragVermerken(
+    antrag: Loeschantrag,
+    frage: BestaetigungsDialogDaten,
+    vermerken: (id: string) => Observable<void>,
+    erfolg: string
+  ): void {
     if (this.erledigend !== null) {
       return;
     }
     this.dialog
-      .open(BestaetigungsDialogComponent, { data: ANTRAG_ERLEDIGT_FRAGE, autoFocus: 'dialog' })
+      .open(BestaetigungsDialogComponent, { data: frage, autoFocus: 'dialog' })
       .afterClosed()
       .pipe(filter((ja) => ja === true))
       .subscribe(() => {
         this.erledigend = antrag.id;
-        this.moderation.loeschantragErledigt(antrag.id).subscribe({
+        vermerken(antrag.id).subscribe({
           next: () => {
             this.erledigend = null;
-            this.snackBar.open('Löschantrag erledigt.', 'OK', { duration: 5000 });
+            this.snackBar.open(erfolg, 'OK', { duration: 5000 });
             this.laden();
           },
           error: (fehler) => {

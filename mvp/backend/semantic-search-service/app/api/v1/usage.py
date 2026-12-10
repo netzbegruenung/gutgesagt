@@ -68,6 +68,8 @@ from services.gepostet_service import GepostetService, get_gepostet_service
 from services.wirkung_service import get_wirkung_service
 from domain.content_registry import BEITRAGSTYPEN_WERTE
 from domain.team_fortschritt import Art as TeamArt
+from domain.team_duell import Wirkung as DuellWirkung
+from services.team_duell_service import duell_echo_async, duell_gepostet_async
 from services.team_fortschritt_service import team_zaehlen_async
 from services import antworten_hinweis
 from services import rangliste_service
@@ -594,6 +596,18 @@ async def track_content_usage(
                 logger.error(
                     f"Pattern check for content {content_id} failed: {type(e).__name__}"
                 )
+
+        # Duell der Woche: Nutzung ausserhalb beider Teams zaehlt fuer die Teams der
+        # Autorin (entdoppelt und gedeckelt im Arbeitsspeicher). Ohne Einwilligung kein
+        # Pruefwert und damit auch hier nichts; Fehler nur im Log.
+        if beitrag is not None and (wert is not None):
+            await duell_echo_async(
+                aufrufer if angemeldet else None,
+                None if angemeldet else besucher_merkmal(request),
+                str(content_uuid),
+                beitrag.original_author,
+                DuellWirkung.NUTZUNG,
+            )
 
         # Get updated count
         usage_count = service.get_content_usage(content_id)
@@ -1394,6 +1408,8 @@ async def gepostet_melden(
         # Fuer die Teams der Person (Team-Fortschritt, #784), nur mit Art.-9-
         # Einwilligung (prueft der Dienst selbst noch einmal); Fehler nur im Log.
         teams = await team_zaehlen_async(current_user, TeamArt.GEPOSTET)
+        # Duell der Woche: je Duell-Team einmal je Woche (prueft Art. 9 selbst)
+        await duell_gepostet_async(current_user)
     except Exception as e:
         logger.error(
             f"Gepostet von {log_pseudonym(current_user)} nicht gemerkt: {type(e).__name__}",

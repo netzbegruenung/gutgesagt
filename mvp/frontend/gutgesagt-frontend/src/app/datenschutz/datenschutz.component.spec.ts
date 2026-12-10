@@ -258,6 +258,24 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('Von deinem Antrag bleibt danach nur, an welchem Tag du ihn gestellt hast und an welchem wir gelöscht haben, ohne Bezug zu dir, ein Jahr lang als Nachweis.');
       expect(text).not.toContain('innerhalb eines Monats');
     });
+
+    it('nennt, was der Antrag speichert, und dass das Konto bei der Netzbegrünung bleibt (Jura 10.12.2026)', () => {
+      const text = abschnitt('Deine Rechte').replace(/\s+/g, ' ');
+
+      expect(text).toContain('Hast du dich über die Netzbegrünung angemeldet, bleibt dein Konto dort bestehen; das löschst du dort.');
+      expect(text).not.toContain('Dein Konto bei der Netzbegrünung bleibt bestehen');
+      expect(text).toContain('Wir speichern dafür nur deine Kennung, wann du es beantragt hast und bis wann wir löschen,');
+      expect(text).not.toContain('nur, dass und wann');
+    });
+
+    it('nennt die Bestätigungsmail und den Rückzug ohne Bezug (Jura 10.12.2026)', () => {
+      const text = abschnitt('Deine Rechte').replace(/\s+/g, ' ');
+
+      expect(text).toContain(
+        'Wenn wir gelöscht haben und eine bestätigte Adresse von dir haben, schicken wir dir eine kurze Mail; sie bewahren wir nicht auf.'
+      );
+      expect(text).toContain('Ziehst du deinen Antrag zurück, bleibt nur der Tag des Rückzugs, ohne Bezug zu dir, ein Jahr lang.');
+    });
   });
 
   describe('Entdoppelte Nutzung, Punkte und Muster-Hinweise (#476, #499)', () => {
@@ -1731,6 +1749,43 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(text).not.toContain('laufenden Tag');
     expect(text).not.toContain('Stunde');
     expect(text).not.toContain('Dritteln');
+  });
+
+  // Duell der Woche (Jura 10.12.2026): Absatz wörtlich und Zusatz zur Team-Summe, nur mit team_duelle
+  const DUELL_ANFANG =
+    'Duell der Woche. Hast du für ein Team eingewilligt, zählt deine Wirkung bei anderen für das Duell der Woche:';
+  const DUELL_WIDERRUF =
+    'Du widerrufst sie unter „Fortschritt“, Reiter „Teams“ oder in den Datenschutz-Einstellungen; „Team verlassen“ nimmt sie mit. Der Widerruf gilt ' +
+    'sofort, schon Gezähltes bleibt im Wert dieser Woche; frühere Verarbeitung bleibt davon unberührt.';
+  const DUELL_ENDE =
+    'wird ein Team gelöscht, gehen seine Zeilen sofort, und beim gepaarten Team leeren wir den Namen. Teams nach ' +
+    'Gruppe können mitmachen; die Gruppe selbst bekommt keine Zahlen.';
+
+  it('team_duelle: Absatz zum Duell und „außer dem gepaarten Team“ an der Team-Summe', () => {
+    const text = abschnittIn(seiteMit('teams', 'team_duelle'), 'Teams');
+
+    expect(text).toContain(DUELL_ANFANG);
+    expect(text).toContain(DUELL_WIDERRUF);
+    expect(text).toContain(DUELL_ENDE);
+    expect(text).toContain(
+      'Diese Summe sehen nur Mitglieder des Teams, außer dem gepaarten Team im Duell der Woche (siehe dort), ' +
+        'nur für abgeschlossene Wochen',
+    );
+  });
+
+  it('team_duelle mit team_live: der Zusatz auch im Wortlaut der Akte', () => {
+    const text = abschnittIn(seiteMit('teams', 'team_duelle', 'team_live'), 'Teams');
+
+    expect(text).toContain(
+      'Diese Summe sehen nur Mitglieder des Teams, außer dem gepaarten Team im Duell der Woche (siehe dort), ' +
+        'erst wenn mindestens fünf',
+    );
+  });
+
+  it('ohne team_duelle: kein Wort zum Duell', () => {
+    const text = abschnittIn(seiteMit('teams', 'team_quests'), 'Teams');
+
+    expect(text).not.toContain('Duell');
   });
 
   // Juristische Vorgabe vom 27.11.: Quest-Punkte im Absatz „Mit Punkten zeigen wir dir …“, nur mit

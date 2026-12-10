@@ -52,6 +52,10 @@ export interface EinladungTeam {
   /** Bei „gruppe“: Tag der schriftlichen Zustimmung der Gruppenleitung (JJJJ-MM-TT), nur für Admins. */
   zustimmung_am?: string | null;
   mitglieder: number;
+  /** Duell der Woche: Häkchen „nicht ins Duell“ (Widerspruch der Gruppenleitung); ältere Server schicken keins. */
+  nicht_im_duell?: boolean;
+  /** Tag, an dem die einmalige Info zum Duell an die Gruppenleitung verschickt ist (JJJJ-MM-TT). */
+  duell_info_am?: string | null;
 }
 
 /**
@@ -80,6 +84,24 @@ export interface EinladungListe {
   motiv_kategorien?: TeamMotivKategorie[];
   /** Hinweis zum Teamnamen fürs Formular. */
   teamname_hinweis?: string | null;
+  /** Satz zum Duell der Woche für die Zustimmungsmail und die einmalige Info an die Gruppenleitung. */
+  duell_gruppen_satz?: string | null;
+}
+
+/** Duell der Woche je Team (nur Admins): fehlt ein Feld, bleibt es. */
+export interface TeamDuellEinstellen {
+  saison: string;
+  name: string;
+  nicht_im_duell?: boolean;
+  /** Tag, an dem die Info an die Gruppenleitung verschickt ist (JJJJ-MM-TT), nicht in der Zukunft. */
+  info_am?: string;
+}
+
+export interface TeamDuellEinstellung {
+  name: string;
+  saison: string;
+  nicht_im_duell: boolean;
+  duell_info_am: string | null;
 }
 
 /** Der Link, den ein Admin weitergibt. Der Code steht hinter #, damit er in keinem Server-Log landet. */
@@ -180,6 +202,11 @@ export class EinladungService {
    */
   teamUmbenennen(anfrage: TeamUmbenennen): Observable<TeamUmbenannt> {
     return this.http.post<TeamUmbenannt>(`${this.baseUrl}/teams/umbenennen`, anfrage);
+  }
+
+  /** „Nicht ins Duell“ setzen oder den Tag der Info vermerken; gilt für das ganze Team der Saison. */
+  teamDuellEinstellen(anfrage: TeamDuellEinstellen): Observable<TeamDuellEinstellung> {
+    return this.http.put<TeamDuellEinstellung>(`${this.baseUrl}/teams/duell`, anfrage);
   }
 
   /** Ob die Einladung gilt und, bei wirksamem Schalter teams, ihr Team (sonst null). */
