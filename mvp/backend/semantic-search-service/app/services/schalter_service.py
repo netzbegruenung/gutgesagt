@@ -599,11 +599,12 @@ EINZEL_SCHALTER = (
             "mich“; nicht in Rangliste oder Teams. Wirkt nur mit dem Paket Spielgefühl."
         ),
         einschalt_hinweis=(
-            "Jura 10.12.2026 geklärt, Texte live (#1006): spielgefuehl-2026-12-09 deckt das "
-            "Level, solange es nicht gespeichert wird, sinken kann und nicht in Rangliste "
-            "oder Teams steht; der DSE-Satz steht mit dem Schalter"
+            "Jura 10.12.2026: frei, Texte mit #1006 (b2829b34) auf main; "
+            "spielgefuehl-2026-12-09 deckt das Level, solange es nicht gespeichert wird, "
+            "sinken kann und nicht in Rangliste oder Teams steht; der DSE-Satz steht mit "
+            "dem Schalter. Auf Prod nur mit Ankündigung einschalten"
         ),
-        # Jura 10.12.2026: Level als Darstellung der Punkte, DSE-Satz live mit #1006
+        # Jura 10.12.2026: Level als Darstellung der Punkte, DSE-Satz mit #1006 auf main
         rechtlich_freigegeben=True,
         # Die App fragt ihn, bevor sie Punkte fuer den Setzling abruft
         oeffentlich=True,
@@ -633,7 +634,7 @@ EINZEL_SCHALTER = (
         name="rangliste_einladung_karte",
         gruppe=SPIELEN,
         titel="Einladungskarte zur Rangliste",
-        # Einzeln, der Bereichsschalter setzt ihn nicht mit (10.12.2026)
+        # Bleibt einzeln wie seit dem Einbau: der Bereichsschalter setzt ihn nicht mit
         einzeln=True,
         feld="rangliste_einladung_karte_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_RANGLISTE_EINLADUNG_KARTE_AKTIV",
@@ -647,11 +648,11 @@ EINZEL_SCHALTER = (
             "damit sie auf keinem Gerät wiederkommt. Wirkt nur mit dem Paket Spielgefühl."
         ),
         einschalt_hinweis=(
-            "Jura 10.12.2026 geklärt, Texte live (#1006): ein Wegweiser zur "
+            "Jura 10.12.2026: frei, Texte mit #1006 (b2829b34) auf main; ein Wegweiser zur "
             "Spielgefühl-Wahl, keine eigene Frage; der Vermerk „gezeigt“ beruht auf "
             "Art. 6 Abs. 1 lit. f, der DSE-Satz nennt das; die Zahl nie aufgerundet"
         ),
-        # Jura 10.12.2026: Wegweiser, keine eigene Frage; DSE-Satz live mit #1006
+        # Jura 10.12.2026: Wegweiser, keine eigene Frage; DSE-Satz mit #1006 auf main
         rechtlich_freigegeben=True,
         # Die App fragt ihn, bevor sie nach einer Punkte-Aktion die Karte abruft
         oeffentlich=True,

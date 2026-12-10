@@ -63,7 +63,7 @@ EINZEL_NAMEN = {
     "rangliste_einladung_karte",
 }
 HEIKEL = {"update_mail"}
-# Jura 10.12.2026 geklaert, Texte live mit #1006
+# Jura 10.12.2026 frei, Texte mit #1006 auf main
 JURA_10_12 = {"punkteflug", "rangliste_einladung_karte"}
 # Jura 09.12.2026: haeppchen, team_stand und satz_feed rechtlich frei; ihr Hinweis sagt,
 # was beim Einschalten weiter gilt
@@ -215,7 +215,7 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "aufrufe_zaehlen",
         # Jura 09.12.2026: Variante B (+1 ohne Pruefwert, Beitrag nur im Body)
         "danke_ohne_konto",
-        # Jura 10.12.2026, Texte live mit #1006
+        # Jura 10.12.2026, Texte mit #1006 auf main
         *JURA_10_12,
     }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == HEIKEL
@@ -227,7 +227,9 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
 def test_jura_10_12_hinweis_nennt_freigabe_und_texte(name):
     """Der Hinweis nennt die Freigabe vom 10.12. und die Texte von #1006, nichts wartet mehr."""
     hinweis = SCHALTER[name].einschalt_hinweis
-    assert hinweis.startswith("Jura 10.12.2026 geklärt, Texte live (#1006)")
+    assert hinweis.startswith(
+        "Jura 10.12.2026: frei, Texte mit #1006 (b2829b34) auf main"
+    )
     assert "Wartet auf Jura" not in hinweis
 
 
