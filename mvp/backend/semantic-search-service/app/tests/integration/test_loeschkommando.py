@@ -36,6 +36,7 @@ from infrastructure.database.models import (
     MusterHinweisZeile,
     NutzungsbedingungenZustimmungZeile,
     PunkteEinwilligungZeile,
+    RanglisteEinladungZeile,
     RanglisteEinwilligungZeile,
     SpielgefuehlZeile,
     Einwurf,
@@ -327,6 +328,8 @@ def spuren(datenbank, einwuerfe):
                 beantwortet_am=datetime.now(timezone.utc),
             )
         )
+        # Die Einladungskarte zur Rangliste wurde gezeigt (10.12.2026).
+        s.add(RanglisteEinladungZeile(user_id=PERSON, saison="saison-1"))
         # Das Spielgefuehl (domain/spielgefuehl.py).
         s.add(
             SpielgefuehlZeile(
