@@ -5,7 +5,6 @@ import { BehaviorSubject, Subject } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { ProbeBandComponent } from './probe-band.component';
-import { ProbeKnopfComponent } from './probe-knopf.component';
 import { probeNachAnmeldung } from './probe-nach-anmeldung';
 import { PROBE_SCHLUESSEL } from './probe-speicher';
 import { aufProbeSeite, ProbeService, UEBERNEHMEN_PFAD } from './probe.service';
@@ -37,12 +36,14 @@ describe('Probiermodus: Band, Knopf und Rückkehr nach der Anmeldung', () => {
     expect(aufProbeSeite('/probierenx')).toBeFalse();
   });
 
-  describe('Band und Knopf', () => {
+  // Den Knopf „Ausprobieren“ im Kopf gibt es seit 09.12. nicht mehr (Sebastian: nur auf der
+  // Anmeldeseite, login-selector.component.spec.ts)
+  describe('Band', () => {
     let router: Router;
 
     beforeEach(async () => {
       await TestBed.configureTestingModule({
-        imports: [ProbeBandComponent, ProbeKnopfComponent],
+        imports: [ProbeBandComponent],
         providers: [
           provideRouter([{ path: '**', component: LeerComponent }]),
           { provide: AuthService, useValue: { userInfo$: info.asObservable() } },
@@ -53,34 +54,29 @@ describe('Probiermodus: Band, Knopf und Rückkehr nach der Anmeldung', () => {
       TestBed.inject(ProbeService).starten();
     });
 
-    async function zeigt(adresse: string): Promise<{ band: boolean; knopf: boolean }> {
+    async function zeigt(adresse: string): Promise<boolean> {
       await router.navigateByUrl(adresse);
       const band = TestBed.createComponent(ProbeBandComponent);
-      const knopf = TestBed.createComponent(ProbeKnopfComponent);
       band.detectChanges();
-      knopf.detectChanges();
-      return {
-        band: !!band.nativeElement.querySelector('[data-testid="probe-band"]'),
-        knopf: !!knopf.nativeElement.querySelector('[data-testid="probe-knopf"]'),
-      };
+      return !!band.nativeElement.querySelector('[data-testid="probe-band"]');
     }
 
-    it('auf den Seiten der Probe: Band statt Knopf', async () => {
-      expect(await zeigt('/probieren/kommentar')).toEqual({ band: true, knopf: false });
+    it('auf den Seiten der Probe: Band', async () => {
+      expect(await zeigt('/probieren/kommentar')).toBeTrue();
     });
 
-    it('auf echten Seiten: kein Band (dort gilt, was immer gilt), der Knopf führt zurück', async () => {
-      expect(await zeigt('/search')).toEqual({ band: false, knopf: true });
+    it('auf echten Seiten: kein Band (dort gilt, was immer gilt)', async () => {
+      expect(await zeigt('/search')).toBeFalse();
     });
 
-    it('Schalter aus: weder Band noch Knopf', async () => {
+    it('Schalter aus: kein Band', async () => {
       schalter.set(false);
-      expect(await zeigt('/probieren/kommentar')).toEqual({ band: false, knopf: false });
+      expect(await zeigt('/probieren/kommentar')).toBeFalse();
     });
 
     it('angemeldet: kein Band', async () => {
       info.next({ isAuthenticated: true });
-      expect((await zeigt('/probieren/kommentar')).band).toBeFalse();
+      expect(await zeigt('/probieren/kommentar')).toBeFalse();
     });
   });
 

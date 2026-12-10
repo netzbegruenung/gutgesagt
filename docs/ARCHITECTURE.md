@@ -818,7 +818,8 @@ on the short wording and on the folded sentence.
 #### Probiermodus „Ausprobieren“ (`probiermodus`, Jura file 09.12.2026)
 
 `SEMANTIC_SEARCH_PROBIERMODUS_AKTIV`, default `false`, public, single switch. On, anonymous visitors
-see „Ausprobieren“ next to „Anmelden“ (`probieren/probe-knopf.component.ts`). `/probieren`
+find „Ausprobieren“ only on `/login`, under „Noch kein Konto?“ (`login/login-selector.component.html`);
+the header shows only „Anmelden“, on desktop and phone (09.12.2026). `/probieren`
 (`probierenGuard`: switch effective and not signed in) offers comment, Einwurf, voting and a
 Häppchen on invented example data (`probieren/probe-beispiele.ts`, marked „Beispiel“). The pages
 send no storing request and no content, not even to `/api/v1/gegenlesen` (only the usual reads
