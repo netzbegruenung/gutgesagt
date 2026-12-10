@@ -2508,7 +2508,7 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     };
     const satz = seite(['spielgefuehl_buehne', 'punkteflug'])
       .querySelector('[data-testid="dse-punkteflug"]')?.textContent?.replace(/\s+/g, ' ').trim();
-    expect(satz).toBe('Aus deinen Punkten berechnen wir eine Stufe, die nur du siehst; gespeichert wird sie nicht, sie kann also auch sinken.');
+    expect(satz).toBe('Aus deinen Punkten berechnen wir eine Stufe (Level), die nur du siehst; gespeichert wird sie nicht, sie kann also auch sinken.');
     expect(seite(['spielgefuehl_buehne']).querySelector('[data-testid="dse-punkteflug"]')).toBeNull();
     expect(seite(['punkteflug']).querySelector('[data-testid="dse-punkteflug"]')).toBeNull();
   });
