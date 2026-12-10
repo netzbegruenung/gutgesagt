@@ -148,6 +148,7 @@ export class EinladungenComponent implements OnInit {
    */
   duellGruppenSatz: string | null = null;
   duellSatzKopiert = false;
+  duellSatzKopierFehler = false;
   /** Team, dessen Duell-Einstellung gerade gespeichert wird („Name|Saison“), sonst null. */
   duellLaeuft: string | null = null;
   duellFehler: string | null = null;
@@ -705,9 +706,29 @@ export class EinladungenComponent implements OnInit {
     return this.duellLaeuft === this.duellSchluessel(einladung);
   }
 
-  /** „Nicht ins Duell“ setzen oder zurücknehmen (Widerspruch der Gruppenleitung); gilt fürs ganze Team. */
-  duellSetzen(einladung: Einladung, nichtImDuell: boolean) {
-    this.duellSpeichern(einladung, { nicht_im_duell: nichtImDuell });
+  /** Wie viele Teams nach Gruppe haben noch keine Duell-Info vermerkt (je Team einmal gezählt)? */
+  get gruppenOhneDuellInfo(): number {
+    const offen = new Set(
+      (this.einladungen ?? [])
+        .filter((e) => e.team?.art === 'gruppe' && !e.team.duell_info_am)
+        .map((e) => this.duellSchluessel(e)),
+    );
+    return offen.size;
+  }
+
+  /**
+   * „Nicht ins Duell“ setzen oder zurücknehmen (Widerspruch der Gruppenleitung); gilt fürs ganze Team.
+   * ``kasten``: die angeklickte Checkbox; sie springt zurück, wenn nicht gespeichert wird oder es scheitert.
+   */
+  duellSetzen(einladung: Einladung, nichtImDuell: boolean, kasten?: { checked: boolean }) {
+    const zuruecksetzen = () => {
+      if (kasten) {
+        kasten.checked = !nichtImDuell;
+      }
+    };
+    if (!this.duellSpeichern(einladung, { nicht_im_duell: nichtImDuell }, zuruecksetzen)) {
+      zuruecksetzen();
+    }
   }
 
   /** Vermerken, dass die Info zum Duell heute an die Gruppenleitung gegangen ist. */
@@ -715,10 +736,15 @@ export class EinladungenComponent implements OnInit {
     this.duellSpeichern(einladung, { info_am: this.heute });
   }
 
-  private duellSpeichern(einladung: Einladung, felder: Partial<TeamDuellEinstellen>) {
+  /** Speichert die Einstellung; false, wenn gerade schon etwas gespeichert wird (Klick ignoriert). */
+  private duellSpeichern(
+    einladung: Einladung,
+    felder: Partial<TeamDuellEinstellen>,
+    beiFehler: () => void = () => {},
+  ): boolean {
     const team = einladung.team;
     if (!team || this.duellLaeuft) {
-      return;
+      return false;
     }
     this.duellLaeuft = this.duellSchluessel(einladung);
     this.duellFehler = null;
@@ -743,6 +769,7 @@ export class EinladungenComponent implements OnInit {
       },
       error: (fehler: { status?: number; error?: { detail?: unknown } }) => {
         this.duellLaeuft = null;
+        beiFehler();
         const detail = fehler?.error?.detail;
         this.duellFehler =
           fehler?.status === 422 && typeof detail === 'string'
@@ -750,15 +777,16 @@ export class EinladungenComponent implements OnInit {
             : 'Die Einstellung zum Duell konnte nicht gespeichert werden.';
       },
     });
+    return true;
   }
 
   duellSatzKopieren() {
     this.duellSatzKopiert = false;
-    this.kopierenFehler = false;
+    this.duellSatzKopierFehler = false;
     const kopieren = navigator.clipboard?.writeText(this.duellGruppenSatz ?? '') ?? Promise.reject();
     kopieren.then(
       () => (this.duellSatzKopiert = true),
-      () => (this.kopierenFehler = true),
+      () => (this.duellSatzKopierFehler = true),
     );
   }
 

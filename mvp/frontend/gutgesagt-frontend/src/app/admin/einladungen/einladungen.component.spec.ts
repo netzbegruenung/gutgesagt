@@ -1201,6 +1201,7 @@ describe('EinladungenComponent', () => {
         mitSatz([GRUPPEN_TEAM]);
 
         (el().querySelector('[data-testid="nicht-im-duell"] input') as HTMLInputElement).click();
+        fixture.detectChanges();
         http.expectOne(DUELL).flush({ detail: 'x' }, { status: 500, statusText: 'Fehler' });
         fixture.detectChanges();
 
@@ -1208,6 +1209,62 @@ describe('EinladungenComponent', () => {
           'Die Einstellung zum Duell konnte nicht gespeichert werden.',
         );
         expect(fixture.componentInstance.einladungen![0].team!.nicht_im_duell).toBeFalsy();
+        // Die Checkbox springt zurück
+        const input = el().querySelector('[data-testid="nicht-im-duell"] input') as HTMLInputElement;
+        expect(input.checked).toBeFalse();
+      });
+
+      it('sperrt während des Speicherns alle Duell-Checkboxen; ein ignorierter Klick springt zurück', () => {
+        const ANDERES: Einladung = {
+          ...GRUPPEN_TEAM,
+          id: 'g3',
+          team: { ...GRUPPEN_TEAM.team!, name: 'Sonnenwerk' },
+        };
+        mitSatz([GRUPPEN_TEAM, ANDERES]);
+
+        (el().querySelector('[data-testid="nicht-im-duell"] input') as HTMLInputElement).click();
+        fixture.detectChanges();
+        const inputs = Array.from(
+          el().querySelectorAll('[data-testid="nicht-im-duell"] input'),
+        ) as HTMLInputElement[];
+        expect(inputs.every((i) => i.disabled)).toBeTrue();
+        expect((el().querySelector('[data-testid="duell-info-vermerken"]') as HTMLButtonElement).disabled).toBeTrue();
+
+        const kasten = { checked: true };
+        fixture.componentInstance.duellSetzen(fixture.componentInstance.einladungen![1], true, kasten);
+        expect(kasten.checked).toBeFalse();
+        http.expectOne(DUELL).flush({ name: 'Netzfeuerwehr', saison: '2026', nicht_im_duell: true, duell_info_am: null });
+        fixture.detectChanges();
+        const danach = Array.from(
+          el().querySelectorAll('[data-testid="nicht-im-duell"] input'),
+        ) as HTMLInputElement[];
+        expect(danach.every((i) => !i.disabled)).toBeTrue();
+      });
+
+      it('zählt Teams nach Gruppe ohne Duell-Info je Team einmal', () => {
+        const VERSCHICKT: Einladung = {
+          ...GRUPPEN_TEAM,
+          id: 'g4',
+          team: { ...GRUPPEN_TEAM.team!, name: 'Sonnenwerk', duell_info_am: '2026-12-09' },
+        };
+        mitSatz([GRUPPEN_TEAM, ZWEITER_LINK, VERSCHICKT, TEAMLINK]);
+        expect(el().querySelector('[data-testid="duell-info-offen"]')!.textContent).toContain(
+          '1 Team nach Gruppe ohne Duell-Info',
+        );
+      });
+
+      it('meldet einen Kopierfehler beim Satz mit eigenem Text', async () => {
+        mitSatz([GRUPPEN_TEAM]);
+        const abgelehnt = Promise.reject(new Error('nein'));
+        abgelehnt.catch(() => undefined);
+        spyOn(navigator.clipboard, 'writeText').and.returnValue(abgelehnt);
+        (el().querySelector('[data-testid="duell-satz-kopieren"]') as HTMLButtonElement).click();
+        await new Promise((fertig) => setTimeout(fertig));
+        fixture.detectChanges();
+        expect(el().querySelector('[data-testid="duell-satz-kopierfehler"]')!.textContent).toContain(
+          'Den Satz bitte von Hand markieren',
+        );
+        expect(fixture.componentInstance.kopierenFehler).toBeFalse();
       });
     });
 

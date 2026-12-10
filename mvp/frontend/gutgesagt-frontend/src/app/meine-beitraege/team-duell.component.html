@@ -2,7 +2,7 @@
      Kein Rot, kein Countdown, keine Tabelle (ADR 0004, Ergaenzung 10.12.2026). -->
 <section #bereich class="duell" tabindex="-1" [attr.aria-labelledby]="'duell-' + mitgliedschaftId" data-testid="duell">
 
-    <!-- Frage: Wortlaut vom Server (vorlaeufig, Jura prueft), zwei gleich gewichtete Knoepfe -->
+    <!-- Frage: Wortlaut vom Server (Jura geprueft 10.12.2026), zwei gleich gewichtete Knoepfe -->
     <ng-container *ngIf="frage; else nachFrage">
         <p class="duell-chip" [id]="'duell-' + mitgliedschaftId"><span aria-hidden="true">🤝</span> {{ neu }}</p>
         <p class="duell-satz"><b>{{ erklaerung }}</b></p>
