@@ -13,7 +13,6 @@ import { NEU_HINWEIS } from '../../../rundgang/rundgang-daten';
 import { NEU_HINWEIS_SCHLUESSEL, gesehen, merken } from '../../../rundgang/rundgang-merker';
 import { aufEinladung, ohneAnmeldeKnopf } from '../../constants/app.constants';
 import { KontoMenueComponent } from '../konto-menue/konto-menue.component';
-import { ProbeKnopfComponent } from '../../../probieren/probe-knopf.component';
 import { Subject } from 'rxjs';
 import { takeUntil, filter } from 'rxjs/operators';
 
@@ -26,8 +25,7 @@ import { takeUntil, filter } from 'rxjs/operators';
     MatIconModule,
     MatMenuModule,
     MatTooltipModule,
-    KontoMenueComponent,
-    ProbeKnopfComponent
+    KontoMenueComponent
   ],
   templateUrl: './mobile-header.component.html',
   styleUrls: ['./mobile-header.component.css']

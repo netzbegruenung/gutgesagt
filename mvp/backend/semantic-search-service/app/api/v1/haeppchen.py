@@ -36,6 +36,7 @@ from core.logging import get_logger, log_pseudonym
 from dependencies import (
     get_current_user_optional,
     get_haeppchen_rate_limiter,
+    get_punkteflug_messer,
     require_admin,
     require_art9_einwilligung,
     require_user,
@@ -65,6 +66,8 @@ from services.haeppchen_punkte_service import (
     wochen_serie_wirksam,
 )
 from services.schalter_service import schalter_wirksam
+from services.punkteflug_service import PunkteflugMesser
+from domain.models.punkteflug import PunkteflugResponse
 
 logger = get_logger(__name__)
 
@@ -405,6 +408,8 @@ class StandResponse(BaseModel):
     meilenstein_neu: bool = False
     # Arten, die diese Woche schon fuer die Punkte zaehlen
     erledigt_diese_woche: List[str] = []
+    # Flug und Level (Schalter punkteflug); null ohne Schalter oder ohne Punkte
+    punkteflug: Optional[PunkteflugResponse] = None
 
 
 def _punkte_service() -> HaeppchenPunkteService:
@@ -434,6 +439,7 @@ async def geuebt(
     anfrage: GeuebtRequest,
     current_user: str = Depends(require_user),
     dienst: HaeppchenPunkteService = Depends(_punkte_service),
+    messer: PunkteflugMesser = Depends(get_punkteflug_messer),
 ) -> StandResponse:
     if not await asyncio.to_thread(dienst.wirksam):
         return StandResponse(aktiv=False)
@@ -446,7 +452,13 @@ async def geuebt(
     except Exception as e:
         logger.error(f"Haeppchen not recorded: {type(e).__name__}")
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
-    return _stand(dienst, stand)
+    antwort = _stand(dienst, stand)
+    if stand.sammelt:
+        # Die Gutschrift kennt der Dienst: ein Abruf danach genuegt (Schalter punkteflug)
+        flug = await messer.nach_gutschrift(current_user, stand.punkte_dazu)
+        if flug is not None:
+            antwort.punkteflug = PunkteflugResponse.aus(flug)
+    return antwort
 
 
 # --- Wochen-Serie (Schalter wochen_serie) -------------------------------------------

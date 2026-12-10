@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { AuthService } from '../../../auth/auth.service';
+import { ProbeService } from '../../../probieren/probe.service';
 
 import { MobileHeaderComponent } from './mobile-header.component';
 import { NEU_HINWEIS_SCHLUESSEL } from '../../../rundgang/rundgang-merker';
@@ -243,6 +244,17 @@ describe('MobileHeaderComponent', () => {
     oeffnen('/login');
     expect(fixture.nativeElement.querySelector('.anmelden-knopf')).toBeNull();
     expect(fixture.nativeElement.querySelector('.mobile-header-avatar-container')).toBeNull();
+  }));
+
+  // Sebastian 09.12.: „Ausprobieren nicht so prominent mobil. Nur auf der Anmelden-Seite.“
+  // Anfangen und zurück in eine laufende Probe: auf der Anmeldeseite unter „Noch kein Konto?“
+  it('zeigt anonym kein "Ausprobieren" im Kopf, auch mit Schalter und laufender Probe', fakeAsync(() => {
+    TestBed.inject(ProbeService).starten();
+    fixture.componentInstance.userInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
+    oeffnen('/search');
+    expect(fixture.nativeElement.querySelector('app-probe-knopf, [data-testid="probe-knopf"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.anmelden-knopf')).not.toBeNull();
+    TestBed.inject(ProbeService).verwerfen();
   }));
 
   // BDK 05.12.: Neue hielten "Anmelden" fuer den Weg zum Konto und verliessen die Einladung

@@ -13,7 +13,10 @@ from dependencies import (
     get_commentary_service,
     get_reference_service,
     get_statement_service,
+    get_punkteflug_messer,
 )
+from services.punkteflug_service import PunkteflugMesser
+from domain.models.punkteflug import flug_antwort
 from dtos.commentary import (
     AddCommentaryRequest,
     AddCommentaryResponse,
@@ -101,12 +104,15 @@ async def add_commentary(
     themen_service: AussageThemenService = Depends(get_aussage_themen_service),
     varianten: VariantenRepository = Depends(get_varianten_repository),
     x_user: str = Header(...),
+    messer: PunkteflugMesser = Depends(get_punkteflug_messer),
 ) -> AddCommentaryResponse:
     try:
         logger.debug("/addCommentary was called")
 
         if not x_user:
             raise HTTPException(status_code=400, detail="X-User header missing")
+
+        punkte_vorher = None
 
         # Pruefen und Anlegen unter einer Sperre je normalisiertem Kommentartext:
         # Zwei gleichzeitige gleiche Kommentare legen so nur einen an. Die Dublette
@@ -130,6 +136,9 @@ async def add_commentary(
                     f"Commentary saved although an existing one is similar: {gefunden.vorhanden.id}"
                 )
             if pruefung.vorhanden is None:
+                # Punkteflug: Gesamtpunkte vorher, erst wenn angelegt wird (ohne
+                # Schalter kein Abruf)
+                punkte_vorher = await messer.vorher(x_user)
                 # Je Eintrag (reference_id, Notiz): die Notiz gehoert an die Verknuepfung,
                 # nicht an die Referenz - dieselbe Quelle kann in einem anderen Beitrag
                 # anders beschrieben sein.
@@ -286,6 +295,8 @@ async def add_commentary(
             themen=themen_dtos(themen),
             verknuepft=verknuepft,
             vorhanden=VorhandenDto.aus(dublette),
+            # Nur ein neu angelegter Kommentar kann Punkte bringen
+            punkteflug=flug_antwort(await messer.nachher(x_user, punkte_vorher)),
         )
 
     except HTTPException:

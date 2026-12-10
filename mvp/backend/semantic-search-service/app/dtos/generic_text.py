@@ -7,6 +7,7 @@ from domain.themen import ThemenDerAussage
 from dtos.beitrag import VorhandenDto
 from dtos.statement import ThemaDto
 from domain.models.generic_text import GenericText
+from domain.models.punkteflug import PunkteflugResponse
 from utils.aufzaehlung import beitrag_mit_punkten
 
 
@@ -117,3 +118,6 @@ class AddGenericTextResponse(BaseModel):
     # trotz_dublette_von trotzdem speichern. Eine fremde wird nie verknuepft. Ohne
     # Dublette None.
     vorhanden: Optional[VorhandenDto] = None
+    # Flug und Level (Schalter punkteflug), nur wenn eine Hintergrundinfo neu angelegt
+    # wurde; sonst null
+    punkteflug: Optional[PunkteflugResponse] = None

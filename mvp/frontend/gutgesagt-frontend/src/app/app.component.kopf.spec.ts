@@ -213,6 +213,13 @@ describe('AppComponent - Desktop-Kopf', () => {
       aufSeite('/hier-fehlt-eine-antwort');
       expect(anmeldenKnopf()).toBeDefined();
     });
+
+    // Sebastian 09.12. („Auch raus“): „Ausprobieren“ nur auf der Anmeldeseite, nicht im Kopf
+    it('zeigt anonym kein "Ausprobieren" im Kopf, nur "Anmelden"', () => {
+      aufSeite('/hier-fehlt-eine-antwort');
+      expect(kopf().querySelector('app-probe-knopf, [data-testid="probe-knopf"]')).toBeNull();
+      expect(kopf().textContent).not.toContain('Ausprobieren');
+    });
   });
 
   // Die Einladung führt Neue ohne Ablenkung zum Konto: anonym keine Navigation, nur das Logo (07.12.2026)

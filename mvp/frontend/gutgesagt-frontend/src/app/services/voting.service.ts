@@ -6,6 +6,8 @@ import { environment } from '../../environments/environment';
 import { nurLesend } from '../auth/cache.interceptor';
 import { LoggingService } from './logging.service';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
+import { PunkteflugMeldungService } from '../shared/punkteflug/punkteflug-meldung.service';
+import type { PunkteflugAntwort } from '../shared/punkteflug/punkteflug';
 
 export interface VoteRequest {
   content_id: string;
@@ -16,6 +18,8 @@ export interface VoteResponse {
   content_id: string;
   vote_type: string | null;
   message: string;
+  /** Flug und Level nach einer neuen Stimme (Schalter punkteflug, #564); sonst null */
+  punkteflug?: PunkteflugAntwort | null;
 }
 
 @Injectable({
@@ -25,6 +29,7 @@ export class VotingService {
   private apiUrl = `${environment.baseUrl}/api/v1/voting`;
   /** Eine Stimme ist ein Gewinn mit Sofort-Dank: Danach wartet jede Einwilligungsfrage (#788). */
   private readonly budget = inject(EinwilligungsBudgetService);
+  private readonly punkteflug = inject(PunkteflugMeldungService);
 
   constructor(
     private http: HttpClient,
@@ -40,6 +45,7 @@ export class VotingService {
     return this.http.put<VoteResponse>(`${this.apiUrl}/content/${contentId}/like`, {}).pipe(
       tap(response => {
         this.budget.gewinn();
+        this.punkteflug.melden(response?.punkteflug);
         this.loggingService.logInteraction('like_set', {
           contentId,
           message: response.message
@@ -81,6 +87,7 @@ export class VotingService {
     return this.http.put<VoteResponse>(`${this.apiUrl}/content/${contentId}/dislike`, {}).pipe(
       tap(response => {
         this.budget.gewinn();
+        this.punkteflug.melden(response?.punkteflug);
         this.loggingService.logInteraction('dislike_set', {
           contentId,
           message: response.message

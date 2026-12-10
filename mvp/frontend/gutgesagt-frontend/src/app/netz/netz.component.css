@@ -176,11 +176,127 @@
   margin-inline: calc(-1 * var(--page-margin, 16px));
 }
 
+/*
+  Zoom: Die Welt waechst, Knoten, Schrift und Fokusring behalten ihre Groesse auf dem
+  Bildschirm (Gegenskalierung ueber --k), Linien ihre Staerke (non-scaling-stroke).
+*/
+.welt {
+  transform-origin: 0 0;
+}
+
+.gegen {
+  transform: scale(calc(1 / var(--k, 1)));
+}
+
+/* Nach dem Klick ins Netz zoomt das Mausrad: ein leiser Rahmen zeigt es */
+.buehne.rad-an {
+  box-shadow: inset 0 0 0 2px var(--linie);
+  border-radius: 12px;
+}
+
+/* Nur Knopf und Taste gleiten; das Mausrad (und spaeter Ziehen) folgt ohne Verzug */
+.sanft .welt,
+.sanft .gegen {
+  transition: transform 0.25s ease;
+}
+
+.k-linie,
+.k-doppel-innen,
+.fokus {
+  vector-effect: non-scaling-stroke;
+}
+
+/* Gezoomt (ab 1,5×): Ring 2 beschriftet, deckend und bedienbar */
+.ring2-offen .knoten.tiefe-2 {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+.ring2-offen .kante.tiefe-2 {
+  opacity: 0.8;
+}
+
+.zoom {
+  position: absolute;
+  top: 0;
+  right: var(--page-margin, 16px);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/*
+  Schmal (Handy): Die Knoepfe stehen als Reihe unter dem Netz statt darueber, damit sie den
+  aeusseren Ring nicht verdecken (Sebastian 09.12.: Knoepfe am Handy bleiben).
+*/
+@media (max-width: 599px) {
+  .buehne {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Sonst hebelte display: flex die Listenansicht ([hidden]) aus */
+  .buehne[hidden] {
+    display: none;
+  }
+
+  .graf {
+    order: -1;
+  }
+
+  .zoom {
+    position: static;
+    flex-direction: row;
+    justify-content: flex-end;
+    padding-inline: var(--page-margin, 16px);
+  }
+}
+
+.zoom-knopf {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--feldrand);
+  background: var(--buehne);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.zoom-knopf:hover:not([disabled]) {
+  background: var(--mulde);
+}
+
+.zoom-knopf[disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.zoom-knopf:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welt,
+  .gegen {
+    transition: none;
+  }
+}
+
 .graf {
   display: block;
   width: 100%;
   height: auto;
   overflow: visible;
+  /* Eingepasst rollt ein Finger die Seite, zwei Finger zoomen das Netz (nicht die Seite) */
+  touch-action: pan-y;
   /* Ring 1 mit Beschriftung liegt ganz im deckenden Teil (Kontrast), erst Ring 2 im Verlauf */
   -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 100%);
   mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 100%);
@@ -192,6 +308,20 @@
     -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, #000 70%, transparent 100%);
     mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, #000 70%, transparent 100%);
   }
+}
+
+/* Gezoomt: die Welt endet an der Buehne (sonst ragte sie ueber Legende und Seite), nur der Rand blendet aus */
+.graf.gezoomt {
+  overflow: hidden;
+  /* Gezoomt verschiebt auch ein Finger das Netz */
+  touch-action: none;
+  cursor: grab;
+}
+
+.graf.gezoomt:active {
+  cursor: grabbing;
+  -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 72%, transparent 100%);
+  mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 72%, transparent 100%);
 }
 
 .himmel circle { fill: var(--text-leise); }

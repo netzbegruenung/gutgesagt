@@ -17,7 +17,7 @@ Seit dem Schalter-Umbau (27.11.2026, docs/ARCHITECTURE.md "Schalter nach dem Umb
 gibt es nur noch vier Pakete (PAKET_SCHALTER) und zweiundzwanzig Einzelschalter
 (EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
 gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte, team_stand, rangliste_fortschritt und k_gruss, seit 09.12.
-anregungen, update_mail, probiermodus und wochen_serie). Die frueheren Schalter der
+anregungen, update_mail, probiermodus und wochen_serie, danach punkteflug). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -26,7 +26,7 @@ Schalter zusammenlegen (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem B
 (GRUPPEN: Teams, Spielen, Beitraege und Startseite, Zaehlen und Mail, Veranstaltung). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
 (``bereich_setzen``), ausser den einzelnen (``Schalterart.einzeln``: haeppchen_punkte,
-update_mail). Obergrenzen, Admin-Werte, rechtlich_freigegeben und einschalt_hinweis bleiben
+update_mail, punkteflug). Obergrenzen, Admin-Werte, rechtlich_freigegeben und einschalt_hinweis bleiben
 je Schalter, wie vorher; es gibt keine Datenmigration, und nichts wirkt anders.
 """
 
@@ -579,6 +579,33 @@ EINZEL_SCHALTER = (
         oeffentlich=True,
     ),
     Schalterart(
+        name="punkteflug",
+        gruppe=SPIELEN,
+        titel="Punkteflug und Level",
+        # Wartet auf Jura: Deckt der Spielgefuehl-Wortlaut ein Level, das nur eine
+        # Darstellung der Punkte ist? Darum einzeln, der Bereichsschalter setzt ihn nicht mit.
+        einzeln=True,
+        feld="punkteflug_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_PUNKTEFLUG_AKTIV",
+        erklaerung=(
+            "Punkteflug: Nach einer Aktion mit Punkten (Häppchen, Stimme, Beitrag; ein "
+            "Einwurf bringt selbst keine Punkte) "
+            "fährt ein Setzling kurz vom rechten Rand herein (auf dem Handy eine Pille unten "
+            "rechts), Sternchen fliegen hinein; ist er voll, blüht er: Level-up, ohne Dialog. "
+            "Dauerhaft steht er auf der Seite Fortschritt. Das Level wird aus den Gesamtpunkten "
+            "gerechnet (Schwellen in punkteflug_level_schwellen), nichts gespeichert, und "
+            "es kann sinken. Nur die Person selbst sieht es, ab Spielgefühl „Nur für "
+            "mich“; nicht in Rangliste oder Teams. Wirkt nur mit dem Paket Spielgefühl."
+        ),
+        einschalt_hinweis=(
+            "Wartet auf Jura: Bestätigung, dass der Wortlaut der Spielgefühl-Einwilligung "
+            "ein Level deckt, das nur eine Darstellung der Punkte ist; dann "
+            "rechtlich_freigegeben setzen"
+        ),
+        # Die App fragt ihn, bevor sie Punkte fuer den Setzling abruft
+        oeffentlich=True,
+    ),
+    Schalterart(
         name="rangliste_fortschritt",
         gruppe=SPIELEN,
         titel="Fortschritt bis zur Rangliste",
@@ -974,6 +1001,8 @@ VORAUSSETZUNG: Dict[str, str] = {
     "wochen_serie": "haeppchen_punkte",
     # Die Rangliste gehoert zum Paket Spielgefuehl
     "rangliste_fortschritt": "spielgefuehl_buehne",
+    # Das Level ist nur eine Darstellung der Punkte des Pakets Spielgefuehl
+    "punkteflug": "spielgefuehl_buehne",
 }
 
 

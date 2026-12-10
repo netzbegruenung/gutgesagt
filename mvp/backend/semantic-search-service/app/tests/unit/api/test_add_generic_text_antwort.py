@@ -16,9 +16,11 @@ from api.v1.generic_text import HINTERGRUNDINFO_RELEVANZ, router as generic_text
 from dependencies import (
     get_aussage_themen_service,
     get_generic_text_service,
+    get_punkteflug_messer,
     get_reference_service,
     get_statement_service,
 )
+from tests.unit.api.test_punkteflug_api import _messer
 from domain.models.content_type import ContentType
 from services.content.base_content_service import Dublettenpruefung
 from utils.text_normalisierung import SperreJeText
@@ -100,6 +102,7 @@ class TestAddGenericTextAntwort:
             "aussage_neu": False,
             "verknuepft": True,
             "vorhanden": None,
+            "punkteflug": None,
             "themen": [],
         }
         statement_service.beitrag_als_antwort_verknuepfen.assert_not_awaited()
@@ -268,6 +271,7 @@ class TestAddGenericTextAntwort:
             "aussage_neu": False,
             "verknuepft": False,
             "vorhanden": None,
+            "punkteflug": None,
             "themen": [],
         }
 
@@ -318,6 +322,7 @@ class TestAddGenericTextAntwort:
             "aussage_neu": False,
             "verknuepft": False,
             "vorhanden": {"titel": VORHANDEN_TITEL, "eigen": True},
+            "punkteflug": None,
             "themen": [],
         }
         generic_text_service.pruefe_dublette.assert_awaited_once_with(
@@ -396,6 +401,7 @@ class TestAddGenericTextAntwort:
             "aussage_neu": False,
             "verknuepft": False,
             "vorhanden": {"titel": VORHANDEN_TITEL, "eigen": False},
+            "punkteflug": None,
             "themen": [],
         }
         statement_service.beitrag_als_antwort_verknuepfen.assert_not_awaited()
@@ -426,6 +432,7 @@ class TestAddGenericTextAntwort:
             "aussage_neu": False,
             "verknuepft": True,
             "vorhanden": {"titel": VORHANDEN_TITEL, "eigen": True},
+            "punkteflug": None,
             "themen": [],
         }
         statement_service.beitrag_als_antwort_verknuepfen.assert_awaited_once_with(
@@ -773,3 +780,32 @@ class TestThemenDerAussage:
 
         assert resp.status_code == 422
         generic_text_service.add_generic_text.assert_not_awaited()
+
+
+# --- Punkteflug (#564) -----------------------------------------------------------------
+
+
+@pytest.mark.api
+def test_neue_hintergrundinfo_traegt_den_flug(dienste):
+    messer, punkte = _messer(10, 13)
+    app.dependency_overrides[get_punkteflug_messer] = lambda: messer
+
+    resp = TestClient(app).post(ADD_URL, json=_anfrage(), headers=HEADERS)
+
+    assert resp.status_code == 200
+    assert resp.json()["punkteflug"]["punkte_dazu"] == 3
+    assert punkte.punkte.await_count == 2
+
+
+@pytest.mark.api
+def test_dublette_rechnet_keine_punkte(dienste):
+    # Nichts angelegt: weder vorher noch nachher rechnen
+    TestAddGenericTextAntwort._dublette(uuid.uuid4())
+    messer, punkte = _messer()
+    app.dependency_overrides[get_punkteflug_messer] = lambda: messer
+
+    resp = TestClient(app).post(ADD_URL, json=_anfrage(), headers=HEADERS)
+
+    assert resp.json()["vorhanden"] is not None
+    assert resp.json()["punkteflug"] is None
+    punkte.punkte.assert_not_called()

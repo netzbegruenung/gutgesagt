@@ -13,8 +13,11 @@ from dependencies import (
     get_aussage_themen_service,
     get_post_service,
     get_statement_service,
+    get_punkteflug_messer,
     require_art9_einwilligung,
 )
+from services.punkteflug_service import PunkteflugMesser
+from domain.models.punkteflug import flug_antwort
 from dtos.post import (
     AddPostRequest,
     AddPostResponse,
@@ -121,10 +124,14 @@ async def add_post(
     themen_service: AussageThemenService = Depends(get_aussage_themen_service),
     x_user: str = Header(...),
     settings: Settings = Depends(get_settings),
+    messer: PunkteflugMesser = Depends(get_punkteflug_messer),
 ) -> AddPostResponse:
     try:
         if not x_user:
             raise HTTPException(status_code=400, detail="X-User header missing")
+
+        # Punkteflug: Gesamtpunkte vorher (ohne Schalter kein Abruf)
+        punkte_vorher = await messer.vorher(x_user)
 
         now = utc_jetzt()
         post_input = request.post
@@ -167,7 +174,11 @@ async def add_post(
         if antwort_auf.statement_text:
             # Antwort auf den Saal-Spruch: Die Startseite sagt es gleich (Fund 1)
             antwort_gespeichert(request.statement_text, antwort_auf.statement_text)
-        return AddPostResponse(id=post_id, **antwort_auf.model_dump())
+        return AddPostResponse(
+            id=post_id,
+            **antwort_auf.model_dump(),
+            punkteflug=flug_antwort(await messer.nachher(x_user, punkte_vorher)),
+        )
 
     except HTTPException:
         raise

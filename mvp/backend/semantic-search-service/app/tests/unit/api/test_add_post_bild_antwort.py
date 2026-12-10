@@ -21,10 +21,12 @@ from dependencies import (
     get_aussage_themen_service,
     get_image_service,
     get_post_service,
+    get_punkteflug_messer,
     get_statement_service,
 )
 from domain.models.content_type import ContentType
 from services.content.statement_service import AussageNichtGefunden
+from tests.unit.api.test_punkteflug_api import _messer
 
 HEADERS = {"X-User": "person-1"}
 
@@ -95,6 +97,12 @@ def _gespeichert_id(typ_dienst) -> uuid.UUID:
     return typ_dienst.add.await_args.args[0].id
 
 
+def _ohne_flug(antwort: dict) -> dict:
+    """Post und Bild tragen ``punkteflug``; ohne Schalter null (test_punkteflug_api.py)."""
+    assert antwort.pop("punkteflug", None) is None
+    return antwort
+
+
 @pytest.mark.api
 @pytest.mark.parametrize("url, anfrage, status, typ, relevanz", ARTEN)
 class TestAntwortAuf:
@@ -106,7 +114,7 @@ class TestAntwortAuf:
         resp = TestClient(app).post(url, json=anfrage(), headers=HEADERS)
 
         assert resp.status_code == status, resp.text
-        assert resp.json() == {
+        assert _ohne_flug(resp.json()) == {
             "id": str(_gespeichert_id(typ_dienst)),
             "statement_id": None,
             "statement_text": None,
@@ -257,7 +265,7 @@ class TestAntwortAuf:
             )
 
         assert resp.status_code == status, resp.text
-        assert resp.json() == {
+        assert _ohne_flug(resp.json()) == {
             "id": str(_gespeichert_id(typ_dienst)),
             "statement_id": None,
             "statement_text": None,
@@ -266,3 +274,44 @@ class TestAntwortAuf:
         }
         fehler = [r for r in caplog.records if r.levelno == logging.ERROR]
         assert fehler and fehler[0].exc_info is not None
+
+
+# --- Punkteflug (#564): Post und Bild tragen den Flug, wenn der Schalter wirkt ----------
+
+
+@pytest.mark.api
+@pytest.mark.parametrize("url, anfrage, status, typ, relevanz", ARTEN)
+def test_mit_schalter_traegt_die_antwort_den_flug(
+    dienste, url, anfrage, status, typ, relevanz
+):
+    messer, punkte = _messer(28, 31)
+    app.dependency_overrides[get_punkteflug_messer] = lambda: messer
+
+    resp = TestClient(app).post(url, json=anfrage(), headers=HEADERS)
+
+    assert resp.status_code == status, resp.text
+    assert resp.json()["punkteflug"] == {
+        "punkte_dazu": 3,
+        "level_vorher": 1,
+        "level": 2,
+        "level_punkte": 1,
+        "level_spanne": 50,
+    }
+    assert punkte.punkte.await_count == 2
+
+
+@pytest.mark.api
+@pytest.mark.parametrize("url, anfrage, status, typ, relevanz", ARTEN)
+def test_fehler_beim_rechnen_kostet_den_beitrag_nichts(
+    dienste, url, anfrage, status, typ, relevanz
+):
+    typ_dienst, _, _ = dienste
+    # Zweiter Abruf scheitert (side_effect erschoepft)
+    messer, _ = _messer(28)
+    app.dependency_overrides[get_punkteflug_messer] = lambda: messer
+
+    resp = TestClient(app).post(url, json=anfrage(), headers=HEADERS)
+
+    assert resp.status_code == status, resp.text
+    assert resp.json()["punkteflug"] is None
+    assert resp.json()["id"] == str(_gespeichert_id(typ_dienst))

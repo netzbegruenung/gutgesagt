@@ -59,8 +59,7 @@
                             </button>
                         } @else if (!aufAnmeldeseite) {
                             <!-- Anonym nur "Anmelden": kein "Nicht angemeldet", kein Avatar-Platzhalter (#599);
-                                 mit Schalter probiermodus davor "Ausprobieren" -->
-                            <app-probe-knopf></app-probe-knopf>
+                                 "Ausprobieren" steht nicht im Kopf, nur auf der Anmeldeseite (Sebastian 09.12.) -->
                             <button mat-raised-button class="dark-green-button anmelden-knopf" data-rundgang="anmelden" (click)="login()">
                                 Anmelden
                             </button>
@@ -129,3 +128,7 @@
 
 <!-- Kleiner Moment nach dem letzten Schritt eines Rundgangs (Wegmarke „Neugier befriedigt“, 28.11.2026) -->
 <app-wegmarke-moment></app-wegmarke-moment>
+
+<!-- Setzling des Punkteflugs (Schalter punkteflug, #564): nur mit Level vom Server, also
+     angemeldet, mit Spielgefühl ab „Nur für mich“ und Punkten -->
+<app-punkteflug></app-punkteflug>
