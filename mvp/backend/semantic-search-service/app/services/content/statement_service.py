@@ -295,6 +295,12 @@ class StatementService(
         """Die sichtbaren Beitraege unter den IDs, mit Typ und Titel (#603)."""
         return await self._repository.sichtbare_antworten(ids)
 
+    async def antworten_mit_autor(
+        self, ids: List[uuid.UUID]
+    ) -> Dict[uuid.UUID, Tuple[AntwortKurz, str]]:
+        """Die sichtbaren Beitraege unter den IDs mit original_author (Blockieren)."""
+        return await self._repository.antworten_mit_autor(ids)
+
     async def vorab_anlegen(
         self, text: str, author: str
     ) -> tuple[bool, uuid.UUID, str]:

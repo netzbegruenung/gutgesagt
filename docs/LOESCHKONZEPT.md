@@ -123,7 +123,8 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    Ranglistenname, auch „Aus“), in `nutzungsbedingungen_zustimmungen` (jede Zustimmung zu den
    Nutzungsbedingungen in der App mit Zeitpunkt und Stand), in `team_mitgliedschaften` (jede
    Mitgliedschaft in einem Team samt Kennung des Wortlauts und Zeitpunkt der Einwilligung), in
-   `team_oeffentlich` (die Antwort auf „Team öffentlich am Namen zeigen“), in `merkliste`
+   `team_oeffentlich` (die Antwort auf „Team öffentlich am Namen zeigen“), in `blockierungen`
+   (wen die Person blockiert und wer sie blockiert hat), in `merkliste`
    (gemerkte Beiträge mit Zeitpunkt, #758) und die in
    `loeschauftraege` (offene und erledigte Löschaufträge nach einem Widerruf)
    löschen; in `loeschantraege` (der Löschantrag) die Kennung herausnehmen und `erledigt_am`
@@ -309,6 +310,7 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 | Löschanträge (`loeschantraege`), offen | bis zur Kontolöschung | „Erledigt“ oder `person_loeschen.sql` nimmt die Kennung heraus; Frist für die Löschung: unverzüglich, spätestens ein Monat ab Antrag (intern 30 Tage) |
 | Löschanträge, erledigt (Nachweis ohne Kennung) | 365 Tage | Erledigt (`erledigt_am`); vom täglichen Task der Löschfristen gelöscht (Jura 10.12.2026: jeder Antrag mit Datum nachvollziehbar) |
 | Merkliste (`merkliste`, #758): gemerkter Beitrag und Zeitpunkt | solange die Person ihn gemerkt hat | — geht beim Entfernen aus der Merkliste, mit dem Konto (Schritt 2), beim Widerruf der Art.-9-Einwilligung und mit dem endgültig entfernten Beitrag; höchstens 500 Einträge je Person. Schaltet ein Admin den Schalter wieder aus, bleiben die Einträge, Entfernen bleibt für die Person offen. Bleibt der Schalter `merkliste` länger als 3 Monate aus, löscht ein Admin die Einträge (Befehl: `docker exec -i gutgesagt-semantic-search python - --ausfuehren < merkliste_leeren.py`, Skript `mvp/scripts/manual/merkliste_leeren.py`). Bei einem kurzen Aus bleiben sie. Die DSE nennt die Merkliste, solange der Schalter an ist oder Einträge gespeichert sind (Jura 09.12.2026) |
+| Blockieren (`blockierungen`, Schalter `blockieren`): wer wen blockiert, seit wann | solange die Person blockiert | — geht beim Aufheben in „Meine Beiträge“ und mit dem Konto einer der beiden Seiten (Schritt 2); schaltet ein Admin den Schalter wieder aus, bleiben die Einträge. Bleibt der Schalter `blockieren` länger als 3 Monate am Stück aus, löscht ein Admin alle Einträge, denn ohne Funktion gibt es keinen Zweck (Befehl: `docker exec -i gutgesagt-semantic-search python - --ausfuehren < blockierungen_leeren.py`, Skript `mvp/scripts/manual/blockierungen_leeren.py`); eine feste Höchstdauer gibt es nicht (Jura 10.12.2026). Zweckbindung: Blockierungen dienen nur dem Ausblenden für die blockierende Person; sie fließen nicht in Moderation, Zählungen, Ranglisten oder Hinweise ein, und Admins sehen keine Liste (Jura 10.12.2026) |
 | Zustimmung zur Sichtbarkeit der Abzeichen (`abzeichen_sichtbarkeit`) | solange das Konto besteht | — Nachweis der Zustimmung (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
 | Einwilligung „Punkte und Meilensteine“ (`punkte_einwilligung`, #351) | solange das Konto besteht | — Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
 | Einwilligung zur Rangliste (`rangliste_einwilligung`, #793) | solange das Konto besteht | — Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2); Plätze und Punkte werden nicht gespeichert |
@@ -877,7 +879,7 @@ docker exec -i gutgesagt-app-postgres psql -U app_user -d gutgesagt_app \
 #   -v ON_ERROR_STOP=1 -v uid="$KENNUNG"
 
 docker exec -i gutgesagt-app-postgres psql -U app_user -d gutgesagt_app -c \
-  "VACUUM FULL votes, content_reports, raw_inputs, raw_input_content_links, raw_input_drafts, usage_events, users, gesehene_nutzung, muster_hinweise, art9_einwilligungen, art9_ohne_einwilligung, abzeichen_sichtbarkeit, punkte_einwilligung, rangliste_einwilligung, rangliste_einladung, update_mail_einwilligung, spielgefuehl, nutzungsbedingungen_zustimmungen, team_mitgliedschaften, team_oeffentlich, merkliste, loeschauftraege;"
+  "VACUUM FULL votes, content_reports, raw_inputs, raw_input_content_links, raw_input_drafts, usage_events, users, gesehene_nutzung, muster_hinweise, art9_einwilligungen, art9_ohne_einwilligung, abzeichen_sichtbarkeit, punkte_einwilligung, rangliste_einwilligung, rangliste_einladung, update_mail_einwilligung, spielgefuehl, nutzungsbedingungen_zustimmungen, team_mitgliedschaften, team_oeffentlich, merkliste, blockierungen, loeschauftraege;"
 ```
 
 ```bash

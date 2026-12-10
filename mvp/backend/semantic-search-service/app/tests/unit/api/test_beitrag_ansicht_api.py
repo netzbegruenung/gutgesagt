@@ -310,6 +310,66 @@ class TestBeitragKontext:
         # Der Beitrag selbst ist keine weitere Antwort.
         aussagen.sichtbare_antworten.assert_awaited_once_with([andere])
 
+    def test_weitere_antworten_ohne_blockierte(self, client, aussagen, monkeypatch):
+        """Blockieren: /beitrag gibt die Blockierten der Person an den Kontext."""
+        import api.v1.content as content_modul
+
+        gefragt = []
+
+        def blockierte(aufrufer):
+            gefragt.append(aufrufer.kennung)
+            return frozenset({"anna-1"})
+
+        monkeypatch.setattr(content_modul, "blockierte_kennungen", blockierte)
+        von_anna, von_kim = uuid.uuid4(), uuid.uuid4()
+        aussagen.zu_antwort.return_value = [
+            _aussage(
+                "A", _vorschlag(BEITRAG_ID), _vorschlag(von_anna), _vorschlag(von_kim)
+            )
+        ]
+        kurz = {
+            i: AntwortKurz(id=i, content_type=ContentType.COMMENTARY, titel="T")
+            for i in (von_anna, von_kim)
+        }
+        aussagen.sichtbare_antworten.return_value = list(kurz.values())
+        aussagen.antworten_mit_autor = AsyncMock(
+            return_value={
+                von_anna: (kurz[von_anna], "anna-1"),
+                von_kim: (kurz[von_kim], "kim-1"),
+            }
+        )
+
+        body = client.get(URL, headers={"X-User": "person-1"}).json()
+
+        assert [w["id"] for w in body["weitere_antworten"]] == [str(von_kim)]
+        assert gefragt == ["person-1"]
+        assert "anna-1" not in str(body)
+
+    def test_ohne_autorinnen_fallen_kommentare_weg_die_aussage_bleibt(
+        self, client, aussagen, monkeypatch
+    ):
+        import api.v1.content as content_modul
+
+        monkeypatch.setattr(
+            content_modul, "blockierte_kennungen", lambda k: frozenset({"anna-1"})
+        )
+        kommentar, post = uuid.uuid4(), uuid.uuid4()
+        aussagen.zu_antwort.return_value = [
+            _aussage(
+                "A", _vorschlag(BEITRAG_ID), _vorschlag(kommentar), _vorschlag(post)
+            )
+        ]
+        aussagen.sichtbare_antworten.return_value = [
+            AntwortKurz(id=kommentar, content_type=ContentType.COMMENTARY, titel="K"),
+            AntwortKurz(id=post, content_type=ContentType.POST, titel="P"),
+        ]
+        aussagen.antworten_mit_autor = AsyncMock(side_effect=RuntimeError("weg"))
+
+        body = client.get(URL, headers={"X-User": "person-1"}).json()
+
+        assert body["aussage"]["text"] == "A"
+        assert [w["id"] for w in body["weitere_antworten"]] == [str(post)]
+
     def test_aussage_mit_ihren_themen(self, client, aussagen, themen):
         aussage = _aussage(
             "Wärmepumpen taugen nichts im Altbau", _vorschlag(BEITRAG_ID)

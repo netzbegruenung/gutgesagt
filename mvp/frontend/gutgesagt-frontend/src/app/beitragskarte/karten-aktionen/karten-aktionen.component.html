@@ -99,6 +99,12 @@
             <mat-icon>search_off</mat-icon>
             <span>Passt nicht zu meiner Suche</span>
         </button>
+        <!-- Blockieren (Schalter blockieren): nur an fremden Beitraegen, mit Rueckfrage -->
+        <button mat-menu-item type="button" class="blockieren-eintrag" data-testid="person-blockieren" *ngIf="blockierbar && !vorschau"
+                (click)="personBlockieren()">
+            <mat-icon>block</mat-icon>
+            <span>Person blockieren</span>
+        </button>
         <!-- Melden steht nur im Fuss der Karte (Entscheidung 09.12.): dort fuer alle sichtbar (DSA Art. 16) -->
         <!-- Die eigene Adresse des Beitrags (#300), etwa um ihn wiederzufinden -->
         <button mat-menu-item type="button" class="beitrag-oeffnen" *ngIf="ansichtVerlinkt && inhaltId && !vorschau"
