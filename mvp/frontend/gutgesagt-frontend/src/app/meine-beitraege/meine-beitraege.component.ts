@@ -13,6 +13,7 @@ import { BeitragVerwaltenService } from '../beitragskarte/beitrag-verwalten.serv
 import { KartenDaten } from '../beitragskarte/karten-daten';
 import { MeineEinwuerfeComponent } from './meine-einwuerfe.component';
 import { SperrnachrichtenComponent } from './sperrnachrichten.component';
+import { BlockiertListeComponent } from './blockiert-liste.component';
 import { SpielgefuehlService, SpielgefuehlStand, punkteWirksam } from '../services/spielgefuehl.service';
 import { RanglisteService } from '../services/rangliste.service';
 import { FortschrittStandService } from '../fortschritt/fortschritt-navigation';
@@ -91,6 +92,7 @@ export const MEINE_TABS: ReadonlyArray<MeinReiter> = [
     MeineAussagenComponent,
     MatIconModule,
     SperrnachrichtenComponent,
+    BlockiertListeComponent,
     AussagekarteComponent,
     GemerktComponent,
     SpickzettelReiterComponent,

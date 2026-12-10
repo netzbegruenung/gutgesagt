@@ -8,6 +8,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, provideRouter } from '@angular/router';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
+import { BlockierenService } from '../../services/blockieren.service';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 
 import { KartenAktionenComponent } from './karten-aktionen.component';
@@ -95,6 +96,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
         { provide: UsageTrackingService, useValue: usageTrackingSpy },
         { provide: AuthService, useValue: authServiceSpy },
         { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
+        { provide: BlockierenService, useValue: { blockieren: () => of() } },
         // Echter Router, navigate als Spion: Der Erfolgskasten verlinkt nach „Ja, gepostet“
         // mit routerLink („Antwort suchen“), und routerLink braucht ActivatedRoute.
         provideRouter([]),
@@ -1211,6 +1213,76 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(snackBar.open).not.toHaveBeenCalled();
       expect(kasten()).not.toBeNull();
       expect(jaKnopf()).toBeNull();
+    });
+  });
+
+  describe('Person blockieren (Schalter blockieren)', () => {
+    let blockieren: jasmine.Spy;
+    let dialog: jasmine.SpyObj<MatDialog>;
+
+    beforeEach(() => {
+      blockieren = spyOn(TestBed.inject(BlockierenService), 'blockieren').and.returnValue(
+        of({ id: 'b1', name: 'Anna B.', angelegt_am: '2026-12-10T09:00:00Z' }),
+      );
+      dialog = TestBed.inject(MatDialog) as jasmine.SpyObj<MatDialog>;
+    });
+
+    function eintrag(): HTMLElement | null {
+      fixture.detectChanges();
+      fixture.nativeElement.querySelector('.menue-knopf').click();
+      fixture.detectChanges();
+      return document.querySelector('[data-testid="person-blockieren"]');
+    }
+
+    it('fehlt ohne blockierbar', () => {
+      expect(eintrag()).toBeNull();
+    });
+
+    it('fragt mit Namen nach, blockiert dann und meldet es der Karte', () => {
+      fixture.componentRef.setInput('blockierbar', true);
+      fixture.componentRef.setInput('autorName', 'Anna B.');
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+      let blockiert = false;
+      component.blockiert.subscribe(() => (blockiert = true));
+
+      eintrag()!.click();
+
+      expect((dialog.open.calls.mostRecent().args[1]?.data as { titel: string }).titel).toBe('Anna B. blockieren?');
+      expect(blockieren).toHaveBeenCalledOnceWith(INHALT_ID);
+      expect(blockiert).toBeTrue();
+      expect(snackBar.open.calls.mostRecent().args[0]).toContain('Meine Beiträge');
+    });
+
+    it('Abbrechen blockiert nicht', () => {
+      fixture.componentRef.setInput('blockierbar', true);
+      dialog.open.and.returnValue({ afterClosed: () => of(false) } as any);
+
+      eintrag()!.click();
+
+      expect(blockieren).not.toHaveBeenCalled();
+    });
+
+    it('422 sagt den Grund (etwa ehemalige Person)', () => {
+      fixture.componentRef.setInput('blockierbar', true);
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+      blockieren.and.returnValue(throwError(() => ({ status: 422, error: { detail: 'Diese Person gibt es nicht mehr.' } })));
+
+      eintrag()!.click();
+
+      expect(snackBar.open.calls.mostRecent().args[0]).toBe('Diese Person gibt es nicht mehr.');
+    });
+
+    it('Fehler: Hinweis, die Karte bleibt', () => {
+      fixture.componentRef.setInput('blockierbar', true);
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+      blockieren.and.returnValue(throwError(() => new Error('weg')));
+      let blockiert = false;
+      component.blockiert.subscribe(() => (blockiert = true));
+
+      eintrag()!.click();
+
+      expect(blockiert).toBeFalse();
+      expect(snackBar.open.calls.mostRecent().args[0]).toContain('nicht geklappt');
     });
   });
 

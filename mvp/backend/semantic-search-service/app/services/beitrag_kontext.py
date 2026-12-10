@@ -14,10 +14,14 @@ und damit keine unbeantwortete Suchanfrage einer einzelnen Person (#436).
 
 import uuid
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Dict, FrozenSet, List, Optional
 
 from domain.models.statement import AntwortKurz, StatementDbEntry, angelegt_am
 from domain.themen import NACH_SCHLUESSEL
+from core.logging import get_logger
+from services.blockieren_service import ausblendbar
+
+logger = get_logger(__name__)
 
 # Wie viele weitere Antworten die Seite zeigt; der Rest steht in der Suche, auf die
 # "Antwort auf" verlinkt.
@@ -99,7 +103,33 @@ def themen_ergaenzen(kontext: BeitragKontext, themen_service) -> None:
         )
 
 
-async def kontext_laden(beitrag_id: uuid.UUID, statement_service) -> BeitragKontext:
+async def _ohne_blockierte(
+    antworten: List[AntwortKurz], blockiert: FrozenSet[str], statement_service
+) -> List[AntwortKurz]:
+    """
+    Die Antworten ohne die blockierter Personen (GLOSSARY.md "Blockieren"). Posts und
+    Bilder bleiben, sie sind anonym. Die Autorin verlaesst den Dienst nicht.
+    """
+    pruefen = [a.id for a in antworten if ausblendbar(a.content_type)]
+    if not blockiert or not pruefen:
+        return antworten
+    try:
+        autoren = await statement_service.antworten_mit_autor(pruefen)
+    except Exception as e:
+        # Ohne Autorinnen keine Kommentare und Texte: lieber zu wenig als Blockierte.
+        # Aussage, Posts und Bilder bleiben.
+        logger.warning(f"Autorinnen weiterer Antworten fehlen: {type(e).__name__}")
+        return [a for a in antworten if not ausblendbar(a.content_type)]
+    return [
+        a for a in antworten if not (a.id in autoren and autoren[a.id][1] in blockiert)
+    ]
+
+
+async def kontext_laden(
+    beitrag_id: uuid.UUID,
+    statement_service,
+    blockiert: FrozenSet[str] = frozenset(),
+) -> BeitragKontext:
     aussage = aussage_waehlen(
         await statement_service.zu_antwort(beitrag_id), beitrag_id
     )
@@ -111,7 +141,9 @@ async def kontext_laden(beitrag_id: uuid.UUID, statement_service) -> BeitragKont
         key=lambda v: -v.relevance,
     )
     ids = list(dict.fromkeys(v.id for v in andere))[:VORSCHLAEGE_HOECHSTENS]
-    weitere = await statement_service.sichtbare_antworten(ids)
+    weitere = await _ohne_blockierte(
+        await statement_service.sichtbare_antworten(ids), blockiert, statement_service
+    )
     return BeitragKontext(
         aussage=AussageKurz(id=aussage.id, text=aussage.text),
         weitere_antworten=weitere[:WEITERE_ANTWORTEN_HOECHSTENS],
