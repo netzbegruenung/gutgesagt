@@ -38,9 +38,9 @@
              Ein Knopf: Solange das leere Feld Hot Takes zeigt, sucht er den gezeigten (Designrunde 18.11.) -->
         <div class="search-button-container" [class.desktop-inline]="compactMode" [class.desktop-only]="compactMode">
             <button mat-raised-button class="gutgesagt-primary-dark search-button" type="submit"
-                    [attr.aria-label]="beispielZustand ? 'Beispiel ausprobieren: ' + beispielSatz : null"
+                    [attr.aria-label]="knopfLabel"
                     (focus)="beispielAnhalten()">
-                <mat-icon>search</mat-icon> {{ beispielZustand ? 'Beispiel ausprobieren' : 'Suchen' }}
+                <mat-icon>search</mat-icon> {{ knopfName }}
             </button>
         </div>
     </form>

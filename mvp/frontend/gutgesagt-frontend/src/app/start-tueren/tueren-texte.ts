@@ -6,9 +6,10 @@ import { SPIEL_ZEICHEN } from '../haeppchen/haeppchen-texte';
  * Entscheidung Maintainer 09.12.2026): Icons und zwei, drei Wörter statt Sätzen.
  */
 
-export const SPIELEN = 'Spielen';
-export const SPIELEN_UNTER = '1 Minute';
-export const SPIELEN_UNTER_ANONYM = '1 Minute, ohne Konto';
+/** Bereichsnamen seit „Startseite mobil ruhig“ (A1, Entscheidung Maintainer 10.12.2026): „Üben“ mit Unterzeile. */
+export const SPIELEN = 'Üben';
+export const SPIELEN_UNTER = '1 Minute am Tag';
+export const SPIELEN_UNTER_ANONYM = '1 Minute am Tag, ohne Konto';
 export const MASCHE_DER_WOCHE = 'Masche der Woche';
 export const LOS = `${SPIEL_ZEICHEN} Los geht’s`;
 export const GESCHAFFT = 'Diese Woche geschafft';
@@ -58,9 +59,9 @@ export function serieWochenLaut(wochen: readonly (keyof typeof WOCHE_LAUT)[]): s
   return wochen.length === 1 ? `Diese Woche: ${liste}` : `Letzte ${wochen.length} Wochen: ${liste}`;
 }
 
-// --- Tür „Spruch kontern“ ---
+// --- Tür „Antwort finden“ (bis 10.12.2026 „Spruch kontern“) ---
 
-export const KONTERN = 'Spruch kontern';
+export const KONTERN = 'Antwort finden';
 export function antwortenParat(n: number, neu: number | null = null): string {
   const bestand = `${n.toLocaleString('de-DE')} Antworten parat`;
   return neu ? `${bestand} · +${neu.toLocaleString('de-DE')} diese Woche` : bestand;

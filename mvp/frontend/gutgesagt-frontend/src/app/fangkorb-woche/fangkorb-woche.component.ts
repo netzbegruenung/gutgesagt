@@ -119,6 +119,22 @@ export function fangkorbZeile(woche: FangkorbWoche): string | null {
         font-size: 18px;
       }
 
+      /* Handy: die Zeile in Stufe 2 der Startseite (PT Sans fett, nicht kursiv), der Kasten
+         im Abstand der Türen (Startseite mobil ruhig, A1, 10.12.2026) */
+      @media (max-width: 599px) {
+        .fangkorb-woche {
+          margin-top: var(--spacing-md, 16px);
+          padding: 12px var(--spacing-md, 16px);
+        }
+
+        .fangkorb-woche-titel {
+          font-family: PTSans-bold, sans-serif;
+          font-style: normal;
+          font-size: var(--start-stufe-2, 17px);
+          line-height: 1.3;
+        }
+      }
+
       .fangkorb-woche-themen {
         display: flex;
         flex-wrap: wrap;

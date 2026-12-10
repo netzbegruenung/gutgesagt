@@ -1,6 +1,6 @@
 /**
  * Bestandszahl auf der Startseite (Entscheidung des Maintainers vom 25.11.2026; seit den Zwei
- * Türen 09.12.2026 in der Tür „Spruch kontern“): zeigt, wie viel schon da ist, etwa „800 Antworten
+ * Türen 09.12.2026 in der Tür „Antwort finden“): zeigt, wie viel schon da ist, etwa „800 Antworten
  * parat“ (start-tueren/kontern-tuer.component.ts). Nur Inhalte, keine Personen, keine Nutzung, keine Konten.
  *
  * Gezählt wird, was /getMetrics ohnehin für alle liefert: sichtbare Kommentare und Aussagen ohne
@@ -44,7 +44,7 @@ export function bestandszahl(kommentare: number | undefined, aussagen: number | 
 export const ZUWACHS_AB = 3;
 
 /**
- * Der Zuwachs für die Tür „Spruch kontern“ („+8 diese Woche“, Entscheidung Maintainer 09.12.2026:
+ * Der Zuwachs für die Tür „Antwort finden“ („+8 diese Woche“, Entscheidung Maintainer 09.12.2026:
  * „„+N“ behalten“): ``neu_7_tage`` ab ZUWACHS_AB, abgerundet wie der Bestand und nie größer als er;
  * sonst null. ``kommentare`` ist die genaue Zahl aus /getMetrics; ohne sie nur gerundet.
  */

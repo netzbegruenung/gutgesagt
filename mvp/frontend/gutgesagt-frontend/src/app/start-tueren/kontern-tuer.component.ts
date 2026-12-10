@@ -19,7 +19,7 @@ interface Zahl {
 export const BESTAND_NACHLADEN_MS = 5 * 60 * 1000;
 
 /**
- * Tür „Spruch kontern“ oben auf der Startseite (Zwei Türen, V4, Entscheidung Maintainer
+ * Tür „Antwort finden“ oben auf der Startseite (Zwei Türen, V4, Entscheidung Maintainer
  * 09.12.2026): das Suchfeld direkt in der Tür, darüber die Bestandszahl („800 Antworten
  * parat · +8 diese Woche“, der Zuwachs nur ab 3 neuen). Die Zahl hängt an keinem Schalter, zählt nur, was für alle sichtbar ist, und ist
  * abgerundet (search-view/bestandszahl.ts); ohne Zahl steht die Zeile ohne Zahl. Eine

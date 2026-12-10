@@ -64,7 +64,9 @@
   color: var(--text-leise);
 }
 
-.tuer.kontern .tuer-unter {
+/* Beide Unterzeilen gleich (Maintainer 10.12.2026: „Üben“ mit Unterzeile wie unter „Antwort finden“) */
+.tuer.kontern .tuer-unter,
+.tuer.spielen .tuer-unter {
   color: var(--text);
 }
 
@@ -325,5 +327,30 @@
   .knopf {
     min-height: 48px;
     font-size: 17px;
+  }
+}
+
+/* Handy: drei Schriftstufen wie auf der ganzen Startseite (Startseite mobil ruhig, A1,
+   Maintainer 10.12.2026). Stufe 1 = 28 px GrueneType (Claim, Bereichsnamen), Stufe 2 = 17 px
+   (Feld, Knöpfe, Text), Stufe 3 = 14 px (Zahl, Etikett, Hinweise). */
+@media (max-width: 599px) {
+  .tuer h2 {
+    font-size: var(--start-stufe-1, 28px);
+    line-height: 1.1;
+  }
+
+  .tuer-unter {
+    font-size: var(--start-stufe-3, 14px);
+  }
+
+  .masche small {
+    font-size: var(--start-stufe-3, 14px);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .masche strong,
+  .knopf {
+    font-size: var(--start-stufe-2, 17px);
   }
 }

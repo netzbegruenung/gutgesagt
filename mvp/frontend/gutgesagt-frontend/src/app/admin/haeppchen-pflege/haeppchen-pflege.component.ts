@@ -92,7 +92,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
 
 /**
  * Admin-Seite „Häppchen“ (Schalter „haeppchen“, Glossar „Kontern-Häppchen“; Sebastian
- * 09.12.2026: „Häppchen als eigene Seite zu konfigurieren“). Oben, ob die Tür „Spielen“
+ * 09.12.2026: „Häppchen als eigene Seite zu konfigurieren“). Oben, ob die Tür „Üben“
  * diese Woche offen ist, und je Art ein Klick: „Freigeben“ für einen Entwurf oder der
  * Schnellweg „Vorlage nehmen + freigeben“ (das nächste ungelaufene aus dem Vorrat des
  * Suchdienstes). Darunter die nächsten Wochen. Das lange Formular erscheint erst bei
@@ -124,7 +124,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
       <div class="tuer" [class.offen]="tuerOffen()" role="status" data-testid="tuer">
         <mat-icon aria-hidden="true">{{ tuerOffen() ? 'meeting_room' : 'no_meeting_room' }}</mat-icon>
         <div>
-          <p class="gross">{{ tuerOffen() ? 'Häppchen ist in der Tür „Spielen“' : 'Kein Häppchen in der Tür „Spielen“' }}</p>
+          <p class="gross">{{ tuerOffen() ? 'Häppchen ist in der Tür „Üben“' : 'Kein Häppchen in der Tür „Üben“' }}</p>
           @if (!tuerOffen()) {
             <p data-testid="tuer-grund">
               {{ l.schalter_wirksam ? 'Ein Häppchen freigeben, dann steht es drin.' : 'Der Schalter Kontern-Häppchen ist aus.' }}

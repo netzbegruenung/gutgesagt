@@ -57,13 +57,13 @@ test('Besucher: von der Startseite suchen und zurueck', async ({ page }) => {
 });
 
 // Designrunde 17.11.: Das Feld tippt Hot Takes vor; bei reduzierter Bewegung steht das
-// Startbeispiel sofort als Platzhalter da, „Beispiel ausprobieren“ sucht danach (Designrunde 18.11.)
+// Startbeispiel sofort als Platzhalter da, „Antwort finden“ sucht danach (Designrunde 18.11.)
 test('Besucher: das Startbeispiel zeigt Treffer (#601)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/search');
   const text = (await page.locator('app-search.start-suche [name="searchQuery"]').getAttribute('placeholder'))!;
   expect(text).not.toBe('');
-  await page.getByRole('button', { name: `Beispiel ausprobieren: ${text}` }).click();
+  await page.getByRole('button', { name: `Antwort finden, Beispiel: ${text}` }).click();
   await page.waitForURL(/\/result\?/);
   expect(new URL(page.url()).searchParams.get('searchQuery')).toBe(text);
   await expect(page.locator('app-kartenliste app-beitragskarte').first()).toBeVisible({ timeout: 45_000 });
