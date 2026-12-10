@@ -1,0 +1,72 @@
+/**
+ * Texte zum Duell der Woche (Schalter `team_duelle`, ADR 0004, Ergänzung 10.12.2026; Glossar
+ * „Duell der Woche“, „Wimpel“, „Bestmarke“). Nie „verloren“, kein Countdown: Wer hinten lag,
+ * liest zuerst, was beide zusammen geschafft haben. Den Wortlaut der Einwilligung liefert der
+ * Server (vorläufig, Jura prüft), er steht hier nicht.
+ */
+
+export const DUELL_TITEL = 'Duell der Woche';
+export const DUELL_NEU = 'Neu: Duell der Woche';
+export const DUELL_ERKLAERUNG =
+  'Zwei ähnlich große Teams, dieselbe Liste offener Aussagen. Schafft ihr sie zusammen, gewinnen beide.';
+export const DUELL_WARTET = 'Euer Team tritt montags an, sobald 5 mitmachen.';
+export const DUELL_OHNE = 'Du bist ohne Duell dabei.';
+export const DUELL_DOCH = 'Doch mitmachen';
+export const DUELL_ZURUECK = 'Ohne Duell weiter';
+export const DUELL_ANTWORTEN = 'Offene Aussage beantworten';
+export const DUELL_BESTMARKE = 'Gegen eure Bestmarke';
+export const DUELL_LETZTE_WOCHE = 'Letzte Woche';
+
+/** Der gemeinsame Balken der laufenden Woche und der vorigen. */
+export function duellZusammen(beantwortet: number, liste: number): string {
+  return `Zusammen ${beantwortet} von ${liste} beantwortet`;
+}
+
+export function duellDoppelsieg(liste: number): string {
+  return `Doppelsieg: zusammen alle ${liste} beantwortet!`;
+}
+
+/** Wer nach Wochenende vorn lag, je Mitglied gerechnet; ohne Wertung des anderen Teams. */
+export function duellVorn(
+  vorn: 'wir' | 'partner' | 'gleichauf' | null | undefined,
+  abstand: 'knapp' | 'deutlich' | null | undefined,
+  partner: string,
+): string | null {
+  const wie = abstand === 'deutlich' ? 'deutlich' : 'knapp';
+  switch (vorn) {
+    case 'wir':
+      return `Je Mitglied lagt ihr ${wie} vorn.`;
+    case 'partner':
+      return `Diesmal lag ${partner} ${wie} vorn, je Mitglied gerechnet.`;
+    case 'gleichauf':
+      return `Je Mitglied gleichauf mit ${partner}.`;
+    default:
+      return null;
+  }
+}
+
+export function duellWimpel(anzahl: number): string {
+  return anzahl === 1 ? '1 Wimpel diese Saison' : `${anzahl} Wimpel diese Saison`;
+}
+
+/** Die fünf Stufen der Bestmarke (ab 0,5, 1, 2, 4 und 7 je Mitglied), Zahlen stehen nie da. */
+export const BESTMARKE_STUFEN: ReadonlyArray<{ zeichen: string; name: string }> = [
+  { zeichen: '🌱', name: 'Keim' },
+  { zeichen: '🌿', name: 'Spross' },
+  { zeichen: '🪴', name: 'Busch' },
+  { zeichen: '🌳', name: 'Baum' },
+  { zeichen: '🏞️', name: 'Wald' },
+];
+
+/** Stufe 1 bis 5; sonst null. */
+export function bestmarkeName(stufe: number): string | null {
+  return BESTMARKE_STUFEN[stufe - 1]?.name ?? null;
+}
+
+export function bestmarkeNeu(stufe: number): string {
+  return `Neue Bestmarke: ${bestmarkeName(stufe) ?? ''}!`;
+}
+
+export function bestmarkeStand(stufe: number): string {
+  return `Eure Bestmarke: ${bestmarkeName(stufe) ?? ''}`;
+}

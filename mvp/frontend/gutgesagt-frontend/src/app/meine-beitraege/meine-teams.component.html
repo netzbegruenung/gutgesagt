@@ -131,6 +131,12 @@
                 <p *ngIf="teamStandAn() && quest.ziel && !team.live" class="team-quest-stand" data-testid="quest-stand">{{ questStand }}</p>
             </ng-container>
         </div>
+
+        <!-- Duell der Woche (team_duelle): nur aktuelle Saison, nur was der Server liefert -->
+        <app-team-duell *ngIf="team.aktuelle_saison && team.duell" [duell]="team.duell"
+                        [mitgliedschaftId]="team.id" [teamName]="team.team_name"
+                        [motiv]="team.motiv" [motivName]="team.motiv_name"
+                        (geaendert)="duellGeaendert($event)" (fehlgeschlagen)="duellFehler()"></app-team-duell>
     </ng-template>
 
     <!-- Nur mit wirksamem Schalter teams_oeffentlich; der Wortlaut steht vor dem Umschalter -->

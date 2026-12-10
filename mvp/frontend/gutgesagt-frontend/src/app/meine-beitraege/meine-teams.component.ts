@@ -30,6 +30,7 @@ import { einladungslink } from '../shared/einladung/einladung.service';
 import { TEILEN_NAVIGATOR, TeilenService } from '../shared/teilen.service';
 import { AUS_NACHLADEN_MS, NACHLADEN_MS, nachladeStrom, ohneRechte } from '../shared/selbst-nachladen';
 import { TeamPilleComponent } from '../shared/teams/team-pille.component';
+import { TeamDuellComponent } from './team-duell.component';
 import {
   MEINE_TEAMS_TITEL,
   TEAM_ALLE_UNTER_ZEHN,
@@ -124,6 +125,10 @@ export function verlassenFrage(team: MeinTeam): BestaetigungsDialogDaten {
  * und die Quest in Dritteln, alles vom Server vorberechnet. Wer vor dem Einschalten
  * eingewilligt hat, sieht dazu einmal je Sitzung den Hinweis aus der Akte.
  *
+ * Mit dem Schalter team_duelle steht unter einem Team der aktuellen Saison das Duell der Woche
+ * (TeamDuellComponent): Frage, gemeinsamer Balken, nach Wochenende das Ergebnis, Wimpel und
+ * Bestmarke.
+ *
  * Je Team der aktuellen Saison (und nur mit Schalter teams) steht „Leute einladen“: Es lädt
  * einen offenen Teamlink genau dieses Teams mit „Noch Plätze frei“ oder „Nur noch wenige Plätze“,
  * nie der genauen Zahl (GLOSSARY.md „Teamlink“)
@@ -134,7 +139,7 @@ export function verlassenFrage(team: MeinTeam): BestaetigungsDialogDaten {
 @Component({
   selector: 'app-meine-teams',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatDialogModule, MatSlideToggleModule, RouterLink, TeamPilleComponent],
+  imports: [CommonModule, MatButtonModule, MatDialogModule, MatSlideToggleModule, RouterLink, TeamPilleComponent, TeamDuellComponent],
   templateUrl: './meine-teams.component.html',
   styleUrls: ['./meine-teams.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -395,6 +400,19 @@ export class MeineTeamsComponent implements OnInit {
           },
         });
       });
+  }
+
+  /** Duell der Woche: Antwort gespeichert, Ansage und frischer Stand (Partner, Balken). */
+  duellGeaendert(ansage: string): void {
+    this.fehler = null;
+    this.ansage = ansage;
+    this.cdr.markForCheck();
+    this.anstoss$.next();
+  }
+
+  duellFehler(): void {
+    this.fehler = 'Das hat nicht geklappt. Bitte versuch es noch einmal.';
+    this.cdr.markForCheck();
   }
 
   oeffentlichSchalten(ereignis: MatSlideToggleChange): void {
