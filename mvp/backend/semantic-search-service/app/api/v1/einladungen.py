@@ -839,7 +839,8 @@ async def team_duell_einstellen(
     Duell der Woche je Team (Jura 10.12.2026): "nicht ins Duell" setzen oder
     zuruecknehmen, den Tag der einmaligen Info an die Gruppenleitung vermerken. Mit
     "nicht ins Duell" verlaesst das Team ein laufendes Duell sofort. 404: kein solches
-    Team; 422: nichts zu aendern oder Datum in der Zukunft. Geht auch bei ausgeschaltetem
+    Team; 422: weder ``nicht_im_duell`` noch ``info_am`` angegeben, oder das Datum liegt
+    in der Zukunft (gleiche Werte wie bisher sind kein Fehler). Geht auch bei ausgeschaltetem
     Schalter team_duelle (Info und Widerspruch kommen vor dem Einschalten).
     """
     if service.teams is None:

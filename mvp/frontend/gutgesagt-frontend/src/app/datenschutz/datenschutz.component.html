@@ -1002,10 +1002,10 @@
         <strong>siehst nur du</strong><ng-container *ngIf="spielgefuehlBuehne()">, außer du spielst in der
         Rangliste mit; dann sehen ihn auch die anderen Mitspielenden (siehe unten)</ng-container>. Wir speichern ihn nicht, sondern berechnen ihn bei
         jedem Abruf aus deinen sichtbaren Beiträgen und den Zählern daran<ng-container *ngIf="teamQuests() && spielgefuehlBuehne()"> und aus den Wochensummen deiner Teams</ng-container>.
-        <!-- Punkteflug (#564), Entwurf 09.12.2026, wartet auf Jura; nur mit dem Schalter punkteflug -->
-        <span *ngIf="punkteflug() && spielgefuehlBuehne()" data-testid="dse-punkteflug">Aus deinem Punktestand
-        berechnen wir bei jedem Abruf auch dein Level. Wir speichern es nicht, auch nicht in deinem Browser, und
-        es kann wieder sinken. Dein Level siehst nur du, nicht in der Rangliste und nicht in Teams.</span>
+        <!-- Punkteflug (#564), Wortlaut Jura 10.12.2026 (Level als Darstellung der Punkte, gedeckt
+             von spielgefuehl-2026-12-09); nur mit dem Schalter punkteflug -->
+        <span *ngIf="punkteflug() && spielgefuehlBuehne()" data-testid="dse-punkteflug">Aus deinen Punkten
+        berechnen wir eine Stufe (Level), die nur du siehst; gespeichert wird sie nicht, sie kann also auch sinken.</span>
         <!-- Jura 28.11.: Punkte fürs Tun ohne Wartezeit (ADR 0004, Ergänzung 28.11.2026) -->
         Wird ein Beitrag gesperrt oder gelöscht, fallen seine Punkte wieder weg. Eigene Kopien und
         Stimmen zählen nicht, ebenso wenig Kopien und Stimmen der Startkonten; ein Startkonto
