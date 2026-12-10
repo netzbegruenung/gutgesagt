@@ -477,6 +477,9 @@ def test_regeln_nur_freigegebene(speicher):
                 "antwort": STARTINHALT["antworten"]["antworten"][1]["text"],
                 "masche": STARTINHALT["antworten"]["masche"],
                 "masche_motiv": STARTINHALT["antworten"]["masche_motiv"],
+                # Ohne freigegebene_bis im Testdienst kennt die Regel ihr Haeppchen nicht
+                "woche": None,
+                "art": None,
             }
         ],
     }

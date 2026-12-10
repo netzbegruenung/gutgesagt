@@ -56,6 +56,7 @@ JE_SPALTE_EINE = {
     "update_mail_einwilligung.user_id": 1,
     "spielgefuehl.user_id": 1,
     "haeppchen_geuebt.user_id": 1,
+    "spickzettel.user_id": 1,
     "nutzungsbedingungen_zustimmungen.user_id": 1,
     "loeschauftraege.user_id": 1,
     "blockierungen.user_id": 1,

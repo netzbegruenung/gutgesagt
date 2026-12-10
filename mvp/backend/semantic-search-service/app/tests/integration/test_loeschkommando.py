@@ -41,6 +41,7 @@ from infrastructure.database.models import (
     RanglisteEinladungZeile,
     RanglisteEinwilligungZeile,
     SpielgefuehlZeile,
+    SpickzettelZeile,
     Einwurf,
     AusformuliertIn,
     Satz,
@@ -347,6 +348,15 @@ def spuren(datenbank, einwuerfe):
         s.add(
             HaeppchenGeuebtZeile(
                 user_id=PERSON, woche=date(2026, 11, 23), art="antworten", punkte=15
+            )
+        )
+        # Eine Regel im Spickzettel im Konto (spickzettel_konto).
+        s.add(
+            SpickzettelZeile(
+                user_id=PERSON,
+                woche=date(2026, 11, 23),
+                art="antworten",
+                tag=date(2026, 11, 25),
             )
         )
         # Die Einwilligung "Neuigkeiten per Mail" (Update-Mail) samt Nachweis.

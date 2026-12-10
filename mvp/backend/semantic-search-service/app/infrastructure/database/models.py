@@ -1590,6 +1590,36 @@ class HaeppchenGeuebtZeile(Base):
     )
 
 
+class SpickzettelZeile(Base):
+    """
+    Spickzettel im Konto (Schalter ``spickzettel_konto``, ADR 0007, Ergaenzung
+    10.12.2026): je Kennung und Kontern-Haeppchen (Woche, Art) eine Zeile mit dem Tag, an
+    dem die Regel hineinkam. Kein Text: Regel, Masche und Antwort kommen beim Lesen aus dem
+    freigegebenen Haeppchen. Nur mit Art.-9-Einwilligung (dieselbe Linie wie
+    ``haeppchen_geuebt``); Spielgefuehl "Aus" aendert nichts, der Spickzettel ist Lernhilfe.
+
+    Loeschen: durch die Person ("Entfernen"), beim Widerruf der Art.-9-Einwilligung, mit dem
+    Haeppchen (HaeppchenRepository.loeschen) und mit dem Konto (docs/LOESCHKONZEPT.md,
+    Schritt 2). Neue Tabelle: create_all legt sie an; das Skript
+    postgres-app/migrations/2026-12-10-spickzettel-konto.sql dokumentiert das Schema.
+    """
+
+    __tablename__ = "spickzettel"
+
+    user_id = Column(String(255), primary_key=True)
+    woche = Column(Date, primary_key=True)
+    art = Column(String(20), primary_key=True)
+    tag = Column(Date, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "art IN ('antworten', 'nachfragen', 'einladen')",
+            name="ck_spickzettel_art",
+        ),
+        Index("idx_spickzettel_haeppchen", "woche", "art"),
+    )
+
+
 class HerkunftPruefungZeile(Base):
     """
     Ergebnis von "Herkunft pruefen" (#759) je Herkunft mit Link: zuletzt gesehener

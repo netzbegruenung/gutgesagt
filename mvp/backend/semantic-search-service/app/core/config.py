@@ -363,6 +363,9 @@ class Settings(BaseSettings):
     # gerechnet aus den Zeilen von haeppchen_punkte, nichts zusaetzlich gespeichert; wirkt
     # nur mit haeppchen_punkte.
     wochen_serie_aktiv: bool = False
+    # Spickzettel im Konto (api/v1/spickzettel.py, Jura 10.12.2026): nur mit
+    # Art.-9-Einwilligung, Haeppchen und Tag, kein Text; wirkt nur mit haeppchen.
+    spickzettel_konto_aktiv: bool = False
     # Punkteflug und Level (domain/level.py, GLOSSARY.md "Level", #564): Nach einer
     # Punkte-Aktion fliegen Sternchen zum Setzling am Rand; das Level wird aus den
     # Gesamtpunkten gerechnet, nichts gespeichert. Wirkt nur mit spielgefuehl_buehne; aus,
