@@ -39,6 +39,30 @@ function testLader(): SharepicLader & { bild: jasmine.Spy } {
   return { bild: jasmine.createSpy('bild').and.resolveTo(bild), schriften: () => Promise.resolve() };
 }
 
+/**
+ * toBlob ohne echtes PNG-Kodieren: Das Kodieren von 1080×1920 Pixeln dauerte auf einem
+ * ausgelasteten CI-Runner länger als die Zeitgrenze des Tests (PR #1003). Der Spion merkt sich
+ * das gemalte Canvas und den Typ und antwortet sofort; Maße und Pixel prüfen die Tests am Canvas.
+ */
+function toBlobOhneKodieren(): { canvas: () => HTMLCanvasElement; spion: jasmine.Spy } {
+  let gemalt: HTMLCanvasElement | undefined;
+  const spion = spyOn(HTMLCanvasElement.prototype, 'toBlob').and.callFake(function (
+    this: HTMLCanvasElement,
+    fertig: BlobCallback,
+    typ?: string,
+  ) {
+    gemalt = this;
+    fertig(new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: typ }));
+  });
+  return {
+    canvas: () => {
+      if (!gemalt) throw new Error('toBlob wurde nicht aufgerufen');
+      return gemalt;
+    },
+    spion,
+  };
+}
+
 /** Jedes Zeichen ist 10 breit: Umbruch ohne Canvas nachrechenbar. */
 const messen = (text: string) => text.length * 10;
 
@@ -161,13 +185,16 @@ describe('Sharepic (#756)', () => {
     for (const format of ['quadrat', 'story'] as const) {
       it(`malt ein PNG im Format ${format}, das Logo aus Pfaden statt als Bild`, async () => {
         const lader = testLader();
+        const blob = toBlobOhneKodieren();
         const datei = await sharepicDatei(DATEN, format, lader, 3000, 'tanne');
         // Nur das Motiv wird geladen; das Logo-PNG mit gelbem Grund nicht
         expect(lader.bild.calls.allArgs()).toEqual([['/themen/klima.svg']]);
         expect(datei.name).toBe(`gut-gesagt-tanne-${format}.png`);
         expect(datei.type).toBe('image/png');
-        const bild = await createImageBitmap(datei);
+        expect(blob.spion.calls.mostRecent().args[1]).toBe('image/png');
+        const bild = blob.canvas();
         expect([bild.width, bild.height]).toEqual([SHAREPIC_MASSE[format].breite, SHAREPIC_MASSE[format].hoehe]);
+        expect(pixel(bild, 4, 4)).toBe(SHAREPIC_TANNE_FARBEN.grund);
       });
     }
 
@@ -233,13 +260,15 @@ describe('Sharepic (#756)', () => {
   for (const format of ['quadrat', 'story'] as const) {
     it(`malt ein PNG im Format ${format}`, async () => {
       const lader = testLader();
-      // Zeitgrenze unter dem Jasmine-Timeout (5 s): Haengt toBlob, nennt der Fehler den Schritt.
+      const blob = toBlobOhneKodieren();
       const datei = await sharepicDatei(DATEN, format, lader, 3000);
       expect(lader.bild.calls.allArgs()).toEqual([['/marke/icon-192-v3.png'], ['/themen/klima.svg']]);
+      expect(datei.name).toBe(`gut-gesagt-${format}.png`);
       expect(datei.type).toBe('image/png');
-      expect(datei.size).toBeGreaterThan(1000);
-      const bild = await createImageBitmap(datei);
+      expect(blob.spion.calls.mostRecent().args[1]).toBe('image/png');
+      const bild = blob.canvas();
       expect([bild.width, bild.height]).toEqual([SHAREPIC_MASSE[format].breite, SHAREPIC_MASSE[format].hoehe]);
+      expect(pixel(bild, 4, 4)).toBe(SHAREPIC_FARBEN.grund);
     });
   }
 
