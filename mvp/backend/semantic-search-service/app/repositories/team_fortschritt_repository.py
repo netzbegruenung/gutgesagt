@@ -13,12 +13,14 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Collection, Dict, Iterable, List, Optional, Tuple
 
-from sqlalchemy import delete, func, select, tuple_
+from sqlalchemy import delete, func, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from domain.team_fortschritt import Art, Wochenzaehlung
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import (
+    TeamDuellWocheZeile,
+    TeamDuellZeile,
     TeamMitgliedschaftZeile,
     TeamQuestZeile,
     TeamStundeZeile,
@@ -384,7 +386,7 @@ class TeamFortschrittRepository:
 
     def team_loeschen(self, team_name: str, saison: str, session=None) -> int:
         """
-        Wochenzaehler, Stundenzaehler und Quests eines Teams loeschen ("entfallen mit dem Team",
+        Wochenzaehler, Stundenzaehler, Quests und Duell-Zeilen eines Teams loeschen ("entfallen mit dem Team",
         docs/LOESCHKONZEPT.md), etwa wenn EinladungRepository.loeschen den letzten Link
         eines Teams ohne Mitglieder loescht. Mit ``session`` des Loeschenden geht alles in
         einer Transaktion; ohne sie eine eigene.
@@ -399,12 +401,27 @@ class TeamFortschrittRepository:
     @staticmethod
     def _team_loeschen(session, team_name: str, saison: str) -> int:
         n = 0
-        for zeile in (TeamWocheZeile, TeamQuestZeile, TeamStundeZeile):
+        for zeile in (
+            TeamWocheZeile,
+            TeamQuestZeile,
+            TeamStundeZeile,
+            TeamDuellWocheZeile,
+        ):
             n += session.execute(
                 delete(zeile).where(
                     zeile.team_name == team_name, zeile.saison == saison
                 )
             ).rowcount
+        # Duelle des Teams (als eines der beiden); beim Partner bleibt seine Wochenzeile
+        n += session.execute(
+            delete(TeamDuellZeile).where(
+                TeamDuellZeile.saison == saison,
+                or_(
+                    TeamDuellZeile.team_a == team_name,
+                    TeamDuellZeile.team_b == team_name,
+                ),
+            )
+        ).rowcount
         return n
 
 

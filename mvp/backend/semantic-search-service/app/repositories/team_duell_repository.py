@@ -130,8 +130,12 @@ class TeamDuellRepository:
         saison: str,
         team_kennungen: Collection[str],
         duell_kennungen: Collection[str],
+        vor: Optional[datetime] = None,
     ) -> List[str]:
-        """Die Teams der Saison, in denen die Person dem Duell zugestimmt hat."""
+        """
+        Die Teams der Saison, in denen die Person dem Duell zugestimmt hat; mit ``vor``
+        nur Zustimmungen davor (wer in der Woche einwilligt, zaehlt ab der naechsten).
+        """
         abfrage = select(TeamMitgliedschaftZeile.team_name).where(
             TeamMitgliedschaftZeile.konto_kennung == konto,
             TeamMitgliedschaftZeile.saison == saison,
@@ -139,6 +143,8 @@ class TeamDuellRepository:
             TeamMitgliedschaftZeile.duell_antwort.is_(True),
             TeamMitgliedschaftZeile.duell_kennung.in_(list(duell_kennungen)),
         )
+        if vor is not None:
+            abfrage = abfrage.where(TeamMitgliedschaftZeile.duell_zeitpunkt < vor)
         with self.db.get_session() as session:
             return [n for (n,) in session.execute(abfrage).all()]
 
@@ -156,16 +162,23 @@ class TeamDuellRepository:
         saison: str,
         team_kennungen: Collection[str],
         duell_kennungen: Collection[str],
+        vor: Optional[datetime] = None,
     ) -> Dict[str, int]:
-        """Je Team der Saison die Zahl der Mitglieder mit Duell-Einwilligung; nur Zahlen."""
+        """
+        Je Team der Saison die Zahl der Mitglieder mit Duell-Einwilligung (mit ``vor``
+        nur davor); nur Zahlen.
+        """
+        bedingungen = [
+            TeamMitgliedschaftZeile.saison == saison,
+            TeamMitgliedschaftZeile.einwilligung_kennung.in_(list(team_kennungen)),
+            TeamMitgliedschaftZeile.duell_antwort.is_(True),
+            TeamMitgliedschaftZeile.duell_kennung.in_(list(duell_kennungen)),
+        ]
+        if vor is not None:
+            bedingungen.append(TeamMitgliedschaftZeile.duell_zeitpunkt < vor)
         abfrage = (
             select(TeamMitgliedschaftZeile.team_name, func.count())
-            .where(
-                TeamMitgliedschaftZeile.saison == saison,
-                TeamMitgliedschaftZeile.einwilligung_kennung.in_(list(team_kennungen)),
-                TeamMitgliedschaftZeile.duell_antwort.is_(True),
-                TeamMitgliedschaftZeile.duell_kennung.in_(list(duell_kennungen)),
-            )
+            .where(*bedingungen)
             .group_by(TeamMitgliedschaftZeile.team_name)
         )
         with self.db.get_session() as session:
