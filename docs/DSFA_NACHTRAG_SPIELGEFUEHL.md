@@ -130,6 +130,12 @@ beim Widerruf gelöscht; „was ich mir merke“ kommt in die nächste Fassung d
      `PUT /api/v1/teams/oeffentlich`, auch ohne Schalter (`ss/api/v1/widerrufbar.py:74`,
      `ss/api/v1/teams.py:224`; #864).
 
+## Nachtrag Duell der Woche (Jura 10.12.2026)
+
+„Duell der Woche (Schalter `team_duelle`): Neu ist, dass ein zweites Team Name und gerundeten Wert je Mitglied eines Teams sieht. Bei Teams nach Ort oder Gruppe verrät das Ort bzw. Gruppe und politische Nähe der Mitglieder in Summe. Maßnahmen: eigene Einwilligung je Person und Team; ab 5 Einwilligenden; nur der Wert je Mitglied, auf 0,5 gerundet, nur die Größenklasse; nur angemeldet und in der App; keine Tabelle aller Duelle; Gruppenleitung informiert, Widerspruch per Admin-Häkchen; keine Kennung in den Wochenzeilen, 400 Tage. Restrisiko gering. Offen bleibt: Beim Zählen wird im Moment nachgeschlagen, ob nutzende Personen in einem der Teams sind (nicht gespeichert); und wer über `team_oeffentlich` die Mitglieder kennt, sieht dazu einen Wert je Mitglied. Beides bleibt ein Aggregat ab 5.“
+
+Umsetzung: Wortlaut `team-duell-2026-12-10` in `ss/domain/team_duell.py`, Häkchen „nicht ins Duell“ und Tag der Info in `team_duell_einstellungen` (Admin → Einladungen, `PUT /api/v1/einladungen/teams/duell`), Satz an die Gruppenleitung `DUELL_GRUPPEN_SATZ` ebenda; DSE-Absatz hinter dem Schalter, Abschnitt „Teams“; Verzeichnis T17a. Widerruf jederzeit: „Ohne Duell weiter“ unter „Fortschritt“, Reiter „Teams“, bei jedem gespeicherten Ja, auch bei Schalter aus, „nicht ins Duell“ oder in einer anderen Saison (`duell_ja_gespeichert`), und eine Zeile in den Datenschutz-Einstellungen (`GET /api/v1/usage/users/me/widerrufbar`, `team_duelle`); `PUT /api/v1/teams/meine/{id}/duell` nimmt ein Nein immer an.
+
 ## Nachtrag Anregungen Stufe 1 (Jura 09.12.2026, #804)
 
 Anregungen Stufe 1: Galerie über vorhandene Beiträge, keine neuen Daten außer Kniff/‚Darum wirkt’s‘ (Teil des Beitrags); ‚Gepostet von‘ Dritter nur bei öffentlichen Konten (lit. f, Art. 14 Abs. 5 lit. b, DSE); Melden an Kachel und Detail; kein Targeting/Entgelt (TTPA); Risiko gering.

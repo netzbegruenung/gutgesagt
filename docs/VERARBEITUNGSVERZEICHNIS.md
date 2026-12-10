@@ -498,6 +498,12 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   einem Neustart übertragen statt freigegeben, Live ab 20, Tagessumme auf 10 abgerundet, kein
   laufender Stand.
 
+### T17a Duell der Woche (DSFA-Nachtrag Spielgefühl; gebaut, ausgeschaltet)
+
+Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitglieder mit Duell-Einwilligung; Mitglieder des gepaarten Teams als Empfänger. Daten: Einwilligung je Mitgliedschaft (Antwort, Kennung, Zeitpunkt); je Team und Woche Wert, Mitgliederzahl am Montag, Partner; je Duell Liste der Aussagen und Beantwortet. Grundlage: Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a. Empfänger: Mitglieder des gepaarten Teams (Name, Motiv, Klasse, Wert je Mitglied). Frist: Wochenzeilen 400 Tage und mit dem Team; Einwilligung wie Mitgliedschaft.
+
+- **Dazu (Admin):** je Team das Häkchen „nicht ins Duell“ (Widerspruch der Gruppenleitung) und der Tag, an dem die einmalige Info an die Gruppenleitung verschickt ist (`team_duell_einstellungen`, ohne Namen, mit dem Team).
+
 ### T18 Muster-Hinweise gegen Absprachen, auch aus Zustimmungen (DSFA V30; gebaut, ausgeschaltet)
 
 - **Zweck:** Punkte und Rangliste vor Zweitkonten und Absprachen schützen. Admins einen Hinweis
