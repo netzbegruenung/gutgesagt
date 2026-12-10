@@ -264,3 +264,20 @@ docker exec -i gutgesagt-semantic-search python - --ausfuehren < merkliste_leere
 
 Getestet in `tests/unit/services/test_merkliste_leeren.py` (Logik und Aufruf) und
 `tests/integration/test_merkliste.py` (`TestLeeren`, echtes PostgreSQL).
+
+## Blockierungen leeren (im semantic-search-Container)
+
+`blockierungen_leeren.py [--ausfuehren]` – **schreibend mit `--ausfuehren`.** Wie bei der
+Merkliste: Bleibt der Schalter `blockieren` länger als drei Monate aus, leert ein Admin damit
+alle Blockierungen (docs/LOESCHKONZEPT.md, Jura 10.12.2026); bei einem kurzen Aus bleiben sie.
+Solange der Schalter wirkt, löscht das Skript nichts und endet mit Exit 1. Ohne `--ausfuehren`
+zählt es nur. Wiederholbar.
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual/blockierungen_leeren.py
+docker exec -i gutgesagt-semantic-search python - < blockierungen_leeren.py
+docker exec -i gutgesagt-semantic-search python - --ausfuehren < blockierungen_leeren.py
+```
+
+Getestet in `tests/unit/services/test_blockierungen_leeren.py` (Logik und Aufruf) und
+`tests/integration/test_blockierungen.py` (`test_anzahl_und_alle_loeschen`, echtes PostgreSQL).

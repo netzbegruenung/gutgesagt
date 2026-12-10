@@ -103,6 +103,13 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   letzter Nutzung, Beta-Zugänge bis von Hand entfernt.
 - **TOM:** DSFA V1, V15, V19, V21. **Offen:** Anzeigename entsteht vor der
   Art.-9-Einwilligung (DSFA V1, Abschnitt 4).
+- **Blockieren** (gebaut, ausgeschaltet; Jura-Kurzprüfung 10.12.2026, DSFA V36): Daten
+  Kennung, blockierte Kennung, Zeitpunkt (Tabelle `blockierungen`); Zweck nur das Ausblenden
+  für die blockierende Person, keine Moderation, Zählung, Rangliste, keine Liste für Admins;
+  Rechtsgrundlage Art. 6 Abs. 1 lit. b (blockierende Person), lit. f (blockierte Person);
+  Empfänger nur die blockierende Person, die blockierte erfährt nichts; Fristen wie LK
+  „Fristen“ (Aufheben, Konto einer der beiden Seiten, Schalter länger als drei Monate aus);
+  TOM hinter dem Schalter `blockieren` (Standard aus), nur über die eigene Kennung erreichbar.
 
 ### T2 Einwilligungen
 

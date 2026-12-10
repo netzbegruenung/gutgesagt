@@ -1184,6 +1184,11 @@ aus 8.3.
   Einwilligungsseite nennt den Entwurf nicht (Art. 7 Abs. 4).
 - **Ergebnis:** Risiko gering.
 
+#### V36 Blockieren (Schalter `blockieren` aus)
+
+Blockieren, nur selbst sichtbar, Risiko gering (Jura-Kurzprüfung 10.12.2026; Daten,
+Rechtsgrundlage und Fristen: VERARBEITUNGSVERZEICHNIS.md T1, LOESCHKONZEPT.md).
+
 #### Nicht gebaut
 
 Ranglisten, Quests, Level, Krone und Wochenthema (`docs/VISION.md:99-103`,
