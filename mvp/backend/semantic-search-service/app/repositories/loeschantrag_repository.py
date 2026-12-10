@@ -19,8 +19,8 @@ from sqlalchemy.dialects.postgresql import insert
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import LoeschantragZeile
 
-# Bis wann die Loeschung ausgefuehrt ist: ein Monat (Art. 12 Abs. 3 DSGVO), als
-# feste Tagezahl, damit Frist und Anzeige nicht vom Kalendermonat abhaengen.
+# Bis wann die Loeschung ausgefuehrt ist: intern 30 Tage, aber nie spaeter als ein
+# Kalendermonat (Art. 12 Abs. 3 DSGVO; DSE "unverzueglich, spaetestens nach einem Monat").
 FRIST_TAGE = 30
 
 
@@ -51,7 +51,10 @@ class LoeschantragRepository:
                     id=uuid.uuid4(),
                     user_id=user_id,
                     beantragt_am=func.now(),
-                    frist=func.now() + timedelta(days=FRIST_TAGE),
+                    frist=func.least(
+                        func.now() + timedelta(days=FRIST_TAGE),
+                        func.now() + func.make_interval(0, 1),
+                    ),
                 )
                 .on_conflict_do_nothing(index_elements=["user_id"])
             )
@@ -84,21 +87,20 @@ class LoeschantragRepository:
 
     def erledigen(self, antrag_id: uuid.UUID) -> bool:
         """
-        Nach der Loeschung: ``erledigt_am`` setzen und die Kennung herausnehmen. Ein
-        zweiter Klick (oder person_loeschen.sql davor) laesst den ersten Zeitpunkt
-        stehen. False, wenn es den Antrag nicht gibt.
+        Nach der Loeschung: ``erledigt_am`` setzen und die Kennung herausnehmen. Der
+        Nachweis bekommt eine neue ID und nur noch Tage statt Zeitpunkten: Das Log
+        verbindet die alte ID mit dem Pseudonym der Person. False, wenn es den offenen
+        Antrag nicht (mehr) gibt.
         """
         with self.db.get_session() as session:
             return (
                 session.execute(
                     update(LoeschantragZeile)
-                    .where(LoeschantragZeile.id == antrag_id)
-                    .values(
-                        user_id=None,
-                        erledigt_am=func.coalesce(
-                            LoeschantragZeile.erledigt_am, func.now()
-                        ),
+                    .where(
+                        LoeschantragZeile.id == antrag_id,
+                        LoeschantragZeile.erledigt_am.is_(None),
                     )
+                    .values(**_NACHWEIS)
                 ).rowcount
                 > 0
             )
@@ -121,6 +123,17 @@ class LoeschantragRepository:
                     LoeschantragZeile.frist < jetzt,
                 )
             ).scalar_one()
+
+
+# Was vom erledigten Antrag bleibt (auch person_loeschen.sql): neue ID, keine
+# Kennung, nur die Tage.
+_NACHWEIS = dict(
+    id=func.gen_random_uuid(),
+    user_id=None,
+    beantragt_am=func.date_trunc("day", LoeschantragZeile.beantragt_am),
+    frist=func.date_trunc("day", LoeschantragZeile.frist),
+    erledigt_am=func.date_trunc("day", func.now()),
+)
 
 
 def _antrag(zeile: LoeschantragZeile) -> Loeschantrag:

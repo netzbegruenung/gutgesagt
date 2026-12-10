@@ -31,7 +31,9 @@ def test_beantragen_mit_frist_ein_monat(antraege):
     antrag = antraege.beantragen(PERSON)
 
     assert antrag.user_id == PERSON
-    assert antrag.frist - antrag.beantragt_am == timedelta(days=FRIST_TAGE)
+    # 30 Tage, aber nie mehr als ein Kalendermonat (Februar: 28 oder 29)
+    assert timedelta(days=28) <= antrag.frist - antrag.beantragt_am
+    assert antrag.frist - antrag.beantragt_am <= timedelta(days=FRIST_TAGE)
     assert antraege.stand(PERSON) == antrag
 
 
@@ -69,27 +71,35 @@ def test_erledigen_laesst_den_nachweis_ohne_kennung(antraege, datenbank):
     assert antraege.erledigen(antrag.id) is True
     assert antraege.stand(PERSON) is None
     assert antraege.offene() == []
-    with datenbank.get_session() as s:
-        zeile = s.execute(
-            text(
-                "SELECT user_id, beantragt_am, frist, erledigt_am FROM loeschantraege"
-                " WHERE id = :i"
-            ),
-            {"i": antrag.id},
-        ).one()
-    assert zeile.user_id is None
-    assert zeile.beantragt_am == antrag.beantragt_am
-    assert zeile.erledigt_am >= antrag.beantragt_am
+    [zeile] = _nachweise(datenbank)
+    # Neue ID (das Log kennt die alte samt Pseudonym), nur noch Tage
+    assert zeile.id != antrag.id
+    assert zeile.beantragt_am == _tag(antrag.beantragt_am)
+    assert zeile.frist == _tag(antrag.frist)
+    assert zeile.erledigt_am == zeile.erledigt_am.replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
 
-    # Zweiter Klick: bleibt erledigt, mit dem ersten Zeitpunkt
-    assert antraege.erledigen(antrag.id) is True
-    with datenbank.get_session() as s:
-        zweit = s.execute(
-            text("SELECT erledigt_am FROM loeschantraege WHERE id = :i"),
-            {"i": antrag.id},
-        ).scalar_one()
-    assert zweit == zeile.erledigt_am
+    # Zweiter Klick findet den Antrag nicht mehr; der Nachweis bleibt
+    assert antraege.erledigen(antrag.id) is False
     assert antraege.erledigen(uuid.uuid4()) is False
+    assert len(_nachweise(datenbank)) == 1
+
+
+def _tag(zeit):
+    return zeit.astimezone(timezone.utc).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+
+
+def _nachweise(datenbank):
+    with datenbank.get_session() as s:
+        return s.execute(
+            text(
+                "SELECT id, user_id, beantragt_am, frist, erledigt_am"
+                " FROM loeschantraege WHERE user_id IS NULL"
+            )
+        ).all()
 
 
 def test_erledigte_zaehlen_nicht_als_ueberfaellig_und_gehen_nach_der_frist(
@@ -101,9 +111,8 @@ def test_erledigte_zaehlen_nicht_als_ueberfaellig_und_gehen_nach_der_frist(
         s.execute(
             text(
                 "UPDATE loeschantraege SET frist = frist - interval '40 days',"
-                " erledigt_am = now() - interval '400 days' WHERE id = :i"
-            ),
-            {"i": antrag.id},
+                " erledigt_am = now() - interval '400 days' WHERE user_id IS NULL"
+            )
         )
 
     assert antraege.ueberfaellige_zaehlen(datetime.now(timezone.utc)) == 0

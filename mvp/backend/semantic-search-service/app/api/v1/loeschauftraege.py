@@ -143,7 +143,10 @@ def antrag_erledigt(
     antrag_id: uuid.UUID,
     admin_user: str = Depends(require_admin),
 ) -> None:
-    """Nach der Loeschung von Hand (Loeschkonzept): den Antrag entfernen."""
+    """
+    Nach der Loeschung von Hand (Loeschkonzept): den Antrag erledigen. Es bleibt ein
+    Nachweis ohne Kennung mit neuer ID; ein zweiter Klick findet ihn nicht mehr (404).
+    """
     try:
         entfernt = _antraege().erledigen(antrag_id)
     except Exception as e:

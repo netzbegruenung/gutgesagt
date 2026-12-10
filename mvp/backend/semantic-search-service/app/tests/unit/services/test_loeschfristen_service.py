@@ -86,7 +86,7 @@ def test_fristen_wie_im_loeschkonzept():
 
 
 class TestLoeschantraege:
-    """Loeschantraege aus der App (Konto loeschen): nur ueberfaellige melden."""
+    """Loeschantraege (Konto loeschen): ueberfaellige melden, alte Nachweise loeschen."""
 
     @pytest.fixture
     def loeschantraege(self):

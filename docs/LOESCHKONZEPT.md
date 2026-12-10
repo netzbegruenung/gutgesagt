@@ -123,9 +123,9 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    Mitgliedschaft in einem Team samt Kennung des Wortlauts und Zeitpunkt der Einwilligung), in
    `team_oeffentlich` (die Antwort auf „Team öffentlich am Namen zeigen“), in `merkliste`
    (gemerkte Beiträge mit Zeitpunkt, #758) und die in
-   `loeschauftraege` (offene und erledigte Löschaufträge nach einem Widerruf),
-   `loeschantraege` (der Löschantrag aus der App)
-   löschen; in `einstellungen` die Kennung eines Admins (`geaendert_von`) auf `NULL` setzen,
+   `loeschauftraege` (offene und erledigte Löschaufträge nach einem Widerruf)
+   löschen; in `loeschantraege` (der Löschantrag) die Kennung herausnehmen und `erledigt_am`
+   setzen, mit neuer ID und nur den Tagen (der Nachweis bleibt, siehe „Konto löschen in der App“); in `einstellungen` die Kennung eines Admins (`geaendert_von`) auf `NULL` setzen,
    der Wert bleibt; ebenso jeden Muster-Hinweis
    (`muster_hinweise`, #352), der die Person nennt. Der Anzeigename steht **nur dort** — weder in Qdrant
    noch in `raw_inputs` noch im Log —, die Karten lesen ihn beim Ausliefern dazu und
@@ -186,15 +186,23 @@ Person die Löschung selbst: „Konto löschen“ auf den Datenschutz-Einstellun
 Klick legt keinen neuen an). Er braucht keine Art.-9-Einwilligung.
 
 - **Frist:** unverzüglich, spätestens nach einem Monat (Art. 12 Abs. 3 DSGVO, so in der DSE);
-  intern 30 Tage (`FRIST_TAGE` in `repositories/loeschantrag_repository.py`).
+  intern 30 Tage, nie später als ein Kalendermonat (`FRIST_TAGE` in
+  `repositories/loeschantrag_repository.py`).
+- **Antrag per Mail:** vor dem Ablauf einen Antrag mit dem Eingangsdatum der Mail anlegen, damit
+  auch er als Nachweis bleibt (die Mail selbst nach dem Ablauf löschen):
+  `INSERT INTO loeschantraege (id, user_id, beantragt_am, frist) VALUES (gen_random_uuid(), '<kennung>', '<JJJJ-MM-TT>', LEAST('<JJJJ-MM-TT>'::date + 30, '<JJJJ-MM-TT>'::date + interval '1 month')) ON CONFLICT (user_id) DO NOTHING;`
+- **Zurückgezogen** („Doch nicht?“ per Mail): die Zeile mit der Kennung löschen und die Mail als
+  Nachweis des Rückzugs aufbewahren, 365 Tage wie erledigte Anträge.
 - **Admins** sehen offene Anträge unter „Moderation“, „Löschaufträge“, Abschnitt „Konto
   löschen“, überfällige hervorgehoben; der tägliche Löschfrist-Task meldet überfällige als
   WARNING (nur die Zahl).
-- **Ausführen:** der ganze [Ablauf](#ablauf) oben für die Kennung des Antrags, dann
-  „Erledigt“ (`POST /api/v1/moderation/loeschauftraege/antraege/{id}/erledigt`). `person_loeschen.sql`
-  erledigt ihn ebenfalls. Beides nimmt die Kennung heraus und setzt `erledigt_am`: Als Nachweis
-  bleiben beantragt am, Frist und erledigt am, ohne Person, 365 Tage (Jura 10.12.2026). Nachsehen:
-  `SELECT beantragt_am, frist, erledigt_am FROM loeschantraege ORDER BY beantragt_am;`
+- **Ausführen:** der ganze [Ablauf](#ablauf) oben für die Kennung des Antrags.
+  `person_loeschen.sql` erledigt den Antrag dabei; „Erledigt“
+  (`POST /api/v1/moderation/loeschauftraege/antraege/{id}/erledigt`) braucht es nur, wenn die
+  Löschung anders lief. Beides nimmt die Kennung heraus, vergibt eine neue ID (das Log kennt
+  die alte mit dem Pseudonym) und kürzt die Zeitpunkte auf den Tag: Als Nachweis bleiben
+  beantragt am, Frist und erledigt am, ohne Person, 365 Tage (Jura 10.12.2026). Nachsehen:
+  `SELECT beantragt_am, frist, erledigt_am FROM loeschantraege WHERE user_id IS NULL ORDER BY beantragt_am;`
 - Die Löschung selbst bleibt Handarbeit; automatisch läuft nichts.
 
 ## Löschauftrag nach dem Widerruf

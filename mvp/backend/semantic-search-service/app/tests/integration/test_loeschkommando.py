@@ -506,6 +506,21 @@ class TestLoeschkommando:
 
         assert _kennung_irgendwo(datenbank, PERSON) == []
 
+    def test_loeschantrag_bleibt_als_nachweis_ohne_kennung(self, datenbank, spuren):
+        """Jura 10.12.2026: jeder Antrag mit Datum nachvollziehbar."""
+        _loeschen(datenbank)
+        _loeschen(datenbank)
+
+        with datenbank.get_session() as s:
+            [nachweis] = [
+                (z.user_id, z.erledigt_am, z.beantragt_am)
+                for z in s.query(LoeschantragZeile).all()
+            ]
+        user_id, erledigt_am, beantragt_am = nachweis
+        assert user_id is None
+        assert erledigt_am is not None
+        assert (beantragt_am.hour, beantragt_am.minute) == (0, 0)
+
     def test_fremdes_bleibt_ohne_kennung(self, datenbank, spuren):
         _loeschen(datenbank)
 

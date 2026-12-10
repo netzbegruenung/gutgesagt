@@ -244,12 +244,12 @@ describe('DatenschutzComponent', () => {
   });
 
   describe('Konto löschen in der App (Löschantrag, Jura 10.12.2026)', () => {
-    it('Frist unverzüglich, spätestens nach einem Monat; Nachweis ohne Bezug ein Jahr', () => {
+    it('Frist unverzüglich, spätestens nach einem Monat; Nachweis nur mit Tagen, ohne Bezug, ein Jahr', () => {
       const text = abschnitt('Deine Rechte').replace(/\s+/g, ' ');
 
       expect(text).toContain('unter „Konto löschen“ oder per Mail an die Adresse oben');
       expect(text).toContain('führen die Löschung unverzüglich, spätestens nach einem Monat, von Hand aus.');
-      expect(text).toContain('wann du sie beantragt hast und wann wir gelöscht haben, ohne Bezug zu dir, ein Jahr lang als Nachweis');
+      expect(text).toContain('Von deinem Antrag bleibt danach nur, an welchem Tag du ihn gestellt hast und an welchem wir gelöscht haben, ohne Bezug zu dir, ein Jahr lang als Nachweis.');
       expect(text).not.toContain('innerhalb eines Monats');
     });
   });

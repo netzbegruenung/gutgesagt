@@ -87,8 +87,11 @@ UPDATE einstellungen SET geaendert_von = NULL WHERE geaendert_von = :'uid';
 -- Loeschauftraege nach einem Widerruf, offene wie erledigte: Die Kontoloeschung
 -- erledigt mehr als jeder Auftrag.
 DELETE FROM loeschauftraege WHERE user_id             = :'uid';
--- Loeschantrag aus der App (Konto loeschen): mit der Loeschung erledigt; als Nachweis
--- bleiben die Zeitpunkte ohne Kennung (Loeschfristen: 365 Tage)
-UPDATE loeschantraege SET user_id = NULL, erledigt_am = COALESCE(erledigt_am, now())
+-- Loeschantrag (Konto loeschen): mit der Loeschung erledigt. Als Nachweis bleiben nur
+-- die Tage, mit neuer ID und ohne Kennung (wie repositories/loeschantrag_repository.py;
+-- Loeschfristen: 365 Tage)
+UPDATE loeschantraege SET id = gen_random_uuid(), user_id = NULL,
+    beantragt_am = date_trunc('day', beantragt_am), frist = date_trunc('day', frist),
+    erledigt_am = date_trunc('day', now())
     WHERE user_id = :'uid';
 COMMIT;
