@@ -375,6 +375,10 @@ class Settings(BaseSettings):
     # Fortschritt bis zur Rangliste (unter 10 die Zahl ab 6 fuer alle Angemeldeten, Einladung);
     # wirkt nur mit spielgefuehl_buehne.
     rangliste_fortschritt_aktiv: bool = False
+    # Einladungskarte zur Rangliste (10.12.2026): einmal nach der ersten Punkte-Aktion fuer
+    # alle, die nicht mitspielen, ein Wegweiser zur Spielgefuehl-Wahl; wirkt nur mit
+    # spielgefuehl_buehne. Aus, bis Jura die Karte als Wegweiser bestaetigt hat.
+    rangliste_einladung_karte_aktiv: bool = False
     # Anregungen Stufe 1 (#804, domain/anregung.py): Posts als Anregung mit Kniff und
     # Lernpunkten; ohne den Schalter speichert der Server die neuen Felder nicht.
     anregungen_aktiv: bool = False

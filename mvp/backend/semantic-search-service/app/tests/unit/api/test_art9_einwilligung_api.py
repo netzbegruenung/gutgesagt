@@ -709,6 +709,9 @@ OFFEN = {
     # Einwilligung zur Rangliste (#793): Ein Nein ist Zuruecknehmen, ein Ja wirkt
     # ohne Art.-9-Einwilligung nicht (Voraussetzung je Abruf).
     ("PUT", "/api/v1/rangliste/einwilligung"),
+    # Einladungskarte zur Rangliste: nur der Vermerk "gezeigt" je Saison, kein Inhalt
+    # und keine Antwort; die Karte ist ein Wegweiser, auch fuer "Aus" und ohne Wahl.
+    ("POST", "/api/v1/rangliste/einladung/gesehen"),
     # Spielgefuehl: Stufe waehlen und neu wuerfeln; ohne Art.-9-Einwilligung
     # entsteht nichts (Punkte und Rangliste setzen sie voraus), herabstufen bleibt offen.
     ("PUT", "/api/v1/usage/users/me/spielgefuehl"),

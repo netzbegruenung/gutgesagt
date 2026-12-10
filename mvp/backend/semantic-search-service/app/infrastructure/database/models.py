@@ -1349,6 +1349,26 @@ class SpielgefuehlZeile(Base):
     __table_args__ = (Index("idx_spielgefuehl_user", "user_id", "beantwortet_am"),)
 
 
+class RanglisteEinladungZeile(Base):
+    """
+    Die Einladungskarte zur Rangliste wurde gezeigt (Schalter rangliste_einladung_karte,
+    10.12.2026): je Person und ``saison`` eine Zeile, sonst nichts, kein Zeitpunkt und
+    keine Antwort ("Zur Spielgefuehl-Wahl" oder "Spaeter" zaehlen nicht). Heute gilt
+    jede Zeile: Die Karte kommt nur einmal. ``saison`` ist die Kennung der laufenden
+    Saison beim Zeigen, damit eine spaetere Fassung je Saison einmal einladen kann,
+    ohne neues Schema.
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-10-rangliste-einladung.sql dokumentiert das Schema.
+    Loeschen: docs/LOESCHKONZEPT.md, Schritt 2.
+    """
+
+    __tablename__ = "rangliste_einladung"
+
+    user_id = Column(String(255), primary_key=True)
+    saison = Column(String(64), primary_key=True)
+
+
 class LoeschauftragZeile(Base):
     """
     Ein Loeschauftrag nach dem Widerruf der Art.-9-Einwilligung (GLOSSARY.md

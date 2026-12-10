@@ -417,10 +417,6 @@ h1:focus {
 }
 
 /* Hauptknopf: breit; am Handy unten festgeklebt */
-.leisten-platz {
-  display: none;
-}
-
 .unten {
   display: flex;
   flex-direction: column;
@@ -507,7 +503,9 @@ a.gross {
   }
 
   /* Fest über der unteren Leiste (wie die Formular-Leiste): main hat overflow: hidden,
-     daran wirkt position: sticky nicht (UX-Check PR #929). Platz dafür hält .mit-leiste. */
+     daran wirkt position: sticky nicht (UX-Check PR #929). Den Platz dafür hält main unter
+     der Fußzeile frei (styles.css), nicht ein Leerblock zwischen Inhalt und Fußzeile: Der
+     schob die Fußzeile hinter die Leiste und ließ darüber eine leere Fläche (10.12.). */
   .unten.klebt {
     position: fixed;
     left: 0;
@@ -520,9 +518,9 @@ a.gross {
     border-top: 1px solid var(--linie);
   }
 
-  .leisten-platz {
-    display: block;
-    height: 88px;
+  /* Unten nur wenig Luft: Darunter folgt gleich die Fußzeile */
+  .haeppchen {
+    padding-bottom: 16px;
   }
 }
 

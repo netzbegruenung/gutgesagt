@@ -12,6 +12,7 @@ from sqlalchemy import text
 
 from infrastructure.database.models import UsageEvent, UsageTracking
 from repositories.punkte_repository import PunkteRepository
+from repositories.rangliste_einladung_repository import RanglisteEinladungRepository
 from repositories.rangliste_einwilligung_repository import (
     RanglisteEinwilligungRepository,
 )
@@ -21,6 +22,26 @@ from tests.integration.test_loeschkommando import datenbank  # noqa: F401
 pytestmark = pytest.mark.integration
 
 WORTLAUT = "rangliste-2026-11-25"
+
+
+class TestRanglisteEinladung:
+    """Einladungskarte (10.12.2026): nur der Vermerk "gezeigt" je Person und Saison."""
+
+    def test_einmal_gezeigt_gilt_fuer_jede_saison(self, datenbank):  # noqa: F811
+        repo = RanglisteEinladungRepository(datenbank)
+        assert repo.schon_gezeigt("kim-1") is False
+
+        assert repo.merken("kim-1", "saison-a") is True
+        # Zweimal dieselbe Saison: keine zweite Zeile, kein Fehler
+        assert repo.merken("kim-1", "saison-a") is False
+
+        assert repo.schon_gezeigt("kim-1") is True
+        assert repo.schon_gezeigt("alex-2") is False
+        with datenbank.get_session() as s:
+            zeilen = s.execute(
+                text("SELECT user_id, saison FROM rangliste_einladung")
+            ).all()
+        assert [tuple(z) for z in zeilen] == [("kim-1", "saison-a")]
 
 
 class TestRanglisteEinwilligung:

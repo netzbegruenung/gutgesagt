@@ -730,5 +730,53 @@ describe('EinwilligungComponent', () => {
       expect(anker.querySelector('a')!.getAttribute('href')).toBe('/fortschritt');
       expect(el().querySelector('app-spielgefuehl')).toBeNull();
     });
+
+    const NB_NEU = {
+      zugestimmt: false,
+      stand: null,
+      zugestimmt_am: null,
+      aktueller_stand: { kennung: '2026-11-19', stand: '19. November 2026' },
+    };
+
+    function ohneWahl(): void {
+      TestBed.inject(SpielgefuehlService).melden({
+        stufe: null,
+        mit_anzeigename: null,
+        ranglistenname: null,
+        anzeigename: null,
+        abzeichen_hinweis: null,
+        aktueller_wortlaut: { stufen: [], namenswahl: {} } as any,
+      });
+      fixture.detectChanges();
+    }
+
+    // Rangliste-Befund 10.12.2026: Der Kasten ging neben dem Pflichtformular unter und lenkte ab
+    it('zeigt den Kasten ohne Wahl nicht beim ersten Besuch (Nutzungsbedingungen zum ersten Mal)', () => {
+      starten(null);
+      standLiefern(stand({ nutzungsbedingungen: NB_NEU }));
+      ohneWahl();
+
+      expect(el().querySelector('[data-testid=spielgefuehl-offen]')).toBeNull();
+      expect(el().querySelector('[data-testid=nb-haekchen]')).not.toBeNull();
+    });
+
+    it('zeigt den Kasten ab dem zweiten Besuch, auch wenn ein neuer Stand der Nutzungsbedingungen kommt', () => {
+      starten(null);
+      standLiefern(
+        stand({ nutzungsbedingungen: { ...NB_NEU, stand: '2026-11-01', zugestimmt_am: '2026-11-02T10:00:00Z' } }),
+      );
+      ohneWahl();
+
+      expect(el().querySelector('[data-testid=spielgefuehl-offen]')).not.toBeNull();
+    });
+
+    it('zeigt den Kasten nicht, solange der Stand lädt', () => {
+      starten(null);
+      ohneWahl();
+
+      expect(el().querySelector('[data-testid=spielgefuehl-offen]')).toBeNull();
+      standLiefern(stand({ eingewilligt: true, wortlaut: WORTLAUT.kennung, eingewilligt_am: '2026-11-20T10:00:00Z' }));
+      expect(el().querySelector('[data-testid=spielgefuehl-offen]')).not.toBeNull();
+    });
   });
 });
