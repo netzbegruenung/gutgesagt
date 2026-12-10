@@ -183,8 +183,19 @@ describe('UpdateMailAdminComponent (Admin-Seite „Update-Mail“)', () => {
     const png = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2])], 'a.png', {
       type: 'image/png',
     });
+    // Auf das echte Ende des Lesens warten statt auf ein Zeitfenster: loadend kommt nach dem
+    // onload-Handler der Komponente, das Bild ist dann schon in der Liste.
+    const echtesLesen = FileReader.prototype.readAsDataURL;
+    const gelesen = new Promise<void>((fertig) => {
+      spyOn(FileReader.prototype, 'readAsDataURL').and.callFake(function (this: FileReader, blob: Blob) {
+        this.addEventListener('loadend', () => fertig(), { once: true });
+        echtesLesen.call(this, blob);
+      });
+    });
     seite.bildDazu(png);
-    await new Promise((fertig) => setTimeout(fertig, 50));
+    // Liest die Komponente gar nicht, scheitert der Test hier statt am Jasmine-Timeout
+    expect(FileReader.prototype.readAsDataURL).toHaveBeenCalledTimes(1);
+    await gelesen;
     fixture.detectChanges();
     expect(seite.bilder.length).toBe(1);
     expect(el().textContent).toContain('![Beschreibung](bild1)');
