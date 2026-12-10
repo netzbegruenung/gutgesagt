@@ -76,7 +76,7 @@ export class SearchViewComponent implements AfterViewInit {
   /**
    * Reihenfolge der Türen (Regel des Trichters, #934, Entscheidung 08.12.2026; Zwei Türen
    * 09.12.2026): Wer angemeldet ist und nicht zum ersten Mal kommt (`erster_besuch` false),
-   * sieht zuerst „Spielen“; Neue und Besucher ohne Konto zuerst „Spruch kontern“.
+   * sieht zuerst „Üben“; Neue und Besucher ohne Konto zuerst „Antwort finden“.
    */
   readonly spielenZuerst$ = combineLatest([
     inject(AuthService).userInfo$.pipe(map((info) => info?.isAuthenticated === true)),

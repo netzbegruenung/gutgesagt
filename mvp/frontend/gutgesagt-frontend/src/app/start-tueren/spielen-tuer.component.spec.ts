@@ -20,7 +20,7 @@ function mitMasche(w: HaeppchenWoche): HaeppchenWoche {
   return w;
 }
 
-describe('SpielenTuerComponent: Tür „Spielen“ der Startseite', () => {
+describe('SpielenTuerComponent: Tür „Üben“ der Startseite', () => {
   let fixture: ComponentFixture<SpielenTuerComponent>;
   let el: HTMLElement;
   let wocheAntwort: () => Observable<HaeppchenWoche | null>;
@@ -74,8 +74,8 @@ describe('SpielenTuerComponent: Tür „Spielen“ der Startseite', () => {
 
   it('anonym: Masche der Woche, kein Gegner-Spruch, ein Knopf „🎯 Los geht’s“, keine Häkchen', fakeAsync(() => {
     starten();
-    expect(text(el, 'h2')).toBe('Spielen');
-    expect(text(el, '.tuer-unter')).toBe('1 Minute, ohne Konto');
+    expect(text(el, 'h2')).toBe('Üben');
+    expect(text(el, '.tuer-unter')).toBe('1 Minute am Tag, ohne Konto');
     expect(text(el, '[data-testid="masche"]')).toBe('💸 Masche der Woche Angst vor Kosten');
     expect(el.textContent).not.toContain('Die Wärmepumpe ist ein teurer Zwang.');
     const knoepfe = el.querySelectorAll('a');
@@ -97,7 +97,7 @@ describe('SpielenTuerComponent: Tür „Spielen“ der Startseite', () => {
 
   it('angemeldet, Antworten geschafft: Häkchen der Woche und „Weiter“ zur nächsten Art', fakeAsync(() => {
     starten({ angemeldet: true, stand: { erledigt: { [WOCHE]: ['antworten'] }, regeln: ['🌱 a', '🔧 b'] } });
-    expect(text(el, '.tuer-unter')).toBe('1 Minute');
+    expect(text(el, '.tuer-unter')).toBe('1 Minute am Tag');
     const haken = el.querySelector('[data-testid="woche-haken"]')!;
     expect(haken.getAttribute('aria-label')).toBe('Diese Woche 1 von 3 geschafft');
     expect(haken.querySelectorAll('.pip.voll').length).toBe(1);
@@ -141,7 +141,7 @@ describe('SpielenTuerComponent: Tür „Spielen“ der Startseite', () => {
     wocheAntwort = () => of(null);
     proben = () => of([{} as KonterProbe]);
     starten();
-    expect(text(el, 'h2')).toBe('Spielen');
+    expect(text(el, 'h2')).toBe('Üben');
     expect(text(el, '[data-testid="konter-probe"]')).toBe('🗳️ Konter-Probe Welche nehmen die meisten?');
     expect(text(el, '[data-testid="spielen-knopf"]')).toBe('🎯 Mitspielen');
     ende();

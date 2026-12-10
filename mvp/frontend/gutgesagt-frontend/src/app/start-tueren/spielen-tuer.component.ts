@@ -23,11 +23,11 @@ type Inhalt =
   | { art: 'probe' };
 
 /**
- * Tür „Spielen“ oben auf der Startseite (Zwei Türen, V4, Entscheidung Maintainer 09.12.2026).
+ * Tür „Üben“ oben auf der Startseite (Zwei Türen, V4, Entscheidung Maintainer 09.12.2026).
  * Der Reihe nach: das offene Kontern-Häppchen der Woche mit seiner Masche (erst warnen, die
  * Aussage selbst steht erst im Häppchen), ist alles geschafft „✅ Diese Woche geschafft“ mit
  * dem Knopf zur Konter-Probe, ohne Häppchen die Konter-Probe; ohne beides gibt es die Tür
- * nicht, dann geht „Spruch kontern“ über die ganze Breite.
+ * nicht, dann geht „Antwort finden“ über die ganze Breite.
  *
  * Die Häkchen der Woche kommen aus dem Browser (`gutgesagt-haeppchen`), für Angemeldete
  * immer, ohne Konto nur mit Stand auf diesem Gerät. Die Wochen-Serie rechnet der Server

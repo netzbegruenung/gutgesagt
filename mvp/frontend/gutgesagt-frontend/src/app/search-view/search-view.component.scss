@@ -3,7 +3,7 @@
 
 // Abstaende der Startseite aus der Abstandsskala (--spacing-*), mobil je eine Stufe kleiner.
 // Grenze mobil (Zwei Türen 09.12.2026): Bei 360 x 740 stehen beide Türen im ersten Bildschirm,
-// solange „Spielen“ ohne Häkchen und Serie auskommt; sonst von der zweiten Tür nur Kopf und Feld.
+// solange „Üben“ ohne Häkchen und Serie auskommt; sonst von der zweiten Tür nur Kopf und Feld.
 
 // Oben nur der Slogan, mittig
 .start-hero {
@@ -20,13 +20,14 @@
 .start-hero .hero-title {
   margin: 0;
 
+  // Handy: Stufe 1, so groß wie die Bereichsnamen darunter (A1, 10.12.2026)
   @media (max-width: 599px) {
-    font-size: 30px;
+    font-size: var(--start-stufe-1);
   }
 }
 
 // Zwei gleich große Türen (start-tueren/tueren.css): am Handy untereinander, ab 900 px
-// nebeneinander; fehlt „Spielen“, geht „Spruch kontern“ über die ganze Breite. Die
+// nebeneinander; fehlt „Üben“, geht „Antwort finden“ über die ganze Breite. Die
 // Tür-Komponenten sind display: contents, ihre Abschnitte sind die Zellen.
 .tueren {
   display: grid;

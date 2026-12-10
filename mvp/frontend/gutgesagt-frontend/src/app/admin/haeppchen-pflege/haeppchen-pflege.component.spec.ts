@@ -74,7 +74,7 @@ describe('HaeppchenPflegeComponent: Seite „Häppchen“', () => {
 
   it('Tür zu bei Schalter aus, je Art eine Zeile, die nächsten vier Wochen', fakeAsync(() => {
     fixture.detectChanges();
-    expect(el().querySelector('[data-testid="tuer"]')!.textContent).toContain('Kein Häppchen in der Tür „Spielen“');
+    expect(el().querySelector('[data-testid="tuer"]')!.textContent).toContain('Kein Häppchen in der Tür „Üben“');
     expect(el().querySelector('[data-testid="tuer-grund"]')!.textContent).toContain('Schalter Kontern-Häppchen ist aus');
     expect(el().querySelectorAll('[data-testid="haeppchen-eintrag"]').length).toBe(3);
     expect(zeile('antworten').querySelector('[data-testid="haeppchen-status"]')!.textContent!.trim()).toBe('Freigegeben');
@@ -88,7 +88,7 @@ describe('HaeppchenPflegeComponent: Seite „Häppchen“', () => {
   it('Tür offen mit Schalter an und einem freigegebenen Häppchen', fakeAsync(() => {
     service.liste.and.returnValue(of(liste({ schalter_wirksam: true })));
     fixture.detectChanges();
-    expect(el().querySelector('[data-testid="tuer"]')!.textContent).toContain('Häppchen ist in der Tür „Spielen“');
+    expect(el().querySelector('[data-testid="tuer"]')!.textContent).toContain('Häppchen ist in der Tür „Üben“');
   }));
 
   it('Entwurf: genau ein Klick zum Freigeben (#933)', fakeAsync(() => {

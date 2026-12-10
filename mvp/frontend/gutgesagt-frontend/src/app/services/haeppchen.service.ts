@@ -230,7 +230,7 @@ export class HaeppchenService {
   }
 
   /**
-   * Die eigene Wochen-Serie für die Tür „Spielen“ (Schalter `wochen_serie`). Meldet
+   * Die eigene Wochen-Serie für die Tür „Üben“ (Schalter `wochen_serie`). Meldet
    * FunktionenService den Schalter sicher aus, fragt die App nicht; der Server antwortet
    * immer 200 und ohne Anmeldung oder Spielgefühl ab „Nur für mich“ mit `sichtbar: false`.
    * Dann wie bei Fehlern und 404 (älterer Suchdienst): null, keine Serie.

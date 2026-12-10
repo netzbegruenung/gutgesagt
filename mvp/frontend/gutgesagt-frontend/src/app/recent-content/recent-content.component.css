@@ -44,7 +44,15 @@
 
   .recent-content-header h2 {
     margin-bottom: var(--spacing-md);
-    /* Uses global responsive h2 styles */
+    font-size: var(--start-stufe-1);
+  }
+
+  /* Karten: Aufbau bleibt (Kopf, Symbol, Titel, Reiter, Quellen, Aktionen, Meta; Maintainer
+     10.12.2026), nur die Schrift folgt den drei Stufen der Startseite: Titel und Antwort
+     Stufe 2; das Kleine (Aussage, Reiter, Quellen, Meta) steht schon auf Stufe 3 (14 px). */
+  :host ::ng-deep .karte .karte-titel,
+  :host ::ng-deep .karte .karte-text {
+    font-size: var(--start-stufe-2);
   }
 }
 

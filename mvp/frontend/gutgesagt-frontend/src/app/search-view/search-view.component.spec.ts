@@ -60,7 +60,7 @@ describe('SearchViewComponent', () => {
     expect(hero.textContent).not.toContain('ist deine die nächste?');
   });
 
-  it('stellt unter den Slogan die Türen, die Suche steht in der Tür „Spruch kontern“', () => {
+  it('stellt unter den Slogan die Türen, die Suche steht in der Tür „Antwort finden“', () => {
     const hero: HTMLElement = fixture.nativeElement.querySelector('.start-hero');
     const tueren = hero.nextElementSibling as HTMLElement;
 
@@ -293,7 +293,7 @@ describe('SearchViewComponent: Reihenfolge der Türen (Trichter #934, Zwei Türe
     return Array.from(el.querySelectorAll('.tueren section.tuer')).map((t) => (t.classList.contains('spielen') ? 'spielen' : 'kontern'));
   }
 
-  it('wer angemeldet wiederkommt, sieht zuerst „Spielen“', () => {
+  it('wer angemeldet wiederkommt, sieht zuerst „Üben“', () => {
     const fixture = seite(true);
     besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: false } as BesuchResponse);
     fixture.detectChanges();
@@ -301,7 +301,7 @@ describe('SearchViewComponent: Reihenfolge der Türen (Trichter #934, Zwei Türe
     expect(fixture.nativeElement.textContent).not.toContain('🥨');
   });
 
-  it('beim ersten Besuch und ohne Konto zuerst „Spruch kontern“', () => {
+  it('beim ersten Besuch und ohne Konto zuerst „Antwort finden“', () => {
     for (const [angemeldet, erster] of [[true, true], [false, false]]) {
       TestBed.resetTestingModule();
       const fixture = seite(angemeldet);
@@ -311,7 +311,7 @@ describe('SearchViewComponent: Reihenfolge der Türen (Trichter #934, Zwei Türe
     }
   });
 
-  it('die Tür „Spruch kontern“ bleibt beim Umstellen dieselbe: ein angefangener Suchtext bleibt', () => {
+  it('die Tür „Antwort finden“ bleibt beim Umstellen dieselbe: ein angefangener Suchtext bleibt', () => {
     const fixture = seite(true);
     const vorher = fixture.nativeElement.querySelector('.tuer.kontern');
     besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: false } as BesuchResponse);

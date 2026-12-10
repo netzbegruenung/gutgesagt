@@ -10,7 +10,7 @@ export const HAEPPCHEN_NAME = 'Kontern-Häppchen';
 /** Das Zeichen des Spielens (🎯 Volltreffer, Entscheidung 09.12.2026; ersetzt die Brezel). */
 export const SPIEL_ZEICHEN = '🎯';
 
-/** „Später“ hat den Stand gemerkt: der Knopf in der Tür „Spielen“ führt zurück. */
+/** „Später“ hat den Stand gemerkt: der Knopf in der Tür „Üben“ führt zurück. */
 export function weiterKnopf(nochSchritte: number): string {
   return `${SPIEL_ZEICHEN} Weiter: noch ${nochSchritte} ${nochSchritte === 1 ? 'Schritt' : 'Schritte'}`;
 }
