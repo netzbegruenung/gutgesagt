@@ -213,3 +213,26 @@ def test_datenbankfehler_500_ohne_details(repo, schalter):
 
     assert antwort.status_code == 500
     assert "geheim" not in antwort.text
+
+
+class TestDatenschutz:
+    """Absatz der DSE: an oder Eintraege gespeichert (wie die Merkliste), ohne Anmeldung."""
+
+    def test_an_ohne_datenbank(self, repo, schalter):
+        antwort = _client().get(f"{URL}/datenschutz")
+        assert antwort.json() == {"aktiv": True, "gespeichert": True}
+        repo.gibt_eintraege.assert_not_called()
+
+    @pytest.mark.parametrize("gespeichert", [True, False])
+    def test_aus_fragt_ob_eintraege_da_sind(self, repo, schalter, gespeichert):
+        schalter(False)
+        repo.gibt_eintraege.return_value = gespeichert
+        antwort = _client().get(f"{URL}/datenschutz")
+        assert antwort.status_code == 200
+        assert antwort.json() == {"aktiv": False, "gespeichert": gespeichert}
+
+    def test_datenbank_weg_gilt_gespeichert(self, repo, schalter):
+        schalter(False)
+        repo.gibt_eintraege.side_effect = RuntimeError("weg")
+        antwort = _client().get(f"{URL}/datenschutz")
+        assert antwort.json() == {"aktiv": False, "gespeichert": True}

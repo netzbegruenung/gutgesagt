@@ -10,6 +10,7 @@ import { dseMusterStimmen } from './dse-muster-stimmen';
 /** Absatz „Neuigkeiten per Mail“: Schalter und ob Antworten gespeichert sind (ohne Anmeldung). */
 export const UPDATE_MAIL_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/update-mail/datenschutz`;
 export const MERKLISTE_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/merkliste/datenschutz`;
+export const BLOCKIEREN_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/blockieren/datenschutz`;
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -235,7 +236,7 @@ export class DatenschutzComponent {
   readonly teams = this.funktionen.an('teams');
   /** Merkliste (#758, Jura 09.12.2026): ein Absatz unter „Bewertungen“. */
   readonly merkliste = this.funktionen.an('merkliste');
-  /** Blockieren (Jura 10.12.2026): ein Absatz unter „Meldungen von Beiträgen“, nur mit dem Schalter. */
+  /** Blockieren (Jura 10.12.2026): ein Absatz unter „Meldungen von Beiträgen“, solange an oder gespeichert. */
   readonly blockieren = this.funktionen.an('blockieren');
   /** Teams am Namen (Schalter teams_oeffentlich, Jura 09.12.2026): eigener Absatz unter „Teams“. */
   readonly teamsOeffentlich = this.funktionen.an('teams_oeffentlich');
@@ -322,6 +323,27 @@ export class DatenschutzComponent {
     { initialValue: false },
   );
   readonly merklisteZeigen = computed(() => this.merkliste() === true || this.merklisteGespeichert());
+  /**
+   * Blockieren: wie die Merkliste. Ist der Schalter aus, fragt die Seite, ob Einträge
+   * gespeichert sind; bis zum Leeren nach drei Monaten bleibt der Absatz stehen, ohne
+   * Zusatz (der Wortlaut nennt das Leeren schon). Antwortet der Server nicht, bleibt er auch.
+   */
+  private readonly blockierenGespeichert = toSignal(
+    toObservable(this.blockieren).pipe(
+      switchMap((an) =>
+        !an && this.http
+          ? this.http
+              .get<{ gespeichert: boolean }>(BLOCKIEREN_DATENSCHUTZ_URL)
+              .pipe(
+                map((antwort) => antwort?.gespeichert !== false),
+                catchError(() => of(true)),
+              )
+          : of(false),
+      ),
+    ),
+    { initialValue: false },
+  );
+  readonly blockierenZeigen = computed(() => this.blockieren() === true || this.blockierenGespeichert());
   readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;
 
   // Der Datenschutzbeauftragte ist ueber die Vereinsadresse erreichbar, nicht privat.

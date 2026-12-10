@@ -107,8 +107,8 @@ def test_blockierte_person_faellt_weg_und_der_feed_rueckt_nach(schalter, monkeyp
 
     gefragt = []
 
-    def blockierte(kennung):
-        gefragt.append(kennung)
+    def blockierte(aufrufer):
+        gefragt.append(aufrufer.kennung)
         return frozenset({"anna"})
 
     monkeypatch.setattr(content_modul, "blockierte_kennungen", blockierte)

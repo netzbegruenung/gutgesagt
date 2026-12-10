@@ -148,12 +148,8 @@ async def _einwuerfe_fuer_aufrufer(
     # Blockieren (Schalter blockieren): Einwuerfe und Saetze blockierter Personen fallen
     # weg; ein Einwurf einer anderen Person bleibt, nur ohne deren Saetze.
     # Nur in Listen (``filtern``): Ein einzeln geladener Einwurf bleibt, sonst fehlte
-    # die Antwort. Admins moderieren, sie sehen alles.
-    blockiert = (
-        blockierte_kennungen(aufrufer.kennung)
-        if filtern and not aufrufer.ist_admin
-        else frozenset()
-    )
+    # die Antwort. Admins moderieren, sie sehen alles (blockierte_kennungen).
+    blockiert = blockierte_kennungen(aufrufer) if filtern else frozenset()
     if blockiert:
         einwuerfe = ohne_blockierte(einwuerfe, blockiert, "submitted_by")
         for einwurf in einwuerfe:

@@ -245,7 +245,7 @@ async def get_recent_content(
         # Erst mischen und kuerzen, dann die Herkuenfte nachladen (je Herkunft eine
         # Abfrage): nur fuer die ``limit`` Eintraege, die der Feed zeigt.
         # Blockieren (Schalter blockieren): vor dem Kuerzen, damit der Feed voll bleibt
-        blockiert = blockierte_kennungen(aufrufer.kennung)
+        blockiert = blockierte_kennungen(aufrufer)
         gewaehlt = neueste_mischen(
             [
                 [
@@ -454,9 +454,7 @@ async def satz_feed(
             f"Error in /recent/fangkorb/saetze: {type(e).__name__}", exc_info=True
         )
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
-    kandidaten = ohne_blockierte(
-        kandidaten, blockierte_kennungen(aufrufer.kennung), "user_id"
-    )
+    kandidaten = ohne_blockierte(kandidaten, blockierte_kennungen(aufrufer), "user_id")
     saetze = feed_auswahl(kandidaten, zaehlende, jetzt, wartezeit)
     return SatzFeedResponse(
         aktiv=True,
@@ -616,7 +614,7 @@ async def beitrag_ansehen(
 
     try:
         kontext = await kontext_laden(
-            beitrag_id, statement_service, blockierte_kennungen(aufrufer.kennung)
+            beitrag_id, statement_service, blockierte_kennungen(aufrufer)
         )
     except Exception as e:
         logger.warning(f"Kontext zu /beitrag nicht ladbar: {type(e).__name__}")

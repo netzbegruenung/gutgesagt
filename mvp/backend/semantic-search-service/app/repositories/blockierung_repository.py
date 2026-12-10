@@ -86,6 +86,11 @@ class BlockierungRepository:
                 > 0
             )
 
+    def gibt_eintraege(self) -> bool:
+        """Ob es irgendeine Blockierung gibt (fuer den Absatz der Datenschutzerklaerung)."""
+        with self._db.get_session() as s:
+            return bool(s.execute(select(BlockierungZeile.id).limit(1)).first())
+
     def anzahl(self) -> int:
         """Alle Blockierungen aller Personen (Wartung: blockierungen_leeren)."""
         with self._db.get_session() as s:

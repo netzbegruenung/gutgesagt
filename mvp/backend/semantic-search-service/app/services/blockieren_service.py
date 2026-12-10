@@ -4,16 +4,20 @@ angemeldete Person nicht mehr sieht.
 
 ``blockierte_kennungen`` fragen die Stellen, die Mitwirkung anderer ausliefern (Suche,
 Neueste, Fangkorb, Satz-Feed, weitere Antworten der Beitragsseite), bevor
-``personen_fuer_aufrufer`` die Kennungen leert. Ohne Schalter, ohne Anmeldung oder wenn
-die Datenbank nicht antwortet, ist die Menge leer: Dann sieht die Person alles wie ohne
-die Funktion, und die Antwort scheitert nicht daran.
+``personen_fuer_aufrufer`` die Kennungen leert. Ohne Schalter, ohne Anmeldung, fuer
+Admins (sie moderieren und sehen alles) oder wenn die Datenbank nicht antwortet, ist die
+Menge leer: Dann sieht die Person alles wie ohne die Funktion, und die Antwort scheitert
+nicht daran.
 """
 
-from typing import FrozenSet, Iterable, List, Optional, TypeVar
+from typing import TYPE_CHECKING, FrozenSet, Iterable, List, TypeVar
 
 from core.logging import get_logger
 from services.anzeigename_service import angemeldet
 from services.schalter_service import schalter_wirksam
+
+if TYPE_CHECKING:
+    from services.beitrag_fuer_aufrufer import Aufrufer
 
 logger = get_logger(__name__)
 
@@ -31,8 +35,14 @@ def ausblendbar(content_type) -> bool:
     return getattr(content_type, "value", content_type) not in NIE_AUSBLENDEN
 
 
-def blockierte_kennungen(kennung: Optional[str]) -> FrozenSet[str]:
-    if not angemeldet(kennung) or not schalter_wirksam("blockieren"):
+def blockierte_kennungen(aufrufer: "Aufrufer") -> FrozenSet[str]:
+    """Wen der Aufrufer blockiert; fuer Admins nie jemanden (an jeder Stelle gleich)."""
+    kennung = aufrufer.kennung
+    if (
+        not angemeldet(kennung)
+        or aufrufer.ist_admin
+        or not schalter_wirksam("blockieren")
+    ):
         return KEINE
     try:
         from repositories.blockierung_repository import get_blockierung_repository

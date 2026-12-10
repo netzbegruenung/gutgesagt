@@ -11,11 +11,14 @@ Blockieren (GLOSSARY.md "Blockieren", App-Stores: Apple 1.2, Google Play UGC; Sc
   sagt damit fuer Kommentare und Texte, ob sie von der eben blockierten Person sind. Das
   steht dort ohnehin als Name; Posts und Bilder (anonym) nennt er nie.
 - ``DELETE /api/v1/blockieren/{id}``: aufheben, nur eigene.
+- ``GET  /api/v1/blockieren/datenschutz``: ohne Anmeldung, ob der Absatz der DSE steht
+  (Schalter an oder Eintraege gespeichert), wie bei der Merkliste.
 
 Ohne Schalter 404. Ohne Art.-9-Einwilligung erreichbar: Blockieren schuetzt die Person,
 es setzt keine Mitwirkung voraus. Die blockierte Person erfaehrt nichts.
 """
 
+import asyncio
 import uuid
 from datetime import datetime
 from typing import List, Optional
@@ -75,6 +78,12 @@ class BlockierenAnfrage(BaseModel):
     sichtbar: List[uuid.UUID] = Field(default=[], max_length=SICHTBAR_HOECHSTENS)
 
 
+class DatenschutzResponse(BaseModel):
+    aktiv: bool
+    # Ob irgendeine Blockierung gespeichert ist
+    gespeichert: bool
+
+
 def _repository(
     current_user: str = Depends(require_user),
     settings: Settings = Depends(get_settings),
@@ -91,6 +100,27 @@ def _namen(kennungen) -> dict:
     except Exception as e:
         logger.warning(f"Namen fuer Blockierte fehlen: {type(e).__name__}")
         return {}
+
+
+@router.get("/datenschutz", response_model=DatenschutzResponse)
+async def datenschutz(settings: Settings = Depends(get_settings)):
+    """
+    Fuer die Datenschutzerklaerung, ohne Anmeldung: Der Absatz zum Blockieren steht,
+    solange der Schalter an ist oder Eintraege gespeichert sind (wie bei der Merkliste):
+    Nach dem Ausschalten bleiben sie bis zum Leeren (blockierungen_leeren.py). Kein
+    Personenbezug, nur zwei Wahrheitswerte. Kann die Datenbank nicht antworten, gilt
+    "gespeichert": lieber ein Absatz zu viel als einer zu wenig.
+    """
+    if schalter_wirksam("blockieren", settings):
+        return DatenschutzResponse(aktiv=True, gespeichert=True)
+    try:
+        gespeichert = await asyncio.to_thread(
+            blockierung_repository.get_blockierung_repository().gibt_eintraege
+        )
+    except Exception as e:
+        logger.warning(f"Blockieren privacy state not read: {type(e).__name__}")
+        gespeichert = True
+    return DatenschutzResponse(aktiv=False, gespeichert=gespeichert)
 
 
 @router.get("", response_model=BlockiertListe)

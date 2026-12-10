@@ -11,7 +11,12 @@ import { AuthService, UserInfo } from '../auth/auth.service';
 import { environment } from '../../environments/environment';
 
 import { abschnitt as abschnittIn, istTagesdatum, normalisiert, stand } from '../testing/rechtstext';
-import { DatenschutzComponent, MERKLISTE_DATENSCHUTZ_URL, UPDATE_MAIL_DATENSCHUTZ_URL } from './datenschutz.component';
+import {
+  BLOCKIEREN_DATENSCHUTZ_URL,
+  DatenschutzComponent,
+  MERKLISTE_DATENSCHUTZ_URL,
+  UPDATE_MAIL_DATENSCHUTZ_URL,
+} from './datenschutz.component';
 import { SUCHANFRAGEN_ABSCHNITT } from '../search/search.component';
 import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
 import { FEIER_TON_SCHLUESSEL } from '../shared/feier/feier-ton.service';
@@ -1994,6 +1999,7 @@ describe('DatenschutzComponent: Einwilligung widerrufen', () => {
   afterEach(() => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http.match(MERKLISTE_DATENSCHUTZ_URL);
+    http.match(BLOCKIEREN_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -2205,6 +2211,7 @@ describe('DatenschutzComponent: Zustimmungen in den Muster-Hinweisen', () => {
   afterEach(() => {
     http?.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http?.match(MERKLISTE_DATENSCHUTZ_URL);
+    http?.match(BLOCKIEREN_DATENSCHUTZ_URL);
     http?.verify();
   });
 
@@ -2606,6 +2613,7 @@ describe('DatenschutzComponent - Neuigkeiten per Mail', () => {
 
   afterEach(() => {
     http.match(MERKLISTE_DATENSCHUTZ_URL);
+    http.match(BLOCKIEREN_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -2715,6 +2723,7 @@ describe('DatenschutzComponent - Merkliste nach dem Ausschalten', () => {
 
   afterEach(() => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
+    http.match(BLOCKIEREN_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -2741,5 +2750,58 @@ describe('DatenschutzComponent - Merkliste nach dem Ausschalten', () => {
     const seite = seiteMit(true);
     expect(absatz(seite)).not.toBeNull();
     expect(seite.querySelector('[data-testid="dse-merkliste-aus"]')).toBeNull();
+  });
+});
+
+/** Blockieren: Absatz unter „Meldungen von Beiträgen“, auch nach dem Ausschalten, solange Einträge da sind. */
+describe('DatenschutzComponent - Blockieren nach dem Ausschalten', () => {
+  let http: HttpTestingController;
+
+  function seiteMit(an: boolean, gespeichert?: boolean | 'fehler'): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'blockieren') } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    if (an) {
+      http.expectNone(BLOCKIEREN_DATENSCHUTZ_URL);
+    } else if (gespeichert === 'fehler') {
+      http.expectOne(BLOCKIEREN_DATENSCHUTZ_URL).flush(null, { status: 500, statusText: 'Fehler' });
+    } else {
+      http.expectOne(BLOCKIEREN_DATENSCHUTZ_URL).flush({ aktiv: false, gespeichert: !!gespeichert });
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  afterEach(() => {
+    http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
+    http.match(MERKLISTE_DATENSCHUTZ_URL);
+    http.verify();
+  });
+
+  const absatz = (seite: HTMLElement) => seite.querySelector('[data-testid="dse-blockieren"]');
+
+  it('ohne Schalter und ohne Einträge kein Absatz', () => {
+    expect(absatz(seiteMit(false, false))).toBeNull();
+  });
+
+  it('ohne Schalter, aber mit Einträgen: derselbe Absatz', () => {
+    expect(absatz(seiteMit(false, true))?.textContent).toContain('ebenso, wenn wir die Funktion drei Monate lang');
+  });
+
+  it('antwortet der Server nicht, bleibt der Absatz', () => {
+    expect(absatz(seiteMit(false, 'fehler'))).not.toBeNull();
+  });
+
+  it('mit Schalter: Absatz, keine Abfrage', () => {
+    expect(absatz(seiteMit(true))).not.toBeNull();
   });
 });

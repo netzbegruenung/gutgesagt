@@ -316,8 +316,8 @@ class TestBeitragKontext:
 
         gefragt = []
 
-        def blockierte(kennung):
-            gefragt.append(kennung)
+        def blockierte(aufrufer):
+            gefragt.append(aufrufer.kennung)
             return frozenset({"anna-1"})
 
         monkeypatch.setattr(content_modul, "blockierte_kennungen", blockierte)

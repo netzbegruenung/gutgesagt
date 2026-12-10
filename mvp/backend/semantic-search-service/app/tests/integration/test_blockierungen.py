@@ -54,12 +54,15 @@ def test_aufheben_nur_eigene(repo):
 def test_anzahl_und_alle_loeschen(repo):
     """Wartung blockierungen_leeren: Schalter laenger als drei Monate aus."""
     assert repo.anzahl() == 0
+    assert repo.gibt_eintraege() is False
     repo.blockieren(PERSON, "anna-1")
     repo.blockieren("anna-1", PERSON)
     assert repo.anzahl() == 2
+    assert repo.gibt_eintraege() is True
 
     assert repo.alle_loeschen() == 2
     assert repo.anzahl() == 0
+    assert repo.gibt_eintraege() is False
     assert repo.kennungen(PERSON) == frozenset()
 
 
