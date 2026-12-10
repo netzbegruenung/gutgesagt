@@ -2442,6 +2442,25 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     expect(absatz).toContain('den ganzen Eintrag löschen wir beim Abmelden');
   });
 
+  it('mit Spickzettel im Konto: „außer du nutzt den Spickzettel im Konto (siehe unten)“ (Jura 10.12.2026)', () => {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(name === 'haeppchen' || name === 'spickzettel_konto') } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    const absatz = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-haeppchen-geraet"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(absatz).toContain('geht nicht an uns, außer du nutzt den Spickzettel im Konto (siehe unten), und zählt nicht für Punkte');
+  });
+
+  it('ohne Spickzettel im Konto: kein Zusatz', () => {
+    const seite = seiteMit(true);
+    expect(seite.querySelector('[data-testid="dse-haeppchen-geraet-konto"]')).toBeNull();
+  });
+
   it('aus: kein Absatz', () => {
     expect(seiteMit(false).querySelector('[data-testid="dse-haeppchen-geraet"]')).toBeNull();
     TestBed.resetTestingModule();
@@ -2772,6 +2791,7 @@ describe('DatenschutzComponent - Spickzettel im Konto', () => {
     expect(text).toContain('das Häppchen (Woche und Art) und den Tag');
     expect(text).toContain('Den Text der Regel speichern wir dafür nicht');
     expect(text).toContain('Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO');
+    expect(text).toContain('Hast du eingewilligt und steht dort schon etwas, fragen wir dich, ob du es in dein Konto übernehmen willst');
     expect(text).toContain('mit „Nein“ bleibt es im Browser, bis du dich abmeldest');
     expect(text).toContain('mit „Entfernen“ löschen');
     expect(text).toContain('sofort, wenn du deine Einwilligung widerrufst, mit deinem Konto und wenn wir ein Häppchen entfernen');
