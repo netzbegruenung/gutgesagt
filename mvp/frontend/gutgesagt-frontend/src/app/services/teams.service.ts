@@ -86,7 +86,7 @@ export interface DuellLaufend {
   thema_name: string | null;
 }
 
-/** Die vorige Woche: Werte je Mitglied (auf 0,5), wer vorn lag, Abstand, Doppelsieg. */
+/** Die vorige Woche, nur mit Partner (Bestmarke-Teams sehen nur die Stufe): Werte je Mitglied (auf 0,5), wer vorn lag, Abstand, Doppelsieg. */
 export interface DuellErgebnis {
   woche: string;
   eigener_wert: number;
