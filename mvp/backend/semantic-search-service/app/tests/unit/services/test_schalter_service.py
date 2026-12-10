@@ -62,13 +62,9 @@ EINZEL_NAMEN = {
     "punkteflug",
     "rangliste_einladung_karte",
 }
-HEIKEL = {
-    "update_mail",
-    # Wartet auf Jura: deckt der Spielgefuehl-Wortlaut ein Level? (09.12.2026)
-    "punkteflug",
-    # Wartet auf Jura: Wegweiser, keine eigene Frage? (Akte 08.12.2026)
-    "rangliste_einladung_karte",
-}
+HEIKEL = {"update_mail"}
+# Jura 10.12.2026 geklaert, Texte live mit #1006
+JURA_10_12 = {"punkteflug", "rangliste_einladung_karte"}
 # Jura 09.12.2026: haeppchen, team_stand und satz_feed rechtlich frei; ihr Hinweis sagt,
 # was beim Einschalten weiter gilt
 JURA_09_12 = {"haeppchen", "team_stand", "satz_feed", "wochen_serie"}
@@ -184,7 +180,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
     Jura-Akte 28.11. auch team_live, seit der Jura-Kurzpruefung 01.12. sortierrunde,
     dazu gegenlesen_ton ohne Rechtsfrage (#897), seit der Jura-Akte 08.12. k_ankuenfte
     und k_gruss, seit Jura 09.12. haeppchen, team_stand, satz_feed und
-    danke_ohne_konto; die uebrigen heiklen warten auf Recht.
+    danke_ohne_konto, seit Jura 10.12. punkteflug und rangliste_einladung_karte; die
+    uebrigen heiklen warten auf Recht.
     """
     dienst, _, _ = _dienst()
     stand = {s.name: s for s in dienst.stand(Settings())}
@@ -218,10 +215,20 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "aufrufe_zaehlen",
         # Jura 09.12.2026: Variante B (+1 ohne Pruefwert, Beitrag nur im Body)
         "danke_ohne_konto",
+        # Jura 10.12.2026, Texte live mit #1006
+        *JURA_10_12,
     }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == HEIKEL
     for name in HEIKEL:
         assert stand[name].dsfa_hinweis
+
+
+@pytest.mark.parametrize("name", sorted(JURA_10_12))
+def test_jura_10_12_hinweis_nennt_freigabe_und_texte(name):
+    """Der Hinweis nennt die Freigabe vom 10.12. und die Texte von #1006, nichts wartet mehr."""
+    hinweis = SCHALTER[name].einschalt_hinweis
+    assert hinweis.startswith("Jura 10.12.2026 geklärt, Texte live (#1006)")
+    assert "Wartet auf Jura" not in hinweis
 
 
 @pytest.mark.parametrize("name", sorted(JURA_09_12))
@@ -651,9 +658,9 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
 
 
 def test_einzeln_nur_haeppchen_punkte_update_mail_punkteflug_und_einladungskarte():
-    # Fest (Sebastian 09.12.2026): Update-Mail und Punkteflug warten auf Recht, an
-    # haeppchen_punkte knuepft Jura eine Frist; der Bereichsschalter setzt sie nie mit.
-    # Die Einladungskarte (10.12.2026) wartet ebenfalls auf Jura.
+    # Fest (Sebastian 09.12.2026): Update-Mail wartet auf Recht, an haeppchen_punkte
+    # knuepft Jura eine Frist; der Bereichsschalter setzt sie nie mit. Punkteflug und
+    # Einladungskarte sind seit Jura 10.12.2026 frei und bleiben trotzdem einzeln.
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
         "haeppchen_punkte",
         "update_mail",
@@ -661,21 +668,22 @@ def test_einzeln_nur_haeppchen_punkte_update_mail_punkteflug_und_einladungskarte
         "rangliste_einladung_karte",
     }
     assert SCHALTER["update_mail"].rechtlich_freigegeben is False
-    assert SCHALTER["punkteflug"].rechtlich_freigegeben is False
-    assert SCHALTER["rangliste_einladung_karte"].rechtlich_freigegeben is False
+    assert SCHALTER["punkteflug"].rechtlich_freigegeben is True
+    assert SCHALTER["rangliste_einladung_karte"].rechtlich_freigegeben is True
 
 
-def test_punkteflug_aus_wartet_auf_jura_und_nur_mit_spielgefuehl():
-    """Punkteflug und Level (#564, Sebastian 09.12.2026): Standard aus, wartet auf Jura
-    (Wortlaut der Einwilligung), oeffentlich fuer die App, wirkt nur mit dem Paket
-    Spielgefuehl."""
+def test_punkteflug_aus_freigegeben_und_nur_mit_spielgefuehl():
+    """Punkteflug und Level (#564, Sebastian 09.12.2026): Standard aus, seit Jura 10.12.2026
+    rechtlich frei (Wortlaut der Einwilligung deckt das Level), oeffentlich fuer die App,
+    wirkt nur mit dem Paket Spielgefuehl."""
     art = SCHALTER["punkteflug"]
     assert art.gruppe == SPIELEN
     assert art.umgebungsvariable == "SEMANTIC_SEARCH_PUNKTEFLUG_AKTIV"
     assert Settings().punkteflug_aktiv is False
     assert art.oeffentlich is True
     assert VORAUSSETZUNG["punkteflug"] == "spielgefuehl_buehne"
-    assert "Jura" in art.einschalt_hinweis
+    assert art.rechtlich_freigegeben is True
+    assert "Jura 10.12.2026" in art.einschalt_hinweis
 
 
 def test_stand_traegt_titel_paket_und_voraussetzung():

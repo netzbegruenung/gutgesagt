@@ -187,7 +187,7 @@ PAKET_SCHALTER = (
 
 # Einzelschalter, von Haus aus aus. Wer noch auf Recht wartet, traegt kein
 # rechtlich_freigegeben, sein Hinweis sagt, was fehlt. Bei den freigegebenen sagt der
-# Hinweis, was beim Einschalten weiter gilt (Jura-Akten 08.12. und 09.12.2026).
+# Hinweis, was beim Einschalten weiter gilt (Jura-Akten 08.12., 09.12. und 10.12.2026).
 EINZEL_SCHALTER = (
     Schalterart(
         name="team_quests",
@@ -583,8 +583,8 @@ EINZEL_SCHALTER = (
         name="punkteflug",
         gruppe=SPIELEN,
         titel="Punkteflug und Level",
-        # Wartet auf Jura: Deckt der Spielgefuehl-Wortlaut ein Level, das nur eine
-        # Darstellung der Punkte ist? Darum einzeln, der Bereichsschalter setzt ihn nicht mit.
+        # Einzeln, der Bereichsschalter setzt ihn nicht mit: auf Prod nur mit Ankuendigung
+        # einschalten
         einzeln=True,
         feld="punkteflug_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_PUNKTEFLUG_AKTIV",
@@ -599,10 +599,12 @@ EINZEL_SCHALTER = (
             "mich“; nicht in Rangliste oder Teams. Wirkt nur mit dem Paket Spielgefühl."
         ),
         einschalt_hinweis=(
-            "Wartet auf Jura: Bestätigung, dass der Wortlaut der Spielgefühl-Einwilligung "
-            "ein Level deckt, das nur eine Darstellung der Punkte ist; dann "
-            "rechtlich_freigegeben setzen"
+            "Jura 10.12.2026 geklärt, Texte live (#1006): spielgefuehl-2026-12-09 deckt das "
+            "Level, solange es nicht gespeichert wird, sinken kann und nicht in Rangliste "
+            "oder Teams steht; der DSE-Satz steht mit dem Schalter"
         ),
+        # Jura 10.12.2026: Level als Darstellung der Punkte, DSE-Satz live mit #1006
+        rechtlich_freigegeben=True,
         # Die App fragt ihn, bevor sie Punkte fuer den Setzling abruft
         oeffentlich=True,
     ),
@@ -631,9 +633,7 @@ EINZEL_SCHALTER = (
         name="rangliste_einladung_karte",
         gruppe=SPIELEN,
         titel="Einladungskarte zur Rangliste",
-        # Wartet auf Jura (Akte 08.12.2026: keine eigene Frage, nichts vorbelegt): Ist die
-        # Karte ein Wegweiser und keine Einwilligungsfrage? Darum einzeln, der
-        # Bereichsschalter setzt ihn nicht mit.
+        # Einzeln, der Bereichsschalter setzt ihn nicht mit (10.12.2026)
         einzeln=True,
         feld="rangliste_einladung_karte_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_RANGLISTE_EINLADUNG_KARTE_AKTIV",
@@ -647,10 +647,12 @@ EINZEL_SCHALTER = (
             "damit sie auf keinem Gerät wiederkommt. Wirkt nur mit dem Paket Spielgefühl."
         ),
         einschalt_hinweis=(
-            "Wartet auf Jura: Bestätigung, dass die Karte ein Wegweiser zur bestehenden "
-            "Spielgefühl-Wahl ist und keine eigene Frage (Akte 08.12.2026: keine eigene "
-            "Frage, nichts vorbelegt); dann rechtlich_freigegeben setzen"
+            "Jura 10.12.2026 geklärt, Texte live (#1006): ein Wegweiser zur "
+            "Spielgefühl-Wahl, keine eigene Frage; der Vermerk „gezeigt“ beruht auf "
+            "Art. 6 Abs. 1 lit. f, der DSE-Satz nennt das; die Zahl nie aufgerundet"
         ),
+        # Jura 10.12.2026: Wegweiser, keine eigene Frage; DSE-Satz live mit #1006
+        rechtlich_freigegeben=True,
         # Die App fragt ihn, bevor sie nach einer Punkte-Aktion die Karte abruft
         oeffentlich=True,
     ),
