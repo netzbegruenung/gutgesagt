@@ -59,6 +59,8 @@ JE_SPALTE_EINE = {
     "spickzettel.user_id": 1,
     "nutzungsbedingungen_zustimmungen.user_id": 1,
     "loeschauftraege.user_id": 1,
+    "blockierungen.user_id": 1,
+    "blockierungen.blockiert": 1,
     "loeschantraege.user_id": 1,
     "votes.user_id": 1,
     "raw_inputs.submitted_by": 1,
@@ -205,6 +207,32 @@ class TestPostgresUmschreiben:
                 (z.user_id, z.erledigt_am is None) for z in s.query(LoeschauftragZeile)
             )
         assert zeilen == [(NEU, False), (NEU, True)]
+        assert _kennung_irgendwo(datenbank, PERSON) == []
+
+    def test_blockierung_der_neuen_kennung_durch_die_alte_geht(self, datenbank, spuren):
+        """Blockierte die alte Kennung die neue, blockierte sie danach sich selbst."""
+        from datetime import datetime, timezone
+
+        from infrastructure.database.models import BlockierungZeile
+
+        with datenbank.get_session() as s:
+            s.add(
+                BlockierungZeile(
+                    user_id=PERSON,
+                    blockiert=NEU,
+                    angelegt_am=datetime.now(timezone.utc),
+                )
+            )
+
+        _umschreiben(datenbank)
+
+        with datenbank.get_session() as s:
+            selbst = (
+                s.query(BlockierungZeile)
+                .filter(BlockierungZeile.user_id == BlockierungZeile.blockiert)
+                .count()
+            )
+        assert selbst == 0
         assert _kennung_irgendwo(datenbank, PERSON) == []
 
     def test_teams_der_neuen_kennung_gewinnen(self, datenbank, spuren):

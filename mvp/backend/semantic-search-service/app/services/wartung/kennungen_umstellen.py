@@ -84,6 +84,8 @@ SPALTEN = {
     # Loeschauftraege nach dem Widerruf (DSFA R9b): Ein offener muss die Kennung
     # treffen, unter der Beitraege und Einwuerfe dann stehen.
     "loeschauftraege": ("user_id",),
+    # Blockieren: beide Seiten ziehen mit um
+    "blockierungen": ("user_id", "blockiert"),
     # Loeschantrag aus der App (Konto loeschen): Er muss die Kennung treffen, die
     # der Admin danach loescht. Je Person hoechstens einer (eindeutig).
     "loeschantraege": ("user_id",),
@@ -172,6 +174,9 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     ("merkliste", "user_id"): ("content_id",),
     ("haeppchen_geuebt", "user_id"): ("woche", "art"),
     ("spickzettel", "user_id"): ("woche", "art"),
+    # Je Paar eine Blockierung: Hat die neue Kennung dasselbe Paar, bleibt ihre.
+    ("blockierungen", "user_id"): ("blockiert",),
+    ("blockierungen", "blockiert"): ("user_id",),
     # Haben beide Kennungen einen Loeschantrag, bleibt der der neuen.
     ("loeschantraege", "user_id"): (),
     # Einladungskarte: je Person und Saison ein Vermerk; der der neuen Kennung bleibt.
@@ -295,6 +300,11 @@ def _spalte_umschreiben(verbindung: Connection, tabelle: str, spalte: str) -> in
             f" WHERE t.{spalte} = z.alt{bedingung}"
         )
     ).rowcount
+    if (tabelle, spalte) == ("blockierungen", "blockiert"):
+        # Hatte die alte Kennung die neue blockiert, blockierte sie jetzt sich selbst.
+        anzahl += verbindung.execute(
+            text("DELETE FROM blockierungen WHERE user_id = blockiert")
+        ).rowcount
     return anzahl
 
 

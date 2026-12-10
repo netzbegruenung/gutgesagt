@@ -101,6 +101,38 @@ def test_an_nur_satz_thema_netzwerk_alter(schalter):
         assert verboten not in text
 
 
+def test_blockierte_person_faellt_weg_und_der_feed_rueckt_nach(schalter, monkeypatch):
+    """Blockieren: vor der Auswahl filtern, der naechste Satz des Einwurfs rueckt nach."""
+    import api.v1.content as content_modul
+
+    gefragt = []
+
+    def blockierte(aufrufer):
+        gefragt.append(aufrufer.kennung)
+        return frozenset({"anna"})
+
+    monkeypatch.setattr(content_modul, "blockierte_kennungen", blockierte)
+    jetzt = datetime.now(timezone.utc)
+    client, _ = _client(
+        True,
+        [
+            _kandidat(
+                satz_id="s1",
+                user_id="anna",
+                satz="Erster Satz zum Thema Wind",
+                freigegeben_am=jetzt - timedelta(days=3),
+            ),
+            _kandidat(satz_id="s2", freigegeben_am=jetzt - timedelta(days=2)),
+        ],
+        zaehlende=("alice", "anna"),
+    )
+
+    body = client.get(URL, headers={"X-User": "kim"}).json()
+
+    assert [s["id"] for s in body["saetze"]] == ["s2"]
+    assert gefragt == ["kim"]
+
+
 def test_ohne_einwilligung_nicht(schalter):
     client, _ = _client(True, [_kandidat(user_id="carla")])
 

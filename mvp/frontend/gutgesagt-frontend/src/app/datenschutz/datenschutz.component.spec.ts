@@ -11,7 +11,13 @@ import { AuthService, UserInfo } from '../auth/auth.service';
 import { environment } from '../../environments/environment';
 
 import { abschnitt as abschnittIn, istTagesdatum, normalisiert, stand } from '../testing/rechtstext';
-import { DatenschutzComponent, MERKLISTE_DATENSCHUTZ_URL, SPICKZETTEL_DATENSCHUTZ_URL, UPDATE_MAIL_DATENSCHUTZ_URL } from './datenschutz.component';
+import {
+  BLOCKIEREN_DATENSCHUTZ_URL,
+  DatenschutzComponent,
+  MERKLISTE_DATENSCHUTZ_URL,
+  SPICKZETTEL_DATENSCHUTZ_URL,
+  UPDATE_MAIL_DATENSCHUTZ_URL,
+} from './datenschutz.component';
 import { SUCHANFRAGEN_ABSCHNITT } from '../search/search.component';
 import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
 import { FEIER_TON_SCHLUESSEL } from '../shared/feier/feier-ton.service';
@@ -1574,6 +1580,22 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(seiteMit('teams').querySelector('[data-testid="dse-merkliste"]')).toBeNull();
   });
 
+  it('ohne blockieren: kein Absatz zum Blockieren', () => {
+    expect(seiteMit('teams').querySelector('[data-testid="dse-blockieren"]')).toBeNull();
+  });
+
+  it('blockieren: Absatz unter „Meldungen von Beiträgen“ im Wortlaut von Jura (10.12.2026)', () => {
+    expect(abschnittIn(seiteMit('blockieren'), 'Meldungen von Beiträgen')).toContain(
+      'Blockieren. Blockierst du jemanden, speichern wir, wen und seit wann, damit du Kommentare, Hintergrundinfos, ' +
+        'Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder bleiben sichtbar. Die Person erfährt davon nichts, und außer dir sieht niemand die ' +
+        'Liste. Du hebst es in „Meine Beiträge“ unter „Blockiert“ auf. Mit deinem oder ihrem Konto wird der Eintrag ' +
+        'gelöscht, ebenso, wenn wir die Funktion drei Monate lang ausgeschaltet haben. Grundlage ist der ' +
+        'Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO), für die blockierte Person unser und dein berechtigtes ' +
+        'Interesse an einer Plattform ohne unerwünschte Inhalte (lit. f). Blockieren ersetzt keine Meldung: ' +
+        'Verstößt ein Beitrag gegen die Regeln, melde ihn.',
+    );
+  });
+
   const TEAMS_OEFFENTLICH =
     'Andere sehen deine Teams nur, wenn du es selbst wählst: Dann sehen andere Angemeldete an deinem Namen, in ' +
     'welchen Teams der aktuellen Saison du bist. Besucherinnen und Besucher ohne Anmeldung sehen es nie. Den Teamnamen ' +
@@ -1979,6 +2001,7 @@ describe('DatenschutzComponent: Einwilligung widerrufen', () => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
+    http.match(BLOCKIEREN_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -2191,6 +2214,7 @@ describe('DatenschutzComponent: Zustimmungen in den Muster-Hinweisen', () => {
     http?.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http?.match(MERKLISTE_DATENSCHUTZ_URL);
     http?.match(SPICKZETTEL_DATENSCHUTZ_URL);
+    http?.match(BLOCKIEREN_DATENSCHUTZ_URL);
     http?.verify();
   });
 
@@ -2612,6 +2636,7 @@ describe('DatenschutzComponent - Neuigkeiten per Mail', () => {
   afterEach(() => {
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
+    http.match(BLOCKIEREN_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -2722,6 +2747,7 @@ describe('DatenschutzComponent - Merkliste nach dem Ausschalten', () => {
   afterEach(() => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
+    http.match(BLOCKIEREN_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -2780,6 +2806,7 @@ describe('DatenschutzComponent - Spickzettel im Konto', () => {
   afterEach(() => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http.match(MERKLISTE_DATENSCHUTZ_URL);
+    http.match(BLOCKIEREN_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -2804,5 +2831,59 @@ describe('DatenschutzComponent - Spickzettel im Konto', () => {
 
   it('ohne Schalter, aber mit Einträgen: Absatz mit Zusatz', () => {
     expect(absatz(seiteMit(false, true))).toContain('Der Spickzettel im Konto ist gerade ausgeschaltet');
+  });
+});
+
+/** Blockieren: Absatz unter „Meldungen von Beiträgen“, auch nach dem Ausschalten, solange Einträge da sind. */
+describe('DatenschutzComponent - Blockieren nach dem Ausschalten', () => {
+  let http: HttpTestingController;
+
+  function seiteMit(an: boolean, gespeichert?: boolean | 'fehler'): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'blockieren') } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    if (an) {
+      http.expectNone(BLOCKIEREN_DATENSCHUTZ_URL);
+    } else if (gespeichert === 'fehler') {
+      http.expectOne(BLOCKIEREN_DATENSCHUTZ_URL).flush(null, { status: 500, statusText: 'Fehler' });
+    } else {
+      http.expectOne(BLOCKIEREN_DATENSCHUTZ_URL).flush({ aktiv: false, gespeichert: !!gespeichert });
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  afterEach(() => {
+    http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
+    http.match(MERKLISTE_DATENSCHUTZ_URL);
+    http.match(SPICKZETTEL_DATENSCHUTZ_URL);
+    http.verify();
+  });
+
+  const absatz = (seite: HTMLElement) => seite.querySelector('[data-testid="dse-blockieren"]');
+
+  it('ohne Schalter und ohne Einträge kein Absatz', () => {
+    expect(absatz(seiteMit(false, false))).toBeNull();
+  });
+
+  it('ohne Schalter, aber mit Einträgen: derselbe Absatz', () => {
+    expect(absatz(seiteMit(false, true))?.textContent).toContain('ebenso, wenn wir die Funktion drei Monate lang');
+  });
+
+  it('antwortet der Server nicht, bleibt der Absatz', () => {
+    expect(absatz(seiteMit(false, 'fehler'))).not.toBeNull();
+  });
+
+  it('mit Schalter: Absatz, keine Abfrage', () => {
+    expect(absatz(seiteMit(true))).not.toBeNull();
   });
 });

@@ -13,6 +13,11 @@
   height: 100%;
 }
 
+/* Nach „Person blockieren“: weg, ohne dass die Seite neu lädt */
+:host(.ausgeblendet) {
+  display: none;
+}
+
 .karte {
   --karten-farbe: var(--mulde);
   --titel-zeilen: 3;

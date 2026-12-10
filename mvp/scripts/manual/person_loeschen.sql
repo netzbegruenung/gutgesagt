@@ -91,6 +91,8 @@ UPDATE einstellungen SET geaendert_von = NULL WHERE geaendert_von = :'uid';
 -- Loeschauftraege nach einem Widerruf, offene wie erledigte: Die Kontoloeschung
 -- erledigt mehr als jeder Auftrag.
 DELETE FROM loeschauftraege WHERE user_id             = :'uid';
+-- Blockieren: wen die Person blockiert und wer sie blockiert hat
+DELETE FROM blockierungen WHERE user_id = :'uid' OR blockiert = :'uid';
 -- Loeschantrag (Konto loeschen): mit der Loeschung erledigt. Als Nachweis bleiben nur
 -- die Tage, mit neuer ID und ohne Kennung (wie repositories/loeschantrag_repository.py;
 -- Loeschfristen: 365 Tage)

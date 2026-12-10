@@ -6,6 +6,7 @@ import {
   DestroyRef,
   ElementRef,
   EventEmitter,
+  HostBinding,
   Injector,
   Input,
   NgZone,
@@ -14,6 +15,7 @@ import {
   Output,
   SimpleChanges,
   ViewChild,
+  effect,
   inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -62,6 +64,8 @@ import { istAenderbar } from './aenderbar';
 import { TeamMotivComponent } from '../shared/teams/team-motiv.component';
 import { KettenBandComponent, KettenStand } from '../shared/ketten-band/ketten-band.component';
 import { FunktionenService } from '../services/funktionen.service';
+import { BLOCKIEREN_SCHALTER, BlockiertAusblenden } from '../services/blockieren.service';
+import { fokusDanach } from '../shared/fokus-danach';
 import { DETAIL_NETZ_SCHALTER } from '../netz/netz';
 import { Ausloeser, UebergangService } from '../netz/uebergang';
 import { TEAMS_AM_NAMEN, TeamAmNamen, motivBild, motivEmoji } from '../shared/teams/teams';
@@ -241,6 +245,45 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   readonly koerperId = `karte-koerper-${naechsteKarte++}`;
   /** Schalter detail_netz: Satz-Tipp und Uebergang zur Beitragsseite. */
   readonly netzAn = inject(FunktionenService).an(DETAIL_NETZ_SCHALTER);
+  /** Schalter blockieren: „Person blockieren“ im ⋮-Menü fremder Beiträge. */
+  readonly blockierenAn = inject(FunktionenService).an(BLOCKIEREN_SCHALTER);
+  /** Nach „Person blockieren“: Diese und die anderen gezeigten Karten der Person verschwinden gleich. */
+  private readonly blockiertKarten = inject(BlockiertAusblenden);
+  private selbstAusgeblendet = false;
+  private angemeldeteId: string | null = null;
+  private readonly wirt = inject(ElementRef<HTMLElement>);
+  private readonly ausblendenBeobachten = effect(() => {
+    this.blockiertKarten.ausgeblendet();
+    this.cdr.markForCheck();
+  });
+
+  /**
+   * Unter seiner eigenen Adresse (Beitragsseite, ansichtVerlinkt aus) bleibt der Beitrag
+   * stehen: Wer sie aufruft, will ihn sehen (Glossar „Blockieren“).
+   */
+  @HostBinding('class.ausgeblendet') get ausgeblendet(): boolean {
+    if (!this.ansichtVerlinkt) return false;
+    return this.selbstAusgeblendet || (!!this.daten?.id && this.blockiertKarten.ausgeblendet().has(this.daten.id));
+  }
+
+  /** Nach dem Blockieren: Fokus weiter (WCAG 2.4.3), dann weg. */
+  ausblenden(): void {
+    fokusDanach(this.wirt.nativeElement);
+    this.selbstAusgeblendet = true;
+  }
+
+  /**
+   * Gezeigte Karten meldet die Karte an, damit „Person blockieren“ sie mitnehmen kann. Ohne
+   * Blick auf Schalter und Anmeldung, die oft erst nach dem Zeichnen kommen: Eigene und
+   * anonyme sortiert der Dienst aus.
+   */
+  private gezeigtMelden(): void {
+    const id = !this.vorschau && this.ansichtVerlinkt ? (this.daten?.id ?? null) : null;
+    if (id === this.angemeldeteId) return;
+    if (this.angemeldeteId) this.blockiertKarten.abmelden(this.angemeldeteId);
+    if (id) this.blockiertKarten.anmelden(id);
+    this.angemeldeteId = id;
+  }
   private readonly uebergang = inject(UebergangService);
   private readonly router = inject(Router);
   @ViewChild('karteElement') private karteElement?: ElementRef<HTMLElement>;
@@ -294,6 +337,17 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
    */
   get istEigen(): boolean {
     return this.angemeldet && this.daten.eigen === true;
+  }
+
+  /**
+   * „Person blockieren“: angemeldet, fremder Beitrag mit Person dahinter (kein Einwurf, keine
+   * Vorschau, kein eigenes Album, kein anonymer Post oder Bild). Ehemalige Personen lehnt der Dienst ab.
+   * Nicht für Admins: Sie moderieren und sehen alles, ihre Blockierungen wirken nicht
+   * (blockierte_kennungen); die Karte verschwände nur bis zum Neuladen.
+   */
+  get blockierbar(): boolean {
+    return this.blockierenAn() && this.zeigtAutor && !this.istEigen && !this.istAdmin && !this.vorschau && !this.einwurfAngaben &&
+      !!this.daten.id && !['post', 'image'].includes(this.daten.typ ?? '');
   }
 
   /**
@@ -385,10 +439,12 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
         this.gewaehlteFassung = this.vorschau ? 'mittel' : this.vorgewaehlteFassung;
       }
       this.textAufgeklappt = false;
+      this.gezeigtMelden();
     }
   }
 
   ngOnDestroy(): void {
+    if (this.angemeldeteId) this.blockiertKarten.abmelden(this.angemeldeteId);
     this.beobachter?.disconnect();
     clearTimeout(this.satzZeit);
   }

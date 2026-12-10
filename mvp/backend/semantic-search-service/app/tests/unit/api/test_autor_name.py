@@ -289,6 +289,53 @@ class TestFangkorb:
             ]
         assert namen.anzeigenamen.call_count == 1
 
+    def test_blockiert_ohne_saetze_der_blockierten_person(
+        self, client, namen, monkeypatch
+    ):
+        """Blockieren (Schalter blockieren): ihre Saetze fallen weg, der Einwurf bleibt."""
+        import api.v1.einwurf as einwurf_modul
+
+        monkeypatch.setattr(
+            einwurf_modul,
+            "blockierte_kennungen",
+            lambda kennung: frozenset({"satz-person"}),
+        )
+
+        response = client.get("/api/v1/rawinput/getRawInputs", headers=ANGEMELDET)
+
+        ergebnisse = response.json()["results"]
+        assert len(ergebnisse) == 2
+        for eintrag in ergebnisse:
+            assert [satz["user_name"] for satz in eintrag["drafts"]] == [None]
+
+    def test_blockierte_einwerferin_faellt_weg(self, client, namen, monkeypatch):
+        import api.v1.einwurf as einwurf_modul
+
+        monkeypatch.setattr(
+            einwurf_modul,
+            "blockierte_kennungen",
+            lambda kennung: frozenset({"einwerferin"}),
+        )
+
+        response = client.get("/api/v1/rawinput/getRawInputs", headers=ANGEMELDET)
+
+        assert response.json()["results"] == []
+
+    def test_einzeln_geladen_bleibt_auch_blockiert(self, client, namen, monkeypatch):
+        """Nur Listen filtern: ein einzelner Einwurf antwortet weiter (kein 500)."""
+        import api.v1.einwurf as einwurf_modul
+
+        monkeypatch.setattr(
+            einwurf_modul,
+            "blockierte_kennungen",
+            lambda kennung: frozenset({"einwerferin", "satz-person"}),
+        )
+
+        response = client.get(f"/api/v1/rawinput/{uuid.uuid4()}", headers=ANGEMELDET)
+
+        assert response.status_code == 200
+        assert response.json()["submitted_by_name"] == "Kim"
+
     def test_einzeln_mit_namen(self, client, namen):
         response = client.get(f"/api/v1/rawinput/{uuid.uuid4()}", headers=ANGEMELDET)
 

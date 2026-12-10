@@ -18,7 +18,7 @@ gibt es nur noch vier Pakete (PAKET_SCHALTER) und vierundzwanzig Einzelschalter
 (EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
 gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte, team_stand, rangliste_fortschritt und k_gruss, seit 09.12.
 anregungen, update_mail, probiermodus und wochen_serie, danach punkteflug, seit 10.12.
-rangliste_einladung_karte und spickzettel_konto). Die frueheren Schalter der
+rangliste_einladung_karte, spickzettel_konto und blockieren). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -760,6 +760,32 @@ EINZEL_SCHALTER = (
             "stehen hinter diesem Schalter"
         ),
         # Kopf, Seite und DSE-Absatz fragen ihn ohne Anmeldung
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="blockieren",
+        gruppe=BEITRAEGE,
+        titel="Personen blockieren",
+        # Jura-Kurzprüfung 10.12.2026: grün mit Bedingungen (DSE-Absatz, Zweckbindung
+        # im LK, Leeren nach drei Monaten Aus); vor dem Einschalten liest ein Review
+        # DSE und Antwort, erst danach rechtlich_freigegeben
+        feld="blockieren_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_BLOCKIEREN_AKTIV",
+        erklaerung=(
+            "Blockieren (App-Stores: Apple 1.2, Google Play UGC): Im ⋮-Menü eines "
+            "Beitrags „Person blockieren“. Danach sieht man ihre Kommentare, "
+            "Hintergrundinfos, Einwürfe und Sätze nicht mehr (Posts und Bilder "
+            "bleiben); die blockierte Person erfährt nichts. Die Liste steht unter "
+            "„Meine Beiträge“ und lässt sich dort aufheben."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Jura-Kurzprüfung 10.12.2026: grün mit Bedingungen, umgesetzt (DSE-Absatz "
+            "unter „Meldungen von Beiträgen“, Zweckbindung im Löschkonzept, Leeren nach "
+            "drei Monaten Aus mit blockierungen_leeren.py). Vor dem Einschalten liest "
+            "ein Review die DSE und die Antwort; erst danach freigeben."
+        ),
+        # Kartenmenue und „Meine Beiträge“ fragen ihn ueber /api/v1/funktionen
         oeffentlich=True,
     ),
 )

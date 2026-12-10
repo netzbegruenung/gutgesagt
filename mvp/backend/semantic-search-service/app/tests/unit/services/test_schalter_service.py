@@ -62,6 +62,7 @@ EINZEL_NAMEN = {
     "punkteflug",
     "rangliste_einladung_karte",
     "spickzettel_konto",
+    "blockieren",
 }
 HEIKEL = {
     "update_mail",
@@ -71,6 +72,8 @@ HEIKEL = {
     "rangliste_einladung_karte",
     # Jura 10.12.2026 frei unter Auflagen: erst nach DSE, VVT, LK und DSFA-Satz
     "spickzettel_konto",
+    # Blockieren: neue Liste je Konto, Jura-Fragen 10.12.2026
+    "blockieren",
 }
 # Jura 09.12.2026: haeppchen, team_stand und satz_feed rechtlich frei; ihr Hinweis sagt,
 # was beim Einschalten weiter gilt
@@ -641,6 +644,7 @@ ZUORDNUNG = {
         "sortierrunde",
         "gegenlesen_ton",
         "probiermodus",
+        "blockieren",
     },
     ZAEHLEN: {"aufrufe_zaehlen", "k_ankuenfte", "update_mail"},
     VERANSTALTUNG: {"k_begruessung", "k_gruss", "team_live"},
