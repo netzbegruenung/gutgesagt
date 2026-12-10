@@ -1426,6 +1426,33 @@ class LoeschauftragZeile(Base):
     )
 
 
+class BlockierungZeile(Base):
+    """
+    Wer wen blockiert (GLOSSARY.md "Blockieren", Schalter ``blockieren``): Die Person
+    ``user_id`` sieht Kommentare, Hintergrundinfos, Einwuerfe und Saetze von ``blockiert``
+    nicht mehr (Posts und Bilder bleiben, sie sind anonym).
+    Je Paar hoechstens eine Zeile. Die blockierte Person erfaehrt davon nichts; keine
+    Antwort nennt ihr die Zeile, anderen auch nicht.
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-10-blockierungen.sql dokumentiert das Schema.
+    Loeschen: aufheben in "Meine Beitraege"; mit dem Konto beider Seiten
+    (person_loeschen.sql).
+    """
+
+    __tablename__ = "blockierungen"
+
+    id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(String(255), nullable=False)
+    blockiert = Column(String(255), nullable=False)
+    angelegt_am = Column(DateTime(timezone=True), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "blockiert", name="uq_blockierungen_paar"),
+        Index("idx_blockierungen_blockiert", "blockiert"),
+    )
+
+
 class LoeschantragZeile(Base):
     """
     Ein Loeschantrag (GLOSSARY.md "Loeschantrag"): Die Person hat in der App die
