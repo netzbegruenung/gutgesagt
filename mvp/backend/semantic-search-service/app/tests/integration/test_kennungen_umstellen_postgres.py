@@ -187,6 +187,32 @@ class TestPostgresUmschreiben:
         assert zeilen == [(NEU, False), (NEU, True)]
         assert _kennung_irgendwo(datenbank, PERSON) == []
 
+    def test_blockierung_der_neuen_kennung_durch_die_alte_geht(self, datenbank, spuren):
+        """Blockierte die alte Kennung die neue, blockierte sie danach sich selbst."""
+        from datetime import datetime, timezone
+
+        from infrastructure.database.models import BlockierungZeile
+
+        with datenbank.get_session() as s:
+            s.add(
+                BlockierungZeile(
+                    user_id=PERSON,
+                    blockiert=NEU,
+                    angelegt_am=datetime.now(timezone.utc),
+                )
+            )
+
+        _umschreiben(datenbank)
+
+        with datenbank.get_session() as s:
+            selbst = (
+                s.query(BlockierungZeile)
+                .filter(BlockierungZeile.user_id == BlockierungZeile.blockiert)
+                .count()
+            )
+        assert selbst == 0
+        assert _kennung_irgendwo(datenbank, PERSON) == []
+
     def test_teams_der_neuen_kennung_gewinnen(self, datenbank, spuren):
         """
         Hat die neue Kennung schon dieselbe Mitgliedschaft (Team und Saison) oder eine

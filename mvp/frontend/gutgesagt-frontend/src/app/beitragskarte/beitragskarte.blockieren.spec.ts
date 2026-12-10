@@ -114,6 +114,19 @@ describe('Beitragskarte: Person blockieren', () => {
     expect(await menue()).not.toContain('blockPerson blockieren');
   });
 
+  it('fehlt ohne Anmeldung und an anonymen Posts', async () => {
+    angemeldet = false;
+    zeigen();
+    expect(await menue()).not.toContain('blockPerson blockieren');
+    document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = ''));
+
+    angemeldet = true;
+    zeigen();
+    expect(fixture.componentInstance.blockierbar).toBeTrue();
+    fixture.componentRef.setInput('daten', { ...fixture.componentInstance.daten, typ: 'post' });
+    expect(fixture.componentInstance.blockierbar).toBeFalse();
+  });
+
   it('nach dem Blockieren verschwindet die Karte ohne Neuladen', async () => {
     dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
     zeigen();

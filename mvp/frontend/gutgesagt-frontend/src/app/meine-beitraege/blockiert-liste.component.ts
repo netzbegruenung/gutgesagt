@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Blockiert, BLOCKIEREN_SCHALTER, BlockierenService } from '../services/blockieren.service';
 import { FunktionenService } from '../services/funktionen.service';
+import { fokusDanach } from '../shared/fokus-danach';
 
 /**
  * „Blockiert“ in „Meine Beiträge“ (Schalter blockieren, Glossar „Blockieren“): wen ich
@@ -17,6 +18,9 @@ import { FunktionenService } from '../services/funktionen.service';
   imports: [DatePipe, MatButtonModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (an() && fehler()) {
+      <p class="blockiert blockiert-fehler" role="status" data-testid="blockiert-fehler">Deine Liste „Blockiert“ lässt sich gerade nicht laden.</p>
+    }
     @if (an() && eintraege().length) {
       <section class="blockiert" aria-labelledby="blockiert-titel" data-testid="blockiert-liste">
         <h2 id="blockiert-titel"><mat-icon aria-hidden="true">block</mat-icon>Blockiert</h2>
@@ -26,7 +30,7 @@ import { FunktionenService } from '../services/funktionen.service';
               <span class="wer">{{ e.name || 'Mitglied' }}</span>
               <span class="seit">seit {{ e.angelegt_am | date: 'dd.MM.yyyy' }}</span>
               <button mat-stroked-button type="button" class="aufheben" [disabled]="aufhebend() === e.id"
-                      [attr.aria-label]="(e.name || 'Mitglied') + ' nicht mehr blockieren'" (click)="aufheben(e)">
+                      [attr.aria-label]="'Blockierung von ' + (e.name || 'Mitglied') + ' aufheben'" (click)="aufheben(e, $event)">
                 Aufheben
               </button>
             </li>
@@ -90,6 +94,7 @@ export class BlockiertListeComponent {
   readonly an = inject(FunktionenService).an(BLOCKIEREN_SCHALTER);
   readonly eintraege = signal<Blockiert[]>([]);
   readonly aufhebend = signal<string | null>(null);
+  readonly fehler = signal(false);
 
   constructor() {
     effect(() => {
@@ -102,18 +107,27 @@ export class BlockiertListeComponent {
 
   private laden(): void {
     this.dienst.liste().subscribe({
-      next: (antwort) => this.eintraege.set(antwort.blockiert),
-      // Ohne Liste steht hier nichts; die Seite bleibt
-      error: () => this.eintraege.set([]),
+      next: (antwort) => {
+        this.fehler.set(false);
+        this.eintraege.set(antwort.blockiert);
+      },
+      // Ohne Liste ein kurzer Hinweis, sonst sähe es nach „niemand blockiert“ aus
+      error: () => {
+        this.eintraege.set([]);
+        this.fehler.set(true);
+      },
     });
   }
 
-  aufheben(eintrag: Blockiert): void {
+  aufheben(eintrag: Blockiert, ereignis?: Event): void {
     if (this.aufhebend()) return;
+    const zeile = (ereignis?.target as HTMLElement | undefined)?.closest('li');
     this.aufhebend.set(eintrag.id);
     this.dienst.aufheben(eintrag.id).subscribe({
       next: () => {
         this.aufhebend.set(null);
+        // Fokus weiter, bevor die Zeile verschwindet (WCAG 2.4.3)
+        if (zeile) fokusDanach(zeile);
         this.eintraege.update((liste) => liste.filter((e) => e.id !== eintrag.id));
       },
       error: () => {

@@ -419,7 +419,12 @@ class SearchOrchestrator:
         """
         if not blockiert:
             return
+        from services.blockieren_service import ausblendbar
+
         for spec in self._specs.values():
+            if not ausblendbar(spec.content_type):
+                # Posts und Bilder: anonym, ein Wegfallen verriete die Person
+                continue
             self._results[spec.content_type] = [
                 result
                 for result in self._results[spec.content_type]

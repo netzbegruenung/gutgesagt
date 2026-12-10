@@ -136,6 +136,7 @@ async def _einwuerfe_fuer_aufrufer(
     aufrufer: Aufrufer,
     suchindex: Optional[IModerationRepository] = None,
     mit_namen: bool = True,
+    filtern: bool = False,
 ) -> List[EinwurfResponse]:
     """
     Die Einwuerfe, wie der Aufrufer sie sieht (#385, Regel aus #333): Anzeigenamen
@@ -146,7 +147,13 @@ async def _einwuerfe_fuer_aufrufer(
     einwuerfe = [EinwurfResponse(**row) for row in rows]
     # Blockieren (Schalter blockieren): Einwuerfe und Saetze blockierter Personen fallen
     # weg; ein Einwurf einer anderen Person bleibt, nur ohne deren Saetze.
-    blockiert = blockierte_kennungen(aufrufer.kennung)
+    # Nur in Listen (``filtern``): Ein einzeln geladener Einwurf bleibt, sonst fehlte
+    # die Antwort. Admins moderieren, sie sehen alles.
+    blockiert = (
+        blockierte_kennungen(aufrufer.kennung)
+        if filtern and not aufrufer.ist_admin
+        else frozenset()
+    )
     if blockiert:
         einwuerfe = ohne_blockierte(einwuerfe, blockiert, "submitted_by")
         for einwurf in einwuerfe:
@@ -175,7 +182,7 @@ async def _seite(
     suchindex: Optional[IModerationRepository] = None,
 ) -> EinwurfSeiteResponse:
     """Eine Seite Einwuerfe fuer den Aufrufer, wie Fangkorb und Meine Einwuerfe sie liefern."""
-    results = await _einwuerfe_fuer_aufrufer(rows, aufrufer, suchindex)
+    results = await _einwuerfe_fuer_aufrufer(rows, aufrufer, suchindex, filtern=True)
     return EinwurfSeiteResponse(
         results_count=len(results), results=results, total_records_count=gesamt
     )
@@ -345,7 +352,7 @@ async def einwuerfe_zu_beitrag(
         raise HTTPException(
             status_code=500, detail="Die Herkunft konnte nicht geladen werden."
         )
-    return await _einwuerfe_fuer_aufrufer(rows, aufrufer)
+    return await _einwuerfe_fuer_aufrufer(rows, aufrufer, filtern=True)
 
 
 @router.get("/{einwurf_id}", response_model=EinwurfResponse)

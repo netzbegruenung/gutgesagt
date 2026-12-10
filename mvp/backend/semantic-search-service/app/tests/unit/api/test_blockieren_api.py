@@ -30,7 +30,14 @@ GELOESCHTER = uuid.UUID("33333333-3333-4333-8333-333333333333")
 ID = uuid.UUID("44444444-4444-4444-8444-444444444444")
 ZEIT = datetime(2026, 12, 10, 9, 0, tzinfo=timezone.utc)
 
-AUTOREN = {BEITRAG: "anna-1", EIGENER: "kim-1", GELOESCHTER: "ehemalige-person"}
+POST = uuid.UUID("55555555-5555-4555-8555-555555555555")
+AUTOREN = {
+    BEITRAG: "anna-1",
+    EIGENER: "kim-1",
+    GELOESCHTER: "ehemalige-person",
+    POST: "anna-1",
+}
+TYPEN = {POST: "post"}
 
 
 @pytest.fixture
@@ -68,7 +75,10 @@ def _client(obergrenze: bool = True) -> TestClient:
 
     async def laden(content_id):
         autor = AUTOREN.get(content_id)
-        return SimpleNamespace(original_author=autor) if autor else None
+        if not autor:
+            return None
+        typ = SimpleNamespace(value=TYPEN.get(content_id, "commentary"))
+        return SimpleNamespace(original_author=autor, content_type=typ)
 
     app.dependency_overrides[get_beitrag_laden] = lambda: laden
     return TestClient(app, raise_server_exceptions=False)
@@ -99,8 +109,9 @@ def test_blockieren_loest_die_person_am_beitrag_selbst_auf(repo, schalter):
 
 @pytest.mark.parametrize(
     "inhalt,status",
-    [(EIGENER, 422), (GELOESCHTER, 422), (uuid.uuid4(), 404)],
-    ids=["sich-selbst", "geloeschte-person", "unbekannter-beitrag"],
+    [(EIGENER, 422), (GELOESCHTER, 422), (uuid.uuid4(), 404), (POST, 404)],
+    # Posts und Bilder sind anonym: Blockieren daran wuerde den Namen nennen
+    ids=["sich-selbst", "geloeschte-person", "unbekannter-beitrag", "anonymer-post"],
 )
 def test_blockieren_abgelehnt(repo, schalter, inhalt, status):
     antwort = _client().post(URL, json={"inhalt_id": str(inhalt)}, headers=KIM)

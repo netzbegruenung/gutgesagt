@@ -20,6 +20,15 @@ T = TypeVar("T")
 
 KEINE: FrozenSet[str] = frozenset()
 
+# Posts und Bilder sind auch fuer Angemeldete anonym (api/v1/content.py NUR_ANONYM):
+# Fielen sie mit der Person weg, verriete das, welche anonymen Beitraege ihr gehoeren.
+NIE_AUSBLENDEN: FrozenSet[str] = frozenset({"post", "image"})
+
+
+def ausblendbar(content_type) -> bool:
+    """Ob Beitraege dieses Typs mit einer blockierten Person wegfallen duerfen."""
+    return getattr(content_type, "value", content_type) not in NIE_AUSBLENDEN
+
 
 def blockierte_kennungen(kennung: Optional[str]) -> FrozenSet[str]:
     if not angemeldet(kennung) or not schalter_wirksam("blockieren"):

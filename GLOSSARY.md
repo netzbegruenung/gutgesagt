@@ -288,12 +288,12 @@ Der Normalfall: Alle Nutzenden, auch Besucher, können den Beitrag finden und ko
 _Avoid_: Veröffentlicht, Freigegeben, Grün-Intern
 
 **Blockieren**:
-Eine angemeldete Person blendet eine andere für sich aus: im ⋮-Menü eines fremden Beitrags „Person blockieren“, nach einer Rückfrage. Danach sieht sie deren Beiträge, Einwürfe und Sätze nicht mehr (Suche, Neueste, Fangkorb); die blockierte Person erfährt nichts, und niemand sonst sieht etwas davon. Die Liste „Blockiert“ steht in „Meine Beiträge“, dort hebt man es auf. Anders als Melden und Sperren betrifft es nur die eigene Ansicht. Hinter dem Schalter `blockieren`.
+Eine angemeldete Person blendet eine andere für sich aus: im ⋮-Menü eines fremden Beitrags „Person blockieren“, nach einer Rückfrage. Danach sieht sie deren Kommentare und Texte in Suche und Neueste und deren Einwürfe und Sätze im Fangkorb nicht mehr (Posts und Bilder bleiben, sie sind anonym; Satz-Feed und Beitragsseite filtern nicht); die blockierte Person erfährt nichts, und niemand sonst sieht etwas davon. Die Liste „Blockiert“ steht in „Meine Beiträge“, dort hebt man es auf. Anders als Melden und Sperren betrifft es nur die eigene Ansicht. Hinter dem Schalter `blockieren`.
 _Avoid_: Stummschalten, Muten, Ignorieren, Sperren
 
 **Gesperrt**:
 Ein Beitrag, den ein Admin aus Suche und Ansicht genommen hat, mit Sperrgrund und Begründung. Er bleibt erhalten, und nur Admins finden ihn noch, über die Moderation; sein Autor erfährt davon durch die Sperrnachricht.
-_Avoid_: Blockiert, Abgelehnt, Versteckt
+_Avoid_: Blockiert (das ist Blockieren durch Nutzende), Abgelehnt, Versteckt
 
 **Sperrgrund**:
 Warum ein Admin einen Beitrag sperrt, gewählt aus einer festen Liste nach Abschnitt 6 der Nutzungsbedingungen: Rechtswidriger Inhalt, Verletzt Rechte Dritter, Personenbezogene Daten Dritter, Unterstellung über Motive oder pauschale Zuschreibung an Gruppen, Werbung oder ohne Bezug zum Zweck der Plattform, Anderer Verstoß gegen die Nutzungsbedingungen. Ohne Sperrgrund und ohne Begründung (Freitext, was genau nicht stimmt) gibt es keine Sperre. Der Meldegrund ist etwas anderes: Er sagt, warum jemand meldet.

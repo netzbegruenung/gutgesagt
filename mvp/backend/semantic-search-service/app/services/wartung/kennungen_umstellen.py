@@ -288,6 +288,11 @@ def _spalte_umschreiben(verbindung: Connection, tabelle: str, spalte: str) -> in
             f" WHERE t.{spalte} = z.alt{bedingung}"
         )
     ).rowcount
+    if (tabelle, spalte) == ("blockierungen", "blockiert"):
+        # Hatte die alte Kennung die neue blockiert, blockierte sie jetzt sich selbst.
+        anzahl += verbindung.execute(
+            text("DELETE FROM blockierungen WHERE user_id = blockiert")
+        ).rowcount
     return anzahl
 
 

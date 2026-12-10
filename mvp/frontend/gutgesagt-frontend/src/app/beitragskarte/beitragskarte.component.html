@@ -322,7 +322,7 @@
                 (unpassend)="unpassend.emit(daten)"
                 [blockierbar]="blockierbar"
                 [autorName]="daten.autorName ?? null"
-                (blockiert)="ausgeblendet = true"
+                (blockiert)="ausblenden()"
                 (aendern)="aendern.emit(daten)"
                 (loeschen)="loeschen.emit(daten)"
                 (likeToggled)="gueteNachladen()"

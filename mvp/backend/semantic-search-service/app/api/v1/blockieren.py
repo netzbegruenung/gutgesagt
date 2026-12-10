@@ -29,6 +29,7 @@ from services.anzeigename_service import (
     get_anzeigename_service,
 )
 from services.beitrag_laden import BeitragLader, BeitragUnlesbar
+from services.blockieren_service import ausblendbar
 from services.schalter_service import schalter_wirksam
 
 logger = get_logger(__name__)
@@ -105,7 +106,11 @@ async def blockieren(
         beitrag = await laden(anfrage.inhalt_id)
     except BeitragUnlesbar:
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
-    person = getattr(beitrag, "original_author", None) if beitrag else None
+    typ = getattr(getattr(beitrag, "content_type", None), "value", None)
+    if beitrag is None or not ausblendbar(typ):
+        # Posts und Bilder sind anonym: Blockieren wuerde den Namen dahinter nennen
+        raise HTTPException(status_code=404, detail="Beitrag nicht gefunden.")
+    person = getattr(beitrag, "original_author", None)
     if not angemeldet(person):
         raise HTTPException(status_code=404, detail="Beitrag nicht gefunden.")
     if person == current_user:

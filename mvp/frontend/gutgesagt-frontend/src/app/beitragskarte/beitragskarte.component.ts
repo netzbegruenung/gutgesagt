@@ -64,6 +64,7 @@ import { TeamMotivComponent } from '../shared/teams/team-motiv.component';
 import { KettenBandComponent, KettenStand } from '../shared/ketten-band/ketten-band.component';
 import { FunktionenService } from '../services/funktionen.service';
 import { BLOCKIEREN_SCHALTER } from '../services/blockieren.service';
+import { fokusDanach } from '../shared/fokus-danach';
 import { DETAIL_NETZ_SCHALTER } from '../netz/netz';
 import { Ausloeser, UebergangService } from '../netz/uebergang';
 import { TEAMS_AM_NAMEN, TeamAmNamen, motivBild, motivEmoji } from '../shared/teams/teams';
@@ -247,6 +248,13 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   readonly blockierenAn = inject(FunktionenService).an(BLOCKIEREN_SCHALTER);
   /** Nach „Person blockieren“: Die Karte verschwindet gleich, ohne Neuladen. */
   @HostBinding('class.ausgeblendet') ausgeblendet = false;
+  private readonly wirt = inject(ElementRef<HTMLElement>);
+
+  /** Nach dem Blockieren: Fokus weiter (WCAG 2.4.3), dann weg. */
+  ausblenden(): void {
+    fokusDanach(this.wirt.nativeElement);
+    this.ausgeblendet = true;
+  }
   private readonly uebergang = inject(UebergangService);
   private readonly router = inject(Router);
   @ViewChild('karteElement') private karteElement?: ElementRef<HTMLElement>;
@@ -298,16 +306,17 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
    * Der eigene Beitrag oder Einwurf. Ohne Anmeldung nie. Ob es der eigene ist, sagt
    * allein das Kennzeichen vom Server (#333, #385); fehlt es, ist es nicht der eigene.
    */
-  /**
-   * „Person blockieren“: angemeldet, fremder Beitrag mit Person dahinter (kein Einwurf, keine
-   * Vorschau, kein eigenes Album). Ehemalige Personen lehnt der Dienst ab.
-   */
-  get blockierbar(): boolean {
-    return this.blockierenAn() && this.zeigtAutor && !this.istEigen && !this.vorschau && !this.einwurfAngaben && !!this.daten.id;
-  }
-
   get istEigen(): boolean {
     return this.angemeldet && this.daten.eigen === true;
+  }
+
+  /**
+   * „Person blockieren“: angemeldet, fremder Beitrag mit Person dahinter (kein Einwurf, keine
+   * Vorschau, kein eigenes Album, kein anonymer Post oder Bild). Ehemalige Personen lehnt der Dienst ab.
+   */
+  get blockierbar(): boolean {
+    return this.blockierenAn() && this.zeigtAutor && !this.istEigen && !this.vorschau && !this.einwurfAngaben && !!this.daten.id &&
+      !['post', 'image'].includes(this.daten.typ ?? '');
   }
 
   /**

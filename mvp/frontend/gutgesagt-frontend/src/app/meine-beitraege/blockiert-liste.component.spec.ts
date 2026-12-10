@@ -54,7 +54,7 @@ describe('BlockiertListeComponent', () => {
     expect(zeilen[0].textContent).toContain('Anna B.');
     expect(zeilen[0].textContent).toContain('10.12.2026');
     expect(zeilen[1].textContent).toContain('Mitglied');
-    expect(zeilen[0].querySelector('button')?.getAttribute('aria-label')).toBe('Anna B. nicht mehr blockieren');
+    expect(zeilen[0].querySelector('button')?.getAttribute('aria-label')).toBe('Blockierung von Anna B. aufheben');
   });
 
   it('Aufheben nimmt die Zeile weg', () => {
@@ -84,6 +84,13 @@ describe('BlockiertListeComponent', () => {
 
     expect(f.nativeElement.querySelector('[data-testid="blockiert-liste"]')).toBeNull();
     expect(dienst.liste).not.toHaveBeenCalled();
+  });
+
+  it('Liste nicht lesbar: kurzer Hinweis statt leer', () => {
+    dienst.liste.and.returnValue(throwError(() => new Error('weg')));
+    const f = erzeugen();
+
+    expect(f.nativeElement.querySelector('[data-testid="blockiert-fehler"]')).not.toBeNull();
   });
 
   it('leere Liste: nichts', () => {

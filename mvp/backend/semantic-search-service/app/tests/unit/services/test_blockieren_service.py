@@ -76,6 +76,20 @@ def test_ohne_blockierte_laesst_nur_die_weg():
     assert ohne_blockierte(objekte, frozenset(), "von") == objekte
 
 
+def test_suche_laesst_anonyme_posts_stehen():
+    """Posts sind anonym: Fielen sie weg, verriete das die Person dahinter."""
+    from domain.models.content_type import ContentType
+
+    spec = SimpleNamespace(content_type=ContentType.POST, result_field="beitrag")
+    orchestrator = SearchOrchestrator([spec], None, None, None)
+    treffer = [SimpleNamespace(beitrag=SimpleNamespace(original_author="anna-1"))]
+    orchestrator._results[ContentType.POST] = list(treffer)
+
+    orchestrator.ohne_personen(frozenset({"anna-1"}))
+
+    assert orchestrator.results_for(ContentType.POST) == treffer
+
+
 def test_suche_laesst_treffer_blockierter_personen_weg():
     spec = SimpleNamespace(content_type="kommentar", result_field="beitrag")
     orchestrator = SearchOrchestrator([spec], None, None, None)

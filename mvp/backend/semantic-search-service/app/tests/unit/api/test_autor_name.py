@@ -321,6 +321,21 @@ class TestFangkorb:
 
         assert response.json()["results"] == []
 
+    def test_einzeln_geladen_bleibt_auch_blockiert(self, client, namen, monkeypatch):
+        """Nur Listen filtern: ein einzelner Einwurf antwortet weiter (kein 500)."""
+        import api.v1.einwurf as einwurf_modul
+
+        monkeypatch.setattr(
+            einwurf_modul,
+            "blockierte_kennungen",
+            lambda kennung: frozenset({"einwerferin", "satz-person"}),
+        )
+
+        response = client.get(f"/api/v1/rawinput/{uuid.uuid4()}", headers=ANGEMELDET)
+
+        assert response.status_code == 200
+        assert response.json()["submitted_by_name"] == "Kim"
+
     def test_einzeln_mit_namen(self, client, namen):
         response = client.get(f"/api/v1/rawinput/{uuid.uuid4()}", headers=ANGEMELDET)
 

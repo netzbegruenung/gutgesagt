@@ -48,7 +48,11 @@ from domain.models.content_type import ContentType
 from core.config import Settings
 from services.usage_tracking_service import get_usage_service
 from services.anzeigename_service import angemeldet
-from services.blockieren_service import blockierte_kennungen, ohne_blockierte
+from services.blockieren_service import (
+    ausblendbar,
+    blockierte_kennungen,
+    ohne_blockierte,
+)
 from services.guete_service import als_responses_mit_guete, guete_ergaenzen
 from services.beitrag_fuer_aufrufer import Aufrufer, als_responses, fuer_aufrufer
 from services.aussage_themen_service import AussageThemenService
@@ -250,7 +254,11 @@ async def get_recent_content(
                         "beitrag": b,
                         "result_type": typ,
                     }
-                    for b in ohne_blockierte(liste, blockiert, "original_author")
+                    for b in (
+                        ohne_blockierte(liste, blockiert, "original_author")
+                        if ausblendbar(typ)
+                        else liste
+                    )
                 ]
                 for typ, liste in je_typ.items()
             ],

@@ -1262,6 +1262,16 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(blockieren).not.toHaveBeenCalled();
     });
 
+    it('422 sagt den Grund (etwa ehemalige Person)', () => {
+      fixture.componentRef.setInput('blockierbar', true);
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+      blockieren.and.returnValue(throwError(() => ({ status: 422, error: { detail: 'Diese Person gibt es nicht mehr.' } })));
+
+      eintrag()!.click();
+
+      expect(snackBar.open.calls.mostRecent().args[0]).toBe('Diese Person gibt es nicht mehr.');
+    });
+
     it('Fehler: Hinweis, die Karte bleibt', () => {
       fixture.componentRef.setInput('blockierbar', true);
       dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);

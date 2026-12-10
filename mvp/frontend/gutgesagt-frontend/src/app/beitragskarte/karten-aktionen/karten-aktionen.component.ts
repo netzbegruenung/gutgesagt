@@ -726,7 +726,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     }
     const daten: BestaetigungsDialogDaten = {
       titel: this.autorName ? `${this.autorName} blockieren?` : 'Person blockieren?',
-      text: 'Du siehst ihre Beiträge, Einwürfe und Sätze nicht mehr. Sie erfährt davon nichts. Aufheben geht unter „Meine Beiträge“.',
+      text: 'Ihre Beiträge und Einwürfe verschwinden für dich aus Suche und Fangkorb. Sie erfährt davon nichts. Aufheben unter „Meine Beiträge“.',
       ja: 'Blockieren',
       nein: 'Abbrechen',
       warnung: true,
@@ -742,7 +742,16 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
             this.snackBar.open('Blockiert. Aufheben unter „Meine Beiträge“.', 'OK', { duration: 5000 });
             this.blockiert.emit();
           },
-          error: () => this.snackBar.open('Das hat nicht geklappt. Bitte versuch es gleich noch einmal.', 'OK', { duration: 6000 }),
+          error: (fehler) => {
+            // 422 (sich selbst, ehemalige Person) und 404 sagen, warum; sonst nochmal versuchen
+            const text =
+              fehler?.status === 422 && typeof fehler.error?.detail === 'string'
+                ? fehler.error.detail
+                : fehler?.status === 404
+                  ? 'Diese Person lässt sich hier nicht blockieren.'
+                  : 'Das hat nicht geklappt. Bitte versuch es gleich noch einmal.';
+            this.snackBar.open(text, 'OK', { duration: 6000 });
+          },
         });
       });
   }
