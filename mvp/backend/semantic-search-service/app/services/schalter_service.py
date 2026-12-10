@@ -17,7 +17,7 @@ Seit dem Schalter-Umbau (27.11.2026, docs/ARCHITECTURE.md "Schalter nach dem Umb
 gibt es nur noch vier Pakete (PAKET_SCHALTER) und zweiundzwanzig Einzelschalter
 (EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
 gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte, team_stand, rangliste_fortschritt und k_gruss, seit 09.12.
-anregungen, update_mail, probiermodus und wochen_serie). Die frueheren Schalter der
+anregungen, update_mail, probiermodus und wochen_serie, seit 10.12. blockieren). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -680,6 +680,28 @@ EINZEL_SCHALTER = (
             "stehen hinter diesem Schalter"
         ),
         # Kopf, Seite und DSE-Absatz fragen ihn ohne Anmeldung
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="blockieren",
+        gruppe=BEITRAEGE,
+        titel="Personen blockieren",
+        # Wartet auf Jura (Fragen 10.12.2026): neue Liste je Konto
+        feld="blockieren_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_BLOCKIEREN_AKTIV",
+        erklaerung=(
+            "Blockieren (App-Stores: Apple 1.2, Google Play UGC): Im ⋮-Menü eines "
+            "Beitrags „Person blockieren“. Danach sieht man ihre Beiträge, Einwürfe und "
+            "Sätze nicht mehr; die blockierte Person erfährt nichts. Die Liste steht "
+            "unter „Meine Beiträge“ und lässt sich dort aufheben."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Wartet auf Jura (Fragen 10.12.2026): neue Liste je Konto (wer wen "
+            "blockiert, seit wann), Rechtsgrundlage, Frist und DSE-Absatz. Erst danach "
+            "auf True setzen."
+        ),
+        # Kartenmenue und „Meine Beiträge“ fragen ihn ueber /api/v1/funktionen
         oeffentlich=True,
     ),
 )

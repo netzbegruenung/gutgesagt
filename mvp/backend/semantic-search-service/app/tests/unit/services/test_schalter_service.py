@@ -59,9 +59,12 @@ EINZEL_NAMEN = {
     "update_mail",
     "probiermodus",
     "wochen_serie",
+    "blockieren",
 }
 HEIKEL = {
     "update_mail",
+    # Blockieren: neue Liste je Konto, Jura-Fragen 10.12.2026
+    "blockieren",
 }
 # Jura 09.12.2026: haeppchen, team_stand und satz_feed rechtlich frei; ihr Hinweis sagt,
 # was beim Einschalten weiter gilt
@@ -629,6 +632,7 @@ ZUORDNUNG = {
         "sortierrunde",
         "gegenlesen_ton",
         "probiermodus",
+        "blockieren",
     },
     ZAEHLEN: {"aufrufe_zaehlen", "k_ankuenfte", "update_mail"},
     VERANSTALTUNG: {"k_begruessung", "k_gruss", "team_live"},

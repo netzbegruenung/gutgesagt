@@ -22,6 +22,11 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { BlockierenService } from '../../services/blockieren.service';
+import {
+  BestaetigungsDialogComponent,
+  BestaetigungsDialogDaten,
+} from '../../shared/components/bestaetigungs-dialog/bestaetigungs-dialog.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import { Observable, Subject, Subscription } from 'rxjs';
@@ -219,6 +224,13 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
    * Geschwaetzigkeit 09.12. statt eines Links unter jeder Karte). Aus, sobald gemeldet.
    */
   @Input() unpassendMelden = false;
+  /**
+   * „Person blockieren“ im ⋮-Menü (Schalter blockieren, App-Stores: Apple 1.2, Play UGC):
+   * nur an fremden Beiträgen angemeldeter Personen; die Karte sagt, ob es passt.
+   */
+  @Input() blockierbar = false;
+  /** Wessen Beitrag es ist, für die Rückfrage („Anna B. blockieren?“); ohne Namen „diese Person“. */
+  @Input() autorName: string | null = null;
   /** Welche Karte gerade ihren Erfolgstext zeigt; immer nur die zuletzt kopierte (#785). */
   private readonly erfolgStelle = inject(KopiertErfolgStelle);
   /** Kennung dieser Karte bei der Erfolgsstelle. */
@@ -241,6 +253,8 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   @Output() kopiert = new EventEmitter<void>();
   /** „Passt nicht zu meiner Suche“ im ⋮-Menue angetippt; den Dialog oeffnet die Ergebnisseite. */
   @Output() unpassend = new EventEmitter<void>();
+  /** Nach dem Blockieren: Die Karte blendet sich aus. */
+  @Output() blockiert = new EventEmitter<void>();
 
   isLiked = false;
   isDisliked = false;
@@ -703,6 +717,34 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     }
     const { pfad, queryParams } = vorlageAdresse(this.typ, this.inhaltId);
     this.router.navigate([pfad], { queryParams });
+  }
+
+  /** Rückfrage, dann blockieren; die Karte verschwindet, die Liste steht in „Meine Beiträge“. */
+  personBlockieren(): void {
+    if (!this.blockierbar || this.vorschau) {
+      return;
+    }
+    const daten: BestaetigungsDialogDaten = {
+      titel: this.autorName ? `${this.autorName} blockieren?` : 'Person blockieren?',
+      text: 'Du siehst ihre Beiträge, Einwürfe und Sätze nicht mehr. Sie erfährt davon nichts. Aufheben geht unter „Meine Beiträge“.',
+      ja: 'Blockieren',
+      nein: 'Abbrechen',
+      warnung: true,
+    };
+    this.dialog
+      .open(BestaetigungsDialogComponent, { data: daten, autoFocus: 'dialog' })
+      .afterClosed()
+      .subscribe((ja) => {
+        if (ja !== true) return;
+        // Erst hier geholt: Jede Karte hat die Leiste, die wenigsten blockieren
+        this.injector.get(BlockierenService).blockieren(this.inhaltId).subscribe({
+          next: () => {
+            this.snackBar.open('Blockiert. Aufheben unter „Meine Beiträge“.', 'OK', { duration: 5000 });
+            this.blockiert.emit();
+          },
+          error: () => this.snackBar.open('Das hat nicht geklappt. Bitte versuch es gleich noch einmal.', 'OK', { duration: 6000 }),
+        });
+      });
   }
 
   openReportDialog(): void {

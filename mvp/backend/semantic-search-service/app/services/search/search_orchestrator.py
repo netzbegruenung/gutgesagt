@@ -15,7 +15,7 @@ characterization test (tests/unit/api/test_search_ranking.py) pins it.
 import math
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Callable, Dict, List, Optional, Type
+from typing import FrozenSet, TYPE_CHECKING, Callable, Dict, List, Optional, Type
 
 from core.logging import get_logger
 from services.beitrag_fuer_aufrufer import Aufrufer, fuer_aufrufer
@@ -411,6 +411,21 @@ class SearchOrchestrator:
             for result in self._results[spec.content_type]
             if getattr(result, spec.result_field)
         ]
+
+    def ohne_personen(self, blockiert: FrozenSet[str]) -> None:
+        """
+        Treffer ohne Beitraege der blockierten Personen (GLOSSARY.md "Blockieren").
+        Vor ``fuer_aufrufer``: danach ist die Kennung geleert.
+        """
+        if not blockiert:
+            return
+        for spec in self._specs.values():
+            self._results[spec.content_type] = [
+                result
+                for result in self._results[spec.content_type]
+                if getattr(getattr(result, spec.result_field), "original_author", None)
+                not in blockiert
+            ]
 
     def fuer_aufrufer(self, aufrufer: Aufrufer) -> None:
         """

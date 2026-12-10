@@ -761,6 +761,8 @@ OFFEN = {
     ("PUT", "/api/v1/moderation/feed-satz/{satz_id}/aus-dem-feed"),
     # Loeschauftrag ausfuehren (Admin, nach dem Widerruf einer anderen Person)
     ("POST", "/api/v1/moderation/loeschauftraege/{auftrag_id}/ausfuehren"),
+    # Blockieren schuetzt die Person, es setzt keine Mitwirkung voraus (Schalter blockieren)
+    ("POST", "/api/v1/blockieren"),
     # Schalter setzen (Admin, #708): keine Daten von Nutzenden
     ("PUT", "/api/v1/moderation/schalter/{name}"),
     ("PUT", "/api/v1/moderation/schalter/bereich/{gruppe}"),

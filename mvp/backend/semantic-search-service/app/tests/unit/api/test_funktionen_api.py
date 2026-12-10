@@ -47,6 +47,7 @@ GEMELDET = {
     "update_mail",
     "probiermodus",
     "wochen_serie",
+    "blockieren",
     "gepostet_ohne_konto",
     "null_treffer_anzahl",
     "feedback_gestoert",
@@ -77,6 +78,7 @@ ALLE_OBERGRENZEN = dict(
     update_mail_aktiv=True,
     probiermodus_aktiv=True,
     wochen_serie_aktiv=True,
+    blockieren_aktiv=True,
 )
 
 

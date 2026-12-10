@@ -19,6 +19,7 @@ from sqlalchemy import text
 
 from api.v1.einwurf import _einwuerfe_fuer_aufrufer
 from infrastructure.database.models import (
+    BlockierungZeile,
     UpdateMailEinwilligungZeile,
     AbzeichenSichtbarkeitZeile,
     EinstellungZeile,
@@ -355,6 +356,16 @@ def spuren(datenbank, einwuerfe):
                 email_bestaetigt=True,
             )
         )
+        # Blockieren: die Person blockiert jemanden, und jemand blockiert sie.
+        for wer, wen in ((PERSON, ANDERE), (ANDERE, PERSON)):
+            s.add(
+                BlockierungZeile(
+                    id=uuid.uuid4(),
+                    user_id=wer,
+                    blockiert=wen,
+                    angelegt_am=datetime.now(timezone.utc),
+                )
+            )
         # Die Zustimmung zu den Nutzungsbedingungen in der App.
         s.add(
             NutzungsbedingungenZustimmungZeile(

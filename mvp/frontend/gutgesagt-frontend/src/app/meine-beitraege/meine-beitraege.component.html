@@ -94,6 +94,8 @@
             <a [routerLink]="einstellungenPfad" fragment="spielgefuehl" data-testid="spielgefuehl-aendern">Spielgefühl und Einwilligungen ändern oder ausschalten</a>
             <a [routerLink]="fortschrittPfad" [queryParams]="teamsReiter" data-testid="zu-meinen-teams">{{ meineTeamsTitel }}</a>
         </p>
+        <!-- Blockiert (Schalter blockieren): nur, wenn jemand auf der Liste steht -->
+        <app-blockiert-liste></app-blockiert-liste>
     </div>
 
     <!-- Erst beim ersten Oeffnen geladen, danach nur versteckt: Seite und Liste bleiben beim Wechseln stehen -->

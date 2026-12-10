@@ -35,6 +35,7 @@ from dependencies import (
 )
 from services.usage_tracking_service import get_usage_service
 from services.anzeigename_service import angemeldet
+from services.blockieren_service import blockierte_kennungen
 from services.beitrag_fuer_aufrufer import Aufrufer
 from services.guete_service import guete_ergaenzen
 from services.voting_service import VotingService
@@ -477,6 +478,8 @@ async def search_by_text(
         if validated_user and validated_user != "anonymous":
             orchestrator.apply_user_votes(validated_user)
         # Vor fuer_aufrufer: Die Guete laesst die Stimme des Autors aus (#427).
+        # Blockieren (Schalter blockieren): Beitraege blockierter Personen fallen weg
+        orchestrator.ohne_personen(blockierte_kennungen(aufrufer.kennung))
         await guete_ergaenzen(orchestrator.inhalte())
         orchestrator.fuer_aufrufer(aufrufer)
         orchestrator.varianten_ergaenzen(varianten)

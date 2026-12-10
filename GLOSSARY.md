@@ -287,6 +287,10 @@ _Avoid_: Nachmachen, Übernehmen
 Der Normalfall: Alle Nutzenden, auch Besucher, können den Beitrag finden und kopieren.
 _Avoid_: Veröffentlicht, Freigegeben, Grün-Intern
 
+**Blockieren**:
+Eine angemeldete Person blendet eine andere für sich aus: im ⋮-Menü eines fremden Beitrags „Person blockieren“, nach einer Rückfrage. Danach sieht sie deren Beiträge, Einwürfe und Sätze nicht mehr (Suche, Neueste, Fangkorb); die blockierte Person erfährt nichts, und niemand sonst sieht etwas davon. Die Liste „Blockiert“ steht in „Meine Beiträge“, dort hebt man es auf. Anders als Melden und Sperren betrifft es nur die eigene Ansicht. Hinter dem Schalter `blockieren`.
+_Avoid_: Stummschalten, Muten, Ignorieren, Sperren
+
 **Gesperrt**:
 Ein Beitrag, den ein Admin aus Suche und Ansicht genommen hat, mit Sperrgrund und Begründung. Er bleibt erhalten, und nur Admins finden ihn noch, über die Moderation; sein Autor erfährt davon durch die Sperrnachricht.
 _Avoid_: Blockiert, Abgelehnt, Versteckt

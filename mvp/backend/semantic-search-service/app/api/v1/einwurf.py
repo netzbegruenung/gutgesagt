@@ -58,6 +58,7 @@ from dtos.einwurf import (
     StartseiteFreigebenRequest,
     StartseiteResponse,
 )
+from services.blockieren_service import blockierte_kennungen, ohne_blockierte
 from services.beitrag_fuer_aufrufer import (
     AUSFORMULIERER,
     DESTILLIERER,
@@ -143,6 +144,13 @@ async def _einwuerfe_fuer_aufrufer(
     Ohne ``mit_namen`` nur die Kennungen, fuer Antworten, die keine Person zeigen.
     """
     einwuerfe = [EinwurfResponse(**row) for row in rows]
+    # Blockieren (Schalter blockieren): Einwuerfe und Saetze blockierter Personen fallen
+    # weg; ein Einwurf einer anderen Person bleibt, nur ohne deren Saetze.
+    blockiert = blockierte_kennungen(aufrufer.kennung)
+    if blockiert:
+        einwuerfe = ohne_blockierte(einwuerfe, blockiert, "submitted_by")
+        for einwurf in einwuerfe:
+            einwurf.drafts = ohne_blockierte(einwurf.drafts, blockiert, "user_id")
     gruppen = [
         (einwuerfe, EINWURF),
         ([satz for einwurf in einwuerfe for satz in einwurf.drafts], SATZ),
