@@ -88,6 +88,13 @@ class Speicher:
             if m.konto == konto and m.kennung in kennungen
         ]
 
+    def gespeicherte_ja(self, konto):
+        return [
+            DuellAntwort(m.id, m.team, m.saison, True, DUELL_KENNUNG)
+            for m in self.mitglieder
+            if m.konto == konto and m.duell
+        ]
+
     def antworten(self, konto, mid, ja, kennung, zeitpunkt):
         for m in self.mitglieder:
             if m.konto == konto and m.id == mid:

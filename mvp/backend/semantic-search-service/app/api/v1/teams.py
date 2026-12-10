@@ -214,6 +214,10 @@ class MeinTeamResponse(BaseModel):
     umbenennung_hinweis: bool = False
     # Nur mit Schalter team_duelle, Team der aktuellen Saison und deckender Einwilligung
     duell: Optional[TeamDuellResponse] = None
+    # Ein gespeichertes Ja zum Duell, unabhaengig von Schalter, "nicht ins Duell" und
+    # Saison: Dann steht "Ohne Duell weiter" auch ohne ``duell`` (Art. 7 Abs. 3 DSGVO);
+    # zurueckgenommen wird ueber PUT /api/v1/teams/meine/{id}/duell, das ein Nein immer annimmt
+    duell_ja_gespeichert: bool = False
 
 
 class MeineTeamsResponse(BaseModel):
@@ -359,6 +363,18 @@ async def _duelle(dienst: TeamDuellService, user_id: str):
         return {}
 
 
+async def _duell_ja(dienst: TeamDuellService, user_id: str) -> set:
+    """IDs der eigenen Mitgliedschaften mit gespeichertem Ja; scheitert das, keine."""
+    try:
+        return {
+            a.mitgliedschaft_id
+            for a in await asyncio.to_thread(dienst.gespeicherte_ja, user_id)
+        }
+    except Exception as e:
+        logger.error(f"Stored duel consents not loaded: {type(e).__name__}")
+        return set()
+
+
 async def _staende(fortschritt: TeamFortschrittService, user_id: str):
     """Fortschritt und Quests; scheitert das, fehlen sie, die Teams bleiben."""
     try:
@@ -397,6 +413,7 @@ async def meine_teams(
     )
     staende = await _staende(fortschritt, user_id) if teams else {}
     duelle = await _duelle(duelle_dienst, user_id) if teams else {}
+    duell_ja = await _duell_ja(duelle_dienst, user_id) if teams else set()
     return MeineTeamsResponse(
         teams_aktiv=aktiv,
         aktuelle_saison=saison,
@@ -430,6 +447,7 @@ async def meine_teams(
                 ),
                 umbenennung_hinweis=t.umbenennung_hinweis,
                 duell=_duell_response(t.team_name, duelle.get((t.team_name, t.saison))),
+                duell_ja_gespeichert=t.id in duell_ja,
             )
             for t in teams
         ],

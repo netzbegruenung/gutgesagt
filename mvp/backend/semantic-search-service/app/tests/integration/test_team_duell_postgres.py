@@ -280,3 +280,28 @@ def test_woche_anlegen_laesst_nicht_ins_duell_unter_der_sperre_weg(
         assert c.execute(
             text("SELECT team_name, mitglieder, partner FROM team_duell_wochen")
         ).all() == [("Eule", 6, None)]
+
+
+def test_gespeicherte_ja_unabhaengig_von_schalter_haekchen_und_saison(
+    datenbank,  # noqa: F811
+):
+    """
+    Jura 10.12.2026: Jedes gespeicherte Ja bleibt widerrufbar, auch bei "nicht ins
+    Duell" und in einer anderen Saison; ein Nein erscheint nicht.
+    """
+    _, fuchs = _beitreten(datenbank, FUCHS, 2)
+    dienst = _dienst(datenbank)
+    _alle_einwilligen(dienst, FUCHS, fuchs)
+    dienst.antworten("Fuchs-1", fuchs[1].id, False, DUELL_KENNUNG)
+    TeamRepository(datenbank).duell_einstellung_setzen(
+        "Fuchs", SAISON, True, None, LAUFENDE
+    )
+    repo = TeamDuellRepository(datenbank)
+    with datenbank.engine.begin() as c:
+        c.execute(text("UPDATE team_mitgliedschaften SET saison = 'alt'"))
+
+    ja = repo.gespeicherte_ja("Fuchs-0")
+    assert [(a.mitgliedschaft_id, a.saison, a.kennung) for a in ja] == [
+        (fuchs[0].id, "alt", DUELL_KENNUNG)
+    ]
+    assert repo.gespeicherte_ja("Fuchs-1") == []
