@@ -282,6 +282,16 @@ def test_nicht_ins_duell_wird_nie_gepaart_und_zeigt_nichts():
     assert ("Eule", SAISON) in asyncio.run(d.staende("eule-0"))
 
 
+def test_nicht_ins_duell_erscheint_nicht_im_ergebnis_der_vorwoche():
+    s = _standard()
+    s.zeilen[("Fuchs", SAISON, VORIGE)] = DuellWoche("Fuchs", VORIGE, 6, 23, "Eule")
+    s.zeilen[("Eule", SAISON, VORIGE)] = DuellWoche("Eule", VORIGE, 7, 13, "Fuchs")
+    d = _dienst(s)
+    assert asyncio.run(d.staende("eule-0"))[("Eule", SAISON)].ergebnis is not None
+    s.aus = {"Fuchs"}
+    assert asyncio.run(d.staende("eule-0"))[("Eule", SAISON)].ergebnis is None
+
+
 def test_paaren_einmal_je_woche():
     s = _standard()
     d = _dienst(s)

@@ -531,16 +531,19 @@ class TeamDuellService:
             )
             if a.saison == saison
         ]
-        if antworten:
-            # Teams mit "nicht ins Duell" (Widerspruch der Gruppenleitung) zeigen nichts
-            # vom Duell, auch nicht die Frage
-            aus = await asyncio.to_thread(self._repository.nicht_im_duell, saison)
-            antworten = [a for a in antworten if a.team_name not in aus]
         if not antworten:
             return {}
-        return await asyncio.to_thread(self._staende, saison, woche, antworten)
+        # Teams mit "nicht ins Duell" (Widerspruch der Gruppenleitung) zeigen nichts vom
+        # Duell, auch nicht die Frage, und erscheinen bei keinem anderen Team
+        aus = await asyncio.to_thread(self._repository.nicht_im_duell, saison)
+        antworten = [a for a in antworten if a.team_name not in aus]
+        if not antworten:
+            return {}
+        return await asyncio.to_thread(self._staende, saison, woche, antworten, aus)
 
-    def _staende(self, saison, woche, antworten) -> Dict[TeamSchluessel, DuellStand]:
+    def _staende(
+        self, saison, woche, antworten, aus=frozenset()
+    ) -> Dict[TeamSchluessel, DuellStand]:
         teams = [a.team_name for a in antworten]
         eigene = self._repository.wochen(saison, teams, date.min, woche)
         partner_namen = {z.partner for z in eigene if z.partner}
@@ -603,7 +606,14 @@ class TeamDuellService:
                 eingewilligt=antwort.antwort,
                 laufend=laufend,
                 ergebnis=self._ergebnis(
-                    next((z for z in zeilen if z.woche == vorige), None),
+                    next(
+                        (
+                            z
+                            for z in zeilen
+                            if z.woche == vorige and z.partner not in aus
+                        ),
+                        None,
+                    ),
                     je_team,
                     duell_je,
                     partner_team,
