@@ -86,6 +86,10 @@ public static class EndpointPolicy
         // Eintraege gespeichert); nur zwei Wahrheitswerte, nur lesend. Die Merkliste selbst
         // unter /api/v1/merkliste bleibt hinter dem Gate.
         "/api/v1/merkliste/datenschutz",
+        // Ob der Absatz zum Blockieren in der Datenschutzerklaerung steht (Schalter an oder
+        // Eintraege gespeichert); nur zwei Wahrheitswerte, nur lesend. Liste, Blockieren
+        // und Aufheben unter /api/v1/blockieren bleiben hinter dem Gate.
+        "/api/v1/blockieren/datenschutz",
         // Einladungen (#429): Wer den Link oeffnet, hat noch kein Konto. Nur Pruefen und
         // Einloesen; Liste, Anlegen und Abschalten unter /api/v1/einladungen sind admin-only.
         "/api/v1/einladungen/pruefen",

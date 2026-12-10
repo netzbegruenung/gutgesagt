@@ -1239,6 +1239,18 @@
         bleibt am Beitrag nur die Zahl der Meldungen, ohne Bezug zu Personen. Das
         Tagespseudonym einer Meldung löschen wir mit dem Abschluss ihrer Bearbeitung.
       </p>
+      <!-- Blockieren (Schalter blockieren): Wortlaut der Jura-Kurzprüfung vom 10.12.2026, wörtlich, mit der
+           Jura-Korrektur vom selben Tag (Posts und Bilder bleiben sichtbar) -->
+      <p *ngIf="blockierenZeigen()" data-testid="dse-blockieren">
+        <strong>Blockieren.</strong> Blockierst du jemanden, speichern wir, wen und seit wann, damit du
+        Kommentare, Hintergrundinfos, Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder
+        bleiben sichtbar. Die Person erfährt davon nichts, und
+        außer dir sieht niemand die Liste. Du hebst es in „Meine Beiträge“ unter „Blockiert“ auf. Mit deinem
+        oder ihrem Konto wird der Eintrag gelöscht, ebenso, wenn wir die Funktion drei Monate lang
+        ausgeschaltet haben. Grundlage ist der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO), für die
+        blockierte Person unser und dein berechtigtes Interesse an einer Plattform ohne unerwünschte Inhalte
+        (lit. f). Blockieren ersetzt keine Meldung: Verstößt ein Beitrag gegen die Regeln, melde ihn.
+      </p>
     </section>
 
     <mat-divider></mat-divider>
