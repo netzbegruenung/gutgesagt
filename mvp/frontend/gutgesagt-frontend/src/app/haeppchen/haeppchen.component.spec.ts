@@ -11,6 +11,7 @@ import { Observable, of, throwError } from 'rxjs';
 
 import { HaeppchenComponent } from './haeppchen.component';
 import { HAEPPCHEN_SCHLUESSEL, HaeppchenGeraet } from './haeppchen-geraet';
+import { SpickzettelKontoService } from '../services/spickzettel-konto.service';
 import { WOCHE, woche } from './haeppchen-test-daten';
 import { HAEPPCHEN_ARTEN, HaeppchenArt, HaeppchenService, HaeppchenWoche } from '../services/haeppchen.service';
 import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
@@ -27,6 +28,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
   let snack: jasmine.SpyObj<MatSnackBar>;
   let art: string | null;
   let gezaehlt: jasmine.Spy;
+  let kontoMerken: jasmine.Spy;
   let belohnung: {
     laedt: WritableSignal<boolean>;
     stand: WritableSignal<HaeppchenStand | null>;
@@ -45,6 +47,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
         { provide: HaeppchenService, useValue: { woche: () => antwort, gezaehlt } },
         { provide: MatSnackBar, useValue: snack },
         { provide: HAEPPCHEN_GERAET, useValue: true },
+        { provide: SpickzettelKontoService, useValue: { merken: kontoMerken } },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(art ? { art } : {}) } } },
       ],
     });
@@ -64,6 +67,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     snack = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     art = null;
     gezaehlt = jasmine.createSpy('gezaehlt').and.returnValue(of(undefined));
+    kontoMerken = jasmine.createSpy('merken');
     const stand = signal<HaeppchenStand | null>(null);
     belohnung = {
       laedt: signal(false),
@@ -316,6 +320,8 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(TestBed.inject(HaeppchenGeraet).erledigt(WOCHE)).toEqual(['antworten']);
     // Messung (#935): genau einmal je Woche und Art, nur Woche und Art
     expect(gezaehlt).toHaveBeenCalledOnceWith(WOCHE, 'antworten');
+    // Spickzettel im Konto: der Dienst entscheidet selbst (Schalter, Art.-9-Einwilligung)
+    expect(kontoMerken).toHaveBeenCalledOnceWith(WOCHE, 'antworten');
     // Kein Kopieren und kein Posten im Häppchen
     expect(el.textContent).not.toContain('Kopieren');
     expect(el.querySelector('.spaeter')).toBeNull();

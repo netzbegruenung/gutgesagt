@@ -333,6 +333,23 @@ def merkliste_ohne_datenbank(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def spickzettel_ohne_datenbank(monkeypatch):
+    """
+    Der Widerruf loescht den Spickzettel im Konto mit (spickzettel_konto). Ohne diesen
+    Ersatz verbaende sich ``get_spickzettel_repository()`` mit dem PostgreSQL aus den
+    Settings (siehe anzeigenamen_ohne_datenbank).
+    """
+    import repositories.spickzettel_repository as modul
+
+    repository = MagicMock()
+    repository.liste.return_value = []
+    repository.eintragen.return_value = []
+    repository.gibt_eintraege.return_value = False
+    monkeypatch.setattr(modul, "_repository", repository)
+    yield repository
+
+
+@pytest.fixture(autouse=True)
 def haeppchen_geuebt_ohne_datenbank(monkeypatch):
     """
     Spielgefuehl "Aus" loescht die geuebten Kontern-Haeppchen mit (haeppchen_punkte).
