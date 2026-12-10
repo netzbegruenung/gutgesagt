@@ -49,6 +49,7 @@ GEMELDET = {
     "wochen_serie",
     "punkteflug",
     "team_duelle",
+    "rangliste_einladung_karte",
     "gepostet_ohne_konto",
     "null_treffer_anzahl",
     "feedback_gestoert",
@@ -81,6 +82,7 @@ ALLE_OBERGRENZEN = dict(
     wochen_serie_aktiv=True,
     punkteflug_aktiv=True,
     team_duelle_aktiv=True,
+    rangliste_einladung_karte_aktiv=True,
 )
 
 

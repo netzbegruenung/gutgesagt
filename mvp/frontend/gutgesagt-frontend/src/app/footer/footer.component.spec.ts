@@ -66,6 +66,20 @@ describe('FooterComponent', () => {
     expect(footer.lastElementChild!.classList).toContain('traeger');
   });
 
+  // Sebastian 10.12. („Fußzeile ist viel zu hoch“): am Handy zwei feste Zeilen zu je drei
+  // Links, getrennt mit „·“ nur aus dem CSS. Der Umbruch steht nach „Impressum“, damit kein
+  // Punkt am Zeilenende haengt (#512); er wird nicht vorgelesen.
+  it('bricht am Handy fest nach drei Links um, Trennpunkte nur aus dem CSS', () => {
+    const nav: HTMLElement = fixture.nativeElement.querySelector('.footer-links');
+    const kinder = Array.from(nav.children) as HTMLElement[];
+    const umbruch = nav.querySelector('.umbruch') as HTMLElement;
+
+    expect(kinder.indexOf(umbruch)).toBe(3);
+    expect(umbruch.getAttribute('aria-hidden')).toBe('true');
+    expect(umbruch.textContent).toBe('');
+    expect(nav.textContent).not.toContain('·');
+  });
+
   it('oeffnet die Hilfe ueber einen echten Knopf', () => {
     const hilfe = fixture.nativeElement.querySelector('.help-button') as HTMLElement;
     const oeffnen = spyOn(component, 'openHelpDialog');
