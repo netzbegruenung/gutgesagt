@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-from sqlalchemy import delete, func, select, text, tuple_, update
+from sqlalchemy import delete, func, or_, select, text, tuple_, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 
@@ -24,6 +24,7 @@ from domain.teams import (
 )
 from infrastructure.database.models import (
     EinladungZeile,
+    TeamDuellEinstellungZeile,
     TeamDuellWocheZeile,
     TeamDuellZeile,
     TeamMitgliedschaftZeile,
@@ -45,6 +46,7 @@ TEAM_TABELLEN = (
     TeamStundeZeile,
     TeamQuestZeile,
     TeamDuellWocheZeile,
+    TeamDuellEinstellungZeile,
 )
 
 
@@ -114,6 +116,15 @@ class Mitgliedschaft:
             eingetreten_am=z.eingetreten_am,
             umbenennung_hinweis=bool(z.umbenennung_hinweis),
         )
+
+
+@dataclass(frozen=True)
+class DuellEinstellung:
+    """Was ein Admin je Team zum Duell festhaelt (team_duell_einstellungen)."""
+
+    nicht_im_duell: bool = False
+    # Tag, an dem die einmalige Info an die Gruppenleitung verschickt ist
+    info_am: Optional[date] = None
 
 
 @dataclass(frozen=True)
@@ -774,6 +785,123 @@ class TeamRepository:
             for kennung, name, motiv in session.execute(abfrage).all():
                 ergebnis.setdefault(kennung, []).append((name, motiv))
         return ergebnis
+
+    # --- Duell der Woche: Admin-Einstellungen je Team -------------------------
+
+    def duell_einstellungen(
+        self, teams: Iterable[Tuple[str, str]]
+    ) -> Dict[Tuple[str, str], DuellEinstellung]:
+        """(Name, Saison) -> Einstellung; Teams ohne Zeile fehlen (im Duell, keine Info)."""
+        teams = list(set(teams))
+        if not teams:
+            return {}
+        abfrage = select(
+            TeamDuellEinstellungZeile.team_name,
+            TeamDuellEinstellungZeile.saison,
+            TeamDuellEinstellungZeile.nicht_im_duell,
+            TeamDuellEinstellungZeile.info_am,
+        ).where(
+            tuple_(
+                TeamDuellEinstellungZeile.team_name, TeamDuellEinstellungZeile.saison
+            ).in_(teams)
+        )
+        with self.db.get_session() as session:
+            return {
+                (n, s): DuellEinstellung(bool(aus), am)
+                for n, s, aus, am in session.execute(abfrage).all()
+            }
+
+    def duell_einstellung_setzen(
+        self,
+        name: str,
+        saison: str,
+        nicht_im_duell: Optional[bool],
+        info_am: Optional[date],
+        ab_woche: date,
+    ) -> DuellEinstellung:
+        """
+        Setzt "nicht ins Duell" und/oder den Tag der Info (None: unveraendert). Mit
+        ``nicht_im_duell`` true verlaesst das Team das Duell sofort: seine Zeilen und
+        Duelle ab ``ab_woche`` (Montag der laufenden Woche) gehen, und beim gepaarten Team
+        steht ab dann kein Partner mehr (es spielt gegen die eigene Bestmarke). Fruehere
+        Wochen bleiben. TeamNichtGefunden: kein Teamlink und keine Mitgliedschaft.
+        """
+        with self.db.get_session() as session:
+            self._sperren(session, name, saison)
+            if not self._team_da(session, name, saison):
+                raise TeamNichtGefunden(name)
+            werte = {}
+            if nicht_im_duell is not None:
+                werte["nicht_im_duell"] = nicht_im_duell
+            if info_am is not None:
+                werte["info_am"] = info_am
+            if werte:
+                einfuegen = pg_insert(TeamDuellEinstellungZeile).values(
+                    team_name=name, saison=saison, **werte
+                )
+                session.execute(
+                    einfuegen.on_conflict_do_update(
+                        index_elements=[
+                            TeamDuellEinstellungZeile.team_name,
+                            TeamDuellEinstellungZeile.saison,
+                        ],
+                        set_={k: getattr(einfuegen.excluded, k) for k in werte},
+                    )
+                )
+            if nicht_im_duell:
+                self._duell_verlassen(session, name, saison, ab_woche)
+            zeile = session.get(TeamDuellEinstellungZeile, (name, saison))
+            if zeile is None:
+                return DuellEinstellung()
+            return DuellEinstellung(bool(zeile.nicht_im_duell), zeile.info_am)
+
+    @staticmethod
+    def _duell_verlassen(session, name: str, saison: str, ab_woche: date) -> None:
+        session.execute(
+            delete(TeamDuellWocheZeile).where(
+                TeamDuellWocheZeile.team_name == name,
+                TeamDuellWocheZeile.saison == saison,
+                TeamDuellWocheZeile.woche >= ab_woche,
+            )
+        )
+        session.execute(
+            update(TeamDuellWocheZeile)
+            .where(
+                TeamDuellWocheZeile.partner == name,
+                TeamDuellWocheZeile.saison == saison,
+                TeamDuellWocheZeile.woche >= ab_woche,
+            )
+            .values(partner=None)
+        )
+        session.execute(
+            delete(TeamDuellZeile).where(
+                TeamDuellZeile.saison == saison,
+                TeamDuellZeile.woche >= ab_woche,
+                or_(TeamDuellZeile.team_a == name, TeamDuellZeile.team_b == name),
+            )
+        )
+
+    @staticmethod
+    def _team_da(session, name: str, saison: str) -> bool:
+        if session.execute(
+            select(EinladungZeile.id)
+            .where(
+                EinladungZeile.team_name == name, EinladungZeile.team_saison == saison
+            )
+            .limit(1)
+        ).first():
+            return True
+        return (
+            session.execute(
+                select(TeamMitgliedschaftZeile.id)
+                .where(
+                    TeamMitgliedschaftZeile.team_name == name,
+                    TeamMitgliedschaftZeile.saison == saison,
+                )
+                .limit(1)
+            ).first()
+            is not None
+        )
 
 
 _repository: Optional[TeamRepository] = None

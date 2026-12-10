@@ -261,8 +261,8 @@ EINZEL_SCHALTER = (
         name="team_duelle",
         gruppe=TEAMS,
         titel="Duell der Woche",
-        # Wartet auf Recht: Wortlaut team-duell-2026-12-10 vorlaeufig (Entscheidung
-        # Maintainer 10.12.2026), deshalb einzeln und nicht rechtlich_freigegeben
+        # Jura-Texte eingearbeitet (10.12.2026), die rechtliche Freigabe gibt der
+        # Maintainer: bis dahin einzeln und nicht rechtlich_freigegeben
         einzeln=True,
         feld="team_duelle_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_TEAM_DUELLE_AKTIV",
@@ -275,10 +275,11 @@ EINZEL_SCHALTER = (
             "zusammen mit dem Paket Teams."
         ),
         einschalt_hinweis=(
-            "Wartet auf Jura: Wortlaut team-duell-2026-12-10 vorläufig; DSE, DSFA-Nachtrag "
-            "und Verarbeitungsverzeichnis kommen mit dem Folge-PR. Auf Prod aus lassen"
+            "Vorher: Info an alle bestehenden Teams nach Gruppe verschicken und unter "
+            "Einladungen vermerken, Widersprüche als „nicht ins Duell“ setzen. Rechtliche "
+            "Freigabe durch den Maintainer steht aus; auf Prod aus lassen"
         ),
-        # Die Datenschutzerklaerung blendet ihren Absatz (Folge-PR) danach ein
+        # Die Datenschutzerklaerung blendet ihren Absatz danach ein
         oeffentlich=True,
     ),
     Schalterart(

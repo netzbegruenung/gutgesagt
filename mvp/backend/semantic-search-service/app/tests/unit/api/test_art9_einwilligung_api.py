@@ -805,6 +805,8 @@ OFFEN = {
     # Team umbenennen (Admin): Teamnamen, keine Daten von Nutzenden; der Hinweis
     # danach loescht nur einen Merker an der eigenen Mitgliedschaft
     ("POST", "/api/v1/einladungen/teams/umbenennen"),
+    # Duell je Team (Admin): Haekchen "nicht ins Duell" und Tag der Info, ohne Personen
+    ("PUT", "/api/v1/einladungen/teams/duell"),
     ("POST", "/api/v1/teams/meine/{mitgliedschaft_id}/umbenennung-gesehen"),
     ("PUT", "/api/v1/moderation/schalter/einstellungen/{name}"),
     ("PATCH", "/api/v1/feedback/{feedback_id}"),

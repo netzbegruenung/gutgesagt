@@ -13,6 +13,7 @@ from sqlalchemy import text
 from core.config import Settings
 from domain.saisons import SaisonGesperrt, SaisonUeberschneidung, SaisonUngueltig
 from infrastructure.database.models import (
+    TeamDuellEinstellungZeile,
     TeamDuellWocheZeile,
     TeamDuellZeile,
     Base,
@@ -47,6 +48,7 @@ TABELLEN = [
     TeamQuestZeile.__table__,
     TeamStundeZeile.__table__,
     TeamDuellWocheZeile.__table__,
+    TeamDuellEinstellungZeile.__table__,
     TeamDuellZeile.__table__,
 ]
 

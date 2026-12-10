@@ -21,6 +21,7 @@ from core.config import Settings
 from domain.interfaces.konten_im_realm import KontoErgebnis
 from domain.teams import EINWILLIGUNG_KENNUNG, OEFFENTLICH_KENNUNG
 from infrastructure.database.models import (
+    TeamDuellEinstellungZeile,
     TeamDuellWocheZeile,
     TeamDuellZeile,
     Base,
@@ -92,6 +93,7 @@ TABELLEN = [
     TeamQuestZeile.__table__,
     TeamUmbenennungZeile.__table__,
     TeamDuellWocheZeile.__table__,
+    TeamDuellEinstellungZeile.__table__,
     TeamDuellZeile.__table__,
 ]
 

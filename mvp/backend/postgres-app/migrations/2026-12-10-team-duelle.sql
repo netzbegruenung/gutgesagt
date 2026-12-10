@@ -9,11 +9,16 @@
 -- team_duelle: je Duell die beiden Teams, die gemeinsame Liste (IDs offener Aussagen)
 -- und welche davon zu sind. Keine Kennung, kein Beitrag
 -- (mvp/backend/semantic-search-service/app/services/team_duell_service.py).
+-- team_duell_einstellungen: je Team, was ein Admin festhaelt (Jura 10.12.2026): das
+-- Haekchen "nicht ins Duell" (Widerspruch der Gruppenleitung) und den Tag, an dem die
+-- einmalige Info an die Gruppenleitung verschickt ist. Nichts zur Person.
 -- create_all legt die Tabellen beim Start an; hier stehen sie zur Dokumentation.
 --
--- Nachtragen: nichts. Loeschen: beide Tabellen nach 400 Tagen (Loeschfristen).
+-- Nachtragen: nichts. Loeschen: team_duell_wochen und team_duelle nach 400 Tagen
+-- (Loeschfristen); team_duell_einstellungen mit dem Team.
 --
--- Rueckweg: DROP TABLE IF EXISTS team_duelle, team_duell_wochen; ALTER TABLE
+-- Rueckweg: DROP TABLE IF EXISTS team_duelle, team_duell_wochen,
+-- team_duell_einstellungen; ALTER TABLE
 -- team_mitgliedschaften DROP COLUMN IF EXISTS duell_antwort, DROP COLUMN IF EXISTS
 -- duell_kennung, DROP COLUMN IF EXISTS duell_zeitpunkt; nur zusammen mit einem Code-Revert.
 --
@@ -45,6 +50,14 @@ CREATE TABLE IF NOT EXISTS team_duelle (
     liste VARCHAR(36)[] DEFAULT '{}' NOT NULL,
     zu VARCHAR(36)[] DEFAULT '{}' NOT NULL,
     PRIMARY KEY (saison, woche, team_a)
+);
+
+CREATE TABLE IF NOT EXISTS team_duell_einstellungen (
+    team_name VARCHAR(40) NOT NULL,
+    saison VARCHAR(20) NOT NULL,
+    nicht_im_duell BOOLEAN DEFAULT false NOT NULL,
+    info_am DATE,
+    PRIMARY KEY (team_name, saison)
 );
 
 COMMIT;

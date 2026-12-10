@@ -742,6 +742,28 @@ class TeamDuellZeile(Base):
     zu = Column(ARRAY(String(36)), nullable=False, server_default=text("'{}'"))
 
 
+class TeamDuellEinstellungZeile(Base):
+    """
+    Was ein Admin je Team zum Duell der Woche festhaelt (Jura 10.12.2026, Teams nach
+    Gruppe): ``nicht_im_duell`` setzt den Widerspruch einer Gruppenleitung um; das Team
+    wird nie gepaart und erscheint bei keinem anderen Team. ``info_am``: der Tag, an dem
+    die einmalige Info an die Gruppenleitung eines bestehenden Teams nach Gruppe
+    verschickt ist (nur Nachweis fuer Admins, kein Name). Ohne Zeile: im Duell, keine
+    Info vermerkt. Benannt und geloescht mit dem Team (repositories/team_repository.py
+    TEAM_TABELLEN, team_fortschritt_repository.py ``team_loeschen``). Nichts zur Person.
+    Tabelle aus postgres-app/migrations/2026-12-10-team-duelle.sql.
+    """
+
+    __tablename__ = "team_duell_einstellungen"
+
+    team_name = Column(String(40), primary_key=True)
+    saison = Column(String(20), primary_key=True)
+    nicht_im_duell = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    info_am = Column(Date, nullable=True)
+
+
 class VarianteZeile(Base):
     """Die Verknuepfung "beruht auf" (Glossar "Variante", #356).
 
