@@ -1770,9 +1770,9 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(normalisiert(ohne.textContent)).not.toContain('wie viele schon mitmachen');
   });
 
-  // Einladungskarte zur Rangliste (Schalter rangliste_einladung_karte), Entwurf 10.12.2026 fuer Jura
+  // Einladungskarte zur Rangliste (Schalter rangliste_einladung_karte), Wortlaut Jura 10.12.2026
   const RANGLISTE_EINLADUNG =
-    'Spielst du nicht in der Rangliste mit, zeigen wir dir nach deiner ersten Aktion, für die es Punkte geben kann, einmal einen Hinweis darauf, mit der Zahl der Mitspielenden ab sechs und ohne Namen. Dass du ihn gesehen hast, speichern wir mit der Saison bis zur Löschung deines Kontos, damit er nicht wiederkommt.';
+    'Spielst du nicht in der Rangliste mit, zeigen wir dir nach deiner ersten Aktion, für die es Punkte geben kann, einmal einen Hinweis darauf, mit der Zahl der Mitspielenden ab sechs und ohne Namen. Dass du ihn gesehen hast, speichern wir mit der Saison bis zur Löschung deines Kontos, damit er nicht wiederkommt (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO).';
 
   it('rangliste_einladung_karte: der Satz an der Stufe Rangliste, nur mit dem Schalter', () => {
     const mit = seiteMit('spielgefuehl_buehne', 'rangliste_einladung_karte');
@@ -2494,7 +2494,7 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     expect(seite(['haeppchen', 'haeppchen_punkte']).querySelector('[data-testid="dse-wochen-serie"]')).toBeNull();
   });
 
-  it('Punkteflug (Schalter punkteflug, #564): Level-Satz im Punkte-Absatz nur mit Schalter und Spielgefühl', () => {
+  it('Punkteflug (Schalter punkteflug, #564): Level-Satz von Jura (10.12.2026) im Punkte-Absatz nur mit Schalter und Spielgefühl', () => {
     const seite = (schalter: string[]) => {
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
@@ -2510,8 +2510,7 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     };
     const satz = seite(['spielgefuehl_buehne', 'punkteflug'])
       .querySelector('[data-testid="dse-punkteflug"]')?.textContent?.replace(/\s+/g, ' ').trim();
-    expect(satz).toContain('Wir speichern es nicht');
-    expect(satz).toContain('nicht in der Rangliste und nicht in Teams');
+    expect(satz).toBe('Aus deinen Punkten berechnen wir eine Stufe (Level), die nur du siehst; gespeichert wird sie nicht, sie kann also auch sinken.');
     expect(seite(['spielgefuehl_buehne']).querySelector('[data-testid="dse-punkteflug"]')).toBeNull();
     expect(seite(['punkteflug']).querySelector('[data-testid="dse-punkteflug"]')).toBeNull();
   });
