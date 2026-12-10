@@ -286,6 +286,28 @@ class SpickzettelRegel:
     antwort: str
     masche: Optional[str]
     masche_motiv: Optional[str]
+    # Woher die Regel stammt (das neueste Haeppchen mit ihr); fuer die Uebernahme in den
+    # Spickzettel im Konto (spickzettel_konto). None, wenn der Speicher es nicht nennt.
+    woche: Optional[date] = None
+    art: Optional[str] = None
+
+
+def spickzettel_regel(
+    roh: Any, woche: Optional[date] = None, art: Optional[str] = None
+) -> Optional[SpickzettelRegel]:
+    """Regel, beste Antwort und Masche aus einem rohen Inhalt; None, wenn er nicht gilt."""
+    try:
+        inhalt = HaeppchenInhalt.model_validate(roh)
+    except Exception:
+        return None
+    return SpickzettelRegel(
+        regel=inhalt.regel,
+        antwort=inhalt.antworten["abc".index(inhalt.beste)].text,
+        masche=inhalt.masche,
+        masche_motiv=inhalt.masche_motiv,
+        woche=woche,
+        art=art,
+    )
 
 
 class HaeppchenService:
@@ -306,6 +328,9 @@ class HaeppchenService:
         alle_inhalte: Optional[Callable[[], List[Dict[str, Any]]]] = None,
         vorrat: Optional[Dict[str, List[Dict[str, Any]]]] = None,
         anlegen: Optional[Callable[[date, str, Dict[str, Any]], bool]] = None,
+        freigegebene_bis: Optional[
+            Callable[[date], List[Tuple[date, str, Dict[str, Any]]]]
+        ] = None,
     ):
         """
         ``fuer_woche``: Art -> roher Inhalt der Woche. ``ab``: (Woche, Art, Inhalt) ab
@@ -316,6 +341,9 @@ class HaeppchenService:
         ``vorrat``: Vorrat je Art, ohne Angabe VORRAT (Tests setzen einen eigenen).
         """
         self._alle_inhalte = alle_inhalte
+        # (Woche, Art, Inhalt) der Freigegebenen bis zur Woche, neueste zuerst; ohne
+        # Angabe kennen die Regeln des Spickzettels ihre Herkunft nicht
+        self._freigegebene_bis = freigegebene_bis
         self._vorrat = vorrat
         # Nur anlegen, nie ersetzen (False: gab es schon); ohne Angabe pruefen + setzen
         self._anlegen = anlegen
@@ -426,25 +454,16 @@ class HaeppchenService:
             ):
                 return c[1]
             try:
+                if self._freigegebene_bis is not None:
+                    zeilen = self._freigegebene_bis(woche)
+                else:
+                    zeilen = [(None, None, roh) for roh in self._regeln_bis(woche)]
                 regeln: Dict[str, SpickzettelRegel] = {}
-                for roh in self._regeln_bis(woche):
-                    # Ohne Woche und Art in der Zeile: nur pruefen, nicht einzeln loggen
-                    try:
-                        inhalt = HaeppchenInhalt.model_validate(roh)
-                    except Exception:
-                        continue
-                    h = Haeppchen(woche, "antworten", inhalt)
-                    regeln.setdefault(
-                        _regel_schluessel(h.inhalt.regel),
-                        SpickzettelRegel(
-                            regel=h.inhalt.regel,
-                            antwort=h.inhalt.antworten[
-                                "abc".index(h.inhalt.beste)
-                            ].text,
-                            masche=h.inhalt.masche,
-                            masche_motiv=h.inhalt.masche_motiv,
-                        ),
-                    )
+                for w, a, roh in zeilen:
+                    # Ungueltige Inhalte: nur pruefen, nicht einzeln loggen
+                    r = spickzettel_regel(roh, w, a)
+                    if r is not None:
+                        regeln.setdefault(_regel_schluessel(r.regel), r)
                 liste = list(regeln.values())
             except Exception as e:
                 logger.error(
@@ -817,6 +836,7 @@ def get_haeppchen_service() -> HaeppchenService:
             freigeben=lambda w, a, g: get_haeppchen_repository().freigeben(w, a, g),
             alle_inhalte=lambda: get_haeppchen_repository().alle_inhalte(),
             anlegen=lambda w, a, i: get_haeppchen_repository().anlegen(w, a, i),
+            freigegebene_bis=lambda w: get_haeppchen_repository().freigegebene_bis(w),
         )
     return _service
 

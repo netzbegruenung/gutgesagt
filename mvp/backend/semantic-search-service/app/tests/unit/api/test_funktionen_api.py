@@ -49,6 +49,7 @@ GEMELDET = {
     "wochen_serie",
     "punkteflug",
     "team_duelle",
+    "spickzettel_konto",
     "rangliste_einladung_karte",
     "blockieren",
     "gepostet_ohne_konto",

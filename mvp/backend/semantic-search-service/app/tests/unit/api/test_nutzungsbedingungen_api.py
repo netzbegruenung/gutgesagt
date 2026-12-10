@@ -240,6 +240,7 @@ NB_NUR = {
 
 def _nb_gesperrte_routen():
     from api.v1.merkliste import merkliste_angeboten
+    from api.v1.spickzettel import spickzettel_angeboten
     from api.v1.usage import gepostet_angeboten
     from main import app
 
@@ -254,6 +255,7 @@ def _nb_gesperrte_routen():
             require_nutzungsbedingungen,
             gepostet_angeboten,
             merkliste_angeboten,
+            spickzettel_angeboten,
         }:
             gesperrt |= {(m, route.path) for m in route.methods}
     return gesperrt

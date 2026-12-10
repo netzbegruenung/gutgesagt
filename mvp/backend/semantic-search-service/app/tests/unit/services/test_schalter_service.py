@@ -62,6 +62,7 @@ EINZEL_NAMEN = {
     "punkteflug",
     "rangliste_einladung_karte",
     "team_duelle",
+    "spickzettel_konto",
     "blockieren",
 }
 HEIKEL = {
@@ -72,6 +73,8 @@ HEIKEL = {
     "rangliste_einladung_karte",
     # Jura-Texte da (10.12.2026), rechtliche Freigabe durch den Maintainer steht aus
     "team_duelle",
+    # Jura 10.12.2026 frei unter Auflagen: erst nach DSE, VVT, LK und DSFA-Satz
+    "spickzettel_konto",
     # Blockieren: neue Liste je Konto, Jura-Fragen 10.12.2026
     "blockieren",
 }
@@ -631,6 +634,7 @@ ZUORDNUNG = {
         "haeppchen_punkte",
         "wochen_serie",
         "punkteflug",
+        "spickzettel_konto",
     },
     BEITRAEGE: {
         "wirkungs_echo",
@@ -667,6 +671,7 @@ def test_einzeln_haeppchen_punkte_update_mail_punkteflug_einladungskarte_duelle(
         "punkteflug",
         "rangliste_einladung_karte",
         "team_duelle",
+        "spickzettel_konto",
     }
     assert SCHALTER["update_mail"].rechtlich_freigegeben is False
     assert SCHALTER["punkteflug"].rechtlich_freigegeben is False
@@ -782,3 +787,16 @@ def test_bereich_an_laesst_admin_wert_ohne_obergrenze_an():
     dienst.bereich_setzen(BEITRAEGE, True, "admin-1", Settings())
     assert werte["merkliste"] is True
     assert gesetzt == []
+
+
+def test_spickzettel_konto_aus_einzeln_nur_mit_haeppchen():
+    """Spickzettel im Konto (Jura 10.12.2026): Standard aus, nicht rechtlich freigegeben,
+    bis DSE, VVT, LK und DSFA-Satz gemergt sind; oeffentlich fuer App und DSE."""
+    art = SCHALTER["spickzettel_konto"]
+    assert art.gruppe == SPIELEN
+    assert art.einzeln is True
+    assert art.rechtlich_freigegeben is False
+    assert art.oeffentlich is True
+    assert art.umgebungsvariable == "SEMANTIC_SEARCH_SPICKZETTEL_KONTO_AKTIV"
+    assert Settings().spickzettel_konto_aktiv is False
+    assert VORAUSSETZUNG["spickzettel_konto"] == "haeppchen"
