@@ -83,6 +83,19 @@ export class HaeppchenGeraet {
     return true;
   }
 
+  /** „Entfernen“ im Spickzettel: die Regel aus dem Browser nehmen; true, wenn sie drin war. */
+  regelEntfernen(regel: string): boolean {
+    const daten = this.lesen();
+    const s = regelSchluessel(regel);
+    const rest = daten.regeln.filter((r) => regelSchluessel(r) !== s);
+    if (rest.length === daten.regeln.length) {
+      return false;
+    }
+    daten.regeln = rest;
+    this.schreiben(daten);
+    return true;
+  }
+
   /** Die diese Woche geübten Arten. */
   erledigt(woche: string): HaeppchenArt[] {
     return this.lesen().erledigt[woche] ?? [];

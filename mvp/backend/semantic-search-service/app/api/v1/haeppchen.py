@@ -125,6 +125,10 @@ class RegelEintrag(BaseModel):
     antwort: str
     masche: Optional[str] = None
     masche_motiv: Optional[str] = None
+    # Das neueste Haeppchen mit dieser Regel: fuer die Uebernahme in den Spickzettel im
+    # Konto (api/v1/spickzettel.py). Oeffentlich wie der Rest der Liste.
+    woche: Optional[date] = None
+    art: Optional[str] = None
 
 
 class RegelnResponse(BaseModel):
@@ -232,6 +236,8 @@ def _regel(r: SpickzettelRegel) -> RegelEintrag:
         antwort=r.antwort,
         masche=r.masche,
         masche_motiv=r.masche_motiv,
+        woche=r.woche,
+        art=r.art,
     )
 
 
