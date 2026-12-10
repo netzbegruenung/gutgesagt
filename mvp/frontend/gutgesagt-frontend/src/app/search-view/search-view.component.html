@@ -1,6 +1,6 @@
 <!-- Oben nur der Slogan, darunter zwei gleich große Türen (Zwei Türen, V4, Entscheidung
-     Maintainer 09.12.2026): „Spielen“ und „Spruch kontern“. Die Bestandszahl steht in der Tür
-     „Spruch kontern“. Reihenfolge und Vorrang: docs/ARCHITECTURE.md, „Start page: order and
+     Maintainer 09.12.2026): „Üben“ und „Antwort finden“. Die Bestandszahl steht in der Tür
+     „Antwort finden“. Reihenfolge und Vorrang: docs/ARCHITECTURE.md, „Start page: order and
      priority of the cards“. -->
 <section class="start-hero">
     <div class="hero-title">
@@ -8,10 +8,10 @@
     </div>
 </section>
 
-<!-- Wer angemeldet wiederkommt, sieht am Handy zuerst „Spielen“, Neue zuerst „Spruch kontern“
-     (Regel des Trichters, #934). Die Tür „Spruch kontern“ bleibt dabei stehen, nur „Spielen“
+<!-- Wer angemeldet wiederkommt, sieht am Handy zuerst „Üben“, Neue zuerst „Antwort finden“
+     (Regel des Trichters, #934). Die Tür „Antwort finden“ bleibt dabei stehen, nur „Üben“
      wechselt den Platz: so bleibt ein angefangener Suchtext erhalten. Ohne Häppchen und ohne
-     Konter-Probe gibt es „Spielen“ nicht, dann geht „Spruch kontern“ über die ganze Breite. -->
+     Konter-Probe gibt es „Üben“ nicht, dann geht „Antwort finden“ über die ganze Breite. -->
 <div class="tueren">
     @if ((spielenZuerst$ | async) === true) {
         <app-spielen-tuer></app-spielen-tuer>
@@ -41,7 +41,7 @@
 
 <!-- Ein Vorschlag aus dem eigenen Stand, nur fuer Angemeldete (#789, Schalter naechster_schritt);
      tritt hinter eigenes Neues im Block darueber zurueck. „Suchen“ schlaegt er nicht mehr vor,
-     das zeigt die Tür „Spruch kontern“ schon (Zwei Türen 09.12.2026) -->
+     das zeigt die Tür „Antwort finden“ schon (Zwei Türen 09.12.2026) -->
 <app-naechster-schritt></app-naechster-schritt>
 
 <!-- Ab hier, was die Türen nach unten geschoben haben (Zwei Türen 09.12.2026) -->

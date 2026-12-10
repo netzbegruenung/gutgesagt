@@ -35,7 +35,7 @@ describe('Bestandszahl', () => {
   });
 });
 
-describe('zuwachsZahl (seit den Zwei Türen in der Tür „Spruch kontern“)', () => {
+describe('zuwachsZahl (seit den Zwei Türen in der Tür „Antwort finden“)', () => {
   it('ab 3 neuen die Zahl, gerundet wie der Bestand', () => {
     expect(zuwachsZahl({ neu_7_tage: 12, zuletzt_ergaenzt: null })).toBe(10);
     expect(zuwachsZahl({ neu_7_tage: 3, zuletzt_ergaenzt: null })).toBe(3);

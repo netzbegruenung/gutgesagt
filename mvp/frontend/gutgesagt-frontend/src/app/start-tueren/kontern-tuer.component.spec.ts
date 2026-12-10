@@ -14,7 +14,7 @@ function text(el: ParentNode, selektor: string): string {
   return (el.querySelector(selektor)?.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
-describe('KonternTuerComponent: Tür „Spruch kontern“ der Startseite', () => {
+describe('KonternTuerComponent: Tür „Antwort finden“ der Startseite', () => {
   let fixture: ComponentFixture<KonternTuerComponent>;
   let http: HttpTestingController;
 
@@ -36,7 +36,7 @@ describe('KonternTuerComponent: Tür „Spruch kontern“ der Startseite', () =>
     fixture.detectChanges();
     http.match(METRICS).forEach((r) => r.flush(BESTAND));
     const el: HTMLElement = fixture.nativeElement;
-    expect(text(el, 'h2')).toBe('Spruch kontern');
+    expect(text(el, 'h2')).toBe('Antwort finden');
     expect(el.querySelector('section.tuer.kontern app-search')).not.toBeNull();
     expect(el.querySelector('#suche')).not.toBeNull();
   });

@@ -44,7 +44,7 @@ describe('Dein nächster Schritt (#789)', () => {
   afterEach(() => localStorage.removeItem(WEGGEKLICKT_SCHLUESSEL));
 
   describe('anzeige je Regel', () => {
-    it('Regel 1 „suchen“: keine Anzeige, das Suchfeld steht in der Tür „Spruch kontern“ (Zwei Türen 09.12.2026)', () => {
+    it('Regel 1 „suchen“: keine Anzeige, das Suchfeld steht in der Tür „Antwort finden“ (Zwei Türen 09.12.2026)', () => {
       expect(anzeige({ art: 'suchen' })).toBeNull();
     });
 
@@ -170,7 +170,7 @@ describe('Dein nächster Schritt (#789)', () => {
       expect(offeneVorschlaege(liste, { einwerfen: tagVon(heute) }).map((v) => v.art)).toEqual(['brachflaeche']);
     });
 
-    it('„suchen“ nie, auch nicht beim ersten Besuch: das zeigt die Tür „Spruch kontern“ (Zwei Türen 09.12.2026)', () => {
+    it('„suchen“ nie, auch nicht beim ersten Besuch: das zeigt die Tür „Antwort finden“ (Zwei Türen 09.12.2026)', () => {
       const liste: Vorschlag[] = [{ art: 'suchen' }, { art: 'einwerfen' }];
       expect(offeneVorschlaege(liste, {}).map((v) => v.art)).toEqual(['einwerfen']);
     });

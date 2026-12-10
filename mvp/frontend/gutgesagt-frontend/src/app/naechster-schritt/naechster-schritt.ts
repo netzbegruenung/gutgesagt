@@ -72,7 +72,7 @@ export function zahlAmSatzanfang(zahl: number): string {
 export function anzeige(vorschlag: Vorschlag): Anzeige | null {
   switch (vorschlag.art) {
     case 'suchen':
-      // Nie gezeigt: Das Suchfeld steht in der Tür „Spruch kontern“ (Zwei Türen 09.12.2026)
+      // Nie gezeigt: Das Suchfeld steht in der Tür „Antwort finden“ (Zwei Türen 09.12.2026)
       return null;
     case 'einwerfen':
       return {
@@ -272,7 +272,7 @@ export function weggeklicktEntfernen(): void {
 
 /**
  * Die Vorschläge ohne die weggeklickten, in der Reihenfolge des Servers. „suchen“ nie mehr:
- * Das Suchfeld steht in der Tür „Spruch kontern“ oben auf der Startseite (Zwei Türen,
+ * Das Suchfeld steht in der Tür „Antwort finden“ oben auf der Startseite (Zwei Türen,
  * 09.12.2026); vorher kam es nur beim ersten Besuch (Rückkehr-Rundgang 07.12.2026, Hebel 1).
  */
 export function offeneVorschlaege(

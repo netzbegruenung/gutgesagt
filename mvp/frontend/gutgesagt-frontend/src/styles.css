@@ -53,6 +53,10 @@
     /* Untergrenzen Lesbarkeit (09.12.2026): Meta (Zahlen, Etiketten, Fuß) und Fließtext, auch am Handy */
     --schrift-meta: 14px;
     --schrift-text: 16px;
+    /* Startseite am Handy: drei Schriftstufen (Startseite mobil ruhig, A1, 10.12.2026) */
+    --start-stufe-1: 28px;
+    --start-stufe-2: 17px;
+    --start-stufe-3: var(--schrift-meta);
     --mat-tooltip-supporting-text-size: var(--schrift-meta);
     --mat-form-field-subscript-text-size: var(--schrift-meta);
 

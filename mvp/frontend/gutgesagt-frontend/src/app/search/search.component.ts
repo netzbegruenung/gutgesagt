@@ -17,6 +17,10 @@ import { takeUntil } from 'rxjs/operators';
 export const SUCHFELD_NAME = 'Worauf willst du antworten? Text einfügen';
 /** Kurz fuer das kompakte Feld ueber den Treffern: Daneben steht der Such-Knopf (#644). */
 export const SUCHFELD_NAME_KOMPAKT = 'Worauf antworten? Text einfügen';
+/** Der eine Knopf unter dem Feld auf dem Start, wie der Bereich (Maintainer 10.12.2026). */
+export const SUCHKNOPF_START = 'Antwort finden';
+/** Der Knopf neben dem kompakten Feld über den Treffern. */
+export const SUCHKNOPF_KOMPAKT = 'Suchen';
 /**
  * Unter dem Feld (Designwichtel Nr. 5, Basisfunktion seit dem Schalter-Umbau 27.11.): eine
  * Zeile, dahinter der Link „Datenschutz“ auf den Abschnitt der Datenschutzerklärung mit den
@@ -84,9 +88,9 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
   schmal = false;
   /**
    * Auf dem Start tippt das leere Feld typische Hot Takes als Platzhalter ein (Designrunde
-   * 17.11.). Solange das Feld leer ist, heißt der eine Knopf „Beispiel ausprobieren“ und
-   * sucht den gezeigten Hot Take; mit Text im Feld heißt er wieder „Suchen“ (Designrunde
-   * 18.11.). Die Vorführung stoppt, sobald man ins Feld klickt, tippt oder einfügt; Fokus
+   * 17.11.). Solange das Feld leer ist, sucht der eine Knopf „Antwort finden“ den gezeigten
+   * Hot Take (sein Name sagt das Beispiel dazu), mit Text im Feld den Text (Designrunde
+   * 18.11., Name seit 10.12.2026). Die Vorführung stoppt, sobald man ins Feld klickt, tippt oder einfügt; Fokus
    * auf den Knopf hält sie beim aktuellen Beispiel an (WCAG 2.2.2); spätestens nach zwei
    * Durchläufen bleibt das erste Beispiel stehen. Tab beendet sie nicht, damit der Knopf
    * per Tastatur im Beispielzustand erreichbar bleibt. Bei reduzierter Bewegung kein
@@ -94,7 +98,7 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   @Input() beispielAnimation = false;
   /**
-   * Angemeldete Rückkehrende kennen die Suche: kein Vortippen, der Knopf heißt gleich „Suchen“
+   * Angemeldete Rückkehrende kennen die Suche: kein Vortippen, der Knopf sucht gleich den Feldinhalt
    * (UX-Blick 08.12.2026). Kann nach dem ersten Zeichnen kommen (Antwort auf den Besuch); dann
    * endet die Vorführung wie bei eigener Eingabe.
    */
@@ -139,6 +143,17 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
   get feldName(): string {
     return this.compactMode ? SUCHFELD_NAME_KOMPAKT : SUCHFELD_NAME;
   }
+  /**
+   * Auf dem Start heißt der Knopf wie sein Bereich, „Antwort finden“, mit und ohne Beispiel
+   * (Startseite mobil ruhig, A1, Maintainer 10.12.2026); über den Treffern bleibt „Suchen“.
+   */
+  get knopfName(): string {
+    return this.compactMode ? SUCHKNOPF_KOMPAKT : SUCHKNOPF_START;
+  }
+  /** Im Beispielzustand sagt der Name, welchen Satz der Knopf sucht (beginnt mit der Aufschrift, WCAG 2.5.3). */
+  get knopfLabel(): string | null {
+    return this.beispielZustand ? `${this.knopfName}, Beispiel: ${this.beispielSatz}` : null;
+  }
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -174,7 +189,7 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
   /**
    * Enter im Feld sucht den Feldinhalt, auch im mehrzeiligen Feld; Umschalt+Enter macht keine
    * neue Zeile. Im leeren Feld tut Enter nichts, auch während der Vorführung: Den Hot Take sucht
-   * nur ein Klick auf „Beispiel ausprobieren“ (Maintainer 18.11.). Das preventDefault verhindert
+   * nur ein Klick auf „Antwort finden“ im Beispielzustand (Maintainer 18.11.). Das preventDefault verhindert
    * auch das implizite Absenden des Formulars (ngSubmit) am Desktop mit Autofokus.
    * Während einer IME-Komposition (isComposing oder keyCode 229) bestätigt Enter das Zeichen;
    * kommt der Umbruch danach doch an (Android-Tastaturen), entscheidet umbruchImFeld.

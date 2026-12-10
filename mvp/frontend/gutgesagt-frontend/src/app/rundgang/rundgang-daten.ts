@@ -348,10 +348,10 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Aussage eingeben',
         symbol: 'search',
-        // Lernen durch Tun: Das Beispiel steht drin, „Suchen“ zeigt die Treffer (Schritt 2)
-        text: 'Das Beispiel steht schon drin. Tipp auf „Suchen“.',
-        tun: 'Suchen',
-        // Feld und Knopf „Suchen“ zusammen: Der Schritt ist das Suchen selbst (08.12.2026); vorher
+        // Lernen durch Tun: Das Beispiel steht drin, „Antwort finden“ zeigt die Treffer (Schritt 2)
+        text: 'Das Beispiel steht schon drin. Tipp auf „Antwort finden“.',
+        tun: 'Antwort finden',
+        // Feld und Knopf „Antwort finden“ zusammen: Der Schritt ist das Suchen selbst (08.12.2026); vorher
         // nur der umrandete Kasten, weil der Rahmen sonst halb über dem Knopf stand (Rundgang 2, V1)
         ziel: `${anker('startsuche')} .search-form`,
         tunZiel: '.search-button',

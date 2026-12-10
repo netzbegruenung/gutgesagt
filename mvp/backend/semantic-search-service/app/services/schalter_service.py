@@ -499,7 +499,7 @@ EINZEL_SCHALTER = (
         feld="haeppchen_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_HAEPPCHEN_AKTIV",
         erklaerung=(
-            "Kontern-Häppchen der Woche: auf der Startseite die Tür „Spielen“ mit der "
+            "Kontern-Häppchen der Woche: auf der Startseite die Tür „Üben“ mit der "
             "Masche der Woche; drei Antworten wählen, verstehen, warum eine "
             "wirkt, die Regel merken. Inhalt je Woche und Art pflegt ein Admin auf der Seite „Häppchen“. "
             "Tipp, Spickzettel und „Später“ bleiben nur im Browser; keine Punkte."
@@ -587,7 +587,7 @@ EINZEL_SCHALTER = (
         feld="wochen_serie_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_WOCHEN_SERIE_AKTIV",
         erklaerung=(
-            "Wochen-Serie in der Tür „Spielen“ der Startseite: wie viele Wochen in Folge "
+            "Wochen-Serie in der Tür „Üben“ der Startseite: wie viele Wochen in Folge "
             "jemand mindestens ein Häppchen zu Ende gespielt hat, und der Rekord. Je "
             "Kalendermonat überbrückt eine Pause eine Woche ohne Häppchen. Gerechnet aus den "
             "Zeilen von haeppchen_punkte, nichts zusätzlich gespeichert; nur die Person "

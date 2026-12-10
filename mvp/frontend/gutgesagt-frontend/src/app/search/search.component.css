@@ -26,10 +26,10 @@
     color: var(--text);
 }
 
-/* Startseite am Handy: nicht unter 12 px (Designrunde 18.11.) */
+/* Startseite am Handy: Stufe 3 der drei Schriftstufen (A1, 10.12.2026; vorher 12,5 px) */
 @media (max-width: 599px) {
     .search-container:not(.compact-mode) .such-hinweis {
-        font-size: 12.5px;
+        font-size: var(--start-stufe-3);
     }
 }
 
@@ -196,6 +196,18 @@
 @media (max-width: 480px) {
     .search-container:not(.compact-mode) .search-button {
         font-size: 1.05rem;
+    }
+}
+
+/* Startseite am Handy: Feld und Knopf Stufe 2, Beschriftung Stufe 3 (A1, 10.12.2026) */
+@media (max-width: 599px) {
+    .search-container:not(.compact-mode) .search-button,
+    .search-container:not(.compact-mode) .mat-mdc-input-element {
+        font-size: var(--start-stufe-2);
+    }
+
+    .search-container:not(.compact-mode) .label {
+        font-size: var(--start-stufe-3);
     }
 }
 
