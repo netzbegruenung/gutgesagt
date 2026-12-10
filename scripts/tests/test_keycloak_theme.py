@@ -119,8 +119,11 @@ def test_mailknopf_bleibt_lesbar_ohne_style_am_link():
     # Klartextlink bricht über sein <p> um statt die Mail zu verbreitern.
     rahmen = (THEME / "email/html/template.ftl").read_text(encoding="utf-8")
     band = re.search(r"<#macro band[^>]*>(.*?)</#macro>", rahmen, re.S).group(1)
-    assert re.search(r'<span style="color:#ffffff;[^"]*">\$\{label\}</span>', band)
+    assert re.search(r'<span style="[^"]*color:#ffffff;[^"]*">\$\{label\}</span>', band)
+    assert re.search(r'<td [^>]*bgcolor="#005437"', band), "Knopffläche hängt nicht an der Zelle"
     stil = re.search(r"<style>(.*?)</style>", rahmen, re.S).group(1)
     assert not re.search(r"\.gg-inhalt a\b", stil), "Regel färbt auch den Knopftext"
+    assert re.search(r"\.gg-inhalt p a \{[^}]*word-break: break-all", stil)
     klartext = re.search(r"<#macro klartextlink[^>]*>(.*?)</#macro>", rahmen, re.S).group(1)
-    assert re.search(r'<p style="[^"]*word-break:break-all;[^"]*">\$\{msg\("gutgesagtLinkKlartext"\)\}', klartext)
+    assert re.search(r'<p style="[^"]*overflow-wrap:anywhere;[^"]*">\$\{msg\("gutgesagtLinkKlartext"\)\}', klartext)
+    assert "table-layout:fixed" in rahmen, "lange Inhalte dürften die Mail verbreitern"

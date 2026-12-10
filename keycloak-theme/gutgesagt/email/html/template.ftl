@@ -10,12 +10,12 @@
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
 <title>Gut gesagt</title>
-<#-- Linkfarbe nur für Links in Absätzen: Der Knopf steht in keinem <p>. Manche Webmailer entfernen
-     das style-Attribut an <a> (Links umgeschrieben); dann färbte die Regel den Knopftext dunkelgrün
-     auf dunkelgrün (10.12.). Deshalb tragen Knopftext und Klartextlink Farbe und Umbruch zusätzlich
-     an einem umgebenden Element, das solche Clients stehen lassen. -->
+<#-- Linkfarbe nur für Links in Absätzen: Der Knopf steht in keinem <p>. Vermutete Ursache des leeren
+     Knopfs in einem Webmailer (10.12., Client nicht bestimmt): Er entfernt das style-Attribut an <a>,
+     dann färbte die frühere Regel „.gg-inhalt a“ den Knopftext dunkelgrün auf dunkelgrün. Deshalb
+     tragen Knopftext und Klartextlink Farbe und Umbruch zusätzlich an anderer Stelle (span, p, hier). -->
 <style>
-  .gg-inhalt p a { color: #007830; text-decoration: underline; }
+  .gg-inhalt p a { color: #007830; text-decoration: underline; word-break: break-all; overflow-wrap: anywhere; }
   .gg-inhalt p { margin: 0 0 14px 0; }
 </style>
 </head>
@@ -42,9 +42,10 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0;background:#f6ff7c;">
 <tr><td bgcolor="#f6ff7c" style="padding:20px 20px 14px 20px;background:#f6ff7c;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-<#-- Bulletproof-Knopf: Fläche und Abstand an der Zelle, Farbe am Link und am <span> darin -->
-<tr><td align="center" bgcolor="#005437" style="padding:14px 20px;border-radius:6px;background:#005437;font-family:'PT Sans',Arial,Helvetica,sans-serif;font-size:17px;font-weight:bold;line-height:1.2;color:#ffffff;">
-<a href="${href}" target="_blank" style="display:inline-block;font-family:'PT Sans',Arial,Helvetica,sans-serif;font-size:17px;font-weight:bold;line-height:1.2;color:#ffffff;text-decoration:none;"><span style="color:#ffffff;text-decoration:none;">${label}</span></a>
+<#-- Bulletproof-Knopf: Fläche an der Zelle (bgcolor), Abstand am Link (ganze Fläche klickbar),
+     Farbe am Link und am <span> darin. Ohne style am Link bleibt ein schmalerer Knopf mit Text. -->
+<tr><td align="center" bgcolor="#005437" style="padding:0;border-radius:6px;background:#005437;font-family:'PT Sans',Arial,Helvetica,sans-serif;font-size:17px;font-weight:bold;line-height:1.2;color:#ffffff;">
+<a href="${href}" target="_blank" style="display:block;padding:14px 20px;border-radius:6px;font-family:'PT Sans',Arial,Helvetica,sans-serif;font-size:17px;font-weight:bold;line-height:1.2;color:#ffffff;text-decoration:none;"><span style="color:#ffffff;text-decoration:none;">${label}</span></a>
 </td></tr>
 </table>
 <p style="margin:10px 0 0 0;text-align:center;font-family:'PT Sans',Arial,Helvetica,sans-serif;font-size:14px;line-height:1.45;color:#666666;">${hinweis}</p>
@@ -53,6 +54,6 @@
 </#macro>
 <#macro gruss><#if user.firstName?has_content>${msg("gutgesagtHallo", user.firstName)}<#else>${msg("gutgesagtHalloOhneName")}</#if></#macro>
 <#macro klartextlink href>
-<p style="margin:0 0 14px 0;font-size:14px;color:#666666;word-break:break-all;overflow-wrap:anywhere;word-wrap:break-word;">${msg("gutgesagtLinkKlartext")}<br><a href="${href}" style="color:#007830;word-break:break-all;overflow-wrap:anywhere;word-wrap:break-word;">${href}</a></p>
+<p style="margin:0 0 14px 0;font-size:14px;color:#666666;overflow-wrap:anywhere;word-wrap:break-word;">${msg("gutgesagtLinkKlartext")}<br><a href="${href}" style="color:#007830;word-break:break-all;overflow-wrap:anywhere;word-wrap:break-word;">${href}</a></p>
 <p style="margin:0 0 14px 0;font-size:14px;color:#666666;">${msg("gutgesagtSpamHinweis")}</p>
 </#macro>
