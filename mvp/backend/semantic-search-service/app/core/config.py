@@ -3,8 +3,10 @@ import logging
 import re
 from pathlib import Path
 from pydantic_settings import BaseSettings
-from pydantic import AliasChoices, Field
-from typing import Literal, Optional
+from pydantic import AliasChoices, Field, field_validator
+from typing import Literal, Optional, Tuple
+
+from domain.level import schwellen_lesen
 from dotenv import load_dotenv
 
 # Set up logger for module
@@ -361,6 +363,11 @@ class Settings(BaseSettings):
     # gerechnet aus den Zeilen von haeppchen_punkte, nichts zusaetzlich gespeichert; wirkt
     # nur mit haeppchen_punkte.
     wochen_serie_aktiv: bool = False
+    # Punkteflug und Level (domain/level.py, GLOSSARY.md "Level", #564): Nach einer
+    # Punkte-Aktion fliegen Sternchen zum Setzling am Rand; das Level wird aus den
+    # Gesamtpunkten gerechnet, nichts gespeichert. Wirkt nur mit spielgefuehl_buehne; aus,
+    # bis Jura den Einwilligungswortlaut bestaetigt hat.
+    punkteflug_aktiv: bool = False
     # Fortschritt bis zur Rangliste (unter 10 die Zahl ab 6 fuer alle Angemeldeten, Einladung);
     # wirkt nur mit spielgefuehl_buehne.
     rangliste_fortschritt_aktiv: bool = False
@@ -458,6 +465,19 @@ class Settings(BaseSettings):
     # und ohne Merkmal der Besuchenden. Die Datenschutzerklaerung nennt die Zahl
     # ("hoechstens dreimal je Beitrag und Tag"): wer sie aendert, zieht den Satz nach.
     punkte_nutzung_ohne_anmeldung_je_tag: int = Field(default=3, ge=0)
+    # Level (Schalter punkteflug, domain/level.py): Gesamtpunkte, ab denen Level 2, 3, ...
+    # beginnen, kommagetrennt und steigend; nach der letzten waechst jedes Level um den
+    # letzten Abstand. Eine kaputte Liste faellt beim Start auf, nicht erst beim Abruf.
+    punkteflug_level_schwellen: str = "30,80,150,250,400,600,850,1150,1500"
+
+    @field_validator("punkteflug_level_schwellen")
+    @classmethod
+    def _level_schwellen_pruefen(cls, wert: str) -> str:
+        schwellen_lesen(wert)
+        return wert
+
+    def level_schwellen(self) -> Tuple[int, ...]:
+        return schwellen_lesen(self.punkteflug_level_schwellen)
 
     # Guete eines Beitrags (#427, domain/guete.py): Stimmen anderer zaehlen erst ab
     # so vielen verschiedenen Stimmenden (DSFA, Massnahme M5), ihr Gewicht waechst mit

@@ -9,9 +9,12 @@ from dependencies import (
     get_aufrufer,
     get_aussage_themen_service,
     get_image_service,
+    get_punkteflug_messer,
     get_statement_service,
     require_art9_einwilligung,
 )
+from services.punkteflug_service import PunkteflugMesser
+from domain.models.punkteflug import flug_antwort
 from dtos.image import (
     AddImageRequest,
     AddImageResponse,
@@ -96,6 +99,7 @@ async def add_image(
     statement_service: StatementService = Depends(get_statement_service),
     themen_service: AussageThemenService = Depends(get_aussage_themen_service),
     x_user: str = Header(...),
+    messer: PunkteflugMesser = Depends(get_punkteflug_messer),
 ) -> AddImageResponse:
     """
     Ein Bild mit Unterschrift speichern; es ist sofort sichtbar. Returns 201.
@@ -105,6 +109,8 @@ async def add_image(
     (#619); scheitert das, bleibt es gespeichert, und verknuepft ist False.
     """
     try:
+        # Punkteflug: Gesamtpunkte vorher (ohne Schalter kein Abruf)
+        punkte_vorher = await messer.vorher(x_user)
         now = datetime.datetime.now(datetime.timezone.utc)
         entry = ImageDbEntry(
             **request.image.model_dump(),
@@ -134,7 +140,11 @@ async def add_image(
         if antwort_auf.statement_text:
             # Antwort auf den Saal-Spruch: Die Startseite sagt es gleich (Fund 1)
             antwort_gespeichert(request.statement_text, antwort_auf.statement_text)
-        return AddImageResponse(id=image_id, **antwort_auf.model_dump())
+        return AddImageResponse(
+            id=image_id,
+            **antwort_auf.model_dump(),
+            punkteflug=flug_antwort(await messer.nachher(x_user, punkte_vorher)),
+        )
 
     except HTTPException:
         raise

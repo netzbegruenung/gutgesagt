@@ -14,6 +14,7 @@ import { EINWILLIGUNG_PFAD } from '../services/art9-einwilligung.service';
 import { tabMitTasteWaehlen } from '../shared/tab-tasten';
 import { FORTSCHRITT_TAB_PARAM, FortschrittStandService, FortschrittTab, fortschrittTabAus } from './fortschritt-navigation';
 import { MeineTeamsComponent } from '../meine-beitraege/meine-teams.component';
+import { PunkteflugComponent } from '../shared/punkteflug/punkteflug.component';
 import { TeamsService } from '../services/teams.service';
 import { ROUTES } from '../shared/constants/app.constants';
 
@@ -53,7 +54,7 @@ const TABS: ReadonlyArray<{ wert: FortschrittTab; name: string }> = [
 @Component({
   selector: 'app-fortschritt',
   standalone: true,
-  imports: [CommonModule, RouterLink, SpielgefuehlComponent, MeilensteineComponent, PunkteComponent, RanglisteComponent, MeineTeamsComponent],
+  imports: [CommonModule, RouterLink, SpielgefuehlComponent, MeilensteineComponent, PunkteComponent, RanglisteComponent, MeineTeamsComponent, PunkteflugComponent],
   templateUrl: './fortschritt.component.html',
   styleUrls: ['../shared/tabs.css', './fortschritt.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
