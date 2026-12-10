@@ -164,7 +164,7 @@ class TeamDuellResponse(BaseModel):
     """
     Duell der Woche (Schalter team_duelle, ADR 0004 Ergaenzung 10.12.2026), nur fuer
     Mitglieder. ``eingewilligt``: eigene Antwort auf die Duell-Frage (null: nie gefragt).
-    Der Wortlaut ist vorlaeufig (Jura prueft). ``wimpel``: gewonnene Duelle der Saison;
+    Der Wortlaut ist von Jura geprueft (10.12.2026). ``wimpel``: gewonnene Duelle der Saison;
     ``bestmarke_stufe`` 0 bis 5, ``bestmarke_neu``: die vorige Woche hob die Stufe.
     """
 

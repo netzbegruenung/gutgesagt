@@ -14,7 +14,7 @@ from core.config import Settings
 from domain.team_duell import DUELL_KENNUNG, Wirkung
 from repositories.team_duell_repository import TeamDuellRepository
 from repositories.team_fortschritt_repository import TeamFortschrittRepository
-from repositories.team_repository import TeamRepository
+from repositories.team_repository import DuellEinstellung, TeamRepository
 from services.team_duell_service import DUELL, TeamDuellService
 from services.team_service import Team, TeamService
 from tests.integration.test_loeschkommando import datenbank  # noqa: F401
@@ -227,3 +227,56 @@ def test_duell_einstellung_geht_mit_umbenennen_und_unbekanntes_team(
         zeitpunkt=datetime(2026, 12, 9, tzinfo=timezone.utc),
     )
     assert TeamDuellRepository(datenbank).nicht_im_duell(SAISON) == {"Fuchsbau"}
+
+
+def test_nicht_ins_duell_gilt_ueber_die_saison_hinaus(datenbank):  # noqa: F811
+    """
+    Entscheidung 10.12.2026: Ein Team gleichen Namens in einer spaeteren Saison
+    uebernimmt "nicht ins Duell" und den Tag der Info, bis ein Admin es dort aendert.
+    """
+    _beitreten(datenbank, FUCHS, 1)
+    teams = TeamRepository(datenbank)
+    teams.duell_einstellung_setzen("Fuchs", SAISON, True, date(2026, 12, 8), LAUFENDE)
+    neue = "2027"
+    TeamService(teams, AN, saison=lambda: neue).beitreten(
+        "Fuchs-neu", Team("Fuchs", "vogel", neue), heute=date(2026, 12, 9)
+    )
+
+    geerbt = teams.duell_einstellungen([("Fuchs", neue), ("Eule", neue)])
+    assert geerbt == {("Fuchs", neue): DuellEinstellung(True, date(2026, 12, 8))}
+    assert TeamDuellRepository(datenbank).nicht_im_duell(neue) == {"Fuchs"}
+
+    # Nur den Tag aendern laesst das geerbte Haekchen stehen
+    teams.duell_einstellung_setzen("Fuchs", neue, None, date(2026, 12, 9), LAUFENDE)
+    assert teams.duell_einstellungen([("Fuchs", neue)]) == {
+        ("Fuchs", neue): DuellEinstellung(True, date(2026, 12, 9))
+    }
+    # Die eigene Zeile der neuen Saison geht vor
+    teams.duell_einstellung_setzen("Fuchs", neue, False, None, LAUFENDE)
+    assert TeamDuellRepository(datenbank).nicht_im_duell(neue) == set()
+    assert TeamDuellRepository(datenbank).nicht_im_duell(SAISON) == {"Fuchs"}
+
+
+def test_woche_anlegen_laesst_nicht_ins_duell_unter_der_sperre_weg(
+    datenbank,  # noqa: F811
+):
+    """
+    Setzt ein Admin "nicht ins Duell", nachdem der Dienst die Teilnehmer gelesen hat,
+    faellt das Team beim Anlegen heraus; sein Partner spielt gegen die Bestmarke.
+    """
+    _beitreten(datenbank, FUCHS, 1)
+    TeamRepository(datenbank).duell_einstellung_setzen(
+        "Fuchs", SAISON, True, None, LAUFENDE
+    )
+    repo = TeamDuellRepository(datenbank)
+    assert repo.woche_anlegen(
+        SAISON,
+        LAUFENDE,
+        [("Fuchs", 5, "Eule"), ("Eule", 6, "Fuchs")],
+        [("Eule", "Fuchs", None, ["x"])],
+    )
+    with datenbank.engine.connect() as c:
+        assert c.execute(text("SELECT count(*) FROM team_duelle")).scalar() == 0
+        assert c.execute(
+            text("SELECT team_name, mitglieder, partner FROM team_duell_wochen")
+        ).all() == [("Eule", 6, None)]

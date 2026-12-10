@@ -69,7 +69,7 @@ HEIKEL = {
     "punkteflug",
     # Wartet auf Jura: Wegweiser, keine eigene Frage? (Akte 08.12.2026)
     "rangliste_einladung_karte",
-    # Wartet auf Jura: Wortlaut team-duell-2026-12-10 vorlaeufig (10.12.2026)
+    # Jura-Texte da (10.12.2026), rechtliche Freigabe durch den Maintainer steht aus
     "team_duelle",
 }
 # Jura 09.12.2026: haeppchen, team_stand und satz_feed rechtlich frei; ihr Hinweis sagt,

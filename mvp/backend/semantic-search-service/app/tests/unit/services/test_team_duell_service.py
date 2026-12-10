@@ -292,6 +292,18 @@ def test_nicht_ins_duell_erscheint_nicht_im_ergebnis_der_vorwoche():
     assert asyncio.run(d.staende("eule-0"))[("Eule", SAISON)].ergebnis is None
 
 
+def test_partner_mit_nicht_ins_duell_in_der_laufenden_woche_zeigt_bestmarke():
+    """Faellt der Partner der laufenden Woche heraus, spielt das Team gegen die Bestmarke."""
+    s = _standard()
+    s.zeilen[("Fuchs", SAISON, LAUFENDE)] = DuellWoche("Fuchs", LAUFENDE, 6, 3, "Eule")
+    s.zeilen[("Eule", SAISON, LAUFENDE)] = DuellWoche("Eule", LAUFENDE, 7, 2, "Fuchs")
+    d = _dienst(s)
+    assert asyncio.run(d.staende("eule-0"))[("Eule", SAISON)].laufend.teilnahme == DUELL
+    s.aus = {"Fuchs"}
+    laufend = asyncio.run(d.staende("eule-0"))[("Eule", SAISON)].laufend
+    assert laufend.teilnahme == BESTMARKE and laufend.partner is None
+
+
 def test_paaren_einmal_je_woche():
     s = _standard()
     d = _dienst(s)

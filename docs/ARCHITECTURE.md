@@ -582,8 +582,9 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     (not even the question), and it leaves a running duel at once: its rows and duels from the
     current Monday go, the paired team plays against its own Bestmarke for the rest of the
     week; earlier weeks stay for Wimpel and Bestmarke, but no team sees the flagged team as
-    partner in last week's result any more. 404 for an unknown team, 422 if nothing changes or the date lies
-    in the future. `GET /api/v1/einladungen` carries `nicht_im_duell` and `duell_info_am` per
+    partner in last week's result any more. 404 for an unknown team; 422 only if both fields are missing or the
+    date lies in the future (sending the current values again is fine). Flag and date carry
+    over to a team with the same name in a later season until an admin changes them there. `GET /api/v1/einladungen` carries `nicht_im_duell` and `duell_info_am` per
     team and `duell_gruppen_satz`, the sentence for the consent mail of a new group and for the
     one-time info to existing `gruppe` teams. The app knows no address of a group's
     leadership: the admin sends both from their own mail and notes the date; without an

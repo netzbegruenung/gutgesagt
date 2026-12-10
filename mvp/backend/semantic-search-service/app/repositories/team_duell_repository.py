@@ -13,7 +13,8 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Collection, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
-from sqlalchemy import delete, func, or_, select, text, update
+from sqlalchemy import delete, exists, func, or_, select, text, update
+from sqlalchemy.orm import aliased
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from infrastructure.database.connection import AppDatabase, get_app_database
@@ -190,9 +191,21 @@ class TeamDuellRepository:
 
     @staticmethod
     def _nicht_im_duell(saison: str):
-        return select(TeamDuellEinstellungZeile.team_name).where(
-            TeamDuellEinstellungZeile.saison == saison,
-            TeamDuellEinstellungZeile.nicht_im_duell.is_(True),
+        """
+        Die Namen mit "nicht ins Duell" in der Saison: die eigene Zeile der Saison, ohne
+        sie eine Zeile desselben Namens aus einer anderen Saison (der Widerspruch gilt
+        ueber die Saison hinaus, wie TeamRepository.duell_einstellungen).
+        """
+        e = TeamDuellEinstellungZeile
+        eigene = aliased(TeamDuellEinstellungZeile)
+        return select(e.team_name).where(
+            e.nicht_im_duell.is_(True),
+            or_(
+                e.saison == saison,
+                ~exists().where(
+                    eigene.team_name == e.team_name, eigene.saison == saison
+                ),
+            ),
         )
 
     def nicht_im_duell(self, saison: str) -> Set[str]:
@@ -246,7 +259,8 @@ class TeamDuellRepository:
         Die Paarung einer Woche in einer Transaktion anlegen: ``zeilen`` je Team (Name,
         Mitglieder, Partner), ``duelle`` je Paar (Team A, Team B, Thema, Liste). Unter
         einer Sperre; ist die Woche schon angelegt (anderer Prozess), aendert sich nichts
-        und das Ergebnis ist False.
+        und das Ergebnis ist False. Teams mit "nicht ins Duell" fallen unter der Sperre
+        heraus, ihr Partner spielt gegen die eigene Bestmarke.
         """
         with self.db.get_session() as session:
             session.execute(
@@ -262,6 +276,13 @@ class TeamDuellRepository:
             ).first()
             if schon is not None:
                 return False
+            # Unter der Sperre noch einmal: Ein Admin kann "nicht ins Duell" gesetzt
+            # haben, nachdem der Dienst die Teilnehmer gelesen hat
+            aus = set(session.execute(self._nicht_im_duell(saison)).scalars())
+            zeilen = [
+                (t, n, None if p in aus else p) for t, n, p in zeilen if t not in aus
+            ]
+            duelle = [d for d in duelle if d[0] not in aus and d[1] not in aus]
             for team_name, mitglieder, partner in zeilen:
                 session.execute(
                     pg_insert(TeamDuellWocheZeile)

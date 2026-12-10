@@ -577,7 +577,7 @@ class TeamDuellService:
             jetzt = next((z for z in zeilen if z.woche == woche), None)
             if jetzt is None:
                 laufend = DuellLaufend(teilnahme=WARTET)
-            elif jetzt.partner:
+            elif jetzt.partner and jetzt.partner not in aus:
                 d = duell_je.get((team, woche))
                 laufend = DuellLaufend(
                     teilnahme=DUELL,

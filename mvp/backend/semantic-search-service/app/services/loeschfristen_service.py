@@ -97,7 +97,7 @@ NIE_BENUTZTES_KONTO_TAGE = 30
 ERLEDIGTER_LOESCHAUFTRAG_TAGE = 365
 SCHALTER_VERLAUF_TAGE = 365
 # Duell der Woche (ADR 0004, Ergaenzung 10.12.2026): Duellwert je Team und Woche und die
-# Duelle; wie haeppchen_geuebt 400 Tage, ob kuerzer, prueft Jura mit dem Wortlaut.
+# Duelle; wie haeppchen_geuebt 400 Tage (Jura 10.12.2026: vertretbar).
 TEAM_DUELLE_TAGE = 400
 LOESCH_TAKT_SEKUNDEN = 24 * 60 * 60
 # Scheitert das Verdichten der Suchereignisse, versucht der Task es nach dieser Zeit

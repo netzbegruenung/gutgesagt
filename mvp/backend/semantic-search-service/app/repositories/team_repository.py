@@ -791,25 +791,56 @@ class TeamRepository:
     def duell_einstellungen(
         self, teams: Iterable[Tuple[str, str]]
     ) -> Dict[Tuple[str, str], DuellEinstellung]:
-        """(Name, Saison) -> Einstellung; Teams ohne Zeile fehlen (im Duell, keine Info)."""
+        """
+        (Name, Saison) -> Einstellung; Teams ohne Einstellung fehlen (im Duell, keine
+        Info). Ohne eigene Zeile in der Saison gilt, was fuer ein Team gleichen Namens in
+        einer anderen Saison vermerkt ist (``_geerbt``): Der Widerspruch einer Gruppe
+        gilt ueber die Saison hinaus (Entscheidung 10.12.2026).
+        """
         teams = list(set(teams))
         if not teams:
             return {}
+        with self.db.get_session() as session:
+            zeilen = self._einstellungs_zeilen(session, {n for n, _ in teams})
+        ergebnis = {}
+        for name, saison in teams:
+            einstellung = self._wirksam(zeilen.get(name, {}), saison)
+            if einstellung is not None:
+                ergebnis[(name, saison)] = einstellung
+        return ergebnis
+
+    @staticmethod
+    def _einstellungs_zeilen(session, namen) -> Dict[str, Dict[str, DuellEinstellung]]:
+        """Name -> Saison -> Einstellung, alle Saisons."""
         abfrage = select(
             TeamDuellEinstellungZeile.team_name,
             TeamDuellEinstellungZeile.saison,
             TeamDuellEinstellungZeile.nicht_im_duell,
             TeamDuellEinstellungZeile.info_am,
-        ).where(
-            tuple_(
-                TeamDuellEinstellungZeile.team_name, TeamDuellEinstellungZeile.saison
-            ).in_(teams)
+        ).where(TeamDuellEinstellungZeile.team_name.in_(list(namen)))
+        zeilen: Dict[str, Dict[str, DuellEinstellung]] = {}
+        for n, s, aus, am in session.execute(abfrage).all():
+            zeilen.setdefault(n, {})[s] = DuellEinstellung(bool(aus), am)
+        return zeilen
+
+    @staticmethod
+    def _wirksam(
+        je_saison: Dict[str, DuellEinstellung], saison: str
+    ) -> Optional[DuellEinstellung]:
+        """
+        Die eigene Zeile der Saison; sonst geerbt aus anderen Saisons desselben Namens:
+        "nicht ins Duell", wenn es dort irgendwo gesetzt ist, und der juengste Tag der
+        Info. None ohne jede Zeile.
+        """
+        if saison in je_saison:
+            return je_saison[saison]
+        if not je_saison:
+            return None
+        tage = [e.info_am for e in je_saison.values() if e.info_am is not None]
+        return DuellEinstellung(
+            any(e.nicht_im_duell for e in je_saison.values()),
+            max(tage) if tage else None,
         )
-        with self.db.get_session() as session:
-            return {
-                (n, s): DuellEinstellung(bool(aus), am)
-                for n, s, aus, am in session.execute(abfrage).all()
-            }
 
     def duell_einstellung_setzen(
         self,
@@ -820,22 +851,30 @@ class TeamRepository:
         ab_woche: date,
     ) -> DuellEinstellung:
         """
-        Setzt "nicht ins Duell" und/oder den Tag der Info (None: unveraendert). Mit
-        ``nicht_im_duell`` true verlaesst das Team das Duell sofort: seine Zeilen und
-        Duelle ab ``ab_woche`` (Montag der laufenden Woche) gehen, und beim gepaarten Team
-        steht ab dann kein Partner mehr (es spielt gegen die eigene Bestmarke). Fruehere
-        Wochen bleiben. TeamNichtGefunden: kein Teamlink und keine Mitgliedschaft.
+        Setzt "nicht ins Duell" und/oder den Tag der Info (None: unveraendert, auch ein
+        aus einer anderen Saison geerbter Wert bleibt). Mit ``nicht_im_duell`` true
+        verlaesst das Team das Duell sofort: seine Zeilen und Duelle ab ``ab_woche``
+        (Montag der laufenden Woche) gehen, und beim gepaarten Team steht ab dann kein
+        Partner mehr (es spielt gegen die eigene Bestmarke). Fruehere Wochen bleiben.
+        TeamNichtGefunden: kein Teamlink und keine Mitgliedschaft.
         """
         with self.db.get_session() as session:
             self._sperren(session, name, saison)
             if not self._team_da(session, name, saison):
                 raise TeamNichtGefunden(name)
-            werte = {}
-            if nicht_im_duell is not None:
-                werte["nicht_im_duell"] = nicht_im_duell
-            if info_am is not None:
-                werte["info_am"] = info_am
-            if werte:
+            bisher = (
+                self._wirksam(
+                    self._einstellungs_zeilen(session, {name}).get(name, {}), saison
+                )
+                or DuellEinstellung()
+            )
+            werte = {
+                "nicht_im_duell": (
+                    bisher.nicht_im_duell if nicht_im_duell is None else nicht_im_duell
+                ),
+                "info_am": bisher.info_am if info_am is None else info_am,
+            }
+            if nicht_im_duell is not None or info_am is not None:
                 einfuegen = pg_insert(TeamDuellEinstellungZeile).values(
                     team_name=name, saison=saison, **werte
                 )
@@ -852,7 +891,7 @@ class TeamRepository:
                 self._duell_verlassen(session, name, saison, ab_woche)
             zeile = session.get(TeamDuellEinstellungZeile, (name, saison))
             if zeile is None:
-                return DuellEinstellung()
+                return bisher
             return DuellEinstellung(bool(zeile.nicht_im_duell), zeile.info_am)
 
     @staticmethod
