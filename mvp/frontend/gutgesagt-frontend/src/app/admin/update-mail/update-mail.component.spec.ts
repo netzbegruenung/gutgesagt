@@ -193,6 +193,8 @@ describe('UpdateMailAdminComponent (Admin-Seite „Update-Mail“)', () => {
       });
     });
     seite.bildDazu(png);
+    // Liest die Komponente gar nicht, scheitert der Test hier statt am Jasmine-Timeout
+    expect(FileReader.prototype.readAsDataURL).toHaveBeenCalledTimes(1);
     await gelesen;
     fixture.detectChanges();
     expect(seite.bilder.length).toBe(1);

@@ -41,7 +41,7 @@ function testLader(): SharepicLader & { bild: jasmine.Spy } {
 
 /**
  * toBlob ohne echtes PNG-Kodieren: Das Kodieren von 1080×1920 Pixeln dauerte auf einem
- * ausgelasteten CI-Runner länger als die Zeitgrenze des Tests (PR #1003). Der Spion merkt sich
+ * ausgelasteten CI-Runner länger als die Zeitgrenze des Tests (rot im Lauf zu PR #1003). Der Spion merkt sich
  * das gemalte Canvas und den Typ und antwortet sofort; Maße und Pixel prüfen die Tests am Canvas.
  */
 function toBlobOhneKodieren(): { canvas: () => HTMLCanvasElement; spion: jasmine.Spy } {
@@ -271,6 +271,11 @@ describe('Sharepic (#756)', () => {
       expect(pixel(bild, 4, 4)).toBe(SHAREPIC_FARBEN.grund);
     });
   }
+
+  it('meldet, wenn der Browser kein PNG erzeugt', async () => {
+    toBlobOhneKodieren().spion.and.callFake((fertig: BlobCallback) => fertig(null));
+    await expectAsync(sharepicDatei(DATEN, 'quadrat', testLader(), 3000)).toBeRejectedWithError('Bild nicht erzeugt');
+  });
 
   it('laesst einen rechtzeitigen Schritt der Zeitgrenze unveraendert durch und raeumt die Uhr ab (#819)', async () => {
     // Ohne jasmine.clock: die Spione umhuellen die echten Timer, nicht die der Test-Uhr
