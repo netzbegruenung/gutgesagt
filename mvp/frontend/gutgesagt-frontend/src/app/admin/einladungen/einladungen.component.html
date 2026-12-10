@@ -68,6 +68,9 @@
         <p *ngIf="teamNameUngueltig || teamSaisonUngueltig" class="warnung team-fehler" role="alert">
           Teamname und Saison dürfen nicht leer sein und keine der Zeichen &lt; &gt; &amp; " \ enthalten, der Teamname auch kein /.
         </p>
+        <ng-container *ngIf="teamArt === 'gruppe' && duellGruppenSatz">
+          <ng-container *ngTemplateOutlet="duellSatz"></ng-container>
+        </ng-container>
         <p *ngIf="teamZustimmungFehlt" class="warnung team-fehler" role="alert" data-testid="team-zustimmung-fehlt">
           Bei einem Team nach Gruppe gehört das Datum der schriftlichen Zustimmung dazu, höchstens heute. Ist sie noch
           nicht da: abgeschaltet anlegen und den Tag später eintragen.
@@ -106,6 +109,16 @@
       Kopieren ging nicht. Den Link bitte von Hand markieren und kopieren.
     </p>
 
+    <p class="unsichtbar" role="status" data-testid="duell-ansage">{{ duellSatzKopiert ? 'Satz kopiert' : '' }} {{ duellAnsage }}</p>
+    <p *ngIf="duellFehler" class="warnung" role="alert" data-testid="duell-fehler">{{ duellFehler }}</p>
+    <!-- Duell der Woche (Jura 10.12.2026): einmalige Info an bestehende Teams nach Gruppe -->
+    <ng-container *ngIf="teamsAktiv && duellGruppenSatz && gruppenTeamDa">
+      <ng-container *ngTemplateOutlet="duellSatz"></ng-container>
+      <p *ngIf="gruppenOhneDuellInfo as n" class="hinweis" data-testid="duell-info-offen">
+        {{ n }} {{ n === 1 ? 'Team' : 'Teams' }} nach Gruppe ohne Duell-Info
+      </p>
+    </ng-container>
+
     <ng-container *ngIf="einladungen">
       <!-- Schmal Karten, breit Tabelle (Container-Abfrage im CSS); zu eng scrollt nur die Tabelle -->
       <div class="tabelle-rahmen" *ngIf="einladungen.length > 0; else leer">
@@ -137,6 +150,24 @@
                   <span *ngIf="e.team?.art === 'gruppe' && !e.team?.zustimmung_am" class="hinweis team-art" data-testid="ablauf-hinweis">
                     Lehnt die Gruppe ab oder antwortet nicht bis zur Frist, lösche diesen Link.
                   </span>
+                  <!-- Duell der Woche je Team (Jura 10.12.2026): Widerspruch der Gruppenleitung und Tag der Info -->
+                  <ng-container *ngIf="e.team as team">
+                    <mat-checkbox class="duell-aus" data-testid="nicht-im-duell" [checked]="!!team.nicht_im_duell"
+                                  [disabled]="!!duellLaeuft" (change)="duellSetzen(e, $event.checked, $event.source)">
+                      Nicht ins Duell
+                    </mat-checkbox>
+                    <span *ngIf="team.art === 'gruppe'" class="hinweis team-art" data-testid="duell-info">
+                      <ng-container *ngIf="team.duell_info_am; else infoOffen">Duell-Info verschickt am {{ tag(team.duell_info_am) }}</ng-container>
+                      <ng-template #infoOffen>
+                        Duell-Info noch nicht verschickt
+                        <button mat-button type="button" class="duell-info-knopf" data-testid="duell-info-vermerken"
+                                [disabled]="!!duellLaeuft" (click)="duellInfoVermerken(e)"
+                                [attr.aria-label]="'Duell-Info heute verschickt: ' + team.name">
+                          Heute verschickt
+                        </button>
+                      </ng-template>
+                    </span>
+                  </ng-container>
                 </td>
                 <td *ngIf="teamsAktiv" class="eng" data-label="Mitglieder" data-testid="mitglieder">
                   <ng-container *ngIf="e.team; else ohneTeam">{{ e.team.mitglieder }}</ng-container>
@@ -302,3 +333,20 @@
     </ng-container>
   </mat-card-content>
 </mat-card>
+
+<ng-template #duellSatz>
+  <div class="duell-satz" data-testid="duell-satz">
+    <p class="hinweis">
+      Duell der Woche: Dieser Satz gehört in die Zustimmungsmail einer neuen Gruppe und geht einmal als Info an
+      bestehende Teams nach Gruppe. Verschicke ihn selbst und vermerke den Tag am Team; ohne Antwort macht das Team mit,
+      bei Widerspruch „Nicht ins Duell“ setzen.
+    </p>
+    <blockquote data-testid="duell-satz-text">{{ duellGruppenSatz }}</blockquote>
+    <button mat-stroked-button type="button" data-testid="duell-satz-kopieren" (click)="duellSatzKopieren()">
+      <mat-icon>{{ duellSatzKopiert ? 'check' : 'content_copy' }}</mat-icon> Satz kopieren
+    </button>
+    <p *ngIf="duellSatzKopierFehler" class="warnung" role="alert" data-testid="duell-satz-kopierfehler">
+      Kopieren ging nicht. Den Satz bitte von Hand markieren und kopieren.
+    </p>
+  </div>
+</ng-template>

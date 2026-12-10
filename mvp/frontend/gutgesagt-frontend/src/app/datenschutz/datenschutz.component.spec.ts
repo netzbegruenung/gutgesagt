@@ -1751,6 +1751,43 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(text).not.toContain('Dritteln');
   });
 
+  // Duell der Woche (Jura 10.12.2026): Absatz wörtlich und Zusatz zur Team-Summe, nur mit team_duelle
+  const DUELL_ANFANG =
+    'Duell der Woche. Hast du für ein Team eingewilligt, zählt deine Wirkung bei anderen für das Duell der Woche:';
+  const DUELL_WIDERRUF =
+    'Du widerrufst sie unter „Fortschritt“, Reiter „Teams“ oder in den Datenschutz-Einstellungen; „Team verlassen“ nimmt sie mit. Der Widerruf gilt ' +
+    'sofort, schon Gezähltes bleibt im Wert dieser Woche; frühere Verarbeitung bleibt davon unberührt.';
+  const DUELL_ENDE =
+    'wird ein Team gelöscht, gehen seine Zeilen sofort, und beim gepaarten Team leeren wir den Namen. Teams nach ' +
+    'Gruppe können mitmachen; die Gruppe selbst bekommt keine Zahlen.';
+
+  it('team_duelle: Absatz zum Duell und „außer dem gepaarten Team“ an der Team-Summe', () => {
+    const text = abschnittIn(seiteMit('teams', 'team_duelle'), 'Teams');
+
+    expect(text).toContain(DUELL_ANFANG);
+    expect(text).toContain(DUELL_WIDERRUF);
+    expect(text).toContain(DUELL_ENDE);
+    expect(text).toContain(
+      'Diese Summe sehen nur Mitglieder des Teams, außer dem gepaarten Team im Duell der Woche (siehe dort), ' +
+        'nur für abgeschlossene Wochen',
+    );
+  });
+
+  it('team_duelle mit team_live: der Zusatz auch im Wortlaut der Akte', () => {
+    const text = abschnittIn(seiteMit('teams', 'team_duelle', 'team_live'), 'Teams');
+
+    expect(text).toContain(
+      'Diese Summe sehen nur Mitglieder des Teams, außer dem gepaarten Team im Duell der Woche (siehe dort), ' +
+        'erst wenn mindestens fünf',
+    );
+  });
+
+  it('ohne team_duelle: kein Wort zum Duell', () => {
+    const text = abschnittIn(seiteMit('teams', 'team_quests'), 'Teams');
+
+    expect(text).not.toContain('Duell');
+  });
+
   // Juristische Vorgabe vom 27.11.: Quest-Punkte im Absatz „Mit Punkten zeigen wir dir …“, nur mit
   // team_quests und spielgefuehl_buehne
   const PUNKTE_QUESTS =

@@ -65,6 +65,57 @@ export interface TeamLive {
   hinweis_neu: boolean;
 }
 
+/** Das gepaarte Team im Duell der Woche: Name, Motiv, Größenklasse („10–24“); nie Personen. */
+export interface DuellPartner {
+  name: string;
+  motiv: string | null;
+  motiv_name: string | null;
+  klasse: string;
+}
+
+/**
+ * Die laufende Woche: „duell“ mit Partner und gemeinsamem Balken, „bestmarke“ (gegen die
+ * eigene Bestmarke) oder „wartet“ (diese Woche nicht dabei). Nie der Stand je Team.
+ */
+export interface DuellLaufend {
+  teilnahme: 'duell' | 'bestmarke' | 'wartet';
+  partner: DuellPartner | null;
+  liste: number;
+  beantwortet: number;
+  thema_name: string | null;
+}
+
+/** Die vorige Woche, nur mit Partner (Bestmarke-Teams sehen nur die Stufe): Werte je Mitglied (auf 0,5), wer vorn lag, Abstand, Doppelsieg. */
+export interface DuellErgebnis {
+  woche: string;
+  eigener_wert: number;
+  partner: DuellPartner | null;
+  partner_wert: number | null;
+  vorn: 'wir' | 'partner' | 'gleichauf' | null;
+  abstand: 'knapp' | 'deutlich' | null;
+  doppelsieg: boolean;
+  liste: number;
+  beantwortet: number;
+}
+
+/**
+ * Duell der Woche (Schalter team_duelle, ADR 0004, Ergänzung 10.12.2026), nur für Mitglieder.
+ * ``eingewilligt`` null: nie gefragt. Wortlaut und Knöpfe kommen vom Server (vorläufig, Jura
+ * prüft). ``bestmarke_stufe`` 0 bis 5.
+ */
+export interface TeamDuell {
+  eingewilligt: boolean | null;
+  kennung: string;
+  text: string;
+  knopf_ja: string;
+  knopf_nein: string;
+  laufend: DuellLaufend;
+  ergebnis: DuellErgebnis | null;
+  wimpel: number;
+  bestmarke_stufe: number;
+  bestmarke_neu: boolean;
+}
+
 /** Eine eigene Mitgliedschaft (GET /api/v1/teams/meine). */
 export interface MeinTeam {
   /** Zum Verlassen: DELETE /api/v1/teams/meine/{id}. */
@@ -91,6 +142,13 @@ export interface MeinTeam {
    * (teamUmbenennungHinweis), dann {@link TeamsService.umbenennungGesehen}. Fehlt: false.
    */
   umbenennung_hinweis?: boolean;
+  /** Nur mit Schalter team_duelle und nur für die aktuelle Saison; fehlt oder null: nichts zeigen. */
+  duell?: TeamDuell | null;
+  /**
+   * Ein gespeichertes Ja zum Duell, unabhängig von Schalter, „nicht ins Duell“ und Saison: Fehlt
+   * ``duell``, steht trotzdem „Ohne Duell weiter“ (Widerruf jederzeit); fehlt bei älteren Servern.
+   */
+  duell_ja_gespeichert?: boolean;
 }
 
 export interface MeineTeams {
@@ -154,6 +212,11 @@ export class TeamsService {
   /** „Leute einladen“: ein offener Teamlink des eigenen Teams (404: keine eigene Mitgliedschaft). */
   teamlink(id: string): Observable<OffenerTeamlink> {
     return this.http.get<OffenerTeamlink>(`${this.baseUrl}/meine/${encodeURIComponent(id)}/teamlink`);
+  }
+
+  /** Antwort auf die Duell-Frage eines eigenen Teams (Zurücknehmen: ``teilnehmen`` false). */
+  duell(id: string, teilnehmen: boolean, wortlaut: string): Observable<unknown> {
+    return this.http.put(`${this.baseUrl}/meine/${encodeURIComponent(id)}/duell`, { teilnehmen, wortlaut });
   }
 
   /** Einwilligung geben (``zeigen`` true, mit der Kennung des gezeigten Wortlauts) oder zurücknehmen. */
