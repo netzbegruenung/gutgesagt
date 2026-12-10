@@ -741,7 +741,9 @@ EINZEL_SCHALTER = (
         name="blockieren",
         gruppe=BEITRAEGE,
         titel="Personen blockieren",
-        # Wartet auf Jura (Fragen 10.12.2026): neue Liste je Konto
+        # Jura-Kurzprüfung 10.12.2026: grün mit Bedingungen (DSE-Absatz, Zweckbindung
+        # im LK, Leeren nach drei Monaten Aus); vor dem Einschalten liest ein Review
+        # DSE und Antwort, erst danach rechtlich_freigegeben
         feld="blockieren_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_BLOCKIEREN_AKTIV",
         erklaerung=(
@@ -752,9 +754,10 @@ EINZEL_SCHALTER = (
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Wartet auf Jura (Fragen 10.12.2026): neue Liste je Konto (wer wen "
-            "blockiert, seit wann), Rechtsgrundlage, Frist und DSE-Absatz. Erst danach "
-            "auf True setzen."
+            "Jura-Kurzprüfung 10.12.2026: grün mit Bedingungen, umgesetzt (DSE-Absatz "
+            "unter „Meldungen von Beiträgen“, Zweckbindung im Löschkonzept, Leeren nach "
+            "drei Monaten Aus mit blockierungen_leeren.py). Vor dem Einschalten liest "
+            "ein Review die DSE und die Antwort; erst danach freigeben."
         ),
         # Kartenmenue und „Meine Beiträge“ fragen ihn ueber /api/v1/funktionen
         oeffentlich=True,

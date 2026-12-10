@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import FrozenSet, List, Optional
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from infrastructure.database.connection import AppDatabase, get_app_database
@@ -85,6 +85,18 @@ class BlockierungRepository:
                 ).rowcount
                 > 0
             )
+
+    def anzahl(self) -> int:
+        """Alle Blockierungen aller Personen (Wartung: blockierungen_leeren)."""
+        with self._db.get_session() as s:
+            return s.execute(
+                select(func.count()).select_from(BlockierungZeile)
+            ).scalar_one()
+
+    def alle_loeschen(self) -> int:
+        """Alle Blockierungen loeschen (Schalter laenger als drei Monate aus, LOESCHKONZEPT)."""
+        with self._db.get_session() as s:
+            return s.execute(delete(BlockierungZeile)).rowcount
 
 
 _repository: Optional[BlockierungRepository] = None
