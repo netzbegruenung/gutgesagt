@@ -235,9 +235,10 @@ main.mit-unterleiste {
     padding-right: env(safe-area-inset-right);
 }
 
-/* Am Handy steht die Fusszeile direkt unter dem Inhalt: Auf kurzen Seiten wuchs der Inhalt
-   bis zum unteren Rand, und zwischen Inhalt und Fusszeile lag ein Drittel leere Flaeche
-   (Sebastian 10.12., Kontern-Häppchen). Am Desktop bleibt sie unten (Designrunde 17.11.). */
+/* Mit unterer Leiste (Handy und Tablet) steht die Fusszeile direkt unter dem Inhalt: Auf
+   kurzen Seiten wuchs der Inhalt bis zum unteren Rand, und zwischen Inhalt und Fusszeile lag
+   leere Flaeche (Sebastian 10.12., Kontern-Häppchen). Die Leere steht jetzt unter der
+   Fusszeile. Am Desktop bleibt sie unten (Designrunde 17.11.). */
 main.mit-unterleiste > .main-content {
     flex: 0 0 auto;
 }

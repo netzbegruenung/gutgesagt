@@ -1058,18 +1058,19 @@ html:has(app-hauptnavigation.hauptnavigation--leiste) .mat-mdc-snack-bar-contain
 }
 
 /*
- * Kontern-Häppchen am Handy mit fester „Weiter“-Leiste (gut 75 px, haeppchen.component.css):
+ * Kontern-Häppchen am Handy mit fester „Weiter“-Leiste (gut 75 px, haeppchen.component.css;
+ * die Höhe meldet sie selbst, LeistenHoeheDirective):
  * Platz unter der Fußzeile, nicht zwischen Inhalt und Fußzeile, damit die Leiste am Ende der
  * Seite nichts verdeckt (Sebastian 10.12.). Fokus nicht verdeckt (WCAG 2.4.11): scroll-padding
  * über beiden Leisten. Die id ist nötig, sonst gewinnt main.mit-unterleiste aus app.component.css.
  */
 @media (max-width: 599px) {
     main#hauptinhalt.mit-unterleiste:has(app-haeppchen .unten.klebt) {
-        padding-bottom: calc(var(--unterleiste-hoehe, calc(64px + env(safe-area-inset-bottom))) + 76px);
+        padding-bottom: calc(var(--unterleiste-hoehe, calc(64px + env(safe-area-inset-bottom))) + var(--haeppchen-leiste-hoehe, 76px));
     }
 
     html:has(app-hauptnavigation.hauptnavigation--leiste):has(app-haeppchen .unten.klebt) {
-        scroll-padding-bottom: calc(var(--unterleiste-hoehe, 64px) + 76px + var(--spacing-md, 16px));
+        scroll-padding-bottom: calc(var(--unterleiste-hoehe, 64px) + var(--haeppchen-leiste-hoehe, 76px) + var(--spacing-md, 16px));
     }
 }
 

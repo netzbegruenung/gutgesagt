@@ -51,11 +51,13 @@
         height: 0;
     }
 
+    /* inline-block statt inline-flex: In Flex wird der Punkt ein eigener Kasten und erbt im
+       Dunkeln die Unterstreichung des Links */
     .footer-links > a,
     .footer-links > button {
-        display: inline-flex;
-        align-items: center;
+        display: inline-block;
         min-height: 24px;
+        line-height: 24px;
         white-space: nowrap;
     }
 
