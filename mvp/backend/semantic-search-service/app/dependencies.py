@@ -646,6 +646,12 @@ def get_moderation_service() -> ModerationService:
     )
 
 
+def _loeschantrag_repository():
+    from repositories.loeschantrag_repository import get_loeschantrag_repository
+
+    return get_loeschantrag_repository()
+
+
 def get_loeschfristen_service() -> LoeschfristenService:
     return LoeschfristenService(
         get_content_report_repository(),
@@ -673,6 +679,8 @@ def get_loeschfristen_service() -> LoeschfristenService:
         haeppchen_geuebt=get_haeppchen_geuebt_repository(),
         # Nachweis der Update-Mail-Einwilligung drei Jahre nach dem Widerruf.
         update_mail=_update_mail_repository(),
+        # Loeschantraege aus der App: ueberfaellige als WARNING.
+        loeschantraege=_loeschantrag_repository(),
     )
 
 

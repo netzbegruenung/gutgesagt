@@ -7,7 +7,7 @@ Datenart die anderen nicht aufhaelt, und der Hintergrund-Task.
 """
 
 import asyncio
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
@@ -83,6 +83,66 @@ def test_fristen_wie_im_loeschkonzept():
     assert SPERRE_NACH_AUFHEBUNG_TAGE == 180
     assert NIE_BENUTZTES_KONTO_TAGE == 30
     assert ERLEDIGTER_LOESCHAUFTRAG_TAGE == 365
+
+
+class TestLoeschantraege:
+    """Loeschantraege (Konto loeschen): ueberfaellige melden, alte Nachweise loeschen."""
+
+    @pytest.fixture
+    def loeschantraege(self):
+        return Mock(
+            **{
+                "ueberfaellige_zaehlen.return_value": 0,
+                "erledigte_loeschen_vor.return_value": 0,
+            }
+        )
+
+    @pytest.fixture
+    def service(
+        self, meldungen, einwuerfe, beitraege, moderation, sperren, loeschantraege
+    ):
+        return LoeschfristenService(
+            meldungen,
+            einwuerfe,
+            beitraege,
+            moderation,
+            sperren,
+            loeschantraege=loeschantraege,
+        )
+
+    async def test_ueberfaellige_als_warning_nur_mit_zahl(
+        self, service, loeschantraege, caplog
+    ):
+        loeschantraege.ueberfaellige_zaehlen.return_value = 3
+
+        with caplog.at_level("WARNING"):
+            await service.fristen_anwenden(HEUTE)
+
+        warnungen = [r for r in caplog.records if r.levelname == "WARNING"]
+        assert len(warnungen) == 1
+        assert warnungen[0].getMessage().startswith("3 Loeschantraege past")
+
+    async def test_nachweise_erledigter_nach_einem_jahr(self, service, loeschantraege):
+        await service.fristen_anwenden(HEUTE)
+
+        [grenze] = loeschantraege.erledigte_loeschen_vor.call_args.args
+        assert grenze.date() == HEUTE - timedelta(days=ERLEDIGTER_LOESCHAUFTRAG_TAGE)
+
+    async def test_keine_warning_ohne_ueberfaellige(self, service, caplog):
+        with caplog.at_level("WARNING"):
+            await service.fristen_anwenden(HEUTE)
+
+        assert not [r for r in caplog.records if r.levelname == "WARNING"]
+
+    async def test_fehler_beim_zaehlen_nur_im_log(
+        self, service, loeschantraege, caplog
+    ):
+        loeschantraege.ueberfaellige_zaehlen.side_effect = RuntimeError("weg")
+
+        with caplog.at_level("ERROR"):
+            await service.fristen_anwenden(HEUTE)
+
+        assert any("Loeschantraege" in r.getMessage() for r in caplog.records)
 
 
 class TestLoeschauftraege:

@@ -13,6 +13,7 @@ import { signal } from '@angular/core';
 import { FunktionenService } from '../services/funktionen.service';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
 import { SpielgefuehlService } from '../services/spielgefuehl.service';
+import { KontoLoeschenService } from './konto-loeschen.service';
 
 const URL = `${environment.baseUrl}/api/v1/art9-einwilligung`;
 const WORTLAUT = { kennung: '2026-11-05', text: 'Ich willige ausdrücklich ein, dass …' };
@@ -58,6 +59,11 @@ describe('EinwilligungComponent', () => {
         provideHttpClientTesting(),
         provideNoopAnimations(),
         PUNKTE_EINWILLIGUNG_AUS,
+        // Konto löschen hat eine eigene Spec (konto-loeschen.component.spec.ts)
+        {
+          provide: KontoLoeschenService,
+          useValue: { stand: () => of({ beantragt: false, beantragt_am: null, frist: null }), beantragen: () => of() },
+        },
         // Alle Schalter aus: Einwilligung im Moment des Gewinns ist Basisfunktion (#788, Umbau 27.11.)
         { provide: FunktionenService, useValue: { an: () => signal(false), frisch: () => of(false), stand$: () => of(false) } },
         provideRouter([]),
