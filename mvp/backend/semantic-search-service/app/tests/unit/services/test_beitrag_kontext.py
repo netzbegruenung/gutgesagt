@@ -121,6 +121,51 @@ class TestKontextLaden:
 
         assert len(kontext.weitere_antworten) == WEITERE_ANTWORTEN_HOECHSTENS
 
+    async def test_blockierte_fallen_weg_auch_ueber_die_fuenf_hinaus(self):
+        """Blockieren: erst filtern, dann kuerzen; Posts bleiben, sie sind anonym."""
+        andere = [uuid.uuid4() for _ in range(WEITERE_ANTWORTEN_HOECHSTENS + 2)]
+        post = uuid.uuid4()
+        aussage = _aussage(
+            _vorschlag(BEITRAG), *(_vorschlag(i) for i in [post, *andere])
+        )
+        dienst = _dienst([aussage])
+        sichtbar = dienst.sichtbare_antworten.side_effect
+        dienst.sichtbare_antworten = AsyncMock(
+            side_effect=lambda ids: [
+                (
+                    AntwortKurz(id=a.id, content_type=ContentType.POST, titel="P")
+                    if a.id == post
+                    else a
+                )
+                for a in sichtbar(ids)
+            ]
+        )
+        blockiert_von = {andere[0], andere[1]}
+        dienst.antworten_mit_autor = AsyncMock(
+            side_effect=lambda ids: {
+                i: (None, "anna-1" if i in blockiert_von else "kim-1") for i in ids
+            }
+        )
+
+        kontext = await kontext_laden(BEITRAG, dienst, frozenset({"anna-1"}))
+
+        ids = [w.id for w in kontext.weitere_antworten]
+        assert len(ids) == WEITERE_ANTWORTEN_HOECHSTENS
+        assert post in ids
+        assert not blockiert_von & set(ids)
+        # Die Autorin des Posts wird gar nicht nachgeschlagen.
+        [nachgeschlagen] = dienst.antworten_mit_autor.await_args.args
+        assert post not in nachgeschlagen
+
+    async def test_ohne_blockierte_kein_zweiter_abruf(self):
+        aussage = _aussage(_vorschlag(BEITRAG), _vorschlag(uuid.uuid4()))
+        dienst = _dienst([aussage])
+        dienst.antworten_mit_autor = AsyncMock()
+
+        await kontext_laden(BEITRAG, dienst)
+
+        dienst.antworten_mit_autor.assert_not_awaited()
+
     async def test_als_json(self):
         a = uuid.uuid4()
         aussage = _aussage(_vorschlag(BEITRAG), _vorschlag(a), text="Wind tötet Vögel")
