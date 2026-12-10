@@ -92,6 +92,14 @@ export interface Punktestand {
   sammelt: boolean;
   /** Wie Punkte entstehen, aus der Konfiguration des Servers; fehlt bei älteren Backends. */
   regeln?: PunkteRegeln | null;
+  /**
+   * Level (Schalter `punkteflug`, #564): aus `gesamt` gerechnet, nichts gespeichert; null
+   * ohne Schalter oder ohne Stand. `level_punkte` seit Beginn des Levels, `level_spanne` bis
+   * zum nächsten.
+   */
+  level?: number | null;
+  level_punkte?: number | null;
+  level_spanne?: number | null;
 }
 
 /**

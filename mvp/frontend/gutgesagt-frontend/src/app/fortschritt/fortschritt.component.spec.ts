@@ -10,6 +10,7 @@ import { MeilensteineComponent } from '../meine-beitraege/meilensteine.component
 import { PunkteComponent } from '../meine-beitraege/punkte.component';
 import { RanglisteComponent } from '../meine-beitraege/rangliste.component';
 import { MeineTeamsComponent } from '../meine-beitraege/meine-teams.component';
+import { PunkteflugComponent } from '../shared/punkteflug/punkteflug.component';
 import { MeineTeams, TeamsService } from '../services/teams.service';
 import { SpielgefuehlService } from '../services/spielgefuehl.service';
 import { UsageTrackingService } from '../services/usage-tracking.service';
@@ -32,6 +33,10 @@ class RanglisteAttrappe {
 @Component({ selector: 'app-meine-teams', standalone: true, template: '' })
 class MeineTeamsAttrappe {
   @Output() readonly sichtbarGemeldet = new EventEmitter<boolean>();
+}
+@Component({ selector: 'app-punkteflug', standalone: true, template: '' })
+class PunkteflugAttrappe {
+  @Input() ort = 'rand';
 }
 
 /**
@@ -88,8 +93,8 @@ describe('FortschrittComponent', () => {
       ],
     });
     TestBed.overrideComponent(FortschrittComponent, {
-      remove: { imports: [SpielgefuehlComponent, MeilensteineComponent, PunkteComponent, RanglisteComponent, MeineTeamsComponent] },
-      add: { imports: [SpielgefuehlAttrappe, MeilensteineAttrappe, PunkteAttrappe, RanglisteAttrappe, MeineTeamsAttrappe] },
+      remove: { imports: [SpielgefuehlComponent, MeilensteineComponent, PunkteComponent, RanglisteComponent, MeineTeamsComponent, PunkteflugComponent] },
+      add: { imports: [SpielgefuehlAttrappe, MeilensteineAttrappe, PunkteAttrappe, RanglisteAttrappe, MeineTeamsAttrappe, PunkteflugAttrappe] },
     });
     await TestBed.compileComponents();
     fixture = TestBed.createComponent(FortschrittComponent);

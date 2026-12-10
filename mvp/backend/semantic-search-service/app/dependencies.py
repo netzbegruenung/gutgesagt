@@ -8,6 +8,7 @@ if TYPE_CHECKING:
     from services.content.base_content_service import BaseContentService
     from services.abzeichen_service import AbzeichenService
     from services.themen_vorschlag import ThemenVorschlagService
+    from services.punkteflug_service import PunkteflugMesser
 from core.config import settings, Settings
 from utils.rate_limiter import RateLimiter
 from services.orchestration.content_orchestrator import ContentOrchestrator
@@ -359,6 +360,15 @@ def get_punkte_service(
         # Erst beim Abruf: ohne wirksamen Schalter keine Datenbank
         haeppchen_je_tag=lambda k: get_haeppchen_punkte_service().punkte_je_tag(k),
     )
+
+
+def get_punkteflug_messer(
+    settings: Settings = Depends(get_settings),
+) -> "PunkteflugMesser":
+    """Punkteflug (Schalter punkteflug): Der Punktedienst entsteht erst beim Rechnen."""
+    from services.punkteflug_service import PunkteflugMesser
+
+    return PunkteflugMesser(lambda: get_punkte_service(settings), settings)
 
 
 def abzeichen_service_bauen(settings: Settings) -> "AbzeichenService":

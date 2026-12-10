@@ -9,6 +9,10 @@
         Punkte, Meilensteine und Rangliste sind gerade nicht eingeschaltet.
     </p>
 
+    <!-- Setzling (Punkteflug, #564): hier dauerhaft, groß, oben; ohne Schalter, Spielgefühl oder
+         Level vom Server leer -->
+    <app-punkteflug *ngIf="reiterAn" ort="seite"></app-punkteflug>
+
     <!-- Kopf: die Punktzahl steht hier statt am Eintrag der Navigation (Sebastian 01.12.);
          die Wahl liegt bei Spielgefuehl an in den Datenschutz-Einstellungen -->
     <div *ngIf="reiterAn && { zahl: punkte$ | async } as punkte" class="fortschritt-kopf" data-rundgang="punkte">

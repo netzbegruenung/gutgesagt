@@ -52,6 +52,8 @@ from domain.abzeichen_sichtbarkeit import (
     UnbekannterWortlaut,
 )
 from services.punkte_service import PunkteService, gewichte_aus
+from services.punkteflug_service import PunkteflugMesser
+from domain.models.punkteflug import levelfelder
 from domain.punkte_einwilligung import (
     AKTUELLER_WORTLAUT as PUNKTE_WORTLAUT,
     GELTENDE_WORTLAUTE as PUNKTE_GELTENDE_WORTLAUTE,
@@ -233,6 +235,12 @@ class PunkteResponse(BaseModel):
     aktiv: bool = True
     # Wie die Punkte entstehen (Erklaerung auf der Seite Fortschritt); nur mit Stand
     regeln: Optional[PunkteRegelnResponse] = None
+    # Level (Schalter punkteflug, domain/level.py): aus ``gesamt`` gerechnet, nichts
+    # gespeichert; null ohne Schalter oder ohne Stand. ``level_punkte`` sind die Punkte
+    # seit Beginn des Levels, ``level_spanne`` die bis zum naechsten (Fortschritt).
+    level: Optional[int] = None
+    level_punkte: Optional[int] = None
+    level_spanne: Optional[int] = None
 
 
 class MeilensteinResponse(BaseModel):
@@ -718,6 +726,7 @@ async def eigene_punkte(
             exc_info=True,
         )
         raise HTTPException(status_code=500, detail="Internal server error")
+    level = PunkteflugMesser(lambda: service, settings).level(stand)
     return PunkteResponse(
         tun=stand.tun,
         quests=stand.quests,
@@ -726,6 +735,7 @@ async def eigene_punkte(
         bewertungen=stand.bewertungen,
         sammelt=stand.sammelt,
         regeln=punkte_regeln(settings) if stand.sammelt else None,
+        **(levelfelder(level) if level is not None else {}),
     )
 
 

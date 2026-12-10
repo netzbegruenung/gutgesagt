@@ -37,6 +37,7 @@ import { HAEPPCHEN_SCHALTER } from '../services/haeppchen.service';
 import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
 import { SpickzettelReiterComponent } from './spickzettel-reiter.component';
 import { AlbumEintrag, albumEintrag, naechsterMeilenstein } from './album/album';
+import { AlsAppHinweisComponent } from '../rundgang/als-app-hinweis.component';
 
 /** So viele unbeantwortete Aussagen zeigt der leere Zustand als ersten Schritt (#645). */
 export const ERSTE_SCHRITTE = 3;
@@ -93,7 +94,8 @@ export const MEINE_TABS: ReadonlyArray<MeinReiter> = [
     AussagekarteComponent,
     GemerktComponent,
     SpickzettelReiterComponent,
-    ZuletztGenutztComponent
+    ZuletztGenutztComponent,
+    AlsAppHinweisComponent
   ],
   templateUrl: './meine-beitraege.component.html',
   styleUrls: ['../shared/tabs.css', '../shared/aussagekarte/aussagekarten.scss', './meine-beitraege.component.css'],

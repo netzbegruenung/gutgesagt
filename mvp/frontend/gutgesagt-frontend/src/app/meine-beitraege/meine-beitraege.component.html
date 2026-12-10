@@ -18,6 +18,8 @@
          [hidden]="aktiverTab !== 'beitraege'">
         <!-- Gesperrte eigene Beitraege stehen nicht im Album, nur hier (#448) -->
         <app-sperrnachrichten></app-sperrnachrichten>
+        <!-- Gut gesagt als App (App-Stores 09.12.2026): schmale Zeile, nur ohne Installation -->
+        <app-als-app-hinweis></app-als-app-hinweis>
 
         <div *ngIf="isLoading">
             <p>Lade eigene Beiträge …</p>

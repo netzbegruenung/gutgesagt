@@ -30,12 +30,12 @@ import { PAGE_TITLES, aufEinladung, ohneAnmeldeKnopf } from './shared/constants/
 import { RundgangComponent } from './rundgang/rundgang.component';
 import { RundgangBandComponent } from './rundgang/rundgang-band.component';
 import { ProbeBandComponent } from './probieren/probe-band.component';
-import { ProbeKnopfComponent } from './probieren/probe-knopf.component';
 import { probeNachAnmeldung } from './probieren/probe-nach-anmeldung';
 import { RundgangService } from './rundgang/rundgang.service';
 import { KampagnenwortService } from './shared/kampagnenwort.service';
 import { NEU_HINWEIS } from './rundgang/rundgang-daten';
 import { WegmarkeMomentComponent } from './shared/wegmarken-geraet/wegmarke-moment.component';
+import { PunkteflugComponent } from './shared/punkteflug/punkteflug.component';
 
 import { ZuletztGenutztService } from './shared/zuletzt-genutzt.service';
 @Component({
@@ -58,8 +58,8 @@ import { ZuletztGenutztService } from './shared/zuletzt-genutzt.service';
     HauptnavigationComponent,
     KontoMenueComponent,
     WegmarkeMomentComponent,
+    PunkteflugComponent,
     ProbeBandComponent,
-    ProbeKnopfComponent,
 ],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css'],

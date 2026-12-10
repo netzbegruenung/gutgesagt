@@ -107,6 +107,281 @@ describe('NetzComponent', () => {
     expect(element().querySelector('.kante.tiefe-2.ka-antwort')).not.toBeNull();
   });
 
+  describe('Zoom', () => {
+    function mitRing2(): void {
+      fixture.componentRef.setInput('nachbarn', [
+        { ...nachbarn[0], weiter: [{ id: 'a-7', art: 'aussage', text: 'Weiter weg', kante: 'antwort' }] },
+        ...nachbarn.slice(1),
+      ]);
+      fixture.detectChanges();
+    }
+
+    function knopf(name: string): HTMLButtonElement {
+      return element().querySelector<HTMLButtonElement>(`.zoom-knopf[aria-label^="${name}"]`)!;
+    }
+
+    function weit(): SVGGElement {
+      return element().querySelector<SVGGElement>('.knoten[data-knoten="a-7"]')!;
+    }
+
+    it('beschriftet Ring 2 ab 1,5× und macht ihn bedienbar (Tab-Reihe, Screenreader)', () => {
+      mitRing2();
+      expect(knopf('Verkleinern').disabled).toBeTrue();
+      knopf('Vergrößern').click();
+      fixture.detectChanges();
+
+      expect(element().querySelector('svg.graf')?.classList).toContain('ring2-offen');
+      expect(weit().getAttribute('role')).toBe('link');
+      expect(weit().getAttribute('tabindex')).toBe('-1');
+      expect(weit().getAttribute('aria-label')).toContain('Weiter weg');
+      expect(weit().querySelector('.k-label')?.textContent).toContain('Weiter weg');
+
+      knopf('Einpassen').click();
+      fixture.detectChanges();
+      expect(weit().getAttribute('aria-hidden')).toBe('true');
+      expect(weit().querySelector('.k-label')).toBeNull();
+    });
+
+    it('vergroessert die Welt, Knoten und Schrift skalieren dagegen', () => {
+      knopf('Vergrößern').click();
+      fixture.detectChanges();
+      const svg = element().querySelector<SVGSVGElement>('svg.graf')!;
+      expect(svg.style.getPropertyValue('--k')).toBe('1.5');
+      expect((element().querySelector('.welt') as SVGGElement).style.transform).toContain('scale(1.5)');
+      expect(element().querySelectorAll('.knoten > .gegen').length).toBe(element().querySelectorAll('.knoten').length);
+    });
+
+    it('zoomt mit + − 0 auf einem Knoten', () => {
+      mitRing2();
+      const mitte = element().querySelector<SVGGElement>('.ist-zentrum')!;
+      mitte.dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.sicht.k).toBe(1.5);
+      mitte.dispatchEvent(new KeyboardEvent('keydown', { key: '-' }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.sicht.k).toBe(1);
+      mitte.dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
+      mitte.dispatchEvent(new KeyboardEvent('keydown', { key: '0' }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.sicht.k).toBe(1);
+    });
+
+    it('laesst Strg/Cmd mit + − 0 dem Browser (Seitenzoom)', () => {
+      const mitte = element().querySelector<SVGGElement>('.ist-zentrum')!;
+      for (const taste of [{ ctrlKey: true }, { metaKey: true }]) {
+        const ereignis = new KeyboardEvent('keydown', { key: '+', cancelable: true, ...taste });
+        mitte.dispatchEvent(ereignis);
+        expect(ereignis.defaultPrevented).toBeFalse();
+      }
+      expect(fixture.componentInstance.sicht.k).toBe(1);
+    });
+
+    it('passt jede neue Mitte ein, auch ohne Klick (Zurueck/Vor, Liste, Weg)', () => {
+      knopf('Vergrößern').click();
+      fixture.detectChanges();
+      fixture.componentRef.setInput('zentrum', { id: 'a-2', art: 'aussage', text: 'Strom ist zu teuer' });
+      fixture.componentRef.setInput('nachbarn', [{ id: 'a-1', art: 'aussage', text: 'Die Wärmepumpe ist teuer', kante: 'aehnlich' }]);
+      fixture.detectChanges();
+      expect(fixture.componentInstance.sicht).toEqual({ k: 1, x: 0, y: 0 });
+    });
+
+    it('gibt beim Herauszoomen den Fokus aus Ring 2 an die Mitte, Ring 2 ist wieder nur Ausblick', () => {
+      mitRing2();
+      document.body.appendChild(element());
+      knopf('Vergrößern').click();
+      fixture.detectChanges();
+      fixture.componentInstance.fokusKnoten = 'a-7';
+      fixture.detectChanges();
+      weit().focus();
+      expect(document.activeElement).toBe(weit());
+
+      weit().dispatchEvent(new KeyboardEvent('keydown', { key: '0' }));
+      fixture.detectChanges();
+
+      expect(weit().getAttribute('aria-hidden')).toBe('true');
+      expect(weit().hasAttribute('tabindex')).toBeFalse();
+      const mitte = element().querySelector<SVGGElement>('.ist-zentrum')!;
+      expect(document.activeElement).toBe(mitte);
+      expect(mitte.getAttribute('tabindex')).toBe('0');
+      element().remove();
+    });
+
+    it('holt gezoomt den Knoten mit dem Fokus in den Ausschnitt', () => {
+      mitRing2();
+      knopf('Vergrößern').click();
+      knopf('Vergrößern').click();
+      fixture.detectChanges();
+      const netz = fixture.componentInstance;
+      const mitte = element().querySelector<SVGGElement>('.ist-zentrum')!;
+      // Rueckwaerts ist Ring 2 zuerst dran (Mitte, Ring 1, dann Ring 2)
+      mitte.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+      fixture.detectChanges();
+      const k = netz.knoten.find((x) => x.id === netz.fokusKnoten)!;
+      expect(k.tiefe).toBe(2);
+      const x = k.zx * netz.sicht.k + netz.sicht.x;
+      const y = k.zy * netz.sicht.k + netz.sicht.y;
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThanOrEqual(netz.breite);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(netz.hoehe);
+    });
+
+    it('fuehrt gezoomt mit Enter auf Ring 2 zu dessen Seite', () => {
+      spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
+      mitRing2();
+      weit().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      expect(router.navigate).not.toHaveBeenCalled();
+
+      knopf('Vergrößern').click();
+      fixture.detectChanges();
+      weit().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      expect(router.navigate).toHaveBeenCalledWith(['/aussage', 'a-7']);
+      // Die neue Mitte steht eingepasst da
+      expect(fixture.componentInstance.sicht.k).toBe(1);
+    });
+
+    describe('Gesten (d3-zoom)', () => {
+      // d3 rechnet Zeigerpositionen ueber die Bildschirmlage des SVG: im Dokument zeichnen
+      beforeEach(() => document.body.appendChild(element()));
+      afterEach(() => element().remove());
+
+      function svg(): SVGSVGElement {
+        return element().querySelector<SVGSVGElement>('svg.graf')!;
+      }
+
+      function mitte(): { x: number; y: number } {
+        const box = svg().getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+      }
+
+      it('laesst das Mausrad der Seite, bis man ins Netz klickt', () => {
+        const buehne = element().querySelector<HTMLElement>('.buehne')!;
+        const drehen = () => {
+          const rad = new WheelEvent('wheel', { deltaY: -200, ...{ clientX: mitte().x, clientY: mitte().y }, bubbles: true, cancelable: true });
+          svg().dispatchEvent(rad);
+          return rad;
+        };
+
+        expect(drehen().defaultPrevented).toBeFalse();
+        expect(fixture.componentInstance.sicht.k).toBe(1);
+
+        buehne.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        expect(drehen().defaultPrevented).toBeTrue();
+        expect(fixture.componentInstance.sicht.k).toBeGreaterThan(1);
+
+        // Ein Klick daneben gibt das Rad der Seite zurueck
+        document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        const k = fixture.componentInstance.sicht.k;
+        expect(drehen().defaultPrevented).toBeFalse();
+        expect(fixture.componentInstance.sicht.k).toBe(k);
+      });
+
+      function ziehen(dx: number, start: Element = svg()): void {
+        const { x, y } = mitte();
+        start.dispatchEvent(new MouseEvent('mousedown', { clientX: x, clientY: y, bubbles: true, view: window }));
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: x + dx, clientY: y, bubbles: true, view: window }));
+        window.dispatchEvent(new MouseEvent('mouseup', { clientX: x + dx, clientY: y, bubbles: true, view: window }));
+      }
+
+      function vergroessern(): void {
+        knopf('Vergrößern').click();
+        fixture.detectChanges();
+      }
+
+      it('verschiebt gezoomt mit Ziehen, in den Grenzen; eingepasst bleibt das Bild stehen', () => {
+        const netz = fixture.componentInstance;
+
+        ziehen(80);
+        expect(netz.sicht).toEqual({ k: 1, x: 0, y: 0 });
+        expect((svg() as unknown as { __zooming?: unknown }).__zooming).toBeFalsy();
+
+        vergroessern();
+        expect(netz.sicht.k).toBe(1.5);
+        const vorher = netz.sicht.x;
+        ziehen(40);
+        // d3 kennt den Stand des Knopfs: Ziehen verschiebt, ohne den Massstab zu verlieren
+        expect(netz.sicht.k).toBe(1.5);
+        expect(netz.sicht.x).toBeGreaterThan(vorher);
+        // Weit hinaus: die Grenze (Ueberhang von Ring 2) haelt
+        ziehen(5000);
+        expect(netz.sicht.x).toBeCloseTo(netz.breite * 0.15 * netz.sicht.k, 0);
+      });
+
+      it('beginnt nach einer neuen Mitte wieder eingepasst, auch fuer d3', () => {
+        const netz = fixture.componentInstance;
+        vergroessern();
+        ziehen(40);
+        fixture.componentRef.setInput('zentrum', { id: 'a-2', art: 'aussage', text: 'Strom ist zu teuer' });
+        fixture.detectChanges();
+        expect(netz.sicht).toEqual({ k: 1, x: 0, y: 0 });
+        // Haette d3 den alten Stand behalten, sprange das Bild beim naechsten Rad dorthin zurueck
+        element().querySelector<HTMLElement>('.buehne')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        svg().dispatchEvent(new WheelEvent('wheel', { deltaY: -20, clientX: mitte().x, clientY: mitte().y, bubbles: true, cancelable: true }));
+        expect(netz.sicht.k).toBeLessThan(1.2);
+      });
+
+      it('laesst gezoomt Klicks auf Knoten durch, nicht aber nach einem Ziehen', async () => {
+        const netz = fixture.componentInstance;
+        vergroessern();
+        const aktiviert = spyOn(netz, 'aktivieren').and.stub();
+        const knoten = element().querySelector<SVGGElement>('.knoten[data-knoten="a-2"]')!;
+
+        knoten.dispatchEvent(new MouseEvent('click', { bubbles: true, view: window }));
+        expect(aktiviert).toHaveBeenCalledTimes(1);
+
+        ziehen(60, knoten);
+        knoten.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+        expect(aktiviert).toHaveBeenCalledTimes(1);
+        await new Promise((fertig) => setTimeout(fertig));
+      });
+
+      it('ruht in der Listenansicht', () => {
+        const netz = fixture.componentInstance;
+        vergroessern();
+        const vorher = { ...netz.sicht };
+        netz.liste = true;
+        ziehen(60);
+        expect(netz.sicht).toEqual(vorher);
+      });
+
+      it('zoomt mit zwei Fingern; ein Finger rollt eingepasst die Seite', () => {
+        const netz = fixture.componentInstance;
+        const { x, y } = mitte();
+        const finger = (id: number, fx: number) => new Touch({ identifier: id, target: svg(), clientX: fx, clientY: y });
+        const tippen = (typ: string, beruehrt: Touch[], geaendert: Touch[]) => {
+          const e = new TouchEvent(typ, { touches: beruehrt, changedTouches: geaendert, bubbles: true, cancelable: true });
+          svg().dispatchEvent(e);
+          return e;
+        };
+
+        // Ein Finger, eingepasst: d3 haelt sich heraus, die Seite rollt
+        const eins = finger(1, x);
+        tippen('touchstart', [eins], [eins]);
+        expect(tippen('touchmove', [finger(1, x)], [finger(1, x - 30)]).defaultPrevented).toBeFalse();
+        expect((svg() as unknown as { __zooming?: unknown }).__zooming).toBeFalsy();
+        tippen('touchend', [], [eins]);
+        expect(netz.sicht).toEqual({ k: 1, x: 0, y: 0 });
+
+        // Zwei Finger auseinander: vergroessern
+        const a = finger(1, x - 20);
+        const b = finger(2, x + 20);
+        tippen('touchstart', [a], [a]);
+        tippen('touchstart', [a, b], [b]);
+        const weiter = [finger(1, x - 60), finger(2, x + 60)];
+        tippen('touchmove', weiter, weiter);
+        tippen('touchend', [], weiter);
+        expect(netz.sicht.k).toBeCloseTo(3, 1);
+
+        // d3 und Sicht stimmen nach der Geste ueberein: der Knopf rechnet von 3 aus (gezeichnet
+        // wird im naechsten Frame, hier gleich)
+        fixture.detectChanges();
+        knopf('Verkleinern').click();
+        fixture.detectChanges();
+        expect(netz.sicht.k).toBeCloseTo(2, 5);
+      });
+    });
+  });
+
   it('rueckt beim Klick sofort um und wechselt die Adresse ohne Warten', () => {
     spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
     const ziel = element().querySelector<SVGGElement>('.knoten[data-knoten="a-2"]')!;

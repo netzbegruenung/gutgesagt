@@ -5,6 +5,7 @@ import { BDK_KONTO_HINWEIS, LoginSelectorComponent, VERTRAUENSZEILE, WARTELISTE_
 import { NICHT_GRUENES_NETZ } from './nicht-gruenes-netz';
 import { FunktionenService } from '../services/funktionen.service';
 import { KampagnenwortService } from '../shared/kampagnenwort.service';
+import { PROBE_TEXTE } from '../probieren/probe-texte';
 import { ORGANISATION } from '../shared/organisation';
 import { environment } from '../../environments/environment';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
@@ -312,8 +313,8 @@ describe('LoginSelectorComponent: Vertrauenszeile (Basisfunktion)', () => {
     return fixture.nativeElement.querySelector('[data-testid="vertrauenszeile"]');
   }
 
-  it('fragt keinen Schalter dafür', () => {
-    expect(gefragt).toEqual([]);
+  it('fragt keinen Schalter dafür (nur „Ausprobieren“ fragt probiermodus)', () => {
+    expect(gefragt).toEqual(['probiermodus']);
   });
 
   it('steht ohne Schalter wörtlich da, mit Link „Datenschutz“', () => {
@@ -422,5 +423,63 @@ describe('LoginSelectorComponent: Hinweis für die BDK', () => {
     TestBed.resetTestingModule();
     starten('sticker');
     expect(hinweis()).toBeNull();
+  });
+});
+
+// Sebastian 09.12.: „Ausprobieren nicht so prominent mobil. Nur auf der Anmelden-Seite.“
+describe('LoginSelectorComponent: Ausprobieren unter „Noch kein Konto?“', () => {
+  let fixture: ComponentFixture<LoginSelectorComponent>;
+  let probiermodus: WritableSignal<boolean>;
+
+  function starten(wort: string | null = null): void {
+    TestBed.configureTestingModule({
+      imports: [LoginSelectorComponent, HttpClientTestingModule, BrowserAnimationsModule],
+      providers: [
+        provideRouter([]),
+        { provide: KampagnenwortService, useValue: { wort } },
+        { provide: FunktionenService, useValue: {
+          an: (name: string) => (name === 'probiermodus' ? probiermodus.asReadonly() : signal(true).asReadonly())
+        } }
+      ]
+    });
+    fixture = TestBed.createComponent(LoginSelectorComponent);
+    fixture.detectChanges();
+  }
+
+  function weg(): HTMLAnchorElement | null {
+    return fixture.nativeElement.querySelector('[data-testid="probe-weg"]');
+  }
+
+  beforeEach(() => (probiermodus = signal(true)));
+
+  it('führt mit Schalter probiermodus zum Probiermodus, mit den Wortlauten der Probe', () => {
+    starten();
+    const link = weg()!;
+    expect(link.getAttribute('href')).toBe('/probieren');
+    expect(link.querySelector('.weg-ziel')!.textContent!.trim()).toBe(PROBE_TEXTE.knopf);
+    expect(link.querySelector('.weg-zusatz')!.textContent!.trim()).toBe(PROBE_TEXTE.band);
+  });
+
+  it('steht als erster Weg unter „Noch kein Konto?“, nach dem Hinweis für die BDK', () => {
+    starten('bdk');
+    const eintraege = fixture.nativeElement.querySelectorAll('#noch-kein-konto .weg-liste > li');
+    expect(eintraege[0].getAttribute('data-testid')).toBe('bdk-hinweis');
+    expect(eintraege[1].contains(weg())).toBeTrue();
+  });
+
+  it('steht auch, solange die Anmeldewege laden', () => {
+    starten();
+    expect(fixture.componentInstance.isLoading).toBeTrue();
+    expect(weg()).not.toBeNull();
+  });
+
+  it('fehlt mit Schalter aus, und kommt ohne Neuladen nach', () => {
+    starten();
+    probiermodus.set(false);
+    fixture.detectChanges();
+    expect(weg()).toBeNull();
+    probiermodus.set(true);
+    fixture.detectChanges();
+    expect(weg()).not.toBeNull();
   });
 });

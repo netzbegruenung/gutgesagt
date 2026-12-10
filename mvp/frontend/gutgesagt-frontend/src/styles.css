@@ -1036,6 +1036,28 @@ html:has(app-hauptnavigation.hauptnavigation--leiste) .mat-mdc-snack-bar-contain
 }
 
 /*
+ * Setzling (Punkteflug, #564), der nach Punkten kurz als Pille unten rechts hereinfährt: am Handy
+ * über den festen Leisten (Formular, Häppchen), nicht unter ihnen. Er bleibt nur Sekunden und
+ * nimmt keinen Fokus, darum kein eigenes scroll-padding.
+ */
+@media (max-width: 599px) {
+    /* Eine Meldung unten (Snackbar, bis drei Zeilen, am Handy volle Breite) kommt oft gleichzeitig: Pille darüber */
+    html:has(.mat-mdc-snack-bar-container) {
+        --setzling-meldung: 104px;
+    }
+}
+
+@media (max-width: 599px) {
+    body.hat-feste-leiste {
+        --setzling-abstand: calc(var(--leiste-ueber-tastatur, 0px) + var(--feste-leiste-hoehe, 73px) + 12px);
+    }
+
+    html:has(app-haeppchen .unten.klebt) {
+        --setzling-abstand: 100px;
+    }
+}
+
+/*
  * Übergang Trefferkarte ↔ Beitragsseite (Variante A „Ranken“, Schalter detail_netz,
  * netz/uebergang.ts). Die Seite blendet über, die angetippte Karte gleitet als eigene Ebene
  * (Name „karte“) in ca. 350 ms an ihren Platz; danach rankt das Netz (netz.component.css).

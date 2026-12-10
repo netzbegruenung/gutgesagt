@@ -1,11 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
+import { catchError, map, switchMap, tap } from 'rxjs/operators';
 
 import { environment } from '../../environments/environment';
 import { stillerKontext } from '../shared/selbst-nachladen';
 import { FunktionenService } from './funktionen.service';
+import { PunkteflugMeldungService } from '../shared/punkteflug/punkteflug-meldung.service';
+import type { PunkteflugAntwort } from '../shared/punkteflug/punkteflug';
 import { TeamMotivEintrag, TeamMotivKategorie } from '../shared/teams/teams';
 
 /** Schalter des Kontern-Häppchens (services/schalter_service.py, EINZEL_SCHALTER). */
@@ -105,6 +107,8 @@ export interface HaeppchenStand {
   meilenstein_schwelle: number;
   meilenstein_neu: boolean;
   erledigt_diese_woche: HaeppchenArt[];
+  /** Flug und Level (Schalter punkteflug, #564); null ohne */
+  punkteflug?: PunkteflugAntwort | null;
 }
 
 export interface Haeppchen {
@@ -154,6 +158,7 @@ function istArt(art: unknown): art is HaeppchenArt {
 export class HaeppchenService {
   private readonly http = inject(HttpClient);
   private readonly funktionen = inject(FunktionenService);
+  private readonly punkteflug = inject(PunkteflugMeldungService);
   private readonly admin = `${environment.baseUrl}/api/v1/moderation/haeppchen`;
   private readonly punkteUrl = `${environment.baseUrl}/api/v1/haeppchen`;
 
@@ -277,6 +282,7 @@ export class HaeppchenService {
       .post<HaeppchenStand>(`${this.punkteUrl}/geuebt`, { woche, art, beste }, { context: stillerKontext() })
       .pipe(
         map((stand) => (stand?.aktiv === false ? null : stand)),
+        tap((stand) => this.punkteflug.melden(stand?.punkteflug)),
         catchError(() => of(null)),
       );
   }

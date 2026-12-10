@@ -430,6 +430,12 @@ describe('MeineBeitraegeComponent', () => {
     expect(fixture.nativeElement.querySelector('mat-paginator')).toBeNull();
   });
 
+  it('bindet den Hinweis „Gut gesagt als App“ im Reiter „Beiträge“ ein (App-Stores 09.12.2026)', async () => {
+    await erstellen([beitrag()]);
+
+    expect(fixture.nativeElement.querySelector('#meine-bereich-beitraege app-als-app-hinweis')).not.toBeNull();
+  });
+
   it('gibt dem Album den offenen Meilenstein, dem die Person am naechsten ist', async () => {
     meilensteine = [
       meilenstein({ kennung: 'a', erreicht: true, stand: 1 }),
