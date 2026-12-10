@@ -59,6 +59,7 @@ from typing import (
 from core.config import Settings, settings as globale_settings
 from core.logging import get_logger
 from domain.team_duell import (
+    DECKEL_OHNE_ANMELDUNG,
     DECKEL_JE_BEITRAG,
     DUELL_GELTEND,
     GEWICHT,
@@ -91,6 +92,14 @@ from utils.utc_tag import heute_utc, wochenbeginn
 logger = get_logger(__name__)
 
 WOCHE = timedelta(days=7)
+# Wie lange eine Woche ohne Teilnehmer oder ohne Liste nicht erneut gepaart wird
+NICHTS_PAUSE = timedelta(minutes=10)
+
+
+def _montag(woche: date) -> datetime:
+    """Beginn der Woche (Montag 00:00 UTC): Einwilligungen ab dann zaehlen ab der naechsten."""
+    return datetime(woche.year, woche.month, woche.day, tzinfo=timezone.utc)
+
 
 Liste = Callable[[], Awaitable[Tuple[Optional[str], List[str]]]]
 """Das Thema mit dem meisten Bedarf und die IDs seiner Aussagen ohne Antwort."""
@@ -256,6 +265,9 @@ class TeamDuellService:
         self._jetzt = jetzt
         # (Saison, Woche), die in diesem Prozess schon angelegt sind
         self._angelegt: Set[Tuple[str, date]] = set()
+        # Woche ohne Teilnehmer oder ohne Liste: bis wann nicht erneut versuchen, damit
+        # nicht jedes Ereignis die Sperre und eine Abfrage braucht (Review 10.12.)
+        self._nichts_bis: Dict[Tuple[str, date], datetime] = {}
         self._anlegen_sperre = asyncio.Lock()
 
     @property
@@ -312,7 +324,11 @@ class TeamDuellService:
         saison = self._saison()
         if (saison, woche) in self._angelegt:
             return True
+        if self._spaeter(saison, woche):
+            return False
         async with self._anlegen_sperre:
+            if self._spaeter(saison, woche):
+                return False
             if await asyncio.to_thread(self._woche_bekannt, saison, woche):
                 return True
             groessen = await asyncio.to_thread(
@@ -320,14 +336,17 @@ class TeamDuellService:
                 saison,
                 SUMME_GEDECKT,
                 DUELL_GELTEND,
+                _montag(woche),
             )
             teilnehmer = {t: n for t, n in groessen.items() if spielt_bestmarke(n)}
             if not teilnehmer:
+                self._nichts_bis[(saison, woche)] = self._jetzt() + NICHTS_PAUSE
                 return False
             try:
                 thema, aussagen = await self._liste()
             except Exception as e:
                 logger.warning(f"Team duel list not read: {type(e).__name__}")
+                self._nichts_bis[(saison, woche)] = self._jetzt() + NICHTS_PAUSE
                 return False
             schnitte = await asyncio.to_thread(
                 self._schnitte, saison, list(teilnehmer), woche
@@ -352,6 +371,11 @@ class TeamDuellService:
             self._angelegt.add((saison, woche))
             return True
 
+    def _spaeter(self, saison: str, woche: date) -> bool:
+        """True, solange ein Versuch dieser Woche ohne Ergebnis kurz zurueckliegt."""
+        bis = self._nichts_bis.get((saison, woche))
+        return bis is not None and self._jetzt() < bis
+
     def _schnitte(self, saison: str, teams: List[str], woche: date) -> Dict[str, float]:
         """Schnitt des Werts je Mitglied der letzten SCHNITT_WOCHEN Wochen (ungerundet)."""
         zeilen = self._repository.wochen(
@@ -373,7 +397,7 @@ class TeamDuellService:
     ) -> Dict[str, DuellWoche]:
         """Die Zeilen der Woche fuer die Teams, in denen die Person eingewilligt hat."""
         teams = self._repository.duell_teams(
-            kennung, saison, SUMME_GEDECKT, DUELL_GELTEND
+            kennung, saison, SUMME_GEDECKT, DUELL_GELTEND, _montag(woche)
         )
         if not teams:
             return {}
@@ -417,8 +441,15 @@ class TeamDuellService:
             if not self._speicher.erstmals(f"{art}|{wer}|{beitrag}|{team}", woche):
                 continue
             punkte = 0
+            # Ohne Anmeldung ist die eigene Nutzung ueber wechselnde Anschluesse nicht zu
+            # erkennen: dafuer zusaetzlich ein Deckel je Autorin, Team und Woche
             if self._speicher.platz(
                 f"{art}|{beitrag}|{team}", woche, DECKEL_JE_BEITRAG[art]
+            ) and (
+                geber
+                or self._speicher.platz(
+                    f"besuch|{autorin}|{team}", woche, DECKEL_OHNE_ANMELDUNG
+                )
             ):
                 punkte += GEWICHT[art]
             aussage = self._speicher.antwort(beitrag, team, woche)
@@ -596,9 +627,11 @@ class TeamDuellService:
     def _ergebnis(z, je_team, duell_je, partner_team) -> Optional[DuellErgebnis]:
         if z is None:
             return None
-        eigener = wert_je_mitglied(z.punkte, z.mitglieder)
         if not z.partner:
-            return DuellErgebnis(woche=z.woche, eigener_wert=eigener)
+            # Gegen die Bestmarke: nur die Stufe, nie der Wert der Woche (ADR 0004,
+            # Leitplanke 5; mit 3 oder 4 Mitgliedern liesse der Wert auf Einzelne schliessen)
+            return None
+        eigener = wert_je_mitglied(z.punkte, z.mitglieder)
         p = je_team.get((z.partner, z.woche))
         partner_wert = wert_je_mitglied(p.punkte, p.mitglieder) if p else 0.0
         d = duell_je.get((z.team_name, z.woche))

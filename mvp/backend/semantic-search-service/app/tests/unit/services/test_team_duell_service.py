@@ -15,7 +15,7 @@ from typing import Dict, List, Optional
 import pytest
 
 from core.config import Settings
-from domain.team_duell import DUELL_KENNUNG, Wirkung
+from domain.team_duell import DECKEL_OHNE_ANMELDUNG, DUELL_KENNUNG, Wirkung
 from domain.teams import UnbekannterWortlaut
 from repositories.team_duell_repository import Duell, DuellAntwort, DuellWoche
 from services.team_duell_service import (
@@ -56,6 +56,12 @@ class Mitglied:
     saison: str = SAISON
     id: uuid.UUID = field(default_factory=uuid.uuid4)
     motiv: Optional[str] = "vogel"
+    # Zeitpunkt der Duell-Einwilligung; None: lange vor der Woche
+    seit: Optional[datetime] = None
+
+
+def _vor(m: "Mitglied", vor) -> bool:
+    return vor is None or m.seit is None or m.seit < vor
 
 
 class Speicher:
@@ -84,10 +90,11 @@ class Speicher:
         for m in self.mitglieder:
             if m.konto == konto and m.id == mid:
                 m.duell = ja
+                m.seit = zeitpunkt
                 return (m.team, m.saison)
         return None
 
-    def duell_teams(self, konto, saison, team_kennungen, duell_kennungen):
+    def duell_teams(self, konto, saison, team_kennungen, duell_kennungen, vor=None):
         return [
             m.team
             for m in self.mitglieder
@@ -95,6 +102,7 @@ class Speicher:
             and m.saison == saison
             and m.kennung in team_kennungen
             and m.duell
+            and _vor(m, vor)
         ]
 
     def alle_teams(self, konto, saison):
@@ -102,10 +110,17 @@ class Speicher:
             m.team for m in self.mitglieder if m.konto == konto and m.saison == saison
         }
 
-    def einwilligende_der_saison(self, saison, team_kennungen, duell_kennungen):
+    def einwilligende_der_saison(
+        self, saison, team_kennungen, duell_kennungen, vor=None
+    ):
         n: Dict[str, int] = {}
         for m in self.mitglieder:
-            if m.saison == saison and m.kennung in team_kennungen and m.duell:
+            if (
+                m.saison == saison
+                and m.kennung in team_kennungen
+                and m.duell
+                and _vor(m, vor)
+            ):
                 n[m.team] = n.get(m.team, 0) + 1
         return n
 
@@ -171,7 +186,7 @@ def _team(name, n, prefix=None, **kw):
     return [Mitglied(f"{prefix}-{i}", name, **kw) for i in range(n)]
 
 
-def _dienst(speicher, settings=AN, aussagen=None, art9=True, heute=HEUTE):
+def _dienst(speicher, settings=AN, aussagen=None, art9=True, heute=HEUTE, jetzt=None):
     aussagen = aussagen if aussagen is not None else [f"a{i}" for i in range(20)]
 
     async def liste():
@@ -184,6 +199,7 @@ def _dienst(speicher, settings=AN, aussagen=None, art9=True, heute=HEUTE):
         heute=lambda: heute,
         saison=lambda: SAISON,
         art9=lambda k: art9,
+        jetzt=jetzt or (lambda: datetime(2026, 12, 9, 12, tzinfo=timezone.utc)),
     )
 
 
@@ -481,3 +497,76 @@ def test_neue_woche_vergisst_entdoppelung():
     )
     asyncio.run(d2.woche_sichern())
     assert d2.gepostet("fuchs-0") == 1
+
+
+# --- Review 10.12. --------------------------------------------------------------
+
+
+def test_bestmarke_nur_als_stufe_nie_als_wochenwert():
+    s = _standard()
+    s.zeilen[("Klein", SAISON, VORIGE)] = DuellWoche("Klein", VORIGE, 3, 6, None)
+    d = _dienst(s)
+    klein = asyncio.run(d.staende("klein-0"))[("Klein", SAISON)]
+    assert klein.ergebnis is None
+    assert klein.bestmarke_stufe == 3 and klein.bestmarke_neu
+    assert klein.wimpel == 0
+
+
+def test_ohne_teilnehmer_kurz_kein_neuer_versuch():
+    s = Speicher(_team("Zwei", 2))
+    aufrufe = []
+    original = s.einwilligende_der_saison
+
+    def gezaehlt(*args, **kw):
+        aufrufe.append(1)
+        return original(*args, **kw)
+
+    s.einwilligende_der_saison = gezaehlt
+    uhr = [datetime(2026, 12, 9, 12, tzinfo=timezone.utc)]
+    d = _dienst(s, jetzt=lambda: uhr[0])
+    assert _sichern(d) is False
+    assert _sichern(d) is False
+    assert len(aufrufe) == 1
+    uhr[0] += timedelta(minutes=11)
+    s.mitglieder += _team("Fuchs", 5)
+    assert _sichern(d) is True
+    assert len(aufrufe) == 2
+
+
+def test_einwilligung_in_der_woche_zaehlt_ab_der_naechsten():
+    s = _standard()
+    mittwoch = datetime(2026, 12, 9, 10, tzinfo=timezone.utc)
+    s.mitglieder += _team("Spaet", 5, seit=mittwoch)
+    d = _dienst(s)
+    assert _sichern(d)
+    assert "Spaet" not in {k[0] for k in s.zeilen}
+    assert d.echo("dritte", None, "b1", "spaet-0", Wirkung.NUTZUNG) == 0
+
+
+def test_nutzung_ohne_anmeldung_je_autorin_gedeckelt():
+    s = _standard()
+    d = _dienst(s)
+    _sichern(d)
+    for beitrag in range(5):
+        for anschluss in range(5):
+            d.echo(
+                None,
+                f"anschluss-{anschluss}",
+                f"b{beitrag}",
+                "fuchs-0",
+                Wirkung.NUTZUNG,
+            )
+    assert _punkte(s, "Fuchs") == DECKEL_OHNE_ANMELDUNG
+    # Angemeldete von aussen zaehlen weiter, nur der Deckel je Beitrag gilt
+    assert d.echo("dritte", None, "b9", "fuchs-0", Wirkung.NUTZUNG) == 1
+
+
+def test_person_in_beiden_teams():
+    s = _standard()
+    s.mitglieder.append(Mitglied("eule-0", "Fuchs"))
+    d = _dienst(s)
+    _sichern(d)
+    # Als Gebende ist sie in beiden Teams: zaehlt fuer keins
+    assert d.echo("eule-0", None, "b1", "fuchs-1", Wirkung.NUTZUNG) == 0
+    # Als Autorin zaehlt Wirkung von aussen fuer beide ihrer Teams (gewollt, je Team)
+    assert d.echo("dritte", None, "b2", "eule-0", Wirkung.NUTZUNG) == 2

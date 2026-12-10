@@ -95,6 +95,8 @@ DECKEL_JE_BEITRAG: Dict[Wirkung, int] = {
     Wirkung.NUTZUNG: 5,
     Wirkung.ZUSTIMMUNG: 3,
 }
+# Nutzung ohne Anmeldung: hoechstens so viele Punkte je Autorin, Team und Woche
+DECKEL_OHNE_ANMELDUNG = 10
 
 # --- Wert, Abstand, Bestmarke ----------------------------------------------------
 

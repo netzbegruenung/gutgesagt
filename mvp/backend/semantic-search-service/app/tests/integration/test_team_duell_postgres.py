@@ -13,6 +13,7 @@ from sqlalchemy import inspect, text
 from core.config import Settings
 from domain.team_duell import DUELL_KENNUNG, Wirkung
 from repositories.team_duell_repository import TeamDuellRepository
+from repositories.team_fortschritt_repository import TeamFortschrittRepository
 from repositories.team_repository import TeamRepository
 from services.team_duell_service import DUELL, TeamDuellService
 from services.team_service import Team, TeamService
@@ -48,6 +49,8 @@ def _dienst(db):
         heute=lambda: HEUTE,
         saison=lambda: SAISON,
         art9=lambda k: True,
+        # Einwilligungen vor dem Montag der Woche (zaehlen erst ab der naechsten)
+        jetzt=lambda: datetime(2026, 12, 4, 12, tzinfo=timezone.utc),
     )
 
 
@@ -116,3 +119,20 @@ def test_loeschfrist(datenbank):  # noqa: F811
         assert c.execute(text("SELECT team_name FROM team_duell_wochen")).all() == [
             ("Neu",)
         ]
+
+
+def test_team_loeschen_nimmt_die_duell_zeilen_mit(datenbank):  # noqa: F811
+    repo = TeamDuellRepository(datenbank)
+    repo.woche_anlegen(
+        SAISON,
+        LAUFENDE,
+        [("Fuchs", 5, "Eule"), ("Eule", 6, "Fuchs"), ("Rabe", 3, None)],
+        [("Eule", "Fuchs", None, ["x"])],
+    )
+    assert TeamFortschrittRepository(datenbank).team_loeschen("Fuchs", SAISON) == 2
+    with datenbank.engine.connect() as c:
+        assert c.execute(text("SELECT count(*) FROM team_duelle")).scalar() == 0
+        teams = {
+            n for (n,) in c.execute(text("SELECT team_name FROM team_duell_wochen"))
+        }
+    assert teams == {"Eule", "Rabe"}
