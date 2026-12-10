@@ -26,6 +26,15 @@ describe('HaeppchenGeraet: Spickzettel und Stand nur im Browser', () => {
     expect(g.regelnImSpickzettel()).toBe(1);
   });
 
+  it('„Entfernen“ nimmt die Regel heraus, auch mit anderem Leerraum', () => {
+    const g = geraet();
+    g.regelMerken('🌱 Sag, wofür du bist.');
+    g.regelMerken('Frag nach dem Wie.');
+    expect(g.regelEntfernen(' 🌱  sag, wofür du bist. ')).toBeTrue();
+    expect(g.regelEntfernen('gibt es nicht')).toBeFalse();
+    expect(g.regeln()).toEqual(['Frag nach dem Wie.']);
+  });
+
   it('merkt geübte Arten je Woche und vergisst alte Wochen', () => {
     const g = geraet();
     for (let i = 0; i < WOCHEN_GEMERKT + 2; i++) {

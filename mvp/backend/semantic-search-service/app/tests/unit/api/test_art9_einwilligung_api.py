@@ -693,6 +693,11 @@ GESPERRT = {
     ("POST", "/api/v1/statement/themen/sortierrunde/zuordnen"),
     # Kontern-Haeppchen geuebt (Schalter haeppchen_punkte): zaehlt fuer Punkte und Team
     ("POST", "/api/v1/haeppchen/geuebt"),
+    # Spickzettel im Konto (Jura 10.12.2026): nur mit Einwilligung, wie haeppchen_geuebt;
+    # GET mit, damit er nur mit Einwilligung steht. Entfernen bleibt offen (DELETE).
+    ("GET", "/api/v1/spickzettel"),
+    ("PUT", "/api/v1/spickzettel/{woche}/{art}"),
+    ("POST", "/api/v1/spickzettel/uebernahme"),
 }
 
 
@@ -825,6 +830,7 @@ OFFEN = {
 
 def _gesperrte_routen():
     from api.v1.merkliste import merkliste_angeboten
+    from api.v1.spickzettel import spickzettel_angeboten
     from api.v1.usage import gepostet_angeboten
     from main import app
 
@@ -834,7 +840,12 @@ def _gesperrte_routen():
             continue
         if any(
             d.call
-            in (require_art9_einwilligung, gepostet_angeboten, merkliste_angeboten)
+            in (
+                require_art9_einwilligung,
+                gepostet_angeboten,
+                merkliste_angeboten,
+                spickzettel_angeboten,
+            )
             for d in route.dependant.dependencies
         ):
             gesperrt |= {(methode, route.path) for methode in route.methods}

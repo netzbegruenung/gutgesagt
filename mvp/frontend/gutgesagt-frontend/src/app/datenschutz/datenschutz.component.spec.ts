@@ -11,7 +11,7 @@ import { AuthService, UserInfo } from '../auth/auth.service';
 import { environment } from '../../environments/environment';
 
 import { abschnitt as abschnittIn, istTagesdatum, normalisiert, stand } from '../testing/rechtstext';
-import { DatenschutzComponent, MERKLISTE_DATENSCHUTZ_URL, UPDATE_MAIL_DATENSCHUTZ_URL } from './datenschutz.component';
+import { DatenschutzComponent, MERKLISTE_DATENSCHUTZ_URL, SPICKZETTEL_DATENSCHUTZ_URL, UPDATE_MAIL_DATENSCHUTZ_URL } from './datenschutz.component';
 import { SUCHANFRAGEN_ABSCHNITT } from '../search/search.component';
 import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
 import { FEIER_TON_SCHLUESSEL } from '../shared/feier/feier-ton.service';
@@ -1978,6 +1978,7 @@ describe('DatenschutzComponent: Einwilligung widerrufen', () => {
   afterEach(() => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http.match(MERKLISTE_DATENSCHUTZ_URL);
+    http.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -2189,6 +2190,7 @@ describe('DatenschutzComponent: Zustimmungen in den Muster-Hinweisen', () => {
   afterEach(() => {
     http?.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http?.match(MERKLISTE_DATENSCHUTZ_URL);
+    http?.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http?.verify();
   });
 
@@ -2591,6 +2593,7 @@ describe('DatenschutzComponent - Neuigkeiten per Mail', () => {
 
   afterEach(() => {
     http.match(MERKLISTE_DATENSCHUTZ_URL);
+    http.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -2700,6 +2703,7 @@ describe('DatenschutzComponent - Merkliste nach dem Ausschalten', () => {
 
   afterEach(() => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
+    http.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -2726,5 +2730,60 @@ describe('DatenschutzComponent - Merkliste nach dem Ausschalten', () => {
     const seite = seiteMit(true);
     expect(absatz(seite)).not.toBeNull();
     expect(seite.querySelector('[data-testid="dse-merkliste-aus"]')).toBeNull();
+  });
+});
+
+/** Spickzettel im Konto (Jura 10.12.2026): ein Absatz unter den Häppchen, auch nach dem Ausschalten, solange Einträge da sind. */
+describe('DatenschutzComponent - Spickzettel im Konto', () => {
+  let http: HttpTestingController;
+
+  function seiteMit(an: boolean, gespeichert?: boolean): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'spickzettel_konto') } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    if (an) {
+      http.expectNone(SPICKZETTEL_DATENSCHUTZ_URL);
+    } else {
+      http.expectOne(SPICKZETTEL_DATENSCHUTZ_URL).flush({ aktiv: false, gespeichert: !!gespeichert });
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  afterEach(() => {
+    http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
+    http.match(MERKLISTE_DATENSCHUTZ_URL);
+    http.verify();
+  });
+
+  const absatz = (seite: HTMLElement) =>
+    seite.querySelector('[data-testid="dse-spickzettel-konto"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
+
+  it('mit Schalter: was gespeichert wird, Grundlage, Übernahme mit „Nein“, Entfernen und Löschen', () => {
+    const text = absatz(seiteMit(true))!;
+    expect(text).toContain('das Häppchen (Woche und Art) und den Tag');
+    expect(text).toContain('Den Text der Regel speichern wir dafür nicht');
+    expect(text).toContain('Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO');
+    expect(text).toContain('mit „Nein“ bleibt es im Browser, bis du dich abmeldest');
+    expect(text).toContain('mit „Entfernen“ löschen');
+    expect(text).toContain('sofort, wenn du deine Einwilligung widerrufst, mit deinem Konto und wenn wir ein Häppchen entfernen');
+    expect(text).not.toContain('gerade ausgeschaltet');
+  });
+
+  it('ohne Schalter und ohne Einträge kein Absatz', () => {
+    expect(absatz(seiteMit(false, false))).toBeNull();
+  });
+
+  it('ohne Schalter, aber mit Einträgen: Absatz mit Zusatz', () => {
+    expect(absatz(seiteMit(false, true))).toContain('Der Spickzettel im Konto ist gerade ausgeschaltet');
   });
 });

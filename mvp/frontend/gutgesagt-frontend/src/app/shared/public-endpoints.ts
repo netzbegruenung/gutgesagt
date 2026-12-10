@@ -46,6 +46,7 @@ export class PublicEndpoints {
     '/api/v1/update-mail/abbestellen', // Abmeldelink der Update-Mail, ohne Konto
     '/api/v1/update-mail/datenschutz', // Absatz der Datenschutzerklärung, auch für Besucher
     '/api/v1/merkliste/datenschutz', // Absatz der Datenschutzerklärung zur Merkliste, auch für Besucher
+    '/api/v1/spickzettel/datenschutz', // Absatz der Datenschutzerklärung zum Spickzettel im Konto
     '/api/v1/content/recent',   // oeffentlich am BFF; fehlte hier, ein anonymer
                                 // Besucher wurde deshalb auf /login umgeleitet
     '/api/v1/content/beitrag/', // eigene Adresse eines Beitrags (#300), oeffentlich am BFF

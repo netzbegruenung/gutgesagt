@@ -48,6 +48,7 @@ GEMELDET = {
     "probiermodus",
     "wochen_serie",
     "punkteflug",
+    "spickzettel_konto",
     "rangliste_einladung_karte",
     "gepostet_ohne_konto",
     "null_treffer_anzahl",

@@ -77,6 +77,8 @@ SPALTEN = {
     "spielgefuehl": ("user_id",),
     # Geuebte Kontern-Haeppchen (#931): gehen mit der Person mit.
     "haeppchen_geuebt": ("user_id",),
+    # Spickzettel im Konto (spickzettel_konto): geht mit der Person mit.
+    "spickzettel": ("user_id",),
     # Zustimmung zu den Nutzungsbedingungen in der App: geht mit der Person mit.
     "nutzungsbedingungen_zustimmungen": ("user_id",),
     # Loeschauftraege nach dem Widerruf (DSFA R9b): Ein offener muss die Kennung
@@ -169,6 +171,7 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     ("votes", "user_id"): ("content_id",),
     ("merkliste", "user_id"): ("content_id",),
     ("haeppchen_geuebt", "user_id"): ("woche", "art"),
+    ("spickzettel", "user_id"): ("woche", "art"),
     # Haben beide Kennungen einen Loeschantrag, bleibt der der neuen.
     ("loeschantraege", "user_id"): (),
     # Einladungskarte: je Person und Saison ein Vermerk; der der neuen Kennung bleibt.

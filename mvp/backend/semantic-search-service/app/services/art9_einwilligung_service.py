@@ -23,6 +23,7 @@ from typing import Any, Callable, Iterable, Optional, Protocol, Set
 
 from domain.art9_einwilligung import bekannter_wortlaut, geltender_wortlaut
 from repositories.merkliste_repository import get_merkliste_repository
+from repositories.spickzettel_repository import get_spickzettel_repository
 from repositories.loeschauftrag_repository import get_loeschauftrag_repository
 from repositories.vote_repository import VoteRepository
 from repositories.einwurf_repository import startseite_freigaben_entfernen
@@ -61,18 +62,21 @@ class Art9EinwilligungService:
         loeschauftraege: Optional[LoeschauftraegeDerPerson] = None,
         merkliste: Optional[MerklisteDerPerson] = None,
         startseite_freigaben: Optional[Callable[[Any, str], None]] = None,
+        spickzettel: Optional[MerklisteDerPerson] = None,
     ):
         """
         ``stimmen``: loescht beim Widerruf die Stimmen; ``loeschauftraege``: legt
         beim Widerruf einen Loeschauftrag an; ``merkliste``: loescht beim Widerruf die
         Merkliste (#758); ``startseite_freigaben``: hebt beim Widerruf die Freigaben
-        fuer die Startseite auf (Satz-Feed). Ohne (Tests) jeweils nichts.
+        fuer die Startseite auf (Satz-Feed); ``spickzettel``: loescht beim Widerruf den
+        Spickzettel im Konto (Jura 10.12.2026). Ohne (Tests) jeweils nichts.
         """
         self._repository = repository
         self._stimmen = stimmen
         self._loeschauftraege = loeschauftraege
         self._merkliste = merkliste
         self._startseite_freigaben = startseite_freigaben
+        self._spickzettel = spickzettel
 
     def stand(self, user_id: str) -> Optional[Art9Einwilligung]:
         return self._repository.lesen(user_id)
@@ -120,11 +124,13 @@ class Art9EinwilligungService:
         loeschauftraege = self._loeschauftraege
         merkliste = self._merkliste
         startseite_freigaben = self._startseite_freigaben
+        spickzettel = self._spickzettel
         if (
             stimmen is None
             and loeschauftraege is None
             and merkliste is None
             and startseite_freigaben is None
+            and spickzettel is None
         ):
             self._repository.widerrufen(user_id)
             return
@@ -135,6 +141,9 @@ class Art9EinwilligungService:
             # Was jemand gemerkt hat, verraet politische Meinungen wie die Stimmen
             if merkliste is not None:
                 merkliste.loeschen_fuer_person(user_id, session=session)
+            # Spickzettel im Konto: nur mit der Einwilligung, sofort mit ihr weg
+            if spickzettel is not None:
+                spickzettel.loeschen_fuer_person(user_id, session=session)
             # Satz-Feed: Freigaben fuer die Startseite enden mit der Einwilligung
             if startseite_freigaben is not None:
                 startseite_freigaben(session, user_id)
@@ -156,5 +165,6 @@ def get_art9_einwilligung_service() -> Art9EinwilligungService:
             get_loeschauftrag_repository(),
             get_merkliste_repository(),
             startseite_freigaben_entfernen,
+            get_spickzettel_repository(),
         )
     return _service

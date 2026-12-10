@@ -77,6 +77,8 @@ DELETE FROM update_mail_einwilligung WHERE user_id    = :'uid';
 DELETE FROM spielgefuehl WHERE user_id                = :'uid';
 -- Geuebte Kontern-Haeppchen mit Punkten (#931): Woche, Art, Punkte
 DELETE FROM haeppchen_geuebt WHERE user_id            = :'uid';
+-- Spickzettel im Konto (spickzettel_konto): Haeppchen und Tag, kein Text
+DELETE FROM spickzettel WHERE user_id                 = :'uid';
 -- Zustimmung zu den Nutzungsbedingungen in der App
 DELETE FROM nutzungsbedingungen_zustimmungen WHERE user_id = :'uid';
 -- Teams: Mitgliedschaften samt Einwilligungsnachweis und die Einwilligung "Team

@@ -86,6 +86,9 @@ public static class EndpointPolicy
         // Eintraege gespeichert); nur zwei Wahrheitswerte, nur lesend. Die Merkliste selbst
         // unter /api/v1/merkliste bleibt hinter dem Gate.
         "/api/v1/merkliste/datenschutz",
+        // Ebenso fuer den Spickzettel im Konto (spickzettel_konto); der Spickzettel selbst
+        // unter /api/v1/spickzettel bleibt hinter dem Gate.
+        "/api/v1/spickzettel/datenschutz",
         // Einladungen (#429): Wer den Link oeffnet, hat noch kein Konto. Nur Pruefen und
         // Einloesen; Liste, Anlegen und Abschalten unter /api/v1/einladungen sind admin-only.
         "/api/v1/einladungen/pruefen",

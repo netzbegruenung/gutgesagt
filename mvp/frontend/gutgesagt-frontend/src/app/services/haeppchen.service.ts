@@ -24,6 +24,9 @@ export interface SpickzettelRegel {
   antwort: string;
   masche?: string | null;
   masche_motiv?: string | null;
+  /** Das neueste Häppchen mit dieser Regel (für die Übernahme ins Konto); fehlt, wenn unbekannt. */
+  woche?: string | null;
+  art?: HaeppchenArt | null;
 }
 
 /** Schalter der Wochen-Serie (wirkt nur mit haeppchen_punkte; ADR 0004, Ergänzung 09.12.2026). */

@@ -38,3 +38,32 @@ def test_dienst_im_betrieb_loescht_die_merkliste():
     ):
         dienst = modul.get_art9_einwilligung_service()
         assert dienst._merkliste is merkliste
+
+
+def test_widerruf_leert_den_spickzettel_im_konto_in_derselben_transaktion():
+    # Jura 10.12.2026: sofort mit der Art.-9-Einwilligung, wie haeppchen_geuebt
+    sitzung = object()
+    repository = MagicMock()
+    repository.widerrufen.side_effect = lambda user_id, im_selben_zug=None: (
+        im_selben_zug(sitzung, True)
+    )
+    spickzettel = MagicMock()
+
+    Art9EinwilligungService(repository, spickzettel=spickzettel).widerrufen("alice")
+
+    spickzettel.loeschen_fuer_person.assert_called_once_with("alice", session=sitzung)
+
+
+def test_dienst_im_betrieb_loescht_den_spickzettel():
+    spickzettel = MagicMock()
+    with patch.object(modul, "_service", None), patch.object(
+        modul, "get_art9_einwilligung_repository", MagicMock()
+    ), patch.object(modul, "VoteRepository", MagicMock()), patch.object(
+        modul, "get_loeschauftrag_repository", MagicMock()
+    ), patch.object(
+        modul, "get_merkliste_repository", MagicMock()
+    ), patch.object(
+        modul, "get_spickzettel_repository", return_value=spickzettel
+    ):
+        dienst = modul.get_art9_einwilligung_service()
+        assert dienst._spickzettel is spickzettel

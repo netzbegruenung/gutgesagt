@@ -10,6 +10,8 @@ import { dseMusterStimmen } from './dse-muster-stimmen';
 /** Absatz „Neuigkeiten per Mail“: Schalter und ob Antworten gespeichert sind (ohne Anmeldung). */
 export const UPDATE_MAIL_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/update-mail/datenschutz`;
 export const MERKLISTE_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/merkliste/datenschutz`;
+/** Absatz „Spickzettel im Konto“: Schalter und ob Einträge gespeichert sind (ohne Anmeldung). */
+export const SPICKZETTEL_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/spickzettel/datenschutz`;
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -182,6 +184,8 @@ export class DatenschutzComponent {
    * der Satz zur gerundeten Zahl stehen nur, wenn es an ist.
    */
   readonly detailNetzGesucht = this.funktionen.an('detail_netz_gesucht');
+  /** Spickzettel im Konto (Schalter spickzettel_konto, Jura 10.12.2026): Häppchen und Tag je Person. */
+  readonly spickzettelKonto = this.funktionen.an('spickzettel_konto');
   /** Häppchen-Punkte (Schalter haeppchen_punkte, #931): Woche, Art, Punkte je Person. */
   readonly haeppchenPunkte = this.funktionen.an('haeppchen_punkte');
   /** Wochen-Serie (Schalter wochen_serie, Jura 09.12.2026): ein Satz im Punkte-Absatz. */
@@ -320,6 +324,23 @@ export class DatenschutzComponent {
     { initialValue: false },
   );
   readonly merklisteZeigen = computed(() => this.merkliste() === true || this.merklisteGespeichert());
+  /** Spickzettel im Konto: wie die Merkliste, bei Schalter aus steht der Absatz, solange Einträge da sind. */
+  private readonly spickzettelGespeichert = toSignal(
+    toObservable(this.spickzettelKonto).pipe(
+      switchMap((an) =>
+        !an && this.http
+          ? this.http
+              .get<{ gespeichert: boolean }>(SPICKZETTEL_DATENSCHUTZ_URL)
+              .pipe(
+                map((antwort) => antwort?.gespeichert !== false),
+                catchError(() => of(true)),
+              )
+          : of(false),
+      ),
+    ),
+    { initialValue: false },
+  );
+  readonly spickzettelZeigen = computed(() => this.spickzettelKonto() === true || this.spickzettelGespeichert());
   readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;
 
   // Der Datenschutzbeauftragte ist ueber die Vereinsadresse erreichbar, nicht privat.

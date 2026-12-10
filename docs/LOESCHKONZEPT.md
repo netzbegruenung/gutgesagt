@@ -124,7 +124,8 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    Nutzungsbedingungen in der App mit Zeitpunkt und Stand), in `team_mitgliedschaften` (jede
    Mitgliedschaft in einem Team samt Kennung des Wortlauts und Zeitpunkt der Einwilligung), in
    `team_oeffentlich` (die Antwort auf „Team öffentlich am Namen zeigen“), in `merkliste`
-   (gemerkte Beiträge mit Zeitpunkt, #758) und die in
+   (gemerkte Beiträge mit Zeitpunkt, #758), in `spickzettel` (Spickzettel im Konto: Häppchen
+   und Tag, kein Text) und die in
    `loeschauftraege` (offene und erledigte Löschaufträge nach einem Widerruf)
    löschen; in `loeschantraege` (der Löschantrag) die Kennung herausnehmen und `erledigt_am`
    setzen, mit neuer ID und nur den Tagen (der Nachweis bleibt, siehe „Konto löschen in der App“); in `einstellungen` die Kennung eines Admins (`geaendert_von`) auf `NULL` setzen,
@@ -211,7 +212,7 @@ Klick legt keinen neuen an). Er braucht keine Art.-9-Einwilligung.
 
 Widerruft eine Person ihre Art.-9-Einwilligung, fehlt für die Zuordnung ihrer Beiträge,
 Einwürfe und Sätze die Rechtsgrundlage (DSFA V2, R9; `docs/ART9_EINWILLIGUNG.md`). Der Widerruf
-löscht sofort ihre Stimmen und ihre Merkliste (#758) und legt in derselben Transaktion einen **Löschauftrag** an: Kennung,
+löscht sofort ihre Stimmen, ihre Merkliste (#758) und ihren Spickzettel im Konto (`spickzettel`) und legt in derselben Transaktion einen **Löschauftrag** an: Kennung,
 Zeitpunkt und Frist, sieben Tage später (Tabelle `loeschauftraege`,
 `Art9EinwilligungService.widerrufen`). Einen Auftrag gibt es nur, wenn dabei eine geltende
 Einwilligung widerrufen wurde; je Person höchstens einen offenen, ein zweiter Widerruf legt
@@ -322,6 +323,7 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 | Saisons (`saisons`, #782): Name, erster und letzter Tag, Ziel, Anlegezeitpunkt | keine | — kein Personenbezug, auch keine Kennung des Admins; löschen lässt sich eine Saison nur vor ihrem Beginn |
 | Saal-Sprüche (`saal_sprueche`, Schalter `saal_spruch`): Tag, Text, Änderungszeit | keine | — kein Personenbezug, auch keine Kennung des Admins; nur öffentlicher Text. die Admin-Seite listet und entfernt Sprüche ab heute; vergangene bleiben stehen und werden nirgends mehr gezeigt |
 | Geübte Kontern-Häppchen (`haeppchen_geuebt`, #931, Schalter `haeppchen_punkte`): Kennung, Woche, Art, Punkte (15 oder 5) | 400 Tage | Montag der Woche; bei Spielgefühl „Aus“, beim Widerruf der Art.-9-Einwilligung und mit dem Konto (Schritt 2, `person_loeschen.sql`) sofort. Der Tipp wird nie gespeichert; aus den Punkten lässt sich ablesen, ob der erste Tipp passte |
+| Spickzettel im Konto (`spickzettel`, Schalter `spickzettel_konto`, nur mit Art.-9-Einwilligung): Kennung, Häppchen (Woche, Art), Tag; kein Text | solange die Person ihn behält (keine Höchstdauer: der Zweck dauert an, Jura 10.12.2026) | — durch die Person („Entfernen“ im Reiter „Spickzettel“), beim Widerruf der Art.-9-Einwilligung sofort (in derselben Transaktion), mit dem Häppchen (`HaeppchenRepository.loeschen`, dieselbe Transaktion) und mit dem Konto (Schritt 2, `person_loeschen.sql`). Spielgefühl „Aus“ ändert nichts (Lernhilfe, kein Spiel). Der Eintrag im Browser (`gutgesagt-haeppchen`) geht weiter beim Abmelden |
 | team_wochen, team_quests: ohne Personenbezug, unbefristet; entfallen mit dem Team | keine | — Wochenzähler (Teamname, Saison, Woche, Zahl der Beiträge, Bewertungen, Meldungen „Ja, gepostet“ und geübten Häppchen) und Team-Quests (Teamname, Saison, Woche, Thema, Ziel), ohne Kennung, ohne Beitrag, ohne Zeitpunkt; bleiben bei „Team verlassen“ und bei der Löschung des Kontos. Entdoppelt wird über einen Wochen-Prüfwert nur im Arbeitsspeicher, der mit dem Wochenwechsel verfällt. Ein Team verschwindet, wenn ein Admin seinen letzten, nie eingelösten Link löscht und es keine Mitglieder hat; dann gehen die Zeilen mit (`TeamFortschrittRepository.team_loeschen`). Verlässt dagegen das letzte Mitglied ein Team, dessen Links schon gelöscht sind, bleiben die Zeilen ohne Personenbezug stehen |
 | Nachweis „Team umbenennen“ (`team_umbenennungen`): Zeitpunkt, Saison, neuer Teamname, Teamart vorher und nachher, Zahl der Mitglieder | keine | — kein Personenbezug: keine Kennung, auch nicht die des Admins, kein alter Name; unbefristet als Nachweis, dass ein Team nach Widerruf neutral umbenannt oder nach Zustimmung zum Team nach Gruppe wurde |
 | Stundenzähler des Team-Fortschritts quasi-live (`team_stunden`, Schalter `team_live`, Jura-Akte 28.11.2026): Teamname, Saison, Blockbeginn, Zahl, Stand der Vorberechnung, freigegebene Zahl, Mitgliederzahl | bis zum Wochenwechsel; sofort, wenn `team_live` nicht mehr wirkt | der Blockbeginn (`block_beginn`); gelöscht vom täglichen Task der Löschfristen, alles vor dem Montag (UTC) der laufenden Woche, danach bleibt nur der Wochenzähler. Sofort, wenn `team_live` nicht mehr wirkt (aus, ohne Obergrenze oder nach `team_live_bis`): Der stündliche Takt `live_im_takt` löscht dann alle Stundenzähler, einmal je Ausschalten. Ohne Kennung, ohne Beitrag; bleibt bei „Team verlassen“ und bei der Löschung des Kontos bis zum Wochenwechsel. Die verschiedenen Beitragenden je Stunde zählt der Dienst über HMAC-Prüfwerte nur im Arbeitsspeicher (Schlüssel je Tag); sie verfallen mit der Freigabe ihres Blocks, sonst mit dem Tag, und nach einem Neustart. Geht mit dem Team (`TeamFortschrittRepository.team_loeschen`) |
@@ -877,7 +879,7 @@ docker exec -i gutgesagt-app-postgres psql -U app_user -d gutgesagt_app \
 #   -v ON_ERROR_STOP=1 -v uid="$KENNUNG"
 
 docker exec -i gutgesagt-app-postgres psql -U app_user -d gutgesagt_app -c \
-  "VACUUM FULL votes, content_reports, raw_inputs, raw_input_content_links, raw_input_drafts, usage_events, users, gesehene_nutzung, muster_hinweise, art9_einwilligungen, art9_ohne_einwilligung, abzeichen_sichtbarkeit, punkte_einwilligung, rangliste_einwilligung, rangliste_einladung, update_mail_einwilligung, spielgefuehl, nutzungsbedingungen_zustimmungen, team_mitgliedschaften, team_oeffentlich, merkliste, loeschauftraege;"
+  "VACUUM FULL votes, content_reports, raw_inputs, raw_input_content_links, raw_input_drafts, usage_events, users, gesehene_nutzung, muster_hinweise, art9_einwilligungen, art9_ohne_einwilligung, abzeichen_sichtbarkeit, punkte_einwilligung, rangliste_einwilligung, rangliste_einladung, update_mail_einwilligung, spielgefuehl, spickzettel, nutzungsbedingungen_zustimmungen, team_mitgliedschaften, team_oeffentlich, merkliste, loeschauftraege;"
 ```
 
 ```bash

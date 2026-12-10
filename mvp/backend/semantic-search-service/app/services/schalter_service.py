@@ -18,7 +18,7 @@ gibt es nur noch vier Pakete (PAKET_SCHALTER) und vierundzwanzig Einzelschalter
 (EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
 gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte, team_stand, rangliste_fortschritt und k_gruss, seit 09.12.
 anregungen, update_mail, probiermodus und wochen_serie, danach punkteflug, seit 10.12.
-rangliste_einladung_karte). Die frueheren Schalter der
+rangliste_einladung_karte und spickzettel_konto). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -27,7 +27,7 @@ Schalter zusammenlegen (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem B
 (GRUPPEN: Teams, Spielen, Beitraege und Startseite, Zaehlen und Mail, Veranstaltung). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
 (``bereich_setzen``), ausser den einzelnen (``Schalterart.einzeln``: haeppchen_punkte,
-update_mail, punkteflug, rangliste_einladung_karte). Obergrenzen, Admin-Werte, rechtlich_freigegeben und einschalt_hinweis bleiben
+update_mail, punkteflug, rangliste_einladung_karte, spickzettel_konto). Obergrenzen, Admin-Werte, rechtlich_freigegeben und einschalt_hinweis bleiben
 je Schalter, wie vorher; es gibt keine Datenmigration, und nichts wirkt anders.
 """
 
@@ -580,6 +580,31 @@ EINZEL_SCHALTER = (
         oeffentlich=True,
     ),
     Schalterart(
+        name="spickzettel_konto",
+        gruppe=SPIELEN,
+        titel="Spickzettel im Konto",
+        # Wartet, bis DSE-Absatz, VVT, LK und DSFA-Satz gemergt sind (Jura 10.12.2026);
+        # darum einzeln, der Bereichsschalter setzt ihn nicht mit.
+        einzeln=True,
+        feld="spickzettel_konto_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_SPICKZETTEL_KONTO_AKTIV",
+        erklaerung=(
+            "Spickzettel im Konto: Mit Art.-9-Einwilligung kommt eine Regel aus einem "
+            "geschafften Häppchen auch ins Konto (Häppchen und Tag, kein Text) und steht "
+            "auf jedem Gerät; ohne Einwilligung bleibt der Spickzettel im Browser. Je "
+            "Eintrag „Entfernen“; Regeln aus dem Browser lassen sich mit einem Klick "
+            "übernehmen, „Nein“ lässt sie im Browser. Spielgefühl „Aus“ ändert nichts. "
+            "Wirkt nur mit haeppchen."
+        ),
+        einschalt_hinweis=(
+            "Jura 10.12.2026: frei unter der Art.-9-Einwilligung, wie haeppchen_geuebt; "
+            "vor dem Einschalten müssen DSE-Absatz, VVT (T16a), LK-Zeile und DSFA-Satz "
+            "(V28) gemergt sein"
+        ),
+        # Startseite und Datenschutzerklaerung fragen ihn ohne Anmeldung
+        oeffentlich=True,
+    ),
+    Schalterart(
         name="punkteflug",
         gruppe=SPIELEN,
         titel="Punkteflug und Level",
@@ -1027,6 +1052,8 @@ VORAUSSETZUNG: Dict[str, str] = {
     "haeppchen_punkte": "haeppchen",
     # Die Serie rechnet aus den Zeilen der Haeppchen-Punkte
     "wochen_serie": "haeppchen_punkte",
+    # Der Spickzettel entsteht nur aus geschafften Haeppchen
+    "spickzettel_konto": "haeppchen",
     # Die Rangliste gehoert zum Paket Spielgefuehl
     "rangliste_fortschritt": "spielgefuehl_buehne",
     # Die Karte fuehrt zur Spielgefuehl-Wahl, die es nur mit dem Paket gibt
