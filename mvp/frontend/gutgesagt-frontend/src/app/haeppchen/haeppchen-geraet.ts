@@ -38,7 +38,8 @@ function leer(): Gespeichert {
   return { regeln: [], erledigt: {}, spaeter: null };
 }
 
-function schluessel(regel: string): string {
+/** Gleicher Schlüssel wie am Server (_regel_schluessel): Leerraum und Großschreibung zählen nicht. */
+export function regelSchluessel(regel: string): string {
   return regel.split(/\s+/).join(' ').trim().toLowerCase();
 }
 
@@ -73,8 +74,8 @@ export class HaeppchenGeraet {
   /** Legt die Regel in den Spickzettel; true, wenn sie neu ist. */
   regelMerken(regel: string): boolean {
     const daten = this.lesen();
-    const s = schluessel(regel);
-    if (daten.regeln.some((r) => schluessel(r) === s)) {
+    const s = regelSchluessel(regel);
+    if (daten.regeln.some((r) => regelSchluessel(r) === s)) {
       return false;
     }
     daten.regeln = [...daten.regeln, regel].slice(-REGELN_MAX);

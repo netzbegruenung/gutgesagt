@@ -15,6 +15,17 @@ export const HAEPPCHEN_SCHALTER = 'haeppchen';
 
 export const HAEPPCHEN_WOCHE_URL = `${environment.baseUrl}/api/v1/haeppchen/woche`;
 
+/** Regel, beste Antwort und Masche aller freigegebenen Häppchen (Reiter „Spickzettel“). */
+export const HAEPPCHEN_REGELN_URL = `${environment.baseUrl}/api/v1/haeppchen/regeln`;
+
+/** Eine Regel mit bester Antwort und Masche, wie GET /api/v1/haeppchen/regeln sie liefert. */
+export interface SpickzettelRegel {
+  regel: string;
+  antwort: string;
+  masche?: string | null;
+  masche_motiv?: string | null;
+}
+
 /** Schalter der Wochen-Serie (wirkt nur mit haeppchen_punkte; ADR 0004, Ergänzung 09.12.2026). */
 export const WOCHEN_SERIE_SCHALTER = 'wochen_serie';
 export const HAEPPCHEN_SERIE_URL = `${environment.baseUrl}/api/v1/haeppchen/serie`;
@@ -187,6 +198,29 @@ export class HaeppchenService {
                 catchError((fehler: { status?: number }) =>
                   fehler?.status === 404 ? of(null) : throwError(() => fehler),
                 ),
+              ),
+      ),
+    );
+  }
+
+  /**
+   * Regel, beste Antwort und Masche aller freigegebenen Häppchen bis heute (GET /regeln), für
+   * den Reiter „Spickzettel“. Nur öffentlicher Übungstext: Welche Regeln im Spickzettel
+   * stehen, schickt der Browser nicht mit. Schalter aus, 404 (älterer Suchdienst) oder
+   * Fehler: leer, der Reiter zeigt dann nur die Regeln aus dem Browser.
+   */
+  regeln(): Observable<SpickzettelRegel[]> {
+    return this.funktionen.stand$(HAEPPCHEN_SCHALTER).pipe(
+      switchMap((an) =>
+        an === false
+          ? of([])
+          : this.http
+              .get<{ aktiv?: boolean; regeln?: SpickzettelRegel[] }>(HAEPPCHEN_REGELN_URL, {
+                context: stillerKontext(),
+              })
+              .pipe(
+                map((a) => (a?.aktiv === false ? [] : (a?.regeln ?? []).filter((r) => typeof r?.regel === 'string'))),
+                catchError(() => of([])),
               ),
       ),
     );
