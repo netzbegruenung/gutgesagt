@@ -15,7 +15,8 @@ export const KONTO_LOESCHEN_FRAGE: BestaetigungsDialogDaten = {
   titel: 'Konto löschen?',
   text:
     'Wir löschen dein Konto unverzüglich, spätestens nach einem Monat. Deine Beiträge bleiben, aber ohne deinen Namen. ' +
-    'Du wirst gleich abgemeldet.',
+    'Du wirst gleich abgemeldet. Macht dich ein Beitrag erkennbar, schreib uns, dann löschen wir ihn ganz.',
+  link: { text: 'Deine Rechte', pfad: '/datenschutz', fragment: 'deine-rechte' },
   ja: 'Konto löschen',
   nein: 'Abbrechen',
   warnung: true,
@@ -43,7 +44,7 @@ type Zustand = 'laedt' | 'offen' | 'sendet' | 'beantragt' | 'fehler';
           @case ('beantragt') {
             <p role="status" data-testid="konto-loeschen-beantragt">
               Beantragt am {{ stand()?.beantragt_am | date: 'dd.MM.yyyy' }}. Wir löschen dein Konto spätestens
-              bis {{ stand()?.frist | date: 'dd.MM.yyyy' }}.
+              bis {{ stand()?.frist | date: 'dd.MM.yyyy' }}. Wenn es erledigt ist, schreiben wir dir eine kurze Mail.
             </p>
             <p class="konto-loeschen-zurueck">Doch nicht? Schreib an <a [href]="'mailto:' + kontaktMail">{{ kontaktMail }}</a>.</p>
           }

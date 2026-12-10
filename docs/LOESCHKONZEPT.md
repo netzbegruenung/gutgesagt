@@ -166,6 +166,16 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    gehören zum Beitrag und bleiben wie sein Text. **Gelöscht wird nur,
    wo der Text selbst die Person erkennbar macht** — das ist eine Einzelfallprüfung,
    kein Filterlauf.
+
+   **Vor Schritt 4: Bestätigung per Mail** (Art. 12 Abs. 3 DSGVO, Jura 10.12.2026). Eine
+   kurze Mail an die bestätigte Adresse aus dem Realm: „Dein Konto bei Gut gesagt ist
+   gelöscht.“ Jetzt, weil es die Adresse nach Schritt 4 nicht mehr gibt:
+   `docker exec -i gutgesagt-semantic-search python - <kennung> < loeschung_bestaetigen.py`
+   (`mvp/scripts/manual/loeschung_bestaetigen.py`, Aufruf in dessen README). Die Mail danach
+   nicht aufbewahren: Das Skript legt keine Kopie ab und nennt die Adresse weder in der
+   Ausgabe noch im Log; landet eine Kopie oder eine Antwort im Postfach des Absenders, sie
+   löschen. Ohne bestätigte Adresse (etwa ein Beta-Zugang aus `managed-users.json`) geht
+   keine Mail; dann ohne sie weiter.
 4. **Konto.** Keycloak-Konto im Realm löschen, bzw. Eintrag aus
    `mvp/config/managed-users.json` entfernen, falls nicht schon vorab geschehen, und das
    BFF neu starten (Cache 5 min, `BFF/Services/ManagedUserService.cs:16`). Die Datei ist
@@ -193,18 +203,22 @@ Klick legt keinen neuen an). Er braucht keine Art.-9-Einwilligung.
 - **Antrag per Mail:** vor dem Ablauf einen Antrag mit dem Eingangsdatum der Mail anlegen, damit
   auch er als Nachweis bleibt (die Mail selbst nach dem Ablauf löschen):
   `INSERT INTO loeschantraege (id, user_id, beantragt_am, frist) VALUES (gen_random_uuid(), '<kennung>', '<JJJJ-MM-TT>', LEAST('<JJJJ-MM-TT>'::date + 30, '<JJJJ-MM-TT>'::date + interval '1 month')) ON CONFLICT (user_id) DO NOTHING;`
-- **Zurückgezogen** („Doch nicht?“ per Mail): die Zeile mit der Kennung löschen und die Mail als
-  Nachweis des Rückzugs aufbewahren, 365 Tage wie erledigte Anträge.
+- **Zurückgezogen** („Doch nicht?“ per Mail): unter „Moderation“, „Löschaufträge“ beim Antrag
+  „Zurückgezogen“ (`POST /api/v1/moderation/loeschauftraege/antraege/{id}/zurueckgezogen`),
+  dann die Mail sofort löschen (Jura 10.12.2026). Als Nachweiszeile bleibt nur „zurückgezogen
+  am <Tag>“ (`zurueckgezogen_am`), mit neuer ID, ohne Kennung, ohne beantragt am und Frist;
+  365 Tage wie erledigte Anträge. Danach kann die Person wieder einen Antrag stellen.
 - **Admins** sehen offene Anträge unter „Moderation“, „Löschaufträge“, Abschnitt „Konto
   löschen“, überfällige hervorgehoben; der tägliche Löschfrist-Task meldet überfällige als
   WARNING (nur die Zahl).
-- **Ausführen:** der ganze [Ablauf](#ablauf) oben für die Kennung des Antrags.
-  `person_loeschen.sql` erledigt den Antrag dabei; „Erledigt“
+- **Ausführen:** der ganze [Ablauf](#ablauf) oben für die Kennung des Antrags, mit der
+  Bestätigung per Mail vor Schritt 4 (die App sagt der Person „Wenn es erledigt ist, schreiben
+  wir dir eine kurze Mail.“). `person_loeschen.sql` erledigt den Antrag dabei; „Erledigt“
   (`POST /api/v1/moderation/loeschauftraege/antraege/{id}/erledigt`) braucht es nur, wenn die
   Löschung anders lief. Beides nimmt die Kennung heraus, vergibt eine neue ID (das Log kennt
   die alte mit dem Pseudonym) und kürzt die Zeitpunkte auf den Tag: Als Nachweis bleiben
   beantragt am, Frist und erledigt am, ohne Person, 365 Tage (Jura 10.12.2026). Nachsehen:
-  `SELECT beantragt_am, frist, erledigt_am FROM loeschantraege WHERE user_id IS NULL ORDER BY beantragt_am;`
+  `SELECT beantragt_am, frist, erledigt_am, zurueckgezogen_am FROM loeschantraege WHERE user_id IS NULL ORDER BY coalesce(beantragt_am, zurueckgezogen_am);`
 - Die Löschung selbst bleibt Handarbeit; automatisch läuft nichts.
 
 ## Löschauftrag nach dem Widerruf
@@ -308,6 +322,8 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 | Löschaufträge, erledigt | 365 Tage (entschieden 13.11.2026) | Ausführung (`erledigt_am`); mit dem Konto sofort (Schritt 2) |
 | Löschanträge (`loeschantraege`), offen | bis zur Kontolöschung | „Erledigt“ oder `person_loeschen.sql` nimmt die Kennung heraus; Frist für die Löschung: unverzüglich, spätestens ein Monat ab Antrag (intern 30 Tage) |
 | Löschanträge, erledigt (Nachweis ohne Kennung) | 365 Tage | Erledigt (`erledigt_am`); vom täglichen Task der Löschfristen gelöscht (Jura 10.12.2026: jeder Antrag mit Datum nachvollziehbar) |
+| Löschanträge, zurückgezogen (nur der Tag, ohne Kennung) | 365 Tage | Rückzug (`zurueckgezogen_am`); vom täglichen Task der Löschfristen gelöscht. Die Mail mit dem Rückzug sofort löschen (Jura 10.12.2026) |
+| Mail „Konto ist gelöscht“ (vor Schritt 4) | keine | — nicht aufbewahrt, Adresse weder in der App noch im Log |
 | Merkliste (`merkliste`, #758): gemerkter Beitrag und Zeitpunkt | solange die Person ihn gemerkt hat | — geht beim Entfernen aus der Merkliste, mit dem Konto (Schritt 2), beim Widerruf der Art.-9-Einwilligung und mit dem endgültig entfernten Beitrag; höchstens 500 Einträge je Person. Schaltet ein Admin den Schalter wieder aus, bleiben die Einträge, Entfernen bleibt für die Person offen. Bleibt der Schalter `merkliste` länger als 3 Monate aus, löscht ein Admin die Einträge (Befehl: `docker exec -i gutgesagt-semantic-search python - --ausfuehren < merkliste_leeren.py`, Skript `mvp/scripts/manual/merkliste_leeren.py`). Bei einem kurzen Aus bleiben sie. Die DSE nennt die Merkliste, solange der Schalter an ist oder Einträge gespeichert sind (Jura 09.12.2026) |
 | Zustimmung zur Sichtbarkeit der Abzeichen (`abzeichen_sichtbarkeit`) | solange das Konto besteht | — Nachweis der Zustimmung (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
 | Einwilligung „Punkte und Meilensteine“ (`punkte_einwilligung`, #351) | solange das Konto besteht | — Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |

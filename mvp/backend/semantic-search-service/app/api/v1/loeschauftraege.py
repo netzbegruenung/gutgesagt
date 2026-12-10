@@ -8,6 +8,7 @@ Dazu die Loeschantraege (GLOSSARY.md "Loeschantrag"): Personen, die in der App d
 Loeschung ihres Kontos beantragt haben (api/v1/konto.py). Sie stehen in derselben
 Antwort, damit Liste, Zahl am Umschalter und "Zu tun" ohne eigene Abfrage nachladen.
 Ausfuehren ist hier Handarbeit nach dem Loeschkonzept; "Erledigt" entfernt den Antrag.
+"Zurueckgezogen" (die Person hat per Mail zurueckgezogen) laesst nur den Tag stehen.
 """
 
 import uuid
@@ -158,6 +159,31 @@ def antrag_erledigt(
     if not entfernt:
         raise HTTPException(status_code=404, detail="Löschantrag nicht gefunden")
     logger.info(f"Loeschantrag {antrag_id} erledigt von {log_pseudonym(admin_user)}")
+
+
+@router.post("/antraege/{antrag_id}/zurueckgezogen", status_code=204)
+def antrag_zurueckgezogen(
+    antrag_id: uuid.UUID,
+    admin_user: str = Depends(require_admin),
+) -> None:
+    """
+    Die Person hat den Antrag per Mail zurueckgezogen: Es bleibt nur "zurueckgezogen am
+    <Tag>" ohne Kennung (Jura 10.12.2026); die Mail loescht der Admin danach sofort.
+    Ein zweiter Klick findet den Antrag nicht mehr (404).
+    """
+    try:
+        entfernt = _antraege().zurueckziehen(antrag_id)
+    except Exception as e:
+        logger.error(
+            f"Loeschantrag {antrag_id} nicht zurueckgezogen: {type(e).__name__}",
+            exc_info=True,
+        )
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    if not entfernt:
+        raise HTTPException(status_code=404, detail="Löschantrag nicht gefunden")
+    logger.info(
+        f"Loeschantrag {antrag_id} zurueckgezogen, vermerkt von {log_pseudonym(admin_user)}"
+    )
 
 
 @router.post("/{auftrag_id}/ausfuehren", response_model=AusfuehrungResponse)

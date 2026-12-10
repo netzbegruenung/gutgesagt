@@ -58,6 +58,9 @@ describe('KontoLoeschenComponent', () => {
 
     expect(dialog.open).toHaveBeenCalledWith(BestaetigungsDialogComponent, jasmine.objectContaining({ data: KONTO_LOESCHEN_FRAGE }));
     expect(KONTO_LOESCHEN_FRAGE.warnung).toBeTrue();
+    // Jura 10.12.2026: nach der Abmeldung findet die Person ihre Beiträge nicht mehr selbst
+    expect(KONTO_LOESCHEN_FRAGE.text).toContain('Macht dich ein Beitrag erkennbar, schreib uns, dann löschen wir ihn ganz.');
+    expect(KONTO_LOESCHEN_FRAGE.link).toEqual({ text: 'Deine Rechte', pfad: '/datenschutz', fragment: 'deine-rechte' });
     expect(konto.beantragen).toHaveBeenCalledTimes(1);
     expect(auth.logout).toHaveBeenCalledTimes(1);
     expect(f.nativeElement.querySelector('[data-testid="konto-loeschen-beantragt"]')?.textContent).toContain('09.01.2027');
@@ -80,6 +83,7 @@ describe('KontoLoeschenComponent', () => {
     const text = f.nativeElement.querySelector('[data-testid="konto-loeschen-beantragt"]')?.textContent ?? '';
     expect(text).toContain('10.12.2026');
     expect(text).toContain('09.01.2027');
+    expect(text).toContain('Wenn es erledigt ist, schreiben wir dir eine kurze Mail.');
   });
 
   it('Fehler beim Beantragen: Hinweis, bleibt angemeldet, Knopf für einen neuen Versuch', () => {

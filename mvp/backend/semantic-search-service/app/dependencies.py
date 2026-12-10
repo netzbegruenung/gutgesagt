@@ -471,6 +471,14 @@ def _keycloak_konten() -> Optional[KeycloakKonten]:
     )
 
 
+def get_adressen_im_realm() -> Optional[KeycloakKonten]:
+    """
+    Bestaetigte Adressen im Realm, etwa fuer die Mail "Konto ist gelöscht"
+    (mvp/scripts/manual/loeschung_bestaetigen.py); ohne Zugang None.
+    """
+    return _keycloak_konten()
+
+
 def get_update_mail_service():
     """
     Update-Mail (services/update_mail_service.py): Realm und SMTP wie bei Einladungen

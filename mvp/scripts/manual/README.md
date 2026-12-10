@@ -233,6 +233,21 @@ stellt es einmalig den Bestand mit dem alten Platzhalter um. Aufruf in
 (Speicher-Modus), `test_beitraege_anonymisieren_skript.py` (Aufruf) und
 `tests/integration/test_beitraege_anonymisieren_qdrant.py` (echter Qdrant).
 
+## Mail „Konto ist gelöscht“ (im semantic-search-Container)
+
+`loeschung_bestaetigen.py <kennung>` – **verschickt eine Mail.** Im Löschablauf vor
+Schritt 4 (`docs/LOESCHKONZEPT.md`, Jura 10.12.2026): die kurze Mail „Dein Konto bei Gut
+gesagt ist gelöscht.“ an die bestätigte Adresse im Realm. Die Adresse steht nicht in der
+Ausgabe, aufbewahrt wird nichts. Exit 1 ohne bestätigte Adresse, ohne Realm oder SMTP oder
+bei gescheitertem Versand.
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual/loeschung_bestaetigen.py
+docker exec -i gutgesagt-semantic-search python - <kennung> < loeschung_bestaetigen.py
+```
+
+Getestet in `tests/unit/services/test_loeschung_bestaetigen.py` (Logik und Aufruf).
+
 ## Merklisten leeren (im semantic-search-Container)
 
 `merkliste_leeren.py [--ausfuehren]` – **schreibend mit `--ausfuehren`.** Bleibt der

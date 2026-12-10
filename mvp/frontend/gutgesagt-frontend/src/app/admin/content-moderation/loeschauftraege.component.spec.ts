@@ -57,8 +57,10 @@ describe('LoeschauftraegeComponent', () => {
       'getLoeschauftraege',
       'loeschauftragAusfuehren',
       'loeschantragErledigt',
+      'loeschantragZurueckgezogen',
     ]);
     moderation.loeschantragErledigt.and.returnValue(of(undefined));
+    moderation.loeschantragZurueckgezogen.and.returnValue(of(undefined));
     moderation.getLoeschauftraege.and.returnValue(of(antwort([auftrag()])));
     moderation.loeschauftragAusfuehren.and.returnValue(of({ beitraege: 3, einwuerfe: 1, saetze: 2 }));
     dialog = jasmine.createSpyObj('MatDialog', ['open']);
@@ -364,6 +366,18 @@ describe('LoeschauftraegeComponent', () => {
       knopf('Erledigt')!.click();
 
       expect(moderation.loeschantragErledigt).not.toHaveBeenCalled();
+    });
+
+    it('„Zurückgezogen“ erst nach Rückfrage, erinnert an die Mail, lädt neu', () => {
+      starten();
+      dialogAntwort(true);
+
+      knopf('Zurückgezogen')!.click();
+
+      expect(moderation.loeschantragZurueckgezogen).toHaveBeenCalledOnceWith('antrag-1');
+      expect(moderation.loeschantragErledigt).not.toHaveBeenCalled();
+      expect(snackBar.open.calls.mostRecent().args[0]).toContain('Mail löschen');
+      expect(moderation.getLoeschauftraege).toHaveBeenCalledTimes(2);
     });
 
     it('ohne Anträge ein leerer Hinweis', () => {

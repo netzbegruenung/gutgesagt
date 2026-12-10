@@ -252,6 +252,14 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('Von deinem Antrag bleibt danach nur, an welchem Tag du ihn gestellt hast und an welchem wir gelöscht haben, ohne Bezug zu dir, ein Jahr lang als Nachweis.');
       expect(text).not.toContain('innerhalb eines Monats');
     });
+
+    it('nennt, was der Antrag speichert, und dass das Konto bei der Netzbegrünung bleibt (Jura KANN)', () => {
+      const text = abschnitt('Deine Rechte').replace(/\s+/g, ' ');
+
+      expect(text).toContain('Dein Konto bei der Netzbegrünung bleibt bestehen, das löschst du dort.');
+      expect(text).toContain('Wir speichern dafür nur deine Kennung, wann du es beantragt hast und bis wann wir löschen,');
+      expect(text).not.toContain('nur, dass und wann');
+    });
   });
 
   describe('Entdoppelte Nutzung, Punkte und Muster-Hinweise (#476, #499)', () => {

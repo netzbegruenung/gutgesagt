@@ -65,9 +65,9 @@ def beantragen(
     except Exception as e:
         logger.error(f"Loeschantrag nicht angelegt: {type(e).__name__}", exc_info=True)
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
-    logger.info(
-        f"Loeschantrag {antrag.id} von {log_pseudonym(user_id)}, Frist {antrag.frist:%Y-%m-%d}"
-    )
+    # Ohne Antrags-ID und Frist: sonst liesse sich der Nachweis ueber die Tage dem
+    # Pseudonym zuordnen (Jura 10.12.2026)
+    logger.info(f"Loeschantrag angelegt von {log_pseudonym(user_id)}")
     return LoeschantragStand(
         beantragt=True, beantragt_am=antrag.beantragt_am, frist=antrag.frist
     )
