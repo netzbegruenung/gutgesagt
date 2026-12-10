@@ -1715,7 +1715,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   const DUELL_ANFANG =
     'Duell der Woche. Hast du für ein Team eingewilligt, zählt deine Wirkung bei anderen für das Duell der Woche:';
   const DUELL_WIDERRUF =
-    'Du widerrufst sie unter „Fortschritt“, Reiter „Teams“; „Team verlassen“ nimmt sie mit. Der Widerruf gilt ' +
+    'Du widerrufst sie unter „Fortschritt“, Reiter „Teams“ oder in den Datenschutz-Einstellungen; „Team verlassen“ nimmt sie mit. Der Widerruf gilt ' +
     'sofort, schon Gezähltes bleibt im Wert dieser Woche; frühere Verarbeitung bleibt davon unberührt.';
   const DUELL_ENDE =
     'wird ein Team gelöscht, gehen seine Zeilen sofort, und beim gepaarten Team leeren wir den Namen. Teams nach ' +
