@@ -15,9 +15,10 @@ Leitplanken, die hier als Zahl stehen (wer eine aendert, aendert ADR 0004 und Gl
   gerundet, nie die Summe; der Abstand nur als "knapp" oder "deutlich".
 - Gezaehlt wird nur Wirkung bei Menschen ausserhalb beider Teams, mit Deckel je Beitrag.
 
-Die Einwilligung ``team-duell-2026-12-10`` ist ein vorlaeufiger Wortlaut: Jura prueft ihn
-und liefert die gepruefte Fassung mit neuer Kennung nach (Entscheidung Maintainer
-10.12.2026). Bis dahin steht der Schalter team_duelle nicht als rechtlich freigegeben.
+Die Einwilligung ``team-duell-2026-12-10`` traegt die von Jura gepruefte Fassung (Fassung 2,
+10.12.2026). Die Kennung bleibt, weil auf Prod noch keine Antwort gespeichert ist (Schalter
+aus); wer den Wortlaut spaeter aendert, vergibt eine neue Kennung. Rechtlich freigegeben
+ist der Schalter team_duelle erst durch den Maintainer.
 """
 
 import math
@@ -29,19 +30,33 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 DUELL_KENNUNG = "team-duell-2026-12-10"
 
-# {team} steht fuer den Namen des Teams. VORLAEUFIG, Jura prueft (PR-Text "Wortlaut
-# vorlaeufig, Jura prueft"); eine gepruefte Fassung bekommt eine neue Kennung, diese
-# bleibt dann fuer vorhandene Nachweise lesbar.
+# {team} steht fuer den Namen des Teams. Gepruefte Fassung (Jura 10.12.2026, woertlich);
+# eine geaenderte Fassung bekommt eine neue Kennung, diese bleibt dann fuer vorhandene
+# Nachweise lesbar.
 DUELL_WORTLAUTE: Dict[str, str] = {
     "team-duell-2026-12-10": (
         "Auf Wunsch zählt deine Wirkung bei anderen für Team {team} im Duell der Woche. "
-        "Ein zweites, gleich großes Team sieht dann angemeldet und nur in der App euren "
-        "Teamnamen, euer Motiv, eure Größenklasse und euren gerundeten Wert je Mitglied, "
-        "nie dich und nie eine Summe. Weil wir grüne Argumente sammeln, lässt das auf "
-        "die politische Haltung eures Teams schließen (Art. 9 Abs. 2 lit. a DSGVO). "
-        "Widerruf jederzeit unter „Meine Teams“."
+        "Ein zweites, ähnlich großes Team sieht dann, angemeldet und nur in der App, "
+        "euren Teamnamen (bei Teams nach Ort oder Gruppe also auch diesen), euer Motiv, "
+        "eure Größenklasse und euren gerundeten Wert je Mitglied, nie dich und nie eine "
+        "Summe. Weil wir grüne Argumente sammeln, lässt das auf die politische Haltung "
+        "eures Teams schließen (Art. 9 Abs. 2 lit. a DSGVO). Was zählt: Antworten, "
+        "„Ja, gepostet“ sowie Nutzung und Zustimmung durch andere; mehr in der "
+        "Datenschutzerklärung. Freiwillig; Widerruf jederzeit unter „Fortschritt“, "
+        "Reiter „Teams“. Er gilt sofort; schon Gezähltes bleibt im Wert dieser Woche."
     ),
 }
+
+# Fuer die Gruppenleitung eines Teams nach Gruppe (Jura 10.12.2026, woertlich): ein Satz
+# in der Zustimmungsmail neuer Gruppen und die einmalige Info an bestehende. Beide schickt
+# der Admin selbst, die App kennt keine Adresse einer Gruppenleitung. Ohne Antwort darf
+# das Team mitmachen; ein Widerspruch wird zum Haekchen "nicht ins Duell" am Team.
+DUELL_GRUPPEN_SATZ = (
+    "Macht euer Team beim freiwilligen Duell der Woche mit, sieht ein zweites, ähnlich "
+    "großes Team euren Teamnamen und einen gerundeten Wert je Mitglied, nie einzelne "
+    "Personen. Wollt ihr das nicht, sagt kurz Bescheid, dann nimmt euer Team nicht an "
+    "Duellen teil."
+)
 
 # Kennungen, die neue Einwilligungen tragen duerfen und die zaehlen
 DUELL_GELTEND = frozenset({DUELL_KENNUNG})

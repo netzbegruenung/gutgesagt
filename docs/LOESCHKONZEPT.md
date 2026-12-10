@@ -126,7 +126,8 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    `team_oeffentlich` (die Antwort auf „Team öffentlich am Namen zeigen“), in `merkliste`
    (gemerkte Beiträge mit Zeitpunkt, #758) und die in
    `loeschauftraege` (offene und erledigte Löschaufträge nach einem Widerruf)
-   löschen; in `einstellungen` die Kennung eines Admins (`geaendert_von`) auf `NULL` setzen,
+   löschen; in `loeschantraege` (der Löschantrag) die Kennung herausnehmen und `erledigt_am`
+   setzen, mit neuer ID und nur den Tagen (der Nachweis bleibt, siehe „Konto löschen in der App“); in `einstellungen` die Kennung eines Admins (`geaendert_von`) auf `NULL` setzen,
    der Wert bleibt; ebenso jeden Muster-Hinweis
    (`muster_hinweise`, #352), der die Person nennt. Der Anzeigename steht **nur dort** — weder in Qdrant
    noch in `raw_inputs` noch im Log —, die Karten lesen ihn beim Ausliefern dazu und
@@ -176,6 +177,35 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    (`BFF/Services/ManagedUserService.cs:128`).
    Steht die Kennung im **Archiv der Keycloak-Zeitpunkte** (unten), dort ihre Zeile löschen:
    `sed -i '/^<kennung>,/d' /opt/gutgesagt-archiv/nb-zeitpunkte-keycloak.txt`.
+
+## Konto löschen in der App (Löschantrag)
+
+Seit Dezember 2026 (App-Stores: Apple 5.1.1(v), Google Play „Kontolöschung“) beantragt eine
+Person die Löschung selbst: „Konto löschen“ auf den Datenschutz-Einstellungen
+(`/einwilligung#konto-loeschen`, auch im Profilmenü), eine Rückfrage, dann
+`POST /api/v1/konto/loeschantrag` und die Abmeldung. Das legt einen **Löschantrag** an
+(Tabelle `loeschantraege`: Kennung, beantragt am, Frist; je Person höchstens einer, ein zweiter
+Klick legt keinen neuen an). Er braucht keine Art.-9-Einwilligung.
+
+- **Frist:** unverzüglich, spätestens nach einem Monat (Art. 12 Abs. 3 DSGVO, so in der DSE);
+  intern 30 Tage, nie später als ein Kalendermonat (`FRIST_TAGE` in
+  `repositories/loeschantrag_repository.py`).
+- **Antrag per Mail:** vor dem Ablauf einen Antrag mit dem Eingangsdatum der Mail anlegen, damit
+  auch er als Nachweis bleibt (die Mail selbst nach dem Ablauf löschen):
+  `INSERT INTO loeschantraege (id, user_id, beantragt_am, frist) VALUES (gen_random_uuid(), '<kennung>', '<JJJJ-MM-TT>', LEAST('<JJJJ-MM-TT>'::date + 30, '<JJJJ-MM-TT>'::date + interval '1 month')) ON CONFLICT (user_id) DO NOTHING;`
+- **Zurückgezogen** („Doch nicht?“ per Mail): die Zeile mit der Kennung löschen und die Mail als
+  Nachweis des Rückzugs aufbewahren, 365 Tage wie erledigte Anträge.
+- **Admins** sehen offene Anträge unter „Moderation“, „Löschaufträge“, Abschnitt „Konto
+  löschen“, überfällige hervorgehoben; der tägliche Löschfrist-Task meldet überfällige als
+  WARNING (nur die Zahl).
+- **Ausführen:** der ganze [Ablauf](#ablauf) oben für die Kennung des Antrags.
+  `person_loeschen.sql` erledigt den Antrag dabei; „Erledigt“
+  (`POST /api/v1/moderation/loeschauftraege/antraege/{id}/erledigt`) braucht es nur, wenn die
+  Löschung anders lief. Beides nimmt die Kennung heraus, vergibt eine neue ID (das Log kennt
+  die alte mit dem Pseudonym) und kürzt die Zeitpunkte auf den Tag: Als Nachweis bleiben
+  beantragt am, Frist und erledigt am, ohne Person, 365 Tage (Jura 10.12.2026). Nachsehen:
+  `SELECT beantragt_am, frist, erledigt_am FROM loeschantraege WHERE user_id IS NULL ORDER BY beantragt_am;`
+- Die Löschung selbst bleibt Handarbeit; automatisch läuft nichts.
 
 ## Löschauftrag nach dem Widerruf
 
@@ -276,6 +306,8 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 | Muster-Hinweise (`muster_hinweise`) | 56 Tage (8 Wochen) | letzter Tag mit gegenseitiger Nutzung bzw. Zustimmung (`letzter_tag`, je Art eine Zeile); sofort: alle Hinweise der Person bei Spielgefühl „Aus“ (bzw. „Punkte und Meilensteine“ Nein), die der Art `zustimmung` beim Widerruf der Art.-9-Einwilligung oder bei einer Antwort zu einem Wortlaut ohne Zustimmungen; sonst spätestens der nächste tägliche Lauf, wenn nicht mehr beide Konten wirksam eingewilligt haben |
 | Löschaufträge (`loeschauftraege`), offen | keine | — sie sind Arbeit und bleiben, bis ein Admin den Löschablauf ausführt (Frist dafür: sieben Tage ab dem Widerruf, unter „Löschauftrag nach dem Widerruf“) |
 | Löschaufträge, erledigt | 365 Tage (entschieden 13.11.2026) | Ausführung (`erledigt_am`); mit dem Konto sofort (Schritt 2) |
+| Löschanträge (`loeschantraege`), offen | bis zur Kontolöschung | „Erledigt“ oder `person_loeschen.sql` nimmt die Kennung heraus; Frist für die Löschung: unverzüglich, spätestens ein Monat ab Antrag (intern 30 Tage) |
+| Löschanträge, erledigt (Nachweis ohne Kennung) | 365 Tage | Erledigt (`erledigt_am`); vom täglichen Task der Löschfristen gelöscht (Jura 10.12.2026: jeder Antrag mit Datum nachvollziehbar) |
 | Merkliste (`merkliste`, #758): gemerkter Beitrag und Zeitpunkt | solange die Person ihn gemerkt hat | — geht beim Entfernen aus der Merkliste, mit dem Konto (Schritt 2), beim Widerruf der Art.-9-Einwilligung und mit dem endgültig entfernten Beitrag; höchstens 500 Einträge je Person. Schaltet ein Admin den Schalter wieder aus, bleiben die Einträge, Entfernen bleibt für die Person offen. Bleibt der Schalter `merkliste` länger als 3 Monate aus, löscht ein Admin die Einträge (Befehl: `docker exec -i gutgesagt-semantic-search python - --ausfuehren < merkliste_leeren.py`, Skript `mvp/scripts/manual/merkliste_leeren.py`). Bei einem kurzen Aus bleiben sie. Die DSE nennt die Merkliste, solange der Schalter an ist oder Einträge gespeichert sind (Jura 09.12.2026) |
 | Zustimmung zur Sichtbarkeit der Abzeichen (`abzeichen_sichtbarkeit`) | solange das Konto besteht | — Nachweis der Zustimmung (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
 | Einwilligung „Punkte und Meilensteine“ (`punkte_einwilligung`, #351) | solange das Konto besteht | — Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
@@ -284,7 +316,7 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 | Einwilligung „Neuigkeiten per Mail“ (`update_mail_einwilligung`, Update-Mail): Kennung, ja/nein, Kennung des Wortlauts, Zeitpunkt, Weg (App oder Abmeldelink), ob die Adresse im Realm bestätigt war | bis zum Widerruf, der Nachweis danach drei Jahre (Jura-Akte 09.12.2026) | Fristenlauf (`nachweise_loeschen_vor`): alle Zeilen einer Kennung, deren jüngste Antwort ein Nein von vor drei Jahren ist; mit dem Konto sofort (Schritt 2). Die Adresse steht nie in der App |
 | Versand der Update-Mail (`update_mail_versand`): Zeitpunkt, Betreff, Anzahl versandt und fehlgeschlagen | unbefristet (kein Personenbezug) | — keine Kennung, keine Adresse |
 | Spielgefühl (`spielgefuehl`): Kennung, Stufe, Namenswahl, Kennung des Wortlauts, Zeitpunkt, Ranglistenname | solange das Konto besteht | — Nachweis jeder gewählten Stufe (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2); ein neu gewürfelter Name ist eine neue Zeile, frühere Namen stehen nur im Nachweis. Plätze und Punkte werden nicht gespeichert |
-| Mitgliedschaften in Teams (`team_mitgliedschaften`): Kennung, Teamname, Motiv, Saison, Nummer, Tag des Beitritts, Kennung des Wortlauts und Zeitpunkt der Einwilligung, Merker für den einmaligen Hinweis nach einer Umbenennung in ein Team nach Gruppe (gelöscht, sobald gezeigt), Antwort auf die Duell-Frage mit Kennung des Wortlauts und Zeitpunkt (`duell_antwort`, `duell_kennung`, `duell_zeitpunkt`, Schalter `team_duelle`; Nachweis der Duell-Einwilligung; beim Zurücknehmen bleibt nur „nein“, Kennung und Zeitpunkt werden geleert) | bis „Team verlassen“ (sofort gelöscht, Widerruf der Einwilligung für dieses Team) oder bis zur Löschung des Kontos | — die Einwilligung `team-2026-11-26` steht an der Mitgliedschaft und geht mit ihr; kein Bezug zur Einladung. Mit dem Konto sofort (Schritt 2), unter „Teams“ |
+| Mitgliedschaften in Teams (`team_mitgliedschaften`): Kennung, Teamname, Motiv, Saison, Nummer, Tag des Beitritts, Kennung des Wortlauts und Zeitpunkt der Einwilligung, Merker für den einmaligen Hinweis nach einer Umbenennung in ein Team nach Gruppe (gelöscht, sobald gezeigt), Antwort auf die Duell-Frage mit Kennung des Wortlauts und Zeitpunkt (`duell_antwort`, `duell_kennung`, `duell_zeitpunkt`, Schalter `team_duelle`; Nachweis der Duell-Einwilligung; beim Zurücknehmen steht „nein“, Kennung und Zeitpunkt des letzten Ja bleiben als Nachweis nach Art. 7 Abs. 1 DSGVO, wie bei `team_oeffentlich`) | bis „Team verlassen“ (sofort gelöscht, Widerruf der Einwilligung für dieses Team) oder bis zur Löschung des Kontos | — die Einwilligung `team-2026-11-26` steht an der Mitgliedschaft und geht mit ihr; kein Bezug zur Einladung. Mit dem Konto sofort (Schritt 2), unter „Teams“ |
 | Einwilligung „Team öffentlich am Namen zeigen“ (`team_oeffentlich`): Kennung, ja/nein, Kennung des Wortlauts, Zeitpunkt | solange das Konto besteht | — nur die jüngste Antwort je Konto; Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
 | Zähler je Team und Saison (`team_nummern`): Teamname, Saison, zuletzt vergebene Nummer | keine | — kein Personenbezug (keine Kennung); hält fest, dass eine Nummer nach „Team verlassen“ nicht neu vergeben wird. Geht mit dem Team, wenn ein Admin dessen letzten, nie eingelösten Link löscht und es keine Mitglieder hat |
 | Saisons (`saisons`, #782): Name, erster und letzter Tag, Ziel, Anlegezeitpunkt | keine | — kein Personenbezug, auch keine Kennung des Admins; löschen lässt sich eine Saison nur vor ihrem Beginn |
@@ -292,7 +324,8 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 | Geübte Kontern-Häppchen (`haeppchen_geuebt`, #931, Schalter `haeppchen_punkte`): Kennung, Woche, Art, Punkte (15 oder 5) | 400 Tage | Montag der Woche; bei Spielgefühl „Aus“, beim Widerruf der Art.-9-Einwilligung und mit dem Konto (Schritt 2, `person_loeschen.sql`) sofort. Der Tipp wird nie gespeichert; aus den Punkten lässt sich ablesen, ob der erste Tipp passte |
 | team_wochen, team_quests: ohne Personenbezug, unbefristet; entfallen mit dem Team | keine | — Wochenzähler (Teamname, Saison, Woche, Zahl der Beiträge, Bewertungen, Meldungen „Ja, gepostet“ und geübten Häppchen) und Team-Quests (Teamname, Saison, Woche, Thema, Ziel), ohne Kennung, ohne Beitrag, ohne Zeitpunkt; bleiben bei „Team verlassen“ und bei der Löschung des Kontos. Entdoppelt wird über einen Wochen-Prüfwert nur im Arbeitsspeicher, der mit dem Wochenwechsel verfällt. Ein Team verschwindet, wenn ein Admin seinen letzten, nie eingelösten Link löscht und es keine Mitglieder hat; dann gehen die Zeilen mit (`TeamFortschrittRepository.team_loeschen`). Verlässt dagegen das letzte Mitglied ein Team, dessen Links schon gelöscht sind, bleiben die Zeilen ohne Personenbezug stehen |
 | Nachweis „Team umbenennen“ (`team_umbenennungen`): Zeitpunkt, Saison, neuer Teamname, Teamart vorher und nachher, Zahl der Mitglieder | keine | — kein Personenbezug: keine Kennung, auch nicht die des Admins, kein alter Name; unbefristet als Nachweis, dass ein Team nach Widerruf neutral umbenannt oder nach Zustimmung zum Team nach Gruppe wurde |
-| Duell der Woche (`team_duell_wochen`, `team_duelle`, Schalter `team_duelle`, ADR 0004 Ergänzung 10.12.2026): je Team und Woche Teamname, Saison, Woche, Mitglieder mit Duell-Einwilligung am Montag, Summe, Partnerteam; je Duell die beiden Teams, Thema, Liste der Aussagen und die beantworteten Aussagen | 400 Tage | die Woche (`woche`); gelöscht vom täglichen Task der Löschfristen. Ohne Kennung, ohne Beitrag, ohne Zeitpunkt; bleiben bei „Team verlassen“ und bei der Löschung des Kontos. Entdoppelt und gedeckelt wird über HMAC-Prüfwerte nur im Arbeitsspeicher (Schlüssel je Woche), sie verfallen mit dem Wochenwechsel und nach einem Neustart. Gehen mit dem Team (`TeamFortschrittRepository.team_loeschen`; beim Partnerteam bleibt dessen Wochenzeile) |
+| Duell der Woche (`team_duell_wochen`, `team_duelle`, Schalter `team_duelle`, ADR 0004 Ergänzung 10.12.2026): je Team und Woche Teamname, Saison, Woche, Mitglieder mit Duell-Einwilligung am Montag, Summe, Partnerteam; je Duell die beiden Teams, Thema, Liste der Aussagen und die beantworteten Aussagen | 400 Tage | die Woche (`woche`); gelöscht vom täglichen Task der Löschfristen. Ohne Kennung, ohne Beitrag, ohne Zeitpunkt; bleiben bei „Team verlassen“ und bei der Löschung des Kontos. Entdoppelt und gedeckelt wird über HMAC-Prüfwerte nur im Arbeitsspeicher (Schlüssel je Woche), sie verfallen mit dem Wochenwechsel und nach einem Neustart. Gehen mit dem Team (`TeamFortschrittRepository.team_loeschen`; beim Partnerteam bleibt dessen Wochenzeile, der Name des gelöschten Teams darin wird geleert) |
+| Duell je Team, Admin (`team_duell_einstellungen`, Jura 10.12.2026): Teamname, Saison, Häkchen „nicht ins Duell“ (Widerspruch der Gruppenleitung), Tag, an dem die einmalige Info an die Gruppenleitung verschickt ist | solange das Team besteht | — kein Personenbezug: kein Name der Gruppenleitung, keine Kennung, auch nicht die des Admins. Wird mit dem Team umbenannt (`TEAM_TABELLEN`) und gelöscht (`TeamFortschrittRepository.team_loeschen`) |
 | Stundenzähler des Team-Fortschritts quasi-live (`team_stunden`, Schalter `team_live`, Jura-Akte 28.11.2026): Teamname, Saison, Blockbeginn, Zahl, Stand der Vorberechnung, freigegebene Zahl, Mitgliederzahl | bis zum Wochenwechsel; sofort, wenn `team_live` nicht mehr wirkt | der Blockbeginn (`block_beginn`); gelöscht vom täglichen Task der Löschfristen, alles vor dem Montag (UTC) der laufenden Woche, danach bleibt nur der Wochenzähler. Sofort, wenn `team_live` nicht mehr wirkt (aus, ohne Obergrenze oder nach `team_live_bis`): Der stündliche Takt `live_im_takt` löscht dann alle Stundenzähler, einmal je Ausschalten. Ohne Kennung, ohne Beitrag; bleibt bei „Team verlassen“ und bei der Löschung des Kontos bis zum Wochenwechsel. Die verschiedenen Beitragenden je Stunde zählt der Dienst über HMAC-Prüfwerte nur im Arbeitsspeicher (Schlüssel je Tag); sie verfallen mit der Freigabe ihres Blocks, sonst mit dem Tag, und nach einem Neustart. Geht mit dem Team (`TeamFortschrittRepository.team_loeschen`) |
 | Admin-Einstellungen (`einstellungen`, etwa die aktuelle Saison): Wert, Zeitpunkt, Kennung des Admins | keine | — der Wert bleibt; die Kennung des Admins wird mit seinem Konto geleert (Schritt 2) |
 | Zustimmung zu den Nutzungsbedingungen in der App (`nutzungsbedingungen_zustimmungen`) | solange das Konto besteht | — Nachweis des Vertragsschlusses und des Stands, dem die Person zugestimmt hat (Art. 6 Abs. 1 lit. b DSGVO); geht mit dem Konto (Schritt 2) |

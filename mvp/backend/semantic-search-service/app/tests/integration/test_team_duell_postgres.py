@@ -100,6 +100,17 @@ def test_duell_von_einwilligung_bis_stand(datenbank):  # noqa: F811
 
     # Zuruecknehmen und "Team verlassen" nehmen die Einwilligung mit
     dienst.antworten("Fuchs-1", fuchs[1].id, False, "")
+    # Kennung und Zeitpunkt des letzten Ja bleiben als Nachweis (Art. 7 Abs. 1)
+    with datenbank.engine.connect() as c:
+        nachweis = c.execute(
+            text(
+                "SELECT duell_antwort, duell_kennung, duell_zeitpunkt"
+                " FROM team_mitgliedschaften WHERE id = :id"
+            ),
+            {"id": fuchs[1].id},
+        ).one()
+    assert nachweis[0] is False
+    assert nachweis[1] == DUELL_KENNUNG and nachweis[2] is not None
     assert teams.verlassen("Eule-0", eule[0].id)
     repo = TeamDuellRepository(datenbank)
     gruppen = repo.einwilligende_der_saison(
@@ -129,10 +140,90 @@ def test_team_loeschen_nimmt_die_duell_zeilen_mit(datenbank):  # noqa: F811
         [("Fuchs", 5, "Eule"), ("Eule", 6, "Fuchs"), ("Rabe", 3, None)],
         [("Eule", "Fuchs", None, ["x"])],
     )
-    assert TeamFortschrittRepository(datenbank).team_loeschen("Fuchs", SAISON) == 2
+    TeamRepository(datenbank)
+    with datenbank.engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO team_duell_einstellungen (team_name, saison, nicht_im_duell)"
+                " VALUES ('Fuchs', :s, true)"
+            ),
+            {"s": SAISON},
+        )
+    assert TeamFortschrittRepository(datenbank).team_loeschen("Fuchs", SAISON) == 3
     with datenbank.engine.connect() as c:
         assert c.execute(text("SELECT count(*) FROM team_duelle")).scalar() == 0
-        teams = {
-            n for (n,) in c.execute(text("SELECT team_name FROM team_duell_wochen"))
-        }
-    assert teams == {"Eule", "Rabe"}
+        assert (
+            c.execute(text("SELECT count(*) FROM team_duell_einstellungen")).scalar()
+            == 0
+        )
+        teams = dict(
+            c.execute(text("SELECT team_name, partner FROM team_duell_wochen")).all()
+        )
+    # Beim gepaarten Team ist der Name geleert (DSE "Duell der Woche")
+    assert teams == {"Eule": None, "Rabe": None}
+
+
+def test_nicht_ins_duell_verlaesst_die_woche_und_wird_nicht_gepaart(
+    datenbank,  # noqa: F811
+):
+    _, fuchs = _beitreten(datenbank, FUCHS, 5)
+    _, eule = _beitreten(datenbank, EULE, 6)
+    dienst = _dienst(datenbank)
+    _alle_einwilligen(dienst, FUCHS, fuchs)
+    _alle_einwilligen(dienst, EULE, eule)
+    assert asyncio.run(dienst.woche_sichern()) is True
+
+    teams = TeamRepository(datenbank)
+    einstellung = teams.duell_einstellung_setzen(
+        "Fuchs", SAISON, True, date(2026, 12, 8), ab_woche=LAUFENDE
+    )
+    assert (einstellung.nicht_im_duell, einstellung.info_am) == (
+        True,
+        date(2026, 12, 8),
+    )
+    with datenbank.engine.connect() as c:
+        zeilen = c.execute(
+            text("SELECT team_name, partner FROM team_duell_wochen")
+        ).all()
+        assert c.execute(text("SELECT count(*) FROM team_duelle")).scalar() == 0
+    # Das gepaarte Team spielt ab sofort gegen die eigene Bestmarke
+    assert zeilen == [("Eule", None)]
+    repo = TeamDuellRepository(datenbank)
+    assert repo.nicht_im_duell(SAISON) == {"Fuchs"}
+    gruppen = repo.einwilligende_der_saison(
+        SAISON, {"team-2026-11-28", "team-2026-11-26"}, {DUELL_KENNUNG}
+    )
+    assert gruppen == {"Eule": 6}
+    assert asyncio.run(dienst.staende("Fuchs-0")) == {}
+
+    # Nur die Info vermerken laesst das Haekchen stehen; zuruecknehmen geht
+    assert teams.duell_einstellung_setzen(
+        "Fuchs", SAISON, None, date(2026, 12, 9), ab_woche=LAUFENDE
+    ).nicht_im_duell
+    assert not teams.duell_einstellung_setzen(
+        "Fuchs", SAISON, False, None, ab_woche=LAUFENDE
+    ).nicht_im_duell
+    assert teams.duell_einstellungen([("Fuchs", SAISON), ("Eule", SAISON)]) == {
+        ("Fuchs", SAISON): einstellung.__class__(False, date(2026, 12, 9))
+    }
+
+
+def test_duell_einstellung_geht_mit_umbenennen_und_unbekanntes_team(
+    datenbank,  # noqa: F811
+):
+    from repositories.team_repository import TeamNichtGefunden
+
+    _beitreten(datenbank, FUCHS, 1)
+    teams = TeamRepository(datenbank)
+    with pytest.raises(TeamNichtGefunden):
+        teams.duell_einstellung_setzen("Niemand", SAISON, True, None, LAUFENDE)
+    teams.duell_einstellung_setzen("Fuchs", SAISON, True, None, LAUFENDE)
+    teams.umbenennen(
+        saison=SAISON,
+        alt="Fuchs",
+        neu="Fuchsbau",
+        art="anlass",
+        zustimmung_am=None,
+        zeitpunkt=datetime(2026, 12, 9, tzinfo=timezone.utc),
+    )
+    assert TeamDuellRepository(datenbank).nicht_im_duell(SAISON) == {"Fuchsbau"}

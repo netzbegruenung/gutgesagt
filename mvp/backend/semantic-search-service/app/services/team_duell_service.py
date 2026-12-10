@@ -531,6 +531,11 @@ class TeamDuellService:
             )
             if a.saison == saison
         ]
+        if antworten:
+            # Teams mit "nicht ins Duell" (Widerspruch der Gruppenleitung) zeigen nichts
+            # vom Duell, auch nicht die Frage
+            aus = await asyncio.to_thread(self._repository.nicht_im_duell, saison)
+            antworten = [a for a in antworten if a.team_name not in aus]
         if not antworten:
             return {}
         return await asyncio.to_thread(self._staende, saison, woche, antworten)

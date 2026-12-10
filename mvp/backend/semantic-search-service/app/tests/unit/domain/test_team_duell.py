@@ -123,9 +123,14 @@ def test_kleine_teams_werden_nie_gepaart():
     assert paare == [] and allein == []
 
 
-def test_wortlaut_vorlaeufig_und_geltend():
+def test_wortlaut_geprueft_und_geltend():
+    """Gepruefte Fassung (Jura 10.12.2026): Ort und Gruppe, was zaehlt, "sofort", Ort."""
+    assert DUELL_KENNUNG == "team-duell-2026-12-10"
     assert DUELL_KENNUNG in DUELL_GELTEND
     text = DUELL_WORTLAUTE[DUELL_KENNUNG]
     assert "{team}" in text
     assert "Art. 9" in text
-    assert "„Meine Teams“" in text
+    assert "(bei Teams nach Ort oder Gruppe also auch diesen)" in text
+    assert "Was zählt: Antworten, „Ja, gepostet“ sowie Nutzung und Zustimmung" in text
+    assert "unter „Fortschritt“, Reiter „Teams“. Er gilt sofort;" in text
+    assert "Meine Teams" not in text

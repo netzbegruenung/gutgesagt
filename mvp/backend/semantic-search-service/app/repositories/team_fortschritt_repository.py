@@ -13,12 +13,13 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Collection, Dict, Iterable, List, Optional, Tuple
 
-from sqlalchemy import delete, func, or_, select, tuple_
+from sqlalchemy import delete, func, or_, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from domain.team_fortschritt import Art, Wochenzaehlung
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import (
+    TeamDuellEinstellungZeile,
     TeamDuellWocheZeile,
     TeamDuellZeile,
     TeamMitgliedschaftZeile,
@@ -386,7 +387,8 @@ class TeamFortschrittRepository:
 
     def team_loeschen(self, team_name: str, saison: str, session=None) -> int:
         """
-        Wochenzaehler, Stundenzaehler, Quests und Duell-Zeilen eines Teams loeschen ("entfallen mit dem Team",
+        Wochenzaehler, Stundenzaehler, Quests, Duell-Zeilen und Duell-Einstellungen eines
+        Teams loeschen und beim gepaarten Team den Namen leeren ("entfallen mit dem Team",
         docs/LOESCHKONZEPT.md), etwa wenn EinladungRepository.loeschen den letzten Link
         eines Teams ohne Mitglieder loescht. Mit ``session`` des Loeschenden geht alles in
         einer Transaktion; ohne sie eine eigene.
@@ -406,12 +408,23 @@ class TeamFortschrittRepository:
             TeamQuestZeile,
             TeamStundeZeile,
             TeamDuellWocheZeile,
+            TeamDuellEinstellungZeile,
         ):
             n += session.execute(
                 delete(zeile).where(
                     zeile.team_name == team_name, zeile.saison == saison
                 )
             ).rowcount
+        # Beim gepaarten Team den Namen leeren (DSE "Duell der Woche"); seine Zeile
+        # bleibt, damit Wert und Bestmarke stehen bleiben
+        session.execute(
+            update(TeamDuellWocheZeile)
+            .where(
+                TeamDuellWocheZeile.partner == team_name,
+                TeamDuellWocheZeile.saison == saison,
+            )
+            .values(partner=None)
+        )
         # Duelle des Teams (als eines der beiden); beim Partner bleibt seine Wochenzeile
         n += session.execute(
             delete(TeamDuellZeile).where(

@@ -18,6 +18,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import (
+    TeamDuellEinstellungZeile,
     TeamDuellWocheZeile,
     TeamDuellZeile,
     TeamMitgliedschaftZeile,
@@ -103,9 +104,15 @@ class TeamDuellRepository:
         zeitpunkt: Optional[datetime],
     ) -> Optional[TeamSchluessel]:
         """
-        Die Duell-Antwort an der eigenen Mitgliedschaft setzen; Kennung und Zeitpunkt nur
-        bei ja. Gibt das Team zurueck, None ohne eigene Mitgliedschaft mit dieser ID.
+        Die Duell-Antwort an der eigenen Mitgliedschaft setzen. Kennung und Zeitpunkt
+        schreibt nur ein Ja; ein Nein oder Zuruecknehmen laesst die des letzten Ja als
+        Nachweis stehen (Art. 7 Abs. 1 DSGVO, wie team_oeffentlich), solange die
+        Mitgliedschaft besteht. Gibt das Team zurueck, None ohne eigene Mitgliedschaft
+        mit dieser ID.
         """
+        werte = {"duell_antwort": ja}
+        if ja:
+            werte.update(duell_kennung=kennung, duell_zeitpunkt=zeitpunkt)
         with self.db.get_session() as session:
             zeile = session.execute(
                 update(TeamMitgliedschaftZeile)
@@ -113,11 +120,7 @@ class TeamDuellRepository:
                     TeamMitgliedschaftZeile.id == mitgliedschaft_id,
                     TeamMitgliedschaftZeile.konto_kennung == konto,
                 )
-                .values(
-                    duell_antwort=ja,
-                    duell_kennung=kennung if ja else None,
-                    duell_zeitpunkt=zeitpunkt if ja else None,
-                )
+                .values(**werte)
                 .returning(
                     TeamMitgliedschaftZeile.team_name, TeamMitgliedschaftZeile.saison
                 )
@@ -166,10 +169,11 @@ class TeamDuellRepository:
     ) -> Dict[str, int]:
         """
         Je Team der Saison die Zahl der Mitglieder mit Duell-Einwilligung (mit ``vor``
-        nur davor); nur Zahlen.
+        nur davor); nur Zahlen. Teams mit "nicht ins Duell" fehlen.
         """
         bedingungen = [
             TeamMitgliedschaftZeile.saison == saison,
+            TeamMitgliedschaftZeile.team_name.not_in(self._nicht_im_duell(saison)),
             TeamMitgliedschaftZeile.einwilligung_kennung.in_(list(team_kennungen)),
             TeamMitgliedschaftZeile.duell_antwort.is_(True),
             TeamMitgliedschaftZeile.duell_kennung.in_(list(duell_kennungen)),
@@ -183,6 +187,18 @@ class TeamDuellRepository:
         )
         with self.db.get_session() as session:
             return dict(session.execute(abfrage).all())
+
+    @staticmethod
+    def _nicht_im_duell(saison: str):
+        return select(TeamDuellEinstellungZeile.team_name).where(
+            TeamDuellEinstellungZeile.saison == saison,
+            TeamDuellEinstellungZeile.nicht_im_duell.is_(True),
+        )
+
+    def nicht_im_duell(self, saison: str) -> Set[str]:
+        """Die Teams der Saison, die ein Admin auf "nicht ins Duell" gesetzt hat."""
+        with self.db.get_session() as session:
+            return {n for (n,) in session.execute(self._nicht_im_duell(saison)).all()}
 
     def motive(self, saison: str, teams: Iterable[str]) -> Dict[str, Optional[str]]:
         """Das Motiv je Team (aus irgendeiner Mitgliedschaft); keine Personen."""

@@ -10,7 +10,7 @@ import asyncio
 import uuid
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Set
 
 import pytest
 
@@ -71,6 +71,8 @@ class Speicher:
         self.mitglieder = mitglieder
         self.zeilen: Dict[tuple, DuellWoche] = {}
         self.duelle_: Dict[tuple, Duell] = {}
+        # Teams mit "nicht ins Duell" (Admin)
+        self.aus: Set[str] = set()
 
     # Einwilligung
     def eigene_antworten(self, konto, kennungen):
@@ -120,9 +122,13 @@ class Speicher:
                 and m.kennung in team_kennungen
                 and m.duell
                 and _vor(m, vor)
+                and m.team not in self.aus
             ):
                 n[m.team] = n.get(m.team, 0) + 1
         return n
+
+    def nicht_im_duell(self, saison):
+        return set(self.aus)
 
     def motive(self, saison, teams):
         return {m.team: m.motiv for m in self.mitglieder if m.team in set(teams)}
@@ -259,6 +265,21 @@ def test_paaren_je_klasse_klein_gegen_bestmarke_zweier_gar_nicht():
     (duell,) = s.duelle_.values()
     assert (duell.team_a, duell.team_b) == ("Eule", "Fuchs")
     assert duell.liste == ("a0", "a1", "a2")
+
+
+def test_nicht_ins_duell_wird_nie_gepaart_und_zeigt_nichts():
+    s = _standard()
+    s.mitglieder += _team("Dachs", 6)
+    s.aus = {"Fuchs"}
+    d = _dienst(s)
+    assert _sichern(d)
+    zeilen = {k[0]: z for k, z in s.zeilen.items()}
+    assert "Fuchs" not in zeilen
+    assert {zeilen["Eule"].partner, zeilen["Dachs"].partner} == {"Dachs", "Eule"}
+    assert all("Fuchs" not in (x.team_a, x.team_b) for x in s.duelle_.values())
+    # Die eigenen Mitglieder sehen nichts vom Duell, auch nicht die Frage
+    assert asyncio.run(d.staende("fuchs-0")) == {}
+    assert ("Eule", SAISON) in asyncio.run(d.staende("eule-0"))
 
 
 def test_paaren_einmal_je_woche():

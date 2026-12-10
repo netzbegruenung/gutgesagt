@@ -3,11 +3,16 @@ Loeschauftraege nach dem Widerruf der Art.-9-Einwilligung (GLOSSARY.md
 "Loeschauftrag", DSFA R9b), nur fuer Admins: offene Auftraege mit Frist lesen und
 den Loeschablauf fuer einen Auftrag ausfuehren. Ablauf:
 services/loeschauftrag_service.py.
+
+Dazu die Loeschantraege (GLOSSARY.md "Loeschantrag"): Personen, die in der App die
+Loeschung ihres Kontos beantragt haben (api/v1/konto.py). Sie stehen in derselben
+Antwort, damit Liste, Zahl am Umschalter und "Zu tun" ohne eigene Abfrage nachladen.
+Ausfuehren ist hier Handarbeit nach dem Loeschkonzept; "Erledigt" entfernt den Antrag.
 """
 
 import uuid
-from datetime import datetime
-from typing import List, Optional
+from datetime import datetime, timezone
+from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -15,6 +20,8 @@ from pydantic import BaseModel
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger, log_pseudonym
 from dependencies import require_admin
+from repositories import loeschantrag_repository
+from repositories.loeschantrag_repository import FRIST_TAGE as ANTRAG_FRIST_TAGE
 from services import loeschauftrag_service
 from services.loeschauftrag_service import (
     AuftragErledigt,
@@ -45,9 +52,23 @@ class OffenerAuftragResponse(BaseModel):
     neu_eingewilligt_am: Optional[datetime]
 
 
+class LoeschantragResponse(BaseModel):
+    id: uuid.UUID
+    user_id: str
+    anzeigename: Optional[str]
+    beantragt_am: datetime
+    frist: datetime
+    ueberfaellig: bool
+
+
 class OffeneAuftraegeResponse(BaseModel):
     frist_tage: int
     auftraege: List[OffenerAuftragResponse]
+    # Konto loeschen in der App; aeltere Frontends lesen das Feld nicht
+    antrag_frist_tage: int = ANTRAG_FRIST_TAGE
+    loeschantraege: List[LoeschantragResponse] = []
+    # Die Antraege liessen sich nicht lesen; die Auftraege stehen trotzdem da.
+    antraege_fehler: bool = False
 
 
 class AusfuehrungResponse(BaseModel):
@@ -58,6 +79,35 @@ class AusfuehrungResponse(BaseModel):
 
 def _service():
     return loeschauftrag_service.get_loeschauftrag_service()
+
+
+def _antraege():
+    return loeschantrag_repository.get_loeschantrag_repository()
+
+
+def _anzeigenamen(kennungen: List[str]) -> Dict[str, str]:
+    if not kennungen:
+        return {}
+    from repositories.user_repository import get_user_repository
+
+    return get_user_repository().anzeigenamen(kennungen)
+
+
+def _loeschantraege() -> List[LoeschantragResponse]:
+    antraege = _antraege().offene()
+    namen = _anzeigenamen([a.user_id for a in antraege])
+    jetzt = datetime.now(timezone.utc)
+    return [
+        LoeschantragResponse(
+            id=a.id,
+            user_id=a.user_id,
+            anzeigename=namen.get(a.user_id),
+            beantragt_am=a.beantragt_am,
+            frist=a.frist,
+            ueberfaellig=a.frist < jetzt,
+        )
+        for a in antraege
+    ]
 
 
 @router.get("", response_model=OffeneAuftraegeResponse)
@@ -72,10 +122,42 @@ def offene_auftraege(
             f"Loeschauftraege nicht gelesen: {type(e).__name__}", exc_info=True
         )
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    # Eigener Versuch: Ein Fehler bei den Antraegen nimmt die Auftraege (Frist sieben
+    # Tage) nicht mit; die Admin-Seite sagt dann, dass die Antraege fehlen.
+    antraege_fehler = False
+    try:
+        antraege = _loeschantraege()
+    except Exception as e:
+        logger.error(f"Loeschantraege nicht gelesen: {type(e).__name__}", exc_info=True)
+        antraege, antraege_fehler = [], True
     return OffeneAuftraegeResponse(
         frist_tage=dienst.frist_tage,
         auftraege=[OffenerAuftragResponse(**vars(a)) for a in auftraege],
+        loeschantraege=antraege,
+        antraege_fehler=antraege_fehler,
     )
+
+
+@router.post("/antraege/{antrag_id}/erledigt", status_code=204)
+def antrag_erledigt(
+    antrag_id: uuid.UUID,
+    admin_user: str = Depends(require_admin),
+) -> None:
+    """
+    Nach der Loeschung von Hand (Loeschkonzept): den Antrag erledigen. Es bleibt ein
+    Nachweis ohne Kennung mit neuer ID; ein zweiter Klick findet ihn nicht mehr (404).
+    """
+    try:
+        entfernt = _antraege().erledigen(antrag_id)
+    except Exception as e:
+        logger.error(
+            f"Loeschantrag {antrag_id} nicht erledigt: {type(e).__name__}",
+            exc_info=True,
+        )
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    if not entfernt:
+        raise HTTPException(status_code=404, detail="Löschantrag nicht gefunden")
+    logger.info(f"Loeschantrag {antrag_id} erledigt von {log_pseudonym(admin_user)}")
 
 
 @router.post("/{auftrag_id}/ausfuehren", response_model=AusfuehrungResponse)

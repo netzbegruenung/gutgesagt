@@ -742,6 +742,28 @@ class TeamDuellZeile(Base):
     zu = Column(ARRAY(String(36)), nullable=False, server_default=text("'{}'"))
 
 
+class TeamDuellEinstellungZeile(Base):
+    """
+    Was ein Admin je Team zum Duell der Woche festhaelt (Jura 10.12.2026, Teams nach
+    Gruppe): ``nicht_im_duell`` setzt den Widerspruch einer Gruppenleitung um; das Team
+    wird nie gepaart und erscheint bei keinem anderen Team. ``info_am``: der Tag, an dem
+    die einmalige Info an die Gruppenleitung eines bestehenden Teams nach Gruppe
+    verschickt ist (nur Nachweis fuer Admins, kein Name). Ohne Zeile: im Duell, keine
+    Info vermerkt. Benannt und geloescht mit dem Team (repositories/team_repository.py
+    TEAM_TABELLEN, team_fortschritt_repository.py ``team_loeschen``). Nichts zur Person.
+    Tabelle aus postgres-app/migrations/2026-12-10-team-duelle.sql.
+    """
+
+    __tablename__ = "team_duell_einstellungen"
+
+    team_name = Column(String(40), primary_key=True)
+    saison = Column(String(20), primary_key=True)
+    nicht_im_duell = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    info_am = Column(Date, nullable=True)
+
+
 class VarianteZeile(Base):
     """Die Verknuepfung "beruht auf" (Glossar "Variante", #356).
 
@@ -1402,6 +1424,32 @@ class LoeschauftragZeile(Base):
         ),
         Index("idx_loeschauftraege_erledigt_am", "erledigt_am"),
     )
+
+
+class LoeschantragZeile(Base):
+    """
+    Ein Loeschantrag (GLOSSARY.md "Loeschantrag"): Die Person hat in der App die
+    Loeschung ihres Kontos beantragt, wann und bis wann ein Admin den Ablauf des
+    Loeschkonzepts ausfuehrt (``frist``, ein Monat nach Art. 12 Abs. 3 DSGVO).
+
+    Je Person hoechstens ein Antrag mit Kennung (``user_id`` eindeutig): Ein zweiter
+    Klick legt keinen zweiten an. Ist die Loeschung ausgefuehrt ("Erledigt" oder
+    person_loeschen.sql), bekommt die Zeile ``erledigt_am`` und verliert die Kennung:
+    Als Nachweis bleiben nur die Zeitpunkte (Jura 10.12.2026: jeder Auftrag mit Datum
+    nachvollziehbar), ERLEDIGTER_LOESCHAUFTRAG_TAGE lang (services/loeschfristen_service.py).
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-10-loeschantraege.sql dokumentiert das Schema.
+    """
+
+    __tablename__ = "loeschantraege"
+
+    id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    # NULL, sobald erledigt (ohne Kennung bleibt nur der Nachweis)
+    user_id = Column(String(255), nullable=True, unique=True)
+    beantragt_am = Column(DateTime(timezone=True), nullable=False)
+    frist = Column(DateTime(timezone=True), nullable=False)
+    erledigt_am = Column(DateTime(timezone=True), nullable=True)
 
 
 class SchalterZeile(Base):

@@ -91,7 +91,9 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   einem Teamlink dazu Teamname, Motiv, Saison und Teamart, bei einem Team nach Gruppe der Tag
   der schriftlichen Zustimmung der Gruppenleitung ohne Namen (Mitgliedschaften unter T13).
   Im Browser bis zum Tabschluss, höchstens eine Stunde, ein angefangener Kommentar mit Prüfwert
-  des Kontos (DSE „Weitere Einträge“, E1).
+  des Kontos (DSE „Weitere Einträge“, E1). Nach „Konto löschen“ in der App der Löschantrag
+  (Kennung, beantragt am, Frist; LK „Konto löschen in der App“) bis zur Kontolöschung, danach
+  ohne Kennung als Nachweis (beantragt, Frist, erledigt) 365 Tage.
   Schon das Konto kann eine politische Nähe erkennen lassen (Art. 9).
 - **Empfänger:** wie oben; der Anzeigename ist für andere Angemeldete sichtbar, nicht für
   Besucher.
@@ -456,6 +458,12 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Blockende einmal vorberechnet, Freigabe ab 10 verschiedenen Beitragenden mit Übertrag, nach
   einem Neustart übertragen statt freigegeben, Live ab 20, Tagessumme auf 10 abgerundet, kein
   laufender Stand.
+
+### T17a Duell der Woche (DSFA-Nachtrag Spielgefühl; gebaut, ausgeschaltet)
+
+Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitglieder mit Duell-Einwilligung; Mitglieder des gepaarten Teams als Empfänger. Daten: Einwilligung je Mitgliedschaft (Antwort, Kennung, Zeitpunkt); je Team und Woche Wert, Mitgliederzahl am Montag, Partner; je Duell Liste der Aussagen und Beantwortet. Grundlage: Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a. Empfänger: Mitglieder des gepaarten Teams (Name, Motiv, Klasse, Wert je Mitglied). Frist: Wochenzeilen 400 Tage und mit dem Team; Einwilligung wie Mitgliedschaft.
+
+- **Dazu (Admin):** je Team das Häkchen „nicht ins Duell“ (Widerspruch der Gruppenleitung) und der Tag, an dem die einmalige Info an die Gruppenleitung verschickt ist (`team_duell_einstellungen`, ohne Namen, mit dem Team).
 
 ### T18 Muster-Hinweise gegen Absprachen, auch aus Zustimmungen (DSFA V30; gebaut, ausgeschaltet)
 
