@@ -45,6 +45,17 @@ export const DSE_SPIELGEFUEHL_RANGLISTE_FORTSCHRITT =
   'Solange weniger als zehn mitspielen, sehen Angemeldete auf der Seite ‚Fortschritt‘ nur, ' +
   'wie viele schon mitmachen, ab sechs und ohne Namen.';
 
+/**
+ * Nur mit Schalter `rangliste_einladung_karte`, hinter DSE_SPIELGEFUEHL_RANGLISTE (und dem
+ * Fortschritt-Satz): Entwurf 10.12.2026 zur Einladungskarte, Jura prüft ihn im PR (Fachfrage),
+ * bevor der Schalter rechtlich_freigegeben wird.
+ */
+export const DSE_SPIELGEFUEHL_RANGLISTE_EINLADUNG =
+  'Spielst du nicht in der Rangliste mit, zeigen wir dir nach deiner ersten Aktion mit Punkten ' +
+  'einmal einen Hinweis darauf, mit der Zahl der Mitspielenden ab sechs und ohne Namen. Dass ' +
+  'du ihn gesehen hast, speichern wir mit der Saison bis zur Löschung deines Kontos, damit er ' +
+  'nicht wiederkommt.';
+
 export const DSE_SPIELGEFUEHL_OHNE_RANGLISTE =
   'Die Stufe ‚In der Saison-Rangliste mitspielen‘ bieten wir gerade nicht an.';
 

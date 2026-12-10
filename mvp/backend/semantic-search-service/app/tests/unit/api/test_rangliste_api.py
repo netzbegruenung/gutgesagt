@@ -22,12 +22,17 @@ from domain.rangliste import (
     UnbekannterWortlaut,
 )
 from domain.saisons import Saison
+from domain.spielgefuehl import Stufe
+from repositories.rangliste_einladung_repository import (
+    rangliste_einladung_repository_setzen,
+)
 from repositories.rangliste_einwilligung_repository import RanglisteAntwort
 from services.rangliste_service import (
     RanglisteStand,
     VergangeneSaison,
     rangliste_service_setzen,
 )
+from services.spielgefuehl_service import SpielgefuehlStand, spielgefuehl_service_setzen
 
 pytestmark = pytest.mark.unit
 
@@ -302,3 +307,141 @@ def test_fortschritt_ohne_paket_spielgefuehl_nicht(dienst):
     assert body["aktiv"] is False
     assert body["fortschritt"] is None
     dienst.stand.assert_not_called()
+
+
+# --- Einladungskarte (Schalter rangliste_einladung_karte, 10.12.2026) --------------
+
+EINLADUNG = URL + "/einladung"
+
+
+@pytest.fixture
+def einladung():
+    """Spielgefuehl ohne Wahl und noch keine Karte gezeigt; beides je Test aenderbar."""
+    spiel = Mock()
+    spiel.stand.return_value = SpielgefuehlStand(
+        stufe=None, mit_anzeigename=None, ranglistenname=None, abzeichen_hinweis=False
+    )
+    merker = Mock()
+    merker.schon_gezeigt.return_value = False
+    merker.merken.return_value = True
+    spielgefuehl_service_setzen(spiel)
+    rangliste_einladung_repository_setzen(merker)
+    yield spiel, merker
+    spielgefuehl_service_setzen(None)
+    rangliste_einladung_repository_setzen(None)
+
+
+def _client_karte(karte: bool = True, punkte: bool = True) -> TestClient:
+    app = FastAPI()
+    app.include_router(router, prefix=URL)
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        spielgefuehl_buehne_aktiv=punkte,
+        rangliste_einladung_karte_aktiv=karte,
+    )
+    return TestClient(app)
+
+
+def _stufe(spiel, stufe):
+    spiel.stand.return_value = SpielgefuehlStand(
+        stufe=stufe, mit_anzeigename=None, ranglistenname=None, abzeichen_hinweis=False
+    )
+
+
+@pytest.mark.parametrize("stufe", [None, Stufe.AUS, Stufe.FUER_MICH])
+def test_einladung_fuer_alle_die_nicht_mitspielen(dienst, einladung, stufe):
+    spiel, merker = einladung
+    _stufe(spiel, stufe)
+    dienst.stand.return_value = _stand(fortschritt=Fortschritt(7))
+
+    body = _client_karte().get(EINLADUNG, headers=KIM).json()
+
+    assert body == {
+        "zeigen": True,
+        "stufe": stufe.value if stufe else None,
+        "fortschritt": {"teilnehmende": 7, "ab": 6},
+        "min_teilnehmende": 10,
+    }
+    # Die Zahl wie beim Fortschritt, auch ohne dessen Schalter
+    dienst.stand.assert_awaited_once_with("kim-1", mit_fortschritt=True)
+    # Der Abruf allein vermerkt nichts
+    merker.merken.assert_not_called()
+
+
+def test_einladung_unter_sechs_ohne_zahl(dienst, einladung):
+    dienst.stand.return_value = _stand(fortschritt=Fortschritt(None))
+
+    body = _client_karte().get(EINLADUNG, headers=KIM).json()
+
+    assert body["zeigen"] is True
+    assert body["fortschritt"] == {"teilnehmende": None, "ab": 6}
+
+
+def test_einladung_nicht_fuer_mitspielende(dienst, einladung):
+    spiel, _ = einladung
+    _stufe(spiel, Stufe.RANGLISTE)
+
+    body = _client_karte().get(EINLADUNG, headers=KIM).json()
+
+    assert body["zeigen"] is False
+    dienst.stand.assert_not_called()
+
+
+def test_einladung_nur_einmal(dienst, einladung):
+    _, merker = einladung
+    merker.schon_gezeigt.return_value = True
+
+    body = _client_karte().get(EINLADUNG, headers=KIM).json()
+
+    assert body["zeigen"] is False
+    dienst.stand.assert_not_called()
+
+
+def test_einladung_ohne_laufende_saison_nicht(dienst, einladung):
+    dienst.stand.return_value = _stand(saison=None)
+
+    assert _client_karte().get(EINLADUNG, headers=KIM).json()["zeigen"] is False
+
+
+@pytest.mark.parametrize("karte,punkte", [(False, True), (True, False)])
+def test_einladung_ohne_schalter_oder_paket_nicht(dienst, einladung, karte, punkte):
+    spiel, merker = einladung
+    client = _client_karte(karte=karte, punkte=punkte)
+
+    assert client.get(EINLADUNG, headers=KIM).json()["zeigen"] is False
+    assert client.post(EINLADUNG + "/gesehen", headers=KIM).status_code == 204
+    spiel.stand.assert_not_called()
+    merker.merken.assert_not_called()
+
+
+def test_einladung_bei_fehler_keine_karte(dienst, einladung):
+    spiel, _ = einladung
+    spiel.stand.side_effect = RuntimeError("geheim")
+
+    antwort = _client_karte().get(EINLADUNG, headers=KIM)
+
+    assert antwort.status_code == 200
+    assert antwort.json()["zeigen"] is False
+
+
+def test_einladung_gesehen_mit_saison_vermerkt(dienst, einladung):
+    _, merker = einladung
+    dienst.laufende_saison.return_value = SAISON
+
+    antwort = _client_karte().post(EINLADUNG + "/gesehen", headers=KIM)
+
+    assert antwort.status_code == 204
+    merker.merken.assert_called_once_with("kim-1", str(SAISON.id))
+
+
+def test_einladung_gesehen_ohne_saison_nichts(dienst, einladung):
+    _, merker = einladung
+    dienst.laufende_saison.return_value = None
+
+    assert _client_karte().post(EINLADUNG + "/gesehen", headers=KIM).status_code == 204
+    merker.merken.assert_not_called()
+
+
+def test_einladung_ohne_anmeldung_401(dienst, einladung):
+    client = _client_karte()
+    assert client.get(EINLADUNG).status_code == 401
+    assert client.post(EINLADUNG + "/gesehen").status_code == 401

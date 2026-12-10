@@ -180,6 +180,10 @@ class RanglisteService:
         # Fortschritt: (Zeit, Anzahl der Teilnehmenden mit Voraussetzungen)
         self._anzahl: Optional[Tuple[float, Tuple[str, date], int]] = None
 
+    def laufende_saison(self) -> Optional[Saison]:
+        """Die Saison, die heute laeuft; synchron, im Thread aufrufen."""
+        return laufende_saison(self._saisons(), self._heute())
+
     # --- Einwilligung ---------------------------------------------------------
 
     def antwort(self, user_id: str) -> Optional[RanglisteAntwort]:

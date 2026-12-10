@@ -1,0 +1,75 @@
+/* Einladungskarte zur Rangliste. Farben nur aus Theme-Tokens (custom-theme.scss), auch im Dunkeln. */
+
+/* Schmal: über der unteren Leiste, ganze Breite mit Rand */
+.einladung {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--unterleiste-sichtbar, 0px) + var(--setzling-abstand, 12px));
+  z-index: 16;
+  box-sizing: border-box;
+  padding: 16px;
+  border: 2px solid var(--akzent-tanne);
+  border-radius: 16px;
+  background: var(--flaeche);
+  color: var(--text);
+  box-shadow: var(--elevation-4);
+}
+
+/* Breit: unten rechts, schmal */
+@media (min-width: 600px) {
+  .einladung {
+    left: auto;
+    right: 24px;
+    bottom: 24px;
+    width: 360px;
+  }
+}
+
+.einladung-titel {
+  margin: 0 0 8px;
+  font-size: var(--schrift-meta);
+  font-weight: 600;
+  color: var(--akzent-schrift);
+}
+
+.einladung-zahl {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.einladung-leiste {
+  display: block;
+  height: 12px;
+  margin: 0 0 12px;
+  border-radius: 6px;
+  background: var(--linie);
+  overflow: hidden;
+}
+
+.einladung-fuellung {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--akzent-tanne);
+}
+
+.einladung-text {
+  margin: 0 0 12px;
+  font-size: var(--schrift-text);
+}
+
+/* Zwei gleich gewichtete Knöpfe untereinander, gleich breit und hoch (48 px Ziel, WCAG 2.5.8);
+   nebeneinander bräche „Zur Spielgefühl-Wahl“ um */
+.einladung-knoepfe {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.einladung-knoepfe > * {
+  width: 100%;
+  min-height: 48px;
+  white-space: nowrap;
+}
