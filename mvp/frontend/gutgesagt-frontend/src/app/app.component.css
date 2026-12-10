@@ -235,14 +235,6 @@ main.mit-unterleiste {
     padding-right: env(safe-area-inset-right);
 }
 
-/* Mit unterer Leiste (Handy und Tablet) steht die Fusszeile direkt unter dem Inhalt: Auf
-   kurzen Seiten wuchs der Inhalt bis zum unteren Rand, und zwischen Inhalt und Fusszeile lag
-   leere Flaeche (Sebastian 10.12., Kontern-Häppchen). Die Leere steht jetzt unter der
-   Fusszeile. Am Desktop bleibt sie unten (Designrunde 17.11.). */
-main.mit-unterleiste > .main-content {
-    flex: 0 0 auto;
-}
-
 /* Anonym auf der Einladung gibt es keine untere Leiste: nur die Safe Area unten freihalten,
    kein leerer Streifen in Leistenhoehe (07.12.2026) */
 main.mit-unterleiste.ohne-unterleiste {
