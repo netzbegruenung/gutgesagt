@@ -61,7 +61,7 @@ test('Besucher: von der Startseite suchen und zurueck', async ({ page }) => {
 test('Besucher: das Startbeispiel zeigt Treffer (#601)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/search');
-  const text = (await page.locator('app-search.start-suche [name="searchQuery"]').getAttribute('placeholder'))!;
+  const text = (await page.locator('app-search.tuer-suche [name="searchQuery"]').getAttribute('placeholder'))!;
   expect(text).not.toBe('');
   await page.getByRole('button', { name: `Antwort finden, Beispiel: ${text}` }).click();
   await page.waitForURL(/\/result\?/);
@@ -78,7 +78,7 @@ test('Besucher: Rundgang füllt das Startbeispiel vor, Schritt 2 zeigt Treffer (
   await expect(page.locator('.blase h3')).toHaveText('Aussage eingeben');
   const blase = (await page.locator('#rundgang-text').textContent())!;
   const text = /„(.+?)“/.exec(blase)![1];
-  await expect(page.locator('app-search.start-suche [name="searchQuery"]')).toHaveValue(text);
+  await expect(page.locator('app-search.tuer-suche [name="searchQuery"]')).toHaveValue(text);
   await page.locator('.blase .weiter').click();
   await expect(page.locator('.blase h3')).toHaveText('Passende Treffer', { timeout: 45_000 });
   await expect(page.locator('app-kartenliste app-beitragskarte').first()).toBeVisible({ timeout: 45_000 });

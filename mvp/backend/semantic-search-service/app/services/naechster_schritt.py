@@ -16,7 +16,7 @@ Wegklicken den naechsten):
    schon kopiert hat, weiss der Server nicht: Nutzungen speichern keine Kennung
    (ADR 0004, #446). "Noch nie kopiert" naehert deshalb "noch nichts getan" an.
    Das Frontend zeigt "suchen" nie (naechster-schritt.ts ``offeneVorschlaege``): Das
-   Suchfeld steht seit den Zwei Tueren (09.12.2026) in der Tuer "Spruch kontern" oben auf
+   Suchfeld steht seit den Zwei Tueren (09.12.2026) in der Tuer "Antwort finden" oben auf
    der Startseite. Vorher kam es nur beim allerersten Besuch als Tipp (Rueckkehr-Rundgang
    07.12.2026). Der Server liefert es weiter, damit die Reihenfolge der Regeln gilt.
 2. Noch kein Einwurf -> einwerfen.

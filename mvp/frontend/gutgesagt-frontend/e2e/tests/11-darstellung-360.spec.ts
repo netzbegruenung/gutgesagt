@@ -64,11 +64,11 @@ for (const modus of ['light', 'dark'] as const) {
     test('„Antwort finden“ passt in den Knopf und ist lesbar (AA)', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto('/search');
-      const knopf = page.locator('app-search.start-suche .search-button');
+      const knopf = page.locator('app-search.tuer-suche .search-button');
       await expect(knopf).toContainText('Antwort finden');
       const { breit, sichtbar } = await knopf.evaluate((el) => ({ breit: el.scrollWidth, sichtbar: el.clientWidth }));
       expect(breit).toBeLessThanOrEqual(sichtbar);
-      const { vorne, hinten } = await farben(page, 'app-search.start-suche .search-button');
+      const { vorne, hinten } = await farben(page, 'app-search.tuer-suche .search-button');
       expect(kontrast(vorne, hinten)).toBeGreaterThanOrEqual(4.5);
     });
 

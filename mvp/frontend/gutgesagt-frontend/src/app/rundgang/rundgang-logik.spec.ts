@@ -104,9 +104,9 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
     expect(schritt.text).not.toMatch(/Kurz|Mittel|Lang/);
   });
 
-  it('lässt die Schritte, die nur einen Seitenwechsel auslösen, selbst tun: Suchen und Beitragen', () => {
+  it('lässt die Schritte, die nur einen Seitenwechsel auslösen, selbst tun: Antwort finden und Beitragen', () => {
     const tun = IDS.flatMap((id) => RUNDGAENGE[id].schritte.filter((s) => s.tun).map((s) => `${id}: ${s.titel} → ${s.tun}`));
-    expect(tun).toEqual(['antwort-finden: Aussage eingeben → Suchen', 'mitmachen: Beitragen → Beitragen']);
+    expect(tun).toEqual(['antwort-finden: Aussage eingeben → Antwort finden', 'mitmachen: Beitragen → Beitragen']);
     // Der nächste Schritt wechselt die Seite: Der Knopf löst nur aus, was „Weiter“ ohnehin täte,
     // und schreibt nichts (keine Stimme, keine Kopie, die als Nutzung zählt)
     expect(RUNDGAENGE['antwort-finden'].schritte[1].seite?.pfad).toBe('/result');

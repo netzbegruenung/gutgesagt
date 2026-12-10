@@ -189,7 +189,7 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
   /**
    * Enter im Feld sucht den Feldinhalt, auch im mehrzeiligen Feld; Umschalt+Enter macht keine
    * neue Zeile. Im leeren Feld tut Enter nichts, auch während der Vorführung: Den Hot Take sucht
-   * nur ein Klick auf „Beispiel ausprobieren“ (Maintainer 18.11.). Das preventDefault verhindert
+   * nur ein Klick auf „Antwort finden“ im Beispielzustand (Maintainer 18.11.). Das preventDefault verhindert
    * auch das implizite Absenden des Formulars (ngSubmit) am Desktop mit Autofokus.
    * Während einer IME-Komposition (isComposing oder keyCode 229) bestätigt Enter das Zeichen;
    * kommt der Umbruch danach doch an (Android-Tastaturen), entscheidet umbruchImFeld.
