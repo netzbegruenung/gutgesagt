@@ -5,6 +5,7 @@ import { LoggingService } from './logging.service';
 import { environment } from '../../environments/environment';
 import { NUR_LESEND } from '../auth/cache.interceptor';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
+import { PunkteflugMeldungService } from '../shared/punkteflug/punkteflug-meldung.service';
 
 describe('VotingService', () => {
   let service: VotingService;
@@ -59,6 +60,23 @@ describe('VotingService', () => {
         .expectOne(`${environment.baseUrl}/api/v1/voting/content/${contentId}/like`)
         .flush({}, { status: 403, statusText: 'Forbidden' });
       expect(budget.gewinn).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Punkte-Aktion für die Einladungskarte (aktion$, 10.12.2026)', () => {
+    it('eine gespeicherte Stimme meldet die Aktion auch ohne punkteflug, eine zurückgenommene nicht', () => {
+      const meldung = TestBed.inject(PunkteflugMeldungService);
+      let aktionen = 0;
+      meldung.aktion$.subscribe(() => aktionen++);
+      const contentId = '123e4567-e89b-12d3-a456-426614174000';
+
+      service.removeLike(contentId).subscribe();
+      httpMock.expectOne(`${environment.baseUrl}/api/v1/voting/content/${contentId}/like`).flush({});
+      expect(aktionen).toBe(0);
+
+      service.setLike(contentId).subscribe();
+      httpMock.expectOne(`${environment.baseUrl}/api/v1/voting/content/${contentId}/like`).flush({ punkteflug: null });
+      expect(aktionen).toBe(1);
     });
   });
 

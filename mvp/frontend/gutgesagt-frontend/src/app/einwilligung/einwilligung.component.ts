@@ -175,6 +175,22 @@ export class EinwilligungComponent implements OnInit {
     return this.nbNoetig && !this.stand?.nutzungsbedingungen?.zugestimmt_am && !!this.sicheresZiel();
   }
 
+  /**
+   * Erster Besuch nach dem Anmelden: Die Nutzungsbedingungen werden zum ersten Mal gefragt
+   * (nicht bei neuem Stand). Solange der Stand lädt, gilt das auch.
+   */
+  get ersterBesuch(): boolean {
+    return !this.stand || (this.nbNoetig && !this.stand.nutzungsbedingungen?.zugestimmt_am);
+  }
+
+  /**
+   * Der Kasten „Spielgefühl hast du noch nicht gewählt“: nicht beim ersten Besuch, dort lenkt
+   * er vom Pflichtschritt ab (Rangliste-Befund 10.12.2026); ab dem zweiten Besuch bleibt er.
+   */
+  get spielgefuehlKastenZeigen(): boolean {
+    return this.spielgefuehlOffen() && !this.ersterBesuch;
+  }
+
   /** Beim Einwilligen kam 400: Der Wortlaut hat sich seit dem Laden geaendert. */
   wortlautGeaendert = false;
 

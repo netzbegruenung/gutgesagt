@@ -15,6 +15,17 @@ export const HAEPPCHEN_SCHALTER = 'haeppchen';
 
 export const HAEPPCHEN_WOCHE_URL = `${environment.baseUrl}/api/v1/haeppchen/woche`;
 
+/** Regel, beste Antwort und Masche aller freigegebenen Häppchen (Reiter „Spickzettel“). */
+export const HAEPPCHEN_REGELN_URL = `${environment.baseUrl}/api/v1/haeppchen/regeln`;
+
+/** Eine Regel mit bester Antwort und Masche, wie GET /api/v1/haeppchen/regeln sie liefert. */
+export interface SpickzettelRegel {
+  regel: string;
+  antwort: string;
+  masche?: string | null;
+  masche_motiv?: string | null;
+}
+
 /** Schalter der Wochen-Serie (wirkt nur mit haeppchen_punkte; ADR 0004, Ergänzung 09.12.2026). */
 export const WOCHEN_SERIE_SCHALTER = 'wochen_serie';
 export const HAEPPCHEN_SERIE_URL = `${environment.baseUrl}/api/v1/haeppchen/serie`;
@@ -193,6 +204,29 @@ export class HaeppchenService {
   }
 
   /**
+   * Regel, beste Antwort und Masche aller freigegebenen Häppchen bis heute (GET /regeln), für
+   * den Reiter „Spickzettel“. Nur öffentlicher Übungstext: Welche Regeln im Spickzettel
+   * stehen, schickt der Browser nicht mit. Schalter aus, 404 (älterer Suchdienst) oder
+   * Fehler: leer, der Reiter zeigt dann nur die Regeln aus dem Browser.
+   */
+  regeln(): Observable<SpickzettelRegel[]> {
+    return this.funktionen.stand$(HAEPPCHEN_SCHALTER).pipe(
+      switchMap((an) =>
+        an === false
+          ? of([])
+          : this.http
+              .get<{ aktiv?: boolean; regeln?: SpickzettelRegel[] }>(HAEPPCHEN_REGELN_URL, {
+                context: stillerKontext(),
+              })
+              .pipe(
+                map((a) => (a?.aktiv === false ? [] : (a?.regeln ?? []).filter((r) => typeof r?.regel === 'string'))),
+                catchError(() => of([])),
+              ),
+      ),
+    );
+  }
+
+  /**
    * Die eigene Wochen-Serie für die Tür „Spielen“ (Schalter `wochen_serie`). Meldet
    * FunktionenService den Schalter sicher aus, fragt die App nicht; der Server antwortet
    * immer 200 und ohne Anmeldung oder Spielgefühl ab „Nur für mich“ mit `sichtbar: false`.
@@ -248,7 +282,11 @@ export class HaeppchenService {
       .post<HaeppchenStand>(`${this.punkteUrl}/geuebt`, { woche, art, beste }, { context: stillerKontext() })
       .pipe(
         map((stand) => (stand?.aktiv === false ? null : stand)),
-        tap((stand) => this.punkteflug.melden(stand?.punkteflug)),
+        // Nur mit Schalter (`aktiv: false` wird null): sonst gibt es für niemanden Punkte,
+        // und die Einladungskarte zur Rangliste (aktion$) soll nicht kommen.
+        tap((stand) => {
+          if (stand) this.punkteflug.melden(stand.punkteflug);
+        }),
         catchError(() => of(null)),
       );
   }
