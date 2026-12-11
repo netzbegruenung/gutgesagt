@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
+import { HttpContext, HttpContextToken } from '@angular/common/http';
 import { BehaviorSubject, Subject } from 'rxjs';
-import { distinctUntilChanged } from 'rxjs/operators';
+import { distinctUntilChanged, map } from 'rxjs/operators';
 
 /**
  * Was die App über die Art.-9-Einwilligung der angemeldeten Person weiß:
@@ -9,6 +10,18 @@ import { distinctUntilChanged } from 'rxjs/operators';
  * Wortlaut, der nicht mehr zählt).
  */
 export type Art9Zustand = 'unbekannt' | 'eingewilligt' | 'fehlt';
+
+/**
+ * Markiert eine Anfrage mit einem Entwurf (Gegenlesen, Spracherkennung, Kürzungsvorschlag,
+ * Themenvorschläge): Kennt die App einen Widerruf von anderswo noch nicht, antwortet der
+ * Dienst mit 403; der Interceptor zeigt dann keine Snackbar, denn die Person tippt gerade.
+ */
+export const ENTWURF_ANFRAGE = new HttpContextToken<boolean>(() => false);
+
+/** ``kontext`` (sonst ein neuer) mit ``ENTWURF_ANFRAGE``. */
+export function entwurfKontext(kontext = new HttpContext()): HttpContext {
+  return kontext.set(ENTWURF_ANFRAGE, true);
+}
 
 /**
  * Der Stand der Einwilligung für Formulare und Interceptor, ohne HttpClient: Der
@@ -30,6 +43,15 @@ export class Art9EinwilligungZustand {
    */
   readonly nbFehlt$ = this.nb.asObservable().pipe(distinctUntilChanged());
   readonly zustand$ = this.stand.asObservable().pipe(distinctUntilChanged());
+  /**
+   * Ob Entwürfe an den Dienst gehen dürfen: nur mit Einwilligung, also auch nicht, solange
+   * der Stand unbekannt ist. Meldet jeden Wechsel, damit sich die Hilfen beim Schreiben nach
+   * dem Einwilligen ohne Neuladen einschalten.
+   */
+  readonly entwurfErlaubt$ = this.stand.pipe(
+    map((zustand) => zustand === 'eingewilligt'),
+    distinctUntilChanged(),
+  );
   private hinweise = 0;
   /**
    * Kennung der angemeldeten Person (setzt Art9EinwilligungService.starten), fuer den

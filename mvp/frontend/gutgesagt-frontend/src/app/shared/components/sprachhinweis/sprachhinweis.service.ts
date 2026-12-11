@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { entwurfKontext } from '../../../services/art9-einwilligung-zustand';
 
 /** Wartezeit nach der letzten Eingabe, wie beim Gegenlesen. */
 export const SPRACHHINWEIS_VERZOEGERUNG_MS = 1000;
@@ -26,6 +27,6 @@ export class SprachhinweisService {
 
   /** Die Sprache (ISO 639-1), wenn der Text offenbar nicht deutsch ist, sonst `null`. */
   fremdsprache(text: string): Observable<{ sprache: string | null }> {
-    return this.http.post<{ sprache: string | null }>(this.url, { text });
+    return this.http.post<{ sprache: string | null }>(this.url, { text }, { context: entwurfKontext() });
   }
 }

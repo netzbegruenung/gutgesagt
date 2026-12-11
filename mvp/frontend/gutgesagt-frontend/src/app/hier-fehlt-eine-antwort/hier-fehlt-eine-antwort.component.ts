@@ -2,6 +2,7 @@ import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@an
 import { Subject, Subscription } from 'rxjs';
 import { timeout } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
+import { FormControl, FormGroup } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -33,6 +34,9 @@ import { AuthService } from '../auth/auth.service';
 import { ModerationService } from '../services/moderation.service';
 import { BestaetigungsDialogComponent } from '../shared/components/bestaetigungs-dialog/bestaetigungs-dialog.component';
 import { AUSSAGE_NICHT_ENTFERNT, entfernenFrage } from '../shared/aussagekarte/aussage-entfernen';
+import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
+import { einwilligungFehlt } from '../services/art9-einwilligung.service';
+import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { TAGESDECKEL_MELDUNG, tagesdeckelErreicht } from '../beitragsformular/speicherfehler';
 
 /**
@@ -114,6 +118,7 @@ export function gesuchtMarker(personen: number): string {
     ThemenAuswahlComponent,
     ThemenFilterComponent,
     Cc0HinweisComponent,
+    EinwilligungHinweisComponent,
     SprachhinweisComponent,
     AussagekarteComponent,
   ],
@@ -141,8 +146,25 @@ export class HierFehltEineAntwortComponent implements OnInit, OnDestroy {
   themenBearbeiten: string | null = null;
   themenFehler: string | null = null;
 
-  neueAussage = '';
-  neueThemen: string[] = [];
+  /** Die neue Aussage mit ihren Themen; als Formular, damit sie den Weg über die Einwilligung übersteht. */
+  readonly vorabEingabe = new FormGroup({
+    aussage: new FormControl('', { nonNullable: true }),
+    themen: new FormControl<string[]>([], { nonNullable: true }),
+  });
+  get neueAussage(): string {
+    return this.vorabEingabe.controls.aussage.value;
+  }
+  set neueAussage(wert: string) {
+    this.vorabEingabe.controls.aussage.setValue(wert);
+  }
+  get neueThemen(): string[] {
+    return this.vorabEingabe.controls.themen.value;
+  }
+  set neueThemen(themen: string[]) {
+    this.vorabEingabe.controls.themen.setValue(themen);
+  }
+  private readonly einwilligung = inject(Art9EinwilligungZustand);
+  @ViewChild('vorab', { static: true }) private vorab?: ElementRef<HTMLDetailsElement>;
   /** Themenvorschlaege (#401) zum Text der neuen Aussage. */
   readonly themenVorschlaege = new ThemenVorschlaege();
   /** Die laufende Abfrage der Liste; ein neuer Filter bricht sie ab. */
@@ -249,8 +271,10 @@ export class HierFehltEineAntwortComponent implements OnInit, OnDestroy {
   /** Jede Aenderung der Auswahl wird gleich gespeichert (ThemenService.aendern). */
   themenSetzen(aussage: UnbeantworteteAussage, themen: string[]): void {
     this.themenFehler = null;
-    this.themenService.aendern(aussage, themen, this.themen, () => {
+    this.themenService.aendern(aussage, themen, this.themen, (grund) => {
       this.themenFehler = THEMEN_NICHT_GESPEICHERT;
+      // Der Interceptor zeigt keine Snackbar, weil der Hinweiskasten auf der Seite ist.
+      if (einwilligungFehlt(grund)) this.einwilligungZeigen();
     });
   }
 
@@ -280,6 +304,22 @@ export class HierFehltEineAntwortComponent implements OnInit, OnDestroy {
     this.themenVorschlaege.text(wert);
   }
 
+  /** Zurück von /einwilligung: die begonnene Aussage steht wieder da, aufgeklappt. */
+  eingabeZurueck(): void {
+    this.vorabAufklappen();
+    this.themenVorschlaege.text(this.neueAussage);
+  }
+
+  private vorabAufklappen(): void {
+    if (this.vorab) this.vorab.nativeElement.open = true;
+  }
+
+  /** Den Hinweiskasten zur Einwilligung zeigen; er steht im zugeklappten Teil. */
+  private einwilligungZeigen(): void {
+    this.vorabAufklappen();
+    this.einwilligung.hinweisZeigen();
+  }
+
   anlegen(): void {
     if (!this.anlegbar) {
       return;
@@ -298,6 +338,11 @@ export class HierFehltEineAntwortComponent implements OnInit, OnDestroy {
       },
       error: (fehler: unknown) => {
         this.speichert = false;
+        // Ohne Einwilligung sagt der Hinweiskasten, was zu tun ist (B4).
+        if (einwilligungFehlt(fehler)) {
+          this.einwilligungZeigen();
+          return;
+        }
         this.meldung = tagesdeckelErreicht(fehler)
           ? TAGESDECKEL_MELDUNG
           : 'Die Aussage konnte nicht angelegt werden. Bitte versuche es erneut.';

@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 
 import { ANSAGE_PAUSE_MS, GegenlesenComponent, INHALT_FRAGEN, staerke, zusammenfassung } from './gegenlesen.component';
 import { GEGENLESEN_VERZOEGERUNG_MS, Gegengelesen } from './gegenlesen.service';
+import { Art9EinwilligungZustand } from '../../services/art9-einwilligung-zustand';
 import { environment } from '../../../environments/environment';
 
 const PFAD = `${environment.baseUrl}/api/v1/gegenlesen`;
@@ -34,6 +35,7 @@ describe('GegenlesenComponent', () => {
       imports: [GegenlesenComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+    TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
     fixture = TestBed.createComponent(GegenlesenComponent);
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
@@ -71,6 +73,50 @@ describe('GegenlesenComponent', () => {
     });
     anfrage.flush(MIT_ANMERKUNG);
   }));
+
+  describe('Art.-9-Einwilligung', () => {
+    const zustand = () => TestBed.inject(Art9EinwilligungZustand);
+    const block = () => element().querySelector('.gegenlesen');
+
+    for (const ohne of ['fehlt', 'unbekannt'] as const) {
+      it(`schickt keinen Entwurf, solange sie ${ohne} ist`, fakeAsync(() => {
+        zustand().setzen(ohne);
+        schreibe('Nicht die Wärmepumpe');
+        tick(GEGENLESEN_VERZOEGERUNG_MS + ANSAGE_PAUSE_MS);
+        fixture.detectChanges();
+
+        http.expectNone(PFAD);
+        expect(block() === null).toBe(ohne === 'fehlt');
+      }));
+    }
+
+    it('liest nach dem Einwilligen ohne Neuladen gegen, was schon dasteht', fakeAsync(() => {
+      zustand().setzen('fehlt');
+      schreibe('Nicht die Wärmepumpe');
+      tick(GEGENLESEN_VERZOEGERUNG_MS);
+      http.expectNone(PFAD);
+
+      zustand().setzen('eingewilligt');
+      http.expectOne(PFAD).flush(MIT_ANMERKUNG);
+      tick(ANSAGE_PAUSE_MS);
+      fixture.detectChanges();
+      expect(block()!.textContent).toContain('Der Titel beginnt mit „Nicht“');
+    }));
+
+    it('hört nach einem Widerruf sofort auf', fakeAsync(() => {
+      schreibe('Nicht die Wärmepumpe');
+      tick(GEGENLESEN_VERZOEGERUNG_MS);
+      const laufend = http.expectOne(PFAD);
+
+      zustand().setzen('fehlt');
+      expect(laufend.cancelled).toBeTrue();
+      schreibe('Nicht die Wärmepumpe ist teuer');
+      tick(GEGENLESEN_VERZOEGERUNG_MS + ANSAGE_PAUSE_MS);
+      fixture.detectChanges();
+      http.expectNone(PFAD);
+      expect(block()).toBeNull();
+    }));
+  });
 
   it('sagt beim Post, dass der Titel keine Behauptung ist', fakeAsync(() => {
     fixture.componentRef.setInput('titelIstBehauptung', false);

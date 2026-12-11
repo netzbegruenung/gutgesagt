@@ -1,9 +1,10 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { NavigationEnd, Router } from '@angular/router';
 import { BehaviorSubject, Subject } from 'rxjs';
 
+import { NACHLADEN_MS } from '../shared/selbst-nachladen';
 import { environment } from '../../environments/environment';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { MEILENSTEINE_GESEHEN_SCHLUESSEL } from '../meine-beitraege/meilenstein-merker';
@@ -250,6 +251,23 @@ describe('Art9EinwilligungService', () => {
 
     expect(service.geklaert()).toBe('kim');
   });
+
+  it('holt einen nicht abrufbaren Stand selbst nach, ohne umzuleiten, und hoert dann auf', fakeAsync(() => {
+    const zustand = TestBed.inject(Art9EinwilligungZustand);
+    service.starten();
+    anmeldung.next(angemeldet('kim'));
+    for (let i = 0; i < 2; i++) {
+      http.expectOne(ADRESSE).flush(null, { status: 500, statusText: 'Fehler' });
+      expect(zustand.wert).toBe('unbekannt');
+      tick(NACHLADEN_MS);
+    }
+    http.expectOne(ADRESSE).flush(stand(true));
+    expect(zustand.wert).toBe('eingewilligt');
+
+    tick(NACHLADEN_MS);
+    http.expectNone(ADRESSE);
+    expect(router.navigate).not.toHaveBeenCalled();
+  }));
 
   it('fragt einmal je Person, auch wenn die Anmeldedaten zweimal kommen', () => {
     service.starten();

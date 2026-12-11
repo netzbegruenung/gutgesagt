@@ -665,6 +665,12 @@ class TestSperre:
 # PATCH /api/v1/rawinput/{einwurf_id}/status prueft selbst, nur beim Ausformulieren
 # (Verwerfen bleibt offen); die Tests dazu stehen in test_einwurf.py
 # (TestStatuswechsel).
+ENTWURFSHILFEN = {
+    ("POST", "/api/v1/gegenlesen"),
+    ("POST", "/api/v1/kuerzungsvorschlag"),
+    ("POST", "/api/v1/spracherkennung"),
+    ("POST", "/api/v1/statement/themen/vorschlaege"),
+}
 GESPERRT = {
     ("POST", "/api/v1/commentary/addCommentary"),
     ("POST", "/api/v1/generic_text/addGenericText"),
@@ -698,6 +704,9 @@ GESPERRT = {
     ("GET", "/api/v1/spickzettel"),
     ("PUT", "/api/v1/spickzettel/{woche}/{art}"),
     ("POST", "/api/v1/spickzettel/uebernahme"),
+    # Hilfen beim Schreiben: Ein Entwurf kann die politische Meinung zeigen, auch wenn
+    # nichts davon gespeichert wird.
+    *ENTWURFSHILFEN,
 }
 
 
@@ -737,10 +746,6 @@ OFFEN = {
     ("POST", "/api/v1/rawinput/gleicherLink"),
     ("POST", "/api/v1/voting/votes/batch"),
     # Ohne gespeicherten Personenbezug (Werkzeuge, Zaehler, Zuordnungen)
-    ("POST", "/api/v1/gegenlesen"),
-    ("POST", "/api/v1/kuerzungsvorschlag"),
-    ("POST", "/api/v1/spracherkennung"),
-    ("POST", "/api/v1/statement/themen/vorschlaege"),  # nur Vorschlag (#401)
     ("POST", "/api/v1/usage/content/{content_id}/usage"),
     # Danke (#791): prueft die Einwilligung selbst, erst nach dem Schalter
     ("POST", "/api/v1/usage/content/{content_id}/danke"),
@@ -862,6 +867,21 @@ def _gesperrte_routen():
 
 def test_app_sperrt_genau_die_endpunkte_mit_art9_daten():
     assert _gesperrte_routen() == GESPERRT
+
+
+@pytest.mark.parametrize("pfad", sorted(pfad for _, pfad in ENTWURFSHILFEN))
+def test_entwurf_ohne_einwilligung_403(repository, pfad):
+    """Direkter Aufruf ohne Einwilligung; die App fragt dann gar nicht erst."""
+    from main import app
+
+    repository.lesen.return_value = None
+
+    antwort = TestClient(app).post(
+        pfad, json={"text": "Das Tempolimit bringt nichts"}, headers=PERSON
+    )
+
+    assert antwort.status_code == 403
+    assert antwort.json() == {"detail": ART9_EINWILLIGUNG_FEHLT}
 
 
 def test_app_loeschen_bleibt_ohne_einwilligung_offen():

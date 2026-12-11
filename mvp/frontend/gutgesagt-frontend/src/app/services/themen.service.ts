@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, Subject, of } from 'rxjs';
 import { catchError, concatMap, map, shareReplay, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
+import { entwurfKontext } from './art9-einwilligung-zustand';
 import { stillerKontext } from '../shared/selbst-nachladen';
 import {
   AussageMitThemen,
@@ -126,7 +127,7 @@ export class ThemenService {
     aussage: AussageMitThemenFeld,
     schluessel: string[],
     liste: Thema[],
-    fehler: () => void,
+    fehler: (grund: unknown) => void,
     fertig?: (offen: number) => void,
   ): void {
     let warteschlange = this.warteschlangen.get(aussage);
@@ -142,25 +143,31 @@ export class ThemenService {
 
   private warteschlange(
     aussage: AussageMitThemenFeld,
-    fehler: () => void,
+    fehler: (grund: unknown) => void,
     fertig?: (offen: number) => void,
   ): Subject<string[]> {
     const auftraege = new Subject<string[]>();
     let gespeichert = aussage.themen;
     let offen = 0;
+    let grund: unknown;
     auftraege
       .pipe(
         // Beim Einreihen zaehlen, nicht beim Senden: sonst gaelte die Aussage zwischen
         // zwei Auftraegen als fertig und zeigte kurz den vorletzten Stand.
         tap(() => offen++),
         concatMap((schluessel) =>
-          this.zuordnen(aussage.statement_id, schluessel).pipe(catchError(() => of(null))),
+          this.zuordnen(aussage.statement_id, schluessel).pipe(
+            catchError((e: unknown) => {
+              grund = e;
+              return of(null);
+            }),
+          ),
         ),
       )
       .subscribe((themen) => {
         offen--;
         if (themen === null) {
-          fehler();
+          fehler(grund);
         } else {
           gespeichert = themen;
         }
@@ -191,7 +198,7 @@ export class ThemenService {
   vorschlaege(text: string, hoechstens: number): Observable<string[]> {
     const request: ThemenVorschlagRequest = { text, hoechstens };
     return this.http
-      .post<ThemenVorschlagResponse>(`${this.basis}/vorschlaege`, request, { context: stillerKontext() })
+      .post<ThemenVorschlagResponse>(`${this.basis}/vorschlaege`, request, { context: entwurfKontext(stillerKontext()) })
       .pipe(
         map((antwort) => antwort.themen),
         catchError(() => of([])),

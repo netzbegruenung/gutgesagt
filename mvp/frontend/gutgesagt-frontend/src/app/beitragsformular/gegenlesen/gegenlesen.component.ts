@@ -5,6 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Subject, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap } from 'rxjs/operators';
 
+import { Art9EinwilligungZustand } from '../../services/art9-einwilligung-zustand';
 import { SiegelComponent } from '../../shared/components/siegel/siegel.component';
 import { KRITERIUM_ERFUELLT } from '../../shared/components/siegel/siegel-erklaerung';
 import { Anmerkung, GEGENLESEN_VERZOEGERUNG_MS, Gegengelesen, GegenlesenService, GegenlesenZweck } from './gegenlesen.service';
@@ -103,6 +104,7 @@ const ZU_VIELE = 'zu-viele';
  * Text besser wird; darunter stehen die Anmerkungen. Nur die schreibende Person sieht
  * das, und Speichern geht immer. Antwortet der Dienst nicht, verschwindet der Block,
  * bis das nächste Gegenlesen gelingt; beim Rate-Limit bleibt das letzte Ergebnis stehen.
+ * Ohne Art.-9-Einwilligung geht kein Entwurf hinaus und der Block fehlt.
  */
 @Component({
   selector: 'app-gegenlesen',
@@ -151,6 +153,8 @@ export class GegenlesenComponent implements OnChanges {
 
   ergebnis: Gegengelesen = NOCH_LEER;
   verfuegbar = true;
+  private readonly einwilligung = inject(Art9EinwilligungZustand);
+  readonly einwilligung$ = this.einwilligung.zustand$;
   /**
    * Kompakt: ob die Anmerkungen aufgeklappt sind. Mit der ersten Anmerkung klappt die
    * Zeile von selbst auf, zugeklappt wurde "1 Anmerkung" uebersehen (Persona-Runde 2,
@@ -237,19 +241,25 @@ export class GegenlesenComponent implements OnChanges {
           this.angefragt = { aussage: e.aussage, titelIstBehauptung: e.titelIstBehauptung, zweck: e.zweck };
           return !e.titel && !e.text
             ? of(NOCH_LEER)
-            : service
-                .gegenlesen(e.titel, e.text, e.aussage, e.titelIstBehauptung, {
-                  hatHerkunft: e.hatHerkunft,
-                  herkunftOhneFundstelle: e.herkunftOhneFundstelle,
-                  zweck: e.zweck,
-                })
-                .pipe(
-                  catchError((fehler: unknown) =>
-                    of<typeof ZU_VIELE | null>(
-                      fehler instanceof HttpErrorResponse && fehler.status === 429 ? ZU_VIELE : null,
-                    ),
-                  ),
-                );
+            : this.einwilligung.entwurfErlaubt$.pipe(
+                switchMap((erlaubt) =>
+                  !erlaubt
+                    ? of(NOCH_LEER)
+                    : service
+                        .gegenlesen(e.titel, e.text, e.aussage, e.titelIstBehauptung, {
+                          hatHerkunft: e.hatHerkunft,
+                          herkunftOhneFundstelle: e.herkunftOhneFundstelle,
+                          zweck: e.zweck,
+                        })
+                        .pipe(
+                          catchError((fehler: unknown) =>
+                            of<typeof ZU_VIELE | null>(
+                              fehler instanceof HttpErrorResponse && fehler.status === 429 ? ZU_VIELE : null,
+                            ),
+                          ),
+                        ),
+                ),
+              );
         }),
         takeUntilDestroyed(inject(DestroyRef)),
       )

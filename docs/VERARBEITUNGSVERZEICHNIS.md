@@ -138,7 +138,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Änderungsverlauf nachvollziehen; beim Schreiben Anmerkungen, Sprachhinweis und
   Kürzungsvorschlag zeigen.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b, lit. f für Herkunft und Änderungsverlauf;
-  zusätzlich Art.-9-Einwilligung. Gegenlesen: lit. b, ohne Speicherung.
+  zusätzlich Art.-9-Einwilligung. Gegenlesen, Sprachhinweis und Kürzungsvorschlag:
+  lit. b, ohne Speicherung, nur mit Art.-9-Einwilligung.
 - **Betroffene:** Mitwirkende; Dritte, die in Beiträgen, Links oder „Gepostet von“ genannt
   sind.
 - **Daten:** Text, Kennung von Autor und letzter Änderung, Zeitpunkte, Änderungsverlauf ohne

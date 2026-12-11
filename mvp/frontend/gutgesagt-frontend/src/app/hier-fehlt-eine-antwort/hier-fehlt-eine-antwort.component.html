@@ -57,12 +57,14 @@
     </ng-container>
 
     <!-- Zugeklappt unter der Liste: Die Liste ist die Hauptsache dieser Seite (#645) -->
-    <details class="vorab">
+    <details #vorab class="vorab">
         <summary class="vorab-titel">Aussage vorab anlegen</summary>
         <p class="hinweis">
             Absehbar, dass bald jemand eine Antwort auf etwas braucht? Leg die Aussage an,
             dann steht sie hier, bis jemand sie beantwortet.
         </p>
+        <!-- Ohne Art.-9-Einwilligung: Hinweis mit Weg dorthin; die Eingabe uebersteht ihn, wie in den Formularen (B4) -->
+        <app-einwilligung-hinweis [formular]="vorabEingabe" (eingesetzt)="eingabeZurueck()"></app-einwilligung-hinweis>
         <mat-form-field appearance="outline" class="vorab-feld">
             <mat-label>Aussage</mat-label>
             <textarea matInput name="aussage" rows="2"

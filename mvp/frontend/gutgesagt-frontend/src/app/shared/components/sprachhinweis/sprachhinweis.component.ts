@@ -5,6 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Subject, of, timer } from 'rxjs';
 import { catchError, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 
+import { Art9EinwilligungZustand } from '../../../services/art9-einwilligung-zustand';
 import {
   SPRACHHINWEIS_AB_WOERTERN,
   SPRACHHINWEIS_VERZOEGERUNG_MS,
@@ -26,7 +27,7 @@ const ZU_VIELE = 'zu-viele' as const;
  * Der Sprachhinweis (#405): Ist ein Beitrag oder eine neue Aussage ab fünf Wörtern
  * offenbar nicht deutsch, sagt ein Satz das, etwa eine Sekunde nach der letzten Eingabe.
  * Er sperrt nichts. Antwortet der Dienst nicht, steht einfach nichts da; beim Rate-Limit
- * bleibt der letzte Stand.
+ * bleibt der letzte Stand. Ohne Art.-9-Einwilligung fragt er nicht.
  */
 @Component({
   selector: 'app-sprachhinweis',
@@ -56,6 +57,7 @@ export class SprachhinweisComponent implements OnChanges {
   private readonly eingabe = new Subject<string>();
 
   constructor(service: SprachhinweisService, cdr: ChangeDetectorRef) {
+    const einwilligung = inject(Art9EinwilligungZustand);
     this.eingabe
       .pipe(
         map((text) => text.trim()),
@@ -65,10 +67,16 @@ export class SprachhinweisComponent implements OnChanges {
           woerterZaehlen(text) < SPRACHHINWEIS_AB_WOERTERN
             ? of(false)
             : timer(SPRACHHINWEIS_VERZOEGERUNG_MS).pipe(
-                switchMap(() => service.fremdsprache(text)),
-                map((antwort) => antwort.sprache !== null),
-                catchError((fehler: unknown) =>
-                  of(fehler instanceof HttpErrorResponse && fehler.status === 429 ? ZU_VIELE : false),
+                switchMap(() => einwilligung.entwurfErlaubt$),
+                switchMap((erlaubt) =>
+                  !erlaubt
+                    ? of(false)
+                    : service.fremdsprache(text).pipe(
+                        map((antwort) => antwort.sprache !== null),
+                        catchError((fehler: unknown) =>
+                          of(fehler instanceof HttpErrorResponse && fehler.status === 429 ? ZU_VIELE : false),
+                        ),
+                      ),
                 ),
               ),
         ),

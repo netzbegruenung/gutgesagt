@@ -345,6 +345,7 @@ describe('EinwerfenComponent', () => {
     it('fragt eingeklappt nicht nach Vorschlaegen, aufgeklappt hoechstens zwei zum Hinweis (#401)', async () => {
       vorschlaegeSpy.calls.reset();
       await erstellen();
+      TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
       eingeben('', 'Das Tempolimit bringt nichts');
       await pause();
       expect(vorschlaegeSpy).not.toHaveBeenCalled();
