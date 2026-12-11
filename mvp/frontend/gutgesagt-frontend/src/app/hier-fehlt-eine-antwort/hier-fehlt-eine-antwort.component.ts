@@ -271,10 +271,10 @@ export class HierFehltEineAntwortComponent implements OnInit, OnDestroy {
   /** Jede Aenderung der Auswahl wird gleich gespeichert (ThemenService.aendern). */
   themenSetzen(aussage: UnbeantworteteAussage, themen: string[]): void {
     this.themenFehler = null;
-    this.themenService.aendern(aussage, themen, this.themen, () => {
+    this.themenService.aendern(aussage, themen, this.themen, (grund) => {
       this.themenFehler = THEMEN_NICHT_GESPEICHERT;
       // Der Interceptor zeigt keine Snackbar, weil der Hinweiskasten auf der Seite ist.
-      if (this.einwilligung.wert === 'fehlt') this.einwilligungZeigen();
+      if (einwilligungFehlt(grund)) this.einwilligungZeigen();
     });
   }
 

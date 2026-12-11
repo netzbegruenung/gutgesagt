@@ -1,9 +1,10 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router } from '@angular/router';
-import { BehaviorSubject, Observable, Subscription, fromEvent, of } from 'rxjs';
-import { catchError, distinctUntilChanged, filter, map, switchMap, take, tap } from 'rxjs/operators';
+import { BehaviorSubject, Observable, Subject, Subscription, fromEvent, merge, of } from 'rxjs';
+import { catchError, delay, distinctUntilChanged, filter, map, switchMap, take, tap } from 'rxjs/operators';
 
+import { NACHLADEN_MS } from '../shared/selbst-nachladen';
 import { environment } from '../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 import { Art9EinwilligungZustand } from './art9-einwilligung-zustand';
@@ -204,6 +205,8 @@ export class Art9EinwilligungService implements OnDestroy {
   private readonly nbUrl = `${environment.baseUrl}/api/v1/nutzungsbedingungen`;
   private abo?: Subscription;
   private sichtbarAbo?: Subscription;
+  /** Der Stand war nicht abrufbar: nach NACHLADEN_MS noch einmal fragen. */
+  private readonly nachholen = new Subject<void>();
   /** Kennung der angemeldeten Person, sonst null. */
   private kennung: string | null = null;
   private readonly geklaertFuer = new BehaviorSubject<string | null>(null);
@@ -323,6 +326,7 @@ export class Art9EinwilligungService implements OnDestroy {
           this.stand().pipe(
             catchError(() => of(null)),
             tap((stand) => {
+              if (!stand) this.nachholen.next();
               if (!stand || beitragenFrei(stand)) this.geklaertSetzen(kennung);
               if (stand) this.zustand.setzen(beitragenFrei(stand) ? 'eingewilligt' : 'fehlt');
               this.zustand.nbSetzen(nurNutzungsbedingungenFehlen(stand));
@@ -346,11 +350,18 @@ export class Art9EinwilligungService implements OnDestroy {
 
   /**
    * Zurueck im Tab: den Stand neu holen, damit eine Einwilligung aus einem anderen Tab
-   * hier ankommt (Hinweiskasten weg) oder ein Widerruf dort hier sperrt. Leitet nicht um.
+   * hier ankommt (Hinweiskasten weg) oder ein Widerruf dort hier sperrt. Ebenso, solange der
+   * Stand noch nie abrufbar war: Ohne ihn gibt es keine Hilfen beim Schreiben. Leitet nicht um.
    */
   private sichtbarkeitBeobachten(): void {
     if (typeof document === 'undefined') return;
-    this.sichtbarAbo = fromEvent(document, 'visibilitychange')
+    this.sichtbarAbo = merge(
+      fromEvent(document, 'visibilitychange'),
+      this.nachholen.pipe(
+        delay(NACHLADEN_MS),
+        filter(() => this.zustand.wert === 'unbekannt'),
+      ),
+    )
       .pipe(
         filter(() => document.visibilityState === 'visible' && !!this.kennung),
         // Die Kennung beim Abfragen festhalten: Kommt die Antwort nach einem Kontowechsel
@@ -364,7 +375,10 @@ export class Art9EinwilligungService implements OnDestroy {
         }),
       )
       .subscribe((stand) => {
-        if (!stand) return;
+        if (!stand) {
+          if (this.zustand.wert === 'unbekannt') this.nachholen.next();
+          return;
+        }
         this.zustand.setzen(beitragenFrei(stand) ? 'eingewilligt' : 'fehlt');
         this.zustand.nbSetzen(nurNutzungsbedingungenFehlen(stand));
         // Widerruf in einem anderen Tab: auch der Kommentar-Entwurf dieses Tabs geht (E1).
