@@ -115,7 +115,8 @@ describe('SperrenDialogComponent', () => {
 
   it('sagt beim Sperren am Feld, was in die Begründung gehört (Art. 17 Abs. 3 DSA), beim Bestätigen nicht', () => {
     const hilfe =
-      'Nenn die Stelle, sag warum, und ob eine Meldung der Anlass war (nicht, von wem). Geht es um Recht, nenn auch das Gesetz.';
+      'Nenn die Stelle, sag warum, und ob eine Meldung der Anlass war (nicht, von wem). Geht es um Recht, nenn auch das Gesetz. ' +
+      'Bei „Anderer Verstoß“ nenn den Abschnitt der Nutzungsbedingungen.';
     const fixture = erzeugen({ art: 'sperren', titel: 'T' });
     const feld = fixture.nativeElement.querySelector('textarea') as HTMLElement;
     const beschreibung = fixture.nativeElement.querySelector('#begruendung-hilfe') as HTMLElement;

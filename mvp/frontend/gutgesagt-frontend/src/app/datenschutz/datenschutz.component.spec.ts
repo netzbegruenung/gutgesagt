@@ -1472,7 +1472,8 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     'dem sie als Antwort verknüpft wurden. Ob eine Antwort von dir ist, zeigen wir dir; wer sie sonst ' +
     'geschrieben hat, nennen wir dort nicht. Auch das speichern wir nicht.';
   const MELDEN =
-    'An jedem Beitrag, jeder Aussage oder jedem Satz kannst du über „Melden“ auf rechtswidrige oder regelwidrige Inhalte hinweisen; im Fuß ' +
+    'Über „Melden“ kannst du uns auf rechtswidrige oder regelwidrige Beiträge, Aussagen und Sätze auf der ' +
+    'Startseite hinweisen; im Fuß ' +
     'jeder Seite findest du dazu „Kontakt“. Was wir mit einer Meldung speichern, steht in diesem ' +
     'Abschnitt.';
   const GESTOERT =

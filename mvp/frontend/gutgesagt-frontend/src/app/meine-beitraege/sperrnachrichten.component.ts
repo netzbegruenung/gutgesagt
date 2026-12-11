@@ -83,6 +83,14 @@ export class SperrnachrichtenComponent implements OnInit, OnDestroy {
     return !nachricht.aufgehoben_am;
   }
 
+  /**
+   * Abschnitt 6 der Nutzungsbedingungen als Klausel (Art. 17 Abs. 3 lit. e DSA). Nicht bei
+   * „Anderer Verstoß“: Der kann gegen einen anderen Abschnitt gehen, die Begründung nennt ihn.
+   */
+  nenntAbschnitt6(nachricht: Sperrnachricht): boolean {
+    return this.istGesperrt(nachricht) && nachricht.sperrgrund !== 'anderer_verstoss';
+  }
+
   /** Mindestens ein Beitrag ist noch gesperrt: Dann stehen die Rechtsbehelfe am Ende. */
   get nochGesperrt(): boolean {
     return this.nachrichten.some((n) => this.istGesperrt(n));

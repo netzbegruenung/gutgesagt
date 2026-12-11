@@ -77,8 +77,8 @@ ERGEBNIS = {
     # geloeschten Beitraegen an, und deren Abweisung aendert daran nichts.
     Entscheidung.ABGEWIESEN: (
         "wir haben deine Meldung geprüft und abgewiesen: Wir sehen in dem Inhalt weder "
-        "einen Verstoß gegen unsere Nutzungsbedingungen noch einen rechtswidrigen "
-        "Inhalt. Wegen deiner Meldung ändert sich am Inhalt nichts."
+        "einen Verstoß gegen unsere Nutzungsbedingungen noch etwas Rechtswidriges. "
+        "Wegen deiner Meldung ändert sich am Inhalt nichts."
     ),
     Entscheidung.ENTFERNT: (
         f"wir haben den Inhalt geprüft und endgültig von {DIENST} entfernt."

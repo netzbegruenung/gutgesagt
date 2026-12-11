@@ -202,8 +202,11 @@ describe('NutzungsbedingungenComponent', () => {
     );
   });
 
-  it('nennt in Abschnitt 7 das Melden auch für Aussagen und Sätze', () => {
-    expect(abschnittNummer('7.')).toContain('Über die Meldefunktion an jedem Beitrag, jeder Aussage oder jedem Satz');
+  it('nennt in Abschnitt 7 das Melden auch für Aussagen und für Sätze auf der Startseite (im Fangkorb haben sie kein „Melden“)', () => {
+    expect(abschnittNummer('7.')).toContain(
+      'Über die Meldefunktion kannst du uns, auch ohne Konto, einen Beitrag, eine Aussage oder einen Satz auf der ' +
+        'Startseite melden, auch einen rechtswidrigen nach Artikel 16',
+    );
   });
 
   it('nennt in Abschnitt 8 „Konto löschen“ in der App und die E-Mail-Adresse', () => {

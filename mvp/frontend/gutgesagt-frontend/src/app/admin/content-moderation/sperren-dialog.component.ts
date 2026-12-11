@@ -104,7 +104,7 @@ export function verwandtGrund(post: VerwandterPost): string {
       <!-- Art. 17 Abs. 3 DSA: Tatsachen, Anlass und Rechtsgrund gehören in die Begründung -->
       <p *ngIf="daten.art === 'sperren'" id="begruendung-hilfe" class="sperren-hinweis">
         Nenn die Stelle, sag warum, und ob eine Meldung der Anlass war (nicht, von wem). Geht es um
-        Recht, nenn auch das Gesetz.
+        Recht, nenn auch das Gesetz. Bei „Anderer Verstoß“ nenn den Abschnitt der Nutzungsbedingungen.
       </p>
       <mat-form-field appearance="outline" class="volle-breite">
         <mat-label>Begründung</mat-label>

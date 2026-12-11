@@ -5,6 +5,7 @@ import { of, throwError } from 'rxjs';
 import { SperrnachrichtenComponent } from './sperrnachrichten.component';
 import { Sperrnachricht, SperrnachrichtService } from '../services/sperrnachricht.service';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
+import { SPERRGRUENDE } from '../shared/sperrgruende';
 import { normalisiert } from '../testing/rechtstext';
 
 function nachricht(felder: Partial<Sperrnachricht> = {}): Sperrnachricht {
@@ -190,6 +191,16 @@ describe('SperrnachrichtenComponent', () => {
         expect(anzahl(DAUER)).toBe(1);
         expect(normalisiert(text())).toContain(`aber nicht gelöscht. ${DAUER}`);
         expect(normalisiert(text())).toContain(`Unterstellung über Motive oder pauschale Zuschreibung an Gruppen ${KLAUSEL}`);
+        expect(anzahl(RECHTSBEHELFE)).toBe(1);
+      });
+    }
+
+    for (const { value } of SPERRGRUENDE) {
+      it(`Sperrgrund „${value}“: Abschnitt 6 ${value === 'anderer_verstoss' ? 'nicht' : 'genannt'}`, () => {
+        anzeigen(offen({ sperrgrund: value }));
+
+        expect(anzahl(KLAUSEL)).toBe(value === 'anderer_verstoss' ? 0 : 1);
+        expect(anzahl(DAUER)).toBe(1);
         expect(anzahl(RECHTSBEHELFE)).toBe(1);
       });
     }

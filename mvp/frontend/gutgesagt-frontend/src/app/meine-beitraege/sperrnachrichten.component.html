@@ -11,7 +11,7 @@
         </p>
         <dl>
             <dt>Sperrgrund</dt>
-            <dd>{{ sperrgrund(n.sperrgrund) }}<ng-container *ngIf="istGesperrt(n)"> (Abschnitt 6 der Nutzungsbedingungen)</ng-container></dd>
+            <dd>{{ sperrgrund(n.sperrgrund) }}<ng-container *ngIf="nenntAbschnitt6(n)"> (Abschnitt 6 der Nutzungsbedingungen)</ng-container></dd>
             <dt>Begründung</dt>
             <dd class="begruendung">{{ n.begruendung }}</dd>
         </dl>
