@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Art9EinwilligungZustand } from '../../services/art9-einwilligung-zustand';
 import { ThemenVorschlaege, VORSCHLAG_PAUSE_MS } from './themen-vorschlaege';
 
 @Component({ standalone: true, template: '' })
@@ -17,6 +18,7 @@ describe('ThemenVorschlaege (#401)', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
+    TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
     wirt = TestBed.createComponent(WirtComponent).componentInstance;
   });
 
@@ -39,6 +41,20 @@ describe('ThemenVorschlaege (#401)', () => {
     http.expectNone((r) => r.url.endsWith('/vorschlaege'));
     expect(wirt.vorschlaege.vorschlaege).toEqual([]);
   }));
+
+  for (const ohne of ['fehlt', 'unbekannt'] as const) {
+    it(`schickt keinen Entwurf, solange die Art.-9-Einwilligung ${ohne} ist, danach ohne Neuladen`, fakeAsync(() => {
+      TestBed.inject(Art9EinwilligungZustand).setzen(ohne);
+      wirt.vorschlaege.text('Das Tempolimit bringt nichts');
+      tick(VORSCHLAG_PAUSE_MS);
+      http.expectNone(() => true);
+
+      TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
+      liste(true);
+      anfrage().flush({ themen: ['verkehr'] });
+      expect(wirt.vorschlaege.vorschlaege).toEqual(['verkehr']);
+    }));
+  }
 
   it('fragt nicht bei einem aelteren Dienst ohne Angabe', fakeAsync(() => {
     wirt.vorschlaege.text('Das Tempolimit bringt nichts');

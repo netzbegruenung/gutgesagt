@@ -12,7 +12,11 @@ from pydantic import BaseModel, Field
 
 from core.logging import get_logger
 from dtos.commentary import KOMMENTAR_TEXT_MAX
-from dependencies import get_kuerzungsvorschlag_service, require_user
+from dependencies import (
+    get_kuerzungsvorschlag_service,
+    require_art9_einwilligung,
+    require_user,
+)
 from services.kuerzungsvorschlag_service import KuerzungsvorschlagService
 from utils.rate_limiter import kuerzungsvorschlag_rate_limiter
 
@@ -38,7 +42,11 @@ class KuerzungsvorschlagResponse(BaseModel):
     vorschlag: Optional[str]
 
 
-@router.post("", response_model=KuerzungsvorschlagResponse)
+@router.post(
+    "",
+    response_model=KuerzungsvorschlagResponse,
+    dependencies=[Depends(require_art9_einwilligung)],
+)
 async def kuerzungsvorschlag(
     request: KuerzungsvorschlagRequest,
     user_id: str = Depends(require_user),

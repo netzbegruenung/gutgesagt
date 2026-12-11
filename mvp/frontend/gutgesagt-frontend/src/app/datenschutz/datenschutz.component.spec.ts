@@ -413,6 +413,7 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('wir speichern weder deinen Entwurf noch die Anmerkungen');
       expect(text).toContain('höchstens etwa elf Minuten');
       expect(text).toContain('Artikel 6 Absatz 1 Buchstabe b DSGVO');
+      expect(text).toContain('Gegengelesen wird nur, wenn du in die Verarbeitung deiner Mitwirkung eingewilligt hast');
     });
 
     it('nennt den Kürzungsvorschlag: ohne KI, nicht gespeichert, erst beim Übernehmen in der Kurzfassung (#403, #550)', () => {

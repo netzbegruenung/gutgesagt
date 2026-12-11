@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, Subject, of } from 'rxjs';
 import { catchError, concatMap, map, shareReplay, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
+import { entwurfKontext } from './art9-einwilligung-zustand';
 import { stillerKontext } from '../shared/selbst-nachladen';
 import {
   AussageMitThemen,
@@ -191,7 +192,7 @@ export class ThemenService {
   vorschlaege(text: string, hoechstens: number): Observable<string[]> {
     const request: ThemenVorschlagRequest = { text, hoechstens };
     return this.http
-      .post<ThemenVorschlagResponse>(`${this.basis}/vorschlaege`, request, { context: stillerKontext() })
+      .post<ThemenVorschlagResponse>(`${this.basis}/vorschlaege`, request, { context: entwurfKontext(stillerKontext()) })
       .pipe(
         map((antwort) => antwort.themen),
         catchError(() => of([])),
