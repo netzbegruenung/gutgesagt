@@ -20,7 +20,7 @@ from repositories.content_report_repository import ContentReportRepository
 from repositories.implementations.qdrant.moderation_repository import (
     QdrantModerationRepository,
 )
-from services.meldung_mitteilen import MeldungMitteilung
+from services.meldung_mitteilen import Entscheidung, MeldungMitteilung
 from services.moderation_service import ModerationService
 from tests.conftest import GRUND_FUER_SPERRE, create_base_content_fields
 
@@ -189,7 +189,7 @@ class TestEingangsbestaetigung:
 
         [mail] = postausgang.an(ANNA)
         assert "Wärmepumpen" not in mail.text
-        assert "einem Beitrag" in mail.text
+        assert "einem Inhalt" in mail.text
 
     async def test_bestaetigung_enthaelt_keinen_text_der_meldung(
         self, service, postausgang
@@ -333,6 +333,19 @@ class TestEntscheidungMitteilen:
         assert "sechs Monate" in mail.text
         assert "Streitbeilegungsstelle" in mail.text
         assert "Gericht" in mail.text
+        # Ohne den Vorbehalt liesse sich der Satz als freiwillige Zusage lesen (Art. 21 DSA).
+        assert "soweit der DSA das vorsieht" in mail.text
+
+    @pytest.mark.parametrize("entscheidung", list(Entscheidung))
+    async def test_mails_nennen_das_gemeldete_neutral(self, postausgang, entscheidung):
+        # Gemeldet werden auch Aussagen und Saetze; den Typ kennt die Mail nicht.
+        mitteilung = MeldungMitteilung(postausgang)
+        mitteilung.eingang_bestaetigen(ANNA, "Titel")
+        mitteilung.entscheidung_mitteilen(ANNA, entscheidung, "Titel")
+
+        for mail in postausgang.mails:
+            assert "Beitrag" not in mail.text
+            assert "dem Inhalt „Titel“" in mail.text
 
     async def test_gescheiterter_versand_laesst_die_entscheidung_stehen(
         self, service, postausgang, report_repo, caplog

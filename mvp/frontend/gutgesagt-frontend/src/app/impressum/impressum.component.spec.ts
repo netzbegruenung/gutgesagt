@@ -31,7 +31,7 @@ describe('ImpressumComponent', () => {
   it('nennt für Meldungen nach Art. 16 DSA die Meldefunktion und die E-Mail-Adresse als gleichwertige Wege (#521)', () => {
     const text = abschnitt(seite, 'Kontaktstelle nach Art. 11 und 12 DSA');
 
-    expect(text).toContain('Meldungen nach Artikel 16 DSA gehen über die Meldefunktion an jedem Beitrag');
+    expect(text).toContain('Meldungen nach Artikel 16 DSA gehen über die Meldefunktion an Beiträgen, Aussagen und Sätzen auf der Startseite, die du auch ohne Konto nutzen kannst, ');
     expect(text).toContain('oder per E-Mail an');
     expect(text).not.toContain('richtest du bitte per E-Mail an');
   });

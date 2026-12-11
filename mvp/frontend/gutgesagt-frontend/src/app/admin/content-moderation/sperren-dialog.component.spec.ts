@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { normalisiert } from '../../testing/rechtstext';
 import { SperrenDialogComponent, SperrenDialogDaten } from './sperren-dialog.component';
 
 describe('SperrenDialogComponent', () => {
@@ -110,6 +111,20 @@ describe('SperrenDialogComponent', () => {
       const fixture = erzeugen({ art: 'sperren', titel: 'T' });
       expect(fixture.nativeElement.querySelector('[data-testid="sperren-verwandte"]')).toBeNull();
     });
+  });
+
+  it('sagt beim Sperren am Feld, was in die Begründung gehört (Art. 17 Abs. 3 DSA), beim Bestätigen nicht', () => {
+    const hilfe =
+      'Nenn die Stelle, sag warum, und ob eine Meldung der Anlass war (nicht, von wem). Geht es um Recht, nenn auch das Gesetz. ' +
+      'Bei „Anderer Verstoß“ nenn den Abschnitt der Nutzungsbedingungen.';
+    const fixture = erzeugen({ art: 'sperren', titel: 'T' });
+    const feld = fixture.nativeElement.querySelector('textarea') as HTMLElement;
+    const beschreibung = fixture.nativeElement.querySelector('#begruendung-hilfe') as HTMLElement;
+    expect(normalisiert(beschreibung.textContent)).toBe(hilfe);
+    expect(feld.getAttribute('aria-describedby')?.split(' ')).toContain('begruendung-hilfe');
+
+    TestBed.resetTestingModule();
+    expect(erzeugen({ art: 'bestaetigen', titel: 'T' }).nativeElement.textContent).not.toContain('Nenn die Stelle');
   });
 
   it('nennt dem Admin, dass der Autor Grund und Begründung liest', () => {

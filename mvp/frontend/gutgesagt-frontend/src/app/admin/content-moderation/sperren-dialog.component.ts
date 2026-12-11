@@ -101,9 +101,15 @@ export function verwandtGrund(post: VerwandterPost): string {
         </mat-select>
       </mat-form-field>
 
+      <!-- Art. 17 Abs. 3 DSA: Tatsachen, Anlass und Rechtsgrund gehören in die Begründung -->
+      <p *ngIf="daten.art === 'sperren'" id="begruendung-hilfe" class="sperren-hinweis">
+        Nenn die Stelle, sag warum, und ob eine Meldung der Anlass war (nicht, von wem). Geht es um
+        Recht, nenn auch das Gesetz. Bei „Anderer Verstoß“ nenn den Abschnitt der Nutzungsbedingungen.
+      </p>
       <mat-form-field appearance="outline" class="volle-breite">
         <mat-label>Begründung</mat-label>
         <textarea matInput [(ngModel)]="begruendung" rows="4" required
+                  [aria-describedby]="daten.art === 'sperren' ? 'begruendung-hilfe' : ''"
                   [maxlength]="BEGRUENDUNG_MAX"
                   placeholder="Was genau am Beitrag nicht in Ordnung ist"></textarea>
         <mat-hint align="end">{{ begruendung.length }} / {{ BEGRUENDUNG_MAX }}</mat-hint>

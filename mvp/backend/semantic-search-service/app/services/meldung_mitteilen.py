@@ -70,25 +70,25 @@ class Entscheidung(Enum):
 
 ERGEBNIS = {
     Entscheidung.GESPERRT: (
-        "wir haben den Beitrag geprüft und gesperrt. Er ist in Suche und Ansicht "
+        "wir haben den Inhalt geprüft und gesperrt. Er ist in Suche und Ansicht "
         "nicht mehr zu sehen."
     ),
     # Ohne "bleibt sichtbar": Die Melde-Route nimmt auch Meldungen zu gesperrten und
     # geloeschten Beitraegen an, und deren Abweisung aendert daran nichts.
     Entscheidung.ABGEWIESEN: (
-        "wir haben deine Meldung geprüft und abgewiesen: Wir sehen in dem Beitrag weder "
-        "einen Verstoß gegen unsere Nutzungsbedingungen noch einen rechtswidrigen "
-        "Inhalt. Wegen deiner Meldung ändert sich am Beitrag nichts."
+        "wir haben deine Meldung geprüft und abgewiesen: Wir sehen in dem Inhalt weder "
+        "einen Verstoß gegen unsere Nutzungsbedingungen noch etwas Rechtswidriges. "
+        "Wegen deiner Meldung ändert sich am Inhalt nichts."
     ),
     Entscheidung.ENTFERNT: (
-        f"wir haben den Beitrag geprüft und endgültig von {DIENST} entfernt."
+        f"wir haben den Inhalt geprüft und endgültig von {DIENST} entfernt."
     ),
     Entscheidung.AUS_DEM_FEED: (
         "wir haben den Satz geprüft und von der Startseite genommen. Dort ist er nicht "
         "mehr zu sehen."
     ),
     Entscheidung.NICHT_MEHR_DA: (
-        f"der Beitrag ist inzwischen nicht mehr auf {DIENST}; er wurde gelöscht, "
+        f"der Inhalt ist inzwischen nicht mehr auf {DIENST}; er wurde gelöscht, "
         "bevor wir über deine Meldung entschieden haben. Deine Meldung ist damit "
         "erledigt."
     ),
@@ -102,8 +102,8 @@ RECHTSBEHELFE = (
     "Bist du mit der Entscheidung nicht einverstanden, schreib uns innerhalb von "
     "sechs Monaten; antworte dazu einfach auf diese Mail. Ein Mensch aus unserem "
     "Team prüft die Entscheidung dann erneut (Art. 20 der Verordnung (EU) 2022/2065, "
-    "DSA). Du kannst dich außerdem an eine zugelassene außergerichtliche "
-    "Streitbeilegungsstelle wenden (Art. 21 DSA) oder dich an ein Gericht wenden. "
+    "DSA). Außerdem kannst du vor Gericht gehen und, soweit der DSA das vorsieht, eine "
+    "zugelassene außergerichtliche Streitbeilegungsstelle anrufen (Art. 21 DSA). "
     "Beschwerden darüber, wie wir den DSA einhalten, nimmt die Bundesnetzagentur als "
     "Koordinator für digitale Dienste entgegen."
 )
@@ -119,13 +119,16 @@ def _datum(zeitpunkt: datetime) -> str:
 
 
 def _beitrag(titel: Optional[str]) -> str:
-    """Wie die Mail den gemeldeten Beitrag nennt."""
+    """
+    Wie die Mail das Gemeldete nennt: neutral "Inhalt", denn gemeldet werden auch
+    Aussagen und Saetze, und die Mail kennt den Typ nicht.
+    """
     titel = " ".join((titel or "").split())
     if not titel:
-        return "einem Beitrag"
+        return "einem Inhalt"
     if len(titel) > TITEL_HOECHSTENS:
         titel = titel[: TITEL_HOECHSTENS - 1].rstrip() + "…"
-    return f"dem Beitrag „{titel}“"
+    return f"dem Inhalt „{titel}“"
 
 
 class MeldungMitteilung:

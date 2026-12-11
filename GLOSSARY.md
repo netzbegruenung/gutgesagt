@@ -300,7 +300,7 @@ Warum ein Admin einen Beitrag sperrt, gewählt aus einer festen Liste nach Absch
 _Avoid_: Sperrkategorie, Meldegrund (für die Sperre)
 
 **Sperrnachricht**:
-Was der Autor eines gesperrten Beitrags über die Sperre erfährt: Entscheidung, Sperrgrund, Begründung und wie er widerspricht, nach einem Widerspruch in Meine Beiträge sein Text und das Ergebnis der erneuten Prüfung (bleibt die Sperre, mit Begründung). Sie steht oben in Meine Beiträge, nur für ihn, auch noch, nachdem eine Sperre auf seinen Widerspruch hin aufgehoben wurde; eine Mail gibt es nicht. Ist der Autor nicht bekannt, etwa eine Ehemalige Person, sieht niemand sie, und die Moderation vermerkt das als „keine Kontaktdaten“.
+Was der Autor eines gesperrten Beitrags über die Sperre erfährt: Entscheidung, Sperrgrund, Begründung und wie er widerspricht, nach einem Widerspruch in Meine Beiträge sein Text und das Ergebnis der erneuten Prüfung (bleibt die Sperre, mit Begründung); solange die Sperre gilt, auch ihre Dauer, die Klausel der Nutzungsbedingungen und die weiteren Rechtsbehelfe (Art. 17 Abs. 3 DSA). Sie steht oben in Meine Beiträge, nur für ihn, auch noch, nachdem eine Sperre auf seinen Widerspruch hin aufgehoben wurde; eine Mail gibt es nicht. Ist der Autor nicht bekannt, etwa eine Ehemalige Person, sieht niemand sie, und die Moderation vermerkt das als „keine Kontaktdaten“.
 _Avoid_: Benachrichtigung, Notification, Rückmeldung (das ist die Nutzung der eigenen Beiträge)
 
 **Widerspruch**:

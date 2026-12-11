@@ -38,7 +38,8 @@ export const STARTSEITE_AUS_DEM_HINWEIS =
  */
 export const STARTSEITE_GESPERRT_VOR = 'Die Moderation hat diesen Satz von der Startseite genommen: ';
 export const STARTSEITE_GESPERRT_NACH = '. Nicht einverstanden? Schreib an ';
-export const STARTSEITE_GESPERRT_ENDE = '; du kannst dich auch an eine Streitbeilegungsstelle oder ein Gericht wenden.';
+export const STARTSEITE_GESPERRT_ENDE =
+  '; du kannst auch vor Gericht gehen und, soweit der DSA das vorsieht, eine zugelassene Streitbeilegungsstelle anrufen.';
 
 /**
  * Ob der Satz den Hinweis des Einwurfs übernimmt: ohne Links, Satzzeichen und

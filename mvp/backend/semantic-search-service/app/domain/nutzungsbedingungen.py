@@ -30,16 +30,18 @@ STAENDE: Mapping[str, str] = MappingProxyType(
     {
         "2026-11-19": "19. November 2026",
         "2026-11-20": "20. November 2026",
+        "2026-12-11": "11. Dezember 2026",
     }
 )
 
-AKTUELLER_STAND = "2026-11-20"
+AKTUELLER_STAND = "2026-12-11"
 
 # Staende, deren Zustimmung heute zaehlt. Eine reine Korrektur nimmt den neuen Stand
 # hinzu (keine neue Frage), ein wesentlicher Stand ersetzt die Menge (alle werden neu
 # gefragt), wie in docs/nutzungsbedingungen-staende/README.md.
-# 2026-11-20 ist wesentlich (Zustimmung per Haekchen, NB Paragraf 2 und 10).
-GELTENDE_STAENDE = frozenset({"2026-11-20"})
+# 2026-11-20 ist wesentlich (Zustimmung per Haekchen, NB Paragraf 2 und 10),
+# 2026-12-11 eine reine Korrektur: Wer 2026-11-20 zugestimmt hat, wird nicht gefragt.
+GELTENDE_STAENDE = frozenset({"2026-11-20", "2026-12-11"})
 
 
 def bekannter_stand(kennung: str) -> bool:
