@@ -2,4 +2,4 @@
 
 - **Zustimmung:** nein
 - **Release:** offen
-- **gültig:** offen; als reine Korrektur gilt er ohne erneute Zustimmung, eine Zustimmung gehört weiter zum Stand vom 20. November 2026 (README, „letzter wesentlicher Stand“)
+- **gültig:** offen; als reine Korrektur gilt er ohne erneute Zustimmung; frühere Zustimmungen zum Stand vom 20. November 2026 gelten weiter
