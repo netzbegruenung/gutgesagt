@@ -858,7 +858,8 @@ oder Kennung nur gekürzt im Arbeitsspeicher, höchstens etwa 16 Minuten, mit Sc
   Überlastung (`DSE:320-361`).
 - **Frist:** keine Speicherung; der Zähler höchstens etwa elf Minuten (`DSE:320-361`).
 - **Risiko:** gering. Die Entwürfe können politische Haltung enthalten, werden aber nicht abgelegt.
-  Ohne Art.-9-Einwilligung gehen keine Entwürfe hinaus (`docs/ART9_EINWILLIGUNG.md`, „Sperren“).
+  Ohne Art.-9-Einwilligung fragt die App diese Hilfen nicht an, und der Server lehnt solche
+  Anfragen ab (`docs/ART9_EINWILLIGUNG.md`, „Sperren“).
 - **Maßnahmen:** keine Speicherung (`DSE:320-361`).
 
 #### V21 Speicherung auf dem Gerät

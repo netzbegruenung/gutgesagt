@@ -63,8 +63,8 @@ die die App selbst einholt, nicht Keycloak (Entscheidung Maintainer, 05.11.2026,
   gesperrt, obwohl nichts gespeichert wird: Gegenlesen, Spracherkennung, Kürzungsvorschlag und
   Themenvorschläge (bis 11.12.2026 offen), denn schon ein Entwurf kann eine politische Meinung
   zeigen. Hier prüft die App vor dem Senden (`entwurfErlaubt$` in
-  `art9-einwilligung-zustand.ts`): Ohne Einwilligung, und solange ihr Stand unbekannt ist, geht
-  kein Entwurf hinaus. Ohne Einwilligung sind Gegenlesen und Kürzungsvorschlag ausgeblendet, den
+  `art9-einwilligung-zustand.ts`): Ohne Einwilligung, und solange ihr Stand unbekannt ist, fragt
+  sie diese Hilfen nicht an. Ohne Einwilligung sind Gegenlesen und Kürzungsvorschlag ausgeblendet, den
   Weg zeigt der Hinweiskasten der Seite; ein nicht abrufbarer Stand wird selbst nachgeholt. Nach dem Einwilligen schalten sie sich ohne Neuladen ein. Das 403 der
   Endpunkte sichert nur ab und zeigt beim Tippen keine Snackbar (`ENTWURF_ANFRAGE`).
   Offen bleiben Lesen, Suchen, Löschen, einen Einwurf verwerfen, Melden, Feedback und Widerspruch
