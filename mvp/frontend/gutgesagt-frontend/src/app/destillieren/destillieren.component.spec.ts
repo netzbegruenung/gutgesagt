@@ -1422,7 +1422,7 @@ describe('DestillierenComponent', () => {
       expect(stelle.querySelector('button')).toBeNull();
       const text = stelle.querySelector('[data-testid="startseite-gesperrt"]')!.textContent!.replace(/\s+/g, ' ').trim();
       expect(text).toMatch(
-        /^Die Moderation hat diesen Satz von der Startseite genommen: Personenbezogene Daten Dritter\. Nicht einverstanden\? Schreib an \S+@\S+; du kannst dich auch an eine Streitbeilegungsstelle oder ein Gericht wenden\.$/,
+        /^Die Moderation hat diesen Satz von der Startseite genommen: Personenbezogene Daten Dritter\. Nicht einverstanden\? Schreib an \S+@\S+; du kannst auch vor Gericht gehen und, soweit der DSA das vorsieht, eine zugelassene Streitbeilegungsstelle anrufen\.$/,
       );
       expect(stelle.querySelector('a[href^="mailto:"]')).not.toBeNull();
     });

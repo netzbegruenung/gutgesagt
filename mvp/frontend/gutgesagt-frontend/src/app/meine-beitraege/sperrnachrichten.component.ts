@@ -20,6 +20,9 @@ export const WIDERSPRUCH_MAX = 2000;
  * der erneuten Prüfung, auch „aufgehoben“ (dann ist der Beitrag wieder im Album). Ohne
  * Sperre zeigt die Komponente nichts.
  *
+ * Solange eine Sperre gilt, nennt sie auch Dauer, Vertragsklausel und Rechtsbehelfe
+ * (Art. 17 Abs. 3 lit. a, e und f DSA).
+ *
  * Gesperrte Beiträge selbst stehen nicht im Album; nur hier erfährt die Person von
  * der Sperre (Nutzungsbedingungen Abschnitt 7).
  */
@@ -73,6 +76,16 @@ export class SperrnachrichtenComponent implements OnInit, OnDestroy {
 
   sperrgrund(wert: string): string {
     return sperrgrundLabel(wert);
+  }
+
+  /** Die Sperre gilt noch; aufgehobene kommen nur nach einem erfolgreichen Widerspruch. */
+  istGesperrt(nachricht: Sperrnachricht): boolean {
+    return !nachricht.aufgehoben_am;
+  }
+
+  /** Mindestens ein Beitrag ist noch gesperrt: Dann stehen die Rechtsbehelfe am Ende. */
+  get nochGesperrt(): boolean {
+    return this.nachrichten.some((n) => this.istGesperrt(n));
   }
 
   datum(zeitpunkt: string | null): string {

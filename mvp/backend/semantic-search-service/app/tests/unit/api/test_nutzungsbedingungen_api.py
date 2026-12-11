@@ -211,6 +211,12 @@ class TestStaende:
         assert AKTUELLER_STAND in GELTENDE_STAENDE
         assert GELTENDE_STAENDE <= set(STAENDE)
 
+    def test_reine_korrektur_fragt_niemanden_neu(self):
+        # 11.12.2026 ist eine reine Korrektur (NB Paragraf 10): Wer dem Stand vom
+        # 20.11.2026 zugestimmt hat, bleibt dabei.
+        assert {"2026-11-20", "2026-12-11"} <= GELTENDE_STAENDE
+        assert NbZustimmung("2026-11-20", AM).zaehlt
+
     def test_kennungen_sind_tage_und_passen_in_die_spalte(self):
         for kennung in STAENDE:
             assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", kennung)
