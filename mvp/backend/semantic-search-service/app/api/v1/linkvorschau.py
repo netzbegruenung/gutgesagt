@@ -117,7 +117,8 @@ async def aussage_vorschau(
 ) -> Response:
     """Der Text einer Aussage mit eigener Seite; sonst 204.
 
-    Liest wie GET /api/v1/nachbarn/aussage/{id}: nur kuratierte, sichtbare Aussagen
+    Liest wie GET /api/v1/nachbarn/aussage/{id} (NachbarnService.aussage; aendert sich
+    dort, was sichtbar ist, dann auch hier): nur kuratierte, sichtbare Aussagen
     (keine unbeantwortete Suchanfrage, nichts Gesperrtes) und nur mit Schalter
     detail_netz. Eine Aussage traegt keine Angaben zur Person.
     """

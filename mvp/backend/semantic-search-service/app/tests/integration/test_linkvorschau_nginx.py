@@ -76,6 +76,9 @@ server {{
     location = /api/v1/linkvorschau/aussage/{NICHT_DA} {{
         return 204;
     }}
+    location = /api/v1/linkvorschau/aussage/{KAPUTT} {{
+        return 500 'kaputt';
+    }}
     location = /api/v1/linkvorschau/beitrag/{NICHT_DA} {{
         return 204;
     }}
@@ -205,13 +208,13 @@ def test_sichtbare_aussage_eigene_angaben(frontend):
     assert kopf["Cache-Control"] == "no-cache, no-store, must-revalidate"
 
 
-@pytest.mark.parametrize("aussage", [NICHT_DA, UNBEKANNT])
+@pytest.mark.parametrize("aussage", [NICHT_DA, KAPUTT, UNBEKANNT])
 def test_aussage_ohne_vorschau_allgemeine_angaben(frontend, aussage):
     basis, _ = frontend
     status, _, text = _holen(f"{basis}/aussage/{aussage}")
     assert status == 200
     assert ALLGEMEIN in text
-    assert "nicht gefunden" not in text
+    assert "kaputt" not in text and "nicht gefunden" not in text
     assert "<!--#" not in text
 
 
