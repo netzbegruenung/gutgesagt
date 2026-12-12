@@ -7,6 +7,9 @@
  * `legal-entity.ts` und ändern sich nur mit den Rechtstexten; hier steht, wie die
  * Organisation im übrigen Text heißt und wo man sie erreicht.
  */
+/** Der Mitgliedsantrag der Organisation; Anmeldeseite und „Mitglied werden“ nutzen dieselbe Adresse. */
+const MITGLIEDSANTRAG_URL = 'https://netzbegruenung.de/verein/mitgliedsantrag/';
+
 export const ORGANISATION = {
   name: 'Netzbegrünung',
   vereinsname: 'Netzbegrünung e.V.',
@@ -16,13 +19,14 @@ export const ORGANISATION = {
   /** Die Adresse ohne Protokoll, als sichtbarer Linktext. */
   urlText: 'netzbegruenung.de',
   /** Mitglied werden: der Weg zum Konto über den Netzbegrünung-Login (Anmeldeseite, Designrunde 17.11.). */
-  mitgliedsantragUrl: 'https://netzbegruenung.de/verein/mitgliedsantrag/',
+  mitgliedsantragUrl: MITGLIEDSANTRAG_URL,
   /**
-   * „Mitglied werden“ im Fuß und auf der Über-Seite (Sebastian 12.12.). Leer: weder Link noch Knopf.
-   * Eigenes Feld neben `mitgliedsantragUrl`, weil die Adresse für diesen Weg noch offen ist; ist sie dieselbe, kann es darauf zeigen.
-   * Den Link baut `beitrittLink()`; er hängt nur `quelle=gutgesagt` an. Gut gesagt speichert und zählt dabei nichts.
+   * „Mitglied werden“ im Fuß und auf der Über-Seite: derselbe Mitgliedsantrag wie `mitgliedsantragUrl`
+   * (Sebastian 12.12.). Eigenes Feld, damit eine andere Organisation hier etwas anderes oder nichts
+   * eintragen kann; leer: weder Link noch Knopf. Den Link baut `beitrittLink()`; er hängt nur
+   * `quelle=gutgesagt` an. Gut gesagt speichert und zählt dabei nichts.
    */
-  beitrittUrl: '' as string,
+  beitrittUrl: MITGLIEDSANTRAG_URL as string,
   /**
    * Fragen und Hinweise zu Gut gesagt, neben dem Knopf „Feedback“ (Kontaktwege, #290).
    * Dieselbe Adresse gilt für Sicherheitslücken (SECURITY.md, security.txt; #430); die Warteliste für Einladungen läuft über „Feedback“.

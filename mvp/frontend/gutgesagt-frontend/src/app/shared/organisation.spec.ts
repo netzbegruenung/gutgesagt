@@ -27,8 +27,9 @@ describe('beitrittLink', () => {
     }
   });
 
-  // Die Adresse ist noch offen (Sebastian 12.12.): bis dahin bleibt alles unsichtbar
-  it('hat in der Konfiguration noch keine Beitrittsadresse', () => {
-    expect(ORGANISATION.beitrittUrl).toBe('');
+  // Sebastian 12.12.: „Mitglied werden“ führt zum Mitgliedsantrag, eine Quelle für beide Wege
+  it('führt zum selben Mitgliedsantrag wie die Anmeldeseite', () => {
+    expect(ORGANISATION.beitrittUrl).toBe(ORGANISATION.mitgliedsantragUrl);
+    expect(beitrittLink(ORGANISATION.beitrittUrl)).toBe(`${ORGANISATION.mitgliedsantragUrl}?quelle=gutgesagt`);
   });
 });

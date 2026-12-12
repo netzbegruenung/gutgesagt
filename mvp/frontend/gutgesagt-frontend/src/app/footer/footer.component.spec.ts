@@ -5,7 +5,7 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { FunktionenService } from '../services/funktionen.service';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
-import { beitrittLink } from '../shared/organisation';
+import { ORGANISATION, beitrittLink } from '../shared/organisation';
 import { of } from 'rxjs';
 import paket from '../../../package.json';
 
@@ -241,5 +241,20 @@ describe('FooterComponent - Mitglied werden', () => {
     for (const schmuck of Array.from(traeger.querySelectorAll('.mitglied-werden [aria-hidden="true"]'))) {
       expect(['·', '💚']).toContain(schmuck.textContent!.trim());
     }
+  });
+});
+
+/** Mit der echten Konfiguration (Sebastian 12.12.): der Link führt zum Mitgliedsantrag. */
+describe('FooterComponent - Mitglied werden mit Konfiguration', () => {
+  it('zeigt den Mitgliedsantrag mit Quelle', async () => {
+    await TestBed.configureTestingModule({
+      imports: [FooterComponent, MatDialogModule],
+      providers: [provideRouter([])],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(FooterComponent);
+    fixture.detectChanges();
+
+    const link = fixture.nativeElement.querySelector('.traeger .mitglied-link') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe(`${ORGANISATION.mitgliedsantragUrl}?quelle=gutgesagt`);
   });
 });

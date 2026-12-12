@@ -241,7 +241,7 @@ describe('AboutComponent', () => {
 
   it('bietet unter „Mach mit!“ Kontakt und Hilfe an, die Hilfe öffnet sich', () => {
     const dialog = TestBed.inject(MatDialog);
-    const knoepfe = Array.from(seite.querySelectorAll('.cta-buttons > a, .cta-buttons > button')).map((k) =>
+    const knoepfe = Array.from(seite.querySelectorAll('.cta-section .cta-buttons > a, .cta-section .cta-buttons > button')).map((k) =>
       einzeilig(k).replace(/^\s*\S+\s/, '').trim(),
     );
 
@@ -326,5 +326,20 @@ describe('AboutComponent - Mitglied werden', () => {
     expect(knopf.getAttribute('rel')).toBe('noopener');
     expect(knopf.hasAttribute('mat-raised-button')).toBeTrue();
     expect(teil.lastElementChild!.contains(knopf)).toBeTrue();
+  });
+});
+
+/** Mit der echten Konfiguration (Sebastian 12.12.): der Knopf führt zum Mitgliedsantrag. */
+describe('AboutComponent - Mitglied werden mit Konfiguration', () => {
+  it('zeigt den Knopf zum Mitgliedsantrag mit Quelle', async () => {
+    await TestBed.configureTestingModule({
+      imports: [AboutComponent],
+      providers: [provideRouter([]), { provide: MatDialog, useValue: { open: jasmine.createSpy('open') } }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AboutComponent);
+    fixture.detectChanges();
+
+    const knopf = fixture.nativeElement.querySelector('a.mitglied-knopf') as HTMLAnchorElement;
+    expect(knopf.getAttribute('href')).toBe(`${ORGANISATION.mitgliedsantragUrl}?quelle=gutgesagt`);
   });
 });
