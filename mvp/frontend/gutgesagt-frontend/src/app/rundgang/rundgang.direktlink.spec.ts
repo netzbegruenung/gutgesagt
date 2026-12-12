@@ -10,7 +10,7 @@ import { UsageTrackingService } from '../services/usage-tracking.service';
 import { KopiertErfolgStelle } from '../beitragskarte/karten-aktionen/kopiert-erfolg-stelle';
 import { RundgangService } from './rundgang.service';
 import { WILLKOMMEN, WILLKOMMEN_DIREKTLINK } from './rundgang-daten';
-import { WILLKOMMEN_SCHLUESSEL } from './rundgang-merker';
+import { MITMACHEN_SCHLUESSEL, WILLKOMMEN_SCHLUESSEL } from './rundgang-merker';
 
 /**
  * Ankunft über einen Direktlink (/result?searchQuery=…, v1.1.1): Wer als erste Seite des Besuchs
@@ -53,8 +53,11 @@ describe('RundgangService: Ankunft über Direktlink', () => {
     events.next(new NavigationEnd(1, url, url));
   }
 
-  beforeEach(() => localStorage.removeItem(WILLKOMMEN_SCHLUESSEL));
-  afterEach(() => localStorage.removeItem(WILLKOMMEN_SCHLUESSEL));
+  // Auch der Vermerk von Mitmachen: Bleibt er aus einer anderen Spec stehen, kommt kein Willkommen
+  // (zufällige Reihenfolge, CI-Lauf 2769)
+  const aufraeumen = (): void => [WILLKOMMEN_SCHLUESSEL, MITMACHEN_SCHLUESSEL].forEach((s) => localStorage.removeItem(s));
+  beforeEach(aufraeumen);
+  afterEach(aufraeumen);
 
   it('zeigt beim ersten Besuch über einen Direktlink die Zeile, ohne Rundgang-Knopf', () => {
     const service = aufsetzen();
