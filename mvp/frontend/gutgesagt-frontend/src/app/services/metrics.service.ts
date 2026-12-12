@@ -96,10 +96,12 @@ export class MetricsService {
     });
   }
 
-  /** Dashboard: verschiedene Konten je Woche beim Häppchen-Üben und wie viele mehrfach. */
-  getHaeppchenWiederkehr(wochen: number, still = false): Observable<HaeppchenWiederkehrResponse> {
+  /**
+   * Dashboard: verschiedene Konten je Woche beim Häppchen-Üben und wie viele mehrfach. Der
+   * Zeitraum steht fest auf dem Server (sechs Wochen, Jura 12.12.2026).
+   */
+  getHaeppchenWiederkehr(still = false): Observable<HaeppchenWiederkehrResponse> {
     return this.http.get<HaeppchenWiederkehrResponse>(`${this.baseUrl}/haeppchen-wiederkehr`, {
-      params: { wochen },
       context: still ? stillerKontext() : undefined,
     });
   }

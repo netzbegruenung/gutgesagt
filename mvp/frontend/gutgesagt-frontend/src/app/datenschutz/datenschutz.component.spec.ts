@@ -1162,7 +1162,8 @@ describe('DatenschutzComponent', () => {
 
   describe('Merker des Hinweises zum Home-Bildschirm (14.11.2026)', () => {
     const ABSATZ =
-      'Auf iPhone und iPad zeigen wir einen Hinweis, wie du Gut gesagt auf deinen Home-Bildschirm legst. ' +
+      'Auf iPhone und iPad zeigen wir einen Hinweis, wie du Gut gesagt auf deinen Home-Bildschirm legst, ' +
+      'und in Chrome oder Edge beim Angebot, Gut gesagt als App zu installieren. ' +
       'Blendest du ihn aus, merkt sich dein Browser das, damit er nicht wiederkommt. Der Vermerk enthält ' +
       'keine Angaben über dich, bleibt auch über das Schließen hinaus, bis du die Websitedaten dieser Seite ' +
       'löschst, und geht nicht an uns.';
@@ -2565,6 +2566,10 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     expect(absatz).toContain('Deinen Tipp speichern wir nicht; an den Punkten lässt sich aber ablesen, ob er passte.');
     expect(absatz).toContain('400 Tagen');
     expect(absatz).toContain('erst ab 5 Mitgliedern');
+    // Admin-Auswertung (#1019), Wortlaut Jura 12.12.2026
+    expect(absatz).toContain(
+      'Für unsere Auswertung zählen wir außerdem, wie viele Konten je abgeschlossener Woche ein Häppchen geübt haben und wie viele davon in mindestens zwei Wochen. Das sehen nur Admins, nur als Summe ohne Kennung; Werte unter 5 zeigen wir ohne Zahl.',
+    );
     // Verweis im Abschnitt „Teams“ (Jura SOLL 08.12.2026)
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-team-haeppchen"]')?.textContent?.trim()).toBe(
       'Geübte Kontern-Häppchen zählen in einer eigenen Wochenzahl deines Teams mit (siehe ‚Kontern-Häppchen‘).',

@@ -29,8 +29,8 @@ export const MEILENSTEIN_MERKER = new InjectionToken<boolean>('MEILENSTEIN_MERKE
  * Änderung an der Erklärung. Auf false: kein Zugriff auf den Speicher dafür, kein
  * Hinweis und kein Absatz.
  * Seit 18.11.2026 nutzt auch der Knopf „Installieren“ in Chrome und Edge (Android und
- * Computer) denselben Merker. Der Absatz nennt bisher nur iPhone und iPad: Vor dem
- * Einschalten muss er auch diese Browser nennen (eigenes Ticket, Rechtstext).
+ * Computer) denselben Merker. Seit 12.12.2026 nennt der Absatz auch Chrome und Edge
+ * (Wortlaut-Vorschlag Jura, vor dem Einschalten bestätigen lassen).
  * Seit 09.12.2026 auch das Kreuz der Zeile „Gut gesagt als App“ auf „Meine Beiträge“
  * (AlsAppHinweisComponent); auf false gilt es dort nur bis zum Neuladen.
  */
