@@ -107,6 +107,14 @@ describe('BilanzComponent', () => {
     );
   }
 
+  /** Was das geschlossene Feld „Zeitraum“ zeigt; mat-select fuellt es erst nach einem Takt. */
+  async function zeitraumAnzeige(): Promise<string> {
+    // Nicht whenStable: das Nachladen haelt einen Takt offen.
+    await Promise.resolve();
+    fixture.detectChanges();
+    return element().querySelector('mat-select')?.textContent?.trim() ?? '';
+  }
+
   function element(): HTMLElement {
     return fixture.nativeElement as HTMLElement;
   }
@@ -207,9 +215,10 @@ describe('BilanzComponent', () => {
     expect(element().textContent).toContain('– heißt: nicht bekannt');
   });
 
-  it('lädt einen längeren Zeitraum, damit die Basislinie sichtbar bleibt', () => {
+  it('lädt einen längeren Zeitraum, damit die Basislinie sichtbar bleibt', async () => {
     http.expectOne(URL).flush(ANTWORT);
     fixture.detectChanges();
+    expect(await zeitraumAnzeige()).toBe('8 Wochen');
 
     const angebot = optionen();
     expect(angebot.map((o) => o.textContent!.trim())).toEqual(['8 Wochen', '13 Wochen', '26 Wochen', '52 Wochen']);
@@ -282,13 +291,14 @@ describe('BilanzComponent', () => {
     expect(element().textContent).toContain('die letzten 21');
   });
 
-  it('bietet für Tage eigene Zeiträume an und lädt den gewählten', () => {
+  it('bietet für Tage eigene Zeiträume an und lädt den gewählten', async () => {
     http.expectOne(URL).flush(ANTWORT);
     fixture.detectChanges();
     ansicht('Tage');
     http.expectOne(`${TAGE_URL}?tage=21`).flush(TAGE);
     fixture.detectChanges();
 
+    expect(await zeitraumAnzeige()).toBe('21 Tage');
     const angebot = optionen();
     expect(angebot.map((o) => o.textContent!.trim())).toEqual(['14 Tage', '21 Tage', '42 Tage']);
     angebot[2].click();
@@ -299,7 +309,7 @@ describe('BilanzComponent', () => {
     expect(element().textContent).toContain('die letzten 42');
   });
 
-  it('zeigt nach dem Zurückschalten wieder die Wochen', () => {
+  it('zeigt nach dem Zurückschalten wieder die Wochen', async () => {
     http.expectOne(URL).flush(ANTWORT);
     fixture.detectChanges();
     ansicht('Tage');
@@ -309,8 +319,33 @@ describe('BilanzComponent', () => {
     ansicht('Wochen');
     http.expectOne(URL).flush(ANTWORT);
     fixture.detectChanges();
+    expect(await zeitraumAnzeige()).toBe('8 Wochen');
 
     expect(tageszeilen()).toEqual([]);
     expect(zeilen().length).toBe(2);
+  });
+
+  it('verwirft die Wochenantwort, wenn währenddessen auf Tage umgeschaltet wird', () => {
+    const woche = http.expectOne(URL);
+
+    ansicht('Tage');
+
+    expect(woche.cancelled).toBeTrue();
+    http.expectOne(`${TAGE_URL}?tage=21`).flush(TAGE);
+    fixture.detectChanges();
+    expect(zeilen()).toEqual([]);
+    expect(tageszeilen().length).toBe(2);
+  });
+
+  it('meldet einen Ladefehler der Tage, ohne die Wochen zu verlieren', () => {
+    http.expectOne(URL).flush(ANTWORT);
+    fixture.detectChanges();
+    ansicht('Tage');
+    http.expectOne(`${TAGE_URL}?tage=21`).flush('kaputt', { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(element().textContent).toContain('gerade nicht erreichbar, neuer Versuch in Kürze');
+    expect(tageszeilen()).toEqual([]);
+    expect(fixture.componentInstance.daten).toEqual(ANTWORT);
   });
 });

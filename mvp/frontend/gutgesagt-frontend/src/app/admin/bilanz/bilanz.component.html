@@ -26,12 +26,17 @@
         <mat-button-toggle value="tage">Tage</mat-button-toggle>
       </mat-button-toggle-group>
 
-      <mat-form-field appearance="outline" class="zeitraum" subscriptSizing="dynamic">
+      <!-- Je Ansicht ein eigenes Feld: Wert und Optionen wechseln nie im selben Durchlauf -->
+      <mat-form-field *ngIf="ansicht === 'wochen'" appearance="outline" class="zeitraum" subscriptSizing="dynamic">
         <mat-label>Zeitraum</mat-label>
-        <mat-select [value]="ansicht === 'tage' ? tage : wochen" (selectionChange)="zeitraumWaehlen($event.value)">
-          <mat-option *ngFor="let z of ansicht === 'tage' ? tageZeitraeume : zeitraeume" [value]="z"
-            >{{ z }} {{ ansicht === 'tage' ? 'Tage' : 'Wochen' }}</mat-option
-          >
+        <mat-select [value]="wochen" (selectionChange)="zeitraumWaehlen($event.value)">
+          <mat-option *ngFor="let z of zeitraeume" [value]="z">{{ z }} Wochen</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field *ngIf="ansicht === 'tage'" appearance="outline" class="zeitraum" subscriptSizing="dynamic">
+        <mat-label>Zeitraum</mat-label>
+        <mat-select [value]="tage" (selectionChange)="zeitraumWaehlen($event.value)">
+          <mat-option *ngFor="let z of tageZeitraeume" [value]="z">{{ z }} Tage</mat-option>
         </mat-select>
       </mat-form-field>
     </div>
