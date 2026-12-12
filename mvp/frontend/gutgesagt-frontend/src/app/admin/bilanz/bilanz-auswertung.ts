@@ -121,6 +121,8 @@ export interface Stufe {
   wert: number | null;
   /** Anteil an der Stufe davor in Prozent; bei der ersten Stufe null. */
   anteil: number | null;
+  /** Mehr als die Stufe davor (etwa mehr Nutzungen als Treffer): Einheiten mischen sich. */
+  ueber100: boolean;
   groessterAbbruch: boolean;
 }
 
@@ -147,7 +149,7 @@ export function trichter(woche: BilanzWoche, gepostet: GepostetWoche | undefined
   const stufen: Stufe[] = werte.map(([name, wert], i) => {
     const vorher = i > 0 ? werte[i - 1][1] : null;
     const anteil = i > 0 && wert !== null && vorher ? Math.round((wert / vorher) * 1000) / 10 : null;
-    return { name, wert, anteil, groessterAbbruch: false };
+    return { name, wert, anteil, ueber100: anteil !== null && anteil > 100, groessterAbbruch: false };
   });
   const kandidaten = stufen.filter((s) => s.anteil !== null);
   const tiefste = kandidaten.reduce<Stufe | null>((t, s) => (!t || (s.anteil as number) < (t.anteil as number) ? s : t), null);
@@ -155,38 +157,54 @@ export function trichter(woche: BilanzWoche, gepostet: GepostetWoche | undefined
   let satz = 'Zu wenig Daten für einen Vergleich der Stufen.';
   if (tiefste?.groessterAbbruch) {
     const i = stufen.indexOf(tiefste);
-    satz = `Größter Abbruch: von „${stufen[i - 1].name}“ zu „${tiefste.name}“, nur ${zahl(tiefste.anteil)} % gehen weiter.`;
+    satz = `Kleinstes Verhältnis zur Stufe davor: „${stufen[i - 1].name}“ → „${tiefste.name}“, ${zahl(tiefste.anteil)} %.`;
   }
   return { stufen, satz };
 }
 
 // ---------------------------------------------------------------- 3 Was bringt welcher Link?
 
+/**
+ * Der Verlauf gilt je Team, nicht je Link: Mehrere Links desselben Teams zählen deshalb
+ * im Satz nur einmal.
+ */
 export function linkSatz(links: Teamlink[]): string {
-  const teams = links.filter((l) => l.aktiv && l.eintritte);
   if (!links.length) return 'Noch keine Einladung angelegt.';
-  if (!teams.length) return 'Kein aktiver Teamlink im Zeitraum.';
   const summe = (l: Teamlink) => (l.eintritte ?? []).reduce((a, b) => a + b, 0);
-  const sortiert = [...teams].sort((a, b) => summe(b) - summe(a));
-  const ohne = sortiert.filter((l) => summe(l) === 0).map((l) => l.name);
+  const jeTeam = new Map<string, number>();
+  for (const l of links) if (l.aktiv && l.eintritte) jeTeam.set(l.name, summe(l));
+  if (!jeTeam.size) return 'Kein aktiver Teamlink im Zeitraum.';
+  const sortiert = [...jeTeam.entries()].sort((a, b) => b[1] - a[1]);
+  const ohne = sortiert.filter(([, n]) => n === 0).map(([name]) => name);
   const teile: string[] = [];
-  if (summe(sortiert[0]) > 0) teile.push(`Die meisten Eintritte im Zeitraum: ${sortiert[0].name} (${summe(sortiert[0])}).`);
+  if (sortiert[0][1] > 0) teile.push(`Die meisten Eintritte im Zeitraum: ${sortiert[0][0]} (${sortiert[0][1]}).`);
   if (ohne.length) teile.push(`Ohne Eintritt im Zeitraum: ${ohne.slice(0, 3).join(', ')}${ohne.length > 3 ? ` und ${ohne.length - 3} weitere` : ''}.`);
   return teile.join(' ') || 'Keine Eintritte im Zeitraum.';
 }
 
 // ---------------------------------------------------------------- 4 Kommen Leute wieder?
 
+export const HAEPPCHEN_AUS = 'Häppchen-Punkte sind aus, Wiederkehr nicht messbar.';
+
+/** „unter 5“ statt einer kleinen genauen Zahl (V28). */
+export function vergroebert(wert: number | null, unterSchwelle: boolean): string {
+  return unterSchwelle ? 'unter 5' : zahl(wert);
+}
+
 export function wiederkehrSatz(daten: HaeppchenWiederkehrResponse): string {
+  if (!daten.aktiv) return HAEPPCHEN_AUS;
   const unmessbar = 'Ob Suchende wiederkommen, ist nicht messbar: Ihr Pseudonym gilt nur einen Tag.';
-  return `${daten.mehrfach} ${daten.mehrfach === 1 ? 'Person hat' : 'Personen haben'} in mindestens zwei der letzten ${daten.wochen} Wochen geübt. ${unmessbar}`;
+  const mehrfach = vergroebert(daten.mehrfach, daten.mehrfach_unter_schwelle);
+  return `${mehrfach} Personen haben in mindestens zwei der letzten ${daten.wochen} abgeschlossenen Wochen geübt. ${unmessbar}`;
 }
 
 // ---------------------------------------------------------------- 5 Was fehlt?
 
-export function fehltSatz(anteil: number | null, v: Vergleich | null, anzahlListe: number): string {
+/** ``anteil``: letzte volle Woche, verglichen mit der davor; ``bisher``: die laufende. */
+export function fehltSatz(anteil: number | null, v: Vergleich | null, bisher: number | null, anzahlListe: number | null): string {
   const teile: string[] = [];
-  if (anteil !== null) teile.push(`${zahl(anteil)} % der Suchen dieser Woche finden nichts${v ? ` (${v.text} zur Vorwoche)` : ''}.`);
-  if (!anzahlListe) teile.push('Keine freigegebene Aussage über der Schwelle; ungeprüfte stehen in der Moderation.');
-  return teile.join(' ') || 'Diese Woche noch keine Suche.';
+  if (anteil !== null) teile.push(`${zahl(anteil)} % der Suchen der letzten vollen Woche fanden nichts${v ? ` (${v.text} zur Woche davor)` : ''}.`);
+  if (bisher !== null) teile.push(`Diese Woche bisher ${zahl(bisher)} %.`);
+  if (anzahlListe === 0) teile.push('Keine freigegebene Aussage über der Schwelle; ungeprüfte stehen in der Moderation.');
+  return teile.join(' ') || 'Noch keine Suche.';
 }

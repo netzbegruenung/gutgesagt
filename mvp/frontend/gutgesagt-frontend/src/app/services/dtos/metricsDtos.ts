@@ -142,8 +142,11 @@ export interface TeamlinksResponse {
 
 export interface HaeppchenWiederkehrResponse {
     wochen: number;
-    /** Verschiedene Konten mit Punkten je Woche (Montag, Europe/Berlin), laufende zuletzt */
-    woechentlich: { woche: string; personen: number }[];
-    /** Konten, die in mindestens zwei Wochen des Zeitraums geübt haben */
-    mehrfach: number;
+    /** false: Häppchen-Punkte sind aus, nichts messbar */
+    aktiv: boolean;
+    /** Abgeschlossene Wochen (Montag, Europe/Berlin), älteste zuerst; unter 5 ohne Zahl (V28) */
+    woechentlich: { woche: string; personen: number | null; unter_schwelle: boolean }[];
+    /** Konten, die in mindestens zwei Wochen des Zeitraums geübt haben; null unter 5 */
+    mehrfach: number | null;
+    mehrfach_unter_schwelle: boolean;
 }

@@ -168,13 +168,27 @@ small {
   color: var(--text-leise);
 }
 
+/* Linie in --text mit Rand in --flaeche: hebt sich von Balken wie vom Grund ab */
 .medianlinie {
   position: absolute;
   left: 0;
   right: 0;
-  border-top: 2px dashed var(--text-leise);
+  border-top: 2px dashed var(--text);
+  box-shadow: 0 -1px 0 var(--flaeche), 0 1px 0 var(--flaeche);
   pointer-events: none;
   z-index: 1;
+}
+
+.median-marke {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  padding: 0 4px;
+  background: var(--flaeche);
+  color: var(--text);
+  font-size: 0.7rem;
+  line-height: 1.4;
+  border-radius: var(--border-radius-small);
 }
 
 .legende {
@@ -209,7 +223,7 @@ small {
 
 .muster.linie {
   height: 0;
-  border-top: 2px dashed var(--text-leise);
+  border-top: 2px dashed var(--text);
 }
 
 /* ---- Trichter ---- */
@@ -370,4 +384,33 @@ small {
   .saeulen:not(.wochen) .wert {
     visibility: hidden;
   }
+}
+
+.laedt {
+  margin: var(--spacing-sm) 0;
+  font-size: 0.85rem;
+  color: var(--text-leise);
+}
+
+.abgelaufen {
+  margin: 0;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--hinweis-tint);
+  border-left: 4px solid var(--hinweis-rand);
+  border-radius: var(--border-radius-small);
+}
+
+.abgelaufen a {
+  color: var(--hinweis-text);
+  font-weight: 700;
+}
+
+.ueber {
+  margin-left: 4px;
+  font-style: italic;
+}
+
+/* Unter der Schwelle: kein Balken, nur „unter 5“ */
+.saeule.unter .balken {
+  background: transparent;
 }

@@ -67,11 +67,11 @@ class TestTeamlinks:
     def test_aktive_zuerst_dann_nach_einloesungen(self):
         zeilen = teamlinks(
             [
-                _link(notiz="aus", abgeschaltet=True, einloesungen=50),
+                _link(team="aus", abgeschaltet=True, einloesungen=50),
                 _link(notiz="wenig", einloesungen=1),
                 _link(notiz="viel", einloesungen=9),
             ],
-            {},
+            {("aus", "Winter"): {HEUTE: 1}},
             heute=HEUTE,
             tage=7,
         )
@@ -82,39 +82,74 @@ class TestTeamlinks:
             ("aus", False),
         ]
 
-    def test_laengst_abgelaufen_ohne_eintritte_faellt_weg(self):
+    def test_inaktiv_ohne_eintritte_faellt_weg(self):
         alt = _link(notiz="alt", gueltig_bis=date(2026, 11, 1))
+        aus = _link(team="Aus", abgeschaltet=True)
+        voll = _link(team="Voll", einloesungen=10, plaetze=10)
         alt_mit_team = _link(team="T", gueltig_bis=date(2026, 11, 1))
 
         zeilen = teamlinks(
-            [alt, alt_mit_team], {("T", "Winter"): {HEUTE: 1}}, heute=HEUTE, tage=7
+            [alt, aus, voll, alt_mit_team],
+            {("T", "Winter"): {HEUTE: 1}},
+            heute=HEUTE,
+            tage=7,
         )
 
         assert [z.name for z in zeilen] == ["T"]
 
     def test_aufgebraucht_ist_nicht_aktiv(self):
         zeilen = teamlinks(
-            [_link(einloesungen=10, plaetze=10)], {}, heute=HEUTE, tage=7
+            [_link(team="T", einloesungen=10, plaetze=10)],
+            {("T", "Winter"): {HEUTE: 2}},
+            heute=HEUTE,
+            tage=7,
         )
 
         assert zeilen[0].aktiv is False
 
 
 class TestHaeppchenWiederkehr:
-    def test_wochen_ohne_uebung_null_laufende_zuletzt(self):
+    def test_nur_abgeschlossene_wochen_aelteste_zuerst(self):
         ergebnis = haeppchen_wiederkehr(
-            {date(2026, 11, 30): 4, date(2026, 12, 7): 9},
-            mehrfach=3,
-            diese_woche=date(2026, 12, 7),
+            {date(2026, 11, 30): 9, date(2026, 12, 7): 12},
+            mehrfach=6,
+            letzte_volle_woche=date(2026, 12, 7),
             wochen=3,
         )
 
         assert [(w.woche, w.personen) for w in ergebnis.woechentlich] == [
-            (date(2026, 11, 23), 0),
-            (date(2026, 11, 30), 4),
-            (date(2026, 12, 7), 9),
+            (date(2026, 11, 23), None),
+            (date(2026, 11, 30), 9),
+            (date(2026, 12, 7), 12),
         ]
-        assert ergebnis.mehrfach == 3
+        assert ergebnis.aktiv is True
+        assert ergebnis.mehrfach == 6
+        assert ergebnis.mehrfach_unter_schwelle is False
+
+    @pytest.mark.parametrize("wert", [0, 1, 4])
+    def test_unter_fuenf_ohne_zahl(self, wert):
+        ergebnis = haeppchen_wiederkehr(
+            {date(2026, 12, 7): wert},
+            mehrfach=wert,
+            letzte_volle_woche=date(2026, 12, 7),
+            wochen=2,
+        )
+
+        woche = ergebnis.woechentlich[-1]
+        assert woche.personen is None and woche.unter_schwelle is True
+        assert ergebnis.mehrfach is None and ergebnis.mehrfach_unter_schwelle is True
+
+    def test_ab_fuenf_die_zahl(self):
+        ergebnis = haeppchen_wiederkehr(
+            {date(2026, 12, 7): 5},
+            mehrfach=5,
+            letzte_volle_woche=date(2026, 12, 7),
+            wochen=1,
+        )
+
+        assert ergebnis.woechentlich[0].personen == 5
+        assert ergebnis.woechentlich[0].unter_schwelle is False
+        assert ergebnis.mehrfach == 5
 
 
 class _Summen:
@@ -148,8 +183,20 @@ class TestDashboardService:
         # Samstag: die Woche beginnt am Montag davor
         dienst.haeppchen_wiederkehr(6, heute=HEUTE)
 
+        # Die laufende Woche (ab 07.12.) fehlt: sechs abgeschlossene bis 30.11.
         assert summen.gefragt == [
             ("eintritte", date(2026, 11, 28), HEUTE),
-            ("personen", date(2026, 11, 2), date(2026, 12, 7)),
-            ("mehrfach", date(2026, 11, 2), date(2026, 12, 7)),
+            ("personen", date(2026, 10, 26), date(2026, 11, 30)),
+            ("mehrfach", date(2026, 10, 26), date(2026, 11, 30)),
         ]
+
+    def test_ohne_haeppchen_punkte_nichts_abfragen(self):
+        summen = _Summen()
+        dienst = DashboardService(_Einladungen(), summen, lambda: False)
+
+        ergebnis = dienst.haeppchen_wiederkehr(6, heute=HEUTE)
+
+        assert ergebnis.aktiv is False
+        assert ergebnis.woechentlich == []
+        assert ergebnis.mehrfach is None
+        assert summen.gefragt == []

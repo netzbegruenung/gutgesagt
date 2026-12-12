@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
 import { BilanzDashboardComponent } from './bilanz-dashboard.component';
 import {
   BilanzResponse,
@@ -34,6 +35,7 @@ const WOCHEN: BilanzResponse = {
   woechentlich: [
     { woche_ab: '2026-12-07', tage: 6, suchen: 400, personen_pro_tag: 30, nutzungen: 20, anteil_ohne_treffer: 10, nutzungen_je_suche: 0.05 },
     { woche_ab: '2026-11-30', tage: 7, suchen: 300, personen_pro_tag: 20, nutzungen: 30, anteil_ohne_treffer: 12, nutzungen_je_suche: 0.1 },
+    { woche_ab: '2026-11-23', tage: 7, suchen: 200, personen_pro_tag: 10, nutzungen: 10, anteil_ohne_treffer: 15, nutzungen_je_suche: 0.05 },
   ],
 };
 
@@ -55,12 +57,15 @@ const LINKS: TeamlinksResponse = {
 };
 
 const HAEPPCHEN: HaeppchenWiederkehrResponse = {
-  wochen: 6,
+  wochen: 3,
+  aktiv: true,
   woechentlich: [
-    { woche: '2026-11-30', personen: 10 },
-    { woche: '2026-12-07', personen: 15 },
+    { woche: '2026-11-16', personen: null, unter_schwelle: true },
+    { woche: '2026-11-23', personen: 10, unter_schwelle: false },
+    { woche: '2026-11-30', personen: 15, unter_schwelle: false },
   ],
-  mehrfach: 4,
+  mehrfach: null,
+  mehrfach_unter_schwelle: true,
 };
 
 const FEHLT: SuchenOhneTrefferResponse = {
@@ -89,7 +94,7 @@ describe('BilanzDashboardComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [BilanzDashboardComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideRouter([])],
     }).compileComponents();
     fixture = TestBed.createComponent(BilanzDashboardComponent);
     http = TestBed.inject(HttpTestingController);
@@ -134,6 +139,7 @@ describe('BilanzDashboardComponent', () => {
     const abbruch = stufen.filter((s) => s.classList.contains('abbruch'));
     expect(abbruch.length).toBe(1);
     expect(abbruch[0].textContent).toContain('größter Abbruch');
+    expect(text('[data-testid="trichter-satz"]')).toContain('Verhältnis zur Stufe davor');
   });
 
   it('Trichter der letzten Woche auf Wunsch', () => {
@@ -156,20 +162,61 @@ describe('BilanzDashboardComponent', () => {
     expect(text('[data-testid="link-satz"]')).toContain('Erste Entdecker (5)');
   });
 
-  it('Häppchen: Konten dieser Woche, Vergleich und Satz zur Wiederkehr', () => {
+  it('Häppchen: letzte volle Woche gegen die davor, unter 5 ohne Zahl', () => {
     allesBeantworten();
 
     expect(text('[data-testid="haeppchen-jetzt"]')).toBe('15');
-    expect(text('[data-testid="wiederkehr-satz"]')).toContain('4 Personen haben');
-    expect(text('[data-testid="bereich-wiederkehr"]')).toContain('auch ohne Konto: 40');
+    expect(text('[data-testid="bereich-wiederkehr"]')).toContain('+50 % zur Woche davor');
+    expect(text('[data-testid="bereich-wiederkehr"]')).toContain('unter 5');
+    expect(text('[data-testid="wiederkehr-satz"]')).toContain('unter 5 Personen haben');
+    // Übungen insgesamt aus der letzten vollen Woche von /gepostet
+    expect(text('[data-testid="bereich-wiederkehr"]')).toContain('auch ohne Konto: 5');
   });
 
-  it('Was fehlt: höchstens fünf, Anteil und Satz', () => {
+  it('Häppchen-Punkte aus: Satz statt Nullen', () => {
+    anfrage('bilanz/tage').flush(tage(42, () => 1));
+    anfrage('bilanz').flush(WOCHEN);
+    anfrage('gepostet').flush(GEPOSTET);
+    anfrage('teamlinks').flush(LINKS);
+    anfrage('haeppchen-wiederkehr').flush({ wochen: 6, aktiv: false, woechentlich: [], mehrfach: null, mehrfach_unter_schwelle: false });
+    anfrage('suchen-ohne-treffer').flush(FEHLT);
+    fixture.detectChanges();
+
+    expect(text('[data-testid="haeppchen-aus"]')).toBe('Häppchen-Punkte sind aus, Wiederkehr nicht messbar.');
+    expect(fixture.nativeElement.querySelector('[data-testid="haeppchen-jetzt"]')).toBeNull();
+  });
+
+  it('Was fehlt: höchstens fünf, letzte volle Woche gegen die davor, laufende als bisher', () => {
     allesBeantworten();
 
     expect(fixture.nativeElement.querySelectorAll('[data-testid="fehlt-eintrag"]').length).toBe(5);
-    expect(text('[data-testid="ohne-treffer-jetzt"]')).toBe('10 %');
-    expect(text('[data-testid="fehlt-satz"]')).toContain('−2 Punkte zur Vorwoche');
+    expect(text('[data-testid="ohne-treffer-jetzt"]')).toBe('12 %');
+    expect(text('[data-testid="fehlt-satz"]')).toContain('−3 Punkte zur Woche davor');
+    expect(text('[data-testid="fehlt-satz"]')).toContain('Diese Woche bisher 10 %');
+    const label = fixture.nativeElement.querySelector('[data-testid="ohne-treffer-linie"]').getAttribute('aria-label');
+    expect(label).toContain('15 %, 12 %, 10 %');
+  });
+
+  it('Was fehlt: Liste und Satz erst mit geladener Liste', () => {
+    anfrage('bilanz').flush(WOCHEN);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="fehlt-satz"]')).toBeNull();
+    expect(text('[data-testid="bereich-fehlt"]')).toContain('lädt');
+    http.match(() => true).forEach((r) => r.flush({}));
+  });
+
+  it('nach 401 hört das Nachladen auf und zeigt den Link zur Anmeldung', () => {
+    http.match(() => true).forEach((r) => r.flush('', { status: 401, statusText: 'Unauthorized' }));
+    fixture.detectChanges();
+
+    const hinweis = fixture.nativeElement.querySelector('[data-testid="dashboard-abgelaufen"] a') as HTMLAnchorElement;
+    expect(hinweis.textContent).toContain('Sitzung abgelaufen');
+    expect(hinweis.getAttribute('href')).toContain('/login');
+    expect(text('[data-testid="bereich-personen"]')).not.toContain('gerade nicht erreichbar');
+    // Kein neuer Versuch beim Sichtbarwerden
+    document.dispatchEvent(new Event('visibilitychange'));
+    http.expectNone(() => true);
   });
 
   it('Zeitraumwechsel fragt sofort neu; eine späte Antwort zum alten Zeitraum zählt nicht', () => {

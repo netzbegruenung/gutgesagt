@@ -613,18 +613,23 @@ def get_teamlinks(
 
 
 class HaeppchenWocheResponse(BaseModel):
-    woche: date = Field(description="Montag der Woche (Europe/Berlin)")
-    personen: int = Field(
-        description="Verschiedene Konten, die in der Woche ein Haeppchen geuebt haben"
+    woche: date = Field(description="Montag der Woche (Europe/Berlin), abgeschlossen")
+    personen: Optional[int] = Field(
+        description="Verschiedene Konten, die in der Woche ein Haeppchen geuebt haben; "
+        "None unter der Schwelle"
     )
+    unter_schwelle: bool = Field(description="Weniger als 5: ohne Zahl (V28)")
 
 
 class HaeppchenWiederkehrResponse(BaseModel):
     wochen: int
+    aktiv: bool = Field(description="False: Haeppchen-Punkte aus, nichts messbar")
     woechentlich: List[HaeppchenWocheResponse]
-    mehrfach: int = Field(
-        description="Konten, die in mindestens zwei Wochen des Zeitraums geuebt haben"
+    mehrfach: Optional[int] = Field(
+        description="Konten, die in mindestens zwei Wochen des Zeitraums geuebt haben; "
+        "None unter der Schwelle"
     )
+    mehrfach_unter_schwelle: bool
 
 
 @router.get("/haeppchen-wiederkehr", response_model=HaeppchenWiederkehrResponse)
@@ -637,17 +642,19 @@ def get_haeppchen_wiederkehr(
 ):
     """
     Dashboard "Kommen Leute wieder?": nur Summen aus haeppchen_geuebt, also nur Konten
-    mit Punkten. Rechnung in services/dashboard_service.py.
+    mit Punkten; nur abgeschlossene Wochen, Werte unter 5 ohne Zahl. Rechnung in
+    services/dashboard_service.py.
     """
     try:
         ergebnis = service.haeppchen_wiederkehr(wochen)
         return HaeppchenWiederkehrResponse(
             wochen=ergebnis.wochen,
+            aktiv=ergebnis.aktiv,
             woechentlich=[
-                HaeppchenWocheResponse(woche=w.woche, personen=w.personen)
-                for w in ergebnis.woechentlich
+                HaeppchenWocheResponse(**vars(w)) for w in ergebnis.woechentlich
             ],
             mehrfach=ergebnis.mehrfach,
+            mehrfach_unter_schwelle=ergebnis.mehrfach_unter_schwelle,
         )
     except Exception as e:
         logger.error(

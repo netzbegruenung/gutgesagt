@@ -97,14 +97,16 @@ class TestTeamlinks:
 
 
 class TestHaeppchenWiederkehr:
-    def test_nur_summen(self, client, dienst):
+    def test_nur_summen_unter_fuenf_ohne_zahl(self, client, dienst):
         dienst.haeppchen_wiederkehr.return_value = HaeppchenWiederkehr(
             wochen=2,
+            aktiv=True,
             woechentlich=[
-                HaeppchenWoche(date(2026, 11, 30), 4),
-                HaeppchenWoche(date(2026, 12, 7), 9),
+                HaeppchenWoche(date(2026, 11, 30), None, True),
+                HaeppchenWoche(date(2026, 12, 7), 9, False),
             ],
-            mehrfach=3,
+            mehrfach=None,
+            mehrfach_unter_schwelle=True,
         )
 
         antwort = client.get(
@@ -114,13 +116,29 @@ class TestHaeppchenWiederkehr:
         assert antwort.status_code == 200
         assert antwort.json() == {
             "wochen": 2,
+            "aktiv": True,
             "woechentlich": [
-                {"woche": "2026-11-30", "personen": 4},
-                {"woche": "2026-12-07", "personen": 9},
+                {"woche": "2026-11-30", "personen": None, "unter_schwelle": True},
+                {"woche": "2026-12-07", "personen": 9, "unter_schwelle": False},
             ],
-            "mehrfach": 3,
+            "mehrfach": None,
+            "mehrfach_unter_schwelle": True,
         }
         dienst.haeppchen_wiederkehr.assert_called_once_with(2)
+
+    def test_aus(self, client, dienst):
+        dienst.haeppchen_wiederkehr.return_value = HaeppchenWiederkehr(
+            wochen=6,
+            aktiv=False,
+            woechentlich=[],
+            mehrfach=None,
+            mehrfach_unter_schwelle=False,
+        )
+
+        antwort = client.get("/api/v1/metrics/haeppchen-wiederkehr", headers=ADMIN)
+
+        assert antwort.json()["aktiv"] is False
+        assert antwort.json()["woechentlich"] == []
 
     @pytest.mark.parametrize("wochen", [1, 13])
     def test_zeitraum_begrenzt(self, client, wochen):

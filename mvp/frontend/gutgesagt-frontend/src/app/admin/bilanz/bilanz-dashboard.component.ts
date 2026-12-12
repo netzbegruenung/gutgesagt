@@ -1,6 +1,7 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { Observable, Subject } from 'rxjs';
 import { MetricsService } from '../../services/metrics.service';
@@ -12,18 +13,20 @@ import {
   SuchenOhneTrefferResponse,
   TeamlinksResponse,
 } from '../../services/dtos/metricsDtos';
-import { nachladeStrom } from '../../shared/selbst-nachladen';
+import { SITZUNG_ABGELAUFEN, nachladeStrom, ohneRechte } from '../../shared/selbst-nachladen';
 import { NachladeHinweisComponent } from '../../shared/components/nachlade-hinweis/nachlade-hinweis.component';
 import {
   PersonenBlick,
   Trichter,
   Vergleich,
+  HAEPPCHEN_AUS,
   fehltSatz,
   linkSatz,
   personenBlick,
   tagKurz,
   trichter,
   vergleich,
+  vergroebert,
   wiederkehrSatz,
   zahl,
 } from './bilanz-auswertung';
@@ -51,7 +54,7 @@ interface Quelle<T> {
 @Component({
   selector: 'app-bilanz-dashboard',
   standalone: true,
-  imports: [CommonModule, MatButtonToggleModule, NachladeHinweisComponent],
+  imports: [CommonModule, RouterLink, MatButtonToggleModule, NachladeHinweisComponent],
   templateUrl: './bilanz-dashboard.component.html',
   styleUrls: ['./bilanz-dashboard.component.css'],
 })
@@ -69,6 +72,11 @@ export class BilanzDashboardComponent implements OnInit {
   fehltQuelle: Quelle<SuchenOhneTrefferResponse> = { daten: null, fehler: false };
 
   personen: PersonenBlick | null = null;
+  /** 401/403: Die Abfragen haben aufgehört, nur neues Anmelden hilft. */
+  sitzungAbgelaufen = false;
+  readonly sitzungAbgelaufenText = SITZUNG_ABGELAUFEN;
+  readonly haeppchenAus = HAEPPCHEN_AUS;
+  readonly vergroebert = vergroebert;
 
   private readonly tageAnstoss = new Subject<void>();
   private readonly destroyRef = inject(DestroyRef);
@@ -107,16 +115,26 @@ export class BilanzDashboardComponent implements OnInit {
     pruefen: (daten: T) => boolean = () => true,
     anstoss$?: Observable<unknown>,
   ) {
-    nachladeStrom(holen, { sofort: true, ms: DASHBOARD_NACHLADEN_MS, anstoss$ })
+    nachladeStrom(holen, { sofort: true, ms: DASHBOARD_NACHLADEN_MS, anstoss$, aufhoerenBei: ohneRechte })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((lauf) => {
         if (lauf.fehler !== null) {
           quelle.fehler = true;
+          if (ohneRechte(lauf.fehler)) this.sitzungAbgelaufen = true;
         } else if (pruefen(lauf.daten as T)) {
           quelle.daten = lauf.daten as T;
           quelle.fehler = false;
         }
       });
+  }
+
+  adresse(): string {
+    return window.location.pathname + window.location.search;
+  }
+
+  /** Noch nichts geladen und kein Fehler: dezent „lädt …“. */
+  laedt(quelle: Quelle<unknown>): boolean {
+    return !quelle.daten && !quelle.fehler && !this.sitzungAbgelaufen;
   }
 
   tageWaehlen(tage: number) {
@@ -175,24 +193,35 @@ export class BilanzDashboardComponent implements OnInit {
 
   // ------------------------------------------------------------ 4 Kommen Leute wieder?
 
-  get haeppchenJetzt(): number | null {
-    const w = this.haeppchenQuelle.daten?.woechentlich;
-    return w?.length ? w[w.length - 1].personen : null;
+  /** Abgeschlossene Wochen, älteste zuerst; die laufende liefert der Dienst nicht (V28). */
+  private get haeppchenWochen() {
+    return this.haeppchenQuelle.daten?.woechentlich ?? [];
   }
 
+  /** Letzte volle Woche: Zahl oder „unter 5“. */
+  get haeppchenJetzt(): string {
+    const w = this.haeppchenWochen;
+    return w.length ? vergroebert(w[w.length - 1].personen, w[w.length - 1].unter_schwelle) : '–';
+  }
+
+  /** Letzte volle Woche gegen die davor; unter der Schwelle kein Vergleich. */
   get haeppchenVergleich(): Vergleich | null {
-    const w = this.haeppchenQuelle.daten?.woechentlich;
-    return w && w.length >= 2 ? vergleich(w[w.length - 1].personen, w[w.length - 2].personen) : null;
+    const w = this.haeppchenWochen;
+    return w.length >= 2 ? vergleich(w[w.length - 1].personen, w[w.length - 2].personen) : null;
+  }
+
+  get haeppchenLabel(): string {
+    return 'Konten je abgeschlossene Woche: ' + this.haeppchenWochen.map((w) => vergroebert(w.personen, w.unter_schwelle)).join(', ');
   }
 
   get haeppchenWerte(): number[] {
-    return this.haeppchenQuelle.daten?.woechentlich.map((w) => w.personen) ?? [];
+    return this.haeppchenWochen.map((w) => w.personen ?? 0);
   }
 
-  /** Geübte Häppchen der laufenden Woche, auch ohne Konto (Summe aus /gepostet). */
+  /** Geübte Häppchen der letzten vollen Woche, auch ohne Konto (Summe aus /gepostet). */
   get uebungenGesamt(): number | null {
     const w = this.gepostetQuelle.daten?.woechentlich;
-    return w?.length ? (w[w.length - 1].haeppchen_geuebt ?? 0) : null;
+    return w && w.length >= 2 ? (w[w.length - 2].haeppchen_geuebt ?? 0) : null;
   }
 
   get wiederkehrSatz(): string {
@@ -212,17 +241,32 @@ export class BilanzDashboardComponent implements OnInit {
       .map((w) => ({ woche: w.woche_ab, anteil: w.anteil_ohne_treffer }));
   }
 
+  /** Letzte volle Woche (die laufende steht nur als „bisher“ daneben). */
   get ohneTrefferJetzt(): number | null {
+    return this.wochenQuelle.daten?.woechentlich[1]?.anteil_ohne_treffer ?? null;
+  }
+
+  get ohneTrefferBisher(): number | null {
     return this.wochenQuelle.daten?.woechentlich[0]?.anteil_ohne_treffer ?? null;
   }
 
   get ohneTrefferVergleich(): Vergleich | null {
     const w = this.wochenQuelle.daten?.woechentlich;
-    return w && w.length >= 2 ? vergleich(w[0].anteil_ohne_treffer, w[1].anteil_ohne_treffer, 'pp') : null;
+    return w && w.length >= 3 ? vergleich(w[1].anteil_ohne_treffer, w[2].anteil_ohne_treffer, 'pp') : null;
   }
 
   get fehltSatz(): string {
-    return fehltSatz(this.ohneTrefferJetzt, this.ohneTrefferVergleich, this.fehltTop.length);
+    return fehltSatz(
+      this.ohneTrefferJetzt,
+      this.ohneTrefferVergleich,
+      this.ohneTrefferBisher,
+      this.fehltQuelle.daten ? this.fehltTop.length : null,
+    );
+  }
+
+  get ohneTrefferLabel(): string {
+    const werte = this.ohneTrefferVerlauf.map((v) => (v.anteil === null ? '–' : `${zahl(v.anteil)} %`));
+    return `Anteil ohne Treffer je Woche, älteste zuerst, die letzte läuft noch: ${werte.join(', ')}`;
   }
 
   /** Punkte der Linie im viewBox 0..100 × 0..40; Wochen ohne Wert fehlen. */

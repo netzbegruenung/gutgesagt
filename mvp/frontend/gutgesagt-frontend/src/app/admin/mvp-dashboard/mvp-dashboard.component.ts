@@ -60,6 +60,8 @@ export class MvpDashboardComponent implements OnInit, OnDestroy {
   loading = true;
   error: string | null = null;
   lastUpdated: Date | null = null;
+  /** Der Aufklapper mit den Bilanz-Tabellen ist offen; erst dann wird <app-bilanz> gebaut. */
+  tabellenOffen = false;
   private refreshSubscription?: Subscription;
 
   constructor(private metricsService: MetricsService) {}

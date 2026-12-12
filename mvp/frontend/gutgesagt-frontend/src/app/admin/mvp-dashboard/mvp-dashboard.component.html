@@ -14,9 +14,10 @@
 
   <!-- Bilanz auf einen Blick (12.12.): fünf Fragen; die Tabellen bleiben aufklappbar darunter -->
   <app-bilanz-dashboard></app-bilanz-dashboard>
-  <details class="bilanz-tabellen" data-testid="bilanz-tabellen">
+  <!-- Erst beim Öffnen: Zugeklappt fragt die Tabelle nichts ab -->
+  <details class="bilanz-tabellen" data-testid="bilanz-tabellen" (toggle)="tabellenOffen = $any($event.target).open">
     <summary>Alle Kennzahlen als Tabelle, je Woche und je Tag</summary>
-    <app-bilanz></app-bilanz>
+    <app-bilanz *ngIf="tabellenOffen"></app-bilanz>
   </details>
 
   <!-- Einladungen und Links unter Herkunft haben eigene Seiten (01.12.); hier nur Zahl und Link -->

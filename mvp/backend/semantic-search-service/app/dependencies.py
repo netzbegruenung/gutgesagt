@@ -212,10 +212,12 @@ def get_bilanz_service(
 def get_dashboard_service() -> DashboardService:
     """Admin-Dashboard der Bilanz: Teamlinks und Haeppchen-Wiederkehr, nur Summen."""
     from repositories.dashboard_repository import get_dashboard_repository
+    from services.haeppchen_punkte_service import haeppchen_punkte_wirksam
 
     return DashboardService(
         EinladungService(get_einladung_repository(), None),
         get_dashboard_repository(),
+        haeppchen_punkte_wirksam,
     )
 
 
