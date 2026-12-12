@@ -111,12 +111,16 @@ export class RundgangService {
   private startlink: RundgangId | null = null;
 
   constructor() {
-    // Das erste Kopieren beantwortet die Zeile für Direktlinks: Wer kopiert, hat verstanden
+    // Das erste Kopieren nimmt die Zeile für Direktlinks weg, nur für diesen Besuch: Gemerkt wird
+    // nur das Kreuz, sonst verlöre die Person das Willkommen mit Rundgang auch künftig (Review #1018).
+    // Kopieren mit offenem Platzhalter meldet sich per Snackbar ohne Erfolgskasten: Dann bleibt sie.
     const kopiert = inject(KopiertErfolgStelle).aktiv;
     effect(() => {
       if (!kopiert()) return;
       untracked(() => {
-        if (this.angebot() === WILLKOMMEN_DIREKTLINK) this.beantwortet(WILLKOMMEN_DIREKTLINK);
+        if (this.angebot() !== WILLKOMMEN_DIREKTLINK) return;
+        this.beantworteteAngebote.add(WILLKOMMEN_DIREKTLINK.schluessel);
+        this.angebotPruefen();
       });
     });
   }
@@ -149,6 +153,7 @@ export class RundgangService {
         takeUntilDestroyed(destroyRef),
       )
       .subscribe(() => {
+        // Nach Umleitungen (Guard, Einwilligung): Wer erst einwilligen muss, landet nicht direkt auf Treffern
         if (!this.ersteSeiteDa) this.direktAufTreffer = liegtAuf(this.router.url, '/result');
         this.ersteSeiteDa = true;
         // Mit Startlink erst nach dem Wechsel auf die Adresse ohne ihn, sonst liefen zwei Navigationen

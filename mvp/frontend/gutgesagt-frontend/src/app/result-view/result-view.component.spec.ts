@@ -1743,13 +1743,24 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     // Vor der ersten Gruppe, also vor der besten Antwort
     const gruppe = seite.querySelector('.gruppe')!;
     expect(zeile.compareDocumentPosition(gruppe) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(seite.querySelector('.beste-ueberschrift')!.classList).toContain('visually-hidden');
+    // Nur am Handy weg (CSS, max-width 599px), vorgelesen immer
+    const beste = seite.querySelector('.beste-ueberschrift')!;
+    expect(beste.classList).toContain('neben-direktlink-zeile');
+    expect(beste.classList).not.toContain('visually-hidden');
+  });
+
+  it('zeigt die Zeile für Direktlinks nicht ohne Treffer', async () => {
+    TestBed.overrideProvider(RundgangService, {
+      useValue: { band: signal(WILLKOMMEN_DIREKTLINK), bandBeantworten: jasmine.createSpy('bandBeantworten') },
+    });
+    const seite = await oeffnen(true, antwort({}));
+    expect(seite.querySelector('app-rundgang-band')).toBeNull();
   });
 
   it('zeigt ohne Zeile für Direktlinks kein Band in den Treffern', async () => {
     const seite = await oeffnen(true, antwort({ k: [direkt('commentary', 'k-1', 0.6), direkt('commentary', 'k-2', 0.5)] }));
     expect(seite.querySelector('.ergebnisse app-rundgang-band aside')).toBeNull();
-    expect(seite.querySelector('.beste-ueberschrift')!.classList).not.toContain('visually-hidden');
+    expect(seite.querySelector('.beste-ueberschrift')!.classList).not.toContain('neben-direktlink-zeile');
   });
 
   it('zeigt Treffer, auch wenn nur Posts oder nur Bilder passen', async () => {

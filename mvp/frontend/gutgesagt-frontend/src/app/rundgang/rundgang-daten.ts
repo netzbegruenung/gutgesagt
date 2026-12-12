@@ -239,9 +239,9 @@ export const WILLKOMMEN_GETEILT: Angebot = {
 /**
  * Ankunft über einen Direktlink auf Treffer (/result?searchQuery=…, v1.1.1): Wer so kommt, ist
  * meist zum ersten Mal da und hat einen Spruch vor Augen. Über der besten Antwort eine Zeile, was
- * Gut gesagt ist, ohne Rundgang-Knopf; weg mit dem Kreuz oder dem ersten Kopieren. Nur wenn die
- * erste Seite des Besuchs Treffer waren (RundgangService). Gleicher Schlüssel wie das Willkommen:
- * kein neuer Eintrag im Speicher, beantwortet ist beantwortet.
+ * Gut gesagt ist, ohne Rundgang-Knopf. Nur wenn die erste Seite des Besuchs Treffer waren
+ * (RundgangService). Das Kreuz merkt sich der Browser unter dem Schlüssel des Willkommens (kein
+ * neuer Eintrag); das erste Kopieren nimmt die Zeile nur für diesen Besuch weg.
  */
 export const WILLKOMMEN_DIREKTLINK: Angebot = {
   schluessel: WILLKOMMEN_SCHLUESSEL,

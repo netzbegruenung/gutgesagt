@@ -526,6 +526,22 @@ mat-sidenav-content {
   display: none;
 }
 
+/* Am Handy nimmt die Zeile den Platz von „Beste Antwort“ ein; vorgelesen bleibt die Überschrift
+   (wie .visually-hidden). Am Desktop steht sie sichtbar, gleichrangig zu „Zu dieser Antwort“. */
+@media (max-width: 599px) {
+  .beste-ueberschrift.neben-direktlink-zeile {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
 /* Zeile "Erkannt als" statt Kopfband (V3, Designrunde 17.11.): klein unter dem Suchfeld,
    "Nicht gemeint?" dahinter, rechts "Ergebnis teilen" als Symbol */
 .erkannt-zeile {
@@ -824,6 +840,7 @@ mat-sidenav-content {
 
   .treffer-spalte:not(.zweispaltig) .ergebnisse > .gruppe,
   .treffer-spalte .unified-empty-state,
+  .treffer-spalte:not(.zweispaltig) .ergebnisse > .direktlink-zeile,
   .ergebnisse > .weitere,
   .ergebnisse > .naechstbeste,
   .ergebnisse > .nicht-dabei-unten,

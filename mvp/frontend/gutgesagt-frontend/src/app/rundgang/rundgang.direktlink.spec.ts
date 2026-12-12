@@ -94,7 +94,7 @@ describe('RundgangService: Ankunft über Direktlink', () => {
     expect(service.band()).toBeNull();
   });
 
-  it('verschwindet mit dem ersten Kopieren und merkt sich das', () => {
+  it('verschwindet mit dem ersten Kopieren, aber nur für diesen Besuch', () => {
     const service = aufsetzen();
     navigiert(LINK);
     expect(service.band()).toBe(WILLKOMMEN_DIREKTLINK);
@@ -103,7 +103,24 @@ describe('RundgangService: Ankunft über Direktlink', () => {
     TestBed.tick();
 
     expect(service.band()).toBeNull();
-    expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBe('1');
+    navigiert('/result?searchQuery=Windr%C3%A4der');
+    expect(service.band()).toBeNull();
+    // Kein Vermerk: Das Willkommen mit Rundgang bleibt für den nächsten Besuch (Review #1018)
+    expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBeNull();
+  });
+
+  it('steht nicht da, wenn ein Startlink auf Treffern einen Rundgang startet', async () => {
+    const service = aufsetzen();
+    const starten = spyOn(service, 'starten').and.callThrough();
+    router.navigateByUrl.and.callFake((url) => {
+      navigiert(String(url));
+      return Promise.resolve(true);
+    });
+    navigiert(`${LINK}&rundgang=antwort-finden`);
+    await Promise.resolve();
+
+    expect(starten).toHaveBeenCalledWith('antwort-finden');
+    expect(service.band()).toBeNull();
   });
 
   it('lässt ein Kopieren ohne Zeile den Vermerk unberührt', () => {

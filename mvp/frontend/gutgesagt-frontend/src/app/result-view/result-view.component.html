@@ -183,8 +183,8 @@
                      unter einer kleinen Ueberschrift mit Zahl; die Titel tragen die Typen -->
                 <ng-container *ngIf="block.beste as beste">
                     <!-- Bei genau einem Treffer nur fuer Screenreader: ohne Vergleich ist er nicht „der beste“ -->
-                    <!-- Steht die Zeile für Direktlinks darüber, nimmt sie den Platz der Überschrift: „Kopieren“ bleibt am Handy im ersten Bild -->
-                    <h3 class="typ-ueberschrift beste-ueberschrift" [class.visually-hidden]="einzigerTreffer || (direktlinkZeile() && gruppe === hauptGruppen[0])" tabindex="-1">Beste Antwort</h3>
+                    <!-- Steht die Zeile für Direktlinks darüber, nimmt sie am Handy den Platz der Überschrift: „Kopieren“ bleibt im ersten Bild -->
+                    <h3 class="typ-ueberschrift beste-ueberschrift" [class.visually-hidden]="einzigerTreffer" [class.neben-direktlink-zeile]="direktlinkZeile() && gruppe === hauptGruppen[0]" tabindex="-1">Beste Antwort</h3>
                     <app-kartenliste [einstieg]="true" class="beste-antwort" [daten]="[beste]" [schlicht]="true" [titelEbene]="4" [antwortAufZeigen]="false"
                                      [unpassendMelden]="suchRueckmeldungAn" [gemeldet]="gemeldet" (unpassend)="unpassendMelden($event)"
                                      (kennzahlen)="besteKennzahlen = $event"></app-kartenliste>
