@@ -977,14 +977,17 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
 
 - **Stand:** gemergt am 22.11.2026 (`71ae9b2e`), nicht in `v0.9.11` und damit nicht in
   Produktion; ohne eigenen Schalter.
-- **Zweck:** Ein geteilter Link auf einen Beitrag oder die Ergebnisseite zeigt im Messenger
-  Titel und Textanfang statt der allgemeinen Vorschau.
+- **Zweck:** Ein geteilter Link auf einen Beitrag, eine Aussage oder die Ergebnisseite zeigt
+  im Messenger Titel und Textanfang statt der allgemeinen Vorschau.
 - **Rechtsgrundlage (Vorschlag, nicht juristisch geprüft, #296):** Art. 6 Abs. 1 lit. f
   (Teilen mit lesbarer Vorschau).
 - **Daten:** Für `/beitrag/<id>` Titel und Anfang des Texts eines sichtbaren Beitrags, für
   `/result` „Antworten auf:“ mit dem gekürzten Suchtext aus der Adresse; kein Name, kein
   Anzeigename (`ss/services/linkvorschau.py:9-11`, `:106-112`). Gesperrte, gelöschte und
-  unbekannte Beiträge liefern nichts (`ss/api/v1/linkvorschau.py:8-10`).
+  unbekannte Beiträge liefern nichts (`ss/api/v1/linkvorschau.py:8-10`). Für `/aussage/<id>`
+  (#1017) der gekürzte Text der Aussage in Anführungszeichen, nur für kuratierte, sichtbare
+  Aussagen und nur mit Schalter `detail_netz`, also nur, was die Aussageseite ohnehin
+  öffentlich zeigt; unbeantwortete Suchanfragen liefern nichts.
 - **Weg:** Der Frontend-nginx setzt das Stück per SSI ein und fragt den Suchdienst nur im
   internen Netz, ohne Header und Cookies der Anfrage; der Suchtext geht im Header
   `X-Suchtext`, die interne Anfrage steht in keinem Protokoll

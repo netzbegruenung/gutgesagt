@@ -105,6 +105,7 @@ public class EndpointPolicyTests
     [InlineData("/METRICS")]
     [InlineData("/api/v1/linkvorschau/beitrag/33333333-3333-3333-3333-333333333333")]  // #360
     [InlineData("/api/v1/linkvorschau/ergebnis")]
+    [InlineData("/api/v1/linkvorschau/aussage/33333333-3333-3333-3333-333333333333")]
     [InlineData("/api/v1/stats")]                // Betriebsdaten des Suchdienstes, ungenutzt
     [InlineData("/API/V1/Stats/")]
     [InlineData("/api/v1%2Fstats")]              // kodierter Schraegstrich

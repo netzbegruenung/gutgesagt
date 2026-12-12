@@ -242,6 +242,7 @@ public class AuthGatePipelineTests
     [InlineData("/api/v1/linkvorschau/ergebnis", true, true)]
     [InlineData("/api/v1/linkvorschau/ergebnis", false, false)]
     [InlineData("/api/v1/linkvorschau/beitrag/33333333-3333-3333-3333-333333333333", true, false)]
+    [InlineData("/api/v1/linkvorschau/aussage/33333333-3333-3333-3333-333333333333", true, false)]
     [InlineData("/API/V1/Linkvorschau/ergebnis", false, true)]
     public async Task Linkvorschau_IstVonAussenGesperrt_AuchFuerAngemeldete(
         string path, bool useKeycloak, bool authenticated)
