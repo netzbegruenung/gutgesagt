@@ -334,3 +334,12 @@ a {
 .content-section.zweck {
   padding-top: var(--spacing-lg);
 }
+
+/* Mitglied werden: im links gesetzten Community-Abschnitt auch der Knopf links */
+.mitglied-knopf-zeile {
+  justify-content: flex-start;
+
+  @media (max-width: 480px) {
+    align-items: flex-start;
+  }
+}

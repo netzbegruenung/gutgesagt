@@ -1,24 +1,38 @@
 <div class="component-box footer-container">
-    <!-- Zwei Zeilen: oben die Links, darunter der Traeger. Am Desktop ohne Trennzeichen; am
-         Handy „·“ nur innerhalb der beiden festen Zeilen, nie am Zeilenende (#512). -->
+    <!-- Desktop: oben die Links, darunter der Traeger, ohne Trennzeichen. Handy: hoechstens drei
+         Zeilen (Sebastian 12.12.), „·“ nur innerhalb der festen Zeilen, nie am Zeilenrand (#512). -->
     <div class="footer">
         <nav class="footer-links" aria-label="Fußzeile">
-            <button type="button" (click)="openHelpDialog()" class="help-button">Hilfe</button>
-            <a routerLink="/about" class="about-link">Über Gut gesagt</a>
+            <!-- Am Handy nicht im Fuß: Hilfe steht in der Navigation (ohne Anmeldung direkt, sonst unter
+                 „Mehr“), „Über Gut gesagt“ in der Hilfe und auf der Startseite -->
+            <button type="button" (click)="openHelpDialog()" class="help-button nur-breit">Hilfe</button>
+            <a routerLink="/about" class="about-link nur-breit">Über Gut gesagt</a>
             <a routerLink="/impressum" class="legal-link">Impressum</a>
-            <!-- Am Handy fester Umbruch nach drei Links: zwei Zeilen, keine haengenden Punkte -->
-            <span class="umbruch" aria-hidden="true"></span>
-            <a routerLink="/datenschutz" class="legal-link">Datenschutz</a>
-            <a routerLink="/nutzungsbedingungen" class="legal-link">Nutzungsbedingungen</a>
+            <a routerLink="/datenschutz" class="legal-link punkt-davor">Datenschutz</a>
             <!-- Meldeweg (Basisfunktion): zum Abschnitt DSA-Kontaktstelle im Impressum (Art. 11/12, Meldungen
                  nach Art. 16). Seit dem Rundgang 28.11. nur „Kontakt“ und ohne den Absatz darunter (Jura vorläufig ok);
                  wie man über die Karte meldet, sagen die Hilfe und der Abschnitt im Impressum. -->
-            <a routerLink="/impressum" fragment="melden" class="legal-link melden-link">Kontakt</a>
+            <a routerLink="/impressum" fragment="melden" class="legal-link melden-link punkt-davor">Kontakt</a>
+            <!-- Am Handy fester Umbruch: so passt jede Zeile auch bei 320 px, ohne haengende Punkte -->
+            <span class="umbruch" aria-hidden="true"></span>
+            <a routerLink="/nutzungsbedingungen" class="legal-link">Nutzungsbedingungen</a>
+            <!-- Mitglied werden (Sebastian 12.12.), nur mit Beitrittsadresse. Am Handy hier, am Desktop hinter dem Traeger -->
+            @if (mitgliedWerdenLink) {
+                <a target="_blank" rel="noopener" [href]="mitgliedWerdenLink"
+                   class="mitglied-link nur-schmal punkt-davor"><span aria-hidden="true">💚 </span>Mitglied werden<span
+                   class="visually-hidden"> (öffnet in neuem Tab)</span></a>
+            }
         </nav>
-        <span class="traeger">Ein Projekt von
-            <a target="_blank" rel="noopener" href="https://netzbegruenung.de/" class="anbieter-link">Netzbegrünung e.V.</a>,
-            entwickelt von
-            <a routerLink="/about" class="creator-link">Sebastian Banach</a>
+        <span class="traeger"><span class="traeger-vorsatz">Ein Projekt von </span><a target="_blank" rel="noopener"
+            href="https://netzbegruenung.de/" class="anbieter-link">Netzbegrünung e.V.</a><span
+            class="entwickler">, entwickelt von <a routerLink="/about" class="creator-link">Sebastian Banach</a></span>
+            @if (mitgliedWerdenLink) {
+                <span class="mitglied-werden nur-breit"><span class="trenner" aria-hidden="true"> · </span><a
+                    target="_blank" rel="noopener" [href]="mitgliedWerdenLink" class="mitglied-link"><span
+                    aria-hidden="true">💚 </span>Mitglied werden<span class="visually-hidden"> (öffnet in neuem Tab)</span></a></span>
+            }
+            <!-- Am Handy steht die Version in der Traegerzeile statt in einer eigenen -->
+            <span class="kennung-schmal nur-schmal"><span aria-hidden="true"> · </span>{{ buildKennung }}</span>
         </span>
     </div>
     <div class="build-kennung">{{ buildKennung }}</div>
