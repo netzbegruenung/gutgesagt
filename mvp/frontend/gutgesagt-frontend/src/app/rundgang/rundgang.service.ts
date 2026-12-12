@@ -9,7 +9,8 @@ import { HOME_BILDSCHIRM_MOEGLICH } from './home-bildschirm';
 import { AppInstallierenService } from './app-installieren.service';
 import { MatDialog } from '@angular/material/dialog';
 import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, K_BEGRUESSUNG, MITMACHEN_ANGEBOT, RUNDGAENGE, Rundgang, RundgangId, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, WILLKOMMEN_DIREKTLINK, WILLKOMMEN_GETEILT, mitBegruessung, schritteFuer } from './rundgang-daten';
-import { StartLage, autostartFaellig, liegtAuf, mobilerKopf, rolleAus, startlinkAus, startlinkJetzt } from './rundgang-logik';
+import { BuehneService, Rang, stimme } from '../shared/buehne/buehne.service';
+import { StartLage, liegtAuf, mobilerKopf, rolleAus, startlinkAus, startlinkJetzt } from './rundgang-logik';
 import { FunktionenService } from '../services/funktionen.service';
 import { KampagnenwortService } from '../shared/kampagnenwort.service';
 import { ANSICHT_PARAM, MIT_KONTO_PFAD, STANDARD_ZIEL, ZIEL_PARAM } from '../mit-konto/vorschau-schritte';
@@ -31,10 +32,13 @@ export interface RundgangStand {
  * Gestaffelt, kein Fenster (#587): Das Willkommen steht als Band über
  * Startseite und Treffern. Nach der Anmeldung kommt nur die Art.-9-Einwilligung;
  * Mitmachen bietet erst das Band auf Beitragen oder Fangkorb an, wenn die Person dort
- * zum ersten Mal ankommt. Bis dahin trägt „Beitragen“ im Kopf einen Neu-Punkt. Von selbst
- * startet Selbst beitragen nur beim ersten Besuch des Kontos (08.12.2026).
+ * zum ersten Mal ankommt. Bis dahin trägt „Beitragen“ im Kopf einen Neu-Punkt. Kein Rundgang
+ * startet von selbst (Einführung A+, 12.12.2026): nur über Band, Hilfe, Menü oder Startlink.
  * Ein Band bleibt, bis die Person darauf reagiert; nach einem Rundgang ist es für
- * diesen Besuch weg. Kein Band auf Formularen, Einladung, Anmeldung, Einwilligung
+ * diesen Besuch weg. Das Willkommen geht auch, sobald die Person es nicht mehr braucht: nach
+ * ihrer ersten Suche oder dem ersten Kopieren (dann mit demselben Vermerk wie „Ausblenden“).
+ * Band und laufender Rundgang sind Stimmen der Bühne (BuehneService): das Band Rang „station“
+ * (App-Hinweise „einladung“), der Rundgang „tun“. Kein Band auf Formularen, Einladung, Anmeldung, Einwilligung
  * oder Rechtstexten. Dasselbe Band trägt auf iPhone und iPad den Hinweis „Gut gesagt
  * als App“ (HOME_ANGEBOT), nachrangig zu Willkommen und Mitmachen; in Chrome und Edge
  * mit Knopf „Installieren“ (APP_INSTALLIEREN_ANGEBOT), wenn der Browser es anbietet.
@@ -53,6 +57,7 @@ export class RundgangService {
   private readonly dialog = inject(MatDialog, { optional: true });
   /** Für die Wegmarke „Neugier befriedigt“, erst beim letzten Schritt geholt (wegmarken-geraet.service.ts). */
   private readonly injector = inject(Injector);
+  private readonly buehne = inject(BuehneService);
 
   private readonly stand = signal<RundgangStand | null>(null);
   /** Der laufende Rundgang mit dem aktuellen Schritt, sonst null. */
@@ -82,6 +87,8 @@ export class RundgangService {
     const angebot = this.rundgangGestartet() ? null : this.angebot();
     return angebot && this.kBegruessungAn() ? mitBegruessung(angebot, this.kampagnenwort) : angebot;
   });
+  /** Ob das Band gerade das Wort hat (Bühne); ohne Band nein. */
+  readonly bandWort = stimme('rundgang-band', () => bandRang(this.band()), () => !!this.band(), { imInhalt: true });
   private readonly mitmachenOffen = signal(false);
   /** Neu-Punkt an „Beitragen“: angemeldet, eingewilligt, Mitmachen noch nicht beantwortet. */
   readonly beitragenNeu = this.mitmachenOffen.asReadonly();
@@ -104,6 +111,8 @@ export class RundgangService {
   private homeIos = false;
   /** Willkommen oder Mitmachen stand in diesem Besuch schon da: dann kein zweites Band danach. */
   private anderesBandGezeigt = false;
+  /** Ein Willkommen (gleich welcher Fassung) stand in diesem Besuch: Suche oder Kopieren beantworten es. */
+  private willkommenGezeigt = false;
   /**
    * Ein Startlink (`?rundgang=<id>`), der noch wartet: auf die Anmeldedaten, die Einwilligung,
    * eine Einladung oder einen offenen Dialog. Danach startet er.
@@ -111,18 +120,31 @@ export class RundgangService {
   private startlink: RundgangId | null = null;
 
   constructor() {
-    // Das erste Kopieren nimmt die Zeile für Direktlinks weg, nur für diesen Besuch: Gemerkt wird
-    // nur das Kreuz, sonst verlöre die Person das Willkommen mit Rundgang auch künftig (Review #1018).
-    // Kopieren mit offenem Platzhalter meldet sich per Snackbar ohne Erfolgskasten: Dann bleibt sie.
+    // Das erste Kopieren beantwortet das Willkommen in jeder Fassung (Einführung A+, 12.12.2026):
+    // Wer kopiert hat, hat gefunden, wofür der Rundgang „Antwort finden“ da ist; das Angebot steht
+    // weiter in der Hilfe. Damit kommt „Neu hier?“ nicht bei jedem Besuch wieder (vorher 7 von 7
+    // Startseiten ohne Konto). Kopieren mit offenem Platzhalter meldet sich per Snackbar ohne
+    // Erfolgskasten: Dann bleibt es.
     const kopiert = inject(KopiertErfolgStelle).aktiv;
     effect(() => {
       if (!kopiert()) return;
-      untracked(() => {
-        if (this.angebot() !== WILLKOMMEN_DIREKTLINK) return;
-        this.beantworteteAngebote.add(WILLKOMMEN_DIREKTLINK.schluessel);
-        this.angebotPruefen();
-      });
+      untracked(() => this.willkommenErledigt());
     });
+    // Solange ein Rundgang steht, hat er das Wort (Rang „tun“); während sein erster Schritt lädt,
+    // meldet starten() ihn schon an
+    effect(() => {
+      const laeuft = this.stand() !== null;
+      untracked(() => (laeuft ? this.buehne.melden('rundgang', 'tun') : this.startetGerade || this.buehne.abmelden('rundgang')));
+    });
+  }
+
+  /**
+   * Suche oder Kopieren nach einem Willkommen: Es ist beantwortet, mit demselben Vermerk wie
+   * „Ausblenden“ (kein neuer Eintrag im Browser). Ohne gezeigtes Willkommen wird nichts gemerkt.
+   */
+  private willkommenErledigt(): void {
+    if (!this.willkommenGezeigt || this.gesehen(WILLKOMMEN)) return;
+    this.vermerken(WILLKOMMEN.schluessel);
   }
 
   /** Einmal beim Start der App. */
@@ -155,6 +177,8 @@ export class RundgangService {
       .subscribe(() => {
         // Nach Umleitungen (Guard, Einwilligung): Wer erst einwilligen muss, landet nicht direkt auf Treffern
         if (!this.ersteSeiteDa) this.direktAufTreffer = liegtAuf(this.router.url, '/result');
+        // Treffer nach der ersten Seite: Die Person hat selbst gesucht, das Willkommen ist beantwortet
+        else if (liegtAuf(this.router.url, '/result') && !this.lage().laeuft) this.willkommenErledigt();
         this.ersteSeiteDa = true;
         // Mit Startlink erst nach dem Wechsel auf die Adresse ohne ihn, sonst liefen zwei Navigationen
         if (this.startlinkLesen()) return;
@@ -208,28 +232,16 @@ export class RundgangService {
   }
 
   /**
-   * Startet, was wartet: zuerst einen Startlink, sonst einmal den Rundgang des Bereichs, in dem
-   * die Person zum ersten Mal ist (rundgang-logik.ts, autostartFaellig).
+   * Startet einen wartenden Startlink, sobald nichts mehr davorsteht. Von selbst startet sonst
+   * kein Rundgang mehr, auch nicht nach der Einwilligung (Einführung A+, 12.12.2026).
    */
   private vonSelbstPruefen(): void {
-    if (!this.ersteSeiteDa) return;
-    const lage = this.lage();
-    if (this.startlink) {
-      const was = startlinkJetzt(this.startlink, lage);
-      if (was === 'warten') return;
-      const id = this.startlink;
-      this.startlink = null;
-      if (was === 'starten') void this.starten(id);
-      return;
-    }
-    const id = autostartFaellig({
-      ...lage,
-      schonEinerImBesuch: this.rundgangGestartet(),
-      startlinkWartet: this.startlink !== null,
-      gesehen: (schluessel) => this.beantworteteAngebote.has(schluessel) || imSpeicher(schluessel),
-      ersterBesuch: this.besuch.value ? !!this.besuch.value.erster_besuch : null,
-    });
-    if (id) void this.starten(id);
+    if (!this.ersteSeiteDa || !this.startlink) return;
+    const was = startlinkJetzt(this.startlink, this.lage());
+    if (was === 'warten') return;
+    const id = this.startlink;
+    this.startlink = null;
+    if (was === 'starten') void this.starten(id);
   }
 
   starten(id: RundgangId, ab = 0): Promise<void> {
@@ -245,14 +257,15 @@ export class RundgangService {
     const angebot = this.angebot();
     if (angebot?.rundgang === id) this.beantwortet(angebot);
     else if (id === MITMACHEN_ANGEBOT.rundgang && this.beitragenNeu()) this.beantwortet(MITMACHEN_ANGEBOT);
-    // Wer ihn einmal hatte, bekommt ihn nicht mehr von selbst, egal wie er startete
-    const auto = RUNDGAENGE[id].autostart;
-    if (auto) this.vermerken(auto.schluessel);
     this.rundgangGestartet.set(true);
     // Die Schritte für Rolle und Gerät, einmal beim Start: Die Schrittzahl bleibt dann fest
     const rundgang = { ...RUNDGAENGE[id], schritte: schritteFuer(RUNDGAENGE[id], { rolle: rolleAus(this.info), mobil: mobilerKopf() }) };
     this.startetGerade++;
-    return this.zuSchritt(rundgang, Math.min(ab, rundgang.schritte.length - 1)).finally(() => this.startetGerade--);
+    this.buehne.melden('rundgang', 'tun');
+    return this.zuSchritt(rundgang, Math.min(ab, rundgang.schritte.length - 1)).finally(() => {
+      this.startetGerade--;
+      if (!this.startetGerade && this.stand() === null) this.buehne.abmelden('rundgang');
+    });
   }
 
   /** Solange ein erster Schritt lädt, gilt ein Rundgang schon als laufend (Zähler: auch zwei Starts nacheinander). */
@@ -408,6 +421,7 @@ export class RundgangService {
   private angebotPruefen(): void {
     const angebot = this.faelligesAngebot();
     if (angebot && angebot.schluessel !== HOME_ANGEBOT.schluessel) this.anderesBandGezeigt = true;
+    if (angebot?.schluessel === WILLKOMMEN.schluessel) this.willkommenGezeigt = true;
     this.angebot.set(angebot);
     this.mitmachenOffen.set(this.mitmachenFaellig(this.info));
   }
@@ -425,4 +439,10 @@ export class RundgangService {
     speichern(schluessel);
     this.angebotPruefen();
   }
+}
+
+/** Rang des Bands auf der Bühne: App-Hinweise sind Einladungen, alles andere die nächste Station. */
+function bandRang(angebot: Angebot | null): Rang | null {
+  if (!angebot) return null;
+  return angebot.installieren || angebot.schluessel === HOME_ANGEBOT.schluessel ? 'einladung' : 'station';
 }

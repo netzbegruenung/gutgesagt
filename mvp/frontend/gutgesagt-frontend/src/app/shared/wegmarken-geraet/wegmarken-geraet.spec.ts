@@ -16,6 +16,7 @@ import {
   wegmarkenGeraetLesen,
 } from './wegmarken-geraet';
 import { WegmarkenGeraetService } from './wegmarken-geraet.service';
+import { BuehneService } from '../buehne/buehne.service';
 
 function eintrag(): unknown {
   const roh = localStorage.getItem(WEGMARKEN_GERAET_SCHLUESSEL);
@@ -161,23 +162,28 @@ describe('WegmarkenGeraetService (Jura 28.11.2026)', () => {
       expect(d.moment()).toBeNull();
     });
 
-    it('zeigt ohne Anmeldung den Moment einmal je Besuch und speichert nichts', () => {
+    // Einführung A+ (12.12.2026): ohne Konto keine Meilenstein-Sprache
+    it('zeigt ohne Anmeldung keinen Moment und speichert nichts', () => {
       kennung = null;
       const d = dienst();
       d.rundgangFertig();
-      expect(d.moment()?.gemerkt).toBeFalse();
-      expect(eintrag()).toBeNull();
-      d.schliessen();
-      d.rundgangFertig();
       expect(d.moment()).toBeNull();
+      expect(eintrag()).toBeNull();
     });
 
-    it('zeigt ohne Spielgefühl den Moment und speichert nichts', () => {
+    it('zeigt ohne Spielgefühl keinen Moment und speichert nichts', () => {
       stand$.next(stand('aus'));
       const d = dienst();
       d.rundgangFertig();
-      expect(d.moment()?.gemerkt).toBeFalse();
+      expect(d.moment()).toBeNull();
       expect(eintrag()).toBeNull();
+    });
+
+    it('entfällt, wenn gerade eine andere Rückmeldung spricht (Bühne)', () => {
+      const d = dienst();
+      TestBed.inject(BuehneService).einmalig('punkteflug', 'rueckmeldung');
+      d.rundgangFertig();
+      expect(d.moment()).toBeNull();
     });
 
     it('zeigt ohne Speicher (privates Fenster) den Moment ohne Vermerk', () => {

@@ -7,14 +7,7 @@
 
 import { STARTBEISPIEL } from '../shared/startbeispiel';
 import { VORSCHAU_SCHRITTE } from '../mit-konto/vorschau-schritte';
-import {
-  FANGKORB_RUNDGANG_SCHLUESSEL,
-  FORTSCHRITT_RUNDGANG_SCHLUESSEL,
-  HOME_HINWEIS_SCHLUESSEL,
-  MITMACHEN_SCHLUESSEL,
-  MODERATION_RUNDGANG_SCHLUESSEL,
-  WILLKOMMEN_SCHLUESSEL,
-} from './rundgang-merker';
+import { HOME_HINWEIS_SCHLUESSEL, MITMACHEN_SCHLUESSEL, WILLKOMMEN_SCHLUESSEL } from './rundgang-merker';
 
 /** Ein Wert, der sich zwischen breitem Kopf (Desktop) und mobilem Kopf unterscheidet. */
 export type JeGeraet<T> = T | { desktop: T; mobil: T };
@@ -100,13 +93,6 @@ export interface Rundgang {
   titel: string;
   /** Für wen es ihn gibt: ohne Angabe alle; „angemeldet“ schließt Admins ein. */
   fuer?: 'angemeldet' | 'admin';
-  /**
-   * Startet einmal von selbst, wenn die Person zum ersten Mal auf einer dieser Seiten ankommt
-   * (Pfadanfang); danach steht unter `schluessel` ein Vermerk im Browser. Ohne Angabe nie von selbst.
-   * Mit `nurErsterBesuch` nur beim allerersten Besuch des Kontos (Server, `erster_besuch`); wer
-   * zurückkehrt (neues Gerät, Angebot nie beantwortet), bekommt ihn nur als Band angeboten.
-   */
-  autostart?: { seiten: readonly string[]; schluessel: string; nurErsterBesuch?: boolean };
   schritte: RundgangSchritt[];
 }
 
@@ -285,9 +271,7 @@ export const MITMACHEN_ANGEBOT: Angebot = {
   // Was der Rundgang seit 07.12.2026 zeigt; die Kette im Fangkorb hat einen eigenen Rundgang
   satz: 'Antwort schreiben, auf Vorhandenem aufbauen, bewerten: so machst du mit.',
   // Wer hier ist, hat „Beitragen“ schon gefunden: Der Rundgang beginnt bei „Antwort schreiben“.
-  // Beim ersten Besuch des Kontos kommt er meist von selbst; das Band bleibt für den Fall, dass er
-  // dabei nicht starten konnte (offener Dialog, schon ein Rundgang in diesem Besuch), und ist der
-  // Weg für alle, die zurückkehren, ohne ihn beantwortet zu haben (nurErsterBesuch, 08.12.2026).
+  // Von selbst startet er nicht (Einführung A+, 12.12.2026): Das Band ist das Angebot.
   // Nicht auf /einwerfen: Das ist ein Formular (oft per Teilen schon gefüllt), und der
   // Rundgang spielt auf /contribute; „Zeig mir’s“ würde den Einwurf verwerfen.
   // Nur auf Beitragen: Im Fangkorb stand es zusaetzlich und sagte dasselbe wie der
@@ -353,7 +337,7 @@ const ZUR_HILFE = `${anker('hilfe')}, ${anker('mehr')}`;
  * Fünf Rundgänge mit je höchstens fünf Schritten (07.12.2026, nach den Erfahrungen aus anderen
  * Apps: lieber fünf bis sieben kurze als viele). Die Texte nennen den Nutzen, nicht die Funktion;
  * wo die Hilfe alle Rundgänge neu startet, sagt je Rolle genau ein Schritt: ohne Konto „Antwort finden“,
- * angemeldet „Selbst beitragen“, der von selbst startet (Geschwaetzigkeit 09.12.2026). Neue Texte sind
+ * angemeldet „Selbst beitragen“ (Geschwaetzigkeit 09.12.2026). Neue Texte sind
  * Entwürfe, bis
  * der Maintainer sie freigibt.
  *
@@ -430,10 +414,8 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
     id: 'mitmachen',
     name: 'Rundgang Selbst beitragen',
     titel: 'Selbst beitragen',
-    // Ohne Konto zeigt starten() die Vorschau auf /mit-konto (17.11.)
-    // Nur beim ersten Besuch des Kontos (08.12.2026): Zurückkehrenden verdeckte er sonst die
-    // Startseite mit ihrer Wirkung; sie bekommen ihn auf Beitragen als Band (MITMACHEN_ANGEBOT)
-    autostart: { seiten: ['/search', '/contribute'], schluessel: MITMACHEN_SCHLUESSEL, nurErsterBesuch: true },
+    // Ohne Konto zeigt starten() die Vorschau auf /mit-konto (17.11.). Nie von selbst (Einführung
+    // A+, 12.12.2026): angeboten über das Band auf Beitragen (MITMACHEN_ANGEBOT) und die Hilfe
     schritte: [
       {
         titel: 'Beitragen',
@@ -478,7 +460,6 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
     name: 'Rundgang Fangkorb',
     titel: 'Fangkorb',
     fuer: 'angemeldet',
-    autostart: { seiten: ['/fangkorb'], schluessel: FANGKORB_RUNDGANG_SCHLUESSEL },
     schritte: [
       {
         titel: 'Einwerfen',
@@ -522,7 +503,6 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
     name: 'Rundgang Fortschritt und Teams',
     titel: 'Fortschritt und Teams',
     fuer: 'angemeldet',
-    autostart: { seiten: ['/fortschritt'], schluessel: FORTSCHRITT_RUNDGANG_SCHLUESSEL },
     // Was davon da ist, hängt am Spielgefühl: Fehlt ein Reiter, zeigt der Schritt auf die Seite
     schritte: [
       {
@@ -567,7 +547,6 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
     name: 'Rundgang Moderation',
     titel: 'Moderation',
     fuer: 'admin',
-    autostart: { seiten: ['/admin/moderation'], schluessel: MODERATION_RUNDGANG_SCHLUESSEL },
     // Nur zeigen, nicht klicken: Ohne offene Meldung zeigen die Schritte 2 bis 4 auf die Liste
     schritte: [
       {

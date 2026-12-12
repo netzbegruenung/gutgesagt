@@ -11,6 +11,7 @@ import { environment } from '../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 import { stillerKontext } from '../shared/selbst-nachladen';
 import { SeitLetztemBesuchService } from '../seit-letztem-besuch/seit-letztem-besuch.service';
+import { stimme } from '../shared/buehne/buehne.service';
 import {
   NaechsterSchrittAntwort,
   SUCHFELD_ID,
@@ -183,8 +184,15 @@ export class NaechsterSchrittComponent {
   /** Vorrang und Kacheln des Blocks darüber, aus derselben Quelle wie der Block selbst. */
   private readonly start = toSignal(this.neues.start$);
 
-  /** Was die Karte zeigt: der aktuelle Vorschlag, nur wenn die Karte den Vorrang hat. */
-  readonly sichtbar = computed(() => (this.start()?.vorrang === 'karte' ? this.aktuell() : null));
+  /** Der aktuelle Vorschlag, wenn die Karte auf der Startseite den Vorrang hat (startVorrang). */
+  private readonly mitVorrang = computed(() => (this.start()?.vorrang === 'karte' ? this.aktuell() : null));
+  /**
+   * Auf der Bühne die nächste Station (Rang „station“, im Seitenfluss): Steht schon das Willkommen
+   * oder spricht Höheres, wartet die Karte (Einführung A+).
+   */
+  private readonly wort = stimme('naechster-schritt', 'station', () => this.mitVorrang() !== null, { imInhalt: true });
+  /** Was die Karte zeigt: mit Vorrang auf der Startseite und dem Wort auf der Bühne. */
+  readonly sichtbar = computed(() => (this.wort() ? this.mitVorrang() : null));
 
   private readonly injector = inject(Injector);
 

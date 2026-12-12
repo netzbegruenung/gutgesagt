@@ -119,13 +119,14 @@ describe('RundgangService: Hinweis Home-Bildschirm', () => {
     expect(service.band()).toBe(HOME_ANGEBOT);
   });
 
-  it('die Anmeldung allein reicht nicht: ohne Vermerk startet zuerst Selbst beitragen, kein Hinweis', () => {
+  it('die Anmeldung allein reicht nicht: ohne Vermerk kein Hinweis, und nichts startet von selbst', () => {
     userInfo.next(angemeldet);
     geklaert.next('u1');
     const service = besuch();
     navigiert('/search');
     expect(service.band()).not.toBe(HOME_ANGEBOT);
-    expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBe('1');
+    expect(service.aktiv()).toBeNull();
+    expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
   });
 
   it('steht nur auf der Startseite, nicht über den Treffern', () => {

@@ -1,6 +1,6 @@
-import { Inject, Injectable, OnDestroy } from '@angular/core';
+import { Inject, Injectable, OnDestroy, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { MatSnackBar, MatSnackBarRef } from '@angular/material/snack-bar';
+import { MatSnackBar, MatSnackBarConfig, MatSnackBarRef } from '@angular/material/snack-bar';
 import { Observable, Subject, Subscription, of } from 'rxjs';
 import { debounceTime, map, switchMap } from 'rxjs/operators';
 
@@ -10,6 +10,47 @@ import { FORTSCHRITT_TAB_PARAM, ROUTES } from '../shared/constants/app.constants
 import { MEILENSTEIN_MERKER } from '../shared/geraetespeicher-schalter';
 import { gesehenMerken, merkerEntfernen, merkerLesen } from './meilenstein-merker';
 import { IconSnackbarComponent } from '../shared/components/icon-snackbar/icon-snackbar.component';
+import { BuehneService, Rang } from '../shared/buehne/buehne.service';
+
+/** Höhe einer Snackbar bis drei Zeilen am Handy, für die Frage, ob sie Kopieren verdeckt. */
+export const MELDUNG_HOEHE_PX = 104;
+
+/**
+ * Wo eine Meldung steht: unten wie immer, oben, wenn sie unten einen Kopieren-Knopf verdeckte
+ * (Bühne, Kopieren bleibt frei). Gilt für die Meldungen, die die Bühne kennt.
+ */
+export function meldungLage(buehne: BuehneService): MatSnackBarConfig {
+  return buehne.lage(MELDUNG_HOEHE_PX) === 'oben' ? { verticalPosition: 'top', panelClass: 'meldung-oben' } : {};
+}
+
+/**
+ * Eine Meldung als Stimme der Bühne (Einführung A+): jetzt oder gar nicht. Hat gerade eine andere
+ * das Wort, entfällt sie (null); sonst geht sie mit dem Schließen der Snackbar von der Bühne.
+ */
+let meldungen = 0;
+let offeneMeldung: string | null = null;
+
+export function meldungAufBuehne<T>(
+  buehne: BuehneService,
+  id: string,
+  rang: Rang,
+  oeffnen: (lage: MatSnackBarConfig) => MatSnackBarRef<T>,
+): MatSnackBarRef<T> | null {
+  // Je Meldung ein eigener Name: Ersetzt eine Snackbar die vorige, geht nur die vorige von der Bühne.
+  // Eine neue Meldung löst die vorige ab (die Rückmeldung geht mit der nächsten Handlung), andere
+  // Stimmen nicht
+  if (offeneMeldung) {
+    buehne.abmelden(offeneMeldung);
+  }
+  const name = `${id}-${++meldungen}`;
+  if (!buehne.einmalig(name, rang)) {
+    return null;
+  }
+  offeneMeldung = name;
+  const ref = oeffnen(meldungLage(buehne));
+  ref.afterDismissed().subscribe(() => buehne.abmelden(name));
+  return ref;
+}
 
 /** So lange steht der Hinweis, wenn niemand ihn wegtippt; wie die Rückmeldung (#349). */
 const ANZEIGEDAUER_MS = 8000;
@@ -49,7 +90,8 @@ export class MeilensteinHinweisService implements OnDestroy {
   /** Meilensteine wurden angezeigt (Snackbar): Das Signal an „Fortschritt“ geht dann aus. */
   readonly angezeigt$ = new Subject<void>();
   /** Eine Bestätigung, die mit einem Meilenstein in eine Snackbar zusammengeht. */
-  private bestaetigung: { text: string; aktion: string; dauer: number; icon?: string } | null = null;
+  private bestaetigung: { text: string; aktion: string; dauer: number; icon?: string; lob: boolean } | null = null;
+  private readonly buehne = inject(BuehneService);
 
   constructor(
     private usageTrackingService: UsageTrackingService,
@@ -69,10 +111,15 @@ export class MeilensteinHinweisService implements OnDestroy {
         this.bestaetigung = null;
         if (neu.length) {
           const meilenstein = meilensteinText(neu);
-          this.zeigen(bestaetigung ? `${bestaetigung.text} ${meilenstein}` : meilenstein, bestaetigung?.icon);
-          this.merken(neu);
+          const text = bestaetigung ? `${bestaetigung.text} ${meilenstein}` : meilenstein;
+          // Mit einer Bestätigung, die etwas mitteilt, steht die Meldung immer; sonst ist sie
+          // eine Rückmeldung der Bühne und kann entfallen: Dann bleibt der Meilenstein ungesehen
+          // und kommt beim nächsten Mal
+          if (this.zeigen(text, bestaetigung?.icon, !bestaetigung || bestaetigung.lob)) {
+            this.merken(neu);
+          }
         } else if (bestaetigung) {
-          this.oeffnen(bestaetigung.text, bestaetigung.aktion, bestaetigung.dauer, bestaetigung.icon);
+          this.oeffnen(bestaetigung.text, bestaetigung.aktion, bestaetigung.dauer, bestaetigung.icon, bestaetigung.lob);
         }
       });
   }
@@ -136,36 +183,40 @@ export class MeilensteinHinweisService implements OnDestroy {
 
   /**
    * Eine Bestätigung zeigen; ist dabei ein Meilenstein neu, in derselben Snackbar,
-   * damit der Hinweis die Bestätigung nicht verdrängt.
+   * damit der Hinweis die Bestätigung nicht verdrängt. ``lob``: Sie ist nur ein Lob (der Dank
+   * nach einer Stimme) und damit eine Rückmeldung der Bühne, die entfällt, wenn gerade eine
+   * andere spricht, etwa der Setzling nach derselben Stimme. Was etwas mitteilt, steht immer.
    */
-  bestaetigen(text: string, aktion = 'OK', dauer = 5000, icon?: string): void {
+  bestaetigen(text: string, aktion = 'OK', dauer = 5000, icon?: string, lob = false): void {
     if (!this.merkerAktiv) {
-      this.oeffnen(text, aktion, dauer, icon);
+      this.oeffnen(text, aktion, dauer, icon, lob);
       return;
     }
-    this.bestaetigung = { text, aktion, dauer, icon };
+    this.bestaetigung = { text, aktion, dauer, icon, lob };
     this.anstoesse.next();
   }
 
-  /** Ein Hinweis mit „Ansehen“, das zur Seite „Fortschritt“ (Reiter Meilensteine) führt. */
-  zeigen(text: string, icon?: string): void {
-    this.oeffnen(text, 'Ansehen', ANZEIGEDAUER_MS, icon)
-      .onAction()
-      .subscribe(() => this.ansehen());
+  /**
+   * Ein Hinweis mit „Ansehen“, das zur Seite „Fortschritt“ (Reiter Meilensteine) führt. Er ist
+   * eine Rückmeldung der Bühne (``aufBuehne``): Spricht gerade eine andere, entfällt er (false).
+   */
+  zeigen(text: string, icon?: string, aufBuehne = true): boolean {
+    const ref = this.oeffnen(text, 'Ansehen', ANZEIGEDAUER_MS, icon, aufBuehne);
+    ref?.onAction().subscribe(() => this.ansehen());
+    return !!ref;
   }
 
   /**
    * Die Snackbar; mit ``icon`` vorn ein dekoratives Symbol, das Screenreader nicht
-   * vorlesen (IconSnackbarComponent), sonst die einfache von Material.
+   * vorlesen (IconSnackbarComponent), sonst die einfache von Material. Immer so, dass sie keinen
+   * Kopieren-Knopf verdeckt; mit ``aufBuehne`` nur, wenn sie das Wort bekommt (sonst null).
    */
-  private oeffnen(text: string, aktion: string, dauer: number, icon?: string): MatSnackBarRef<unknown> {
-    if (icon) {
-      return this.snackBar.openFromComponent(IconSnackbarComponent, {
-        data: { icon, text, aktion },
-        duration: dauer,
-      });
-    }
-    return this.snackBar.open(text, aktion, { duration: dauer });
+  private oeffnen(text: string, aktion: string, dauer: number, icon?: string, aufBuehne = false): MatSnackBarRef<unknown> | null {
+    const auf = (lage: MatSnackBarConfig): MatSnackBarRef<unknown> =>
+      icon
+        ? this.snackBar.openFromComponent(IconSnackbarComponent, { ...lage, data: { icon, text, aktion }, duration: dauer })
+        : this.snackBar.open(text, aktion, { ...lage, duration: dauer });
+    return aufBuehne ? meldungAufBuehne(this.buehne, 'meldung', 'rueckmeldung', auf) : auf(meldungLage(this.buehne));
   }
 
   ansehen(): void {

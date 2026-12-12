@@ -85,7 +85,9 @@ export class RundgangBandComponent {
   readonly ort = input<'kopf' | 'start'>('kopf');
   protected readonly angebot = computed(() => {
     const angebot = this.rundgang.band();
-    return angebot && !!angebot.imInhalt === (this.ort() === 'start') ? angebot : null;
+    // Nur mit dem Wort auf der Bühne: Ein Rundgang oder Neues zu eigenen Beiträgen geht vor
+    if (!angebot || !this.rundgang.bandWort()) return null;
+    return !!angebot.imInhalt === (this.ort() === 'start') ? angebot : null;
   });
 
   /**

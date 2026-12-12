@@ -119,6 +119,25 @@ Until both answers (Besuch, suggestions) are in, neither card shows, at most `ST
 (1.5 s), so no card appears and vanishes under the finger. Back on the start page the last
 answers apply at once (kept in the service) and are refreshed silently; nothing needs a reload.
 
+#### One voice per screen (Bühne)
+
+Above the start-page rule sits a second, app-wide one (Einführung A+, decision of the maintainer
+12.12.2026): `BuehneService` (`shared/buehne/`, rule without Angular in `buehne-regel.ts`) gives
+exactly one voice the word per screen. Voices register with a rank and read whether they are
+visible: 1 `tun` (running Rundgang, Probier-Band), 2 `rueckmeldung` (Kopiert-Kasten, Setzling of
+the Punkteflug, thanks and milestone snackbars, moment after a Rundgang), 3 `eigenes` („Seit
+deinem letzten Besuch“, block and snackbar), 4 `station` (Rundgang band incl. Willkommen, card 4,
+the self-showing tooltip of the Neu-Punkt), 5 `einladung` (Rangliste card, app install band).
+Community content (cards 2a, 5, 6a, 6b) does not register. Ties go to whoever came first.
+Feedback is one-shot (`einmalig`): if another voice speaks, it is dropped instead of queued.
+Fixed voices (`fest`: Probier-Band, Kopiert-Kasten, the block with own news) always show but
+silence lower ranks; voices in the page flow (`imInhalt`) stay during feedback so nothing
+jumps under the finger. Overlays that sit at the bottom ask `BuehneService.lage()` and move to
+the top when they would cover a visible „Kopieren“ button. `startVorrang` still decides between
+cards 2a, 3 and 4; the winner then registers with the Bühne. No Rundgang starts by itself any
+more; the Willkommen counts as answered after the first own search or copy (same browser entry
+as „Ausblenden“). Nothing is stored.
+
 ### BFF (Backend-for-Frontend)
 - **Technology**: .NET 9.0, YARP reverse proxy
 - **Purpose**:

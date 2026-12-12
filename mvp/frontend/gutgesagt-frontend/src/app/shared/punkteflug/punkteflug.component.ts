@@ -17,6 +17,7 @@ import { RouterLink } from '@angular/router';
 import { FEIER_BEWEGUNG } from '../feier/feier-keim.component';
 import { ROUTES } from '../constants/app.constants';
 import { PunkteflugService } from './punkteflug.service';
+import { BuehneService } from '../buehne/buehne.service';
 import { Flug, Levelstand, anteil, blueten, flugAnsage, setzlingLabel, sternAnzahl } from './punkteflug';
 
 /** Pfad des Sternchens wie stern_pfad() im BDK-Set (werbematerial/bau.py), Maß 32. */
@@ -55,6 +56,11 @@ function blattPfad(seite: 'links' | 'rechts', y: number): string {
     : `M60 ${y} C71 ${y - 1} 81 ${y - 9} 84 ${y - 21} C71 ${y - 21} 62 ${y - 13} 60 ${y} Z`;
 }
 
+/** Maße der Pille am schmalen Rand (punkteflug.component.css), großzügig für längere Level-Texte. */
+const PILLE_BIS_PX = 1280;
+const PILLE_HOEHE_PX = 56;
+const PILLE_BREITE_PX = 180;
+
 /** Bis der Setzling hereingefahren ist; Flugdauer und Abstand der Sterne. */
 const VOR_FLUG_MS = 350;
 const FLUG_MS = 900;
@@ -91,6 +97,7 @@ export const NACH_HALTEN_MS = 1500;
     '[class.bewegt]': 'bewegt',
     '[class.seite]': "ort() === 'seite'",
     '[class.draussen]': 'sichtbar()',
+    '[class.oben]': 'oben()',
   },
 })
 export class PunkteflugComponent {
@@ -115,6 +122,9 @@ export class PunkteflugComponent {
   readonly draussen = signal(false);
   readonly ansage = signal('');
   readonly wackelt = signal(0);
+  /** Kopieren bleibt frei: Unten läge die Pille über einem Kopieren-Knopf, also oben (Bühne). */
+  readonly oben = signal(false);
+  private readonly buehne = inject(BuehneService);
 
   readonly stand = computed(() => this.zwischen() ?? this.dienst.stand());
   /**
@@ -185,6 +195,12 @@ export class PunkteflugComponent {
       if (flug && !flug.ziel && this.zustaendig()) {
         flug.ziel = this;
         untracked(() => void this.fliegen(flug));
+      }
+    });
+    // Wieder drin: Die Rückmeldung ist vorbei, die Bühne frei für die nächste Stimme
+    effect(() => {
+      if (this.ort() === 'rand' && !this.draussen()) {
+        untracked(() => this.buehne.abmelden('punkteflug'));
       }
     });
     // Kein Stand mehr (abgemeldet, Spielgefühl „Aus“, Schalter aus): drin, ohne Zwischenstand
@@ -278,6 +294,10 @@ export class PunkteflugComponent {
   private async fliegen(flug: Flug): Promise<void> {
     this.uhrAus();
     this.blueht.set(false);
+    // Schmal als Pille unten rechts (bis 1279 px): nach oben, wenn sie dort Kopieren verdeckte
+    if (this.ort() === 'rand' && !this.draussen()) {
+      this.oben.set(innerWidth < PILLE_BIS_PX && this.buehne.lage(PILLE_HOEHE_PX, PILLE_BREITE_PX) === 'oben');
+    }
     this.draussen.set(true);
     const vorher = flug.vorher;
     if (this.bewegt && vorher && flug.dazu > 0) {

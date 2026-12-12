@@ -1,6 +1,6 @@
 /**
  * Die Regeln der Rundgänge ohne Angular und ohne DOM (07.12.2026): wer welchen Rundgang sieht,
- * wann einer von selbst startet, wie ein Startlink gelesen wird, welches Ziel ein Schritt nimmt
+ * wie ein Startlink gelesen wird, welches Ziel ein Schritt nimmt
  * und wie der Zähler lautet. RundgangService und RundgangComponent binden nur an; geprüft wird
  * hier tabellengetrieben (rundgang-logik.spec.ts). Die Schritte selbst stehen in rundgang-daten.ts.
  */
@@ -114,37 +114,6 @@ export function startlinkJetzt(id: RundgangId, lage: StartLage): 'starten' | 'wa
   const rolle = lage.rolle as Rolle;
   if (rundgangErlaubt(id, rolle)) return 'starten';
   return rolle === 'besucher' ? 'warten' : 'verwerfen';
-}
-
-export interface AutostartLage extends StartLage {
-  /** In diesem Besuch lief schon ein Rundgang (von selbst, über Hilfe oder Startlink). */
-  schonEinerImBesuch: boolean;
-  /** Ein Startlink wartet noch: Er geht vor. */
-  startlinkWartet: boolean;
-  /** Ob der Vermerk unter diesem Schlüssel schon steht (oder in diesem Besuch gesetzt wurde). */
-  gesehen: (schluessel: string) => boolean;
-  /**
-   * Der allererste Besuch dieses Kontos (Antwort auf den Besuch, `erster_besuch`); null, solange
-   * sie aussteht oder fehlt. Nur dann starten Rundgänge mit `nurErsterBesuch` von selbst.
-   */
-  ersterBesuch: boolean | null;
-}
-
-/**
- * Welcher Rundgang jetzt von selbst startet, sonst null. Nur angemeldet und eingewilligt, nur auf
- * den eigenen Seiten des Rundgangs (so nie über Formularen, Einladung oder Einwilligung), nie zwei
- * zugleich, nie über einem offenen Dialog, nie nach einem anderen im selben Besuch und nie, solange
- * ein Startlink wartet. Je Rundgang nur einmal: danach steht sein Vermerk. Einer mit
- * `nurErsterBesuch` nur beim ersten Besuch des Kontos; sonst bleibt nur sein Band.
- */
-export function autostartFaellig(lage: AutostartLage): RundgangId | null {
-  if (blockiert(lage) || lage.rolle === 'besucher' || lage.schonEinerImBesuch || lage.startlinkWartet) return null;
-  for (const id of rundgaengeFuer(lage.rolle as Rolle)) {
-    const auto = RUNDGAENGE[id].autostart;
-    if (!auto || (auto.nurErsterBesuch && lage.ersterBesuch !== true)) continue;
-    if (auto.seiten.some((s) => liegtAuf(lage.url, s)) && !lage.gesehen(auto.schluessel)) return id;
-  }
-  return null;
 }
 
 /** Selektoren des Ziels in Rangfolge. */

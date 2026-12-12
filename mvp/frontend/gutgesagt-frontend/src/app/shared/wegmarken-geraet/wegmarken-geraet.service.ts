@@ -5,6 +5,7 @@ import { catchError, map, switchMap, take } from 'rxjs/operators';
 import { AuthService } from '../../auth/auth.service';
 import { SpielgefuehlService, punkteWirksam } from '../../services/spielgefuehl.service';
 import { WEGMARKEN_GERAET as WEGMARKEN_GERAET_SCHALTER } from '../geraetespeicher-schalter';
+import { BuehneService } from '../buehne/buehne.service';
 import { MeilensteinHinweisService, meilensteinText } from '../../meine-beitraege/meilenstein-hinweis.service';
 import {
   WEGMARKEN_GERAET,
@@ -31,7 +32,10 @@ export interface WegmarkeMoment {
  *   Snackbar der Meilensteine („Meilenstein erreicht: …“ mit „Ansehen“).
  * - „Neugier befriedigt“: nur nach „Fertig“ am letzten Schritt eines Rundgangs
  *   (RundgangService.weiter), nicht beim Beenden. Ohne Anmeldung oder Spielgefühl kommt
- *   der Moment einmal je Besuch und es wird nichts gespeichert.
+ *   kein Moment (Einführung A+, 12.12.2026): ohne Konto keine Meilenstein-Sprache, und es wird
+ *   nichts gespeichert. Ohne Speicher (privates Fenster) kommt er einmal je Besuch ohne Vermerk.
+ * - Der Moment ist eine Rückmeldung der Bühne (BuehneService): Spricht gerade eine andere,
+ *   entfällt er.
  *
  * Nichts davon geht an den Server und nichts in den Meilenstein-Gesehen-Merker.
  */
@@ -40,6 +44,7 @@ export class WegmarkenGeraetService {
   private readonly aktiv = inject(WEGMARKEN_GERAET_SCHALTER);
   private readonly auth = inject(AuthService);
   private readonly injector = inject(Injector);
+  private readonly buehne = inject(BuehneService);
 
   private readonly _moment = signal<WegmarkeMoment | null>(null);
   /** Der Moment, der gerade steht (app-wegmarke-moment), sonst null. */
@@ -77,32 +82,40 @@ export class WegmarkenGeraetService {
 
   /** Nach „Fertig“ am letzten Schritt eines Rundgangs (RundgangService.weiter). */
   rundgangFertig(): void {
-    const wegmarke = WEGMARKEN_GERAET['neugier-1'];
-    const ohneVermerk = (): void => {
-      if (!this.neugierGezeigt) {
-        this.neugierGezeigt = true;
-        this._moment.set({ wegmarke, gemerkt: false });
-      }
-    };
-    if (!this.aktiv || !this.auth.getCurrentUserId()) {
-      ohneVermerk();
+    // Ohne Konto keine Meilenstein-Sprache: kein Moment, nichts gemerkt
+    if (!this.auth.getCurrentUserId()) {
       return;
     }
+    const wegmarke = WEGMARKEN_GERAET['neugier-1'];
     this.darfMerken().subscribe((darf) => {
-      if (!darf || wegmarkenGeraetLesen() === null) {
-        // Ohne Spielgefühl oder ohne Speicher (privates Fenster): Moment ohne Vermerk.
-        ohneVermerk();
+      if (!darf) {
+        // Ohne Spielgefühl ebenso wenig
+        return;
+      }
+      if (!this.aktiv || wegmarkenGeraetLesen() === null) {
+        // Not-Aus oder ohne Speicher (privates Fenster): Moment ohne Vermerk, einmal je Besuch
+        if (!this.neugierGezeigt) {
+          this.momentZeigen({ wegmarke, gemerkt: false });
+        }
       } else if (wegmarkeGeraetVermerken('neugier-1')) {
-        this.neugierGezeigt = true;
-        this._moment.set({ wegmarke, gemerkt: true });
+        this.momentZeigen({ wegmarke, gemerkt: true });
       }
       // Schon vermerkt: kein zweiter Moment.
     });
   }
 
+  /** Nur mit dem Wort auf der Bühne; spricht gerade eine andere Rückmeldung, entfällt er. */
+  private momentZeigen(moment: WegmarkeMoment): void {
+    this.neugierGezeigt = true;
+    if (this.buehne.einmalig('wegmarke-moment', 'rueckmeldung')) {
+      this._moment.set(moment);
+    }
+  }
+
   /** Den Moment schließen (Knopf oder nach Ablauf). */
   schliessen(): void {
     this._moment.set(null);
+    this.buehne.abmelden('wegmarke-moment');
   }
 
   /**

@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { Injectable, OnDestroy, inject } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { NavigationEnd, Router } from '@angular/router';
 import { Observable, Subscription, forkJoin, of } from 'rxjs';
@@ -6,7 +6,8 @@ import { distinctUntilChanged, filter, map, switchMap, take } from 'rxjs/operato
 
 import { AuthService } from '../auth/auth.service';
 import { UsageTrackingService } from './usage-tracking.service';
-import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
+import { MeilensteinHinweisService, meldungAufBuehne } from '../meine-beitraege/meilenstein-hinweis.service';
+import { BuehneService } from '../shared/buehne/buehne.service';
 import { ROUTES } from '../shared/constants/app.constants';
 
 /** So lange steht die Rueckmeldung, wenn niemand sie wegtippt. */
@@ -43,6 +44,7 @@ export function istStartseite(url: string): boolean {
 @Injectable({ providedIn: 'root' })
 export class RueckmeldungService implements OnDestroy {
   private abo?: Subscription;
+  private readonly buehne = inject(BuehneService);
 
   constructor(
     private authService: AuthService,
@@ -76,10 +78,13 @@ export class RueckmeldungService implements OnDestroy {
         filter(() => !istStartseite(this.router.url)),
       )
       .subscribe((anzahl) => {
-        this.snackBar.open(
-          `Seit deinem letzten Besuch wurden deine Beiträge ${anzahl}-mal genutzt`,
-          'OK',
-          { duration: ANZEIGEDAUER_MS },
+        // Neues zu eigenen Beiträgen (Bühne, Rang „eigenes“): jetzt oder gar nicht. Läuft ein
+        // Rundgang oder spricht eine Rückmeldung, entfällt sie; die Startseite nennt die Zahl.
+        meldungAufBuehne(this.buehne, 'seit-letztem-besuch-meldung', 'eigenes', (lage) =>
+          this.snackBar.open(`Seit deinem letzten Besuch wurden deine Beiträge ${anzahl}-mal genutzt`, 'OK', {
+            ...lage,
+            duration: ANZEIGEDAUER_MS,
+          }),
         );
       });
   }

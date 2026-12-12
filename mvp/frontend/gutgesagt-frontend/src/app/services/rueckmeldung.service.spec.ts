@@ -10,6 +10,7 @@ import { AuthService, UserInfo } from '../auth/auth.service';
 import { LoggingService } from './logging.service';
 import { RueckmeldungService, istStartseite } from './rueckmeldung.service';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
+import { BuehneService } from '../shared/buehne/buehne.service';
 
 /**
  * Die Rueckmeldung beim Anmelden (#349): "Seit deinem letzten Besuch wurden deine
@@ -19,6 +20,7 @@ describe('RueckmeldungService', () => {
   const ADRESSE = `${environment.baseUrl}/api/v1/usage/users/me/besuch`;
   let anmeldung: BehaviorSubject<UserInfo | null>;
   let snackBar: jasmine.SpyObj<MatSnackBar>;
+  let zu: Subject<void>;
   let http: HttpTestingController;
   let service: RueckmeldungService;
   let hinweis: { anmeldung: jasmine.Spy };
@@ -35,6 +37,8 @@ describe('RueckmeldungService', () => {
   beforeEach(() => {
     anmeldung = new BehaviorSubject<UserInfo | null>(null);
     snackBar = jasmine.createSpyObj('MatSnackBar', ['open']);
+    zu = new Subject<void>();
+    snackBar.open.and.returnValue({ afterDismissed: () => zu.asObservable() } as never);
     hinweis = { anmeldung: jasmine.createSpy('anmeldung').and.returnValue(of(undefined)) };
     router = { url: '/meine-beitraege', navigated: true, events: new Subject<unknown>(), getCurrentNavigation: () => null };
     TestBed.configureTestingModule({
@@ -70,6 +74,24 @@ describe('RueckmeldungService', () => {
       'OK',
       jasmine.objectContaining({ duration: jasmine.any(Number) }),
     );
+  });
+
+  it('entfällt, solange ein Rundgang läuft (Bühne), und geht mit dem Schließen von der Bühne', () => {
+    const buehne = TestBed.inject(BuehneService);
+    buehne.melden('rundgang', 'tun');
+    service.starten();
+    anmeldung.next(angemeldet('kim-1'));
+    http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 12 });
+    expect(snackBar.open).not.toHaveBeenCalled();
+
+    buehne.abmelden('rundgang');
+    anmeldung.next(null);
+    anmeldung.next(angemeldet('kim-2'));
+    http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 3 });
+    expect(snackBar.open).toHaveBeenCalledTimes(1);
+    expect(buehne.frei('band', 'station')).toBeFalse();
+    zu.next();
+    expect(buehne.frei('band', 'station')).toBeTrue();
   });
 
   it('zeigt auf der Startseite nichts, dort steht der Block mit derselben Zahl (P51)', () => {

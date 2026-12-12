@@ -15,8 +15,8 @@ import { WILLKOMMEN_SCHLUESSEL } from './rundgang-merker';
 /**
  * Ankunft über einen Direktlink (/result?searchQuery=…, v1.1.1): Wer als erste Seite des Besuchs
  * Treffer öffnet und noch nichts beantwortet hat, liest über der besten Antwort eine Zeile, was
- * Gut gesagt ist. Weg mit dem Kreuz oder dem ersten Kopieren; Vermerk wie beim Willkommen, kein
- * neuer Schlüssel im Speicher.
+ * Gut gesagt ist. Weg mit dem Kreuz, dem ersten Kopieren oder der ersten eigenen Suche, dann
+ * dauerhaft (Einführung A+, 12.12.2026); Vermerk wie beim Willkommen, kein neuer Schlüssel.
  */
 describe('RundgangService: Ankunft über Direktlink', () => {
   let events: Subject<unknown>;
@@ -69,12 +69,13 @@ describe('RundgangService: Ankunft über Direktlink', () => {
     expect(band.schluessel).toBe(WILLKOMMEN_SCHLUESSEL);
   });
 
-  it('bleibt bei einer weiteren Suche im selben Besuch stehen', () => {
+  it('geht mit der ersten eigenen Suche im selben Besuch und kommt nicht wieder', () => {
     const service = aufsetzen();
     navigiert(LINK);
     navigiert('/result?searchQuery=Windr%C3%A4der');
 
-    expect(service.band()).toBe(WILLKOMMEN_DIREKTLINK);
+    expect(service.band()).toBeNull();
+    expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBe('1');
   });
 
   it('kommt nicht, wenn der Besuch auf der Startseite begann', () => {
@@ -94,7 +95,7 @@ describe('RundgangService: Ankunft über Direktlink', () => {
     expect(service.band()).toBeNull();
   });
 
-  it('verschwindet mit dem ersten Kopieren, aber nur für diesen Besuch', () => {
+  it('verschwindet mit dem ersten Kopieren und kommt nicht wieder (Einführung A+)', () => {
     const service = aufsetzen();
     navigiert(LINK);
     expect(service.band()).toBe(WILLKOMMEN_DIREKTLINK);
@@ -105,8 +106,9 @@ describe('RundgangService: Ankunft über Direktlink', () => {
     expect(service.band()).toBeNull();
     navigiert('/result?searchQuery=Windr%C3%A4der');
     expect(service.band()).toBeNull();
-    // Kein Vermerk: Das Willkommen mit Rundgang bleibt für den nächsten Besuch (Review #1018)
-    expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBeNull();
+    // Vermerk wie „Ausblenden“: Wer kopiert hat, braucht „Neu hier?“ nicht bei jedem Besuch
+    // (vorher nur für diesen Besuch, Review #1018); der Rundgang steht weiter in der Hilfe
+    expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBe('1');
   });
 
   it('steht nicht da, wenn ein Startlink auf Treffern einen Rundgang startet', async () => {
@@ -123,15 +125,28 @@ describe('RundgangService: Ankunft über Direktlink', () => {
     expect(service.band()).toBeNull();
   });
 
-  it('lässt ein Kopieren ohne Zeile den Vermerk unberührt', () => {
-    aufsetzen();
-    navigiert('/beitrag/abc');
-    localStorage.removeItem(WILLKOMMEN_SCHLUESSEL);
+  it('lässt ein Kopieren ohne gezeigtes Willkommen den Vermerk unberührt', () => {
+    // Ein Konto, das zurückkehrt, bekommt kein Willkommen: Dann wird auch nichts gemerkt
+    aufsetzen(angemeldet, false);
+    navigiert(LINK);
+    navigiert('/result?searchQuery=Windr%C3%A4der');
 
     TestBed.inject(KopiertErfolgStelle).zeigen({});
     TestBed.tick();
 
     expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBeNull();
+  });
+
+  it('beantwortet auch das Willkommen auf einer geteilten Beitragsseite mit dem ersten Kopieren', () => {
+    const service = aufsetzen();
+    navigiert('/beitrag/abc');
+    expect(service.band()?.schluessel).toBe(WILLKOMMEN_SCHLUESSEL);
+
+    TestBed.inject(KopiertErfolgStelle).zeigen({});
+    TestBed.tick();
+
+    expect(service.band()).toBeNull();
+    expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBe('1');
   });
 
   it('geht mit dem Kreuz weg und kommt nicht wieder', async () => {

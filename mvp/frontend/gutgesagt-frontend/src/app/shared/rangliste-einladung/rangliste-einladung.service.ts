@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, of, timer } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
@@ -11,6 +11,7 @@ import { RanglisteFortschritt } from '../../services/rangliste.service';
 import { EinwilligungsBudgetService } from '../einwilligungs-budget/einwilligungs-budget.service';
 import { PunkteflugMeldungService } from '../punkteflug/punkteflug-meldung.service';
 import { stillerKontext } from '../selbst-nachladen';
+import { BuehneService, stimme } from '../buehne/buehne.service';
 
 /** Antwort von GET /api/v1/rangliste/einladung. */
 export interface RanglisteEinladung {
@@ -29,6 +30,9 @@ export interface RanglisteEinladung {
  */
 export const KARTE_WARTEN_MS = 3000;
 
+/** Höhe der Karte am Handy, für die Frage, ob sie unten Kopieren verdeckt. */
+const KARTE_HOEHE_PX = 200;
+
 /**
  * Einladungskarte zur Rangliste (Schalter `rangliste_einladung_karte`, Sebastian 10.12.2026):
  * Wer nicht in der Saison-Rangliste mitspielt (ohne Wahl, „Aus“ oder „Nur für mich“), sieht
@@ -40,6 +44,8 @@ export const KARTE_WARTEN_MS = 3000;
  * - Grenzen: Zwei Tabs oder Geräte, die gleichzeitig fragen, können beide die Karte zeigen;
  *   scheitert der Vermerk, kommt sie im nächsten Besuch noch einmal. Für einen Wegweiser
  *   vertretbar.
+ * - Eine Einladung auf der Bühne (Rang „einladung“): Sie wartet, bis nichts anderes spricht
+ *   (Setzling, Dank, Rundgang, Willkommen), und steht nicht über Kopieren (dann oben).
  * - Gezeigt heißt gesehen: Sobald sie steht, vermerkt der Server das je Person und Saison
  *   (`POST /einladung/gesehen`), auf allen Geräten. Im Browser wird nichts gespeichert.
  * - Einwilligungs-Budget: Stand in diesem Besuch schon eine Einwilligungsfrage, wartet die
@@ -55,10 +61,29 @@ export class RanglisteEinladungService {
   /** In diesem Besuch schon beim Server gefragt: dann nicht noch einmal. */
   private gefragt = false;
 
-  /** Die Karte, die gerade steht; null: keine. */
+  /** Die Karte, die der Server freigab; null: keine. Zu sehen erst mit dem Wort (`sichtbar`). */
   readonly karte = signal<RanglisteEinladung | null>(null);
+  private readonly wort = stimme('rangliste-einladung', 'einladung', () => this.karte() !== null);
+  /** Die Karte, die gerade zu sehen ist. */
+  readonly sichtbar = computed(() => (this.wort() ? this.karte() : null));
+  /** Unten läge sie über einem Kopieren-Knopf: dann oben. */
+  readonly oben = signal(false);
+  private gesehenGemeldet = false;
 
   constructor() {
+    const buehne = inject(BuehneService);
+    // Erst wenn sie wirklich zu sehen ist, gilt sie als gesehen
+    effect(() => {
+      if (!this.sichtbar() || this.gesehenGemeldet) return;
+      untracked(() => {
+        this.gesehenGemeldet = true;
+        this.oben.set(buehne.lage(KARTE_HOEHE_PX) === 'oben');
+        this.http
+          .post(`${this.url}/gesehen`, {}, { context: stillerKontext() })
+          .pipe(catchError(() => EMPTY))
+          .subscribe();
+      });
+    });
     inject(PunkteflugMeldungService)
       .aktion$.pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(() => this.nachAktion());
@@ -83,10 +108,6 @@ export class RanglisteEinladungService {
           return;
         }
         this.karte.set(einladung);
-        this.http
-          .post(`${this.url}/gesehen`, {}, { context: stillerKontext() })
-          .pipe(catchError(() => EMPTY))
-          .subscribe();
       });
   }
 

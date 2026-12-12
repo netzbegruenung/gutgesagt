@@ -17,6 +17,12 @@
   box-shadow: var(--elevation-4);
 }
 
+/* Kopieren bleibt frei (Bühne): Unten läge sie über einem Kopieren-Knopf, also oben unter dem Kopf */
+.einladung.oben {
+  top: calc(var(--kopf-klebt, 0px) + 12px);
+  bottom: auto;
+}
+
 /* Breit: unten rechts, schmal */
 @media (min-width: 600px) {
   .einladung {
@@ -24,6 +30,11 @@
     right: 24px;
     bottom: 24px;
     width: 360px;
+  }
+
+  .einladung.oben {
+    top: 24px;
+    bottom: auto;
   }
 }
 

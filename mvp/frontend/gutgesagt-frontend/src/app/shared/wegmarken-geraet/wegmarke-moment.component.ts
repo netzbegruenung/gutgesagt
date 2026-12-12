@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -6,6 +6,10 @@ import { filter } from 'rxjs/operators';
 import { FeierKeimComponent } from '../feier/feier-keim.component';
 import { FORTSCHRITT_TAB_PARAM, ROUTES } from '../constants/app.constants';
 import { WegmarkenGeraetService } from './wegmarken-geraet.service';
+import { BuehneService } from '../buehne/buehne.service';
+
+/** Höhe der Karte am Handy, für die Frage, ob sie unten Kopieren verdeckt. */
+const MOMENT_HOEHE_PX = 180;
 
 /**
  * Der kleine Moment nach dem letzten Schritt eines Rundgangs (Wegmarke „Neugier befriedigt“,
@@ -21,6 +25,7 @@ import { WegmarkenGeraetService } from './wegmarken-geraet.service';
   standalone: true,
   imports: [FeierKeimComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.oben]': 'oben()' },
   template: `
     <!-- Nur ein kurzer Satz in der Live-Region, die Karte daneben (Review: keine Knöpfe vorlesen) -->
     <p class="cdk-visually-hidden" role="status">{{ ansage() }}</p>
@@ -57,6 +62,12 @@ import { WegmarkenGeraetService } from './wegmarken-geraet.service';
         justify-content: center;
         padding: 0 16px calc(16px + var(--unterleiste-sichtbar, 0px));
         pointer-events: none;
+      }
+      /* Kopieren bleibt frei (Bühne): Verdeckte die Karte unten einen Kopieren-Knopf, steht sie oben */
+      :host(.oben) {
+        top: calc(var(--kopf-klebt, 0px) + 8px);
+        bottom: auto;
+        padding-bottom: 0;
       }
       .ansage {
         width: 100%;
@@ -157,7 +168,16 @@ export class WegmarkeMomentComponent {
     }
   }
 
+  /** Unten läge die Karte über einem Kopieren-Knopf: dann oben (Bühne, Kopieren bleibt frei). */
+  readonly oben = signal(false);
+
   constructor() {
+    const buehne = inject(BuehneService);
+    effect(() => {
+      if (this.dienst.moment()) {
+        untracked(() => this.oben.set(buehne.lage(MOMENT_HOEHE_PX) === 'oben'));
+      }
+    });
     inject(Router)
       .events.pipe(
         filter((e) => e instanceof NavigationStart),

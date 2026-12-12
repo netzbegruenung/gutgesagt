@@ -10,6 +10,7 @@ import { EinwilligungsBudgetService } from '../einwilligungs-budget/einwilligung
 import { ABSTAND_NACH_LOB_MS } from '../einwilligungs-budget/einwilligungs-budget';
 import { PunkteflugMeldungService } from '../punkteflug/punkteflug-meldung.service';
 import { KARTE_WARTEN_MS, RanglisteEinladung, RanglisteEinladungService } from './rangliste-einladung.service';
+import { BuehneService } from '../buehne/buehne.service';
 
 const URL = `${environment.baseUrl}/api/v1/rangliste/einladung`;
 
@@ -55,8 +56,29 @@ describe('RanglisteEinladungService: einmal nach der ersten Punkte-Aktion (10.12
     tick(1);
     http.expectOne({ method: 'GET', url: URL }).flush(EINLADUNG);
 
-    expect(dienst.karte()).toEqual(EINLADUNG);
+    TestBed.tick();
+
+    expect(dienst.sichtbar()).toEqual(EINLADUNG);
     http.expectOne({ method: 'POST', url: `${URL}/gesehen` }).flush(null, { status: 204, statusText: 'No Content' });
+  }));
+
+  it('wartet auf der Bühne, solange etwas anderes spricht; erst dann gilt sie als gesehen (Einführung A+)', fakeAsync(() => {
+    bauen();
+    const buehne = TestBed.inject(BuehneService);
+    buehne.einmalig('punkteflug', 'rueckmeldung');
+    meldung.melden(null);
+    tick(KARTE_WARTEN_MS);
+    http.expectOne(URL).flush(EINLADUNG);
+    TestBed.tick();
+
+    expect(dienst.karte()).toEqual(EINLADUNG);
+    expect(dienst.sichtbar()).toBeNull();
+    http.expectNone(`${URL}/gesehen`);
+
+    buehne.abmelden('punkteflug');
+    TestBed.tick();
+    expect(dienst.sichtbar()).toEqual(EINLADUNG);
+    http.expectOne(`${URL}/gesehen`).flush(null);
   }));
 
   it('fragt höchstens einmal je Besuch, auch wenn der Server Nein sagt', fakeAsync(() => {
@@ -131,6 +153,7 @@ describe('RanglisteEinladungService: einmal nach der ersten Punkte-Aktion (10.12
     meldung.melden(null);
     tick(KARTE_WARTEN_MS);
     http.expectOne(URL).flush(EINLADUNG);
+    TestBed.tick();
     http.expectOne(`${URL}/gesehen`).flush(null);
 
     dienst.schliessen();

@@ -15,6 +15,10 @@ import { aufEinladung, ohneAnmeldeKnopf } from '../../constants/app.constants';
 import { KontoMenueComponent } from '../konto-menue/konto-menue.component';
 import { Subject } from 'rxjs';
 import { takeUntil, filter } from 'rxjs/operators';
+import { BuehneService } from '../../buehne/buehne.service';
+
+/** Name der Erklärung zum Neu-Punkt auf der Bühne. */
+const NEU_HINWEIS_STIMME = 'neu-hinweis';
 
 @Component({
   selector: 'app-mobile-header',
@@ -47,6 +51,7 @@ export class MobileHeaderComponent implements OnInit, OnDestroy, AfterViewChecke
   private neuHinweisStart?: ReturnType<typeof setTimeout>;
   @ViewChild('neuTipp') private neuTipp?: MatTooltip;
   private readonly dialog = inject(MatDialog);
+  private readonly buehne = inject(BuehneService);
 
   /**
    * Am Handy gibt es kein Überfahren mit der Maus, der Tooltip allein ließ den Punkt
@@ -54,7 +59,8 @@ export class MobileHeaderComponent implements OnInit, OnDestroy, AfterViewChecke
    * einmal insgesamt für ein paar Sekunden von selbst (Vermerk im Browser wie beim Rundgang,
    * Entscheidung nach UX zu #947, Jura 08.12.). Nach jedem Zeichnen geprüft, weil
    * der Punkt meist erst nach dem Knopf kommt (nach der Einwilligung). Nicht, solange ein
-   * Rundgang läuft oder ein Dialog offen ist; dann beim nächsten Zeichnen.
+   * Rundgang läuft oder ein Dialog offen ist; dann beim nächsten Zeichnen. Auf der Bühne ist sie
+   * die nächste Station (Rang „station“): Spricht gerade etwas anderes, wartet sie ebenso.
    */
   ngAfterViewChecked(): void {
     const tipp = this.neuTipp;
@@ -65,7 +71,7 @@ export class MobileHeaderComponent implements OnInit, OnDestroy, AfterViewChecke
       this.neuHinweisGezeigt = true;
       return;
     }
-    if (this.rundgangAktiv || this.dialog.openDialogs.length) {
+    if (this.rundgangAktiv || this.dialog.openDialogs.length || !this.buehne.frei(NEU_HINWEIS_STIMME, 'station')) {
       return;
     }
     this.neuHinweisGezeigt = true;
@@ -73,8 +79,12 @@ export class MobileHeaderComponent implements OnInit, OnDestroy, AfterViewChecke
     // Nach dem Zeichnen, nicht mitten in der Änderungserkennung
     // (hide gleich nach show braeche ab: show zeigt erst im naechsten Takt)
     this.neuHinweisStart = setTimeout(() => {
+      this.buehne.melden(NEU_HINWEIS_STIMME, 'station');
       tipp.show();
-      this.neuHinweisTimer = setTimeout(() => tipp.hide(0), MobileHeaderComponent.NEU_HINWEIS_MS);
+      this.neuHinweisTimer = setTimeout(() => {
+        tipp.hide(0);
+        this.buehne.abmelden(NEU_HINWEIS_STIMME);
+      }, MobileHeaderComponent.NEU_HINWEIS_MS);
     });
   }
   @Output() login = new EventEmitter<void>();
@@ -155,6 +165,7 @@ export class MobileHeaderComponent implements OnInit, OnDestroy, AfterViewChecke
   ngOnDestroy(): void {
     clearTimeout(this.neuHinweisStart);
     clearTimeout(this.neuHinweisTimer);
+    this.buehne.abmelden(NEU_HINWEIS_STIMME);
     this.destroy$.next();
     this.destroy$.complete();
   }

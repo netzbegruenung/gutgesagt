@@ -863,8 +863,9 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
           // Sofort-Dank als Snackbar wie beim Kopieren (Entscheidung 20.11.2026): unten
           // eingeblendet, per aria-live angesagt, ohne die Karte zu verschieben. Ist dabei
           // ein Meilenstein wie „Erste 10 Bewertungen“ neu, steht er in derselben Snackbar.
+          // Ein Lob, also eine Rückmeldung der Bühne: Fliegt schon der Setzling, entfällt er.
           // Den Dienst erst hier holen: Karten ohne Abstimmen brauchen ihn nicht.
-          this.injector.get(MeilensteinHinweisService).bestaetigen(dank.text, 'Schließen', STIMM_DANK_MS, dank.icon);
+          this.injector.get(MeilensteinHinweisService).bestaetigen(dank.text, 'Schließen', STIMM_DANK_MS, dank.icon, true);
         }
         gemeldet.emit(contentId);
         this.cdr.markForCheck();

@@ -26,6 +26,12 @@
     transition: opacity 0.15s, visibility 0s linear 0.15s;
 }
 
+/* Kopieren bleibt frei (Bühne): Läge die Pille unten über einem Kopieren-Knopf, steht sie oben */
+:host(.oben:not(.seite)) .setzling {
+    top: calc(var(--kopf-klebt, 0px) + 12px);
+    bottom: auto;
+}
+
 :host(.draussen:not(.seite)) .setzling {
     visibility: visible;
     opacity: 1;

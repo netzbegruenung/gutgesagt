@@ -5,6 +5,7 @@
 <div class="aktionen" *ngIf="!album" [class.mit-merken]="merkenInLeiste" [attr.aria-disabled]="vorschau || null">
     <!-- Schlanke Material-Umriss-Daumen im Kreis-Knopf (#641, entschieden 10.11.): heben sich vom Siegel ab,
          der Daumen in der Sprechblase bleibt dem Siegel vorbehalten -->
+    <!-- Nach dem Tipp geht der Tooltip: Er hat seinen Namen gesagt, die Rückmeldung spricht (Bühne) -->
     <div class="stimmen" *ngIf="abstimmenSichtbar" data-rundgang="bewerten">
         <button mat-icon-button type="button" class="stimme-knopf"
                 [class.active-button]="isLiked"
@@ -12,8 +13,8 @@
                 [aria-disabled]="vorschau"
                 [tabIndex]="vorschau ? -1 : undefined"
                 [attr.aria-label]="beschriftung('Hilfreich', zahlHilfreich)"
-                matTooltip="Hilfreich" matTooltipPosition="above"
-                (click)="toggleLike()">
+                matTooltip="Hilfreich" matTooltipPosition="above" #tippHilfreich="matTooltip"
+                (click)="toggleLike(); tippHilfreich.hide(0)">
             <mat-icon aria-hidden="true">thumb_up_off_alt</mat-icon>
         </button>
         <!-- Zaehler (#427): Summe der Stimmen anderer, erst ab der Mindestzahl; vorgelesen steht er im Namen des Knopfs -->
@@ -24,8 +25,8 @@
                 [aria-disabled]="vorschau"
                 [tabIndex]="vorschau ? -1 : undefined"
                 [attr.aria-label]="beschriftung('Nicht hilfreich', zahlNichtHilfreich)"
-                matTooltip="Nicht hilfreich" matTooltipPosition="above"
-                (click)="toggleDislike()">
+                matTooltip="Nicht hilfreich" matTooltipPosition="above" #tippNicht="matTooltip"
+                (click)="toggleDislike(); tippNicht.hide(0)">
             <mat-icon aria-hidden="true">thumb_down_off_alt</mat-icon>
         </button>
         <span class="stimm-zahl" *ngIf="zahlNichtHilfreich !== null" aria-hidden="true">{{ zahlNichtHilfreich }}</span>

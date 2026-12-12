@@ -1,5 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
+import { stimme } from '../../shared/buehne/buehne.service';
+
 /**
  * Welche Karte gerade ihren Erfolgstext nach dem Kopieren zeigt (#785). Es steht immer nur
  * der Text der zuletzt kopierten Karte da: Kopiert jemand Karte B, verschwindet er an
@@ -10,6 +12,14 @@ import { Injectable, signal } from '@angular/core';
 export class KopiertErfolgStelle {
   private readonly aktiveKarte = signal<object | null>(null);
   readonly aktiv = this.aktiveKarte.asReadonly();
+  /**
+   * Der Kasten ist die Rückmeldung auf das Kopieren (Bühne, Rang „rueckmeldung“, fest): Er steht
+   * immer, und solange er steht, kommt keine zweite Rückmeldung und keine Einladung dazu.
+   */
+  private readonly aufBuehne = stimme('kopiert', 'rueckmeldung', () => this.aktiveKarte() !== null, {
+    fest: true,
+    imInhalt: true,
+  });
   /** Die zuletzt kopierte Karte, auch wenn sie keinen Kasten zeigt (Snackbar-Weg). */
   private letzteKarte: object | null = null;
 

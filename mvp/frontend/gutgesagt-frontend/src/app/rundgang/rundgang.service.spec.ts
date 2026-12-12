@@ -132,6 +132,31 @@ describe('RundgangService', () => {
       expect(zweiter.band()).toBeNull();
     });
 
+    it('geht mit der ersten eigenen Suche und kommt im nächsten Besuch nicht wieder (Einführung A+)', () => {
+      navigiert('/search');
+      expect(service.band()).toBe(WILLKOMMEN);
+      navigiert('/result?searchQuery=Tempolimit');
+      expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBe('1');
+      navigiert('/search');
+      expect(service.band()).toBeNull();
+
+      const zweiter = neuerBesuch();
+      navigiert('/search');
+      expect(zweiter.band()).toBeNull();
+      // Der Rundgang bleibt über die Hilfe startbar
+      expect(service.aktiv()).toBeNull();
+    });
+
+    it('merkt nach der Suche nichts, wenn kein Willkommen stand (Konto, das zurückkehrt)', () => {
+      besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: false } as BesuchResponse);
+      userInfo.next(angemeldet);
+      geklaert.next('u1');
+      navigiert('/search');
+      expect(service.band()).toBeNull();
+      navigiert('/result?searchQuery=Tempolimit');
+      expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBeNull();
+    });
+
     it('merkt sich nichts, solange niemand reagiert: Das Band kommt beim nächsten Besuch wieder', () => {
       navigiert('/search');
       const zweiter = neuerBesuch();
@@ -455,28 +480,19 @@ describe('RundgangService', () => {
       geklaert.next(info.userId);
     }
 
-    it('startet nach Anmeldung und Einwilligung auf der Startseite einmal von selbst', async () => {
+    // Einführung A+ (12.12.2026): kein Autostart mehr, auch nicht nach der Einwilligung
+    it('startet nach Anmeldung und Einwilligung nicht von selbst: Neu-Punkt und Band bleiben das Angebot', async () => {
       localStorage.setItem(WILLKOMMEN_SCHLUESSEL, '1');
       navigiert('/search');
       angemeldetGeklaert();
       await ruhe();
-      expect(service.aktiv()?.rundgang.id).toBe('mitmachen');
-      expect(service.aktiv()?.index).toBe(0);
-      expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBe('1');
-      expect(service.beitragenNeu()).toBeFalse();
-      service.beenden();
-
-      const zweiter = neuerBesuch();
-      navigiert('/search');
-      await ruhe();
-      expect(zweiter.aktiv()).toBeNull();
-    });
-
-    it('startet auch, wer zuerst auf Beitragen ankommt', async () => {
-      angemeldetGeklaert();
+      expect(service.aktiv()).toBeNull();
+      expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
+      expect(service.beitragenNeu()).toBeTrue();
       navigiert('/contribute');
       await ruhe();
-      expect(service.aktiv()?.rundgang.id).toBe('mitmachen');
+      expect(service.aktiv()).toBeNull();
+      expect(service.band()).toBe(MITMACHEN_ANGEBOT);
     });
 
     it('nicht über dem Einwerfen oder einem Formular: der Neu-Punkt bleibt', async () => {
@@ -489,18 +505,16 @@ describe('RundgangService', () => {
       expect(service.beitragenNeu()).toBeTrue();
     });
 
-    it('im Fangkorb kommt dessen eigener Rundgang, danach im selben Besuch keiner mehr', async () => {
-      angemeldetGeklaert();
-      navigiert('/fangkorb');
-      await ruhe();
-      expect(service.aktiv()?.rundgang.id).toBe('fangkorb');
-      expect(localStorage.getItem(FANGKORB_RUNDGANG_SCHLUESSEL)).toBe('1');
-      service.beenden();
-      navigiert('/search');
-      await ruhe();
-      expect(service.aktiv()).toBeNull();
-      // Selbst beitragen bleibt unbeantwortet: später als Band auf Beitragen
-      expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
+    it('startet auch in Fangkorb, Fortschritt und Moderation nichts von selbst und merkt nichts', async () => {
+      angemeldetGeklaert({ ...angemeldet, isAdmin: true } as UserInfo);
+      for (const url of ['/fangkorb', '/fortschritt', '/admin/moderation']) {
+        navigiert(url);
+        await ruhe();
+        expect(service.aktiv()).withContext(url).toBeNull();
+      }
+      expect(localStorage.getItem(FANGKORB_RUNDGANG_SCHLUESSEL)).toBeNull();
+      expect(localStorage.getItem(FORTSCHRITT_RUNDGANG_SCHLUESSEL)).toBeNull();
+      expect(localStorage.getItem(MODERATION_RUNDGANG_SCHLUESSEL)).toBeNull();
     });
 
     describe('wer zurückkehrt (neues Gerät, Angebot nie beantwortet), bekommt ihn nur angeboten (08.12.2026)', () => {
@@ -527,36 +541,18 @@ describe('RundgangService', () => {
         expect(service.aktiv()?.rundgang.id).toBe('mitmachen');
       });
 
-      it('andere Bereiche starten weiter beim ersten Öffnen', async () => {
-        angemeldetGeklaert();
-        navigiert('/fangkorb');
-        await ruhe();
-        expect(service.aktiv()?.rundgang.id).toBe('fangkorb');
-      });
     });
 
-    it('wartet auf die Antwort zum Besuch und startet beim ersten Besuch dann', async () => {
+    it('startet auch nach der Antwort zum Besuch und nach der Einwilligung nichts', async () => {
       besuch.next(null);
-      angemeldetGeklaert();
-      navigiert('/search');
-      await ruhe();
-      expect(service.aktiv()).toBeNull();
-      // Bis dahin auch kein Willkommen, das gleich unter dem Rundgang verschwände
-      expect(service.band()).toBeNull();
-      besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: true } as BesuchResponse);
-      await ruhe();
-      expect(service.aktiv()?.rundgang.id).toBe('mitmachen');
-    });
-
-    it('wartet auf die Einwilligung und startet danach', async () => {
       userInfo.next(angemeldet);
       navigiert('/einwilligung?returnUrl=%2Fsearch');
       geklaert.next('u1');
-      await ruhe();
-      expect(service.aktiv()).toBeNull();
       navigiert('/search');
       await ruhe();
-      expect(service.aktiv()?.rundgang.id).toBe('mitmachen');
+      besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: true } as BesuchResponse);
+      await ruhe();
+      expect(service.aktiv()).toBeNull();
     });
 
     it('nie vor der Einwilligung, und ohne Kennung gilt nichts als eingewilligt', async () => {
@@ -571,16 +567,14 @@ describe('RundgangService', () => {
       expect(service.aktiv()).toBeNull();
     });
 
-    it('nicht über einem offenen Dialog; startet, sobald er zu ist', async () => {
+    it('startet auch nach einem geschlossenen Dialog nichts', async () => {
       dialoge.push({});
       angemeldetGeklaert();
       navigiert('/search');
-      await ruhe();
-      expect(service.aktiv()).toBeNull();
       dialoge.length = 0;
       alleZu.next();
       await ruhe();
-      expect(service.aktiv()?.rundgang.id).toBe('mitmachen');
+      expect(service.aktiv()).toBeNull();
     });
 
     it('startet nicht, solange ein anderer Rundgang läuft, und nicht nach ihm im selben Besuch', async () => {
@@ -680,10 +674,13 @@ describe('RundgangService', () => {
 
     it('lässt die Adresse stehen, wenn der Rundgang schon auf seiner Seite startet (?tab=teams bleibt)', async () => {
       angemeldetGeklaert();
+      navigiert('/fortschritt?tab=teams&rundgang=fortschritt');
+      // Nur der Startlink geht aus der Adresse, der Schritt selbst wechselt die Seite nicht
+      expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/fortschritt?tab=teams', { replaceUrl: true });
       navigiert('/fortschritt?tab=teams');
       await ruhe();
       expect(service.aktiv()?.rundgang.id).toBe('fortschritt');
-      expect(router.navigateByUrl).not.toHaveBeenCalled();
+      expect(router.navigateByUrl).toHaveBeenCalledTimes(1);
     });
 
     it('verwirft einen Startlink, der kommt, während ein Rundgang läuft', async () => {
@@ -753,7 +750,8 @@ describe('RundgangService', () => {
       navigiert('/contributions');
       await ruhe();
       expect(service.aktiv()?.rundgang.id).toBe('moderation');
-      expect(localStorage.getItem(MODERATION_RUNDGANG_SCHLUESSEL)).toBe('1');
+      // Ohne Autostart kein Vermerk mehr, dass er schon kam (Einführung A+)
+      expect(localStorage.getItem(MODERATION_RUNDGANG_SCHLUESSEL)).toBeNull();
     });
 
     it('lässt den Fangkorb ohne Konto warten und startet ihn nach der Anmeldung im selben Besuch', async () => {

@@ -1,0 +1,122 @@
+import { TestBed } from '@angular/core/testing';
+
+import { Wunsch, freieLage, hatDasWort, sprechende } from './buehne-regel';
+import { BuehneService } from './buehne.service';
+
+const w = (id: string, rang: Wunsch['rang'], folge: number, art: Partial<Wunsch> = {}): Wunsch => ({
+  id,
+  rang,
+  folge,
+  ...art,
+});
+
+describe('Bühnenregel', () => {
+  it('gibt in der festen Vorrangfolge genau einer Stimme das Wort', () => {
+    const alle = [
+      w('einladung', 'einladung', 1),
+      w('band', 'station', 2),
+      w('neues', 'eigenes', 3),
+      w('dank', 'rueckmeldung', 4),
+      w('rundgang', 'tun', 5),
+    ];
+    // Je eine weggenommen: Es spricht immer die nächste in der Folge
+    const folge = ['rundgang', 'dank', 'neues', 'band', 'einladung'];
+    let rest = alle;
+    for (const id of folge) {
+      expect([...sprechende(rest)]).toEqual([id]);
+      rest = rest.filter((x) => x.id !== id);
+    }
+  });
+
+  it('lässt bei gleichem Rang sprechen, wer zuerst kam', () => {
+    expect([...sprechende([w('b', 'station', 2), w('a', 'station', 1)])]).toEqual(['a']);
+  });
+
+  it('zeigt Feste immer, und sie belegen ihren Rang', () => {
+    const probe = w('probe-band', 'tun', 9, { fest: true });
+    const band = w('band', 'station', 1);
+    expect([...sprechende([band, probe])]).toEqual(['probe-band']);
+    // Der Kopiert-Kasten steht, eine spätere Rückmeldung derselben Stufe nicht
+    const kasten = w('kopiert', 'rueckmeldung', 5, { fest: true });
+    const dank = w('dank', 'rueckmeldung', 2);
+    expect(hatDasWort(dank, [kasten, dank])).toBeFalse();
+    expect(hatDasWort(kasten, [kasten, dank])).toBeTrue();
+  });
+
+  it('lässt eine Stimme im Seitenfluss für eine Rückmeldung stehen, nicht für einen Rundgang', () => {
+    const karte = w('karte', 'station', 1, { imInhalt: true });
+    const setzling = w('setzling', 'rueckmeldung', 2);
+    expect(sprechende([karte, setzling])).toEqual(new Set(['karte', 'setzling']));
+    expect([...sprechende([karte, w('rundgang', 'tun', 3)])]).toEqual(['rundgang']);
+    // Eine Ebene schweigt dagegen auch für eine Rückmeldung
+    const einladung = w('einladung', 'einladung', 1);
+    expect([...sprechende([einladung, setzling])]).toEqual(['setzling']);
+  });
+
+  describe('Kopieren bleibt frei (freieLage)', () => {
+    // 360 × 740: Kopieren der besten Antwort bei y 600 bis 640, die Meldung unten 88 hoch über der Leiste
+    const kopieren = { top: 600, bottom: 640, left: 120, right: 240 };
+    const unten = { top: 580, bottom: 668, left: 0, right: 360 };
+    const oben = { top: 64, bottom: 152, left: 0, right: 360 };
+
+    it('bleibt unten, wenn dort kein Kopieren-Knopf liegt', () => {
+      expect(freieLage([{ ...kopieren, top: 300, bottom: 340 }], unten, oben)).toBe('unten');
+      expect(freieLage([], unten, oben)).toBe('unten');
+    });
+
+    it('geht nach oben, wenn sie unten Kopieren verdecken würde (Ist c2-bewertet-360)', () => {
+      expect(freieLage([kopieren], unten, oben)).toBe('oben');
+    });
+
+    it('bleibt unten, wenn oben genauso viel verdeckt wäre', () => {
+      expect(freieLage([kopieren, { ...kopieren, top: 80, bottom: 120 }], unten, oben)).toBe('unten');
+    });
+
+    it('rechts neben dem Knopf (Pille des Setzlings) ist unten frei', () => {
+      const pille = { top: 600, bottom: 656, left: 180, right: 352 };
+      expect(freieLage([{ ...kopieren, right: 170 }], pille, oben)).toBe('unten');
+    });
+  });
+});
+
+describe('BuehneService', () => {
+  let buehne: BuehneService;
+
+  beforeEach(() => {
+    buehne = TestBed.inject(BuehneService);
+  });
+
+  it('meldet an und ab; das Wort folgt', () => {
+    const band = buehne.hatDasWort('band');
+    buehne.melden('band', 'station', { imInhalt: true });
+    expect(band()).toBeTrue();
+    buehne.melden('rundgang', 'tun');
+    expect(band()).toBeFalse();
+    buehne.abmelden('rundgang');
+    expect(band()).toBeTrue();
+  });
+
+  it('lässt eine einmalige Rückmeldung entfallen, wenn schon eine spricht (Setzling plus Dank)', () => {
+    expect(buehne.einmalig('punkteflug', 'rueckmeldung')).toBeTrue();
+    expect(buehne.einmalig('meldung', 'rueckmeldung')).toBeFalse();
+    expect(buehne.hatDasWort('meldung')()).toBeFalse();
+    buehne.abmelden('punkteflug');
+    expect(buehne.einmalig('meldung', 'rueckmeldung')).toBeTrue();
+  });
+
+  it('gibt einer Rückmeldung das Wort vor wartenden Ebenen, die danach wiederkommen', () => {
+    buehne.melden('rangliste-einladung', 'einladung');
+    expect(buehne.einmalig('meldung', 'rueckmeldung')).toBeTrue();
+    expect(buehne.hatDasWort('rangliste-einladung')()).toBeFalse();
+    buehne.abmelden('meldung');
+    expect(buehne.hatDasWort('rangliste-einladung')()).toBeTrue();
+  });
+
+  it('behält beim erneuten Melden den Platz in der Folge', () => {
+    buehne.melden('a', 'station');
+    buehne.melden('b', 'station');
+    buehne.melden('a', 'station', { imInhalt: true });
+    expect(buehne.hatDasWort('a')()).toBeTrue();
+    expect(buehne.hatDasWort('b')()).toBeFalse();
+  });
+});

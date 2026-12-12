@@ -30,7 +30,7 @@ export const WAHL_ANKER_EINSTELLUNGEN = 'spielgefuehl';
     <!-- Immer da, damit Screenreader die Statuszeile ansagen, sobald die Karte erscheint -->
     <p class="cdk-visually-hidden" aria-live="polite" data-testid="einladung-ansage">{{ ansage() }}</p>
     @if (karte(); as k) {
-      <section class="einladung" aria-labelledby="einladung-titel" data-testid="rangliste-einladung"
+      <section class="einladung" [class.oben]="oben()" aria-labelledby="einladung-titel" data-testid="rangliste-einladung"
                (focusin)="fokusRein($event)">
         <h2 id="einladung-titel" class="einladung-titel">Saison-Rangliste</h2>
         @if (zahl() !== null) {
@@ -57,7 +57,8 @@ export const WAHL_ANKER_EINSTELLUNGEN = 'spielgefuehl';
 export class RanglisteEinladungComponent {
   private readonly dienst = inject(RanglisteEinladungService);
   private readonly dokument = inject(DOCUMENT);
-  readonly karte = this.dienst.karte;
+  readonly karte = this.dienst.sichtbar;
+  readonly oben = this.dienst.oben;
   /** Wo der Fokus war, bevor er in die Karte kam. */
   private vorher: HTMLElement | null = null;
   private fokusInKarte = false;
