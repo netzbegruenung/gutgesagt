@@ -24,41 +24,41 @@
     white-space: nowrap;
 }
 
-/* Fester Umbruch der Links nur am Handy (siehe unten) */
-.umbruch {
+/* Nur am Handy: fester Umbruch, „Mitglied werden“ in den Links, Version in der Traegerzeile */
+.umbruch,
+.nur-schmal {
     display: none;
 }
 
 /*
- * Am Handy kompakt (Sebastian 10.12.: „Fußzeile ist viel zu hoch“): Meta-Schrift (14 px),
- * die Links in genau zwei Zeilen, „Hilfe · Über Gut gesagt · Impressum“ und „Datenschutz ·
- * Nutzungsbedingungen · Kontakt“. Der Umbruch ist fest (.umbruch), so steht kein Punkt am
- * Zeilenende (#512); jeder Link bleibt ganz (nowrap), der Punkt gehoert zum Link danach.
- * Tippziel 24 px hoch (WCAG 2.2 AA 2.5.8) statt 44 px: vorher drei Zeilen zu 44 px, mit
- * Traeger und Version rund 230 px, jetzt rund 120 px.
+ * Am Handy höchstens drei Zeilen, Version eingerechnet (Sebastian 12.12.: „Maximal 3 zeilen fuß“):
+ *   Impressum · Datenschutz · Kontakt
+ *   Nutzungsbedingungen · 💚 Mitglied werden
+ *   Netzbegrünung e.V. · v1.1.1 · 3523b55
+ * Jede Zeile passt bei 14 px auch bei 320 px Breite (breiteste rund 280 px). Hilfe und „Über Gut
+ * gesagt“ stehen anderswo (siehe Template); der Entwickler steht auf der Über-Seite, „Ein Projekt
+ * von“ hören nur Screenreader. Der Umbruch ist fest (.umbruch), kein Punkt am Zeilenrand (#512);
+ * jeder Link bleibt ganz (nowrap). Tippziele 24 px hoch (WCAG 2.2 AA 2.5.8).
+ * Bis 899 px wie am Handy: dazwischen brach die breite Fassung um und ein Punkt stand am Zeilenanfang.
  */
-@media (max-width: 599px) {
+@media (max-width: 899px) {
     .footer {
         margin-top: 8px;
         /* Seitenrand traegt schon .component-box; ein zweiter brach die zweite Zeile bei 360 px */
         padding: 0 0 4px;
-        gap: 4px;
+        gap: 0;
         font-size: var(--schrift-meta);
-        line-height: 1.4;
+        line-height: 24px;
     }
 
     .footer-links {
         gap: 0;
     }
 
-    /* „Mitglied werden“ als eigene Zeile unter dem Träger, ohne Punkt davor (#512) */
-    .mitglied-werden {
-        display: block;
-        /* Eigene Zeile, also eigenes Tippziel: 24 px hoch wie die Links oben (WCAG 2.2 AA 2.5.8) */
-        line-height: 24px;
-    }
-
-    .mitglied-werden .trenner {
+    /* .footer davor: schlägt die inline-block-Regel für die Links weiter unten */
+    .footer .nur-breit,
+    .entwickler,
+    .build-kennung {
         display: none;
     }
 
@@ -68,19 +68,40 @@
         height: 0;
     }
 
+    .nur-schmal {
+        display: inline;
+    }
+
+    .kennung-schmal {
+        color: var(--text-leise);
+        white-space: nowrap;
+    }
+
+    /* Wie .visually-hidden: vorgelesen, nicht gezeigt */
+    .traeger-vorsatz {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
     /* inline-block statt inline-flex: In Flex wird der Punkt ein eigener Kasten und erbt im
        Dunkeln die Unterstreichung des Links */
     .footer-links > a,
-    .footer-links > button {
+    .footer-links > button,
+    .traeger > a {
         display: inline-block;
         min-height: 24px;
         line-height: 24px;
         white-space: nowrap;
     }
 
-    /* Trennpunkt vor jedem Link ausser dem ersten einer Zeile; inline-block, damit ihn die
+    /* Trennpunkt vor jedem Link, der nicht eine Zeile beginnt; inline-block, damit ihn die
        Unterstreichung im Dunkeln nicht mitnimmt. Vorgelesen wird er nicht. */
-    .footer-links > :not(:first-child):not(.umbruch):not(.umbruch + *)::before {
+    .footer-links > .punkt-davor::before {
         content: '·';
         content: '·' / '';
         display: inline-block;
@@ -134,13 +155,4 @@
     bottom: 20px;
     font-size: var(--schrift-meta);
     color: var(--text-leise);
-}
-
-/* Mobil umbricht die Fusszeile; dort klein darunter, ohne eigenen Abstand */
-@media (max-width: 899px) {
-    .build-kennung {
-        position: static;
-        padding: 0 16px 4px;
-        text-align: right;
-    }
 }
