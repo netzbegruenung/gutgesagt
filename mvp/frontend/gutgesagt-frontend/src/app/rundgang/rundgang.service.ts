@@ -90,8 +90,16 @@ export class RundgangService {
   /** Ob das Band gerade das Wort hat (Bühne); ohne Band nein. */
   readonly bandWort = stimme('rundgang-band', () => bandRang(this.band()), () => !!this.band(), { imInhalt: true });
   private readonly mitmachenOffen = signal(false);
-  /** Neu-Punkt an „Beitragen“: angemeldet, eingewilligt, Mitmachen noch nicht beantwortet. */
-  readonly beitragenNeu = this.mitmachenOffen.asReadonly();
+  /**
+   * Neu-Punkt an „Beitragen“ (mit seiner Erklärung am Handy): angemeldet, eingewilligt, Mitmachen
+   * noch nicht beantwortet. Auf der Bühne die nächste Station; er schweigt, solange das Band
+   * dasselbe Angebot macht oder etwas anderes spricht (Einführung A+).
+   */
+  readonly beitragenNeu = stimme(
+    'neu-punkt',
+    'station',
+    () => this.mitmachenOffen() && this.band()?.schluessel !== MITMACHEN_ANGEBOT.schluessel,
+  );
   /** Zaehlt Schrittwechsel; ein ueberholter Wechsel setzt nach dem Laden nichts mehr. */
   private wechsel = 0;
   /** Die letzten Anmeldedaten; null, solange /api/user-info nicht geantwortet hat. */
@@ -256,7 +264,7 @@ export class RundgangService {
     // oder Mitmachen hinter dem Neu-Punkt
     const angebot = this.angebot();
     if (angebot?.rundgang === id) this.beantwortet(angebot);
-    else if (id === MITMACHEN_ANGEBOT.rundgang && this.beitragenNeu()) this.beantwortet(MITMACHEN_ANGEBOT);
+    else if (id === MITMACHEN_ANGEBOT.rundgang && this.mitmachenOffen()) this.beantwortet(MITMACHEN_ANGEBOT);
     this.rundgangGestartet.set(true);
     // Die Schritte für Rolle und Gerät, einmal beim Start: Die Schrittzahl bleibt dann fest
     const rundgang = { ...RUNDGAENGE[id], schritte: schritteFuer(RUNDGAENGE[id], { rolle: rolleAus(this.info), mobil: mobilerKopf() }) };

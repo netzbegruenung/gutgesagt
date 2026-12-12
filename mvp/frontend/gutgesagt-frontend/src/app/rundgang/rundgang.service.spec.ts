@@ -1,5 +1,6 @@
 import { DestroyRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { BuehneService } from '../shared/buehne/buehne.service';
 import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { AuthService, UserInfo } from '../auth/auth.service';
@@ -493,6 +494,9 @@ describe('RundgangService', () => {
       await ruhe();
       expect(service.aktiv()).toBeNull();
       expect(service.band()).toBe(MITMACHEN_ANGEBOT);
+      // Band und Punkt machen dasselbe Angebot: nur eine Stimme (Bühne)
+      TestBed.tick();
+      expect(service.beitragenNeu()).toBeFalse();
     });
 
     it('nicht über dem Einwerfen oder einem Formular: der Neu-Punkt bleibt', async () => {
@@ -593,17 +597,34 @@ describe('RundgangService', () => {
     it('nimmt den Neu-Punkt weg, wenn Selbst beitragen über die Hilfe startet', async () => {
       angemeldetGeklaert();
       navigiert('/contributions');
+      TestBed.tick();
       expect(service.beitragenNeu()).toBeTrue();
       await service.starten('mitmachen');
       expect(service.beitragenNeu()).toBeFalse();
       expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBe('1');
     });
 
+    it('lässt den Neu-Punkt schweigen, solange eine Rückmeldung spricht (Bühne)', () => {
+      angemeldetGeklaert();
+      navigiert('/einwerfen');
+      TestBed.tick();
+      expect(service.beitragenNeu()).toBeTrue();
+      const buehne = TestBed.inject(BuehneService);
+      buehne.einmalig('punkteflug', 'rueckmeldung');
+      TestBed.tick();
+      expect(service.beitragenNeu()).toBeFalse();
+      buehne.abmelden('punkteflug');
+      TestBed.tick();
+      expect(service.beitragenNeu()).toBeTrue();
+    });
+
     it('nimmt den Neu-Punkt nach dem Widerruf der Einwilligung weg', () => {
       angemeldetGeklaert();
       navigiert('/einwerfen');
+      TestBed.tick();
       expect(service.beitragenNeu()).toBeTrue();
       geklaert.next(null);
+      TestBed.tick();
       expect(service.beitragenNeu()).toBeFalse();
     });
 

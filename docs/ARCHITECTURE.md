@@ -127,7 +127,7 @@ exactly one voice the word per screen. Voices register with a rank and read whet
 visible: 1 `tun` (running Rundgang, Probier-Band), 2 `rueckmeldung` (Kopiert-Kasten, Setzling of
 the Punkteflug, thanks and milestone snackbars, moment after a Rundgang), 3 `eigenes` („Seit
 deinem letzten Besuch“, block and snackbar), 4 `station` (Rundgang band incl. Willkommen, card 4,
-the self-showing tooltip of the Neu-Punkt), 5 `einladung` (Rangliste card, app install band).
+the Neu-Punkt at „Beitragen“ with its tooltip, silent while the band offers the same tour), 5 `einladung` (Rangliste card, app install band).
 Community content (cards 2a, 5, 6a, 6b) does not register. Ties go to whoever came first.
 Feedback is one-shot (`einmalig`): if another voice speaks, it is dropped instead of queued.
 Fixed voices (`fest`: Probier-Band, Kopiert-Kasten, the block with own news) always show but
