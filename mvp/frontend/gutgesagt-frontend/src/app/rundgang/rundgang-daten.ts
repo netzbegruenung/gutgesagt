@@ -237,6 +237,28 @@ export const WILLKOMMEN_GETEILT: Angebot = {
 };
 
 /**
+ * Ankunft über einen Direktlink auf Treffer (/result?searchQuery=…, v1.1.1): Wer so kommt, ist
+ * meist zum ersten Mal da und hat einen Spruch vor Augen. Über der besten Antwort eine Zeile, was
+ * Gut gesagt ist, ohne Rundgang-Knopf. Nur wenn die erste Seite des Besuchs Treffer waren
+ * (RundgangService). Das Kreuz merkt sich der Browser unter dem Schlüssel des Willkommens (kein
+ * neuer Eintrag); das erste Kopieren nimmt die Zeile nur für diesen Besuch weg.
+ */
+export const WILLKOMMEN_DIREKTLINK: Angebot = {
+  schluessel: WILLKOMMEN_SCHLUESSEL,
+  titel: 'Neu hier?',
+  satz: 'Gut gesagt sammelt Antworten mit Quelle. Kopieren, posten, fertig.',
+  schlank: true,
+  begruessung: true,
+  seiten: ['/result'],
+  // In den Treffern über der besten Antwort (result-view), nicht über dem Suchfeld (#599)
+  imInhalt: true,
+  ohneKampagne: true,
+  nein: 'Ausblenden',
+  neinLabel: 'Hinweis ausblenden',
+  ab: 0,
+};
+
+/**
  * Begrüßung nach dem Kampagnenwort (?k=, Schalter `k_begruessung`): Wer über den Sticker oder
  * die BDK kommt, liest statt „Neu hier?“ eine passende Zeile; Rundgang, Schlüssel und
  * Ausblenden bleiben wie beim Willkommen. Das Beispiel steht schon im Suchfeld (Hot Takes,

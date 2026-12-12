@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, Injector, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -8,7 +8,7 @@ import { HOME_HINWEIS_MERKER } from '../shared/geraetespeicher-schalter';
 import { HOME_BILDSCHIRM_MOEGLICH } from './home-bildschirm';
 import { AppInstallierenService } from './app-installieren.service';
 import { MatDialog } from '@angular/material/dialog';
-import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, K_BEGRUESSUNG, MITMACHEN_ANGEBOT, RUNDGAENGE, Rundgang, RundgangId, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, WILLKOMMEN_GETEILT, mitBegruessung, schritteFuer } from './rundgang-daten';
+import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, K_BEGRUESSUNG, MITMACHEN_ANGEBOT, RUNDGAENGE, Rundgang, RundgangId, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, WILLKOMMEN_DIREKTLINK, WILLKOMMEN_GETEILT, mitBegruessung, schritteFuer } from './rundgang-daten';
 import { StartLage, autostartFaellig, liegtAuf, mobilerKopf, rolleAus, startlinkAus, startlinkJetzt } from './rundgang-logik';
 import { FunktionenService } from '../services/funktionen.service';
 import { KampagnenwortService } from '../shared/kampagnenwort.service';
@@ -16,6 +16,7 @@ import { ANSICHT_PARAM, MIT_KONTO_PFAD, STANDARD_ZIEL, ZIEL_PARAM } from '../mit
 import { gesehen as imSpeicher, merken as speichern } from './rundgang-merker';
 import { WegmarkenGeraetService } from '../shared/wegmarken-geraet/wegmarken-geraet.service';
 import { UsageTrackingService } from '../services/usage-tracking.service';
+import { KopiertErfolgStelle } from '../beitragskarte/karten-aktionen/kopiert-erfolg-stelle';
 
 export interface RundgangStand {
   rundgang: Rundgang;
@@ -90,6 +91,8 @@ export class RundgangService {
   private info: UserInfo | null = null;
   /** Vor der ersten Seite steht nicht fest, wo die Person landet. */
   private ersteSeiteDa = false;
+  /** Die erste Seite des Besuchs waren Treffer: Ankunft über einen Direktlink (WILLKOMMEN_DIREKTLINK). */
+  private direktAufTreffer = false;
   /**
    * In diesem Besuch beantwortete Angebote, auch ohne Speicher im Browser (privates
    * Fenster): „Ausblenden“ wirkt dann wenigstens bis zum nächsten Besuch.
@@ -106,6 +109,21 @@ export class RundgangService {
    * eine Einladung oder einen offenen Dialog. Danach startet er.
    */
   private startlink: RundgangId | null = null;
+
+  constructor() {
+    // Das erste Kopieren nimmt die Zeile für Direktlinks weg, nur für diesen Besuch: Gemerkt wird
+    // nur das Kreuz, sonst verlöre die Person das Willkommen mit Rundgang auch künftig (Review #1018).
+    // Kopieren mit offenem Platzhalter meldet sich per Snackbar ohne Erfolgskasten: Dann bleibt sie.
+    const kopiert = inject(KopiertErfolgStelle).aktiv;
+    effect(() => {
+      if (!kopiert()) return;
+      untracked(() => {
+        if (this.angebot() !== WILLKOMMEN_DIREKTLINK) return;
+        this.beantworteteAngebote.add(WILLKOMMEN_DIREKTLINK.schluessel);
+        this.angebotPruefen();
+      });
+    });
+  }
 
   /** Einmal beim Start der App. */
   beobachten(destroyRef: DestroyRef): void {
@@ -135,6 +153,8 @@ export class RundgangService {
         takeUntilDestroyed(destroyRef),
       )
       .subscribe(() => {
+        // Nach Umleitungen (Guard, Einwilligung): Wer erst einwilligen muss, landet nicht direkt auf Treffern
+        if (!this.ersteSeiteDa) this.direktAufTreffer = liegtAuf(this.router.url, '/result');
         this.ersteSeiteDa = true;
         // Mit Startlink erst nach dem Wechsel auf die Adresse ohne ihn, sonst liefen zwei Navigationen
         if (this.startlinkLesen()) return;
@@ -349,6 +369,8 @@ export class RundgangService {
       if (hier(WILLKOMMEN)) return info.isAuthenticated ? WILLKOMMEN_ANGEMELDET : WILLKOMMEN;
       // Geteilter Link: oben eine Zeile, wo man ist (ux-offen P2 P02, 08.12.2026)
       if (hier(WILLKOMMEN_GETEILT)) return WILLKOMMEN_GETEILT;
+      // Direktlink auf Treffer: eine Zeile über der besten Antwort (v1.1.1)
+      if (hier(WILLKOMMEN_DIREKTLINK) && this.direktAufTreffer) return WILLKOMMEN_DIREKTLINK;
     }
     // Zuletzt und nie zugleich mit einem anderen: Es gibt nur ein Band
     // iPhone und iPad: Anleitung. Sonst nur mit Angebot des Browsers (nicht in Firefox,

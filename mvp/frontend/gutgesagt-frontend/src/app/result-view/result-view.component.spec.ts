@@ -22,6 +22,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { WIEDERHOLUNG_MS } from '../shared/lade-wiederholung';
 import { SUCHE_GESCHEITERT, SUCHE_HAKT } from '../services/suchfehler';
 import { TEILEN_LINK_KOPIERT, TEILEN_NAVIGATOR, TeilenNavigator } from '../shared/teilen.service';
+import { RundgangService } from '../rundgang/rundgang.service';
+import { WILLKOMMEN_DIREKTLINK } from '../rundgang/rundgang-daten';
 
 /** Die Karten, wie sie dastehen, ueber alle Gruppen und Typen. */
 function kartenIds(komponente: ResultViewComponent): string[] {
@@ -1727,6 +1729,38 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
   it('zeigt bei mehreren Treffern „Beste Antwort“ sichtbar', async () => {
     const seite = await oeffnen(false, antwort({ k: [direkt('commentary', 'k-1', 0.6), direkt('commentary', 'k-2', 0.5)] }));
     expect(seite.querySelector('.beste-ueberschrift')!.classList).not.toContain('visually-hidden');
+  });
+
+  // Ankunft über einen Direktlink (v1.1.1): die Zeile direkt über der besten Antwort, an Stelle
+  // der sichtbaren Überschrift, damit „Kopieren“ am Handy im ersten Bild bleibt
+  it('stellt die Zeile für Direktlinks über die beste Antwort und liest „Beste Antwort“ nur noch vor', async () => {
+    TestBed.overrideProvider(RundgangService, {
+      useValue: { band: signal(WILLKOMMEN_DIREKTLINK), bandBeantworten: jasmine.createSpy('bandBeantworten') },
+    });
+    const seite = await oeffnen(true, antwort({ k: [direkt('commentary', 'k-1', 0.6), direkt('commentary', 'k-2', 0.5)] }));
+    const zeile = seite.querySelector('.ergebnisse app-rundgang-band aside.zeile')!;
+    expect(text(zeile)).toContain('Neu hier?');
+    // Vor der ersten Gruppe, also vor der besten Antwort
+    const gruppe = seite.querySelector('.gruppe')!;
+    expect(zeile.compareDocumentPosition(gruppe) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Nur am Handy weg (CSS, max-width 599px), vorgelesen immer
+    const beste = seite.querySelector('.beste-ueberschrift')!;
+    expect(beste.classList).toContain('neben-direktlink-zeile');
+    expect(beste.classList).not.toContain('visually-hidden');
+  });
+
+  it('zeigt die Zeile für Direktlinks nicht ohne Treffer', async () => {
+    TestBed.overrideProvider(RundgangService, {
+      useValue: { band: signal(WILLKOMMEN_DIREKTLINK), bandBeantworten: jasmine.createSpy('bandBeantworten') },
+    });
+    const seite = await oeffnen(true, antwort({}));
+    expect(seite.querySelector('app-rundgang-band')).toBeNull();
+  });
+
+  it('zeigt ohne Zeile für Direktlinks kein Band in den Treffern', async () => {
+    const seite = await oeffnen(true, antwort({ k: [direkt('commentary', 'k-1', 0.6), direkt('commentary', 'k-2', 0.5)] }));
+    expect(seite.querySelector('.ergebnisse app-rundgang-band aside')).toBeNull();
+    expect(seite.querySelector('.beste-ueberschrift')!.classList).not.toContain('neben-direktlink-zeile');
   });
 
   it('zeigt Treffer, auch wenn nur Posts oder nur Bilder passen', async () => {
