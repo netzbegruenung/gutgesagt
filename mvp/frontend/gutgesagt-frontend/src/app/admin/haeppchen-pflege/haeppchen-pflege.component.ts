@@ -97,7 +97,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
  * Schnellweg „Vorlage nehmen + freigeben“ (das nächste ungelaufene aus dem Vorrat des
  * Suchdienstes). Darunter die nächsten Wochen. Das lange Formular erscheint erst bei
  * „Bearbeiten“ oder „Schreiben“; dort lassen sich auch Häppchen künftiger Wochen freigeben,
- * damit sie zum Wochenwechsel schon in der Tür stehen. Die Saal-Sprüche stehen eingeklappt darunter. Geht auch
+ * damit sie zum Wochenwechsel schon in der Tür stehen. Die Aktionen (früher Saal-Sprüche) stehen eingeklappt darunter. Geht auch
  * bei Schalter aus, damit die Häppchen vorher bereitstehen. Lädt selbst nach.
  */
 @Component({
@@ -333,7 +333,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
     }
     <!-- Unabhängig von der Häppchen-Liste erreichbar -->
     <details class="karte zu" (toggle)="saalOffen = $any($event.target).open" data-testid="saal-sprueche-aufklapper">
-      <summary>Saal-Sprüche</summary>
+      <summary>Aktionen</summary>
       @if (saalOffen) {
         <app-saal-sprueche></app-saal-sprueche>
       }
@@ -436,7 +436,7 @@ export class HaeppchenPflegeComponent implements OnInit {
   inhalt: HaeppchenInhalt = leererInhalt();
   /** Die Wochen nach dieser, in der Übersicht „Nächste Wochen“ */
   naechsteWochen: string[] = [];
-  /** Saal-Sprüche aufgeklappt; erst dann lädt ihre Liste */
+  /** Aktionen aufgeklappt; erst dann lädt ihre Liste */
   saalOffen = false;
 
   protected readonly wocheText = wocheText;
