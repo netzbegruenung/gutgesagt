@@ -388,7 +388,7 @@ def _zeile(z: ImportZeile) -> ImportZeileAntwort:
         datum=z.datum,
         text=z.text,
         anlass_titel=z.anlass_titel,
-        stand=z.stand,  # type: ignore[arg-type]
+        stand=z.stand,
         hinweis=z.hinweis,
     )
 

@@ -31,7 +31,7 @@ import time
 import unicodedata
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
+from typing import Any, Callable, Dict, List, Literal, NamedTuple, Optional, Tuple
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
@@ -102,10 +102,13 @@ def spruch_bereinigen(text: str) -> str:
 
 
 def _ist_emoji_teil(zeichen: str) -> bool:
-    """Zaehlt zum Emoji vorn: Symbole, Variationszeichen, Verbinder, Hautfarben."""
+    """Zaehlt zum Emoji vorn: Symbole (So), Variationszeichen, Verbinder, Hautfarben."""
     if zeichen in ("\u200d", "\ufe0f", "\ufe0e", "\u20e3"):
         return True
-    return unicodedata.category(zeichen) in ("So", "Sk", "Mn", "Me", "Cn")
+    # Hautfarben (U+1F3FB bis U+1FFF) sind Sk, sonst zaehlen nur Symbole (So)
+    if "\U0001f3fb" <= zeichen <= "\U0001f3ff":
+        return True
+    return unicodedata.category(zeichen) == "So"
 
 
 def anlass_bereinigen(anlass: Optional[str]) -> Optional[str]:
@@ -134,6 +137,19 @@ def anlass_bereinigen(anlass: Optional[str]) -> Optional[str]:
     ):
         raise SaalSpruchUngueltig(_ANLASS_UNGUELTIG)
     return anlass
+
+
+class _AktionenLader(yaml.SafeLoader):
+    """SafeLoader ohne Datumserkennung: Ein unmoegliches Datum wie 2026-02-30 kommt als Text
+    an und wird eine Zeile "fehler", statt die ganze Datei zu kippen."""
+
+
+_AktionenLader.yaml_implicit_resolvers = {
+    erstes: [
+        (tag, muster) for tag, muster in liste if tag != "tag:yaml.org,2002:timestamp"
+    ]
+    for erstes, liste in yaml.SafeLoader.yaml_implicit_resolvers.items()
+}
 
 
 class Inhalt(NamedTuple):
@@ -187,9 +203,7 @@ class SaalSpruchService:
             spruch: Optional[SaalSpruch]
             try:
                 inhalt = self._fuer_tag(tag)
-                spruch = (
-                    None if inhalt is None else SaalSpruch(tag, *_als_inhalt(inhalt))
-                )
+                spruch = None if inhalt is None else SaalSpruch(tag, *inhalt)
             except Exception as e:
                 logger.error(
                     f"Saal-Spruch nicht gelesen, heute keiner: {type(e).__name__}"
@@ -218,7 +232,7 @@ class SaalSpruchService:
                 bisher = {d: i for d, i in self._ab(montag).items() if d <= tag}
                 if bisher:
                     juengster = max(bisher)
-                    spruch = SaalSpruch(juengster, *_als_inhalt(bisher[juengster]))
+                    spruch = SaalSpruch(juengster, *bisher[juengster])
                 else:
                     spruch = None
             except Exception as e:
@@ -234,9 +248,7 @@ class SaalSpruchService:
 
     def kommende(self) -> List[SaalSpruch]:
         """Sprueche ab heute, nach Datum (Admin-Seite)."""
-        return [
-            SaalSpruch(d, *_als_inhalt(i)) for d, i in self._ab(self._heute()).items()
-        ]
+        return [SaalSpruch(d, *i) for d, i in self._ab(self._heute()).items()]
 
     def setzen(self, tag: date, text: str, anlass_titel: Optional[str] = None) -> str:
         """Spruch (mit optionalem Anlass-Titel) fuer den Tag festlegen; vergangene Tage,
@@ -268,7 +280,7 @@ class SaalSpruchService:
             elif z.datum is not None and z.datum < heute:
                 ergebnis.append(z._replace(stand="vergangen"))
             elif z.datum in vorhanden:
-                alt = _als_inhalt(vorhanden[z.datum])
+                alt = vorhanden[z.datum]
                 gleich = (alt.text, alt.anlass_titel) == (z.text, z.anlass_titel)
                 ergebnis.append(z._replace(stand="gleich" if gleich else "ersetzt"))
             else:
@@ -282,11 +294,14 @@ class SaalSpruchService:
         """
         zeilen = self.import_vorschau(inhalt)
         uebernommen = 0
-        for z in zeilen:
-            if z.stand in ("neu", "ersetzt") and z.datum is not None and z.text:
-                self._setzen(z.datum, z.text, z.anlass_titel)
-                uebernommen += 1
-        self._vergessen()
+        try:
+            for z in zeilen:
+                if z.stand in ("neu", "ersetzt") and z.datum is not None and z.text:
+                    self._setzen(z.datum, z.text, z.anlass_titel)
+                    uebernommen += 1
+        finally:
+            # Auch nach einem Abbruch mittendrin: die Startseite liest gleich frisch
+            self._vergessen()
         return zeilen, uebernommen
 
     def loeschen(self, tag: date) -> None:
@@ -299,15 +314,6 @@ class SaalSpruchService:
             self._wochen_cache = None
 
 
-def _als_inhalt(wert: Any) -> Inhalt:
-    """Ein Speicherwert als Inhalt; ein blosser Text gilt als Aussage ohne Anlass."""
-    if isinstance(wert, Inhalt):
-        return wert
-    if isinstance(wert, tuple):
-        return Inhalt(*wert)
-    return Inhalt(str(wert))
-
-
 # Import aus einer Aktionen-Datei (Admin-Knopf "Aktionen-Datei importieren")
 
 # Groesste Datei in Zeichen; die API prueft dieselbe Grenze schon an der Anfrage.
@@ -316,14 +322,16 @@ IMPORT_MAX_ZEICHEN = 256_000
 IMPORT_MAX_TAGE = 1000
 
 
+ImportStand = Literal["neu", "ersetzt", "gleich", "vergangen", "fehler"]
+
+
 class ImportZeile(NamedTuple):
     """Ein Tag mit ``aktion: true`` aus der Datei, wie ihn die Vorschau zeigt."""
 
     datum: Optional[date]
     text: Optional[str]
     anlass_titel: Optional[str]
-    # neu | ersetzt | gleich | vergangen | fehler
-    stand: str
+    stand: ImportStand
     hinweis: Optional[str] = None
 
 
@@ -352,12 +360,17 @@ def aus_datei_lesen(inhalt: str) -> List[ImportZeile]:
     """
     if len(inhalt) > IMPORT_MAX_ZEICHEN:
         raise SaalSpruchUngueltig(
-            f"Die Datei ist zu groß (höchstens {IMPORT_MAX_ZEICHEN // 1000} KB)."
+            f"Die Datei ist zu groß (höchstens {IMPORT_MAX_ZEICHEN:_} Zeichen).".replace(
+                "_", "."
+            )
         )
     try:
-        daten = yaml.safe_load(inhalt)
-    except (yaml.YAMLError, RecursionError) as e:
-        # RecursionError: sehr tief verschachtelt, kein Format einer Aktionen-Datei
+        daten = yaml.load(
+            inhalt, Loader=_AktionenLader
+        )  # SafeLoader ohne Datumserkennung
+    except (yaml.YAMLError, RecursionError, ValueError, TypeError) as e:
+        # RecursionError: sehr tief verschachtelt; ValueError/TypeError: ein ausdruecklicher
+        # Typ wie !!int "zz", den der Konstruktor nicht bauen kann
         zeile = getattr(getattr(e, "problem_mark", None), "line", None)
         wo = f" (Zeile {zeile + 1})" if isinstance(zeile, int) else ""
         raise SaalSpruchUngueltig(f"Die Datei ist kein gültiges YAML{wo}.")

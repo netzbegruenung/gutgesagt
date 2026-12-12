@@ -33,9 +33,16 @@ FREITAG = date(2026, 12, 4)
 SAMSTAG = date(2026, 12, 5)
 
 
+class Daten(dict):
+    """Ein blosser Text im Test gilt als Aussage ohne Anlass."""
+
+    def __setitem__(self, tag, wert):
+        super().__setitem__(tag, wert if isinstance(wert, Inhalt) else Inhalt(wert))
+
+
 class Speicher:
     def __init__(self):
-        self.daten = {}
+        self.daten = Daten()
         self.lesungen = 0
         self.fehler = False
 
@@ -320,6 +327,31 @@ def test_datei_lesen_nur_tage_mit_aktion_und_nur_anlass_und_aussage():
             "neu",
         ),
     ]
+
+
+def test_datei_unmoegliches_datum_und_fremde_typen_nur_als_zeile_oder_ungueltig():
+    zeilen = aus_datei_lesen(
+        """
+themen:
+  gut: {aussage: Gute Aussage}
+tage:
+- {datum: 2026-02-30, thema: gut, aktion: true}
+- {datum: 2026-13-01, thema: gut, aktion: true}
+- {datum: 2026-12-07, thema: gut, aktion: true}
+"""
+    )
+    assert [(z.datum, z.stand) for z in zeilen] == [
+        (date(2026, 12, 7), "neu"),
+        (None, "fehler"),
+        (None, "fehler"),
+    ]
+    with pytest.raises(SaalSpruchUngueltig):
+        aus_datei_lesen('tage: [!!int "zz"]')
+
+
+def test_anlass_zaehlt_nur_symbole_als_emoji():
+    with pytest.raises(SaalSpruchUngueltig):
+        anlass_bereinigen("^^^^^ " + "x" * 29)
 
 
 @pytest.mark.parametrize(

@@ -31,9 +31,16 @@ HEUTE_URL = "/api/v1/saal-spruch/heute"
 ADMIN_URL = "/api/v1/moderation/saal-sprueche"
 
 
+class Daten(dict):
+    """Ein blosser Text im Test gilt als Aussage ohne Anlass."""
+
+    def __setitem__(self, tag, wert):
+        super().__setitem__(tag, wert if isinstance(wert, Inhalt) else Inhalt(wert))
+
+
 @pytest.fixture
 def speicher():
-    daten = {}
+    daten = Daten()
     saal_spruch_service_setzen(
         SaalSpruchService(
             fuer_tag=daten.get,

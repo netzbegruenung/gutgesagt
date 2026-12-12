@@ -264,6 +264,8 @@ describe('SaalSpruecheComponent', () => {
       (el.querySelector('[data-testid="aktionen-verwerfen"]') as HTMLButtonElement).click();
       fixture.detectChanges();
       expect(el.querySelector('[data-testid="aktionen-vorschau"]')).toBeNull();
+      // Fokus zurück auf den sichtbaren Knopf, nicht aufs versteckte Dateifeld
+      expect(document.activeElement).toBe(el.querySelector('[data-testid="aktionen-datei-knopf"]'));
       http.expectNone(`${URL}/import`);
     });
 

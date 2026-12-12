@@ -130,7 +130,7 @@ export const AKTIONEN_TITEL = 'Aktionen';
                  data-testid="aktionen-datei" (change)="dateiGewaehlt($event)" tabindex="-1" aria-hidden="true" />
           <div class="knoepfe">
             <button mat-stroked-button type="button" (click)="dateiFeld.click()" [disabled]="importierend"
-                    data-testid="aktionen-datei-knopf">Aktionen-Datei importieren</button>
+                    #dateiKnopf data-testid="aktionen-datei-knopf">Aktionen-Datei importieren</button>
           </div>
           <p role="status" class="leise" data-testid="aktionen-import-status">{{ importStatus }}</p>
           @if (vorschau; as v) {
@@ -228,7 +228,7 @@ export class SaalSpruecheComponent implements OnInit {
   protected readonly suche = (text: string) => ({ [SUCHTEXT_PARAM]: text });
 
   @ViewChild('textFeld') private textFeld?: ElementRef<HTMLTextAreaElement>;
-  @ViewChild('dateiFeld') private dateiFeld?: ElementRef<HTMLInputElement>;
+  @ViewChild('dateiKnopf', { read: ElementRef }) private dateiKnopf?: ElementRef<HTMLButtonElement>;
 
   private readonly service = inject(SaalSpruchService);
   private readonly snackBar = inject(MatSnackBar);
@@ -398,7 +398,8 @@ export class SaalSpruecheComponent implements OnInit {
     this.dateiInhalt = null;
     this.dateiName = '';
     this.importStatus = '';
-    this.dateiFeld?.nativeElement.focus();
+    // Zurück auf den Knopf, nicht aufs versteckte Dateifeld
+    this.dateiKnopf?.nativeElement.focus();
   }
 
   private importFehlertext(fehler: { status?: number; error?: { detail?: unknown } }): string {
@@ -407,7 +408,7 @@ export class SaalSpruecheComponent implements OnInit {
       return detail;
     }
     if (fehler?.status === 422) {
-      return 'Die Datei passt nicht (höchstens 256 KB, Format mit themen und tage).';
+      return 'Die Datei passt nicht (höchstens 256.000 Zeichen, Format mit themen und tage).';
     }
     return 'Nicht gelesen, bitte gleich noch einmal versuchen.';
   }
