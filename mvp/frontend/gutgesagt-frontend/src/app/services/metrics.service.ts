@@ -6,8 +6,10 @@ import {
   BilanzTageResponse,
   GepostetResponse,
   GetMetricsResponse,
+  HaeppchenWiederkehrResponse,
   MusterHinweiseResponse,
   SuchenOhneTrefferResponse,
+  TeamlinksResponse,
 } from './dtos/metricsDtos';
 import { environment } from '../../environments/environment';
 import { stillerKontext } from '../shared/selbst-nachladen';
@@ -72,9 +74,32 @@ export class MetricsService {
     });
   }
 
-  // Zeitraum: Standard des Backends; die Antwort nennt ihn.
-  getSuchenOhneTreffer(still = false): Observable<SuchenOhneTrefferResponse> {
+  /**
+   * Ohne ``auswahl`` der Standard-Zeitraum des Backends; die Antwort nennt ihn.
+   * ``nurOeffentliche``: nur, was auch Nicht-Admins sehen (Vormoderation), fürs Dashboard.
+   */
+  getSuchenOhneTreffer(
+    still = false,
+    auswahl?: { wochen: number; nurOeffentliche: boolean },
+  ): Observable<SuchenOhneTrefferResponse> {
     return this.http.get<SuchenOhneTrefferResponse>(`${this.baseUrl}/suchen-ohne-treffer`, {
+      params: auswahl ? { wochen: auswahl.wochen, nur_oeffentliche: auswahl.nurOeffentliche } : undefined,
+      context: still ? stillerKontext() : undefined,
+    });
+  }
+
+  /** Dashboard: je Einladung Einlösungen, Plätze und Eintritte je Tag (nur Anzahl). */
+  getTeamlinks(tage: number, still = false): Observable<TeamlinksResponse> {
+    return this.http.get<TeamlinksResponse>(`${this.baseUrl}/teamlinks`, {
+      params: { tage },
+      context: still ? stillerKontext() : undefined,
+    });
+  }
+
+  /** Dashboard: verschiedene Konten je Woche beim Häppchen-Üben und wie viele mehrfach. */
+  getHaeppchenWiederkehr(wochen: number, still = false): Observable<HaeppchenWiederkehrResponse> {
+    return this.http.get<HaeppchenWiederkehrResponse>(`${this.baseUrl}/haeppchen-wiederkehr`, {
+      params: { wochen },
       context: still ? stillerKontext() : undefined,
     });
   }

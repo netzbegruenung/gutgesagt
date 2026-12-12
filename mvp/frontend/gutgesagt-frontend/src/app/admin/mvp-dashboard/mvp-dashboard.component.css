@@ -221,3 +221,19 @@
     font-size: 28px;
   }
 }
+
+/* Die bisherigen Tabellen der Bilanz, aufklappbar unter dem Dashboard */
+.bilanz-tabellen {
+  margin-bottom: 24px;
+}
+
+.bilanz-tabellen > summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-weight: 600;
+  color: var(--primaer-text);
+}
+
+.bilanz-tabellen[open] > summary {
+  margin-bottom: 8px;
+}

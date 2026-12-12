@@ -55,6 +55,7 @@ from repositories.einladung_repository import get_einladung_repository
 from services.einladung_service import EinladungService
 from infrastructure.keycloak_konten import KeycloakKonten
 from services.bilanz_service import BilanzService
+from services.dashboard_service import DashboardService
 from repositories.search_tracking_repository import get_search_tracking_repository
 from repositories.usage_tracking_repository import get_usage_repository
 from services.gegenlesen.gegenlesen_service import (
@@ -205,6 +206,16 @@ def get_bilanz_service(
         get_search_tracking_repository(),
         get_usage_repository(),
         settings.usage_retention_days if settings.enable_bereinigungsjob else None,
+    )
+
+
+def get_dashboard_service() -> DashboardService:
+    """Admin-Dashboard der Bilanz: Teamlinks und Haeppchen-Wiederkehr, nur Summen."""
+    from repositories.dashboard_repository import get_dashboard_repository
+
+    return DashboardService(
+        EinladungService(get_einladung_repository(), None),
+        get_dashboard_repository(),
     )
 
 
