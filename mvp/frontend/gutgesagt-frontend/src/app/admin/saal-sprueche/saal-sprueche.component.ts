@@ -61,7 +61,7 @@ export const AKTIONEN_TITEL = 'Aktionen';
         diesem Tag oben, mit Anlass etwa als „Heute im Netz: ❄️ Eis am Windrad“, ohne als „Aussage der Woche:“;
         sie gilt bis Sonntag, bis eine neuere kommt, an den Folgetagen als „Aussage der Woche:“. Im BDK-Zeitfenster heißt die Karte „Heute im Netz zur BDK:“. Findet die Suche zur
         Aussage nichts, heißt der Knopf „Antwort beitragen“. In einer Woche mit freigegebenem Kontern-Häppchen
-        entfällt die Karte. Nur öffentlicher Text, keine Namen. Der Tag gilt in deutscher Zeit.
+        entfällt die Karte, außer am Tag einer Aktion mit Anlass. Nur öffentlicher Text, keine Namen. Der Tag gilt in deutscher Zeit.
       </p>
       @if (liste; as l) {
         <p class="zustand" data-testid="saal-sprueche-zustand">

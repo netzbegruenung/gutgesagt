@@ -841,7 +841,8 @@ data, not even which admin set it), `repositories/saal_spruch_repository.py`,
 
 - `GET /api/v1/saal-spruch/heute` (anonymous at the BFF): `{"spruch": "…", "anlass_titel": …}`,
   `{"spruch": null}` without one, `{"spruch": null, "aktiv": false}` while the switch is off (never
-  404, the start page asks on every view). `anlass_titel` is set only when the entry is today's.
+  404, the start page asks on every view). `anlass_titel` is set only when the entry is today's. In a week with a released Kontern-Häppchen
+  the card is left out unless today's entry has an `anlass_titel` (decision 12.12.2026).
   The frontend skips it while `GET /api/v1/funktionen` reports the switch off.
 - `/api/v1/moderation/saal-sprueche` (admin): `GET` lists today and later, `PUT /{datum}`
   `{"text": …, "anlass_titel": …}` sets or replaces a day (not for past days; without

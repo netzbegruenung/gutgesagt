@@ -8,7 +8,8 @@ Saal-Spruch (services/saal_spruch_service.py, Schalter ``saal_spruch``).
   Spruch von heute; sonst der juengste seit Montag, die "Aussage der Woche"
   (Rueckkehr-Rundgang 07.12.2026: eine Woche nach der BDK stand noch "zur BDK" da).
   Ohne Anlass und mit einem freigegebenen Kontern-Haeppchen dieser Woche kein Spruch: Das
-  Haeppchen ist dann die Aussage der Woche (``haeppchen_diese_woche``). Nie 404: Die Startseite fragt bei jedem
+  Haeppchen ist dann die Aussage der Woche (``haeppchen_diese_woche``); nur eine Aktion mit
+  Anlass-Titel an ihrem eigenen Tag geht vor (Entscheidung 12.12.2026). Nie 404: Die Startseite fragt bei jedem
   Aufruf, und ein 404 je Aufruf sperrte am Gateway ein ganzes Saal-WLAN
   (docs/ARCHITECTURE.md). Nur der oeffentliche Text, nichts zur Person.
   Mit ``anlass_titel`` (seit v1.1.2, GLOSSARY.md "Aktion"): der Anlass der Aktion, nur an
@@ -310,13 +311,19 @@ async def heute(service: SaalSpruchService = Depends(_service)) -> HeuteResponse
     if not await asyncio.to_thread(schalter_wirksam, SCHALTER):
         return HeuteResponse(spruch=None, aktiv=False)
     anlass = await asyncio.to_thread(_anlass)
-    # Ohne Anlass traegt ein Haeppchen dieser Woche die Aussage der Woche (eine Karte, ein Ziel)
-    if not anlass and await asyncio.to_thread(_haeppchen_da):
-        return HeuteResponse(spruch=None)
     # heute() und diese_woche() fangen Lesefehler selbst ab: dann kein Spruch statt 500.
     # Waehrend eines Anlasses nur der von heute, sonst hiesse ein alter "Heute im Netz".
-    lesen = service.heute if anlass else service.diese_woche
-    spruch: Optional[SaalSpruch] = await asyncio.to_thread(lesen)
+    spruch: Optional[SaalSpruch]
+    if not anlass and await asyncio.to_thread(_haeppchen_da):
+        # Ohne Anlass traegt ein Haeppchen dieser Woche die Aussage der Woche (eine Karte,
+        # ein Ziel). Ausnahme: eine Aktion mit Anlass-Titel an ihrem eigenen Tag geht vor
+        # (Sebastian 12.12.2026: "Ja, Anlass geht vor").
+        spruch = await asyncio.to_thread(service.heute)
+        if spruch is None or not spruch.anlass_titel:
+            return HeuteResponse(spruch=None)
+    else:
+        lesen = service.heute if anlass else service.diese_woche
+        spruch = await asyncio.to_thread(lesen)
     if spruch is None:
         return HeuteResponse(spruch=None, anlass=anlass)
     anzahl = await treffer(spruch.text)

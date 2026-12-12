@@ -491,6 +491,34 @@ def test_haeppchen_der_woche_geht_der_aussage_der_woche_vor(speicher, ohne_haepp
     assert antwort["anlass"] is None
 
 
+def test_aktion_mit_anlass_geht_dem_haeppchen_am_eigenen_tag_vor(
+    speicher, ohne_haeppchen
+):
+    # Sebastian 12.12.2026: "Ja, Anlass geht vor"
+    ohne_haeppchen.return_value = True
+    speicher[HEUTE] = Inhalt("von heute", "❄️ Eis am Windrad")
+    schalter, client = _client(True)
+    with schalter:
+        antwort = client.get(HEUTE_URL).json()
+
+    assert antwort["spruch"] == "von heute"
+    assert antwort["anlass_titel"] == "❄️ Eis am Windrad"
+    assert antwort["anlass"] is None
+
+
+def test_mit_haeppchen_traegt_ein_anlass_vom_montag_die_woche_nicht(
+    speicher, ohne_haeppchen
+):
+    # Am Folgetag waere es nur noch die Aussage der Woche: die traegt das Haeppchen
+    ohne_haeppchen.return_value = True
+    speicher[date(2026, 11, 30)] = Inhalt("vom Montag", "❄️ Eis am Windrad")
+    schalter, client = _client(True)
+    with schalter:
+        antwort = client.get(HEUTE_URL).json()
+
+    assert antwort["spruch"] is None
+
+
 def test_waehrend_des_anlasses_bleibt_der_spruch_auch_mit_haeppchen(
     speicher, ohne_anlass, ohne_haeppchen
 ):
