@@ -12,11 +12,13 @@ export const SAAL_SPRUCH_SCHALTER = 'k_begruessung';
 
 export const SAAL_SPRUCH_HEUTE_URL = `${environment.baseUrl}/api/v1/saal-spruch/heute`;
 
-/** Ein Saal-Spruch auf der Admin-Seite. */
+/** Ein Saal-Spruch auf der Admin-Seite (in der Oberfläche „Aktion“, Glossar). */
 export interface SaalSpruch {
   /** ISO-Datum JJJJ-MM-TT, Tag in Europe/Berlin */
   datum: string;
   text: string;
+  /** Anlass der Aktion, etwa „❄️ Eis am Windrad“; null oder fehlt: ohne Anlass */
+  anlass_titel?: string | null;
 }
 
 /** Der heutige Saal-Spruch auf der Startseite. */
@@ -34,6 +36,11 @@ export interface SaalSpruchHeute {
    * Spruch ist der jüngste seit Montag (Rückkehr-Rundgang 07.12.2026).
    */
   anlass?: string | null;
+  /**
+   * Anlass-Titel der Aktion, nur an ihrem eigenen Tag (Server); dann heißt die Karte
+   * „Heute im Netz: <anlass_titel>“. An den Folgetagen der Woche null: „Aussage der Woche:“.
+   */
+  anlass_titel?: string | null;
 }
 
 export interface SaalSpruchListe {
@@ -43,13 +50,38 @@ export interface SaalSpruchListe {
   /** Der heutige Tag in deutscher Zeit (ISO-Datum), früher lässt sich nichts festlegen */
   heute: string;
   text_max: number;
+  /** Höchstlänge des Anlass-Texts ohne das Emoji vorn (älterer Server: fehlt) */
+  anlass_max?: number;
   /** Nur in der Antwort aufs Speichern: Treffer der Suche zum gespeicherten Spruch (0: warnen). */
   treffer_gespeichert?: number | null;
 }
 
+/** Was ein Import mit einem Tag der Datei täte (Server: ImportZeileAntwort). */
+export type ImportStand = 'neu' | 'ersetzt' | 'gleich' | 'vergangen' | 'fehler';
+
+/** Ein Tag mit `aktion: true` aus der Aktionen-Datei, wie ihn die Vorschau zeigt. */
+export interface ImportZeile {
+  datum: string | null;
+  text: string | null;
+  anlass_titel: string | null;
+  stand: ImportStand;
+  hinweis?: string | null;
+}
+
+export interface ImportAntwort {
+  zeilen: ImportZeile[];
+  /** Gespeicherte Tage; 0 bei der Vorschau */
+  uebernommen: number;
+  /** Nach dem Übernehmen die neue Liste, sonst null */
+  liste: SaalSpruchListe | null;
+}
+
+/** Größte Aktionen-Datei in Zeichen, wie im Suchdienst (IMPORT_MAX_ZEICHEN). */
+export const AKTIONEN_DATEI_MAX_ZEICHEN = 256_000;
+
 /**
- * Saal-Spruch (Paket „k_begruessung“, Glossar „Saal-Spruch“): der Spruch für
- * die Startseite und die Pflege für Admins (Seite „Häppchen“).
+ * Saal-Spruch (Paket „k_begruessung“, Glossar „Aktion (früher Saal-Spruch)“): die Aktion für
+ * die Startseite und die Pflege für Admins (Seite „Häppchen“, Abschnitt „Aktionen“).
  */
 @Injectable({ providedIn: 'root' })
 export class SaalSpruchService {
@@ -70,13 +102,26 @@ export class SaalSpruchService {
         an === false
           ? of(null)
           : this.http
-              .get<{ spruch: string | null; aktiv?: boolean; antworten?: boolean | null; anlass?: string | null }>(SAAL_SPRUCH_HEUTE_URL, {
+              .get<{
+                spruch: string | null;
+                aktiv?: boolean;
+                antworten?: boolean | null;
+                anlass?: string | null;
+                anlass_titel?: string | null;
+              }>(SAAL_SPRUCH_HEUTE_URL, {
                 context: stillerKontext(),
               })
               .pipe(
                 map((antwort) => {
                   const spruch = antwort?.aktiv === false ? null : antwort?.spruch?.trim() || null;
-                  return spruch ? { spruch, antworten: antwort.antworten ?? null, anlass: antwort.anlass ?? null } : null;
+                  return spruch
+                    ? {
+                        spruch,
+                        antworten: antwort.antworten ?? null,
+                        anlass: antwort.anlass ?? null,
+                        anlass_titel: antwort.anlass_titel?.trim() || null,
+                      }
+                    : null;
                 }),
                 catchError((fehler: { status?: number }) =>
                   fehler?.status === 404 ? of(null) : throwError(() => fehler),
@@ -90,8 +135,17 @@ export class SaalSpruchService {
     return this.http.get<SaalSpruchListe>(this.admin, { context: still ? stillerKontext() : undefined });
   }
 
-  festlegen(datum: string, text: string): Observable<SaalSpruchListe> {
-    return this.http.put<SaalSpruchListe>(`${this.admin}/${encodeURIComponent(datum)}`, { text });
+  /** Anlass leer oder null: ohne Anlass (ein vorhandener fällt weg). */
+  festlegen(datum: string, text: string, anlassTitel: string | null = null): Observable<SaalSpruchListe> {
+    return this.http.put<SaalSpruchListe>(`${this.admin}/${encodeURIComponent(datum)}`, {
+      text,
+      anlass_titel: anlassTitel?.trim() || null,
+    });
+  }
+
+  /** Aktionen-Datei (YAML-Text): Vorschau, mit `uebernehmen` legt der Server die Tage fest. */
+  importieren(inhalt: string, uebernehmen: boolean): Observable<ImportAntwort> {
+    return this.http.post<ImportAntwort>(`${this.admin}/import`, { inhalt, uebernehmen });
   }
 
   entfernen(datum: string): Observable<void> {

@@ -23,6 +23,21 @@ export function browserTag(jetzt = new Date()): string {
 export const TITEL_BDK = 'Heute im Netz zur BDK:';
 /** Titel ohne laufenden Anlass (Rückkehr-Rundgang 07.12.2026, Hebel 2). */
 export const TITEL_WOCHE = 'Aussage der Woche:';
+/** Vor dem Anlass-Titel einer Aktion an ihrem Tag (Sebastian 12.12.2026: „Heute im Netz: ❄️ Eis am Windrad“). */
+export const TITEL_ANLASS_VORN = 'Heute im Netz:';
+
+/**
+ * Titel der Karte: im BDK-Zeitfenster „Heute im Netz zur BDK:“; sonst an ihrem eigenen Tag
+ * „Heute im Netz: <Anlass>“, wenn die Aktion einen Anlass hat; sonst „Aussage der Woche:“.
+ * Der Anlass steht als Text da (Angular escapt ihn), nie als HTML.
+ */
+export function kartenTitel(spruch: Pick<SaalSpruchHeute, 'anlass' | 'anlass_titel'>): string {
+  if (spruch.anlass === 'bdk') {
+    return TITEL_BDK;
+  }
+  const anlass = spruch.anlass_titel?.trim();
+  return anlass ? `${TITEL_ANLASS_VORN} ${anlass}` : TITEL_WOCHE;
+}
 
 /**
  * Karte „Heute im Netz zur BDK:“ oben auf der Startseite (Schalter „saal_spruch“, Glossar
@@ -47,7 +62,8 @@ export const TITEL_WOCHE = 'Aussage der Woche:';
  * Den Anlass nennt die Karte nur, solange er läuft (Server: `anlass`, das BDK-Zeitfenster der
  * Admin-Einstellungen); sonst heißt sie „Aussage der Woche:“ und zeigt den jüngsten Spruch
  * seit Montag. Eine Woche nach der BDK stand sonst noch „zur BDK“ da (Rückkehr-Rundgang
- * 07.12.2026).
+ * 07.12.2026). Hat die Aktion des Tages einen Anlass-Titel (Server: `anlass_titel`, nur an
+ * ihrem eigenen Tag), heißt sie „Heute im Netz: <Anlass>“ (kartenTitel).
  *
  * Bekannt: Kommt der Spruch erst nach START_WARTEZEIT_MS (zwei Abrufe nacheinander,
  * Schalterstand und Spruch), zeigen Angemeldete ohne Vorschlag zuerst den Block und dann
@@ -63,7 +79,7 @@ export const TITEL_WOCHE = 'Aussage der Woche:';
       <section class="saal-spruch" aria-labelledby="saal-spruch-titel" data-testid="saal-spruch">
         <h2 id="saal-spruch-titel" class="saal-spruch-titel">
           <mat-icon aria-hidden="true">campaign</mat-icon>
-          {{ s.anlass === 'bdk' ? titelBdk : titelWoche }}
+          {{ titel(s) }}
         </h2>
         <blockquote class="saal-spruch-zitat" data-testid="saal-spruch-text">„{{ s.spruch }}“</blockquote>
         @if (s.antworten === false) {
@@ -159,8 +175,7 @@ export const TITEL_WOCHE = 'Aussage der Woche:';
   ],
 })
 export class SaalSpruchComponent {
-  readonly titelBdk = TITEL_BDK;
-  readonly titelWoche = TITEL_WOCHE;
+  readonly titel = kartenTitel;
   readonly ergebnisse = ROUTES.RESULT;
   readonly suche = (spruch: string) => ({ [SUCHTEXT_PARAM]: spruch });
   readonly kommentarFormular = FORMULAR_PFAD.commentary;
