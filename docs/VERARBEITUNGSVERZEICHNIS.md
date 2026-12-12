@@ -394,7 +394,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 ### T16 Spielgefühl, Rangliste und Punkte (DSFA V28; gebaut, ausgeschaltet)
 
 - **Zweck:** Mitwirkenden auf Wunsch die Wirkung ihrer Mitwirkung als Punkte zeigen und, wenn sie
-  es wählen, in einer Saison-Rangliste mit anderen Mitspielenden vergleichen.
+  es wählen, in einer Saison-Rangliste mit anderen Mitspielenden vergleichen. Aus den geübten
+  Häppchen außerdem die Admin-Auswertung „Kommen Leute wieder?“ (#1019, Jura 12.12.2026).
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a über eine eigene,
   freiwillige Einwilligung, die Frage „Spielgefühl“ (Wortlaut `spielgefuehl-2026-12-09`, eine
   Fassung mit Quest-Punkten und Zustimmungen, die die Frage immer zeigt; `spielgefuehl-2026-11-28`
@@ -411,11 +412,12 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   „Aus“). Punkte, Plätze und Abzeichen werden nicht gespeichert, sondern bei jedem Abruf
   berechnet: aus der Nutzung der eigenen Beiträge (`usage_events`), aus Zustimmung anderer,
   eigenen Beiträgen, Einwürfen und Bewertungen fremder Beiträge (Richtung zählt nicht, höchstens
-  3 je Tag (Standardwert der Konfiguration)) und aus Team-Quests (T17), mit Schalter `haeppchen_punkte` auch aus geübten Kontern-Häppchen (`haeppchen_geuebt`: Woche, Art und 15 oder 5 Punkte, der Tipp nie; 400 Tage, bei „Aus“, beim Art.-9-Widerruf und mit dem Konto sofort; daraus lesbar, ob der erste Tipp passte; für die Admin-Auswertung „Kommen Leute wieder?“ (#1019, Jura 12.12.2026) zählen die Zeilen außerdem, wie viele Konten je abgeschlossener Woche ein Häppchen geübt haben und wie viele davon in mindestens zwei Wochen; nur Admins, nur als Summe ohne Kennung, Werte unter 5 ohne Zahl, fester Zeitraum von sechs Wochen). Die Kombination kann politische Haltung und Aktivität
+  3 je Tag (Standardwert der Konfiguration)) und aus Team-Quests (T17), mit Schalter `haeppchen_punkte` auch aus geübten Kontern-Häppchen (`haeppchen_geuebt`: Woche, Art und 15 oder 5 Punkte, der Tipp nie; 400 Tage, bei „Aus“, beim Art.-9-Widerruf und mit dem Konto sofort; daraus lesbar, ob der erste Tipp passte; für die Admin-Auswertung „Kommen Leute wieder?“ (#1019, Jura 12.12.2026) wird aus den Zeilen außerdem gezählt, wie viele Konten je abgeschlossener Woche ein Häppchen geübt haben und wie viele davon in mindestens zwei Wochen; nur Admins, nur als Summe ohne Kennung, Werte unter 5 ohne Zahl, fester Zeitraum von sechs Wochen). Die Kombination kann politische Haltung und Aktivität
   erkennen lassen (Art. 9).
 - **Empfänger:** Punkte nur die Person selbst. Rangliste (Name, Platz, Punkte, Abzeichen) nur
   angemeldete Mitspielende der Stufe 3, erst ab 10 Teilnehmenden, kein Abruf ohne Anmeldung.
-  Admins nur in der Datenbank.
+  Admins in der Datenbank und im Admin-Dashboard die Summen der geübten Häppchen je Woche und
+  über sechs Wochen, ohne Kennung, Werte unter 5 ohne Zahl.
 - **Einladungskarte zur Rangliste** (Schalter `rangliste_einladung_karte`): Wer nicht in der
   Rangliste mitspielt, sieht einmal einen Wegweiser zur Spielgefühl-Wahl; gespeichert wird nur,
   dass er gezeigt wurde (`rangliste_einladung`: Kennung und Saison, kein Zeitpunkt, keine

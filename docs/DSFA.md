@@ -32,7 +32,7 @@ V10) und #779 (Besucher ohne 401; berührt keine Verarbeitung dieser DSFA). Neu 
 Konfiguration des Betreibers belegen lassen, die Haken in Abschnitt 7 und 9 und die Verarbeitung
 „Teams“ (nicht im Betrieb) (V23, R10, Frage 8). Fundstellen `Salt:<Datei>` zeigen auf die
 Konfiguration des Betreibers (nicht öffentlich, Stand 24.11.2026); die Zeilenbelege liegen
-beim Betreiber. In `main` enthalten, nicht in `v0.9.11` und damit nicht im Betrieb, geprüft als V24 bis V27:
+beim Betreiber. In `main` enthalten, nicht in `v0.9.11` und damit damals nicht im Betrieb, geprüft als V24 bis V27 (V24 im Betrieb ab `v0.9.12`, siehe dort):
 #746 (Linkvorschau), #765 (Herkunft prüfen), #767 (Teilen als Bild) und #778 (Tagesdeckel).
 Fundstellen dort auf `34f8b1fb`.
 
@@ -983,7 +983,8 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
   (Teilen mit lesbarer Vorschau).
 - **Daten:** Für `/beitrag/<id>` Titel und Anfang des Texts eines sichtbaren Beitrags, für
   `/result` „Antworten auf:“ mit dem gekürzten Suchtext aus der Adresse; kein Name, kein
-  Anzeigename (`ss/services/linkvorschau.py:9-11`; Beitrag `:82-95`, Ergebnisseite `:111-116`, Aussage `:119-129`, Stand 12.12.2026). Gesperrte, gelöschte und
+  Anzeigename (`ss/services/linkvorschau.py:9-11`; Beitrag `:82-95`, Ergebnisseite
+  `:111-116`, Aussage `:119-129`, Stand 12.12.2026). Gesperrte, gelöschte und
   unbekannte Beiträge liefern nichts (`ss/api/v1/linkvorschau.py:8-10`). Für `/aussage/<id>`
   (#1017) der gekürzte Text der Aussage in Anführungszeichen, nur für kuratierte, sichtbare
   Aussagen und nur mit Schalter `detail_netz`, also nur, was die Aussageseite ohnehin
