@@ -23,6 +23,7 @@ import { ANSICHT_PARAM, MIT_KONTO_PFAD, MODERATION_ANSICHT, MODERATION_SCHRITTE,
 import { SiegelComponent } from '../shared/components/siegel/siegel.component';
 import { FunktionenService } from '../services/funktionen.service';
 import { EINLADUNG_EINLOESEN, EINLADUNG_PFAD } from '../shared/einladung/einladung-weg';
+import { STIMMEN_AB } from '../beitragskarte/karten-aktionen/stimm-dank-texte';
 
 /**
  * Rueckkehrziel-Parameter: Nach der Anmeldung aus der Hilfe oeffnet die App sie wieder.
@@ -73,6 +74,8 @@ export class HelpDialogComponent implements AfterViewInit {
   }));
 
   // Dieselben Saetze wie in der Formularhilfe
+  /** Ab so vielen Stimmen zählt die Güte (Server: `guete_stimmen_ab`, gespiegelt in STIMMEN_AB). */
+  readonly stimmenAb = STIMMEN_AB;
   readonly schreibregeln = SCHREIBREGELN;
   readonly selbstPruefen = SELBST_PRUEFEN;
   readonly antwortenOderLiegenLassen = ANTWORTEN_ODER_LIEGEN_LASSEN.frage;

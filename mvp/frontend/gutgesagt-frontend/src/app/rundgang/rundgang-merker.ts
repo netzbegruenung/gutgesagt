@@ -8,8 +8,9 @@
 export const WILLKOMMEN_SCHLUESSEL = 'gutgesagt-willkommen-gesehen';
 export const MITMACHEN_SCHLUESSEL = 'gutgesagt-mitmachen-angeboten';
 /**
- * Die Rundgänge, die beim ersten Öffnen ihres Bereichs von selbst starten (07.12.2026): je ein
- * Vermerk, dass der Rundgang schon einmal kam. Wie die beiden oben ohne Angaben über die Person.
+ * Bis zur Einführung A+ (12.12.2026) starteten diese Rundgänge beim ersten Öffnen ihres Bereichs
+ * von selbst; der Vermerk sagte, dass er schon kam. Seitdem schreibt die App sie nicht mehr; die
+ * Namen bleiben, weil ältere Browser sie noch tragen und die E2E-Vorbereitung sie setzt.
  */
 export const FANGKORB_RUNDGANG_SCHLUESSEL = 'gutgesagt-rundgang-fangkorb-gesehen';
 export const FORTSCHRITT_RUNDGANG_SCHLUESSEL = 'gutgesagt-rundgang-fortschritt-gesehen';

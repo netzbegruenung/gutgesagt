@@ -8,7 +8,7 @@ import { RanglisteEinladung, RanglisteEinladungService } from './rangliste-einla
 describe('RanglisteEinladungComponent: Karte mit Zahl, Leiste und zwei Knöpfen', () => {
   let fixture: ComponentFixture<RanglisteEinladungComponent>;
   const karte = signal<RanglisteEinladung | null>(null);
-  const dienst = { karte, schliessen: jasmine.createSpy('schliessen').and.callFake(() => karte.set(null)) };
+  const dienst = { karte, sichtbar: karte, oben: signal(false), schliessen: jasmine.createSpy('schliessen').and.callFake(() => karte.set(null)) };
 
   function bauen(einladung: RanglisteEinladung | null): HTMLElement {
     karte.set(einladung);

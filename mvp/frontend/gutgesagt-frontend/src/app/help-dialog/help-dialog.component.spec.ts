@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { STIMMEN_AB } from '../beitragskarte/karten-aktionen/stimm-dank-texte';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { BehaviorSubject, Subject, of } from 'rxjs';
@@ -261,6 +262,13 @@ describe('HelpDialogComponent', () => {
   it('nennt das Gegenlesen „ohne generative KI“', () => {
     const text = (fixture.nativeElement.querySelector('.hilfe-bewerten') as HTMLElement).textContent!.replace(/\s+/g, ' ');
     expect(text).toContain('dem Gegenlesen ohne generative KI');
+  });
+
+  // Einführung A+: Der Dank nach der Stimme entfällt neben dem Setzling, die Schwelle steht hier
+  it('nennt die Schwelle, ab der eine Stimme mitzählt (wie der Server, guete_stimmen_ab)', () => {
+    const text = (fixture.nativeElement.querySelector('.hilfe-bewerten') as HTMLElement).textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain(`Deine Stimme zählt mit, sobald ${STIMMEN_AB} Leute abgestimmt haben.`);
+    expect(STIMMEN_AB).toBe(3);
   });
 
   // Persona-Test Gerd: die Antwort auf „Nutzt Gut gesagt KI?“ bleibt, kurz, mit den Sätzen der Über-Seite
