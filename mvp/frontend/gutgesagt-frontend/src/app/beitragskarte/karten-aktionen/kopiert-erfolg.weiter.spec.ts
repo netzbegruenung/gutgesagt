@@ -56,7 +56,7 @@ describe('KopiertErfolgComponent: nächster Schritt und ins Bild', () => {
 
     const text = fixture.nativeElement.textContent.replace(/\s+/g, ' ');
     expect(text).toContain('Danke! Schön, dass du öffentlich konterst.');
-    expect(weiter()!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Noch ein Spruch, der dich sprachlos macht? Antwort suchen');
+    expect(weiter()!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Noch eine Aussage, die dich sprachlos macht? Antwort suchen');
     const link = weiter()!.querySelector('a')!;
     expect(link.getAttribute('href')).toBe('/search#suchen');
   });

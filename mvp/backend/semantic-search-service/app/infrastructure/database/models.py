@@ -1573,6 +1573,12 @@ class SaisonZeile(Base):
 
 # Hoechstlaenge eines Saal-Spruchs (services/saal_spruch_service.py, Spalte text)
 SAAL_SPRUCH_MAX = 200
+# Anlass-Titel einer Aktion (GLOSSARY.md "Aktion"): ein Emoji vorn und hoechstens
+# ANLASS_TEXT_MAX Zeichen Text; das Emoji darf bis ANLASS_EMOJI_MAX Zeichen haben
+# (Variationszeichen, Verbinder). Spalte anlass_titel.
+ANLASS_TEXT_MAX = 30
+ANLASS_EMOJI_MAX = 10
+ANLASS_TITEL_MAX = ANLASS_TEXT_MAX + ANLASS_EMOJI_MAX
 
 
 class SaalSpruchZeile(Base):
@@ -1590,6 +1596,10 @@ class SaalSpruchZeile(Base):
 
     datum = Column(Date, primary_key=True)
     text = Column(String(SAAL_SPRUCH_MAX), nullable=False)
+    # Optionaler Anlass der Aktion, etwa "❄️ Eis am Windrad"; die Startseite heisst dann an
+    # diesem Tag "Heute im Netz: <anlass_titel>". Spalte seit
+    # postgres-app/migrations/2026-12-12-aktion-anlass.sql.
+    anlass_titel = Column(String(ANLASS_TITEL_MAX), nullable=True)
     geaendert_am = Column(DateTime(timezone=True), nullable=False)
 
 

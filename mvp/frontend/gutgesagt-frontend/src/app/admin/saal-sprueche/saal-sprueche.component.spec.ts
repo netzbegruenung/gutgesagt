@@ -5,8 +5,8 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 
 import { environment } from '../../../environments/environment';
-import { SaalSpruchListe } from '../../services/saal-spruch.service';
-import { SaalSpruecheComponent, saalTag } from './saal-sprueche.component';
+import { ImportAntwort, SaalSpruchListe } from '../../services/saal-spruch.service';
+import { AKTIONEN_TITEL, SaalSpruecheComponent, saalTag } from './saal-sprueche.component';
 
 const URL = `${environment.baseUrl}/api/v1/moderation/saal-sprueche`;
 
@@ -58,7 +58,7 @@ describe('SaalSpruecheComponent', () => {
 
     const anfrage = http.expectOne(`${URL}/2026-12-05`);
     expect(anfrage.request.method).toBe('PUT');
-    expect(anfrage.request.body).toEqual({ text: 'Klimaschutz kostet nur.' });
+    expect(anfrage.request.body).toEqual({ text: 'Klimaschutz kostet nur.', anlass_titel: null });
     anfrage.flush(liste({ sprueche: [{ datum: '2026-12-05', text: 'Klimaschutz kostet nur.' }] }));
     fixture.detectChanges();
 
@@ -99,7 +99,7 @@ describe('SaalSpruecheComponent', () => {
     http.expectOne(URL).flush(liste({ sprueche: [] }));
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Ab heute kein Spruch festgelegt.');
+    expect(fixture.nativeElement.textContent).toContain('Ab heute keine Aktion festgelegt.');
   });
 
   it('Entfernen: Eintrag sofort weg, auch wenn das Nachladen scheitert', () => {
@@ -139,6 +139,151 @@ describe('SaalSpruecheComponent', () => {
     expect(komponente.vollstaendig()).toBeFalse();
     komponente.speichern();
     http.expectNone(`${URL}/2026-12-05`);
+  });
+
+  it('heißt „Aktionen“, öffentlich nie „Spruch“ (12.12.2026)', () => {
+    http.expectOne(URL).flush(liste({ sprueche: [] }));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(AKTIONEN_TITEL).toBe('Aktionen');
+    expect(el.querySelector('h3')!.textContent!.trim()).toBe('Aktionen');
+    expect(el.textContent).not.toMatch(/Spruch|Sprüche/);
+    const anlass = el.querySelector('[data-testid="saal-spruch-anlassfeld"]') as HTMLInputElement;
+    expect(anlass.getAttribute('placeholder')).toBe('z. B. ❄️ Eis am Windrad');
+  });
+
+  it('legt eine Aktion mit Anlass fest und zeigt den Anlass in der Liste', () => {
+    http.expectOne(URL).flush(liste({ sprueche: [] }));
+    fixture.detectChanges();
+    const komponente = fixture.componentInstance;
+    komponente.datum = '2026-12-14';
+    komponente.text = 'Im Winter fliegt doch Eis vom Windrad!';
+    komponente.anlass = '  ❄️ Eis am Windrad ';
+    komponente.speichern();
+
+    const anfrage = http.expectOne(`${URL}/2026-12-14`);
+    expect(anfrage.request.body).toEqual({ text: 'Im Winter fliegt doch Eis vom Windrad!', anlass_titel: '❄️ Eis am Windrad' });
+    anfrage.flush(
+      liste({ sprueche: [{ datum: '2026-12-14', text: 'Im Winter fliegt doch Eis vom Windrad!', anlass_titel: '❄️ Eis am Windrad' }] }),
+    );
+    fixture.detectChanges();
+
+    expect(komponente.anlass).toBe('');
+    const anlass = fixture.nativeElement.querySelector('[data-testid="saal-spruch-anlass"]') as HTMLElement;
+    expect(anlass.textContent!.trim()).toBe('❄️ Eis am Windrad');
+  });
+
+  it('„Ändern“ übernimmt den Anlass ins Formular', () => {
+    http.expectOne(URL).flush(liste());
+    fixture.componentInstance.bearbeiten({ datum: '2026-12-05', text: 'x', anlass_titel: '❄️ Eis' });
+    expect(fixture.componentInstance.anlass).toBe('❄️ Eis');
+    fixture.componentInstance.bearbeiten({ datum: '2026-12-05', text: 'x' });
+    expect(fixture.componentInstance.anlass).toBe('');
+  });
+
+  describe('Aktionen-Datei importieren', () => {
+    const DATEI = 'themen:\n  eis: {anlass: ❄️ Eis am Windrad, aussage: Eis!}\ntage:\n- {datum: 2026-12-14, thema: eis, aktion: true}\n';
+    const VORSCHAU: ImportAntwort = {
+      zeilen: [
+        { datum: '2026-12-03', text: 'Eis!', anlass_titel: '❄️ Eis am Windrad', stand: 'vergangen', hinweis: null },
+        { datum: '2026-12-14', text: 'Eis!', anlass_titel: '❄️ Eis am Windrad', stand: 'neu', hinweis: null },
+        { datum: '2026-12-15', text: 'alt?', anlass_titel: null, stand: 'ersetzt', hinweis: null },
+        { datum: '2026-12-16', text: null, anlass_titel: null, stand: 'fehler', hinweis: 'Thema fehlt unter „themen“.' },
+      ],
+      uebernommen: 0,
+      liste: null,
+    };
+
+    function waehlen(inhalt = DATEI, name = 'aktionen.yaml'): Promise<void> {
+      const datei = new File([inhalt], name, { type: 'application/yaml' });
+      const feld = { files: [datei], value: 'C:\\fakepath\\aktionen.yaml' } as unknown as HTMLInputElement;
+      return fixture.componentInstance.dateiGewaehlt({ target: feld } as unknown as Event);
+    }
+
+    beforeEach(() => {
+      http.expectOne(URL).flush(liste({ sprueche: [] }));
+      fixture.detectChanges();
+    });
+
+    it('zeigt erst eine Vorschau mit Tag, Anlass, Aussage und Stand; gespeichert wird nichts', async () => {
+      await waehlen();
+      const anfrage = http.expectOne(`${URL}/import`);
+      expect(anfrage.request.method).toBe('POST');
+      expect(anfrage.request.body).toEqual({ inhalt: DATEI, uebernehmen: false });
+      anfrage.flush(VORSCHAU);
+      fixture.detectChanges();
+
+      const el: HTMLElement = fixture.nativeElement;
+      const vorschau = el.querySelector('[data-testid="aktionen-vorschau"]') as HTMLElement;
+      expect(vorschau.getAttribute('role')).toBe('region');
+      expect(vorschau.textContent).toContain('aktionen.yaml');
+      expect(vorschau.textContent).toContain('2 von 4 Tagen');
+      const zeilen = Array.from(el.querySelectorAll('[data-testid="aktionen-vorschau-zeile"]')).map((z) =>
+        z.textContent!.replace(/\s+/g, ' ').trim(),
+      );
+      expect(zeilen[0]).toContain('Do 03.12.2026 · vergangen, übersprungen');
+      expect(zeilen[1]).toContain('Mo 14.12.2026 · neu');
+      expect(zeilen[1]).toContain('❄️ Eis am Windrad');
+      expect(zeilen[1]).toContain('„Eis!“');
+      expect(zeilen[2]).toContain('ersetzt');
+      expect(zeilen[3]).toContain('nicht lesbar, übersprungen');
+      expect(zeilen[3]).toContain('Thema fehlt');
+      const knopf = el.querySelector('[data-testid="aktionen-uebernehmen"]') as HTMLButtonElement;
+      expect(knopf.textContent).toContain('Übernehmen (2)');
+      expect(knopf.disabled).toBeFalse();
+    });
+
+    it('„Übernehmen“ schickt dieselbe Datei mit uebernehmen und zeigt die neue Liste', async () => {
+      await waehlen();
+      http.expectOne(`${URL}/import`).flush(VORSCHAU);
+      fixture.detectChanges();
+      (fixture.nativeElement.querySelector('[data-testid="aktionen-uebernehmen"]') as HTMLButtonElement).click();
+
+      const anfrage = http.expectOne(`${URL}/import`);
+      expect(anfrage.request.body).toEqual({ inhalt: DATEI, uebernehmen: true });
+      anfrage.flush({
+        ...VORSCHAU,
+        uebernommen: 2,
+        liste: liste({ sprueche: [{ datum: '2026-12-14', text: 'Eis!', anlass_titel: '❄️ Eis am Windrad' }] }),
+      });
+      fixture.detectChanges();
+
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('[data-testid="aktionen-vorschau"]')).toBeNull();
+      expect(el.querySelector('[data-testid="saal-spruch-anlass"]')!.textContent).toContain('❄️ Eis am Windrad');
+    });
+
+    it('ohne übernehmbare Tage bleibt „Übernehmen“ aus; „Verwerfen“ schließt die Vorschau', async () => {
+      await waehlen();
+      http.expectOne(`${URL}/import`).flush({ ...VORSCHAU, zeilen: [VORSCHAU.zeilen[0], VORSCHAU.zeilen[3]] });
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      expect((el.querySelector('[data-testid="aktionen-uebernehmen"]') as HTMLButtonElement).disabled).toBeTrue();
+
+      (el.querySelector('[data-testid="aktionen-verwerfen"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="aktionen-vorschau"]')).toBeNull();
+      http.expectNone(`${URL}/import`);
+    });
+
+    it('kaputte Datei: der Satz des Servers steht als Status da, keine Vorschau', async () => {
+      await waehlen('tage: [offen');
+      http.expectOne(`${URL}/import`).flush({ detail: 'Die Datei ist kein gültiges YAML (Zeile 1).' }, { status: 422, statusText: 'Unprocessable' });
+      fixture.detectChanges();
+
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('[data-testid="aktionen-vorschau"]')).toBeNull();
+      expect(el.querySelector('[data-testid="aktionen-import-status"]')!.textContent).toContain('kein gültiges YAML');
+    });
+
+    it('zu große Datei: kein Abruf', async () => {
+      await waehlen('x'.repeat(256_001));
+      fixture.detectChanges();
+
+      http.expectNone(`${URL}/import`);
+      expect(fixture.nativeElement.querySelector('[data-testid="aktionen-import-status"]').textContent).toContain('zu groß');
+    });
   });
 
   it('saalTag', () => {

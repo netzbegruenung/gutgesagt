@@ -787,8 +787,10 @@ OFFEN = {
     # Saisons pflegen (Admin, #782): keine Daten von Nutzenden
     ("POST", "/api/v1/moderation/saisons"),
     ("PUT", "/api/v1/moderation/saisons/{saison_id}"),
-    # Saal-Sprueche pflegen (Admin): oeffentlicher Text, keine Daten von Nutzenden
+    # Saal-Sprueche (Aktionen) pflegen und importieren (Admin): oeffentlicher Text, keine
+    # Daten von Nutzenden
     ("PUT", "/api/v1/moderation/saal-sprueche/{datum}"),
+    ("POST", "/api/v1/moderation/saal-sprueche/import"),
     # Kontern-Haeppchen pflegen (Admin): oeffentlicher Uebungstext, keine Daten von Nutzenden
     ("PUT", "/api/v1/moderation/haeppchen/{woche}/{art}"),
     ("POST", "/api/v1/moderation/haeppchen/{woche}/{art}/freigabe"),

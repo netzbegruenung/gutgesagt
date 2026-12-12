@@ -16,7 +16,11 @@ from fastapi.testclient import TestClient
 
 from api.v1 import saal_spruch as modul
 from api.v1.saal_spruch import admin_router, router
-from services.saal_spruch_service import SaalSpruchService, saal_spruch_service_setzen
+from services.saal_spruch_service import (
+    Inhalt,
+    SaalSpruchService,
+    saal_spruch_service_setzen,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.api]
 
@@ -34,7 +38,7 @@ def speicher():
         SaalSpruchService(
             fuer_tag=daten.get,
             ab=lambda t: {d: s for d, s in sorted(daten.items()) if d >= t},
-            setzen=daten.__setitem__,
+            setzen=lambda t, s, a=None: daten.__setitem__(t, Inhalt(s, a)),
             loeschen=lambda t: daten.pop(t, None),
             heute=lambda: HEUTE,
             cache_sekunden=0,
@@ -88,6 +92,7 @@ def test_schalter_aus_leer_und_nie_404(speicher):
         "aktiv": False,
         "antworten": None,
         "anlass": None,
+        "anlass_titel": None,
     }
 
 
@@ -104,6 +109,7 @@ def test_schalter_an_heutiger_spruch(speicher):
         "aktiv": True,
         "antworten": None,
         "anlass": None,
+        "anlass_titel": None,
     }
 
 
@@ -355,6 +361,7 @@ def test_schalter_an_ohne_spruch_200_leer(speicher):
         "aktiv": True,
         "antworten": None,
         "anlass": None,
+        "anlass_titel": None,
     }
 
 
@@ -386,7 +393,7 @@ def test_festlegen_auch_bei_schalter_aus(speicher):
     assert antwort.status_code == 200
     daten = antwort.json()
     assert daten["sprueche"] == [
-        {"datum": "2026-12-05", "text": "Klimaschutz kostet nur"}
+        {"datum": "2026-12-05", "text": "Klimaschutz kostet nur", "anlass_titel": None}
     ]
     assert daten["schalter_wirksam"] is False
     assert daten["heute"] == "2026-12-04"
@@ -493,6 +500,7 @@ def test_waehrend_des_anlasses_bleibt_der_spruch_auch_mit_haeppchen(
         "aktiv": True,
         "antworten": True,
         "anlass": "bdk",
+        "anlass_titel": None,
     }
 
 
@@ -523,3 +531,154 @@ def test_haeppchen_da_nur_mit_schalter_und_freigegebenem_haeppchen():
             return_value=Dienst(fehler=True),
         ):
             assert modul.haeppchen_diese_woche() is False
+
+
+# Aktionen (v1.1.2): Anlass-Titel nur am eigenen Tag, Import aus einer Aktionen-Datei
+
+
+def test_anlass_titel_nur_am_eigenen_tag(speicher):
+    speicher[date(2026, 11, 30)] = Inhalt("vom Montag", "🧲 Seltene Erden")
+    schalter, client = _client(True)
+    with schalter:
+        montag_gilt_noch = client.get(HEUTE_URL).json()
+        speicher[HEUTE] = Inhalt("von heute", "❄️ Eis am Windrad")
+        heute = client.get(HEUTE_URL).json()
+
+    # Am Freitag traegt der Montag die Aussage der Woche, aber nicht mehr "Heute im Netz"
+    assert montag_gilt_noch["spruch"] == "vom Montag"
+    assert montag_gilt_noch["anlass_titel"] is None
+    assert heute["spruch"] == "von heute"
+    assert heute["anlass_titel"] == "❄️ Eis am Windrad"
+
+
+def test_anlass_titel_im_bdk_fenster_mitgeschickt(speicher, ohne_anlass):
+    # Die Karte entscheidet: "zur BDK" geht vor
+    ohne_anlass.return_value = "bdk"
+    speicher[HEUTE] = Inhalt("von heute", "❄️ Eis am Windrad")
+    schalter, client = _client(True)
+    with schalter:
+        antwort = client.get(HEUTE_URL).json()
+
+    assert antwort["anlass"] == "bdk"
+    assert antwort["anlass_titel"] == "❄️ Eis am Windrad"
+
+
+def test_festlegen_mit_anlass_und_zu_langer_anlass(speicher):
+    schalter, client = _client(True)
+    with schalter:
+        gut = client.put(
+            f"{ADMIN_URL}/2026-12-05",
+            json={"text": "Eis!", "anlass_titel": " ❄️ Eis am Windrad "},
+            headers=ADMIN,
+        )
+        zu_lang = client.put(
+            f"{ADMIN_URL}/2026-12-06",
+            json={"text": "Eis!", "anlass_titel": "❄️ " + "x" * 31},
+            headers=ADMIN,
+        )
+        ohne = client.put(
+            f"{ADMIN_URL}/2026-12-05", json={"text": "Eis!"}, headers=ADMIN
+        )
+
+    assert gut.status_code == 200
+    assert gut.json()["sprueche"][0]["anlass_titel"] == "❄️ Eis am Windrad"
+    assert gut.json()["anlass_max"] == 30
+    assert zu_lang.status_code == 422
+    assert "Anlass" in zu_lang.json()["detail"]
+    # Ersetzen ohne Anlass nimmt ihn weg
+    assert ohne.json()["sprueche"][0]["anlass_titel"] is None
+    assert date(2026, 12, 6) not in speicher
+
+
+IMPORT_DATEI = """
+themen:
+  eis:
+    anlass: ❄️ Eis am Windrad
+    aussage: Im Winter fliegt doch Eis vom Windrad!
+    link: https://example.org/result?searchQuery=Eis
+tage:
+- datum: '2026-12-03'
+  thema: eis
+  aktion: true
+- datum: '2026-12-05'
+  thema: eis
+  aktion: true
+  kanal: Kanaltext mit https://example.org
+  instagram: {caption: lang}
+- datum: '2026-12-06'
+  thema: fehlt
+  aktion: true
+"""
+
+
+def test_import_vorschau_speichert_nichts(speicher):
+    schalter, client = _client(True)
+    with schalter:
+        antwort = client.post(
+            f"{ADMIN_URL}/import", json={"inhalt": IMPORT_DATEI}, headers=ADMIN
+        )
+
+    assert antwort.status_code == 200
+    daten = antwort.json()
+    assert [(z["datum"], z["stand"]) for z in daten["zeilen"]] == [
+        ("2026-12-03", "vergangen"),
+        ("2026-12-05", "neu"),
+        ("2026-12-06", "fehler"),
+    ]
+    assert daten["zeilen"][1]["anlass_titel"] == "❄️ Eis am Windrad"
+    assert daten["zeilen"][2]["hinweis"]
+    assert daten["uebernommen"] == 0
+    assert daten["liste"] is None
+    assert speicher == {}
+
+
+def test_import_uebernehmen_ohne_links(speicher):
+    schalter, client = _client(False)
+    with schalter:
+        antwort = client.post(
+            f"{ADMIN_URL}/import",
+            json={"inhalt": IMPORT_DATEI, "uebernehmen": True},
+            headers=ADMIN,
+        )
+
+    assert antwort.status_code == 200
+    daten = antwort.json()
+    assert daten["uebernommen"] == 1
+    assert daten["liste"]["sprueche"] == [
+        {
+            "datum": "2026-12-05",
+            "text": "Im Winter fliegt doch Eis vom Windrad!",
+            "anlass_titel": "❄️ Eis am Windrad",
+        }
+    ]
+    # Nur Aussage und Anlass, kein Link, kein Kanaltext
+    assert speicher == {
+        date(2026, 12, 5): Inhalt(
+            "Im Winter fliegt doch Eis vom Windrad!", "❄️ Eis am Windrad"
+        )
+    }
+    assert "example.org" not in str(speicher)
+
+
+def test_import_nur_admins_kaputt_und_zu_gross(speicher):
+    schalter, client = _client(True)
+    with schalter:
+        person = client.post(
+            f"{ADMIN_URL}/import",
+            json={"inhalt": IMPORT_DATEI, "uebernehmen": True},
+            headers=PERSON,
+        )
+        kaputt = client.post(
+            f"{ADMIN_URL}/import", json={"inhalt": "tage: [offen"}, headers=ADMIN
+        )
+        zu_gross = client.post(
+            f"{ADMIN_URL}/import",
+            json={"inhalt": "x" * (256_000 + 1)},
+            headers=ADMIN,
+        )
+
+    assert person.status_code == 403
+    assert kaputt.status_code == 422
+    assert "YAML" in kaputt.json()["detail"]
+    assert zu_gross.status_code == 422
+    assert speicher == {}

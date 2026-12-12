@@ -374,7 +374,7 @@ export const routes: Routes = [
                 loadComponent: () => import('./admin/themen-zuordnen/themen-zuordnen.component').then(m => m.ThemenZuordnenComponent)
             },
             {
-                // Kontern-Häppchen und Saal-Sprüche (Sebastian 09.12.2026: eigene Seite)
+                // Kontern-Häppchen und Aktionen, früher Saal-Sprüche (Sebastian 09.12.2026: eigene Seite)
                 path: 'haeppchen',
                 loadComponent: () => import('./admin/haeppchen-pflege/haeppchen-pflege.component').then(m => m.HaeppchenPflegeComponent)
             },

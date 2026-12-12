@@ -228,7 +228,7 @@ export const WILLKOMMEN_ANGEMELDET: Angebot = {
 export const WILLKOMMEN_GETEILT: Angebot = {
   ...WILLKOMMEN,
   titel: 'Neu bei Gut gesagt?',
-  satz: 'Hier findest du fertige Antworten auf Sprüche, die dir oft begegnen.',
+  satz: 'Hier findest du fertige Antworten auf Aussagen, die dir oft begegnen.',
   begruessung: true,
   seiten: ['/beitrag/', '/varianten/'],
   imInhalt: false,

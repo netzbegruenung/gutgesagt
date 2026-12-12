@@ -1,6 +1,6 @@
 """
-Repository fuer die Tabelle ``saal_sprueche``: je Tag hoechstens ein Saal-Spruch
-(services/saal_spruch_service.py).
+Repository fuer die Tabelle ``saal_sprueche``: je Tag hoechstens ein Saal-Spruch, in der
+Oberflaeche "Aktion", mit optionalem Anlass-Titel (services/saal_spruch_service.py).
 """
 
 from datetime import date
@@ -11,39 +11,49 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import SaalSpruchZeile
+from services.saal_spruch_service import Inhalt
 
 
 class SaalSpruchRepository:
     def __init__(self, db: Optional[AppDatabase] = None):
         self.db = db if db is not None else get_app_database()
 
-    def fuer_tag(self, tag: date) -> Optional[str]:
+    def fuer_tag(self, tag: date) -> Optional[Inhalt]:
         with self.db.get_session() as session:
-            return session.execute(
-                select(SaalSpruchZeile.text).where(SaalSpruchZeile.datum == tag)
-            ).scalar_one_or_none()
+            zeile = session.execute(
+                select(SaalSpruchZeile.text, SaalSpruchZeile.anlass_titel).where(
+                    SaalSpruchZeile.datum == tag
+                )
+            ).one_or_none()
+            return None if zeile is None else Inhalt(zeile.text, zeile.anlass_titel)
 
-    def ab(self, tag: date) -> Dict[date, str]:
+    def ab(self, tag: date) -> Dict[date, Inhalt]:
         """Alle Sprueche ab diesem Tag (eingeschlossen), nach Datum."""
         with self.db.get_session() as session:
             zeilen = session.execute(
-                select(SaalSpruchZeile.datum, SaalSpruchZeile.text)
+                select(
+                    SaalSpruchZeile.datum,
+                    SaalSpruchZeile.text,
+                    SaalSpruchZeile.anlass_titel,
+                )
                 .where(SaalSpruchZeile.datum >= tag)
                 .order_by(SaalSpruchZeile.datum)
             ).all()
-            return {zeile.datum: zeile.text for zeile in zeilen}
+            return {z.datum: Inhalt(z.text, z.anlass_titel) for z in zeilen}
 
-    def setzen(self, tag: date, text: str) -> None:
-        """Legt den Saal-Spruch eines Tages an oder ersetzt ihn."""
+    def setzen(self, tag: date, text: str, anlass_titel: Optional[str] = None) -> None:
+        """Legt den Saal-Spruch eines Tages an oder ersetzt ihn, Anlass-Titel eingeschlossen
+        (None: ohne Anlass, auch wenn vorher einer da war)."""
         with self.db.get_session() as session:
             einfuegen = pg_insert(SaalSpruchZeile).values(
-                datum=tag, text=text, geaendert_am=func.now()
+                datum=tag, text=text, anlass_titel=anlass_titel, geaendert_am=func.now()
             )
             session.execute(
                 einfuegen.on_conflict_do_update(
                     index_elements=[SaalSpruchZeile.datum],
                     set_={
                         "text": einfuegen.excluded.text,
+                        "anlass_titel": einfuegen.excluded.anlass_titel,
                         "geaendert_am": einfuegen.excluded.geaendert_am,
                     },
                 )

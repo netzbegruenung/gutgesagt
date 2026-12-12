@@ -12,7 +12,7 @@ import { SAAL_SPRUCH_HEUTE_URL } from '../services/saal-spruch.service';
 import { BesuchResponse, UsageTrackingService } from '../services/usage-tracking.service';
 import { SeitLetztemBesuchService } from '../seit-letztem-besuch/seit-letztem-besuch.service';
 import { startKacheln, startVorrang } from '../seit-letztem-besuch/neues-liste';
-import { SaalSpruchComponent, browserTag } from './saal-spruch.component';
+import { SaalSpruchComponent, browserTag, kartenTitel } from './saal-spruch.component';
 
 const SPRUCH = 'Klimaschutz können wir uns gerade nicht leisten.';
 const ANGEMELDET: UserInfo = { isAuthenticated: true, userId: 'kim', userName: null, claims: null };
@@ -42,6 +42,17 @@ describe('Saal-Spruch (Schalter saal_spruch)', () => {
       expect(startVorrang(null, keins, true, 'offen')).toBe('offen');
       expect(startVorrang(null, keins, true, false)).toBe('karte');
       expect(startVorrang(null, keins, true)).toBe('karte');
+    });
+  });
+
+  describe('kartenTitel', () => {
+    it('BDK geht vor, dann der Anlass der Aktion, sonst „Aussage der Woche:“', () => {
+      expect(kartenTitel({ anlass: 'bdk', anlass_titel: '❄️ Eis am Windrad' })).toBe('Heute im Netz zur BDK:');
+      expect(kartenTitel({ anlass: null, anlass_titel: '❄️ Eis am Windrad' })).toBe('Heute im Netz: ❄️ Eis am Windrad');
+      expect(kartenTitel({ anlass: null, anlass_titel: '   ' })).toBe('Aussage der Woche:');
+      expect(kartenTitel({ anlass: null, anlass_titel: null })).toBe('Aussage der Woche:');
+      // Älteres Backend ohne die Felder
+      expect(kartenTitel({})).toBe('Aussage der Woche:');
     });
   });
 
@@ -136,6 +147,34 @@ describe('Saal-Spruch (Schalter saal_spruch)', () => {
       const titel = (fixture.nativeElement as HTMLElement).querySelector('h2')!.textContent!;
       expect(titel).toContain('Aussage der Woche:');
       expect(titel).not.toContain('BDK');
+    });
+
+    it('mit Anlass der Aktion „Heute im Netz: <Anlass>“ (Sebastian 12.12.2026)', () => {
+      einrichten(true, BESUCHER);
+      const fixture = TestBed.createComponent(SaalSpruchComponent);
+      fixture.detectChanges();
+      http
+        .expectOne(SAAL_SPRUCH_HEUTE_URL)
+        .flush({ spruch: SPRUCH, aktiv: true, anlass: null, anlass_titel: '❄️ Eis am Windrad' });
+      fixture.detectChanges();
+
+      const titel = (fixture.nativeElement as HTMLElement).querySelector('h2')!.textContent!.replace(/\s+/g, ' ');
+      expect(titel).toContain('Heute im Netz: ❄️ Eis am Windrad');
+      expect(titel).not.toContain('Aussage der Woche');
+    });
+
+    it('der Anlass steht als Text da, nie als HTML', () => {
+      einrichten(true, BESUCHER);
+      const fixture = TestBed.createComponent(SaalSpruchComponent);
+      fixture.detectChanges();
+      http
+        .expectOne(SAAL_SPRUCH_HEUTE_URL)
+        .flush({ spruch: SPRUCH, aktiv: true, anlass_titel: '<img src=x onerror=alert(1)>' });
+      fixture.detectChanges();
+
+      const h2 = (fixture.nativeElement as HTMLElement).querySelector('h2')!;
+      expect(h2.querySelector('img')).toBeNull();
+      expect(h2.textContent).toContain('Heute im Netz: <img src=x onerror=alert(1)>');
     });
 
     it('wartet, solange ein Rundgang-Angebot auf der Startseite steht', () => {

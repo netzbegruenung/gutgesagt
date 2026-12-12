@@ -826,22 +826,32 @@ consent, the DPO's advice comes with the DSFA).
 | `saal_spruch` | `SEMANTIC_SEARCH_SAAL_SPRUCH_AKTIV` | off | yes | none: public text only, nothing about the person (see "Saal-Spruch" below) |
 | `muster_stimmen` | `SEMANTIC_SEARCH_MUSTER_STIMMEN_AKTIV` | off | yes | wording `spielgefuehl-2026-12-09` (or `-11-28`) per the legal requirement of 27.11. (in the code), privacy policy sentence shown while on, DSFA V11 addendum; works only with `spielgefuehl_buehne` (see "Spielgefühl as one setting") |
 
-#### Saal-Spruch
+#### Saal-Spruch (Aktion in the UI)
 
-On BDK days an admin picks each morning the saying currently circulating under BDK posts
-online (card „Heute im Netz zur BDK:“ during the BDK, otherwise „Aussage der Woche:“; the name Saal-Spruch stays for switch, paths and table).
-Table `saal_sprueche` (day in Europe/Berlin, text up to 200 characters, time of the last change;
-no personal data, not even which admin set it), `repositories/saal_spruch_repository.py`,
-`services/saal_spruch_service.py` (today's text cached 60 s; a read error means no Saal-Spruch).
+An admin sets a public statement per day that is currently circulating online, optionally with an
+occasion title (`anlass_titel`, an emoji plus at most 30 characters, e.g. „❄️ Eis am Windrad“).
+Since v1.1.2 the UI calls it „Aktion“ (GLOSSARY.md „Aktion (früher Saal-Spruch)“); switch, paths,
+code and table keep the name Saal-Spruch. Card title: „Heute im Netz zur BDK:“ during the BDK
+window; otherwise „Heute im Netz: <anlass_titel>“ on the entry's own day, and „Aussage der Woche:“
+without an occasion and on the following days of the week.
+Table `saal_sprueche` (day in Europe/Berlin, text up to 200 characters, optional `anlass_titel` up to
+40 characters since migration `2026-12-12-aktion-anlass.sql`, time of the last change; no personal
+data, not even which admin set it), `repositories/saal_spruch_repository.py`,
+`services/saal_spruch_service.py` (today's entry cached 60 s; a read error means no Saal-Spruch).
 
-- `GET /api/v1/saal-spruch/heute` (anonymous at the BFF): `{"spruch": "…"}`, `{"spruch": null}`
-  without one for today, `{"spruch": null, "aktiv": false}` while the switch is off (never 404,
-  the start page asks on every view). The frontend skips it while `GET /api/v1/funktionen`
-  reports the switch off.
+- `GET /api/v1/saal-spruch/heute` (anonymous at the BFF): `{"spruch": "…", "anlass_titel": …}`,
+  `{"spruch": null}` without one, `{"spruch": null, "aktiv": false}` while the switch is off (never
+  404, the start page asks on every view). `anlass_titel` is set only when the entry is today's.
+  The frontend skips it while `GET /api/v1/funktionen` reports the switch off.
 - `/api/v1/moderation/saal-sprueche` (admin): `GET` lists today and later, `PUT /{datum}`
-  `{"text": …}` sets or replaces the text of a day (not for past days), `DELETE /{datum}` removes
-  it. Works with the switch off, so the texts are ready before switching on. UI: section
-  „Saal-Sprüche“ on the admin page „Schalter“.
+  `{"text": …, "anlass_titel": …}` sets or replaces a day (not for past days; without
+  `anlass_titel` the day has no occasion), `DELETE /{datum}` removes it, `POST /import`
+  `{"inhalt": "<YAML>", "uebernehmen": false|true}` reads an Aktionen file (`themen.<key>.{anlass,
+  aussage}`, `tage[].{datum, thema, aktion: true}`, at most 256,000 characters, `yaml.safe_load`):
+  `false` returns the preview per day (`neu`, `ersetzt`, `gleich`, `vergangen`, `fehler` with a
+  hint), `true` sets the days marked `neu` or `ersetzt`. Every other field of the file (links,
+  channel texts, groups) is ignored and never stored. Works with the switch off, so the entries are
+  ready before switching on. UI: section „Aktionen“ (collapsed) on the admin page „Häppchen“.
 
 #### Short hint line under the search button (`hinweiszeile_kurz`)
 

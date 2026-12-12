@@ -11,9 +11,15 @@ Saal-Spruch (services/saal_spruch_service.py, Schalter ``saal_spruch``).
   Haeppchen ist dann die Aussage der Woche (``haeppchen_diese_woche``). Nie 404: Die Startseite fragt bei jedem
   Aufruf, und ein 404 je Aufruf sperrte am Gateway ein ganzes Saal-WLAN
   (docs/ARCHITECTURE.md). Nur der oeffentliche Text, nichts zur Person.
+  Mit ``anlass_titel`` (seit v1.1.2, GLOSSARY.md "Aktion"): der Anlass der Aktion, nur an
+  ihrem eigenen Tag; die Karte heisst dann "Heute im Netz: <anlass_titel>". Ein Eintrag vom
+  Montag traegt am Dienstag weiter die Aussage der Woche, aber nicht mehr "Heute im Netz".
 - ``admin_router`` unter /api/v1/moderation/saal-sprueche, nur Admins: Sprueche ab heute
-  lesen, je Tag festlegen und entfernen. Das geht auch bei Schalter aus, damit die
-  Sprueche vor dem Einschalten bereitstehen.
+  lesen, je Tag festlegen (mit optionalem Anlass-Titel) und entfernen. Das geht auch bei
+  Schalter aus, damit die Sprueche vor dem Einschalten bereitstehen. ``POST /import``
+  liest eine Aktionen-Datei (YAML, Text im JSON-Feld ``inhalt``): mit ``uebernehmen``
+  false nur die Vorschau, mit true legt er die Tage fest. Nur Datum, Anlass und Aussage
+  werden gespeichert; Links, Kanaltexte und alles andere in der Datei bleiben unbeachtet.
 
 Ob die Suche zum Spruch Antworten findet (Rundgang 2, 28.11.2026): ``/heute`` sagt es in
 ``antworten``, damit die Startseite statt "Antworten ansehen" (Sackgasse "noch nichts
@@ -28,7 +34,7 @@ Haengt eine neue Antwort an einem Spruch mit gemerkten 0 Treffern, zaehlt er sof
 import asyncio
 import time
 from datetime import date
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Literal, Optional, Set, Tuple
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
@@ -36,8 +42,15 @@ from pydantic import BaseModel, Field
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger, log_pseudonym
 from dependencies import require_admin
-from infrastructure.database.models import SAAL_SPRUCH_MAX
+from infrastructure.database.models import (
+    ANLASS_TEXT_MAX,
+    ANLASS_TITEL_MAX,
+    SAAL_SPRUCH_MAX,
+)
 from services.saal_spruch_service import (
+    IMPORT_MAX_ZEICHEN,
+    ImportZeile,
+    SaalSpruch,
     SaalSpruchService,
     SaalSpruchUngueltig,
     get_saal_spruch_service,
@@ -222,17 +235,23 @@ class HeuteResponse(BaseModel):
     antworten: Optional[bool] = None
     # Der Anlass, solange er laeuft ("bdk"); null: Die Karte heisst "Aussage der Woche"
     anlass: Optional[str] = None
+    # Anlass-Titel der Aktion, nur an ihrem eigenen Tag ("❄️ Eis am Windrad"); null: keiner
+    anlass_titel: Optional[str] = None
 
 
 class SpruchRequest(BaseModel):
-    # Die genaue Pruefung (Leerraum, Steuerzeichen, Laenge nach dem Bereinigen) macht
-    # spruch_bereinigen; hier nur eine grobe Grenze gegen sehr grosse Anfragen.
+    # Die genaue Pruefung (Leerraum, Steuerzeichen, Laenge nach dem Bereinigen) machen
+    # spruch_bereinigen und anlass_bereinigen; hier nur eine grobe Grenze gegen sehr
+    # grosse Anfragen.
     text: str = Field(..., max_length=SAAL_SPRUCH_MAX * 4)
+    # Leer oder fehlend: ohne Anlass
+    anlass_titel: Optional[str] = Field(None, max_length=ANLASS_TITEL_MAX * 4)
 
 
 class SpruchEintrag(BaseModel):
     datum: date
     text: str
+    anlass_titel: Optional[str] = None
 
 
 class SpruchListeResponse(BaseModel):
@@ -241,8 +260,33 @@ class SpruchListeResponse(BaseModel):
     # Der heutige Tag in deutscher Zeit (Europe/Berlin), fuer das Formular
     heute: date
     text_max: int = SAAL_SPRUCH_MAX
+    # Hoechstlaenge des Anlass-Texts ohne das Emoji vorn
+    anlass_max: int = ANLASS_TEXT_MAX
     # Nur nach dem Speichern: Trefferzahl der Suche zum gespeicherten Spruch (0: Warnung)
     treffer_gespeichert: Optional[int] = None
+
+
+class ImportRequest(BaseModel):
+    # Der Text der YAML-Datei; die Grenze schuetzt vor sehr grossen Anfragen
+    inhalt: str = Field(..., max_length=IMPORT_MAX_ZEICHEN)
+    # false: nur Vorschau; true: Tage mit "neu" oder "ersetzt" festlegen
+    uebernehmen: bool = False
+
+
+class ImportZeileAntwort(BaseModel):
+    datum: Optional[date]
+    text: Optional[str]
+    anlass_titel: Optional[str]
+    stand: Literal["neu", "ersetzt", "gleich", "vergangen", "fehler"]
+    hinweis: Optional[str] = None
+
+
+class ImportResponse(BaseModel):
+    zeilen: List[ImportZeileAntwort]
+    # Wie viele Tage gespeichert wurden (0 bei der Vorschau)
+    uebernommen: int = 0
+    # Nach dem Uebernehmen die neue Liste ab heute, sonst null
+    liste: Optional[SpruchListeResponse] = None
 
 
 def _service() -> SaalSpruchService:
@@ -252,7 +296,8 @@ def _service() -> SaalSpruchService:
 def _liste(service: SaalSpruchService) -> SpruchListeResponse:
     return SpruchListeResponse(
         sprueche=[
-            SpruchEintrag(datum=s.datum, text=s.text) for s in service.kommende()
+            SpruchEintrag(datum=s.datum, text=s.text, anlass_titel=s.anlass_titel)
+            for s in service.kommende()
         ],
         schalter_wirksam=schalter_wirksam(SCHALTER),
         heute=service.heutiger_tag(),
@@ -271,14 +316,18 @@ async def heute(service: SaalSpruchService = Depends(_service)) -> HeuteResponse
     # heute() und diese_woche() fangen Lesefehler selbst ab: dann kein Spruch statt 500.
     # Waehrend eines Anlasses nur der von heute, sonst hiesse ein alter "Heute im Netz".
     lesen = service.heute if anlass else service.diese_woche
-    spruch = await asyncio.to_thread(lesen)
+    spruch: Optional[SaalSpruch] = await asyncio.to_thread(lesen)
     if spruch is None:
         return HeuteResponse(spruch=None, anlass=anlass)
-    anzahl = await treffer(spruch)
+    anzahl = await treffer(spruch.text)
+    # Der Anlass-Titel nur am eigenen Tag: Am Dienstag hiesse ein Anlass vom Montag sonst
+    # noch "Heute im Netz" (wie "zur BDK" eine Woche nach der BDK, Rueckkehr-Rundgang)
+    am_tag = spruch.datum == service.heutiger_tag()
     return HeuteResponse(
-        spruch=spruch,
+        spruch=spruch.text,
         antworten=None if anzahl is None else anzahl > 0,
         anlass=anlass,
+        anlass_titel=spruch.anlass_titel if am_tag else None,
     )
 
 
@@ -302,7 +351,9 @@ async def festlegen(
     service: SaalSpruchService = Depends(_service),
 ) -> SpruchListeResponse:
     try:
-        text = await asyncio.to_thread(service.setzen, datum, anfrage.text)
+        text = await asyncio.to_thread(
+            service.setzen, datum, anfrage.text, anfrage.anlass_titel
+        )
         liste = await asyncio.to_thread(_liste, service)
     except SaalSpruchUngueltig as e:
         raise HTTPException(status_code=422, detail=e.antworttext)
@@ -330,3 +381,45 @@ async def entfernen(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     logger.info(f"Saal-Spruch entfernt von {log_pseudonym(admin_user)}")
     return Response(status_code=204)
+
+
+def _zeile(z: ImportZeile) -> ImportZeileAntwort:
+    return ImportZeileAntwort(
+        datum=z.datum,
+        text=z.text,
+        anlass_titel=z.anlass_titel,
+        stand=z.stand,  # type: ignore[arg-type]
+        hinweis=z.hinweis,
+    )
+
+
+@admin_router.post("/import", response_model=ImportResponse)
+async def importieren(
+    anfrage: ImportRequest,
+    admin_user: str = Depends(require_admin),
+    service: SaalSpruchService = Depends(_service),
+) -> ImportResponse:
+    """Aktionen-Datei: Vorschau oder Uebernehmen (siehe Moduldoku)."""
+    try:
+        if anfrage.uebernehmen:
+            zeilen, uebernommen = await asyncio.to_thread(
+                service.importieren, anfrage.inhalt
+            )
+            liste: Optional[SpruchListeResponse] = await asyncio.to_thread(
+                _liste, service
+            )
+        else:
+            zeilen = await asyncio.to_thread(service.import_vorschau, anfrage.inhalt)
+            uebernommen, liste = 0, None
+    except SaalSpruchUngueltig as e:
+        raise HTTPException(status_code=422, detail=e.antworttext)
+    except Exception as e:
+        logger.error(f"Aktionen-Datei nicht gelesen: {type(e).__name__}", exc_info=True)
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    if anfrage.uebernehmen:
+        logger.info(
+            f"Aktionen importiert von {log_pseudonym(admin_user)}: {uebernommen} Tage"
+        )
+    return ImportResponse(
+        zeilen=[_zeile(z) for z in zeilen], uebernommen=uebernommen, liste=liste
+    )
