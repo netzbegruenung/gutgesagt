@@ -140,7 +140,9 @@ describe('RundgangService', () => {
     });
 
     it('steht nur auf der Startseite, nicht über Treffern, Formularen, Einwilligung oder Rechtstexten (#599)', () => {
-      for (const seite of ['/result?searchQuery=x', '/einladung/abc', '/login', '/einwilligung?returnUrl=%2Fsearch', '/datenschutz', '/contribute']) {
+      // Treffer nicht als erste Seite: Ein Direktlink zeigt dort die eigene Zeile in den Treffern
+      // (WILLKOMMEN_DIREKTLINK, rundgang.direktlink.spec.ts)
+      for (const seite of ['/einladung/abc', '/result?searchQuery=x', '/login', '/einwilligung?returnUrl=%2Fsearch', '/datenschutz', '/contribute']) {
         navigiert(seite);
         expect(service.band()).withContext(seite).toBeNull();
       }

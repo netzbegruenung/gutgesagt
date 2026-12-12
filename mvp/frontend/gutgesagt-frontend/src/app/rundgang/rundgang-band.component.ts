@@ -25,7 +25,7 @@ import { RundgangService } from './rundgang.service';
           <!-- Begrüßung nach dem Kampagnenwort: Titel und Satz als ein Satz, der Rundgang danach,
                damit die Begrüßung nicht in zwei Teile zerfällt (Review #845) -->
           <p>
-            <span class="zeile-titel">{{ angebot.titel }}</span>&ngsp;<span class="zeile-gruss">{{ angebot.satz }}</span>&ngsp;<button type="button" class="zeile-link" (click)="rundgang.bandBeantworten(true)">{{ angebot.ja }}</button>
+            <span class="zeile-titel">{{ angebot.titel }}</span>&ngsp;<span class="zeile-gruss">{{ angebot.satz }}</span>@if (angebot.ja) {&ngsp;<button type="button" class="zeile-link" (click)="rundgang.bandBeantworten(true)">{{ angebot.ja }}</button>}
           </p>
         } @else {
           <p>

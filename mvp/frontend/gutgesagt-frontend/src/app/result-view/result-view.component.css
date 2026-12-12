@@ -517,6 +517,15 @@ mat-sidenav-content {
   padding-bottom: var(--spacing-xl);
 }
 
+/* Zeile für Direktlinks: nah an der besten Antwort, ohne sie kein leerer Platz in der Spalte */
+.direktlink-zeile {
+  margin-bottom: calc(-1 * var(--spacing-sm));
+}
+
+.direktlink-zeile:empty {
+  display: none;
+}
+
 /* Zeile "Erkannt als" statt Kopfband (V3, Designrunde 17.11.): klein unter dem Suchfeld,
    "Nicht gemeint?" dahinter, rechts "Ergebnis teilen" als Symbol */
 .erkannt-zeile {

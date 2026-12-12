@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, ElementRef, Signal, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, ElementRef, Signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { ROUTES } from '../shared/constants/app.constants';
@@ -14,6 +14,9 @@ import { ANTWORTEN_ODER_LIEGEN_LASSEN } from '../shared/schreibregeln';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ZuDieserAntwortComponent } from './zu-dieser-antwort.component';
+import { RundgangBandComponent } from '../rundgang/rundgang-band.component';
+import { RundgangService } from '../rundgang/rundgang.service';
+import { WILLKOMMEN_DIREKTLINK } from '../rundgang/rundgang-daten';
 import { StateManagementService } from '../services/state-management.service';
 import { LoadingSpinnerComponent } from '../shared/components/loading-spinner/loading-spinner.component';
 import { ErrorMessageComponent } from '../shared/components/error-message/error-message.component';
@@ -222,6 +225,7 @@ export const SCHON_GESUCHT_AB = 3;
     MatButtonModule,
     MatIconModule,
     ZuDieserAntwortComponent,
+    RundgangBandComponent,
     LoadingSpinnerComponent,
     ErrorMessageComponent,
     ThemenFilterComponent,
@@ -375,6 +379,9 @@ export class ResultViewComponent implements OnInit, OnDestroy {
    */
   ohneKonto = false;
   private readonly authService = inject(AuthService);
+  /** Die Zeile für Direktlinks steht über der besten Antwort (WILLKOMMEN_DIREKTLINK, v1.1.1). */
+  private readonly rundgang = inject(RundgangService);
+  readonly direktlinkZeile = computed(() => this.rundgang.band() === WILLKOMMEN_DIREKTLINK);
 
   constructor(
     private searchService: SearchService,

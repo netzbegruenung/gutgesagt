@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RundgangBandComponent } from './rundgang-band.component';
 import { RundgangService } from './rundgang.service';
-import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, MITMACHEN_ANGEBOT, WILLKOMMEN, mitBegruessung } from './rundgang-daten';
+import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, MITMACHEN_ANGEBOT, WILLKOMMEN, WILLKOMMEN_DIREKTLINK, mitBegruessung } from './rundgang-daten';
 import { ALS_APP_GESTARTET } from './app-installieren.service';
 import { installierenEreignis } from '../testing/installieren-ereignis';
 
@@ -56,6 +56,24 @@ describe('RundgangBandComponent', () => {
     // Der Knopf steht hinter dem Satz, nicht dazwischen; kein Trennpunkt
     expect(absatz.lastElementChild!.tagName).toBe('BUTTON');
     expect(aside.querySelector('.zeile-satz')).toBeNull();
+  });
+
+  it('zeigt die Zeile für Direktlinks nur in den Treffern, als Satz ohne Rundgang-Knopf, mit Kreuz', () => {
+    band.set(WILLKOMMEN_DIREKTLINK);
+    fixture.detectChanges();
+    expect(el().querySelector('aside')).toBeNull(); // nicht im Kopf über dem Suchfeld (#599)
+
+    fixture.componentRef.setInput('ort', 'start');
+    fixture.detectChanges();
+    const aside = el().querySelector('aside.zeile')!;
+    expect(aside.querySelector('p')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+      'Neu hier? Gut gesagt sammelt Antworten mit Quelle. Kopieren, posten, fertig.',
+    );
+    expect(aside.querySelector('.zeile-link')).toBeNull();
+    const kreuz = aside.querySelector<HTMLButtonElement>('.zeile-zu')!;
+    expect(kreuz.getAttribute('aria-label')).toBe('Hinweis ausblenden');
+    kreuz.click();
+    expect(rundgang.bandBeantworten).toHaveBeenCalledWith(false);
   });
 
   it('lässt das Willkommen ohne Kampagnenwort wie bisher: Knopf, dann Satz', () => {
