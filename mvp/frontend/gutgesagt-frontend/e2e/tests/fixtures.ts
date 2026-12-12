@@ -21,9 +21,9 @@ const zuletztGebremst = new WeakMap<Page, number>();
 export type Bild = (name: string, ganzeSeite?: boolean) => Promise<void>;
 
 /**
- * Rundgänge, die beim ersten Öffnen ihres Bereichs von selbst starten (07.12.2026), legten die
- * Seite inert und verdeckten Klicks. Für alle Specs gelten sie als gesehen, auch für die mit eigener
- * Anmeldung; rundgang-angemeldet.spec.ts startet sie über den Startlink.
+ * Rundgänge, die bis zur Einführung A+ (12.12.2026) beim ersten Öffnen ihres Bereichs von selbst
+ * starteten. Seither startet keiner von selbst; als gesehen gesetzt halten die Vermerke weiter das
+ * Band zu Selbst beitragen aus den Specs heraus. rundgang-angemeldet.spec.ts startet sie über den Startlink.
  */
 export const RUNDGANG_VERMERKE = [
   'gutgesagt-mitmachen-angeboten',

@@ -96,6 +96,25 @@ describe('BuehneService', () => {
     expect(band()).toBeTrue();
   });
 
+  it('eine leise Stimme (Neu-Punkt) zeigt sich nur auf leerer Bühne und hält niemanden auf', () => {
+    const punkt = buehne.leise(() => true);
+    expect(punkt()).toBeTrue();
+    buehne.melden('naechster-schritt', 'station', { imInhalt: true });
+    expect(punkt()).toBeFalse();
+    expect(buehne.hatDasWort('naechster-schritt')()).toBeTrue();
+    buehne.melden('rangliste-einladung', 'einladung');
+    buehne.abmelden('naechster-schritt');
+    expect(buehne.hatDasWort('rangliste-einladung')()).toBeTrue();
+    buehne.abmelden('rangliste-einladung');
+    expect(punkt()).toBeTrue();
+  });
+
+  it('frei ohne die Stimmen, die eine neue Meldung ablöst', () => {
+    buehne.melden('meldung-1', 'rueckmeldung');
+    expect(buehne.frei('meldung-2', 'rueckmeldung')).toBeFalse();
+    expect(buehne.frei('meldung-2', 'rueckmeldung', {}, ['meldung-1'])).toBeTrue();
+  });
+
   it('lässt eine einmalige Rückmeldung entfallen, wenn schon eine spricht (Setzling plus Dank)', () => {
     expect(buehne.einmalig('punkteflug', 'rueckmeldung')).toBeTrue();
     expect(buehne.einmalig('meldung', 'rueckmeldung')).toBeFalse();

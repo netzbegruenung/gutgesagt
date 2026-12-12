@@ -23,6 +23,7 @@ import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hin
 import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
 import { GEPOSTET_FRAGE, GEPOSTET_GEMELDET, GEPOSTET_NICHT_GEZAEHLT, JA_GEPOSTET } from './gepostet-texte';
 import { KopiertErfolgStelle } from './kopiert-erfolg-stelle';
+import { BuehneService } from '../../shared/buehne/buehne.service';
 import { KOPIERT_ERFOLG } from './kopiert-erfolg';
 import {
   DANK_EIGENER_BEITRAG,
@@ -243,6 +244,21 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledTimes(1);
       // Die Frage bleibt im Kasten stehen, die Dank-Snackbar verdrängt sie nicht.
       expect(fixture.nativeElement.querySelector('.ja-gepostet')).not.toBeNull();
+      tick(600);
+    }));
+
+    it('nach einer Stimme bleibt der Kasten, tritt aber zurück: deren Rückmeldung hat das Wort (Bühne)', fakeAsync(() => {
+      const buehne = TestBed.inject(BuehneService);
+      component.kopieren();
+      fixture.detectChanges();
+      expect(buehne.frei('punkteflug', 'rueckmeldung')).toBeFalse();
+      component.stimmenZaehlen = false;
+
+      liked();
+      fixture.detectChanges();
+
+      expect(component.kopiertErfolg()).toBeTrue();
+      expect(buehne.frei('punkteflug', 'rueckmeldung')).toBeTrue();
       tick(600);
     }));
 

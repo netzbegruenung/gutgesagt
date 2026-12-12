@@ -64,8 +64,13 @@ export class RanglisteEinladungService {
   /** Die Karte, die der Server freigab; null: keine. Zu sehen erst mit dem Wort (`sichtbar`). */
   readonly karte = signal<RanglisteEinladung | null>(null);
   private readonly wort = stimme('rangliste-einladung', 'einladung', () => this.karte() !== null);
+  /**
+   * Einmal zu sehen, bleibt sie bis zum Schließen: Sonst verschwände sie mit dem Fokus darin, wenn
+   * danach eine Rückmeldung spricht, und würde beim Wiederkommen neu angesagt.
+   */
+  private readonly steht = signal(false);
   /** Die Karte, die gerade zu sehen ist. */
-  readonly sichtbar = computed(() => (this.wort() ? this.karte() : null));
+  readonly sichtbar = computed(() => (this.wort() || this.steht() ? this.karte() : null));
   /** Unten läge sie über einem Kopieren-Knopf: dann oben. */
   readonly oben = signal(false);
   private gesehenGemeldet = false;
@@ -77,6 +82,7 @@ export class RanglisteEinladungService {
       if (!this.sichtbar() || this.gesehenGemeldet) return;
       untracked(() => {
         this.gesehenGemeldet = true;
+        this.steht.set(true);
         this.oben.set(buehne.lage(KARTE_HOEHE_PX) === 'oben');
         this.http
           .post(`${this.url}/gesehen`, {}, { context: stillerKontext() })
@@ -114,5 +120,6 @@ export class RanglisteEinladungService {
   /** „Zur Spielgefühl-Wahl“ oder „Später“: Die Karte geht, sie kommt nicht wieder. */
   schliessen(): void {
     this.karte.set(null);
+    this.steht.set(false);
   }
 }

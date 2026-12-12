@@ -44,9 +44,9 @@ export class BuehneService {
     this.wuensche.set([...alle.filter((w) => w.id !== id), wunsch]);
   }
 
-  /** Ob die Stimme jetzt sprechen würde, ohne sie anzumelden. */
-  frei(id: string, rang: Rang, art: StimmArt = {}): boolean {
-    const alle = this.wuensche();
+  /** Ob die Stimme jetzt sprechen würde, ohne sie anzumelden; `ohne`: Stimmen, die sie ablösen würde. */
+  frei(id: string, rang: Rang, art: StimmArt = {}, ohne: readonly string[] = []): boolean {
+    const alle = this.wuensche().filter((w) => !ohne.includes(w.id));
     const da = alle.find((w) => w.id === id);
     const wunsch: Wunsch = { id, rang, folge: da?.folge ?? this.folge + 1, ...art };
     return hatDasWort(wunsch, [...alle.filter((w) => w.id !== id), wunsch]);
@@ -66,6 +66,14 @@ export class BuehneService {
     if (alle.some((w) => w.id === id)) {
       this.wuensche.set(alle.filter((w) => w.id !== id));
     }
+  }
+
+  /**
+   * Leise: zu sehen nur, solange sonst niemand spricht, ohne sich anzumelden. Für Dauerndes wie den
+   * Neu-Punkt, das sonst Karten und Einladungen auf Dauer zurückhielte.
+   */
+  leise(wunsch: () => boolean): Signal<boolean> {
+    return computed(() => wunsch() && this.sprechend().size === 0);
   }
 
   /** Ob die Stimme gerade zu sehen ist; nicht angemeldet: nein. */

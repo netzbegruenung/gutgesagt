@@ -72,6 +72,7 @@ describe('RundgangService: Ankunft über Direktlink', () => {
   it('geht mit der ersten eigenen Suche im selben Besuch und kommt nicht wieder', () => {
     const service = aufsetzen();
     navigiert(LINK);
+    TestBed.tick(); // gezeichnet: Die Zeile stand mit dem Wort auf der Bühne
     navigiert('/result?searchQuery=Windr%C3%A4der');
 
     expect(service.band()).toBeNull();

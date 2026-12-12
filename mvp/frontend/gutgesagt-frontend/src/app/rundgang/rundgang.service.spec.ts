@@ -136,6 +136,7 @@ describe('RundgangService', () => {
     it('geht mit der ersten eigenen Suche und kommt im nächsten Besuch nicht wieder (Einführung A+)', () => {
       navigiert('/search');
       expect(service.band()).toBe(WILLKOMMEN);
+      TestBed.tick(); // gezeichnet: Das Willkommen stand mit dem Wort auf der Bühne
       navigiert('/result?searchQuery=Tempolimit');
       expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBe('1');
       navigiert('/search');
@@ -146,6 +147,16 @@ describe('RundgangService', () => {
       expect(zweiter.band()).toBeNull();
       // Der Rundgang bleibt über die Hilfe startbar
       expect(service.aktiv()).toBeNull();
+    });
+
+    it('merkt nach der Suche nichts, wenn das Willkommen nie das Wort hatte (Probier-Band)', () => {
+      TestBed.inject(BuehneService).melden('probe-band', 'tun', { fest: true });
+      navigiert('/search');
+      expect(service.band()).toBe(WILLKOMMEN);
+      TestBed.tick();
+      expect(service.bandWort()).toBeFalse();
+      navigiert('/result?searchQuery=Tempolimit');
+      expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBeNull();
     });
 
     it('merkt nach der Suche nichts, wenn kein Willkommen stand (Konto, das zurückkehrt)', () => {
@@ -421,6 +432,17 @@ describe('RundgangService', () => {
       expect(service.aktiv()).toBeNull();
       // „Fertig“ am letzten Schritt: Wegmarke „Neugier befriedigt“ (Jura 28.11.)
       expect(wegmarken.rundgangFertig).toHaveBeenCalledTimes(1);
+    });
+
+    it('geht mit „Fertig“ gleich von der Bühne, damit der Moment danach das Wort hat', async () => {
+      userInfo.next(angemeldet);
+      const buehne = TestBed.inject(BuehneService);
+      let freiBeimFertig: boolean | null = null;
+      wegmarken.rundgangFertig.and.callFake(() => (freiBeimFertig = buehne.frei('wegmarke-moment', 'rueckmeldung')));
+      await service.starten('mitmachen');
+      expect(buehne.frei('wegmarke-moment', 'rueckmeldung')).toBeFalse();
+      for (let i = 0; i < RUNDGAENGE['mitmachen'].schritte.length; i++) await service.weiter();
+      expect(freiBeimFertig as boolean | null).toBeTrue();
     });
 
     it('lässt sich jederzeit beenden', async () => {

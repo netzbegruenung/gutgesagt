@@ -28,8 +28,8 @@ setup('anmelden', async ({ page }) => {
   expect(
     (await page.request.post('/api/v1/art9-einwilligung', { data: { wortlaut: aktueller_wortlaut.kennung } })).status(),
   ).toBe(204);
-  // Die Rundgänge, die beim ersten Öffnen ihres Bereichs von selbst starten (07.12.2026), legten
-  // sich sonst über die übrigen Tests; rundgang-angemeldet.spec.ts startet sie über den Startlink.
+  // Die Vermerke der Rundgänge, die bis zur Einführung A+ (12.12.2026) von selbst starteten; seither
+  // startet keiner von selbst, die Vermerke schaden nicht. Das Band zu Selbst beitragen bleibt so aus.
   await page.evaluate((schluessel) => schluessel.forEach((s) => localStorage.setItem(s, '1')), RUNDGANG_VERMERKE);
   await page.context().storageState({ path: SITZUNG });
 });

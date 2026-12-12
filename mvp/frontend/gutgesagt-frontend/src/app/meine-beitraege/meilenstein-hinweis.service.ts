@@ -26,6 +26,7 @@ export function meldungLage(buehne: BuehneService): MatSnackBarConfig {
 /**
  * Eine Meldung als Stimme der Bühne (Einführung A+): jetzt oder gar nicht. Hat gerade eine andere
  * das Wort, entfällt sie (null); sonst geht sie mit dem Schließen der Snackbar von der Bühne.
+ * `immer`: eine Bestätigung, die stehen muss (fest); sie hält trotzdem Setzling und Wartende auf.
  */
 let meldungen = 0;
 let offeneMeldung: string | null = null;
@@ -35,20 +36,25 @@ export function meldungAufBuehne<T>(
   id: string,
   rang: Rang,
   oeffnen: (lage: MatSnackBarConfig) => MatSnackBarRef<T>,
+  immer = false,
 ): MatSnackBarRef<T> | null {
-  // Je Meldung ein eigener Name: Ersetzt eine Snackbar die vorige, geht nur die vorige von der Bühne.
-  // Eine neue Meldung löst die vorige ab (die Rückmeldung geht mit der nächsten Handlung), andere
-  // Stimmen nicht
-  if (offeneMeldung) {
-    buehne.abmelden(offeneMeldung);
-  }
+  // Je Meldung ein eigener Name: Ersetzt eine Snackbar die vorige, geht nur die vorige von der
+  // Bühne. Eine neue Meldung löst die vorige ab (die Rückmeldung geht mit der nächsten Handlung),
+  // andere Stimmen nicht; entfällt die neue, bleibt die vorige angemeldet
+  const vorige = offeneMeldung ? [offeneMeldung] : [];
   const name = `${id}-${++meldungen}`;
-  if (!buehne.einmalig(name, rang)) {
+  const art = immer ? { fest: true } : {};
+  if (!buehne.frei(name, rang, art, vorige)) {
     return null;
   }
+  vorige.forEach((v) => buehne.abmelden(v));
+  buehne.melden(name, rang, art);
   offeneMeldung = name;
   const ref = oeffnen(meldungLage(buehne));
-  ref.afterDismissed().subscribe(() => buehne.abmelden(name));
+  ref.afterDismissed().subscribe(() => {
+    buehne.abmelden(name);
+    if (offeneMeldung === name) offeneMeldung = null;
+  });
   return ref;
 }
 
@@ -216,7 +222,9 @@ export class MeilensteinHinweisService implements OnDestroy {
       icon
         ? this.snackBar.openFromComponent(IconSnackbarComponent, { ...lage, data: { icon, text, aktion }, duration: dauer })
         : this.snackBar.open(text, aktion, { ...lage, duration: dauer });
-    return aufBuehne ? meldungAufBuehne(this.buehne, 'meldung', 'rueckmeldung', auf) : auf(meldungLage(this.buehne));
+    // Auch eine Bestätigung, die immer steht, steht auf der Bühne: Solange sie offen ist, kommt kein
+    // Setzling und keine wartende Stimme dazu
+    return meldungAufBuehne(this.buehne, 'meldung', 'rueckmeldung', auf, !aufBuehne);
   }
 
   ansehen(): void {

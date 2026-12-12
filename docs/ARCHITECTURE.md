@@ -126,11 +126,14 @@ Above the start-page rule sits a second, app-wide one (Einführung A+, decision 
 exactly one voice the word per screen. Voices register with a rank and read whether they are
 visible: 1 `tun` (running Rundgang, Probier-Band), 2 `rueckmeldung` (Kopiert-Kasten, Setzling of
 the Punkteflug, thanks and milestone snackbars, moment after a Rundgang), 3 `eigenes` („Seit
-deinem letzten Besuch“, block and snackbar), 4 `station` (Rundgang band incl. Willkommen, card 4,
-the Neu-Punkt at „Beitragen“ with its tooltip, silent while the band offers the same tour), 5 `einladung` (Rangliste card, app install band).
+deinem letzten Besuch“, block and snackbar), 4 `station` (Rundgang band incl. Willkommen, card 4), 5 `einladung` (Rangliste card, app install band).
+The Neu-Punkt at „Beitragen“ (with its tooltip) is quiet (`leise`): it does not register
+and shows only while no other voice speaks, so it never holds back cards or invitations.
 Community content (cards 2a, 5, 6a, 6b) does not register. Ties go to whoever came first.
 Feedback is one-shot (`einmalig`): if another voice speaks, it is dropped instead of queued.
-Fixed voices (`fest`: Probier-Band, Kopiert-Kasten, the block with own news) always show but
+Confirmations that must stand (e.g. „Einwurf verknüpft“) register as fixed feedback while open.
+After a vote the Kopiert-Kasten keeps its „Gepostet?“ question but steps back to `station`, so
+the vote's feedback gets the word. Fixed voices (`fest`: Probier-Band, Kopiert-Kasten, the block with own news) always show but
 silence lower ranks; voices in the page flow (`imInhalt`) stay during feedback so nothing
 jumps under the finger. Overlays that sit at the bottom ask `BuehneService.lage()` and move to
 the top when they would cover a visible „Kopieren“ button. `startVorrang` still decides between

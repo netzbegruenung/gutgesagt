@@ -362,10 +362,12 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   toggleLike(): void {
+    this.erfolgStelle.naechsteHandlung();
     this.umschalten(this.isLiked ? null : 'like');
   }
 
   toggleDislike(): void {
+    this.erfolgStelle.naechsteHandlung();
     this.umschalten(this.isDisliked ? null : 'dislike');
   }
 

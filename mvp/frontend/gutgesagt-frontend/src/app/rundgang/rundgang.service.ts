@@ -92,14 +92,10 @@ export class RundgangService {
   private readonly mitmachenOffen = signal(false);
   /**
    * Neu-Punkt an „Beitragen“ (mit seiner Erklärung am Handy): angemeldet, eingewilligt, Mitmachen
-   * noch nicht beantwortet. Auf der Bühne die nächste Station; er schweigt, solange das Band
-   * dasselbe Angebot macht oder etwas anderes spricht (Einführung A+).
+   * noch nicht beantwortet. Auf der Bühne leise: zu sehen nur, solange sonst niemand spricht
+   * (auch nicht das Band mit demselben Angebot), und er hält niemanden auf (Einführung A+).
    */
-  readonly beitragenNeu = stimme(
-    'neu-punkt',
-    'station',
-    () => this.mitmachenOffen() && this.band()?.schluessel !== MITMACHEN_ANGEBOT.schluessel,
-  );
+  readonly beitragenNeu = this.buehne.leise(() => this.mitmachenOffen());
   /** Zaehlt Schrittwechsel; ein ueberholter Wechsel setzt nach dem Laden nichts mehr. */
   private wechsel = 0;
   /** Die letzten Anmeldedaten; null, solange /api/user-info nicht geantwortet hat. */
@@ -133,6 +129,11 @@ export class RundgangService {
     // weiter in der Hilfe. Damit kommt „Neu hier?“ nicht bei jedem Besuch wieder (vorher 7 von 7
     // Startseiten ohne Konto). Kopieren mit offenem Platzhalter meldet sich per Snackbar ohne
     // Erfolgskasten: Dann bleibt es.
+    // Gezeigt heißt: mit dem Wort auf der Bühne, nicht nur angeboten (Probier-Band oder eigenes
+    // Neues können es den ganzen Besuch still halten)
+    effect(() => {
+      if (this.bandWort() && this.band()?.schluessel === WILLKOMMEN.schluessel) this.willkommenGezeigt = true;
+    });
     const kopiert = inject(KopiertErfolgStelle).aktiv;
     effect(() => {
       if (!kopiert()) return;
@@ -328,6 +329,8 @@ export class RundgangService {
     const weg = this.rueckweg;
     this.rueckweg = null;
     this.stand.set(null);
+    // Gleich von der Bühne, nicht erst im Effekt: Der Moment nach „Fertig“ fragt sofort danach
+    if (!this.startetGerade) this.buehne.abmelden('rundgang');
     // Mit Beenden oder Fertig zurück zum Beitrag, von dem der Rundgang startete
     if (weg && this.router.url !== weg) void this.router.navigateByUrl(weg).catch(() => false);
   }
@@ -429,7 +432,6 @@ export class RundgangService {
   private angebotPruefen(): void {
     const angebot = this.faelligesAngebot();
     if (angebot && angebot.schluessel !== HOME_ANGEBOT.schluessel) this.anderesBandGezeigt = true;
-    if (angebot?.schluessel === WILLKOMMEN.schluessel) this.willkommenGezeigt = true;
     this.angebot.set(angebot);
     this.mitmachenOffen.set(this.mitmachenFaellig(this.info));
   }

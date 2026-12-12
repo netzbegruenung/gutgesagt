@@ -79,6 +79,11 @@ describe('RanglisteEinladungService: einmal nach der ersten Punkte-Aktion (10.12
     TestBed.tick();
     expect(dienst.sichtbar()).toEqual(EINLADUNG);
     http.expectOne(`${URL}/gesehen`).flush(null);
+
+    // Einmal zu sehen, bleibt sie, auch wenn danach eine Rückmeldung spricht (Fokus darin)
+    buehne.einmalig('punkteflug', 'rueckmeldung');
+    TestBed.tick();
+    expect(dienst.sichtbar()).toEqual(EINLADUNG);
   }));
 
   it('fragt höchstens einmal je Besuch, auch wenn der Server Nein sagt', fakeAsync(() => {

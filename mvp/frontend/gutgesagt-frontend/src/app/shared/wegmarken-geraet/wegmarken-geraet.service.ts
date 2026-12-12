@@ -92,6 +92,11 @@ export class WegmarkenGeraetService {
         // Ohne Spielgefühl ebenso wenig
         return;
       }
+      // Erst die Bühne, dann der Vermerk: Entfällt der Moment, bleibt die Wegmarke offen und
+      // kommt beim nächsten „Fertig“
+      if (!this.buehne.frei('wegmarke-moment', 'rueckmeldung')) {
+        return;
+      }
       if (!this.aktiv || wegmarkenGeraetLesen() === null) {
         // Not-Aus oder ohne Speicher (privates Fenster): Moment ohne Vermerk, einmal je Besuch
         if (!this.neugierGezeigt) {
@@ -106,8 +111,8 @@ export class WegmarkenGeraetService {
 
   /** Nur mit dem Wort auf der Bühne; spricht gerade eine andere Rückmeldung, entfällt er. */
   private momentZeigen(moment: WegmarkeMoment): void {
-    this.neugierGezeigt = true;
     if (this.buehne.einmalig('wegmarke-moment', 'rueckmeldung')) {
+      this.neugierGezeigt = true;
       this._moment.set(moment);
     }
   }

@@ -181,9 +181,14 @@ describe('WegmarkenGeraetService (Jura 28.11.2026)', () => {
 
     it('entfällt, wenn gerade eine andere Rückmeldung spricht (Bühne)', () => {
       const d = dienst();
-      TestBed.inject(BuehneService).einmalig('punkteflug', 'rueckmeldung');
+      const buehne = TestBed.inject(BuehneService);
+      buehne.einmalig('punkteflug', 'rueckmeldung');
       d.rundgangFertig();
       expect(d.moment()).toBeNull();
+      // Nicht vermerkt: Beim nächsten „Fertig“ mit freier Bühne kommt er
+      buehne.abmelden('punkteflug');
+      d.rundgangFertig();
+      expect(d.moment()?.gemerkt).toBeTrue();
     });
 
     it('zeigt ohne Speicher (privates Fenster) den Moment ohne Vermerk', () => {
