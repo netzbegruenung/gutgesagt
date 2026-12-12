@@ -297,14 +297,16 @@ describe('AboutComponent - Mitglied werden', () => {
     )!;
   }
 
-  it('zeigt ohne Beitrittsadresse weder Zeile noch Knopf', () => {
-    fixture.componentInstance.mitgliedWerdenLink = beitrittLink(undefined);
-    fixture.detectChanges();
+  for (const adresse of [undefined, '']) {
+    it(`zeigt ohne Beitrittsadresse (${JSON.stringify(adresse)}) weder Zeile noch Knopf`, () => {
+      fixture.componentInstance.mitgliedWerdenLink = beitrittLink(adresse);
+      fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.mitglied-werben')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.mitglied-knopf')).toBeNull();
-    expect(fixture.nativeElement.textContent).not.toContain('Mitglied werden');
-  });
+      expect(fixture.nativeElement.querySelector('.mitglied-werben')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.mitglied-knopf')).toBeNull();
+      expect(fixture.nativeElement.textContent).not.toContain('Mitglied werden');
+    });
+  }
 
   it('zeigt mit Beitrittsadresse Zeile und Knopf am Ende des Community-Abschnitts', () => {
     fixture.componentInstance.mitgliedWerdenLink = beitrittLink('https://example.org/beitritt?form=kurz');
@@ -317,7 +319,8 @@ describe('AboutComponent - Mitglied werden', () => {
     expect(einzeilig(zeile).trim()).toBe(
       `Gut gesagt gefällt dir? Bei ${ORGANISATION.name} bringst du grüne Ideen weiter ins Netz.`
     );
-    expect(einzeilig(knopf).trim()).toBe(`💚 Mitglied werden bei ${ORGANISATION.name}`);
+    expect(einzeilig(knopf).trim()).toBe(`💚 Mitglied werden bei ${ORGANISATION.name} (öffnet in neuem Tab)`);
+    expect(knopf.querySelector('.visually-hidden')).not.toBeNull();
     expect(knopf.getAttribute('href')).toBe('https://example.org/beitritt?form=kurz&quelle=gutgesagt');
     expect(knopf.getAttribute('target')).toBe('_blank');
     expect(knopf.getAttribute('rel')).toBe('noopener');

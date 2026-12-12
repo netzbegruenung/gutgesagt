@@ -19,6 +19,7 @@ export const ORGANISATION = {
   mitgliedsantragUrl: 'https://netzbegruenung.de/verein/mitgliedsantrag/',
   /**
    * „Mitglied werden“ im Fuß und auf der Über-Seite (Sebastian 12.12.). Leer: weder Link noch Knopf.
+   * Eigenes Feld neben `mitgliedsantragUrl`, weil die Adresse für diesen Weg noch offen ist; ist sie dieselbe, kann es darauf zeigen.
    * Den Link baut `beitrittLink()`; er hängt nur `quelle=gutgesagt` an. Gut gesagt speichert und zählt dabei nichts.
    */
   beitrittUrl: '' as string,
@@ -40,6 +41,7 @@ export const BEITRITT_QUELLE = 'gutgesagt';
 /**
  * Der Link „Mitglied werden“: die Beitrittsadresse mit `quelle=gutgesagt`, an einen vorhandenen
  * Query-String mit `&` angehängt. Ohne gültige Adresse `null`: dann zeigt die Seite nichts davon.
+ * `URL` schreibt den Query-String neu (etwa `%20` als `+`); für Beitrittsformulare gleichwertig.
  */
 export function beitrittLink(adresse: string | null | undefined): string | null {
   const basis = adresse?.trim();

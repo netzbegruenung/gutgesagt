@@ -42,6 +42,9 @@ describe('FooterComponent', () => {
   });
 
   it('nennt Anbieter vor Entwickler, wie das Menue', () => {
+    // Ohne Beitrittsadresse, damit der Satz nicht davon abhaengt, ob sie gesetzt ist
+    component.mitgliedWerdenLink = null;
+    fixture.detectChanges();
     const satz = Array.from(fixture.nativeElement.querySelectorAll('.footer .traeger') as NodeListOf<HTMLElement>)
       .map((span) => span.textContent!.replace(/\s+/g, ' ').trim())
       .find((text) => text.startsWith('Ein Projekt'));
@@ -229,9 +232,10 @@ describe('FooterComponent - Mitglied werden', () => {
     expect(link.getAttribute('href')).toBe('https://example.org/beitritt?quelle=gutgesagt');
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toBe('noopener');
-    expect(link.textContent!.trim()).toBe('💚 Mitglied werden');
+    expect(link.textContent!.trim()).toBe('💚 Mitglied werden (öffnet in neuem Tab)');
+    expect(link.querySelector('.visually-hidden')!.textContent).toBe(' (öffnet in neuem Tab)');
     expect(traeger.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-      'Ein Projekt von Netzbegrünung e.V., entwickelt von Sebastian Banach · 💚 Mitglied werden'
+      'Ein Projekt von Netzbegrünung e.V., entwickelt von Sebastian Banach · 💚 Mitglied werden (öffnet in neuem Tab)'
     );
     // Herz und Punkt sind Schmuck: vorgelesen wird nur „Mitglied werden“
     for (const schmuck of Array.from(traeger.querySelectorAll('.mitglied-werden [aria-hidden="true"]'))) {

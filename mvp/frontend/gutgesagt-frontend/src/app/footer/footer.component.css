@@ -18,7 +18,8 @@
     gap: var(--spacing-sm) 28px;
 }
 
-/* Der Link bleibt ganz; der Punkt davor gehört zu ihm, nie ans Zeilenende (#512) */
+/* Der Link bleibt ganz; der Punkt davor gehört zu ihm, nie ans Zeilenende (#512). Im Template
+   steht kein Leerzeichen vor dem Span, sonst könnte dort umbrochen werden. */
 .mitglied-werden {
     white-space: nowrap;
 }
@@ -53,6 +54,8 @@
     /* „Mitglied werden“ als eigene Zeile unter dem Träger, ohne Punkt davor (#512) */
     .mitglied-werden {
         display: block;
+        /* Eigene Zeile, also eigenes Tippziel: 24 px hoch wie die Links oben (WCAG 2.2 AA 2.5.8) */
+        line-height: 24px;
     }
 
     .mitglied-werden .trenner {
