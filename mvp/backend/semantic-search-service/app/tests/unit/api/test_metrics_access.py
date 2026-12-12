@@ -34,6 +34,9 @@ ADMIN_ONLY_PATHS = [
     "/api/v1/metrics/bilanz",
     "/api/v1/metrics/bilanz/tage",
     "/api/v1/metrics/gepostet",
+    "/api/v1/metrics/teamlinks",
+    "/api/v1/metrics/haeppchen-wiederkehr",
+    "/api/v1/metrics/suchen-ohne-treffer",
 ]
 
 

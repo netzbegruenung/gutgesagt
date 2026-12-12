@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MetricsService, MVPMetrics } from '../../services/metrics.service';
 import { BilanzComponent } from '../bilanz/bilanz.component';
+import { BilanzDashboardComponent } from '../bilanz/bilanz-dashboard.component';
 import { SuchenOhneTrefferComponent } from '../suchen-ohne-treffer/suchen-ohne-treffer.component';
 import { MusterHinweiseComponent } from '../muster-hinweise/muster-hinweise.component';
 import { AnkuenfteComponent } from '../ankuenfte/ankuenfte.component';
@@ -41,6 +42,7 @@ export const KENNZAHLEN_NACHLADEN_MS = 5 * 60 * 1000;
     MatIconModule,
     MatTooltipModule,
     BilanzComponent,
+    BilanzDashboardComponent,
     SuchenOhneTrefferComponent,
     MusterHinweiseComponent,
     AnkuenfteComponent,
@@ -58,6 +60,8 @@ export class MvpDashboardComponent implements OnInit, OnDestroy {
   loading = true;
   error: string | null = null;
   lastUpdated: Date | null = null;
+  /** Der Aufklapper mit den Bilanz-Tabellen ist offen; erst dann wird <app-bilanz> gebaut. */
+  tabellenOffen = false;
   private refreshSubscription?: Subscription;
 
   constructor(private metricsService: MetricsService) {}
