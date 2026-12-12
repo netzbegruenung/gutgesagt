@@ -100,3 +100,23 @@ export interface BilanzResponse {
     /** Die laufende Woche zuerst. */
     woechentlich: BilanzWoche[];
 }
+
+/** Dieselben Kennzahlen je UTC-Tag; null heisst unbekannt, nicht 0. */
+export interface BilanzTag {
+    /** UTC-Tag, JJJJ-MM-TT. */
+    tag: string;
+    /** Heute: der Tag läuft noch. */
+    unvollstaendig: boolean;
+    suchen: number;
+    /** Verschiedene Tagespseudonyme des Tages. */
+    personen: number;
+    nutzungen: number | null;
+    anteil_ohne_treffer: number | null;
+    nutzungen_je_suche: number | null;
+}
+
+export interface BilanzTageResponse {
+    tage: number;
+    /** Heute zuerst. */
+    taeglich: BilanzTag[];
+}

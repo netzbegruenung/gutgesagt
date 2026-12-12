@@ -2,9 +2,21 @@
   margin-top: 24px;
 }
 
+.auswahl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+
 .zeitraum {
   width: 180px;
-  margin-top: 8px;
+}
+
+/* Der heutige Tag laeuft noch: leiser, damit er nicht als voller Tag gelesen wird */
+tr.laufend {
+  color: var(--text-leise);
 }
 
 .tabelle {

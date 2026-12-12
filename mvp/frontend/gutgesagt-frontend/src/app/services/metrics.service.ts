@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   BilanzResponse,
+  BilanzTageResponse,
   GepostetResponse,
   GetMetricsResponse,
   MusterHinweiseResponse,
@@ -51,6 +52,14 @@ export class MetricsService {
   getBilanz(wochen: number, still = false): Observable<BilanzResponse> {
     return this.http.get<BilanzResponse>(`${this.baseUrl}/bilanz`, {
       params: { wochen },
+      context: still ? stillerKontext() : undefined,
+    });
+  }
+
+  /** Die Bilanz je UTC-Tag, heute zuerst. */
+  getBilanzTage(tage: number, still = false): Observable<BilanzTageResponse> {
+    return this.http.get<BilanzTageResponse>(`${this.baseUrl}/bilanz/tage`, {
+      params: { tage },
       context: still ? stillerKontext() : undefined,
     });
   }

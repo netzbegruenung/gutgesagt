@@ -5,21 +5,73 @@
       Bilanz
     </mat-card-title>
     <mat-card-subtitle>
-      Die Kennzahlen je Kalenderwoche<ng-container *ngIf="daten">, die letzten {{ daten.wochen }}</ng-container>.
+      <ng-container *ngIf="ansicht === 'wochen'"
+        >Die Kennzahlen je Kalenderwoche<ng-container *ngIf="daten">, die letzten {{ daten.wochen }}</ng-container>.</ng-container
+      >
+      <ng-container *ngIf="ansicht === 'tage'"
+        >Die Kennzahlen je Tag (UTC)<ng-container *ngIf="tagesDaten">, die letzten {{ tagesDaten.tage }}</ng-container>.</ng-container
+      >
       Feste Ziele gibt es nicht: Verglichen wird mit der Basislinie aus dem internen Launch.
     </mat-card-subtitle>
   </mat-card-header>
   <mat-card-content>
-    <mat-form-field appearance="outline" class="zeitraum" subscriptSizing="dynamic">
-      <mat-label>Zeitraum</mat-label>
-      <mat-select [value]="wochen" (selectionChange)="zeitraumWaehlen($event.value)">
-        <mat-option *ngFor="let z of zeitraeume" [value]="z">{{ z }} Wochen</mat-option>
-      </mat-select>
-    </mat-form-field>
+    <div class="auswahl">
+      <mat-button-toggle-group
+        data-testid="bilanz-ansicht"
+        aria-label="Bilanz zeigen je"
+        [value]="ansicht"
+        (change)="ansichtWaehlen($event.value)"
+      >
+        <mat-button-toggle value="wochen">Wochen</mat-button-toggle>
+        <mat-button-toggle value="tage">Tage</mat-button-toggle>
+      </mat-button-toggle-group>
 
-    <app-nachlade-hinweis [fehler]="fehler" [geladen]="!!daten" was="Bilanz"></app-nachlade-hinweis>
+      <!-- Je Ansicht ein eigenes Feld: Wert und Optionen wechseln nie im selben Durchlauf -->
+      <mat-form-field *ngIf="ansicht === 'wochen'" appearance="outline" class="zeitraum" subscriptSizing="dynamic">
+        <mat-label>Zeitraum</mat-label>
+        <mat-select [value]="wochen" (selectionChange)="zeitraumWaehlen($event.value)">
+          <mat-option *ngFor="let z of zeitraeume" [value]="z">{{ z }} Wochen</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field *ngIf="ansicht === 'tage'" appearance="outline" class="zeitraum" subscriptSizing="dynamic">
+        <mat-label>Zeitraum</mat-label>
+        <mat-select [value]="tage" (selectionChange)="zeitraumWaehlen($event.value)">
+          <mat-option *ngFor="let z of tageZeitraeume" [value]="z">{{ z }} Tage</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
 
-    <div *ngIf="daten" class="tabelle">
+    <app-nachlade-hinweis [fehler]="fehler" [geladen]="geladen" was="Bilanz"></app-nachlade-hinweis>
+
+    <div *ngIf="ansicht === 'tage' && tagesDaten" class="tabelle">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Tag</th>
+            <th scope="col" class="zahl">Personen, die suchen</th>
+            <th scope="col" class="zahl">Nutzungen</th>
+            <th scope="col" class="zahl">Suchen ohne Treffer</th>
+            <th scope="col" class="zahl">Nutzungen je Suche</th>
+            <th scope="col" class="zahl">Suchen</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let t of tagesDaten.taeglich" data-testid="bilanz-tag" [class.laufend]="t.unvollstaendig">
+            <th scope="row">{{ tag(t) }}</th>
+            <td class="zahl" data-label="Personen, die suchen">{{ t.personen }}</td>
+            <td class="zahl" data-label="Nutzungen">{{ zahl(t.nutzungen) }}</td>
+            <td class="zahl" data-label="Suchen ohne Treffer">{{ zahl(t.anteil_ohne_treffer, ' %') }}</td>
+            <td class="zahl" data-label="Nutzungen je Suche">{{ zahl(t.nutzungen_je_suche) }}</td>
+            <td class="zahl" data-label="Suchen">{{ t.suchen }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p *ngIf="ansicht === 'tage' && tagesDaten" class="fussnote">
+      Tage in UTC; der heutige läuft noch. Personen: verschiedene Tagespseudonyme des Tages. – heißt: nicht bekannt.
+    </p>
+
+    <div *ngIf="ansicht === 'wochen' && daten" class="tabelle">
       <table>
         <thead>
           <tr>
@@ -48,7 +100,7 @@
         </tbody>
       </table>
     </div>
-    <p *ngIf="daten" class="fussnote">
+    <p *ngIf="ansicht === 'wochen' && daten" class="fussnote">
       Öffentlich gekontert (Nordstern): verschiedene Personen mit Konto, die in der Woche nach dem
       Kopieren „Ja, gepostet“ gemeldet haben. Häppchen geübt: wie oft ein Kontern-Häppchen der Woche zu
       Ende geübt wurde, mit oder ohne Konto, je Gerät, Woche und Art einmal; nur eine Summe, ohne Person

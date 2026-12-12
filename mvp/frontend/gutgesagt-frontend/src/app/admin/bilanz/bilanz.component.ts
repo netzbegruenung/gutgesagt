@@ -6,10 +6,19 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { EMPTY, Subscription } from 'rxjs';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { EMPTY, Observable, Subscription } from 'rxjs';
 import { filter, finalize } from 'rxjs/operators';
 import { MetricsService } from '../../services/metrics.service';
-import { BilanzResponse, BilanzWoche, GepostetWoche } from '../../services/dtos/metricsDtos';
+import {
+  BilanzResponse,
+  BilanzTag,
+  BilanzTageResponse,
+  BilanzWoche,
+  GepostetWoche,
+} from '../../services/dtos/metricsDtos';
+
+export type Ansicht = 'wochen' | 'tage';
 
 /**
  * Bilanz (#467): die Kennzahlen aus #417 je Kalenderwoche. Bewusst ohne Zielwerte,
@@ -18,11 +27,22 @@ import { BilanzResponse, BilanzWoche, GepostetWoche } from '../../services/dtos/
  * Erste Zahlenspalte ist der Nordstern „Öffentlich gekontert“ aus /metrics/gepostet: Er
  * soll auch am Handy und im Ausdruck zu sehen sein. Am schmalen Rahmen wird jede Woche eine
  * Karte statt einer Tabellenzeile (Ausdruck 01.12.: rechts abgeschnitten).
+ *
+ * Umschalter „Tage“: dieselben Kennzahlen je UTC-Tag, ohne Nordstern (den gibt es nur je
+ * Woche). Wochen verwischen einen Andrang wie die BDK; Tage zeigen, wer danach bleibt.
  */
 @Component({
   selector: 'app-bilanz',
   standalone: true,
-  imports: [CommonModule, MatCardModule, MatIconModule, MatFormFieldModule, MatSelectModule, NachladeHinweisComponent],
+  imports: [
+    CommonModule,
+    MatCardModule,
+    MatIconModule,
+    MatFormFieldModule,
+    MatSelectModule,
+    MatButtonToggleModule,
+    NachladeHinweisComponent,
+  ],
   templateUrl: './bilanz.component.html',
   styleUrls: ['./bilanz.component.css'],
 })
@@ -31,7 +51,11 @@ export class BilanzComponent implements OnInit, OnDestroy {
   // mindestens zwoelf Wochen zurueck; 8 Wochen reichen nur fuer den laufenden Blick.
   readonly zeitraeume = [8, 13, 26, 52];
   wochen = 8;
+  readonly tageZeitraeume = [14, 21, 42];
+  tage = 21;
+  ansicht: Ansicht = 'wochen';
   daten: BilanzResponse | null = null;
+  tagesDaten: BilanzTageResponse | null = null;
   /** Nordstern je Woche (Montag JJJJ-MM-TT); fehlt eine Woche oder die Antwort, steht „–“. */
   nordstern = new Map<string, GepostetWoche>();
   fehler = false;
@@ -49,16 +73,12 @@ export class BilanzComponent implements OnInit, OnDestroy {
     selbstNachladen(
       () => {
         if (this.anfrageLaeuft) return EMPTY;
-        const wochen = this.wochen;
-        return this.metricsService.getBilanz(wochen, true).pipe(filter(() => wochen === this.wochen && !this.anfrageLaeuft));
+        const auswahl = this.auswahl();
+        return this.abfrage(true).pipe(filter(() => auswahl === this.auswahl() && !this.anfrageLaeuft));
       },
       this.destroyRef,
       {
-        next: (daten) => {
-          this.daten = daten;
-          this.fehler = false;
-          this.nordsternLaden(true);
-        },
+        next: (antwort) => this.uebernehmen(antwort, true),
         error: () => (this.fehler = true),
       }
     );
@@ -69,8 +89,40 @@ export class BilanzComponent implements OnInit, OnDestroy {
   }
 
   zeitraumWaehlen(wert: number) {
-    this.wochen = wert;
+    if (this.ansicht === 'tage') this.tage = wert;
+    else this.wochen = wert;
     this.laden();
+  }
+
+  ansichtWaehlen(ansicht: Ansicht) {
+    this.ansicht = ansicht;
+    this.laden();
+  }
+
+  /** Ist die gewaehlte Ansicht geladen (fuer den Spinner)? */
+  get geladen(): boolean {
+    return this.ansicht === 'tage' ? !!this.tagesDaten : !!this.daten;
+  }
+
+  /** Ansicht und Zeitraum: nur die Antwort zur aktuellen Auswahl zaehlt. */
+  private auswahl(): string {
+    return this.ansicht === 'tage' ? `tage:${this.tage}` : `wochen:${this.wochen}`;
+  }
+
+  private abfrage(still: boolean): Observable<BilanzResponse | BilanzTageResponse> {
+    return this.ansicht === 'tage'
+      ? this.metricsService.getBilanzTage(this.tage, still)
+      : this.metricsService.getBilanz(this.wochen, still);
+  }
+
+  private uebernehmen(antwort: BilanzResponse | BilanzTageResponse, still: boolean) {
+    this.fehler = false;
+    if ('taeglich' in antwort) {
+      this.tagesDaten = antwort;
+    } else {
+      this.daten = antwort;
+      this.nordsternLaden(still);
+    }
   }
 
   /** Eine Anfrage nach Zeitraumwahl oder beim Start laeuft; das stille Nachladen wartet. */
@@ -82,18 +134,17 @@ export class BilanzComponent implements OnInit, OnDestroy {
     this.anfrage?.unsubscribe();
     this.fehler = false;
     this.anfrageLaeuft = true;
-    this.anfrage = this.metricsService.getBilanz(this.wochen).pipe(finalize(() => (this.anfrageLaeuft = false))).subscribe({
-      next: (daten) => {
-        this.daten = daten;
-        this.fehler = false;
-        this.nordsternLaden(false);
-      },
-      error: () => {
-        // Keine Tabelle eines anderen Zeitraums neben der Fehlermeldung.
-        this.daten = null;
-        this.fehler = true;
-      },
-    });
+    this.anfrage = this.abfrage(false)
+      .pipe(finalize(() => (this.anfrageLaeuft = false)))
+      .subscribe({
+        next: (antwort) => this.uebernehmen(antwort, false),
+        error: () => {
+          // Keine Tabelle eines anderen Zeitraums neben der Fehlermeldung.
+          if (this.ansicht === 'tage') this.tagesDaten = null;
+          else this.daten = null;
+          this.fehler = true;
+        },
+      });
   }
 
   /** Ein Fehler hier laesst nur die Spalte leer („–“), nie die Bilanz. */
@@ -129,6 +180,17 @@ export class BilanzComponent implements OnInit, OnDestroy {
       timeZone: 'UTC',
     });
     return w.tage < 7 ? `ab ${montag} (laufend, ${w.tage} Tage)` : `ab ${montag}`;
+  }
+
+  tag(t: BilanzTag): string {
+    const datum = new Date(`${t.tag}T00:00:00Z`).toLocaleDateString('de-DE', {
+      weekday: 'short',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+    return t.unvollstaendig ? `${datum} – heute (läuft)` : datum;
   }
 
   zahl(wert: number | null, einheit = ''): string {
