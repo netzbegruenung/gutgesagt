@@ -100,3 +100,53 @@ export interface BilanzResponse {
     /** Die laufende Woche zuerst. */
     woechentlich: BilanzWoche[];
 }
+
+/** Dieselben Kennzahlen je UTC-Tag; null heisst unbekannt, nicht 0. */
+export interface BilanzTag {
+    /** UTC-Tag, JJJJ-MM-TT. */
+    tag: string;
+    /** Heute: der Tag läuft noch. */
+    unvollstaendig: boolean;
+    suchen: number;
+    /** Verschiedene Tagespseudonyme des Tages. */
+    personen: number;
+    nutzungen: number | null;
+    anteil_ohne_treffer: number | null;
+    nutzungen_je_suche: number | null;
+}
+
+export interface BilanzTageResponse {
+    tage: number;
+    /** Heute zuerst. */
+    taeglich: BilanzTag[];
+}
+
+// Admin-Dashboard der Bilanz: Teamlinks und Wiederkehr beim Häppchen-Üben, nur Summen.
+
+/** Ein Link: Name (Team, sonst Notiz), Zähler und bei Teamlinks Eintritte je Tag, ältester zuerst. */
+export interface Teamlink {
+    name: string;
+    ist_team: boolean;
+    einloesungen: number;
+    plaetze: number;
+    /** false: abgeschaltet, abgelaufen oder aufgebraucht */
+    aktiv: boolean;
+    /** Eintritte ins Team je UTC-Tag, gilt für alle Links desselben Teams; null bei reinen Kontolinks */
+    eintritte: number[] | null;
+}
+
+export interface TeamlinksResponse {
+    tage: number;
+    links: Teamlink[];
+}
+
+export interface HaeppchenWiederkehrResponse {
+    wochen: number;
+    /** false: Häppchen-Punkte sind aus, nichts messbar */
+    aktiv: boolean;
+    /** Abgeschlossene Wochen (Montag, Europe/Berlin), älteste zuerst; unter 5 ohne Zahl (V28) */
+    woechentlich: { woche: string; personen: number | null; unter_schwelle: boolean }[];
+    /** Konten, die in mindestens zwei Wochen des Zeitraums geübt haben; null unter 5 */
+    mehrfach: number | null;
+    mehrfach_unter_schwelle: boolean;
+}

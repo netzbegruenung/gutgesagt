@@ -1,0 +1,193 @@
+<div class="dashboard">
+  <p *ngIf="sitzungAbgelaufen" class="abgelaufen" role="status" data-testid="dashboard-abgelaufen">
+    <a routerLink="/login" [queryParams]="{ returnUrl: adresse() }">{{ sitzungAbgelaufenText }}</a>
+  </p>
+
+  <!-- 1 Wer kommt noch? -->
+  <section class="bereich breit" data-testid="bereich-personen" aria-labelledby="b1">
+    <div class="kopf">
+      <div>
+        <h3 id="b1">Wer kommt noch?</h3>
+        <p class="unter">Personen je Tag, die suchen (UTC)</p>
+      </div>
+      <mat-button-toggle-group
+        aria-label="Zeitraum"
+        [value]="tage"
+        (change)="tageWaehlen($event.value)"
+        data-testid="dashboard-tage"
+      >
+        <mat-button-toggle *ngFor="let z of tageZeitraeume" [value]="z">{{ z }} Tage</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+    <app-nachlade-hinweis [fehler]="tagesQuelle.fehler && !sitzungAbgelaufen" [geladen]="!!personen" was="Tageswerte"></app-nachlade-hinweis>
+    <p *ngIf="laedt(tagesQuelle)" class="laedt" aria-busy="true">lädt …</p>
+
+    <ng-container *ngIf="personen as p">
+      <p class="kennzahl">
+        <span class="gross" data-testid="personen-median">{{ zahl(p.median) }}</span>
+        <span>typischer Tag <small>(Median; Mittel {{ zahl(p.mittel) }})</small></span>
+        <span *ngIf="p.vergleich as v" class="vergleich" [attr.data-richtung]="v.richtung" data-testid="personen-vergleich">
+          <span aria-hidden="true">{{ v.zeichen }}</span> {{ v.text }} zu den {{ tage }} Tagen davor
+        </span>
+        <span *ngIf="p.heute" class="leise">heute läuft noch ({{ p.heute.personen }} bisher)</span>
+      </p>
+
+      <div
+        class="saeulen"
+        [class.dicht]="p.balken.length > 21"
+        role="img"
+        [attr.aria-label]="'Personen je Tag, ' + p.balken.length + ' Tage. ' + p.satz"
+      >
+        <div class="flaeche">
+          <div
+            *ngIf="p.median !== null"
+            class="medianlinie"
+            [style.bottom.%]="hoehe(p.median, personenWerte)"
+            aria-hidden="true"
+          ><span class="median-marke">Median</span></div>
+          <div
+            *ngFor="let b of p.balken"
+            class="saeule"
+            [class.laeuft]="b.laeuft"
+            [title]="tagKurz(b.tag) + ': ' + b.personen + ' Personen' + (b.laeuft ? ' (läuft)' : '')"
+            data-testid="personen-balken"
+          >
+            <span class="balken" [style.height.%]="hoehe(b.personen, personenWerte)"
+              ><span class="wert" aria-hidden="true">{{ b.personen }}</span></span
+            >
+          </div>
+        </div>
+        <div class="daten" aria-hidden="true">
+          <span *ngFor="let b of p.balken; let i = index">{{ datumZeigen(i, p.balken.length) ? tagKurz(b.tag) : '' }}</span>
+        </div>
+      </div>
+      <p class="legende" aria-hidden="true">
+        <span><i class="muster voll"></i>abgeschlossene Tage</span>
+        <span><i class="muster schraffiert"></i>heute, läuft</span>
+        <span><i class="muster linie"></i>Median</span>
+      </p>
+      <p class="satz" data-testid="personen-satz">{{ p.satz }} Personen je Tag sind über Tage nicht addierbar: das Pseudonym gilt einen Tag.</p>
+    </ng-container>
+  </section>
+
+  <div class="raster">
+    <!-- 2 Wo bricht der Weg ab? -->
+    <section class="bereich" data-testid="bereich-trichter" aria-labelledby="b2">
+      <div class="kopf">
+        <div>
+          <h3 id="b2">Wo bricht der Weg ab?</h3>
+          <p class="unter">Woche {{ trichterZeitraum }}, Anteil zur Stufe davor</p>
+        </div>
+        <mat-button-toggle-group aria-label="Woche" [value]="trichterWoche" (change)="trichterWoche = $event.value">
+          <mat-button-toggle [value]="0">diese</mat-button-toggle>
+          <mat-button-toggle [value]="1">letzte</mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
+      <app-nachlade-hinweis [fehler]="wochenQuelle.fehler && !sitzungAbgelaufen" [geladen]="!!wochenQuelle.daten" was="Wochenwerte"></app-nachlade-hinweis>
+      <p *ngIf="laedt(wochenQuelle)" class="laedt" aria-busy="true">lädt …</p>
+      <ng-container *ngIf="trichterDaten as t">
+        <ol class="trichter">
+          <li *ngFor="let s of t.stufen" [class.abbruch]="s.groessterAbbruch" data-testid="trichter-stufe">
+            <span class="name">{{ s.name }}</span>
+            <span class="spur"><span class="balken" [style.width.%]="breite(s.wert, t.stufen[0].wert)"></span></span>
+            <span class="wert">{{ zahl(s.wert) }}</span>
+            <span class="anteil">
+              <ng-container *ngIf="s.anteil !== null">{{ zahl(s.anteil) }} %</ng-container>
+              <span *ngIf="s.ueber100" class="ueber" data-testid="trichter-ueber100">mehr als die Stufe davor</span>
+              <span *ngIf="s.groessterAbbruch" class="marke"><span aria-hidden="true">▼</span> größter Abbruch</span>
+            </span>
+          </li>
+        </ol>
+        <p class="satz" [class.warnung]="t.satz.startsWith('Kleinstes')" data-testid="trichter-satz">{{ t.satz }}</p>
+        <p class="fuss">Suchen und Nutzungen zählen Vorgänge, „Ja, gepostet“ Personen mit Konto plus Klicks ohne Konto.</p>
+      </ng-container>
+    </section>
+
+    <!-- 3 Was bringt welcher Link? -->
+    <section class="bereich" data-testid="bereich-links" aria-labelledby="b3">
+      <h3 id="b3">Was bringt welcher Link?</h3>
+      <p class="unter">Eingelöst / Plätze, Eintritte ins Team je Tag ({{ linkQuelle.daten?.tage ?? 15 }} Tage)</p>
+      <app-nachlade-hinweis [fehler]="linkQuelle.fehler && !sitzungAbgelaufen" [geladen]="!!linkQuelle.daten" was="Links"></app-nachlade-hinweis>
+      <p *ngIf="laedt(linkQuelle)" class="laedt" aria-busy="true">lädt …</p>
+      <ng-container *ngIf="linkQuelle.daten as d">
+        <ul class="links">
+          <li *ngFor="let l of d.links" [class.leise]="!l.aktiv" data-testid="link-zeile">
+            <span class="name">{{ l.name }}<small *ngIf="!l.aktiv"> · nicht mehr aktiv</small></span>
+            <span
+              *ngIf="l.eintritte as e; else ohneVerlauf"
+              class="mini"
+              role="img"
+              [attr.aria-label]="summe(e) + ' Eintritte im Zeitraum'"
+              [title]="summe(e) + ' Eintritte ins Team im Zeitraum'"
+            >
+              <span *ngFor="let n of e" class="balken" [class.null]="!n" [style.height.%]="hoehe(n, e)"></span>
+            </span>
+            <ng-template #ohneVerlauf><span class="mini ohne">Kontolink</span></ng-template>
+            <span class="wert">{{ l.einloesungen }}<small> / {{ l.plaetze }}</small></span>
+          </li>
+        </ul>
+        <p class="satz" data-testid="link-satz">{{ linkSatz }}</p>
+      </ng-container>
+    </section>
+
+    <!-- 4 Kommen Leute wieder? -->
+    <section class="bereich" data-testid="bereich-wiederkehr" aria-labelledby="b4">
+      <h3 id="b4">Kommen Leute wieder?</h3>
+      <p class="unter">Häppchen: Konten mit Punkten, die geübt haben, je abgeschlossene Woche; unter 5 ohne Zahl</p>
+      <app-nachlade-hinweis [fehler]="haeppchenQuelle.fehler && !sitzungAbgelaufen" [geladen]="!!haeppchenQuelle.daten" was="Häppchen"></app-nachlade-hinweis>
+      <p *ngIf="laedt(haeppchenQuelle)" class="laedt" aria-busy="true">lädt …</p>
+      <ng-container *ngIf="haeppchenQuelle.daten as d">
+        <p *ngIf="!d.aktiv" class="satz" data-testid="haeppchen-aus">{{ haeppchenAus }}</p>
+        <ng-container *ngIf="d.aktiv">
+          <p class="kennzahl">
+            <span class="gross" data-testid="haeppchen-jetzt">{{ haeppchenJetzt }}</span>
+            <span>letzte volle Woche</span>
+            <span *ngIf="haeppchenVergleich as v" class="vergleich" [attr.data-richtung]="v.richtung">
+              <span aria-hidden="true">{{ v.zeichen }}</span> {{ v.text }} zur Woche davor
+            </span>
+          </p>
+          <div class="saeulen wochen" role="img" [attr.aria-label]="haeppchenLabel">
+            <div class="flaeche">
+              <div *ngFor="let w of d.woechentlich" class="saeule" [class.unter]="w.unter_schwelle">
+                <span class="balken" [style.height.%]="hoehe(w.personen ?? 0, haeppchenWerte)"
+                  ><span class="wert" aria-hidden="true">{{ vergroebert(w.personen, w.unter_schwelle) }}</span></span
+                >
+              </div>
+            </div>
+            <div class="daten" aria-hidden="true">
+              <span *ngFor="let w of d.woechentlich">{{ tagKurz(w.woche) }}</span>
+            </div>
+          </div>
+          <p class="satz" data-testid="wiederkehr-satz">{{ wiederkehrSatz }}</p>
+          <p class="fuss" *ngIf="uebungenGesamt !== null">Übungen letzte volle Woche insgesamt, auch ohne Konto: {{ uebungenGesamt }}.</p>
+        </ng-container>
+      </ng-container>
+    </section>
+
+    <!-- 5 Was fehlt? -->
+    <section class="bereich" data-testid="bereich-fehlt" aria-labelledby="b5">
+      <h3 id="b5">Was fehlt?</h3>
+      <p class="unter">Häufigste Suchen ohne Treffer diese Woche bisher, nur freigegebene</p>
+      <app-nachlade-hinweis [fehler]="fehltQuelle.fehler && !sitzungAbgelaufen" [geladen]="!!fehltQuelle.daten" was="Suchen ohne Treffer"></app-nachlade-hinweis>
+      <p *ngIf="laedt(fehltQuelle)" class="laedt" aria-busy="true">lädt …</p>
+      <div class="kennzahl" *ngIf="wochenQuelle.daten">
+        <span class="gross" data-testid="ohne-treffer-jetzt">{{ zahl(ohneTrefferJetzt) }} %</span>
+        <span>ohne Treffer, letzte volle Woche</span>
+        <span *ngIf="ohneTrefferVergleich as v" class="vergleich" [attr.data-richtung]="v.richtung">
+          <span aria-hidden="true">{{ v.zeichen }}</span> {{ v.text }}
+        </span>
+        <svg class="linie" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" [attr.aria-label]="ohneTrefferLabel" data-testid="ohne-treffer-linie">
+          <polyline [attr.points]="ohneTrefferPunkte" />
+        </svg>
+      </div>
+      <ng-container *ngIf="fehltQuelle.daten">
+        <ol class="fehlt" *ngIf="fehltTop.length">
+          <li *ngFor="let s of fehltTop" data-testid="fehlt-eintrag">
+            <span class="text">{{ s.text }}</span><span class="wert">{{ s.anzahl }}</span>
+          </li>
+        </ol>
+        <p class="satz" data-testid="fehlt-satz">{{ fehltSatz }}</p>
+      </ng-container>
+    </section>
+  </div>
+</div>

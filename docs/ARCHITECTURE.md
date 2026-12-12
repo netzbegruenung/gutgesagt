@@ -180,7 +180,7 @@ Both frontend configurations (`nginx.conf`, `nginx.docker.conf`) share
 referrer, and no line for searches or the results page (#275, see
 `docs/LOESCHKONZEPT.md`).
 
-Link previews (#360): for `/beitrag/<id>` and `/result` both configurations serve
+Link previews (#360): for `/beitrag/<id>`, `/aussage/<id>` and `/result` both configurations serve
 `index.html` with SSI. An internal subrequest goes straight to
 `gutgesagt-semantic-search:8000/api/v1/linkvorschau/...` on the Docker network (resolved at
 request time via Docker's DNS; 1 s each for lookup, connect and read), and the returned
@@ -188,7 +188,9 @@ request time via Docker's DNS; 1 s each for lookup, connect and read), and the r
 `index.html`. On 204 (gesperrt, gelöscht, unknown), any status other than 200, an error or a
 timeout the general block stays. The search text travels only in the header `X-Suchtext`, not
 in a URL, and subrequests are not logged. The BFF blocks `/api/v1/linkvorschau` at the edge
-(`EndpointPolicy.Blocked`). Every other path gets `index.html` unchanged.
+(`EndpointPolicy.Blocked`). An Aussage only gets its own preview (its text in quotation marks)
+when it is curated and visible and the switch `detail_netz` is on, like its page. Every other
+path gets `index.html` unchanged.
 
 ### Local Development
 - **No nginx** - Direct access to services

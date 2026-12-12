@@ -232,3 +232,15 @@ p {
         padding-left: 0;
     }
 }
+
+/* Zeile für Direktlinks über der besten Antwort (result-view, v1.1.1): in der Spalte der Karten
+   ohne eigenen Einzug und ohne Wegweiser, damit sie am Handy in zwei Zeilen passt und
+   „Kopieren“ der besten Antwort im ersten Bild bleibt (360 x 740). */
+:host(.direktlink-zeile) .zeile {
+    margin: 0;
+    padding: 0 0 0 12px;
+}
+
+:host(.direktlink-zeile) .zeile-bild {
+    display: none;
+}

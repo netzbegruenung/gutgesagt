@@ -6,7 +6,9 @@ Feste Zielwerte gibt es nicht. Bei zehn bis zwanzig Aktiven wären sie geraten (
 
 ## Kennzahlen
 
-Admins lesen sie je Kalenderwoche im Dashboard unter „Bilanz“ ab.
+Admins lesen sie je Kalenderwoche im Dashboard unter „Bilanz“ ab; der Umschalter „Tage“ zeigt sie je UTC-Tag, den laufenden Tag als unvollständig markiert.
+
+Oben auf der Kennzahlen-Seite steht die Bilanz auf einen Blick: fünf Fragen (Wer kommt noch? Wo bricht der Weg ab? Was bringt welcher Link? Kommen Leute wieder? Was fehlt?), je mit aktuellem Wert, Vergleich mit dem Zeitraum davor, Verlauf und einem Satz, der aus den Zahlen entsteht. Die Kopfzahl „Personen je Tag“ ist der Median der abgeschlossenen Tage, damit ein Anlass-Tag sie nicht verzerrt. Die Tabellen je Woche und Tag stehen aufklappbar darunter. Neu dafür sind nur zwei lesende Summen-Endpunkte (`/api/v1/metrics/teamlinks`, `/api/v1/metrics/haeppchen-wiederkehr`, admin-only); gespeichert wird nichts Neues. „Kommen Leute wieder?“ ist vergröbert wie die Teamzahlen der Häppchen (DSFA-Nachtrag Spielgefühl, V28): nur abgeschlossene Wochen, Werte unter 5 (Konten je Woche und mehrfach Übende) erscheinen nur als „unter 5“; sind die Häppchen-Punkte aus, sagt das Dashboard das statt Nullen.
 
 | Kurz | Kennzahl | Was sie zeigt |
 |---|---|---|

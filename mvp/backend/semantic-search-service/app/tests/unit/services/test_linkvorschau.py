@@ -12,6 +12,9 @@ from services.linkvorschau import (
     ALLGEMEINE_BESCHREIBUNG,
     BESCHREIBUNG_HOECHSTENS,
     SUCHTEXT_HOECHSTENS,
+    TITEL_HOECHSTENS,
+    aussage_adresse,
+    aussage_tags,
     beitrag_adresse,
     beitrag_tags,
     ergebnis_tags,
@@ -149,3 +152,43 @@ def test_beitrag_adresse():
         == "https://gutgesagt.example/beitrag/abc"
     )
     assert beitrag_adresse(None, "abc") is None
+
+
+def test_aussage_in_anfuehrungszeichen():
+    werte = _werte(
+        aussage_tags(
+            "Die Energiewende macht\nden Strom teurer.",
+            "https://gutgesagt.example/aussage/abc",
+        )
+    )
+    assert werte == {
+        "og:title": "„Die Energiewende macht den Strom teurer.“",
+        "og:description": ALLGEMEINE_BESCHREIBUNG,
+        "twitter:description": ALLGEMEINE_BESCHREIBUNG,
+        "og:url": "https://gutgesagt.example/aussage/abc",
+    }
+
+
+def test_aussage_maskiert_und_gekuerzt():
+    stueck = aussage_tags('"><script>alert(1)</script> ' + "Wort " * 100, None)
+    assert "<script>" not in stueck
+    # je Zeile nur die vier Begrenzer von Name und Inhalt, kein Ausbruch
+    assert stueck.count('"') == 4 * 3
+    titel = _werte(stueck)["og:title"]
+    assert titel.startswith('„"><script>')
+    assert titel.endswith("…“")
+    assert len(titel) <= TITEL_HOECHSTENS
+    assert "og:url" not in stueck
+
+
+def test_aussage_ohne_text_keine_angaben():
+    assert aussage_tags("", None) is None
+    assert aussage_tags(" \n ", None) is None
+
+
+def test_aussage_adresse():
+    assert (
+        aussage_adresse("https://gutgesagt.example/", "abc")
+        == "https://gutgesagt.example/aussage/abc"
+    )
+    assert aussage_adresse(None, "abc") is None

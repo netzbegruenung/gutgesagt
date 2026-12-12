@@ -60,6 +60,9 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/moderation/reports")]   // Plural: Admin-Liste, nicht /report
     [InlineData("/api/v1/usage/cleanup/run")]
     [InlineData("/api/v1/metrics/mvp-dashboard")]  // admin-only, anders als /getMetrics
+    [InlineData("/api/v1/metrics/teamlinks")]      // Dashboard der Bilanz, admin-only
+    [InlineData("/api/v1/metrics/haeppchen-wiederkehr")]
+    [InlineData("/api/v1/metrics/bilanz/tage")]
     [InlineData("/api/v1/feedback")]             // Admin-Liste, anders als /senden
     [InlineData("/api/v1/feedback/11111111-1111-1111-1111-111111111111")]  // erledigt, loeschen (#425)
     [InlineData("/api/v1/suchrueckmeldung")]       // Admin-Liste "Unpassende Treffer"
@@ -105,6 +108,7 @@ public class EndpointPolicyTests
     [InlineData("/METRICS")]
     [InlineData("/api/v1/linkvorschau/beitrag/33333333-3333-3333-3333-333333333333")]  // #360
     [InlineData("/api/v1/linkvorschau/ergebnis")]
+    [InlineData("/api/v1/linkvorschau/aussage/33333333-3333-3333-3333-333333333333")]
     [InlineData("/api/v1/stats")]                // Betriebsdaten des Suchdienstes, ungenutzt
     [InlineData("/API/V1/Stats/")]
     [InlineData("/api/v1%2Fstats")]              // kodierter Schraegstrich
