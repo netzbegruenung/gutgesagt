@@ -18,6 +18,11 @@ export const ORGANISATION = {
   /** Mitglied werden: der Weg zum Konto über den Netzbegrünung-Login (Anmeldeseite, Designrunde 17.11.). */
   mitgliedsantragUrl: 'https://netzbegruenung.de/verein/mitgliedsantrag/',
   /**
+   * „Mitglied werden“ im Fuß und auf der Über-Seite (Sebastian 12.12.). Leer: weder Link noch Knopf.
+   * Den Link baut `beitrittLink()`; er hängt nur `quelle=gutgesagt` an. Gut gesagt speichert und zählt dabei nichts.
+   */
+  beitrittUrl: '' as string,
+  /**
    * Fragen und Hinweise zu Gut gesagt, neben dem Knopf „Feedback“ (Kontaktwege, #290).
    * Dieselbe Adresse gilt für Sicherheitslücken (SECURITY.md, security.txt; #430); die Warteliste für Einladungen läuft über „Feedback“.
    */
@@ -28,3 +33,28 @@ export const ORGANISATION = {
     url: 'https://chatbegruenung.de/channel/GutGesagt',
   },
 } as const;
+
+/** Merkmal, an dem die Organisation sieht, dass jemand über Gut gesagt kam. */
+export const BEITRITT_QUELLE = 'gutgesagt';
+
+/**
+ * Der Link „Mitglied werden“: die Beitrittsadresse mit `quelle=gutgesagt`, an einen vorhandenen
+ * Query-String mit `&` angehängt. Ohne gültige Adresse `null`: dann zeigt die Seite nichts davon.
+ */
+export function beitrittLink(adresse: string | null | undefined): string | null {
+  const basis = adresse?.trim();
+  if (!basis) {
+    return null;
+  }
+  let url: URL;
+  try {
+    url = new URL(basis);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    return null;
+  }
+  url.searchParams.set('quelle', BEITRITT_QUELLE);
+  return url.toString();
+}

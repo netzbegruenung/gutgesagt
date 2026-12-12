@@ -18,6 +18,11 @@
     gap: var(--spacing-sm) 28px;
 }
 
+/* Der Link bleibt ganz; der Punkt davor gehört zu ihm, nie ans Zeilenende (#512) */
+.mitglied-werden {
+    white-space: nowrap;
+}
+
 /* Fester Umbruch der Links nur am Handy (siehe unten) */
 .umbruch {
     display: none;
@@ -43,6 +48,15 @@
 
     .footer-links {
         gap: 0;
+    }
+
+    /* „Mitglied werden“ als eigene Zeile unter dem Träger, ohne Punkt davor (#512) */
+    .mitglied-werden {
+        display: block;
+    }
+
+    .mitglied-werden .trenner {
+        display: none;
     }
 
     .umbruch {
@@ -86,6 +100,7 @@
 
 .footer .about-link,
 .footer .creator-link,
+.footer .mitglied-link,
 .footer .legal-link {
     font-weight: 500;
 }

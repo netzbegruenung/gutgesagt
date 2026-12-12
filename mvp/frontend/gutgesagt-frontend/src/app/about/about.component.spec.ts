@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 
 import { AboutComponent } from './about.component';
-import { ORGANISATION } from '../shared/organisation';
+import { ORGANISATION, beitrittLink } from '../shared/organisation';
 import { KEINE_GENERATIVE_KI, SUCHE_MIT_SPRACHMODELLEN } from '../shared/ki-saetze';
 import { FeedbackDialogComponent } from '../shared/feedback/feedback-dialog.component';
 
@@ -276,5 +276,52 @@ describe('AboutComponent', () => {
     expect(stil.display).toBe('grid');
     const spalten = stil.gridTemplateColumns.trim().split(/\s+/).length;
     expect(spalten).toBe(window.matchMedia('(max-width: 599px)').matches ? 6 : 12);
+  });
+});
+
+/** „Mitglied werden“ am Ende des Community-Abschnitts (Sebastian 12.12.), nur mit Beitrittsadresse. */
+describe('AboutComponent - Mitglied werden', () => {
+  let fixture: ComponentFixture<AboutComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [AboutComponent],
+      providers: [provideRouter([]), { provide: MatDialog, useValue: { open: jasmine.createSpy('open') } }],
+    }).compileComponents();
+    fixture = TestBed.createComponent(AboutComponent);
+  });
+
+  function abschnitt(): Element {
+    return Array.from(fixture.nativeElement.querySelectorAll('section') as NodeListOf<Element>).find((s) =>
+      s.querySelector('h2')?.textContent?.includes('-Community')
+    )!;
+  }
+
+  it('zeigt ohne Beitrittsadresse weder Zeile noch Knopf', () => {
+    fixture.componentInstance.mitgliedWerdenLink = beitrittLink(undefined);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.mitglied-werben')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.mitglied-knopf')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Mitglied werden');
+  });
+
+  it('zeigt mit Beitrittsadresse Zeile und Knopf am Ende des Community-Abschnitts', () => {
+    fixture.componentInstance.mitgliedWerdenLink = beitrittLink('https://example.org/beitritt?form=kurz');
+    fixture.detectChanges();
+
+    const teil = abschnitt();
+    const zeile = teil.querySelector('.mitglied-werben')!;
+    const knopf = teil.querySelector('a.mitglied-knopf') as HTMLAnchorElement;
+
+    expect(einzeilig(zeile).trim()).toBe(
+      `Gut gesagt gefällt dir? Bei ${ORGANISATION.name} bringst du grüne Ideen weiter ins Netz.`
+    );
+    expect(einzeilig(knopf).trim()).toBe(`💚 Mitglied werden bei ${ORGANISATION.name}`);
+    expect(knopf.getAttribute('href')).toBe('https://example.org/beitritt?form=kurz&quelle=gutgesagt');
+    expect(knopf.getAttribute('target')).toBe('_blank');
+    expect(knopf.getAttribute('rel')).toBe('noopener');
+    expect(knopf.hasAttribute('mat-raised-button')).toBeTrue();
+    expect(teil.lastElementChild!.contains(knopf)).toBeTrue();
   });
 });

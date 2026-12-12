@@ -240,6 +240,23 @@
     <p>
       Wir sind ein offenes Projekt und freuen uns über jede Unterstützung und Feedback!
     </p>
+    <!-- Mitglied werden (Sebastian 12.12.): nur mit Beitrittsadresse -->
+    @if (mitgliedWerdenLink) {
+      <p class="mitglied-werben">
+        Gut gesagt gefällt dir? Bei {{ organisation.name }} bringst du grüne Ideen weiter ins Netz.
+      </p>
+      <div class="cta-buttons mitglied-knopf-zeile">
+        <a mat-raised-button
+           color="primary"
+           class="mitglied-knopf"
+           [href]="mitgliedWerdenLink"
+           target="_blank"
+           rel="noopener">
+          <span aria-hidden="true">💚</span>
+          Mitglied werden bei {{ organisation.name }}
+        </a>
+      </div>
+    }
   </section>
 
   <!-- Call to Action -->

@@ -5,6 +5,7 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { FunktionenService } from '../services/funktionen.service';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
+import { beitrittLink } from '../shared/organisation';
 import { of } from 'rxjs';
 import paket from '../../../package.json';
 
@@ -195,5 +196,46 @@ describe('buildWerteAusSeite', () => {
       '<meta name="gutgesagt-commit" content="b511305"><meta name="gutgesagt-version" content="">'));
 
     expect(buildKennung('0.8.5', werte.gitSha, werte.appVersion)).toBe('v0.8.5 · b511305');
+  });
+});
+
+/** „Mitglied werden“ hinter der Trägerzeile (Sebastian 12.12.), nur mit Beitrittsadresse. */
+describe('FooterComponent - Mitglied werden', () => {
+  let fixture: ComponentFixture<FooterComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [FooterComponent, MatDialogModule],
+      providers: [provideRouter([])],
+    }).compileComponents();
+    fixture = TestBed.createComponent(FooterComponent);
+  });
+
+  it('zeigt ohne Beitrittsadresse keinen Link', () => {
+    fixture.componentInstance.mitgliedWerdenLink = beitrittLink('');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.mitglied-link')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.traeger').textContent).not.toContain('Mitglied');
+  });
+
+  it('zeigt mit Beitrittsadresse den Link mit Quelle in neuem Tab hinter dem Träger', () => {
+    fixture.componentInstance.mitgliedWerdenLink = beitrittLink('https://example.org/beitritt');
+    fixture.detectChanges();
+
+    const traeger: HTMLElement = fixture.nativeElement.querySelector('.footer .traeger');
+    const link = traeger.querySelector('.mitglied-link') as HTMLAnchorElement;
+
+    expect(link.getAttribute('href')).toBe('https://example.org/beitritt?quelle=gutgesagt');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener');
+    expect(link.textContent!.trim()).toBe('💚 Mitglied werden');
+    expect(traeger.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+      'Ein Projekt von Netzbegrünung e.V., entwickelt von Sebastian Banach · 💚 Mitglied werden'
+    );
+    // Herz und Punkt sind Schmuck: vorgelesen wird nur „Mitglied werden“
+    for (const schmuck of Array.from(traeger.querySelectorAll('.mitglied-werden [aria-hidden="true"]'))) {
+      expect(['·', '💚']).toContain(schmuck.textContent!.trim());
+    }
   });
 });

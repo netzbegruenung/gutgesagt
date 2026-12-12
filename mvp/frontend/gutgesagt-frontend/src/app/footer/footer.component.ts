@@ -3,6 +3,7 @@ import { Component, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { RouterModule } from '@angular/router';
 import { hilfeOeffnen } from '../help-dialog/help-dialog.component';
+import { ORGANISATION, beitrittLink } from '../shared/organisation';
 // Default-Import: Der Karma-Builder (webpack) lehnt benannte Importe aus JSON ab.
 import paket from '../../../package.json';
 
@@ -51,6 +52,8 @@ function gesetzt(wert: string | undefined): wert is string {
 export class FooterComponent {
   private readonly buildWerte = buildWerteAusSeite(inject(DOCUMENT));
   readonly buildKennung = buildKennung(paket.version, this.buildWerte.gitSha, this.buildWerte.appVersion);
+  /** „Mitglied werden“ hinter der Trägerzeile; ohne Beitrittsadresse `null` und unsichtbar. */
+  mitgliedWerdenLink = beitrittLink(ORGANISATION.beitrittUrl);
 
   constructor(
     private dialog: MatDialog) {
