@@ -179,6 +179,29 @@ class BilanzResponse(BaseModel):
     woechentlich: List[BilanzWocheResponse]
 
 
+class BilanzTagResponse(BaseModel):
+    """Kennzahlen der Bilanz fuer einen UTC-Tag; None heisst unbekannt wie bei den Wochen."""
+
+    tag: date = Field(description="UTC-Tag")
+    unvollstaendig: bool = Field(description="Heute: der Tag laeuft noch")
+    suchen: int
+    personen: int = Field(
+        description="Personen, die an dem Tag suchen: verschiedene Tagespseudonyme"
+    )
+    nutzungen: Optional[int] = Field(description="Nutzungen des Tages")
+    anteil_ohne_treffer: Optional[float] = Field(
+        description="Anteil der Suchen ohne Treffer, in Prozent"
+    )
+    nutzungen_je_suche: Optional[float]
+
+
+class BilanzTageResponse(BaseModel):
+    """Die letzten ``tage`` UTC-Tage, heute zuerst."""
+
+    tage: int
+    taeglich: List[BilanzTagResponse]
+
+
 class SucheOhneTrefferEintrag(BaseModel):
     """Eine Suchanfrage ohne Treffer: Text der Aussage und Anzahl, sonst nichts.
 
@@ -520,6 +543,28 @@ def get_bilanz(
         )
     except Exception as e:
         logger.error(f"Error fetching Bilanz: {type(e).__name__}", exc_info=True)
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+
+
+@router.get("/bilanz/tage", response_model=BilanzTageResponse)
+def get_bilanz_tage(
+    tage: int = Query(
+        21, ge=7, le=90, description="Zeitraum in UTC-Tagen, heute eingeschlossen"
+    ),
+    admin_user: str = Depends(require_admin),
+    service: BilanzService = Depends(get_bilanz_service),
+):
+    """
+    Die Kennzahlen der Bilanz je UTC-Tag, heute zuerst und als unvollstaendig
+    markiert. Rechnung in services/bilanz_service.py (bilanz_je_tag).
+    """
+    try:
+        return BilanzTageResponse(
+            tage=tage,
+            taeglich=[BilanzTagResponse(**vars(t)) for t in service.tage(tage)],
+        )
+    except Exception as e:
+        logger.error(f"Error fetching Bilanz je Tag: {type(e).__name__}", exc_info=True)
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
 
 

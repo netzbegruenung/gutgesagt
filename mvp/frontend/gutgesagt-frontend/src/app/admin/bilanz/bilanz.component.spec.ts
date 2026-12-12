@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BilanzComponent } from './bilanz.component';
-import { BilanzResponse, GepostetResponse } from '../../services/dtos/metricsDtos';
+import { BilanzResponse, BilanzTageResponse, GepostetResponse } from '../../services/dtos/metricsDtos';
 import { environment } from '../../../environments/environment';
 
 const URL = `${environment.baseUrl}/api/v1/metrics/bilanz?wochen=8`;
@@ -25,6 +25,32 @@ const ANTWORT: BilanzResponse = {
       tage: 7,
       suchen: 0,
       personen_pro_tag: 0,
+      nutzungen: null,
+      anteil_ohne_treffer: null,
+      nutzungen_je_suche: null,
+    },
+  ],
+};
+
+const TAGE_URL = `${environment.baseUrl}/api/v1/metrics/bilanz/tage`;
+
+const TAGE: BilanzTageResponse = {
+  tage: 21,
+  taeglich: [
+    {
+      tag: '2026-12-12',
+      unvollstaendig: true,
+      suchen: 9,
+      personen: 3,
+      nutzungen: 2,
+      anteil_ohne_treffer: 11.1,
+      nutzungen_je_suche: 0.22,
+    },
+    {
+      tag: '2026-12-11',
+      unvollstaendig: false,
+      suchen: 0,
+      personen: 0,
       nutzungen: null,
       anteil_ohne_treffer: null,
       nutzungen_je_suche: null,
@@ -65,6 +91,20 @@ describe('BilanzComponent', () => {
   function waehlen(wochen: number): void {
     optionen().find((o) => o.textContent!.trim() === `${wochen} Wochen`)!.click();
     fixture.detectChanges();
+  }
+
+  function ansicht(name: 'Wochen' | 'Tage'): void {
+    const knopf = Array.from(element().querySelectorAll('[data-testid="bilanz-ansicht"] button')).find(
+      (b) => b.textContent!.trim() === name
+    ) as HTMLElement;
+    knopf.click();
+    fixture.detectChanges();
+  }
+
+  function tageszeilen(): string[][] {
+    return Array.from(element().querySelectorAll('[data-testid="bilanz-tag"]')).map((z) =>
+      Array.from(z.querySelectorAll('th, td')).map((zelle) => zelle.textContent?.trim().replace(/\s+/g, ' ') ?? '')
+    );
   }
 
   function element(): HTMLElement {
@@ -221,5 +261,56 @@ describe('BilanzComponent', () => {
     fixture.detectChanges();
 
     expect(element().textContent).toContain('gerade nicht erreichbar, neuer Versuch in Kürze');
+  });
+
+  it('zeigt bei „Tage“ die Kennzahlen je Tag, heute zuerst und als laufend markiert', () => {
+    http.expectOne(URL).flush(ANTWORT);
+    fixture.detectChanges();
+
+    ansicht('Tage');
+    http.expectOne(`${TAGE_URL}?tage=21`).flush(TAGE);
+    fixture.detectChanges();
+
+    expect(zeilen()).toEqual([]);
+    expect(tageszeilen()).toEqual([
+      ['Sa., 12.12.2026 – heute (läuft)', '3', '2', '11,1 %', '0,22', '9'],
+      ['Fr., 11.12.2026', '0', '–', '–', '–', '0'],
+    ]);
+    const kopf = element().querySelector('thead')?.textContent ?? '';
+    expect(kopf).toContain('Personen, die suchen');
+    expect(kopf).not.toContain('pro Tag');
+    expect(element().textContent).toContain('die letzten 21');
+  });
+
+  it('bietet für Tage eigene Zeiträume an und lädt den gewählten', () => {
+    http.expectOne(URL).flush(ANTWORT);
+    fixture.detectChanges();
+    ansicht('Tage');
+    http.expectOne(`${TAGE_URL}?tage=21`).flush(TAGE);
+    fixture.detectChanges();
+
+    const angebot = optionen();
+    expect(angebot.map((o) => o.textContent!.trim())).toEqual(['14 Tage', '21 Tage', '42 Tage']);
+    angebot[2].click();
+    fixture.detectChanges();
+
+    http.expectOne(`${TAGE_URL}?tage=42`).flush({ ...TAGE, tage: 42 });
+    fixture.detectChanges();
+    expect(element().textContent).toContain('die letzten 42');
+  });
+
+  it('zeigt nach dem Zurückschalten wieder die Wochen', () => {
+    http.expectOne(URL).flush(ANTWORT);
+    fixture.detectChanges();
+    ansicht('Tage');
+    http.expectOne(`${TAGE_URL}?tage=21`).flush(TAGE);
+    fixture.detectChanges();
+
+    ansicht('Wochen');
+    http.expectOne(URL).flush(ANTWORT);
+    fixture.detectChanges();
+
+    expect(tageszeilen()).toEqual([]);
+    expect(zeilen().length).toBe(2);
   });
 });

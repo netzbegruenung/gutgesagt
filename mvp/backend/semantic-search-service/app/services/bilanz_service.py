@@ -16,6 +16,10 @@ Wochentag, zaehlen die Tage davor in seiner ersten Woche mit 0 Personen. Die
 laufende Woche zaehlt die Tage bis heute. Was nicht mehr bekannt ist, bleibt leer (None)
 statt 0: Nutzungen vor der Frist der Nutzungsereignisse und Suchen ohne Treffer
 aus Tageszaehlern von vor #467.
+
+Daneben dieselben Kennzahlen je UTC-Tag (bilanz_je_tag): Wochen verwischen einen
+Andrang wie die BDK, Tage zeigen, wie viele Suchende danach bleiben. Der heutige
+Tag ist angebrochen und als unvollstaendig markiert.
 """
 
 from dataclasses import dataclass
@@ -32,6 +36,17 @@ class BilanzWoche:
     tage: int
     suchen: int
     personen_pro_tag: float
+    nutzungen: Optional[int]
+    anteil_ohne_treffer: Optional[float]
+    nutzungen_je_suche: Optional[float]
+
+
+@dataclass(frozen=True)
+class BilanzTag:
+    tag: date
+    unvollstaendig: bool
+    suchen: int
+    personen: int
     nutzungen: Optional[int]
     anteil_ohne_treffer: Optional[float]
     nutzungen_je_suche: Optional[float]
@@ -100,8 +115,54 @@ def bilanz_je_woche(
     return ergebnis
 
 
+def bilanz_je_tag(
+    tageswerte: Iterable[Tageswert],
+    nutzungen_je_tag: Dict[date, int],
+    heute: date,
+    tage: int,
+    nutzung_ab: Optional[date] = None,
+) -> List[BilanzTag]:
+    """Die letzten ``tage`` UTC-Tage bis heute, heute zuerst (wie die Wochen).
+
+    Gleiche Regeln wie bilanz_je_woche: Tage ohne Suche zaehlen mit 0, Nutzungen
+    vor nutzung_ab und unbekannte Suchen ohne Treffer bleiben None.
+    """
+    tage_je_datum = {t.tag: t for t in tageswerte}
+    ergebnis = []
+    for i in range(tage):
+        tag = heute - timedelta(days=i)
+        wert = tage_je_datum.get(tag)
+        suchen = wert.suchen if wert else 0
+        ohne_treffer = wert.ohne_treffer if wert else 0
+        nutzungen = (
+            None
+            if nutzung_ab is not None and tag < nutzung_ab
+            else nutzungen_je_tag.get(tag, 0)
+        )
+        ergebnis.append(
+            BilanzTag(
+                tag=tag,
+                unvollstaendig=tag == heute,
+                suchen=suchen,
+                personen=wert.personen if wert else 0,
+                nutzungen=nutzungen,
+                anteil_ohne_treffer=(
+                    round(ohne_treffer / suchen * 100, 1)
+                    if suchen and ohne_treffer is not None
+                    else None
+                ),
+                nutzungen_je_suche=(
+                    round(nutzungen / suchen, 2)
+                    if suchen and nutzungen is not None
+                    else None
+                ),
+            )
+        )
+    return ergebnis
+
+
 class BilanzService:
-    """Liest Tageswerte und Nutzungen und rechnet sie zu Wochen."""
+    """Liest Tageswerte und Nutzungen und rechnet sie zu Wochen oder Tagen."""
 
     def __init__(
         self,
@@ -114,20 +175,34 @@ class BilanzService:
         self._nutzungen = nutzungen
         self._nutzung_frist_tage = nutzung_frist_tage
 
-    def wochen(self, anzahl: int, heute: Optional[date] = None) -> List[BilanzWoche]:
-        heute = heute or heute_utc()
-        erster = wochenbeginn(heute) - timedelta(weeks=anzahl - 1)
+    def _nutzung_ab(self, heute: date) -> Optional[date]:
         # Der Bereinigungsjob loescht, was aelter als die Frist ist, gemessen am
         # Zeitpunkt seines Laufs: Der Tag an der Grenze ist schon angebrochen.
-        nutzung_ab = (
+        return (
             heute - timedelta(days=self._nutzung_frist_tage - 1)
             if self._nutzung_frist_tage is not None
             else None
         )
+
+    def wochen(self, anzahl: int, heute: Optional[date] = None) -> List[BilanzWoche]:
+        heute = heute or heute_utc()
+        erster = wochenbeginn(heute) - timedelta(weeks=anzahl - 1)
+        nutzung_ab = self._nutzung_ab(heute)
         return bilanz_je_woche(
             self._suchen.get_tageswerte(erster, heute),
             self._nutzungen.get_nutzungen_je_tag(erster, heute),
             heute=heute,
             wochen=anzahl,
             nutzung_ab=nutzung_ab,
+        )
+
+    def tage(self, anzahl: int, heute: Optional[date] = None) -> List[BilanzTag]:
+        heute = heute or heute_utc()
+        erster = heute - timedelta(days=anzahl - 1)
+        return bilanz_je_tag(
+            self._suchen.get_tageswerte(erster, heute),
+            self._nutzungen.get_nutzungen_je_tag(erster, heute),
+            heute=heute,
+            tage=anzahl,
+            nutzung_ab=self._nutzung_ab(heute),
         )

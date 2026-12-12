@@ -6,7 +6,7 @@ Feste Zielwerte gibt es nicht. Bei zehn bis zwanzig Aktiven wären sie geraten (
 
 ## Kennzahlen
 
-Admins lesen sie je Kalenderwoche im Dashboard unter „Bilanz“ ab.
+Admins lesen sie je Kalenderwoche im Dashboard unter „Bilanz“ ab; der Umschalter „Tage“ zeigt sie je UTC-Tag, den laufenden Tag als unvollständig markiert.
 
 | Kurz | Kennzahl | Was sie zeigt |
 |---|---|---|
