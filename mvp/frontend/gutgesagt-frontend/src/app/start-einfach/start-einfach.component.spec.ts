@@ -128,6 +128,8 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="weg-zeile"]')).toBeNull();
     expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBe('1');
+    TestBed.tick();
+    expect(document.activeElement?.classList).toContain('slogan');
     expect(gefuellt()).toBe(1);
   });
 

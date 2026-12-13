@@ -69,12 +69,13 @@ b {
 /* --- Weg-Zeile: vier Perlen mit Namen darunter, die nächste mit Ring (nur Anzeige), dazu „×“ --- */
 .weg {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 8px;
 }
 
 .perlen {
-  flex: 1;
+  flex: 1 1 auto;
   display: flex;
   align-items: flex-start;
   margin: 0;
@@ -136,7 +137,7 @@ b {
 .zu {
   min-width: 44px;
   min-height: 44px;
-  margin: -5px -10px 0 -6px;
+  margin: -5px -6px 0 auto;
   border: 0;
   border-radius: 50%;
   background: transparent;

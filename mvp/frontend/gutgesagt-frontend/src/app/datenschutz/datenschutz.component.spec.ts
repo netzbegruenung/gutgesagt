@@ -2977,10 +2977,13 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
 
   it('mit Schalter: Wortlaut Jura 13.12.2026, nur der Ausblende-Vermerk', () => {
     const absatz = seiteMit(true).querySelector('[data-testid="dse-weg-zeile"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-    expect(absatz).toContain('Sie liest dafür nur, was schon da ist');
-    expect(absatz).toContain('Neu gespeichert wird dafür nichts.');
-    expect(absatz).toContain('Schließt du die Zeile mit „×“, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das');
-    expect(absatz).not.toContain('höchstens');
+    expect(absatz).toBe(
+      'Auf der Startseite zeigt eine Zeile, wie weit du auf dem Weg „Finden, Kopieren, Üben, Beitragen“ bist. ' +
+        'Sie liest dafür nur, was schon da ist: den Eintrag zu den Kontern-Häppchen in deinem Browser und, wenn du ' +
+        'angemeldet bist, „Zuletzt genutzt“ und deine Beiträge. Neu gespeichert wird dafür nichts. Schließt du die ' +
+        'Zeile mit „×“, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das, ' +
+        'damit sie nicht wiederkommt; löschen kannst du das mit den Websitedaten dieser Seite.',
+    );
   });
 
   it('ohne Schalter: kein Absatz', () => {

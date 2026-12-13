@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Observable, of, race, timer } from 'rxjs';
@@ -68,6 +68,8 @@ export class StartEinfachComponent {
   readonly kommentarFormular = FORMULAR_PFAD.commentary;
 
   private readonly weg = inject(WegService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   private readonly geraet = inject(HaeppchenGeraet);
   private readonly zuletzt = inject(ZuletztGenutztService);
   private readonly neuesDienst = inject(SeitLetztemBesuchService);
@@ -272,6 +274,10 @@ export class StartEinfachComponent {
   /** „×“ an der Weg-Zeile: Erst jetzt merkt sich der Browser das (Jura 13.12.2026). */
   wegAusblenden(): void {
     this.weg.ausblenden();
+    // Der Knopf geht mit der Zeile: Der Fokus landet auf dem Slogan, der dann oben steht (WCAG 2.4.3)
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('.slogan')?.focus(), {
+      injector: this.injector,
+    });
   }
 
   /** Tipp auf die Zeile „Seit deinem letzten Besuch“: Ihre Zahlen gelten als gesehen. */
