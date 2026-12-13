@@ -51,7 +51,9 @@ function zeit(einwurf: Einwurf): number {
 
 /**
  * Die Reihenfolge im Stapel: eigene Einwürfe zuerst, darin die offenen vor den destillierten,
- * dann die fremden offenen, dann die fremden destillierten; je Gruppe neueste zuerst.
+ * dann die fremden destillierten (mit Satz, fehlt nur noch die Antwort), dann die fremden
+ * offenen; je Gruppe neueste zuerst. Fremde mit Satz vorn (Maintainer 13.12.2026): so wird
+ * aus der Arbeit anderer schneller eine Antwort, statt dass sie hinter neuen Einwürfen liegt.
  * Verworfenes und Ausformuliertes kommen nicht in den Stapel (sie haben keine nächste Arbeit
  * bzw. wurden weggelegt), ebensowenig was `ausser` nennt (in dieser Runde erledigt oder
  * übersprungen). Die Plattform-Filter der Liste gelten auch hier; „nur meine“ nicht, denn die
@@ -62,8 +64,12 @@ export function stapelReihe(
   filter: FangkorbFilter,
   ausser: ReadonlySet<string> = new Set(),
 ): Einwurf[] {
+  const RANG: Record<'eigen' | 'fremd', Record<FangkorbTab, number>> = {
+    eigen: { destillieren: 0, ausformulieren: 1 },
+    fremd: { ausformulieren: 2, destillieren: 3 },
+  };
   const gruppe = (einwurf: Einwurf): number =>
-    (einwurf.ist_eigener_einwurf === true ? 0 : 2) + (arbeitDerKarte(einwurf) === 'destillieren' ? 0 : 1);
+    RANG[einwurf.ist_eigener_einwurf === true ? 'eigen' : 'fremd'][arbeitDerKarte(einwurf)];
   return einwuerfe
     .filter((einwurf) => !ausser.has(einwurf.id))
     .filter((einwurf) => passtZumFilter(einwurf, { ...filter, nurMeine: false }))

@@ -25,7 +25,7 @@ Eine der beiden Ansichten im Fangkorb, benannt nach der Arbeit, die an ihren Ein
 _Avoid_: Spalte, Stapel (das ist die Ansicht eins nach dem anderen), Aufgabenliste
 
 **Stapel**:
-Die Ansicht des Fangkorbs, die eine Karte nach der anderen zeigt statt der Arbeitslisten (Schalter `fangkorb_stapel`): eigene Einwürfe zuerst, je Karte die nächste Arbeit („Satz speichern“ oder „Ausformulieren“), dazu „Überspringen“ und „Passt nicht“ (legt die Karte für diese Runde weg; Verwerfen bleibt im Kartenmenü der Liste). Nach drei erledigten Karten fragt er einmal „Genug für heute?“. Er zeigt keine Gesamtzahl und keine Punkte; die Arbeitslisten stehen unter „Alle ansehen“. Öffentlich heißt er nicht „Stapel“, sondern „Eins nach dem anderen“.
+Die Ansicht des Fangkorbs, die eine Karte nach der anderen zeigt statt der Arbeitslisten (Schalter `fangkorb_stapel`): eigene Einwürfe zuerst, dann fremde mit Satz, dann fremde offene (Maintainer 13.12.2026), je Karte die nächste Arbeit („Satz speichern“ oder „Ausformulieren“), dazu „Überspringen“ und „Passt nicht“ (legt die Karte für diese Runde weg; Verwerfen bleibt im Kartenmenü der Liste). Nach drei erledigten Karten fragt er einmal „Genug für heute?“. Er zeigt keine Gesamtzahl und keine Punkte; die Arbeitslisten stehen unter „Alle ansehen“. Öffentlich heißt er nicht „Stapel“, sondern „Eins nach dem anderen“.
 _Avoid_: Queue, Karteikarten, Swipe
 
 **Einwerfer**:

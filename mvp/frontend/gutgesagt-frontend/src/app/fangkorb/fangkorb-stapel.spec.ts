@@ -24,7 +24,7 @@ function einwurf(overrides: Partial<Einwurf> = {}): Einwurf {
 const satz = (sentence: string) => ({ id: 's', user_id: null, sentence, updated_at: '2026-12-12T10:00:00Z' });
 
 describe('Stapel (fangkorb-stapel.ts)', () => {
-  it('legt eigene Einwürfe vor fremde, offene vor destillierte, je Gruppe neueste zuerst', () => {
+  it('legt eigene vor fremde: eigene offene zuerst, fremde mit Satz vor fremden offenen, je Gruppe neueste zuerst', () => {
     const alt = new Date(JETZT - 5 * 3_600_000).toISOString();
     const reihe = stapelReihe(
       [
@@ -36,7 +36,20 @@ describe('Stapel (fangkorb-stapel.ts)', () => {
       ],
       standardFilter(),
     );
-    expect(reihe.map((e) => e.id)).toEqual(['eigen-offen', 'eigen-satz', 'fremd-offen-neu', 'fremd-offen-alt', 'fremd-satz']);
+    expect(reihe.map((e) => e.id)).toEqual(['eigen-offen', 'eigen-satz', 'fremd-satz', 'fremd-offen-neu', 'fremd-offen-alt']);
+  });
+
+  it('ordnet mehrere fremde mit Satz untereinander nach Alter, alle vor dem neuesten offenen', () => {
+    const alt = new Date(JETZT - 5 * 3_600_000).toISOString();
+    const reihe = stapelReihe(
+      [
+        einwurf({ id: 'fremd-offen-neu' }),
+        einwurf({ id: 'fremd-satz-alt', status: 'in_progress', drafts: [satz('Alt')], created_at: alt }),
+        einwurf({ id: 'fremd-satz-neu', status: 'in_progress', drafts: [satz('Neu')] }),
+      ],
+      standardFilter(),
+    );
+    expect(reihe.map((e) => e.id)).toEqual(['fremd-satz-neu', 'fremd-satz-alt', 'fremd-offen-neu']);
   });
 
   it('lässt Verworfenes, Ausformuliertes und Erledigtes weg', () => {
