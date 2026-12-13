@@ -1,6 +1,5 @@
 import { kennungHash } from '../admin/content-moderation/kennung';
 import { UserInfo } from './auth.service';
-import { KeycloakWeg } from '../login/keycloak-anmeldung';
 import { ORGANISATION } from '../shared/organisation';
 
 /**
@@ -34,13 +33,17 @@ export interface KontoAngaben {
  */
 const IDENTITY_PROVIDER_CLAIM = 'identity_provider';
 
-/** Lesbare Namen je Alias (AuthController.IdpAliasNetzbegruenung); ein unbekannter Alias zeigt nichts. */
-const ANMELDEWEGE: Record<KeycloakWeg, string> = {
+/**
+ * Lesbare Namen je Alias des Identity Providers im Realm (wie AuthController.IdpAliasNetzbegruenung
+ * und `identityProviders[].alias` in docs/keycloak/gutgesagt-realm.json). Ein unbekannter Alias
+ * zeigt nichts; ein weiterer Identity Provider bekommt hier seine Zeile.
+ */
+const ANMELDEWEGE: Readonly<Record<string, string>> = {
   netzbegruenung: `über die ${ORGANISATION.name}`,
 };
 
 function anmeldewegAus(alias: string | undefined): string | null {
-  return alias && Object.hasOwn(ANMELDEWEGE, alias) ? ANMELDEWEGE[alias as KeycloakWeg] : null;
+  return alias && Object.hasOwn(ANMELDEWEGE, alias) ? ANMELDEWEGE[alias] : null;
 }
 
 /**
@@ -67,7 +70,7 @@ export function kontoAngaben(info: UserInfo | null | undefined): KontoAngaben | 
     kennung,
     kennungKurz: kennung.length <= 12 ? kennung : kennungHash(kennung),
     direktanmeldung: claims[ANMELDEWEG_CLAIM] === DIREKTANMELDUNG,
-    anmeldeweg: anmeldewegAus(claims[IDENTITY_PROVIDER_CLAIM]?.trim()),
+    anmeldeweg: anmeldewegAus(claims[IDENTITY_PROVIDER_CLAIM]),
   };
 }
 

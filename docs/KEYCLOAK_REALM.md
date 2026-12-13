@@ -66,7 +66,11 @@ Note*, `User Session Note` = `identity_provider`, `Token Claim Name` = `identity
 jeder Anmeldung über einen Identity Provider auf dessen Alias (26.8.2,
 `IdentityBrokerService`, `Details.IDENTITY_PROVIDER`); bei Anmeldung mit Passwort fehlt sie.
 Die App zeigt daraus im Konto-Menü „über die Netzbegrünung“ (`konto-angaben.ts`); ohne Claim
-zeigt sie keinen Anmeldeweg. Die Notiz bleibt im Anmelde-Cookie, wie Name und Mail-Adresse.
+zeigt sie keinen Anmeldeweg. Die Notiz liegt in der Sitzung von Keycloak, der Claim im
+Anmelde-Cookie des BFF, wie Name und Mail-Adresse. Sitzungen, die vor dem Mapper begannen,
+zeigen nichts bis zur nächsten Anmeldung (bis zu 14 Tage). Wer sich in einer Sitzung über den
+Identity Provider später mit Passwort erneut bestätigt, behält die Notiz; die App verlangt das
+heute nicht (kein `prompt=login`, kein `max_age`).
 
 ### Attribut der alten Zustimmung löschen (Rollout 0.9.8)
 
