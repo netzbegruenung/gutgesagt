@@ -2960,3 +2960,32 @@ describe('DatenschutzComponent - Blockieren nach dem Ausschalten', () => {
     expect(absatz(seiteMit(true))).not.toBeNull();
   });
 });
+
+describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
+  function seiteMit(an: boolean): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'start_einfach') } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('mit Schalter: Schlüssel, Inhalt, Deckel und Löschung genannt, ohne Bezug auf andere Absätze', () => {
+    const absatz = seiteMit(true).querySelector('[data-testid="dse-weg-zeile"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(absatz).toContain('„gutgesagt-weg“');
+    expect(absatz).toContain('höchstens 8');
+    expect(absatz).toContain('keine Kennung, keinen Prüfwert und keinen Zeitpunkt');
+    expect(absatz).toContain('bleibt auch nach dem Abmelden');
+    expect(absatz).toContain('Schalten wir die Zeile ab, löschen wir ihn');
+    expect(absatz).not.toContain('oben');
+  });
+
+  it('ohne Schalter: kein Absatz', () => {
+    expect(seiteMit(false).querySelector('[data-testid="dse-weg-zeile"]')).toBeNull();
+  });
+});

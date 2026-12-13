@@ -138,13 +138,23 @@ field id `suche` as before), a slim „Üben“ line once practised, „Heute im
 and one answer from „Frisch aus der Community“. The goal (`zielWaehlen`, `start-einfach/weg.ts`):
 „Deins“, else the next station (Kopieren through the search), else the line, else the search.
 The Weg-Zeile reads existing notes (Häppchen in the browser, „Zuletzt genutzt“, own Beiträge)
-and its own browser note `gutgesagt-weg` (copied yes/no and the number of visits, capped at 99,
-no identifier; written only while the switch is effective; waits for legal). It ends when all
+and its own browser note `gutgesagt-weg` (copied yes/no and the number of visits, capped at 8,
+no identifier; written only while the switch is effective; removed on the first start page
+after `/api/v1/funktionen` reports the switch off; waits for legal). It ends when all
 four stations are done or after `WEG_BESUCHE_MAX` (7) visits. While the switch is on, the
-Willkommen and the other Rundgang offers inside the start page (home screen, app install) and the
-Neu-Punkt do not show, and Wochen-Serie, Spickzettel count, Saison goal, points and Level are not
-on the start page (they stay under „Fortschritt“). The goal registers on the Bühne as
-`start-ziel` (rank `eigenes` for „Deins“, `station` for a station); if another voice has the
+Willkommen (including the Kampagnenwort greeting `k_begruessung`) and the other Rundgang offers
+inside the start page (home screen, app install) do not show, the Neu-Punkt is off while the
+start page is open, and Wochen-Serie, Spickzettel count, Saison goal, points and Level are not
+on the start page (they stay under „Fortschritt“). Also not on the simple start page (Fachfrage
+in the PR): team line, sticker greeting `k_gruss`, „Im Fangkorb diese Woche“, „Oft genutzt“, the
+tiles Einwerfen/Beitragen/Themen, „Was hat dich gestört?“ and About. Like every switch it counts
+as off until `/api/v1/funktionen` answers, so on a cold start with the switch on the old page can
+show for that moment; inside the simple page the top (Weg-Zeile, „Deins“, the line, the goal) waits for the own data and the Besuch answer (at most
+`START_WARTEZEIT_MS`), so nothing moves under the finger. With the goal on „Seit deinem letzten
+Besuch“ or on the search without Weg-Zeile no button is filled; the search button stays an
+outline then. The goal registers on the Bühne as
+`start-ziel` (rank `eigenes` for „Deins“ with news, `station` for a station; „Deins“ with only a
+waiting Einwurf does not register, so it never holds back invitations); if another voice has the
 word the button stays filled and only the ring goes.
 
 #### One voice per screen (Bühne)

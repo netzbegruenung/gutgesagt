@@ -6,10 +6,12 @@
  * wird nur, solange der Schalter wirkt (WegService); ohne Speicher (privates Fenster) steht
  * die Weg-Zeile auf dem Stand dieses Besuchs. Diese Datei ohne Angular.
  */
+import { WEG_BESUCHE_MAX } from './weg';
+
 export const WEG_SCHLUESSEL = 'gutgesagt-weg';
 
-/** Höher zählt der Vermerk nicht: Mehr braucht die Weg-Zeile nicht zu wissen. */
-export const BESUCHE_DECKEL = 99;
+/** Höher zählt der Vermerk nicht: Ab hier steht die Weg-Zeile nicht mehr (Datensparsamkeit). */
+export const BESUCHE_DECKEL = WEG_BESUCHE_MAX + 1;
 
 export interface WegVermerk {
   kopiert: boolean;
@@ -44,7 +46,7 @@ export function wegVermerkSchreiben(vermerk: WegVermerk): void {
   }
 }
 
-/** Entfernt den Vermerk (Aufräumen); ohne Speicher passiert nichts. */
+/** Entfernt den Vermerk, sobald der Schalter sicher aus ist (WegService.aufraeumen); ohne Speicher passiert nichts. */
 export function wegVermerkEntfernen(): void {
   try {
     localStorage.removeItem(WEG_SCHLUESSEL);

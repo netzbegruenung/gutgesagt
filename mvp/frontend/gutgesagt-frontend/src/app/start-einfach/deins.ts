@@ -16,6 +16,8 @@ export interface Deins {
   lohn: string[];
   /** Der älteste eigene offene Einwurf; null ohne. */
   einwurf: { id: string; satz: string } | null;
+  /** Was der Lohn schon zeigt; die Zeile „Seit deinem letzten Besuch“ lässt es aus. */
+  zeigt: NeuesArt[];
 }
 
 /** Ganze Tage zwischen zwei Zeitpunkten, nie negativ. */
@@ -57,12 +59,15 @@ export function deinsBauen(
   jetzt: Date,
 ): Deins | null {
   const lohn: string[] = [];
+  const zeigt: NeuesArt[] = [];
   const genutzt = meistGenutzt(beitraege);
   if (genutzt) {
     lohn.push(T.lohnNutzung(genutzt.title ?? '', genutzt.nutzung_letzte_7_tage ?? 0));
+    zeigt.push('nutzung');
   }
   if (neuDanke && neuDanke > 0) {
     lohn.push(T.lohnDanke(neuDanke));
+    zeigt.push('danke');
   }
   const offen = aeltesterOffener(einwuerfe);
   const einwurf = offen
@@ -71,7 +76,7 @@ export function deinsBauen(
         satz: offen.content?.trim() ? T.einwurfWartet(offen.content, tageSeit(offen.created_at, jetzt)) : T.FUNDSTUECK_OHNE_TEXT,
       }
     : null;
-  return lohn.length > 0 || einwurf ? { lohn, einwurf } : null;
+  return lohn.length > 0 || einwurf ? { lohn, einwurf, zeigt } : null;
 }
 
 /** Kurzform je Art für die eine Zeile; ohne Eintrag erscheint die Art dort nicht. */
@@ -88,8 +93,6 @@ const KURZ: Partial<Record<NeuesArt, (n: number) => string>> = {
 export interface NeuesZeile {
   /** Sichtbar nach „Seit deinem letzten Besuch:“, etwa „2 Nutzungen · 6 Einwürfe“. */
   text: string;
-  /** Für Screenreader die ganzen Sätze. */
-  laut: string;
   ziel: string;
   queryParams?: Record<string, string>;
   fragment?: string;
@@ -122,7 +125,6 @@ export function neuesZeile(
   const erster = eintraege[0];
   return {
     text: eintraege.map((e) => KURZ[e.art]!(Number.parseInt(e.zahl, 10))).join(' · '),
-    laut: `${T.SEIT_LETZTEM} ${eintraege.map((e) => e.satz).join(', ')}`,
     ziel: erster.ziel,
     queryParams: erster.queryParams,
     fragment: erster.fragment,

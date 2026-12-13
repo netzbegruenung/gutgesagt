@@ -28,7 +28,9 @@ import { KGrussComponent } from './k-gruss.component';
 import { SUCHFELD_FOKUS_FRAGMENT, SUCHFELD_ID } from '../naechster-schritt/naechster-schritt';
 import { TeamZeileComponent } from './team-zeile.component';
 import { StartEinfachComponent } from '../start-einfach/start-einfach.component';
-import { WegService } from '../start-einfach/weg.service';
+import { START_EINFACH, WegService } from '../start-einfach/weg.service';
+import { FunktionenService } from '../services/funktionen.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 /**
  * Am Desktop mit Maus springt der Fokus beim Laden ins Suchfeld; auf Touch-Geraeten
@@ -89,7 +91,13 @@ export class SearchViewComponent implements AfterViewInit {
     distinctUntilChanged(),
   );
   /** Schalter `start_einfach`: die einfache Startseite statt der Türen und Karten. */
-  readonly einfach = inject(WegService).an;
+  private readonly weg = inject(WegService);
+  readonly einfach = this.weg.an;
+  /** Ist start_einfach sicher aus, geht der Vermerk der Weg-Zeile aus dem Browser (Löschkonzept). */
+  private readonly wegAufraeumen = inject(FunktionenService)
+    .stand$(START_EINFACH)
+    .pipe(takeUntilDestroyed())
+    .subscribe((an) => an === false && this.weg.aufraeumen());
   private readonly injector = inject(Injector);
 
   constructor(

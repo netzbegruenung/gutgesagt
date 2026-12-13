@@ -20,6 +20,7 @@ import { HAEPPCHEN_GERAET, WEG_MERKER } from '../shared/geraetespeicher-schalter
 import { HAEPPCHEN_SCHLUESSEL } from '../haeppchen/haeppchen-geraet';
 import { WOCHE, woche } from '../haeppchen/haeppchen-test-daten';
 import { WEG_SCHLUESSEL } from './weg-merker';
+import { BuehneService } from '../shared/buehne/buehne.service';
 
 function text(el: ParentNode, selektor: string): string {
   return (el.querySelector(selektor)?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -140,10 +141,28 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(text(el, '[data-testid="deins-lohn"]')).toContain('„Tempolimit hilft“ wurde diese Woche 3-mal genutzt');
     expect(text(el, '[data-testid="deins-einwurf"]')).toContain('Lastenräder');
     expect(el.querySelector('[data-testid="deins-knopf"]')?.getAttribute('href')).toBe('/destillieren/alt');
+    // Mit Neuem spricht „Deins“ als Eigenes: Einladungen warten
+    expect(TestBed.inject(BuehneService).frei('rangliste-einladung', 'einladung')).toBeFalse();
     // Die Nutzung steht schon in „Deins“: die Zeile nennt nur die Einwürfe
     expect(text(el, '[data-testid="neues-zeile"]')).toContain('Seit deinem letzten Besuch: 6 Einwürfe');
     expect(text(el, '[data-testid="neues-zeile"]')).not.toContain('Nutzung');
     expect(gefuellt()).toBe(1);
+  });
+
+  it('mit Konto nur ein wartender Einwurf: „Deins“ ist das Ziel mit Ring, ohne Ruf auf der Bühne', () => {
+    localStorage.setItem(WEG_SCHLUESSEL, JSON.stringify({ kopiert: true, besuche: 9 }));
+    starten({
+      angemeldet: true,
+      beitraege: [],
+      einwuerfe: [{ id: 'alt', content: 'Lastenräder sind nur was für Reiche.', status: 'open', created_at: '2026-12-01T00:00:00Z' }],
+      besuch: { erster_besuch: false, nutzung_seit_letztem_besuch: 2 },
+    });
+    expect(el.querySelector('[data-testid="deins"]')?.classList).toContain('ziel');
+    expect(el.querySelector('[data-testid="deins-lohn"]')).toBeNull();
+    expect(el.querySelector('.einfach')?.classList).toContain('mit-ring');
+    expect(TestBed.inject(BuehneService).frei('rangliste-einladung', 'einladung')).toBeTrue();
+    // Ohne Lohn zeigt „Deins“ keine Nutzung: die Zeile nennt sie
+    expect(text(el, '[data-testid="neues-zeile"]')).toContain('2 Nutzungen');
   });
 
   it('mit Konto ohne eigene Einwürfe und ohne Wirkung keine Karte „Deins“', () => {

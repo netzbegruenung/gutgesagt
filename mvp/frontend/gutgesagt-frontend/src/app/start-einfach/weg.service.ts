@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 
 import { FunktionenService } from '../services/funktionen.service';
 import { WEG_MERKER } from '../shared/geraetespeicher-schalter';
-import { WegVermerk, wegVermerkLesen, wegVermerkSchreiben } from './weg-merker';
+import { BESUCHE_DECKEL, WegVermerk, wegVermerkEntfernen, wegVermerkLesen, wegVermerkSchreiben } from './weg-merker';
 
 /** Name des Schalters der einfachen Startseite (Admin-Seite, /api/v1/funktionen). */
 export const START_EINFACH = 'start_einfach';
@@ -47,7 +47,24 @@ export class WegService {
     }
     this.laden();
     this.besuchGezaehlt = true;
+    // Am Deckel steht die Weg-Zeile nicht mehr: dann nichts mehr schreiben
+    if (this._vermerk().besuche >= BESUCHE_DECKEL) {
+      return;
+    }
     this.setzen({ ...this._vermerk(), besuche: this._vermerk().besuche + 1 });
+  }
+
+  /**
+   * Wenn der Schalter sicher aus ist (Antwort von /api/v1/funktionen, search-view): Der
+   * Vermerk geht aus dem Browser, damit ohne Absatz in der Datenschutzerklärung nichts liegen bleibt.
+   */
+  aufraeumen(): void {
+    this._vermerk.set({ kopiert: false, besuche: 0 });
+    this.geladen = false;
+    this.besuchGezaehlt = false;
+    if (this.merker) {
+      wegVermerkEntfernen();
+    }
   }
 
   /** Nach dem Kopieren oder Teilen einer Antwort (KartenAktionenComponent). */

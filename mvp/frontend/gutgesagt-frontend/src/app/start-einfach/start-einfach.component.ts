@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Observable, of } from 'rxjs';
-import { catchError, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
+import { Observable, of, race, timer } from 'rxjs';
+import { catchError, distinctUntilChanged, filter, map, switchMap, take } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
 import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
 import { SearchComponent } from '../search/search.component';
-import { SeitLetztemBesuchService } from '../seit-letztem-besuch/seit-letztem-besuch.service';
+import { START_WARTEZEIT_MS, SeitLetztemBesuchService } from '../seit-letztem-besuch/seit-letztem-besuch.service';
 import type { NeuesArt } from '../seit-letztem-besuch/neues-liste';
 import { kartenTitel } from '../saal-spruch/saal-spruch.component';
 import { ContentService } from '../services/content.service';
@@ -105,7 +105,16 @@ export class StartEinfachComponent {
       ),
     ),
   );
-  private readonly besuch = toSignal(inject(UsageTrackingService).besuchStand$, { initialValue: null });
+  private readonly besuchStand$ = inject(UsageTrackingService).besuchStand$;
+  private readonly besuch = toSignal(this.besuchStand$, { initialValue: null });
+  /**
+   * Ob die Antwort auf den Besuch da ist (oder START_WARTEZEIT_MS um sind): Erst dann stehen
+   * „Deins“ (Danke), die Zeile „Seit…“ und damit das Ziel fest; nichts springt unter dem Finger.
+   */
+  private readonly besuchGeklaert = toSignal(
+    race(this.besuchStand$.pipe(filter((b) => b !== null), take(1)), timer(START_WARTEZEIT_MS)).pipe(map(() => true)),
+    { initialValue: false },
+  );
   private readonly erledigt = toSignal(this.neuesDienst.erledigt$, { initialValue: new Set<NeuesArt>() });
 
   private readonly woche = toSignal(still(inject(HaeppchenService).woche(), null), { initialValue: null });
@@ -123,19 +132,22 @@ export class StartEinfachComponent {
   /** Alle Daten für Weg und Ziel da: ohne Konto sofort, mit Konto nach Beiträgen und Einwürfen. */
   readonly bereit = computed(() => {
     const an = this.angemeldet();
-    return an === false || (an === true && this.beitraege() !== undefined && this.einwuerfe() !== undefined);
+    return (
+      an === false ||
+      (an === true && this.beitraege() !== undefined && this.einwuerfe() !== undefined && this.besuchGeklaert())
+    );
   });
 
   readonly deins = computed(() => {
-    if (this.angemeldet() !== true) {
+    if (this.angemeldet() !== true || !this.bereit()) {
       return null;
     }
     return deinsBauen(this.beitraege() ?? [], this.einwuerfe() ?? [], this.besuch()?.neu_danke, new Date());
   });
 
   readonly neues = computed(() =>
-    this.angemeldet() === true
-      ? neuesZeile(this.besuch(), this.erledigt(), this.deins()?.lohn.length ? new Set<NeuesArt>(['danke', 'nutzung']) : new Set())
+    this.angemeldet() === true && this.bereit()
+      ? neuesZeile(this.besuch(), this.erledigt(), new Set<NeuesArt>(this.deins()?.zeigt ?? []))
       : null,
   );
 
@@ -212,26 +224,45 @@ export class StartEinfachComponent {
 
   readonly heute = computed(() => {
     const s = this.spruch();
-    return s ? { titel: kartenTitel(s).replace(/:$/, ''), spruch: s.spruch, ohneAntwort: s.antworten === false } : null;
+    return s
+      ? {
+          titel: kartenTitel(s).replace(/:$/, ''),
+          spruch: s.spruch,
+          ohneAntwort: s.antworten === false,
+          suche: { [SUCHTEXT_PARAM]: s.spruch },
+          beitragen: aussageParameter(null, s.spruch),
+        }
+      : null;
   });
-  readonly suche = (spruch: string) => ({ [SUCHTEXT_PARAM]: spruch });
-  readonly beitragen = (spruch: string) => aussageParameter(null, spruch);
 
   readonly community = computed(() => {
     const b = this.frisch();
-    return b ? { id: b.id as string, titel: T.kurz(b.title), aussage: b.aussage?.text ? T.kurz(b.aussage.text) : null } : null;
+    return b
+      ? { pfad: [ROUTES.BEITRAG, b.id as string], titel: T.kurz(b.title), aussage: b.aussage?.text ? T.kurz(b.aussage.text) : null }
+      : null;
   });
-  readonly beitragPfad = (id: string) => [ROUTES.BEITRAG, id];
 
-  /** Rang des Ziels auf der Bühne: Eigenes vor der nächsten Station; Suche und Neues ohne Ruf. */
+  /** Ob „Deins“ Neues zeigt (Lohn); ein wartender Einwurf allein ruft nicht auf der Bühne. */
+  private readonly deinsNeu = computed(() => (this.deins()?.lohn.length ?? 0) > 0);
+  /**
+   * Rang des Ziels auf der Bühne: Eigenes (nur mit Lohn) vor der nächsten Station; Suche,
+   * Neues und ein wartender Einwurf allein ohne Ruf, damit nichts auf Dauer Einladungen
+   * zurückhält (wie der Neu-Punkt, BuehneService.leise).
+   */
   private readonly ring = stimme(
     'start-ziel',
-    () => (this.ziel() === 'deins' ? 'eigenes' : this.ziel() === 'ueben' || this.ziel() === 'beitragen' || (this.ziel() === 'suche' && !!this.perlen()) ? 'station' : null),
+    () => (this.ziel() === 'deins' ? (this.deinsNeu() ? 'eigenes' : null) : this.ziel() === 'ueben' || this.ziel() === 'beitragen' || (this.ziel() === 'suche' && !!this.perlen()) ? 'station' : null),
     () => this.ziel() !== null,
     { imInhalt: true },
   );
   /** Ring am Knopf des Ziels, wenn das Ziel auf der Bühne das Wort hat (oder gar nicht rufen muss). */
-  readonly ringAn = computed(() => this.ring() || this.ziel() === 'neues' || (this.ziel() === 'suche' && !this.perlen()));
+  readonly ringAn = computed(
+    () =>
+      this.ring() ||
+      this.ziel() === 'neues' ||
+      (this.ziel() === 'suche' && !this.perlen()) ||
+      (this.ziel() === 'deins' && !this.deinsNeu()),
+  );
 
   constructor() {
     this.weg.laden();

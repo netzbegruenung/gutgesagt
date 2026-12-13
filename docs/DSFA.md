@@ -706,6 +706,15 @@ Empfänger und Ort“.
   Liste die Antworten ab wie beim normalen Lesen (Zugriffsprotokoll mit Adresse und Pfad wie bei
   jedem Aufruf einer Beitragsseite). Jura 28.11.2026, § 25 Abs. 2 Nr. 2 TDDDG; Schalter
   `ZULETZT_GENUTZT_MERKER_AKTIV` im Frontend (an).
+- **Weg-Zeile der einfachen Startseite (13.12.2026, gebaut, Schalter `start_einfach` aus):**
+  Der Browser merkt sich im localStorage (`gutgesagt-weg`) nur, ob schon einmal eine Antwort
+  kopiert oder geteilt wurde, und die Zahl der Besuche der einfachen Startseite (höchstens 8);
+  auch ohne Konto, keine Kennung, kein Prüfwert, kein Zeitpunkt, nichts geht an den Server. Der
+  Eintrag bleibt beim Abmelden (gemeinsam genutztes Gerät: „kopiert“ gilt für die nächste
+  Person mit); er geht mit den Websitedaten und beim ersten Öffnen der Startseite, nachdem der
+  Schalter aus ist. Geschrieben nur, solange der Schalter wirkt; Not-Aus
+  `WEG_MERKER_AKTIV` im Frontend (an). Prüfung nach § 25 TDDDG und DSE-Absatz stehen aus
+  (Fachfrage im PR); bis dahin bleibt der Schalter aus.
 - **Punkte fürs Bewerten und Wegmarke „Erste 10 Bewertungen“ (Entscheidung Maintainer
   20.11.2026, gebaut, ausgeschaltet):** Je eigener Stimme zu einem fremden Beitrag ein Punkt
   fürs Tun, je Tag höchstens drei (`punkte_bewertung`, `punkte_deckel_bewertungen_je_tag`), und

@@ -1,3 +1,4 @@
+import { FunktionenService } from '../services/funktionen.service';
 import { DestroyRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { BuehneService } from '../shared/buehne/buehne.service';
@@ -519,6 +520,21 @@ describe('RundgangService', () => {
       // Band und Punkt machen dasselbe Angebot: nur eine Stimme (Bühne)
       TestBed.tick();
       expect(service.beitragenNeu()).toBeFalse();
+    });
+
+    it('einfache Startseite (start_einfach): Neu-Punkt nur auf der Startseite aus, sonst wie bisher', async () => {
+      // Antwort von /api/v1/funktionen ohne HTTP im Test
+      (TestBed.inject(FunktionenService) as unknown as { uebernehmen(f: Record<string, boolean>): void }).uebernehmen({
+        start_einfach: true,
+      });
+      localStorage.setItem(WILLKOMMEN_SCHLUESSEL, '1');
+      navigiert('/search');
+      angemeldetGeklaert();
+      await ruhe();
+      expect(service.beitragenNeu()).toBeFalse();
+      navigiert('/einwerfen');
+      await ruhe();
+      expect(service.beitragenNeu()).toBeTrue();
     });
 
     it('nicht über dem Einwerfen oder einem Formular: der Neu-Punkt bleibt', async () => {

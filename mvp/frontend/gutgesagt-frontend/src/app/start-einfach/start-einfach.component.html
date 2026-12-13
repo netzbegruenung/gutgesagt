@@ -44,7 +44,7 @@
 
     @if (neues(); as n) {
         <a class="karte zeile neues" [class.ziel]="ziel() === 'neues'" [routerLink]="n.ziel"
-           [queryParams]="n.queryParams" [fragment]="n.fragment" [attr.aria-label]="n.laut"
+           [queryParams]="n.queryParams" [fragment]="n.fragment"
            (click)="neuesGesehen(n.arten)" data-testid="neues-zeile">
             <span class="ico" aria-hidden="true">✨</span>
             <span><b>{{ T.SEIT_LETZTEM }}</b> {{ n.text }}</span>
@@ -99,9 +99,9 @@
             <h2 id="heute-titel" class="titel">{{ h.titel }}</h2>
             <p class="aussage">„{{ h.spruch }}“</p>
             @if (h.ohneAntwort) {
-                <a class="link" [routerLink]="kommentarFormular" [queryParams]="beitragen(h.spruch)">{{ T.ANTWORT_BEITRAGEN }}</a>
+                <a class="link" [routerLink]="kommentarFormular" [queryParams]="h.beitragen">{{ T.ANTWORT_BEITRAGEN }}</a>
             } @else {
-                <a class="link" [routerLink]="ergebnisse" [queryParams]="suche(h.spruch)">{{ T.ANTWORT_ANSEHEN }}</a>
+                <a class="link" [routerLink]="ergebnisse" [queryParams]="h.suche">{{ T.ANTWORT_ANSEHEN }}</a>
             }
         </section>
     }
@@ -113,7 +113,7 @@
                 <p class="aussage">„{{ c.aussage }}“</p>
             }
             <p><b>{{ c.titel }}</b></p>
-            <a class="link" [routerLink]="beitragPfad(c.id)">{{ T.ANTWORT_ANSEHEN }}</a>
+            <a class="link" [routerLink]="c.pfad">{{ T.ANTWORT_ANSEHEN }}</a>
         </section>
     }
 </div>

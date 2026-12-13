@@ -97,12 +97,14 @@ export class RundgangService {
   /** Ob das Band gerade das Wort hat (Bühne); ohne Band nein. */
   readonly bandWort = stimme('rundgang-band', () => bandRang(this.band()), () => !!this.band(), { imInhalt: true });
   private readonly mitmachenOffen = signal(false);
+  /** Ob gerade die Startseite offen ist; dort ersetzt die Weg-Zeile (start_einfach) den Neu-Punkt. */
+  private readonly aufStart = signal(false);
   /**
    * Neu-Punkt an „Beitragen“ (mit seiner Erklärung am Handy): angemeldet, eingewilligt, Mitmachen
    * noch nicht beantwortet. Auf der Bühne leise: zu sehen nur, solange sonst niemand spricht
    * (auch nicht das Band mit demselben Angebot), und er hält niemanden auf (Einführung A+).
    */
-  readonly beitragenNeu = this.buehne.leise(() => this.mitmachenOffen() && !this.startEinfach());
+  readonly beitragenNeu = this.buehne.leise(() => this.mitmachenOffen() && !(this.startEinfach() && this.aufStart()));
   /** Zaehlt Schrittwechsel; ein ueberholter Wechsel setzt nach dem Laden nichts mehr. */
   private wechsel = 0;
   /** Die letzten Anmeldedaten; null, solange /api/user-info nicht geantwortet hat. */
@@ -191,6 +193,7 @@ export class RundgangService {
         takeUntilDestroyed(destroyRef),
       )
       .subscribe(() => {
+        this.aufStart.set(liegtAuf(this.router.url, '/search'));
         // Nach Umleitungen (Guard, Einwilligung): Wer erst einwilligen muss, landet nicht direkt auf Treffern
         if (!this.ersteSeiteDa) this.direktAufTreffer = liegtAuf(this.router.url, '/result');
         // Treffer nach der ersten Seite: Die Person hat selbst gesucht, das Willkommen ist beantwortet

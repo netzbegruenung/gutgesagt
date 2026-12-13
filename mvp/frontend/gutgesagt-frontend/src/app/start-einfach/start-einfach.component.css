@@ -1,6 +1,7 @@
 /* Einfache Startseite (Schalter start_einfach, Mockup Startseiten-Check 13.12.2026).
    Drei Schriftstufen: Titel GrueneType 28 px (ab 900 px 40), Text 17 px, Klein 14 px; nur die
-   Schnitte 400 und 700. Eine Kartenebene. Gelb (--kopf) nur für die Ziel-Karte. Ein gefüllter
+   Schnitte 400 und 700 (die Emoji-Symbole der Zeilen, .ico 26 px, sind Bild, keine Schriftstufe;
+   die Messung zählt nur Text). Eine Kartenebene. Gelb (--kopf) nur für die Ziel-Karte. Ein gefüllter
    Knopf mit Ring (hell Tanne, dunkel Grashalm: --akzent-tanne), alles andere Umriss oder Link.
    Kontraste: Ring Tanne auf Gelb 8,4:1, Grashalm auf Schiefer 7,3:1; Klickziele mindestens 44 px. */
 
