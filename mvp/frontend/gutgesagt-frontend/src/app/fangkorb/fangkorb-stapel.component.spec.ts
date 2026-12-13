@@ -14,6 +14,7 @@ import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { ART9_EINWILLIGUNG_FEHLT } from '../services/art9-einwilligung.service';
 import { BuehneService } from '../shared/buehne/buehne.service';
 import { CONSENT_HINWEIS } from '../shared/consent-hinweis';
+import { entwuerfeLoeschen } from '../einwilligung/entwurf-vor-einwilligung';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 import { Meilenstein } from '../services/usage-tracking.service';
 
@@ -44,6 +45,9 @@ describe('FangkorbStapelComponent', () => {
   let meilensteine: jasmine.SpyObj<MeilensteinHinweisService>;
 
   beforeEach(async () => {
+    // Entwuerfe vor der Einwilligung liegen modulweit im Arbeitsspeicher; der Hinweis auf der
+    // Karte setzt einen gesicherten Satz sonst in den naechsten Test ein
+    entwuerfeLoeschen();
     nutzer = { isAuthenticated: true, userId: 'u', userName: null, claims: null };
     einwurfService = jasmine.createSpyObj('EinwurfService', ['satzSpeichern', 'updateStatus']);
     einwurfService.satzSpeichern.and.returnValue(of({ raw_input_id: 'e', sentence: 'x', updated_at: null }));
