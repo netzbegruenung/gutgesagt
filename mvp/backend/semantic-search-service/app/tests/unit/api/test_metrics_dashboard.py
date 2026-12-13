@@ -109,9 +109,7 @@ class TestHaeppchenWiederkehr:
             mehrfach_unter_schwelle=True,
         )
 
-        antwort = client.get(
-            "/api/v1/metrics/haeppchen-wiederkehr?wochen=2", headers=ADMIN
-        )
+        antwort = client.get("/api/v1/metrics/haeppchen-wiederkehr", headers=ADMIN)
 
         assert antwort.status_code == 200
         assert antwort.json() == {
@@ -124,7 +122,7 @@ class TestHaeppchenWiederkehr:
             "mehrfach": None,
             "mehrfach_unter_schwelle": True,
         }
-        dienst.haeppchen_wiederkehr.assert_called_once_with(2)
+        dienst.haeppchen_wiederkehr.assert_called_once_with(6)
 
     def test_aus(self, client, dienst):
         dienst.haeppchen_wiederkehr.return_value = HaeppchenWiederkehr(
@@ -140,12 +138,21 @@ class TestHaeppchenWiederkehr:
         assert antwort.json()["aktiv"] is False
         assert antwort.json()["woechentlich"] == []
 
-    @pytest.mark.parametrize("wochen", [1, 13])
-    def test_zeitraum_begrenzt(self, client, wochen):
+    @pytest.mark.parametrize("wochen", [2, 5, 12])
+    def test_zeitraum_fest(self, client, dienst, wochen):
+        """Jura 12.12.2026: kein wählbarer Zeitraum, aus Differenzen keine kleinen Zahlen."""
+        dienst.haeppchen_wiederkehr.return_value = HaeppchenWiederkehr(
+            wochen=6,
+            aktiv=False,
+            woechentlich=[],
+            mehrfach=None,
+            mehrfach_unter_schwelle=False,
+        )
         antwort = client.get(
             f"/api/v1/metrics/haeppchen-wiederkehr?wochen={wochen}", headers=ADMIN
         )
-        assert antwort.status_code == 422
+        assert antwort.status_code == 200
+        dienst.haeppchen_wiederkehr.assert_called_once_with(6)
 
 
 class TestSuchenOhneTrefferNurOeffentliche:

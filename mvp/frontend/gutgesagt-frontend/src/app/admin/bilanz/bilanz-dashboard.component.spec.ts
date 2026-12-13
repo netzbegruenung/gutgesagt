@@ -110,7 +110,8 @@ describe('BilanzDashboardComponent', () => {
     expect(anfrage('bilanz/tage').request.params.get('tage')).toBe('42');
     expect(anfrage('bilanz').request.params.get('wochen')).toBe('8');
     expect(anfrage('teamlinks').request.params.get('tage')).toBe('15');
-    expect(anfrage('haeppchen-wiederkehr').request.params.get('wochen')).toBe('6');
+    // Häppchen: fester Zeitraum auf dem Server (Jura 12.12.2026), kein Parameter
+    expect(anfrage('haeppchen-wiederkehr').request.params.has('wochen')).toBeFalse();
     const fehlt = anfrage('suchen-ohne-treffer').request.params;
     expect(fehlt.get('wochen')).toBe('1');
     expect(fehlt.get('nur_oeffentliche')).toBe('true');

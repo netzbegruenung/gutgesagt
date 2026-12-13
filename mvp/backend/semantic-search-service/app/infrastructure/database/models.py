@@ -1680,6 +1680,24 @@ class HaeppchenGeuebtZeile(Base):
     )
 
 
+class AuswertungWiderspruchZeile(Base):
+    """
+    Widerspruch nach Art. 21 Abs. 6 DSGVO gegen die Admin-Auswertung "Kommen Leute
+    wieder?" (#1019, Jura 13.12.2026): je Kennung eine Zeile mit dem Tag des Eingangs.
+    Konten mit Zeile zaehlen in repositories/dashboard_repository.py nicht mit. Gepflegt
+    per Datenbank-Eintrag, wenn ein Widerspruch per E-Mail kommt
+    (mvp/scripts/manual/auswertung_widerspruch.sql); das Schema dokumentiert
+    postgres-app/migrations/2026-12-13-auswertung-widerspruch.sql.
+
+    Loeschen: mit dem Konto (docs/LOESCHKONZEPT.md, Schritt 2).
+    """
+
+    __tablename__ = "auswertung_widerspruch"
+
+    user_id = Column(String(255), primary_key=True)
+    seit = Column(Date, nullable=False)
+
+
 class SpickzettelZeile(Base):
     """
     Spickzettel im Konto (Schalter ``spickzettel_konto``, ADR 0007, Ergaenzung

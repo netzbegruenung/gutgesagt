@@ -6,10 +6,10 @@ Liest nur, was ohnehin gespeichert ist, und gibt nur Zahlen heraus, nie Kennunge
 - Eintritte je Team und Tag aus team_mitgliedschaften (Teamname, Saison, Tag des
   Beitritts, Anzahl);
 - verschiedene Personen je Woche, die ein Kontern-Haeppchen geuebt haben, und wie
-  viele davon in mindestens zwei Wochen eines Zeitraums, aus haeppchen_geuebt.
+  viele davon in mindestens zwei Wochen eines Zeitraums, aus haeppchen_geuebt; Konten
+  mit Widerspruch (auswertung_widerspruch, Art. 21 Abs. 6 DSGVO) zaehlen nicht mit.
 
-Keine neue Tabelle, keine neue Spalte; Fristen und Loeschwege der Tabellen gelten
-unveraendert (docs/LOESCHKONZEPT.md).
+Fristen und Loeschwege der Tabellen gelten unveraendert (docs/LOESCHKONZEPT.md).
 """
 
 from datetime import date
@@ -19,9 +19,17 @@ from sqlalchemy import func, select
 
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import (
+    AuswertungWiderspruchZeile,
     HaeppchenGeuebtZeile,
     TeamMitgliedschaftZeile,
 )
+
+
+def _ohne_widerspruch():
+    """Bedingung: die Zeile gehoert keinem Konto mit Widerspruch gegen die Auswertung."""
+    return HaeppchenGeuebtZeile.user_id.not_in(
+        select(AuswertungWiderspruchZeile.user_id)
+    )
 
 
 class DashboardRepository:
@@ -76,6 +84,7 @@ class DashboardRepository:
             .where(
                 HaeppchenGeuebtZeile.woche >= erste,
                 HaeppchenGeuebtZeile.woche <= letzte,
+                _ohne_widerspruch(),
             )
             .group_by(HaeppchenGeuebtZeile.woche)
         )
@@ -89,6 +98,7 @@ class DashboardRepository:
             .where(
                 HaeppchenGeuebtZeile.woche >= erste,
                 HaeppchenGeuebtZeile.woche <= letzte,
+                _ohne_widerspruch(),
             )
             .group_by(HaeppchenGeuebtZeile.user_id)
             .having(func.count(func.distinct(HaeppchenGeuebtZeile.woche)) >= 2)

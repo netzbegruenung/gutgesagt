@@ -36,7 +36,6 @@ export const DASHBOARD_NACHLADEN_MS = 60_000;
 /** Wochen für Trichter und Verlauf „ohne Treffer“. */
 export const DASHBOARD_WOCHEN = 8;
 export const TEAMLINK_TAGE = 15;
-export const HAEPPCHEN_WOCHEN = 6;
 export const FEHLT_TOP = 5;
 
 /** Je Quelle ein Stand und ob das letzte Laden scheiterte (der Stand bleibt dann stehen). */
@@ -102,7 +101,7 @@ export class BilanzDashboardComponent implements OnInit {
     this.folgen(() => this.metricsService.getBilanz(DASHBOARD_WOCHEN, true), this.wochenQuelle);
     this.folgen(() => this.metricsService.getGepostet(DASHBOARD_WOCHEN, true), this.gepostetQuelle);
     this.folgen(() => this.metricsService.getTeamlinks(TEAMLINK_TAGE, true), this.linkQuelle);
-    this.folgen(() => this.metricsService.getHaeppchenWiederkehr(HAEPPCHEN_WOCHEN, true), this.haeppchenQuelle);
+    this.folgen(() => this.metricsService.getHaeppchenWiederkehr(true), this.haeppchenQuelle);
     this.folgen(
       () => this.metricsService.getSuchenOhneTreffer(true, { wochen: 1, nurOeffentliche: true }),
       this.fehltQuelle,

@@ -42,6 +42,7 @@ from infrastructure.database.models import (
     RanglisteEinwilligungZeile,
     SpielgefuehlZeile,
     SpickzettelZeile,
+    AuswertungWiderspruchZeile,
     Einwurf,
     AusformuliertIn,
     Satz,
@@ -359,6 +360,8 @@ def spuren(datenbank, einwuerfe):
                 tag=date(2026, 11, 25),
             )
         )
+        # Ein Widerspruch gegen die Admin-Auswertung (Art. 21 Abs. 6, #1019).
+        s.add(AuswertungWiderspruchZeile(user_id=PERSON, seit=date(2026, 12, 13)))
         # Die Einwilligung "Neuigkeiten per Mail" (Update-Mail) samt Nachweis.
         s.add(
             UpdateMailEinwilligungZeile(

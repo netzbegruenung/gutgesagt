@@ -632,21 +632,23 @@ class HaeppchenWiederkehrResponse(BaseModel):
     mehrfach_unter_schwelle: bool
 
 
+# Fester Zeitraum (Jura 12.12.2026): Aus Differenzen verschiedener Zeiträume ließen sich sonst
+# Werte unter der Schwelle herausrechnen. Ein mitgeschickter Parameter ``wochen`` wird ignoriert.
+HAEPPCHEN_WOCHEN = 6
+
+
 @router.get("/haeppchen-wiederkehr", response_model=HaeppchenWiederkehrResponse)
 def get_haeppchen_wiederkehr(
-    wochen: int = Query(
-        6, ge=2, le=12, description="Zeitraum in Wochen, die laufende eingeschlossen"
-    ),
     admin_user: str = Depends(require_admin),
     service: DashboardService = Depends(get_dashboard_service),
 ):
     """
     Dashboard "Kommen Leute wieder?": nur Summen aus haeppchen_geuebt, also nur Konten
-    mit Punkten; nur abgeschlossene Wochen, Werte unter 5 ohne Zahl. Rechnung in
-    services/dashboard_service.py.
+    mit Punkten; nur abgeschlossene Wochen, Werte unter 5 ohne Zahl, fester Zeitraum von
+    HAEPPCHEN_WOCHEN Wochen. Rechnung in services/dashboard_service.py.
     """
     try:
-        ergebnis = service.haeppchen_wiederkehr(wochen)
+        ergebnis = service.haeppchen_wiederkehr(HAEPPCHEN_WOCHEN)
         return HaeppchenWiederkehrResponse(
             wochen=ergebnis.wochen,
             aktiv=ergebnis.aktiv,
