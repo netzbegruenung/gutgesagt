@@ -364,6 +364,13 @@ Container names are the same in dev, test and production: `gutgesagt-app-postgre
 - `PRODUCTION` - Production mode flag
 - `API_BASE_URL` - BFF endpoint (empty for proxy mode)
 - `USE_KEYCLOAK` - Authentication mode
+- `KEYCLOAK_AUTHORITY` - Optional, the same value as `Keycloak__Authority` in the BFF
+  (`https://<keycloak>/realms/<realm>`). `replace-env.sh` writes it into `index.html`; the
+  account menu and the Datenschutz-Einstellungen then link „Konto verwalten“ to
+  `<authority>/account` (Keycloak Account Console: password, devices, and the mail address with
+  confirmation once the realm enables „Update Email“, `docs/KEYCLOAK_REALM.md`). Empty or not a plain https URL: no link. Not for the Direktanmeldung.
+- `KONTO_VERWALTEN` - Optional, `false` hides that link although `KEYCLOAK_AUTHORITY` is set
+  (default: shown).
 
 ### BFF
 - `ASPNETCORE_ENVIRONMENT` - Development/Production

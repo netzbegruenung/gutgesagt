@@ -1,0 +1,80 @@
+import { UserInfo } from './auth.service';
+import { ANMELDEDIENST_META, kontoAngaben, kontoVerwaltenUrl } from './konto-angaben';
+import { kurzeKennung } from '../admin/content-moderation/kennung';
+
+const MAIL = 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress';
+const KENNUNG = '0f8e3c52-5a7b-4d1e-9c2a-123456789abc';
+
+function info(claims: Record<string, string> | null, teil: Partial<UserInfo> = {}): UserInfo {
+  return { isAuthenticated: true, userId: KENNUNG, userName: 'Anna Beispiel', claims, ...teil };
+}
+
+function seiteMit(authority: string | null): Document {
+  const seite = document.implementation.createHTMLDocument('t');
+  if (authority !== null) {
+    const meta = seite.createElement('meta');
+    meta.name = ANMELDEDIENST_META;
+    meta.content = authority;
+    seite.head.appendChild(meta);
+  }
+  return seite;
+}
+
+describe('kontoAngaben', () => {
+  it('liest Name, Mail aus dem Claim des BFF und die Kennung wie die Moderation', () => {
+    const a = kontoAngaben(info({ [MAIL]: 'anna@example.org' }))!;
+    expect(a.name).toBe('Anna Beispiel');
+    expect(a.mail).toBe('anna@example.org');
+    expect(a.kennung).toBe(KENNUNG);
+    expect(`Person ${a.kennungKurz}`).toBe(kurzeKennung(KENNUNG));
+    expect(a.direktanmeldung).toBeFalse();
+  });
+
+  it('nimmt auch den kurzen Claim email', () => {
+    expect(kontoAngaben(info({ email: 'anna@example.org' }))!.mail).toBe('anna@example.org');
+  });
+
+  it('ohne Mail-Claim: keine Mail, aber Name und Kennung', () => {
+    const a = kontoAngaben(info(null))!;
+    expect(a.mail).toBeNull();
+    expect(a.kennungKurz.length).toBe(8);
+  });
+
+  it('kurze Kennungen bleiben, wie sie sind (wie kurzeKennung)', () => {
+    expect(kontoAngaben(info(null, { userId: 'beta-1' }))!.kennungKurz).toBe('beta-1');
+  });
+
+  it('erkennt die Direktanmeldung am Claim auth_method', () => {
+    expect(kontoAngaben(info({ auth_method: 'managed' }))!.direktanmeldung).toBeTrue();
+  });
+
+  it('Besucher und fehlende Antwort: null', () => {
+    expect(kontoAngaben(null)).toBeNull();
+    expect(kontoAngaben({ isAuthenticated: false, userId: null, userName: null, claims: null })).toBeNull();
+  });
+});
+
+describe('kontoVerwaltenUrl', () => {
+  const angaben = kontoAngaben(info({ [MAIL]: 'anna@example.org' }));
+
+  it('baut <Authority>/account aus dem meta-Tag', () => {
+    expect(kontoVerwaltenUrl(seiteMit('https://anmeldung.example.org/realms/gutgesagt'), angaben)).toBe(
+      'https://anmeldung.example.org/realms/gutgesagt/account',
+    );
+    expect(kontoVerwaltenUrl(seiteMit('https://anmeldung.example.org/realms/gutgesagt/'), angaben)).toBe(
+      'https://anmeldung.example.org/realms/gutgesagt/account',
+    );
+  });
+
+  it('ohne Wert, nicht ersetzt oder ohne https: kein Link', () => {
+    for (const wert of [null, '', '${KEYCLOAK_AUTHORITY}', 'http://anmeldung.example.org/realms/x', 'javascript:alert(1)']) {
+      expect(kontoVerwaltenUrl(seiteMit(wert), angaben)).withContext(String(wert)).toBeNull();
+    }
+  });
+
+  it('Direktanmeldung und Besucher: kein Link', () => {
+    const seite = seiteMit('https://anmeldung.example.org/realms/gutgesagt');
+    expect(kontoVerwaltenUrl(seite, kontoAngaben(info({ auth_method: 'managed' })))).toBeNull();
+    expect(kontoVerwaltenUrl(seite, null)).toBeNull();
+  });
+});
