@@ -293,6 +293,27 @@ describe('FangkorbStapelComponent', () => {
     expect(el().querySelector('[role=alert]')!.textContent).toContain(STAPEL_TEXTE.speichernFehler);
   });
 
+  it('zeigt nach zwei übersprungenen fremden Karten mit Satz eine offene (Maintainer 13.12.2026)', () => {
+    const satzKarte = (i: number): Einwurf =>
+      einwurf({
+        id: `s${i}`,
+        content: `Mit Satz ${i}`,
+        status: 'in_progress',
+        drafts: [{ id: `d${i}`, user_id: null, sentence: `Satz ${i}`, updated_at: '' }],
+        created_at: new Date(Date.UTC(2026, 11, 13) - i * 3_600_000).toISOString(),
+      });
+    erstellen([satzKarte(0), satzKarte(1), satzKarte(2), satzKarte(3), einwurf({ id: 'o', content: 'Offen' })]);
+    expect(zitat()).toBe('Mit Satz 0');
+    klicken(STAPEL_TEXTE.ueberspringen);
+    expect(zitat()).toBe('Mit Satz 1');
+    klicken(STAPEL_TEXTE.ueberspringen);
+    expect(zitat()).toBe('Offen');
+    klicken(STAPEL_TEXTE.passtNicht);
+    expect(zitat()).toBe('Mit Satz 2');
+    klicken(STAPEL_TEXTE.ueberspringen);
+    expect(zitat()).toBe('Mit Satz 3');
+  });
+
   it('bietet bei einem Satz „Ausformulieren“ an und führt in die Destillier-Ansicht', () => {
     erstellen([einwurf({ id: 'satz', status: 'in_progress', drafts: [{ id: 's', user_id: null, sentence: 'Tempo 130 spart Sprit.', updated_at: '' }] })]);
     expect(el().querySelector('.stapel-satz')!.textContent).toContain('Tempo 130 spart Sprit.');

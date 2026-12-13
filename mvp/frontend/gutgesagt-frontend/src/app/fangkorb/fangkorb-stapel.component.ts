@@ -30,7 +30,7 @@ import { ausEinwurf } from '../beitragskarte/karten-daten';
 import { MeilensteinHinweisService, meilensteinText } from '../meine-beitraege/meilenstein-hinweis.service';
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbFilter, LEER_ANSTOSS, LEER_ANSTOSS_KNOPF } from './fangkorb-filter';
-import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, grundZeile, satzDerKarte, stapelReihe } from './fangkorb-stapel';
+import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, grundZeile, istFremdMitSatz, satzDerKarte, stapelReihe } from './fangkorb-stapel';
 
 /** Die eine Rückmeldung auf die letzte Handlung im Stapel (Bühnenregel: eine Stimme). */
 interface StapelMoment {
@@ -93,6 +93,8 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   private readonly erledigt = new Set<string>();
   private readonly uebersprungen = new Set<string>();
   private geschafft = 0;
+  /** Wie viele fremde Karten mit Satz zuletzt in Folge dran waren (für stapelReihe). */
+  private satzInFolge = 0;
   private genugGefragt = false;
   private readonly destroy$ = new Subject<void>();
 
@@ -238,6 +240,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
 
   vonVorn(): void {
     this.uebersprungen.clear();
+    this.satzInFolge = 0;
     this.moment = null;
     this.weiter(true);
   }
@@ -292,9 +295,10 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
       this.genugFragen = true;
     }
     const vorher = this.karte?.id;
-    this.karte = stapelReihe(this.einwuerfe, this.filter, this.ausser())[0] ?? null;
+    this.karte = stapelReihe(this.einwuerfe, this.filter, this.ausser(), this.satzInFolge)[0] ?? null;
     this.alleGesehen = !this.karte && this.uebersprungen.size > 0;
     if (this.karte?.id !== vorher) {
+      this.satzInFolge = this.karte && istFremdMitSatz(this.karte) ? this.satzInFolge + 1 : 0;
       this.satz.setValue(this.karte?.own_draft ?? '');
       this.fehler = null;
     }
