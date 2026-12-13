@@ -78,8 +78,9 @@ export const NACH_HALTEN_MS = 1500;
  * `ort="rand"` (in der App einmal): sonst nicht zu sehen. Nach einem Level-Aufstieg fährt er
  * vom rechten Rand herein (schmal: als Pille unten rechts), die Sternchen fliegen vom Ort der
  * Aktion hinein, er wächst, und nach DRAUSSEN_MS fährt er wieder hinaus. Hover oder Fokus halten
- * ihn draußen, Antippen führt zum Fortschritt. Mehrere Aktionen kurz hintereinander bündelt er:
- * Er bleibt draußen, der neue Flug setzt am Stand des vorigen an. Steht der Setzling auf der
+ * ihn draußen, Antippen führt zum Fortschritt. Zwei Level-Aufstiege kurz hintereinander bündelt er:
+ * Er bleibt draußen, der neue Flug setzt am Stand des vorigen an; Punkte ohne neues Level
+ * während eines Flugs landen still. Steht der Setzling auf der
  * Seite, fliegen die Sterne zu ihm, und der am Rand bleibt drin.
  *
  * Level-up ohne Dialog: Die Knospe blüht, „Level N!“ steht im Setzling, er bleibt länger draußen;

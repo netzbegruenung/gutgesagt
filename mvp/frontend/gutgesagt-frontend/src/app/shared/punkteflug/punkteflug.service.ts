@@ -84,10 +84,13 @@ export class PunkteflugService {
     const flug = flugAus({ ...antwort, level_vorher: bekannt }, this.stand(), this.naechsteId++);
     if (!flug) {
       // Kein Level-up: nur still den neuen Stand übernehmen (Punkte dazu, etwa gesunken). Läuft
-      // gerade ein Flug, landet er auf diesem Stand, sonst überschriebe seine Landung ihn.
+      // gerade ein Flug, landet er auf diesem Stand, sonst überschriebe seine Landung ihn; eine
+      // verspätete Antwort mit tieferem Level stuft den gefeierten Aufstieg aber nicht zurück.
       const stand = levelAus(antwort);
       if (stand && laufend) {
-        laufend.nachher = stand;
+        if (stand.level >= laufend.nachher.level) {
+          laufend.nachher = stand;
+        }
       } else if (stand) {
         this.gemeldet.set(stand);
       }

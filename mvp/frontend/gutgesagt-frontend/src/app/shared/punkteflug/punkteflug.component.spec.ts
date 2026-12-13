@@ -6,6 +6,7 @@ import { BehaviorSubject } from 'rxjs';
 import { DRAUSSEN_MS, LEVELUP_MS, NACH_HALTEN_MS, PunkteflugComponent } from './punkteflug.component';
 import { PunkteflugMeldungService } from './punkteflug-meldung.service';
 import { PunkteflugService } from './punkteflug.service';
+import { BuehneService } from '../buehne/buehne.service';
 import { Levelstand, PunkteflugAntwort } from './punkteflug';
 import { FEIER_BEWEGUNG } from '../feier/feier-keim.component';
 import { FunktionenService } from '../../services/funktionen.service';
@@ -86,6 +87,8 @@ describe('PunkteflugComponent: der Setzling (#564)', () => {
     expect(draussen()).toBeFalse();
     expect(ansage()).toBe('');
     expect(TestBed.inject(PunkteflugService).stand()).toEqual({ level: 1, punkte: 11, spanne: 30 });
+    // Leiser: Punkte ohne Level-up nehmen niemandem die Bühne
+    expect(TestBed.inject(BuehneService).sprechend().size).toBe(0);
   }));
 
   it('nach einem Level-Aufstieg fährt er herein, zeigt nur das Level, sagt an und fährt danach wieder hinaus', fakeAsync(() => {
@@ -171,6 +174,19 @@ describe('PunkteflugComponent: der Setzling (#564)', () => {
     expect(TestBed.inject(PunkteflugService).stand()).toEqual({ level: 2, punkte: 11, spanne: 50 });
     schritt(100);
     expect(draussen()).toBeFalse();
+  }));
+
+  it('zwei Level-Aufstiege kurz hintereinander: ein Flug, das höhere Level, danach drin', fakeAsync(() => {
+    bauen({ level: 1, punkte: 25, spanne: 30 });
+    meldung.melden(aufLevel2);
+    schritt(500);
+    meldung.melden({ punkte_dazu: 40, level_vorher: 2, level: 3, level_punkte: 0, level_spanne: 70 });
+    schritt();
+    expect(levelup()!.textContent).toContain('Level 3!');
+    expect(ansage()).toBe('Level 3 erreicht, dein Setzling blüht.');
+    schritt(BIS_DRIN);
+    expect(draussen()).toBeFalse();
+    expect(TestBed.inject(PunkteflugService).stand()).toEqual({ level: 3, punkte: 0, spanne: 70 });
   }));
 
   it('Level-up ohne Dialog: „Level 2!“ im Setzling, länger draußen, dann Blüte im Beet; nur einmal', fakeAsync(() => {

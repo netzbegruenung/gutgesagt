@@ -40,6 +40,15 @@ describe('PunkteflugService: Stand und Flüge (#564)', () => {
     expect(dienst.stand()).toEqual({ level: 3, punkte: 2, spanne: 70 });
   });
 
+  it('eine verspätete Antwort mit tieferem Level stuft den laufenden Aufstieg nicht zurück', () => {
+    bauen({ level: 2, punkte: 49, spanne: 50 });
+    dienst.melden(aufstieg);
+    const flug = dienst.flug()!;
+    dienst.melden({ punkte_dazu: 1, level_vorher: 2, level: 2, level_punkte: 48, level_spanne: 50 });
+    dienst.angekommen(flug);
+    expect(dienst.stand()).toEqual({ level: 3, punkte: 0, spanne: 70 });
+  });
+
   it('Punkte ohne neues Level fliegen nicht, der Stand zählt still mit', () => {
     bauen({ level: 1, punkte: 10, spanne: 30 });
     dienst.melden({ punkte_dazu: 1, level_vorher: 1, level: 1, level_punkte: 11, level_spanne: 30 });
