@@ -208,7 +208,7 @@ Wiederholbar. Getestet in `tests/integration/test_dashboard_postgres.py`.
 KENNUNG=a1b2c3d4-0000-0000-0000-000000000000
 curl -fsSLO https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual/auswertung_widerspruch.sql
 docker exec -i gutgesagt-app-postgres psql -U app_user -d gutgesagt_app \
-  -v ON_ERROR_STOP=1 -v uid="$KENNUNG" < auswertung_widerspruch.sql
+  -v ON_ERROR_STOP=1 -v uid="${KENNUNG:?}" < auswertung_widerspruch.sql
 ```
 
 ## Kennungen auf den Realm umstellen (im semantic-search-Container)
