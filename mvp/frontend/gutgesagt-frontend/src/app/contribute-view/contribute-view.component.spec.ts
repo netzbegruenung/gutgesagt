@@ -169,7 +169,7 @@ describe('ContributeViewComponent', () => {
       );
       const [kette, verfassen] = ueberschriften;
 
-      expect(ueberschriften.map((u) => u.textContent!.trim())).toEqual(['Fundstücke und weiterschreiben', 'Direkt verfassen', 'Deins']);
+      expect(ueberschriften.map((u) => u.textContent!.trim())).toEqual(['Fundstücke ablegen und beantworten', 'Direkt verfassen', 'Deins']);
       expect(ueberschriften.every((u) => u.tagName === 'H2')).toBeTrue();
       expect(kette.nextElementSibling!.querySelectorAll('button.typ-zeile').length).toBe(3);
       expect(verfassen.nextElementSibling!.matches('nav.typ-liste')).toBeTrue();

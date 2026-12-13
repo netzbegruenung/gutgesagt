@@ -24,17 +24,17 @@ export const VORSCHAU_SCHRITTE: readonly VorschauSchritt[] = [
     satz: 'Leg ein Fundstück ab: einen Link, einen Hinweis oder beides.',
     bild: 'vorschau/einwerfen-v1.webp',
     alt:
-      'Formular „Fundstück ablegen“ mit einem Link und einem Hinweis für andere, ' +
-      'darunter der Knopf „Ablegen“.',
+      'Formular „Schnell einwerfen“ mit einem Link und einem Hinweis für andere, ' +  // woerter-ok: beschreibt das Bild der alten Oberfläche
+      'darunter der Knopf „Einwerfen“.',  // woerter-ok: beschreibt das Bild der alten Oberfläche
     breite: 800,
     hoehe: 670,
   },
   {
     titel: 'Antwort schreiben',
-    satz: 'Mach aus einem Satz eine Antwort, den alle finden. Das Gegenlesen hilft dir dabei.',
+    satz: 'Mach aus einem Satz eine Antwort, die alle finden. Das Gegenlesen hilft dir dabei.',
     bild: 'vorschau/ausformulieren-v1.webp',
     alt:
-      'Formular für eine Antwort auf „Windräder töten die Vögel!“, der Antworttext, ' +
+      'Formular für einen Kommentar: Antwort auf „Windräder töten die Vögel!“, der Kommentartext, ' +  // woerter-ok: beschreibt das Bild der alten Oberfläche
       'das Gegenlesen mit zwei Anmerkungen und der Titel.',
     breite: 800,
     hoehe: 909,
@@ -44,7 +44,7 @@ export const VORSCHAU_SCHRITTE: readonly VorschauSchritt[] = [
     satz: 'Gib Beiträgen deine Stimme. Die Bewertung auf der Karte zeigt die Güte, deine Stimme zählt mit.',
     bild: 'vorschau/bewerten-v1.webp',
     alt:
-      'Karte einer Antwort mit der Bewertung oben rechts, den Fassungen Kurz, Mittel und Lang ' +
+      'Karte eines Kommentars mit dem Siegel oben rechts, den Fassungen Kurz, Mittel und Lang ' +  // woerter-ok: beschreibt das Bild der alten Oberfläche
       'und den Stimm-Knöpfen Daumen hoch und Daumen runter.',
     breite: 800,
     hoehe: 613,

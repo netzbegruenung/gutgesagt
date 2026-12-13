@@ -101,7 +101,7 @@ describe('MeineEinwuerfeComponent', () => {
     anzeigen();
 
     expect(texte('.einwurf-stufe')).toEqual(['Beantwortet: Kommentar', 'Verworfen', 'Offen']);
-    expect(texte('.einwuerfe-statistik')).toEqual(['3 Einwürfe']);
+    expect(texte('.einwuerfe-statistik')).toEqual(['3 Fundstücke']);
   });
 
   it('stellt die Karten ab 900 px ohne grauen Grund in ein Raster mit mehreren Spalten', () => {

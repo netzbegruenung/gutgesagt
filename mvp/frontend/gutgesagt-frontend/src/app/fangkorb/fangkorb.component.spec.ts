@@ -1288,7 +1288,7 @@ describe('FangkorbComponent', () => {
       component.aktionAusfuehren(component.karten[0], 'verwerfen');
 
       expect(snackBar.open).toHaveBeenCalledWith(
-        'Verwerfen können nur, wer es abgelegt hat, und Admins.',
+        'Verwerfen können nur die Person, die es abgelegt hat, und Admins.',
         'OK',
         { duration: 6000 },
       );

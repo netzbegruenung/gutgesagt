@@ -146,7 +146,7 @@ export class MeineEinwuerfeComponent implements OnInit, OnDestroy {
   }
 
   get statistik(): string {
-    return `${this.gesamt} ${this.gesamt === 1 ? 'Einwurf' : 'Einwürfe'}`;
+    return `${this.gesamt} ${this.gesamt === 1 ? 'Fundstück' : 'Fundstücke'}`;
   }
 
   onPageChange(event: PageEvent): void {

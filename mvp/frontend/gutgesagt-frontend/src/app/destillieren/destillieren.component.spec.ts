@@ -485,7 +485,7 @@ describe('DestillierenComponent', () => {
 
       knopf('verwerfen')!.click();
 
-      expect(component.fehler).toBe('Verwerfen können nur, wer es abgelegt hat, und Admins.');
+      expect(component.fehler).toBe('Verwerfen können nur die Person, die es abgelegt hat, und Admins.');
       expect(component.arbeitet).toBeFalse();
       expect(uebergabe.zumNaechsten).not.toHaveBeenCalled();
     });
@@ -1049,7 +1049,7 @@ describe('DestillierenComponent', () => {
         await erstellen('id-1', einwurf({ status: 'in_progress', drafts: [saetze[0]] }));
         component.satz.setValue('Mein neuer Satz', { emitEvent: false });
 
-        expect(knopfAmFremden().textContent!.trim()).toBe('Mit diesem Satz weiterschreiben');
+        expect(knopfAmFremden().textContent!.trim()).toBe('Mit diesem Satz antworten');
         knopfAmFremden().click();
         fixture.detectChanges();
 

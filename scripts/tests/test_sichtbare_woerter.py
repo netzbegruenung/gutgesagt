@@ -49,6 +49,11 @@ def test_ts_ueberspringt_logs_schluessel_und_kommentare():
     assert gefunden == "Fangkorb wieder geladen."
 
 
+def test_ts_liest_texte_in_platzhaltern():
+    quelle = "return `${n} ${n === 1 ? 'Einwurf' : 'Einwürfe'}`;"
+    assert "Einwurf" in texte_ts(quelle)
+
+
 def test_ts_liest_inline_vorlagen_wie_html():
     quelle = "@Component({ template: `<span aria-label=\"Fangkorb\">{{ x }}</span>`, styles: [`.fangkorb { color: red; }`] })"
     gefunden = texte_ts(quelle)
@@ -61,7 +66,7 @@ def test_frei_gilt_nur_fuer_die_genannte_regel(tmp_path, monkeypatch):
     (app / "app/formular/f.component.html").write_text("<h2>Kommentar</h2><p>Fangkorb</p>", encoding="utf-8")
     liste = tmp_path / "liste.txt"
     liste.write_text(
-        "(?<![a-zäöüß])kommentar(?!spalte) -> Antwort\nfangkorb -> Fundstücke\n"
+        "kommentar: (?<![a-zäöüß])kommentar(?!spalte) -> Antwort\nfangkorb: fangkorb -> Fundstücke\n"
         "frei mvp/frontend/gutgesagt-frontend/src/app/formular/: kommentar\n",
         encoding="utf-8",
     )

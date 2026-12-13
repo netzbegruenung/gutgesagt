@@ -68,7 +68,7 @@ export const ERSTNUTZER_SATZ =
  */
 export function verwerfenFehlertext(status: number | undefined): string {
   if (status === 403) {
-    return 'Verwerfen können nur, wer es abgelegt hat, und Admins.';
+    return 'Verwerfen können nur die Person, die es abgelegt hat, und Admins.';
   }
   if (status === 409) {
     return 'Zu diesem Fundstück gibt es schon eine Antwort; Verwerfen geht nicht mehr.';

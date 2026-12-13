@@ -92,8 +92,9 @@ def load():
             pfad, _, woerter = line[5:].partition(":")
             frei.append((pfad.strip(), {w.strip().lower() for w in woerter.split(",") if w.strip()}))
             continue
-        pattern, _, instead = line.partition(" -> ")
-        rules.append((re.compile(pattern.strip(), re.IGNORECASE), instead.strip(), pattern.strip()))
+        name, _, rest = line.partition(": ")
+        pattern, _, instead = rest.partition(" -> ")
+        rules.append((re.compile(pattern.strip(), re.IGNORECASE), instead.strip(), name.strip().lower()))
     return rules, frei
 
 
@@ -204,7 +205,9 @@ def ts_texte(quelle):
         # Log messages are for developers.
         if re.search(r"(?:logger|console)\.\w+\(\s*$", ohne[max(0, m.start() - 40) : m.start()]):
             continue
-        wert = re.sub(r"\$\{[^}]*\}", " ", wert)
+        # Text inside ${...} is code, but its string literals can be visible ('1 Fundstück' : 'n Fundstücke').
+        innen = " ".join(lit for ausdruck in re.findall(r"\$\{([^}]*)\}", wert) for lit in literale(ausdruck))
+        wert = (re.sub(r"\$\{[^}]*\}", " ", wert) + " " + innen).strip()
         # Text for people has a space or starts with a capital; keys, routes and type names do not.
         if SICHTBAR_KENNER.search(wert.strip()) and not wert.lstrip().startswith(("/", "<", "[")):
             yield ohne.count("\n", 0, m.start()), wert
@@ -228,7 +231,7 @@ def treffer(rules, frei, alle=False):
                 if not m:
                     continue
                 befreit = any(
-                    rel.startswith(pfad) and (not woerter or any(w in muster.lower() for w in woerter)) for pfad, woerter in frei
+                    rel.startswith(pfad) and (not woerter or muster in woerter) for pfad, woerter in frei
                 )
                 if befreit and not alle:
                     continue

@@ -460,7 +460,7 @@ describe('MeineBeitraegeComponent', () => {
     expect(fixture.nativeElement.querySelector('app-meine-teams')).toBeNull();
   });
 
-  // Jura 01.12.2026: Die Einwilligungstexte nennen „Meine Antworten“ als Ort; beide Wege stehen
+  // Jura 01.12.2026: Die Einwilligungstexte nennen „Meine Beiträge“ als Ort; beide Wege stehen
   // deshalb immer da, auch ohne Spielgefühl, ohne Team und ohne Beiträge.
   for (const [fall, spiel, beitraege] of [
     ['ohne Spielgefühl-Schalter, ohne Beiträge', null, []],
