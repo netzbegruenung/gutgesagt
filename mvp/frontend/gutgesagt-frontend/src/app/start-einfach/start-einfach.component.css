@@ -1,0 +1,278 @@
+/* Einfache Startseite (Schalter start_einfach, Mockup Startseiten-Check 13.12.2026).
+   Drei Schriftstufen: Titel GrueneType 28 px (ab 900 px 40), Text 17 px, Klein 14 px; nur die
+   Schnitte 400 und 700. Eine Kartenebene. Gelb (--kopf) nur für die Ziel-Karte. Ein gefüllter
+   Knopf mit Ring (hell Tanne, dunkel Grashalm: --akzent-tanne), alles andere Umriss oder Link.
+   Kontraste: Ring Tanne auf Gelb 8,4:1, Grashalm auf Schiefer 7,3:1; Klickziele mindestens 44 px. */
+
+:host {
+  display: block;
+  --e-titel: 28px;
+  --e-text: var(--start-stufe-2, 17px);
+  --e-klein: var(--start-stufe-3, 14px);
+  --e-ring: var(--akzent-tanne);
+}
+
+@media (min-width: 900px) {
+  :host {
+    --e-titel: 40px;
+  }
+}
+
+.einfach {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 18px var(--spacing-md) var(--spacing-xl);
+  display: grid;
+  gap: 18px;
+  box-sizing: border-box;
+  color: var(--text);
+  font-size: var(--e-text);
+  line-height: 1.45;
+}
+
+@media (min-width: 900px) {
+  .einfach {
+    max-width: 800px;
+    padding-top: 36px;
+    gap: var(--spacing-lg);
+  }
+}
+
+.einfach p {
+  margin: 0;
+}
+
+.titel {
+  font-family: GrueneType, Roboto, sans-serif;
+  font-weight: 400;
+  font-size: var(--e-titel);
+  line-height: 1.1;
+  color: var(--akzent-schrift);
+  margin: 0;
+  text-wrap: balance;
+}
+
+.slogan {
+  text-align: center;
+}
+
+.klein {
+  font-size: var(--e-klein);
+  color: var(--text-leise);
+}
+
+b {
+  font-weight: 700;
+}
+
+/* --- Weg-Zeile: vier Perlen, die nächste mit Ring (nur Anzeige, nicht tippbar) --- */
+.weg {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.perlen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.perle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: var(--e-text);
+  border: 2px solid var(--e-ring);
+  background: var(--flaeche);
+  color: var(--text);
+  box-sizing: border-box;
+}
+
+.perle.fertig {
+  background: var(--e-ring);
+  color: var(--flaeche);
+  font-weight: 700;
+}
+
+.perle.jetzt {
+  box-shadow: 0 0 0 3px var(--seite-grund, var(--flaeche)), 0 0 0 6px var(--e-ring);
+}
+
+/* Zierde: den Stand tragen Perle, Haken und Ring */
+.strich {
+  width: 14px;
+  height: 2px;
+  background: var(--e-ring);
+  opacity: 0.5;
+}
+
+/* --- Karten: eine Ebene --- */
+.karte {
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: 18px;
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.karte.ziel {
+  background: var(--kopf);
+  border-color: transparent;
+}
+
+:host-context(html[data-theme='dark']) .karte.ziel {
+  border-color: var(--feldrand);
+}
+
+.spalten {
+  display: grid;
+  gap: 18px;
+}
+
+@media (min-width: 900px) {
+  .spalten:has(> .karte + .karte) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-lg);
+  }
+}
+
+.zeile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ico {
+  font-size: 26px;
+  line-height: 1;
+}
+
+a.zeile {
+  min-height: 48px;
+  box-sizing: border-box;
+  color: var(--text);
+  text-decoration: none;
+}
+
+a.zeile > span:nth-child(2) {
+  flex: 1;
+}
+
+.pfeil {
+  font-size: var(--e-titel);
+  color: var(--akzent-schrift);
+  line-height: 1;
+}
+
+.aussage {
+  border-left: 3px solid var(--e-ring);
+  padding-left: 12px;
+}
+
+/* --- Knöpfe: gefüllt nur am Ziel, sonst Umriss --- */
+.knopf {
+  font: inherit;
+  font-weight: 700;
+  min-height: 48px;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  text-decoration: none;
+  text-align: center;
+}
+
+.knopf.voll {
+  background: var(--knopf-auf-band-grund);
+  color: var(--knopf-auf-band-schrift);
+}
+
+.knopf.leer {
+  background: transparent;
+  color: var(--akzent-klee);
+  border: 2px solid currentColor;
+}
+
+.mit-ring .ziel .knopf.voll,
+.mit-ring a.zeile.ziel {
+  box-shadow: 0 0 0 3px var(--kopf), 0 0 0 6px var(--e-ring);
+}
+
+.knopf:focus-visible,
+a.zeile:focus-visible,
+.link:focus-visible {
+  outline: 3px solid var(--e-ring);
+  outline-offset: 4px;
+}
+
+.link {
+  color: var(--akzent-klee);
+  font-weight: 700;
+  text-decoration: underline;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+}
+
+/* --- Suchfeld in der Karte: dieselben drei Stufen, Knopf leise, wenn die Suche nicht das Ziel ist --- */
+.suche ::ng-deep .search-container {
+  padding: 0;
+  margin: 0;
+}
+
+.suche ::ng-deep .label,
+.suche ::ng-deep .such-hinweis,
+.suche ::ng-deep .mat-mdc-floating-label {
+  font-size: var(--e-klein) !important;
+  font-weight: 400 !important;
+}
+
+.suche ::ng-deep .such-hinweis a {
+  font-weight: 700;
+}
+
+.suche ::ng-deep textarea,
+.suche ::ng-deep input,
+.suche ::ng-deep .search-button {
+  font-size: var(--e-text) !important;
+}
+
+.suche ::ng-deep .search-button {
+  min-height: 48px;
+  font-weight: 700;
+}
+
+.suche:not(.ziel) ::ng-deep .search-button-container .mat-mdc-raised-button.search-button {
+  background-color: transparent !important;
+  color: var(--akzent-klee) !important;
+  border: 2px solid currentColor;
+  --mat-button-protected-container-elevation-shadow: none;
+  --mat-button-protected-hover-container-elevation-shadow: none;
+  --mat-button-protected-focus-container-elevation-shadow: none;
+  --mat-button-protected-pressed-container-elevation-shadow: none;
+}
+
+.mit-ring .suche.ziel ::ng-deep .search-button-container button {
+  --mat-button-protected-container-elevation-shadow: 0 0 0 3px var(--kopf), 0 0 0 6px var(--e-ring);
+  --mat-button-protected-hover-container-elevation-shadow: 0 0 0 3px var(--kopf), 0 0 0 6px var(--e-ring);
+  --mat-button-protected-focus-container-elevation-shadow: 0 0 0 3px var(--kopf), 0 0 0 6px var(--e-ring);
+  --mat-button-protected-pressed-container-elevation-shadow: 0 0 0 3px var(--kopf), 0 0 0 6px var(--e-ring);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .perle.jetzt {
+    transition: box-shadow var(--transition-standard);
+  }
+}

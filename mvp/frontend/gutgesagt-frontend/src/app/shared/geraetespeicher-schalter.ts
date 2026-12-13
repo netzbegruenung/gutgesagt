@@ -92,3 +92,19 @@ export const HAEPPCHEN_GERAET = new InjectionToken<boolean>('HAEPPCHEN_GERAET', 
   providedIn: 'root',
   factory: () => HAEPPCHEN_GERAET_AKTIV,
 });
+
+/**
+ * Weg-Zeile der einfachen Startseite (start-einfach/weg-merker.ts, 13.12.2026): unter dem
+ * festen Schlüssel „gutgesagt-weg“ nur, ob schon einmal eine Antwort kopiert oder geteilt
+ * wurde, und die Zahl der Besuche der einfachen Startseite (höchstens 99), auch ohne Konto.
+ * Keine Kennung, kein Prüfwert, nichts geht an den Server. Wirkt nur mit dem Schalter
+ * `start_einfach`, der bis zur Prüfung nach § 25 TDDDG und dem DSE-Absatz aus bleibt
+ * (einschalt_hinweis). Auf false: kein Lesen und Schreiben dafür; die Weg-Zeile steht dann auf
+ * dem Stand dieses Besuchs, „Kopiert“ nur mit Konto über „Zuletzt genutzt“.
+ */
+export const WEG_MERKER_AKTIV = true;
+
+export const WEG_MERKER = new InjectionToken<boolean>('WEG_MERKER', {
+  providedIn: 'root',
+  factory: () => WEG_MERKER_AKTIV,
+});

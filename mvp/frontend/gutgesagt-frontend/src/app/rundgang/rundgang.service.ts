@@ -64,6 +64,8 @@ export class RundgangService {
   readonly aktiv = this.stand.asReadonly();
 
   private readonly angebot = signal<Angebot | null>(null);
+  /** Schalter `start_einfach`: Die Weg-Zeile ersetzt Willkommen und Neu-Punkt (Startseiten-Check 13.12.2026). */
+  private readonly startEinfach = inject(FunktionenService).an('start_einfach');
   /**
    * Ab dem Start, nicht erst ab dem ersten Schritt (#585): Solange dessen Seite lädt,
    * ist `aktiv()` noch leer. Nach einem Rundgang bleibt das Band für diesen Besuch weg.
@@ -85,6 +87,11 @@ export class RundgangService {
    */
   readonly band = computed(() => {
     const angebot = this.rundgangGestartet() ? null : this.angebot();
+    // Einfache Startseite (Schalter start_einfach): Die Weg-Zeile ersetzt Willkommen und die
+    // Hinweise im Inhalt der Startseite; Bänder anderer Seiten bleiben.
+    if (angebot?.imInhalt && angebot.seiten?.includes('/search') && this.startEinfach()) {
+      return null;
+    }
     return angebot && this.kBegruessungAn() ? mitBegruessung(angebot, this.kampagnenwort) : angebot;
   });
   /** Ob das Band gerade das Wort hat (Bühne); ohne Band nein. */
@@ -95,7 +102,7 @@ export class RundgangService {
    * noch nicht beantwortet. Auf der Bühne leise: zu sehen nur, solange sonst niemand spricht
    * (auch nicht das Band mit demselben Angebot), und er hält niemanden auf (Einführung A+).
    */
-  readonly beitragenNeu = this.buehne.leise(() => this.mitmachenOffen());
+  readonly beitragenNeu = this.buehne.leise(() => this.mitmachenOffen() && !this.startEinfach());
   /** Zaehlt Schrittwechsel; ein ueberholter Wechsel setzt nach dem Laden nichts mehr. */
   private wechsel = 0;
   /** Die letzten Anmeldedaten; null, solange /api/user-info nicht geantwortet hat. */

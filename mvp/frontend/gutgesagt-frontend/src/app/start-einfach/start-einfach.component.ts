@@ -1,0 +1,245 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { Observable, of } from 'rxjs';
+import { catchError, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
+
+import { AuthService } from '../auth/auth.service';
+import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
+import { SearchComponent } from '../search/search.component';
+import { SeitLetztemBesuchService } from '../seit-letztem-besuch/seit-letztem-besuch.service';
+import type { NeuesArt } from '../seit-letztem-besuch/neues-liste';
+import { kartenTitel } from '../saal-spruch/saal-spruch.component';
+import { ContentService } from '../services/content.service';
+import { EinwurfService } from '../services/einwurf.service';
+import { HaeppchenService } from '../services/haeppchen.service';
+import { MeineBeitraegeService } from '../services/meine-beitraege.service';
+import { SaalSpruchService } from '../services/saal-spruch.service';
+import { UsageTrackingService } from '../services/usage-tracking.service';
+import { stimme } from '../shared/buehne/buehne.service';
+import { ROUTES } from '../shared/constants/app.constants';
+import { FORMULAR_PFAD, aussageParameter, SUCHTEXT_PARAM } from '../shared/formular-adresse';
+import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
+import { deinsBauen, neuesZeile } from './deins';
+import * as T from './start-einfach-texte';
+import { STATIONEN, Ziel, wegStand, zielWaehlen } from './weg';
+import { WegService } from './weg.service';
+
+/** So viele eigene Beiträge und Einwürfe liest die Karte „Deins“ (eine Seite, Höchstwert des Endpunkts). */
+export const DEINS_SEITE = 100;
+
+/** Ein Abruf für die Startseite: ein Fehler gilt als „nichts“, die Seite bleibt stehen. */
+function still<V>(quelle: Observable<V>, leer: V): Observable<V> {
+  return quelle.pipe(catchError(() => of(leer)));
+}
+
+/**
+ * Die einfache Startseite (Schalter `start_einfach`, Startseiten-Check 13.12.2026,
+ * Entscheidung Maintainer 13.12.: „Ja, hinter Schalter“). Regeln: drei Schriftstufen (Titel,
+ * Text, Klein), eine Kartenebene, Gelb nur für die eine Ziel-Karte, genau ein gefüllter Knopf
+ * mit Ring (zielWaehlen in weg.ts), alles andere leise. Oben die Weg-Zeile (Finden → Kopieren →
+ * Üben → Beitragen) statt Willkommen, Neu-Punkt und „Dein nächster Schritt“; mit Konto die
+ * Karte „Deins“ und „Seit deinem letzten Besuch“ als eine Zeile; darunter höchstens „Heute im
+ * Netz“ und eine Antwort aus der Community. Serie, Spickzettel-Zahl, Saisonziel, Punkte und Level
+ * stehen hier nicht, nur unter „Fortschritt“.
+ *
+ * Die Weg-Zeile liest vorhandene Vermerke (Häppchen im Browser, „Zuletzt genutzt“, eigene
+ * Beiträge) und den Vermerk „gutgesagt-weg“ (WegService). Das Ziel meldet sich auf der Bühne
+ * (Rang `eigenes` bzw. `station`); spricht eine andere Stimme, bleibt der Knopf gefüllt, nur der
+ * Ring fällt weg.
+ */
+@Component({
+  selector: 'app-start-einfach',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, SearchComponent],
+  templateUrl: './start-einfach.component.html',
+  styleUrls: ['./start-einfach.component.css'],
+})
+export class StartEinfachComponent {
+  /** Am Desktop mit Maus springt der Fokus beim Laden ins Suchfeld (search-view, AUTOFOKUS_MEDIEN). */
+  readonly autofokus = input(false);
+  readonly T = T;
+  readonly haeppchenZiel = ROUTES.HAEPPCHEN;
+  readonly beitragenZiel = ROUTES.CONTRIBUTE;
+  readonly meineBeitraege = ROUTES.MEINE_BEITRAEGE;
+  readonly ergebnisse = ROUTES.RESULT;
+  readonly kommentarFormular = FORMULAR_PFAD.commentary;
+
+  private readonly weg = inject(WegService);
+  private readonly geraet = inject(HaeppchenGeraet);
+  private readonly zuletzt = inject(ZuletztGenutztService);
+  private readonly neuesDienst = inject(SeitLetztemBesuchService);
+
+  private readonly angemeldet$ = inject(AuthService).userInfo$.pipe(
+    map((info) => (typeof info?.isAuthenticated === 'boolean' ? info.isAuthenticated : undefined)),
+    distinctUntilChanged(),
+  );
+  /** undefined, solange nicht feststeht, ob jemand angemeldet ist. */
+  private readonly angemeldet = toSignal(this.angemeldet$);
+
+  private readonly beitraegeDienst = inject(MeineBeitraegeService);
+  private readonly einwurfDienst = inject(EinwurfService);
+
+  /** Mit Konto die erste Seite der eigenen Beiträge; null ohne Konto, undefined solange sie lädt. */
+  private readonly beitraege = toSignal(
+    this.angemeldet$.pipe(
+      switchMap((an) =>
+        an === undefined
+          ? of(undefined)
+          : an
+            ? still(this.beitraegeDienst.meineBeitraege(1, DEINS_SEITE).pipe(map((s) => s.results ?? [])), [])
+            : of(null),
+      ),
+    ),
+  );
+  /** Mit Konto die neuesten eigenen Einwürfe; wie `beitraege`. */
+  private readonly einwuerfe = toSignal(
+    this.angemeldet$.pipe(
+      switchMap((an) =>
+        an === undefined
+          ? of(undefined)
+          : an
+            ? still(this.einwurfDienst.eigeneLaden(1, DEINS_SEITE).pipe(map((s) => s.results ?? [])), [])
+            : of(null),
+      ),
+    ),
+  );
+  private readonly besuch = toSignal(inject(UsageTrackingService).besuchStand$, { initialValue: null });
+  private readonly erledigt = toSignal(this.neuesDienst.erledigt$, { initialValue: new Set<NeuesArt>() });
+
+  private readonly woche = toSignal(still(inject(HaeppchenService).woche(), null), { initialValue: null });
+  private readonly spruch = toSignal(still(inject(SaalSpruchService).heute(), null), { initialValue: null });
+  private readonly frisch = toSignal(
+    still(
+      inject(ContentService)
+        .getRecentContent(3)
+        .pipe(map((r) => (r?.results ?? []).find((b: any) => b?.id && b?.title?.trim()) ?? null)),
+      null,
+    ),
+    { initialValue: null },
+  );
+
+  /** Alle Daten für Weg und Ziel da: ohne Konto sofort, mit Konto nach Beiträgen und Einwürfen. */
+  readonly bereit = computed(() => {
+    const an = this.angemeldet();
+    return an === false || (an === true && this.beitraege() !== undefined && this.einwuerfe() !== undefined);
+  });
+
+  readonly deins = computed(() => {
+    if (this.angemeldet() !== true) {
+      return null;
+    }
+    return deinsBauen(this.beitraege() ?? [], this.einwuerfe() ?? [], this.besuch()?.neu_danke, new Date());
+  });
+
+  readonly neues = computed(() =>
+    this.angemeldet() === true
+      ? neuesZeile(this.besuch(), this.erledigt(), this.deins()?.lohn.length ? new Set<NeuesArt>(['danke', 'nutzung']) : new Set())
+      : null,
+  );
+
+  /** Das Häppchen dieser Woche für die Karte „Üben“; null ohne Häppchen. */
+  readonly ueben = computed(() => {
+    const woche = this.woche();
+    if (!woche || woche.haeppchen.length === 0) {
+      return null;
+    }
+    const verfuegbar = woche.haeppchen.map((h) => h.art);
+    const erledigt = this.geraet.erledigt(woche.woche);
+    const spaeter = this.geraet.spaeter(woche.woche);
+    const geschafft = !spaeter && verfuegbar.every((a) => erledigt.includes(a));
+    const art = einstiegsArt(verfuegbar, erledigt, spaeter) ?? verfuegbar[0];
+    const h = woche.haeppchen.find((x) => x.art === art) ?? woche.haeppchen[0];
+    return { geschafft, art, satz: T.uebenSatz(h.inhalt.masche || T.ART_NAME[h.art]) };
+  });
+
+  readonly wegStand = computed(() => {
+    this.woche();
+    return wegStand({
+      kopiert: this.weg.vermerk().kopiert || (this.angemeldet() === true && this.zuletzt.eintraege().length > 0),
+      geuebt: this.geraet.geuebt() > 0,
+      beigetragen: (this.beitraege()?.length ?? 0) > 0,
+      besuche: this.weg.vermerk().besuche,
+    });
+  });
+
+  readonly ziel = computed<Ziel | null>(() => {
+    if (!this.bereit()) {
+      return null;
+    }
+    const ueben = this.ueben();
+    return zielWaehlen({
+      deins: !!this.deins(),
+      weg: this.wegStand(),
+      uebenDa: !!ueben && !ueben.geschafft,
+      neues: !!this.neues(),
+    });
+  });
+
+  /** Die Perlen der Weg-Zeile; null, solange sie nicht steht. */
+  readonly perlen = computed(() => {
+    const w = this.wegStand();
+    if (!this.bereit() || !w.sichtbar) {
+      return null;
+    }
+    const ziel = this.ziel();
+    // Der Ring an der Perle nur, wenn das Ziel die nächste Station ist (nicht „Deins“)
+    const ringStation = ziel === 'suche' || ziel === 'ueben' || ziel === 'beitragen' ? w.naechste : null;
+    return {
+      geschafft: w.geschafft,
+      laut: T.wegLaut(w.geschafft, w.naechste ? T.WEG_NAME[STATIONEN.indexOf(w.naechste)] : null),
+      liste: STATIONEN.map((s, i) => ({
+        name: T.WEG_NAME[i],
+        symbol: T.WEG_SYMBOL[i],
+        fertig: w.fertig[i],
+        jetzt: s === ringStation,
+      })),
+    };
+  });
+
+  /** Ohne Weg-Zeile oder beim allerersten Schritt steht der Slogan oben (Mockup). */
+  readonly slogan = computed(() => !this.perlen() || this.wegStand().geschafft <= 1);
+
+  /** Die schmale Zeile „Üben“, wenn Üben nicht das Ziel ist und schon einmal geübt wurde oder der Weg fertig ist. */
+  readonly uebenZeile = computed(() => {
+    const u = this.ueben();
+    if (!u || this.ziel() === 'ueben') {
+      return null;
+    }
+    return this.wegStand().fertig[2] || !this.perlen() ? u : null;
+  });
+
+  readonly heute = computed(() => {
+    const s = this.spruch();
+    return s ? { titel: kartenTitel(s).replace(/:$/, ''), spruch: s.spruch, ohneAntwort: s.antworten === false } : null;
+  });
+  readonly suche = (spruch: string) => ({ [SUCHTEXT_PARAM]: spruch });
+  readonly beitragen = (spruch: string) => aussageParameter(null, spruch);
+
+  readonly community = computed(() => {
+    const b = this.frisch();
+    return b ? { id: b.id as string, titel: T.kurz(b.title), aussage: b.aussage?.text ? T.kurz(b.aussage.text) : null } : null;
+  });
+  readonly beitragPfad = (id: string) => [ROUTES.BEITRAG, id];
+
+  /** Rang des Ziels auf der Bühne: Eigenes vor der nächsten Station; Suche und Neues ohne Ruf. */
+  private readonly ring = stimme(
+    'start-ziel',
+    () => (this.ziel() === 'deins' ? 'eigenes' : this.ziel() === 'ueben' || this.ziel() === 'beitragen' || (this.ziel() === 'suche' && !!this.perlen()) ? 'station' : null),
+    () => this.ziel() !== null,
+    { imInhalt: true },
+  );
+  /** Ring am Knopf des Ziels, wenn das Ziel auf der Bühne das Wort hat (oder gar nicht rufen muss). */
+  readonly ringAn = computed(() => this.ring() || this.ziel() === 'neues' || (this.ziel() === 'suche' && !this.perlen()));
+
+  constructor() {
+    this.weg.laden();
+    this.weg.besuchZaehlen();
+  }
+
+  /** Tipp auf die Zeile „Seit deinem letzten Besuch“: Ihre Zahlen gelten als gesehen. */
+  neuesGesehen(arten: NeuesArt[]): void {
+    arten.forEach((a) => this.neuesDienst.erledigen(a));
+  }
+}

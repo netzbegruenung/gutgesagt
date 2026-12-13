@@ -398,6 +398,10 @@ class Settings(BaseSettings):
     # Bilder bleiben, sie sind anonym); die Liste steht unter
     # "Meine Beitraege". Aus, bis Jura die neue Liste je Konto geprueft hat.
     blockieren_aktiv: bool = False
+    # Startseite einfach (Startseiten-Check 13.12.2026, Frontend start-einfach/): ein Ziel,
+    # Weg-Zeile, Karte "Deins". Nur Anzeige; der Browser merkt sich fuer die Weg-Zeile
+    # "kopiert" und die Zahl der Besuche. Aus, bis Jura den Vermerk geprueft hat.
+    start_einfach_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):
     # Basisfunktionen ohne Admin-Wert. Standard an; SEMANTIC_SEARCH_<NAME>_AKTIV=false

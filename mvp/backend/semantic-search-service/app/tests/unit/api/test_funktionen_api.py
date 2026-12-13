@@ -52,6 +52,7 @@ GEMELDET = {
     "spickzettel_konto",
     "rangliste_einladung_karte",
     "blockieren",
+    "start_einfach",
     "gepostet_ohne_konto",
     "null_treffer_anzahl",
     "feedback_gestoert",

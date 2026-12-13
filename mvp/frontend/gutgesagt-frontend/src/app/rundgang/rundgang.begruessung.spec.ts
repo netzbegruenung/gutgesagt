@@ -23,6 +23,7 @@ describe('RundgangService: Begrüßung nach ?k=', () => {
   let userInfo: BehaviorSubject<UserInfo | null>;
   let schalter: ReturnType<typeof signal<boolean>>;
   let gefragt: string[];
+  let einfach: ReturnType<typeof signal<boolean>>;
 
   const besucher: UserInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
   const angemeldet: UserInfo = { isAuthenticated: true, userId: 'u1', userName: 'Test', claims: null };
@@ -38,6 +39,7 @@ describe('RundgangService: Begrüßung nach ?k=', () => {
     events = new Subject();
     userInfo = new BehaviorSubject<UserInfo | null>(info);
     schalter = signal(false);
+    einfach = signal(false);
     gefragt = [];
     router = Object.assign(jasmine.createSpyObj<Router>('Router', ['navigate', 'navigateByUrl']), {
       url: '/search',
@@ -58,6 +60,10 @@ describe('RundgangService: Begrüßung nach ?k=', () => {
           provide: FunktionenService,
           useValue: {
             an: (name: string) => {
+              // Die einfache Startseite (start_einfach) fragt der Dienst immer; hier aus
+              if (name === 'start_einfach') {
+                return einfach.asReadonly();
+              }
               gefragt.push(name);
               return schalter.asReadonly();
             },
@@ -132,6 +138,18 @@ describe('RundgangService: Begrüßung nach ?k=', () => {
     TestBed.resetTestingModule();
     aufsetzen('bdk');
     expect(gefragt).toEqual(['k_begruessung']);
+  });
+
+  it('mit der einfachen Startseite (start_einfach) kein Willkommen im Inhalt der Startseite', () => {
+    const service = aufsetzen(null);
+    navigiert('/search');
+    expect(service.band()).toBe(WILLKOMMEN);
+
+    einfach.set(true);
+    expect(service.band()).toBeNull();
+
+    einfach.set(false);
+    expect(service.band()).toBe(WILLKOMMEN);
   });
 
   it('ändert bei anderen Wörtern nichts', () => {

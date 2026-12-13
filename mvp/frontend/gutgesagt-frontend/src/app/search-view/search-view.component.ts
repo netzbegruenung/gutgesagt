@@ -27,6 +27,8 @@ import { KonternTuerComponent } from '../start-tueren/kontern-tuer.component';
 import { KGrussComponent } from './k-gruss.component';
 import { SUCHFELD_FOKUS_FRAGMENT, SUCHFELD_ID } from '../naechster-schritt/naechster-schritt';
 import { TeamZeileComponent } from './team-zeile.component';
+import { StartEinfachComponent } from '../start-einfach/start-einfach.component';
+import { WegService } from '../start-einfach/weg.service';
 
 /**
  * Am Desktop mit Maus springt der Fokus beim Laden ins Suchfeld; auf Touch-Geraeten
@@ -58,6 +60,7 @@ export const AUTOFOKUS_MEDIEN = '(min-width: 960px) and (hover: hover) and (poin
     SpielenTuerComponent,
     KonternTuerComponent,
     KGrussComponent,
+    StartEinfachComponent,
   ],
   templateUrl: './search-view.component.html',
   styleUrls: ['./search-view.component.scss']
@@ -85,6 +88,8 @@ export class SearchViewComponent implements AfterViewInit {
     map(([angemeldet, besuch]) => angemeldet && besuch?.erster_besuch === false),
     distinctUntilChanged(),
   );
+  /** Schalter `start_einfach`: die einfache Startseite statt der Türen und Karten. */
+  readonly einfach = inject(WegService).an;
   private readonly injector = inject(Injector);
 
   constructor(

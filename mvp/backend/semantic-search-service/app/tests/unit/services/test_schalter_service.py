@@ -64,6 +64,7 @@ EINZEL_NAMEN = {
     "team_duelle",
     "spickzettel_konto",
     "blockieren",
+    "start_einfach",
 }
 HEIKEL = {
     "update_mail",
@@ -73,6 +74,8 @@ HEIKEL = {
     "spickzettel_konto",
     # Blockieren: neue Liste je Konto, Jura-Fragen 10.12.2026
     "blockieren",
+    # Startseite einfach: neuer Vermerk im Browser fuer die Weg-Zeile (13.12.2026)
+    "start_einfach",
 }
 # Jura 10.12.2026 frei, Texte mit #1006 auf main
 JURA_10_12 = {"punkteflug", "rangliste_einladung_karte"}
@@ -659,6 +662,7 @@ ZUORDNUNG = {
         "gegenlesen_ton",
         "probiermodus",
         "blockieren",
+        "start_einfach",
     },
     ZAEHLEN: {"aufrufe_zaehlen", "k_ankuenfte", "update_mail"},
     VERANSTALTUNG: {"k_begruessung", "k_gruss", "team_live"},
@@ -684,6 +688,7 @@ def test_einzeln_haeppchen_punkte_update_mail_punkteflug_einladungskarte_duelle(
         "rangliste_einladung_karte",
         "team_duelle",
         "spickzettel_konto",
+        "start_einfach",
     }
     assert SCHALTER["update_mail"].rechtlich_freigegeben is False
     assert SCHALTER["punkteflug"].rechtlich_freigegeben is True
