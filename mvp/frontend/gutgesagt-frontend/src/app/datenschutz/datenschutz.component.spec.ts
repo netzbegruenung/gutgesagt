@@ -2960,3 +2960,33 @@ describe('DatenschutzComponent - Blockieren nach dem Ausschalten', () => {
     expect(absatz(seiteMit(true))).not.toBeNull();
   });
 });
+
+describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
+  function seiteMit(an: boolean): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'start_einfach') } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('mit Schalter: Wortlaut Jura 13.12.2026, nur der Ausblende-Vermerk', () => {
+    const absatz = seiteMit(true).querySelector('[data-testid="dse-weg-zeile"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    expect(absatz).toBe(
+      'Auf der Startseite zeigt eine Zeile, wie weit du auf dem Weg „Finden, Kopieren, Üben, Beitragen“ bist. ' +
+        'Sie liest dafür nur, was schon da ist: den Eintrag zu den Kontern-Häppchen in deinem Browser und, wenn du ' +
+        'angemeldet bist, „Zuletzt genutzt“ und deine Beiträge. Neu gespeichert wird dafür nichts. Schließt du die ' +
+        'Zeile mit „×“, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das, ' +
+        'damit sie nicht wiederkommt; löschen kannst du das mit den Websitedaten dieser Seite.',
+    );
+  });
+
+  it('ohne Schalter: kein Absatz', () => {
+    expect(seiteMit(false).querySelector('[data-testid="dse-weg-zeile"]')).toBeNull();
+  });
+});

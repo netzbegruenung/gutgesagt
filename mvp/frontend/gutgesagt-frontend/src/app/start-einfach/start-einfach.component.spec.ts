@@ -1,0 +1,204 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { signal } from '@angular/core';
+import { BehaviorSubject, of } from 'rxjs';
+
+import { StartEinfachComponent } from './start-einfach.component';
+import { AuthService, UserInfo } from '../auth/auth.service';
+import { MeineBeitraegeService } from '../services/meine-beitraege.service';
+import { EinwurfService } from '../services/einwurf.service';
+import { BesuchResponse, UsageTrackingService } from '../services/usage-tracking.service';
+import { HaeppchenService } from '../services/haeppchen.service';
+import { SaalSpruchService } from '../services/saal-spruch.service';
+import { ContentService } from '../services/content.service';
+import { FunktionenService } from '../services/funktionen.service';
+import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
+import { HAEPPCHEN_GERAET, WEG_AUSBLENDEN_MERKER } from '../shared/geraetespeicher-schalter';
+import { HAEPPCHEN_SCHLUESSEL } from '../haeppchen/haeppchen-geraet';
+import { WOCHE, woche } from '../haeppchen/haeppchen-test-daten';
+import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
+import { WegService } from './weg.service';
+import { BuehneService } from '../shared/buehne/buehne.service';
+
+function text(el: ParentNode, selektor: string): string {
+  return (el.querySelector(selektor)?.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+interface Lage {
+  angemeldet?: boolean;
+  beitraege?: object[];
+  einwuerfe?: object[];
+  besuch?: Partial<BesuchResponse> | null;
+  geuebt?: boolean;
+  /** In diesem App-Start kopiert (nur Arbeitsspeicher). */
+  kopiert?: boolean;
+  /** Mit Konto: „Zuletzt genutzt“ hat Einträge. */
+  zuletzt?: boolean;
+}
+
+describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', () => {
+  let fixture: ComponentFixture<StartEinfachComponent>;
+  let el: HTMLElement;
+  let beitraegeAbruf: jasmine.Spy;
+
+  function starten(lage: Lage = {}): void {
+    if (lage.geuebt) {
+      localStorage.setItem(HAEPPCHEN_SCHLUESSEL, JSON.stringify({ regeln: ['r'], erledigt: { [WOCHE]: ['antworten'] }, spaeter: null }));
+    }
+    const info: UserInfo = { isAuthenticated: !!lage.angemeldet, userId: lage.angemeldet ? 'kim' : null, userName: null, claims: null };
+    beitraegeAbruf = jasmine.createSpy('meineBeitraege').and.returnValue(of({ results: lage.beitraege ?? [], results_count: 0, total_records_count: 0 }));
+    TestBed.configureTestingModule({
+      imports: [StartEinfachComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideNoopAnimations(),
+        { provide: AuthService, useValue: { userInfo$: new BehaviorSubject(info), getUserInfo: () => info, getCurrentUserId: () => info.userId } },
+        { provide: MeineBeitraegeService, useValue: { meineBeitraege: beitraegeAbruf } },
+        { provide: EinwurfService, useValue: { eigeneLaden: () => of({ results: lage.einwuerfe ?? [], results_count: 0, total_records_count: 0 }) } },
+        { provide: UsageTrackingService, useValue: { besuchStand$: new BehaviorSubject(lage.besuch ?? null) } },
+        { provide: HaeppchenService, useValue: { woche: () => of(woche()) } },
+        { provide: SaalSpruchService, useValue: { heute: () => of(null) } },
+        { provide: ContentService, useValue: { getRecentContent: () => of({ results_count: 0, results: [] }) } },
+        { provide: FunktionenService, useValue: { an: () => signal(true), liste: () => signal([]), stand$: () => of(true) } },
+        { provide: ZuletztGenutztService, useValue: { eintraege: signal(lage.zuletzt ? [{ id: 'z1', tag: '2026-12-12' }] : []) } },
+        { provide: HAEPPCHEN_GERAET, useValue: true },
+        { provide: WEG_AUSBLENDEN_MERKER, useValue: true },
+      ],
+    });
+    if (lage.kopiert) {
+      TestBed.inject(WegService).kopiert();
+    }
+    fixture = TestBed.createComponent(StartEinfachComponent);
+    fixture.detectChanges();
+    fixture.detectChanges();
+    el = fixture.nativeElement;
+  }
+
+  /** Gefüllte Knöpfe: die Knöpfe der Karten und der Suchknopf, wenn die Suche das Ziel ist. */
+  function gefuellt(): number {
+    return el.querySelectorAll('.knopf.voll').length + el.querySelectorAll('.suche.ziel .search-button').length;
+  }
+
+  beforeEach(() => {
+    localStorage.removeItem(WEG_AUSGEBLENDET_SCHLUESSEL);
+    localStorage.removeItem(HAEPPCHEN_SCHLUESSEL);
+  });
+
+  afterEach(() => {
+    fixture?.destroy();
+    TestBed.resetTestingModule();
+    localStorage.removeItem(WEG_AUSGEBLENDET_SCHLUESSEL);
+    localStorage.removeItem(HAEPPCHEN_SCHLUESSEL);
+  });
+
+  it('erster Besuch ohne Konto: Weg-Zeile 1 von 4, Ziel ist die Suche, genau ein gefüllter Knopf', () => {
+    starten();
+    expect(text(el, '[data-testid="weg-zeile"] .zahl')).toBe('1 von 4');
+    expect(el.querySelector('.perle.jetzt')?.closest('.station')?.getAttribute('aria-current')).toBe('step');
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+    expect(el.querySelector('#suche')).not.toBeNull();
+    expect(gefuellt()).toBe(1);
+    expect(el.querySelector('[data-testid="deins"]')).toBeNull();
+    expect(text(el, '.slogan')).toBe('Nie wieder sprachlos');
+  });
+
+  it('zeigt die Namen der Stationen und speichert beim Öffnen nichts im Browser', () => {
+    const vorher = Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-'));
+    starten();
+    expect(Array.from(el.querySelectorAll('.station .name')).map((n) => n.textContent?.trim())).toEqual([
+      'Finden, geschafft',
+      'Kopieren',
+      'Üben',
+      'Beitragen',
+    ]);
+    expect(Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-'))).toEqual(vorher);
+  });
+
+  it('„×“ schließt die Zeile und merkt sich das erst jetzt', () => {
+    starten();
+    const zu = el.querySelector<HTMLButtonElement>('[data-testid="weg-zu"]')!;
+    expect(zu.getAttribute('aria-label')).toBe('Weg-Zeile ausblenden');
+    expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBeNull();
+    zu.click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="weg-zeile"]')).toBeNull();
+    expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBe('1');
+    TestBed.tick();
+    expect(document.activeElement?.classList).toContain('slogan');
+    expect(gefuellt()).toBe(1);
+  });
+
+  it('nach dem Kopieren ist Üben das Ziel, mit Ring an der Perle Üben', () => {
+    starten({ kopiert: true });
+    expect(text(el, '[data-testid="weg-zeile"] .zahl')).toBe('2 von 4');
+    expect(el.querySelector('[data-testid="ueben-karte"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).not.toContain('ziel');
+    expect(gefuellt()).toBe(1);
+  });
+
+  it('nach Kopieren und Üben ist Beitragen das Ziel', () => {
+    starten({ geuebt: true, kopiert: true });
+    expect(text(el, '[data-testid="weg-zeile"] .zahl')).toBe('3 von 4');
+    expect(el.querySelector('[data-testid="beitragen-knopf"]')?.getAttribute('href')).toBe('/contribute');
+    expect(gefuellt()).toBe(1);
+  });
+
+  it('keine Spiel-Zähler auf dem Start: keine Serie, kein Spickzettel, kein Saisonziel', () => {
+    starten({ geuebt: true });
+    expect(el.textContent).not.toMatch(/in Folge|Spickzettel|Saisonziel|Level|Punkte/);
+  });
+
+  it('mit Konto: Karte „Deins“ mit Lohn und ältestem offenen Einwurf ist das Ziel', () => {
+    starten({
+      angemeldet: true,
+      zuletzt: true,
+      beitraege: [{ id: 'b1', title: 'Tempolimit hilft', nutzung_letzte_7_tage: 3, usage_count: 5 }],
+      einwuerfe: [
+        { id: 'neu', content: 'Neuer Satz', status: 'open', created_at: new Date().toISOString() },
+        { id: 'alt', content: 'Lastenräder sind nur was für Reiche.', status: 'open', created_at: '2026-12-01T00:00:00Z' },
+      ],
+      besuch: { nutzung_seit_letztem_besuch: 2, neue_einwuerfe: 6, erster_besuch: false },
+    });
+    expect(el.querySelector('[data-testid="deins"]')?.classList).toContain('ziel');
+    expect(text(el, '[data-testid="deins-lohn"]')).toContain('„Tempolimit hilft“ wurde diese Woche 3-mal genutzt');
+    expect(text(el, '[data-testid="deins-einwurf"]')).toContain('Lastenräder');
+    expect(el.querySelector('[data-testid="deins-knopf"]')?.getAttribute('href')).toBe('/destillieren/alt');
+    // Mit Neuem spricht „Deins“ als Eigenes: Einladungen warten
+    expect(TestBed.inject(BuehneService).frei('rangliste-einladung', 'einladung')).toBeFalse();
+    // Die Nutzung steht schon in „Deins“: die Zeile nennt nur die Einwürfe
+    expect(text(el, '[data-testid="neues-zeile"]')).toContain('Seit deinem letzten Besuch: 6 Einwürfe');
+    expect(text(el, '[data-testid="neues-zeile"]')).not.toContain('Nutzung');
+    expect(gefuellt()).toBe(1);
+  });
+
+  it('mit Konto nur ein wartender Einwurf: „Deins“ ist das Ziel mit Ring, ohne Ruf auf der Bühne', () => {
+    starten({
+      angemeldet: true,
+      zuletzt: true,
+      beitraege: [],
+      einwuerfe: [{ id: 'alt', content: 'Lastenräder sind nur was für Reiche.', status: 'open', created_at: '2026-12-01T00:00:00Z' }],
+      besuch: { erster_besuch: false, nutzung_seit_letztem_besuch: 2 },
+    });
+    expect(el.querySelector('[data-testid="deins"]')?.classList).toContain('ziel');
+    expect(el.querySelector('[data-testid="deins-lohn"]')).toBeNull();
+    expect(el.querySelector('.einfach')?.classList).toContain('mit-ring');
+    expect(TestBed.inject(BuehneService).frei('rangliste-einladung', 'einladung')).toBeTrue();
+    // Ohne Lohn zeigt „Deins“ keine Nutzung: die Zeile nennt sie
+    expect(text(el, '[data-testid="neues-zeile"]')).toContain('2 Nutzungen');
+  });
+
+  it('mit Konto ohne eigene Einwürfe und ohne Wirkung keine Karte „Deins“', () => {
+    starten({ angemeldet: true, beitraege: [{ id: 'b1', title: 'x', nutzung_letzte_7_tage: 0 }], einwuerfe: [] });
+    expect(el.querySelector('[data-testid="deins"]')).toBeNull();
+  });
+
+  it('ohne Konto fragt die Seite keine eigenen Beiträge ab (kein 401)', () => {
+    starten();
+    expect(beitraegeAbruf).not.toHaveBeenCalled();
+  });
+});

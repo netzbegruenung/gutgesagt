@@ -1681,6 +1681,15 @@
         Wochen fallen beim nächsten Üben weg; den ganzen Eintrag löschen wir beim Abmelden. Gleich
         löschen kannst du ihn mit den Websitedaten dieser Seite.
       </p>
+      <!-- Weg-Zeile der einfachen Startseite (Schalter start_einfach): Wortlaut Jura 13.12.2026, Schlüsselname eingesetzt -->
+      <p *ngIf="startEinfach()" data-testid="dse-weg-zeile">
+        Auf der Startseite zeigt eine Zeile, wie weit du auf dem Weg „Finden, Kopieren, Üben,
+        Beitragen“ bist. Sie liest dafür nur, was schon da ist: den Eintrag zu den
+        Kontern-Häppchen in deinem Browser und, wenn du angemeldet bist, „Zuletzt genutzt“ und
+        deine Beiträge. Neu gespeichert wird dafür nichts. Schließt du die Zeile mit „×“, merkt
+        sich dein Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das, damit
+        sie nicht wiederkommt; löschen kannst du das mit den Websitedaten dieser Seite.
+      </p>
       <!-- Haeppchen-Punkte (Schalter haeppchen_punkte, #931/#936, Entscheidung Maintainer 08.12.2026: unter der Spielgefuehl-Einwilligung) -->
       <p *ngIf="haeppchenPunkte()" data-testid="dse-haeppchen-punkte">
         Bist du angemeldet und hast das Spielgefühl ab „Nur für mich“ an, speichern wir zu

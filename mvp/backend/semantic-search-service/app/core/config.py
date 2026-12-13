@@ -402,6 +402,11 @@ class Settings(BaseSettings):
     # der Liste, nur im Browser; der Satz geht mit dem CC0-Wortlaut "formular" an denselben
     # Endpunkt wie in der Destillier-Ansicht. Jura 13.12.2026: frei.
     fangkorb_stapel_aktiv: bool = False
+    # Startseite einfach (Startseiten-Check 13.12.2026, Frontend start-einfach/): ein Ziel,
+    # Weg-Zeile, Karte "Deins". Nur Anzeige; der Browser merkt sich nur den Ausblende-
+    # Vermerk, wenn jemand die Weg-Zeile mit "×" schliesst, keinen Besuchszaehler.
+    # Jura 13.12.2026: frei.
+    start_einfach_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):
     # Basisfunktionen ohne Admin-Wert. Standard an; SEMANTIC_SEARCH_<NAME>_AKTIV=false

@@ -19,7 +19,7 @@ gibt es nur noch vier Pakete (PAKET_SCHALTER) und fuenfundzwanzig Einzelschalter
 gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte, team_stand, rangliste_fortschritt und k_gruss, seit 09.12.
 anregungen, update_mail, probiermodus und wochen_serie, danach punkteflug, seit 10.12.
 rangliste_einladung_karte, team_duelle, spickzettel_konto und blockieren, seit 13.12.
-fangkorb_stapel). Die frueheren Schalter der
+fangkorb_stapel und start_einfach). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -29,7 +29,7 @@ Schalter zusammenlegen (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem B
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
 (``bereich_setzen``), ausser den einzelnen (``Schalterart.einzeln``: haeppchen_punkte,
 update_mail, punkteflug, rangliste_einladung_karte, team_duelle,
-spickzettel_konto, fangkorb_stapel). Obergrenzen, Admin-Werte, rechtlich_freigegeben und einschalt_hinweis bleiben
+spickzettel_konto, fangkorb_stapel, start_einfach). Obergrenzen, Admin-Werte, rechtlich_freigegeben und einschalt_hinweis bleiben
 je Schalter, wie vorher; es gibt keine Datenmigration, und nichts wirkt anders.
 """
 
@@ -842,6 +842,37 @@ EINZEL_SCHALTER = (
             "er direkt über „Satz speichern“ steht"
         ),
         # Der Fangkorb fragt ihn ueber /api/v1/funktionen
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="start_einfach",
+        gruppe=BEITRAEGE,
+        titel="Startseite einfach (Weg-Zeile, Karte „Deins“)",
+        # Einzeln: Der Bereichsschalter soll die Startseite nicht nebenbei umbauen. Jura
+        # 13.12.2026: frei; der Browser merkt sich nur den Ausblende-Vermerk beim „ד
+        # (start-einfach/weg-merker.ts), keinen Besuchszaehler.
+        einzeln=True,
+        feld="start_einfach_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_START_EINFACH_AKTIV",
+        erklaerung=(
+            "Startseite einfach (Startseiten-Check 13.12.2026): ein Ziel je Bildschirm mit "
+            "einem gefüllten Knopf, drei Schriftstufen, eine Kartenebene. Oben die "
+            "Weg-Zeile Finden → Kopieren → Üben → Beitragen statt Willkommen, Neu-Punkt "
+            "und „Dein nächster Schritt“; mit Konto die Karte „Deins“ (Wirkung eigener "
+            "Beiträge, ältester offener Einwurf) und „Seit deinem letzten Besuch“ als "
+            "eine Zeile. Serie, Spickzettel-Zahl und Saisonziel stehen dann nur noch "
+            "unter „Fortschritt“. Nur Anzeige; der Browser merkt sich nur, wenn jemand "
+            "die Weg-Zeile mit „×“ schließt."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Jura 13.12.2026: frei (geprüft an 9081c1a); kein Speicher für den Stand, nur "
+            "der Ausblende-Vermerk „gutgesagt-weg-ausgeblendet“ auf Klick (§ 25 Abs. 2 "
+            "Nr. 2 TDDDG); Restrisiko gering beim Lesen von „Zuletzt genutzt“; der "
+            "DSE-Absatz steht hinter dem Schalter. Einschalten entscheidet der Maintainer"
+        ),
+        rechtlich_freigegeben=True,
+        # Startseite und Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,
     ),
 )

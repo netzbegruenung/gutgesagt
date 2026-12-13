@@ -1,0 +1,119 @@
+<!-- Einfache Startseite (Schalter start_einfach): ein Ziel, eine Kartenebene, drei
+     Schriftstufen; Regeln und Reihenfolge in start-einfach.component.ts -->
+<div class="einfach" [class.mit-ring]="ringAn()">
+    @if (perlen(); as w) {
+        <div class="weg" data-testid="weg-zeile">
+            <ol class="perlen" role="list" [attr.aria-label]="w.laut">
+                @for (p of w.liste; track p.name; let erste = $first) {
+                    @if (!erste) {
+                        <li class="strich" aria-hidden="true"></li>
+                    }
+                    <li class="station" [attr.aria-current]="p.jetzt ? 'step' : null">
+                        <span class="perle" [class.fertig]="p.fertig" [class.jetzt]="p.jetzt" aria-hidden="true">{{ p.fertig ? '✓' : p.symbol }}</span>
+                        <span class="name klein">{{ p.name }}<span class="visually-hidden">{{ p.fertig ? ', geschafft' : '' }}</span></span>
+                    </li>
+                }
+            </ol>
+            <span class="klein zahl" aria-hidden="true">{{ T.wegZahl(w.geschafft) }}</span>
+            <button type="button" class="zu" (click)="wegAusblenden()" [attr.aria-label]="T.WEG_AUSBLENDEN" data-testid="weg-zu">×</button>
+        </div>
+    }
+
+    @if (slogan()) {
+        <p class="titel slogan" tabindex="-1">{{ T.SLOGAN }}</p>
+    }
+
+    @if (deins(); as d) {
+        <section class="karte" [class.ziel]="ziel() === 'deins'" aria-labelledby="deins-titel" data-testid="deins">
+            <h2 id="deins-titel" class="titel">{{ T.DEINS }}</h2>
+            @for (zeile of d.lohn; track zeile) {
+                <p data-testid="deins-lohn">{{ zeile }}</p>
+            }
+            @if (d.einwurf; as e) {
+                <p class="aussage" data-testid="deins-einwurf">{{ e.satz }}</p>
+                <a class="knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
+                   [routerLink]="['/destillieren', e.id]" data-testid="deins-knopf">
+                    <span aria-hidden="true">✍️</span> {{ T.AUSFORMULIEREN }}
+                </a>
+            } @else {
+                <a class="knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
+                   [routerLink]="meineBeitraege" data-testid="deins-knopf">{{ T.ANSEHEN }}</a>
+            }
+        </section>
+    }
+
+    @if (neues(); as n) {
+        <a class="karte zeile neues" [class.ziel]="ziel() === 'neues'" [routerLink]="n.ziel"
+           [queryParams]="n.queryParams" [fragment]="n.fragment"
+           (click)="neuesGesehen(n.arten)" data-testid="neues-zeile">
+            <span class="ico" aria-hidden="true">✨</span>
+            <span><b>{{ T.SEIT_LETZTEM }}</b> {{ n.text }}</span>
+            <span class="pfeil" aria-hidden="true">›</span>
+        </a>
+    }
+
+    <div class="spalten">
+        @if (ziel() === 'beitragen') {
+            <section class="karte ziel" aria-labelledby="beitragen-titel" data-testid="beitragen-karte">
+                <h2 id="beitragen-titel" class="titel">{{ T.BEITRAGEN_TITEL }}</h2>
+                <p>{{ T.BEITRAGEN_SATZ }}</p>
+                <a class="knopf voll" [routerLink]="beitragenZiel" data-testid="beitragen-knopf">{{ T.BEITRAGEN_KNOPF }}</a>
+            </section>
+        }
+
+        @if (ziel() === 'ueben' && ueben(); as u) {
+            <section class="karte ziel" aria-labelledby="ueben-titel" data-testid="ueben-karte">
+                <h2 id="ueben-titel" class="titel">{{ T.UEBEN }}</h2>
+                <p class="zeile"><span class="ico" aria-hidden="true">🎯</span><span>{{ u.satz }}</span></p>
+                <a class="knopf voll" [routerLink]="haeppchenZiel" [queryParams]="{ art: u.art }"
+                   data-testid="ueben-knopf">{{ T.UEBEN_LOS }}</a>
+            </section>
+        }
+
+        <!-- Das Suchfeld bleibt die Tür „Antwort finden“: gleiche Kennung (Sprunglink, #suchen) -->
+        <section class="karte suche" [class.ziel]="ziel() === 'suche'" [class.such-band]="ziel() === 'suche'"
+                 aria-labelledby="suche-titel" data-testid="suche-karte" data-rundgang="startsuche">
+            <h2 id="suche-titel" class="titel">{{ T.SUCHE }}</h2>
+            <app-search feldId="suche" [autofokus]="autofokus()" [beispielAnimation]="true"></app-search>
+        </section>
+    </div>
+
+    @if (uebenZeile(); as u) {
+        @if (u.geschafft) {
+            <p class="karte zeile ueben-zeile" data-testid="ueben-zeile">
+                <span class="ico" aria-hidden="true">🎯</span>
+                <span><b>{{ T.UEBEN }}</b>&ngsp;<span class="klein">· {{ T.UEBEN_GESCHAFFT }} ✓</span></span>
+            </p>
+        } @else {
+            <a class="karte zeile ueben-zeile" [routerLink]="haeppchenZiel" [queryParams]="{ art: u.art }"
+               data-testid="ueben-zeile">
+                <span class="ico" aria-hidden="true">🎯</span>
+                <span><b>{{ T.UEBEN }}</b>&ngsp;<span class="klein">· {{ u.satz }}</span></span>
+                <span class="pfeil" aria-hidden="true">›</span>
+            </a>
+        }
+    }
+
+    @if (heute(); as h) {
+        <section class="karte" aria-labelledby="heute-titel" data-testid="heute-im-netz">
+            <h2 id="heute-titel" class="titel">{{ h.titel }}</h2>
+            <p class="aussage">„{{ h.spruch }}“</p>
+            @if (h.ohneAntwort) {
+                <a class="link" [routerLink]="kommentarFormular" [queryParams]="h.beitragen">{{ T.ANTWORT_BEITRAGEN }}</a>
+            } @else {
+                <a class="link" [routerLink]="ergebnisse" [queryParams]="h.suche">{{ T.ANTWORT_ANSEHEN }}</a>
+            }
+        </section>
+    }
+
+    @if (community(); as c) {
+        <section id="recent-content" class="karte" aria-labelledby="community-titel" data-testid="community">
+            <h2 id="community-titel" class="titel" tabindex="-1">{{ T.COMMUNITY }}</h2>
+            @if (c.aussage) {
+                <p class="aussage">„{{ c.aussage }}“</p>
+            }
+            <p><b>{{ c.titel }}</b></p>
+            <a class="link" [routerLink]="c.pfad">{{ T.ANTWORT_ANSEHEN }}</a>
+        </section>
+    }
+</div>

@@ -53,6 +53,7 @@ GEMELDET = {
     "rangliste_einladung_karte",
     "blockieren",
     "fangkorb_stapel",
+    "start_einfach",
     "gepostet_ohne_konto",
     "null_treffer_anzahl",
     "feedback_gestoert",

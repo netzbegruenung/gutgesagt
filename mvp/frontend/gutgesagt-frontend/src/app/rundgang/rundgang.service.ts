@@ -64,6 +64,8 @@ export class RundgangService {
   readonly aktiv = this.stand.asReadonly();
 
   private readonly angebot = signal<Angebot | null>(null);
+  /** Schalter `start_einfach`: Die Weg-Zeile ersetzt Willkommen und Neu-Punkt (Startseiten-Check 13.12.2026). */
+  private readonly startEinfach = inject(FunktionenService).an('start_einfach');
   /**
    * Ab dem Start, nicht erst ab dem ersten Schritt (#585): Solange dessen Seite lädt,
    * ist `aktiv()` noch leer. Nach einem Rundgang bleibt das Band für diesen Besuch weg.
@@ -85,17 +87,24 @@ export class RundgangService {
    */
   readonly band = computed(() => {
     const angebot = this.rundgangGestartet() ? null : this.angebot();
+    // Einfache Startseite (Schalter start_einfach): Die Weg-Zeile ersetzt Willkommen und die
+    // Hinweise im Inhalt der Startseite; Bänder anderer Seiten bleiben.
+    if (angebot?.imInhalt && angebot.seiten?.includes('/search') && this.startEinfach()) {
+      return null;
+    }
     return angebot && this.kBegruessungAn() ? mitBegruessung(angebot, this.kampagnenwort) : angebot;
   });
   /** Ob das Band gerade das Wort hat (Bühne); ohne Band nein. */
   readonly bandWort = stimme('rundgang-band', () => bandRang(this.band()), () => !!this.band(), { imInhalt: true });
   private readonly mitmachenOffen = signal(false);
+  /** Ob gerade die Startseite offen ist; dort ersetzt die Weg-Zeile (start_einfach) den Neu-Punkt. */
+  private readonly aufStart = signal(false);
   /**
    * Neu-Punkt an „Beitragen“ (mit seiner Erklärung am Handy): angemeldet, eingewilligt, Mitmachen
    * noch nicht beantwortet. Auf der Bühne leise: zu sehen nur, solange sonst niemand spricht
    * (auch nicht das Band mit demselben Angebot), und er hält niemanden auf (Einführung A+).
    */
-  readonly beitragenNeu = this.buehne.leise(() => this.mitmachenOffen());
+  readonly beitragenNeu = this.buehne.leise(() => this.mitmachenOffen() && !(this.startEinfach() && this.aufStart()));
   /** Zaehlt Schrittwechsel; ein ueberholter Wechsel setzt nach dem Laden nichts mehr. */
   private wechsel = 0;
   /** Die letzten Anmeldedaten; null, solange /api/user-info nicht geantwortet hat. */
@@ -184,6 +193,7 @@ export class RundgangService {
         takeUntilDestroyed(destroyRef),
       )
       .subscribe(() => {
+        this.aufStart.set(liegtAuf(this.router.url, '/search'));
         // Nach Umleitungen (Guard, Einwilligung): Wer erst einwilligen muss, landet nicht direkt auf Treffern
         if (!this.ersteSeiteDa) this.direktAufTreffer = liegtAuf(this.router.url, '/result');
         // Treffer nach der ersten Seite: Die Person hat selbst gesucht, das Willkommen ist beantwortet

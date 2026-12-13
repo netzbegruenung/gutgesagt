@@ -92,3 +92,18 @@ export const HAEPPCHEN_GERAET = new InjectionToken<boolean>('HAEPPCHEN_GERAET', 
   providedIn: 'root',
   factory: () => HAEPPCHEN_GERAET_AKTIV,
 });
+
+/**
+ * Weg-Zeile der einfachen Startseite (start-einfach/weg-merker.ts, Jura 13.12.2026): nur, dass
+ * die Zeile mit „×“ geschlossen wurde, unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“,
+ * erst beim Klick geschrieben (wie der Home-Hinweis, § 25 Abs. 2 Nr. 2 TDDDG). Den Stand der
+ * Stationen speichert die Zeile nicht; der frühere Vermerk „gutgesagt-weg“ (kopiert, Besuche)
+ * ist nach Jura 13.12. entfallen. Wirkt nur mit dem Schalter `start_einfach`. Auf false: kein
+ * Zugriff auf den Speicher dafür; das „×“ gilt dann bis zum Neuladen.
+ */
+export const WEG_AUSBLENDEN_MERKER_AKTIV = true;
+
+export const WEG_AUSBLENDEN_MERKER = new InjectionToken<boolean>('WEG_AUSBLENDEN_MERKER', {
+  providedIn: 'root',
+  factory: () => WEG_AUSBLENDEN_MERKER_AKTIV,
+});

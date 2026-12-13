@@ -119,6 +119,44 @@ Until both answers (Besuch, suggestions) are in, neither card shows, at most `ST
 (1.5 s), so no card appears and vanishes under the finger. Back on the start page the last
 answers apply at once (kept in the service) and are refreshed silently; nothing needs a reload.
 
+#### Simple start page (Schalter `start_einfach`)
+
+With the single switch `start_einfach` (off by default, not set by the area switch; start page
+check 13.12.2026, decision of the maintainer 13.12.: „Ja, hinter Schalter“) the start page shows
+`app-start-einfach` (`start-einfach/`) instead of the table above. Rules: three type sizes
+(title GrueneType 28 px, from 900 px 40; text 17 px; small 14 px), one card level, yellow only
+for the one goal card, exactly one filled button with a ring, everything else outline or link.
+Order: the Weg-Zeile (four pearls Finden → Kopieren → Üben → Beitragen, „Finden“ given, so it
+starts at 1 of 4; the next open station gets the ring), the slogan (only at 1 of 4 or without the
+Weg-Zeile), the card „Deins“ (signed in: the own Beitrag with the most uses in the last 7 days
+from `getContributionsOfUser`, „thanks“ since the last visit from `POST /users/me/besuch`, and
+the oldest own Einwurf still open or destilliert from `getOwnRawInputs`, button „Ausformulieren“
+to `/destillieren/<id>`; without both no card), „Seit deinem letzten Besuch“ as one line (at most
+two numbers, without the waiting Aussagen, not what „Deins“ already shows), then the goal card
+(„Üben“ or „Deine erste eigene Antwort“) and the search card „Antwort finden“ (`app-search`,
+field id `suche` as before), a slim „Üben“ line once practised, „Heute im Netz“ (Saal-Spruch)
+and one answer from „Frisch aus der Community“. The goal (`zielWaehlen`, `start-einfach/weg.ts`):
+„Deins“, else the next station (Kopieren through the search), else the line, else the search.
+The Weg-Zeile reads existing notes (Häppchen in the browser, „Zuletzt genutzt“, own Beiträge)
+and a copy in the running app start (memory only); nothing new is stored for its state (legal
+13.12.2026, § 25 TDDDG). Each pearl has its name below (decision of the maintainer 13.12.). It
+ends when all four stations are done or with „×“, which only then writes the browser note
+`gutgesagt-weg-ausgeblendet` (like the home hint; emergency off `WEG_AUSBLENDEN_MERKER_AKTIV`). While the switch is on, the
+Willkommen (including the Kampagnenwort greeting `k_begruessung`) and the other Rundgang offers
+inside the start page (home screen, app install) do not show, the Neu-Punkt is off while the
+start page is open, and Wochen-Serie, Spickzettel count, Saison goal, points and Level are not
+on the start page (they stay under „Fortschritt“). Also not on the simple start page (decided by
+the maintainer 13.12.: „Ja, weg“): team line, sticker greeting `k_gruss`, „Im Fangkorb diese Woche“, „Oft genutzt“, the
+tiles Einwerfen/Beitragen/Themen, „Was hat dich gestört?“ and About. Like every switch it counts
+as off until `/api/v1/funktionen` answers, so on a cold start with the switch on the old page can
+show for that moment; inside the simple page the top (Weg-Zeile, „Deins“, the line, the goal) waits for the own data and the Besuch answer (at most
+`START_WARTEZEIT_MS`), so nothing moves under the finger. With the goal on „Seit deinem letzten
+Besuch“ or on the search without Weg-Zeile no button is filled; the search button stays an
+outline then. The goal registers on the Bühne as
+`start-ziel` (rank `eigenes` for „Deins“ with news, `station` for a station; „Deins“ with only a
+waiting Einwurf does not register, so it never holds back invitations); if another voice has the
+word the button stays filled and only the ring goes.
+
 #### One voice per screen (Bühne)
 
 Above the start-page rule sits a second, app-wide one (Einführung A+, decision of the maintainer
@@ -525,6 +563,8 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   three months off an admin empties all lists with `mvp/scripts/manual/merkliste_leeren.py`. On,
   `GET` marks each entry `sichtbar` (one Qdrant lookup for the list), so the tab does not
   request blocked or deleted Beiträge (no 404 on every opening).
+- `SEMANTIC_SEARCH_START_EINFACH_AKTIV` - upper bound of the Schalter `start_einfach` (default
+  `false`): the simple start page with Weg-Zeile and card „Deins“ (see „Simple start page“).
 - `SEMANTIC_SEARCH_SPICKZETTEL_KONTO_AKTIV` - upper bound of the Schalter `spickzettel_konto`
   (default `false`, waits for the legal texts, Jura 10.12.2026; effective only with `haeppchen`).
   Then signed-in persons with the Art. 9 consent also keep their Spickzettel in the account
@@ -805,6 +845,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `satz_feed` | single | – (Satz-Feed: sentences their author released, without name on the start page; waiting time in the admin setting `satz_feed_wartezeit_stunden`, default 24) | cleared (Jura 09.12.2026, checked with the diff of #940 at abb3ca2b; the box line of #962 is cleared too): the waiting time before publication stays, „Melden“ is handled and someone reacts to reports within a few days; a daily look at the queue is recommended, not required (maintainer 09.12.: no moderation before publication) |
 | `anregungen` | single | – | – (#804, Stufe 1: page `/anregungen`, `GET /api/v1/anregungen?kniff=&limit=` anonymous at the BFF (switch off: 200 with `aktiv: false`, no 404), newest visible Posts that have at least one Kniff (decision 09.12.2026) as tiles with Kniff, Lernpunkte and Kopiervorlage; the Post form gets the fields `kniffe` (≤2), `lernpunkte` (≤3 × 280) and `kopiervorlage` (≤2000), which the server drops while the switch is off; „Mach ich auch“ is the existing copy path, „Melden“ sits on every tile, new Meldegrund `original_illegal` for Posts; the moderation list names related Posts (same link, or same „Gepostet von“ on the same platform) and blocking can take them along (same link preselected, same account ticked one by one); the privacy policy adds the paragraph „Anregungen“) | cleared for stage 1 (Jura 09.12.2026: conditions 1–7 built; TTPA: links to statements of third parties, no targeting, no payment, not a party organ); stages 2/3 (embedding, counting) are not built and need their own review |
 | `update_mail` | single | – | – (Update-Mail, GLOSSARY.md: own consent checkbox „Neuigkeiten per Mail“ in the privacy settings, `GET/PUT /api/v1/update-mail/einwilligung` (off: 200 with `aktiv: false`; withdrawing always works), `POST /api/v1/update-mail/abbestellen` anonymous at the BFF and without the switch (signed token, `?t=` for `List-Unsubscribe-Post` or JSON; `GET` only redirects to the page `/update-mail/abbestellen#t=`, which posts), admin page `/admin/update-mail` with `/api/v1/moderation/update-mail` (state, recipient count, preview, test to the admin's own address, sending at most every 28 days, logged with time, subject and counts only); addresses are read from the realm per Kennung at sending time; the privacy policy adds the paragraph „Neuigkeiten per Mail“, shown while the switch is on or answers are stored, asked through `GET /api/v1/update-mail/datenschutz` (anonymous, two booleans)) | waiting (Jura-Akte 09.12.2026: legal review of the diff and whether the AVV with verdigado covers the sending, before switching on) |
+| `start_einfach` | single (not set by the area switch „Beiträge und Startseite“), public | – | – (simple start page, see „Simple start page“ above; display only; the browser note `gutgesagt-weg-ausgeblendet` only after a click on „×“; DSE paragraph behind the switch) | cleared (legal 13.12.2026, checked at 9081c1a: nothing stored for the state, the note only on click, § 25 (2) no. 2 TDDDG; small residual risk for reading „Zuletzt genutzt“); switching on is the maintainer's call |
 | `feedback_gestoert` | basic, emergency off | – | ends 31.12.2026 by date check; deletion run independent | – |
 | `gepostet_ohne_konto` | basic, emergency off | – | – | – |
 | `null_treffer_anzahl` | basic, emergency off | – | shown only from N ≥ 3 and only for Aussagen visible to everyone | – |

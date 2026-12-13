@@ -1,3 +1,8 @@
+<!-- Einfache Startseite (Schalter start_einfach, Startseiten-Check 13.12.2026): ein Ziel, Weg-Zeile,
+     Karte „Deins“; ohne Schalter bleibt alles darunter wie bisher. -->
+@if (einfach()) {
+<app-start-einfach [autofokus]="autofokus"></app-start-einfach>
+} @else {
 <!-- Oben nur der Slogan, darunter zwei gleich große Türen (Zwei Türen, V4, Entscheidung
      Maintainer 09.12.2026): „Üben“ und „Antwort finden“. Die Bestandszahl steht in der Tür
      „Antwort finden“. Reihenfolge und Vorrang: docs/ARCHITECTURE.md, „Start page: order and
@@ -85,3 +90,4 @@
 <app-gestoert-einstieg></app-gestoert-einstieg>
 
 <app-about-teaser></app-about-teaser>
+}

@@ -65,6 +65,7 @@ EINZEL_NAMEN = {
     "spickzettel_konto",
     "blockieren",
     "fangkorb_stapel",
+    "start_einfach",
 }
 HEIKEL = {
     "update_mail",
@@ -192,7 +193,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
     Jura-Akte 28.11. auch team_live, seit der Jura-Kurzpruefung 01.12. sortierrunde,
     dazu gegenlesen_ton ohne Rechtsfrage (#897), seit der Jura-Akte 08.12. k_ankuenfte
     und k_gruss, seit Jura 09.12. haeppchen, team_stand, satz_feed und
-    danke_ohne_konto, seit Jura 10.12. punkteflug und rangliste_einladung_karte; die
+    danke_ohne_konto, seit Jura 10.12. punkteflug und rangliste_einladung_karte, seit
+    Jura 13.12. start_einfach; die
     uebrigen heiklen warten auf Recht.
     """
     dienst, _, _ = _dienst()
@@ -231,6 +233,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         *JURA_10_12,
         # Jura 13.12.2026: Formular-Wortlaut direkt ueber „Satz speichern“ traegt
         "fangkorb_stapel",
+        # Jura 13.12.2026: frei mit dem Ausblende-Vermerk auf Klick (#1027, 9081c1a)
+        "start_einfach",
     }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == HEIKEL
     for name in HEIKEL:
@@ -663,6 +667,7 @@ ZUORDNUNG = {
         "probiermodus",
         "blockieren",
         "fangkorb_stapel",
+        "start_einfach",
     },
     ZAEHLEN: {"aufrufe_zaehlen", "k_ankuenfte", "update_mail"},
     VERANSTALTUNG: {"k_begruessung", "k_gruss", "team_live"},
@@ -689,6 +694,7 @@ def test_einzeln_haeppchen_punkte_update_mail_punkteflug_einladungskarte_duelle(
         "team_duelle",
         "spickzettel_konto",
         "fangkorb_stapel",
+        "start_einfach",
     }
     assert SCHALTER["update_mail"].rechtlich_freigegeben is False
     assert SCHALTER["punkteflug"].rechtlich_freigegeben is True
