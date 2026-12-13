@@ -80,6 +80,9 @@ export const SEITENLEISTE_MEDIEN = '(min-width: 1024px)';
  * Sortiert wird hier neueste zuerst, nicht in der Reihenfolge des Servers
  * (eigene zuerst): im Fangkorb zaehlt das Alter, nicht die Person.
  */
+/** Merkt im Verlaufseintrag, dass die Liste per „Alle ansehen“ aufging (dann ist „‹ Eins nach dem anderen“ wie Zurück). */
+const AUS_ALLE_ANSEHEN = 'ausAlleAnsehen';
+
 @Component({
   selector: 'app-fangkorb',
   standalone: true,
@@ -277,6 +280,8 @@ export class FangkorbComponent implements OnInit, OnDestroy {
       relativeTo: this.route,
       queryParams: { [FANGKORB_ANSICHT_PARAM]: FANGKORB_ANSICHT_ALLE },
       queryParamsHandling: 'merge',
+      // Im Verlaufseintrag, nicht im Feld: übersteht einen Abstecher in einen Einwurf und zurück
+      state: { [AUS_ALLE_ANSEHEN]: true },
     });
   }
 
@@ -286,7 +291,7 @@ export class FangkorbComponent implements OnInit, OnDestroy {
    * ``?ansicht=alle``, ersetzt der Stapel die Liste in der Adresse.
    */
   zumStapel(): void {
-    if (this.ueberAlleAnsehen) {
+    if ((this.location.getState() as Record<string, unknown> | null)?.[AUS_ALLE_ANSEHEN]) {
       this.location.back();
       return;
     }
@@ -297,9 +302,6 @@ export class FangkorbComponent implements OnInit, OnDestroy {
       replaceUrl: true,
     });
   }
-
-  /** Die Liste ging in dieser Seite per „Alle ansehen“ auf (dann führt „Zurück“ zur Karte). */
-  private ueberAlleAnsehen = false;
 
   /**
    * Liste oder Stapel aus der Adresse, beim Öffnen und bei jedem Wechsel (auch „Zurück“ im
@@ -312,9 +314,6 @@ export class FangkorbComponent implements OnInit, OnDestroy {
       // Beim Öffnen mit ``?tab=`` hat tabAusDerAdresse die Liste schon geöffnet (die Adresse folgt gleich)
       const offen = parameter.get(FANGKORB_ANSICHT_PARAM) === FANGKORB_ANSICHT_ALLE || (erstes && this.listeOffen);
       const gewechselt = offen !== this.listeOffen;
-      if (!erstes && gewechselt) {
-        this.ueberAlleAnsehen = offen;
-      }
       this.listeOffen = offen;
       if (!offen) {
         this.filterOffen = false;
@@ -358,7 +357,8 @@ export class FangkorbComponent implements OnInit, OnDestroy {
       return;
     }
     this.filterSetzen({ ...this.filter, tab });
-    // Mit Stapel: Wer gezielt eine Arbeitsliste ansteuert (Kacheln der Beitragen-Seite), bekommt die Liste
+    // Mit Stapel: Wer gezielt eine Arbeitsliste ansteuert (Kacheln der Beitragen-Seite), bekommt die Liste.
+    // ansicht=alle steht auch ohne Stapel in der Adresse (der Schalter ist hier noch nicht bekannt); dort wirkt es nicht.
     this.listeOffen = true;
     this.router.navigate([], {
       relativeTo: this.route,

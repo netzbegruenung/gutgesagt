@@ -82,7 +82,7 @@
   text-overflow: ellipsis;
   padding: 0 4px;
   line-height: 1.1; /* Match h2 line-height */
-  letter-spacing: 0.00735em; /* Match h2 letter-spacing */
+  letter-spacing: 0.00735em; /* Match h2 letter-spacing, auch als h1 auf der Startseite */
   display: flex;
   align-items: center;
   justify-content: flex-start; /* Align to left */

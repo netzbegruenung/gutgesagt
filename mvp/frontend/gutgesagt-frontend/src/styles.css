@@ -789,6 +789,11 @@ app-rundgang-band .rundgang-knopf.voll {
 /* „Anmelden“ im Kopf (Handy und PC): Materials outline: none schlug den Ring oben, sichtbar war
    nur ein hellgrauer Hintergrund (Persona-Runde v1.1.2, Befund L2). 3 px Tanne wie an den
    Ziel-Knöpfen: hell 9:1 auf Weiß, dunkel Grashalm 7,3:1 (WCAG 2.4.7, 1.4.11). */
+.mat-mdc-button-base.anmelden-knopf {
+    /* Ohne Fokus-Schicht: dunkel hellte sie den gefüllten Knopf auf (wie .gutgesagt-primary, #887) */
+    --mat-button-protected-focus-state-layer-opacity: 0;
+}
+
 .mat-mdc-button-base.anmelden-knopf:focus-visible {
     outline: 3px solid var(--akzent-tanne);
     outline-offset: 2px;
