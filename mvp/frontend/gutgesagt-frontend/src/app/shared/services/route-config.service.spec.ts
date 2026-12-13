@@ -17,9 +17,9 @@ describe('RouteConfigService', () => {
   });
 
   it('nennt die Destillier-Ansicht im Schritt Typwahl "Ausformulieren"', () => {
-    expect(service.getRouteConfig('/destillieren/id-1').pageTitle).toBe('Destillieren');
+    expect(service.getRouteConfig('/destillieren/id-1').pageTitle).toBe('In einem Satz sagen');
     expect(service.getRouteConfig('/destillieren/id-1?schritt=typwahl').pageTitle).toBe(
-      'Ausformulieren',
+      'Antwort schreiben',
     );
   });
 
@@ -104,12 +104,12 @@ describe('RouteConfigService', () => {
   });
 
   // Sebastian 01.12.: Reiter kurz beschriftet, der Kopf nennt den vollen Namen
-  it('nennt „Meine Beiträge“ nach dem gewählten Reiter', () => {
-    expect(service.getRouteConfig('/contributions').pageTitle).toBe('Meine Beiträge');
-    expect(service.getRouteConfig('/contributions?tab=einwuerfe').pageTitle).toBe('Meine Einwürfe');
+  it('nennt „Meine Antworten“ nach dem gewählten Reiter', () => {
+    expect(service.getRouteConfig('/contributions').pageTitle).toBe('Meine Antworten');
+    expect(service.getRouteConfig('/contributions?tab=einwuerfe').pageTitle).toBe('Meine Fundstücke');
     expect(service.getRouteConfig('/contributions?tab=aussagen').pageTitle).toBe('Meine Aussagen');
     expect(service.getRouteConfig('/contributions?tab=gemerkt').pageTitle).toBe('Gemerkt');
-    expect(service.getRouteConfig('/contributions?tab=unbekannt').pageTitle).toBe('Meine Beiträge');
+    expect(service.getRouteConfig('/contributions?tab=unbekannt').pageTitle).toBe('Meine Antworten');
   });
 
   it('nennt die Seite „Fortschritt“ beim Namen, mit Pfeil', () => {

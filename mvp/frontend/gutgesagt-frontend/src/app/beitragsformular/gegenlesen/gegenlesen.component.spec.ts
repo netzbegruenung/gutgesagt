@@ -190,7 +190,7 @@ describe('GegenlesenComponent', () => {
     http.expectOne(PFAD).flush(MIT_ANMERKUNG);
     fixture.detectChanges();
 
-    expect(siegelText()).toBe('Siegel: Güte 7 von 10');
+    expect(siegelText()).toBe('Bewertung: Güte 7 von 10');
     const anmerkungen = Array.from(element().querySelectorAll('.gegenlesen-anmerkung')).map((li) => li.textContent?.trim());
     expect(anmerkungen).toEqual(['Der Titel beginnt mit „Nicht“. Sag lieber, was stimmt.']);
     expect(element().textContent).toContain('Nur du siehst');
@@ -207,7 +207,7 @@ describe('GegenlesenComponent', () => {
     http.expectOne(PFAD).flush({ guete: 10, anmerkungen: [] });
     fixture.detectChanges();
 
-    expect(siegelText()).toBe('Siegel: Güte 10 von 10');
+    expect(siegelText()).toBe('Bewertung: Güte 10 von 10');
     expect(element().querySelectorAll('.gegenlesen-anmerkung').length).toBe(0);
     expect(element().querySelector('.gegenlesen-gut')!.textContent!.trim()).toBe('Form: nichts aufgefallen.');
     expect(element().querySelector('.gegenlesen-stand')!.textContent!.trim()).toBe('Nach festen Regeln, ohne generative KI');
@@ -294,7 +294,7 @@ describe('GegenlesenComponent', () => {
     http.expectOne(PFAD).flush({ guete: 10, anmerkungen: [] });
     fixture.detectChanges();
 
-    expect(siegelText()).toBe('Siegel: Güte 10 von 10');
+    expect(siegelText()).toBe('Bewertung: Güte 10 von 10');
     // Die Funken des Aufstiegs liefert app-siegel (#416); hier nur, dass sie ausgelöst werden.
     expect(element().querySelector('app-siegel')!.classList).toContain('springt');
     tick(1000);
@@ -305,7 +305,7 @@ describe('GegenlesenComponent', () => {
     tick(GEGENLESEN_VERZOEGERUNG_MS);
     http.expectNone(PFAD);
 
-    expect(siegelText()).toBe('Siegel: neu, die Güte kommt mit den ersten Stimmen');
+    expect(siegelText()).toBe('Bewertung: neu, die Güte kommt mit den ersten Stimmen');
     expect(element().querySelectorAll('.gegenlesen-anmerkung').length).toBe(0);
   }));
 
@@ -347,7 +347,7 @@ describe('GegenlesenComponent', () => {
     http.expectOne(PFAD).flush('zu viele', { status: 429, statusText: 'Too Many Requests' });
     fixture.detectChanges();
 
-    expect(siegelText()).toBe('Siegel: Güte 7 von 10');
+    expect(siegelText()).toBe('Bewertung: Güte 7 von 10');
     expect(element().querySelectorAll('.gegenlesen-anmerkung').length).toBe(1);
   }));
 

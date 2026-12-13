@@ -60,8 +60,8 @@ export interface MeinReiter {
 }
 
 export const MEINE_TABS: ReadonlyArray<MeinReiter> = [
-  { wert: 'beitraege', name: MEINE_REITER_TITEL.beitraege, kurz: 'Beiträge' },
-  { wert: 'einwuerfe', name: MEINE_REITER_TITEL.einwuerfe, kurz: 'Einwürfe' },
+  { wert: 'beitraege', name: MEINE_REITER_TITEL.beitraege, kurz: 'Antworten' },
+  { wert: 'einwuerfe', name: MEINE_REITER_TITEL.einwuerfe, kurz: 'Fundstücke' },
   { wert: 'aussagen', name: MEINE_REITER_TITEL.aussagen, kurz: 'Aussagen' },
   /** Die Merkliste (#758); nur mit eingeschaltetem Schalter. */
   { wert: 'gemerkt', name: MEINE_REITER_TITEL.gemerkt, kurz: 'Gemerkt' },
@@ -194,7 +194,7 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
 
   /** Name der Tab-Leiste fuer Screenreader, passend zu den sichtbaren Tabs. */
   get tabsName(): string {
-    const teile = ['Beiträge', 'Einwürfe'];
+    const teile = ['Antworten', 'Fundstücke'];
     if (this.aussagenAn) {
       teile.push('Aussagen');
     }

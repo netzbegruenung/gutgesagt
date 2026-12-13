@@ -50,9 +50,9 @@ describe('ContributeViewComponent', () => {
     beforeEach(() => erstellen());
 
     // Sebastian 20.11.: oben die Kette in drei Schritten, darunter die vier Typen
-    it('zeigt zuerst die drei Schritte der Kette, dann die vier Typen, zuletzt Meine Beiträge und Meine Einwürfe', () => {
+    it('zeigt zuerst die drei Schritte der Kette, dann die vier Typen, zuletzt Meine Antworten und Meine Fundstücke', () => {
       expect(zeilen().map((zeile) => zeile.querySelector('.typ-titel')!.textContent!.trim()))
-        .toEqual(['Schnell einwerfen', 'Einwürfe destillieren', 'Sätze ausformulieren', 'Kommentar', 'Hintergrundinfo', 'Bild', 'Post', 'Meine Beiträge', 'Meine Einwürfe']);
+        .toEqual(['Fundstück ablegen', 'In einem Satz sagen', 'Antwort schreiben', 'Kommentar', 'Hintergrundinfo', 'Bild', 'Post', 'Meine Antworten', 'Meine Fundstücke']);
     });
 
     it('ordnet die Schritte als Liste, mit Pfeilen nur zwischen den Kacheln und ohne Pfeile auf ihnen', () => {
@@ -80,7 +80,7 @@ describe('ContributeViewComponent', () => {
       expect(satz.previousElementSibling!.matches('section.verfassen-abschnitt')).toBeTrue();
     });
 
-    it('zeigt Meine Beiträge als eigene Kachel im Abschnitt „Deins“, ohne Trennlinie (Rundgang 28.11.)', () => {
+    it('zeigt Meine Antworten als eigene Kachel im Abschnitt „Deins“, ohne Trennlinie (Rundgang 28.11.)', () => {
       const kachel: HTMLButtonElement = fixture.nativeElement.querySelector('.meine-beitraege-kachel');
       const abschnitt = kachel.closest('section')!;
       expect(abschnitt.classList).toContain('deins-abschnitt');
@@ -89,7 +89,7 @@ describe('ContributeViewComponent', () => {
       expect(kachel.classList).toContain('typ-zeile');
       expect(kachel.querySelector('.typ-icon')!.textContent!.trim()).toBe('📦');
       expect(kachel.querySelector('.typ-icon')!.getAttribute('aria-hidden')).toBe('true');
-      expect(kachel.querySelector('.typ-titel')!.textContent!.trim()).toBe('Meine Beiträge');
+      expect(kachel.querySelector('.typ-titel')!.textContent!.trim()).toBe('Meine Antworten');
       expect(kachel.querySelector('.typ-satz')!.textContent!.trim()).toBe(
         'Was du schon beigetragen hast und wie oft es genutzt wurde',
       );
@@ -101,7 +101,7 @@ describe('ContributeViewComponent', () => {
       expect(router.navigate).toHaveBeenCalledWith(['/contributions']);
     });
 
-    // Sebastian 28.11.: je Reiter von „Meine Beiträge“ eine Kachel, die ihn direkt öffnet
+    // Sebastian 28.11.: je Reiter von „Meine Antworten“ eine Kachel, die ihn direkt öffnet
     function deins(): HTMLButtonElement[] {
       return Array.from(fixture.nativeElement.querySelectorAll('.deins-abschnitt button.typ-zeile'));
     }
@@ -111,7 +111,7 @@ describe('ContributeViewComponent', () => {
       fixture.detectChanges();
     }
 
-    it('zeigt in „Deins“ Meine Einwürfe neben Meine Beiträge, im selben Kachelstil, und öffnet den Reiter', () => {
+    it('zeigt in „Deins“ Meine Fundstücke neben Meine Antworten, im selben Kachelstil, und öffnet den Reiter', () => {
       const [beitraege, einwuerfe] = deins();
       expect(deins().length).toBe(2);
       expect(einwuerfe.classList).toContain('meine-einwuerfe-kachel');
@@ -120,7 +120,7 @@ describe('ContributeViewComponent', () => {
         expect(kachel.querySelector('.typ-satz')!.textContent!.trim()).not.toBe('');
       }
       expect(einwuerfe.querySelector('.typ-icon')!.textContent!.trim()).toBe('📥');
-      expect(einwuerfe.querySelector('.typ-satz')!.textContent!.trim()).toBe('Was du eingeworfen hast und was daraus wurde');
+      expect(einwuerfe.querySelector('.typ-satz')!.textContent!.trim()).toBe('Was du abgelegt hast und was daraus wurde');
 
       einwuerfe.click();
       expect(router.navigate).toHaveBeenCalledWith(['/contributions'], { queryParams: { tab: 'einwuerfe' } });
@@ -133,7 +133,7 @@ describe('ContributeViewComponent', () => {
 
       besuch({ antworten_auf_eigene_aussagen: 0 });
       expect(deins().map((k) => k.querySelector('.typ-titel')!.textContent!.trim()))
-        .toEqual(['Meine Beiträge', 'Meine Einwürfe', 'Meine Aussagen']);
+        .toEqual(['Meine Antworten', 'Meine Fundstücke', 'Meine Aussagen']);
       const aussagen: HTMLButtonElement = fixture.nativeElement.querySelector('.meine-aussagen-kachel');
       expect(aussagen.querySelector('.typ-satz')!.textContent!.trim()).toBe('Was andere auf deine Aussagen geantwortet haben');
       aussagen.click();
@@ -169,7 +169,7 @@ describe('ContributeViewComponent', () => {
       );
       const [kette, verfassen] = ueberschriften;
 
-      expect(ueberschriften.map((u) => u.textContent!.trim())).toEqual(['Einwerfen und weiterarbeiten', 'Direkt verfassen', 'Deins']);
+      expect(ueberschriften.map((u) => u.textContent!.trim())).toEqual(['Fundstücke und weiterschreiben', 'Direkt verfassen', 'Deins']);
       expect(ueberschriften.every((u) => u.tagName === 'H2')).toBeTrue();
       expect(kette.nextElementSibling!.querySelectorAll('button.typ-zeile').length).toBe(3);
       expect(verfassen.nextElementSibling!.matches('nav.typ-liste')).toBeTrue();

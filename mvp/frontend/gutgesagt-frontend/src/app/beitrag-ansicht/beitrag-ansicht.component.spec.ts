@@ -193,7 +193,7 @@ describe('BeitragAnsichtComponent', () => {
       fixture.componentInstance.fangkorbGemeldet(true);
       fixture.detectChanges();
 
-      expect(text()).toContain('aus dem Fangkorb');
+      expect(text()).toContain('aus einem Fundstück');
     });
   });
 

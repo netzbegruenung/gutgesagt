@@ -33,7 +33,7 @@
             <div *ngIf="gleicheEinwuerfe.length" class="hinweis-box gleicher-link">
                 <p class="gleicher-link-titel">
                     <mat-icon aria-hidden="true">info</mat-icon>
-                    Diesen Link gibt es schon im Fangkorb.
+                    Diesen Link gibt es schon bei den Fundstücken.
                 </p>
                 <ul class="gleicher-link-liste">
                     <li *ngFor="let einwurf of gleicheEinwuerfe; let i = index" class="gleicher-link-eintrag">
@@ -49,7 +49,7 @@
                         </button>
                     </li>
                 </ul>
-                <p class="gleicher-link-fuss">Du kannst ihn trotzdem einwerfen.</p>
+                <p class="gleicher-link-fuss">Du kannst ihn trotzdem ablegen.</p>
             </div>
         </div>
 
@@ -91,7 +91,7 @@
             <div *ngIf="themenOffen" id="einwurf-themen-auswahl" class="themen-auswahl-rahmen">
                 <app-themen-auswahl [themen]="themenListe" [gewaehlt]="themen" [hoechstens]="hoechstensThemen"
                                     [vorschlaege]="themenVorschlaege.vorschlaege"
-                                    beschriftung="Themen des Einwurfs"
+                                    beschriftung="Themen des Fundstücks"
                                     (gewaehltChange)="themenSetzen($event)"></app-themen-auswahl>
             </div>
         </div>
@@ -104,7 +104,7 @@
                 <!-- Dasselbe Symbol wie der Einwerfen-Knopf im Fangkorb, keine Diskette (Persona-Runde 2, P47) -->
                 <mat-icon *ngIf="!wirdGespeichert" aria-hidden="true">move_to_inbox</mat-icon>
                 <mat-spinner *ngIf="wirdGespeichert" diameter="20" class="knopf-spinner"></mat-spinner>
-                Einwerfen
+                Ablegen
             </button>
         </div>
 
@@ -115,15 +115,15 @@
                 <ng-container *ngIf="erfolg && !fehler">
                     <p class="erfolg-titel"><span aria-hidden="true">✅</span> Drin.</p>
                     <p *ngIf="erfolg.erster === true" class="erfolg-text">
-                        Dein erster Einwurf liegt im Fangkorb. Sobald jemand einen Beitrag daraus macht,
-                        steht das unter „Meine Einwürfe“; bis dahin liegt er da und sieht wichtig aus.
+                        Dein erstes Fundstück liegt bereit. Sobald jemand eine Antwort daraus macht,
+                        steht das unter „Meine Fundstücke“; bis dahin liegt es da und sieht wichtig aus.
                     </p>
                     <p *ngIf="erfolg.erster === false" class="erfolg-text">
-                        Liegt im Fangkorb<ng-container *ngIf="eingeworfen > 1">, {{ eingeworfen }} in dieser Sitzung</ng-container>.
+                        Liegt bei den Fundstücken<ng-container *ngIf="eingeworfen > 1">, {{ eingeworfen }} in dieser Sitzung</ng-container>.
                         Die Felder sind wieder frei.
                     </p>
                     <!-- Uebergabe (Zusammen-Review B2): kein Muss, der Fund liegt jetzt fuer alle bereit -->
-                    <p class="erfolg-uebergabe">Ab jetzt können andere ihn weiterbringen. Oder du bringst ihn gleich selbst auf den Punkt.</p>
+                    <p class="erfolg-uebergabe">Ab jetzt können andere es weiterbringen. Oder du bringst es gleich selbst auf den Punkt.</p>
                     <p *ngIf="erfolg.meilensteine.length" class="erfolg-meilenstein">
                         <img *ngFor="let m of erfolg.meilensteine" [src]="'/' + m.bild" alt="" width="20" height="20">
                         {{ meilensteinZeile }}
@@ -133,9 +133,9 @@
             </div>
             <div *ngIf="erfolg && !fehler" class="erfolg-knoepfe">
                 <a *ngIf="erfolg.einwurfId as id" mat-stroked-button class="selbst-destillieren"
-                   [routerLink]="[destillierPfad, id]"><span class="knopf-emoji" aria-hidden="true">{{ kettenIcons.destillieren }}</span> Selbst destillieren</a>
-                <button mat-stroked-button type="button" (click)="meineEinwuerfe()">Meine Einwürfe</button>
-                <button mat-button type="button" (click)="nochEiner()">Noch einen einwerfen</button>
+                   [routerLink]="[destillierPfad, id]"><span class="knopf-emoji" aria-hidden="true">{{ kettenIcons.destillieren }}</span> Selbst in einem Satz sagen</a>
+                <button mat-stroked-button type="button" (click)="meineEinwuerfe()">Meine Fundstücke</button>
+                <button mat-button type="button" (click)="nochEiner()">Noch eins ablegen</button>
             </div>
         </div>
 
@@ -143,7 +143,7 @@
 
     <div class="einwurf-fussnote">
         <p>
-            Der Fangkorb ist ein gemeinsamer Vorrat: Andere sehen deine Einwürfe und
+            Fundstücke sind ein gemeinsamer Vorrat: Andere sehen deine Fundstücke und
             können sie ausarbeiten.
         </p>
     </div>
@@ -153,7 +153,7 @@
     <div class="nebenweg-zeile fangkorb-weg">
         <a mat-stroked-button class="nebenweg-knopf fangkorb-knopf" [routerLink]="fangkorbPfad">
             <mat-icon aria-hidden="true">{{ menueIcons.fangkorb }}</mat-icon>
-            Fangkorb ansehen
+            Fundstücke ansehen
         </a>
     </div>
 

@@ -11,7 +11,7 @@
     </p>
     <!-- Aufschluesselung des eigenen Stands (Sebastian 01.12.): nur Teilsummen, die der Server schon rechnet -->
     <ul class="punkte-stufen" aria-labelledby="punkte-titel">
-        <li class="punkte-stufe" data-stufe="tun"><span class="punkte-wert">{{ tunOhneBewertungen }}</span> {{ punkte.bewertungen === undefined ? 'für Beiträge, Einwürfe und Bewertungen' : 'für Beiträge und Einwürfe' }}</li>
+        <li class="punkte-stufe" data-stufe="tun"><span class="punkte-wert">{{ tunOhneBewertungen }}</span> {{ punkte.bewertungen === undefined ? 'für Beiträge, Fundstücke und Bewertungen' : 'für Beiträge und Fundstücke' }}</li>
         <li *ngIf="punkte.bewertungen !== undefined" class="punkte-stufe" data-stufe="bewertungen"><span class="punkte-wert">{{ punkte.bewertungen }}</span> für Bewertungen</li>
         <!-- Quests erst, wenn sie etwas bringen (Schalter team_quests oder schon Punkte) -->
         <li *ngIf="punkte.quests || punkte.regeln?.quests" class="punkte-stufe" data-stufe="quests"><span class="punkte-wert">{{ punkte.quests }}</span> für Quests</li>
@@ -22,7 +22,7 @@
         <summary>So entstehen Punkte</summary>
         <ul>
             <li>Nutzt jemand deinen Beitrag: {{ anzahl(r.nutzung) }}, stimmt jemand zu: {{ anzahl(r.zustimmung) }}. Ablehnung zieht nichts ab.</li>
-            <li>Dein Beitrag: {{ anzahl(r.beitrag) }}, dein Einwurf wird ausformuliert: {{ anzahl(r.einwurf_ausformuliert) }}; zusammen höchstens {{ anzahl(r.deckel_tun_je_tag) }} am Tag.</li>
+            <li>Dein Beitrag: {{ anzahl(r.beitrag) }}, aus deinem Fundstück wird eine Antwort: {{ anzahl(r.einwurf_ausformuliert) }}; zusammen höchstens {{ anzahl(r.deckel_tun_je_tag) }} am Tag.</li>
             <li *ngIf="r.bewertung">Du bewertest einen fremden Beitrag: {{ anzahl(r.bewertung) }}, höchstens {{ anzahl(r.deckel_bewertungen_je_tag) }} am Tag.</li>
             <li *ngIf="r.quests">Dein Team erreicht eine Quest: {{ anzahl(r.quest) }}, höchstens {{ anzahl(r.deckel_quests_je_tag) }} am Tag.</li>
             <li>Wird ein Beitrag gesperrt oder gelöscht, fallen seine Punkte weg.</li>

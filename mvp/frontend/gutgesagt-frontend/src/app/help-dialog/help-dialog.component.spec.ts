@@ -157,8 +157,8 @@ describe('HelpDialogComponent', () => {
     // Alle Rundgänge der Rolle, ohne Konto dazu die Vorschau „So moderieren wir“ (07.12.2026)
     const LISTEN: [string, boolean, boolean, string[]][] = [
       ['ohne Konto', false, false, ['Antwort finden (5 Schritte)', 'Selbst beitragen (3 Bilder)', 'So moderieren wir (4 Bilder)']],
-      ['angemeldet', true, false, ['Antwort finden (4 Schritte)', 'Selbst beitragen (5 Schritte)', 'Fangkorb (5 Schritte)', 'Fortschritt und Teams (5 Schritte)']],
-      ['als Admin', true, true, ['Antwort finden (4 Schritte)', 'Selbst beitragen (5 Schritte)', 'Fangkorb (5 Schritte)', 'Fortschritt und Teams (5 Schritte)', 'Moderation (5 Schritte)']],
+      ['angemeldet', true, false, ['Antwort finden (4 Schritte)', 'Selbst beitragen (5 Schritte)', 'Fundstücke (5 Schritte)', 'Fortschritt und Teams (5 Schritte)']],
+      ['als Admin', true, true, ['Antwort finden (4 Schritte)', 'Selbst beitragen (5 Schritte)', 'Fundstücke (5 Schritte)', 'Fortschritt und Teams (5 Schritte)', 'Moderation (5 Schritte)']],
     ];
     for (const [name, mitKonto, alsAdmin, erwartet] of LISTEN) {
       it(`listet ${name} genau diese Rundgänge und Vorschauen`, () => {
@@ -208,11 +208,11 @@ describe('HelpDialogComponent', () => {
   it('erklärt die Kette Einwerfen, Destillieren, Ausformulieren in drei Zeilen', () => {
     const schritte = Array.from(fixture.nativeElement.querySelectorAll('.hilfe-kette li')) as HTMLElement[];
     expect(schritte.map((s) => s.querySelector('strong')!.textContent)).toEqual([
-      'Einwerfen:',
-      'Destillieren:',
-      'Ausformulieren:',
+      'Fundstück ablegen:',
+      'In einem Satz sagen:',
+      'Antwort schreiben:',
     ]);
-    expect(schritte[0].textContent).toContain('Fangkorb');
+    expect(schritte[0].textContent).toContain('Leg einen Link');
   });
 
   it('nennt Begriffe nach GLOSSARY, ohne Jargon und ohne Widerspruch zu den eigenen Modellen', () => {
@@ -236,7 +236,7 @@ describe('HelpDialogComponent', () => {
     expect(ueberschriften).toEqual([
       'Lieber zeigen lassen?',
       'Suchen und Kopieren',
-      'Bewerten und Siegel',
+      'Bewerten',
       'Beitragen',
       'Mitmachen',
       'Als App aufs Handy',
@@ -286,10 +286,10 @@ describe('HelpDialogComponent', () => {
       return fixture.nativeElement.querySelector(selektor) as HTMLAnchorElement;
     }
 
-    it('verlinkt „Was bedeutet das Siegel?“ auf /about#siegel, schliesst die Hilfe und navigiert danach', () => {
+    it('verlinkt „Was bedeutet die Bewertung?“ auf /about#siegel, schliesst die Hilfe und navigiert danach', () => {
       const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
       const siegel = link('.hilfe-siegel-beispiele');
-      expect(siegel.querySelector('.hilfe-siegel-link')!.textContent!.trim()).toBe('Was bedeutet das Siegel?');
+      expect(siegel.querySelector('.hilfe-siegel-link')!.textContent!.trim()).toBe('Was bedeutet die Bewertung?');
       expect(siegel.getAttribute('href')).toBe('/about#siegel');
       siegel.click();
 
@@ -304,7 +304,7 @@ describe('HelpDialogComponent', () => {
       const reihe = siegel.querySelector('.siegel-reihe') as HTMLElement;
       expect(reihe.getAttribute('aria-hidden')).toBe('true');
       expect(reihe.querySelectorAll('app-siegel').length).toBe(3);
-      expect(siegel.textContent!.trim()).toBe('Was bedeutet das Siegel?');
+      expect(siegel.textContent!.trim()).toBe('Was bedeutet die Bewertung?');
 
       (reihe.querySelector('app-siegel') as HTMLElement).click();
       expect(TestBed.inject(MatDialogRef).close).toHaveBeenCalled();

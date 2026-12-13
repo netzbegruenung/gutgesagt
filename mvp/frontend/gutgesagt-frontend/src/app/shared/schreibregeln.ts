@@ -63,7 +63,7 @@ export const TITEL_BEISPIELE: { gut: readonly string[]; schwach: readonly Schwac
   ],
   schwach: [
     { titel: 'Lohnt sich die Wärmepumpe im Altbau?', warum: 'eine Frage, die gehört in die Aussage' },
-    { titel: 'Wärmepumpen im Altbau', warum: 'ein Thema, keine Behauptung' },
+    { titel: 'Wärmepumpen im Altbau', warum: 'ein Thema, keine Aussage' },
     { titel: 'Faktenhammer', warum: 'ein Etikett, sagt nichts' },
   ],
 };

@@ -46,13 +46,13 @@ import { AUSSAGE_MIN_ZEICHEN } from '../services/statement.service';
             <div class="kk"><span class="typ" aria-hidden="true">💬</span>
               <div><span class="tag"><span aria-hidden="true">👁</span> Entwurf</span><h3>{{ p.titel }}</h3></div>
             </div>
-            <span class="siegel-platz leer" role="img" aria-label="Noch kein Siegel"></span>
+            <span class="siegel-platz leer" role="img" aria-label="Noch keine Bewertung"></span>
             <p class="satz">{{ p.text }}</p>
           } @else {
             <div class="kk"><span class="typ" aria-hidden="true">🧺</span>
               <div><span class="tag"><span aria-hidden="true">👁</span> Entwurf</span><h3>{{ p.hinweis || p.link }}</h3></div>
             </div>
-            <span class="siegel-platz leer" role="img" aria-label="Noch kein Siegel"></span>
+            <span class="siegel-platz leer" role="img" aria-label="Noch keine Bewertung"></span>
             @if (p.hinweis && p.link) { <p class="satz">{{ p.link }}</p> }
           }
         </article>

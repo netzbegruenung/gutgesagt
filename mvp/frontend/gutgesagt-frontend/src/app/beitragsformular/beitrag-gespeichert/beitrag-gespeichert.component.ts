@@ -45,33 +45,33 @@ export type GespeichertTyp = FormularTyp;
 /**
  * Die Saetze der Seite je Typ - der Kommentar, die Hintergrundinfo, der Post, das Bild.
  * „loeschen“ nimmt die Angst, sich mit dem ersten Beitrag zu blamieren (ux-offen P2 P36):
- * Unter „Meine Beiträge“ lässt sich jeder eigene Beitrag löschen (#250), Kommentar und
+ * Unter „Meine Antworten“ lässt sich jeder eigene Beitrag löschen (#250), Kommentar und
  * Hintergrundinfo auch ändern (AENDERBARE_TYPEN).
  */
 const TEXTE: Record<GespeichertTyp, { gespeichert: string; nochEiner: string; nichtLadbar: string; loeschen: string }> = {
   commentary: {
     gespeichert: 'Dein Kommentar ist gespeichert.',
     nochEiner: 'Noch einen Kommentar',
-    nichtLadbar: 'Er lässt sich gerade nicht anzeigen – unter „Meine Beiträge“ findest du ihn.',
-    loeschen: 'Passt was nicht? Ändern oder löschen kannst du ihn jederzeit unter „Meine Beiträge“.',
+    nichtLadbar: 'Er lässt sich gerade nicht anzeigen – unter „Meine Antworten“ findest du ihn.',
+    loeschen: 'Passt was nicht? Ändern oder löschen kannst du ihn jederzeit unter „Meine Antworten“.',
   },
   generictext: {
     gespeichert: 'Deine Hintergrundinfo ist gespeichert.',
     nochEiner: 'Noch eine Hintergrundinfo',
-    nichtLadbar: 'Sie lässt sich gerade nicht anzeigen – unter „Meine Beiträge“ findest du sie.',
-    loeschen: 'Passt was nicht? Ändern oder löschen kannst du sie jederzeit unter „Meine Beiträge“.',
+    nichtLadbar: 'Sie lässt sich gerade nicht anzeigen – unter „Meine Antworten“ findest du sie.',
+    loeschen: 'Passt was nicht? Ändern oder löschen kannst du sie jederzeit unter „Meine Antworten“.',
   },
   post: {
     gespeichert: 'Dein Post ist gespeichert.',
     nochEiner: 'Noch einen Post',
-    nichtLadbar: 'Er lässt sich gerade nicht anzeigen – unter „Meine Beiträge“ findest du ihn.',
-    loeschen: 'Passt was nicht? Löschen kannst du ihn jederzeit unter „Meine Beiträge“.',
+    nichtLadbar: 'Er lässt sich gerade nicht anzeigen – unter „Meine Antworten“ findest du ihn.',
+    loeschen: 'Passt was nicht? Löschen kannst du ihn jederzeit unter „Meine Antworten“.',
   },
   image: {
     gespeichert: 'Dein Bild ist gespeichert.',
     nochEiner: 'Noch ein Bild',
-    nichtLadbar: 'Es lässt sich gerade nicht anzeigen – unter „Meine Beiträge“ findest du es.',
-    loeschen: 'Passt was nicht? Löschen kannst du es jederzeit unter „Meine Beiträge“.',
+    nichtLadbar: 'Es lässt sich gerade nicht anzeigen – unter „Meine Antworten“ findest du es.',
+    loeschen: 'Passt was nicht? Löschen kannst du es jederzeit unter „Meine Antworten“.',
   },
 };
 
@@ -81,7 +81,7 @@ export function beitragLink(id: string, origin: string = window.location.origin)
 }
 
 export const EINWURF_NICHT_MIT_NEUEM_VERKNUEPFT =
-  'Der Einwurf ließ sich nicht mit dem Beitrag verknüpfen – er steht im Fangkorb weiter unter „Ausformulieren“.';
+  'Das Fundstück ließ sich nicht mit dem Beitrag verknüpfen – es steht bei den Fundstücken weiter unter „Antwort schreiben“.';
 
 /**
  * Die Seite nach dem Speichern eines Beitrags (<Formularpfad>/gespeichert/<id>),

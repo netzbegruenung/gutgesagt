@@ -62,7 +62,7 @@ export const WEGMARKEN_GERAET: Readonly<Record<WegmarkeGeraetKennung, WegmarkeGe
     'Erste Antwort gepostet',
     'Gesagt, getan',
     'Du hast nicht nur kopiert, sondern draußen auch widersprochen. Irgendwo liest jetzt ' +
-      'jemand deine Antwort, der sonst nur die Behauptung gelesen hätte.',
+      'jemand deine Antwort, der sonst nur die Aussage gelesen hätte.',
     'ausgang.svg',
   ),
   'neugier-1': wegmarke(

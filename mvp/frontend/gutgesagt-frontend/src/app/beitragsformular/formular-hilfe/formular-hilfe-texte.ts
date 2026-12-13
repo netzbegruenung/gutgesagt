@@ -59,7 +59,7 @@ export const FORMULAR_HILFE: Partial<Record<FormularTyp, FormularHilfe>> = {
     antwort: 'Ein gelungener Beitrag aus einem sozialen Netzwerk, festgehalten mit Link.',
     ist: ['Fertig und so teilbar, wie er ist', 'Mit Link, damit andere ihn finden'],
     istNicht: [
-      'Material, aus dem erst ein Beitrag werden soll (→ einwerfen)',
+      'Material, aus dem erst ein Beitrag werden soll (→ Fundstück ablegen)',
       'Den Post abschreiben – beschreib in eigenen Worten, worum es geht (CC0)',
     ],
     schreibregeln: true,

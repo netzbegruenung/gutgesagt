@@ -16,7 +16,7 @@ export const FANGKORB_BESCHREIBUNG = `${FANGKORB_KURZ} Jemand macht später eine
  * im Menue und auf der Kachel der Beitragen-Seite. Eine Stelle, damit dieselbe Seite
  * nicht unter zwei Namen auftaucht.
  */
-export const EINWERFEN_TITEL = 'Schnell einwerfen';
+export const EINWERFEN_TITEL = 'Fundstück ablegen';
 
 /**
  * Die Icons entlang der Kette, an jeder Stelle gleich: Startseite, Beitragen-Seite,
@@ -68,10 +68,10 @@ export const ERSTNUTZER_SATZ =
  */
 export function verwerfenFehlertext(status: number | undefined): string {
   if (status === 403) {
-    return 'Verwerfen können nur der Einwerfer und Admins.';
+    return 'Verwerfen können nur, wer es abgelegt hat, und Admins.';
   }
   if (status === 409) {
-    return 'Zu diesem Einwurf gibt es schon einen Beitrag; Verwerfen geht nicht mehr.';
+    return 'Zu diesem Fundstück gibt es schon eine Antwort; Verwerfen geht nicht mehr.';
   }
   return 'Verwerfen hat nicht geklappt. Bitte versuche es erneut.';
 }

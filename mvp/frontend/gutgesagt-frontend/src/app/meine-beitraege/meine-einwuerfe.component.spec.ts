@@ -100,7 +100,7 @@ describe('MeineEinwuerfeComponent', () => {
   it('zeigt jeden eigenen Einwurf mit seiner Stufe', () => {
     anzeigen();
 
-    expect(texte('.einwurf-stufe')).toEqual(['Ausformuliert: Kommentar', 'Verworfen', 'Offen']);
+    expect(texte('.einwurf-stufe')).toEqual(['Beantwortet: Kommentar', 'Verworfen', 'Offen']);
     expect(texte('.einwuerfe-statistik')).toEqual(['3 Einwürfe']);
   });
 
@@ -206,7 +206,7 @@ describe('MeineEinwuerfeComponent', () => {
     einwurfService.eigeneLaden.and.returnValue(of(antwort([])));
     anzeigen();
 
-    expect(texte('.einwuerfe-leer')).toEqual(['Du hast noch nichts eingeworfen.']);
+    expect(texte('.einwuerfe-leer')).toEqual(['Du hast noch nichts abgelegt.']);
     expect(texte('.einwuerfe-statistik')).toEqual([]);
   });
 
@@ -215,7 +215,7 @@ describe('MeineEinwuerfeComponent', () => {
     anzeigen();
 
     expect(texte('.einwuerfe-fehler p')).toEqual([
-      'Deine Einwürfe konnten gerade nicht geladen werden. Die Seite versucht es weiter.',
+      'Deine Fundstücke konnten gerade nicht geladen werden. Die Seite versucht es weiter.',
     ]);
     expect(texte('.einwuerfe-fehler')[0]).not.toMatch(/neu ?lad/i);
     expect(texte('button.erneut-versuchen')).toEqual(['Erneut versuchen']);
@@ -249,7 +249,7 @@ describe('MeineEinwuerfeComponent', () => {
 
     tick(WIEDERHOLUNG_MS[WIEDERHOLUNG_MS.length - 1] * 2);
     expect(einwurfService.eigeneLaden).toHaveBeenCalledTimes(1);
-    expect(texte('.einwuerfe-fehler p')).toEqual(['Deine Einwürfe konnten gerade nicht geladen werden.']);
+    expect(texte('.einwuerfe-fehler p')).toEqual(['Deine Fundstücke konnten gerade nicht geladen werden.']);
     expect(texte('button.erneut-versuchen')).toEqual(['Erneut versuchen']);
   }));
 
@@ -257,13 +257,13 @@ describe('MeineEinwuerfeComponent', () => {
     const zweiter = new Subject<EinwurfSeite>();
     einwurfService.eigeneLaden.and.returnValues(throwError(() => ({ status: 500 })), zweiter.asObservable());
     anzeigen();
-    expect(texte('[role="status"]')).toEqual(['Deine Einwürfe konnten gerade nicht geladen werden.']);
+    expect(texte('[role="status"]')).toEqual(['Deine Fundstücke konnten gerade nicht geladen werden.']);
     const knopf: HTMLButtonElement = fixture.nativeElement.querySelector('button.erneut-versuchen');
 
     knopf.focus();
     knopf.click();
     fixture.detectChanges();
-    expect(texte('.einwuerfe-fehler p')).toEqual(['Deine Einwürfe konnten gerade nicht geladen werden. Neuer Versuch läuft …']);
+    expect(texte('.einwuerfe-fehler p')).toEqual(['Deine Fundstücke konnten gerade nicht geladen werden. Neuer Versuch läuft …']);
     expect(knopf.getAttribute('aria-disabled')).toBe('true');
     knopf.click();
     expect(einwurfService.eigeneLaden).toHaveBeenCalledTimes(2);
@@ -271,7 +271,7 @@ describe('MeineEinwuerfeComponent', () => {
     zweiter.next(antwort([offen]));
     fixture.detectChanges();
 
-    expect(texte('[role="status"]')).toEqual(['Deine Einwürfe wieder geladen.']);
+    expect(texte('[role="status"]')).toEqual(['Deine Fundstücke wieder geladen.']);
     expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.einwuerfe-inhalt'));
   });
 
@@ -350,7 +350,7 @@ describe('MeineEinwuerfeComponent', () => {
       einwurfService.eigeneLaden.and.returnValue(of(antwort([einwurf({ ...ausformuliert, links })])));
       anzeigen();
 
-      expect(texte('.einwurf-stufe')).toEqual(['Ausformuliert: Kommentar']);
+      expect(texte('.einwurf-stufe')).toEqual(['Beantwortet: Kommentar']);
       expect(texte('.einwurf-primaer')).toEqual([jasmine.stringContaining('Ansehen') as unknown as string]);
     });
 
@@ -388,7 +388,7 @@ describe('MeineEinwuerfeComponent', () => {
       const komponente = fixture.componentInstance;
       const karte = fixture.debugElement.query(By.directive(BeitragskarteComponent)).componentInstance as BeitragskarteComponent;
 
-      expect(karte.menueEintraege.map((eintrag) => eintrag.wort)).toEqual(['Link kopieren', 'Weiter destillieren', 'Themen ändern']);
+      expect(karte.menueEintraege.map((eintrag) => eintrag.wort)).toEqual(['Link kopieren', 'Noch einen Satz sagen', 'Themen ändern']);
 
       komponente.aktionAusfuehren(komponente.karten[0], 'weiterDestillieren');
 

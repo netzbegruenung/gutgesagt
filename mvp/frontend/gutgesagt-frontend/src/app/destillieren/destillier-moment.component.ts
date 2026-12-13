@@ -19,7 +19,7 @@ import { KettenBandComponent } from '../shared/ketten-band/ketten-band.component
     <div class="destillier-moment">
       <p class="destillier-moment-titel">
         <span class="destillier-moment-icon" aria-hidden="true">{{ kettenIcons.destillieren }}</span>
-        <strong>Destilliert.</strong> „{{ satz }}“
+        <strong>In einem Satz.</strong> „{{ satz }}“
       </p>
       <p class="destillier-moment-satz">Der Kern steht. Jetzt kann jemand daraus einen Beitrag machen, auch du.</p>
       <app-ketten-band class="destillier-moment-kette" [erreicht]="2"></app-ketten-band>

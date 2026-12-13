@@ -207,9 +207,9 @@ describe('MeineBeitraegeComponent', () => {
     it('zeigt zuerst die eigenen Beitraege und laedt Einwuerfe noch nicht', async () => {
       await erstellen([beitrag()]);
 
-      expect(namen()).toEqual(['Meine Beiträge', 'Meine Einwürfe']);
+      expect(namen()).toEqual(['Meine Antworten', 'Meine Fundstücke']);
       // Sichtbar kurz, damit alle Reiter auch bei 360 px passen (Sebastian 01.12.)
-      expect(tabs().map((tab) => tab.textContent!.trim())).toEqual(['Beiträge', 'Einwürfe']);
+      expect(tabs().map((tab) => tab.textContent!.trim())).toEqual(['Antworten', 'Fundstücke']);
       expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
       expect(sichtbar('app-album')).toBeTrue();
       expect(fixture.nativeElement.querySelector('app-meine-einwuerfe')).toBeNull();
@@ -238,12 +238,12 @@ describe('MeineBeitraegeComponent', () => {
       fixture = TestBed.createComponent(MeineBeitraegeComponent);
       fixture.detectChanges();
 
-      expect(namen()).toEqual(['Meine Beiträge', 'Meine Einwürfe']);
+      expect(namen()).toEqual(['Meine Antworten', 'Meine Fundstücke']);
       expect(fixture.nativeElement.querySelector('#meine-bereich-gemerkt')).toBeNull();
 
       an.set(true);
       fixture.detectChanges();
-      expect(namen()).toEqual(['Meine Beiträge', 'Meine Einwürfe', 'Gemerkt']);
+      expect(namen()).toEqual(['Meine Antworten', 'Meine Fundstücke', 'Gemerkt']);
 
       tabWaehlen('Gemerkt');
       expect(sichtbar('app-gemerkt')).toBeTrue();
@@ -319,7 +319,7 @@ describe('MeineBeitraegeComponent', () => {
 
       haeppchenAn.set(true);
       fixture.detectChanges();
-      expect(namen()).toEqual(['Meine Beiträge', 'Meine Einwürfe', 'Meine Aussagen', 'Gemerkt', 'Spickzettel']);
+      expect(namen()).toEqual(['Meine Antworten', 'Meine Fundstücke', 'Meine Aussagen', 'Gemerkt', 'Spickzettel']);
       const leiste = fixture.nativeElement.querySelector('[role="tablist"]') as HTMLElement;
       leiste.style.width = '328px';
       expect(new Set(tabs().map((tab) => tab.offsetTop)).size).toBe(1);
@@ -334,10 +334,10 @@ describe('MeineBeitraegeComponent', () => {
       expect(sichtbar('app-album')).toBeTrue();
     });
 
-    it('zeigt unter "Meine Einwürfe" die eigenen Einwuerfe statt der Beitraege', async () => {
+    it('zeigt unter "Meine Fundstücke" die eigenen Einwuerfe statt der Beitraege', async () => {
       await erstellen([beitrag()]);
 
-      tabWaehlen('Meine Einwürfe');
+      tabWaehlen('Meine Fundstücke');
 
       expect(tabs()[1].getAttribute('aria-selected')).toBe('true');
       expect(sichtbar('app-meine-einwuerfe')).toBeTrue();
@@ -346,7 +346,7 @@ describe('MeineBeitraegeComponent', () => {
     });
 
     // #508: Nach dem Ausformulieren geht es hierher, wo der Einwurf als ausformuliert steht.
-    it('oeffnet "Meine Einwürfe" auf dem Ruecksprung nach dem Ausformulieren', async () => {
+    it('oeffnet "Meine Fundstücke" auf dem Ruecksprung nach dem Ausformulieren', async () => {
       konfigurieren(() => of({ beitraege: [], gesamt: 0 }));
       TestBed.inject(Router).resetConfig([{ path: 'contributions', component: MeineBeitraegeComponent }]);
       (router.navigate as jasmine.Spy).and.callThrough();
@@ -370,7 +370,7 @@ describe('MeineBeitraegeComponent', () => {
       const navigieren = router.navigate as jasmine.Spy;
       navigieren.calls.reset();
 
-      tabWaehlen('Meine Einwürfe');
+      tabWaehlen('Meine Fundstücke');
 
       expect(navigieren).toHaveBeenCalledOnceWith(
         [],
@@ -381,9 +381,9 @@ describe('MeineBeitraegeComponent', () => {
     it('laedt beim Hin- und Herwechseln nichts neu', async () => {
       await erstellen([beitrag()]);
 
-      tabWaehlen('Meine Einwürfe');
-      tabWaehlen('Meine Beiträge');
-      tabWaehlen('Meine Einwürfe');
+      tabWaehlen('Meine Fundstücke');
+      tabWaehlen('Meine Antworten');
+      tabWaehlen('Meine Fundstücke');
 
       expect(eigeneLaden).toHaveBeenCalledTimes(1);
     });
@@ -448,7 +448,7 @@ describe('MeineBeitraegeComponent', () => {
     expect(album().naechsterMeilenstein?.kennung).toBe('b');
   });
 
-  // Jura 27.11.: Der Fußsatz der Spielgefühl-Frage verweist auf „Meine Beiträge“; der Weg zum
+  // Jura 27.11.: Der Fußsatz der Spielgefühl-Frage verweist auf „Meine Antworten“; der Weg zum
   // Widerruf muss dort stehen. Seit 01.12. steht die Karte auf „Fortschritt“ bzw. in den
   // Datenschutz-Einstellungen: hier deshalb die Widerrufszeilen samt Spielgefühl-Zeile.
   it('zeigt weder Widerrufszeilen noch „Meine Teams“ (Sebastian 01.12.: Datenschutz-Einstellungen bzw. „Fortschritt“)', async () => {
@@ -460,7 +460,7 @@ describe('MeineBeitraegeComponent', () => {
     expect(fixture.nativeElement.querySelector('app-meine-teams')).toBeNull();
   });
 
-  // Jura 01.12.2026: Die Einwilligungstexte nennen „Meine Beiträge“ als Ort; beide Wege stehen
+  // Jura 01.12.2026: Die Einwilligungstexte nennen „Meine Antworten“ als Ort; beide Wege stehen
   // deshalb immer da, auch ohne Spielgefühl, ohne Team und ohne Beiträge.
   for (const [fall, spiel, beitraege] of [
     ['ohne Spielgefühl-Schalter, ohne Beiträge', null, []],
@@ -649,7 +649,7 @@ describe('MeineBeitraegeComponent', () => {
       besuchStand = new BehaviorSubject<any>({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: null });
       await erstellen([]);
 
-      expect(reiter()).toEqual(['Meine Beiträge', 'Meine Einwürfe']);
+      expect(reiter()).toEqual(['Meine Antworten', 'Meine Fundstücke']);
       expect(fixture.nativeElement.querySelector('app-meine-aussagen')).toBeNull();
     });
 
@@ -657,14 +657,14 @@ describe('MeineBeitraegeComponent', () => {
       besuchStand = new BehaviorSubject<any>({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 2 });
       await erstellen([]);
 
-      expect(reiter()).toEqual(['Meine Beiträge', 'Meine Einwürfe', 'Meine Aussagen']);
+      expect(reiter()).toEqual(['Meine Antworten', 'Meine Fundstücke', 'Meine Aussagen']);
       expect(fixture.nativeElement.querySelector('app-meine-aussagen')).toBeNull();
       (fixture.nativeElement.querySelector('#meine-tab-aussagen') as HTMLButtonElement).click();
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('app-meine-aussagen')).not.toBeNull();
     });
 
-    it('öffnet ?tab=aussagen nur mit Schalter, sonst bleibt „Meine Beiträge“ und die Adresse auch', async () => {
+    it('öffnet ?tab=aussagen nur mit Schalter, sonst bleibt „Meine Antworten“ und die Adresse auch', async () => {
       besuchStand = new BehaviorSubject<any>(null);
       konfigurieren(() => of({ beitraege: [], gesamt: 0 }));
       const route = TestBed.inject(ActivatedRoute);
@@ -683,7 +683,7 @@ describe('MeineBeitraegeComponent', () => {
       besuchStand.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: null });
       fixture.detectChanges();
       expect(fixture.componentInstance.tab).toBe('beitraege');
-      expect(reiter()).toEqual(['Meine Beiträge', 'Meine Einwürfe']);
+      expect(reiter()).toEqual(['Meine Antworten', 'Meine Fundstücke']);
       expect(navigieren).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { tab: null } }));
     });
 

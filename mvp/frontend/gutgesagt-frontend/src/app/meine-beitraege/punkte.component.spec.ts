@@ -135,7 +135,7 @@ describe('PunkteComponent (#352)', () => {
   it('schlüsselt die Punkte auf: Bewertungen eigens, aus dem Tun herausgerechnet', () => {
     const element = erstellen(stand({ tun: 7, bewertungen: 3, wirkung: 30, gesamt: 37 }));
 
-    expect(element.querySelector('[data-stufe="tun"]')?.textContent).toContain('4 für Beiträge und Einwürfe');
+    expect(element.querySelector('[data-stufe="tun"]')?.textContent).toContain('4 für Beiträge und Fundstücke');
     expect(element.querySelector('[data-stufe="bewertungen"]')?.textContent).toContain('3 für Bewertungen');
     expect(element.querySelector('[data-stufe="wirkung"]')?.textContent).toContain('30');
   });

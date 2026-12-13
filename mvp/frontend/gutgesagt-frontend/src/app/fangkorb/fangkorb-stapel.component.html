@@ -14,7 +14,7 @@
     <!-- Eine Zeile: warum diese Karte (woher, wie alt) und Einwerfen als Umriss -->
     <div class="stapel-kopf">
         <p class="stapel-grund">{{ karte && !genugFragen ? grund : '' }}</p>
-        <button type="button" class="stapel-einwerfen" data-rundgang="einwerfen" (click)="einwerfen.emit()">Einwerfen</button>
+        <button type="button" class="stapel-einwerfen" data-rundgang="einwerfen" (click)="einwerfen.emit()">Fundstück ablegen</button>
     </div>
 
     <section *ngIf="genugFragen; else karteOderLeer" class="stapel-karte stapel-genug" aria-labelledby="stapel-genug-titel">
@@ -26,7 +26,7 @@
 
     <ng-template #karteOderLeer>
         <ng-container *ngIf="karte; else ohneKarte">
-            <section class="stapel-karte" aria-label="Einwurf">
+            <section class="stapel-karte" aria-label="Fundstück">
                 <blockquote id="stapel-zitat" class="stapel-zitat stapel-fokus" tabindex="-1">{{ zitat }}</blockquote>
                 <a *ngIf="originalLink" class="stapel-original" [href]="originalLink" target="_blank" rel="noopener noreferrer">{{ originalWort }}<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden"> (öffnet einen neuen Tab)</span></a>
 

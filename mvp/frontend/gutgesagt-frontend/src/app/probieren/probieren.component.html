@@ -1,7 +1,7 @@
 <div class="spalte">
   @switch (ansicht()) {
     @case ('kommentar') {
-      <h2 class="titel" tabindex="-1" #titel>Kommentar</h2>
+      <h2 class="titel" tabindex="-1" #titel>Kommentar</h2><!-- woerter-ok: Typ im Formular -->
       <p class="zitat"><span class="tag beispiel">{{ texte.beispiel }}</span> <span class="visually-hidden">Antwort auf: </span>„{{ aussage }}“</p>
       <form [formGroup]="kommentar" (ngSubmit)="kommentarAblegen()" novalidate>
         <label class="label" for="probe-titel">Titel</label>
@@ -32,7 +32,7 @@
     }
 
     @case ('einwerfen') {
-      <h2 class="titel" tabindex="-1" #titel>Einwerfen</h2>
+      <h2 class="titel" tabindex="-1" #titel>Fundstück ablegen</h2>
       <form [formGroup]="einwurf" (ngSubmit)="einwerfen()" novalidate>
         <label class="label" for="probe-link">Link</label>
         <input class="feld" id="probe-link" type="url" inputmode="url" formControlName="link" placeholder="https://…"
@@ -47,7 +47,7 @@
     }
 
     @case ('fangkorb') {
-      <h2 class="titel" tabindex="-1" #titel>Fangkorb <span class="tag beispiel">{{ texte.beispiel }}</span></h2>
+      <h2 class="titel" tabindex="-1" #titel>Fundstücke <span class="tag beispiel">{{ texte.beispiel }}</span></h2>
       <ul class="karten">
         @if (einwurfProbe(); as e) {
           @if (e.art === 'einwurf') {
@@ -56,7 +56,7 @@
                 <div class="kk"><span class="typ" aria-hidden="true">🧺</span>
                   <div><span class="tag"><span aria-hidden="true">👁</span> {{ texte.nurBeiMir }}</span><h3>{{ e.hinweis || e.link }}</h3></div>
                 </div>
-                <span class="siegel-platz leer" role="img" aria-label="Noch kein Siegel"></span>
+                <span class="siegel-platz leer" role="img" aria-label="Noch keine Bewertung"></span>
                 @if (e.hinweis && e.link) { <p class="satz">{{ e.link }}</p> }
               </article>
             </li>
@@ -140,13 +140,13 @@
                   <div class="kk"><span class="typ" aria-hidden="true">💬</span>
                     <div><span class="tag"><span aria-hidden="true">👁</span> {{ texte.nurBeiMir }}</span><h3>{{ p.titel }}</h3></div>
                   </div>
-                  <span class="siegel-platz leer" role="img" aria-label="Noch kein Siegel"></span>
+                  <span class="siegel-platz leer" role="img" aria-label="Noch keine Bewertung"></span>
                   <p class="satz">{{ p.text }}</p>
                 } @else {
                   <div class="kk"><span class="typ" aria-hidden="true">🧺</span>
                     <div><span class="tag"><span aria-hidden="true">👁</span> {{ texte.nurBeiMir }}</span><h3>{{ p.hinweis || p.link }}</h3></div>
                   </div>
-                  <span class="siegel-platz leer" role="img" aria-label="Noch kein Siegel"></span>
+                  <span class="siegel-platz leer" role="img" aria-label="Noch keine Bewertung"></span>
                   @if (p.hinweis && p.link) { <p class="satz">{{ p.link }}</p> }
                 }
               </article>
@@ -166,11 +166,11 @@
       <h2 class="titel" tabindex="-1" #titel>Was probierst du?</h2>
       <div class="kacheln">
         <a class="kachel" routerLink="/probieren/kommentar" data-testid="kachel-kommentar">
-          <span class="em" aria-hidden="true">💬</span>Kommentar schreiben
+          <span class="em" aria-hidden="true">💬</span>Antwort schreiben
           @if (kommentarProbe()) { <span class="haken">✓ {{ texte.nurBeiMir }}</span> }
         </a>
         <a class="kachel" routerLink="/probieren/einwerfen" data-testid="kachel-einwerfen">
-          <span class="em" aria-hidden="true">🧺</span>Einwerfen
+          <span class="em" aria-hidden="true">🧺</span>Fundstück ablegen
           @if (einwurfProbe()) { <span class="haken">✓ {{ texte.nurBeiMir }}</span> }
         </a>
         <a class="kachel" routerLink="/probieren/abstimmen" data-testid="kachel-abstimmen">
