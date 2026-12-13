@@ -25,11 +25,7 @@ class MeilensteineAttrappe {}
 @Component({ selector: 'app-punkte', standalone: true, template: '' })
 class PunkteAttrappe {}
 @Component({ selector: 'app-rangliste', standalone: true, template: '' })
-class RanglisteAttrappe {
-  @Input() wahlPfad = '/einwilligung';
-  @Input() wahlAnker = 'spielgefuehl';
-  @Output() readonly einladungSichtbar = new EventEmitter<boolean>();
-}
+class RanglisteAttrappe {}
 @Component({ selector: 'app-meine-teams', standalone: true, template: '' })
 class MeineTeamsAttrappe {
   @Output() readonly sichtbarGemeldet = new EventEmitter<boolean>();
@@ -280,34 +276,19 @@ describe('FortschrittComponent', () => {
       .map((d) => d.componentInstance as RanglisteAttrappe);
   }
 
-  it('„Nur für mich“: Steht die Einladung der Rangliste (rangliste_fortschritt), entfällt der Hinweis', async () => {
+  // 13.12.2026: keine Einladung der Rangliste mehr, der Hinweis bleibt
+  it('„Nur für mich“: der Hinweis steht immer neben der Rangliste', async () => {
     await erstellen(stand('fuer_mich'));
     expect(rangliste().length).toBe(1);
-    expect(rangliste()[0].wahlAnker).toBe('spielgefuehl');
-
-    rangliste()[0].einladungSichtbar.emit(true);
-    fixture.detectChanges();
-    expect(element('[data-testid="rangliste-hinweis"]')).toBeNull();
-
-    rangliste()[0].einladungSichtbar.emit(false);
-    fixture.detectChanges();
     expect(element('[data-testid="rangliste-hinweis"]')).not.toBeNull();
   });
 
-  it('Spielgefühl „Aus“: unter der Wahl die Rangliste (nur ihre Einladung), mit Link auf die Wahl oben', async () => {
-    await erstellen(stand('aus'));
-
-    expect(element('app-spielgefuehl')!.id).toBe('spielgefuehl-wahl');
-    expect(rangliste().length).toBe(1);
-    expect(rangliste()[0].wahlPfad).toBe('/fortschritt');
-    expect(rangliste()[0].wahlAnker).toBe('spielgefuehl-wahl');
-  });
-
-  it('Spielgefühl noch offen: keine Einladung neben der Frage', async () => {
-    await erstellen(stand(null));
-
-    expect(rangliste().length).toBe(0);
-  });
+  for (const stufe of ['aus', null]) {
+    it(`Spielgefühl ${stufe ?? 'offen'}: unter der Wahl keine Rangliste`, async () => {
+      await erstellen(stand(stufe));
+      expect(rangliste().length).toBe(0);
+    });
+  }
 
   it('öffnet den Reiter aus der Adresse (?tab=meilensteine)', async () => {
     tabParam = 'meilensteine';

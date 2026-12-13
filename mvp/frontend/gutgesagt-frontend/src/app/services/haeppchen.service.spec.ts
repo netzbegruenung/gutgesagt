@@ -26,7 +26,7 @@ describe('HaeppchenService.geuebt: Punkte-Aktion für die Einladungskarte (10.12
     http = TestBed.inject(HttpTestingController);
     dienst = TestBed.inject(HaeppchenService);
     aktionen = 0;
-    TestBed.inject(PunkteflugMeldungService).aktion$.subscribe(() => aktionen++);
+    spyOn(TestBed.inject(PunkteflugMeldungService), 'melden').and.callFake(() => { aktionen++; });
   });
 
   afterEach(() => http.verify());

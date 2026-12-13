@@ -1,11 +1,10 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, EventEmitter, Input, OnInit, Output, QueryList, ViewChild, ViewChildren, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, OnInit, QueryList, ViewChild, ViewChildren, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
 
-import { RanglisteFortschritt, RanglisteService, RanglisteStand, RanglistenPlatz } from '../services/rangliste.service';
-import { EINWILLIGUNG_PFAD } from '../services/art9-einwilligung.service';
+import { RanglisteService, RanglisteStand, RanglistenPlatz } from '../services/rangliste.service';
 import { SpielgefuehlService } from '../services/spielgefuehl.service';
 import { AUS_NACHLADEN_MS, NACHLADEN_MS, nachladeStrom, ohneRechte } from '../shared/selbst-nachladen';
 
@@ -23,9 +22,9 @@ export const RANGLISTE_NEIN = 'Nein, ohne Rangliste';
  *   Teilnehmenden; darunter vergangene Saisons nur als eigene Summe. Der Name ist der
  *   zufällige Ranglistenname, außer die Person wählt hier aktiv ihren Anzeigenamen.
  * - „Aus der Rangliste nehmen“ wirkt sofort, ohne Rückfrage, so leicht wie das Ja.
- * - Schalter `rangliste_fortschritt` (Jura 08.12.2026): Unter zehn steht, wie viele schon
- *   mitmachen, ab sechs als „N von 10“ mit Leiste, ohne Namen. Wer im Spielgefühl-Modell nicht
- *   mitspielt, sieht nur das und eine Einladung mit Link zur Spielgefühl-Wahl, ohne eigene Frage.
+ * - Seit 13.12.2026 (Erfolge zeigen, keine Aufgaben) kein „N von 10“ mit Leiste und keine
+ *   Einladung mehr: Wer im Spielgefühl-Modell nicht mitspielt, sieht hier nichts; wer mitspielt,
+ *   liest unter zehn nur „Die Rangliste erscheint, sobald 10 mitmachen.“
  *
  * Ohne Schalter (`aktiv: false`, bei einem älteren Backend 404) oder ohne Anmeldung zeigt
  * die Komponente nichts. Sie lädt selbst nach, auch nach jeder Antwort; ohne Schalter nur
@@ -52,13 +51,6 @@ export class RanglisteComponent implements OnInit {
   @ViewChild('titel') titel?: ElementRef<HTMLElement>;
   /** Die beiden Knöpfe für den Namen; nach einem Fehler zurück auf die gespeicherte Wahl. */
   @ViewChildren('nameWahl') nameWahl?: QueryList<ElementRef<HTMLInputElement>>;
-  /** Wohin die Einladung führt: die Spielgefühl-Wahl (Standard: Datenschutz-Einstellungen). */
-  @Input() wahlPfad = EINWILLIGUNG_PFAD;
-  @Input() wahlAnker = 'spielgefuehl';
-  /** Ob gerade die Einladung steht; die Seite „Fortschritt“ spart sich dann ihren Hinweis. */
-  @Output() readonly einladungSichtbar = new EventEmitter<boolean>();
-  private einladungGemeldet: boolean | null = null;
-
   private readonly service = inject(RanglisteService);
   private readonly spielgefuehl = inject(SpielgefuehlService);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -86,7 +78,6 @@ export class RanglisteComponent implements OnInit {
           this.stand = null;
         }
       }
-      this.einladungMelden();
       this.cdr.markForCheck();
     });
     // Spielgefühl-Modell: Eine neue Stufe zeigt die Liste sofort oder nimmt sie weg.
@@ -116,27 +107,6 @@ export class RanglisteComponent implements OnInit {
     return this.stand?.buehne === true;
   }
 
-  /** Wie weit es bis zur Rangliste ist (Schalter rangliste_fortschritt, nur unter zehn). */
-  get fortschritt(): RanglisteFortschritt | null {
-    return this.stand?.saison ? (this.stand.fortschritt ?? null) : null;
-  }
-
-  /** „N von 10“ nur ab sechs (die Zahl liefert der Server erst dann). */
-  get fortschrittZahl(): number | null {
-    return this.fortschritt?.teilnehmende ?? null;
-  }
-
-  /** Breite der Leiste in Prozent. */
-  get fortschrittProzent(): number {
-    const min = this.stand?.min_teilnehmende || 10;
-    return Math.min(100, Math.round(((this.fortschrittZahl ?? 0) / min) * 100));
-  }
-
-  /** Spielgefühl-Modell, spielt nicht mit: nur Fortschritt und Einladung zur Wahl. */
-  get einladung(): boolean {
-    return this.buehne && !this.dabei && !this.ruhend && this.fortschritt !== null;
-  }
-
   /** Einmal fragen: laufende Saison, Voraussetzungen erfüllt, noch nie geantwortet. */
   get fragen(): boolean {
     const stand = this.stand;
@@ -153,7 +123,7 @@ export class RanglisteComponent implements OnInit {
       return false;
     }
     if (this.buehne) {
-      return this.dabei || this.ruhend || this.einladung;
+      return this.dabei || this.ruhend;
     }
     return this.fragen || this.dabei || this.ruhend || (stand.gefragt && stand.voraussetzungen && !!stand.saison);
   }
@@ -225,14 +195,6 @@ export class RanglisteComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
-  }
-
-  private einladungMelden(): void {
-    const jetzt = this.einladung;
-    if (jetzt !== this.einladungGemeldet) {
-      this.einladungGemeldet = jetzt;
-      this.einladungSichtbar.emit(jetzt);
-    }
   }
 
   private nameWahlZuruecksetzen(): void {

@@ -285,8 +285,7 @@ export class HaeppchenService {
       .post<HaeppchenStand>(`${this.punkteUrl}/geuebt`, { woche, art, beste }, { context: stillerKontext() })
       .pipe(
         map((stand) => (stand?.aktiv === false ? null : stand)),
-        // Nur mit Schalter (`aktiv: false` wird null): sonst gibt es für niemanden Punkte,
-        // und die Einladungskarte zur Rangliste (aktion$) soll nicht kommen.
+        // Nur mit Schalter (`aktiv: false` wird null): sonst gibt es für niemanden Punkte.
         tap((stand) => {
           if (stand) this.punkteflug.melden(stand.punkteflug);
         }),
