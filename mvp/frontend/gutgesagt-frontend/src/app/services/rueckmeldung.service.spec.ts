@@ -104,6 +104,24 @@ describe('RueckmeldungService', () => {
     expect(snackBar.open).not.toHaveBeenCalled();
   });
 
+  it('zeigt im Fangkorb mit Stapel nichts, dort läge sie über der Karte (Startseiten-Check)', () => {
+    router.url = '/fangkorb';
+    service.starten();
+    anmeldung.next(angemeldet('kim-1'));
+    http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 12 });
+    http.expectOne(`${environment.baseUrl}/api/v1/funktionen`).flush({ funktionen: { fangkorb_stapel: true } });
+    expect(snackBar.open).not.toHaveBeenCalled();
+  });
+
+  it('zeigt im Fangkorb ohne Stapel wie bisher', () => {
+    router.url = '/fangkorb?tab=ausformulieren';
+    service.starten();
+    anmeldung.next(angemeldet('kim-1'));
+    http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 12 });
+    http.expectOne(`${environment.baseUrl}/api/v1/funktionen`).flush({ funktionen: { fangkorb_stapel: false } });
+    expect(snackBar.open).toHaveBeenCalledTimes(1);
+  });
+
   it('wartet vor der ersten Navigation, wohin die App geht', () => {
     router.navigated = false;
     router.url = '/';

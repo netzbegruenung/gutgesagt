@@ -311,12 +311,13 @@ export class EinwurfService {
     return warteschlange;
   }
 
-  /** Den eigenen Satz speichern; ein leerer Satz loescht ihn. */
-  satzSpeichern(id: string, sentence: string): Observable<SatzResponse> {
-    return this.http.put<SatzResponse>(
-      `${this.einwurfUrl(id)}/draft`,
-      mitCc0Wortlaut({ sentence }, CONSENT_HINWEIS_SATZ),
-    );
+  /**
+   * Den eigenen Satz speichern; ein leerer Satz loescht ihn. ``hinweis``: der CC0-Wortlaut, den
+   * die Seite gezeigt hat; die Destillier-Ansicht speichert beim Tippen (Satz-Wortlaut), der
+   * Stapel mit einem Knopf (Formular-Wortlaut „Mit dem Absenden …“).
+   */
+  satzSpeichern(id: string, sentence: string, hinweis: { kennung: string } = CONSENT_HINWEIS_SATZ): Observable<SatzResponse> {
+    return this.http.put<SatzResponse>(`${this.einwurfUrl(id)}/draft`, mitCc0Wortlaut({ sentence }, hinweis));
   }
 
   /**
