@@ -147,60 +147,41 @@ describe('SpielenTuerComponent: Tür „Üben“ der Startseite', () => {
     ende();
   }));
 
-  describe('Wochen-Serie (Schalter wochen_serie)', () => {
+  describe('Wochen-Serie (Schalter wochen_serie): nur „geschafft“, keine Aufgabe (13.12.2026)', () => {
     function mitSerie(s: Partial<WochenSerie>): void {
       serie.and.returnValue(
-        of({ zahl: 4, rekord: 6, pause_genutzt: false, wochen: ['ja', 'ja', 'nein', 'nein', 'ja', 'ja', 'ja', 'ja'], ...s } as WochenSerie),
+        of({ zahl: 4, rekord: 6, pause_genutzt: true, wochen: ['ja', 'ja', 'nein', 'nein', 'ja', 'ja', 'ja', 'ja'], ...s } as WochenSerie),
       );
     }
 
-    it('zeigt Zahl und Rekord, die Wochen als Punkte', fakeAsync(() => {
+    it('diese Woche geübt: „✅ Diese Woche geschafft“, ohne Zahl, Rekord, Pause und Wochen', fakeAsync(() => {
       mitSerie({});
-      starten({ angemeldet: true });
-      const block = el.querySelector('[data-testid="serie"]')!;
-      expect(block.getAttribute('aria-label')).toBe('Deine Wochen-Serie');
-      expect(text(block, '.s-zahl')).toBe('🔥 4 Wochen in Folge');
-      expect(text(block, '.s-rekord')).toBe('🏅 Rekord 6');
-      expect(block.querySelectorAll('.wp').length).toBe(8);
-      expect(block.querySelector('.s-pause')).toBeNull();
+      starten({ angemeldet: true, stand: { erledigt: { [WOCHE]: ['antworten'] } } });
+      expect(text(el, '[data-testid="serie"]')).toBe('✅ Diese Woche geschafft');
+      expect(el.textContent).not.toMatch(/in Folge|Rekord|Pause|Neue Serie/);
+      expect(el.querySelector('.wp, .s-punkte')).toBeNull();
       ende();
     }));
 
-    it('nach einer verpassten Woche „Neue Serie“, der Rekord bleibt; nie ein Verlust-Text', fakeAsync(() => {
-      mitSerie({ zahl: 0, wochen: ['ja', 'ja', 'ja', 'pause', 'ja', 'ja', 'nein', 'offen'] });
+    it('diese Woche noch nicht geübt: keine Zeile, auch keine Aufforderung', fakeAsync(() => {
+      mitSerie({ wochen: ['ja', 'ja', 'ja', 'offen'] });
       starten({ angemeldet: true });
-      const block = el.querySelector('[data-testid="serie"]')!;
-      expect(text(block, '.s-zahl')).toBe('🔥 Neue Serie');
-      expect(text(block, '.s-rekord')).toBe('🏅 Rekord 6');
-      expect(block.textContent).not.toMatch(/Gefahr|verloren|noch \d+ Tag/);
+      expect(el.querySelector('[data-testid="serie"]')).toBeNull();
+      expect(el.textContent).not.toMatch(/Serie|halten|in Folge/);
       ende();
     }));
 
-    it('mit Pause: „❄️ Pause genutzt“; Rekord nur, wenn er höher ist', fakeAsync(() => {
-      mitSerie({ zahl: 6, rekord: 6, pause_genutzt: true });
-      starten({ angemeldet: true });
-      const block = el.querySelector('[data-testid="serie"]')!;
-      expect(text(block, '.s-pause')).toBe('❄️ Pause genutzt');
-      expect(block.querySelector('.s-rekord')).toBeNull();
-      ende();
-    }));
-
-    it('neu dabei: nur die Wochen seit dem ersten Häppchen, vorgelesen ohne „verpasst“', fakeAsync(() => {
-      mitSerie({ zahl: 1, rekord: 1, wochen: ['ja'] });
-      starten({ angemeldet: true });
-      const punkte = el.querySelector('[data-testid="serie"] .s-punkte')!;
-      expect(punkte.querySelectorAll('.wp').length).toBe(1);
-      expect(punkte.getAttribute('aria-label')).toMatch(/^Diese Woche: /);
-      ende();
-    }));
-
-    it('ohne Serie (null) oder vor dem ersten Häppchen keine Zeile', fakeAsync(() => {
-      starten({ angemeldet: true });
-      expect(serie).toHaveBeenCalled();
+    it('alle Arten geschafft: „geschafft“ steht nur einmal', fakeAsync(() => {
+      mitSerie({});
+      starten({ angemeldet: true, stand: { erledigt: { [WOCHE]: ['antworten', 'nachfragen', 'einladen'] } } });
+      expect(el.querySelector('[data-testid="geschafft"]')).not.toBeNull();
       expect(el.querySelector('[data-testid="serie"]')).toBeNull();
       ende();
-      mitSerie({ zahl: 0, rekord: 0, wochen: ['offen'] });
+    }));
+
+    it('ohne Serie (null, Schalter aus) keine Zeile', fakeAsync(() => {
       starten({ angemeldet: true });
+      expect(serie).toHaveBeenCalled();
       expect(el.querySelector('[data-testid="serie"]')).toBeNull();
       ende();
     }));
