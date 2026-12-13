@@ -327,7 +327,7 @@ describe('AppComponent - Desktop-Kopf', () => {
       expect(konto().tagName).toBe('BUTTON');
       expect(konto().getAttribute('aria-haspopup')).toBe('menu');
       expect(konto().textContent).toContain('Profilmenü');
-      expect(konto().querySelector('.konto-name')!.textContent!.trim()).toBe('Test User');
+      expect(konto().querySelector('.konto-name')!.textContent!.trim()).toBe('Test');
       expect(konto().querySelector('img')!.getAttribute('alt')).toBe('');
     });
 
@@ -653,6 +653,22 @@ describe('AppComponent - Desktop-Kopf', () => {
       const admin = document.querySelector('.mehr-menue .mehr-admin') as HTMLElement;
       expect(admin.querySelector('.zahl')!.textContent!.trim()).toBe('3');
       expect(admin.textContent).toContain('3 offene Meldungen');
+    });
+  });
+
+  describe('Vorname neben dem Profilbild (13.12.2026)', () => {
+    it('zeigt am PC nur den Vornamen, den vollen Namen nicht', () => {
+      starten({ ...ANGEMELDET, userName: 'Kim Muster' });
+      expect(konto().querySelector('.konto-name')!.textContent!.trim()).toBe('Kim');
+      expect(konto().textContent).not.toContain('Muster');
+    });
+
+    it('ohne Namen nur das Bild: keine Mail-Adresse im Kopf', () => {
+      starten({ ...ANGEMELDET, userName: 'kim@example.org', claims: { email: 'kim@example.org' } });
+      expect(konto().querySelector('.konto-name')).toBeNull();
+      expect(konto().textContent).not.toContain('@');
+      expect(konto().textContent!.trim()).toContain('Profilmenü');
+      expect(konto().querySelector('.visually-hidden')!.textContent).not.toContain(':');
     });
   });
 });
