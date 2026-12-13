@@ -6,7 +6,10 @@ import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { stillerKontext } from '../shared/selbst-nachladen';
 
-/** Der Balken der laufenden Saison (#782): nur Name, Ziel und Summe. */
+/**
+ * Der Stand der laufenden Saison (#782): nur Name, Ziel und Summe. Die App zeigt seit 13.12.2026
+ * nur `erreicht` (unter „Fortschritt“); der Feldname `balken` kommt von der API.
+ */
 export interface SaisonBalken {
   name: string;
   /** Gemeinschaftsziel in Widerspruchs-Wochen */
@@ -57,7 +60,7 @@ export interface SaisonEingabe {
 
 /**
  * Saisons mit Gemeinschaftsziel (#782, Basisfunktion seit dem Schalter-Umbau 27.11.): der
- * Balken für alle und die Pflege für Admins (Seite „Schalter“).
+ * Summe für Angemeldete (unter „Fortschritt“) und die Pflege für Admins (Seite „Schalter“).
  */
 @Injectable({ providedIn: 'root' })
 export class SaisonService {
@@ -65,7 +68,7 @@ export class SaisonService {
   private readonly admin = `${environment.baseUrl}/api/v1/moderation/saisons`;
 
   /**
-   * Der Balken der laufenden Saison; null, solange keine Saison läuft oder die Schwelle
+   * Der Stand der laufenden Saison; null, solange keine Saison läuft oder die Schwelle
    * nicht erreicht ist. Der Endpunkt antwortet im Leerfall 200, nie 404 (Gateway-fail2ban,
    * Saal-WLAN); `aktiv: false` oder ein 404 kommen nur von einem älteren Backend mit
    * Schalter und gelten als leer. Andere Fehler gehen weiter, damit das Nachladen den

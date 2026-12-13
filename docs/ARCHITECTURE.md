@@ -347,7 +347,7 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 
 | Endpoint | Asked by | Empty or off |
 |----------|----------|--------------|
-| `GET /api/v1/saisons/aktuell` | start page, every 5 min | `balken: null`, `aktiv: false` |
+| `GET /api/v1/saisons/aktuell` | Fortschritt, every 5 min | `balken: null`, `aktiv: false` |
 | `GET /api/v1/metrics/getMetrics` | start page (Bestandszahl in the door „Antwort finden“), every 5 min | always 200 with counts; 0 on a failed count (the last number stays); `zuwachs` always (basic function, no switch), `null` only when the growth query fails |
 | `GET /api/v1/konter-probe` | start page (door „Üben“, every 5 min), page Konter-Probe | `proben: []`, `aktiv: false` |
 | `GET /api/v1/haeppchen/woche` | start page (door „Üben“, every 5 min), page Kontern-Häppchen, only while `haeppchen` is not surely off; only released Häppchen (#933) | `haeppchen: []`, `aktiv: false`, `woche: null` |

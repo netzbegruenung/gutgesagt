@@ -88,7 +88,7 @@ describe('SaisonZielComponent', () => {
     expect(bereich()).not.toBeNull();
     expect(bereich()!.getAttribute('aria-labelledby')).toBe('saison-ziel-titel');
     expect(text()).toContain('Saison Frühjahr 27: zusammen schon 312-mal öffentlich widersprochen.');
-    expect(text()).not.toMatch(/1\.000|von|Ziel/);
+    expect(text()).not.toMatch(/1\.000|\bvon\b|Ziel/);
     expect(text()).not.toContain('Widerspruchs-Wochen');
     expect(text()).not.toContain('Menschen');
     expect(fixture.nativeElement.querySelector('progress, [role="progressbar"]')).toBeNull();
@@ -126,6 +126,19 @@ describe('SaisonZielComponent', () => {
     http.expectOne(URL).flush({ balken: { name: 'Winter 26', ziel: 100, erreicht: 10 } });
     fixture.detectChanges();
     expect(bereich()).not.toBeNull();
+    fixture.destroy();
+  }));
+
+  it('erscheint nach der ersten gezählten Woche von selbst (0 → 1)', fakeAsync(() => {
+    fixture.detectChanges();
+    http.expectOne(URL).flush({ balken: { name: 'Winter 26', ziel: 100, erreicht: 0 } });
+    fixture.detectChanges();
+    expect(bereich()).toBeNull();
+
+    tick(SAISON_NACHLADEN_MS);
+    http.expectOne(URL).flush({ balken: { name: 'Winter 26', ziel: 100, erreicht: 1 } });
+    fixture.detectChanges();
+    expect(text()).toContain('zusammen schon 1-mal öffentlich widersprochen.');
     fixture.destroy();
   }));
 

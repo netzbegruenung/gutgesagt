@@ -67,7 +67,7 @@ describe('SaisonsComponent', () => {
 
   it('zeigt Stand, Schwelle und je Saison Widerspruchs-Wochen', () => {
     laden();
-    expect(text()).toContain('Schalter: aus · Balken für alle: noch nicht');
+    expect(text()).toContain('Schalter: aus · Zahl sichtbar: noch nicht');
     expect(text()).toContain('ab 3 Wochen in Folge mit je mindestens 25 Menschen');
     expect(text()).toContain('312 von 1.000 Widerspruchs-Wochen');
     expect(text()).toContain('laufende Woche bisher 23');
