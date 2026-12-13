@@ -101,7 +101,6 @@ two doors of equal size; what used to stand between them and „Frisch aus der C
 | 3 | „Seit deinem letzten Besuch“ | signed in | not on the very first visit (`erster_besuch` from `POST /users/me/besuch`); next to a suggestion of card 4 only with news about the person's own Beiträge (`EIGENES_NEUES`: answers, uses, Wirkungs-Echo, ausformulierte Einwürfe). Extra tile „Nächster Schritt · Vorschlag holen“ when card 4 has a suggestion the person clicked away (`naechsterSchrittHolbar$`); a click clears the browser entry and lets card 4 win for this App-Start (`vorschlagGewuenscht$`) |
 | 4 | „Dein nächster Schritt“ | signed in, Schalter `naechster_schritt` | has a suggestion (never the search tip `suchen` any more: the door „Antwort finden“ shows the field, 09.12.2026), card 3 shows no own news and there is no Saal-Spruch today (card 2a), or the person fetched one through the tile in card 3 |
 | 2a | „Heute im Netz zur BDK:“ while the BDK window runs (`anlass: "bdk"`, admin settings `bdk_hinweis_von`/`bdk_hinweis_bis`), otherwise „Aussage der Woche:“ (`app-saal-spruch`, Rückkehr-Rundgang 07.12.2026); below card 4 since the doors | everyone, Schalter `saal_spruch` | during the BDK window an admin has set a Saal-Spruch for today (Europe/Berlin), otherwise the latest Saal-Spruch since Monday, but not in a week with a released Kontern-Häppchen (the door „Üben“ carries the week then); not while a Rundgang offer (`imInhalt`: Willkommen, home screen, app install) is on the start page, except the slim Willkommen line („Neu hier?“, or its Kampagnenwort greeting such as „Von der BDK?“); signed in only when card 3 shows no own news (it also wins over a suggestion of card 4, Rundgang 2, 28.11.2026); without hits for the Spruch (`antworten: false` from `GET /saal-spruch/heute`) the button reads „Antwort beitragen“ and opens the Kommentar form; the flag is counted in the background (at most every 5 min per Spruch, stale-while-revalidate), so `/heute` never waits for a search |
-| 5 | Saison goal | everyone, Schalter `saison_ziel` | from the threshold (#782) |
 | 6a | Oft genutzt | everyone | as it decides (#364) |
 | 6b | „Im Fangkorb diese Woche“ (`app-fangkorb-woche`, rough numbers only; signed in with a link to the Fangkorb) | everyone once sign-in is known | there were Einwürfe in the last seven days; directly before „Frisch aus der Community“ |
 | 6 | Frisch aus der Community, the action tiles Einwerfen, Beitragen and Themen im Überblick (one tile kind, `app-start-kachel`; three side by side from 720 px), „Was hat dich gestört?“ as a text line below them (Schalter `feedback_gestoert`), About as the quiet closing card | everyone | as each card decides |
@@ -1053,7 +1052,8 @@ contains its Monday (`domain.saisons.wochen_der_saison`); nothing new is stored.
 
 - `GET /api/v1/saisons/aktuell` (anonymous at the BFF): `{"balken": {name, ziel, erreicht}}`,
   `{"balken": null}` without a running season or below the threshold, `{"balken": null,
-  "aktiv": false}` while the switch is off (never 404, the start page asks on every view).
+  "aktiv": false}` while the switch is off (never 404). Since 13.12.2026 the app shows only `erreicht`
+  (no goal, no bar, nothing at 0) and only on Fortschritt (signed in), no longer on the start page.
 - `GET|POST /api/v1/moderation/saisons`, `PUT|DELETE /api/v1/moderation/saisons/{id}` (admins):
   list with state, create, change (running: only goal and end), delete (only before the start).
 - Threshold for the public bar: `SEMANTIC_SEARCH_SAISON_ZIEL_SCHWELLE_WOCHEN` (default 3) closed
