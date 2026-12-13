@@ -2009,16 +2009,19 @@
           die sich aus deiner besonderen Situation ergeben, <strong>jederzeit zu
           widersprechen</strong>. Das betrifft auf dieser Plattform insbesondere die Messung
           der Nutzung, die Protokolldateien und die Herkunftsangabe an Beiträgen und
-          Einwürfen<!-- Art. 21 Abs. 6 (Statistik), Jura 13.12.2026 „nicht eilig“ --><span
-            *ngIf="haeppchenPunkte()" data-testid="dse-widerspruch-statistik">, und nach Artikel 21
-          Absatz 6 DSGVO auch die Auswertung der geübten Häppchen zu Statistikzwecken (siehe
-          ‚Kontern-Häppchen‘)</span>.
+          Einwürfen.
         </p>
         <p>
           Widersprichst du, verarbeiten wir die betroffenen Daten nicht mehr, es sei denn,
           wir können zwingende schutzwürdige Gründe nachweisen, die deine Interessen, Rechte
           und Freiheiten überwiegen, oder die Verarbeitung dient der Geltendmachung, Ausübung
           oder Verteidigung von Rechtsansprüchen.
+        </p>
+        <!-- Art. 21 Abs. 6 (Statistik): Wortlaut Jura 13.12.2026, wörtlich -->
+        <p *ngIf="haeppchenPunkte()" data-testid="dse-widerspruch-statistik">
+          Der Auswertung der geübten Häppchen zu Statistikzwecken (siehe ‚Kontern-Häppchen‘)
+          kannst du nach Artikel 21 Absatz 6 DSGVO jederzeit widersprechen; wir zählen dein
+          Konto dann nicht mehr mit.
         </p>
         <p>
           Für einen Widerspruch genügt eine formlose Nachricht an
