@@ -405,6 +405,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Saison-Rangliste mitspielen“. Getrennt von der Art.-9-Einwilligung zum Beitragen (Art. 7
   Abs. 4). Ersetzt mit Schalter `spielgefuehl_buehne` die Einwilligungen „Punkte und
   Meilensteine“, Abzeichen am Namen und Rangliste (T7). DSE „Spielgefühl“.
+  Admin-Auswertung „Kommen Leute wieder?“ (#1019, Jura 13.12.2026, nicht von der Einwilligung
+  getragen): Rechtsgrundlage der Auswertung: Art. 9 Abs. 2 lit. j DSGVO i. V. m. § 27 BDSG; Abwägung: nur Summen ohne Kennung, Schwelle 5, fester Zeitraum, nur Admins, keine zusätzliche Speicherung. Widerspruch nach Art. 21 Abs. 6 DSGVO, DSE „Kontern-Häppchen“.
 - **Betroffene:** angemeldete Personen mit Stufe „Nur für mich“ oder „Saison-Rangliste“, ohne
   Startkonten. In der Rangliste sichtbar nur Personen der Stufe 3.
 - **Daten:** je Antwort eine Zeile mit Kennung, Stufe, Namenswahl (Anzeigename oder

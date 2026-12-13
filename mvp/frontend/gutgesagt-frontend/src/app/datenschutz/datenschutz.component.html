@@ -1637,10 +1637,10 @@
         und werden nicht gezählt.
       </p>
       <p *ngIf="homeHinweisMerker">
-        <!-- Chrome und Edge: Wortlaut-Vorschlag Jura 12.12.2026, zur Bestätigung -->
+        <!-- Browser mit App-Angebot (beforeinstallprompt): Wortlaut Jura 13.12.2026, wörtlich -->
         Auf iPhone und iPad zeigen wir einen Hinweis, wie du Gut gesagt auf deinen
-        Home-Bildschirm legst, und in Chrome oder Edge beim Angebot, Gut gesagt als App zu
-        installieren. Blendest du ihn aus, merkt sich dein Browser das, damit er nicht
+        Home-Bildschirm legst, und in Browsern, die das Installieren als App anbieten (etwa
+        Chrome oder Edge), beim Angebot, Gut gesagt als App zu installieren. Blendest du ihn aus, merkt sich dein Browser das, damit er nicht
         wiederkommt. Der Vermerk enthält keine Angaben über dich, bleibt auch über das Schließen
         hinaus, bis du die Websitedaten dieser Seite löschst, und geht nicht an uns.
       </p>
@@ -1693,10 +1693,14 @@
         Bist du in einem Team, zählt ein
         geübtes Häppchen in der Wochenzahl deines Teams mit: nur als Zahl, ohne Kennung, erst ab
         5 Mitgliedern, gerundet und erst nach Ende der Woche.
-        <!-- Admin-Auswertung „Kommen Leute wieder?“ (#1019): Wortlaut Jura 12.12.2026, wörtlich -->
-        Für unsere Auswertung zählen wir außerdem, wie viele Konten je abgeschlossener Woche ein
-        Häppchen geübt haben und wie viele davon in mindestens zwei Wochen. Das sehen nur Admins,
-        nur als Summe ohne Kennung; Werte unter 5 zeigen wir ohne Zahl.
+        <!-- Admin-Auswertung „Kommen Leute wieder?“ (#1019): Wortlaut Jura 13.12.2026, wörtlich (Statistik, Entscheidung Maintainer 13.12.2026) -->
+        Um zu sehen, ob Leute wiederkommen, zählen wir aus diesen Zeilen außerdem je
+        abgeschlossener Woche (Montag bis Sonntag), wie viele Konten ein Häppchen geübt haben,
+        und über die letzten sechs abgeschlossenen Wochen, wie viele Konten in mindestens zwei
+        dieser Wochen geübt haben. Das sehen nur Admins, nur als Summe ohne Kennung; Werte unter
+        5 zeigen wir ohne Zahl. Gespeichert wird dafür nichts zusätzlich. Rechtsgrundlage:
+        Art. 9 Abs. 2 lit. j DSGVO in Verbindung mit § 27 BDSG (Statistik). Du kannst dem nach
+        Art. 21 Abs. 6 DSGVO widersprechen, etwa per E-Mail.
       </p>
       <!-- Spickzettel im Konto (Schalter spickzettel_konto), Jura 10.12.2026: unter der Art.-9-Einwilligung wie die geübten Häppchen -->
       <p *ngIf="spickzettelZeigen()" data-testid="dse-spickzettel-konto">
