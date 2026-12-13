@@ -1,56 +1,20 @@
 /**
- * Vermerk der Weg-Zeile im Browser (Schalter `start_einfach`, wartet auf Jura): unter dem
- * festen Schlüssel „gutgesagt-weg“ nur, ob schon einmal eine Antwort kopiert oder geteilt
- * wurde, und wie oft die einfache Startseite geöffnet wurde (gedeckelt). Keine Kennung,
- * kein Prüfwert, kein Inhalt, kein Zeitpunkt; nichts davon geht an den Server. Geschrieben
- * wird nur, solange der Schalter wirkt (WegService); ohne Speicher (privates Fenster) steht
- * die Weg-Zeile auf dem Stand dieses Besuchs. Diese Datei ohne Angular.
+ * Vermerk der Weg-Zeile im Browser (Schalter `start_einfach`, Jura 13.12.2026): nur, dass die
+ * Zeile mit „×“ geschlossen wurde, unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“,
+ * geschrieben erst beim Klick (Muster des Home-Hinweises, § 25 Abs. 2 Nr. 2 TDDDG). Keine
+ * Kennung, kein Zeitpunkt, nichts geht an den Server. Den Stand der Stationen speichert die
+ * Zeile nicht: „Kopiert“ gilt in diesem App-Start oder mit Konto aus „Zuletzt genutzt“.
  */
-import { WEG_BESUCHE_MAX } from './weg';
+import { gesehen, merken } from '../rundgang/rundgang-merker';
 
-export const WEG_SCHLUESSEL = 'gutgesagt-weg';
+export const WEG_AUSGEBLENDET_SCHLUESSEL = 'gutgesagt-weg-ausgeblendet';
 
-/** Höher zählt der Vermerk nicht: Ab hier steht die Weg-Zeile nicht mehr (Datensparsamkeit). */
-export const BESUCHE_DECKEL = WEG_BESUCHE_MAX + 1;
-
-export interface WegVermerk {
-  kopiert: boolean;
-  besuche: number;
+/** Ob die Zeile auf diesem Gerät geschlossen wurde; ohne Speicher nein. */
+export function wegAusgeblendet(): boolean {
+  return gesehen(WEG_AUSGEBLENDET_SCHLUESSEL);
 }
 
-const LEER: WegVermerk = { kopiert: false, besuche: 0 };
-
-/** Der Vermerk; ohne Speicher oder bei unlesbarem Inhalt ein leerer. */
-export function wegVermerkLesen(): WegVermerk {
-  try {
-    const roh = JSON.parse(localStorage.getItem(WEG_SCHLUESSEL) ?? 'null');
-    if (!roh || typeof roh !== 'object') {
-      return { ...LEER };
-    }
-    const besuche = Number.isInteger(roh.besuche) ? Math.min(Math.max(roh.besuche, 0), BESUCHE_DECKEL) : 0;
-    return { kopiert: roh.kopiert === true, besuche };
-  } catch {
-    return { ...LEER };
-  }
-}
-
-/** Schreibt den Vermerk; ohne Speicher passiert nichts. */
-export function wegVermerkSchreiben(vermerk: WegVermerk): void {
-  try {
-    localStorage.setItem(
-      WEG_SCHLUESSEL,
-      JSON.stringify({ kopiert: vermerk.kopiert, besuche: Math.min(vermerk.besuche, BESUCHE_DECKEL) }),
-    );
-  } catch {
-    // Ohne Speicher bleibt es beim Stand dieses Besuchs.
-  }
-}
-
-/** Entfernt den Vermerk, sobald der Schalter sicher aus ist (WegService.aufraeumen); ohne Speicher passiert nichts. */
-export function wegVermerkEntfernen(): void {
-  try {
-    localStorage.removeItem(WEG_SCHLUESSEL);
-  } catch {
-    // nichts zu tun
-  }
+/** Nach dem Klick auf „×“; ohne Speicher gilt es bis zum Neuladen. */
+export function wegAusblendenMerken(): void {
+  merken(WEG_AUSGEBLENDET_SCHLUESSEL);
 }

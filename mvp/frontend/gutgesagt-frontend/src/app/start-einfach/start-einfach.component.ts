@@ -44,7 +44,8 @@ function still<V>(quelle: Observable<V>, leer: V): Observable<V> {
  * stehen hier nicht, nur unter „Fortschritt“.
  *
  * Die Weg-Zeile liest vorhandene Vermerke (Häppchen im Browser, „Zuletzt genutzt“, eigene
- * Beiträge) und den Vermerk „gutgesagt-weg“ (WegService). Das Ziel meldet sich auf der Bühne
+ * Beiträge) und „kopiert“ dieses App-Starts (WegService, nur Arbeitsspeicher); gespeichert wird
+ * nur das „×“ (Jura 13.12.2026). Das Ziel meldet sich auf der Bühne
  * (Rang `eigenes` bzw. `station`); spricht eine andere Stimme, bleibt der Knopf gefüllt, nur der
  * Ring fällt weg.
  */
@@ -169,10 +170,10 @@ export class StartEinfachComponent {
   readonly wegStand = computed(() => {
     this.woche();
     return wegStand({
-      kopiert: this.weg.vermerk().kopiert || (this.angemeldet() === true && this.zuletzt.eintraege().length > 0),
+      kopiert: this.weg.kopiertJetzt() || (this.angemeldet() === true && this.zuletzt.eintraege().length > 0),
       geuebt: this.geraet.geuebt() > 0,
       beigetragen: (this.beitraege()?.length ?? 0) > 0,
-      besuche: this.weg.vermerk().besuche,
+      ausgeblendet: this.weg.ausgeblendet(),
     });
   });
 
@@ -266,7 +267,11 @@ export class StartEinfachComponent {
 
   constructor() {
     this.weg.laden();
-    this.weg.besuchZaehlen();
+  }
+
+  /** „×“ an der Weg-Zeile: Erst jetzt merkt sich der Browser das (Jura 13.12.2026). */
+  wegAusblenden(): void {
+    this.weg.ausblenden();
   }
 
   /** Tipp auf die Zeile „Seit deinem letzten Besuch“: Ihre Zahlen gelten als gesehen. */

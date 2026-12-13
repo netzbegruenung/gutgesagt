@@ -2975,14 +2975,12 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('mit Schalter: Schlüssel, Inhalt, Deckel und Löschung genannt, ohne Bezug auf andere Absätze', () => {
-    const absatz = seiteMit(true).querySelector('[data-testid="dse-weg-zeile"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
-    expect(absatz).toContain('„gutgesagt-weg“');
-    expect(absatz).toContain('höchstens 8');
-    expect(absatz).toContain('keine Kennung, keinen Prüfwert und keinen Zeitpunkt');
-    expect(absatz).toContain('bleibt auch nach dem Abmelden');
-    expect(absatz).toContain('Schalten wir die Zeile ab, löschen wir ihn');
-    expect(absatz).not.toContain('oben');
+  it('mit Schalter: Wortlaut Jura 13.12.2026, nur der Ausblende-Vermerk', () => {
+    const absatz = seiteMit(true).querySelector('[data-testid="dse-weg-zeile"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    expect(absatz).toContain('Sie liest dafür nur, was schon da ist');
+    expect(absatz).toContain('Neu gespeichert wird dafür nichts.');
+    expect(absatz).toContain('Schließt du die Zeile mit „×“, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das');
+    expect(absatz).not.toContain('höchstens');
   });
 
   it('ohne Schalter: kein Absatz', () => {

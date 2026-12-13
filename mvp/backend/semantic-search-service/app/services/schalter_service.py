@@ -834,14 +834,14 @@ EINZEL_SCHALTER = (
             "und „Dein nächster Schritt“; mit Konto die Karte „Deins“ (Wirkung eigener "
             "Beiträge, ältester offener Einwurf) und „Seit deinem letzten Besuch“ als "
             "eine Zeile. Serie, Spickzettel-Zahl und Saisonziel stehen dann nur noch "
-            "unter „Fortschritt“. Nur Anzeige im Browser; der Browser merkt sich "
-            "„kopiert“ und die Zahl der Besuche für die Weg-Zeile."
+            "unter „Fortschritt“. Nur Anzeige; der Browser merkt sich nur, wenn jemand "
+            "die Weg-Zeile mit „×“ schließt."
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Wartet auf Jura: neuer Vermerk im Browser „gutgesagt-weg“ (kopiert ja/nein, "
-            "Zahl der Besuche, ohne Kennung), auch ohne Konto; der DSE-Absatz steht hinter "
-            "dem Schalter"
+            "Jura 13.12.2026: kein Speicher für den Stand, nur der Ausblende-Vermerk "
+            "„gutgesagt-weg-ausgeblendet“ auf Klick (§ 25 Abs. 2 Nr. 2 TDDDG); der "
+            "DSE-Absatz steht hinter dem Schalter"
         ),
         # Startseite und Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,

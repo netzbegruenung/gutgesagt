@@ -19,7 +19,8 @@ import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
 import { HAEPPCHEN_GERAET, WEG_MERKER } from '../shared/geraetespeicher-schalter';
 import { HAEPPCHEN_SCHLUESSEL } from '../haeppchen/haeppchen-geraet';
 import { WOCHE, woche } from '../haeppchen/haeppchen-test-daten';
-import { WEG_SCHLUESSEL } from './weg-merker';
+import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
+import { WegService } from './weg.service';
 import { BuehneService } from '../shared/buehne/buehne.service';
 
 function text(el: ParentNode, selektor: string): string {
@@ -32,6 +33,10 @@ interface Lage {
   einwuerfe?: object[];
   besuch?: Partial<BesuchResponse> | null;
   geuebt?: boolean;
+  /** In diesem App-Start kopiert (nur Arbeitsspeicher). */
+  kopiert?: boolean;
+  /** Mit Konto: „Zuletzt genutzt“ hat Einträge. */
+  zuletzt?: boolean;
 }
 
 describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', () => {
@@ -60,11 +65,14 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
         { provide: SaalSpruchService, useValue: { heute: () => of(null) } },
         { provide: ContentService, useValue: { getRecentContent: () => of({ results_count: 0, results: [] }) } },
         { provide: FunktionenService, useValue: { an: () => signal(true), liste: () => signal([]), stand$: () => of(true) } },
-        { provide: ZuletztGenutztService, useValue: { eintraege: signal([]) } },
+        { provide: ZuletztGenutztService, useValue: { eintraege: signal(lage.zuletzt ? [{ id: 'z1', tag: '2026-12-12' }] : []) } },
         { provide: HAEPPCHEN_GERAET, useValue: true },
         { provide: WEG_MERKER, useValue: true },
       ],
     });
+    if (lage.kopiert) {
+      TestBed.inject(WegService).kopiert();
+    }
     fixture = TestBed.createComponent(StartEinfachComponent);
     fixture.detectChanges();
     fixture.detectChanges();
@@ -77,21 +85,21 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
   }
 
   beforeEach(() => {
-    localStorage.removeItem(WEG_SCHLUESSEL);
+    localStorage.removeItem(WEG_AUSGEBLENDET_SCHLUESSEL);
     localStorage.removeItem(HAEPPCHEN_SCHLUESSEL);
   });
 
   afterEach(() => {
     fixture?.destroy();
     TestBed.resetTestingModule();
-    localStorage.removeItem(WEG_SCHLUESSEL);
+    localStorage.removeItem(WEG_AUSGEBLENDET_SCHLUESSEL);
     localStorage.removeItem(HAEPPCHEN_SCHLUESSEL);
   });
 
   it('erster Besuch ohne Konto: Weg-Zeile 1 von 4, Ziel ist die Suche, genau ein gefüllter Knopf', () => {
     starten();
-    expect(text(el, '[data-testid="weg-zeile"] .klein')).toBe('1 von 4');
-    expect(el.querySelector('.perle.jetzt')?.getAttribute('aria-current')).toBe('step');
+    expect(text(el, '[data-testid="weg-zeile"] .zahl')).toBe('1 von 4');
+    expect(el.querySelector('.perle.jetzt')?.closest('.station')?.getAttribute('aria-current')).toBe('step');
     expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
     expect(el.querySelector('#suche')).not.toBeNull();
     expect(gefuellt()).toBe(1);
@@ -99,24 +107,41 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(text(el, '.slogan')).toBe('Nie wieder sprachlos');
   });
 
-  it('zählt den Besuch einmal im Vermerk, ohne Kennung', () => {
+  it('zeigt die Namen der Stationen und speichert beim Öffnen nichts im Browser', () => {
+    const vorher = Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-'));
     starten();
-    expect(JSON.parse(localStorage.getItem(WEG_SCHLUESSEL)!)).toEqual({ kopiert: false, besuche: 1 });
+    expect(Array.from(el.querySelectorAll('.station .name')).map((n) => n.textContent?.trim())).toEqual([
+      'Finden, geschafft',
+      'Kopieren',
+      'Üben',
+      'Beitragen',
+    ]);
+    expect(Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-'))).toEqual(vorher);
+  });
+
+  it('„×“ schließt die Zeile und merkt sich das erst jetzt', () => {
+    starten();
+    const zu = el.querySelector<HTMLButtonElement>('[data-testid="weg-zu"]')!;
+    expect(zu.getAttribute('aria-label')).toBe('Weg-Zeile ausblenden');
+    expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBeNull();
+    zu.click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="weg-zeile"]')).toBeNull();
+    expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBe('1');
+    expect(gefuellt()).toBe(1);
   });
 
   it('nach dem Kopieren ist Üben das Ziel, mit Ring an der Perle Üben', () => {
-    localStorage.setItem(WEG_SCHLUESSEL, JSON.stringify({ kopiert: true, besuche: 1 }));
-    starten();
-    expect(text(el, '[data-testid="weg-zeile"] .klein')).toBe('2 von 4');
+    starten({ kopiert: true });
+    expect(text(el, '[data-testid="weg-zeile"] .zahl')).toBe('2 von 4');
     expect(el.querySelector('[data-testid="ueben-karte"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="suche-karte"]')?.classList).not.toContain('ziel');
     expect(gefuellt()).toBe(1);
   });
 
   it('nach Kopieren und Üben ist Beitragen das Ziel', () => {
-    localStorage.setItem(WEG_SCHLUESSEL, JSON.stringify({ kopiert: true, besuche: 2 }));
-    starten({ geuebt: true });
-    expect(text(el, '[data-testid="weg-zeile"] .klein')).toBe('3 von 4');
+    starten({ geuebt: true, kopiert: true });
+    expect(text(el, '[data-testid="weg-zeile"] .zahl')).toBe('3 von 4');
     expect(el.querySelector('[data-testid="beitragen-knopf"]')?.getAttribute('href')).toBe('/contribute');
     expect(gefuellt()).toBe(1);
   });
@@ -127,9 +152,9 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
   });
 
   it('mit Konto: Karte „Deins“ mit Lohn und ältestem offenen Einwurf ist das Ziel', () => {
-    localStorage.setItem(WEG_SCHLUESSEL, JSON.stringify({ kopiert: true, besuche: 9 }));
     starten({
       angemeldet: true,
+      zuletzt: true,
       beitraege: [{ id: 'b1', title: 'Tempolimit hilft', nutzung_letzte_7_tage: 3, usage_count: 5 }],
       einwuerfe: [
         { id: 'neu', content: 'Neuer Satz', status: 'open', created_at: new Date().toISOString() },
@@ -150,9 +175,9 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
   });
 
   it('mit Konto nur ein wartender Einwurf: „Deins“ ist das Ziel mit Ring, ohne Ruf auf der Bühne', () => {
-    localStorage.setItem(WEG_SCHLUESSEL, JSON.stringify({ kopiert: true, besuche: 9 }));
     starten({
       angemeldet: true,
+      zuletzt: true,
       beitraege: [],
       einwuerfe: [{ id: 'alt', content: 'Lastenräder sind nur was für Reiche.', status: 'open', created_at: '2026-12-01T00:00:00Z' }],
       besuch: { erster_besuch: false, nutzung_seit_letztem_besuch: 2 },

@@ -3,11 +3,10 @@ import { signal } from '@angular/core';
 
 import { FunktionenService } from '../services/funktionen.service';
 import { WEG_MERKER } from '../shared/geraetespeicher-schalter';
-import { WEG_BESUCHE_MAX } from './weg';
-import { BESUCHE_DECKEL, WEG_SCHLUESSEL } from './weg-merker';
+import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
 import { WegService } from './weg.service';
 
-describe('WegService: Vermerk der Weg-Zeile nur mit Schalter start_einfach', () => {
+describe('WegService: nichts gespeichert außer dem „×“ (Jura 13.12.2026)', () => {
   const schalter = signal(false);
 
   function dienst(merker = true): WegService {
@@ -20,62 +19,56 @@ describe('WegService: Vermerk der Weg-Zeile nur mit Schalter start_einfach', () 
     return TestBed.inject(WegService);
   }
 
-  const gespeichert = () => JSON.parse(localStorage.getItem(WEG_SCHLUESSEL) ?? 'null');
+  /** Alle Einträge der App im Browser. */
+  const eintraege = () => Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-'));
 
   beforeEach(() => {
     schalter.set(false);
-    localStorage.removeItem(WEG_SCHLUESSEL);
+    localStorage.removeItem(WEG_AUSGEBLENDET_SCHLUESSEL);
   });
   afterEach(() => {
     TestBed.resetTestingModule();
-    localStorage.removeItem(WEG_SCHLUESSEL);
+    localStorage.removeItem(WEG_AUSGEBLENDET_SCHLUESSEL);
   });
 
-  it('Schalter aus: Kopieren und Besuch lesen und schreiben nichts', () => {
-    localStorage.setItem(WEG_SCHLUESSEL, JSON.stringify({ kopiert: true, besuche: 3 }));
+  it('Kopieren gilt nur im Arbeitsspeicher und schreibt nichts in den Browser', () => {
+    schalter.set(true);
+    const vorher = eintraege();
     const weg = dienst();
     weg.laden();
-    weg.besuchZaehlen();
     weg.kopiert();
-    expect(weg.vermerk()).toEqual({ kopiert: false, besuche: 0 });
-    expect(gespeichert()).toEqual({ kopiert: true, besuche: 3 });
+    expect(weg.kopiertJetzt()).toBeTrue();
+    expect(eintraege()).toEqual(vorher);
   });
 
-  it('zählt den Besuch einmal je App-Start und behält ein Kopieren', () => {
-    schalter.set(true);
-    localStorage.setItem(WEG_SCHLUESSEL, JSON.stringify({ kopiert: false, besuche: 2 }));
+  it('Schalter aus: Kopieren zählt nicht, der Vermerk wird nicht gelesen', () => {
+    localStorage.setItem(WEG_AUSGEBLENDET_SCHLUESSEL, '1');
     const weg = dienst();
+    weg.laden();
     weg.kopiert();
-    weg.besuchZaehlen();
-    weg.besuchZaehlen();
-    expect(weg.vermerk()).toEqual({ kopiert: true, besuche: 3 });
-    expect(gespeichert()).toEqual({ kopiert: true, besuche: 3 });
+    expect(weg.kopiertJetzt()).toBeFalse();
+    expect(weg.ausgeblendet()).toBeFalse();
   });
 
-  it(`hört am Deckel (${WEG_BESUCHE_MAX} + 1) auf zu zählen und zu schreiben`, () => {
+  it('„×“ schreibt erst beim Klick und gilt beim nächsten App-Start weiter', () => {
     schalter.set(true);
-    localStorage.setItem(WEG_SCHLUESSEL, JSON.stringify({ kopiert: true, besuche: BESUCHE_DECKEL }));
     const weg = dienst();
-    const schreiben = spyOn(Storage.prototype, 'setItem').and.callThrough();
-    weg.besuchZaehlen();
-    expect(weg.vermerk().besuche).toBe(BESUCHE_DECKEL);
-    expect(schreiben).not.toHaveBeenCalled();
+    weg.laden();
+    expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBeNull();
+    weg.ausblenden();
+    expect(weg.ausgeblendet()).toBeTrue();
+    expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBe('1');
+    TestBed.resetTestingModule();
+    const neu = dienst();
+    neu.laden();
+    expect(neu.ausgeblendet()).toBeTrue();
   });
 
-  it('Not-Aus WEG_MERKER: nur im Arbeitsspeicher', () => {
+  it('Not-Aus WEG_MERKER: „×“ nur bis zum Neuladen', () => {
     schalter.set(true);
     const weg = dienst(false);
-    weg.besuchZaehlen();
-    weg.kopiert();
-    expect(weg.vermerk()).toEqual({ kopiert: true, besuche: 1 });
-    expect(gespeichert()).toBeNull();
-  });
-
-  it('aufräumen nimmt den Vermerk aus dem Browser', () => {
-    localStorage.setItem(WEG_SCHLUESSEL, JSON.stringify({ kopiert: true, besuche: 4 }));
-    const weg = dienst();
-    weg.aufraeumen();
-    expect(gespeichert()).toBeNull();
-    expect(weg.vermerk()).toEqual({ kopiert: false, besuche: 0 });
+    weg.ausblenden();
+    expect(weg.ausgeblendet()).toBeTrue();
+    expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBeNull();
   });
 });

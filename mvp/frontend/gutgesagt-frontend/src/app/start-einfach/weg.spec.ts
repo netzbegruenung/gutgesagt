@@ -1,7 +1,7 @@
-import { WEG_BESUCHE_MAX, WegDaten, wegStand, zielWaehlen } from './weg';
-import { BESUCHE_DECKEL, WEG_SCHLUESSEL, wegVermerkLesen, wegVermerkSchreiben } from './weg-merker';
+import { WegDaten, wegStand, zielWaehlen } from './weg';
+import { WEG_AUSGEBLENDET_SCHLUESSEL, wegAusblendenMerken, wegAusgeblendet } from './weg-merker';
 
-const NICHTS: WegDaten = { kopiert: false, geuebt: false, beigetragen: false, besuche: 1 };
+const NICHTS: WegDaten = { kopiert: false, geuebt: false, beigetragen: false, ausgeblendet: false };
 
 describe('Weg-Zeile: Stand und Ziel (start-einfach/weg.ts)', () => {
   it('beginnt mit Vorsprung bei 1 von 4, als Nächstes Kopieren', () => {
@@ -18,15 +18,15 @@ describe('Weg-Zeile: Stand und Ziel (start-einfach/weg.ts)', () => {
   });
 
   it('fertig: keine nächste Station, keine Zeile', () => {
-    const w = wegStand({ kopiert: true, geuebt: true, beigetragen: true, besuche: 3 });
+    const w = wegStand({ kopiert: true, geuebt: true, beigetragen: true, ausgeblendet: false });
     expect(w.geschafft).toBe(4);
     expect(w.naechste).toBeNull();
     expect(w.sichtbar).toBeFalse();
   });
 
-  it(`endet nach ${WEG_BESUCHE_MAX} Besuchen auch ohne Fortschritt (nur Suchende)`, () => {
-    expect(wegStand({ ...NICHTS, kopiert: true, besuche: WEG_BESUCHE_MAX }).sichtbar).toBeTrue();
-    expect(wegStand({ ...NICHTS, kopiert: true, besuche: WEG_BESUCHE_MAX + 1 }).sichtbar).toBeFalse();
+  it('endet mit „×“ auch ohne Fortschritt', () => {
+    expect(wegStand({ ...NICHTS, kopiert: true }).sichtbar).toBeTrue();
+    expect(wegStand({ ...NICHTS, kopiert: true, ausgeblendet: true }).sichtbar).toBeFalse();
   });
 
   it('Ziel: Kopieren geht über die Suche, Üben über die Karte Üben, dann Beitragen', () => {
@@ -40,32 +40,26 @@ describe('Weg-Zeile: Stand und Ziel (start-einfach/weg.ts)', () => {
   });
 
   it('Ziel: Eigenes geht vor, nach dem Weg „Seit deinem letzten Besuch“, sonst die Suche', () => {
-    const fertig = wegStand({ kopiert: true, geuebt: true, beigetragen: true, besuche: 3 });
+    const fertig = wegStand({ kopiert: true, geuebt: true, beigetragen: true, ausgeblendet: false });
     expect(zielWaehlen({ deins: true, weg: wegStand(NICHTS), uebenDa: true, neues: true })).toBe('deins');
     expect(zielWaehlen({ deins: false, weg: fertig, uebenDa: true, neues: true })).toBe('neues');
     expect(zielWaehlen({ deins: false, weg: fertig, uebenDa: true, neues: false })).toBe('suche');
   });
 
-  it('nach dem Ende der Zeile ohne eigenen Beitrag keine Karte Beitragen', () => {
-    const alt = wegStand({ ...NICHTS, kopiert: true, besuche: WEG_BESUCHE_MAX + 1 });
+  it('nach dem „×“ ohne eigenen Beitrag keine Karte Beitragen', () => {
+    const alt = wegStand({ ...NICHTS, kopiert: true, ausgeblendet: true });
     expect(zielWaehlen({ deins: false, weg: alt, uebenDa: true, neues: false })).toBe('suche');
   });
 });
 
-describe('Weg-Zeile: Vermerk im Browser (start-einfach/weg-merker.ts)', () => {
-  afterEach(() => localStorage.removeItem(WEG_SCHLUESSEL));
+describe('Weg-Zeile: Ausblende-Vermerk (start-einfach/weg-merker.ts)', () => {
+  afterEach(() => localStorage.removeItem(WEG_AUSGEBLENDET_SCHLUESSEL));
 
-  it('liest leer ohne Eintrag und bei Unlesbarem', () => {
-    expect(wegVermerkLesen()).toEqual({ kopiert: false, besuche: 0 });
-    localStorage.setItem(WEG_SCHLUESSEL, '{kaputt');
-    expect(wegVermerkLesen()).toEqual({ kopiert: false, besuche: 0 });
-    localStorage.setItem(WEG_SCHLUESSEL, JSON.stringify({ kopiert: 'ja', besuche: -3, name: 'x' }));
-    expect(wegVermerkLesen()).toEqual({ kopiert: false, besuche: 0 });
-  });
-
-  it('schreibt nur „kopiert“ und die gedeckelte Zahl der Besuche', () => {
-    wegVermerkSchreiben({ kopiert: true, besuche: 500 });
-    expect(JSON.parse(localStorage.getItem(WEG_SCHLUESSEL)!)).toEqual({ kopiert: true, besuche: BESUCHE_DECKEL });
-    expect(wegVermerkLesen()).toEqual({ kopiert: true, besuche: BESUCHE_DECKEL });
+  it('ohne Klick kein Eintrag, nach dem Klick nur „1“ unter dem festen Schlüssel', () => {
+    expect(wegAusgeblendet()).toBeFalse();
+    expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBeNull();
+    wegAusblendenMerken();
+    expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBe('1');
+    expect(wegAusgeblendet()).toBeTrue();
   });
 });

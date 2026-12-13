@@ -66,20 +66,33 @@ b {
   font-weight: 700;
 }
 
-/* --- Weg-Zeile: vier Perlen, die nächste mit Ring (nur Anzeige, nicht tippbar) --- */
+/* --- Weg-Zeile: vier Perlen mit Namen darunter, die nächste mit Ring (nur Anzeige), dazu „×“ --- */
 .weg {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .perlen {
+  flex: 1;
   display: flex;
-  align-items: center;
-  gap: 6px;
+  align-items: flex-start;
   margin: 0;
   padding: 0;
   list-style: none;
+  min-width: 0;
+}
+
+.station {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.name {
+  color: var(--text);
+  line-height: 1.2;
 }
 
 .perle {
@@ -105,12 +118,37 @@ b {
   box-shadow: 0 0 0 3px var(--seite-grund, var(--flaeche)), 0 0 0 6px var(--e-ring);
 }
 
-/* Zierde: den Stand tragen Perle, Haken und Ring */
+/* Zierde: den Stand tragen Perle, Haken und Ring; der Strich füllt den Platz zwischen den Namen */
 .strich {
-  width: 14px;
+  flex: 1;
+  min-width: 4px;
   height: 2px;
+  margin-top: 16px;
   background: var(--e-ring);
   opacity: 0.5;
+}
+
+.zahl {
+  line-height: 34px;
+  white-space: nowrap;
+}
+
+.zu {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -5px -10px 0 -6px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-leise);
+  font: inherit;
+  font-size: var(--e-text);
+  cursor: pointer;
+}
+
+.zu:focus-visible {
+  outline: 3px solid var(--e-ring);
+  outline-offset: -3px;
 }
 
 /* --- Karten: eine Ebene --- */

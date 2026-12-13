@@ -8,12 +8,13 @@ import { SPIEL_ZEICHEN } from '../haeppchen/haeppchen-texte';
 
 export const SLOGAN = 'Nie wieder sprachlos';
 
-// --- Weg-Zeile (ohne Namen für die Perlen, UX-Review 12.12.2026 Kann 9) ---
+// --- Weg-Zeile (Symbol mit Namen darunter, Entscheidung Maintainer 13.12.2026: „Mit Namen“) ---
 export const WEG_SYMBOL: readonly string[] = ['🔎', '📋', SPIEL_ZEICHEN, '+'];
 export const WEG_NAME: readonly string[] = ['Finden', 'Kopieren', 'Üben', 'Beitragen'];
 export function wegZahl(geschafft: number): string {
   return `${geschafft} von 4`;
 }
+export const WEG_AUSBLENDEN = 'Weg-Zeile ausblenden';
 /** Name der Liste für Screenreader: Stand und nächste Station. */
 export function wegLaut(geschafft: number, naechste: string | null): string {
   return naechste ? `Dein Weg: ${geschafft} von 4 geschafft, als Nächstes ${naechste}` : `Dein Weg: ${geschafft} von 4 geschafft`;

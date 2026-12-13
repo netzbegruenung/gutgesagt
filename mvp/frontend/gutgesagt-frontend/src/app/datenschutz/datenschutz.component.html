@@ -1678,18 +1678,14 @@
         Wochen fallen beim nächsten Üben weg; den ganzen Eintrag löschen wir beim Abmelden. Gleich
         löschen kannst du ihn mit den Websitedaten dieser Seite.
       </p>
-      <!-- Weg-Zeile der einfachen Startseite (Schalter start_einfach, 13.12.2026): Entwurf, wartet auf Jura -->
+      <!-- Weg-Zeile der einfachen Startseite (Schalter start_einfach): Wortlaut Jura 13.12.2026, Schlüsselname eingesetzt -->
       <p *ngIf="startEinfach()" data-testid="dse-weg-zeile">
         Auf der Startseite zeigt eine Zeile, wie weit du auf dem Weg „Finden, Kopieren, Üben,
-        Beitragen“ bist. Dafür merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-weg“
-        nur, ob du schon einmal eine Antwort kopiert oder geteilt hast, und wie oft du die
-        Startseite geöffnet hast (höchstens 8); nach sieben Besuchen blendet sich die Zeile von
-        selbst aus. Ob du geübt hast, liest sie aus dem Eintrag zu den Kontern-Häppchen in deinem
-        Browser, ob du schon einen Beitrag geschrieben hast, aus deinem Konto. Der Eintrag enthält
-        keine Kennung, keinen Prüfwert und keinen Zeitpunkt, gilt auch ohne Konto, bleibt auch nach
-        dem Abmelden und geht nicht an uns. Schalten wir die Zeile ab, löschen wir ihn beim
-        nächsten Öffnen der Startseite. Gleich löschen kannst du ihn mit den Websitedaten dieser
-        Seite.
+        Beitragen“ bist. Sie liest dafür nur, was schon da ist: den Eintrag zu den
+        Kontern-Häppchen in deinem Browser und, wenn du angemeldet bist, „Zuletzt genutzt“ und
+        deine Beiträge. Neu gespeichert wird dafür nichts. Schließt du die Zeile mit „×“, merkt
+        sich dein Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das, damit
+        sie nicht wiederkommt; löschen kannst du das mit den Websitedaten dieser Seite.
       </p>
       <!-- Haeppchen-Punkte (Schalter haeppchen_punkte, #931/#936, Entscheidung Maintainer 08.12.2026: unter der Spielgefuehl-Einwilligung) -->
       <p *ngIf="haeppchenPunkte()" data-testid="dse-haeppchen-punkte">

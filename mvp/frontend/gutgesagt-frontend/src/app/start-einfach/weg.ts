@@ -9,22 +9,16 @@ export type Station = 'finden' | 'kopieren' | 'ueben' | 'beitragen';
 /** Feste Reihenfolge; „Finden“ ist geschenkt (Vorsprung, endowed progress). */
 export const STATIONEN: readonly Station[] = ['finden', 'kopieren', 'ueben', 'beitragen'];
 
-/**
- * Nach so vielen Besuchen bleibt die Weg-Zeile weg, auch wenn der Weg nicht fertig ist
- * (UX-Review 12.12.2026, Muss 2): Wer nur sucht und kopiert, bekommt sie nicht auf Dauer.
- */
-export const WEG_BESUCHE_MAX = 7;
-
 /** Was schon geschafft ist, aus vorhandenen Vermerken und Daten. */
 export interface WegDaten {
-  /** Eine Antwort kopiert oder geteilt (Vermerk im Browser oder „Zuletzt genutzt“). */
+  /** Eine Antwort kopiert oder geteilt (in diesem App-Start oder mit Konto „Zuletzt genutzt“). */
   kopiert: boolean;
   /** Ein Häppchen zu Ende geübt (Spickzettel im Browser, letzte acht Wochen). */
   geuebt: boolean;
   /** Mit Konto: mindestens ein eigener Beitrag. */
   beigetragen: boolean;
-  /** Besuche der Startseite mit der Weg-Zeile, gezählt im Browser. */
-  besuche: number;
+  /** Mit „×“ geschlossen (Vermerk erst beim Klick, Jura 13.12.2026). */
+  ausgeblendet: boolean;
 }
 
 export interface WegStand {
@@ -34,7 +28,7 @@ export interface WegStand {
   fertig: readonly boolean[];
   /** Die erste offene Station; null, wenn alle geschafft sind. */
   naechste: Station | null;
-  /** Ob die Zeile steht: nicht fertig und nicht nach WEG_BESUCHE_MAX Besuchen. */
+  /** Ob die Zeile steht: nicht fertig und nicht mit „×“ geschlossen. */
   sichtbar: boolean;
 }
 
@@ -43,7 +37,7 @@ export function wegStand(d: WegDaten): WegStand {
   const offen = fertig.indexOf(false);
   const naechste = offen < 0 ? null : STATIONEN[offen];
   const geschafft = fertig.filter(Boolean).length;
-  return { geschafft, fertig, naechste, sichtbar: naechste !== null && d.besuche <= WEG_BESUCHE_MAX };
+  return { geschafft, fertig, naechste, sichtbar: naechste !== null && !d.ausgeblendet };
 }
 
 /** Die Karte, die den einen gefüllten Knopf mit Ring bekommt. */

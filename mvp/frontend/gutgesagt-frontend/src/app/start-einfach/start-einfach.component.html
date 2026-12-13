@@ -8,14 +8,14 @@
                     @if (!erste) {
                         <li class="strich" aria-hidden="true"></li>
                     }
-                    <li class="perle" [class.fertig]="p.fertig" [class.jetzt]="p.jetzt"
-                        [attr.aria-current]="p.jetzt ? 'step' : null">
-                        <span aria-hidden="true">{{ p.fertig ? '✓' : p.symbol }}</span>
-                        <span class="visually-hidden">{{ p.name }}{{ p.fertig ? ', geschafft' : '' }}</span>
+                    <li class="station" [attr.aria-current]="p.jetzt ? 'step' : null">
+                        <span class="perle" [class.fertig]="p.fertig" [class.jetzt]="p.jetzt" aria-hidden="true">{{ p.fertig ? '✓' : p.symbol }}</span>
+                        <span class="name klein">{{ p.name }}<span class="visually-hidden">{{ p.fertig ? ', geschafft' : '' }}</span></span>
                     </li>
                 }
             </ol>
-            <span class="klein" aria-hidden="true">{{ T.wegZahl(w.geschafft) }}</span>
+            <span class="klein zahl" aria-hidden="true">{{ T.wegZahl(w.geschafft) }}</span>
+            <button type="button" class="zu" (click)="wegAusblenden()" [attr.aria-label]="T.WEG_AUSBLENDEN" data-testid="weg-zu">×</button>
         </div>
     }
 
