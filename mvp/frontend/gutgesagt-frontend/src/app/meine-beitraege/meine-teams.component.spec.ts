@@ -368,8 +368,7 @@ describe('MeineTeamsComponent', () => {
       expect(el().querySelector('[data-testid="team-zahlen"]')).toBeNull();
       expect(el().textContent).not.toContain('Letzte Woche gemeinsam');
       expect(el().textContent).not.toContain('weniger als 10');
-      // Die Quest: das Ziel der laufenden Woche ja, ein „geschafft“ aus der Zeit davor nicht
-      expect(el().querySelector('[data-testid="quest-ziel"]')).not.toBeNull();
+      // Die Quest: ein „geschafft“ aus der Zeit davor nicht (das Ziel der laufenden Woche steht seit 13.12.2026 nie)
       expect(el().querySelector('[data-testid="quest-geschafft"]')).toBeNull();
     });
 
@@ -400,14 +399,24 @@ describe('MeineTeamsComponent', () => {
       expect(el().querySelector('#wirkung-m1')).not.toBeNull();
     });
 
-    it('Häppchen (#936): eigenes Ziel „🎯 N Häppchen“ neben der Quest und die Zahl der Vorwoche', () => {
+    it('Häppchen (#936): nur „geschafft“ der Vorwoche und ihre Zahl, kein Ziel der laufenden Woche (13.12.2026)', () => {
       laden(mit({ wirkung: { ...wirkung, haeppchen: 'rund 10' }, quest, haeppchen_ziel: { ziel: 4, vorige_geschafft: true } }));
 
       expect(el().querySelector('[data-testid="team-haeppchen"]')!.textContent).toContain('rund 10');
       const ziel = el().querySelector('[data-testid="haeppchen-ziel"]')!.textContent!;
       expect(ziel).toContain('Letzte Woche Häppchen-Ziel geschafft.');
-      expect(ziel).toContain('Diese Woche zusammen 4 Häppchen');
-      expect(el().querySelector('[data-testid="quest-ziel"]')).not.toBeNull();
+      expect(ziel).not.toMatch(/Diese Woche|4 Häppchen|kontern/);
+      expect(el().querySelector('[data-testid="haeppchen-ziel"] a')).toBeNull();
+    });
+
+    it('Häppchen-Ziel nicht geschafft: keine Zeile', () => {
+      laden(mit({ wirkung, haeppchen_ziel: { ziel: 4, vorige_geschafft: false } }));
+      expect(el().querySelector('[data-testid="haeppchen-ziel"]')).toBeNull();
+    });
+
+    it('Häppchen-Ziel geschafft, aber vor dem eigenen Beitritt: keine Zeile', () => {
+      laden(mit({ wirkung, haeppchen_ziel: { ziel: 4, vorige_geschafft: true }, eingetreten_am: '2026-11-26' }));
+      expect(el().querySelector('[data-testid="haeppchen-ziel"]')).toBeNull();
     });
 
     it('sagt unter 5 Mitgliedern nur, dass das Team noch wächst', () => {
@@ -419,17 +428,14 @@ describe('MeineTeamsComponent', () => {
       expect(el().querySelector('[data-testid="team-zahlen"]')).toBeNull();
     });
 
-    it('zeigt das Wochenziel ohne Stand, mit Motiv und Namen des Themas', () => {
+    // 13.12.2026: Erfolge zeigen, keine Aufgaben
+    it('zeigt kein Wochenziel der laufenden Woche, keinen Themen-Aufruf', () => {
       laden(mit({ wirkung, quest }));
 
-      const ziel = el().querySelector('[data-testid="quest-ziel"]')!;
-      expect(ziel.textContent).toContain('Euer Wochenziel: gemeinsam 4-mal beitragen, bewerten oder „Ja, gepostet“ melden.');
-      expect(ziel.textContent).toContain('Gern im Thema');
-      expect(ziel.textContent).toContain('Energie und Heizen');
-      const motiv = ziel.querySelector('img')!;
-      expect(motiv.getAttribute('src')).toBe('themen/energie-heizen.svg');
-      expect(motiv.getAttribute('alt')).toBe('');
-      expect(ziel.querySelector('a')!.getAttribute('href')).toBe('/hier-fehlt-eine-antwort');
+      expect(el().querySelector('[data-testid="quest-ziel"]')).toBeNull();
+      expect(el().textContent).not.toContain('Euer Wochenziel: gemeinsam');
+      expect(el().textContent).not.toContain('Gern im Thema');
+      expect(el().querySelector('a[href="/hier-fehlt-eine-antwort"]')).toBeNull();
       expect(el().querySelector('[data-testid="quest-geschafft"]')).toBeNull();
     });
 
@@ -495,18 +501,8 @@ describe('MeineTeamsComponent', () => {
         expect(el().querySelector('[data-testid="team-unter-zehn"]')).toBeNull();
       });
 
-      it('nennt unter dem Wochenziel, was mitzählt und wann der Stand kommt, ohne Zahl', () => {
+      it('nennt auch mit Schalter keinen Stand-Hinweis unter einem Wochenziel (13.12.2026: kein Wochenziel)', () => {
         schalter['team_stand'].set(true);
-        laden(mit({ wirkung, quest }));
-
-        const hinweis = el().querySelector('[data-testid="quest-stand"]')!;
-        expect(hinweis.textContent!.trim()).toBe(
-          'Euren Stand dieser Woche seht ihr am Montag hier, als Summe ohne Namen.',
-        );
-        expect(hinweis.textContent).not.toMatch(/\d/);
-      });
-
-      it('ohne Schalter kein Hinweis zum Stand', () => {
         laden(mit({ wirkung, quest }));
         expect(el().querySelector('[data-testid="quest-stand"]')).toBeNull();
       });

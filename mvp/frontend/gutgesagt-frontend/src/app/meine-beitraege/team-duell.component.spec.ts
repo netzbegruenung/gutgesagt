@@ -111,18 +111,22 @@ describe('TeamDuellComponent', () => {
     expect(q(el, 'duell-wortlaut')).not.toBeNull();
   });
 
-  it('zeigt während der Woche Partner und gemeinsamen Balken, nie einen Stand je Team', () => {
+  // 13.12.2026: nur das Ergebnis der Vorwoche, nichts von der laufenden Woche
+  it('zeigt während der Woche weder Partner noch Balken noch „Jetzt antworten“, nur wann das Ergebnis kommt', () => {
     const el = zeigen(duell());
-    expect(q(el, 'duell-partner')?.textContent).toContain('Lindenhof');
-    expect(q(el, 'duell-paar')?.textContent).toContain('25–99');
-    expect(q(el, 'duell-gemeinsam')?.textContent).toContain('Zusammen 7 von 12 beantwortet');
-    expect(q(el, 'duell-gemeinsam')?.textContent).toContain('Wärmepumpe');
-    const balken = el.querySelector('[data-testid="duell-gemeinsam"] .duell-balken i') as HTMLElement;
-    expect(balken.style.width).toBe('58%');
-    expect(q(el, 'duell-vorn')).toBeNull();
-    expect(q(el, 'duell-los')?.getAttribute('href')).toBe('/hier-fehlt-eine-antwort');
-    // Kein Countdown, kein „verloren“
-    expect(el.textContent).not.toMatch(/verloren|noch \d+ (Tage|Stunden)/);
+    expect(q(el, 'duell-partner')).toBeNull();
+    expect(q(el, 'duell-paar')).toBeNull();
+    expect(q(el, 'duell-gemeinsam')).toBeNull();
+    expect(q(el, 'duell-los')).toBeNull();
+    expect(el.querySelector('.duell-balken, a')).toBeNull();
+    expect(q(el, 'duell-kommt')?.textContent).toContain('Euer Ergebnis dieser Woche steht ab Montag hier.');
+    expect(el.textContent).not.toMatch(/\d+ von \d+|Lindenhof|verloren|noch \d+ (Tage|Stunden)/);
+  });
+
+  it('mit Ergebnis der Vorwoche kein Satz, wann es kommt', () => {
+    const el = zeigen(duell({ ergebnis: ergebnis() }));
+    expect(q(el, 'duell-ergebnis')).not.toBeNull();
+    expect(q(el, 'duell-kommt')).toBeNull();
   });
 
   it('zeigt nach Wochenende erst das Gemeinsame, dann wer knapp vorn lag', () => {
@@ -146,7 +150,7 @@ describe('TeamDuellComponent', () => {
     expect(q(el, 'duell-wimpel')?.textContent).toContain('3 Wimpel diese Saison');
   });
 
-  it('kleines Team: gegen die Bestmarke, Stufen ohne Zahl, neue Stufe hervorgehoben', () => {
+  it('kleines Team: nur erreichte Stufen der Bestmarke, ohne Zahl, neue Stufe hervorgehoben', () => {
     const el = zeigen(
       duell({
         laufend: { teilnahme: 'bestmarke', partner: null, liste: 0, beantwortet: 0, thema_name: null },
@@ -155,13 +159,15 @@ describe('TeamDuellComponent', () => {
         bestmarke_neu: true,
       }),
     );
-    expect(q(el, 'duell-bestmarke')).not.toBeNull();
-    expect(q(el, 'duell-paar')).toBeNull();
+    expect(q(el, 'duell-kommt')).toBeNull();
+    expect(q(el, 'duell-wartet')).toBeNull();
     expect(q(el, 'duell-zusammen')).toBeNull();
     expect(el.querySelector('.duell-vergleich')).toBeNull();
     const stufen = q(el, 'duell-stufen')!;
     expect(stufen.textContent).toContain('Neue Bestmarke: Busch!');
-    expect(stufen.querySelectorAll('.duell-stufe.erreicht').length).toBe(3);
+    // Nur erreichte Stufen, keine nächste als Ziel
+    expect(stufen.querySelectorAll('.duell-stufe').length).toBe(3);
+    expect(stufen.textContent).not.toContain('Baum');
     expect(stufen.querySelectorAll('.duell-stufe.neu').length).toBe(1);
     expect(stufen.textContent).not.toMatch(/\d/);
   });

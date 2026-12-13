@@ -25,7 +25,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Clipboard } from '@angular/cdk/clipboard';
 
 import { MeinTeam, MeineTeams, TeamlinkPlaetze, TeamsService } from '../services/teams.service';
-import { FunktionenService } from '../services/funktionen.service';
 import { einladungslink } from '../shared/einladung/einladung.service';
 import { TEILEN_NAVIGATOR, TeilenService } from '../shared/teilen.service';
 import { AUS_NACHLADEN_MS, NACHLADEN_MS, nachladeStrom, ohneRechte } from '../shared/selbst-nachladen';
@@ -42,7 +41,6 @@ import {
   TEAM_LIVE_HINWEIS_MEHR,
   TEAM_LIVE_LAEUFT_NOCH,
   TEAM_LIVE_STUNDE_LAEUFT_NOCH,
-  TEAM_QUEST_STAND,
   TEAM_VERLASSEN,
   TEAM_WAECHST_NOCH,
   teamEinladenSatz,
@@ -51,7 +49,6 @@ import {
   teamLiveTag,
   teamQuestGeschafft,
   teamQuestStufe,
-  teamQuestZiel,
   teamUmbenennungHinweis,
   teamWocheTitel,
   wocheVorBeitritt,
@@ -172,7 +169,6 @@ export class MeineTeamsComponent implements OnInit {
   readonly waechstNoch = TEAM_WAECHST_NOCH;
   readonly questGeschafft = teamQuestGeschafft;
   readonly wocheTitel = teamWocheTitel;
-  readonly questZiel = teamQuestZiel;
   readonly ersteWoche = TEAM_ERSTE_WOCHE;
   readonly liveTag = teamLiveTag;
   readonly liveLaeuftNoch = TEAM_LIVE_LAEUFT_NOCH;
@@ -181,10 +177,8 @@ export class MeineTeamsComponent implements OnInit {
   readonly questStufe = teamQuestStufe;
   readonly liveHinweis = TEAM_LIVE_HINWEIS;
   readonly liveHinweisMehr = TEAM_LIVE_HINWEIS_MEHR;
-  /** Team-Stand (Schalter team_stand): Satz für kleine Teams, Hinweis zum Stand der Quest. */
+  /** Team-Stand (Schalter team_stand): Satz für kleine Teams. */
   readonly alleUnterZehn = TEAM_ALLE_UNTER_ZEHN;
-  readonly questStand = TEAM_QUEST_STAND;
-  readonly teamStandAn = inject(FunktionenService).an('team_stand');
   /** Teams, unter denen in dieser Karte der Hinweis an Bestandsmitglieder steht. */
   readonly hinweisFuer = new Set<string>();
   readonly umbenennungHinweis = teamUmbenennungHinweis;

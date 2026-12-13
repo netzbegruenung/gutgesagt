@@ -14,16 +14,14 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
-import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { DuellErgebnis, TeamDuell, TeamsService } from '../services/teams.service';
 import { TeamMotivComponent } from '../shared/teams/team-motiv.component';
 import {
   BESTMARKE_STUFEN,
-  DUELL_ANTWORTEN,
-  DUELL_BESTMARKE,
   DUELL_DOCH,
+  DUELL_ERGEBNIS_KOMMT,
   DUELL_ERKLAERUNG,
   DUELL_LETZTE_WOCHE,
   DUELL_NEU,
@@ -44,12 +42,13 @@ import {
  * ADR 0004, Ergänzung 10.12.2026). Zeigt nur, was der Server für Mitglieder liefert:
  *
  * - nie gefragt: die Frage mit dem Wortlaut vom Server und zwei gleich gewichteten Knöpfen;
- * - während der Woche das gepaarte Team (Motiv, Name, Größenklasse) und den gemeinsamen
- *   Balken, nie den Stand je Team; ohne Partner die eigene Bestmarke (nur die Stufe);
+ * - während der Woche nichts von der laufenden Woche (seit 13.12.2026: Erfolge zeigen, keine
+ *   Aufgaben; keine Paarung, kein gemeinsamer Balken, kein „Jetzt antworten“), nur einen Satz,
+ *   wann das Ergebnis kommt;
  * - nach Wochenende zuerst, was beide zusammen geschafft haben (oder den Doppelsieg), dann die
  *   Werte je Mitglied als zwei Balken und wer „lag vorn“, knapp oder deutlich (beim Doppelsieg
  *   nicht: dann haben beide gewonnen);
- * - Wimpel der Saison und die Bestmarke als Stufe 1 bis 5, eine neue Stufe hervorgehoben.
+ * - Wimpel der Saison und die Bestmarke als erreichte Stufen (bis 5), eine neue hervorgehoben.
  *
  * Kein Rot, kein Countdown, keine Tabelle. Eine Antwort (auch das Zurücknehmen) geht sofort an
  * den Server; danach meldet die Komponente ``geaendert``, die Karte lädt neu.
@@ -57,7 +56,7 @@ import {
 @Component({
   selector: 'app-team-duell',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, RouterLink, TeamMotivComponent],
+  imports: [CommonModule, MatButtonModule, TeamMotivComponent],
   templateUrl: './team-duell.component.html',
   styleUrls: ['./team-duell.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,8 +84,7 @@ export class TeamDuellComponent {
   readonly ohne = DUELL_OHNE;
   readonly doch = DUELL_DOCH;
   readonly zurueck = DUELL_ZURUECK;
-  readonly antwortenText = DUELL_ANTWORTEN;
-  readonly bestmarkeText = DUELL_BESTMARKE;
+  readonly ergebnisKommt = DUELL_ERGEBNIS_KOMMT;
   readonly letzteWoche = DUELL_LETZTE_WOCHE;
   readonly stufen = BESTMARKE_STUFEN;
   readonly zusammen = duellZusammen;
