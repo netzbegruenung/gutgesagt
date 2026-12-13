@@ -57,8 +57,8 @@ export class DankeZustand {
 
 /**
  * „Danke an die Autorin“ nach dem Kopieren (#791). Ein kleiner Knopf unter der
- * Aktionsleiste oder, solange der Erfolgskasten steht, darin neben „Ja, gepostet“
- * (``imKasten``); nach dem Klick steht dort, dass das Danke angekommen ist. Die Summe sieht
+ * Aktionsleiste (nicht im Erfolgskasten, der nur „Kopiert.“ und „Gepostet?“ zeigt, 14.12.2026);
+ * nach dem Klick steht dort, dass das Danke angekommen ist. Die Summe sieht
  * nur die Autorin. Kein Zeitlimit, keine Punkte. Ob er überhaupt erscheint (Schalter,
  * eigener Beitrag) und wo, entscheidet die Aktionsleiste; was zählt, entscheidet der Server.
  *
@@ -71,7 +71,6 @@ export class DankeZustand {
   standalone: true,
   imports: [MatButtonModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.im-kasten]': 'imKasten' },
   // aria-disabled über den Input von MatButton, nicht [attr.aria-disabled]: Dessen Host-Bindung
   // gewänne sonst beim Erzeugen, und ein schon gesperrter Knopf (zurück unter der Leiste nach
   // dem Schließen des Kastens) stünde ohne aria-disabled da.
@@ -94,25 +93,8 @@ export class DankeZustand {
         gap: var(--spacing-sm);
         padding: 0 var(--spacing-md) var(--spacing-md);
       }
-      /* Im Erfolgskasten: Knopf und Rückmeldung reihen sich in die Aktionszeile des Kastens ein */
-      :host(.im-kasten) {
-        display: contents;
-      }
-      :host(.im-kasten) .danke-rueckmeldung {
-        flex-basis: 100%;
-        order: 10;
-        font-size: var(--schrift-text);
-        line-height: 1.45;
-        color: var(--text);
-      }
       .danke-knopf {
         min-height: 40px;
-      }
-      /* Im Kasten am Handy in voller Breite wie „Ja, gepostet“ (Breite wie im Kasten) */
-      @media (max-width: 599.98px) {
-        :host(.im-kasten) .danke-knopf {
-          width: 100%;
-        }
       }
       .danke-knopf[aria-disabled='true'] {
         cursor: default;
@@ -135,8 +117,6 @@ export class DankeKnopfComponent {
   @Input({ required: true }) zustand!: DankeZustand;
   /** „Danke an Anna“ mit Vornamen, sonst „Danke an die Autorin“. */
   @Input() beschriftung = DANKE_KNOPF;
-  /** Im Erfolgskasten neben „Ja, gepostet“ statt unter der Aktionsleiste. */
-  @Input() imKasten = false;
 
   readonly gesagt = DANKE_GESAGT;
 }

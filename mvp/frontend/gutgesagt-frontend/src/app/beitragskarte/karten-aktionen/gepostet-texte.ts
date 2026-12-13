@@ -7,7 +7,7 @@
  * Die Frage im Erfolgskasten nach dem Kopieren, nur dieses eine Wort (Maintainer 14.12.2026,
  * Befund M5). Sie steht ohne Frist da, bis die Person den Kasten schließt oder eine andere
  * Karte kopiert: Posten dauert länger als eine Snackbar (Review Spielgefühl 25.11., WCAG
- * 2.2.1). Was das Melden zählt, sagt der Dank danach mit echter Zahl.
+ * 2.2.1). Was das Melden zählt, sagt der Dank danach (mit Konto mit echter Zahl).
  */
 export const GEPOSTET_FRAGE = 'Gepostet?';
 export const JA_GEPOSTET = 'Ja, gepostet';
