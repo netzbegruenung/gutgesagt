@@ -9,7 +9,7 @@ export const FANGKORB_KURZ = 'Ein Link, ein Hinweis oder beides – roh, ohne Au
  * im Einwurf-Formular und in der Fangkorb-Liste; hier gepflegt, damit die Stellen
  * nicht wieder auseinanderlaufen. Er beschreibt das Formular: Link und Hinweis.
  */
-export const FANGKORB_BESCHREIBUNG = `${FANGKORB_KURZ} Jemand macht später einen Beitrag daraus.`;
+export const FANGKORB_BESCHREIBUNG = `${FANGKORB_KURZ} Jemand macht später eine Antwort daraus.`;
 
 /**
  * Wie die Seite /einwerfen ueberall heisst: im Kopf der Seite (PAGE_TITLES.RAW_INPUT),

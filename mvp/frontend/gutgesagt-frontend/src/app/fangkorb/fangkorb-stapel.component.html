@@ -14,7 +14,7 @@
     <!-- Eine Zeile: warum diese Karte (woher, wie alt) und Einwerfen als Umriss -->
     <div class="stapel-kopf">
         <p class="stapel-grund">{{ karte && !genugFragen ? grund : '' }}</p>
-        <button type="button" class="stapel-einwerfen" data-rundgang="einwerfen" (click)="einwerfen.emit()">Fundstück ablegen</button>
+        <button type="button" class="stapel-einwerfen" data-rundgang="einwerfen" aria-label="Fundstück ablegen" (click)="einwerfen.emit()">Ablegen</button>
     </div>
 
     <section *ngIf="genugFragen; else karteOderLeer" class="stapel-karte stapel-genug" aria-labelledby="stapel-genug-titel">
