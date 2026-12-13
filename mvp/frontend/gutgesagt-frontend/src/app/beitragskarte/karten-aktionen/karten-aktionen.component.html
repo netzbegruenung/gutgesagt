@@ -185,8 +185,6 @@
     wenn ohne Erfolgstext nur die Frage erscheint.
 -->
 <app-kopiert-erfolg *ngIf="!vorschau" [sichtbar]="kopiertErfolg()"
-                    [nutzung]="nutzungBeimKopieren" [eigen]="!eigeneStimmeImZaehler" [andereTonlage]="andereTonlage"
                     [gepostet]="gepostetStand" [gepostetDank]="gepostetDankText"
                     [kopierLauf]="erfolgLauf" [ohneKonto]="gepostetOhneKonto"
-                    [danke]="dankeImKasten" [dankeBeschriftung]="dankeBeschriftung"
                     (schliessen)="kopiertErfolgSchliessen()" (jaGepostet)="jaGepostet()"></app-kopiert-erfolg>

@@ -187,28 +187,28 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
     expect(usage.dankeSagen).toHaveBeenCalledTimes(1);
   });
 
-  describe('im Erfolgskasten neben „Ja, gepostet“ (Kopier-Moment 01.12.)', () => {
+  describe('nach dem Kopieren unter der Leiste, nicht im Kasten (Maintainer 14.12.2026, M5)', () => {
     function alleDankeKnoepfe(): HTMLButtonElement[] {
       return Array.from(fixture.nativeElement.querySelectorAll('.danke-knopf'));
     }
 
-    it('nach dem Kopieren steht der Knopf im Kasten in einer Zeile mit „Ja, gepostet“, nur einmal', () => {
+    it('nach dem Kopieren steht der Knopf unter der Leiste, im Kasten nur „Ja, gepostet“, nur einmal', () => {
       schalter['wirkungs_echo'].set(true);
       usage.gepostetBekannt.and.returnValue(true);
       kopieren();
 
       const zeile = fixture.nativeElement.querySelector('app-kopiert-erfolg .erfolg-aktionen') as HTMLElement;
       expect(zeile.querySelector('.ja-gepostet')).not.toBeNull();
-      expect(zeile.querySelector('.danke-knopf')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .danke-knopf')).toBeNull();
       expect(alleDankeKnoepfe().length).toBe(1);
     });
 
-    it('auch ohne Frage „Gepostet?“ steht der Knopf im Kasten', () => {
+    it('auch ohne Frage „Gepostet?“ steht der Knopf unter der Leiste', () => {
       schalter['wirkungs_echo'].set(true);
       kopieren();
 
       expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .ja-gepostet')).toBeNull();
-      expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .danke-knopf')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .danke-knopf')).toBeNull();
       expect(alleDankeKnoepfe().length).toBe(1);
     });
 
@@ -263,7 +263,7 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
       expect(usage.dankeSagen).toHaveBeenCalledTimes(1);
     });
 
-    it('wird „Ja, gepostet“ nicht mehr angeboten, bleibt das Danke im Kasten', () => {
+    it('wird „Ja, gepostet“ nicht mehr angeboten, bleibt das Danke unter der Leiste', () => {
       schalter['wirkungs_echo'].set(true);
       usage.gepostetBekannt.and.returnValue(true);
       usage.gepostetMelden.and.returnValue(of(GEPOSTET_NICHT_ANGEBOTEN));
@@ -273,7 +273,7 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
       fixture.detectChanges();
 
       expect(fixture.nativeElement.querySelector('.ja-gepostet')).toBeNull();
-      expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .danke-knopf')).not.toBeNull();
+      expect(alleDankeKnoepfe().length).toBe(1);
     });
 
     it('nach ✕ per Tastatur geht der Fokus auf den Danke-Knopf unter der Leiste', () => {

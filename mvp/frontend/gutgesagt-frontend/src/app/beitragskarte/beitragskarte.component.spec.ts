@@ -564,25 +564,22 @@ describe('BeitragskarteComponent', () => {
       expect(aktionen().kopierHinweis).toBe('Kopiert den Text');
     });
 
-    it('kopiert am Kommentar den Text der angezeigten Fassung, mit Herkunft steht im Menue', () => {
+    it('kopiert am Kommentar die angezeigte Fassung mit „Quelle:“ darunter, nur Text steht im Menue', () => {
       zeigen(ausSuchergebnis(paket('commentary_result', { short_text: 'Kurzfassung', ...MIT_HERKUNFT })));
       component.fassungWaehlen('kurz');
       fixture.detectChanges();
 
-      expect(aktionen().kopierText).toBe('Kurzfassung');
-      expect(aktionen().zweiteKopie).toEqual({
-        text: 'Kurzfassung\n\nHerkunft: https://example.org/studie',
-        wort: 'Mit Herkunft kopieren',
-      });
-      expect(aktionen().kopierHinweis).toBe('Kopiert den Text');
+      expect(aktionen().kopierText).toBe('Kurzfassung\n\nQuelle: https://example.org/studie');
+      expect(aktionen().zweiteKopie).toEqual({ text: 'Kurzfassung', wort: 'Nur Text kopieren' });
+      expect(aktionen().kopierHinweis).toBe('Kopiert Text und Quelle');
     });
 
-    it('kopiert an der Hintergrundinfo Text samt Herkunft, nur Text steht im Menue', () => {
+    it('kopiert an der Hintergrundinfo Text samt Quelle, nur Text steht im Menue', () => {
       zeigen(ausSuchergebnis(paket('generictext_result', { content_type: 'generictext', ...MIT_HERKUNFT })));
 
-      expect(aktionen().kopierText).toBe('Test text\n\nHerkunft: https://example.org/studie');
+      expect(aktionen().kopierText).toBe('Test text\n\nQuelle: https://example.org/studie');
       expect(aktionen().zweiteKopie).toEqual({ text: 'Test text', wort: 'Nur Text kopieren' });
-      expect(aktionen().kopierHinweis).toBe('Kopiert Text und Herkunft');
+      expect(aktionen().kopierHinweis).toBe('Kopiert Text und Quelle');
     });
 
     it('kopiert an der Hintergrundinfo ohne Herkunft nur den Text', () => {
@@ -592,14 +589,11 @@ describe('BeitragskarteComponent', () => {
       expect(aktionen().zweiteKopie).toBeNull();
     });
 
-    it('bietet am Post den Link als zweite Variante an', () => {
+    it('kopiert am Post den Link als Quelle darunter', () => {
       zeigen(ausSuchergebnis(postPaket()));
 
-      expect(aktionen().kopierText).toBe('Erneuerbare Energien konsequent ausbauen');
-      expect(aktionen().zweiteKopie).toEqual({
-        text: 'Erneuerbare Energien konsequent ausbauen\n\nHerkunft: https://social.example/posts/1',
-        wort: 'Mit Herkunft kopieren',
-      });
+      expect(aktionen().kopierText).toBe('Erneuerbare Energien konsequent ausbauen\n\nQuelle: https://social.example/posts/1');
+      expect(aktionen().zweiteKopie).toEqual({ text: 'Erneuerbare Energien konsequent ausbauen', wort: 'Nur Text kopieren' });
     });
 
     it('sagt am Bild, dass der Knopf die Bildunterschrift kopiert', () => {

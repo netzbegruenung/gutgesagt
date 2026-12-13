@@ -16,14 +16,7 @@ import { FunktionenService } from '../../services/funktionen.service';
 import { TEILEN_NAVIGATOR } from '../../shared/teilen.service';
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
 import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
-import {
-  GEPOSTET_FRAGE,
-  GEPOSTET_FRAGE_OHNE_KONTO,
-  GEPOSTET_NICHT_GEZAEHLT,
-  GEPOSTET_OHNE_KONTO_DANK,
-  GEPOSTET_RUECKKEHR,
-  GEPOSTET_RUECKKEHR_OHNE_KONTO,
-} from './gepostet-texte';
+import { GEPOSTET_FRAGE, GEPOSTET_NICHT_GEZAEHLT, GEPOSTET_OHNE_KONTO_DANK } from './gepostet-texte';
 import { RUECKKEHR_AB_MS, RUECKKEHR_LEUCHTEN_MS } from './kopiert-erfolg.component';
 
 /**
@@ -110,13 +103,12 @@ describe('KartenAktionenComponent - Ja, gepostet ohne Konto', () => {
     expect(usage.gepostetAngeboten).not.toHaveBeenCalled();
   });
 
-  it('Schalter an: Frage ohne „zählt mit“ im Kasten, Dank ohne Zahl und ohne Druck', () => {
+  it('Schalter an: nur „Gepostet?“ im Kasten (wie mit Konto), Dank ohne Zahl und ohne Druck', () => {
     schalter['gepostet_ohne_konto'].set(true);
     kopieren();
 
-    // Ohne Konto ohne „zählt mit“: Meldungen ohne Konto zählen nicht zu „Öffentlich gekontert“
-    expect(fixture.nativeElement.querySelector('.kopiert-erfolg').textContent).toContain(GEPOSTET_FRAGE_OHNE_KONTO);
-    expect(fixture.nativeElement.querySelector('.kopiert-erfolg').textContent).not.toContain(GEPOSTET_FRAGE);
+    expect(fixture.nativeElement.querySelector('.erfolg-gepostet-frage').textContent.trim()).toBe(GEPOSTET_FRAGE);
+    expect(fixture.nativeElement.querySelector('.kopiert-erfolg').textContent).not.toContain('zählt');
     expect(snackBar.open).not.toHaveBeenCalled();
     expect(usage.gepostetOhneKontoMelden).not.toHaveBeenCalled();
 
@@ -211,19 +203,18 @@ describe('KartenAktionenComponent - Ja, gepostet ohne Konto', () => {
     expect(cookieLesen).not.toHaveBeenCalled();
   });
 
-  it('Rückkehr-Moment: ohne Konto der Hinweis ohne „zählt mit“, je Kopieren neu', fakeAsync(() => {
+  it('Rückkehr-Moment: ohne Konto leuchtet der Knopf auf, die Frage bleibt, je Kopieren neu', fakeAsync(() => {
     schalter['gepostet_ohne_konto'].set(true);
     kopieren();
     tick(RUECKKEHR_AB_MS);
     document.dispatchEvent(new Event('visibilitychange'));
     fixture.detectChanges();
     const frage = () => fixture.nativeElement.querySelector('.erfolg-gepostet-frage').textContent.trim();
-    expect(frage()).toBe(GEPOSTET_RUECKKEHR_OHNE_KONTO);
-    expect(frage()).not.toBe(GEPOSTET_RUECKKEHR);
+    expect(frage()).toBe(GEPOSTET_FRAGE);
 
     // Neues Kopieren: wieder die Frage, der Moment kommt erneut erst nach 3 s
     kopieren();
-    expect(frage()).toBe(GEPOSTET_FRAGE_OHNE_KONTO);
+    expect(frage()).toBe(GEPOSTET_FRAGE);
     tick(RUECKKEHR_LEUCHTEN_MS);
   }));
 });

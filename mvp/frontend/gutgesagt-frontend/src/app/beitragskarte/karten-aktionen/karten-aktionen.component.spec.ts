@@ -24,7 +24,7 @@ import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-
 import { GEPOSTET_FRAGE, GEPOSTET_GEMELDET, GEPOSTET_NICHT_GEZAEHLT, JA_GEPOSTET } from './gepostet-texte';
 import { KopiertErfolgStelle } from './kopiert-erfolg-stelle';
 import { BuehneService } from '../../shared/buehne/buehne.service';
-import { KOPIERT_ERFOLG } from './kopiert-erfolg';
+import { KOPIERT_KURZ } from './kopiert-erfolg';
 import {
   DANK_EIGENER_BEITRAG,
   DANK_SCHLICHT,
@@ -1034,7 +1034,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       kopieren();
 
       expect(snackBar.open).not.toHaveBeenCalled();
-      expect(kasten()!.textContent).toContain(KOPIERT_ERFOLG);
+      expect(kasten()!.textContent).toContain(KOPIERT_KURZ);
       expect(usage.gepostetAngeboten).toHaveBeenCalledWith('test-user');
       expect(jaKnopf()).toBeNull();
 
