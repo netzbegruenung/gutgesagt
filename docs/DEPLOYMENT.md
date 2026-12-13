@@ -147,9 +147,9 @@ together. Order, realm template, variables and setup steps: `docs/KEYCLOAK_REALM
 The frontend container takes the same realm address as `KEYCLOAK_AUTHORITY` for the link
 „Konto verwalten“ in the account menu (`<authority>/account`, the Keycloak Account Console).
 Without it the app shows who is signed in, but no link. `KONTO_VERWALTEN=false` switches the link
-off while the address stays set, e.g. while the Account Console is disabled in the realm. With the
-realm template (`registrationEmailAsUsername`, no „Update Email“) the Account Console changes the
-password, not the mail address.
+off while the address stays set, e.g. while the Account Console is disabled in the realm. People
+change their mail address there, confirmed by a link to the new address, once the realm enables the
+required action „Update Email“ (`docs/KEYCLOAK_REALM.md`, Vorlage).
 
 The Beta-Zugänge (`managed-users.json`, Direktanmeldung) moved into the realm in the same run
 as the Kennungen (`--beta-zugaenge`, #488). Test and production run without the file (and should

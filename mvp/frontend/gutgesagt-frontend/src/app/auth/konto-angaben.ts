@@ -50,9 +50,8 @@ export const ANMELDEDIENST_META = 'gutgesagt-keycloak-authority';
 
 /**
  * Die Kontoverwaltung des Anmeldedienstes (Keycloak Account Console des Realms,
- * `<Authority>/account`): Passwort, angemeldete Geräte, verknüpfte Anmeldung. Die Mail-Adresse
- * ändert man dort nur, wenn der Realm „Update Email“ erlaubt (sonst ist sie bei
- * `registrationEmailAsUsername` schreibgeschützt). Die Authority
+ * `<Authority>/account`): Passwort, angemeldete Geräte und, sobald der Realm die Pflichtaktion
+ * „Update Email“ aktiviert, die Mail-Adresse mit Bestätigung (docs/KEYCLOAK_REALM.md). Die Authority
  * ist derselbe Wert wie `Keycloak__Authority` im BFF; replace-env.sh setzt sie beim
  * Containerstart in index.html ein (leer bei KONTO_VERWALTEN=false). Ohne Wert (leer, nicht ersetzt, kein https) oder bei
  * der Direktanmeldung: `null`, dann zeigt die App keinen Link.

@@ -11,7 +11,7 @@ import { KontoZeileComponent } from '../shared/components/konto-zeile/konto-zeil
 /**
  * Das eigene Konto auf den Datenschutz-Einstellungen, über „Konto löschen“ (13.12.2026):
  * mit welchem Konto man angemeldet ist und, sofern der Anmeldedienst bekannt ist, der Weg zu
- * seiner Kontoverwaltung (Passwort, Geräte). Stiller Inhalt, meldet sich nicht auf der
+ * seiner Kontoverwaltung (Passwort, Mail-Adresse mit Bestätigung). Stiller Inhalt, meldet sich nicht auf der
  * Bühne an.
  */
 @Component({
