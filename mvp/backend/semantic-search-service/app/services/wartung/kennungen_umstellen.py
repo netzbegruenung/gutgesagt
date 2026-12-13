@@ -79,6 +79,8 @@ SPALTEN = {
     "haeppchen_geuebt": ("user_id",),
     # Spickzettel im Konto (spickzettel_konto): geht mit der Person mit.
     "spickzettel": ("user_id",),
+    # Widerspruch gegen die Admin-Auswertung (Art. 21 Abs. 6): geht mit der Person mit.
+    "auswertung_widerspruch": ("user_id",),
     # Zustimmung zu den Nutzungsbedingungen in der App: geht mit der Person mit.
     "nutzungsbedingungen_zustimmungen": ("user_id",),
     # Loeschauftraege nach dem Widerruf (DSFA R9b): Ein offener muss die Kennung
@@ -174,6 +176,7 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     ("merkliste", "user_id"): ("content_id",),
     ("haeppchen_geuebt", "user_id"): ("woche", "art"),
     ("spickzettel", "user_id"): ("woche", "art"),
+    ("auswertung_widerspruch", "user_id"): (),
     # Je Paar eine Blockierung: Hat die neue Kennung dasselbe Paar, bleibt ihre.
     ("blockierungen", "user_id"): ("blockiert",),
     ("blockierungen", "blockiert"): ("user_id",),

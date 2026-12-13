@@ -395,7 +395,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 
 - **Zweck:** Mitwirkenden auf Wunsch die Wirkung ihrer Mitwirkung als Punkte zeigen und, wenn sie
   es wählen, in einer Saison-Rangliste mit anderen Mitspielenden vergleichen. Aus den geübten
-  Häppchen außerdem die Admin-Auswertung „Kommen Leute wieder?“ (#1019, Jura 12.12.2026).
+  Häppchen außerdem die Admin-Auswertung „Kommen Leute wieder?“ (#1019, Jura 12.12. und
+  13.12.2026; eigene Rechtsgrundlage, siehe „Auswertung für Admins“).
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a über eine eigene,
   freiwillige Einwilligung, die Frage „Spielgefühl“ (Wortlaut `spielgefuehl-2026-12-09`, eine
   Fassung mit Quest-Punkten und Zustimmungen, die die Frage immer zeigt; `spielgefuehl-2026-11-28`
@@ -404,9 +405,15 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Drei gleichwertige Knöpfe ohne Vorauswahl: „Aus“, „Nur für mich“, „In der
   Saison-Rangliste mitspielen“. Getrennt von der Art.-9-Einwilligung zum Beitragen (Art. 7
   Abs. 4). Ersetzt mit Schalter `spielgefuehl_buehne` die Einwilligungen „Punkte und
-  Meilensteine“, Abzeichen am Namen und Rangliste (T7). DSE „Spielgefühl“.
-  Admin-Auswertung „Kommen Leute wieder?“ (#1019, Jura 13.12.2026, nicht von der Einwilligung
-  getragen): Rechtsgrundlage der Auswertung: Art. 9 Abs. 2 lit. j DSGVO i. V. m. § 27 BDSG; Abwägung: nur Summen ohne Kennung, Schwelle 5, fester Zeitraum, nur Admins, keine zusätzliche Speicherung. Widerspruch nach Art. 21 Abs. 6 DSGVO, DSE „Kontern-Häppchen“.
+  Meilensteine“, Abzeichen am Namen und Rangliste (T7). DSE „Spielgefühl“. Gilt nicht für die
+  Auswertung für Admins (nächster Punkt).
+- **Auswertung für Admins** („Kommen Leute wieder?“, #1019, Jura 13.12.2026; die
+  Spielgefühl-Einwilligung trägt sie nicht): Rechtsgrundlage der Auswertung: Art. 9 Abs. 2 lit. j DSGVO i. V. m. § 27 BDSG; Abwägung: nur Summen ohne Kennung, Schwelle 5, fester Zeitraum, nur Admins, keine zusätzliche Speicherung.
+  Widerspruch nach Art. 21 Abs. 6 DSGVO (DSE „Kontern-Häppchen“): Kommt er per E-Mail, trägt
+  ein Admin die Kennung des Kontos mit dieser Adresse im Realm mit dem Tag des Eingangs in
+  `auswertung_widerspruch` ein (SQL in `mvp/backend/postgres-app/migrations/2026-12-13-auswertung-widerspruch.sql`);
+  ab dem nächsten Abruf zählt das Konto in der Auswertung nicht mehr mit. Die Zeile geht mit dem
+  Konto (LK Schritt 2).
 - **Betroffene:** angemeldete Personen mit Stufe „Nur für mich“ oder „Saison-Rangliste“, ohne
   Startkonten. In der Rangliste sichtbar nur Personen der Stufe 3.
 - **Daten:** je Antwort eine Zeile mit Kennung, Stufe, Namenswahl (Anzeigename oder
@@ -414,7 +421,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   „Aus“). Punkte, Plätze und Abzeichen werden nicht gespeichert, sondern bei jedem Abruf
   berechnet: aus der Nutzung der eigenen Beiträge (`usage_events`), aus Zustimmung anderer,
   eigenen Beiträgen, Einwürfen und Bewertungen fremder Beiträge (Richtung zählt nicht, höchstens
-  3 je Tag (Standardwert der Konfiguration)) und aus Team-Quests (T17), mit Schalter `haeppchen_punkte` auch aus geübten Kontern-Häppchen (`haeppchen_geuebt`: Woche, Art und 15 oder 5 Punkte, der Tipp nie; 400 Tage, bei „Aus“, beim Art.-9-Widerruf und mit dem Konto sofort; daraus lesbar, ob der erste Tipp passte; für die Admin-Auswertung „Kommen Leute wieder?“ (#1019, Jura 12.12.2026) wird aus den Zeilen außerdem gezählt, wie viele Konten je abgeschlossener Woche ein Häppchen geübt haben und wie viele davon in mindestens zwei Wochen; nur Admins, nur als Summe ohne Kennung, Werte unter 5 ohne Zahl, fester Zeitraum von sechs Wochen). Die Kombination kann politische Haltung und Aktivität
+  3 je Tag (Standardwert der Konfiguration)) und aus Team-Quests (T17), mit Schalter `haeppchen_punkte` auch aus geübten Kontern-Häppchen (`haeppchen_geuebt`: Woche, Art und 15 oder 5 Punkte, der Tipp nie; 400 Tage, bei „Aus“, beim Art.-9-Widerruf und mit dem Konto sofort; daraus lesbar, ob der erste Tipp passte; für die Auswertung für Admins (siehe dort) wird aus den Zeilen außerdem gezählt, wie viele Konten je abgeschlossener Woche ein Häppchen geübt haben und wie viele Konten in mindestens zwei der letzten sechs abgeschlossenen Wochen; nur Admins, nur als Summe ohne Kennung, Werte unter 5 ohne Zahl, fester Zeitraum von sechs Wochen). Die Kombination kann politische Haltung und Aktivität
   erkennen lassen (Art. 9).
 - **Empfänger:** Punkte nur die Person selbst. Rangliste (Name, Platz, Punkte, Abzeichen) nur
   angemeldete Mitspielende der Stufe 3, erst ab 10 Teilnehmenden, kein Abruf ohne Anmeldung.

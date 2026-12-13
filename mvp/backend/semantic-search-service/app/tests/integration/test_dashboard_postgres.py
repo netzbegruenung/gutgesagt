@@ -11,6 +11,7 @@ from datetime import date, datetime, timezone
 import pytest
 
 from infrastructure.database.models import (
+    AuswertungWiderspruchZeile,
     HaeppchenGeuebtZeile,
     TeamMitgliedschaftZeile,
 )
@@ -78,3 +79,21 @@ class TestHaeppchen:
         assert repo.haeppchen_personen_je_woche(w2, w3) == {w2: 1, w3: 3}
         assert repo.haeppchen_mehrfach(w2, w3) == 1
         assert repo.haeppchen_mehrfach(w1, w3) == 2
+
+    def test_konten_mit_widerspruch_zaehlen_nicht(self, datenbank):  # noqa: F811
+        """Art. 21 Abs. 6 DSGVO (Jura 13.12.2026): Widerspruch nimmt das Konto heraus."""
+        w2, w3 = date(2026, 11, 30), date(2026, 12, 7)
+        self._ueben(
+            datenbank,
+            ("a", w2, "antworten"),
+            ("a", w3, "antworten"),
+            ("b", w2, "antworten"),
+            ("b", w3, "antworten"),
+            ("c", w3, "antworten"),
+        )
+        with datenbank.get_session() as s:
+            s.add(AuswertungWiderspruchZeile(user_id="b", seit=date(2026, 12, 13)))
+        repo = DashboardRepository(datenbank)
+
+        assert repo.haeppchen_personen_je_woche(w2, w3) == {w2: 1, w3: 2}
+        assert repo.haeppchen_mehrfach(w2, w3) == 1

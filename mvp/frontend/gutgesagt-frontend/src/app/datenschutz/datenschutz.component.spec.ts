@@ -2570,6 +2570,10 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     expect(absatz).toContain(
       'Um zu sehen, ob Leute wiederkommen, zählen wir aus diesen Zeilen außerdem je abgeschlossener Woche (Montag bis Sonntag), wie viele Konten ein Häppchen geübt haben, und über die letzten sechs abgeschlossenen Wochen, wie viele Konten in mindestens zwei dieser Wochen geübt haben. Das sehen nur Admins, nur als Summe ohne Kennung; Werte unter 5 zeigen wir ohne Zahl. Gespeichert wird dafür nichts zusätzlich. Rechtsgrundlage: Art. 9 Abs. 2 lit. j DSGVO in Verbindung mit § 27 BDSG (Statistik). Du kannst dem nach Art. 21 Abs. 6 DSGVO widersprechen, etwa per E-Mail.',
     );
+    const widerspruchMail = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+      '[data-testid="dse-haeppchen-punkte"] a[href^="mailto:"]',
+    );
+    expect(widerspruchMail?.textContent?.trim()).toBe('E-Mail');
     // Verweis im Abschnitt „Teams“ (Jura SOLL 08.12.2026)
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-team-haeppchen"]')?.textContent?.trim()).toBe(
       'Geübte Kontern-Häppchen zählen in einer eigenen Wochenzahl deines Teams mit (siehe ‚Kontern-Häppchen‘).',
