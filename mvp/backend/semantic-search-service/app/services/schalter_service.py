@@ -839,10 +839,12 @@ EINZEL_SCHALTER = (
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Jura 13.12.2026: kein Speicher für den Stand, nur der Ausblende-Vermerk "
-            "„gutgesagt-weg-ausgeblendet“ auf Klick (§ 25 Abs. 2 Nr. 2 TDDDG); der "
-            "DSE-Absatz steht hinter dem Schalter"
+            "Jura 13.12.2026: frei (geprüft an 9081c1a); kein Speicher für den Stand, nur "
+            "der Ausblende-Vermerk „gutgesagt-weg-ausgeblendet“ auf Klick (§ 25 Abs. 2 "
+            "Nr. 2 TDDDG); Restrisiko gering beim Lesen von „Zuletzt genutzt“; der "
+            "DSE-Absatz steht hinter dem Schalter. Einschalten entscheidet der Maintainer"
         ),
+        rechtlich_freigegeben=True,
         # Startseite und Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,
     ),

@@ -74,8 +74,6 @@ HEIKEL = {
     "spickzettel_konto",
     # Blockieren: neue Liste je Konto, Jura-Fragen 10.12.2026
     "blockieren",
-    # Startseite einfach: neuer Vermerk im Browser fuer die Weg-Zeile (13.12.2026)
-    "start_einfach",
 }
 # Jura 10.12.2026 frei, Texte mit #1006 auf main
 JURA_10_12 = {"punkteflug", "rangliste_einladung_karte"}
@@ -194,7 +192,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
     Jura-Akte 28.11. auch team_live, seit der Jura-Kurzpruefung 01.12. sortierrunde,
     dazu gegenlesen_ton ohne Rechtsfrage (#897), seit der Jura-Akte 08.12. k_ankuenfte
     und k_gruss, seit Jura 09.12. haeppchen, team_stand, satz_feed und
-    danke_ohne_konto, seit Jura 10.12. punkteflug und rangliste_einladung_karte; die
+    danke_ohne_konto, seit Jura 10.12. punkteflug und rangliste_einladung_karte, seit
+    Jura 13.12. start_einfach; die
     uebrigen heiklen warten auf Recht.
     """
     dienst, _, _ = _dienst()
@@ -231,6 +230,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "danke_ohne_konto",
         # Jura 10.12.2026, Texte mit #1006 auf main
         *JURA_10_12,
+        # Jura 13.12.2026: frei mit dem Ausblende-Vermerk auf Klick (#1027, 9081c1a)
+        "start_einfach",
     }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == HEIKEL
     for name in HEIKEL:
