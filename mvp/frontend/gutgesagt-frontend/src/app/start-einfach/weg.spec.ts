@@ -68,8 +68,12 @@ describe('Weg-Zeile: Ring an der Station des Ziels (start-einfach/weg.ts)', () =
     expect(ring({ kopiert: true }, false)).toBe('beitragen');
   });
 
-  it('ohne Häppchen und mit eigenem Beitrag: Ziel ist die Suche, keine Perle mit Ring', () => {
+  it('ohne Häppchen und mit eigenem Beitrag: Ziel ist die Suche oder Neues, keine Perle mit Ring', () => {
     expect(ring({ kopiert: true, beigetragen: true }, false)).toBeNull();
+    const weg = wegStand({ ...NICHTS, kopiert: true, beigetragen: true });
+    const ziel = zielWaehlen({ deins: false, weg, uebenDa: false, neues: true });
+    expect(ziel).toBe('neues');
+    expect(ringStation(ziel, weg)).toBeNull();
   });
 
   it('bei „Deins“ keine Perle mit Ring', () => {

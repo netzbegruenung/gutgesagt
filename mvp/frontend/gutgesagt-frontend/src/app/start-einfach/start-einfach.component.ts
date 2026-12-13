@@ -193,16 +193,24 @@ export class StartEinfachComponent {
   });
 
   /** Die Perlen der Weg-Zeile; null, solange sie nicht steht. */
+  /** Die Station mit Ring: die, deren Knopf das Ziel ist; null ohne Weg-Zeile oder ohne Station als Ziel. */
+  private readonly ringPerle = computed(() => {
+    const w = this.wegStand();
+    return this.bereit() && w.sichtbar ? ringStation(this.ziel(), w) : null;
+  });
+
   readonly perlen = computed(() => {
     const w = this.wegStand();
     if (!this.bereit() || !w.sichtbar) {
       return null;
     }
-    // Der Ring sitzt an der Station, deren Knopf das Ziel ist (nicht bei „Deins“)
-    const ring = ringStation(this.ziel(), w);
+    // Der Ring sitzt an der Station, deren Knopf das Ziel ist (nicht bei „Deins“); die
+    // Vorlesezeile nennt dieselbe Station, ohne Ring die erste offene
+    const ring = this.ringPerle();
+    const naechste = ring ?? w.naechste;
     return {
       geschafft: w.geschafft,
-      laut: T.wegLaut(w.geschafft, w.naechste ? T.WEG_NAME[STATIONEN.indexOf(w.naechste)] : null),
+      laut: T.wegLaut(w.geschafft, naechste ? T.WEG_NAME[STATIONEN.indexOf(naechste)] : null),
       liste: STATIONEN.map((s, i) => ({
         name: T.WEG_NAME[i],
         symbol: T.WEG_SYMBOL[i],
@@ -253,7 +261,7 @@ export class StartEinfachComponent {
    */
   private readonly ring = stimme(
     'start-ziel',
-    () => (this.ziel() === 'deins' ? (this.deinsNeu() ? 'eigenes' : null) : this.ziel() === 'ueben' || this.ziel() === 'beitragen' || (this.ziel() === 'suche' && !!this.perlen()) ? 'station' : null),
+    () => (this.ziel() === 'deins' ? (this.deinsNeu() ? 'eigenes' : null) : this.ringPerle() !== null ? 'station' : null),
     () => this.ziel() !== null,
     { imInhalt: true },
   );
@@ -262,7 +270,7 @@ export class StartEinfachComponent {
     () =>
       this.ring() ||
       this.ziel() === 'neues' ||
-      (this.ziel() === 'suche' && !this.perlen()) ||
+      (this.ziel() === 'suche' && this.ringPerle() === null) ||
       (this.ziel() === 'deins' && !this.deinsNeu()),
   );
 
