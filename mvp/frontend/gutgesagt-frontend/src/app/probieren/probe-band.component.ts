@@ -7,6 +7,7 @@ import { AuthService } from '../auth/auth.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { aufProbeSeite, ProbeService } from './probe.service';
 import { PROBE_TEXTE } from './probe-texte';
+import { stimme } from '../shared/buehne/buehne.service';
 
 /**
  * Das Band des Probiermodus: klebt unter dem Kopf, solange eine Probe läuft, niemand
@@ -119,6 +120,11 @@ export class ProbeBandComponent {
   protected readonly sichtbar = computed(
     () => this.probe.aktiv() && !this.angemeldet() && this.schalter() && aufProbeSeite(this.adresse()),
   );
+  /**
+   * Auf der Bühne fest im Rang „tun“ (Einführung A+): Das Band steht immer (Jura-Rahmen), und
+   * solange es steht, schweigen Willkommen, Einladungen und Neues; der Weg ruht beim Probieren.
+   */
+  private readonly aufBuehne = stimme('probe-band', 'tun', () => this.sichtbar(), { fest: true });
 
   fertig(): void {
     if (this.probe.proben().length === 0) {

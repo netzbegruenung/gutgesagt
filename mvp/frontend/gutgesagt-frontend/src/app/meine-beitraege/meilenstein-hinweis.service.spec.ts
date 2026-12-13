@@ -9,12 +9,14 @@ import { MEILENSTEINE_GESEHEN_SCHLUESSEL, merkerEntfernen } from './meilenstein-
 import { MEILENSTEIN_MERKER } from '../shared/geraetespeicher-schalter';
 import { Meilenstein, UsageTrackingService } from '../services/usage-tracking.service';
 import { IconSnackbarComponent } from '../shared/components/icon-snackbar/icon-snackbar.component';
+import { BuehneService } from '../shared/buehne/buehne.service';
 
 describe('MeilensteinHinweisService (#351)', () => {
   const SCHLUESSEL = MEILENSTEINE_GESEHEN_SCHLUESSEL;
   let meilensteine: Meilenstein[];
   let snackBar: jasmine.SpyObj<MatSnackBar>;
   let aktion: Subject<void>;
+  let zu: Subject<void>;
   let router: jasmine.SpyObj<Router>;
   let laden: jasmine.Spy;
   let kennung: string | null;
@@ -26,9 +28,10 @@ describe('MeilensteinHinweisService (#351)', () => {
 
   function dienst(): MeilensteinHinweisService {
     aktion = new Subject<void>();
+    zu = new Subject<void>();
     snackBar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open', 'openFromComponent']);
-    snackBar.open.and.returnValue({ onAction: () => aktion.asObservable() } as never);
-    snackBar.openFromComponent.and.returnValue({ onAction: () => aktion.asObservable() } as never);
+    snackBar.open.and.returnValue({ onAction: () => aktion.asObservable(), afterDismissed: () => zu.asObservable() } as never);
+    snackBar.openFromComponent.and.returnValue({ onAction: () => aktion.asObservable(), afterDismissed: () => zu.asObservable() } as never);
     router = jasmine.createSpyObj<Router>('Router', ['navigateByUrl']);
     laden = jasmine.createSpy('getEigeneMeilensteine').and.callFake(() => of(meilensteine));
     TestBed.configureTestingModule({
@@ -220,6 +223,75 @@ describe('MeilensteinHinweisService (#351)', () => {
       duration: 6000,
     });
   }));
+
+  describe('auf der Bühne (Einführung A+)', () => {
+    it('lässt einen Dank entfallen, wenn schon der Setzling spricht; eine Mitteilung steht trotzdem', fakeAsync(() => {
+      meilensteine = [];
+      const hinweis = dienst();
+      TestBed.inject(BuehneService).einmalig('punkteflug', 'rueckmeldung');
+
+      hinweis.bestaetigen('Danke! Deine Stimme zählt.', 'Schließen', 6000, '👍', true);
+      tick(SAMMELN_MS);
+      expect(snackBar.openFromComponent).not.toHaveBeenCalled();
+
+      hinweis.bestaetigen('Der Einwurf ist verknüpft.');
+      tick(SAMMELN_MS);
+      expect(snackBar.open).toHaveBeenCalledOnceWith('Der Einwurf ist verknüpft.', 'OK', { duration: 5000 });
+    }));
+
+    it('merkt einen Meilenstein, der entfiel, nicht als gesehen: Er kommt beim nächsten Mal', fakeAsync(() => {
+      meilensteine = [];
+      const hinweis = dienst();
+      hinweis.pruefen();
+      tick(SAMMELN_MS);
+      meilensteine = [meilenstein('einwurf-1', true, 'Erster Einwurf')];
+      const buehne = TestBed.inject(BuehneService);
+      buehne.einmalig('punkteflug', 'rueckmeldung');
+      hinweis.pruefen();
+      tick(SAMMELN_MS);
+      expect(snackBar.open).not.toHaveBeenCalled();
+
+      buehne.abmelden('punkteflug');
+      hinweis.pruefen();
+      tick(SAMMELN_MS);
+      expect(snackBar.open).toHaveBeenCalledOnceWith('Meilenstein erreicht: Erster Einwurf', 'Ansehen', jasmine.any(Object));
+    }));
+
+    it('geht von der Bühne, sobald die Snackbar zu ist', fakeAsync(() => {
+      meilensteine = [];
+      const hinweis = dienst();
+      const buehne = TestBed.inject(BuehneService);
+      hinweis.bestaetigen('Danke!', 'Schließen', 6000, '👍', true);
+      tick(SAMMELN_MS);
+      expect(buehne.frei('punkteflug', 'rueckmeldung')).toBeFalse();
+      zu.next();
+      expect(buehne.frei('punkteflug', 'rueckmeldung')).toBeTrue();
+    }));
+
+    it('steht oben, wenn sie unten einen Kopieren-Knopf verdeckte (Kopieren bleibt frei)', fakeAsync(() => {
+      meilensteine = [];
+      const knopf = document.createElement('button');
+      knopf.className = 'kopieren-knopf';
+      knopf.style.cssText = 'position:fixed;left:40px;bottom:40px;width:120px;height:44px';
+      document.body.appendChild(knopf);
+      try {
+        const hinweis = dienst();
+        hinweis.bestaetigen('Danke!', 'Schließen', 6000, '👍', true);
+        tick(SAMMELN_MS);
+        expect(snackBar.openFromComponent.calls.mostRecent().args[1]).toEqual(
+          jasmine.objectContaining({ verticalPosition: 'top', panelClass: 'meldung-oben' }),
+        );
+        // Ganz oben im Bild stört er unten nicht: Die Meldung bleibt unten
+        knopf.style.bottom = '';
+        knopf.style.top = '0px';
+        hinweis.bestaetigen('Der Einwurf ist verknüpft.');
+        tick(SAMMELN_MS);
+        expect(snackBar.open).toHaveBeenCalledOnceWith('Der Einwurf ist verknüpft.', 'OK', { duration: 5000 });
+      } finally {
+        knopf.remove();
+      }
+    }));
+  });
 
   it('behält das Symbol, wenn ein Meilenstein dazukommt', fakeAsync(() => {
     meilensteine = [meilenstein('bewertungen-10', true, 'Erste 10 Bewertungen')];

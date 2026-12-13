@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,7 +9,8 @@ import { distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
 import { SeitLetztemBesuchService } from './seit-letztem-besuch.service';
-import { NeuesEintrag } from './neues-liste';
+import { EIGENES_NEUES, NeuesEintrag } from './neues-liste';
+import { stimme } from '../shared/buehne/buehne.service';
 
 // Die reinen Funktionen stehen in neues-liste.ts; hier weiter erreichbar fuer bestehende Importe.
 export {
@@ -134,5 +136,18 @@ export class SeitLetztemBesuchComponent {
       this.neues.fuer(kennung);
       return this.neues.start$.pipe(map((start) => ({ kacheln: start.kacheln, rueckweg: start.rueckweg })));
     }),
+  );
+
+  private readonly block = toSignal(this.block$);
+  /**
+   * Mit Neuem zu eigenen Beiträgen spricht der Block auf der Bühne (Rang „eigenes“, fest im
+   * Seitenfluss): Willkommen, Neu-Punkt und Einladungen schweigen daneben. Nur mit allgemeinen
+   * Zahlen ist er Gemeinschaft, also Inhalt, und meldet sich nicht an.
+   */
+  private readonly aufBuehne = stimme(
+    'seit-letztem-besuch',
+    'eigenes',
+    () => !!this.block()?.kacheln.some((e) => EIGENES_NEUES.has(e.art)),
+    { fest: true, imInhalt: true },
   );
 }

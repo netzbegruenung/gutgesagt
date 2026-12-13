@@ -5,6 +5,7 @@ import { FortschrittStandService } from '../../fortschritt/fortschritt-navigatio
 import { FunktionenService } from '../../services/funktionen.service';
 import { Flug, Levelstand, PunkteflugAntwort, flugAus, levelAus } from './punkteflug';
 import { PunkteflugMeldungService } from './punkteflug-meldung.service';
+import { BuehneService } from '../buehne/buehne.service';
 
 /**
  * Stand des Setzlings und die Flüge nach Punkte-Aktionen (Punkteflug, #564). Dauerhaft steht
@@ -22,6 +23,7 @@ export class PunkteflugService {
   private readonly grund = signal<Levelstand | null>(null);
   private readonly gemeldet = signal<Levelstand | null>(null);
   private naechsteId = 1;
+  private readonly buehne = inject(BuehneService);
 
   /** Der laufende Flug; die Komponente zeigt ihn und ruft danach `angekommen()`. */
   readonly flug = signal<Flug | null>(null);
@@ -85,6 +87,13 @@ export class PunkteflugService {
       if (stand) {
         this.gemeldet.set(stand);
       }
+      return;
+    }
+    // Der Setzling am Rand ist eine Rückmeldung auf der Bühne (Einführung A+): Hat gerade eine
+    // andere das Wort (Kopiert-Kasten, Dank, ein Rundgang), fliegt er nicht, der Stand stimmt still.
+    // Auf der Seite Fortschritt steht er ohnehin, da braucht er das Wort nicht.
+    if (!laufend && !this.aufSeite() && !this.buehne.einmalig('punkteflug', 'rueckmeldung')) {
+      this.gemeldet.set(flug.nachher);
       return;
     }
     // Ein Flug, der noch läuft, landet sofort; der neue beginnt von dort und bündelt die

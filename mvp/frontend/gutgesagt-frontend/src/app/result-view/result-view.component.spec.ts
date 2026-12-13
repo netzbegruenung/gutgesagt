@@ -1735,7 +1735,7 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
   // der sichtbaren Überschrift, damit „Kopieren“ am Handy im ersten Bild bleibt
   it('stellt die Zeile für Direktlinks über die beste Antwort und liest „Beste Antwort“ nur noch vor', async () => {
     TestBed.overrideProvider(RundgangService, {
-      useValue: { band: signal(WILLKOMMEN_DIREKTLINK), bandBeantworten: jasmine.createSpy('bandBeantworten') },
+      useValue: { band: signal(WILLKOMMEN_DIREKTLINK), bandWort: signal(true), bandBeantworten: jasmine.createSpy('bandBeantworten') },
     });
     const seite = await oeffnen(true, antwort({ k: [direkt('commentary', 'k-1', 0.6), direkt('commentary', 'k-2', 0.5)] }));
     const zeile = seite.querySelector('.ergebnisse app-rundgang-band aside.zeile')!;

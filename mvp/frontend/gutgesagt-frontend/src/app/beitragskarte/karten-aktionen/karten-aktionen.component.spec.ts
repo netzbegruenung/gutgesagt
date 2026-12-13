@@ -23,6 +23,7 @@ import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hin
 import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
 import { GEPOSTET_FRAGE, GEPOSTET_GEMELDET, GEPOSTET_NICHT_GEZAEHLT, JA_GEPOSTET } from './gepostet-texte';
 import { KopiertErfolgStelle } from './kopiert-erfolg-stelle';
+import { BuehneService } from '../../shared/buehne/buehne.service';
 import { KOPIERT_ERFOLG } from './kopiert-erfolg';
 import {
   DANK_EIGENER_BEITRAG,
@@ -180,7 +181,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       liked();
       fixture.detectChanges();
 
-      expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledOnceWith(DANK_UNTER_DEN_ERSTEN.text, 'Schließen', STIMM_DANK_MS, DANK_UNTER_DEN_ERSTEN.icon);
+      expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledOnceWith(DANK_UNTER_DEN_ERSTEN.text, 'Schließen', STIMM_DANK_MS, DANK_UNTER_DEN_ERSTEN.icon, true);
       // Wortlaut vom 20.11.2026 geschärft (ux-offen R26 #18: „zählt sie“ war unklar); das Symbol
       // steht getrennt, damit es nicht vorgelesen wird.
       expect(DANK_UNTER_DEN_ERSTEN).toEqual({ icon: '🌱', text: 'Danke! Du bist unter den Ersten. Sobald 3 Leute abgestimmt haben, zählt deine Stimme mit.' });
@@ -200,13 +201,13 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       component.toggleDislike();
       tick(50);
 
-      expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledOnceWith(DANK_ZAEHLT.text, 'Schließen', STIMM_DANK_MS, DANK_ZAEHLT.icon);
+      expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledOnceWith(DANK_ZAEHLT.text, 'Schließen', STIMM_DANK_MS, DANK_ZAEHLT.icon, true);
     }));
 
     it('dankt ohne Angabe zur Guete schlicht', fakeAsync(() => {
       liked();
 
-      expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledOnceWith(DANK_SCHLICHT.text, 'Schließen', STIMM_DANK_MS, DANK_SCHLICHT.icon);
+      expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledOnceWith(DANK_SCHLICHT.text, 'Schließen', STIMM_DANK_MS, DANK_SCHLICHT.icon, true);
     }));
 
     it('sagt am eigenen Beitrag, dass die Stimme nicht in die Guete zaehlt', fakeAsync(() => {
@@ -215,7 +216,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
 
       liked();
 
-      expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledOnceWith(DANK_EIGENER_BEITRAG.text, 'Schließen', STIMM_DANK_MS, DANK_EIGENER_BEITRAG.icon);
+      expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledOnceWith(DANK_EIGENER_BEITRAG.text, 'Schließen', STIMM_DANK_MS, DANK_EIGENER_BEITRAG.icon, true);
     }));
 
     it('dankt beim Zuruecknehmen nicht', fakeAsync(() => {
@@ -243,6 +244,21 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledTimes(1);
       // Die Frage bleibt im Kasten stehen, die Dank-Snackbar verdrängt sie nicht.
       expect(fixture.nativeElement.querySelector('.ja-gepostet')).not.toBeNull();
+      tick(600);
+    }));
+
+    it('nach einer Stimme bleibt der Kasten, tritt aber zurück: deren Rückmeldung hat das Wort (Bühne)', fakeAsync(() => {
+      const buehne = TestBed.inject(BuehneService);
+      component.kopieren();
+      fixture.detectChanges();
+      expect(buehne.frei('punkteflug', 'rueckmeldung')).toBeFalse();
+      component.stimmenZaehlen = false;
+
+      liked();
+      fixture.detectChanges();
+
+      expect(component.kopiertErfolg()).toBeTrue();
+      expect(buehne.frei('punkteflug', 'rueckmeldung')).toBeTrue();
       tick(600);
     }));
 

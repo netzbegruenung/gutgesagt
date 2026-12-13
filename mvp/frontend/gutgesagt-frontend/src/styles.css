@@ -1027,6 +1027,11 @@ html:has(app-hauptnavigation.hauptnavigation--leiste) {
     max-width: 360px;
 }
 
+/* Kopieren bleibt frei (Bühne): Eine Meldung, die unten einen Kopieren-Knopf verdeckte, steht oben unter dem Kopf */
+.mat-mdc-snack-bar-container.meldung-oben {
+    margin-top: calc(var(--kopf-klebt, 0px) + 8px);
+}
+
 /* Meldungen unten erscheinen ueber der Leiste statt auf ihr */
 html:has(app-hauptnavigation.hauptnavigation--leiste) .mat-mdc-snack-bar-container {
     margin-bottom: calc(var(--unterleiste-sichtbar, 0px) + 8px);

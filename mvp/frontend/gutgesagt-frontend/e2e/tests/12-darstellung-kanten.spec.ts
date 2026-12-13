@@ -44,8 +44,8 @@ for (const modus of ['light', 'dark'] as const) {
         expect(Math.abs(links - rechts)).toBeLessThanOrEqual(1);
       });
 
-      // Das Band „Kurz zeigen, wie Beitragen geht?“ steht seit 07.12.2026 nur noch, solange ein
-      // Dialog den Rundgang Selbst beitragen zurückhält (er startet sonst von selbst); kein Kantentest mehr.
+      // Das Band „Kurz zeigen, wie Beitragen geht?“ ist seit der Einführung A+ (12.12.2026) wieder
+      // das Angebot von Selbst beitragen (kein Autostart mehr); ein Kantentest dafür fehlt noch.
 
       test('Beitragen: erst die Kette in einer Reihe, darunter die Typen', async ({ page }) => {
         await page.goto('/contribute');
