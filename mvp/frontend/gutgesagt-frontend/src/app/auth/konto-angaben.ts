@@ -74,6 +74,34 @@ export function kontoAngaben(info: UserInfo | null | undefined): KontoAngaben | 
   };
 }
 
+/**
+ * Claims mit dem Vornamen: `given_name` aus dem Scope profile, vom BFF in den langen Claim-Typ
+ * übersetzt (MapInboundClaims), sonst der kurze Name. Danach `name` (Direktanmeldung:
+ * DisplayName aus managed-users.json), zuletzt `userName`.
+ */
+const VORNAME_CLAIMS = ['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname', 'given_name', 'name'];
+
+/**
+ * Der Vorname für den Kopf am PC (Maintainer 13.12.2026: „Vorname am PC“): das erste Wort aus
+ * `given_name`, sonst aus `name`, sonst aus `userName`. Nie eine Adresse: Steht ein „@“ darin
+ * (bei Keycloak kann `userName` der Login-Name sein, also die Mail-Adresse), gilt die Quelle
+ * als leer. Ohne Namen null, dann steht im Kopf nur das Profilbild.
+ */
+export function vornameAus(info: UserInfo | null | undefined): string | null {
+  if (!info?.isAuthenticated) {
+    return null;
+  }
+  const claims = info.claims ?? {};
+  const quellen = [...VORNAME_CLAIMS.map((typ) => claims[typ]), info.userName];
+  for (const quelle of quellen) {
+    const wort = quelle?.trim().split(/\s+/)[0];
+    if (wort && !quelle!.includes('@')) {
+      return wort;
+    }
+  }
+  return null;
+}
+
 /** Der meta-Tag in index.html, den replace-env.sh aus KEYCLOAK_AUTHORITY füllt. */
 export const ANMELDEDIENST_META = 'gutgesagt-keycloak-authority';
 

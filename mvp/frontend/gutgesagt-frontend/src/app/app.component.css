@@ -158,7 +158,10 @@ main * {
     min-height: var(--header-height-desktop);
 }
 
-@container kopf (max-width: 1139px) {
+/* Der Vorname braucht bis zu 10ch: Bei schmalerem Kopf brächen die Ziele sonst in eine
+   zweite Zeile (gemessen 13.12.2026; ab 1060 px Kopf, je nach Fensterbreite ab etwa 1160 px, passt er). Darunter
+   bleibt er nur für Screenreader, wie vorher der volle Name unter 1140 px. */
+@container kopf (max-width: 1059px) {
     .konto-name {
         position: absolute;
         width: 1px;
@@ -216,8 +219,10 @@ main * {
     box-shadow: none;
 }
 
-.konto-name {
-    max-width: 160px;
+/* Nur der Vorname, höchstens 10ch, lange Namen enden mit „…“. Mit .konto-knopf davor, sonst
+   gewinnt „main * { max-width: 100% }“ (höhere Spezifität) und die Grenze greift nicht. */
+.konto-knopf .konto-name {
+    max-width: 10ch;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
