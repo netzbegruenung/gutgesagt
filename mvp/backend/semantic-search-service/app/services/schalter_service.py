@@ -18,7 +18,8 @@ gibt es nur noch vier Pakete (PAKET_SCHALTER) und fuenfundzwanzig Einzelschalter
 (EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
 gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte, team_stand, rangliste_fortschritt und k_gruss, seit 09.12.
 anregungen, update_mail, probiermodus und wochen_serie, danach punkteflug, seit 10.12.
-rangliste_einladung_karte, team_duelle, spickzettel_konto und blockieren). Die frueheren Schalter der
+rangliste_einladung_karte, team_duelle, spickzettel_konto und blockieren, seit 13.12.
+fangkorb_stapel). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -815,6 +816,30 @@ EINZEL_SCHALTER = (
             "ein Review die DSE und die Antwort; erst danach freigeben."
         ),
         # Kartenmenue und „Meine Beiträge“ fragen ihn ueber /api/v1/funktionen
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="fangkorb_stapel",
+        gruppe=BEITRAEGE,
+        titel="Fangkorb als Stapel",
+        # Wartet auf Jura: Der Satz wird hier mit einem Knopf gespeichert, der CC0-Hinweis
+        # darueber ist deshalb der Formular-Wortlaut („Mit dem Absenden …“), nicht der des
+        # Satzes („beim Tippen gespeichert“), docs/CC0_HINWEIS_WORTLAUTE.md
+        feld="fangkorb_stapel_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_FANGKORB_STAPEL_AKTIV",
+        erklaerung=(
+            "Fangkorb als Stapel: eine Karte nach der anderen statt der Liste, eigene "
+            "Einwürfe zuerst. Je Karte „Satz speichern“ oder „Ausformulieren“, dazu "
+            "„Überspringen · Passt nicht“; nach drei Karten „Genug für heute?“. Die Liste "
+            "mit Arbeitslisten und Filtern steht unter „Alle ansehen“. Nur Anzeige im "
+            "Browser, keine neuen Daten."
+        ),
+        einschalt_hinweis=(
+            "Vor dem Einschalten auf Prod: Jura prüft den CC0-Hinweis am Satz im Stapel "
+            "(Formular-Wortlaut „Mit dem Absenden …“, weil der Satz mit einem Knopf "
+            "gespeichert wird)"
+        ),
+        # Der Fangkorb fragt ihn ueber /api/v1/funktionen
         oeffentlich=True,
     ),
 )

@@ -5,6 +5,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   ElementRef,
+  inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -16,6 +17,9 @@ import { Subject, Subscription } from 'rxjs';
 import { takeUntil, timeout } from 'rxjs/operators';
 
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
+import { FangkorbStapelComponent } from './fangkorb-stapel.component';
+import { FANGKORB_STAPEL_SCHALTER, STAPEL_TEXTE } from './fangkorb-stapel';
+import { FunktionenService } from '../services/funktionen.service';
 import { DESTILLIER_MOMENT_MS, DestillierMomentService } from '../destillieren/destillier-moment.service';
 import { DestillierMomentComponent } from '../destillieren/destillier-moment.component';
 
@@ -79,7 +83,7 @@ export const SEITENLEISTE_MEDIEN = '(min-width: 1024px)';
 @Component({
   selector: 'app-fangkorb',
   standalone: true,
-  imports: [CommonModule, MatProgressSpinnerModule, MatButtonModule, MatIconModule, BeitragskarteComponent, HilfeUmschalterComponent, DestillierMomentComponent],
+  imports: [CommonModule, MatProgressSpinnerModule, MatButtonModule, MatIconModule, BeitragskarteComponent, HilfeUmschalterComponent, DestillierMomentComponent, FangkorbStapelComponent],
   templateUrl: './fangkorb.component.html',
   styleUrls: ['../shared/tabs.css', './fangkorb.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -94,6 +98,18 @@ export class FangkorbComponent implements OnInit, OnDestroy {
   };
   readonly einwerfenEmoji = KETTEN_ICONS.einwerfen;
   readonly fangkorbBeschreibung = FANGKORB_BESCHREIBUNG;
+  readonly stapelTexte = STAPEL_TEXTE;
+
+  /**
+   * Schalter `fangkorb_stapel` (Startseiten-Check 13.12.2026): Der Fangkorb zeigt einen Stapel,
+   * eine Karte nach der anderen, statt der Liste. „Alle ansehen“ öffnet die Liste mit
+   * Arbeitslisten und Filtern; dort stehen Tabs und Chips hinter „Filter“.
+   */
+  readonly stapelAn = inject(FunktionenService).an(FANGKORB_STAPEL_SCHALTER);
+  /** Mit Stapel: Die Liste ist offen („Alle ansehen“). */
+  listeOffen = false;
+  /** Mit Stapel, in der Liste: Tabs und Chips sind aufgeklappt. */
+  filterOffen = false;
 
   /** Die Langfassung hinter dem Hilfe-Icon; zu, bis jemand danach fragt. */
   erklaerungOffen = false;
@@ -165,14 +181,14 @@ export class FangkorbComponent implements OnInit, OnDestroy {
    * Laedt den Fangkorb. Nach einem Fehler bleibt die Meldung stehen, waehrend der
    * naechste Versuch laeuft; der Spinner kommt nur, solange noch nichts gescheitert ist.
    */
-  laden(): void {
+  laden(still = false): void {
     // Nur die neueste Anfrage zaehlt: Eine aeltere (z. B. vor dem Blaettern) darf
     // weder die Liste ueberschreiben noch einen Versuch planen.
     this.ladeAbo?.unsubscribe();
     this.wiederholung.abbrechen();
     if (this.ladefehler) {
       this.erneutLaedt = true;
-    } else {
+    } else if (!still) {
       this.isLoading = true;
     }
     this.cdr.markForCheck();
@@ -224,6 +240,34 @@ export class FangkorbComponent implements OnInit, OnDestroy {
       return;
     }
     this.laden();
+  }
+
+  /** Der Stapel steht (Schalter an, Liste zu). */
+  get stapelZeigen(): boolean {
+    return this.stapelAn() && !this.listeOffen;
+  }
+
+  listeOeffnen(): void {
+    this.listeOffen = true;
+    this.cdr.markForCheck();
+  }
+
+  zumStapel(): void {
+    this.listeOffen = false;
+    this.filterOffen = false;
+    this.cdr.markForCheck();
+  }
+
+  filterUmschalten(): void {
+    this.filterOffen = !this.filterOffen;
+  }
+
+  /**
+   * Der Stapel hat einen Einwurf geaendert: still neu laden, ohne Spinner. Sonst verschwaende
+   * der Stapel beim Laden und vergaesse, was in dieser Runde schon erledigt ist.
+   */
+  stapelGeaendert(): void {
+    this.laden(true);
   }
 
   // Tabs

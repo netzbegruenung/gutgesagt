@@ -64,6 +64,7 @@ EINZEL_NAMEN = {
     "team_duelle",
     "spickzettel_konto",
     "blockieren",
+    "fangkorb_stapel",
 }
 HEIKEL = {
     "update_mail",
@@ -73,6 +74,8 @@ HEIKEL = {
     "spickzettel_konto",
     # Blockieren: neue Liste je Konto, Jura-Fragen 10.12.2026
     "blockieren",
+    # Stapel: CC0-Wortlaut am Satz mit Knopf, Jura prueft (13.12.2026)
+    "fangkorb_stapel",
 }
 # Jura 10.12.2026 frei, Texte mit #1006 auf main
 JURA_10_12 = {"punkteflug", "rangliste_einladung_karte"}
@@ -659,6 +662,7 @@ ZUORDNUNG = {
         "gegenlesen_ton",
         "probiermodus",
         "blockieren",
+        "fangkorb_stapel",
     },
     ZAEHLEN: {"aufrufe_zaehlen", "k_ankuenfte", "update_mail"},
     VERANSTALTUNG: {"k_begruessung", "k_gruss", "team_live"},
@@ -813,3 +817,14 @@ def test_spickzettel_konto_aus_einzeln_nur_mit_haeppchen():
     assert art.umgebungsvariable == "SEMANTIC_SEARCH_SPICKZETTEL_KONTO_AKTIV"
     assert Settings().spickzettel_konto_aktiv is False
     assert VORAUSSETZUNG["spickzettel_konto"] == "haeppchen"
+
+
+def test_fangkorb_stapel_von_haus_aus_aus_und_oeffentlich():
+    """Fangkorb als Stapel (13.12.2026): Obergrenze aus, die App fragt ihn ueber
+    GET /api/v1/funktionen, der Hinweis nennt die Jura-Pruefung des CC0-Wortlauts."""
+    art = SCHALTER["fangkorb_stapel"]
+    assert art.umgebungsvariable == "SEMANTIC_SEARCH_FANGKORB_STAPEL_AKTIV"
+    assert Settings().fangkorb_stapel_aktiv is False
+    assert art.oeffentlich is True
+    assert not art.rechtlich_freigegeben
+    assert "Jura" in art.einschalt_hinweis

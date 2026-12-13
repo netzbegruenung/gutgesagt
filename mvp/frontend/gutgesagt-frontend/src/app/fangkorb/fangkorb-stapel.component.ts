@@ -1,0 +1,277 @@
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  inject,
+} from '@angular/core';
+import { NgIf } from '@angular/common';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
+
+import { Einwurf, EinwurfService, SATZ_LIMIT } from '../services/einwurf.service';
+import { AuthService } from '../auth/auth.service';
+import { LoggingService } from '../services/logging.service';
+import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
+import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
+import { Cc0HinweisComponent } from '../shared/cc0-hinweis/cc0-hinweis.component';
+import { CONSENT_HINWEIS } from '../shared/consent-hinweis';
+import { verwerfenFehlertext } from '../shared/fangkorb-texte';
+import { ROUTES } from '../shared/constants/app.constants';
+import { stimme } from '../shared/buehne/buehne.service';
+import { ausEinwurf } from '../beitragskarte/karten-daten';
+import { EinwurfAktionenService } from './einwurf-aktionen.service';
+import { FangkorbFilter, LEER_ANSTOSS, LEER_ANSTOSS_KNOPF } from './fangkorb-filter';
+import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, grundZeile, satzDerKarte, stapelReihe } from './fangkorb-stapel';
+
+/** Die eine Rückmeldung auf die letzte Handlung im Stapel (Bühnenregel: eine Stimme). */
+interface StapelMoment {
+  text: string;
+  satz?: string;
+}
+
+/**
+ * Der Stapel (Schalter `fangkorb_stapel`, Glossar „Stapel“): eine Karte nach der anderen,
+ * eigene Einwürfe zuerst. Je Karte ein gefüllter Knopf („Satz speichern“ oder
+ * „Ausformulieren“), dazu leise „Überspringen · Passt nicht“. Nach GENUG_NACH erledigten
+ * Karten fragt er einmal „Genug für heute?“. Keine Zahl, keine Punkte: Nach der Handlung
+ * sagt eine Zeile, was sie bewirkt.
+ *
+ * Solange der Stapel steht, hat er auf der Bühne den Rang „tun“ (die Person arbeitet gerade):
+ * Meldungen mit schwächerem Rang, etwa die Snackbar „Seit deinem letzten Besuch“, entfallen,
+ * statt über der Karte zu liegen (Startseiten-Check 13.12.2026). Ein Rundgang spricht weiter.
+ *
+ * Was erledigt oder übersprungen ist, merkt sich der Stapel nur im Arbeitsspeicher dieser
+ * Ansicht; nichts geht in den Browser-Speicher oder an den Server außer dem Satz und dem
+ * Verwerfen selbst (dieselben Endpunkte wie Destillier-Ansicht und Kartenmenü).
+ */
+@Component({
+  selector: 'app-fangkorb-stapel',
+  standalone: true,
+  imports: [NgIf, ReactiveFormsModule, EinwilligungHinweisComponent, Cc0HinweisComponent],
+  templateUrl: './fangkorb-stapel.component.html',
+  styleUrls: ['./fangkorb-stapel.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class FangkorbStapelComponent implements OnChanges, OnDestroy {
+  /** Alle geladenen Einwürfe; Reihenfolge und Auswahl macht stapelReihe. */
+  @Input({ required: true }) einwuerfe: readonly Einwurf[] = [];
+  @Input({ required: true }) filter!: FangkorbFilter;
+  /** „Alle ansehen“: zur Liste mit Arbeitslisten und Filtern. */
+  @Output() alleAnsehen = new EventEmitter<void>();
+  @Output() einwerfen = new EventEmitter<void>();
+  /** Ein Einwurf hat sich auf dem Server geändert (Satz, verworfen): Die Seite lädt neu. */
+  @Output() geaendert = new EventEmitter<void>();
+
+  readonly texte = STAPEL_TEXTE;
+  readonly satzLimit = SATZ_LIMIT;
+  readonly consentHinweis = CONSENT_HINWEIS;
+  readonly leerText = LEER_ANSTOSS;
+  readonly leerKnopf = LEER_ANSTOSS_KNOPF;
+  readonly satz = new FormControl('', { nonNullable: true });
+
+  karte: Einwurf | null = null;
+  /** Ohne Karte, aber mit übersprungenen: „Du hast alle angesehen.“ */
+  alleGesehen = false;
+  genugFragen = false;
+  moment: StapelMoment | null = null;
+  fehler: string | null = null;
+  arbeitet = false;
+
+  private readonly erledigt = new Set<string>();
+  private readonly uebersprungen = new Set<string>();
+  private geschafft = 0;
+  private genugGefragt = false;
+  private readonly destroy$ = new Subject<void>();
+
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly einwurfService = inject(EinwurfService);
+  private readonly einwurfAktionen = inject(EinwurfAktionenService);
+  private readonly authService = inject(AuthService);
+  private readonly logger = inject(LoggingService);
+  private readonly router = inject(Router);
+  private readonly einwilligung = inject(Art9EinwilligungZustand);
+
+  constructor() {
+    stimme('fangkorb-stapel', 'tun', () => true, { imInhalt: true });
+  }
+
+  ngOnChanges(): void {
+    this.weiter(false);
+  }
+
+  get arbeit(): 'destillieren' | 'ausformulieren' | null {
+    return this.karte ? arbeitDerKarte(this.karte) : null;
+  }
+
+  get grund(): string {
+    return this.karte ? grundZeile(this.karte) : '';
+  }
+
+  /** Was auf der Karte zitiert wird: der Hinweis, sonst der Link als Text. */
+  get zitat(): string {
+    return this.karte?.content?.trim() || this.karte?.url || '';
+  }
+
+  get vorhandenerSatz(): string | null {
+    return this.karte ? satzDerKarte(this.karte) : null;
+  }
+
+  get originalLink(): string | null {
+    return this.karte?.url || this.karte?.image_url || null;
+  }
+
+  get originalWort(): string {
+    return this.karte?.url ? this.texte.original : this.texte.bild;
+  }
+
+  satzSpeichern(): void {
+    const karte = this.karte;
+    if (!karte || this.arbeitet) {
+      return;
+    }
+    const satz = this.satz.value.trim();
+    if (!satz) {
+      this.fehler = this.texte.satzFehlt;
+      return;
+    }
+    if (this.einwilligung.wert === 'fehlt') {
+      this.einwilligung.hinweisZeigen();
+      return;
+    }
+    this.arbeitet = true;
+    this.fehler = null;
+    this.einwurfService
+      .satzSpeichern(karte.id, satz, this.consentHinweis)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.arbeitet = false;
+          this.erledigt.add(karte.id);
+          this.geschafft++;
+          this.moment = { text: this.texte.gespeichert, satz };
+          this.weiter(true);
+          this.geaendert.emit();
+        },
+        error: (error) => {
+          this.arbeitet = false;
+          this.logger.warn('Satz im Stapel konnte nicht gespeichert werden', error);
+          if (error?.status === 403) {
+            this.einwilligung.hinweisZeigen();
+          } else {
+            this.fehler = this.texte.speichernFehler;
+          }
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  /** Führt in die Destillier-Ansicht, Schritt Typwahl (wie der Knopf auf der Karte). */
+  ausformulieren(): void {
+    if (!this.karte) {
+      return;
+    }
+    this.einwurfAktionen.ausfuehren(ausEinwurf(this.karte), 'ausformulieren').subscribe();
+  }
+
+  ueberspringen(): void {
+    if (!this.karte) {
+      return;
+    }
+    this.uebersprungen.add(this.karte.id);
+    this.moment = null;
+    this.weiter(true);
+  }
+
+  /**
+   * „Passt nicht“: Den eigenen Einwurf (oder als Admin jeden) verwerfen, wie im Kartenmenü.
+   * Einen fremden darf man nicht verwerfen; er ist dann nur für diese Runde weggelegt.
+   */
+  passtNicht(): void {
+    const karte = this.karte;
+    if (!karte || this.arbeitet) {
+      return;
+    }
+    const darfVerwerfen = karte.ist_eigener_einwurf === true || !!this.authService.getUserInfo()?.isAdmin;
+    if (!darfVerwerfen) {
+      this.erledigt.add(karte.id);
+      this.moment = { text: this.texte.weggelegt };
+      this.weiter(true);
+      return;
+    }
+    this.arbeitet = true;
+    this.fehler = null;
+    this.einwurfService
+      .updateStatus(karte.id, 'discarded')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.arbeitet = false;
+          this.erledigt.add(karte.id);
+          this.geschafft++;
+          this.moment = { text: this.texte.verworfen };
+          this.weiter(true);
+          this.geaendert.emit();
+        },
+        error: (error) => {
+          this.arbeitet = false;
+          this.logger.error('Einwurf im Stapel konnte nicht verworfen werden', error);
+          this.fehler = verwerfenFehlertext(error?.status);
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  genugFertig(): void {
+    this.router.navigate([ROUTES.HOME]);
+  }
+
+  genugWeiter(): void {
+    this.genugFragen = false;
+    this.moment = null;
+    this.weiter(true);
+  }
+
+  vonVorn(): void {
+    this.uebersprungen.clear();
+    this.moment = null;
+    this.weiter(true);
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  /**
+   * Die nächste Karte aus dem Stapel. `fokus`: nach einer Handlung der Person geht der Fokus
+   * auf die neue Karte (bzw. die Frage), damit Tastatur und Screenreader nicht im Leeren landen.
+   */
+  private weiter(fokus: boolean): void {
+    if (!this.genugGefragt && this.geschafft >= GENUG_NACH) {
+      this.genugGefragt = true;
+      this.genugFragen = true;
+    }
+    const ausser = new Set([...this.erledigt, ...this.uebersprungen]);
+    const vorher = this.karte?.id;
+    this.karte = stapelReihe(this.einwuerfe, this.filter, ausser)[0] ?? null;
+    this.alleGesehen = !this.karte && this.uebersprungen.size > 0;
+    if (this.karte?.id !== vorher) {
+      this.satz.setValue(this.karte?.own_draft ?? '');
+      this.fehler = null;
+    }
+    this.cdr.markForCheck();
+    if (fokus) {
+      this.cdr.detectChanges();
+      this.host.nativeElement.querySelector<HTMLElement>('.stapel-fokus')?.focus();
+    }
+  }
+}

@@ -27,6 +27,8 @@ import { AuthService, UserInfo } from '../auth/auth.service';
 import { LoggingService } from '../services/logging.service';
 import { DESTILLIER_MOMENT_MS, DestillierMomentService } from '../destillieren/destillier-moment.service';
 import { schriftFehlt } from '../testing/schrift';
+import { FunktionenService } from '../services/funktionen.service';
+import { FangkorbStapelComponent } from './fangkorb-stapel.component';
 
 function einwurf(overrides: Partial<Einwurf> = {}): Einwurf {
   return {
@@ -1311,6 +1313,56 @@ describe('FangkorbComponent', () => {
       component.aktionAusfuehren(verworfen, 'weiterDestillieren');
 
       expect(router.navigate).toHaveBeenCalledWith(['/destillieren', 'weg']);
+    });
+  });
+
+  describe('mit Schalter fangkorb_stapel', () => {
+    function stapelAn(): void {
+      // Ohne HttpClient fragt der Dienst nicht; der Stand wird hier direkt gesetzt
+      (TestBed.inject(FunktionenService) as unknown as { stand: { set(v: Record<string, boolean>): void } }).stand.set({
+        fangkorb_stapel: true,
+      });
+    }
+
+    it('zeigt den Stapel statt der Liste, ohne Tabs, Chips und Zahl', () => {
+      stapelAn();
+      erstellen(jeTab());
+      expect(fixture.debugElement.query(By.directive(FangkorbStapelComponent))).toBeTruthy();
+      expect(karten().length).toBe(0);
+      expect(fixture.nativeElement.querySelector('button.tab')).toBeNull();
+      expect(fixture.nativeElement.querySelector('button.filter-chip')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.fangkorb--seitenleiste')).toBeNull();
+    });
+
+    it('„Alle ansehen“ öffnet die Liste; Tabs und Chips stehen hinter „Filter“', () => {
+      stapelAn();
+      erstellen(jeTab());
+      klicken(fixture.nativeElement.querySelector('.stapel-alle'));
+      expect(karten().length).toBe(1);
+      const bereich: HTMLElement = fixture.nativeElement.querySelector('#fangkorb-filter-bereich');
+      expect(bereich.hidden).toBeTrue();
+      const umschalter: HTMLButtonElement = fixture.nativeElement.querySelector('.filter-umschalter');
+      expect(umschalter.getAttribute('aria-expanded')).toBe('false');
+      klicken(umschalter);
+      expect(bereich.hidden).toBeFalse();
+      expect(umschalter.getAttribute('aria-expanded')).toBe('true');
+      klicken(filterKnopf('verworfen'));
+      expect(filterKnopf('verworfen').getAttribute('aria-pressed')).toBe('true');
+      klicken(tabKnopf('Ausformulieren'));
+      expect(karten().length).toBe(1);
+      expect(fixture.nativeElement.querySelector('.einwerfen-knopf').classList).toContain('einwerfen-umriss');
+      klicken(fixture.nativeElement.querySelector('.zum-stapel'));
+      expect(fixture.debugElement.query(By.directive(FangkorbStapelComponent))).toBeTruthy();
+    });
+
+    it('lädt nach einer Änderung im Stapel still neu, ohne Spinner', () => {
+      stapelAn();
+      erstellen(jeTab());
+      fixture.debugElement.query(By.directive(FangkorbStapelComponent)).componentInstance.geaendert.emit();
+      fixture.detectChanges();
+      expect(einwurfService.fangkorbLaden).toHaveBeenCalledTimes(2);
+      expect(component.isLoading).toBeFalse();
+      expect(fixture.debugElement.query(By.directive(FangkorbStapelComponent))).toBeTruthy();
     });
   });
 });

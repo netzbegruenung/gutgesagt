@@ -3,20 +3,29 @@
     wie bisher; ab SEITENLEISTE_MEDIEN wird sie zur Seitenleiste links, die Liste
     steht rechts daneben (fangkorb--seitenleiste).
 -->
-<div class="component-box fangkorb" [class.fangkorb--seitenleiste]="seitenleiste">
-    <div class="steuerung">
+<div class="component-box fangkorb" [class.fangkorb--seitenleiste]="seitenleiste && !stapelZeigen">
+    <!-- Mit dem Stapel (Schalter fangkorb_stapel) steht die Steuerung nur in der Liste („Alle ansehen“) -->
+    <div *ngIf="!stapelZeigen" class="steuerung">
         <!-- Einwerfen als fester Knopf oben, in allen Breiten derselbe (Entscheidung 28.11.):
              gefuellt wie "Ausformulieren" auf den Karten (gutgesagt-primary-dark), kein
              schwebender Knopf, der die letzte Karte verdeckt. Eigenes Symbol statt "+": ein
              zweites "+" neben dem "+" (Beitragen) im Kopf hiess etwas anderes (UX-Review B15). -->
         <div class="einwerfen-zeile">
             <button mat-raised-button type="button" class="gutgesagt-primary-dark einwerfen-knopf" data-rundgang="einwerfen"
-                    (click)="zumEinwerfen()">
+                    [class.einwerfen-umriss]="stapelAn()" (click)="zumEinwerfen()">
                 <mat-icon class="knopf-icon" aria-hidden="true">move_to_inbox</mat-icon>
                 <span class="knopf-wort">Einwerfen</span>
             </button>
         </div>
 
+        <!-- Mit Stapel: zurueck zum Stapel; Tabs und Chips hinter „Filter“, ohne grosse Zahl oben -->
+        <div *ngIf="stapelAn()" class="stapel-liste-kopf">
+            <button type="button" class="stapel-liste-link zum-stapel" (click)="zumStapel()"><span aria-hidden="true">‹ </span>{{ stapelTexte.zumStapel }}</button>
+            <button type="button" class="stapel-liste-link filter-umschalter" aria-controls="fangkorb-filter-bereich"
+                    [attr.aria-expanded]="filterOffen" (click)="filterUmschalten()">{{ stapelTexte.filter }}<span aria-hidden="true"> {{ filterOffen ? '▴' : '▾' }}</span></button>
+        </div>
+
+        <div id="fangkorb-filter-bereich" [hidden]="stapelAn() && !filterOffen">
         <div class="guidance">
             <div class="info-message">
                 <div class="fangkorb-kopf">
@@ -76,6 +85,7 @@
                         (click)="plattformUmschalten(plattform.wert)">{{ plattform.name }}</button>
             </div>
         </div>
+        </div>
     </div>
 
     <div class="liste" data-rundgang="fangkorb-liste">
@@ -87,7 +97,13 @@
             <app-destillier-moment *ngIf="momentSatz" [satz]="momentSatz"></app-destillier-moment>
         </div>
 
+        <!-- Der Stapel statt der Liste, sobald geladen; Laden und Fehler zeigen die Bereiche darunter -->
+        <app-fangkorb-stapel *ngIf="stapelZeigen && !isLoading && !ladefehler" [einwuerfe]="einwuerfe" [filter]="filter"
+                             (alleAnsehen)="listeOeffnen()" (einwerfen)="zumEinwerfen()" (geaendert)="stapelGeaendert()">
+        </app-fangkorb-stapel>
+
         <!-- Je Tab ein Bereich wie in "Meine Beitraege"; die Liste steht nur im gewaehlten -->
+        <ng-container *ngIf="!(stapelZeigen && !isLoading && !ladefehler)">
         <div *ngFor="let tab of tabs" [id]="'fangkorb-bereich-' + tab.wert" role="tabpanel" tabindex="-1"
              [attr.aria-labelledby]="'fangkorb-tab-' + tab.wert" [hidden]="filter.tab !== tab.wert">
             <ng-container *ngIf="filter.tab === tab.wert">
@@ -127,5 +143,6 @@
                 </ng-container>
             </ng-container>
         </div>
+        </ng-container>
     </div>
 </div>

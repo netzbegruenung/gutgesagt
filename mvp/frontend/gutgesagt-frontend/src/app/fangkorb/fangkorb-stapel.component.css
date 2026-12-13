@@ -1,0 +1,236 @@
+/* Stapel (Startseiten-Check 13.12.2026): drei Schriftstufen (Titel GrueneType, Text, Klein),
+   eine Kartenebene, Gelb nur fuer die eine Ziel-Karte, ein gefuellter Knopf mit Ring.
+   Klickziele mindestens 44 px hoch. */
+
+:host {
+  display: block;
+}
+
+.stapel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.stapel-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Einwerfen als Umriss: gefuellt ist nur der Knopf der Karte */
+.stapel-einwerfen {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--primaer-text);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--primaer-text);
+  font: 700 var(--schrift-text) PTSans, sans-serif;
+  cursor: pointer;
+}
+
+.stapel-grund {
+  margin: 0;
+  font-size: var(--schrift-meta);
+  color: var(--text-leise);
+}
+
+.stapel-karte {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  background: var(--kopf);
+  color: var(--text);
+}
+
+:host-context(html[data-theme='dark']) .stapel-karte {
+  border-color: var(--feldrand);
+}
+
+.stapel-zitat {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--text);
+  font-size: var(--schrift-text);
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.stapel-original,
+.stapel-leise-knopf {
+  color: var(--primaer-text);
+  text-decoration: underline;
+  font-size: var(--schrift-meta);
+}
+
+.stapel-original {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  font-weight: 700;
+}
+
+.stapel-titel {
+  margin: 4px 0 0;
+  font-family: GrueneType, sans-serif;
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.1;
+  color: var(--akzent-schrift);
+}
+
+:host-context(html[data-theme='dark']) .stapel-titel {
+  color: var(--band-akzent-schrift);
+}
+
+.stapel-feld {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 72px;
+  padding: 12px;
+  border: 1px solid var(--feldrand);
+  border-radius: 10px;
+  background: var(--flaeche);
+  color: var(--text);
+  font: var(--schrift-text) / 1.4 PTSans, sans-serif;
+  resize: vertical;
+}
+
+.stapel-feld:focus-visible {
+  outline: 2px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
+.stapel-text,
+.stapel-satz {
+  margin: 0;
+  font-size: var(--schrift-text);
+  line-height: 1.4;
+}
+
+.stapel-cc0,
+.stapel-fehler {
+  margin: 0;
+  font-size: var(--schrift-meta);
+  line-height: 1.4;
+}
+
+.stapel-cc0 {
+  color: var(--text);
+}
+
+.stapel-fehler {
+  color: var(--fehler);
+  font-weight: 700;
+}
+
+/* Der eine gefuellte Knopf, mit Ring (hell Tanne, dunkel Grashalm) */
+.stapel-knopf {
+  min-height: 48px;
+  margin: 8px 8px 0;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--knopf-auf-band-grund);
+  color: var(--knopf-auf-band-schrift);
+  font: 700 var(--schrift-text) PTSans, sans-serif;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 4px var(--kopf),
+    0 0 0 7px var(--akzent-tanne);
+}
+
+.stapel-knopf[aria-disabled='true'] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.stapel-knopf:focus-visible,
+.stapel-einwerfen:focus-visible,
+.stapel-leise-knopf:focus-visible,
+.stapel-original:focus-visible {
+  outline: 3px solid var(--akzent-tanne);
+  outline-offset: 9px;
+}
+
+.stapel-einwerfen:focus-visible,
+.stapel-leise-knopf:focus-visible,
+.stapel-original:focus-visible {
+  outline-offset: 2px;
+}
+
+.stapel-leise {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--text-leise);
+}
+
+.stapel-leise-knopf {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  font-family: PTSans, sans-serif;
+  cursor: pointer;
+}
+
+.stapel-genug-weiter {
+  align-self: center;
+}
+
+.stapel-alle {
+  align-self: flex-start;
+  font-weight: 700;
+}
+
+.stapel-fokus:focus {
+  outline: none;
+}
+
+.stapel-fokus:focus-visible {
+  outline: 2px solid var(--akzent-tanne);
+  outline-offset: 4px;
+}
+
+/* Die Rueckmeldung: eine Zeile mit Haken-Farbe, im Seitenfluss, kein Overlay */
+.stapel-moment {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--akzent-tanne);
+  border-radius: 8px;
+  background: var(--primaer-tint);
+  color: var(--text);
+  font-size: var(--schrift-meta);
+  line-height: 1.35;
+}
+
+.stapel-moment-text {
+  font-weight: 700;
+}
+
+.stapel-moment-satz {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 600px) {
+  .stapel-karte {
+    gap: 12px;
+    padding: 20px;
+  }
+}
