@@ -200,8 +200,8 @@ describe('AppComponent - Anonymous User Functionality', () => {
       fixture.detectChanges();
 
       const compiled = fixture.nativeElement;
-      // Check for username display instead of "Willkommen" as the template shows username
-      expect(compiled.textContent).toContain('Test User');
+      // Der Kopf am PC zeigt den Vornamen am Profilbild (13.12.2026), nicht den vollen Namen
+      expect(compiled.querySelector('[data-testid="konto-knopf"] .konto-name')?.textContent?.trim()).toBe('Test');
       // Abmelden steht im Profilmenue am Profilbild (app.component.kopf.spec.ts)
       expect(compiled.querySelector('[data-testid="konto-knopf"]')).not.toBeNull();
     });
