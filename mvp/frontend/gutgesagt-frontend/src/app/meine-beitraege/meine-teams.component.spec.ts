@@ -500,20 +500,6 @@ describe('MeineTeamsComponent', () => {
         expect(el().querySelector('[data-testid="team-zahlen"]')).not.toBeNull();
         expect(el().querySelector('[data-testid="team-unter-zehn"]')).toBeNull();
       });
-
-      it('nennt auch mit Schalter keinen Stand-Hinweis unter einem Wochenziel (13.12.2026: kein Wochenziel)', () => {
-        schalter['team_stand'].set(true);
-        laden(mit({ wirkung, quest }));
-        expect(el().querySelector('[data-testid="quest-stand"]')).toBeNull();
-      });
-
-      it('mit Live-Stand (team_live) kein Hinweis „am Montag“: der Live-Stand zeigt die Drittel', () => {
-        schalter['team_stand'].set(true);
-        const live = { laeuft_noch: false, mitglieder: 20, bis: 14, tagessumme: 'rund 30', quest_stufe: 1, hinweis_neu: false };
-        laden(mit({ wirkung, quest, live }));
-
-        expect(el().querySelector('[data-testid="quest-stand"]')).toBeNull();
-      });
     });
   });
 

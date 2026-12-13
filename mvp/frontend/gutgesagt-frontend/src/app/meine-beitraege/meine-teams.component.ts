@@ -115,8 +115,8 @@ export function verlassenFrage(team: MeinTeam): BestaetigungsDialogDaten {
  *
  * Unter einem Team der aktuellen Saison steht, was der Server dazu liefert: der
  * Team-Fortschritt der letzten abgeschlossenen Woche (nur gerundet, unter 5 Mitgliedern
- * „Euer Team wächst noch …“) und die Team-Quest (Ziel der Woche ohne Stand, nach
- * Wochenende nur „geschafft“). Ohne die Schalter fehlen beide.
+ * „Euer Team wächst noch …“) und die Team-Quest (seit 13.12.2026 kein Ziel der laufenden
+ * Woche, nach Wochenende nur „geschafft“). Ohne die Schalter fehlen beide.
  *
  * Mit dem Schalter team_live (Jura-Akte 28.11.2026) steht in Teams ab 20 Mitgliedern
  * daneben der Stand des Tages, etwa „Heute bis 14 Uhr: rund 80“, die Zahl der Mitglieder

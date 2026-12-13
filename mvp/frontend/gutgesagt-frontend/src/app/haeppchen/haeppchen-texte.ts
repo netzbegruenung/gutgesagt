@@ -144,10 +144,6 @@ export function punkteLaut(dazu: number, woche: number | null, meilenstein: stri
   return teile.join(', ') + '.' + (meilenstein ? ` Neuer Meilenstein: ${meilenstein}.` : '');
 }
 
-export function teamZiel(ziel: number): string {
-  return `Ziel diese Woche: ${ziel} Häppchen`;
-}
-
 export const WEITER_ZUM_TEAM = 'Weiter zu deinem Team';
 export const RANG_TITEL = 'Saison-Rangliste (du spielst mit)';
 

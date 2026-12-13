@@ -219,9 +219,6 @@
                     <section class="team-karte" aria-labelledby="haeppchen-team-titel" data-testid="team-karte">
                         <div class="kopf" id="haeppchen-team-titel">
                             <app-team-pille [name]="t.team_name" [motiv]="t.motiv" [motivName]="t.motiv_name"></app-team-pille>
-                            @if (t.haeppchen_ziel; as hz) {
-                                <span class="ziel" data-testid="team-ziel"><span aria-hidden="true">🎯</span> {{ T.teamZiel(hz.ziel) }}</span>
-                            }
                         </div>
                         @if (t.wirkung?.waechst_noch) {
                             <p class="leise" data-testid="team-waechst">{{ T.TEAM_WAECHST }}</p>

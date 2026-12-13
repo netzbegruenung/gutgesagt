@@ -159,7 +159,7 @@ describe('TeamDuellComponent', () => {
         bestmarke_neu: true,
       }),
     );
-    expect(q(el, 'duell-kommt')).toBeNull();
+    expect(q(el, 'duell-kommt')?.textContent).toContain('ab Montag');
     expect(q(el, 'duell-wartet')).toBeNull();
     expect(q(el, 'duell-zusammen')).toBeNull();
     expect(el.querySelector('.duell-vergleich')).toBeNull();
@@ -172,9 +172,22 @@ describe('TeamDuellComponent', () => {
     expect(stufen.textContent).not.toMatch(/\d/);
   });
 
+  it('Bestmarke noch ohne Stufe: keine leere Karte, nur wann das Ergebnis kommt', () => {
+    const el = zeigen(duell({ laufend: { teilnahme: 'bestmarke', partner: null, liste: 0, beantwortet: 0, thema_name: null }, ergebnis: null, bestmarke_stufe: 0, wimpel: 0 }));
+    expect(q(el, 'duell-kommt')).not.toBeNull();
+    expect(q(el, 'duell-stufen')).toBeNull();
+  });
+
+  it('Bestmarke Stufe 5: alle fünf Stufen', () => {
+    const el = zeigen(duell({ ergebnis: null, bestmarke_stufe: 5, bestmarke_neu: false }));
+    expect(q(el, 'duell-stufen')!.querySelectorAll('.duell-stufe').length).toBe(5);
+    expect(q(el, 'duell-stufen')!.textContent).toContain('Eure Bestmarke: Wald');
+  });
+
   it('wartet: ein Satz, kein Partner', () => {
     const el = zeigen(duell({ laufend: { teilnahme: 'wartet', partner: null, liste: 0, beantwortet: 0, thema_name: null } }));
     expect(q(el, 'duell-wartet')?.textContent).toContain('sobald genug mitmachen');
+    expect(q(el, 'duell-kommt')).toBeNull();
     expect(q(el, 'duell-paar')).toBeNull();
   });
 

@@ -27,8 +27,8 @@
             <!-- Seit 13.12.2026 nur das Ergebnis der Vorwoche: keine Paarung, kein gemeinsamer Balken und
                  kein „Jetzt antworten“ der laufenden Woche (Erfolge zeigen, keine Aufgaben) -->
             <p class="duell-chip" [id]="'duell-' + mitgliedschaftId"><span aria-hidden="true">🤝</span> {{ titel }}</p>
-            <p *ngIf="duell.laufend.teilnahme === 'duell' && !duell.ergebnis?.partner" class="duell-ohne" data-testid="duell-kommt">{{ ergebnisKommt }}</p>
-            <p *ngIf="duell.laufend.teilnahme !== 'duell' && duell.laufend.teilnahme !== 'bestmarke'" class="duell-ohne" data-testid="duell-wartet">{{ wartet }}</p>
+            <p *ngIf="duell.laufend.teilnahme !== 'wartet' && !duell.ergebnis?.partner" class="duell-ohne" data-testid="duell-kommt">{{ ergebnisKommt }}</p>
+            <p *ngIf="duell.laufend.teilnahme === 'wartet'" class="duell-ohne" data-testid="duell-wartet">{{ wartet }}</p>
 
             <!-- Nach Wochenende: erst das Gemeinsame, dann je Mitglied, wer vorn lag -->
             <div *ngIf="duell.ergebnis?.partner ? duell.ergebnis : null as e" class="duell-ergebnis" data-testid="duell-ergebnis">
