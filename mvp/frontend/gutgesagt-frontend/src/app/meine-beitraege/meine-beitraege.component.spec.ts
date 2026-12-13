@@ -216,6 +216,14 @@ describe('MeineBeitraegeComponent', () => {
       expect(eigeneLaden).not.toHaveBeenCalled();
     });
 
+    it('nennt oben den frueheren Namen, den die Einwilligungswortlaute noch tragen (Woerterbuch 14.12.2026)', async () => {
+      await erstellen([beitrag()]);
+
+      const hinweis: HTMLElement = fixture.nativeElement.querySelector('[data-testid="frueher-name"]');
+      expect(hinweis.textContent!.trim()).toBe('früher „Meine Beiträge“');
+      expect(hinweis.compareDocumentPosition(tabs()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
     it('zeigt den Reiter „Gemerkt“ nur mit eingeschaltetem Schalter (#758)', async () => {
       const an = signal(false);
       konfigurieren(() => of({ beitraege: [beitrag()], gesamt: 1 }), [

@@ -100,7 +100,7 @@ describe('MobileHeaderComponent', () => {
   it('nennt auf einer Formularseite nur den Typ', fakeAsync(() => {
     oeffnen('/workflow/add-commentary');
 
-    expect(titel().textContent!.trim()).toBe('Kommentar');
+    expect(titel().textContent!.trim()).toBe('Antwort');
   }));
 
   it('zeigt auf der Startseite den Namen der App', fakeAsync(() => {
@@ -399,7 +399,7 @@ describe('MobileHeaderComponent: Kopfzeile bei 360 px', () => {
 
   // A8 aus dem Design-Audit (#512): "Suchergebnisse" und "Hier fehlt eine Antwort"
   // waren abgeschnitten. Lange Titel werden kleiner und duerfen zweizeilig stehen.
-  for (const titel of ['Suchergebnisse', 'Hier fehlt eine Antwort', 'Kommentar']) {
+  for (const titel of ['Suchergebnisse', 'Hier fehlt eine Antwort', 'Antwort']) {
     it(`zeigt "${titel}" ganz, ohne Auslassung`, () => {
       aufbauen(titel);
       const text: HTMLElement = fixture.nativeElement.querySelector('.mobile-header-title-text');

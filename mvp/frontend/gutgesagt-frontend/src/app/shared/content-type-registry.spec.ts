@@ -3,7 +3,7 @@ import { CONTENT_TYPE_REGISTRY, typBeschreibung, typLabel } from './content-type
 describe('content-type-registry', () => {
   describe('typLabel', () => {
     it('liefert die deutschen Namen aus dem label-Feld', () => {
-      expect(typLabel('commentary')).toBe('Kommentar');
+      expect(typLabel('commentary')).toBe('Antwort');
       expect(typLabel('image')).toBe('Bild');
       expect(typLabel('post')).toBe('Post');
       expect(typLabel('statement')).toBe('Aussage');
@@ -36,7 +36,7 @@ describe('content-type-registry', () => {
   });
 
   it('beschreibt die vier Beitragstypen in einem Satz, mit Abgrenzung', () => {
-    expect(typBeschreibung('commentary')).toBe('Eine Antwort, die du direkt posten kannst.');
+    expect(typBeschreibung('commentary')).toBe('Ein kurzer Text, den du direkt posten kannst.');
     expect(typBeschreibung('generic_text')).toBe('Fakten und Zahlen, die eine Antwort stützen.');
     expect(typBeschreibung('image')).toBe('Ein Bild mit Unterschrift, das für sich spricht.');
     expect(typBeschreibung('post')).toBe('Ein gelungener Beitrag aus einem sozialen Netzwerk, zum Teilen.');

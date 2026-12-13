@@ -185,7 +185,7 @@ describe('AddCommentaryComponent', () => {
     it('beschriftet Titel und Kommentar mit je einem Pflichtzeichen', () => {
       const labels = Array.from(seite().querySelectorAll('mat-label')).map((l) => l.textContent!.trim());
       expect(labels).toContain('Titel');
-      expect(labels).toContain('Kommentar');
+      expect(labels).toContain('Antwort');
       expect(seite().textContent).not.toContain('Haupttext');
       expect(seite().textContent).not.toContain('Titel*');
     });
@@ -199,8 +199,8 @@ describe('AddCommentaryComponent', () => {
       erwarteCc0Hinweis(seite());
     });
 
-    it('beschriftet den Knopf mit "Kommentar speichern" und zeigt kein Info-Icon an der Vorschau', () => {
-      expect(seite().querySelector('.submit-btn')!.textContent).toContain('Kommentar speichern');
+    it('beschriftet den Knopf mit "Antwort speichern" und zeigt kein Info-Icon an der Vorschau', () => {
+      expect(seite().querySelector('.submit-btn')!.textContent).toContain('Antwort speichern');
       expect(seite().querySelector('.preview-header mat-icon')).toBeNull();
     });
   });
@@ -768,7 +768,7 @@ describe('AddCommentaryComponent', () => {
 
       expect(erfolg).not.toHaveBeenCalled();
       expect(component.responseId).toBe('');
-      expect(seite().querySelector('.dubletten-hinweis')!.textContent).toContain('Es gibt schon einen sehr ähnlichen Kommentar von jemand anderem.');
+      expect(seite().querySelector('.dubletten-hinweis')!.textContent).toContain('Es gibt schon eine sehr ähnliche Antwort von jemand anderem.');
       expect(seite().querySelector('app-formular-leiste .leiste-hinweis')!.textContent).toContain('Etwas sehr Ähnliches gibt es schon.');
       expect(component.commentaryForm.value.title).toBe('Wärmepumpe lohnt sich im Altbau');
 
@@ -790,8 +790,8 @@ describe('AddCommentaryComponent', () => {
       fixture.detectChanges();
 
       const hinweis = seite().querySelector('.dubletten-hinweis')!.textContent!;
-      expect(hinweis).toContain('Es gibt schon einen sehr ähnlichen Kommentar von jemand anderem.');
-      expect(hinweis).toContain('Du kannst ihn dieser Aussage später über die Karte zuordnen.');
+      expect(hinweis).toContain('Es gibt schon eine sehr ähnliche Antwort von jemand anderem.');
+      expect(hinweis).toContain('Du kannst sie dieser Aussage später über die Karte zuordnen.');
       expect(component.vorhanden!.aussage).toBeNull();
 
       (seite().querySelector('.dublette-ansehen') as HTMLButtonElement).click();
@@ -855,7 +855,7 @@ describe('AddCommentaryComponent', () => {
       expect(stimme).not.toHaveBeenCalled();
       expect(erfolg).not.toHaveBeenCalled();
       expect(seite().querySelector('.dubletten-hinweis')!.textContent).toContain(
-        'Diesen Kommentar gibt es schon – er ist jetzt auch mit „Wärmepumpen sind zu teuer“ verknüpft.',
+        'Diese Antwort gibt es schon – sie ist jetzt auch mit „Wärmepumpen sind zu teuer“ verknüpft.',
       );
       expect(seite().querySelector('.dublette-nehmen')).toBeNull();
       expect(seite().querySelector('.dublette-trotzdem')).toBeNull();
@@ -930,7 +930,7 @@ describe('AddCommentaryComponent', () => {
       expect(component.vorhanden).toBeNull();
       expect(component.fehler).toBe(VORHANDEN_WEG);
       expect(component.commentaryForm.value.title).toBe('Wärmepumpe lohnt sich im Altbau');
-      expect(seite().querySelector('app-formular-leiste .submit-btn')!.textContent).toContain('Kommentar speichern');
+      expect(seite().querySelector('app-formular-leiste .submit-btn')!.textContent).toContain('Antwort speichern');
     }));
 
     it('Nehmen findet inzwischen einen anderen vorhandenen: zeigt erst ihn, ohne Entscheidung', fakeAsync(() => {
@@ -1197,7 +1197,7 @@ describe('AddCommentaryComponent', () => {
       fixture.detectChanges();
 
       const status = seite().querySelector('.dubletten-hinweis [role="status"]')!;
-      expect(status.textContent).toContain('Es gibt schon einen sehr ähnlichen Kommentar von jemand anderem.');
+      expect(status.textContent).toContain('Es gibt schon eine sehr ähnliche Antwort von jemand anderem.');
       expect(status.querySelector('.dublette-zustimmen, .dublette-trotzdem')).toBeNull();
     }));
 

@@ -10,7 +10,7 @@ ausformulieren: ausformulier -> Antwort schreiben
 behauptung: \bbehauptung -> Aussage
 darauf-aufbauen: darauf aufbauen -> Weiterschreiben
 siegel: siegel -> Bewertung (das Zeichen bleibt)
-kommentar: (?<![a-zäöüß])kommentar(?!spalte) -> Antwort (Kommentar nur als Typ im Formular)
+kommentar: (?<![a-zäöüß])kommentar(?!spalte) -> Antwort
 meine-beitraege: meine beitr(ä|ae)ge -> Meine Antworten
 #
 # Exempt files: "frei <path prefix>: <name>, <name>" (no names = all rules).
@@ -20,12 +20,6 @@ frei mvp/frontend/gutgesagt-frontend/src/app/nutzungsbedingungen/
 frei mvp/frontend/gutgesagt-frontend/src/app/einwilligung/
 frei mvp/frontend/gutgesagt-frontend/src/app/admin/
 frei mvp/frontend/gutgesagt-frontend/src/app/share-target-debug/
-# "Kommentar" stays only as the type in the form (Sebastian 13.12.: "Antwort, Kommentar nur im Formular").
-frei mvp/frontend/gutgesagt-frontend/src/app/add-commentary/: kommentar
-frei mvp/frontend/gutgesagt-frontend/src/app/add-commentary-workflow/: kommentar
-frei mvp/frontend/gutgesagt-frontend/src/app/beitragsformular/: kommentar
-frei mvp/frontend/gutgesagt-frontend/src/app/probieren/probe-uebernehmen.component.ts: kommentar
-frei mvp/frontend/gutgesagt-frontend/src/app/shared/content-type-registry.ts: kommentar
 # The consent wording for the start page carries a version (kennung) and the Jura MUST text next to it.
 frei mvp/frontend/gutgesagt-frontend/src/app/shared/satz-feed-texte.ts
 # Milestone names come from the server and the versioned consent for points (Spielmechanik, own change).

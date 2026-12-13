@@ -60,7 +60,7 @@ import { AUSSAGE_MIN_ZEICHEN } from '../services/statement.service';
           <!-- Jura 09.12.2026 (F2): Die Beispiel-Aussage wird nur mit eigenem Klick zur echten
                Aussage; oder die Person nennt eine echte. -->
           <fieldset class="aussage-wahl" data-testid="aussage-wahl">
-            <legend>Worauf antwortet dein Kommentar?</legend>
+            <legend>Worauf antwortest du?</legend>
             <label class="aussage-option">
               <input type="radio" name="aussage" value="beispiel" #ersteWahl
                      [checked]="wahl() === 'beispiel'" (change)="waehlen('beispiel')" data-testid="aussage-beispiel">
@@ -81,11 +81,11 @@ import { AUSSAGE_MIN_ZEICHEN } from '../services/statement.service';
             <p class="h-satz" data-testid="aussage-hinweis">Die Aussage „{{ a }}“ legen wir dabei als neue Aussage an; sie ist dann wie jede Aussage sichtbar. Gibt es sie schon, nehmen wir die vorhandene.</p>
           }
           @if (wahlFehlt()) {
-            <p class="fehler" role="alert">Wähl erst, worauf dein Kommentar antwortet.</p>
+            <p class="fehler" role="alert">Wähl erst, worauf du antwortest.</p>
           }
         }
         @if (vorhanden()) {
-          <p class="h-satz" role="status">So einen Kommentar gibt es schon.</p>
+          <p class="h-satz" role="status">So eine Antwort gibt es schon.</p>
         }
         @if (fehler()) {
           <p class="fehler" role="alert">Das hat nicht geklappt. Versuch es noch einmal.</p>

@@ -571,7 +571,7 @@ describe('DestillierenComponent', () => {
       );
       expect(component.schritt).toBe('typwahl');
       expect(component.typ).toBe('commentary');
-      expect(text()).toContain('Kommentar');
+      expect(text()).toContain('Antwort');
       expect(text()).toContain('Hintergrundinfo');
       expect(text()).not.toContain('Bild');
     });
@@ -831,7 +831,7 @@ describe('DestillierenComponent', () => {
 
     it('beschreibt die Typen mit den Saetzen aus der Registry', () => {
       expect(TYPEN.map((t) => t.erlaeuterung)).toEqual([
-        'Eine Antwort, die du direkt posten kannst.',
+        'Ein kurzer Text, den du direkt posten kannst.',
         'Fakten und Zahlen, die eine Antwort stützen.',
         'Ein gelungener Beitrag aus einem sozialen Netzwerk, zum Teilen.',
       ]);
@@ -1223,7 +1223,7 @@ describe('DestillierenComponent', () => {
       component.schritt = 'typwahl';
       fixture.detectChanges();
 
-      expect(text()).toContain('Eine Antwort, die du direkt posten kannst.');
+      expect(text()).toContain('Ein kurzer Text, den du direkt posten kannst.');
       expect(text()).toContain('Fakten und Zahlen, die eine Antwort stützen.');
       const gewaehlt: HTMLElement = fixture.nativeElement.querySelector('.typ.gewaehlt');
       expect(gewaehlt.classList).toContain('typ-commentary');

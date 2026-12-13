@@ -43,7 +43,7 @@ import {
 } from './karten-daten';
 import { KartenAktionenComponent, KopierVariante } from './karten-aktionen/karten-aktionen.component';
 import { herkunftDomain, herkunftText, tragtHerkunftsangaben } from './herkunft-text';
-import { CONTENT_TYPE_REGISTRY, typLabel } from '../shared/content-type-registry';
+import { CONTENT_TYPE_REGISTRY, resolveContentType, typLabel } from '../shared/content-type-registry';
 import { KETTEN_ICONS } from '../shared/fangkorb-texte';
 import { AuthService } from '../auth/auth.service';
 import { RelativeTimePipe } from '../shared/pipes/relative-time.pipe';
@@ -663,7 +663,8 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     if (this.einwurfAngaben.stufe === 'ausformuliert' && zustand) {
       return NICHT_SICHTBAR[zustand].name;
     }
-    if (this.einwurfAngaben.stufe === 'ausformuliert' && this.daten.typ) {
+    // „Beantwortet: Antwort“ sagte zweimal dasselbe; nur andere Typen nennen sich (Wörterbuch 14.12.2026)
+    if (this.einwurfAngaben.stufe === 'ausformuliert' && this.daten.typ && resolveContentType(this.daten.typ) !== 'commentary') {
       return `${STUFEN.ausformuliert.name}: ${typLabel(this.daten.typ)}`;
     }
     return STUFEN[this.einwurfAngaben.stufe].name;

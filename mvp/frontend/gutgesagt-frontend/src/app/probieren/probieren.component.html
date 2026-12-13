@@ -1,7 +1,7 @@
 <div class="spalte">
   @switch (ansicht()) {
     @case ('kommentar') {
-      <h2 class="titel" tabindex="-1" #titel>Kommentar</h2><!-- woerter-ok: Typ im Formular -->
+      <h2 class="titel" tabindex="-1" #titel>Antwort</h2>
       <p class="zitat"><span class="tag beispiel">{{ texte.beispiel }}</span> <span class="visually-hidden">Antwort auf: </span>„{{ aussage }}“</p>
       <form [formGroup]="kommentar" (ngSubmit)="kommentarAblegen()" novalidate>
         <label class="label" for="probe-titel">Titel</label>

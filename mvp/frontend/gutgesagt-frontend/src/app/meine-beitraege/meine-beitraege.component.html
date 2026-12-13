@@ -1,4 +1,7 @@
 <div class="component-box">
+    <!-- Wörterbuch 14.12.2026: Einwilligungswortlaute und Rechtstexte nennen diesen Ort noch „Meine Beiträge“,
+         bis Jura neue Fassungen freigibt; der Hinweis hält die Ortsangabe auffindbar (Entscheidung Sebastian 14.12.) -->
+    <p class="frueher-name" data-testid="frueher-name">früher „Meine Beiträge“</p><!-- woerter-ok: Ortsangabe der Wortlaute -->
     <!-- Tab-Muster nach WAI-ARIA: ein Tab-Stopp, Pfeiltasten wechseln den Tab -->
     <div class="tabs" role="tablist" [attr.aria-label]="tabsName" (keydown)="tabTaste($event)"
          [style.--tab-anzahl]="tabs.length">

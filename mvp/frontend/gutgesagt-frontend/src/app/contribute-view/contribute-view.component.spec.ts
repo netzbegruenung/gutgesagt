@@ -52,7 +52,7 @@ describe('ContributeViewComponent', () => {
     // Sebastian 20.11.: oben die Kette in drei Schritten, darunter die vier Typen
     it('zeigt zuerst die drei Schritte der Kette, dann die vier Typen, zuletzt Meine Antworten und Meine Fundstücke', () => {
       expect(zeilen().map((zeile) => zeile.querySelector('.typ-titel')!.textContent!.trim()))
-        .toEqual(['Fundstück ablegen', 'In einem Satz sagen', 'Antwort schreiben', 'Kommentar', 'Hintergrundinfo', 'Bild', 'Post', 'Meine Antworten', 'Meine Fundstücke']);
+        .toEqual(['Fundstück ablegen', 'In einem Satz sagen', 'Antwort schreiben', 'Antwort', 'Hintergrundinfo', 'Bild', 'Post', 'Meine Antworten', 'Meine Fundstücke']);
     });
 
     it('ordnet die Schritte als Liste, mit Pfeilen nur zwischen den Kacheln und ohne Pfeile auf ihnen', () => {

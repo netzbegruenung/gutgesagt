@@ -32,15 +32,15 @@ describe('RouteConfigService', () => {
   });
 
   it('benennt die Formularseiten nach ihrem Typ, auch mit Parametern', () => {
-    expect(service.getRouteConfig('/workflow/add-commentary').pageTitle).toBe('Kommentar verfassen');
-    expect(service.getRouteConfig('/workflow/add-commentary?aussage=a-1').pageTitle).toBe('Kommentar verfassen');
+    expect(service.getRouteConfig('/workflow/add-commentary').pageTitle).toBe('Antwort verfassen');
+    expect(service.getRouteConfig('/workflow/add-commentary?aussage=a-1').pageTitle).toBe('Antwort verfassen');
     expect(service.getRouteConfig('/workflow/add-generictext?einwurf=e-1').pageTitle).toBe('Hintergrundinfo verfassen');
     expect(service.getRouteConfig('/workflow/add-image').pageTitle).toBe('Bild hinzufügen');
     expect(service.getRouteConfig('/workflow/add-post').pageTitle).toBe('Post verfassen');
   });
 
   it('nennt die Formularseiten mobil nur nach dem Typ', () => {
-    expect(service.getRouteConfig('/workflow/add-commentary?aussage=a-1').mobilePageTitle).toBe('Kommentar');
+    expect(service.getRouteConfig('/workflow/add-commentary?aussage=a-1').mobilePageTitle).toBe('Antwort');
     expect(service.getRouteConfig('/workflow/add-generictext').mobilePageTitle).toBe('Hintergrundinfo');
     expect(service.getRouteConfig('/workflow/add-image').mobilePageTitle).toBe('Bild');
     expect(service.getRouteConfig('/workflow/add-post').mobilePageTitle).toBe('Post');

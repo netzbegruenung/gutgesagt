@@ -50,10 +50,10 @@ export type GespeichertTyp = FormularTyp;
  */
 const TEXTE: Record<GespeichertTyp, { gespeichert: string; nochEiner: string; nichtLadbar: string; loeschen: string }> = {
   commentary: {
-    gespeichert: 'Dein Kommentar ist gespeichert.',
-    nochEiner: 'Noch einen Kommentar',
-    nichtLadbar: 'Er lässt sich gerade nicht anzeigen – unter „Meine Antworten“ findest du ihn.',
-    loeschen: 'Passt was nicht? Ändern oder löschen kannst du ihn jederzeit unter „Meine Antworten“.',
+    gespeichert: 'Deine Antwort ist gespeichert.',
+    nochEiner: 'Noch eine Antwort',
+    nichtLadbar: 'Sie lässt sich gerade nicht anzeigen – unter „Meine Antworten“ findest du sie.',
+    loeschen: 'Passt was nicht? Ändern oder löschen kannst du sie jederzeit unter „Meine Antworten“.',
   },
   generictext: {
     gespeichert: 'Deine Hintergrundinfo ist gespeichert.',

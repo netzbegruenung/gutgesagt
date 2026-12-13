@@ -183,7 +183,7 @@ describe('BeitragskarteComponent', () => {
       const icon = element('.karte-icon');
 
       expect(icon.textContent!.trim()).toBe('💬');
-      expect(icon.getAttribute('aria-label')).toBe('Kommentar');
+      expect(icon.getAttribute('aria-label')).toBe('Antwort');
     });
 
     it('zeigt ein Bild mit Beschreibung und kuerzt den Titel auf vier Zeilen', () => {
@@ -1608,9 +1608,9 @@ describe('BeitragskarteComponent', () => {
         einwurfKarte({ status: 'processed', links: [{ content_id: 'c-1', content_type: 'commentary', draft_id: null } as any] }),
         { variante: 'einwurf' },
       );
-      expect(component.stufenName).toBe('Beantwortet: Kommentar');
+      expect(component.stufenName).toBe('Beantwortet');
       // Das Wort steht neben dem Zeichen; das Zeichen selbst ist nur zur Ansicht
-      expect(element('.einwurf-band .einwurf-stufe').textContent!.trim()).toBe('Beantwortet: Kommentar');
+      expect(element('.einwurf-band .einwurf-stufe').textContent!.trim()).toBe('Beantwortet');
       expect(element('.karte-icon').getAttribute('aria-hidden')).toBe('true');
     });
 
@@ -1624,7 +1624,7 @@ describe('BeitragskarteComponent', () => {
         { variante: 'einwurf', stufeZeigen: true },
       );
 
-      expect(element('.einwurf-stufe').textContent!.trim()).toBe('Beantwortet: Kommentar');
+      expect(element('.einwurf-stufe').textContent!.trim()).toBe('Beantwortet');
       // Alle Einwuerfe dort sind die eigenen - "Von: Du" saehe auf jeder Karte gleich aus.
       expect(element('.einwurf-einwerfer')).toBeNull();
     });

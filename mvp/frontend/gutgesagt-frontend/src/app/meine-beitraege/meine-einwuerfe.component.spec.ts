@@ -100,7 +100,7 @@ describe('MeineEinwuerfeComponent', () => {
   it('zeigt jeden eigenen Einwurf mit seiner Stufe', () => {
     anzeigen();
 
-    expect(texte('.einwurf-stufe')).toEqual(['Beantwortet: Kommentar', 'Verworfen', 'Offen']);
+    expect(texte('.einwurf-stufe')).toEqual(['Beantwortet', 'Verworfen', 'Offen']);
     expect(texte('.einwuerfe-statistik')).toEqual(['3 Fundstücke']);
   });
 
@@ -350,7 +350,7 @@ describe('MeineEinwuerfeComponent', () => {
       einwurfService.eigeneLaden.and.returnValue(of(antwort([einwurf({ ...ausformuliert, links })])));
       anzeigen();
 
-      expect(texte('.einwurf-stufe')).toEqual(['Beantwortet: Kommentar']);
+      expect(texte('.einwurf-stufe')).toEqual(['Beantwortet']);
       expect(texte('.einwurf-primaer')).toEqual([jasmine.stringContaining('Ansehen') as unknown as string]);
     });
 

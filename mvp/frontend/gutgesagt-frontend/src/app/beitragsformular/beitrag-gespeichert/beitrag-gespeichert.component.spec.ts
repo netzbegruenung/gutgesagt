@@ -160,7 +160,7 @@ describe('BeitragGespeichertComponent', () => {
     await oeffnen();
 
     expect(commentaryService.getCommentaryById).toHaveBeenCalledOnceWith('k-1');
-    expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+    expect(seite().textContent).toContain('Deine Antwort ist gespeichert.');
     expect(seite().querySelector('.gespeichert-karte')!.textContent).toContain('Wärmepumpe lohnt sich');
   });
 
@@ -168,7 +168,7 @@ describe('BeitragGespeichertComponent', () => {
     await oeffnen();
 
     expect(seite().querySelector('.loeschen-hinweis')!.textContent!.trim()).toBe(
-      'Passt was nicht? Ändern oder löschen kannst du ihn jederzeit unter „Meine Antworten“.',
+      'Passt was nicht? Ändern oder löschen kannst du sie jederzeit unter „Meine Antworten“.',
     );
   });
 
@@ -209,7 +209,7 @@ describe('BeitragGespeichertComponent', () => {
       await oeffnen();
       const navigieren = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
 
-      expect(knoepfe()).toEqual(['Noch einen Kommentar', 'Teilen', 'Meine Antworten']);
+      expect(knoepfe()).toEqual(['Noch eine Antwort', 'Teilen', 'Meine Antworten']);
       (seite().querySelector('.noch-einer') as HTMLButtonElement).click();
       expect(navigieren).toHaveBeenCalledOnceWith(['/workflow/add-commentary']);
       expect(seite().querySelector('a.meine-beitraege')!.getAttribute('href')).toBe('/contributions');
@@ -302,9 +302,9 @@ describe('BeitragGespeichertComponent', () => {
       expect(seite().querySelector('.luecke-zu')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
         'Lücke zu. 2 Personen haben danach gesucht, ab jetzt finden sie was.',
       );
-      expect(seite().textContent).not.toContain('Dein Kommentar ist gespeichert.');
+      expect(seite().textContent).not.toContain('Deine Antwort ist gespeichert.');
       expect(knoepfe()[0]).toBe('Noch eine beantworten');
-      expect(knoepfe()).not.toContain('Noch einen Kommentar');
+      expect(knoepfe()).not.toContain('Noch eine Antwort');
       (seite().querySelector('.naechste-luecke') as HTMLButtonElement).click();
       expect(navigieren).toHaveBeenCalledOnceWith(['/hier-fehlt-eine-antwort']);
     });
@@ -321,7 +321,7 @@ describe('BeitragGespeichertComponent', () => {
     it('bleibt beim allgemeinen Satz, wenn die Verknüpfung scheiterte oder es nicht von dort kam', async () => {
       await oeffnen({ von: 'hier-fehlt-eine-antwort', gesucht: '3' }, { ...aussage, verknuepft: false });
       expect(seite().querySelector('.luecke-zu')).toBeNull();
-      expect(knoepfe()).toContain('Noch einen Kommentar');
+      expect(knoepfe()).toContain('Noch eine Antwort');
 
       TestBed.resetTestingModule();
       await oeffnen({ gesucht: '3' }, aussage);
@@ -354,7 +354,7 @@ describe('BeitragGespeichertComponent', () => {
       // Der kleine Satz und ein zweiter Knopf "Noch eine beantworten" entfallen
       expect(seite().querySelector('.luecke-zu')).toBeNull();
       expect(seite().querySelectorAll('.naechste-luecke').length).toBe(1);
-      expect(knoepfe()).not.toContain('Noch einen Kommentar');
+      expect(knoepfe()).not.toContain('Noch eine Antwort');
 
       (moment.querySelector('.naechste-luecke') as HTMLButtonElement).click();
       expect(navigieren).toHaveBeenCalledOnceWith(['/hier-fehlt-eine-antwort']);
@@ -570,14 +570,14 @@ describe('BeitragGespeichertComponent', () => {
       routerEvents = null;
       await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true, fundMomentGezeigt: true });
       expect(seite().querySelector('.fund-moment')).toBeNull();
-      expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+      expect(seite().textContent).toContain('Deine Antwort ist gespeichert.');
     });
 
     it('bleibt bei der Quittung ohne Satz an der Verknüpfung, ohne Verknüpfung oder nach dem Neuladen', async () => {
       geladenerEinwurf = of(ausgeformt({ links: [{ content_id: 'k-1', content_type: 'commentary', draft_id: null, processed_by: null, processed_at: '' }] }));
       await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
       expect(seite().querySelector('.fund-moment')).toBeNull();
-      expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+      expect(seite().textContent).toContain('Deine Antwort ist gespeichert.');
 
       TestBed.resetTestingModule();
       geladenerEinwurf = of(ausgeformt());
@@ -587,14 +587,14 @@ describe('BeitragGespeichertComponent', () => {
       TestBed.resetTestingModule();
       await oeffnen({ einwurf: 'e-1' });
       expect(seite().querySelector('.fund-moment')).toBeNull();
-      expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+      expect(seite().textContent).toContain('Deine Antwort ist gespeichert.');
     });
 
     it('zeigt die Quittung, wenn der Einwurf nicht ladbar ist', async () => {
       geladenerEinwurf = throwError(() => ({ status: 500 }));
       await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
       expect(seite().querySelector('.fund-moment')).toBeNull();
-      expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+      expect(seite().textContent).toContain('Deine Antwort ist gespeichert.');
     });
 
     it('zeigt nichts, solange der Einwurf laedt: kein Springen von der Quittung zum Moment', async () => {
@@ -706,7 +706,7 @@ describe('BeitragGespeichertComponent', () => {
     it('fuehrt "Zur Aussage" in die Suche nach ihr (#617)', async () => {
       await oeffnen({}, { aussage: { id: 'a-1', text: 'Wärmepumpen sind zu teuer' }, verknuepft: true });
 
-      expect(knoepfe()).toEqual(['Noch einen Kommentar', 'Zur Aussage', 'Teilen', 'Meine Antworten']);
+      expect(knoepfe()).toEqual(['Noch eine Antwort', 'Zur Aussage', 'Teilen', 'Meine Antworten']);
       (seite().querySelector('.zur-aussage') as HTMLButtonElement).click();
       expect(navigation.navigateToResult).toHaveBeenCalledOnceWith('Wärmepumpen sind zu teuer');
     });
@@ -732,7 +732,7 @@ describe('BeitragGespeichertComponent', () => {
 
       expect(seite().querySelector('.gespeichert-aussage')).toBeNull();
       expect(seite().querySelector('.gespeichert-warnung')).toBeNull();
-      expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+      expect(seite().textContent).toContain('Deine Antwort ist gespeichert.');
     });
   });
 
@@ -810,7 +810,7 @@ describe('BeitragGespeichertComponent', () => {
     await oeffnen({}, undefined, false);
     fixture.detectChanges();
 
-    expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+    expect(seite().textContent).toContain('Deine Antwort ist gespeichert.');
     expect(seite().querySelector('.gespeichert-karte')).toBeNull();
     expect(seite().querySelector('.gespeichert-hinweis')!.textContent).toContain('Meine Antworten');
   });
