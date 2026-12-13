@@ -1,6 +1,5 @@
 import { ContentResult } from '../../services/dtos/contributionDtos';
 import { Thema } from '../../services/dtos/themenDtos';
-import { Meilenstein } from '../../services/usage-tracking.service';
 import {
   KEIN_FILTER,
   OHNE_THEMA,
@@ -11,7 +10,6 @@ import {
   filterAktiv,
   filtern,
   kennzahlen,
-  naechsterMeilenstein,
   stilAuswahl,
   suchform,
   themenAuswahl,
@@ -126,7 +124,7 @@ describe('Album (album.ts)', () => {
 
       expect(liste.map((a) => a.thema.schluessel)).toEqual(['wohnen', 'klima']);
       expect(liste[0].eintraege.map((e) => e.karte.id)).toEqual(['w2', 'w1']);
-      expect(abschnittStand(liste[0])).toBe('2 von 2 genutzt');
+      expect(abschnittStand(liste[0])).toBe('2 Beiträge · 2 genutzt');
       expect(abschnittStand(liste[1])).toBe('2 Beiträge');
     });
   });
@@ -156,26 +154,6 @@ describe('Album (album.ts)', () => {
         { wert: 'sachlich', name: 'sachlich', anzahl: 2 },
         { wert: 'bissig', name: 'deutlich', anzahl: 1 },
       ]);
-    });
-  });
-
-  describe('naechsterMeilenstein', () => {
-    const m = (kennung: string, art: Meilenstein['art'], stand: number, schwelle: number, erreicht = false): Meilenstein => ({
-      kennung, name: kennung, untertitel: '', beschreibung: '', bild: '', bildnachweis: '', art, stand, schwelle, erreicht,
-    });
-
-    it('nimmt den offenen mit dem groessten Anteil', () => {
-      expect(naechsterMeilenstein([m('einwurf', 'weg', 0, 1), m('zehn', 'wirkung', 6, 10), m('hundert', 'wirkung', 83, 100)])?.kennung).toBe('hundert');
-    });
-
-    it('nimmt bei Gleichstand einen der Wirkung, sonst den ersten der Liste', () => {
-      expect(naechsterMeilenstein([m('einwurf', 'weg', 0, 1), m('genutzt', 'wirkung', 0, 1)])?.kennung).toBe('genutzt');
-      expect(naechsterMeilenstein([m('einwurf', 'weg', 0, 1), m('haelt', 'weg', 0, 1)])?.kennung).toBe('einwurf');
-    });
-
-    it('liefert null, wenn alle erreicht sind oder es keine gibt', () => {
-      expect(naechsterMeilenstein([m('a', 'wirkung', 1, 1, true)])).toBeNull();
-      expect(naechsterMeilenstein([])).toBeNull();
     });
   });
 

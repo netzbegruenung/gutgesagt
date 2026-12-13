@@ -11,51 +11,14 @@
   font-size: 14px;
   font-weight: 400;
   color: var(--text-leise);
-  margin-left: 4px;
+  margin-left: 8px;
 }
 
-.meilensteine-hinweis {
+.meilensteine-hinweis,
+.meilensteine-leer {
   margin: 0 0 8px;
   font-size: 14px;
   color: var(--text-leise);
-}
-
-/* Balken: Gesamtfortschritt oben und Stand je zaehlbarem offenen Meilenstein */
-.balken {
-  display: block;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--linie);
-  overflow: hidden;
-}
-
-.balken-fuellung {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: var(--akzent-tanne);
-}
-
-.meilensteine-balken {
-  margin: 4px 0 8px;
-}
-
-/* Offen mit Schwelle: Balken und „3/10“ in einer Zeile */
-.meilenstein-fortschritt {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  align-self: stretch;
-  margin-top: 4px;
-}
-
-.meilenstein-balken {
-  flex: 1;
-  height: 6px;
-}
-
-.meilenstein-balken .balken-fuellung {
-  background: var(--text-leise);
 }
 
 .meilensteine-gruppe {
@@ -196,14 +159,6 @@
 .meilenstein-beschreibung {
   margin-top: 2px;
   line-height: 1.4;
-}
-
-.meilenstein-stand {
-  flex: none;
-  font-size: var(--schrift-meta);
-  font-weight: 600;
-  color: var(--text-leise);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Gerade neu erreicht: das Medaillon pulsiert, ohne Bewegungswunsch nur das Etikett „Neu“ */

@@ -13,7 +13,7 @@ import { MeineBeitraegeComponent } from './meine-beitraege.component';
 import { AlbumComponent } from './album/album.component';
 import { MeineBeitraegeService } from '../services/meine-beitraege.service';
 import { MeineAussagenService } from './meine-aussagen.service';
-import { Meilenstein, UsageTrackingService } from '../services/usage-tracking.service';
+import { UsageTrackingService } from '../services/usage-tracking.service';
 import { AuthService } from '../auth/auth.service';
 import { BeitragVerwaltenService } from '../beitragskarte/beitrag-verwalten.service';
 import { EinwurfService } from '../services/einwurf.service';
@@ -37,7 +37,6 @@ describe('MeineBeitraegeComponent', () => {
   let router: Router;
   let eigeneLaden: jasmine.Spy;
   let alleLaden: jasmine.Spy;
-  let meilensteine: Meilenstein[];
   let verwalten: jasmine.SpyObj<BeitragVerwaltenService>;
   /** Was "Hier fehlt eine Antwort" liefert; Standard: keine. */
   let unbeantworteteLaden: jasmine.Spy;
@@ -59,7 +58,6 @@ describe('MeineBeitraegeComponent', () => {
 
   beforeEach(() => {
     unbeantworteteLaden = jasmine.createSpy('unbeantworteteAussagen').and.returnValue(of([]));
-    meilensteine = [];
     verwalten = jasmine.createSpyObj('BeitragVerwaltenService', ['aendern', 'loeschen']);
     ranglisteLaden = undefined as any;
   });
@@ -76,22 +74,6 @@ describe('MeineBeitraegeComponent', () => {
       title: 'Wärmepumpe lohnt sich auch im Altbau',
       usage_count: 12,
       score: 0,
-      ...felder,
-    };
-  }
-
-  function meilenstein(felder: Partial<Meilenstein>): Meilenstein {
-    return {
-      kennung: 'm',
-      name: 'Meilenstein',
-      untertitel: '',
-      beschreibung: '',
-      bild: 'meilensteine/vogel.svg',
-      bildnachweis: '',
-      art: 'wirkung',
-      schwelle: 1,
-      stand: 0,
-      erreicht: false,
       ...felder,
     };
   }
@@ -117,7 +99,7 @@ describe('MeineBeitraegeComponent', () => {
         {
           provide: UsageTrackingService,
           useValue: {
-            getEigeneMeilensteine: () => of(meilensteine),
+            getEigeneMeilensteine: () => of([]),
             getEigenePunkte: () => of(null),
             getAbzeichenSichtbarkeit: () => of(null),
             trackContentUsage: () => undefined,
@@ -434,18 +416,6 @@ describe('MeineBeitraegeComponent', () => {
     await erstellen([beitrag()]);
 
     expect(fixture.nativeElement.querySelector('#meine-bereich-beitraege app-als-app-hinweis')).not.toBeNull();
-  });
-
-  it('gibt dem Album den offenen Meilenstein, dem die Person am naechsten ist', async () => {
-    meilensteine = [
-      meilenstein({ kennung: 'a', erreicht: true, stand: 1 }),
-      meilenstein({ kennung: 'x', art: 'weg' }),
-      meilenstein({ kennung: 'b', name: '10-mal genutzt', schwelle: 10, stand: 6 }),
-      meilenstein({ kennung: 'c', name: '50-mal genutzt', schwelle: 50, stand: 6 }),
-    ];
-    await erstellen([beitrag()]);
-
-    expect(album().naechsterMeilenstein?.kennung).toBe('b');
   });
 
   // Jura 27.11.: Der Fußsatz der Spielgefühl-Frage verweist auf „Meine Beiträge“; der Weg zum
