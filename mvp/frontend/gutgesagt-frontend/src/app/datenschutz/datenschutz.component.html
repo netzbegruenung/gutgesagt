@@ -1698,7 +1698,12 @@
         abgeschlossener Woche (Montag bis Sonntag), wie viele Konten ein Häppchen geübt haben,
         und über die letzten sechs abgeschlossenen Wochen, wie viele Konten in mindestens zwei
         dieser Wochen geübt haben. Das sehen nur Admins, nur als Summe ohne Kennung; Werte unter
-        5 zeigen wir ohne Zahl. Gespeichert wird dafür nichts zusätzlich. Rechtsgrundlage:
+        5 zeigen wir ohne Zahl.
+        <!-- Widerspruchsvermerk: Wortlaut Jura 13.12.2026 (Nachtrag), wörtlich -->
+        Gespeichert wird dafür nichts zusätzlich, außer bei einem Widerspruch: Dann merken wir
+        uns die Kennung deines Kontos und den Tag des Eingangs, bis dein Konto gelöscht ist, und
+        zählen dein Konto ab dann nicht mehr mit (Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit
+        Art. 21 Abs. 6 DSGVO). Rechtsgrundlage:
         Art. 9 Abs. 2 lit. j DSGVO in Verbindung mit § 27 BDSG (Statistik). Du kannst dem nach
         Art. 21 Abs. 6 DSGVO widersprechen, etwa per
         <a href="mailto:{{ KONTAKT_MAIL }}">E-Mail</a>.
@@ -2004,7 +2009,10 @@
           die sich aus deiner besonderen Situation ergeben, <strong>jederzeit zu
           widersprechen</strong>. Das betrifft auf dieser Plattform insbesondere die Messung
           der Nutzung, die Protokolldateien und die Herkunftsangabe an Beiträgen und
-          Einwürfen.
+          Einwürfen<!-- Art. 21 Abs. 6 (Statistik), Jura 13.12.2026 „nicht eilig“ --><span
+            *ngIf="haeppchenPunkte()" data-testid="dse-widerspruch-statistik">, und nach Artikel 21
+          Absatz 6 DSGVO auch die Auswertung der geübten Häppchen zu Statistikzwecken (siehe
+          ‚Kontern-Häppchen‘)</span>.
         </p>
         <p>
           Widersprichst du, verarbeiten wir die betroffenen Daten nicht mehr, es sei denn,

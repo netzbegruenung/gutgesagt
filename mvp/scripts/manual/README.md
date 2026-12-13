@@ -195,6 +195,22 @@ Kennung an Saetzen in fremden Einwuerfen durch einen Platzhalter mit dem Anzeige
 „ehemalige Person“. Ablauf, Reihenfolge und Fallen stehen in `docs/LOESCHKONZEPT.md`;
 dort steht auch der Aufruf. Getestet in `tests/integration/test_loeschkommando.py`.
 
+## Widerspruch gegen die Auswertung (im PostgreSQL-Container)
+
+`auswertung_widerspruch.sql` – **schreibend.** Traegt einen Widerspruch nach Art. 21
+Abs. 6 DSGVO gegen die Auswertung fuer Admins „Kommen Leute wieder?“ ein (#1019, VVT T16):
+Kennung und Tag des Eingangs in `auswertung_widerspruch`; ab dem naechsten Abruf zaehlt das
+Konto dort nicht mehr mit. Die Kennung ist die des Kontos mit der Absender-Adresse im Realm.
+Danach der Person binnen eines Monats antworten (Art. 12 Abs. 3 DSGVO).
+Wiederholbar. Getestet in `tests/integration/test_dashboard_postgres.py`.
+
+```bash
+KENNUNG=a1b2c3d4-0000-0000-0000-000000000000
+curl -fsSLO https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual/auswertung_widerspruch.sql
+docker exec -i gutgesagt-app-postgres psql -U app_user -d gutgesagt_app \
+  -v ON_ERROR_STOP=1 -v uid="$KENNUNG" < auswertung_widerspruch.sql
+```
+
 ## Kennungen auf den Realm umstellen (im semantic-search-Container)
 
 `kennungen_umstellen.py [--ausfuehren] [--konten-anlegen DATEI] [--beta-zugaenge DATEI] [--liste NAME=K1,K2] [--loeschliste K1,K2]` –

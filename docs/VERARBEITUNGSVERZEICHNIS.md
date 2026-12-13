@@ -408,12 +408,13 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Meilensteine“, Abzeichen am Namen und Rangliste (T7). DSE „Spielgefühl“. Gilt nicht für die
   Auswertung für Admins (nächster Punkt).
 - **Auswertung für Admins** („Kommen Leute wieder?“, #1019, Jura 13.12.2026; die
-  Spielgefühl-Einwilligung trägt sie nicht): Rechtsgrundlage der Auswertung: Art. 9 Abs. 2 lit. j DSGVO i. V. m. § 27 BDSG; Abwägung: nur Summen ohne Kennung, Schwelle 5, fester Zeitraum, nur Admins, keine zusätzliche Speicherung.
+  Spielgefühl-Einwilligung trägt sie nicht): Rechtsgrundlage der Auswertung: Art. 9 Abs. 2 lit. j DSGVO i. V. m. § 27 BDSG; Abwägung: nur Summen ohne Kennung, Schwelle 5, fester Zeitraum, nur Admins, keine zusätzliche Speicherung außer dem Widerspruchsvermerk.
+  Widerspruchsvermerk (Kennung, Tag des Eingangs) bis zur Löschung des Kontos; Art. 6 Abs. 1 lit. c i. V. m. Art. 21 Abs. 6 DSGVO; sonst keine zusätzliche Speicherung.
   Widerspruch nach Art. 21 Abs. 6 DSGVO (DSE „Kontern-Häppchen“): Kommt er per E-Mail, trägt
   ein Admin die Kennung des Kontos mit dieser Adresse im Realm mit dem Tag des Eingangs in
-  `auswertung_widerspruch` ein (SQL in `mvp/backend/postgres-app/migrations/2026-12-13-auswertung-widerspruch.sql`);
+  `auswertung_widerspruch` ein (`mvp/scripts/manual/auswertung_widerspruch.sql`);
   ab dem nächsten Abruf zählt das Konto in der Auswertung nicht mehr mit. Die Zeile geht mit dem
-  Konto (LK Schritt 2).
+  Konto (LK Schritt 2). Antwort an die Person binnen eines Monats (Art. 12 Abs. 3 DSGVO).
 - **Betroffene:** angemeldete Personen mit Stufe „Nur für mich“ oder „Saison-Rangliste“, ohne
   Startkonten. In der Rangliste sichtbar nur Personen der Stufe 3.
 - **Daten:** je Antwort eine Zeile mit Kennung, Stufe, Namenswahl (Anzeigename oder
@@ -422,7 +423,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   berechnet: aus der Nutzung der eigenen Beiträge (`usage_events`), aus Zustimmung anderer,
   eigenen Beiträgen, Einwürfen und Bewertungen fremder Beiträge (Richtung zählt nicht, höchstens
   3 je Tag (Standardwert der Konfiguration)) und aus Team-Quests (T17), mit Schalter `haeppchen_punkte` auch aus geübten Kontern-Häppchen (`haeppchen_geuebt`: Woche, Art und 15 oder 5 Punkte, der Tipp nie; 400 Tage, bei „Aus“, beim Art.-9-Widerruf und mit dem Konto sofort; daraus lesbar, ob der erste Tipp passte; für die Auswertung für Admins (siehe dort) wird aus den Zeilen außerdem gezählt, wie viele Konten je abgeschlossener Woche ein Häppchen geübt haben und wie viele Konten in mindestens zwei der letzten sechs abgeschlossenen Wochen; nur Admins, nur als Summe ohne Kennung, Werte unter 5 ohne Zahl, fester Zeitraum von sechs Wochen). Die Kombination kann politische Haltung und Aktivität
-  erkennen lassen (Art. 9).
+  erkennen lassen (Art. 9). Nach einem Widerspruch gegen die Auswertung für Admins je Konto eine
+  Zeile mit Kennung und Tag des Eingangs (`auswertung_widerspruch`; widerspruchsvermerk (Kennung, Tag des Eingangs) bis zur Löschung des Kontos; Art. 6 Abs. 1 lit. c i. V. m. Art. 21 Abs. 6 DSGVO; sonst keine zusätzliche Speicherung).
 - **Empfänger:** Punkte nur die Person selbst. Rangliste (Name, Platz, Punkte, Abzeichen) nur
   angemeldete Mitspielende der Stufe 3, erst ab 10 Teilnehmenden, kein Abruf ohne Anmeldung.
   Admins in der Datenbank und im Admin-Dashboard die Summen der geübten Häppchen je Woche und
@@ -435,7 +437,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   „Spielgefühl“, LK „Fristen“.
 - **Fristen:** LK „Fristen“: `spielgefuehl` als Nachweis (Art. 7 Abs. 1), solange das Konto
   besteht. Nutzungsereignisse 90 Tage als Einzelzeilen. Widerruf („Aus“) nimmt die Person sofort
-  aus Rangliste, Punkten und Abzeichen.
+  aus Rangliste, Punkten und Abzeichen. Widerspruchsvermerk gegen die Auswertung für Admins
+  (`auswertung_widerspruch`: Kennung, Tag des Eingangs) bis zur Löschung des Kontos (LK „Fristen“).
 - **TOM:** DSFA-Nachtrag Spielgefühl, Zeilen V28. Schalter `punkte`, `rangliste`,
   `spielgefuehl_buehne`, Standard aus. Widerruf jederzeit auch bei ausgeschaltetem Schalter
   speicherbar, sichtbar auf der Datenschutzseite („Einwilligung widerrufen“) und in „Meine
