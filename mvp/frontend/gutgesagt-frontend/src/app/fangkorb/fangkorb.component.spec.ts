@@ -1355,6 +1355,43 @@ describe('FangkorbComponent', () => {
       expect(fixture.debugElement.query(By.directive(FangkorbStapelComponent))).toBeTruthy();
     });
 
+    it('öffnet mit ?tab= gleich die Liste in diesem Tab (Kacheln der Beitragen-Seite)', () => {
+      stapelAn();
+      TestBed.inject(ActivatedRoute).snapshot = { queryParamMap: convertToParamMap({ tab: 'ausformulieren' }) } as ActivatedRouteSnapshot;
+      erstellen(jeTab());
+      expect(fixture.debugElement.query(By.directive(FangkorbStapelComponent))).toBeNull();
+      expect(component.sichtbar.map((eintrag) => eintrag.id)).toEqual(['satz']);
+    });
+
+    it('behält nach einem gescheiterten stillen Neuladen den Stapel', () => {
+      stapelAn();
+      erstellen(jeTab());
+      einwurfService.fangkorbLaden.and.returnValue(throwError(() => new Error('weg')));
+      fixture.debugElement.query(By.directive(FangkorbStapelComponent)).componentInstance.geaendert.emit();
+      fixture.detectChanges();
+      expect(component.ladefehler).toBeFalse();
+      expect(fixture.debugElement.query(By.directive(FangkorbStapelComponent))).toBeTruthy();
+    });
+
+    it('setzt beim Wechsel zwischen Stapel und Liste den Fokus', () => {
+      stapelAn();
+      erstellen(jeTab());
+      fixture.nativeElement.querySelector('.stapel-alle').click();
+      expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.zum-stapel'));
+      fixture.nativeElement.querySelector('.zum-stapel').click();
+      expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.stapel-fokus'));
+    });
+
+    it('hat ohne Tabs (Stapel lädt) keine Tab-Rollen', () => {
+      stapelAn();
+      einwurfService.fangkorbLaden.and.returnValue(NEVER);
+      fixture = TestBed.createComponent(FangkorbComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[role=tabpanel]')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.fangkorb-laedt')).toBeTruthy();
+    });
+
     it('lädt nach einer Änderung im Stapel still neu, ohne Spinner', () => {
       stapelAn();
       erstellen(jeTab());

@@ -825,6 +825,9 @@ EINZEL_SCHALTER = (
         # Wartet auf Jura: Der Satz wird hier mit einem Knopf gespeichert, der CC0-Hinweis
         # darueber ist deshalb der Formular-Wortlaut („Mit dem Absenden …“), nicht der des
         # Satzes („beim Tippen gespeichert“), docs/CC0_HINWEIS_WORTLAUTE.md
+        # Eigener Schalter: Der Bereichsschalter soll keine ganze Seite umbauen, solange
+        # Jura den Wortlaut nicht geprueft hat
+        einzeln=True,
         feld="fangkorb_stapel_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_FANGKORB_STAPEL_AKTIV",
         erklaerung=(

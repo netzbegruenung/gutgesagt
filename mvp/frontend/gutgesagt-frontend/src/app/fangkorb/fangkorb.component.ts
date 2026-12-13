@@ -105,7 +105,13 @@ export class FangkorbComponent implements OnInit, OnDestroy {
    * eine Karte nach der anderen, statt der Liste. „Alle ansehen“ öffnet die Liste mit
    * Arbeitslisten und Filtern; dort stehen Tabs und Chips hinter „Filter“.
    */
-  readonly stapelAn = inject(FunktionenService).an(FANGKORB_STAPEL_SCHALTER);
+  private readonly funktionen = inject(FunktionenService);
+  readonly stapelAn = this.funktionen.an(FANGKORB_STAPEL_SCHALTER);
+  /**
+   * Ob der Stand des Schalters bekannt ist. Bis dahin zeigt die Seite nur den Ladekreis,
+   * sonst stuende kurz die ganze Liste da und spraenge dann zum Stapel (Review).
+   */
+  schalterBekannt = false;
   /** Mit Stapel: Die Liste ist offen („Alle ansehen“). */
   listeOffen = false;
   /** Mit Stapel, in der Liste: Tabs und Chips sind aufgeklappt. */
@@ -167,6 +173,13 @@ export class FangkorbComponent implements OnInit, OnDestroy {
     // Sofort abholen (Frist), zeigen erst mit der Liste: sonst liefen die Sekunden beim Laden ab
     this.momentWartet = this.destillierMoment.abholen();
     this.tabAusDerAdresse();
+    this.funktionen
+      .stand$(FANGKORB_STAPEL_SCHALTER)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.schalterBekannt = true;
+        this.cdr.markForCheck();
+      });
     this.breakpoints
       .observe(SEITENLEISTE_MEDIEN)
       .pipe(takeUntil(this.destroy$))
@@ -215,6 +228,12 @@ export class FangkorbComponent implements OnInit, OnDestroy {
           }
         },
         error: (error) => {
+          if (still && !this.ladefehler) {
+            // Stilles Neuladen nach einer Handlung im Stapel: Die Handlung hat geklappt, die
+            // Liste bleibt, wie sie war; sonst verschwaende der Stapel samt seiner Runde (Review)
+            this.logger.warn('Fangkorb konnte nach einer Handlung nicht neu geladen werden', error);
+            return;
+          }
           this.logger.error('Fangkorb konnte nicht geladen werden', error);
           // Kein Destillier-Moment, der Minuten spaeter mit einem Wiederholversuch auftaucht
           this.momentWartet = null;
@@ -247,15 +266,22 @@ export class FangkorbComponent implements OnInit, OnDestroy {
     return this.stapelAn() && !this.listeOffen;
   }
 
+  /** Der geklickte Knopf verschwindet: Der Fokus geht an den Anfang der Liste (WCAG 2.4.3). */
   listeOeffnen(): void {
     this.listeOffen = true;
-    this.cdr.markForCheck();
+    this.fokusAuf('.zum-stapel');
   }
 
+  /** Zurück zum Stapel, der Fokus auf seine Karte. */
   zumStapel(): void {
     this.listeOffen = false;
     this.filterOffen = false;
-    this.cdr.markForCheck();
+    this.fokusAuf('.stapel-fokus');
+  }
+
+  private fokusAuf(auswahl: string): void {
+    this.cdr.detectChanges();
+    this.host.nativeElement.querySelector<HTMLElement>(auswahl)?.focus();
   }
 
   filterUmschalten(): void {
@@ -283,6 +309,8 @@ export class FangkorbComponent implements OnInit, OnDestroy {
       return;
     }
     this.filterSetzen({ ...this.filter, tab });
+    // Mit Stapel: Wer gezielt eine Arbeitsliste ansteuert (Kacheln der Beitragen-Seite), bekommt die Liste
+    this.listeOffen = true;
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { [FANGKORB_TAB_PARAM]: null },

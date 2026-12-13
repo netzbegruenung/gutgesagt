@@ -11,6 +11,7 @@ import { Einwurf, EinwurfService } from '../services/einwurf.service';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { LoggingService } from '../services/logging.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
+import { ART9_EINWILLIGUNG_FEHLT } from '../services/art9-einwilligung.service';
 import { BuehneService } from '../shared/buehne/buehne.service';
 import { CONSENT_HINWEIS } from '../shared/consent-hinweis';
 
@@ -179,20 +180,56 @@ describe('FangkorbStapelComponent', () => {
     expect(zitat()).toBe('Aussage 0');
   });
 
-  it('verwirft den eigenen Einwurf bei „Passt nicht“', () => {
-    erstellen([einwurf({ id: 'eigen', ist_eigener_einwurf: true }), einwurf({ id: 'fremd', content: 'Fremd' })]);
-    klicken(STAPEL_TEXTE.passtNicht);
-    expect(einwurfService.updateStatus).toHaveBeenCalledWith('eigen', 'discarded');
-    expect(el().querySelector('.stapel-moment')!.textContent).toContain(STAPEL_TEXTE.verworfen);
-    expect(zitat()).toBe('Fremd');
-  });
-
-  it('legt einen fremden Einwurf bei „Passt nicht“ nur weg, ohne zu verwerfen', () => {
-    erstellen([einwurf({ id: 'fremd' }), einwurf({ id: 'fremd2', content: 'Noch einer' })]);
+  it('legt bei „Passt nicht“ nur für diese Runde weg, ohne zu verwerfen, auch den eigenen', () => {
+    nutzer = { ...nutzer, isAdmin: true };
+    erstellen([einwurf({ id: 'eigen', ist_eigener_einwurf: true }), einwurf({ id: 'fremd', content: 'Noch einer' })]);
     klicken(STAPEL_TEXTE.passtNicht);
     expect(einwurfService.updateStatus).not.toHaveBeenCalled();
     expect(el().querySelector('.stapel-moment')!.textContent).toContain(STAPEL_TEXTE.weggelegt);
     expect(zitat()).toBe('Noch einer');
+  });
+
+  it('zählt „Passt nicht“ nicht für „Genug für heute?“', () => {
+    erstellen(viele(5));
+    for (let i = 0; i < 3; i++) klicken(STAPEL_TEXTE.passtNicht);
+    expect(el().querySelector('h2')).toBeNull();
+    expect(zitat()).toBe('Aussage 3');
+  });
+
+  it('behält beim stillen Neuladen die Karte und den getippten Satz, auch wenn ein neuerer Einwurf kommt', () => {
+    erstellen(viele(3));
+    tippen('Erster Satz.');
+    klicken(STAPEL_TEXTE.satzSpeichern);
+    tippen('Halb get');
+    const neuer = einwurf({ id: 'neu', content: 'Ganz neu', created_at: new Date(Date.UTC(2026, 11, 14)).toISOString() });
+    fixture.componentRef.setInput('einwuerfe', [neuer, ...viele(3)]);
+    fixture.detectChanges();
+    expect(zitat()).toBe('Aussage 1');
+    expect(el().querySelector<HTMLTextAreaElement>('#stapel-satz')!.value).toBe('Halb get');
+    klicken(STAPEL_TEXTE.ueberspringen);
+    expect(zitat()).toBe('Ganz neu');
+  });
+
+  it('lässt das Feld stehen, wenn jemand anderes inzwischen einen Satz gespeichert hat', () => {
+    erstellen(viele(1));
+    tippen('Mein Satz');
+    const mitSatz = { ...viele(1)[0], status: 'in_progress' as const, drafts: [{ id: 's', user_id: null, sentence: 'Fremd', updated_at: '' }] };
+    fixture.componentRef.setInput('einwuerfe', [mitSatz]);
+    fixture.detectChanges();
+    expect(el().querySelector('#stapel-satz')).toBeTruthy();
+  });
+
+  it('holt bei 403 wegen fehlender Einwilligung den Hinweis, bei anderem 403 einen Fehler', () => {
+    erstellen(viele(1));
+    const zustand = TestBed.inject(Art9EinwilligungZustand);
+    spyOn(zustand, 'hinweisZeigen');
+    einwurfService.satzSpeichern.and.returnValue(throwError(() => ({ status: 403, error: { detail: ART9_EINWILLIGUNG_FEHLT } })));
+    tippen('Ein Satz.');
+    klicken(STAPEL_TEXTE.satzSpeichern);
+    expect(zustand.hinweisZeigen).toHaveBeenCalled();
+    einwurfService.satzSpeichern.and.returnValue(throwError(() => ({ status: 403, error: { detail: 'etwas anderes' } })));
+    klicken(STAPEL_TEXTE.satzSpeichern);
+    expect(el().querySelector('[role=alert]')!.textContent).toContain(STAPEL_TEXTE.speichernFehler);
   });
 
   it('bietet bei einem Satz „Ausformulieren“ an und führt in die Destillier-Ansicht', () => {

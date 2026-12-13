@@ -17,13 +17,13 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
 import { Einwurf, EinwurfService, SATZ_LIMIT } from '../services/einwurf.service';
-import { AuthService } from '../auth/auth.service';
 import { LoggingService } from '../services/logging.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
+import { einwilligungFehlt } from '../services/art9-einwilligung.service';
+import { entwurfSichern } from '../einwilligung/entwurf-vor-einwilligung';
 import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
 import { Cc0HinweisComponent } from '../shared/cc0-hinweis/cc0-hinweis.component';
 import { CONSENT_HINWEIS } from '../shared/consent-hinweis';
-import { verwerfenFehlertext } from '../shared/fangkorb-texte';
 import { ROUTES } from '../shared/constants/app.constants';
 import { stimme } from '../shared/buehne/buehne.service';
 import { ausEinwurf } from '../beitragskarte/karten-daten';
@@ -46,11 +46,13 @@ interface StapelMoment {
  *
  * Solange der Stapel steht, hat er auf der Bühne den Rang „tun“ (die Person arbeitet gerade):
  * Meldungen mit schwächerem Rang, etwa die Snackbar „Seit deinem letzten Besuch“, entfallen,
- * statt über der Karte zu liegen (Startseiten-Check 13.12.2026). Ein Rundgang spricht weiter.
+ * statt über der Karte zu liegen (Startseiten-Check 13.12.2026); auch Rückmeldungen wie
+ * Setzling oder Meilenstein schweigen hier, die Wirkung sagt der Stapel selbst. Ein Rundgang
+ * zeigt sich trotzdem (RundgangService fragt die Bühne nicht).
  *
  * Was erledigt oder übersprungen ist, merkt sich der Stapel nur im Arbeitsspeicher dieser
- * Ansicht; nichts geht in den Browser-Speicher oder an den Server außer dem Satz und dem
- * Verwerfen selbst (dieselben Endpunkte wie Destillier-Ansicht und Kartenmenü).
+ * Ansicht; an den Server geht nur der Satz (derselbe Endpunkt wie in der Destillier-Ansicht),
+ * nichts in den Browser-Speicher. „Passt nicht“ verwirft nicht, es legt nur für diese Runde weg.
  */
 @Component({
   selector: 'app-fangkorb-stapel',
@@ -95,7 +97,6 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly einwurfService = inject(EinwurfService);
   private readonly einwurfAktionen = inject(EinwurfAktionenService);
-  private readonly authService = inject(AuthService);
   private readonly logger = inject(LoggingService);
   private readonly router = inject(Router);
   private readonly einwilligung = inject(Art9EinwilligungZustand);
@@ -104,7 +105,21 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     stimme('fangkorb-stapel', 'tun', () => true, { imInhalt: true });
   }
 
+  /**
+   * Neue Daten (stilles Neuladen der Seite): Die Karte, an der die Person gerade ist, bleibt
+   * stehen, solange sie noch im Stapel liegt; sonst wechselte sie unter dem Finger, etwa wenn
+   * inzwischen ein neuerer Einwurf kam. Hat jemand anderes inzwischen einen Satz gespeichert,
+   * bleibt bei getipptem Text die alte Fassung, damit das Feld nicht verschwindet.
+   */
   ngOnChanges(): void {
+    const jetzt = this.karte;
+    const neu = jetzt ? stapelReihe(this.einwuerfe, this.filter, this.ausser()).find((e) => e.id === jetzt.id) : undefined;
+    if (jetzt && neu && !this.genugFragen) {
+      const getippt = !!this.satz.value.trim() && arbeitDerKarte(neu) !== arbeitDerKarte(jetzt);
+      this.karte = getippt ? jetzt : neu;
+      this.cdr.markForCheck();
+      return;
+    }
     this.weiter(false);
   }
 
@@ -144,7 +159,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
       return;
     }
     if (this.einwilligung.wert === 'fehlt') {
-      this.einwilligung.hinweisZeigen();
+      this.einwilligungHolen();
       return;
     }
     this.arbeitet = true;
@@ -164,8 +179,8 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
         error: (error) => {
           this.arbeitet = false;
           this.logger.warn('Satz im Stapel konnte nicht gespeichert werden', error);
-          if (error?.status === 403) {
-            this.einwilligung.hinweisZeigen();
+          if (einwilligungFehlt(error)) {
+            this.einwilligungHolen();
           } else {
             this.fehler = this.texte.speichernFehler;
           }
@@ -183,7 +198,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   }
 
   ueberspringen(): void {
-    if (!this.karte) {
+    if (!this.karte || this.arbeitet) {
       return;
     }
     this.uebersprungen.add(this.karte.id);
@@ -192,42 +207,18 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   }
 
   /**
-   * „Passt nicht“: Den eigenen Einwurf (oder als Admin jeden) verwerfen, wie im Kartenmenü.
-   * Einen fremden darf man nicht verwerfen; er ist dann nur für diese Runde weggelegt.
+   * „Passt nicht“: legt die Karte für diese Runde weg, für alle gleich, auch für Admins.
+   * Verwerfen bleibt im Kartenmenü der Liste („Alle ansehen“): Es wirkt für alle und lässt
+   * sich hier nicht rückgängig machen (Review 13.12., Fachfrage im PR).
    */
   passtNicht(): void {
     const karte = this.karte;
     if (!karte || this.arbeitet) {
       return;
     }
-    const darfVerwerfen = karte.ist_eigener_einwurf === true || !!this.authService.getUserInfo()?.isAdmin;
-    if (!darfVerwerfen) {
-      this.erledigt.add(karte.id);
-      this.moment = { text: this.texte.weggelegt };
-      this.weiter(true);
-      return;
-    }
-    this.arbeitet = true;
-    this.fehler = null;
-    this.einwurfService
-      .updateStatus(karte.id, 'discarded')
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => {
-          this.arbeitet = false;
-          this.erledigt.add(karte.id);
-          this.geschafft++;
-          this.moment = { text: this.texte.verworfen };
-          this.weiter(true);
-          this.geaendert.emit();
-        },
-        error: (error) => {
-          this.arbeitet = false;
-          this.logger.error('Einwurf im Stapel konnte nicht verworfen werden', error);
-          this.fehler = verwerfenFehlertext(error?.status);
-          this.cdr.markForCheck();
-        },
-      });
+    this.erledigt.add(karte.id);
+    this.moment = { text: this.texte.weggelegt };
+    this.weiter(true);
   }
 
   genugFertig(): void {
@@ -251,6 +242,18 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     this.destroy$.complete();
   }
 
+  /** Ohne Einwilligung: den getippten Satz für den Umweg sichern, dann den Hinweis holen. */
+  private einwilligungHolen(): void {
+    if (this.satz.value.trim()) {
+      entwurfSichern(this.router.url, this.satz.value, this.einwilligung.kennung);
+    }
+    this.einwilligung.hinweisZeigen();
+  }
+
+  private ausser(): Set<string> {
+    return new Set([...this.erledigt, ...this.uebersprungen]);
+  }
+
   /**
    * Die nächste Karte aus dem Stapel. `fokus`: nach einer Handlung der Person geht der Fokus
    * auf die neue Karte (bzw. die Frage), damit Tastatur und Screenreader nicht im Leeren landen.
@@ -260,9 +263,8 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
       this.genugGefragt = true;
       this.genugFragen = true;
     }
-    const ausser = new Set([...this.erledigt, ...this.uebersprungen]);
     const vorher = this.karte?.id;
-    this.karte = stapelReihe(this.einwuerfe, this.filter, ausser)[0] ?? null;
+    this.karte = stapelReihe(this.einwuerfe, this.filter, this.ausser())[0] ?? null;
     this.alleGesehen = !this.karte && this.uebersprungen.size > 0;
     if (this.karte?.id !== vorher) {
       this.satz.setValue(this.karte?.own_draft ?? '');

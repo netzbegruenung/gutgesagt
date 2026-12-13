@@ -908,7 +908,7 @@ Legal state: cleared (Jura 09.12.2026, checked with #966 at b07aff8b).
 
 #### Fangkorb als Stapel (`fangkorb_stapel`, Startseiten-Check 13.12.2026)
 
-`SEMANTIC_SEARCH_FANGKORB_STAPEL_AKTIV`, default `false`, public, group Beiträge (the Bereichsschalter sets it too).
+`SEMANTIC_SEARCH_FANGKORB_STAPEL_AKTIV`, default `false`, public, group Beiträge, single switch (`einzeln`: the Bereichsschalter does not set it).
 On, `/fangkorb` shows the Stapel (`fangkorb/fangkorb-stapel.component.ts`, glossary „Stapel“)
 instead of the two Arbeitslisten: one card at a time from the already loaded page
 (`stapelReihe`: own Einwürfe first, open before destilliert, newest first; the Plattform chips
@@ -916,12 +916,13 @@ apply), one filled button with a ring („Satz speichern“ or „Ausformulieren
 „Überspringen · Passt nicht“, after three done cards once „Genug für heute?“. Only 1 card is
 rendered instead of up to 100. The Satz goes to the same `PUT /rawinput/{id}/draft` as in the
 Destillier-Ansicht, but with the button wording `2026-11-20-formular` („Mit dem Absenden …“),
-because it is saved with a button, not while typing; „Passt nicht“ discards an own Einwurf (or
-any, as admin) via `PATCH …/status` and hides a foreign one only in memory. What is done or
+because it is saved with a button, not while typing; „Passt nicht“ only puts the card aside for
+this round, in memory; discarding stays in the card menu of the list. What is done or
 skipped lives in component memory only. While the Stapel stands it holds the Bühne with rank
 `tun` (`imInhalt`), so the snackbar „Seit deinem letzten Besuch“ and other weaker voices do not
 cover the card; `RueckmeldungService` also skips that snackbar on `/fangkorb` while the switch is
-on. „Alle ansehen“ opens the list as before, with „Einwerfen“ as outline and tabs, help and chips
+on. A failed silent reload after an action keeps the current list. `?tab=` opens the list on
+that tab. „Alle ansehen“ opens the list as before, with „Einwerfen“ as outline and tabs, help and chips
 behind „Filter“. Legal state: waiting for legal review of the CC0 wording on the Satz.
 
 #### Kampagnenwort ?k= (preliminary legal assessment 26.11.2026)

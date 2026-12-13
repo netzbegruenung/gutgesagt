@@ -26,7 +26,7 @@
 
     <ng-template #karteOderLeer>
         <ng-container *ngIf="karte; else ohneKarte">
-            <section class="stapel-karte" aria-labelledby="stapel-zitat">
+            <section class="stapel-karte" aria-label="Einwurf">
                 <blockquote id="stapel-zitat" class="stapel-zitat stapel-fokus" tabindex="-1">{{ zitat }}</blockquote>
                 <a *ngIf="originalLink" class="stapel-original" [href]="originalLink" target="_blank" rel="noopener noreferrer">{{ originalWort }}<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden"> (öffnet einen neuen Tab)</span></a>
 

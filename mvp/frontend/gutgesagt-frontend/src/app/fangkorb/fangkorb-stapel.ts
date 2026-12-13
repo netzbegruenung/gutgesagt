@@ -26,12 +26,10 @@ export const STAPEL_TEXTE = {
   bild: 'Bild ansehen',
   /** Die Rückmeldung nach „Satz speichern“: Wirkung statt Punkte. */
   gespeichert: 'Gespeichert. Jetzt kann jemand die Antwort schreiben.',
-  /** Nach „Passt nicht“ am eigenen Einwurf (oder als Admin): verworfen. */
-  verworfen: 'Verworfen. Er kommt nicht wieder.',
-  /** Nach „Passt nicht“ an einem fremden Einwurf: nur für diese Runde weggelegt. */
+  /** Nach „Passt nicht“: nur für diese Runde weggelegt, nicht verworfen. */
   weggelegt: 'Okay, für heute weggelegt.',
   genugTitel: 'Genug für heute?',
-  genugText: 'Danke. Drei Einwürfe sind ein Stück weiter.',
+  genugText: 'Danke. Deine Sätze helfen beim Antworten.',
   genugFertig: 'Fertig',
   genugWeiter: 'Noch einer',
   alleGesehen: 'Du hast alle angesehen.',

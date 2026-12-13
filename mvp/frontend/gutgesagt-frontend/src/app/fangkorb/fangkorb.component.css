@@ -381,3 +381,10 @@
   outline: 3px solid var(--akzent-tanne);
   outline-offset: 2px;
 }
+
+/* Nur ein Wrapper zum Einklappen: aufgeklappt (und ohne Stapel) zaehlen Erklaerung und Chips
+   wie vorher als eigene Glieder der Seitenleiste (gap). display: contents nur ohne hidden,
+   sonst hoebe es das Verbergen auf. */
+#fangkorb-filter-bereich:not([hidden]) {
+  display: contents;
+}

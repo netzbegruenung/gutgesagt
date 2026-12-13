@@ -688,6 +688,7 @@ def test_einzeln_haeppchen_punkte_update_mail_punkteflug_einladungskarte_duelle(
         "rangliste_einladung_karte",
         "team_duelle",
         "spickzettel_konto",
+        "fangkorb_stapel",
     }
     assert SCHALTER["update_mail"].rechtlich_freigegeben is False
     assert SCHALTER["punkteflug"].rechtlich_freigegeben is True

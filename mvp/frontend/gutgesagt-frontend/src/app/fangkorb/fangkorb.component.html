@@ -3,7 +3,11 @@
     wie bisher; ab SEITENLEISTE_MEDIEN wird sie zur Seitenleiste links, die Liste
     steht rechts daneben (fangkorb--seitenleiste).
 -->
-<div class="component-box fangkorb" [class.fangkorb--seitenleiste]="seitenleiste && !stapelZeigen">
+<div *ngIf="!schalterBekannt" class="component-box fangkorb-laedt" role="status">
+    <p>Lade Fangkorb …</p>
+    <mat-spinner class="mat-spinner-color" diameter="40"></mat-spinner>
+</div>
+<div *ngIf="schalterBekannt" class="component-box fangkorb" [class.fangkorb--seitenleiste]="seitenleiste && !stapelZeigen">
     <!-- Mit dem Stapel (Schalter fangkorb_stapel) steht die Steuerung nur in der Liste („Alle ansehen“) -->
     <div *ngIf="!stapelZeigen" class="steuerung">
         <!-- Einwerfen als fester Knopf oben, in allen Breiten derselbe (Entscheidung 28.11.):
@@ -104,8 +108,10 @@
 
         <!-- Je Tab ein Bereich wie in "Meine Beitraege"; die Liste steht nur im gewaehlten -->
         <ng-container *ngIf="!(stapelZeigen && !isLoading && !ladefehler)">
-        <div *ngFor="let tab of tabs" [id]="'fangkorb-bereich-' + tab.wert" role="tabpanel" tabindex="-1"
-             [attr.aria-labelledby]="'fangkorb-tab-' + tab.wert" [hidden]="filter.tab !== tab.wert">
+        <!-- Mit Stapel gibt es beim Laden keine Tabs: dann ohne Tab-Rollen -->
+        <div *ngFor="let tab of tabs" [id]="'fangkorb-bereich-' + tab.wert" tabindex="-1"
+             [attr.role]="stapelZeigen ? null : 'tabpanel'"
+             [attr.aria-labelledby]="stapelZeigen ? null : 'fangkorb-tab-' + tab.wert" [hidden]="filter.tab !== tab.wert">
             <ng-container *ngIf="filter.tab === tab.wert">
                 <div *ngIf="isLoading" class="fangkorb-laedt">
                     <p>Lade Fangkorb …</p>
