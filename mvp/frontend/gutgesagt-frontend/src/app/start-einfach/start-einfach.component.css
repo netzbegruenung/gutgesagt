@@ -11,6 +11,9 @@
   --e-text: var(--start-stufe-2, 17px);
   --e-klein: var(--start-stufe-3, 14px);
   --e-ring: var(--akzent-tanne);
+  /* Ziel-Schein (Entscheidung Maintainer 13.12.2026): weicher Schein in der Markenfarbe statt
+     Doppelrahmen, damit nur der Tastaturfokus wie ein Rahmen aussieht */
+  --e-schein: 0 2px 14px 4px color-mix(in srgb, var(--e-ring) 45%, transparent);
 }
 
 @media (min-width: 900px) {
@@ -116,7 +119,8 @@ b {
 }
 
 .perle.jetzt {
-  box-shadow: 0 0 0 3px var(--seite-grund, var(--flaeche)), 0 0 0 6px var(--e-ring);
+  background: color-mix(in srgb, var(--e-ring) 14%, var(--flaeche));
+  box-shadow: var(--e-schein);
 }
 
 /* Zierde: den Stand tragen Perle, Haken und Ring; der Strich füllt den Platz zwischen den Namen */
@@ -246,7 +250,7 @@ a.zeile > span:nth-child(2) {
 
 .mit-ring .ziel .knopf.voll,
 .mit-ring a.zeile.ziel {
-  box-shadow: 0 0 0 3px var(--kopf), 0 0 0 6px var(--e-ring);
+  box-shadow: var(--e-schein);
 }
 
 .knopf:focus-visible,
@@ -305,10 +309,10 @@ a.zeile:focus-visible,
 }
 
 .mit-ring .suche.ziel ::ng-deep .search-button-container button {
-  --mat-button-protected-container-elevation-shadow: 0 0 0 3px var(--kopf), 0 0 0 6px var(--e-ring);
-  --mat-button-protected-hover-container-elevation-shadow: 0 0 0 3px var(--kopf), 0 0 0 6px var(--e-ring);
-  --mat-button-protected-focus-container-elevation-shadow: 0 0 0 3px var(--kopf), 0 0 0 6px var(--e-ring);
-  --mat-button-protected-pressed-container-elevation-shadow: 0 0 0 3px var(--kopf), 0 0 0 6px var(--e-ring);
+  --mat-button-protected-container-elevation-shadow: var(--e-schein);
+  --mat-button-protected-hover-container-elevation-shadow: var(--e-schein);
+  --mat-button-protected-focus-container-elevation-shadow: var(--e-schein);
+  --mat-button-protected-pressed-container-elevation-shadow: var(--e-schein);
 }
 
 @media (prefers-reduced-motion: no-preference) {
