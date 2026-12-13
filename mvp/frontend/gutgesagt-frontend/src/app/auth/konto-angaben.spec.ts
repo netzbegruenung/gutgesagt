@@ -1,5 +1,5 @@
 import { UserInfo } from './auth.service';
-import { ANMELDEDIENST_META, kontoAngaben, kontoVerwaltenUrl } from './konto-angaben';
+import { ANMELDEDIENST_META, kontoAngaben, kontoVerwaltenUrl, vornameAus } from './konto-angaben';
 import { kurzeKennung } from '../admin/content-moderation/kennung';
 
 const MAIL = 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress';
@@ -84,5 +84,38 @@ describe('kontoVerwaltenUrl', () => {
     const seite = seiteMit('https://anmeldung.example.org/realms/gutgesagt');
     expect(kontoVerwaltenUrl(seite, kontoAngaben(info({ auth_method: 'managed' })))).toBeNull();
     expect(kontoVerwaltenUrl(seite, null)).toBeNull();
+  });
+});
+
+describe('vornameAus: Vorname für den Kopf am PC (13.12.2026)', () => {
+  const GIVEN = 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname';
+
+  it('nimmt given_name vor name und userName, nur das erste Wort', () => {
+    expect(vornameAus(info({ [GIVEN]: 'Anna Lena', name: 'Kim Muster' }))).toBe('Anna');
+    expect(vornameAus(info({ given_name: 'Kim' }))).toBe('Kim');
+  });
+
+  it('ohne given_name das erste Wort aus name, sonst aus userName, nur bei zwei Wörtern', () => {
+    expect(vornameAus(info({ name: 'Kim Muster' }))).toBe('Kim');
+    expect(vornameAus(info({}))).toBe('Anna');
+    expect(vornameAus(info({ name: 'Muster' }, { userName: 'Muster' }))).toBeNull();
+    expect(vornameAus(info({ given_name: 'Kim' }, { userName: 'Muster' }))).toBe('Kim');
+  });
+
+  it('übersteht Leerzeichen und lässt Doppelnamen ganz', () => {
+    expect(vornameAus(info({ name: '  Kim   Muster ' }))).toBe('Kim');
+    expect(vornameAus(info({ given_name: 'Anna-Lena' }))).toBe('Anna-Lena');
+  });
+
+  it('nie eine Mail-Adresse: Quelle mit „@“ zählt als leer', () => {
+    expect(vornameAus(info({}, { userName: 'anna@example.org' }))).toBeNull();
+    expect(vornameAus(info({ name: 'anna@example.org' }, { userName: 'Anna Beispiel' }))).toBe('Anna');
+    expect(vornameAus(info({ [MAIL]: 'anna@example.org' }, { userName: null }))).toBeNull();
+  });
+
+  it('ohne Anmeldung oder ohne Namen null', () => {
+    expect(vornameAus(null)).toBeNull();
+    expect(vornameAus(info({}, { isAuthenticated: false }))).toBeNull();
+    expect(vornameAus(info({ name: '   ' }, { userName: '' }))).toBeNull();
   });
 });

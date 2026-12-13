@@ -74,6 +74,38 @@ export function kontoAngaben(info: UserInfo | null | undefined): KontoAngaben | 
   };
 }
 
+/**
+ * Claims mit dem Vornamen: `given_name` aus dem Scope profile, vom BFF in den langen Claim-Typ
+ * übersetzt (MapInboundClaims), sonst der kurze Name. Danach `name` (Direktanmeldung:
+ * DisplayName aus managed-users.json), zuletzt `userName`.
+ */
+const VORNAME_CLAIMS = ['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname', 'given_name'];
+
+/**
+ * Der Vorname für den Kopf am PC (Maintainer 13.12.2026: „Vorname am PC“): das erste Wort aus
+ * `given_name`; sonst aus `name` oder `userName`, aber nur wenn dort mindestens zwei Wörter
+ * stehen. Ein einzelnes Wort kann ein Nachname oder Login sein (so verwirft es auch die
+ * DisplayNamePolicy des BFF). Vorsorglich nie eine Adresse: Steht irgendwo ein „@“ darin,
+ * gilt die Quelle als leer. Ohne Namen null, dann steht im Kopf nur das Profilbild.
+ */
+export function vornameAus(info: UserInfo | null | undefined): string | null {
+  if (!info?.isAuthenticated) {
+    return null;
+  }
+  const claims = info.claims ?? {};
+  const ersteWort = (quelle: string | null | undefined, mindestens: number): string | null => {
+    const woerter = (quelle ?? '').trim().split(/\s+/).filter(Boolean);
+    return woerter.length >= mindestens && !quelle!.includes('@') ? woerter[0] : null;
+  };
+  for (const typ of VORNAME_CLAIMS) {
+    const wort = ersteWort(claims[typ], 1);
+    if (wort) {
+      return wort;
+    }
+  }
+  return ersteWort(claims['name'], 2) ?? ersteWort(info.userName, 2);
+}
+
 /** Der meta-Tag in index.html, den replace-env.sh aus KEYCLOAK_AUTHORITY füllt. */
 export const ANMELDEDIENST_META = 'gutgesagt-keycloak-authority';
 

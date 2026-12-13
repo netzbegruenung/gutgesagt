@@ -12,6 +12,7 @@ import { Router, ActivatedRoute, NavigationEnd } from '@angular/router';
 import { NavigationService } from './services/navigation.service';
 import { LoggingService } from './services/logging.service';
 import { AuthService, UserInfo } from './auth/auth.service';
+import { vornameAus } from './auth/konto-angaben';
 import { RueckmeldungService } from './services/rueckmeldung.service';
 import { Art9EinwilligungService } from './services/art9-einwilligung.service';
 import { ProfilbildService } from './services/profilbild.service';
@@ -107,6 +108,11 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   userInfo: UserInfo | null = null;
+
+  /** Der Vorname neben dem Profilbild im Kopf am PC; ohne Namen null (keine Mail-Adresse). */
+  get kopfVorname(): string | null {
+    return vornameAus(this.userInfo);
+  }
 
   protected readonly rundgang = inject(RundgangService);
   private readonly kampagnenwort = inject(KampagnenwortService);

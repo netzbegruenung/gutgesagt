@@ -2,8 +2,9 @@
    Drei Schriftstufen: Titel GrueneType 28 px (ab 900 px 40), Text 17 px, Klein 14 px; nur die
    Schnitte 400 und 700 (die Emoji-Symbole der Zeilen, .ico 26 px, sind Bild, keine Schriftstufe;
    die Messung zählt nur Text). Eine Kartenebene. Gelb (--kopf) nur für die Ziel-Karte. Ein gefüllter
-   Knopf mit Ring (hell Tanne, dunkel Grashalm: --akzent-tanne), alles andere Umriss oder Link.
-   Kontraste: Ring Tanne auf Gelb 8,4:1, Grashalm auf Schiefer 7,3:1; Klickziele mindestens 44 px. */
+   Knopf mit weichem Schein (--ziel-schein, kein Rahmen), alles andere Umriss oder Link. Das Ziel
+   tragen Füllung und gelbe Karte (Tanne auf Gelb 8,4:1, Grashalm auf Schiefer 7,3:1), der Schein
+   ist Zierde; die Perle des Ziels ist zusätzlich größer mit dickem Rand. Klickziele mind. 44 px. */
 
 :host {
   display: block;
@@ -11,6 +12,9 @@
   --e-text: var(--start-stufe-2, 17px);
   --e-klein: var(--start-stufe-3, 14px);
   --e-ring: var(--akzent-tanne);
+  /* Ziel-Schein (Entscheidung Maintainer 13.12.2026): weicher Schein in der Markenfarbe statt
+     Doppelrahmen, damit nur der Tastaturfokus wie ein Rahmen aussieht */
+  --e-schein: var(--ziel-schein);
 }
 
 @media (min-width: 900px) {
@@ -66,7 +70,7 @@ b {
   font-weight: 700;
 }
 
-/* --- Weg-Zeile: vier Perlen mit Namen darunter, die nächste mit Ring (nur Anzeige), dazu „×“ --- */
+/* --- Weg-Zeile: vier Perlen mit Namen darunter, die des Ziels mit Schein (nur Anzeige), dazu „×“ --- */
 .weg {
   display: flex;
   flex-wrap: wrap;
@@ -116,10 +120,20 @@ b {
 }
 
 .perle.jetzt {
-  box-shadow: 0 0 0 3px var(--seite-grund, var(--flaeche)), 0 0 0 6px var(--e-ring);
+  /* Nicht nur Farbe (1.4.11): größer und mit dickem Rand in Tanne (8,4:1 und mehr) */
+  border-width: 4px;
+  transform: scale(1.18);
+  background: color-mix(in srgb, var(--e-ring) 14%, var(--flaeche));
+  box-shadow: var(--e-schein);
 }
 
-/* Zierde: den Stand tragen Perle, Haken und Ring; der Strich füllt den Platz zwischen den Namen */
+@media (forced-colors: active) {
+  .perle.jetzt {
+    border: 4px double CanvasText;
+  }
+}
+
+/* Zierde: den Stand tragen Perle, Haken und Schein; der Strich füllt den Platz zwischen den Namen */
 .strich {
   flex: 1;
   min-width: 4px;
@@ -246,7 +260,7 @@ a.zeile > span:nth-child(2) {
 
 .mit-ring .ziel .knopf.voll,
 .mit-ring a.zeile.ziel {
-  box-shadow: 0 0 0 3px var(--kopf), 0 0 0 6px var(--e-ring);
+  box-shadow: var(--e-schein);
 }
 
 .knopf:focus-visible,
@@ -305,10 +319,10 @@ a.zeile:focus-visible,
 }
 
 .mit-ring .suche.ziel ::ng-deep .search-button-container button {
-  --mat-button-protected-container-elevation-shadow: 0 0 0 3px var(--kopf), 0 0 0 6px var(--e-ring);
-  --mat-button-protected-hover-container-elevation-shadow: 0 0 0 3px var(--kopf), 0 0 0 6px var(--e-ring);
-  --mat-button-protected-focus-container-elevation-shadow: 0 0 0 3px var(--kopf), 0 0 0 6px var(--e-ring);
-  --mat-button-protected-pressed-container-elevation-shadow: 0 0 0 3px var(--kopf), 0 0 0 6px var(--e-ring);
+  --mat-button-protected-container-elevation-shadow: var(--e-schein);
+  --mat-button-protected-hover-container-elevation-shadow: var(--e-schein);
+  --mat-button-protected-focus-container-elevation-shadow: var(--e-schein);
+  --mat-button-protected-pressed-container-elevation-shadow: var(--e-schein);
 }
 
 @media (prefers-reduced-motion: no-preference) {
