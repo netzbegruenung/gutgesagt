@@ -197,6 +197,10 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   // Grund des Inhaltsbereichs (<main>): im Hellen weiss wie die Karten, im Dunkeln die
   // unterste Stufe, damit Karten und Kacheln darueber heller liegen (Dunkelmodus Schiefer 17.11.)
   --seite-grund: var(--flaeche);
+  // Schein am einen Ziel-Knopf (Startseite einfach, Fangkorb-Karte; Maintainer 13.12.2026):
+  // weich in der Markenfarbe, ohne Rahmen, damit nur der Tastaturfokus ein Rahmen ist.
+  // Dunkel folgt er --akzent-tanne (Grashalm): beide stehen am html-Element.
+  --ziel-schein: 0 0 16px 4px color-mix(in srgb, var(--akzent-tanne) 45%, transparent);
   // Tisch unter dem Karussell (ab 600 px): im Hellen eingelassen, im Dunkeln flach mit Rand
   --karussell-rand: 1px solid var(--linie);
   --karussell-schatten: inset 0 3px 6px 0 rgba(0, 0, 0, 0.12), inset 0 2px 4px 0 rgba(0, 0, 0, 0.15),

@@ -1,5 +1,5 @@
 /* Stapel (Startseiten-Check 13.12.2026): drei Schriftstufen (Titel GrueneType, Text, Klein),
-   eine Kartenebene, Gelb nur fuer die eine Ziel-Karte, ein gefuellter Knopf mit Ring.
+   eine Kartenebene, Gelb nur fuer die eine Ziel-Karte, ein gefuellter Knopf mit weichem Schein.
    Klickziele mindestens 44 px hoch. */
 
 :host {
@@ -145,7 +145,7 @@
   color: var(--knopf-auf-band-schrift);
   font: 700 var(--schrift-text) PTSans, sans-serif;
   cursor: pointer;
-  box-shadow: 0 2px 14px 4px color-mix(in srgb, var(--akzent-tanne) 45%, transparent);
+  box-shadow: var(--ziel-schein);
 }
 
 .stapel-knopf[aria-disabled='true'] {
