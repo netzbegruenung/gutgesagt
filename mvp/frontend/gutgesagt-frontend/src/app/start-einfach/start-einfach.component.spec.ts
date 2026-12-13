@@ -37,6 +37,8 @@ interface Lage {
   kopiert?: boolean;
   /** Mit Konto: „Zuletzt genutzt“ hat Einträge. */
   zuletzt?: boolean;
+  /** Diese Woche gibt es kein Häppchen. */
+  ohneHaeppchen?: boolean;
 }
 
 describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', () => {
@@ -61,7 +63,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
         { provide: MeineBeitraegeService, useValue: { meineBeitraege: beitraegeAbruf } },
         { provide: EinwurfService, useValue: { eigeneLaden: () => of({ results: lage.einwuerfe ?? [], results_count: 0, total_records_count: 0 }) } },
         { provide: UsageTrackingService, useValue: { besuchStand$: new BehaviorSubject(lage.besuch ?? null) } },
-        { provide: HaeppchenService, useValue: { woche: () => of(woche()) } },
+        { provide: HaeppchenService, useValue: { woche: () => of(lage.ohneHaeppchen ? { ...woche(), haeppchen: [] } : woche()) } },
         { provide: SaalSpruchService, useValue: { heute: () => of(null) } },
         { provide: ContentService, useValue: { getRecentContent: () => of({ results_count: 0, results: [] }) } },
         { provide: FunktionenService, useValue: { an: () => signal(true), liste: () => signal([]), stand$: () => of(true) } },
@@ -138,6 +140,20 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(text(el, '[data-testid="weg-zeile"] .zahl')).toBe('2 von 4');
     expect(el.querySelector('[data-testid="ueben-karte"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="suche-karte"]')?.classList).not.toContain('ziel');
+    expect(gefuellt()).toBe(1);
+  });
+
+  it('ohne Häppchen dieser Woche: nach dem Kopieren ist Beitragen das Ziel, Ring und Vorlesezeile an Beitragen', () => {
+    starten({ kopiert: true, ohneHaeppchen: true });
+    const stationen = el.querySelectorAll('.station');
+    expect(stationen[3].getAttribute('aria-current')).toBe('step');
+    expect(stationen[3].querySelector('.perle')?.classList).toContain('jetzt');
+    expect(el.querySelectorAll('.perle.jetzt').length).toBe(1);
+    expect(el.querySelector('[data-testid="weg-zeile"] ol')?.getAttribute('aria-label')).toBe(
+      'Dein Weg: 2 von 4 geschafft, als Nächstes Beitragen',
+    );
+    expect(el.querySelector('[data-testid="beitragen-karte"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="ueben-karte"]')).toBeNull();
     expect(gefuellt()).toBe(1);
   });
 
