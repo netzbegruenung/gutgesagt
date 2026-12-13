@@ -49,6 +49,15 @@ Standardliste von Keycloak, und was fehlt, gäbe es danach im Realm nicht.
   `docs/ART9_EINWILLIGUNG.md`, „Keycloak“; Archiv: `docs/LOESCHKONZEPT.md`; Befehle unten).
   Keycloak überspringt eine abgeschaltete Pflichtaktion auch bei Konten, die sie noch tragen
   (26.8.2, `AuthenticationManager.getApplicableRequiredAction`).
+- *Authentication → Required actions → Update Email*: `Enabled`, `Set as default action` aus,
+  in der Konfiguration `Force Email Verification` an (Entscheidung Maintainer 13.12.2026). Erst
+  damit ändert eine Person ihre Mail-Adresse selbst in der Kontoverwaltung („Konto verwalten“ in
+  der App, `<keycloak>/realms/gutgesagt/account`), mit Bestätigung über einen Link an die neue
+  Adresse. Ohne sie ist die Mail-Adresse dort schreibgeschützt, weil sie zugleich der
+  Benutzername ist (`registrationEmailAsUsername`; 26.8.2,
+  `DeclarativeUserProfileProviderFactory.editEmailCondition`). Bei Konten über die
+  Netzbegrünung bleibt `Sync mode = import`: Die Adresse kommt bei der ersten Anmeldung von
+  dort, danach gilt die im Realm.
 
 ### Attribut der alten Zustimmung löschen (Rollout 0.9.8)
 
@@ -408,6 +417,13 @@ der BFF setzen, siehe „Reihenfolge beim Umstellen“:
 | `SEMANTIC_SEARCH_APP_URL` | Adresse der App, etwa `https://gutgesagt.netzbegruenung.de/` |
 
 Der Semantic-Service muss `<keycloak>` erreichen können.
+
+Frontend (Link „Konto verwalten“ im Konto-Menü und in den Datenschutz-Einstellungen):
+
+| Variable | Wert |
+|---|---|
+| `KEYCLOAK_AUTHORITY` | derselbe Wert wie `Keycloak__Authority`; leer: kein Link |
+| `KONTO_VERWALTEN` | `false` blendet den Link aus, obwohl die Adresse gesetzt ist (Standard: an) |
 
 ## Einladungen
 

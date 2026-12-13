@@ -19,7 +19,7 @@ gibt es nur noch vier Pakete (PAKET_SCHALTER) und fuenfundzwanzig Einzelschalter
 gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte, team_stand, rangliste_fortschritt und k_gruss, seit 09.12.
 anregungen, update_mail, probiermodus und wochen_serie, danach punkteflug, seit 10.12.
 rangliste_einladung_karte, team_duelle, spickzettel_konto und blockieren, seit 13.12.
-start_einfach). Die frueheren Schalter der
+fangkorb_stapel und start_einfach). Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -29,7 +29,7 @@ Schalter zusammenlegen (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem B
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
 (``bereich_setzen``), ausser den einzelnen (``Schalterart.einzeln``: haeppchen_punkte,
 update_mail, punkteflug, rangliste_einladung_karte, team_duelle,
-spickzettel_konto, start_einfach). Obergrenzen, Admin-Werte, rechtlich_freigegeben und einschalt_hinweis bleiben
+spickzettel_konto, fangkorb_stapel, start_einfach). Obergrenzen, Admin-Werte, rechtlich_freigegeben und einschalt_hinweis bleiben
 je Schalter, wie vorher; es gibt keine Datenmigration, und nichts wirkt anders.
 """
 
@@ -819,11 +819,38 @@ EINZEL_SCHALTER = (
         oeffentlich=True,
     ),
     Schalterart(
+        name="fangkorb_stapel",
+        gruppe=BEITRAEGE,
+        titel="Fangkorb als Stapel",
+        # Jura 13.12.2026: frei. Der Satz wird hier mit einem Knopf gespeichert; der
+        # Formular-Wortlaut („Mit dem Absenden …“) traegt, weil der Hinweis direkt ueber
+        # „Satz speichern“ steht (docs/CC0_HINWEIS_WORTLAUTE.md)
+        rechtlich_freigegeben=True,
+        # Eigener Schalter: Der Bereichsschalter baut keine ganze Seite um
+        einzeln=True,
+        feld="fangkorb_stapel_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_FANGKORB_STAPEL_AKTIV",
+        erklaerung=(
+            "Fangkorb als Stapel: eine Karte nach der anderen statt der Liste, eigene "
+            "Einwürfe zuerst. Je Karte „Satz speichern“ oder „Ausformulieren“, dazu "
+            "„Überspringen · Passt nicht“; nach drei Karten „Genug für heute?“. Die Liste "
+            "mit Arbeitslisten und Filtern steht unter „Alle ansehen“. Nur Anzeige im "
+            "Browser, keine neuen Daten."
+        ),
+        einschalt_hinweis=(
+            "Jura 13.12.2026: frei; der Formular-Wortlaut des CC0-Hinweises trägt, weil "
+            "er direkt über „Satz speichern“ steht"
+        ),
+        # Der Fangkorb fragt ihn ueber /api/v1/funktionen
+        oeffentlich=True,
+    ),
+    Schalterart(
         name="start_einfach",
         gruppe=BEITRAEGE,
         titel="Startseite einfach (Weg-Zeile, Karte „Deins“)",
-        # Einzeln: Der Bereichsschalter soll die Startseite nicht nebenbei umbauen. Wartet
-        # auf Jura wegen des neuen Vermerks im Browser (start-einfach/weg-merker.ts).
+        # Einzeln: Der Bereichsschalter soll die Startseite nicht nebenbei umbauen. Jura
+        # 13.12.2026: frei; der Browser merkt sich nur den Ausblende-Vermerk beim „ד
+        # (start-einfach/weg-merker.ts), keinen Besuchszaehler.
         einzeln=True,
         feld="start_einfach_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_START_EINFACH_AKTIV",

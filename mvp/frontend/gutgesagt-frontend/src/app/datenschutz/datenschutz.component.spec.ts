@@ -2577,9 +2577,9 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     expect(widerspruchMail?.textContent?.trim()).toBe('E-Mail');
     // Allgemeiner Abschnitt Widerspruchsrecht: Art. 21 Abs. 6 mit Verweis (Jura 13.12.2026)
     expect(
-      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-widerspruch-statistik"]')?.textContent?.replace(/\s+/g, ' '),
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-widerspruch-statistik"]')?.textContent?.replace(/\s+/g, ' ').trim(),
     ).toBe(
-      ', und nach Artikel 21 Absatz 6 DSGVO auch die Auswertung der geübten Häppchen zu Statistikzwecken (siehe ‚Kontern-Häppchen‘)',
+      'Der Auswertung der geübten Häppchen zu Statistikzwecken (siehe ‚Kontern-Häppchen‘) kannst du nach Artikel 21 Absatz 6 DSGVO jederzeit widersprechen; wir zählen dein Konto dann nicht mehr mit.',
     );
     // Verweis im Abschnitt „Teams“ (Jura SOLL 08.12.2026)
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-team-haeppchen"]')?.textContent?.trim()).toBe(

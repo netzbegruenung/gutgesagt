@@ -52,6 +52,7 @@ GEMELDET = {
     "spickzettel_konto",
     "rangliste_einladung_karte",
     "blockieren",
+    "fangkorb_stapel",
     "start_einfach",
     "gepostet_ohne_konto",
     "null_treffer_anzahl",
@@ -87,6 +88,7 @@ ALLE_OBERGRENZEN = dict(
     team_duelle_aktiv=True,
     rangliste_einladung_karte_aktiv=True,
     blockieren_aktiv=True,
+    fangkorb_stapel_aktiv=True,
 )
 
 

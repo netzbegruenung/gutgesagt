@@ -46,6 +46,9 @@
        index.html liefert nginx ohne Cache. -->
   <meta name="gutgesagt-commit" content="${GIT_SHA}">
   <meta name="gutgesagt-version" content="${APP_VERSION}">
+  <!-- Adresse des Anmeldedienstes (derselbe Wert wie Keycloak__Authority im BFF) fuer den Link
+       „Konto verwalten“ (<Authority>/account); leer: kein Link. Setzt ebenfalls replace-env.sh. -->
+  <meta name="gutgesagt-keycloak-authority" content="${KEYCLOAK_AUTHORITY}">
   <!-- Bilder lieferte nginx bis zum 20.11.2026 mit "expires 1y" aus, deshalb tragen die Symbole
        und das Logo vom 29.10. "-v2"; die alten Dateien bleiben fuer alte Verweise liegen. Seitdem
        liegen ungehashte Dateien aus public/ nur einen Tag im Cache, danach fragt der Browser

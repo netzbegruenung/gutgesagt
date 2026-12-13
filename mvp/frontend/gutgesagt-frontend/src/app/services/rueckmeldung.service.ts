@@ -9,6 +9,8 @@ import { UsageTrackingService } from './usage-tracking.service';
 import { MeilensteinHinweisService, meldungAufBuehne } from '../meine-beitraege/meilenstein-hinweis.service';
 import { BuehneService } from '../shared/buehne/buehne.service';
 import { ROUTES } from '../shared/constants/app.constants';
+import { FunktionenService } from './funktionen.service';
+import { FANGKORB_STAPEL_SCHALTER } from '../fangkorb/fangkorb-stapel';
 
 /** So lange steht die Rueckmeldung, wenn niemand sie wegtippt. */
 const ANZEIGEDAUER_MS = 8000;
@@ -23,6 +25,11 @@ export function istStartseite(url: string): boolean {
   return pfad === '' || pfad === ROUTES.HOME || pfad === ROUTES.SEARCH;
 }
 
+/** Der Fangkorb; mit dem Stapel (Schalter fangkorb_stapel) bleibt die Rückmeldung dort weg. */
+export function istFangkorb(url: string): boolean {
+  return url.split(/[?#]/)[0] === '/fangkorb';
+}
+
 /**
  * Die Rueckmeldung beim Anmelden (#349): "Seit deinem letzten Besuch wurden deine
  * Beitraege N-mal genutzt". Nur in der App, keine Mail und keine Push-Nachricht,
@@ -34,7 +41,9 @@ export function istStartseite(url: string): boolean {
  * nach dem eigenen Tun.
  *
  * Auf der Startseite bleibt sie weg: Dort nennt der Block „Seit deinem letzten Besuch“
- * die Zahl schon (P51).
+ * die Zahl schon (P51). Im Fangkorb mit Stapel (Schalter fangkorb_stapel) auch: Die Snackbar
+ * laege dort über der einen Karte (Startseiten-Check 13.12.2026); später angemeldete Meldungen
+ * hält der Stapel über die Bühne zurück (Rang „tun“).
  *
  * Gefragt wird einmal je angemeldeter Person und App-Start: Die Anmeldedaten kommen
  * oft zweimal (erst aus der Login-Antwort, dann aus /api/user-info), deshalb zaehlt
@@ -45,6 +54,7 @@ export function istStartseite(url: string): boolean {
 export class RueckmeldungService implements OnDestroy {
   private abo?: Subscription;
   private readonly buehne = inject(BuehneService);
+  private readonly funktionen = inject(FunktionenService);
 
   constructor(
     private authService: AuthService,
@@ -76,6 +86,14 @@ export class RueckmeldungService implements OnDestroy {
         // auf "/", direkt nach der Anmeldung noch auf /login (Review).
         switchMap((anzahl) => this.zielErreicht().pipe(map(() => anzahl))),
         filter(() => !istStartseite(this.router.url)),
+        switchMap((anzahl) =>
+          istFangkorb(this.router.url)
+            ? this.funktionen.stand$(FANGKORB_STAPEL_SCHALTER).pipe(
+                filter((stapel) => stapel !== true),
+                map(() => anzahl),
+              )
+            : of(anzahl),
+        ),
       )
       .subscribe((anzahl) => {
         // Neues zu eigenen Beiträgen (Bühne, Rang „eigenes“): jetzt oder gar nicht. Läuft ein

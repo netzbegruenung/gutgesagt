@@ -64,6 +64,7 @@ EINZEL_NAMEN = {
     "team_duelle",
     "spickzettel_konto",
     "blockieren",
+    "fangkorb_stapel",
     "start_einfach",
 }
 HEIKEL = {
@@ -230,6 +231,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "danke_ohne_konto",
         # Jura 10.12.2026, Texte mit #1006 auf main
         *JURA_10_12,
+        # Jura 13.12.2026: Formular-Wortlaut direkt ueber „Satz speichern“ traegt
+        "fangkorb_stapel",
         # Jura 13.12.2026: frei mit dem Ausblende-Vermerk auf Klick (#1027, 9081c1a)
         "start_einfach",
     }
@@ -663,6 +666,7 @@ ZUORDNUNG = {
         "gegenlesen_ton",
         "probiermodus",
         "blockieren",
+        "fangkorb_stapel",
         "start_einfach",
     },
     ZAEHLEN: {"aufrufe_zaehlen", "k_ankuenfte", "update_mail"},
@@ -689,6 +693,7 @@ def test_einzeln_haeppchen_punkte_update_mail_punkteflug_einladungskarte_duelle(
         "rangliste_einladung_karte",
         "team_duelle",
         "spickzettel_konto",
+        "fangkorb_stapel",
         "start_einfach",
     }
     assert SCHALTER["update_mail"].rechtlich_freigegeben is False
@@ -819,3 +824,14 @@ def test_spickzettel_konto_aus_einzeln_nur_mit_haeppchen():
     assert art.umgebungsvariable == "SEMANTIC_SEARCH_SPICKZETTEL_KONTO_AKTIV"
     assert Settings().spickzettel_konto_aktiv is False
     assert VORAUSSETZUNG["spickzettel_konto"] == "haeppchen"
+
+
+def test_fangkorb_stapel_von_haus_aus_aus_und_oeffentlich():
+    """Fangkorb als Stapel (13.12.2026): Obergrenze aus, die App fragt ihn ueber
+    GET /api/v1/funktionen; Jura 13.12.2026 frei, der Hinweis sagt es."""
+    art = SCHALTER["fangkorb_stapel"]
+    assert art.umgebungsvariable == "SEMANTIC_SEARCH_FANGKORB_STAPEL_AKTIV"
+    assert Settings().fangkorb_stapel_aktiv is False
+    assert art.oeffentlich is True
+    assert art.rechtlich_freigegeben is True
+    assert "Jura 13.12.2026" in art.einschalt_hinweis
