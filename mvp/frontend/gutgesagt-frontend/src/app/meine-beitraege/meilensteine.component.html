@@ -28,7 +28,7 @@
 </section>
 <section *ngIf="meilensteine.length && !einladen" class="meilensteine" aria-labelledby="meilensteine-titel">
     <!-- Nur Erreichtes, ohne „n von m“ und ohne Balken: Erfolge zeigen, keine Aufgaben (Maintainer 13.12.2026) -->
-    <h2 id="meilensteine-titel">Meilensteine<span *ngIf="sichtbar" class="meilensteine-zahl">Am Namen: {{ erreichteFuersAbzeichen }}</span></h2>
+    <h2 id="meilensteine-titel">Meilensteine <span *ngIf="sichtbar" class="meilensteine-zahl">· Am Namen: {{ erreichteFuersAbzeichen }}</span></h2>
     <p class="meilensteine-hinweis">
         <ng-container *ngIf="!sichtbar && stufe !== 'rangliste'">Nur du siehst deine Meilensteine.</ng-container>
         <ng-container *ngIf="stufe === 'rangliste'">In der Rangliste sehen die anderen Mitspielenden, wie viele Meilensteine du erreicht hast, auch die für dein eigenes Tun, ohne die auf diesem Gerät.</ng-container>

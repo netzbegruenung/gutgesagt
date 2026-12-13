@@ -140,6 +140,7 @@ describe('MeilensteineComponent (#351)', () => {
 
     expect(element.querySelectorAll('.meilenstein').length).toBe(0);
     expect(element.querySelector('[data-testid="meilensteine-leer"]')?.textContent?.trim()).toBe('Erreichte Meilensteine erscheinen hier.');
+    expect(element.querySelector('details.meilensteine-bildnachweis')).toBeNull();
   });
 
   describe('Wegmarken auf dem Gerät (Jura 28.11.2026)', () => {
@@ -370,7 +371,7 @@ describe('MeilensteineComponent (#351)', () => {
         { ...NIE_GEFRAGT, gefragt: true, zeigen: true },
       );
 
-      expect(element.querySelector('h2')?.textContent).toContain('Am Namen: 1');
+      expect(element.querySelector('h2')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Meilensteine · Am Namen: 1');
       expect(element.querySelector('h2')?.textContent).not.toContain(' von ');
       expect(element.querySelector('.meilensteine-hinweis')?.textContent?.trim()).toBe(
         'Andere Angemeldete sehen an deinem Namen, wie viele Meilensteine du erreicht hast, ohne die für dein eigenes Tun.',

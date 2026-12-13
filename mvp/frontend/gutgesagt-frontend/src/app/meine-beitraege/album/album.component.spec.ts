@@ -108,7 +108,6 @@ describe('AlbumComponent', () => {
       expect(alle('.zahl .zahl-wert').map((z) => z.textContent!.trim())).toEqual(['4', '6×', '3']);
       expect(text('[data-testid="zahl-genutzt"]')).toContain('+3 diese Woche');
       expect(text('.wirkung')).toBe('Deine 4 Beiträge wurden 6-mal genutzt, 3 davon diese Woche.');
-      expect(el().querySelector('[data-testid="naechster-meilenstein"]')).toBeNull();
     });
 
     it('zeigt bei 0 Nutzungen gross die Beitraege statt „0×“, ohne naechsten Meilenstein (13.12.2026)', () => {
@@ -117,7 +116,6 @@ describe('AlbumComponent', () => {
       expect(text('[data-testid="beitraege-gross"]')).toBe('4 Beiträge in 3 Themen');
       expect(el().querySelector('[data-testid="zahl-genutzt"]')).toBeNull();
       expect(el().querySelector('.zahlen')).toBeNull();
-      expect(el().querySelector('[data-testid="naechster-meilenstein"]')).toBeNull();
       expect(text('.wirkung')).toBe('Sobald jemand einen deiner Beiträge nutzt, siehst du es hier.');
     });
 

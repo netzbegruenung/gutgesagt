@@ -99,7 +99,6 @@ describe('MeineBeitraegeComponent', () => {
         {
           provide: UsageTrackingService,
           useValue: {
-            getEigeneMeilensteine: () => of([]),
             getEigenePunkte: () => of(null),
             getAbzeichenSichtbarkeit: () => of(null),
             trackContentUsage: () => undefined,
