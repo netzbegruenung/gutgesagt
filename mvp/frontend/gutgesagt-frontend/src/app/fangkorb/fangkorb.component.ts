@@ -7,7 +7,7 @@ import {
   ElementRef,
   inject,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -41,7 +41,7 @@ import {
   LEER_GEFISCHT,
   andererTab,
   tabAus,
-  FANGKORB_TAB_PARAM,
+  FANGKORB_ANSICHT_ALLE, FANGKORB_ANSICHT_PARAM, FANGKORB_TAB_PARAM,
   filterLaden,
   filterSpeichern,
   passtZumFilter,
@@ -106,13 +106,14 @@ export class FangkorbComponent implements OnInit, OnDestroy {
    * Arbeitslisten und Filtern; dort stehen Tabs und Chips hinter „Filter“.
    */
   private readonly funktionen = inject(FunktionenService);
+  private readonly location = inject(Location);
   readonly stapelAn = this.funktionen.an(FANGKORB_STAPEL_SCHALTER);
   /**
    * Ob der Stand des Schalters bekannt ist. Bis dahin zeigt die Seite nur den Ladekreis,
    * sonst stuende kurz die ganze Liste da und spraenge dann zum Stapel (Review).
    */
   schalterBekannt = false;
-  /** Mit Stapel: Die Liste ist offen („Alle ansehen“). */
+  /** Mit Stapel: Die Liste ist offen („Alle ansehen“); gesetzt nur aus der Adresse (``?ansicht=alle``). */
   listeOffen = false;
   /** Mit Stapel, in der Liste: Tabs und Chips sind aufgeklappt. */
   filterOffen = false;
@@ -173,6 +174,7 @@ export class FangkorbComponent implements OnInit, OnDestroy {
     // Sofort abholen (Frist), zeigen erst mit der Liste: sonst liefen die Sekunden beim Laden ab
     this.momentWartet = this.destillierMoment.abholen();
     this.tabAusDerAdresse();
+    this.ansichtAusDerAdresse();
     this.funktionen
       .stand$(FANGKORB_STAPEL_SCHALTER)
       .pipe(takeUntil(this.destroy$))
@@ -266,17 +268,64 @@ export class FangkorbComponent implements OnInit, OnDestroy {
     return this.stapelAn() && !this.listeOffen;
   }
 
-  /** Der geklickte Knopf verschwindet: Der Fokus geht an den Anfang der Liste (WCAG 2.4.3). */
+  /**
+   * „Alle ansehen“: ein neuer Eintrag im Verlauf (``?ansicht=alle``), damit „Zurück“ zur
+   * Karte führt. Die Ansicht folgt der Adresse (ansichtAusDerAdresse), auch beim Zurück.
+   */
   listeOeffnen(): void {
-    this.listeOffen = true;
-    this.fokusAuf('.zum-stapel');
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { [FANGKORB_ANSICHT_PARAM]: FANGKORB_ANSICHT_ALLE },
+      queryParamsHandling: 'merge',
+    });
   }
 
-  /** Zurück zum Stapel, der Fokus auf seine Karte. */
+  /**
+   * „‹ Eins nach dem anderen“: Kam die Person über „Alle ansehen“ hierher, ist das wie
+   * „Zurück“ (kein zweiter Eintrag im Verlauf); sonst, etwa nach einem Link mit
+   * ``?ansicht=alle``, ersetzt der Stapel die Liste in der Adresse.
+   */
   zumStapel(): void {
-    this.listeOffen = false;
-    this.filterOffen = false;
-    this.fokusAuf('.stapel-fokus');
+    if (this.ueberAlleAnsehen) {
+      this.location.back();
+      return;
+    }
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { [FANGKORB_ANSICHT_PARAM]: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  /** Die Liste ging in dieser Seite per „Alle ansehen“ auf (dann führt „Zurück“ zur Karte). */
+  private ueberAlleAnsehen = false;
+
+  /**
+   * Liste oder Stapel aus der Adresse, beim Öffnen und bei jedem Wechsel (auch „Zurück“ im
+   * Browser). Wechselt die Ansicht, verschwindet der geklickte Knopf: Der Fokus geht an den
+   * Anfang der Liste bzw. auf die Karte (WCAG 2.4.3); beim ersten Laden nicht.
+   */
+  private ansichtAusDerAdresse(): void {
+    let erstes = true;
+    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((parameter) => {
+      // Beim Öffnen mit ``?tab=`` hat tabAusDerAdresse die Liste schon geöffnet (die Adresse folgt gleich)
+      const offen = parameter.get(FANGKORB_ANSICHT_PARAM) === FANGKORB_ANSICHT_ALLE || (erstes && this.listeOffen);
+      const gewechselt = offen !== this.listeOffen;
+      if (!erstes && gewechselt) {
+        this.ueberAlleAnsehen = offen;
+      }
+      this.listeOffen = offen;
+      if (!offen) {
+        this.filterOffen = false;
+      }
+      if (!erstes && gewechselt) {
+        this.fokusAuf(offen ? '.zum-stapel' : '.stapel-fokus');
+      } else {
+        this.cdr.markForCheck();
+      }
+      erstes = false;
+    });
   }
 
   private fokusAuf(auswahl: string): void {
@@ -313,7 +362,7 @@ export class FangkorbComponent implements OnInit, OnDestroy {
     this.listeOffen = true;
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { [FANGKORB_TAB_PARAM]: null },
+      queryParams: { [FANGKORB_TAB_PARAM]: null, [FANGKORB_ANSICHT_PARAM]: FANGKORB_ANSICHT_ALLE },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });

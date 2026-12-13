@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { ActivatedRoute, ActivatedRouteSnapshot, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, ActivatedRouteSnapshot, convertToParamMap, NavigationExtras, ParamMap, provideRouter, Router } from '@angular/router';
+import { Location } from '@angular/common';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
@@ -240,7 +241,7 @@ describe('FangkorbComponent', () => {
       expect(component.sichtbar.map((eintrag) => eintrag.id)).toEqual(['satz']);
       expect(JSON.parse(sessionStorage.getItem(FILTER_SCHLUESSEL)!).tab).toBe('ausformulieren');
       expect(router.navigate).toHaveBeenCalledOnceWith([], jasmine.objectContaining({
-        queryParams: { tab: null },
+        queryParams: { tab: null, ansicht: 'alle' },
         queryParamsHandling: 'merge',
         replaceUrl: true,
       }));
@@ -1319,6 +1320,23 @@ describe('FangkorbComponent', () => {
   });
 
   describe('mit Schalter fangkorb_stapel', () => {
+    /** Die Adresse als Strom: navigate und Location.back schreiben hinein wie der echte Router. */
+    let parameter: BehaviorSubject<ParamMap>;
+    let zurueck: jasmine.Spy;
+
+    beforeEach(() => {
+      parameter = new BehaviorSubject<ParamMap>(convertToParamMap({}));
+      Object.defineProperty(TestBed.inject(ActivatedRoute), 'queryParamMap', { value: parameter.asObservable(), configurable: true });
+      (router.navigate as jasmine.Spy).and.callFake((_befehle: unknown[], extras?: NavigationExtras) => {
+        const ansicht = extras?.queryParams?.['ansicht'];
+        if (ansicht !== undefined) {
+          parameter.next(convertToParamMap(ansicht ? { ansicht } : {}));
+        }
+        return Promise.resolve(true);
+      });
+      zurueck = spyOn(TestBed.inject(Location), 'back').and.callFake(() => parameter.next(convertToParamMap({})));
+    });
+
     function stapelAn(): void {
       // Ohne HttpClient fragt der Dienst nicht; der Stand wird hier direkt gesetzt
       (TestBed.inject(FunktionenService) as unknown as { stand: { set(v: Record<string, boolean>): void } }).stand.set({
@@ -1355,6 +1373,47 @@ describe('FangkorbComponent', () => {
       expect(fixture.nativeElement.querySelector('.einwerfen-knopf').classList).toContain('einwerfen-umriss');
       klicken(fixture.nativeElement.querySelector('.zum-stapel'));
       expect(fixture.debugElement.query(By.directive(FangkorbStapelComponent))).toBeTruthy();
+    });
+
+    it('legt „Alle ansehen“ in die Adresse, „Zurück“ im Browser führt zur Karte (Befund M1)', () => {
+      stapelAn();
+      erstellen(jeTab());
+      klicken(fixture.nativeElement.querySelector('.stapel-alle'));
+      expect(router.navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { ansicht: 'alle' } }));
+      expect(karten().length).toBe(1);
+
+      // Zurück im Browser: Die Adresse verliert ?ansicht=alle
+      parameter.next(convertToParamMap({}));
+      fixture.detectChanges();
+      expect(fixture.debugElement.query(By.directive(FangkorbStapelComponent))).toBeTruthy();
+      expect(karten().length).toBe(0);
+    });
+
+    it('„‹ Eins nach dem anderen“ nach „Alle ansehen“ ist wie „Zurück“ im Verlauf', () => {
+      stapelAn();
+      erstellen(jeTab());
+      klicken(fixture.nativeElement.querySelector('.stapel-alle'));
+      klicken(fixture.nativeElement.querySelector('.zum-stapel'));
+      expect(zurueck).toHaveBeenCalledTimes(1);
+      expect(fixture.debugElement.query(By.directive(FangkorbStapelComponent))).toBeTruthy();
+    });
+
+    it('direkt mit ?ansicht=alle geöffnet ersetzt „‹ Eins nach dem anderen“ die Adresse statt hinauszuführen', () => {
+      stapelAn();
+      parameter.next(convertToParamMap({ ansicht: 'alle' }));
+      erstellen(jeTab());
+      klicken(fixture.nativeElement.querySelector('.zum-stapel'));
+      expect(zurueck).not.toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { ansicht: null }, replaceUrl: true }));
+      expect(fixture.debugElement.query(By.directive(FangkorbStapelComponent))).toBeTruthy();
+    });
+
+    it('öffnet mit ?ansicht=alle gleich die Liste', () => {
+      stapelAn();
+      parameter.next(convertToParamMap({ ansicht: 'alle' }));
+      erstellen(jeTab());
+      expect(fixture.debugElement.query(By.directive(FangkorbStapelComponent))).toBeNull();
+      expect(fixture.nativeElement.querySelector('.zum-stapel')).toBeTruthy();
     });
 
     it('öffnet mit ?tab= gleich die Liste in diesem Tab (Kacheln der Beitragen-Seite)', () => {
