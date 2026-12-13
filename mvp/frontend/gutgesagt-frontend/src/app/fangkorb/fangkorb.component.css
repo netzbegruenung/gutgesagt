@@ -347,3 +347,44 @@
   opacity: 0.6;
   cursor: progress;
 }
+
+/* Schalter fangkorb_stapel, Liste („Alle ansehen“): Einwerfen als Umriss, gefuellt ist nur
+   der Knopf einer Karte; darunter zurueck zum Stapel und „Filter“ zum Aufklappen. */
+.einwerfen-knopf.einwerfen-umriss {
+  background: transparent !important;
+  color: var(--primaer-text) !important;
+  border: 2px solid var(--primaer-text);
+  box-shadow: none;
+}
+
+.stapel-liste-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.stapel-liste-link {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--primaer-text);
+  font: 700 var(--schrift-text) PTSans, sans-serif;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.stapel-liste-link:focus-visible {
+  outline: 3px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
+/* Nur ein Wrapper zum Einklappen: aufgeklappt (und ohne Stapel) zaehlen Erklaerung und Chips
+   wie vorher als eigene Glieder der Seitenleiste (gap). display: contents nur ohne hidden,
+   sonst hoebe es das Verbergen auf. */
+#fangkorb-filter-bereich:not([hidden]) {
+  display: contents;
+}
