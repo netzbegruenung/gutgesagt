@@ -49,11 +49,18 @@ function zeit(einwurf: Einwurf): number {
   return Number.isNaN(millis) ? 0 : millis;
 }
 
+/** Rang der vier Gruppen im Stapel, kleiner = früher (siehe stapelReihe). */
+const RANG: Record<'eigen' | 'fremd', Record<FangkorbTab, number>> = {
+  eigen: { destillieren: 0, ausformulieren: 1 },
+  fremd: { ausformulieren: 2, destillieren: 3 },
+};
+
 /**
  * Die Reihenfolge im Stapel: eigene Einwürfe zuerst, darin die offenen vor den destillierten,
  * dann die fremden destillierten (mit Satz, fehlt nur noch die Antwort), dann die fremden
  * offenen; je Gruppe neueste zuerst. Fremde mit Satz vorn (Maintainer 13.12.2026): so wird
  * aus der Arbeit anderer schneller eine Antwort, statt dass sie hinter neuen Einwürfen liegt.
+ * Bei eigenen bleibt es umgekehrt: den Satz zum eigenen Einwurf kann nur man selbst am besten.
  * Verworfenes und Ausformuliertes kommen nicht in den Stapel (sie haben keine nächste Arbeit
  * bzw. wurden weggelegt), ebensowenig was `ausser` nennt (in dieser Runde erledigt oder
  * übersprungen). Die Plattform-Filter der Liste gelten auch hier; „nur meine“ nicht, denn die
@@ -64,10 +71,6 @@ export function stapelReihe(
   filter: FangkorbFilter,
   ausser: ReadonlySet<string> = new Set(),
 ): Einwurf[] {
-  const RANG: Record<'eigen' | 'fremd', Record<FangkorbTab, number>> = {
-    eigen: { destillieren: 0, ausformulieren: 1 },
-    fremd: { ausformulieren: 2, destillieren: 3 },
-  };
   const gruppe = (einwurf: Einwurf): number =>
     RANG[einwurf.ist_eigener_einwurf === true ? 'eigen' : 'fremd'][arbeitDerKarte(einwurf)];
   return einwuerfe

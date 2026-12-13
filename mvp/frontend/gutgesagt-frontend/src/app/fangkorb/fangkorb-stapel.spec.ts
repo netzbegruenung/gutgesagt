@@ -39,7 +39,7 @@ describe('Stapel (fangkorb-stapel.ts)', () => {
     expect(reihe.map((e) => e.id)).toEqual(['eigen-offen', 'eigen-satz', 'fremd-satz', 'fremd-offen-neu', 'fremd-offen-alt']);
   });
 
-  it('ordnet mehrere fremde mit Satz untereinander nach Alter, alle vor dem neuesten offenen', () => {
+  it('legt mehrere fremde mit Satz vor den neuesten offenen, darin neueste zuerst', () => {
     const alt = new Date(JETZT - 5 * 3_600_000).toISOString();
     const reihe = stapelReihe(
       [
@@ -50,6 +50,18 @@ describe('Stapel (fangkorb-stapel.ts)', () => {
       standardFilter(),
     );
     expect(reihe.map((e) => e.id)).toEqual(['fremd-satz-neu', 'fremd-satz-alt', 'fremd-offen-neu']);
+  });
+
+  it('richtet sich nach dem Satz, nicht nach dem Status; eigene mit Satz bleiben vor fremden mit Satz', () => {
+    const reihe = stapelReihe(
+      [
+        einwurf({ id: 'fremd-offen' }),
+        einwurf({ id: 'fremd-satz-status-offen', status: 'open', drafts: [satz('Satz ohne Statuswechsel')] }),
+        einwurf({ id: 'eigen-satz', ist_eigener_einwurf: true, status: 'in_progress', drafts: [satz('Mein Satz')] }),
+      ],
+      standardFilter(),
+    );
+    expect(reihe.map((e) => e.id)).toEqual(['eigen-satz', 'fremd-satz-status-offen', 'fremd-offen']);
   });
 
   it('lässt Verworfenes, Ausformuliertes und Erledigtes weg', () => {
