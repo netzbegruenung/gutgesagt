@@ -75,7 +75,7 @@ export const NACH_HALTEN_MS = 1500;
  * Der Setzling (Punkteflug, Variante B, #564).
  *
  * `ort="seite"`: dauerhaft und groß oben auf der Seite Fortschritt.
- * `ort="rand"` (in der App einmal): sonst nicht zu sehen. Nach einer Aktion mit Punkten fährt er
+ * `ort="rand"` (in der App einmal): sonst nicht zu sehen. Nach einem Level-Aufstieg fährt er
  * vom rechten Rand herein (schmal: als Pille unten rechts), die Sternchen fliegen vom Ort der
  * Aktion hinein, er wächst, und nach DRAUSSEN_MS fährt er wieder hinaus. Hover oder Fokus halten
  * ihn draußen, Antippen führt zum Fortschritt. Mehrere Aktionen kurz hintereinander bündelt er:
@@ -128,7 +128,7 @@ export class PunkteflugComponent {
 
   readonly stand = computed(() => this.zwischen() ?? this.dienst.stand());
   /**
-   * Auf der Seite immer (mit Stand). Am Rand nur nach Punkten, und nie, solange der Setzling
+   * Auf der Seite immer (mit Stand). Am Rand nur nach einem Level-Aufstieg, und nie, solange der Setzling
    * auf der Seite steht (etwa nach Antippen der Pille auf Fortschritt).
    */
   readonly sichtbar = computed(
@@ -308,8 +308,8 @@ export class PunkteflugComponent {
         return;
       }
       const anzahl = sternAnzahl(flug.dazu);
-      // Bis zum Level-up füllt er sich ganz, sonst bis zum neuen Stand
-      const ziel = flug.levelUp ? vorher.spanne : flug.nachher.punkte;
+      // Bis zum Level-up füllt er sich ganz
+      const ziel = vorher.spanne;
       let gelandet = 0;
       await Promise.all(
         Array.from({ length: anzahl }, (_, i) =>
@@ -330,19 +330,17 @@ export class PunkteflugComponent {
       return;
     }
     this.ansage.set(flugAnsage(flug));
-    if (flug.levelUp) {
-      // Voll: Die Knospe blüht, „Level N!“ steht im Setzling, er bleibt länger draußen
-      this.zwischen.set(vorher ? { level: vorher.level, punkte: vorher.spanne, spanne: vorher.spanne } : null);
-      this.blueht.set(true);
-      this.levelNeu.set(flug.nachher.level);
-      await this.warten(LEVELUP_MS);
-      if (this.abbrechen || this.dienst.flug()?.id !== flug.id) {
-        this.abgeloest();
-        return;
-      }
-      this.blueht.set(false);
+    // Voll: Die Knospe blüht, „Level N!“ steht im Setzling, er bleibt länger draußen
+    this.zwischen.set(vorher ? { level: vorher.level, punkte: vorher.spanne, spanne: vorher.spanne } : null);
+    this.blueht.set(true);
+    this.levelNeu.set(flug.nachher.level);
+    await this.warten(LEVELUP_MS);
+    if (this.abbrechen || this.dienst.flug()?.id !== flug.id) {
+      this.abgeloest();
+      return;
     }
-    // Die Blüte geht ins Beet, ein neuer Keim beginnt (bzw. der neue Stand steht)
+    this.blueht.set(false);
+    // Die Blüte geht ins Beet, ein neuer Keim beginnt
     this.zwischen.set(null);
     this.dienst.angekommen(flug);
     this.spaeterHinaus(DRAUSSEN_MS);

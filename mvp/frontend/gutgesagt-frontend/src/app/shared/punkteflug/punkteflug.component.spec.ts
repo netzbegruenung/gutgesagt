@@ -5,6 +5,7 @@ import { BehaviorSubject } from 'rxjs';
 
 import { DRAUSSEN_MS, LEVELUP_MS, NACH_HALTEN_MS, PunkteflugComponent } from './punkteflug.component';
 import { PunkteflugMeldungService } from './punkteflug-meldung.service';
+import { PunkteflugService } from './punkteflug.service';
 import { Levelstand, PunkteflugAntwort } from './punkteflug';
 import { FEIER_BEWEGUNG } from '../feier/feier-keim.component';
 import { FunktionenService } from '../../services/funktionen.service';
@@ -57,6 +58,9 @@ describe('PunkteflugComponent: der Setzling (#564)', () => {
   const levelup = () => fixture.nativeElement.querySelector('[data-testid="levelup"]') as HTMLElement | null;
 
   const plusEins: PunkteflugAntwort = { punkte_dazu: 1, level_vorher: 1, level: 1, level_punkte: 11, level_spanne: 30 };
+  const aufLevel2: PunkteflugAntwort = { punkte_dazu: 15, level_vorher: 1, level: 2, level_punkte: 10, level_spanne: 50 };
+  /** Bis er nach einem Level-up ohne Halten wieder drin ist */
+  const BIS_DRIN = LEVELUP_MS + DRAUSSEN_MS;
 
   it('ohne Level vom Server (ohne Konto, Spielgefühl „Aus“) kein Setzling', () => {
     bauen(null);
@@ -75,31 +79,42 @@ describe('PunkteflugComponent: der Setzling (#564)', () => {
     expect(setzling()!.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('nach Punkten fährt er herein, zeigt nur das Level, sagt an und fährt nach 2,5 s wieder hinaus', fakeAsync(() => {
-    bauen({ level: 2, punkte: 8, spanne: 30 });
-    meldung.melden({ punkte_dazu: 1, level_vorher: 2, level: 2, level_punkte: 9, level_spanne: 30 });
+  it('Punkte ohne neues Level: er bleibt drin und sagt nichts an, der Stand zählt still mit', fakeAsync(() => {
+    bauen({ level: 1, punkte: 10, spanne: 30 });
+    meldung.melden(plusEins);
+    schritt(DRAUSSEN_MS);
+    expect(draussen()).toBeFalse();
+    expect(ansage()).toBe('');
+    expect(TestBed.inject(PunkteflugService).stand()).toEqual({ level: 1, punkte: 11, spanne: 30 });
+  }));
+
+  it('nach einem Level-Aufstieg fährt er herein, zeigt nur das Level, sagt an und fährt danach wieder hinaus', fakeAsync(() => {
+    bauen({ level: 1, punkte: 25, spanne: 30 });
+    meldung.melden(aufLevel2);
     schritt();
     expect(draussen()).toBeTrue();
     const a = setzling()!;
     expect(a.hasAttribute('inert')).toBeFalse();
-    expect(a.getAttribute('aria-label')).toBe('Setzling, Level 2: 9 von 30 Punkten bis zum nächsten Level. Zum Fortschritt');
+    expect(a.getAttribute('aria-label')).toBe('Setzling, Level 1. Zum Fortschritt');
     expect(a.getAttribute('href')).toBe('/fortschritt');
-    expect(a.textContent).not.toContain('9');
-    expect(a.querySelectorAll('.beet svg').length).toBe(1);
-    expect(ansage()).toBe('Plus 1 Punkt. Level 2: 9 von 30 Punkten.');
+    expect(a.querySelector('.leiste')).toBeNull();
+    expect(ansage()).toBe('Level 2 erreicht, dein Setzling blüht.');
 
-    schritt(DRAUSSEN_MS - 100);
+    schritt(BIS_DRIN - 100);
     expect(draussen()).toBeTrue();
+    expect(setzling()!.getAttribute('aria-label')).toBe('Setzling, Level 2. Zum Fortschritt');
+    expect(setzling()!.textContent).not.toContain('10');
+    expect(setzling()!.querySelectorAll('.beet svg').length).toBe(1);
     schritt(100);
     expect(draussen()).toBeFalse();
   }));
 
   it('nimmt den Fokus nicht weg', fakeAsync(() => {
-    bauen({ level: 1, punkte: 10, spanne: 30 });
+    bauen({ level: 1, punkte: 25, spanne: 30 });
     const knopf = document.createElement('button');
     document.body.appendChild(knopf);
     knopf.focus();
-    meldung.melden(plusEins);
+    meldung.melden(aufLevel2);
     schritt();
     expect(document.activeElement).toBe(knopf);
     knopf.remove();
@@ -107,8 +122,8 @@ describe('PunkteflugComponent: der Setzling (#564)', () => {
   }));
 
   it('Hover hält ihn draußen; danach fährt er etwas früher hinaus', fakeAsync(() => {
-    bauen({ level: 1, punkte: 10, spanne: 30 });
-    meldung.melden(plusEins);
+    bauen({ level: 1, punkte: 25, spanne: 30 });
+    meldung.melden(aufLevel2);
     schritt();
     setzling()!.dispatchEvent(new MouseEvent('mouseenter'));
     schritt(DRAUSSEN_MS * 2);
@@ -119,8 +134,8 @@ describe('PunkteflugComponent: der Setzling (#564)', () => {
   }));
 
   it('Fokus hält ihn draußen, auch wenn die Maus geht; erst ohne Fokus fährt er hinaus', fakeAsync(() => {
-    bauen({ level: 1, punkte: 10, spanne: 30 });
-    meldung.melden(plusEins);
+    bauen({ level: 1, punkte: 25, spanne: 30 });
+    meldung.melden(aufLevel2);
     schritt();
     const a = setzling()!;
     a.focus();
@@ -136,8 +151,8 @@ describe('PunkteflugComponent: der Setzling (#564)', () => {
   }));
 
   it('Antippen: er fährt sofort hinaus (auf Fortschritt steht er groß)', fakeAsync(() => {
-    bauen({ level: 1, punkte: 10, spanne: 30 });
-    meldung.melden(plusEins);
+    bauen({ level: 1, punkte: 25, spanne: 30 });
+    meldung.melden(aufLevel2);
     schritt();
     setzling()!.dispatchEvent(new MouseEvent('mouseenter'));
     setzling()!.click();
@@ -146,14 +161,14 @@ describe('PunkteflugComponent: der Setzling (#564)', () => {
     flush();
   }));
 
-  it('mehrere Aktionen kurz hintereinander: bleibt draußen, die Zeit läuft ab der letzten', fakeAsync(() => {
-    bauen({ level: 1, punkte: 10, spanne: 30 });
-    meldung.melden(plusEins);
-    schritt(DRAUSSEN_MS - 500);
-    meldung.melden({ ...plusEins, level_punkte: 12 });
-    schritt(DRAUSSEN_MS - 100);
+  it('ein Punkt während des Level-ups: kein zweiter Flug, er landet auf dem neuen Stand', fakeAsync(() => {
+    bauen({ level: 1, punkte: 25, spanne: 30 });
+    meldung.melden(aufLevel2);
+    schritt(500);
+    meldung.melden({ punkte_dazu: 1, level_vorher: 2, level: 2, level_punkte: 11, level_spanne: 50 });
+    schritt(BIS_DRIN - 600);
     expect(draussen()).toBeTrue();
-    expect(setzling()!.getAttribute('aria-label')).toContain('Level 1: 12 von 30');
+    expect(TestBed.inject(PunkteflugService).stand()).toEqual({ level: 2, punkte: 11, spanne: 50 });
     schritt(100);
     expect(draussen()).toBeFalse();
   }));
@@ -165,10 +180,10 @@ describe('PunkteflugComponent: der Setzling (#564)', () => {
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
     expect(levelup()!.textContent).toContain('Level 2!');
     expect(setzling()!.querySelector('.pflanze')!.classList).toContain('blueht');
-    expect(ansage()).toBe('Plus 15 Punkte. Level 2 erreicht, dein Setzling blüht.');
+    expect(ansage()).toBe('Level 2 erreicht, dein Setzling blüht.');
 
     schritt(LEVELUP_MS);
-    expect(setzling()!.getAttribute('aria-label')).toContain('Level 2: 10 von 50');
+    expect(setzling()!.getAttribute('aria-label')).toBe('Setzling, Level 2. Zum Fortschritt');
     expect(setzling()!.querySelectorAll('.beet svg').length).toBe(1);
     expect(draussen()).toBeTrue();
     schritt(DRAUSSEN_MS);
@@ -189,14 +204,21 @@ describe('PunkteflugComponent: der Setzling (#564)', () => {
     const s = setzling(seite)!;
     expect(s.getAttribute('role')).toBe('img');
     expect(s.hasAttribute('href')).toBeFalse();
-    expect(s.getAttribute('aria-label')).toBe('Setzling, Level 2: 8 von 30 Punkten bis zum nächsten Level.');
+    expect(s.getAttribute('aria-label')).toBe('Setzling, Level 2.');
+    expect(s.querySelector('.leiste')).toBeNull();
     expect(draussen(seite)).toBeTrue();
 
     meldung.melden({ punkte_dazu: 1, level_vorher: 2, level: 2, level_punkte: 9, level_spanne: 30 });
     schritt(0, seite);
     schritt(0, rand);
     expect(draussen(rand)).toBeFalse();
-    expect(setzling(seite)!.getAttribute('aria-label')).toContain('Level 2: 9 von 30');
+    expect(TestBed.inject(PunkteflugService).stand()).toEqual({ level: 2, punkte: 9, spanne: 30 });
+
+    meldung.melden({ punkte_dazu: 25, level_vorher: 2, level: 3, level_punkte: 4, level_spanne: 70 });
+    schritt(0, seite);
+    schritt(0, rand);
+    expect(draussen(rand)).toBeFalse();
+    expect(seite.nativeElement.querySelector('[data-testid="levelup"]').textContent).toContain('Level 3!');
     rand.destroy();
     seite.destroy();
     discardPeriodicTasks();
@@ -207,7 +229,7 @@ describe('PunkteflugComponent: der Setzling (#564)', () => {
     bauen({ level: 3, punkte: 5, spanne: 70 }, true, 'seite');
     level$.next({ level: 2, punkte: 40, spanne: 50 });
     fixture.detectChanges();
-    expect(setzling()!.getAttribute('aria-label')).toContain('Level 2: 40 von 50');
+    expect(setzling()!.getAttribute('aria-label')).toBe('Setzling, Level 2.');
     level$.next(null);
     fixture.detectChanges();
     expect(setzling()).toBeNull();
@@ -234,7 +256,7 @@ describe('PunkteflugComponent: der Setzling (#564)', () => {
       meldung = TestBed.inject(PunkteflugMeldungService);
     }
 
-    it('Level-up, dann gleich noch ein Punkt: danach blüht nichts mehr, beide Punkte angesagt', fakeAsync(() => {
+    it('Level-up, dann gleich noch ein Punkt: danach blüht nichts mehr, der Punkt zählt still mit', fakeAsync(() => {
       mitBewegung({ level: 1, punkte: 25, spanne: 30 });
       fixture = erzeugen('rand');
       meldung.melden(aufstieg);
@@ -243,8 +265,9 @@ describe('PunkteflugComponent: der Setzling (#564)', () => {
       meldung.melden({ punkte_dazu: 1, level_vorher: 2, level: 2, level_punkte: 11, level_spanne: 50 });
       schritt(LANG);
       expect(setzling()!.querySelector('.pflanze')!.classList).not.toContain('blueht');
-      expect(setzling()!.getAttribute('aria-label')).toContain('Level 2: 11 von 50');
-      expect(ansage()).toBe('Plus 16 Punkte. Level 2: 11 von 50 Punkten.');
+      expect(setzling()!.getAttribute('aria-label')).toBe('Setzling, Level 2. Zum Fortschritt');
+      expect(TestBed.inject(PunkteflugService).stand()).toEqual({ level: 2, punkte: 11, spanne: 50 });
+      expect(ansage()).toBe('Level 2 erreicht, dein Setzling blüht.');
       expect(draussen()).toBeFalse();
     }));
 
@@ -263,7 +286,7 @@ describe('PunkteflugComponent: der Setzling (#564)', () => {
       schritt(LANG, rand);
       schritt(0, seite);
       const s = setzling(seite)!;
-      expect(s.getAttribute('aria-label')).toContain('Level 2: 10 von 50');
+      expect(s.getAttribute('aria-label')).toBe('Setzling, Level 2.');
       expect(s.querySelector('.pflanze')!.classList).not.toContain('blueht');
       expect(seite.nativeElement.querySelector('[data-testid="levelup"]')).toBeNull();
 

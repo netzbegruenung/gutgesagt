@@ -48,7 +48,6 @@
         } @else {
             <span class="lvl"><small>Level</small> {{ s.level }}</span>
         }
-        <span class="leiste"><i [style.width.%]="anteil() * 100"></i></span>
         @if (beet().length) {
             <span class="beet">
                 @for (b of beet(); track b) {
