@@ -141,7 +141,7 @@ The Weg-Zeile reads existing notes (Häppchen in the browser, „Zuletzt genutzt
 and a copy in the running app start (memory only); nothing new is stored for its state (legal
 13.12.2026, § 25 TDDDG). Each pearl has its name below (decision of the maintainer 13.12.). It
 ends when all four stations are done or with „×“, which only then writes the browser note
-`gutgesagt-weg-ausgeblendet` (like the home hint; emergency off `WEG_MERKER_AKTIV`). While the switch is on, the
+`gutgesagt-weg-ausgeblendet` (like the home hint; emergency off `WEG_AUSBLENDEN_MERKER_AKTIV`). While the switch is on, the
 Willkommen (including the Kampagnenwort greeting `k_begruessung`) and the other Rundgang offers
 inside the start page (home screen, app install) do not show, the Neu-Punkt is off while the
 start page is open, and Wochen-Serie, Spickzettel count, Saison goal, points and Level are not

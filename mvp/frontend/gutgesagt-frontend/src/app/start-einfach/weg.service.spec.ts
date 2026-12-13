@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 
 import { FunktionenService } from '../services/funktionen.service';
-import { WEG_MERKER } from '../shared/geraetespeicher-schalter';
+import { WEG_AUSBLENDEN_MERKER } from '../shared/geraetespeicher-schalter';
 import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
 import { WegService } from './weg.service';
 
@@ -13,7 +13,7 @@ describe('WegService: nichts gespeichert außer dem „×“ (Jura 13.12.2026)',
     TestBed.configureTestingModule({
       providers: [
         { provide: FunktionenService, useValue: { an: () => schalter.asReadonly() } },
-        { provide: WEG_MERKER, useValue: merker },
+        { provide: WEG_AUSBLENDEN_MERKER, useValue: merker },
       ],
     });
     return TestBed.inject(WegService);
@@ -64,7 +64,7 @@ describe('WegService: nichts gespeichert außer dem „×“ (Jura 13.12.2026)',
     expect(neu.ausgeblendet()).toBeTrue();
   });
 
-  it('Not-Aus WEG_MERKER: „×“ nur bis zum Neuladen', () => {
+  it('Not-Aus WEG_AUSBLENDEN_MERKER: „×“ nur bis zum Neuladen', () => {
     schalter.set(true);
     const weg = dienst(false);
     weg.ausblenden();

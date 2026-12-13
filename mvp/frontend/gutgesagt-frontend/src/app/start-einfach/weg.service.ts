@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 
 import { FunktionenService } from '../services/funktionen.service';
-import { WEG_MERKER } from '../shared/geraetespeicher-schalter';
+import { WEG_AUSBLENDEN_MERKER } from '../shared/geraetespeicher-schalter';
 import { wegAusblendenMerken, wegAusgeblendet } from './weg-merker';
 
 /** Name des Schalters der einfachen Startseite (Admin-Seite, /api/v1/funktionen). */
@@ -11,12 +11,12 @@ export const START_EINFACH = 'start_einfach';
  * Der Stand der Weg-Zeile, den es nicht schon anderswo gibt (Jura 13.12.2026): „kopiert“ nur
  * im Arbeitsspeicher dieses App-Starts (die Karten melden es), und ob die Zeile mit „×“
  * geschlossen wurde. Nur das „×“ schreibt in den Browser, erst beim Klick und nur mit dem
- * Not-Aus WEG_MERKER an (weg-merker.ts).
+ * Not-Aus WEG_AUSBLENDEN_MERKER an (weg-merker.ts).
  */
 @Injectable({ providedIn: 'root' })
 export class WegService {
   private readonly funktionen = inject(FunktionenService);
-  private readonly merker = inject(WEG_MERKER);
+  private readonly merker = inject(WEG_AUSBLENDEN_MERKER);
 
   /** Ob die einfache Startseite gerade wirkt (Signal, kommt ohne Neuladen an). */
   readonly an = this.funktionen.an(START_EINFACH);

@@ -101,9 +101,9 @@ export const HAEPPCHEN_GERAET = new InjectionToken<boolean>('HAEPPCHEN_GERAET', 
  * ist nach Jura 13.12. entfallen. Wirkt nur mit dem Schalter `start_einfach`. Auf false: kein
  * Zugriff auf den Speicher dafür; das „×“ gilt dann bis zum Neuladen.
  */
-export const WEG_MERKER_AKTIV = true;
+export const WEG_AUSBLENDEN_MERKER_AKTIV = true;
 
-export const WEG_MERKER = new InjectionToken<boolean>('WEG_MERKER', {
+export const WEG_AUSBLENDEN_MERKER = new InjectionToken<boolean>('WEG_AUSBLENDEN_MERKER', {
   providedIn: 'root',
-  factory: () => WEG_MERKER_AKTIV,
+  factory: () => WEG_AUSBLENDEN_MERKER_AKTIV,
 });

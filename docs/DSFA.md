@@ -713,7 +713,7 @@ Empfänger und Ort“.
   Vermerk `gutgesagt-weg-ausgeblendet` (nur „geschlossen“, keine Kennung, kein Zeitpunkt),
   erst beim Klick; er geht mit den Websitedaten. Jura 13.12.2026, § 25 Abs. 2 Nr. 2 TDDDG wie
   beim Home-Hinweis; Restrisiko gering, weil „Zuletzt genutzt“ für die Zeile neu gelesen wird.
-  Not-Aus `WEG_MERKER_AKTIV` im Frontend (an).
+  Not-Aus `WEG_AUSBLENDEN_MERKER_AKTIV` im Frontend (an).
 - **Punkte fürs Bewerten und Wegmarke „Erste 10 Bewertungen“ (Entscheidung Maintainer
   20.11.2026, gebaut, ausgeschaltet):** Je eigener Stimme zu einem fremden Beitrag ein Punkt
   fürs Tun, je Tag höchstens drei (`punkte_bewertung`, `punkte_deckel_bewertungen_je_tag`), und

@@ -16,7 +16,7 @@ import { SaalSpruchService } from '../services/saal-spruch.service';
 import { ContentService } from '../services/content.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
-import { HAEPPCHEN_GERAET, WEG_MERKER } from '../shared/geraetespeicher-schalter';
+import { HAEPPCHEN_GERAET, WEG_AUSBLENDEN_MERKER } from '../shared/geraetespeicher-schalter';
 import { HAEPPCHEN_SCHLUESSEL } from '../haeppchen/haeppchen-geraet';
 import { WOCHE, woche } from '../haeppchen/haeppchen-test-daten';
 import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
@@ -67,7 +67,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
         { provide: FunktionenService, useValue: { an: () => signal(true), liste: () => signal([]), stand$: () => of(true) } },
         { provide: ZuletztGenutztService, useValue: { eintraege: signal(lage.zuletzt ? [{ id: 'z1', tag: '2026-12-12' }] : []) } },
         { provide: HAEPPCHEN_GERAET, useValue: true },
-        { provide: WEG_MERKER, useValue: true },
+        { provide: WEG_AUSBLENDEN_MERKER, useValue: true },
       ],
     });
     if (lage.kopiert) {
