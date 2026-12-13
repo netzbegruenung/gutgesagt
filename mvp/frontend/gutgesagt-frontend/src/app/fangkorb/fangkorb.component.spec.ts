@@ -29,6 +29,7 @@ import { DESTILLIER_MOMENT_MS, DestillierMomentService } from '../destillieren/d
 import { schriftFehlt } from '../testing/schrift';
 import { FunktionenService } from '../services/funktionen.service';
 import { FangkorbStapelComponent } from './fangkorb-stapel.component';
+import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 
 function einwurf(overrides: Partial<Einwurf> = {}): Einwurf {
   return {
@@ -153,6 +154,7 @@ describe('FangkorbComponent', () => {
         provideRouter([]),
         { provide: EinwurfService, useValue: einwurfService },
         { provide: Clipboard, useValue: clipboard },
+        { provide: MeilensteinHinweisService, useValue: { neueErreichte: () => of([]), merken: () => undefined } },
         { provide: MatSnackBar, useValue: snackBar },
         {
           provide: BreakpointObserver,

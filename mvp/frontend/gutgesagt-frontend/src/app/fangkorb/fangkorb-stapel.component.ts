@@ -27,6 +27,7 @@ import { CONSENT_HINWEIS } from '../shared/consent-hinweis';
 import { ROUTES } from '../shared/constants/app.constants';
 import { stimme } from '../shared/buehne/buehne.service';
 import { ausEinwurf } from '../beitragskarte/karten-daten';
+import { MeilensteinHinweisService, meilensteinText } from '../meine-beitraege/meilenstein-hinweis.service';
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbFilter, LEER_ANSTOSS, LEER_ANSTOSS_KNOPF } from './fangkorb-filter';
 import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, grundZeile, satzDerKarte, stapelReihe } from './fangkorb-stapel';
@@ -35,6 +36,8 @@ import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, grundZeile, satzDerKarte, sta
 interface StapelMoment {
   text: string;
   satz?: string;
+  /** Neu erreichte Meilensteine, kurz im selben Moment (Sebastian 13.12.: „Meilensteine zeigen“). */
+  meilenstein?: string;
 }
 
 /**
@@ -47,7 +50,7 @@ interface StapelMoment {
  * Solange der Stapel steht, hat er auf der Bühne den Rang „tun“ (die Person arbeitet gerade):
  * Meldungen mit schwächerem Rang, etwa die Snackbar „Seit deinem letzten Besuch“, entfallen,
  * statt über der Karte zu liegen (Startseiten-Check 13.12.2026); auch Rückmeldungen wie
- * Setzling oder Meilenstein schweigen hier, die Wirkung sagt der Stapel selbst. Ein Rundgang
+ * der Setzling schweigen hier; neue Meilensteine nennt der Moment des Stapels selbst. Ein Rundgang
  * zeigt sich trotzdem (RundgangService fragt die Bühne nicht).
  *
  * Was erledigt oder übersprungen ist, merkt sich der Stapel nur im Arbeitsspeicher dieser
@@ -100,6 +103,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   private readonly logger = inject(LoggingService);
   private readonly router = inject(Router);
   private readonly einwilligung = inject(Art9EinwilligungZustand);
+  private readonly meilensteine = inject(MeilensteinHinweisService);
 
   constructor() {
     stimme('fangkorb-stapel', 'tun', () => true, { imInhalt: true });
@@ -175,6 +179,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
           this.moment = { text: this.texte.gespeichert, satz };
           this.weiter(true);
           this.geaendert.emit();
+          this.meilensteinNachfragen();
         },
         error: (error) => {
           this.arbeitet = false;
@@ -240,6 +245,27 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  /**
+   * Neu erreichte Meilensteine kommen in den Moment nach der Handlung, im Seitenfluss über der
+   * Karte, nicht als Snackbar darüber (Sebastian 13.12.: „Meilensteine zeigen“). Gemerkt als
+   * gesehen erst, wenn der Moment sie zeigt; kommt inzwischen eine neue Handlung, bleiben sie
+   * ungesehen und kommen beim nächsten Mal.
+   */
+  private meilensteinNachfragen(): void {
+    const moment = this.moment;
+    this.meilensteine
+      .neueErreichte()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((neu) => {
+        if (!neu.length || this.moment !== moment || !moment) {
+          return;
+        }
+        this.moment = { ...moment, meilenstein: meilensteinText(neu) };
+        this.meilensteine.merken(neu);
+        this.cdr.markForCheck();
+      });
   }
 
   /** Ohne Einwilligung: den getippten Satz für den Umweg sichern, dann den Hinweis holen. */

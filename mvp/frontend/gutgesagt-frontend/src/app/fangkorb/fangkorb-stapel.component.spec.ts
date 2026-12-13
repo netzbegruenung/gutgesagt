@@ -14,6 +14,8 @@ import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { ART9_EINWILLIGUNG_FEHLT } from '../services/art9-einwilligung.service';
 import { BuehneService } from '../shared/buehne/buehne.service';
 import { CONSENT_HINWEIS } from '../shared/consent-hinweis';
+import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
+import { Meilenstein } from '../services/usage-tracking.service';
 
 function einwurf(overrides: Partial<Einwurf> = {}): Einwurf {
   return {
@@ -39,6 +41,7 @@ describe('FangkorbStapelComponent', () => {
   let aktionen: jasmine.SpyObj<EinwurfAktionenService>;
   let nutzer: UserInfo;
   let router: Router;
+  let meilensteine: jasmine.SpyObj<MeilensteinHinweisService>;
 
   beforeEach(async () => {
     nutzer = { isAuthenticated: true, userId: 'u', userName: null, claims: null };
@@ -47,12 +50,15 @@ describe('FangkorbStapelComponent', () => {
     einwurfService.updateStatus.and.returnValue(of(einwurf()));
     aktionen = jasmine.createSpyObj('EinwurfAktionenService', ['ausfuehren']);
     aktionen.ausfuehren.and.returnValue(EMPTY);
+    meilensteine = jasmine.createSpyObj('MeilensteinHinweisService', ['neueErreichte', 'merken']);
+    meilensteine.neueErreichte.and.returnValue(of([]));
     await TestBed.configureTestingModule({
       imports: [FangkorbStapelComponent, NoopAnimationsModule],
       providers: [
         provideRouter([]),
         { provide: EinwurfService, useValue: einwurfService },
         { provide: EinwurfAktionenService, useValue: aktionen },
+        { provide: MeilensteinHinweisService, useValue: meilensteine },
         { provide: AuthService, useValue: { getUserInfo: () => nutzer, userInfo$: of(nutzer), getCurrentUserId: () => 'u' } },
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['warn', 'error', 'debug']) },
       ],
@@ -114,6 +120,22 @@ describe('FangkorbStapelComponent', () => {
     expect(el().querySelector('[role=status] .stapel-moment')!.textContent).toContain(STAPEL_TEXTE.gespeichert);
     expect(zitat()).toBe('Aussage 1');
     expect(geaendert).toHaveBeenCalled();
+  });
+
+  it('nennt einen neu erreichten Meilenstein im Moment nach dem Speichern und merkt ihn', () => {
+    const neu = [{ kennung: 'nutzung-10', name: '10-mal genutzt', erreicht: true } as Meilenstein];
+    meilensteine.neueErreichte.and.returnValue(of(neu));
+    erstellen(viele(2));
+    tippen('Ein Satz.');
+    klicken(STAPEL_TEXTE.satzSpeichern);
+    expect(el().querySelector('[role=status] .stapel-moment-meilenstein')!.textContent).toContain('Meilenstein erreicht: 10-mal genutzt');
+    expect(meilensteine.merken).toHaveBeenCalledWith(neu);
+  });
+
+  it('fragt ohne Handlung nicht nach Meilensteinen', () => {
+    erstellen(viele(2));
+    klicken(STAPEL_TEXTE.ueberspringen);
+    expect(meilensteine.neueErreichte).not.toHaveBeenCalled();
   });
 
   it('verlangt erst einen Satz', () => {

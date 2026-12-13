@@ -919,11 +919,12 @@ Destillier-Ansicht, but with the button wording `2026-11-20-formular` („Mit de
 because it is saved with a button, not while typing; „Passt nicht“ only puts the card aside for
 this round, in memory; discarding stays in the card menu of the list. What is done or
 skipped lives in component memory only. While the Stapel stands it holds the Bühne with rank
-`tun` (`imInhalt`), so the snackbar „Seit deinem letzten Besuch“ and other weaker voices do not
-cover the card; `RueckmeldungService` also skips that snackbar on `/fangkorb` while the switch is
+`tun` (`imInhalt`), so the snackbar „Seit deinem letzten Besuch“, the Setzling and other
+voices do not cover the card; newly reached Meilensteine appear in the Stapel's own moment line
+after the action (Sebastian 13.12.2026: „Meilensteine zeigen“); `RueckmeldungService` also skips that snackbar on `/fangkorb` while the switch is
 on. A failed silent reload after an action keeps the current list. `?tab=` opens the list on
 that tab. „Alle ansehen“ opens the list as before, with „Einwerfen“ as outline and tabs, help and chips
-behind „Filter“. Legal state: waiting for legal review of the CC0 wording on the Satz.
+behind „Filter“. Legal state: cleared (Jura 13.12.2026: the form wording holds because the hint stands directly above „Satz speichern“).
 
 #### Kampagnenwort ?k= (preliminary legal assessment 26.11.2026)
 

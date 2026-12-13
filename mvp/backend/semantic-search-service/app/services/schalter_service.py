@@ -822,11 +822,11 @@ EINZEL_SCHALTER = (
         name="fangkorb_stapel",
         gruppe=BEITRAEGE,
         titel="Fangkorb als Stapel",
-        # Wartet auf Jura: Der Satz wird hier mit einem Knopf gespeichert, der CC0-Hinweis
-        # darueber ist deshalb der Formular-Wortlaut („Mit dem Absenden …“), nicht der des
-        # Satzes („beim Tippen gespeichert“), docs/CC0_HINWEIS_WORTLAUTE.md
-        # Eigener Schalter: Der Bereichsschalter soll keine ganze Seite umbauen, solange
-        # Jura den Wortlaut nicht geprueft hat
+        # Jura 13.12.2026: frei. Der Satz wird hier mit einem Knopf gespeichert; der
+        # Formular-Wortlaut („Mit dem Absenden …“) traegt, weil der Hinweis direkt ueber
+        # „Satz speichern“ steht (docs/CC0_HINWEIS_WORTLAUTE.md)
+        rechtlich_freigegeben=True,
+        # Eigener Schalter: Der Bereichsschalter baut keine ganze Seite um
         einzeln=True,
         feld="fangkorb_stapel_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_FANGKORB_STAPEL_AKTIV",
@@ -838,9 +838,8 @@ EINZEL_SCHALTER = (
             "Browser, keine neuen Daten."
         ),
         einschalt_hinweis=(
-            "Vor dem Einschalten auf Prod: Jura prüft den CC0-Hinweis am Satz im Stapel "
-            "(Formular-Wortlaut „Mit dem Absenden …“, weil der Satz mit einem Knopf "
-            "gespeichert wird)"
+            "Jura 13.12.2026: frei; der Formular-Wortlaut des CC0-Hinweises trägt, weil "
+            "er direkt über „Satz speichern“ steht"
         ),
         # Der Fangkorb fragt ihn ueber /api/v1/funktionen
         oeffentlich=True,

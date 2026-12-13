@@ -74,8 +74,6 @@ HEIKEL = {
     "spickzettel_konto",
     # Blockieren: neue Liste je Konto, Jura-Fragen 10.12.2026
     "blockieren",
-    # Stapel: CC0-Wortlaut am Satz mit Knopf, Jura prueft (13.12.2026)
-    "fangkorb_stapel",
 }
 # Jura 10.12.2026 frei, Texte mit #1006 auf main
 JURA_10_12 = {"punkteflug", "rangliste_einladung_karte"}
@@ -231,6 +229,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "danke_ohne_konto",
         # Jura 10.12.2026, Texte mit #1006 auf main
         *JURA_10_12,
+        # Jura 13.12.2026: Formular-Wortlaut direkt ueber „Satz speichern“ traegt
+        "fangkorb_stapel",
     }
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == HEIKEL
     for name in HEIKEL:
@@ -822,10 +822,10 @@ def test_spickzettel_konto_aus_einzeln_nur_mit_haeppchen():
 
 def test_fangkorb_stapel_von_haus_aus_aus_und_oeffentlich():
     """Fangkorb als Stapel (13.12.2026): Obergrenze aus, die App fragt ihn ueber
-    GET /api/v1/funktionen, der Hinweis nennt die Jura-Pruefung des CC0-Wortlauts."""
+    GET /api/v1/funktionen; Jura 13.12.2026 frei, der Hinweis sagt es."""
     art = SCHALTER["fangkorb_stapel"]
     assert art.umgebungsvariable == "SEMANTIC_SEARCH_FANGKORB_STAPEL_AKTIV"
     assert Settings().fangkorb_stapel_aktiv is False
     assert art.oeffentlich is True
-    assert not art.rechtlich_freigegeben
-    assert "Jura" in art.einschalt_hinweis
+    assert art.rechtlich_freigegeben is True
+    assert "Jura 13.12.2026" in art.einschalt_hinweis

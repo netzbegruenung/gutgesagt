@@ -8,6 +8,7 @@
         <p *ngIf="moment" class="stapel-moment">
             <span class="stapel-moment-text">{{ moment.text }}</span>
             <span *ngIf="moment.satz" class="stapel-moment-satz">„{{ moment.satz }}“</span>
+            <span *ngIf="moment.meilenstein" class="stapel-moment-meilenstein">{{ moment.meilenstein }}</span>
         </p>
     </div>
 

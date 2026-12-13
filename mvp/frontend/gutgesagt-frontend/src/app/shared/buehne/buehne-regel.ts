@@ -6,7 +6,7 @@
  *
  * Vorrang, fest:
  * 1. `tun`: was die Person gerade tut (Rundgang auf Wunsch, Probiermodus, Stapel im Fangkorb;
- *    neben dem Stapel schweigen bewusst auch Rückmeldungen, er sagt die Wirkung selbst)
+ *    neben dem Stapel schweigen bewusst auch Rückmeldungen; neue Meilensteine nennt sein Moment)
  * 2. `rueckmeldung`: die eine Rückmeldung auf ihre Handlung (Setzling, Dank, Meilenstein)
  * 3. `eigenes`: Neues zu eigenen Beiträgen („Seit deinem letzten Besuch“)
  * 4. `station`: der nächste Schritt (Willkommen, „Dein nächster Schritt“, Neu-Punkt)
