@@ -4,8 +4,9 @@ import { KontoAngaben } from '../../../auth/konto-angaben';
 
 /**
  * „Angemeldet als <Name> · <E-Mail>“ und darunter klein die Kennung, wie die Moderation sie
- * kurz zeigt (Maintainer 13.12.2026). Stiller Inhalt, kein Rufer (Bühnenregel): keine Farbe,
- * kein Knopf. Die Mail bricht um statt überzulaufen, der volle Wert steht im Tooltip.
+ * kurz zeigt (Maintainer 13.12.2026). Der Punkt als Trenner ist für Screenreader versteckt und
+ * durch ein Komma ersetzt; Leerzeichen zwischen Elementen entfernt Angular. Stiller Inhalt,
+ * kein Rufer (Bühnenregel): keine Farbe, kein Knopf. Die Mail bricht um statt überzulaufen, der volle Wert steht im Tooltip.
  */
 @Component({
   selector: 'app-konto-zeile',
@@ -19,7 +20,7 @@ import { KontoAngaben } from '../../../auth/konto-angaben';
           <span class="konto-zeile-name">{{ a.name }}</span>
         }
         @if (a.name && a.mail) {
-          <span aria-hidden="true"> · </span>
+          <span aria-hidden="true"> · </span><span class="cdk-visually-hidden">, </span>
         }
         @if (a.mail) {
           <span class="konto-zeile-mail" [title]="a.mail" data-testid="konto-zeile-mail">{{ a.mail }}</span>

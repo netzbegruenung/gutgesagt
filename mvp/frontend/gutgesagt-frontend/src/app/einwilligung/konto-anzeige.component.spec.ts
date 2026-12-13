@@ -49,6 +49,12 @@ describe('KontoAnzeigeComponent', () => {
     expect(kennung.title).toContain(anna.userId!);
   });
 
+  it('trennt Name und Mail auch für Screenreader', () => {
+    const zeile = erzeugen().querySelector<HTMLElement>('[data-testid="konto-zeile"]')!;
+    const versteckt = zeile.querySelector('.cdk-visually-hidden');
+    expect(versteckt?.textContent).toBe(', ');
+  });
+
   it('verlinkt die Kontoverwaltung in neuem Fenster', () => {
     const link = erzeugen().querySelector<HTMLAnchorElement>('[data-testid="konto-verwalten"]')!;
     expect(link.href).toBe('https://anmeldung.example.org/realms/gutgesagt/account');
