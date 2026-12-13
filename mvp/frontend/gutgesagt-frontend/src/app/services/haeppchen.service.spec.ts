@@ -10,7 +10,7 @@ import { PunkteflugMeldungService } from '../shared/punkteflug/punkteflug-meldun
 
 const URL = `${environment.baseUrl}/api/v1/haeppchen/geuebt`;
 
-describe('HaeppchenService.geuebt: Punkte-Aktion für die Einladungskarte (10.12.2026)', () => {
+describe('HaeppchenService.geuebt: Punkte-Aktion an den Punkteflug (melden)', () => {
   let http: HttpTestingController;
   let dienst: HaeppchenService;
   let aktionen: number;

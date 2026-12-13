@@ -10,7 +10,7 @@
  * 2. `rueckmeldung`: die eine Rückmeldung auf ihre Handlung (Setzling, Dank, Meilenstein)
  * 3. `eigenes`: Neues zu eigenen Beiträgen („Seit deinem letzten Besuch“)
  * 4. `station`: der nächste Schritt (Willkommen, „Dein nächster Schritt“, Neu-Punkt)
- * 5. `einladung`: eine Einladung (Rangliste, App installieren)
+ * 5. `einladung`: eine Einladung (App installieren; die Ranglisten-Karte entfällt seit 13.12.2026)
  * Gemeinschaft (Saisonziel, Fangkorb-Woche …) ist Inhalt und meldet sich nicht an.
  */
 
