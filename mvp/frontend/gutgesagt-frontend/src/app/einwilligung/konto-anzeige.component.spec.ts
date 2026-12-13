@@ -49,6 +49,16 @@ describe('KontoAnzeigeComponent', () => {
     expect(kennung.title).toContain(anna.userId!);
   });
 
+  it('ohne Claim des Identity Providers kein Anmeldeweg', () => {
+    expect(erzeugen().querySelector('[data-testid="konto-zeile-anmeldeweg"]')).toBeNull();
+  });
+
+  it('mit Claim identity_provider: „über die Netzbegrünung“ vor der Kennung', () => {
+    userInfo$.next({ ...anna, claims: { ...anna.claims, identity_provider: 'netzbegruenung' } });
+    const weg = erzeugen().querySelector('[data-testid="konto-zeile-anmeldeweg"]');
+    expect(weg?.textContent).toBe('über die Netzbegrünung');
+  });
+
   it('verlinkt die Kontoverwaltung in neuem Fenster', () => {
     const link = erzeugen().querySelector<HTMLAnchorElement>('[data-testid="konto-verwalten"]')!;
     expect(link.href).toBe('https://anmeldung.example.org/realms/gutgesagt/account');

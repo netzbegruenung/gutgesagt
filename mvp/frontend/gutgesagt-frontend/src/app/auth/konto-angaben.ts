@@ -1,5 +1,7 @@
 import { kennungHash } from '../admin/content-moderation/kennung';
 import { UserInfo } from './auth.service';
+import { KeycloakWeg } from '../login/keycloak-anmeldung';
+import { ORGANISATION } from '../shared/organisation';
 
 /**
  * Mit welchem Konto jemand angemeldet ist, für das Konto-Menü und die
@@ -16,6 +18,29 @@ export interface KontoAngaben {
   kennungKurz: string;
   /** Direktanmeldung (Beta-Zugang, nur im Dev-Stack): kein Konto beim Anmeldedienst. */
   direktanmeldung: boolean;
+  /**
+   * Wie diese Sitzung angemeldet wurde, etwa „über die Netzbegrünung“; null, wenn das nicht
+   * sicher erkennbar ist (Passwort, Einladung, unbekannter Identity Provider, kein Mapper).
+   */
+  anmeldeweg: string | null;
+}
+
+/**
+ * Claim mit dem Alias des Identity Providers dieser Sitzung: Der Realm schreibt die
+ * Sitzungsnotiz `identity_provider`, die Keycloak bei jeder Anmeldung über einen Identity
+ * Provider setzt, mit einem Mapper „User Session Note“ ins ID-Token (docs/KEYCLOAK_REALM.md).
+ * Bei Anmeldung mit Passwort fehlt die Notiz und damit der Claim; ohne Mapper fehlt er immer.
+ * Deshalb sagt sein Fehlen nichts, und die App zeigt dann keinen Anmeldeweg.
+ */
+const IDENTITY_PROVIDER_CLAIM = 'identity_provider';
+
+/** Lesbare Namen je Alias (AuthController.IdpAliasNetzbegruenung); ein unbekannter Alias zeigt nichts. */
+const ANMELDEWEGE: Record<KeycloakWeg, string> = {
+  netzbegruenung: `über die ${ORGANISATION.name}`,
+};
+
+function anmeldewegAus(alias: string | undefined): string | null {
+  return alias && Object.hasOwn(ANMELDEWEGE, alias) ? ANMELDEWEGE[alias as KeycloakWeg] : null;
 }
 
 /**
@@ -42,6 +67,7 @@ export function kontoAngaben(info: UserInfo | null | undefined): KontoAngaben | 
     kennung,
     kennungKurz: kennung.length <= 12 ? kennung : kennungHash(kennung),
     direktanmeldung: claims[ANMELDEWEG_CLAIM] === DIREKTANMELDUNG,
+    anmeldeweg: anmeldewegAus(claims[IDENTITY_PROVIDER_CLAIM]?.trim()),
   };
 }
 
