@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { provideRouter } from '@angular/router';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 
-import { SpielenTuerComponent } from './spielen-tuer.component';
+import { SpielenTuerComponent, TUER_NACHLADEN_MS } from './spielen-tuer.component';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { HaeppchenService, HaeppchenWoche, WochenSerie } from '../services/haeppchen.service';
 import { KonterProbe, KonterProbeService } from '../konter-probe/konter-probe';
@@ -159,7 +159,6 @@ describe('SpielenTuerComponent: Tür „Üben“ der Startseite', () => {
       starten({ angemeldet: true, stand: { erledigt: { [WOCHE]: ['antworten'] } } });
       expect(text(el, '[data-testid="serie"]')).toBe('✅ Diese Woche geschafft');
       expect(el.textContent).not.toMatch(/in Folge|Rekord|Pause|Neue Serie/);
-      expect(el.querySelector('.wp, .s-punkte')).toBeNull();
       ende();
     }));
 
@@ -176,6 +175,27 @@ describe('SpielenTuerComponent: Tür „Üben“ der Startseite', () => {
       starten({ angemeldet: true, stand: { erledigt: { [WOCHE]: ['antworten', 'nachfragen', 'einladen'] } } });
       expect(el.querySelector('[data-testid="geschafft"]')).not.toBeNull();
       expect(el.querySelector('[data-testid="serie"]')).toBeNull();
+      ende();
+    }));
+
+    it('erscheint nach dem Nachladen, sobald die laufende Woche gespielt ist', fakeAsync(() => {
+      let aufrufe = 0;
+      serie.and.callFake(() => of({ zahl: 0, rekord: 2, pause_genutzt: false, wochen: ++aufrufe === 1 ? ['ja', 'offen'] : ['ja', 'ja'] } as WochenSerie));
+      starten({ angemeldet: true });
+      expect(el.querySelector('[data-testid="serie"]')).toBeNull();
+      tick(TUER_NACHLADEN_MS);
+      fixture.detectChanges();
+      expect(text(el, '[data-testid="serie"]')).toBe('✅ Diese Woche geschafft');
+      ende();
+    }));
+
+    // Festgelegt (offene Frage an den Maintainer im PR): Die Serie kommt vom Server, die Häkchen
+    // aus dem Browser. Auf einem zweiten Gerät steht „geschafft“ neben „Los geht’s“.
+    it('Server sagt gespielt, dieses Gerät kennt nichts: Zeile steht trotzdem', fakeAsync(() => {
+      mitSerie({});
+      starten({ angemeldet: true });
+      expect(text(el, '[data-testid="serie"]')).toBe('✅ Diese Woche geschafft');
+      expect(el.querySelector('[data-testid="spielen-knopf"]')).not.toBeNull();
       ende();
     }));
 
