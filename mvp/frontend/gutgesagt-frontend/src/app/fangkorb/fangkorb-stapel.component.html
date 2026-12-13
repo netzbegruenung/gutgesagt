@@ -8,7 +8,6 @@
         <p *ngIf="moment" class="stapel-moment">
             <span class="stapel-moment-text">{{ moment.text }}</span>
             <span *ngIf="moment.satz" class="stapel-moment-satz">„{{ moment.satz }}“</span>
-            <span *ngIf="moment.meilenstein" class="stapel-moment-meilenstein">{{ moment.meilenstein }}</span>
         </p>
     </div>
 
@@ -71,6 +70,14 @@
             </ng-template>
         </section>
     </ng-template>
+
+    <!--
+        Neue Meilensteine (Sebastian 13.12.: „Meilensteine zeigen“): unter der Karte, getrennt vom
+        „Gespeichert“, damit die spaete Antwort die Karte nicht verschiebt; Live-Region immer im DOM
+    -->
+    <div class="stapel-meilenstein-region" role="status">
+        <p *ngIf="moment?.meilenstein" class="stapel-meilenstein">{{ moment?.meilenstein }}</p>
+    </div>
 
     <button type="button" class="stapel-leise-knopf stapel-alle" (click)="alleAnsehen.emit()">{{ texte.alleAnsehen }}<span aria-hidden="true"> ›</span></button>
 </div>

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { EMPTY, of, throwError } from 'rxjs';
+import { EMPTY, of, Subject, throwError } from 'rxjs';
 
 import { FangkorbStapelComponent } from './fangkorb-stapel.component';
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
@@ -128,8 +128,43 @@ describe('FangkorbStapelComponent', () => {
     erstellen(viele(2));
     tippen('Ein Satz.');
     klicken(STAPEL_TEXTE.satzSpeichern);
-    expect(el().querySelector('[role=status] .stapel-moment-meilenstein')!.textContent).toContain('Meilenstein erreicht: 10-mal genutzt');
-    expect(meilensteine.merken).toHaveBeenCalledWith(neu);
+    expect(el().querySelector('[role=status] .stapel-meilenstein')!.textContent).toContain('Meilenstein erreicht: 10-mal genutzt');
+    // unter der Karte, nicht im „Gespeichert“ darueber
+    expect(el().querySelector('.stapel-moment .stapel-meilenstein')).toBeNull();
+    expect(meilensteine.merken).toHaveBeenCalledOnceWith(neu);
+  });
+
+  it('merkt nichts, wenn keine neuen Meilensteine da sind', () => {
+    erstellen(viele(2));
+    tippen('Ein Satz.');
+    klicken(STAPEL_TEXTE.satzSpeichern);
+    expect(meilensteine.neueErreichte).toHaveBeenCalledTimes(1);
+    expect(el().querySelector('.stapel-meilenstein')).toBeNull();
+    expect(meilensteine.merken).not.toHaveBeenCalled();
+  });
+
+  it('zeigt und merkt eine spaete Antwort nicht mehr, wenn schon die naechste Handlung kam', () => {
+    const antwort = new Subject<Meilenstein[]>();
+    meilensteine.neueErreichte.and.returnValue(antwort);
+    erstellen(viele(3));
+    tippen('Ein Satz.');
+    klicken(STAPEL_TEXTE.satzSpeichern);
+    klicken(STAPEL_TEXTE.ueberspringen);
+    antwort.next([{ kennung: 'nutzung-10', name: '10-mal genutzt', erreicht: true } as Meilenstein]);
+    fixture.detectChanges();
+    expect(el().querySelector('.stapel-meilenstein')).toBeNull();
+    expect(meilensteine.merken).not.toHaveBeenCalled();
+  });
+
+  it('merkt eine Antwort nach dem Verlassen des Stapels nicht', () => {
+    const antwort = new Subject<Meilenstein[]>();
+    meilensteine.neueErreichte.and.returnValue(antwort);
+    erstellen(viele(3));
+    tippen('Ein Satz.');
+    klicken(STAPEL_TEXTE.satzSpeichern);
+    fixture.destroy();
+    antwort.next([{ kennung: 'nutzung-10', name: '10-mal genutzt', erreicht: true } as Meilenstein]);
+    expect(meilensteine.merken).not.toHaveBeenCalled();
   });
 
   it('fragt ohne Handlung nicht nach Meilensteinen', () => {

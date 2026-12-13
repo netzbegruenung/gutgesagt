@@ -248,10 +248,12 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   }
 
   /**
-   * Neu erreichte Meilensteine kommen in den Moment nach der Handlung, im Seitenfluss über der
-   * Karte, nicht als Snackbar darüber (Sebastian 13.12.: „Meilensteine zeigen“). Gemerkt als
-   * gesehen erst, wenn der Moment sie zeigt; kommt inzwischen eine neue Handlung, bleiben sie
-   * ungesehen und kommen beim nächsten Mal.
+   * Neu erreichte Meilensteine gehören zum Moment nach der Handlung, stehen aber unter der Karte
+   * (getrennt vom „Gespeichert“, die späte Antwort verschiebt die Karte nicht), nie als Snackbar
+   * darüber (Sebastian 13.12.: „Meilensteine zeigen“). Sie bleiben bis zur nächsten Handlung,
+   * ohne Weg nach Fortschritt. Gemerkt werden sie, sobald sie im Moment stehen; kommt vorher eine
+   * neue Handlung oder geht der Stapel, bleiben sie ungemerkt und kommen beim nächsten Mal.
+   * Ein Satz selbst bringt keinen Meilenstein, er kann anderswo erreicht worden sein.
    */
   private meilensteinNachfragen(): void {
     const moment = this.moment;

@@ -794,6 +794,7 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `detail_netz` | single | – | – (Aussageseite `/aussage/:id`, Netz and Merkmale on Aussage and Beitrag pages; neighbours only from existing links: Antwort, Variante, ähnlich, gleiches Thema; `api/v1/nachbarn.py`) | cleared (Jura 08.12.2026); the Merkmal "aus dem Fangkorb" only as yes/no, anything more (Einwurf text, time, chain) goes to Jura first |
 | `detail_netz_gesucht` | single | – | `detail_netz` and emergency off `null_treffer_anzahl` (Merkmal "rund N-mal ohne Antwort gesucht" on the Aussageseite: searches without hits, from 3, rounded to tens from 10; public so the privacy page adds "und auf der Seite der Aussage") | cleared (Jura 08.12.2026: true label, DSE half-sentence) |
 | `gegenlesen_ton` | single, not public | – | – (two Gegenlesen rules on tone, #897; changes the Güte of every card at once) | no legal question (reads title and text only, stores nothing) |
+| `fangkorb_stapel` | single, public | – | – (`/fangkorb` as Stapel, see „Fangkorb als Stapel“ below) | cleared (Jura 13.12.2026: the form wording of the CC0 hint holds because it stands directly above „Satz speichern“) |
 | `satz_feed` | single | – (Satz-Feed: sentences their author released, without name on the start page; waiting time in the admin setting `satz_feed_wartezeit_stunden`, default 24) | cleared (Jura 09.12.2026, checked with the diff of #940 at abb3ca2b; the box line of #962 is cleared too): the waiting time before publication stays, „Melden“ is handled and someone reacts to reports within a few days; a daily look at the queue is recommended, not required (maintainer 09.12.: no moderation before publication) |
 | `anregungen` | single | – | – (#804, Stufe 1: page `/anregungen`, `GET /api/v1/anregungen?kniff=&limit=` anonymous at the BFF (switch off: 200 with `aktiv: false`, no 404), newest visible Posts that have at least one Kniff (decision 09.12.2026) as tiles with Kniff, Lernpunkte and Kopiervorlage; the Post form gets the fields `kniffe` (≤2), `lernpunkte` (≤3 × 280) and `kopiervorlage` (≤2000), which the server drops while the switch is off; „Mach ich auch“ is the existing copy path, „Melden“ sits on every tile, new Meldegrund `original_illegal` for Posts; the moderation list names related Posts (same link, or same „Gepostet von“ on the same platform) and blocking can take them along (same link preselected, same account ticked one by one); the privacy policy adds the paragraph „Anregungen“) | cleared for stage 1 (Jura 09.12.2026: conditions 1–7 built; TTPA: links to statements of third parties, no targeting, no payment, not a party organ); stages 2/3 (embedding, counting) are not built and need their own review |
 | `update_mail` | single | – | – (Update-Mail, GLOSSARY.md: own consent checkbox „Neuigkeiten per Mail“ in the privacy settings, `GET/PUT /api/v1/update-mail/einwilligung` (off: 200 with `aktiv: false`; withdrawing always works), `POST /api/v1/update-mail/abbestellen` anonymous at the BFF and without the switch (signed token, `?t=` for `List-Unsubscribe-Post` or JSON; `GET` only redirects to the page `/update-mail/abbestellen#t=`, which posts), admin page `/admin/update-mail` with `/api/v1/moderation/update-mail` (state, recipient count, preview, test to the admin's own address, sending at most every 28 days, logged with time, subject and counts only); addresses are read from the realm per Kennung at sending time; the privacy policy adds the paragraph „Neuigkeiten per Mail“, shown while the switch is on or answers are stored, asked through `GET /api/v1/update-mail/datenschutz` (anonymous, two booleans)) | waiting (Jura-Akte 09.12.2026: legal review of the diff and whether the AVV with verdigado covers the sending, before switching on) |
@@ -920,11 +921,14 @@ because it is saved with a button, not while typing; „Passt nicht“ only puts
 this round, in memory; discarding stays in the card menu of the list. What is done or
 skipped lives in component memory only. While the Stapel stands it holds the Bühne with rank
 `tun` (`imInhalt`), so the snackbar „Seit deinem letzten Besuch“, the Setzling and other
-voices do not cover the card; newly reached Meilensteine appear in the Stapel's own moment line
-after the action (Sebastian 13.12.2026: „Meilensteine zeigen“); `RueckmeldungService` also skips that snackbar on `/fangkorb` while the switch is
-on. A failed silent reload after an action keeps the current list. `?tab=` opens the list on
-that tab. „Alle ansehen“ opens the list as before, with „Einwerfen“ as outline and tabs, help and chips
-behind „Filter“. Legal state: cleared (Jura 13.12.2026: the form wording holds because the hint stands directly above „Satz speichern“).
+voices do not cover the card; after „Satz speichern“ newly reached Meilensteine appear in a
+line of their own below the card, until the next action, and are marked as seen only then
+(Sebastian 13.12.2026: „Meilensteine zeigen“); `RueckmeldungService` also skips that snackbar
+on `/fangkorb` while the switch is on. A failed silent reload after an action keeps the
+current list. `?tab=` opens the list on that tab. „Alle ansehen“ opens the list as before,
+with „Einwerfen“ as outline and tabs, help and chips behind „Filter“. Legal state: cleared
+(Jura 13.12.2026: the form wording holds because the hint stands directly above „Satz
+speichern“).
 
 #### Kampagnenwort ?k= (preliminary legal assessment 26.11.2026)
 

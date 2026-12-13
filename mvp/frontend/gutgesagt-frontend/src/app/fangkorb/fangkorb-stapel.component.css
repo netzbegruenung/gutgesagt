@@ -235,6 +235,17 @@
   }
 }
 
-.stapel-moment-meilenstein {
+.stapel-meilenstein {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--akzent-tanne);
+  border-radius: 8px;
+  background: var(--primaer-tint);
+  font-size: 14px;
   font-weight: 700;
+}
+
+/* Leer kein zusaetzlicher Abstand; die Region bleibt im DOM, damit sie ansagt */
+.stapel-meilenstein-region:empty {
+  margin-top: -12px;
 }

@@ -29,7 +29,7 @@ Schalter zusammenlegen (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem B
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
 (``bereich_setzen``), ausser den einzelnen (``Schalterart.einzeln``: haeppchen_punkte,
 update_mail, punkteflug, rangliste_einladung_karte, team_duelle,
-spickzettel_konto). Obergrenzen, Admin-Werte, rechtlich_freigegeben und einschalt_hinweis bleiben
+spickzettel_konto, fangkorb_stapel). Obergrenzen, Admin-Werte, rechtlich_freigegeben und einschalt_hinweis bleiben
 je Schalter, wie vorher; es gibt keine Datenmigration, und nichts wirkt anders.
 """
 
