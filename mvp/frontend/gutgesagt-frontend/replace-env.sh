@@ -42,3 +42,18 @@ fi
 # substituted there stayed stale in browsers that had the file from an older build.
 sed -i "s|\${GIT_SHA}|${GIT_SHA}|g" "$HTML_DIR/index.html"
 sed -i "s|\${APP_VERSION}|${APP_VERSION}|g" "$HTML_DIR/index.html"
+
+# Address of the Keycloak realm for the link "Konto verwalten" (<authority>/account), the same
+# value as Keycloak__Authority in the BFF. Only https and URL characters that are harmless in an
+# HTML attribute and a sed replacement; anything else leaves it empty, and the app shows no link.
+KEYCLOAK_AUTHORITY="${KEYCLOAK_AUTHORITY-}"
+case "$KEYCLOAK_AUTHORITY" in
+  "" | https://?*) ;;
+  *) KEYCLOAK_AUTHORITY="ungueltig" ;;
+esac
+case "$KEYCLOAK_AUTHORITY" in
+  *[!0-9A-Za-z._:/~-]* | ungueltig)
+    echo "replace-env.sh: KEYCLOAK_AUTHORITY is not a plain https URL, leaving it empty" >&2
+    KEYCLOAK_AUTHORITY= ;;
+esac
+sed -i "s|\${KEYCLOAK_AUTHORITY}|${KEYCLOAK_AUTHORITY}|g" "$HTML_DIR/index.html"

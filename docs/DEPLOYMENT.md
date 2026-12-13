@@ -144,6 +144,11 @@ For a new instance or a rebuilt realm, keep the order of the move: **do not poin
 gets a new `sub` there. Switch the BFF and enable redemption (`SEMANTIC_SEARCH_KEYCLOAK_*`)
 together. Order, realm template, variables and setup steps: `docs/KEYCLOAK_REALM.md`.
 
+The frontend container takes the same realm address as `KEYCLOAK_AUTHORITY` for the link
+„Konto verwalten“ in the account menu (`<authority>/account`, the Keycloak Account Console).
+Without it the app shows who is signed in, but no link; leaving it empty is also how to switch
+the link off, e.g. while the Account Console is disabled in the realm.
+
 The Beta-Zugänge (`managed-users.json`, Direktanmeldung) moved into the realm in the same run
 as the Kennungen (`--beta-zugaenge`, #488). Test and production run without the file (and should
 set `ENABLE_MANAGED_AUTH=false`); the Direktanmeldung stays for the dev stack only. Steps:

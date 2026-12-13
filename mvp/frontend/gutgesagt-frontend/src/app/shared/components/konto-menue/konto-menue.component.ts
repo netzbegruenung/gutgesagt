@@ -1,4 +1,6 @@
-import { Component, ViewChild, inject } from '@angular/core';
+import { Component, ViewChild, computed, inject } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenu, MatMenuModule } from '@angular/material/menu';
@@ -9,10 +11,12 @@ import { EINWILLIGUNG_PFAD } from '../../../services/art9-einwilligung.service';
 import { profilbildDialogOeffnen } from '../../profilbild/profilbild-dialog.component';
 import { DATENSCHUTZ_EINSTELLUNGEN } from '../../fangkorb-texte';
 import { KONTO_LOESCHEN_ANKER } from '../../../einwilligung/konto-loeschen.service';
+import { kontoAngaben, kontoVerwaltenUrl } from '../../../auth/konto-angaben';
+import { KontoZeileComponent } from '../konto-zeile/konto-zeile.component';
 
 /**
  * Das Profilmenü am Profilbild, Desktop und mobil (Navigation Variante 3, 22.11.2026):
- * nur noch das eigene Konto. Die Ziele (Einwerfen, Fangkorb, Meine Beiträge) stehen
+ * nur noch das eigene Konto. Oben steht, mit welchem Konto man angemeldet ist (13.12.2026). Die Ziele (Einwerfen, Fangkorb, Meine Beiträge) stehen
  * sichtbar im Kopf bzw. in der unteren Leiste, Hilfe und Co. unter „Mehr“.
  *
  * Der Auslöser sitzt beim Aufrufer: `<app-konto-menue #konto>` und
@@ -21,9 +25,23 @@ import { KONTO_LOESCHEN_ANKER } from '../../../einwilligung/konto-loeschen.servi
 @Component({
   selector: 'app-konto-menue',
   standalone: true,
-  imports: [MatIconModule, MatMenuModule],
+  imports: [MatIconModule, MatMenuModule, KontoZeileComponent],
   template: `
     <mat-menu #menue="matMenu" xPosition="before" class="konto-menue">
+      <!-- Wer angemeldet ist: Text, kein Eintrag; ein Klick darauf schließt das Menü nicht -->
+      @if (angaben(); as a) {
+        <div class="konto-kopf" data-testid="konto-kopf" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+          <app-konto-zeile [angaben]="a"></app-konto-zeile>
+        </div>
+      }
+      @if (verwaltenUrl(); as url) {
+        <a mat-menu-item class="profilmenue-eintrag" data-testid="konto-verwalten-eintrag"
+           [href]="url" target="_blank" rel="noopener">
+          <mat-icon aria-hidden="true">manage_accounts</mat-icon>
+          <span>Konto verwalten</span>
+          <span class="cdk-visually-hidden">(öffnet ein neues Fenster)</span>
+        </a>
+      }
       <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="profilbild()">
         <mat-icon aria-hidden="true">face</mat-icon>
         <span>Profilbild wählen</span>
@@ -48,6 +66,13 @@ import { KONTO_LOESCHEN_ANKER } from '../../../einwilligung/konto-loeschen.servi
       :host {
         display: contents;
       }
+      .konto-kopf {
+        max-width: 280px;
+        padding: 12px 16px 10px;
+        border-bottom: 1px solid var(--feldrand);
+        margin-bottom: 4px;
+        cursor: default;
+      }
     `,
   ],
 })
@@ -58,6 +83,10 @@ export class KontoMenueComponent {
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
+  private readonly seite = inject(DOCUMENT);
+  private readonly userInfo = toSignal(this.auth.userInfo$, { initialValue: null });
+  readonly angaben = computed(() => kontoAngaben(this.userInfo()));
+  readonly verwaltenUrl = computed(() => kontoVerwaltenUrl(this.seite, this.angaben()));
 
   profilbild(): void {
     profilbildDialogOeffnen(this.dialog);
