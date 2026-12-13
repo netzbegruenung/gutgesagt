@@ -95,9 +95,16 @@ describe('vornameAus: Vorname für den Kopf am PC (13.12.2026)', () => {
     expect(vornameAus(info({ given_name: 'Kim' }))).toBe('Kim');
   });
 
-  it('ohne given_name das erste Wort aus name, sonst aus userName', () => {
+  it('ohne given_name das erste Wort aus name, sonst aus userName, nur bei zwei Wörtern', () => {
     expect(vornameAus(info({ name: 'Kim Muster' }))).toBe('Kim');
     expect(vornameAus(info({}))).toBe('Anna');
+    expect(vornameAus(info({ name: 'Muster' }, { userName: 'Muster' }))).toBeNull();
+    expect(vornameAus(info({ given_name: 'Kim' }, { userName: 'Muster' }))).toBe('Kim');
+  });
+
+  it('übersteht Leerzeichen und lässt Doppelnamen ganz', () => {
+    expect(vornameAus(info({ name: '  Kim   Muster ' }))).toBe('Kim');
+    expect(vornameAus(info({ given_name: 'Anna-Lena' }))).toBe('Anna-Lena');
   });
 
   it('nie eine Mail-Adresse: Quelle mit „@“ zählt als leer', () => {

@@ -159,8 +159,9 @@ main * {
 }
 
 /* Der Vorname braucht bis zu 10ch: Bei schmalerem Kopf brächen die Ziele sonst in eine
-   zweite Zeile (gemessen 13.12.2026; ab 1060 px Kopf, je nach Fensterbreite ab etwa 1160 px, passt er). Darunter
-   bleibt er nur für Screenreader, wie vorher der volle Name unter 1140 px. */
+   zweite Zeile. Gemessen 13.12.2026 mit den Zielen einer normalen Anmeldung (ohne Admin-
+   Zähler, auch als Admin geprüft); ab 1060 px Kopf passt er. Darunter bleibt er nur für Screenreader, wie vorher
+   der volle Name unter 1140 px. */
 @container kopf (max-width: 1059px) {
     .konto-name {
         position: absolute;

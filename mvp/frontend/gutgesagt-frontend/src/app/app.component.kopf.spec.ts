@@ -668,6 +668,7 @@ describe('AppComponent - Desktop-Kopf', () => {
       expect(konto().querySelector('.konto-name')).toBeNull();
       expect(konto().textContent).not.toContain('@');
       expect(konto().textContent!.trim()).toContain('Profilmenü');
+      expect(konto().querySelector('.visually-hidden')!.textContent).not.toContain(':');
     });
   });
 });
