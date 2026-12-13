@@ -1,5 +1,5 @@
 /* Stapel (Startseiten-Check 13.12.2026): drei Schriftstufen (Titel GrueneType, Text, Klein),
-   eine Kartenebene, Gelb nur fuer die eine Ziel-Karte, ein gefuellter Knopf mit Ring.
+   eine Kartenebene, Gelb nur fuer die eine Ziel-Karte, ein gefuellter Knopf mit weichem Schein.
    Klickziele mindestens 44 px hoch. */
 
 :host {
@@ -133,7 +133,8 @@
   font-weight: 700;
 }
 
-/* Der eine gefuellte Knopf, mit Ring (hell Tanne, dunkel Grashalm) */
+/* Der eine gefuellte Knopf, mit weichem Schein statt Ring (hell Tanne, dunkel Grashalm;
+   Entscheidung Maintainer 13.12.2026: nur der Tastaturfokus ist ein Rahmen) */
 .stapel-knopf {
   min-height: 48px;
   margin: 8px 8px 0;
@@ -144,9 +145,7 @@
   color: var(--knopf-auf-band-schrift);
   font: 700 var(--schrift-text) PTSans, sans-serif;
   cursor: pointer;
-  box-shadow:
-    0 0 0 4px var(--kopf),
-    0 0 0 7px var(--akzent-tanne);
+  box-shadow: var(--ziel-schein);
 }
 
 .stapel-knopf[aria-disabled='true'] {
@@ -159,7 +158,7 @@
 .stapel-leise-knopf:focus-visible,
 .stapel-original:focus-visible {
   outline: 3px solid var(--akzent-tanne);
-  outline-offset: 9px;
+  outline-offset: 4px;
 }
 
 .stapel-einwerfen:focus-visible,
