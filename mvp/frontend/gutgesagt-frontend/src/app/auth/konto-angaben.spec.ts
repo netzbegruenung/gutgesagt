@@ -48,6 +48,14 @@ describe('kontoAngaben', () => {
     expect(kontoAngaben(info({ auth_method: 'managed' }))!.direktanmeldung).toBeTrue();
   });
 
+  it('zeigt den Anmeldeweg nur bei bekanntem Identity Provider im Claim', () => {
+    expect(kontoAngaben(info({ identity_provider: 'netzbegruenung' }))!.anmeldeweg).toBe('über die Netzbegrünung');
+    expect(kontoAngaben(info({ identity_provider: 'unbekannt' }))!.anmeldeweg).toBeNull();
+    expect(kontoAngaben(info({ identity_provider: 'toString' }))!.anmeldeweg).toBeNull();
+    // Passwort, Einladung oder kein Mapper: kein Claim, also nichts (nicht „mit Passwort“ raten)
+    expect(kontoAngaben(info({ [MAIL]: 'anna@example.org' }))!.anmeldeweg).toBeNull();
+  });
+
   it('Besucher und fehlende Antwort: null', () => {
     expect(kontoAngaben(null)).toBeNull();
     expect(kontoAngaben({ isAuthenticated: false, userId: null, userName: null, claims: null })).toBeNull();

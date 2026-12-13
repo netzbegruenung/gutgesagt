@@ -49,6 +49,18 @@ describe('KontoAnzeigeComponent', () => {
     expect(kennung.title).toContain(anna.userId!);
   });
 
+  it('ohne Claim des Identity Providers kein Anmeldeweg', () => {
+    expect(erzeugen().querySelector('[data-testid="konto-zeile-anmeldeweg"]')).toBeNull();
+  });
+
+  it('mit Claim identity_provider: „über die Netzbegrünung“ vor der Kennung', () => {
+    userInfo$.next({ ...anna, claims: { ...anna.claims, identity_provider: 'netzbegruenung' } });
+    const weg = erzeugen().querySelector('[data-testid="konto-zeile-anmeldeweg"]');
+    expect(weg?.textContent).toBe('über die Netzbegrünung');
+    // Für Screenreader steht zwischen Anmeldeweg und Kennung ein Komma statt des Punkts
+    expect(weg?.parentElement?.textContent).toContain('Netzbegrünung · , Kennung');
+  });
+
   it('trennt Name und Mail auch für Screenreader', () => {
     const zeile = erzeugen().querySelector<HTMLElement>('[data-testid="konto-zeile"]')!;
     const versteckt = zeile.querySelector('.cdk-visually-hidden');

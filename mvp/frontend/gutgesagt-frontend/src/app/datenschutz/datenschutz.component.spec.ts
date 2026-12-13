@@ -2359,8 +2359,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 11. Dezember 2026', () => {
-    expect(stand(seite())).toBe('11. Dezember 2026');
+  it('Stand: 13. Dezember 2026', () => {
+    expect(stand(seite())).toBe('13. Dezember 2026');
   });
 
   /** Auflösung des Widerspruchs zu „Keine Übermittlung außerhalb der EU“ u. a. (Jura 28./30.11.2026). */

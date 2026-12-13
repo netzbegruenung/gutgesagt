@@ -32,7 +32,7 @@ Durchprobieren von Passwörtern liegen bei Keycloak. Warum so: ADR 0006
 |---|---|
 | Realm `gutgesagt`, Selbstregistrierung aus | Konten entstehen nur über eine Einladung oder den Identity Provider |
 | Anmelden mit Mail-Adresse, Passwort vergessen, Mail-Bestätigung, Brute-Force-Schutz | alles von Keycloak |
-| Client `gutgesagt` | Anmeldung der App (BFF, Authorization Code mit PKCE) |
+| Client `gutgesagt` | Anmeldung der App (BFF, Authorization Code mit PKCE); Mapper `identity_provider` (unten) |
 | Client `gutgesagt-einladungen` mit Dienstkonto, Rolle `manage-users`, Client Scope `kc-admin-api` | der Semantic-Service legt damit Konten aus Einladungen an und löscht nie benutzte nach der Frist (#538, `docs/LOESCHKONZEPT.md`); engere Rechte für „Konto anlegen“ bietet Keycloak nicht; den Scope verlangt Keycloak ab 26.8.2 (unten) |
 | Identity Provider `netzbegruenung` | Netzbegrünung-Login; Adresse und Client sind Platzhalter |
 
@@ -58,6 +58,19 @@ Standardliste von Keycloak, und was fehlt, gäbe es danach im Realm nicht.
   `DeclarativeUserProfileProviderFactory.editEmailCondition`). Bei Konten über die
   Netzbegrünung bleibt `Sync mode = import`: Die Adresse kommt bei der ersten Anmeldung von
   dort, danach gilt die im Realm.
+
+Mapper `identity_provider` am Client `gutgesagt` (Entscheidung Maintainer 13.12.2026): *Clients →
+gutgesagt → Client scopes → gutgesagt-dedicated → Add mapper → By configuration → User Session
+Note*, `User Session Note` = `identity_provider`, `Token Claim Name` = `identity_provider`,
+`Claim JSON Type` = `String`, nur `Add to ID token` an. Keycloak setzt diese Sitzungsnotiz bei
+jeder Anmeldung über einen Identity Provider auf dessen Alias (26.8.2,
+`IdentityBrokerService`, `Details.IDENTITY_PROVIDER`); bei Anmeldung mit Passwort fehlt sie.
+Die App zeigt daraus im Konto-Menü „über die Netzbegrünung“ (`konto-angaben.ts`); ohne Claim
+zeigt sie keinen Anmeldeweg. Die Notiz liegt in der Sitzung von Keycloak, der Claim im
+Anmelde-Cookie des BFF, wie Name und Mail-Adresse. Sitzungen, die vor dem Mapper begannen,
+zeigen nichts bis zur nächsten Anmeldung (bis zu 14 Tage). Wer sich in einer Sitzung über den
+Identity Provider später mit Passwort erneut bestätigt, behält die Notiz; die App verlangt das
+heute nicht (kein `prompt=login`, kein `max_age`).
 
 ### Attribut der alten Zustimmung löschen (Rollout 0.9.8)
 
