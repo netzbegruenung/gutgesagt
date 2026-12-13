@@ -220,7 +220,7 @@ describe('MeineBeitraegeComponent', () => {
       await erstellen([beitrag()]);
 
       const hinweis: HTMLElement = fixture.nativeElement.querySelector('[data-testid="frueher-name"]');
-      expect(hinweis.textContent!.trim()).toBe('früher „Meine Beiträge“');
+      expect(hinweis.textContent!.trim()).toBe('Früher hieß diese Seite „Meine Beiträge“.');
       expect(hinweis.compareDocumentPosition(tabs()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 

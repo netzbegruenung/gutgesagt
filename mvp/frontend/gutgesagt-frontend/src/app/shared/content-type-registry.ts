@@ -42,7 +42,7 @@ export const CONTENT_TYPE_REGISTRY: Record<string, ContentTypeConfig> = {
     label: 'Antwort',
     resultField: 'commentary_result',
     emoji: '💬',
-    beschreibung: 'Ein kurzer Text, den du direkt posten kannst.',
+    beschreibung: 'Ein kurzer Text zu einer Aussage, den du direkt posten kannst.',
     farbe: 'var(--karte-kommentar)',
   },
   generictext: {

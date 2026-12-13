@@ -831,7 +831,7 @@ describe('DestillierenComponent', () => {
 
     it('beschreibt die Typen mit den Saetzen aus der Registry', () => {
       expect(TYPEN.map((t) => t.erlaeuterung)).toEqual([
-        'Ein kurzer Text, den du direkt posten kannst.',
+        'Ein kurzer Text zu einer Aussage, den du direkt posten kannst.',
         'Fakten und Zahlen, die eine Antwort stützen.',
         'Ein gelungener Beitrag aus einem sozialen Netzwerk, zum Teilen.',
       ]);
@@ -1223,7 +1223,7 @@ describe('DestillierenComponent', () => {
       component.schritt = 'typwahl';
       fixture.detectChanges();
 
-      expect(text()).toContain('Ein kurzer Text, den du direkt posten kannst.');
+      expect(text()).toContain('Ein kurzer Text zu einer Aussage, den du direkt posten kannst.');
       expect(text()).toContain('Fakten und Zahlen, die eine Antwort stützen.');
       const gewaehlt: HTMLElement = fixture.nativeElement.querySelector('.typ.gewaehlt');
       expect(gewaehlt.classList).toContain('typ-commentary');

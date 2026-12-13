@@ -24,7 +24,7 @@ export const FORMULAR_HILFE: Partial<Record<FormularTyp, FormularHilfe>> = {
   commentary: {
     zeile: 'So formuliert, dass auch eine unentschiedene Nachbarin mitgeht.',
     frage: 'Was ist eine Antwort?',
-    antwort: 'Ein kurzer Text, den man so posten kann.',
+    antwort: 'Ein kurzer Text zu einer Aussage, den man so posten kann.',
     ist: ['Nimmt die Sorge hinter der Aussage ernst', 'Ein Punkt, konkret und alltagsnah'],
     istNicht: [
       'Fremde Texte übernehmen – du gibst deinen Text frei (CC0), das geht nur mit eigenen Worten',

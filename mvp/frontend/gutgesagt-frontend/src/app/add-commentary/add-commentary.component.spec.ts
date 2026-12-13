@@ -185,7 +185,7 @@ describe('AddCommentaryComponent', () => {
     it('beschriftet Titel und Kommentar mit je einem Pflichtzeichen', () => {
       const labels = Array.from(seite().querySelectorAll('mat-label')).map((l) => l.textContent!.trim());
       expect(labels).toContain('Titel');
-      expect(labels).toContain('Antwort');
+      expect(labels).toContain('Dein Text');
       expect(seite().textContent).not.toContain('Haupttext');
       expect(seite().textContent).not.toContain('Titel*');
     });
