@@ -112,6 +112,32 @@ def test_keycloak_authority_landet_in_index_html(tmp_path):
     )
 
 
+@pytest.mark.parametrize(
+    "wert",
+    ["https://anmeldung.example.org:8443/realms/gutgesagt", "https://a.example.org/realms/x/"],
+)
+def test_keycloak_authority_mit_port_oder_schraegstrich_bleibt(tmp_path, wert):
+    verzeichnis = _bauen(tmp_path)
+
+    _ausfuehren(verzeichnis, KEYCLOAK_AUTHORITY=wert)
+
+    index = (verzeichnis / "index.html").read_text(encoding="utf-8")
+    assert f'<meta name="gutgesagt-keycloak-authority" content="{wert}">' in index
+
+
+def test_konto_verwalten_false_schaltet_den_link_ab(tmp_path):
+    verzeichnis = _bauen(tmp_path)
+
+    _ausfuehren(
+        verzeichnis,
+        KEYCLOAK_AUTHORITY="https://anmeldung.example.org/realms/gutgesagt",
+        KONTO_VERWALTEN="false",
+    )
+
+    index = (verzeichnis / "index.html").read_text(encoding="utf-8")
+    assert '<meta name="gutgesagt-keycloak-authority" content="">' in index
+
+
 def test_ohne_keycloak_authority_bleibt_der_tag_leer(tmp_path):
     verzeichnis = _bauen(tmp_path)
 

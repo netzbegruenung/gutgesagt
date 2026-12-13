@@ -3,7 +3,7 @@ import { UserInfo } from './auth.service';
 
 /**
  * Mit welchem Konto jemand angemeldet ist, für das Konto-Menü und die
- * Datenschutz-Einstellungen (Sebastian 13.12.2026: „am Handy mit einem anderen Account
+ * Datenschutz-Einstellungen (Maintainer 13.12.2026: „am Handy mit einem anderen Account
  * eingeloggt als am PC?“). Alles kommt aus /api/user-info, also aus dem Anmelde-Cookie;
  * gespeichert wird dafür nichts.
  */
@@ -50,9 +50,11 @@ export const ANMELDEDIENST_META = 'gutgesagt-keycloak-authority';
 
 /**
  * Die Kontoverwaltung des Anmeldedienstes (Keycloak Account Console des Realms,
- * `<Authority>/account`): Dort ändert die Person Mail-Adresse und Passwort. Die Authority
+ * `<Authority>/account`): Passwort, angemeldete Geräte, verknüpfte Anmeldung. Die Mail-Adresse
+ * ändert man dort nur, wenn der Realm „Update Email“ erlaubt (sonst ist sie bei
+ * `registrationEmailAsUsername` schreibgeschützt). Die Authority
  * ist derselbe Wert wie `Keycloak__Authority` im BFF; replace-env.sh setzt sie beim
- * Containerstart in index.html ein. Ohne Wert (leer, nicht ersetzt, kein https) oder bei
+ * Containerstart in index.html ein (leer bei KONTO_VERWALTEN=false). Ohne Wert (leer, nicht ersetzt, kein https) oder bei
  * der Direktanmeldung: `null`, dann zeigt die App keinen Link.
  */
 export function kontoVerwaltenUrl(seite: Document, angaben: KontoAngaben | null): string | null {

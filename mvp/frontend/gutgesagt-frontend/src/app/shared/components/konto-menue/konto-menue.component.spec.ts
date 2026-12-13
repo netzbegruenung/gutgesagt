@@ -60,6 +60,19 @@ describe('KontoMenueComponent', () => {
     expect(link.href).toBe('https://anmeldung.example.org/realms/gutgesagt/account');
   });
 
+  it('beschreibt das Menü mit dem Kopf, weil Pfeiltasten ihn überspringen', () => {
+    const menue = oeffnen();
+    const kopf = menue.querySelector<HTMLElement>('[data-testid="konto-kopf"]')!;
+    expect(menue.getAttribute('aria-describedby')).toBe(kopf.id);
+  });
+
+  it('ohne Adresse des Anmeldedienstes: Kopf ja, „Konto verwalten“ nein', () => {
+    meta.content = '';
+    const menue = oeffnen();
+    expect(menue.querySelector('[data-testid="konto-kopf"]')).not.toBeNull();
+    expect(menue.querySelector('[data-testid="konto-verwalten-eintrag"]')).toBeNull();
+  });
+
   it('Direktanmeldung: Zeile ja, „Konto verwalten“ nein', () => {
     userInfo$.next({ ...userInfo$.value!, claims: { auth_method: 'managed', email: 'anna@example.org' } });
     const menue = oeffnen();

@@ -27,10 +27,12 @@ import { KontoZeileComponent } from '../konto-zeile/konto-zeile.component';
   standalone: true,
   imports: [MatIconModule, MatMenuModule, KontoZeileComponent],
   template: `
-    <mat-menu #menue="matMenu" xPosition="before" class="konto-menue">
-      <!-- Wer angemeldet ist: Text, kein Eintrag; ein Klick darauf schließt das Menü nicht -->
+    <mat-menu #menue="matMenu" xPosition="before" class="konto-menue"
+              [aria-describedby]="angaben() ? kopfId : ''">
+      <!-- Wer angemeldet ist: Text, kein Eintrag; ein Klick darauf schließt das Menü nicht. Pfeiltasten
+           springen nur zwischen Einträgen, deshalb beschreibt der Kopf das Menü (aria-describedby). -->
       @if (angaben(); as a) {
-        <div class="konto-kopf" data-testid="konto-kopf" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+        <div class="konto-kopf" role="none" [id]="kopfId" data-testid="konto-kopf" (click)="$event.stopPropagation()">
           <app-konto-zeile [angaben]="a"></app-konto-zeile>
         </div>
       }
@@ -38,8 +40,7 @@ import { KontoZeileComponent } from '../konto-zeile/konto-zeile.component';
         <a mat-menu-item class="profilmenue-eintrag" data-testid="konto-verwalten-eintrag"
            [href]="url" target="_blank" rel="noopener">
           <mat-icon aria-hidden="true">manage_accounts</mat-icon>
-          <span>Konto verwalten</span>
-          <span class="cdk-visually-hidden">(öffnet ein neues Fenster)</span>
+          <span>Konto verwalten<mat-icon class="neues-fenster" aria-hidden="true">open_in_new</mat-icon><span class="cdk-visually-hidden"> (öffnet ein neues Fenster)</span></span>
         </a>
       }
       <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="profilbild()">
@@ -73,6 +74,13 @@ import { KontoZeileComponent } from '../konto-zeile/konto-zeile.component';
         margin-bottom: 4px;
         cursor: default;
       }
+      .neues-fenster {
+        width: 16px;
+        height: 16px;
+        font-size: 16px;
+        margin: 0 0 0 6px;
+        vertical-align: middle;
+      }
     `,
   ],
 })
@@ -80,6 +88,7 @@ export class KontoMenueComponent {
   @ViewChild('menue', { static: true }) menue!: MatMenu;
 
   readonly datenschutzEinstellungen = DATENSCHUTZ_EINSTELLUNGEN;
+  readonly kopfId = 'konto-kopf';
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);

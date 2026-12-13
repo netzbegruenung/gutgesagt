@@ -4,7 +4,7 @@ import { KontoAngaben } from '../../../auth/konto-angaben';
 
 /**
  * „Angemeldet als <Name> · <E-Mail>“ und darunter klein die Kennung, wie die Moderation sie
- * kurz zeigt (Sebastian 13.12.2026). Stiller Inhalt, kein Rufer (Bühnenregel): keine Farbe,
+ * kurz zeigt (Maintainer 13.12.2026). Stiller Inhalt, kein Rufer (Bühnenregel): keine Farbe,
  * kein Knopf. Die Mail bricht um statt überzulaufen, der volle Wert steht im Tooltip.
  */
 @Component({
