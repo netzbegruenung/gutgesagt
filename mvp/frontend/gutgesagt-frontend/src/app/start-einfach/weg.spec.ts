@@ -1,4 +1,4 @@
-import { WegDaten, wegStand, zielWaehlen } from './weg';
+import { WegDaten, ringStation, wegStand, zielWaehlen } from './weg';
 import { WEG_AUSGEBLENDET_SCHLUESSEL, wegAusblendenMerken, wegAusgeblendet } from './weg-merker';
 
 const NICHTS: WegDaten = { kopiert: false, geuebt: false, beigetragen: false, ausgeblendet: false };
@@ -49,6 +49,31 @@ describe('Weg-Zeile: Stand und Ziel (start-einfach/weg.ts)', () => {
   it('nach dem „×“ ohne eigenen Beitrag keine Karte Beitragen', () => {
     const alt = wegStand({ ...NICHTS, kopiert: true, ausgeblendet: true });
     expect(zielWaehlen({ deins: false, weg: alt, uebenDa: true, neues: false })).toBe('suche');
+  });
+});
+
+describe('Weg-Zeile: Ring an der Station des Ziels (start-einfach/weg.ts)', () => {
+  const ring = (d: Partial<WegDaten>, uebenDa = true, deins = false) => {
+    const weg = wegStand({ ...NICHTS, ...d });
+    return ringStation(zielWaehlen({ deins, weg, uebenDa, neues: false }), weg);
+  };
+
+  it('Ring an der Station, deren Knopf das Ziel ist', () => {
+    expect(ring({})).toBe('kopieren');
+    expect(ring({ kopiert: true })).toBe('ueben');
+    expect(ring({ kopiert: true, geuebt: true })).toBe('beitragen');
+  });
+
+  it('ohne Häppchen dieser Woche: Ring an „Beitragen“, nicht an „Üben“ ohne Knopf', () => {
+    expect(ring({ kopiert: true }, false)).toBe('beitragen');
+  });
+
+  it('ohne Häppchen und mit eigenem Beitrag: Ziel ist die Suche, keine Perle mit Ring', () => {
+    expect(ring({ kopiert: true, beigetragen: true }, false)).toBeNull();
+  });
+
+  it('bei „Deins“ keine Perle mit Ring', () => {
+    expect(ring({}, true, true)).toBeNull();
   });
 });
 

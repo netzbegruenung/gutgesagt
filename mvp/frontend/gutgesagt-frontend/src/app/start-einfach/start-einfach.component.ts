@@ -22,7 +22,7 @@ import { FORMULAR_PFAD, aussageParameter, SUCHTEXT_PARAM } from '../shared/formu
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
 import { deinsBauen, neuesZeile } from './deins';
 import * as T from './start-einfach-texte';
-import { STATIONEN, Ziel, wegStand, zielWaehlen } from './weg';
+import { STATIONEN, Ziel, ringStation, wegStand, zielWaehlen } from './weg';
 import { WegService } from './weg.service';
 
 /** So viele eigene Beiträge und Einwürfe liest die Karte „Deins“ (eine Seite, Höchstwert des Endpunkts). */
@@ -198,9 +198,8 @@ export class StartEinfachComponent {
     if (!this.bereit() || !w.sichtbar) {
       return null;
     }
-    const ziel = this.ziel();
-    // Der Ring an der Perle nur, wenn das Ziel die nächste Station ist (nicht „Deins“)
-    const ringStation = ziel === 'suche' || ziel === 'ueben' || ziel === 'beitragen' ? w.naechste : null;
+    // Der Ring sitzt an der Station, deren Knopf das Ziel ist (nicht bei „Deins“)
+    const ring = ringStation(this.ziel(), w);
     return {
       geschafft: w.geschafft,
       laut: T.wegLaut(w.geschafft, w.naechste ? T.WEG_NAME[STATIONEN.indexOf(w.naechste)] : null),
@@ -208,7 +207,7 @@ export class StartEinfachComponent {
         name: T.WEG_NAME[i],
         symbol: T.WEG_SYMBOL[i],
         fertig: w.fertig[i],
-        jetzt: s === ringStation,
+        jetzt: s === ring,
       })),
     };
   });
