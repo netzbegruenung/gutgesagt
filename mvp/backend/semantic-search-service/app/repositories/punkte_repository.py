@@ -170,7 +170,7 @@ class PunkteRepository:
     def eigene_einwuerfe(self, user_id: str) -> int:
         """
         Wie viele Einwuerfe die Person eingeworfen hat, ohne verworfene (Wegmarke
-        "Erstes Fundstück", #351). Ein geloeschter Einwurf faellt mit seiner Zeile weg.
+        "Erstes Fundstueck", #351). Ein geloeschter Einwurf faellt mit seiner Zeile weg.
         """
         abfrage = select(func.count()).where(
             Einwurf.submitted_by == user_id,

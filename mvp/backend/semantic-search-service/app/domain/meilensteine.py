@@ -164,7 +164,7 @@ MEILENSTEINE: Tuple[Meilensteinart, ...] = (
         untertitel="Zünglein an der Waage",
         beschreibung=(
             "Zehnmal hast du gesagt, was hilft und was nicht. Ohne Stimmen wie "
-            "deine wüsste die Bewertung nicht, wohin der Daumen zeigen soll."
+            "deine wüsste niemand, wohin der Daumen zeigen soll."
         ),
         bild=_bild("waage.svg"),
         art=WEG,
@@ -267,7 +267,7 @@ MEILENSTEINE: Tuple[Meilensteinart, ...] = (
         name="10 deiner Fundstücke aufgegriffen",
         untertitel="Gute Nase",
         beschreibung=(
-            "Zu zehn deiner Funde haben andere eine Antwort geschrieben. Du riechst, wo "
+            "Zu zehn deiner Funde haben andere geschrieben. Du riechst, wo "
             "eine Antwort fehlt, und musst sie nicht einmal selbst schreiben."
         ),
         bild=_bild("nase.svg"),
