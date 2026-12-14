@@ -29,7 +29,7 @@ GitHub mirror runs no CI.
 | `unit` | `gutgesagt-ci-python` | `check.sh --schritt unit`: Python unit tests and `scripts/tests/`, each with two pytest-xdist workers (`CHECK_WORKER=2`; locally four) |
 | `frontend-build` | `gutgesagt-ci-node` | after `unit`: `check.sh --schritt frontend-build` (`ng build --configuration production`, for the budgets of the image build) with `NG_BUILD_MAX_WORKERS=2` |
 | `frontend` | same | after `frontend-build`: Chromium from Debian (`scripts/ci-chromium.sh`, already in the CI image), `check.sh --schritt frontend` (Karma tests) with `CHECK_OHNE_SOURCEMAPS=1` (`ng test --source-map=false`) |
-| `integration` | `gutgesagt-ci-python` | push to `main`, tags and manual runs only, never in pull requests: after `frontend`, `check.sh --schritt integration` with `INTEGRATION_STACK_PFLICHT=1` against the services below, serially |
+| `integration` | `gutgesagt-ci-python` | push to `main`, tags and manual runs only, never in pull requests: after `frontend`, `check.sh --schritt integration` with `INTEGRATION_STACK_PFLICHT=1` against the services below, with two pytest-xdist workers |
 | `ci-bericht` | `python:3.13-slim` | red pull-request runs only, see below |
 
 Services (started only when `integration` runs, same `when`): `qdrant` (same version as the
@@ -98,9 +98,16 @@ steps in parallel; that is the price of not running the host out of memory.
 - `unit` runs pytest with two xdist workers in CI (`CHECK_WORKER=2`), four locally (`-n`;
   `CHECK_WORKER=0` runs serially). Every worker collects the tests itself, so parametrized
   test IDs must not contain random values such as `uuid4()`, otherwise xdist aborts with
-  "Different tests were collected". The integration step stays serial: every worker would
-  load the embedding model again and the suite sizes its torch threads for one process
-  (`tests/integration/conftest.py`).
+  "Different tests were collected".
+- `integration` runs with two xdist workers, whole files per worker (`--dist loadfile`;
+  `CHECK_WORKER=0` runs it in one process). Each worker loads the embedding model once
+  and keeps its two torch threads (`tests/integration/conftest.py`); every test has its own
+  schema, every worker its own Qdrant collection. Measured on 14.12. in the CI image with
+  2 CPUs: 9:35 min serially, 5:28 and 5:33 min with two workers; peak memory of the
+  container 0.9 GB serially, 2.0 GB with two workers. More workers would load the
+  model once more each. Locally without `POSTGRES_TEST_DATABASE_URL` each worker starts its
+  own throwaway PostgreSQL container. On the runner the step took about 19 min of the 26 to 30 min of a
+  `main` run (status times 10.–13.12., `main` minus pull-request runs).
 - `frontend-build` sets `NG_BUILD_MAX_WORKERS=2`: `@angular/build` otherwise starts
   min(4, cores - 1) worker threads for the JavaScript transformer and Sass
   (`src/utils/environment-options.js`). `frontend` runs `ng test --source-map=false`
