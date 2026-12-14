@@ -88,7 +88,6 @@ describe('SearchViewComponent', () => {
       'app-seit-letztem-besuch',
       'app-naechster-schritt',
       'app-saal-spruch',
-      'app-saison-ziel',
       'app-oft-genutzt',
     ]);
   });
