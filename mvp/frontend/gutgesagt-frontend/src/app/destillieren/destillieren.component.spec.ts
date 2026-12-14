@@ -324,7 +324,7 @@ describe('DestillierenComponent', () => {
       expect(einwurfService.satzSpeichernKeepalive).not.toHaveBeenCalled();
     }));
 
-    it('ueberspringt mit „Nächster Einwurf“, ohne den Vorschlag als Satz zu speichern', async () => {
+    it('ueberspringt mit „Nächstes Fundstück“, ohne den Vorschlag als Satz zu speichern', async () => {
       await erstellen('id-1', einwurf({ content: HINWEIS }));
 
       knopf('naechster-einwurf')!.click();
@@ -427,7 +427,7 @@ describe('DestillierenComponent', () => {
 
       expect(knopf('verwerfen')).toBeNull();
       // Destillieren als Serie: weiter mit dem naechsten, ohne Umweg ueber den Fangkorb
-      expect(knopf('spaeter')!.textContent!.trim()).toBe('Nächster Einwurf');
+      expect(knopf('spaeter')!.textContent!.trim()).toBe('Nächstes Fundstück');
     });
 
     it('zeigt Admins Verwerfen auch beim fremden Einwurf', async () => {
@@ -485,7 +485,7 @@ describe('DestillierenComponent', () => {
 
       knopf('verwerfen')!.click();
 
-      expect(component.fehler).toBe('Verwerfen können nur der Einwerfer und Admins.');
+      expect(component.fehler).toBe('Verwerfen können nur die Person, die es abgelegt hat, und Admins.');
       expect(component.arbeitet).toBeFalse();
       expect(uebergabe.zumNaechsten).not.toHaveBeenCalled();
     });
@@ -571,7 +571,7 @@ describe('DestillierenComponent', () => {
       );
       expect(component.schritt).toBe('typwahl');
       expect(component.typ).toBe('commentary');
-      expect(text()).toContain('Kommentar');
+      expect(text()).toContain('Antwort');
       expect(text()).toContain('Hintergrundinfo');
       expect(text()).not.toContain('Bild');
     });
@@ -639,7 +639,7 @@ describe('DestillierenComponent', () => {
       await erstellen(null);
       fixture.detectChanges();
 
-      expect(text()).toContain('Leer gefischt. Beim Ausformulieren wartet auch nichts.');
+      expect(text()).toContain('Leer gefischt. Bei „Antwort“ wartet auch nichts.');
       const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a[href="/fangkorb"]');
       expect(link).toBeTruthy();
       expect(knopf('zum-ausformulieren')).toBeNull();
@@ -672,7 +672,7 @@ describe('DestillierenComponent', () => {
         await erstellen(null);
         fixture.detectChanges();
 
-        expect(text()).toContain('Leer gefischt. Beim Destillieren wartet 1 Einwurf.');
+        expect(text()).toContain('Leer gefischt. Bei „In einem Satz“ wartet 1 Fundstück.');
         knopf('zum-destillieren')!.click();
         expect(router.navigate).toHaveBeenCalledWith(['/fangkorb']);
         expect(JSON.parse(sessionStorage.getItem(FILTER_SCHLUESSEL)!).tab).toBe('destillieren');
@@ -730,7 +730,7 @@ describe('DestillierenComponent', () => {
       await erstellen(null);
       fixture.detectChanges();
 
-      expect(text()).toContain('Leer gefischt. Beim Ausformulieren warten 2 Einwürfe.');
+      expect(text()).toContain('Leer gefischt. Bei „Antwort“ warten 2 Fundstücke.');
       knopf('zum-ausformulieren')!.click();
 
       expect(router.navigate).toHaveBeenCalledWith(['/fangkorb']);
@@ -782,7 +782,7 @@ describe('DestillierenComponent', () => {
       expect(router.navigate).not.toHaveBeenCalledWith(['/fangkorb'], jasmine.anything());
       expect(component.schritt).toBe('typwahl');
       const hinweis: HTMLElement = fixture.nativeElement.querySelector('.schon-verknuepft');
-      expect(hinweis.textContent).toContain('Zu diesem Einwurf gibt es schon einen Beitrag');
+      expect(hinweis.textContent).toContain('Zu diesem Fundstück gibt es schon eine Antwort');
       expect(fixture.nativeElement.querySelector('.typen')).toBeTruthy();
 
       (hinweis.querySelector('.beitrag-ansehen') as HTMLButtonElement).click();
@@ -831,7 +831,7 @@ describe('DestillierenComponent', () => {
 
     it('beschreibt die Typen mit den Saetzen aus der Registry', () => {
       expect(TYPEN.map((t) => t.erlaeuterung)).toEqual([
-        'Eine Antwort, die du direkt posten kannst.',
+        'Ein kurzer Text zu einer Aussage, den du direkt posten kannst.',
         'Fakten und Zahlen, die eine Antwort stützen.',
         'Ein gelungener Beitrag aus einem sozialen Netzwerk, zum Teilen.',
       ]);
@@ -888,7 +888,7 @@ describe('DestillierenComponent', () => {
       expect(zeile).not.toBeNull();
       expect(zeile.closest('[role="status"]')).not.toBeNull();
       expect(zeile.querySelector('.destillier-moment-titel')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-        '⚗️Destilliert. „Tempolimit spart sofort.“',
+        '⚗️In einem Satz. „Tempolimit spart sofort.“',
       );
       expect(zeile.querySelector('.destillier-moment-satz')!.textContent!.trim()).toBe(
         'Der Kern steht. Jetzt kann jemand daraus einen Beitrag machen, auch du.',
@@ -1040,7 +1040,7 @@ describe('DestillierenComponent', () => {
       expect(component.satz.value).toBe('Mein Satz');
     });
 
-    describe('Mit diesem Satz ausformulieren (Entscheidung 28.11.2026)', () => {
+    describe('Mit diesem Satz weiterschreiben (Entscheidung 28.11.2026)', () => {
       function knopfAmFremden(): HTMLButtonElement {
         return fixture.nativeElement.querySelector('.fremder-satz button.mit-satz-ausformulieren');
       }
@@ -1049,7 +1049,7 @@ describe('DestillierenComponent', () => {
         await erstellen('id-1', einwurf({ status: 'in_progress', drafts: [saetze[0]] }));
         component.satz.setValue('Mein neuer Satz', { emitEvent: false });
 
-        expect(knopfAmFremden().textContent!.trim()).toBe('Mit diesem Satz ausformulieren');
+        expect(knopfAmFremden().textContent!.trim()).toBe('Mit diesem Satz antworten');
         knopfAmFremden().click();
         fixture.detectChanges();
 
@@ -1148,7 +1148,7 @@ describe('DestillierenComponent', () => {
       await erstellen('id-1');
 
       expect(fixture.nativeElement.querySelector('button.zurueck-pfeil')).toBeNull();
-      expect(text()).not.toContain('Zurück zum Fangkorb');
+      expect(text()).not.toContain('Zurück zu den Fundstücken');
       expect(navigation.registerBeforeBack).toHaveBeenCalledTimes(1);
     });
 
@@ -1223,14 +1223,14 @@ describe('DestillierenComponent', () => {
       component.schritt = 'typwahl';
       fixture.detectChanges();
 
-      expect(text()).toContain('Eine Antwort, die du direkt posten kannst.');
+      expect(text()).toContain('Ein kurzer Text zu einer Aussage, den du direkt posten kannst.');
       expect(text()).toContain('Fakten und Zahlen, die eine Antwort stützen.');
       const gewaehlt: HTMLElement = fixture.nativeElement.querySelector('.typ.gewaehlt');
       expect(gewaehlt.classList).toContain('typ-commentary');
     });
   });
 
-  describe('Themen des Einwurfs', () => {
+  describe('Themen des Fundstücks', () => {
     function chip(name: string): HTMLButtonElement {
       return (Array.from(fixture.nativeElement.querySelectorAll('.thema-chip')) as HTMLButtonElement[]).find(
         (k) => k.textContent?.trim() === name,
@@ -1247,7 +1247,7 @@ describe('DestillierenComponent', () => {
       await erstellen('id-1', einwurf({ themen: [KLIMA] }));
       einwurfService.themenSetzen.and.returnValue(of(einwurf({ themen: [KLIMA, VERKEHR] })));
       const umschalter: HTMLButtonElement = fixture.nativeElement.querySelector('.einwurf-themen-aendern .themen-umschalter');
-      expect(umschalter.textContent!.trim()).toBe('Themen des Einwurfs ändern');
+      expect(umschalter.textContent!.trim()).toBe('Themen des Fundstücks ändern');
       expect(kopfMarken()).toEqual(['Klima']);
 
       umschalter.click();

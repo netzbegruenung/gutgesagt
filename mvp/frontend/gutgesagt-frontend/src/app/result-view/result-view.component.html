@@ -61,7 +61,7 @@
 <!-- Ohne Treffer und bei Naechstbeste: aehnliche Aussagen, Antworten, Hintergrundinfo und Einwerfen -->
 <ng-template #nichtDabeiOhneTreffer>
     <app-nicht-dabei [suchtext]="searchQuery" [bekannteAussagen]="bekannteAussagen" [ohneTreffer]="true">
-        <p class="neu-anlegen-satz">Schreib den ersten Kommentar zu dieser Aussage.</p>
+        <p class="neu-anlegen-satz">Schreib die erste Antwort zu dieser Aussage.</p>
         <div class="action-buttons-top">
             <button mat-raised-button class="gutgesagt-primary-dark" (click)="navigateToContribute('commentary')"
                     [attr.aria-describedby]="ohneKonto && !hatTreffer ? 'mit-konto-hinweis' : null">
@@ -77,7 +77,7 @@
         <p *ngIf="ohneKonto && !hatTreffer" id="mit-konto-hinweis" class="mit-konto">Antworten und Hintergrundinfos schreibst du mit Konto.</p>
         <!-- Dritter, niedrigschwelliger Weg: nur einen Link in den Fangkorb (UX-Review B13) -->
         <p class="nur-link">Nur einen Link dazu?
-            <button type="button" class="ergaenzen-link" (click)="zumEinwerfen()">Einwerfen</button>
+            <button type="button" class="ergaenzen-link" (click)="zumEinwerfen()">Fundstück ablegen</button>
         </p>
         <ng-container *ngTemplateOutlet="nichtsPassend"></ng-container>
     </app-nicht-dabei>

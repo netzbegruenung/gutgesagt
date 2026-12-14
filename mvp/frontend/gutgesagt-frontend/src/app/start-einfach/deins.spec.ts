@@ -49,7 +49,7 @@ describe('„Seit deinem letzten Besuch“ als eine Zeile (start-einfach/deins.t
   it('höchstens zwei Zahlen, ohne die wartenden Aussagen, und nicht beim ersten Besuch', () => {
     const stand = { nutzung_seit_letztem_besuch: 2, neue_einwuerfe: 6, unbeantwortete_aussagen: 12, neue_beitraege: 9 };
     const z = neuesZeile(stand, new Set());
-    expect(z?.text).toBe('2 Nutzungen · 6 Einwürfe');
+    expect(z?.text).toBe('2 Nutzungen · 6 Fundstücke');
     expect(z?.arten).toEqual(['nutzung', 'einwuerfe']);
     expect(neuesZeile({ ...stand, erster_besuch: true }, new Set())).toBeNull();
     expect(neuesZeile({ unbeantwortete_aussagen: 12 }, new Set())).toBeNull();
@@ -58,6 +58,6 @@ describe('„Seit deinem letzten Besuch“ als eine Zeile (start-einfach/deins.t
   it('lässt aus, was angetippt ist oder die Karte „Deins“ schon zeigt', () => {
     const stand = { nutzung_seit_letztem_besuch: 2, neu_danke: 1, neue_einwuerfe: 6 };
     expect(neuesZeile(stand, new Set(['einwuerfe']), new Set(['nutzung', 'danke']))).toBeNull();
-    expect(neuesZeile(stand, new Set(), new Set(['nutzung', 'danke']))?.text).toBe('6 Einwürfe');
+    expect(neuesZeile(stand, new Set(), new Set(['nutzung', 'danke']))?.text).toBe('6 Fundstücke');
   });
 });

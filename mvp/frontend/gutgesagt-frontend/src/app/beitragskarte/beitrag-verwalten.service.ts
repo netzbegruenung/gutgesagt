@@ -15,7 +15,7 @@ import {
 export const LOESCHEN_FRAGE: BestaetigungsDialogDaten = {
   titel: 'Beitrag löschen?',
   text:
-    'Niemand findet ihn danach mehr, auch nicht in „Meine Beiträge“. Gespeichert bleibt er trotzdem, ' +
+    'Niemand findet ihn danach mehr, auch nicht in „Meine Antworten“. Gespeichert bleibt er trotzdem, ' +
     'und zurückholen kannst du ihn nicht. Macht er dich erkennbar, entfernen wir ihn auf deinen Hinweis ganz ' +
     '(siehe Datenschutz).',
   ja: 'Löschen',

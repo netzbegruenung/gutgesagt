@@ -47,7 +47,7 @@ test('Post verfassen: Formular, Ergebnisseite, in der Suche als Post-Karte', asy
   expect.soft(new URL(page.url()).pathname).toBe(`/workflow/add-post/gespeichert/${id}`);
   await expect.soft(page.locator('.gespeichert-satz')).toHaveText('Dein Post ist gespeichert.');
   await expect.soft(page.locator('.gespeichert-karte')).toContainText(titel);
-  expect.soft(await ergebnisKnoepfe(page)).toEqual(['Noch einen Post', 'Meine Beiträge']);
+  expect.soft(await ergebnisKnoepfe(page)).toEqual(['Noch einen Post', 'Meine Antworten']);
   await bild('102-post-ergebnis');
 
   await test.step('In der Suche als Post-Karte', async () => {
@@ -92,7 +92,7 @@ test('Post aus dem Fangkorb: Typwahl, vorbelegt, Einwurf ausformuliert', async (
 
   const id = await speichernUndErgebnis(page);
   // Der eigene Einwurf; der Knopf steht, sobald das Kennzeichen vom Server da ist (F1 in #511).
-  await expect.poll(() => ergebnisKnoepfe(page)).toEqual(['Nächster Einwurf', 'Zu meinen Einwürfen', 'Meine Beiträge']);
+  await expect.poll(() => ergebnisKnoepfe(page)).toEqual(['Nächstes Fundstück', 'Zu meinen Fundstücken', 'Meine Antworten']);
   const stand = await einwurfStand(page, einwurf.id);
   expect.soft(stand.status).toBe('processed');
   expect.soft(stand.beitraege).toContain(id);

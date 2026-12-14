@@ -219,7 +219,7 @@ export class FangkorbComponent implements OnInit, OnDestroy {
           this.erneutLaedt = false;
           this.wiederholung.erfolg();
           if (nachFehler) {
-            this.ansage = 'Fangkorb wieder geladen.';
+            this.ansage = 'Fundstücke wieder geladen.';
           }
           this.filtern();
           this.momentEinblenden();
@@ -238,7 +238,7 @@ export class FangkorbComponent implements OnInit, OnDestroy {
           // Kein Destillier-Moment, der Minuten spaeter mit einem Wiederholversuch auftaucht
           this.momentWartet = null;
           if (!this.ladefehler) {
-            this.ansage = 'Der Fangkorb konnte gerade nicht geladen werden.';
+            this.ansage = 'Die Fundstücke konnten gerade nicht geladen werden.';
           }
           this.isLoading = false;
           this.ladefehler = true;
@@ -367,10 +367,10 @@ export class FangkorbComponent implements OnInit, OnDestroy {
   /** Die Zeile im leeren Tab: erst gar nichts da, dann die Chips, dann der Tab. */
   get leerText(): string {
     if (this.gesamt === 0) {
-      return 'Noch nichts drin. Wirf den ersten Fund ein.';
+      return 'Noch nichts da. Leg das erste Fundstück ab.';
     }
     if (!this.gefiltert.length) {
-      return 'Keine Einwürfe für diese Filter.';
+      return 'Keine Fundstücke für diese Filter.';
     }
     if (this.leerVerweis) {
       return LEER_GEFISCHT;
@@ -405,7 +405,7 @@ export class FangkorbComponent implements OnInit, OnDestroy {
     const anderer = andererTab(this.filter.tab);
     const anzahl = this.zaehler[anderer];
     // Der Link sagt, wohin er fuehrt: „Beim Ausformulieren warten 2 Einwürfe – zum Ausformulieren“.
-    const text = `${wartenImTab(anderer, anzahl).replace(/\.$/, '')} – zum ${tabName(anderer)}`;
+    const text = `${wartenImTab(anderer, anzahl).replace(/\.$/, '')} – weiter zu „${tabName(anderer)}“`;
     return anzahl > 0 ? { tab: anderer, text } : null;
   }
 

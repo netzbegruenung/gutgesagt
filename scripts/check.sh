@@ -1,5 +1,5 @@
 #!/bin/bash
-# Full check for a working tree: retired words, Python lint + format + unit tests (and scripts/tests/),
+# Full check for a working tree: retired words (and old words in visible app texts), Python lint + format + unit tests (and scripts/tests/),
 # frontend tests, frontend production build (budgets), BFF tests. The same command for people, agents and CI. Runs from any directory.
 # Images: the BFF SDK image is the one of mvp/backend/BFF/Dockerfile (scripts/tests/test_woodpecker_ci.py).
 # Frontend tests need a Chrome/Chromium: set CHROME_BIN, otherwise the Playwright Chromium is used if present.
@@ -56,6 +56,8 @@ if [ -z "$CHROME_BIN" ]; then CHROME_BIN=$(ls -d "$HOME"/.cache/ms-playwright/ch
 
 if laeuft retired-words; then
   echo "== Retired words"; python3 "$ROOT/scripts/retired_words.py" --base "${CHECK_BASE:-origin/main}"
+  # Old words in the visible texts of the app, whole frontend (Woerterbuch 13.12.2026)
+  echo "== Sichtbare Woerter"; python3 "$ROOT/scripts/sichtbare_woerter.py"
 fi
 
 cd "$PY"

@@ -111,21 +111,21 @@
             Teilen
         </button>
 
-        <a mat-stroked-button class="meine-beitraege" routerLink="/contributions">Meine Beiträge</a>
+        <a mat-stroked-button class="meine-beitraege" routerLink="/contributions">Meine Antworten</a>
     </div>
 
     <ng-template #fangkorbKnoepfe>
         <button mat-raised-button type="button" class="primaer naechster-einwurf" (click)="naechsterEinwurf()">
-            Nächster Einwurf
+            Nächstes Fundstück
         </button>
         <!-- Nur der eigene Einwurf steht unter "Meine Einwuerfe" (F1 in #511) -->
         <button *ngIf="zuMeinenEinwuerfen; else zumFangkorbKnopf" mat-stroked-button type="button"
                 class="zu-meinen-einwuerfen" (click)="zuMeinenEinwuerfenGehen()">
-            Zu meinen Einwürfen
+            Zu meinen Fundstücken
         </button>
         <ng-template #zumFangkorbKnopf>
             <button mat-stroked-button type="button" class="zum-fangkorb" (click)="zumFangkorb()">
-                Zum Fangkorb
+                Zu den Fundstücken
             </button>
         </ng-template>
     </ng-template>

@@ -109,10 +109,10 @@ describe('HauptnavigationComponent', () => {
       bauen('leiste');
 
       // Einwerfen ist seit 01.12. kein Ziel mehr: Knopf im Fangkorb, Beitragen-Seite, /einwerfen
-      expect(texte()).toEqual(['Suchen', 'Fangkorb', 'Meine', 'Fortschritt', 'Mehr']);
+      expect(texte()).toEqual(['Suchen', 'Fundstücke', 'Meine', 'Fortschritt', 'Mehr']);
       expect(ziel('einwerfen')).toBeNull();
-      // „Meine“ allein waere mehrdeutig: Screenreader hoeren „Meine Beiträge“ (2.5.3 bleibt erfuellt)
-      expect(ziel('meine').textContent!.replace(/\s+/g, ' ')).toContain('Meine Beiträge');
+      // „Meine“ allein waere mehrdeutig: Screenreader hoeren „Meine Antworten“ (2.5.3 bleibt erfuellt)
+      expect(ziel('meine').textContent!.replace(/\s+/g, ' ')).toContain('Meine Antworten');
       for (const z of ziele()) {
         expect(z.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
       }
@@ -295,7 +295,7 @@ describe('HauptnavigationComponent', () => {
 
       expect(zaehler()!.textContent!.trim()).toBe('3');
       expect(zaehler()!.getAttribute('aria-hidden')).toBe('true');
-      expect(ziel('fangkorb').querySelector('.visually-hidden')!.textContent).toBe(', 3 neue Einwürfe');
+      expect(ziel('fangkorb').querySelector('.visually-hidden')!.textContent).toBe(', 3 neue Fundstücke');
     });
 
     it('zeigt ohne Neues nichts', () => {
@@ -337,7 +337,7 @@ describe('HauptnavigationComponent', () => {
       bauen('leiste');
       expect(punkt()).not.toBeNull();
       expect(ziel('meine').textContent).toContain('deine Beiträge wurden öffentlich gepostet');
-      expect(ziel('meine').textContent).not.toContain('Antworten');
+      expect(ziel('meine').textContent).not.toContain('neue Antworten');
 
       besuch$.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 1, neu_danke: 1 });
       fixture.detectChanges();
@@ -349,14 +349,14 @@ describe('HauptnavigationComponent', () => {
       besuch$.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: null, neu_oeffentlich_gepostet: null, neu_danke: null });
       bauen('kopf');
       expect(punkt()).toBeNull();
-      expect(ziel('meine').textContent).not.toContain('Antworten');
+      expect(ziel('meine').textContent).not.toContain('neue Antworten');
 
       besuch$.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 0 });
       fixture.detectChanges();
       expect(punkt()).toBeNull();
     });
 
-    it('verschwindet, sobald Meine Beiträge offen war', fakeAsync(() => {
+    it('verschwindet, sobald Meine Antworten offen war', fakeAsync(() => {
       besuch$.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 1 });
       bauen('leiste');
       expect(punkt()).not.toBeNull();
@@ -463,7 +463,7 @@ describe('oeffnetTastatur', () => {
 describe('fangkorbZusatz', () => {
   it('nennt die Zahl in Ein- und Mehrzahl, ohne Neues nichts', () => {
     expect(fangkorbZusatz(0)).toBe('');
-    expect(fangkorbZusatz(1)).toBe(', 1 neuer Einwurf');
-    expect(fangkorbZusatz(5)).toBe(', 5 neue Einwürfe');
+    expect(fangkorbZusatz(1)).toBe(', 1 neues Fundstück');
+    expect(fangkorbZusatz(5)).toBe(', 5 neue Fundstücke');
   });
 });
