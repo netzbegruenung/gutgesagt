@@ -5,8 +5,8 @@ import { FRAGE_INS_BILD_MS, KopiertErfolgComponent } from './kopiert-erfolg.comp
 import { GEPOSTET_OHNE_KONTO_DANK } from './gepostet-texte';
 
 /**
- * Erfolgskasten nach dem Kopieren (UX-Review 26.11.2026): nach „Ja, gepostet“ ein nächster
- * Schritt (Befund 5) und der Kasten kommt ins Bild, statt unter der Bildschirmkante zu
+ * Erfolgskasten nach dem Kopieren (UX-Review 26.11.2026): nach „Ja, gepostet“ ohne Konto ein
+ * nächster Schritt (Befund 5, seit 14.12.2026 „Noch eine Aussage?“) und der Kasten kommt ins Bild, statt unter der Bildschirmkante zu
  * liegen (Befund 6).
  */
 describe('KopiertErfolgComponent: nach dem Melden und ins Bild', () => {
@@ -40,39 +40,63 @@ describe('KopiertErfolgComponent: nach dem Melden und ins Bild', () => {
     fixture.detectChanges();
   });
 
-  it('nach „Ja, gepostet“ nur der Dank, kein „Antwort suchen“ mehr (Maintainer 14.12.2026, M5)', () => {
+  it('mit Konto nach „Ja, gepostet“ nur der Dank, kein „Antwort suchen“ (Maintainer 14.12.2026, M5)', () => {
     fixture.componentRef.setInput('sichtbar', true);
     fixture.componentRef.setInput('gepostet', 'frage');
     fixture.detectChanges();
 
     fixture.componentRef.setInput('gepostet', 'gemeldet');
-    fixture.componentRef.setInput('gepostetDank', GEPOSTET_OHNE_KONTO_DANK);
+    fixture.componentRef.setInput('gepostetDank', 'Danke!');
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent.replace(/\s+/g, ' ');
-    expect(text).toContain('Danke! Schön, dass du öffentlich konterst.');
-    expect(text).not.toContain('Antwort suchen');
+    expect(text).toContain('Danke!');
+    expect(text).not.toContain('Antwort finden');
     expect(fixture.nativeElement.querySelector('a')).toBeNull();
   });
 
   for (const ohneKonto of [true, false]) {
-    it(`nach „Ja, gepostet“ ${ohneKonto ? 'ohne Konto der Weg „Einladung einlösen“' : 'mit Konto kein Einladungsweg'} (Rundgang 2)`, () => {
+    it(`nach „Ja, gepostet“ ${ohneKonto ? 'ohne Konto „Noch eine?“, dann der Weg ins Konto' : 'mit Konto weder „Noch eine?“ noch Einladung'} (Sebastian 14.12.2026)`, () => {
       fixture.componentRef.setInput('sichtbar', true);
       fixture.componentRef.setInput('ohneKonto', ohneKonto);
       fixture.componentRef.setInput('gepostet', 'gemeldet');
+      fixture.componentRef.setInput('gepostetDank', GEPOSTET_OHNE_KONTO_DANK);
       fixture.detectChanges();
 
-      const einladung = fixture.nativeElement.querySelector('[data-testid="gepostet-einladung"]') as HTMLElement | null;
+      const el = fixture.nativeElement as HTMLElement;
+      const nochEine = el.querySelector('[data-testid="gepostet-noch-eine"]') as HTMLElement | null;
+      const einladung = el.querySelector('[data-testid="gepostet-einladung"]') as HTMLElement | null;
       if (!ohneKonto) {
+        expect(nochEine).toBeNull();
         expect(einladung).toBeNull();
         return;
       }
+      expect(nochEine!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Noch eine Aussage? Antwort finden');
+      // Startseite, das Fragment setzt dort den Fokus ins Suchfeld
+      expect(nochEine!.querySelector('a')!.getAttribute('href')).toBe('/search#suchen');
       expect(einladung!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-        'Schon einen Einladungslink? Mit Konto schreibst du eigene Antworten und siehst, wie oft sie genutzt werden. Einladung einlösen',
+        'Mit Konto schreibst du eigene Antworten und siehst, wie oft sie genutzt werden. So kommst du zu einem Konto',
       );
-      expect(einladung!.querySelector('a')!.getAttribute('href')).toBe('/einladung');
+      // Nicht mehr das Feld für den Einladungslink, sondern alle Wege ohne Einladung
+      expect(einladung!.querySelector('a')!.getAttribute('href')).toBe('/login#noch-kein-konto');
+
+      // Reihenfolge: Dank, dann „Noch eine?“, dann die Einladung
+      const dank = el.querySelector('.erfolg-gepostet-dank') as HTMLElement;
+      expect(dank.compareDocumentPosition(nochEine!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(nochEine!.compareDocumentPosition(einladung!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
   }
+
+  it('ohne Konto vor dem Melden weder „Noch eine?“ noch Einladung: erst der Kick, dann „Gepostet?“', () => {
+    fixture.componentRef.setInput('sichtbar', true);
+    fixture.componentRef.setInput('ohneKonto', true);
+    fixture.componentRef.setInput('gepostet', 'frage');
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="gepostet-noch-eine"]')).toBeNull();
+    expect(el.querySelector('[data-testid="gepostet-einladung"]')).toBeNull();
+  });
 
   it('holt den Kasten beim Erscheinen ins Bild, sanft und nur so weit wie nötig', () => {
     fixture.componentRef.setInput('sichtbar', true);

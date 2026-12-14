@@ -5,9 +5,7 @@ import { AuthService } from '../auth/auth.service';
 import { ProbeService } from './probe.service';
 import { PROBE_TEXTE, hinweisWortlaut } from './probe-texte';
 import { Probe } from './probe-speicher';
-
-/** Wohin „So bekommst du eine Einladung“ führt: der Abschnitt „Noch kein Konto?“ der Anmeldeseite. */
-export const EINLADUNG_WEG = { pfad: '/login', abschnitt: 'noch-kein-konto' } as const;
+import { EINLADUNG_WEG } from '../shared/einladung/einladung-weg';
 
 /**
  * Die Karte „noch nicht veröffentlicht“ oben in „Meine Probe“ (Entscheidung Sebastian 09.12.:

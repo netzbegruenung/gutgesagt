@@ -22,14 +22,24 @@ export const GEPOSTET_NICHT_GEZAEHLT = 'Danke! Zählen hat gerade nicht geklappt
 export const GEPOSTET_OHNE_KONTO_DANK = 'Danke! Schön, dass du öffentlich konterst.';
 
 /**
- * Ohne Konto darunter ein leiser Weg ins Konto (Rundgang 2, V13, Entscheidung Sebastian
- * 28.11.2026): nur für die, die den Link schon haben, etwa vom Stand. Keine Aufforderung,
- * sich anzumelden (#799), und keine Warteliste: Es gibt keine. Seit 14.12.2026 mit dem Gewinn
- * (Pacing des Einstiegs: erst der Kick, dann die Einladung): selbst schreiben und die Wirkung sehen
- * (Wirkung, „Seit deinem letzten Besuch“).
+ * Ohne Konto nach dem Dank der nächste Schritt: noch eine Antwort finden (Entscheidung Sebastian
+ * 14.12.2026, „⭐ Sackgasse + Wirkung“, Reise-Review Lücke 1). Der Link führt auf die Startseite,
+ * das Fragment setzt den Fokus ins Suchfeld (wie „Erste Antwort suchen“, ERSTER_SPRUCH).
  */
-export const GEPOSTET_EINLADUNG =
-  'Schon einen Einladungslink? Mit Konto schreibst du eigene Antworten und siehst, wie oft sie genutzt werden.';
+export const GEPOSTET_NOCH_EINE = 'Noch eine Aussage?';
+export const GEPOSTET_NOCH_EINE_LINK = 'Antwort finden';
+
+/**
+ * Darunter, leiser, der Weg ins Konto mit seinem Gewinn (Pacing des Einstiegs 14.12.2026: erst
+ * der Kick, dann die Einladung). Seit 14.12.2026 für alle ohne Konto, nicht mehr nur für die mit
+ * Einladungslink: Ziel ist „Noch kein Konto?“ auf der Anmeldeseite. Dort stehen Einladung
+ * einlösen, Mitglied werden und die Warteliste über „Feedback“; eine Direktanmeldung ohne
+ * Einladung gibt es nicht, deshalb „So kommst du zu einem Konto“ und kein „Konto anlegen“.
+ * Ersetzt Rundgang 2, V13 (Entscheidung 28.11.2026: nur „Schon einen Einladungslink?“ mit Ziel
+ * /einladung). Weiter keine Aufforderung, sich anzumelden (#799).
+ */
+export const GEPOSTET_EINLADUNG = 'Mit Konto schreibst du eigene Antworten und siehst, wie oft sie genutzt werden.';
+export const GEPOSTET_EINLADUNG_LINK = 'So kommst du zu einem Konto';
 
 /**
  * Nach dem Dank, nur mit Schalter `team_stand` (R26 Idee 1, ux-offen „Kein Bezug zum eigenen
