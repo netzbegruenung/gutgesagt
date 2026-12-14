@@ -109,7 +109,7 @@ describe('Merkmale', () => {
     it('nennt den Fangkorb nur, wenn die Kette bekannt ist, und nie einen Namen', () => {
       expect(beitragMerkmale(karte()).some((m) => m.schluessel === 'fangkorb')).toBeFalse();
       const fangkorb = beitragMerkmale(karte({ autorName: 'Anna B.' }), true).find((m) => m.schluessel === 'fangkorb');
-      expect(fangkorb?.wert).toBe('aus dem Fangkorb');
+      expect(fangkorb?.wert).toBe('aus einem Fundstück');
       expect(JSON.stringify(fangkorb)).not.toContain('Anna');
     });
 

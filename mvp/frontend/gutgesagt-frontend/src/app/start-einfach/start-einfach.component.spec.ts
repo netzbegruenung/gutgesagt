@@ -187,7 +187,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     // Mit Neuem spricht „Deins“ als Eigenes: Einladungen warten
     expect(TestBed.inject(BuehneService).frei('rangliste-einladung', 'einladung')).toBeFalse();
     // Die Nutzung steht schon in „Deins“: die Zeile nennt nur die Einwürfe
-    expect(text(el, '[data-testid="neues-zeile"]')).toContain('Seit deinem letzten Besuch: 6 Einwürfe');
+    expect(text(el, '[data-testid="neues-zeile"]')).toContain('Seit deinem letzten Besuch: 6 Fundstücke');
     expect(text(el, '[data-testid="neues-zeile"]')).not.toContain('Nutzung');
     expect(gefuellt()).toBe(1);
   });

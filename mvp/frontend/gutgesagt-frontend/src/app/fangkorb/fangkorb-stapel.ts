@@ -19,7 +19,7 @@ export const STAPEL_TEXTE = {
   satzSpeichern: 'Satz speichern',
   satzFehlt: 'Schreib erst einen Satz.',
   speichernFehler: 'Der Satz konnte gerade nicht gespeichert werden. Versuch es gleich noch einmal.',
-  ausformulieren: 'Ausformulieren',
+  ausformulieren: 'Antwort schreiben',
   ueberspringen: 'Überspringen',
   passtNicht: 'Passt nicht',
   original: 'Original ansehen',
@@ -90,7 +90,7 @@ export function wannKurz(iso: string, jetzt: number = Date.now()): string {
 
 /** Die Zeile über der Karte: warum gerade diese, woher, wie alt. */
 export function grundZeile(einwurf: Einwurf, jetzt: number = Date.now()): string {
-  const wer = einwurf.ist_eigener_einwurf === true ? 'Dein Einwurf' : 'Einwurf';
+  const wer = einwurf.ist_eigener_einwurf === true ? 'Dein Fundstück' : 'Fundstück';
   const plattform = plattformAusUrl(einwurf.url);
   // „Web“ sagt nichts: nur echte Plattformen nennen
   return [wer, plattform && plattform !== 'web' ? plattformName(plattform) : null, wannKurz(einwurf.created_at, jetzt)]

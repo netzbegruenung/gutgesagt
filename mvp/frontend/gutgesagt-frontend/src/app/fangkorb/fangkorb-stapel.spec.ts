@@ -74,9 +74,9 @@ describe('Stapel (fangkorb-stapel.ts)', () => {
 
   it('nennt über der Karte, wessen Einwurf, woher und wie alt', () => {
     expect(grundZeile(einwurf({ ist_eigener_einwurf: true, url: 'https://www.instagram.com/p/x' }), JETZT)).toBe(
-      'Dein Einwurf · Instagram · vor 1 Stunde',
+      'Dein Fundstück · Instagram · vor 1 Stunde',
     );
-    expect(grundZeile(einwurf(), JETZT)).toBe('Einwurf · vor 1 Stunde');
+    expect(grundZeile(einwurf(), JETZT)).toBe('Fundstück · vor 1 Stunde');
   });
 
   it('rundet das Alter grob', () => {

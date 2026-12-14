@@ -677,8 +677,8 @@ export class DestillierenComponent implements OnInit, OnDestroy {
         this.laedt = false;
         this.fehler =
           error?.status === 404
-            ? 'Diesen Einwurf gibt es nicht.'
-            : 'Der Einwurf konnte nicht geladen werden.';
+            ? 'Dieses Fundstück gibt es nicht.'
+            : 'Das Fundstück konnte nicht geladen werden.';
       },
     });
   }
@@ -712,7 +712,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
       error: (error) => {
         this.logger.error('Fangkorb konnte nicht geladen werden', error);
         this.laedt = false;
-        this.fehler = 'Der Fangkorb konnte nicht geladen werden.';
+        this.fehler = 'Die Fundstücke konnten nicht geladen werden.';
       },
     });
   }
@@ -757,7 +757,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
         this.destillierMoment.verwerfen();
         this.logger.error('Fangkorb konnte nicht geladen werden', error);
         this.laedt = false;
-        this.fehler = 'Der Fangkorb konnte nicht geladen werden.';
+        this.fehler = 'Die Fundstücke konnten nicht geladen werden.';
       },
     });
   }
@@ -794,7 +794,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
     if (anzahl === null) {
       return '';
     }
-    return anzahl > 0 ? wartenImTab(this.anderer, anzahl) : `Beim ${this.andererName} wartet auch nichts.`;
+    return anzahl > 0 ? wartenImTab(this.anderer, anzahl) : `Bei „${this.andererName}“ wartet auch nichts.`;
   }
 
   /** Aus dem leeren Zustand in den anderen Tab des Fangkorbs. */

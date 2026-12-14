@@ -101,7 +101,7 @@ describe('FangkorbStapelComponent', () => {
     erstellen([einwurf({ id: 'fremd', content: 'Fremd' }), einwurf({ id: 'eigen', content: 'Meins', ist_eigener_einwurf: true })]);
     expect(el().querySelectorAll('.stapel-zitat').length).toBe(1);
     expect(zitat()).toBe('Meins');
-    expect(el().querySelector('.stapel-grund')!.textContent).toContain('Dein Einwurf');
+    expect(el().querySelector('.stapel-grund')!.textContent).toContain('Dein Fundstück');
     expect(el().querySelectorAll('.stapel-knopf').length).toBe(1);
     expect(knopf(STAPEL_TEXTE.satzSpeichern)).toBeTruthy();
     const original = el().querySelector<HTMLAnchorElement>('.stapel-original')!;

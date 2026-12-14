@@ -115,7 +115,7 @@ describe('ProbeUebernehmenComponent', () => {
     expect(anfrage.request.body.cc0_wortlaut).toBeTruthy();
     anfrage.flush({ id: 'k1' });
     fixture.detectChanges();
-    expect(el().textContent).toContain('Diesen Einwurf jetzt in den Fangkorb?');
+    expect(el().textContent).toContain('Dieses Fundstück jetzt ablegen?');
     // Verwerfen des letzten: Schlüssel weg, keine Anfrage
     (el().querySelector('[data-testid="probe-entwurf-verwerfen"]') as HTMLButtonElement).click();
     expect(sessionStorage.getItem(PROBE_SCHLUESSEL)).toBeNull();

@@ -65,7 +65,7 @@ describe('MobileHeaderComponent', () => {
     oeffnen('/fangkorb');
 
     expect(titel().querySelector('a')).toBeNull();
-    expect(titel().textContent!.trim()).toBe('Fangkorb');
+    expect(titel().textContent!.trim()).toBe('Fundstücke');
   }));
 
   it('zeigt ohne Pfeil links das Logo als Link "Startseite", das Bild ohne eigenen Namen (#416, #620)', fakeAsync(() => {
@@ -100,7 +100,7 @@ describe('MobileHeaderComponent', () => {
   it('nennt auf einer Formularseite nur den Typ', fakeAsync(() => {
     oeffnen('/workflow/add-commentary');
 
-    expect(titel().textContent!.trim()).toBe('Kommentar');
+    expect(titel().textContent!.trim()).toBe('Antwort');
   }));
 
   it('zeigt auf der Startseite den Namen der App', fakeAsync(() => {
@@ -305,7 +305,7 @@ describe('MobileHeaderComponent', () => {
       jasmine.stringContaining('Konto löschen'),
       jasmine.stringContaining('Abmelden'),
     ]);
-    expect(eintraege.join(' ')).not.toContain('Meine Beiträge');
+    expect(eintraege.join(' ')).not.toContain('Meine Antworten');
     expect(eintraege.join(' ')).not.toContain('Hilfe');
 
     (Array.from(document.querySelectorAll('.konto-menue .profilmenue-eintrag')).pop() as HTMLElement).click();
@@ -399,7 +399,7 @@ describe('MobileHeaderComponent: Kopfzeile bei 360 px', () => {
 
   // A8 aus dem Design-Audit (#512): "Suchergebnisse" und "Hier fehlt eine Antwort"
   // waren abgeschnitten. Lange Titel werden kleiner und duerfen zweizeilig stehen.
-  for (const titel of ['Suchergebnisse', 'Hier fehlt eine Antwort', 'Kommentar']) {
+  for (const titel of ['Suchergebnisse', 'Hier fehlt eine Antwort', 'Antwort']) {
     it(`zeigt "${titel}" ganz, ohne Auslassung`, () => {
       aufbauen(titel);
       const text: HTMLElement = fixture.nativeElement.querySelector('.mobile-header-title-text');
@@ -411,7 +411,7 @@ describe('MobileHeaderComponent: Kopfzeile bei 360 px', () => {
   }
 
   it('setzt kurze Titel in voller Groesse, lange kleiner', () => {
-    aufbauen('Fangkorb');
+    aufbauen('Fundstücke');
     const kurz = parseFloat(getComputedStyle(fixture.nativeElement.querySelector('.mobile-header-title-text')).fontSize);
     aufbauen('Hier fehlt eine Antwort');
     const lang = parseFloat(getComputedStyle(fixture.nativeElement.querySelector('.mobile-header-title-text')).fontSize);

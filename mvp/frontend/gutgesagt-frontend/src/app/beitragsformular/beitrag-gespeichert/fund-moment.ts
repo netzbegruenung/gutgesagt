@@ -64,7 +64,7 @@ export function fundKetteMit(einwurf: Einwurf, beitragId: string, ausformuliertV
     zeilen.push({ icon: KETTEN_ICONS.destillieren, wer: 'auf den Punkt gebracht von', name: destillierer });
   }
   if (ausformuliertVon) {
-    zeilen.push({ icon: KETTEN_ICONS.verfassen, wer: 'ausformuliert von', name: ausformuliertVon });
+    zeilen.push({ icon: KETTEN_ICONS.verfassen, wer: 'Antwort von', name: ausformuliertVon });
   }
   return zeilen;
 }
