@@ -100,7 +100,8 @@ async def real_embeddings_manager(integration_settings, einbettungsmodell):
     comes from ``einbettungsmodell``. Zwei Torch-Threads ueber ``integration_settings``:
     Mit einem je Kern bremsen sie sich auf einem ausgelasteten Rechner gegenseitig
     aus, eine kurze Einbettung dauerte dann Sekunden statt Zehntelsekunden (#478).
-    Die Zahl gilt fuer den ganzen Testprozess; die Integrationssuite laeuft allein in ihm.
+    Die Zahl gilt je Testprozess; check.sh startet zwei davon (pytest-xdist), jeder mit
+    eigenem Modell und eigener Collection.
     """
     QdrantEmbeddingsManager._instance = None
     manager = QdrantEmbeddingsManager(
