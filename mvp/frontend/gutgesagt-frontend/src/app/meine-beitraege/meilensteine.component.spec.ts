@@ -132,11 +132,12 @@ describe('MeilensteineComponent (#351)', () => {
     expect(eintraege[1].querySelector('[data-testid="meilenstein-weg"]')?.textContent?.trim()).toBe('Deine Antworten werden 10-mal genutzt.');
     // Zustand als Text im Gruppenkopf, nicht nur als Farbe (WCAG 1.4.1)
     expect(element.querySelector('[data-testid="meilensteine-offen"]')?.textContent?.trim()).toBe('Zum Sammeln');
-    // Offen ohne Untertitel, Beschreibung und Stand
+    // Offen mit Schloss, ohne Untertitel, Beschreibung und Stand
+    expect(eintraege[1].querySelector('.medaillon-marke svg')).not.toBeNull();
     expect(eintraege[1].querySelector('.meilenstein-beschreibung')).toBeNull();
-    expect(element.textContent).not.toContain('3/10');
-    expect(element.textContent).not.toContain('noch');
-    expect(element.textContent).not.toContain(' von ');
+    expect(eintraege[1].querySelector('.meilenstein-untertitel')).toBeNull();
+    expect(element.textContent).not.toMatch(/\d+\s*(von|\/)\s*\d+/);
+    expect(element.textContent).not.toMatch(/\bnoch\b/);
     expect(element.querySelector('[role="progressbar"]')).toBeNull();
     expect(element.querySelector('h2')?.textContent?.trim()).toBe('Meilensteine');
     expect(element.querySelector('[data-testid="meilensteine-leer"]')).toBeNull();
@@ -148,6 +149,8 @@ describe('MeilensteineComponent (#351)', () => {
     expect(element.querySelectorAll('.meilenstein.erreicht').length).toBe(0);
     expect(element.querySelectorAll('.meilenstein.offen').length).toBe(2);
     expect(element.querySelector('[data-testid="meilensteine-leer"]')?.textContent?.trim()).toBe('Erreichte Meilensteine erscheinen hier.');
+    // Die offenen zeigen ihr Motiv, also steht der Bildnachweis da
+    expect(element.querySelector('details.meilensteine-bildnachweis')?.textContent).toContain('MIT-Lizenz');
   });
 
   it('ein offener ohne bekannten Weg zeigt nur den Namen', () => {
