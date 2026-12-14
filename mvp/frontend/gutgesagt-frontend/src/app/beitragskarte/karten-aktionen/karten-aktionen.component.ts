@@ -61,7 +61,6 @@ import { EigeneStimmenService } from './eigene-stimmen.service';
 import { DankeKnopfComponent, DankeZustand } from './danke-knopf.component';
 import { DANKE_KNOPF } from '../../shared/wirkung-texte';
 import { GepostetStand, KopiertErfolgComponent } from './kopiert-erfolg.component';
-import type { AndereTonlage } from './kopiert-erfolg';
 import { KopiertErfolgStelle } from './kopiert-erfolg-stelle';
 
 /**
@@ -208,7 +207,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
    * (Jura-Ampel 09.12.2026, Bedingung 3).
    */
   @Input() alsAnregung = false;
-  /** Ein Stand für beide Stellen des Danke-Knopfs (im Erfolgskasten und unter der Leiste). */
+  /** Der Stand des Danke-Knopfs; er übersteht, dass der Knopf während des Kastens verschwindet. */
   readonly danke = new DankeZustand(inject(UsageTrackingService), () => this.inhaltId);
 
   get dankeBeschriftung(): string {
@@ -216,10 +215,6 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     return vorname ? `Danke an ${vorname}` : DANKE_KNOPF;
   }
 
-  /** Erfolgstext nach dem Kopieren (#785): die Nutzung, wie die Karte sie zeigt; null = unbekannt. */
-  @Input() nutzung: number | null = null;
-  /** Erfolgstext nach dem Kopieren: eine Antwort zur selben Aussage in anderem Stil; null = kein Hinweis. */
-  @Input() andereTonlage: AndereTonlage | null = null;
   /**
    * Trefferseite: „Passt nicht zu meiner Suche“ im ⋮-Menue (Suchrueckmeldung, GLOSSARY.md;
    * Geschwaetzigkeit 09.12. statt eines Links unter jeder Karte). Aus, sobald gemeldet.
@@ -238,11 +233,6 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   private readonly erfolgKennung = {};
   /** Ob der Erfolgstext gerade dasteht: bis die Person ihn schließt oder eine andere Karte kopiert. */
   readonly kopiertErfolg = computed(() => this.erfolgStelle.aktiv() === this.erfolgKennung);
-  /**
-   * Die Nutzung im Moment des Kopierens, bevor die Karte die eigene Kopie hochzählt: „Schon
-   * N-mal genutzt“ nennt, wie oft die Antwort vorher genutzt wurde.
-   */
-  nutzungBeimKopieren: number | null = null;
 
   @Output() likeToggled = new EventEmitter<string>();
   /** Im Album: "Ändern" angetippt; den Dialog oeffnet die Seite. */
@@ -443,14 +433,10 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   /**
-   * Wo der Danke-Knopf steht (Sebastian 01.12.): solange der Erfolgskasten dieser Karte
-   * steht, darin neben „Ja, gepostet“; ohne Kasten oder nach dem Schließen unter der Leiste.
-   * Nie an beiden Stellen zugleich.
+   * Der Danke-Knopf steht unter der Aktionsleiste, aber erst, wenn der Kasten nach dem
+   * Kopieren zu ist: solange er steht, ein Ziel („Gepostet?“). Maintainer 14.12.2026
+   * („Erst nach dem Kasten“, Befund M5).
    */
-  get dankeImKasten(): DankeZustand | null {
-    return this.dankeSichtbar && this.kopiertErfolg() ? this.danke : null;
-  }
-
   get dankeUnterLeiste(): boolean {
     return this.dankeSichtbar && !this.kopiertErfolg();
   }
@@ -521,8 +507,6 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
    * auch beim zweiten Kopieren erneut ansagen.
    */
   private kopiertErfolgZeigen(): void {
-    // Vor kopiert.emit(): danach zählt die Karte die eigene Kopie schon mit.
-    this.nutzungBeimKopieren = this.nutzung;
     if (this.kopiertErfolg()) {
       this.erfolgStelle.schliessen(this.erfolgKennung);
       this.cdr.detectChanges();
@@ -533,15 +517,17 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
 
   kopiertErfolgSchliessen(): void {
     // Lag der Fokus im Kasten (Tastatur), fiele er mit ihm auf <body> (WCAG 2.4.3): Er geht
-    // auf den Danke-Knopf, der jetzt unter der Leiste steht, sonst auf „Kopieren“ (Review #908).
+    // auf den Danke-Knopf, der jetzt unter der Leiste erscheint, sonst auf „Kopieren“ (Review #908).
     const kasten = this.host.nativeElement.querySelector('app-kopiert-erfolg');
     const fokusImKasten = !!kasten && kasten.contains(document.activeElement);
     this.erfolgStelle.schliessen(this.erfolgKennung);
     if (fokusImKasten) {
       this.cdr.detectChanges();
-      const ziel =
-        this.host.nativeElement.querySelector<HTMLElement>('app-danke-knopf .danke-knopf') ??
-        this.host.nativeElement.querySelector<HTMLElement>('.kopieren-knopf');
+      // Ist das Danke schon gesagt, führt der gesperrte Knopf nirgends hin: dann „Kopieren“
+      const danke = this.danke.fertig()
+        ? null
+        : this.host.nativeElement.querySelector<HTMLElement>('app-danke-knopf .danke-knopf');
+      const ziel = danke ?? this.host.nativeElement.querySelector<HTMLElement>('.kopieren-knopf');
       ziel?.focus();
     }
     this.cdr.markForCheck();

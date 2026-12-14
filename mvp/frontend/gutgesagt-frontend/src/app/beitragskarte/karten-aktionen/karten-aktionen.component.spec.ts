@@ -24,7 +24,7 @@ import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-
 import { GEPOSTET_FRAGE, GEPOSTET_GEMELDET, GEPOSTET_NICHT_GEZAEHLT, JA_GEPOSTET } from './gepostet-texte';
 import { KopiertErfolgStelle } from './kopiert-erfolg-stelle';
 import { BuehneService } from '../../shared/buehne/buehne.service';
-import { KOPIERT_ERFOLG } from './kopiert-erfolg';
+import { KOPIERT_KURZ } from './kopiert-erfolg';
 import {
   DANK_EIGENER_BEITRAG,
   DANK_SCHLICHT,
@@ -99,8 +99,8 @@ describe('KartenAktionenComponent - Abstimmen', () => {
         { provide: AuthService, useValue: authServiceSpy },
         { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
         { provide: BlockierenService, useValue: { blockieren: () => of() } },
-        // Echter Router, navigate als Spion: Der Erfolgskasten verlinkt nach „Ja, gepostet“
-        // mit routerLink („Antwort suchen“), und routerLink braucht ActivatedRoute.
+        // Echter Router, navigate als Spion: Der Erfolgskasten verlinkt ohne Konto nach
+        // „Ja, gepostet“ per routerLink zur Anmeldung, und routerLink braucht ActivatedRoute.
         provideRouter([]),
         { provide: TEILEN_NAVIGATOR, useFactory: () => nav },
         { provide: MeilensteinHinweisService, useValue: jasmine.createSpyObj('MeilensteinHinweisService', ['bestaetigen']) },
@@ -869,7 +869,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     });
 
     it('zeigt die zweite Variante oben im ⋮-Menue, nach „Weiterschreiben“ (#641; "Link kopieren" ist im Teilen aufgegangen)', () => {
-      fixture.componentRef.setInput('zweiteKopie', { text: 'Test text\n\nHerkunft: https://example.org', wort: 'Mit Herkunft kopieren' });
+      fixture.componentRef.setInput('zweiteKopie', { text: 'Test text', wort: 'Nur Text kopieren' });
       fixture.detectChanges();
 
       fixture.nativeElement.querySelector('.menue-knopf').click();
@@ -877,17 +877,17 @@ describe('KartenAktionenComponent - Abstimmen', () => {
 
       const eintraege = Array.from(document.querySelectorAll('.mat-mdc-menu-item-text')).map((eintrag) => eintrag.textContent!.trim());
       // „Weiterschreiben“ zuerst (Variante A, 09.12.), „Als Bild teilen“ (Basisfunktion) wie bisher davor
-      expect(eintraege.slice(0, 3)).toEqual(['Weiterschreiben', 'Als Bild teilen', 'Mit Herkunft kopieren']);
+      expect(eintraege.slice(0, 3)).toEqual(['Weiterschreiben', 'Als Bild teilen', 'Nur Text kopieren']);
       expect(eintraege).not.toContain('Link kopieren');
       expect(fixture.nativeElement.querySelectorAll('.kopieren button').length).toBe(1);
     });
 
     it('sagt im Tooltip, was der Knopf kopiert (#641)', () => {
-      fixture.componentRef.setInput('kopierHinweis', 'Kopiert Text und Herkunft');
+      fixture.componentRef.setInput('kopierHinweis', 'Kopiert Text und Quelle');
       fixture.detectChanges();
 
       const tooltip = fixture.debugElement.query(By.css('.kopieren-knopf')).injector.get(MatTooltip);
-      expect(tooltip.message).toBe('Kopiert Text und Herkunft');
+      expect(tooltip.message).toBe('Kopiert Text und Quelle');
     });
 
     it('kopiert die zweite Variante und zaehlt auch das als Nutzung', () => {
@@ -895,11 +895,11 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       const usage = TestBed.inject(UsageTrackingService) as jasmine.SpyObj<UsageTrackingService>;
       const kopiert = jasmine.createSpy('kopiert');
       component.kopiert.subscribe(kopiert);
-      component.zweiteKopie = { text: 'Test text\n\nHerkunft: https://example.org', wort: 'Mit Herkunft kopieren' };
+      component.zweiteKopie = { text: 'Test text', wort: 'Nur Text kopieren' };
 
       component.zweiteKopieren();
 
-      expect(clipboard.copy).toHaveBeenCalledWith('Test text\n\nHerkunft: https://example.org');
+      expect(clipboard.copy).toHaveBeenCalledWith('Test text');
       expect(usage.trackContentUsage).toHaveBeenCalledWith(INHALT_ID, undefined);
       expect(kopiert).toHaveBeenCalled();
     });
@@ -907,7 +907,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     it('kopiert ueber den Knopf den Standardtext, auch wenn es eine zweite Variante gibt', () => {
       const clipboard = TestBed.inject(Clipboard) as jasmine.SpyObj<Clipboard>;
       const usage = TestBed.inject(UsageTrackingService) as jasmine.SpyObj<UsageTrackingService>;
-      component.zweiteKopie = { text: 'Test text\n\nHerkunft: https://example.org', wort: 'Mit Herkunft kopieren' };
+      component.zweiteKopie = { text: 'Test text', wort: 'Nur Text kopieren' };
 
       component.kopieren();
 
@@ -974,13 +974,13 @@ describe('KartenAktionenComponent - Abstimmen', () => {
         expect(component.kopiertErfolg()).toBeTrue();
       });
 
-      it('fragt auch bei "Mit Herkunft kopieren" aus dem Menue', () => {
-        dialogSchliesstMit({ text: 'Gut. Ende.\n\nHerkunft: https://example.org' });
-        component.zweiteKopie = { text: `${MIT_PLATZHALTER}\n\nHerkunft: https://example.org`, wort: 'Mit Herkunft kopieren' };
+      it('fragt auch bei "Nur Text kopieren" aus dem Menue', () => {
+        dialogSchliesstMit({ text: 'Gut. Ende.' });
+        component.zweiteKopie = { text: `${MIT_PLATZHALTER}`, wort: 'Nur Text kopieren' };
 
         component.zweiteKopieren();
 
-        expect(dialog.open.calls.mostRecent().args[1]!.data).toEqual({ text: `${MIT_PLATZHALTER}\n\nHerkunft: https://example.org` });
+        expect(dialog.open.calls.mostRecent().args[1]!.data).toEqual({ text: `${MIT_PLATZHALTER}` });
         expect(usage.trackContentUsage).toHaveBeenCalledTimes(1);
       });
 
@@ -1034,7 +1034,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       kopieren();
 
       expect(snackBar.open).not.toHaveBeenCalled();
-      expect(kasten()!.textContent).toContain(KOPIERT_ERFOLG);
+      expect(kasten()!.textContent).toContain(KOPIERT_KURZ);
       expect(usage.gepostetAngeboten).toHaveBeenCalledWith('test-user');
       expect(jaKnopf()).toBeNull();
 
@@ -1686,7 +1686,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     it('kopiert auch die zweite Variante nicht und zaehlt keine Nutzung', () => {
       const clipboard = TestBed.inject(Clipboard) as jasmine.SpyObj<Clipboard>;
       const usage = TestBed.inject(UsageTrackingService) as jasmine.SpyObj<UsageTrackingService>;
-      fixture.componentRef.setInput('zweiteKopie', { text: 'Test text\n\nHerkunft: https://example.org', wort: 'Mit Herkunft kopieren' });
+      fixture.componentRef.setInput('zweiteKopie', { text: 'Test text', wort: 'Nur Text kopieren' });
       fixture.detectChanges();
 
       component.zweiteKopieren();

@@ -10,7 +10,7 @@ import { PunkteflugMeldungService } from '../shared/punkteflug/punkteflug-meldun
 
 const URL = `${environment.baseUrl}/api/v1/haeppchen/geuebt`;
 
-describe('HaeppchenService.geuebt: Punkte-Aktion für die Einladungskarte (10.12.2026)', () => {
+describe('HaeppchenService.geuebt: Punkte-Aktion an den Punkteflug (melden)', () => {
   let http: HttpTestingController;
   let dienst: HaeppchenService;
   let aktionen: number;
@@ -26,7 +26,7 @@ describe('HaeppchenService.geuebt: Punkte-Aktion für die Einladungskarte (10.12
     http = TestBed.inject(HttpTestingController);
     dienst = TestBed.inject(HaeppchenService);
     aktionen = 0;
-    TestBed.inject(PunkteflugMeldungService).aktion$.subscribe(() => aktionen++);
+    spyOn(TestBed.inject(PunkteflugMeldungService), 'melden').and.callFake(() => { aktionen++; });
   });
 
   afterEach(() => http.verify());

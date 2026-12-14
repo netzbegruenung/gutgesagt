@@ -22,7 +22,6 @@ import {
   DSE_SPIELGEFUEHL_NUR_FUER_MICH,
   DSE_SPIELGEFUEHL_OHNE_RANGLISTE,
   DSE_SPIELGEFUEHL_RANGLISTE,
-  DSE_SPIELGEFUEHL_RANGLISTE_EINLADUNG,
   DSE_SPIELGEFUEHL_RANGLISTE_FORTSCHRITT,
   DSE_SPIELGEFUEHL_SCHLUSS,
   DSE_SPIELGEFUEHL_SOCKEL,
@@ -201,7 +200,6 @@ export class DatenschutzComponent {
   readonly spielgefuehlNurFuerMich = DSE_SPIELGEFUEHL_NUR_FUER_MICH;
   readonly spielgefuehlRangliste = DSE_SPIELGEFUEHL_RANGLISTE;
   readonly spielgefuehlRanglisteFortschritt = DSE_SPIELGEFUEHL_RANGLISTE_FORTSCHRITT;
-  readonly spielgefuehlRanglisteEinladung = DSE_SPIELGEFUEHL_RANGLISTE_EINLADUNG;
   readonly spielgefuehlOhneRangliste = DSE_SPIELGEFUEHL_OHNE_RANGLISTE;
   readonly spielgefuehlSchluss = DSE_SPIELGEFUEHL_SCHLUSS;
   readonly spielgefuehlSockel = DSE_SPIELGEFUEHL_SOCKEL;
@@ -266,8 +264,8 @@ export class DatenschutzComponent {
   readonly teamDuelle = this.funktionen.an('team_duelle');
   /** Fortschritt bis zur Rangliste (rangliste_fortschritt, Jura 08.12.2026): ein Satz an der Stufe Rangliste. */
   readonly ranglisteFortschritt = this.funktionen.an('rangliste_fortschritt');
-  /** Einladungskarte zur Rangliste (rangliste_einladung_karte, Wortlaut Jura 10.12.2026): ein Satz an der Stufe Rangliste. */
-  readonly ranglisteEinladung = this.funktionen.an('rangliste_einladung_karte');
+  // Einladungskarte zur Rangliste: Schalter rangliste_einladung_karte seit 14.12.2026 weg, ihr Satz
+  // (DSE_SPIELGEFUEHL_RANGLISTE_EINLADUNG) steht deshalb nicht mehr da; ob er ganz entfällt, klärt Jura.
   /**
    * Paket Wirkungs-Echo (#790, #791): dritte gespeicherte Zahl, der Zählerstand des Echos und
    * die Sätze zum Danke und zum Tages-Prüfwert.
