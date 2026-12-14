@@ -43,7 +43,7 @@ import {
 } from './karten-daten';
 import { KartenAktionenComponent, KopierVariante } from './karten-aktionen/karten-aktionen.component';
 import { herkunftDomain, mitQuelle, quelleZeile, tragtHerkunftsangaben } from './herkunft-text';
-import { CONTENT_TYPE_REGISTRY, typLabel } from '../shared/content-type-registry';
+import { CONTENT_TYPE_REGISTRY, resolveContentType, typLabel } from '../shared/content-type-registry';
 import { KETTEN_ICONS } from '../shared/fangkorb-texte';
 import { AuthService } from '../auth/auth.service';
 import { RelativeTimePipe } from '../shared/pipes/relative-time.pipe';
@@ -613,9 +613,9 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   get primaerAktion(): { aktion: EinwurfAktion; wort: string; emoji?: string; icon?: string } | null {
     switch (this.einwurfAngaben?.stufe) {
       case 'offen':
-        return { aktion: 'destillieren', wort: 'Destillieren', emoji: KETTEN_ICONS.destillieren };
+        return { aktion: 'destillieren', wort: 'In einem Satz sagen', emoji: KETTEN_ICONS.destillieren };
       case 'destilliert':
-        return { aktion: 'ausformulieren', wort: 'Ausformulieren', emoji: KETTEN_ICONS.verfassen };
+        return { aktion: 'ausformulieren', wort: 'Antwort schreiben', emoji: KETTEN_ICONS.verfassen };
       case 'ausformuliert':
         return this.einwurfAngaben.beitraege.length
           ? { aktion: 'ansehen', wort: 'Ansehen', icon: 'visibility' }
@@ -663,7 +663,8 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     if (this.einwurfAngaben.stufe === 'ausformuliert' && zustand) {
       return NICHT_SICHTBAR[zustand].name;
     }
-    if (this.einwurfAngaben.stufe === 'ausformuliert' && this.daten.typ) {
+    // „Beantwortet: Antwort“ sagte zweimal dasselbe; nur andere Typen nennen sich (Wörterbuch 14.12.2026)
+    if (this.einwurfAngaben.stufe === 'ausformuliert' && this.daten.typ && resolveContentType(this.daten.typ) !== 'commentary') {
       return `${STUFEN.ausformuliert.name}: ${typLabel(this.daten.typ)}`;
     }
     return STUFEN[this.einwurfAngaben.stufe].name;
@@ -767,10 +768,10 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
       eintraege.push({ aktion: 'linkKopieren', wort: 'Link kopieren', icon: 'link' });
     }
     if (angaben.stufe === 'ausformuliert') {
-      eintraege.push({ aktion: 'weiterDestillieren', wort: 'Weiter destillieren', icon: 'science' });
+      eintraege.push({ aktion: 'weiterDestillieren', wort: 'Noch einen Satz sagen', icon: 'science' });
     }
     if (angaben.stufe === 'verworfen') {
-      eintraege.push({ aktion: 'weiterDestillieren', wort: 'Trotzdem destillieren', icon: 'science' });
+      eintraege.push({ aktion: 'weiterDestillieren', wort: 'Trotzdem in einem Satz sagen', icon: 'science' });
     }
     // Wie das Destillieren fuer alle Angemeldeten und in jeder Stufe (PUT /rawinput/{id}/themen)
     eintraege.push({ aktion: 'themenAendern', wort: 'Themen ändern', icon: 'sell' });

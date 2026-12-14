@@ -40,7 +40,7 @@ export function fangkorbZeile(woche: FangkorbWoche): string | null {
   const eingeworfen = woche.gefangen.art === 'einige' && warten !== null ? 'neue' : gefangen;
   // „warten“ statt „offen“: gezaehlt werden offene und destillierte (GLOSSARY, Stufen eines Einwurfs)
   const rest = warten === null ? 'keiner wartet mehr' : `${warten} warten`;
-  return `Diese Woche: ${eingeworfen} Einwürfe, ${rest}`;
+  return `Diese Woche: ${eingeworfen} Fundstücke, ${rest}`;
 }
 
 /**
@@ -63,7 +63,7 @@ export function fangkorbZeile(woche: FangkorbWoche): string | null {
       <section class="fangkorb-woche" aria-labelledby="fangkorb-woche-titel" data-testid="fangkorb-woche">
         <!-- Titel und Satz in einer Zeile (Geschwaetzigkeit 09.12.2026): der Korb sagt „Fangkorb“ -->
         <h3 id="fangkorb-woche-titel" class="fangkorb-woche-titel" data-testid="fangkorb-woche-zeile">
-          <span class="fangkorb-woche-icon" role="img" aria-label="Fangkorb">{{ icon }}</span>
+          <span class="fangkorb-woche-icon" role="img" aria-label="Fundstücke">{{ icon }}</span>
           {{ w.zeile }}
         </h3>
         @if (w.themen.length > 0) {
@@ -77,9 +77,9 @@ export function fangkorbZeile(woche: FangkorbWoche): string | null {
                      Unter 10 kommt keine Zahl (Jura 08.12.2026): sichtbar nur das Thema,
                      vorgelesen „Klima: einige Einwürfe“ -->
                 @if (thema.anzahl.art === 'einige') {
-                  {{ thema.name }}<span class="visually-hidden">: einige Einwürfe</span>
+                  {{ thema.name }}<span class="visually-hidden">: einige Fundstücke</span>
                 } @else {
-                  {{ thema.name }}<span class="visually-hidden">: </span><span class="thema-anzahl">{{ thema.text }}</span><span class="visually-hidden"> Einwürfe</span>
+                  {{ thema.name }}<span class="visually-hidden">: </span><span class="thema-anzahl">{{ thema.text }}</span><span class="visually-hidden"> Fundstücke</span>
                 }
               </li>
             }
@@ -90,7 +90,7 @@ export function fangkorbZeile(woche: FangkorbWoche): string | null {
         @if (anonym()) {
           <p class="fangkorb-woche-konto" data-testid="fangkorb-woche-konto">Mit Konto machst du Beiträge daraus.</p>
         } @else {
-          <a class="fangkorb-woche-link" [routerLink]="fangkorbPfad" data-testid="fangkorb-woche-link">Zum Fangkorb</a>
+          <a class="fangkorb-woche-link" [routerLink]="fangkorbPfad" data-testid="fangkorb-woche-link">Zu den Fundstücken</a>
         }
       </section>
     }

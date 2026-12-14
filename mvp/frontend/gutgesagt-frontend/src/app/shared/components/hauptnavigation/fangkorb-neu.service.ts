@@ -62,5 +62,5 @@ export function fangkorbZusatz(anzahl: number): string {
   if (anzahl <= 0) {
     return '';
   }
-  return anzahl === 1 ? ', 1 neuer Einwurf' : `, ${anzahl} neue Einwürfe`;
+  return anzahl === 1 ? ', 1 neues Fundstück' : `, ${anzahl} neue Fundstücke`;
 }

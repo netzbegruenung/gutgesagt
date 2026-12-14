@@ -437,8 +437,8 @@ export interface StufenAnzeige {
  */
 export const STUFEN: Record<EinwurfStufe, StufenAnzeige> = {
   offen: { emoji: KETTEN_ICONS.einwerfen, name: 'Offen' },
-  destilliert: { emoji: KETTEN_ICONS.destillieren, name: 'Destilliert' },
-  ausformuliert: { emoji: KETTEN_ICONS.verfassen, name: 'Ausformuliert' },
+  destilliert: { emoji: KETTEN_ICONS.destillieren, name: 'In einem Satz' },
+  ausformuliert: { emoji: KETTEN_ICONS.verfassen, name: 'Beantwortet' },
   verworfen: { emoji: KETTEN_ICONS.einwerfen, name: 'Verworfen' },
 };
 

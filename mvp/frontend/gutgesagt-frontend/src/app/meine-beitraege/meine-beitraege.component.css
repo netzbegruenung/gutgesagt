@@ -70,3 +70,10 @@
   color: var(--akzent-schrift);
   font-weight: 600;
 }
+
+/* Alter Name des Orts, klein unter dem Kopf (Wörterbuch 14.12.2026) */
+.frueher-name {
+    margin: 0 0 8px;
+    color: var(--text-leise);
+    font-size: var(--schrift-meta);
+}

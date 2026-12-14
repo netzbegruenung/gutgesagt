@@ -9,14 +9,14 @@ export const FANGKORB_KURZ = 'Ein Link, ein Hinweis oder beides – roh, ohne Au
  * im Einwurf-Formular und in der Fangkorb-Liste; hier gepflegt, damit die Stellen
  * nicht wieder auseinanderlaufen. Er beschreibt das Formular: Link und Hinweis.
  */
-export const FANGKORB_BESCHREIBUNG = `${FANGKORB_KURZ} Jemand macht später einen Beitrag daraus.`;
+export const FANGKORB_BESCHREIBUNG = `${FANGKORB_KURZ} Jemand macht später eine Antwort daraus.`;
 
 /**
  * Wie die Seite /einwerfen ueberall heisst: im Kopf der Seite (PAGE_TITLES.RAW_INPUT),
  * im Menue und auf der Kachel der Beitragen-Seite. Eine Stelle, damit dieselbe Seite
  * nicht unter zwei Namen auftaucht.
  */
-export const EINWERFEN_TITEL = 'Schnell einwerfen';
+export const EINWERFEN_TITEL = 'Fundstück ablegen';
 
 /**
  * Die Icons entlang der Kette, an jeder Stelle gleich: Startseite, Beitragen-Seite,
@@ -68,10 +68,10 @@ export const ERSTNUTZER_SATZ =
  */
 export function verwerfenFehlertext(status: number | undefined): string {
   if (status === 403) {
-    return 'Verwerfen können nur der Einwerfer und Admins.';
+    return 'Verwerfen können nur die Person, die es abgelegt hat, und Admins.';
   }
   if (status === 409) {
-    return 'Zu diesem Einwurf gibt es schon einen Beitrag; Verwerfen geht nicht mehr.';
+    return 'Zu diesem Fundstück gibt es schon eine Antwort; Verwerfen geht nicht mehr.';
   }
   return 'Verwerfen hat nicht geklappt. Bitte versuche es erneut.';
 }

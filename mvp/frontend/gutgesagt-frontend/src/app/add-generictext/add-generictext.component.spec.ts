@@ -107,7 +107,7 @@ describe('AddGenerictextComponent', () => {
       (seite().querySelector('.erklaerung-umschalter') as HTMLButtonElement).click();
       fixture.detectChanges();
 
-      expect(seite().querySelector('.hilfe-panel')!.textContent).toContain('Meinung ohne Beleg (→ Kommentar)');
+      expect(seite().querySelector('.hilfe-panel')!.textContent).toContain('Meinung ohne Beleg (→ Antwort)');
     });
 
     it('beschriftet Titel und Hintergrundinfo mit je einem Pflichtzeichen, ohne Schalter', () => {

@@ -151,7 +151,7 @@ describe('SearchViewComponent', () => {
       fixture.nativeElement.querySelectorAll('a.start-kachel'),
     );
 
-    expect(kacheln.map((kachel) => kachel.querySelector('.kachel-titel')!.textContent!.trim())).toEqual(['Einwerfen', 'Beitragen', 'Themen im Überblick']);
+    expect(kacheln.map((kachel) => kachel.querySelector('.kachel-titel')!.textContent!.trim())).toEqual(['Fundstück ablegen', 'Beitragen', 'Themen im Überblick']);
     const saetze = kacheln.map((kachel) => kachel.querySelector('.kachel-satz') as HTMLElement);
     expect(saetze.map((satz) => satz.textContent!.trim())).toEqual([
       'Fundstück schicken',
@@ -175,7 +175,7 @@ describe('SearchViewComponent', () => {
       expect(hinweise()).toEqual(['mit Konto', 'mit Konto']);
       // Im zugaenglichen Namen getrennt vom Titel, nicht "Einwerfenmit Konto"
       const titel = fixture.nativeElement.querySelector('.start-kachel .kachel-titel') as HTMLElement;
-      expect(titel.textContent!.replace(/\s+/g, ' ').trim()).toBe('Einwerfen mit Konto');
+      expect(titel.textContent!.replace(/\s+/g, ' ').trim()).toBe('Fundstück ablegen mit Konto');
     });
 
     it('fehlt angemeldet und solange die Anmeldung noch nicht geklaert ist', () => {

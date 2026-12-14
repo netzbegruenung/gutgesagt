@@ -1,5 +1,5 @@
 <div *ngIf="isLoading" class="einwuerfe-laedt">
-    <p>Lade eigene Einwürfe …</p>
+    <p>Lade eigene Fundstücke …</p>
     <mat-spinner class="mat-spinner-color" diameter="40"></mat-spinner>
 </div>
 
@@ -9,7 +9,7 @@
 <!-- Nie "neu laden": Die Liste versucht es selbst wieder, der Knopf zieht den Versuch vor -->
 <div *ngIf="!isLoading && ladefehler" class="einwuerfe-fehler">
     <p>
-        Deine Einwürfe konnten gerade nicht geladen werden.
+        Deine Fundstücke konnten gerade nicht geladen werden.
         <ng-container *ngIf="erneutLaedt">Neuer Versuch läuft …</ng-container>
         <ng-container *ngIf="!erneutLaedt && versuchtWeiter">Die Seite versucht es weiter.</ng-container>
     </p>
@@ -19,7 +19,7 @@
 
 <!-- Ziel des Fokus nach einem Ladefehler (tabindex -1) -->
 <div *ngIf="!isLoading && !ladefehler" class="einwuerfe-inhalt" tabindex="-1">
-    <p *ngIf="!karten.length" class="einwuerfe-leer">Du hast noch nichts eingeworfen.</p>
+    <p *ngIf="!karten.length" class="einwuerfe-leer">Du hast noch nichts abgelegt.</p>
 
     <p *ngIf="karten.length" class="einwuerfe-statistik">{{ statistik }}</p>
 

@@ -371,7 +371,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
         // Ein Satz (ux-offen R26 #17): Das Siegel fiel sonst nicht auf (Ersteindruck-Test 14.11.);
         // was es bedeutet, erklärt ein Tipp darauf, Kurz, Mittel und Lang entdeckt man selbst
         // „Antwort“, nicht „Kommentar“: ein Wort je Sache (UX 08.12.2026)
-        text: 'Das sind fertige Antworten. Das Siegel oben rechts zeigt, wie gut sie sind.',
+        text: 'Das sind fertige Antworten. Die Bewertung oben rechts zeigt, wie gut sie sind.',
         // Nur Treffer: Unter „noch nichts drin“ stehen sonst andere Karten (Rundgang 2)
         ziel: `${anker('treffer')} app-beitragskarte`,
         seite: BEISPIEL_TREFFER,
@@ -433,9 +433,9 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
         seite: { pfad: '/contribute' },
       },
       {
-        titel: 'Darauf aufbauen',
+        titel: 'Weiterschreiben',
         symbol: 'edit_note',
-        text: 'Passt eine Antwort fast, nimm sie über ⋮ und „Darauf aufbauen“ als Vorlage für deine Fassung, schneller als von vorn.',
+        text: 'Passt eine Antwort fast, nimm sie über ⋮ und „Weiterschreiben“ als Vorlage für deine Fassung, schneller als von vorn.',
         // Der Anker sitzt am ⋮-Knopf einer Karte, die Vorlage sein kann (Variante A, 09.12.). Ohne Treffer der Hinweis „noch nichts drin“: Der Zähler bleibt fest
         ziel: [`${anker('treffer')} ${anker('aufbauen')}`, `${anker('treffer')} app-beitragskarte`, anker('keine-treffer')],
         seite: BEISPIEL_TREFFER,
@@ -457,26 +457,26 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
   },
   fangkorb: {
     id: 'fangkorb',
-    name: 'Rundgang Fangkorb',
-    titel: 'Fangkorb',
+    name: 'Rundgang Fundstücke',
+    titel: 'Fundstücke',
     fuer: 'angemeldet',
     schritte: [
       {
-        titel: 'Einwerfen',
+        titel: 'Fundstück ablegen',
         symbol: 'move_to_inbox',
-        text: 'Braucht etwas eine Antwort, wirf es hier ein – ein Link oder ein Satz reicht.',
+        text: 'Braucht etwas eine Antwort, leg es hier ab – ein Link oder ein Satz reicht.',
         ziel: anker('einwerfen'),
         seite: { pfad: '/fangkorb' },
       },
       {
-        titel: 'Destillieren',
+        titel: 'In einem Satz sagen',
         symbol: 'filter_alt',
         text: 'Hier bringst du Funde in einem Satz auf den Punkt.',
         ziel: [anker('tab-destillieren'), anker('fangkorb-liste')],
         seite: { pfad: '/fangkorb' },
       },
       {
-        titel: 'Ausformulieren',
+        titel: 'Antwort schreiben',
         symbol: 'edit',
         text: 'Hier wird aus einem Satz eine fertige Antwort, die alle über die Suche finden.',
         ziel: [anker('tab-ausformulieren'), anker('fangkorb-liste')],

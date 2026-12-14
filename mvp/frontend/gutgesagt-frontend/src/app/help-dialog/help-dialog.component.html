@@ -45,11 +45,11 @@
         den Post einfügen, auf den du antworten willst, oder ein Schlagwort tippen.
     </p>
     <p>
-        Darunter stehen passende Beiträge: Kommentare zum Posten und Hintergrundinfos zum Nachlesen.
+        Darunter stehen passende Beiträge: Antworten zum Posten und Hintergrundinfos zum Nachlesen.
         „Kopieren“ legt den Text in deine Zwischenablage.
     </p>
     <p class="hilfe-fassungen">
-        Viele Kommentare gibt es in drei Fassungen: Kurz, Mittel und Lang. Steht „passt auf Mastodon/Bluesky/X“
+        Viele Antworten gibt es in drei Fassungen: Kurz, Mittel und Lang. Steht „passt auf Mastodon/Bluesky/X“
         darunter, ist der Text kurz genug für diese Plattformen.
     </p>
     <!-- Meldeweg (Rundgang 28.11.): der Fuß sagt es nicht mehr, deshalb hier -->
@@ -57,9 +57,9 @@
         Passt ein Beitrag nicht hierher? Melde ihn über „Melden“ an der Karte, das geht auch ohne Konto.
     </p>
 
-    <h3>Bewerten und Siegel</h3>
+    <h3>Bewerten</h3>
     <p class="hilfe-bewerten">
-        Angemeldet gibst du Beiträgen deine Stimme. Das Siegel auf der Karte zeigt die Güte.
+        Angemeldet gibst du Beiträgen deine Stimme. Die Bewertung auf der Karte zeigt die Güte.
         Sie startet mit festen Regeln, dem Gegenlesen ohne generative KI. Je mehr Menschen bewerten,
         desto mehr zählt ihr Urteil. Je weiter der Daumen nach oben zeigt, desto höher die Güte.
         <!-- Stand vorher im Dank nach der Stimme, der neben dem Setzling entfällt (Einführung A+) -->
@@ -72,15 +72,15 @@
             <app-siegel [guete]="5"></app-siegel>
             <app-siegel [guete]="10"></app-siegel>
         </span>
-        <span class="hilfe-siegel-link">Was bedeutet das Siegel?</span>
+        <span class="hilfe-siegel-link">Was bedeutet die Bewertung?</span>
     </a>
 
     <h3>Beitragen</h3>
     <!-- Die Kette (GLOSSARY): wie aus einem Fundstueck ein Beitrag wird -->
     <ol class="hilfe-kette">
-        <li><strong>Einwerfen:</strong> Leg einen Link, einen Hinweis oder beides in den Fangkorb, ohne ihn schon auszuarbeiten.</li>
-        <li><strong>Destillieren:</strong> Im Fangkorb fasst jemand das Argument in einem Satz.</li>
-        <li><strong>Ausformulieren:</strong> Aus dem Satz wird ein Beitrag, den alle finden.</li>
+        <li><strong>Fundstück ablegen:</strong> Leg einen Link, einen Hinweis oder beides ab, ohne es schon auszuarbeiten.</li>
+        <li><strong>In einem Satz sagen:</strong> Jemand fasst das Argument in einem Satz.</li>
+        <li><strong>Antwort schreiben:</strong> Aus dem Satz wird eine Antwort, die alle finden.</li>
     </ol>
     <p>
         Jeden Schritt kann jemand anderes machen. Weißt du schon, was du sagen willst, verfasst du
@@ -94,7 +94,7 @@
     </ng-container>
 
     <h4>Gut schreiben</h4>
-    <p>Für Kommentare und Posts. Die Schreibregeln stehen auch im Formular hinter dem ?. Sie sind eine Hilfe, keine Sperre.</p>
+    <p>Für Antworten und Posts. Die Schreibregeln stehen auch im Formular hinter dem ?. Sie sind eine Hilfe, keine Sperre.</p>
     <ol class="schreibregeln">
         <li *ngFor="let regel of schreibregeln">{{ regel }}</li>
     </ol>

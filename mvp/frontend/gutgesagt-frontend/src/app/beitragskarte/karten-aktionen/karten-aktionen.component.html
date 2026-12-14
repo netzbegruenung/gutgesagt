@@ -76,7 +76,7 @@
         <!-- Darauf aufbauen (#356, Variante A 09.12.): erster Eintrag; fuehrt ins Formular mit der Vorlage -->
         <button mat-menu-item type="button" class="als-vorlage" *ngIf="kannAlsVorlage" (click)="alsVorlageNehmen()">
             <mat-icon>edit_note</mat-icon>
-            <span>Darauf aufbauen</span>
+            <span>Weiterschreiben</span>
         </button>
         <!-- Schlichte Karte (Trefferseite) und Handy neben Merken: Teilen hier statt als eigener Knopf -->
         <button mat-menu-item type="button" class="teilen-eintrag" *ngIf="teilenSichtbar && teilenImMenueJetzt"
@@ -170,7 +170,7 @@
         </button>
         <button mat-menu-item type="button" class="als-vorlage" *ngIf="kannAlsVorlage" (click)="alsVorlageNehmen()">
             <mat-icon>edit_note</mat-icon>
-            <span>Darauf aufbauen</span>
+            <span>Weiterschreiben</span>
         </button>
         <button mat-menu-item type="button" class="loeschen-eintrag" (click)="loeschen.emit()">
             <mat-icon>delete</mat-icon>

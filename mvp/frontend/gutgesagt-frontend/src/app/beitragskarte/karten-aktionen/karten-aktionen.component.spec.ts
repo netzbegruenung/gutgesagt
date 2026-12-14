@@ -868,7 +868,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(document.querySelector('.zweite-kopie')).toBeNull();
     });
 
-    it('zeigt die zweite Variante oben im ⋮-Menue, nach „Darauf aufbauen“ (#641; "Link kopieren" ist im Teilen aufgegangen)', () => {
+    it('zeigt die zweite Variante oben im ⋮-Menue, nach „Weiterschreiben“ (#641; "Link kopieren" ist im Teilen aufgegangen)', () => {
       fixture.componentRef.setInput('zweiteKopie', { text: 'Test text', wort: 'Nur Text kopieren' });
       fixture.detectChanges();
 
@@ -876,8 +876,8 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       fixture.detectChanges();
 
       const eintraege = Array.from(document.querySelectorAll('.mat-mdc-menu-item-text')).map((eintrag) => eintrag.textContent!.trim());
-      // „Darauf aufbauen“ zuerst (Variante A, 09.12.), „Als Bild teilen“ (Basisfunktion) wie bisher davor
-      expect(eintraege.slice(0, 3)).toEqual(['Darauf aufbauen', 'Als Bild teilen', 'Nur Text kopieren']);
+      // „Weiterschreiben“ zuerst (Variante A, 09.12.), „Als Bild teilen“ (Basisfunktion) wie bisher davor
+      expect(eintraege.slice(0, 3)).toEqual(['Weiterschreiben', 'Als Bild teilen', 'Nur Text kopieren']);
       expect(eintraege).not.toContain('Link kopieren');
       expect(fixture.nativeElement.querySelectorAll('.kopieren button').length).toBe(1);
     });
@@ -1293,7 +1293,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect((dialog.open.calls.mostRecent().args[1]?.data as { titel: string }).titel).toBe('Anna B. blockieren?');
       expect(blockieren).toHaveBeenCalledOnceWith(INHALT_ID);
       expect(blockiert).toBeTrue();
-      expect(snackBar.open.calls.mostRecent().args[0]).toContain('Meine Beiträge');
+      expect(snackBar.open.calls.mostRecent().args[0]).toContain('Meine Antworten');
     });
 
     it('Abbrechen blockiert nicht', () => {
@@ -1611,7 +1611,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     });
   });
 
-  describe('Darauf aufbauen (#356, Variante A 09.12.)', () => {
+  describe('Weiterschreiben (#356, Variante A 09.12.)', () => {
     afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((e) => (e.innerHTML = '')));
 
     it('ist der erste Eintrag im ⋮-Menue, mit Symbol, und der ⋮-Knopf traegt den Rundgang-Anker', () => {
@@ -1623,11 +1623,11 @@ describe('KartenAktionenComponent - Abstimmen', () => {
 
       const eintraege = Array.from(document.querySelectorAll('.mat-mdc-menu-panel [mat-menu-item]')) as HTMLElement[];
       expect(eintraege[0].classList).toContain('als-vorlage');
-      expect(eintraege[0].textContent!.replace(/\s+/g, ' ').trim()).toBe('edit_noteDarauf aufbauen');
+      expect(eintraege[0].textContent!.replace(/\s+/g, ' ').trim()).toBe('edit_noteWeiterschreiben');
       expect(document.querySelector('.mat-mdc-menu-panel')!.textContent).not.toContain('Als Vorlage nehmen');
     });
 
-    it('setzt den Rundgang-Anker nur, wo es „Darauf aufbauen“ gibt', () => {
+    it('setzt den Rundgang-Anker nur, wo es „Weiterschreiben“ gibt', () => {
       component.typ = 'post';
       fixture.detectChanges();
 
@@ -1740,8 +1740,8 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(leiste.querySelector('.teilen-knopf')).toBeNull();
     });
 
-    it('fuehrt im Menue Als Bild teilen, Kopieren, Oeffnen, Darauf aufbauen und Loeschen, ohne Melden', () => {
-      expect(menue()).toEqual(['Als Bild teilen', 'Kopieren', 'Beitrag öffnen', 'Darauf aufbauen', 'Beitrag löschen']);
+    it('fuehrt im Menue Als Bild teilen, Kopieren, Oeffnen, Weiterschreiben und Loeschen, ohne Melden', () => {
+      expect(menue()).toEqual(['Als Bild teilen', 'Kopieren', 'Beitrag öffnen', 'Weiterschreiben', 'Beitrag löschen']);
     });
 
     it('meldet Ändern und Löschen nach aussen', () => {
