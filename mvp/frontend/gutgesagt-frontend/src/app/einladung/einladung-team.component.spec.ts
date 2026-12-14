@@ -7,6 +7,7 @@ import { EinladungComponent } from './einladung.component';
 import { environment } from '../../environments/environment';
 import { TeamBeimPruefen } from '../shared/einladung/team-einladung';
 import { TEAM_MERKER_SCHLUESSEL, teamMerkerAblegen, teamMerkerLesen } from './team-merker';
+import { VERHALTENSREGELN } from '../shared/leitbild';
 
 const URL = `${environment.baseUrl}/api/v1/einladungen`;
 const SITZUNG = `${environment.baseUrl}/api/check-session`;
@@ -518,6 +519,23 @@ describe('EinladungComponent mit Team', () => {
       expect(satz).not.toMatch(/meist|immer|verfehlt/i);
     });
 
+    it('zeigt neu im Team die vier Verhaltensregeln kurz, je eine Zeile mit Emoji, ohne Bestätigungsklick (14.12.2026)', () => {
+      starten('Code123');
+      pruefen({ einloesbar: true, team: team() }, true);
+      klick('team-ja');
+      http
+        .expectOne(`${URL}/beitreten`)
+        .flush({ team: { name: 'BDK 26 Berlin', motiv: 'vogel', saison: '2026' }, nummer: 37, neu: true });
+      fixture.detectChanges();
+
+      const block = el().querySelector('[data-testid="verhaltensregeln"]')!;
+      expect(block.querySelector('h3')?.textContent?.trim()).toBe('So gehen wir miteinander um');
+      const zeilen = Array.from(block.querySelectorAll('li')).map((li) => li.textContent?.trim());
+      expect(zeilen).toEqual(VERHALTENSREGELN.map((r) => `${r.emoji}${r.text}`));
+      expect(block.querySelector('li .anker')?.getAttribute('aria-hidden')).toBe('true');
+      expect(block.querySelectorAll('button, input').length).toBe(0);
+    });
+
     it('schickt die zweite Frage mit, wenn sie angehakt ist', () => {
       starten('Code123');
       pruefen({ einloesbar: true, team: team(OEFFENTLICH) }, true);
@@ -561,6 +579,8 @@ describe('EinladungComponent mit Team', () => {
       expect(el().textContent).toContain('zählt für dich nicht noch einmal');
       // Auch hier zuerst die Suche
       expect(el().querySelector('.team-knoepfe a')?.textContent?.trim()).toBe('Antwort suchen');
+      // Die Regeln kennt, wer schon dabei ist
+      expect(el().querySelector('[data-testid="verhaltensregeln"]')).toBeNull();
     });
 
     it('zeigt „schon dabei“ ohne Frage und ohne Anfrage, wenn /pruefen die eigene Nummer kennt', () => {

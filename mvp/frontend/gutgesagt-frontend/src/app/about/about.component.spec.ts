@@ -5,6 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { AboutComponent } from './about.component';
 import { ORGANISATION, beitrittLink } from '../shared/organisation';
 import { KEINE_GENERATIVE_KI, SUCHE_MIT_SPRACHMODELLEN } from '../shared/ki-saetze';
+import { MISSION, VISION } from '../shared/leitbild';
 import { FeedbackDialogComponent } from '../shared/feedback/feedback-dialog.component';
 
 /** Text eines Elements mit einfachen Leerzeichen, damit Umbrüche im Template keine Rolle spielen. */
@@ -81,6 +82,16 @@ describe('AboutComponent', () => {
       expect(soGehts.textContent!.trim()).toBe("So geht’s");
       soGehts.click();
       expect(TestBed.inject(MatDialog).open).toHaveBeenCalled();
+    });
+
+    it('nennt im Zweck Vision und Mission wörtlich, die Verhaltensregeln stehen in der Hilfe (14.12.2026)', () => {
+      const zweck = seite.querySelector('.zweck')!;
+
+      expect(einzeilig(zweck.querySelector('[data-testid="vision"]')!)).toBe(VISION);
+      expect(VISION).toBe('Nie wieder sprachlos: gute Argumente, immer und überall.');
+      expect(einzeilig(zweck.querySelector('[data-testid="mission"]')!)).toBe(MISSION);
+      expect(MISSION).toContain('von Menschen für Menschen');
+      expect(einzeilig(seite)).not.toContain('So gehen wir miteinander um');
     });
 
     it('erklärt die Kette nicht selbst und lässt „Antworten oder liegen lassen?“ der Hilfe', () => {

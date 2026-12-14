@@ -22,6 +22,7 @@ import {
   hilfeOeffnen,
 } from './help-dialog.component';
 import { SELBST_PRUEFEN } from '../shared/schreibregeln';
+import { VERHALTENSREGELN } from '../shared/leitbild';
 
 describe('HelpDialogComponent', () => {
   let component: HelpDialogComponent;
@@ -238,6 +239,7 @@ describe('HelpDialogComponent', () => {
       'Suchen und Kopieren',
       'Bewerten',
       'Beitragen',
+      'So gehen wir miteinander um',
       'Mitmachen',
       'Als App aufs Handy',
       'Nutzt Gut gesagt KI?',
@@ -433,6 +435,17 @@ describe('HelpDialogComponent', () => {
     expect(fixture.nativeElement.querySelector('.erfundenes-melden').textContent).toContain(
       'Erfundene Erlebnisse oder Zahlen',
     );
+  });
+
+  it('nennt die vier Verhaltensregeln vollständig und wörtlich unter „So gehen wir miteinander um“ (14.12.2026)', () => {
+    const abschnitt = fixture.nativeElement.querySelector('#miteinander') as HTMLElement;
+    expect(abschnitt.querySelector('h3')?.textContent?.trim()).toBe('So gehen wir miteinander um');
+    const regeln = Array.from(abschnitt.querySelectorAll('.verhaltensregeln li')).map((li) => li.textContent?.trim());
+    expect(regeln).toEqual(VERHALTENSREGELN.map((r) => `${r.emoji}${r.text}`));
+    expect(regeln.join(' ')).toContain('Nichts Erfundenes, Zahlen nur mit Quelle.');
+    expect(regeln.join(' ')).toContain('beim zweiten Mal entfernt');
+    expect(abschnitt.textContent).toContain('„Melden“');
+    expect(abschnitt.querySelectorAll('button, input').length).toBe(0);
   });
 
   it('verweist auf den Meldegrund „Erfunden oder sachlich falsch“', () => {

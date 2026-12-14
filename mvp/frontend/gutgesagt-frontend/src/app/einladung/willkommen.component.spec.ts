@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { WillkommenComponent } from './willkommen.component';
 import { ohneEinwilligungsUmleitung } from '../services/art9-einwilligung.service';
 import { ROUTES } from '../shared/constants/app.constants';
+import { VERHALTENSREGELN } from '../shared/leitbild';
 
 describe('WillkommenComponent', () => {
   let fixture: ComponentFixture<WillkommenComponent>;
@@ -36,6 +37,18 @@ describe('WillkommenComponent', () => {
     const knopf = el().querySelector<HTMLAnchorElement>('[data-testid="erster-spruch"]')!;
     expect(knopf.textContent?.trim()).toBe('Erste Antwort suchen');
     expect(knopf.getAttribute('href')).toBe('/search#suchen');
+  });
+
+  it('zeigt unter dem Knopf die vier Verhaltensregeln kurz, je eine Zeile mit Emoji (14.12.2026)', () => {
+    const block = el().querySelector('[data-testid="verhaltensregeln"]')!;
+    expect(block.querySelector('h3')?.textContent?.trim()).toBe('So gehen wir miteinander um');
+    const zeilen = Array.from(block.querySelectorAll('li')).map((li) => li.textContent?.trim());
+    expect(zeilen).toEqual(VERHALTENSREGELN.map((r) => `${r.emoji}${r.text}`));
+    expect(zeilen[0]).toBe('💬Wir antworten auf Aussagen, nie auf Personen oder Gruppen.');
+    expect(block.querySelector('li .anker')?.getAttribute('aria-hidden')).toBe('true');
+    // Kein Bestätigungsklick: der Knopf zur Suche steht davor und bleibt der einzige
+    const knopf = el().querySelector('[data-testid="erster-spruch"]')!;
+    expect(knopf.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('liegt nicht unter den Seiten ohne Umleitung: Die Einwilligung kommt vorher, wie bisher', () => {

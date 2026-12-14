@@ -24,6 +24,7 @@ import { SiegelComponent } from '../shared/components/siegel/siegel.component';
 import { FunktionenService } from '../services/funktionen.service';
 import { EINLADUNG_EINLOESEN, EINLADUNG_PFAD } from '../shared/einladung/einladung-weg';
 import { STIMMEN_AB } from '../beitragskarte/karten-aktionen/stimm-dank-texte';
+import { MITEINANDER_TITEL, VERHALTENSREGELN } from '../shared/leitbild';
 
 /**
  * Rueckkehrziel-Parameter: Nach der Anmeldung aus der Hilfe oeffnet die App sie wieder.
@@ -34,6 +35,9 @@ export const HILFE_PARAM = 'hilfe';
 
 /** Abschnitt mit allen Rundgängen: Ziel von „Rundgänge“ unter „Mehr“ und je eines Rundgang-Schritts ohne Konto und angemeldet. */
 export const HILFE_RUNDGAENGE = 'rundgaenge';
+
+/** Abschnitt „So gehen wir miteinander um“: die Verhaltensregeln vollständig (14.12.2026). */
+export const HILFE_MITEINANDER = 'miteinander';
 
 /** Abschnitt „Mitmachen“: wie man ein Konto bekommt (Ziel der Startseite für Abgemeldete). */
 export const HILFE_MITMACHEN = 'mitmachen';
@@ -80,6 +84,9 @@ export class HelpDialogComponent implements AfterViewInit {
   readonly selbstPruefen = SELBST_PRUEFEN;
   readonly antwortenOderLiegenLassen = ANTWORTEN_ODER_LIEGEN_LASSEN.frage;
   readonly erfundenesMelden = ERFUNDENES_MELDEN;
+  readonly miteinanderTitel = MITEINANDER_TITEL;
+  readonly verhaltensregeln = VERHALTENSREGELN;
+  readonly helpMiteinander = HILFE_MITEINANDER;
   readonly keineGenerativeKi = KEINE_GENERATIVE_KI;
   readonly sucheMitSprachmodellen = SUCHE_MIT_SPRACHMODELLEN;
 

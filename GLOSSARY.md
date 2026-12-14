@@ -200,6 +200,10 @@ _Avoid_: NB-Einwilligung, Consent, Alle annehmen
 Eine der sechs Regeln für Kommentare und Posts: für Unentschiedene schreiben; den Vorwurf nicht wiederholen; erst die Gemeinsamkeit; wofür statt wogegen; nichts erfinden, eigene Erlebnisse nur als Platzhalter; kurz, ohne Belehrung, ohne Häme. Sie stehen in der Formularhilfe und im Hilfe-Dialog. Was das Gegenlesen nicht oder nur in einfachen Fällen erkennt (ein Gedanke je Beitrag, Zahlen mit selbst geöffneter Quelle u. a.), nennt es als drei Inhaltsfragen; ausführlich steht es im Hilfe-Dialog.
 _Avoid_: Richtlinien, Policy, Netiquette
 
+**Verhaltensregel**:
+Eine der vier Regeln für den Umgang miteinander, entschieden von den Gastgebern am 14.12.2026: auf Aussagen antworten, nie auf Personen oder Gruppen; Kritik an Beiträgen freundlich, konkret, mit Vorschlag; nichts Erfundenes, Zahlen nur mit Quelle; wer andere herabsetzt oder stört, wird angesprochen und beim zweiten Mal entfernt. Anders als eine Schreibregel gilt sie für das Verhalten, nicht für einen Text. Kurz stehen sie unter „So gehen wir miteinander um“ beim Beitritt (Begrüßung nach dem ersten Anmelden über eine Einladung, Ergebnis „Neu in deiner Sammlung“ eines Teamlinks), vollständig im Hilfe-Dialog; einen Bestätigungsklick gibt es nicht. Wortlaut an einer Stelle: `shared/leitbild.ts`, dort auch Vision und Mission für die Über-Seite.
+_Avoid_: Netiquette, Hausordnung, Community-Richtlinien
+
 **Platzhalter**:
 Die Stelle in eckigen Klammern im Text eines Beitrags, „[Hier …]“, die die Person vor dem Posten selbst füllt, etwa mit einem eigenen Erlebnis (Schreibregel: eigene Erlebnisse nur als Platzhalter). Die Karte hebt ihn als Feld hervor, und nach dem Kopieren erinnert der Hinweis daran, ihn auszufüllen. Andere eckige Klammern wie „[1]“ sind kein Platzhalter. Bis 13.11. hieß er „Lücke“; im Code tragen Datei und Bezeichner (`vorlagen-luecke.ts`, `.vorlagen-luecke`) noch den alten Namen.
 _Avoid_: Lücke (das ist eine unbeantwortete Aussage), Vorlagen-Lücke, Leerstelle

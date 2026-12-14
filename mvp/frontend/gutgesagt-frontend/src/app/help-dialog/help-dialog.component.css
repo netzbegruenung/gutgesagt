@@ -211,3 +211,15 @@ a.rundgang-knopf {
     outline: 2px solid var(--akzent-tanne);
     outline-offset: 2px;
 }
+
+/* Verhaltensregeln: eine Zeile je Regel, das Emoji als Anker statt der Ziffer (14.12.2026) */
+.verhaltensregeln {
+    list-style: none;
+    padding: 0;
+}
+
+.verhaltensregeln li {
+    display: flex;
+    gap: 8px;
+    margin: 0 0 6px;
+}
