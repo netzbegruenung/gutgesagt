@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { ERSTER_SPRUCH } from './erster-spruch';
 import { MITEINANDER_TITEL, VERHALTENSREGELN } from '../shared/leitbild';
+import { stimme } from '../shared/buehne/buehne.service';
 
 /**
  * Begrüßung nach dem ersten Anmelden über eine Einladung ohne Team (UX-Review 25.11.2026,
@@ -14,6 +15,9 @@ import { MITEINANDER_TITEL, VERHALTENSREGELN } from '../shared/leitbild';
  * Seiten ohne Umleitung) und kommt danach zurück. Suchen geht auch ohne Einwilligung, der
  * Text verspricht deshalb nichts zum Beitragen. Unter dem Knopf stehen die Verhaltensregeln
  * kurz, eine Zeile je Regel, ohne Bestätigungsklick (Entscheidung 14.12.2026, shared/leitbild.ts).
+ * Der Hauptknopf ist der nächste Schritt und meldet sich deshalb auf der Bühne als Station: Neben
+ * ihm schweigt der Neu-Punkt samt seiner Sprechblase „Neu: so geht Beitragen“ (Bühnenregel #1047,
+ * Reise-Review 14.12.2026, Befund 7).
  */
 @Component({
   selector: 'app-willkommen',
@@ -82,4 +86,6 @@ export class WillkommenComponent {
   readonly ersterSpruch = ERSTER_SPRUCH;
   readonly miteinanderTitel = MITEINANDER_TITEL;
   readonly verhaltensregeln = VERHALTENSREGELN;
+  /** Die Begrüßung hat das Wort, solange sie offen ist. */
+  readonly aufBuehne = stimme('willkommen', 'station', () => true, { imInhalt: true });
 }

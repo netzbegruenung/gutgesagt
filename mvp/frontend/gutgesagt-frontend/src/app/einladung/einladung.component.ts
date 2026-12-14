@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, Injector, OnInit, ViewChild, afterNextRender, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, OnInit, ViewChild, afterNextRender, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -29,6 +29,7 @@ import { ERSTER_SPRUCH } from './erster-spruch';
 import { MITEINANDER_TITEL, VERHALTENSREGELN } from '../shared/leitbild';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
 import { mitNeuversuch, voruebergehend } from '../shared/neuversuch';
+import { stimme } from '../shared/buehne/buehne.service';
 
 /**
  * Stände der Seite. Ohne Konto: eingeben … gesendet, bei einer Einladung mit Team mit dem
@@ -213,7 +214,20 @@ export function codeAusEingabe(eingabe: string): string | null {
   styleUrls: ['./einladung.component.css'],
 })
 export class EinladungComponent implements OnInit {
-  stand: Stand = 'pruefe';
+  /** Der Schritt der Seite als Signal, damit die Bühne ihn lesen kann (`stand`). */
+  private readonly standSignal = signal<Stand>('pruefe');
+  get stand(): Stand {
+    return this.standSignal();
+  }
+  set stand(wert: Stand) {
+    this.standSignal.set(wert);
+  }
+  /**
+   * Nach dem Beitritt ist „Antwort suchen“ der nächste Schritt und meldet sich auf der Bühne als
+   * Station: Daneben schweigt der Neu-Punkt samt Sprechblase „Neu: so geht Beitragen“
+   * (Bühnenregel #1047, Reise-Review 14.12.2026, Befund 7).
+   */
+  readonly aufBuehne = stimme('einladung-beigetreten', 'station', () => this.standSignal() === 'beigetreten', { imInhalt: true });
   fehler: Fehler = 'unbekannt';
   email = '';
   vorname = '';

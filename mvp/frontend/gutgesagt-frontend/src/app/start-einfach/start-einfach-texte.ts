@@ -56,6 +56,10 @@ export function kurz(text: string, max = ZITAT_MAX): string {
 function mal(n: number): string {
   return n === 1 ? 'einmal' : `${n}-mal`;
 }
+/** Wirkungs-Echo (GLOSSARY.md): wie oft, nie als Zahl von Menschen. */
+export function lohnGepostet(n: number, mehrere: boolean): string {
+  return mehrere ? `Deine Antworten wurden ${mal(n)} öffentlich gepostet.` : `Deine Antwort wurde ${mal(n)} öffentlich gepostet.`;
+}
 export function lohnNutzung(titel: string, n: number): string {
   return `Deine Antwort „${kurz(titel, 50)}“ wurde diese Woche ${mal(n)} genutzt.`;
 }
