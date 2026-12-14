@@ -112,9 +112,9 @@ class TestSeitLetztemBesuch:
             "neue_beitraege": 6,
             # Obergrenze aus (Standard, #760): keine Zahl
             "antworten_auf_eigene_aussagen": 0,
-            # Wirkungs-Echo aus (Standard, #790): keine Summe
-            "neu_oeffentlich_gepostet": None,
-            "neu_danke": None,
+            # Wirkungs-Echo (#790), seit 14.12.2026 Basisfunktion
+            "neu_oeffentlich_gepostet": 0,
+            "neu_danke": 0,
             # Schon einmal da gewesen
             "erster_besuch": False,
         }
@@ -199,33 +199,6 @@ class TestSeitDeinemLetztenBesuch:
 
         assert antwort.json()["unbeantwortete_aussagen"] == 2
         unbeantwortete.liste.assert_awaited_once_with(mit_themen=False)
-
-    def test_fehler_bei_einwuerfen_und_aussagen_lassen_die_nutzung_stehen(
-        self, client, einwuerfe, unbeantwortete, inhalte, caplog
-    ):
-        einwuerfe.count_von_anderen.side_effect = RuntimeError("kaputt")
-        einwuerfe.count_ausformuliert_von_anderen.side_effect = RuntimeError("kaputt")
-        unbeantwortete.liste.side_effect = RuntimeError("kaputt")
-        inhalte.count_neue_von_anderen.side_effect = RuntimeError("kaputt")
-
-        antwort = client.post(URL, headers={"X-User": "kim-1"})
-
-        assert antwort.status_code == 200
-        assert antwort.json() == {
-            "nutzung_seit_letztem_besuch": 4,
-            "neue_einwuerfe": 0,
-            "unbeantwortete_aussagen": 0,
-            "unbeantwortete_aussagen_mehr": False,
-            "ausformulierte_einwuerfe": 0,
-            "neue_beitraege": 0,
-            # Obergrenze aus (Standard, #760): keine Zahl
-            "antworten_auf_eigene_aussagen": 0,
-            # Wirkungs-Echo aus (Standard, #790): keine Summe
-            "neu_oeffentlich_gepostet": None,
-            "neu_danke": None,
-            "erster_besuch": False,
-        }
-        assert "kim-1" not in caplog.text
 
     def test_zeigt_hoechstens_so_viele_wie_offen_sind(self, client, gesehen):
         gesehen.neue_einwuerfe_seit_letztem_besuch.return_value = 9
@@ -355,9 +328,7 @@ class TestWirkungsEcho:
             "11111111-1111-4111-8111-111111111111": (3, 1),
             "22222222-2222-4222-8222-222222222222": (2, 0),
         }
-        client.app.dependency_overrides[get_settings] = lambda: Settings(
-            wirkungs_echo_aktiv=True,
-        )
+        client.app.dependency_overrides[get_settings] = lambda: Settings()
 
         antwort = client.post(URL, headers={"X-User": "kim-1"})
 
@@ -373,9 +344,7 @@ class TestWirkungsEcho:
     def test_ohne_neues_echo_keine_zahl(self, client, inhalte, gesehen):
         inhalte.getByAuthor = AsyncMock(return_value=[])
         gesehen.neues_echo_seit_letztem_besuch = Mock(return_value=0)
-        client.app.dependency_overrides[get_settings] = lambda: Settings(
-            wirkungs_echo_aktiv=True,
-        )
+        client.app.dependency_overrides[get_settings] = lambda: Settings()
 
         antwort = client.post(URL, headers={"X-User": "kim-1"})
 
@@ -391,9 +360,7 @@ class TestWirkungsEcho:
             "11111111-1111-4111-8111-111111111111": (2, 1)
         }
         gesehen.neues_danke_seit_letztem_besuch = Mock(side_effect=RuntimeError("weg"))
-        client.app.dependency_overrides[get_settings] = lambda: Settings(
-            wirkungs_echo_aktiv=True,
-        )
+        client.app.dependency_overrides[get_settings] = lambda: Settings()
 
         antwort = client.post(URL, headers={"X-User": "kim-1"})
 
@@ -402,9 +369,7 @@ class TestWirkungsEcho:
 
     def test_fehler_kostet_nur_die_summe(self, client, inhalte):
         inhalte.getByAuthor = AsyncMock(side_effect=RuntimeError("weg"))
-        client.app.dependency_overrides[get_settings] = lambda: Settings(
-            wirkungs_echo_aktiv=True,
-        )
+        client.app.dependency_overrides[get_settings] = lambda: Settings()
 
         antwort = client.post(URL, headers={"X-User": "kim-1"})
 

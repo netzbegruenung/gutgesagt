@@ -54,7 +54,7 @@ def _client(an: bool, kandidaten=(), zaehlende=("alice",)):
     einwilligungen.zaehlende.return_value = set(zaehlende)
     app.dependency_overrides[get_einwurf_repository] = lambda: repository
     app.dependency_overrides[get_einwilligungen] = lambda: einwilligungen
-    app.dependency_overrides[get_settings] = lambda: Settings(satz_feed_aktiv=an)
+    app.dependency_overrides[get_settings] = lambda: Settings()
     app.dependency_overrides[require_art9_einwilligung] = lambda: None
     return TestClient(app), repository
 
@@ -71,17 +71,6 @@ def _kandidat(**werte):
     )
     standard.update(werte)
     return Kandidat(**standard)
-
-
-def test_schalter_aus_nur_zahlen(schalter):
-    """Aus: 200 mit aktiv false, ohne die Datenbank zu fragen (automatischer Abruf)."""
-    client, repository = _client(False, [_kandidat()])
-
-    antwort = client.get(URL, headers={"X-User": "anonymous"})
-
-    assert antwort.status_code == 200
-    assert antwort.json() == {"aktiv": False, "saetze": []}
-    repository.feed_kandidaten.assert_not_called()
 
 
 def test_an_nur_satz_thema_netzwerk_alter(schalter):
@@ -166,19 +155,6 @@ def test_freigeben_mit_unbekanntem_text_422(schalter):
     )
 
     assert antwort.status_code == 422
-    repository.startseite_freigeben.assert_not_called()
-
-
-def test_freigeben_bei_schalter_aus_404(schalter):
-    client, repository = _client(False)
-
-    antwort = client.put(
-        f"/api/v1/rawinput/{uuid.uuid4()}/draft/startseite",
-        json={"wortlaut": "startseite-satz-2026-12-08", "sentence": SATZ},
-        headers={"X-User": "alice"},
-    )
-
-    assert antwort.status_code == 404
     repository.startseite_freigeben.assert_not_called()
 
 

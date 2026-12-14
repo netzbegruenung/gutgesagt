@@ -27,7 +27,7 @@ from services.schalter_service import (
 
 pytestmark = pytest.mark.unit
 
-AN = Settings(teams_aktiv=True, team_live_aktiv=True)
+AN = Settings(team_live_aktiv=True)
 ENDE = date(2026, 12, 6)
 
 
@@ -75,7 +75,7 @@ def test_admin_seite_zeigt_das_ende():
     )
     assert vorher["team_live"].wirksam is True
     # Ohne Enddatum (andere Schalter) kein Vermerk
-    assert vorher["teams"].erklaerung == SCHALTER["teams"].erklaerung
+    assert vorher["blockieren"].erklaerung == SCHALTER["blockieren"].erklaerung
 
 
 def test_enddatum_nicht_lesbar_wirkt_nicht():

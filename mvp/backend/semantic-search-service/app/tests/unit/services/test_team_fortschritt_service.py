@@ -25,10 +25,10 @@ from services.team_fortschritt_service import (
 
 pytestmark = pytest.mark.unit
 
-AN = Settings(teams_aktiv=True, team_quests_aktiv=True)
-OHNE_QUESTS = Settings(teams_aktiv=True)
-TEAMS_AUS = Settings(team_quests_aktiv=True)
-MIT_STARTKONTO = Settings(teams_aktiv=True, startkonten="start-1")
+AN = Settings()
+OHNE_QUESTS = Settings()
+TEAMS_AUS = Settings()
+MIT_STARTKONTO = Settings(startkonten="start-1")
 
 # Mittwoch; laufende Woche ab Montag 23.11., abgeschlossene ab 16.11.
 HEUTE = date(2026, 11, 25)
@@ -244,17 +244,6 @@ class TestZaehlen:
         assert _dienst(speicher).zaehlen("fremd", Art.BEITRAG, "b-1") == 0
         assert _dienst(speicher).zaehlen(None, Art.BEITRAG, "b-1") == 0
 
-    @pytest.mark.parametrize("settings", [TEAMS_AUS, Settings()])
-    def test_schalter_aus_zaehlt_nichts_und_fragt_keine_datenbank(self, settings):
-        repository = MagicMock()
-        dienst = _dienst(repository, settings=settings)
-
-        for art in Art:
-            assert dienst.zaehlen("konto", art, "b-1") == 0
-
-        repository.assert_not_called()
-        assert repository.method_calls == []
-
     def test_am_zaehler_keine_kennung_und_kein_beitrag(self):
         repository = MagicMock()
         repository.eigene_teams.return_value = [EigenesTeam(*TEAM, date(2026, 11, 1))]
@@ -332,7 +321,8 @@ class TestZeigen:
         assert stand.wirkung.gepostet == "rund 40"
         # Keine Gesamtsumme: aus zwei gerundeten Zahlen liesse sich zurueckrechnen
         assert not hasattr(stand.wirkung, "gesamt")
-        assert stand.quest is None
+        # Team-Quests sind seit der Schalter-Diaet (14.12.2026) Basisfunktion
+        assert stand.quest is not None
 
     def test_live_gezaehltes_erscheint_erst_nach_wochenende(self):
         speicher = Speicher(_team(5))
@@ -385,12 +375,6 @@ class TestZeigen:
     def test_mitglied_ohne_deckende_einwilligung_sieht_nichts(self):
         speicher = Speicher(_team(5) + [Mitglied("alt", TEAM, FRUEHER)])
         assert _staende(_dienst(speicher), "alt") == {}
-
-    @pytest.mark.parametrize("settings", [TEAMS_AUS, Settings()])
-    def test_schalter_aus_zeigt_nichts(self, settings):
-        repository = MagicMock()
-        assert _staende(_dienst(repository, settings=settings), "konto") == {}
-        assert repository.method_calls == []
 
 
 class TestQuests:
@@ -467,16 +451,6 @@ class TestQuests:
         assert _staende(_dienst(speicher), f"{TEAM[0]}-0")[TEAM].quest is None
         assert speicher.quest_zeilen == {}
 
-    def test_ohne_schalter_keine_quest(self):
-        speicher = Speicher(_team(5))
-        assert (
-            _staende(_dienst(speicher, settings=OHNE_QUESTS), f"{TEAM[0]}-0")[
-                TEAM
-            ].quest
-            is None
-        )
-        assert speicher.quest_zeilen == {}
-
 
 def _utc(tag: date, stunde=12) -> datetime:
     return datetime(tag.year, tag.month, tag.day, stunde, tzinfo=timezone.utc)
@@ -540,16 +514,6 @@ class TestQuestPunkte:
         speicher = Speicher(_team(5) + [Mitglied("alt", TEAM, FRUEHER)])
         self._erreicht(speicher)
         assert _dienst(speicher).quest_tage("alt", [_utc(date(2026, 11, 17))]) == {}
-
-    def test_ohne_schalter_keine(self):
-        repository = MagicMock()
-        assert (
-            _dienst(repository, settings=OHNE_QUESTS).quest_tage(
-                "konto", [_utc(date(2026, 11, 17))]
-            )
-            == {}
-        )
-        assert repository.method_calls == []
 
 
 class TestBedarf:

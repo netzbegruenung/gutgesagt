@@ -383,26 +383,17 @@ def test_aussagen_nicht_lesbar_liefert_die_liste_ohne_thema(
     assert logger.warning.call_count == 1
 
 
-@pytest.mark.parametrize(
-    "schalter, erwartet",
-    [
-        ({}, (None, None)),
-        # Beide Summen gehoeren zum Paket wirkungs_echo (Schalter-Umbau 27.11.)
-        ({"wirkungs_echo_aktiv": True}, (3, 5)),
-    ],
-)
-def test_wirkung_und_danke_nur_mit_schalter(
-    client, repository, wirkung_ohne_datenbank, schalter, erwartet
-):
-    """#790, #791: nur Summen je Beitrag, nur mit dem Paket wirkungs_echo."""
+def test_wirkung_und_danke_je_beitrag(client, repository, wirkung_ohne_datenbank):
+    """#790, #791: nur Summen je Beitrag; das Wirkungs-Echo ist seit 14.12.2026
+    Basisfunktion."""
     from core.config import Settings
 
     eintrag = beitrag()
     repository.getByAuthor.return_value = [eintrag]
     repository.getCountByAuthor.return_value = 1
     wirkung_ohne_datenbank.je_beitrag.return_value = {str(eintrag.id): (3, 5)}
-    client.app.dependency_overrides[get_settings] = lambda: Settings(**schalter)
+    client.app.dependency_overrides[get_settings] = lambda: Settings()
 
     karte = client.get(URL, headers={"X-User": "person-1"}).json()["results"][0]
 
-    assert (karte["oeffentlich_gepostet"], karte["danke"]) == erwartet
+    assert (karte["oeffentlich_gepostet"], karte["danke"]) == (3, 5)

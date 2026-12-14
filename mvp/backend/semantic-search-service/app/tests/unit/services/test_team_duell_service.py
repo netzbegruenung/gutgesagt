@@ -32,12 +32,9 @@ from services.team_duell_service import (
 
 pytestmark = pytest.mark.unit
 
-AN = Settings(teams_aktiv=True, team_duelle_aktiv=True, team_quests_aktiv=True)
-DUELLE_AUS = Settings(teams_aktiv=True)
-OHNE_TEAMS = Settings(team_duelle_aktiv=True)
-MIT_STARTKONTO = Settings(
-    teams_aktiv=True, team_duelle_aktiv=True, startkonten="start-1"
-)
+AN = Settings(team_duelle_aktiv=True)
+DUELLE_AUS = Settings()
+MIT_STARTKONTO = Settings(team_duelle_aktiv=True, startkonten="start-1")
 
 SAISON = "Winter 26/27"
 # Mittwoch; laufende Woche ab Montag 07.12., vorige ab 30.11.
@@ -238,8 +235,6 @@ def test_einwilligen_nur_mit_schalter_und_geltendem_wortlaut():
     m = s.mitglieder[0]
     with pytest.raises(DuellAus):
         _dienst(s, DUELLE_AUS).antworten(m.konto, m.id, True, DUELL_KENNUNG)
-    with pytest.raises(DuellAus):
-        _dienst(s, OHNE_TEAMS).antworten(m.konto, m.id, True, DUELL_KENNUNG)
     with pytest.raises(UnbekannterWortlaut):
         _dienst(s).antworten(m.konto, m.id, True, "team-duell-alt")
     assert _dienst(s).antworten(m.konto, m.id, True, DUELL_KENNUNG) == ("Fuchs", SAISON)
@@ -422,7 +417,7 @@ def test_gepostet_nur_mit_art9_einmal_je_woche():
 def test_schalter_aus_zaehlt_nichts_und_zeigt_nichts():
     s = _standard()
     _sichern(_dienst(s))
-    for settings in (DUELLE_AUS, OHNE_TEAMS):
+    for settings in (DUELLE_AUS,):
         d = _dienst(s, settings)
         assert d.echo("dritte", None, "b1", "fuchs-0", Wirkung.NUTZUNG) == 0
         assert d.gepostet("fuchs-0") == 0
@@ -512,14 +507,6 @@ def test_doppelsieg_zaehlt_wie_quest_mit_beitrag_in_der_woche():
     assert d.doppelsieg_tage("fuchs-0", in_der_woche) == {LAUFENDE: 1}
     assert d.doppelsieg_tage("fuchs-0", []) == {}
     assert d.doppelsieg_tage("ohne-ja", in_der_woche) == {}
-
-
-def test_doppelsieg_ohne_team_quests_keine_punkte():
-    s = _standard()
-    _vorige_woche(s, fuchs=6, eule=7)
-    d = _dienst(s, Settings(teams_aktiv=True, team_duelle_aktiv=True))
-    beitrag = [datetime(2026, 12, 2, 10, tzinfo=timezone.utc)]
-    assert d.doppelsieg_tage("fuchs-0", beitrag) == {}
 
 
 def test_kein_doppelsieg_ohne_ganze_liste():

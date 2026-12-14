@@ -211,7 +211,8 @@ def test_echte_einbindung_unter_neutralem_pfad():
     assert pfade == {PFAD: {"POST"}}
 
 
-DANKE_AN = dict(wirkungs_echo_aktiv=True, danke_ohne_konto_aktiv=True)
+# Danke ohne Konto ist seit 14.12.2026 Basisfunktion
+DANKE_AN = dict()
 
 
 @pytest.fixture
@@ -236,20 +237,6 @@ class TestDankeOhneKonto:
             assert aufruf.kwargs == {}
         wirkung.danke_sagen.assert_not_called()
         dienst.melden.assert_not_called()
-
-    @pytest.mark.parametrize(
-        "schalter",
-        [
-            {},
-            dict(wirkungs_echo_aktiv=True),
-            dict(danke_ohne_konto_aktiv=True),
-        ],
-    )
-    def test_nur_mit_beiden_schaltern(self, dienst, wirkung, schalter):
-        client, _ = _client(dienst, **schalter)
-
-        assert client.post(PFAD, json=DANKE).status_code == 404
-        wirkung.danke_ohne_konto.assert_not_called()
 
     def test_angemeldete_zaehlen_hier_nicht(self, dienst, wirkung):
         """Sie danken entdoppelt ueber /usage/content/{id}/danke."""

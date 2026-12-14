@@ -37,8 +37,8 @@ from tests.unit.services.test_team_fortschritt_service import (
 
 pytestmark = [pytest.mark.unit, pytest.mark.api]
 
-AN = Settings(teams_aktiv=True, team_quests_aktiv=True)
-NUR_TEAMS = Settings(teams_aktiv=True)
+AN = Settings()
+NUR_TEAMS = Settings()
 PERSON = f"{TEAM[0]}-0"
 
 
@@ -321,7 +321,7 @@ def test_staende_als_datenklassen():
 
 # --- Team-Stand (Paket teams, bis 14.12. team_stand, Jura-Linie 08.12.2026) -------------------------
 
-STAND_AN = Settings(teams_aktiv=True, team_quests_aktiv=True)
+STAND_AN = Settings()
 
 
 @pytest.mark.parametrize(
@@ -358,11 +358,7 @@ def test_alle_unter_zehn_nicht_unter_der_schwelle():
 
 
 HAEPPCHEN_AN = Settings(
-    teams_aktiv=True,
-    team_quests_aktiv=True,
-    haeppchen_aktiv=True,
     haeppchen_punkte_aktiv=True,
-    spielgefuehl_buehne_aktiv=True,
 )
 
 
@@ -394,19 +390,6 @@ def test_haeppchen_wochenziel_aus_gerundeter_groesse():
         assert team["haeppchen_ziel"] == {"ziel": 10, "vorige_geschafft": False}
 
 
-def test_haeppchen_wochenziel_nur_mit_spielgefuehl_modell():
-    """Wie POST /geuebt: ohne spielgefuehl_buehne zaehlt nichts, also kein Ziel."""
-    speicher = Speicher(_team(7))
-    ohne_buehne = Settings(
-        teams_aktiv=True, haeppchen_aktiv=True, haeppchen_punkte_aktiv=True
-    )
-
-    team = _team_json(_client(speicher, settings=ohne_buehne))
-
-    assert team["haeppchen_ziel"] is None
-    assert team["wirkung"]["haeppchen"] is None
-
-
 def test_haeppchen_zaehlen_nicht_fuer_die_quest():
     """Viele Haeppchen und keine Beitraege: die Team-Quest der Vorwoche ist nicht geschafft."""
     from domain.team_fortschritt import Wochenzaehlung
@@ -426,11 +409,7 @@ def test_haeppchen_wochenziel_nicht_unter_der_schwelle():
 # --- Team-Stand und Haeppchen zusammen ----------------------------------------------
 
 STAND_UND_HAEPPCHEN = Settings(
-    teams_aktiv=True,
-    team_quests_aktiv=True,
-    haeppchen_aktiv=True,
     haeppchen_punkte_aktiv=True,
-    spielgefuehl_buehne_aktiv=True,
 )
 
 

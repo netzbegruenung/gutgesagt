@@ -2,9 +2,9 @@
 GET /api/v1/funktionen (#756): der wirksame Wert der oeffentlichen Schalter, ohne
 Anmeldung. Ohne Admin-Wert aus, mit Admin-Wert und Obergrenze an, ohne Obergrenze aus.
 
-Seit dem Schalter-Umbau (27.11.2026): genau die vier Pakete und die oeffentlichen
-Einzelschalter, dazu drei Basisfunktionen mit Not-Aus (Standard an, ohne Admin-Wert).
-Die frueheren Teil-Schalter und die uebrigen Basisfunktionen stehen nicht mehr darin.
+Seit der Schalter-Diaet (14.12.2026): die zwei Pakete mit ihren frueheren Teilen und die
+oeffentlichen Einzelschalter, dazu die Basisfunktionen, die App und Datenschutzerklaerung
+fragen (immer an), und die Basisfunktionen mit Not-Aus (Standard an, ohne Admin-Wert).
 """
 
 from datetime import date
@@ -23,69 +23,55 @@ pytestmark = pytest.mark.unit
 
 URL = "/api/v1/funktionen"
 
-PAKETE = (
+PAKETE = ("haeppchen_punkte", "start_einfach")
+TEILE = {"wochen_serie": "haeppchen_punkte", "fangkorb_stapel": "start_einfach"}
+# Basisfunktionen der Schalter-Diaet: weiter gemeldet, immer an
+BASIS = {
     "teams",
     "spielgefuehl_buehne",
     "wirkungs_echo",
     "k_begruessung",
     "detail_netz",
-)
-GEMELDET = {
-    *PAKETE,
     "team_quests",
-    "team_live",
     "muster_stimmen",
     "teams_oeffentlich",
     "merkliste",
     "aufrufe_zaehlen",
-    "danke_ohne_konto",
     "k_ankuenfte",
     "sortierrunde",
     "satz_feed",
     "haeppchen",
-    "haeppchen_punkte",
     "anregungen",
-    "update_mail",
     "probiermodus",
-    "wochen_serie",
-    "punkteflug",
-    "team_duelle",
-    "spickzettel_konto",
-    "blockieren",
-    "fangkorb_stapel",
-    "start_einfach",
+    "danke_ohne_konto",
+}
+NOT_AUS = {
     "gepostet_ohne_konto",
     "null_treffer_anzahl",
     "feedback_gestoert",
     "suche_rueckmeldung",
+}
+GEMELDET = {
+    *PAKETE,
+    *TEILE,
+    *BASIS,
+    *NOT_AUS,
+    "team_live",
+    "update_mail",
+    "punkteflug",
+    "team_duelle",
+    "spickzettel_konto",
+    "blockieren",
     # Hinweis zum Einladungslink waehrend der BDK (services/bdk_hinweis.py)
     "bdk_hinweis",
 }
 ALLE_OBERGRENZEN = dict(
-    teams_aktiv=True,
-    spielgefuehl_buehne_aktiv=True,
-    wirkungs_echo_aktiv=True,
-    k_begruessung_aktiv=True,
-    detail_netz_aktiv=True,
-    team_quests_aktiv=True,
     team_live_aktiv=True,
-    muster_stimmen_aktiv=True,
-    teams_oeffentlich_aktiv=True,
-    merkliste_aktiv=True,
-    danke_ohne_konto_aktiv=True,
-    k_ankuenfte_aktiv=True,
-    sortierrunde_aktiv=True,
-    satz_feed_aktiv=True,
-    haeppchen_aktiv=True,
     haeppchen_punkte_aktiv=True,
-    anregungen_aktiv=True,
     update_mail_aktiv=True,
-    probiermodus_aktiv=True,
-    wochen_serie_aktiv=True,
     punkteflug_aktiv=True,
     team_duelle_aktiv=True,
     blockieren_aktiv=True,
-    fangkorb_stapel_aktiv=True,
 )
 
 
@@ -126,57 +112,32 @@ def test_bdk_hinweis_aus_dem_dienst(werte):
         assert _funktionen(**ALLE_OBERGRENZEN)["bdk_hinweis"] is False
 
 
-def test_ohne_admin_wert_alle_schalter_aus_not_aus_an(werte):
-    funktionen = _funktionen(**ALLE_OBERGRENZEN)
-
-    assert {n for n, an in funktionen.items() if an} == {
-        "gepostet_ohne_konto",
-        "null_treffer_anzahl",
-        "feedback_gestoert",
-        "suche_rueckmeldung",
-    }
+def test_ohne_admin_wert_alle_schalter_aus_basis_und_not_aus_an(werte):
+    with patch("api.v1.funktionen.bdk_hinweis_an", return_value=False):
+        funktionen = _funktionen(**ALLE_OBERGRENZEN, start_einfach_aktiv=True)
+    assert {n for n, an in funktionen.items() if an} == BASIS | NOT_AUS
 
 
 @pytest.mark.parametrize("paket", PAKETE)
-def test_paket_an_nur_mit_admin_wert_und_obergrenze(werte, paket):
-    werte[paket] = True
+def test_paket_und_teil_an_nur_mit_admin_wert_und_obergrenze(werte, paket):
+    teil = next(t for t, p in TEILE.items() if p == paket)
+    werte[teil] = True
+    an = {**ALLE_OBERGRENZEN, "start_einfach_aktiv": True}
+    assert _funktionen(**an)[teil] is False
 
-    assert _funktionen(**ALLE_OBERGRENZEN)[paket] is True
+    werte[paket] = True
+    assert _funktionen(**an)[paket] is True
+    assert _funktionen(**an)[teil] is True
     assert _funktionen()[paket] is False
+    assert _funktionen()[teil] is False
 
 
-@pytest.mark.parametrize(
-    "schalter, paket",
-    [
-        ("team_quests", "teams"),
-        ("team_live", "teams"),
-        ("teams_oeffentlich", "teams"),
-        ("muster_stimmen", "spielgefuehl_buehne"),
-        ("danke_ohne_konto", "wirkungs_echo"),
-    ],
-)
-def test_einzelschalter_mit_paket_an_ohne_paket_aus(werte, schalter, paket):
-    werte[schalter] = True
-    assert _funktionen(**ALLE_OBERGRENZEN)[schalter] is False
+def test_admin_werte_frueherer_schalter_zaehlen_nicht(werte):
+    werte.update({name: False for name in BASIS}, punkte=True, danke_knopf=True)
 
-    werte[paket] = True
-    assert _funktionen(**ALLE_OBERGRENZEN)[schalter] is True
+    funktionen = _funktionen()
 
-
-def test_admin_werte_frueherer_teile_zaehlen_nicht(werte):
-    werte.update(
-        punkte=True,
-        rangliste=True,
-        team_fortschritt=True,
-        teamlink_vertrauenssatz=True,
-        danke_knopf=True,
-        saal_spruch=True,
-    )
-
-    funktionen = _funktionen(**ALLE_OBERGRENZEN)
-
-    for paket in PAKETE:
-        assert funktionen[paket] is False
+    assert all(funktionen[name] is True for name in BASIS)
     assert not {"punkte", "rangliste", "danke_knopf", "saal_spruch"} & set(funktionen)
 
 
@@ -202,7 +163,7 @@ def test_feedback_gestoert_ab_dem_stichtag_aus(werte):
 
 
 def test_herkunft_pruefen_nicht_oeffentlich_aufrufe_schon(werte):
-    funktionen = _funktionen(aufrufe_zaehlen_aktiv=True)
+    funktionen = _funktionen()
 
     assert "herkunft_pruefen" not in funktionen
     # Seit Jura 09.12.2026 fuer den DSE-Satz
@@ -216,19 +177,15 @@ def _antwort(**obergrenzen) -> dict:
     return TestClient(app).get(URL).json()
 
 
-def test_gruss_woerter_nur_solange_k_begruessung_wirkt(werte):
-    """Gruss zur Sticker-Aktion (Paket k_begruessung): Die Woerter stehen nur in der
-    Konfiguration."""
+def test_gruss_woerter_aus_der_konfiguration(werte):
+    """Gruss zur Sticker-Aktion: Die Woerter stehen nur in der Konfiguration; die
+    BDK-Begruessung ist seit 14.12.2026 Basisfunktion, die Liste kommt also immer."""
     woerter = "M1, m2,m9,m3-*,zu-lang-fuer-ein-kampagnenwort,a b"
 
-    assert _antwort(k_begruessung_aktiv=True, k_gruss_woerter=woerter)["listen"] == {}
-    werte["k_begruessung"] = True
-    assert _antwort(k_begruessung_aktiv=False, k_gruss_woerter=woerter)["listen"] == {}
-    assert _antwort(k_begruessung_aktiv=True, k_gruss_woerter=woerter)["listen"] == {
+    assert _antwort(k_gruss_woerter=woerter)["listen"] == {
         "k_gruss": ["m1", "m2", "m3-*", "m9"]
     }
 
 
 def test_gruss_ohne_woerter_leere_liste(werte):
-    werte["k_begruessung"] = True
-    assert _antwort(k_begruessung_aktiv=True)["listen"] == {"k_gruss": []}
+    assert _antwort()["listen"] == {"k_gruss": []}

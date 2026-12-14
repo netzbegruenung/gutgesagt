@@ -791,31 +791,51 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
 
 #### Schalter nach dem Umbau (27.11.2026)
 
-**Schalter-Diät (14.12.2026, maintainer: „Schalter v. a. zusammenlegen, was zusammenpasst“):** four single switches went into the package they belong to and with which they were already on in production: `team_stand` into `teams`, `rangliste_fortschritt` into `spielgefuehl_buehne`, `k_gruss` into `k_begruessung`, `detail_netz_gesucht` into `detail_netz` (a package since). As on 27.11., the package keeps name, upper bound and admin value of its main switch; the parts lose their variable (`SEMANTIC_SEARCH_TEAM_STAND_AKTIV`, `…_RANGLISTE_FORTSCHRITT_AKTIV`, `…_K_GRUSS_AKTIV`, `…_DETAIL_NETZ_GESUCHT_AKTIV` are ignored if still set) and their admin values are ignored, not deleted. Since then 5 packages and 23 single switches; `GET /api/v1/funktionen` no longer reports the four parts, the app asks the package. Their rows below keep the legal state. Switches to which legal ties an own condition, date or consent stay single (`haeppchen_punkte`, `wochen_serie`, `spickzettel_konto`, `punkteflug`, `update_mail`, `team_duelle`, `teams_oeffentlich`, `danke_ohne_konto`, `k_ankuenfte`, `muster_stimmen` with its date in the privacy policy).
+**Schalter-Diät (14.12.2026, maintainer: „Ziel ist max 10“):** what was on in production
+(`GET /api/v1/funktionen`, 14.12.2026) and has no own legal tie to a switch became a basic function:
+`teams`, `spielgefuehl_buehne`, `wirkungs_echo`, `k_begruessung`, `detail_netz` (with their parts
+`team_stand`, `rangliste_fortschritt`, `k_gruss`, `detail_netz_gesucht`), `team_quests`,
+`muster_stimmen`, `teams_oeffentlich`, `merkliste`, `aufrufe_zaehlen`, `k_ankuenfte`, `sortierrunde`,
+`satz_feed`, `haeppchen`, `anregungen`, `probiermodus`, `danke_ohne_konto` (`BASIS` in `services/schalter_service.py`).
+They have no upper bound and no admin value any more; `schalter_wirksam` answers yes, and
+`GET /api/v1/funktionen` keeps reporting them as `true`, so app and privacy policy stay unchanged
+until the queries go in later steps. Their admin values stay in the table, unread; the date
+"Seit dem …" of `muster_stimmen` in the privacy policy still comes from its row. A still set variable
+(`SEMANTIC_SEARCH_TEAMS_AKTIV` …) is ignored. Two switches went into a package (`TEIL_VON`):
+`wochen_serie` into `haeppchen_punkte`, `fangkorb_stapel` into `start_einfach`; as on 27.11. the
+package keeps name, upper bound and admin value of its main switch, and the part is reported with
+the package's value. Nine switches remain, all off in production or with an own legal condition:
 
-Since the switch-over before v1.0.0 there are 4 packages and 28 single switches (7 at the
-switch-over, then `team_live` 28.11.2026, `sortierrunde` 01.12.2026, `gegenlesen_ton`, #897,
-`haeppchen`, `satz_feed` 08.12.2026, `haeppchen_punkte`, `team_stand`, `detail_netz`,
-`detail_netz_gesucht`, `rangliste_fortschritt`, `k_gruss`, `anregungen` and `update_mail` 09.12.2026,
-`wochen_serie` 09.12.2026, then `punkteflug` and `team_duelle` 10.12.2026; `rangliste_einladung_karte`
-from 10.12.2026 removed again 14.12.2026)
-(`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an upper
-bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
-off without an entry); the admin page shows two groups, "Pakete" and "Einzelschalter". A package
-keeps the name, field and variable of its former main switch and replaces the partial switches
-listed below; the code asks only the package name. Admin values stored under the former names are
-ignored, not deleted. The 21 basic functions have no switch, no variable and no admin entry any
-more and run as "on"; their safeguards live in the function itself (table below). Four of them keep
-their variable as an **emergency off**, joined on 30.11. by the new basic function
-`suche_rueckmeldung` without admin switch (`NOTAUS`, `notaus_wirksam`): default
-`true`, `=false` turns the function off. `abzeichen_sichtbar` is gone: badges exist only in the
-leaderboard of the Spielgefühl package.
+| Switch | Kind | Why it stays |
+|--------|------|--------------|
+| `haeppchen_punkte` (+ `wochen_serie`) | package | Jura 09.12.2026: only after the DSFA dispatch (#678) plus one working day; off in production |
+| `start_einfach` (+ `fangkorb_stapel`) | package | rebuilds the start page, maintainer decides; off in production |
+| `team_live` | single | Jura file 28.11.2026: only on event days, ends after `team_live_bis` |
+| `team_duelle` | single | waits for legal (consent `team-duell-2026-12-10`) |
+| `gegenlesen_ton` | single | not public, production value unknown; server only |
+| `spickzettel_konto` | single | Jura 10.12.2026: only after DSE, VVT, LK and DSFA sentence |
+| `punkteflug` | single | only with announcement in production |
+| `update_mail` | single | waits for the AVV covering the sending |
+| `blockieren` | single | Jura questions 10.12.2026 open |
 
-`GET /api/v1/funktionen` reports the 4 packages, the public single switches (all except
-`gegenlesen_ton`) and the emergency-off functions `gepostet_ohne_konto`, `null_treffer_anzahl`,
-`suche_rueckmeldung`, `feedback_gestoert` (the latter also `false` from 31.12.2026), plus the derived `bdk_hinweis`
-(package `k_begruessung` on and today, German time, between the admin settings `bdk_hinweis_von`
-and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis.py`).
+Rows below for the basic functions keep their legal state as history.
+
+Since the switch-over before v1.0.0 and the Schalter-Diät there are 2 packages and 7 single
+switches (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an
+upper bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
+off without an entry). A package keeps the name, field and variable of its former main switch; the
+code asks only the package name. Admin values stored under former names are ignored, not deleted.
+Basic functions have no switch, no variable and no admin entry and run as "on"; their safeguards
+live in the function itself. Four of them keep their variable as an **emergency off**, joined on
+30.11. by `suche_rueckmeldung` (`NOTAUS`, `notaus_wirksam`): default `true`, `=false` turns the
+function off. `abzeichen_sichtbar` is gone: badges exist only in the leaderboard of the Spielgefühl.
+
+`GET /api/v1/funktionen` reports the 2 packages with their former parts, the public single switches
+(all except `gegenlesen_ton`), the basic functions of the Schalter-Diät (always `true`) and the
+emergency-off functions `gepostet_ohne_konto`, `null_treffer_anzahl`, `suche_rueckmeldung`,
+`feedback_gestoert` (the latter also `false` from 31.12.2026), plus the derived `bdk_hinweis` (today,
+German time, between the admin settings `bdk_hinweis_von` and `bdk_hinweis_bis`, defaults 2026-12-04
+and 2026-12-06; `services/bdk_hinweis.py`).
 
 | Name | Kind | Replaces / contains | Works only with | Legal state (27.11.) |
 |------|------|---------------------|-----------------|----------------------|

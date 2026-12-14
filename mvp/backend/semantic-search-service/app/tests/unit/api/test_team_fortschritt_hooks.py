@@ -300,8 +300,8 @@ class TestGepostet:
 
         assert antwort.status_code == 200
         zaehler.zaehlen.assert_called_once_with("person-1", Art.GEPOSTET, "")
-        # Ohne Schalter team_stand sagt die Antwort nichts ueber Teams
-        assert antwort.json()["teams_gezaehlt"] is None
+        # Teams sind seit 14.12.2026 Basisfunktion: die Antwort nennt die Zahl
+        assert antwort.json()["teams_gezaehlt"] == 1
 
     @pytest.mark.parametrize("gezaehlt", [0, 1, 2])
     def test_team_stand_meldet_die_gezaehlten_teams(
@@ -313,7 +313,7 @@ class TestGepostet:
         Frontend haengt nur dann "zaehlt auch fuer dein Team" an den Dank.
         """
         zaehler.zaehlen.return_value = gezaehlt
-        app.dependency_overrides[get_settings] = lambda: Settings(teams_aktiv=True)
+        app.dependency_overrides[get_settings] = lambda: Settings()
 
         antwort = TestClient(app).post(
             "/api/v1/usage/users/me/gepostet", headers=PERSON
@@ -324,7 +324,7 @@ class TestGepostet:
 
     def test_team_stand_zaehlerfehler_heisst_null(self, app, zaehler, gepostet):
         zaehler.zaehlen.side_effect = RuntimeError("db")
-        app.dependency_overrides[get_settings] = lambda: Settings(teams_aktiv=True)
+        app.dependency_overrides[get_settings] = lambda: Settings()
 
         antwort = TestClient(app).post(
             "/api/v1/usage/users/me/gepostet", headers=PERSON

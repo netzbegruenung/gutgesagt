@@ -66,9 +66,7 @@ def ohne_rate_limit(monkeypatch):
 def _client(repo, obergrenze=True):
     app = FastAPI()
     app.include_router(modul.router, prefix=URL)
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        aufrufe_zaehlen_aktiv=obergrenze
-    )
+    app.dependency_overrides[get_settings] = lambda: Settings()
     app.dependency_overrides[modul._repository] = lambda: repo
     return TestClient(app)
 
@@ -103,7 +101,7 @@ def _seiten_app(repo, obergrenze=True):
 
     app.add_middleware(
         mw.AufrufeZaehlenMiddleware,
-        einstellungen=lambda: Settings(aufrufe_zaehlen_aktiv=obergrenze),
+        einstellungen=lambda: Settings(),
         repository=lambda: repo,
         heute=lambda: HEUTE,
     )
@@ -212,20 +210,6 @@ class TestZaehlenAusAbrufen:
         assert [a.status_code for a in antworten] == [200, 404]
         repo.zaehlen.assert_not_called()
 
-    @pytest.mark.parametrize(
-        "obergrenze, admin_wert", [(True, False), (False, True), (False, False)]
-    )
-    def test_schalter_aus_nichts_gezaehlt_antwort_gleich(
-        self, werte, repo, obergrenze, admin_wert
-    ):
-        werte["aufrufe_zaehlen"] = admin_wert
-        (antwort,) = _abrufen(
-            _seiten_app(repo, obergrenze), ("GET", "/api/v1/content/recent")
-        )
-
-        assert antwort.status_code == 200 and antwort.json() == {"results": []}
-        assert repo.method_calls == []
-
     def test_ueber_dem_rate_limit_still_nicht_gezaehlt(
         self, werte, repo, ohne_rate_limit
     ):
@@ -264,13 +248,6 @@ class TestTageszahlen:
         assert daten["tage"] == [{"tag": "2026-11-21", "aufrufe": 30}]
         ab, vor = repo.tage.call_args.args
         assert vor == aufrufe_service.heute_utc() and ab < vor
-
-    def test_aus_nichts_sichtbar(self, werte, repo):
-        werte["aufrufe_zaehlen"] = False
-        daten = _client(repo).get(URL, headers=ADMIN).json()
-
-        assert daten == {"aktiv": False, "heute": None, "tage": []}
-        assert repo.method_calls == []
 
 
 def test_zu_lange_seite_zaehlt_nicht():

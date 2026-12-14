@@ -291,29 +291,12 @@ class Settings(BaseSettings):
     def ist_startkonto(self, user_id: Optional[str]) -> bool:
         return bool(user_id) and user_id in self.startkonto_kennungen()
 
-    # Schalter (services/schalter_service.py, #708, Schalter-Umbau 27.11.2026): Die
-    # Felder der vier Pakete und der Einzelschalter sind nur die Obergrenze; wirksam
-    # sind sie erst, wenn zusaetzlich ein Admin sie auf der Seite "Schalter"
-    # einschaltet (schalter_wirksam). Im Code nicht direkt abfragen. Alle von Haus aus
-    # aus.
+    # Schalter (services/schalter_service.py, #708): Die Felder der zwei Pakete und der
+    # Einzelschalter sind nur die Obergrenze; wirksam sind sie erst, wenn zusaetzlich ein
+    # Admin sie auf der Seite "Schalter" einschaltet (schalter_wirksam). Im Code nicht
+    # direkt abfragen. Alle von Haus aus aus. Die Basisfunktionen der Schalter-Diaet
+    # (14.12.2026, BASIS) haben kein Feld mehr; eine noch gesetzte Variable wird ignoriert.
     #
-    # Paket Teams (services/team_service.py, team_fortschritt_service.py): Teams ueber
-    # Einladungen und Team-Fortschritt.
-    teams_aktiv: bool = False
-    # Paket Spielgefuehl (domain/spielgefuehl.py, ADR 0004): Punkte und Meilensteine,
-    # das Spielgefuehl als eine Frage in drei Stufen und die Rangliste je Saison. Der
-    # Name bleibt der des frueheren Schalters spielgefuehl_buehne.
-    spielgefuehl_buehne_aktiv: bool = False
-    # Paket Wirkungs-Echo (#790, #791): Summen "oeffentlich gepostet" und "Danke" je
-    # Beitrag fuer die Autorin, dazu der Danke-Knopf.
-    wirkungs_echo_aktiv: bool = False
-    # Paket BDK-Begruessung (GLOSSARY.md "Kampagnenwort", services/saal_spruch_service.py):
-    # Begruessung nach ?k= und die Karte mit dem Saal-Spruch; nur Anzeige.
-    k_begruessung_aktiv: bool = False
-    # Einzelschalter. team_quests wirkt nur mit teams (Quest-Punkte nur mit dem Paket
-    # Spielgefuehl), team_live und teams_oeffentlich nur mit teams, muster_stimmen nur mit
-    # spielgefuehl_buehne, danke_ohne_konto nur mit wirkungs_echo.
-    team_quests_aktiv: bool = False
     # Team-Fortschritt quasi-live (Jura-Akte 28.11.2026): Stundenbloecke ab 10
     # Beitragenden in Teams ab 20 Mitgliedern; nur fuer Veranstaltungen wie die BDK
     # einschalten, danach wieder aus. Wirkt nur mit teams.
@@ -322,42 +305,11 @@ class Settings(BaseSettings):
     # Person und Team, Duellwert aus Wirkung bei anderen, Bestmarke, Wimpel. Wortlaut
     # vorlaeufig, Jura prueft; wirkt nur mit teams.
     team_duelle_aktiv: bool = False
-    muster_stimmen_aktiv: bool = False
-    # Teams oeffentlich am Namen (eigene Einwilligung, domain/teams.py): Jura 09.12.2026
-    # frei mit der Kennung team-oeffentlich-2026-12-09.
-    teams_oeffentlich_aktiv: bool = False
-    # Merkliste (#758): Jura 09.12.2026 frei, gedeckt von der Art.-9-Einwilligung; die DSE
-    # zeigt ihren Satz.
-    merkliste_aktiv: bool = False
-    # Seitenaufrufe je Seite und Tag, ohne Besucher (#761, services/aufrufe_service.py;
-    # Jura 09.12.2026).
-    aufrufe_zaehlen_aktiv: bool = False
-    danke_ohne_konto_aktiv: bool = False
-    # Ankuenfte je Kampagnenwort und Tag (services/ankunft_service.py)
-    k_ankuenfte_aktiv: bool = False
-    # Themen-Runde (services/aussage_themen_service.py zum_sortieren):
-    # Angemeldete ordnen drei Aussagen ohne Thema Themen zu; gespeichert wird nur die
-    # Zuordnung, nicht, wer sie gewaehlt hat. Ohne Punkte (Entscheidung Maintainer 01.12.).
-    sortierrunde_aktiv: bool = False
-    # Satz-Feed (domain/satz_feed.py): Saetze, die ihre Autorin freigegeben hat, ohne
-    # Namen auf der Startseite. Aus, bis Jura den Diff geprueft hat.
-    satz_feed_aktiv: bool = False
     # Gegenlesen: Regeln zum Ton (#897, services/gegenlesen/gegenlesen_service.py
     # TON_ARTEN): "Fragen statt Argument" und "Urteil ueber das Gegenueber". Aendert
     # die Guete auf Karten; nichts wird gespeichert.
     gegenlesen_ton_aktiv: bool = False
-    # Kontern-Haeppchen der Woche (services/haeppchen_service.py): Uebung in drei
-    # Schritten, Inhalt je Woche und Art vom Admin; Tipp und Fortschritt nur im Browser.
-    haeppchen_aktiv: bool = False
-    # Paket Netz auf Aussage- und Beitragsseite (services/nachbarn_service.py): Nachbarn aus
-    # vorhandenen Verknuepfungen und Merkmale, dazu "rund N-mal ohne Antwort gesucht" (nur
-    # mit dem Not-Aus null_treffer_anzahl); nichts wird erhoben oder gespeichert.
-    detail_netz_aktiv: bool = False
     haeppchen_punkte_aktiv: bool = False
-    # Wochen-Serie der Kontern-Haeppchen (ADR 0004, Ergaenzung 09.12.2026, Jura 09.12.2026):
-    # gerechnet aus den Zeilen von haeppchen_punkte, nichts zusaetzlich gespeichert; wirkt
-    # nur mit haeppchen_punkte.
-    wochen_serie_aktiv: bool = False
     # Spickzettel im Konto (api/v1/spickzettel.py, Jura 10.12.2026): nur mit
     # Art.-9-Einwilligung, Haeppchen und Tag, kein Text; wirkt nur mit haeppchen.
     spickzettel_konto_aktiv: bool = False
@@ -366,26 +318,15 @@ class Settings(BaseSettings):
     # Gesamtpunkten gerechnet, nichts gespeichert. Wirkt nur mit spielgefuehl_buehne; aus,
     # bis Jura den Einwilligungswortlaut bestaetigt hat.
     punkteflug_aktiv: bool = False
-    # Anregungen Stufe 1 (#804, domain/anregung.py): Posts als Anregung mit Kniff und
-    # Lernpunkten; ohne den Schalter speichert der Server die neuen Felder nicht.
-    anregungen_aktiv: bool = False
     # Update-Mail (domain/update_mail.py, Jura-Akte 09.12.2026): eigenes Haekchen in den
     # Datenschutz-Einstellungen und die Admin-Seite "Update-Mail"; Widerruf und Abmeldelink
     # wirken auch ohne den Schalter.
     update_mail_aktiv: bool = False
-    # Probiermodus "Ausprobieren" (Jura-Akte 09.12.2026): Besucher probieren Kommentar und
-    # Einwurf ohne Konto, nur im sessionStorage des Tabs, auf Beispieldaten; der Server
-    # bekommt dabei nichts. Jura 09.12.2026: frei (geprueft mit #966, b07aff8b).
-    probiermodus_aktiv: bool = False
     # Blockieren (App-Stores 09.12.2026, Apple 1.2, Play UGC): Wer eine Person blockiert,
     # sieht ihre Kommentare, Hintergrundinfos, Einwuerfe und Saetze nicht mehr (Posts und
     # Bilder bleiben, sie sind anonym); die Liste steht unter
     # "Meine Beitraege". Aus, bis Jura die neue Liste je Konto geprueft hat.
     blockieren_aktiv: bool = False
-    # Fangkorb als Stapel (Startseiten-Check 13.12.2026): eine Karte nach der anderen statt
-    # der Liste, nur im Browser; der Satz geht mit dem CC0-Wortlaut "formular" an denselben
-    # Endpunkt wie in der Destillier-Ansicht. Jura 13.12.2026: frei.
-    fangkorb_stapel_aktiv: bool = False
     # Startseite einfach (Startseiten-Check 13.12.2026, Frontend start-einfach/): ein Ziel,
     # Weg-Zeile, Karte "Deins". Nur Anzeige; der Browser merkt sich nur den Ausblende-
     # Vermerk, wenn jemand die Weg-Zeile mit "×" schliesst, keinen Besuchszaehler.
@@ -722,20 +663,18 @@ settings = Settings()
 # Die eigene, freiwillige Einwilligung "Punkte und Meilensteine" ist gebaut (#668:
 # domain/punkte_einwilligung.py, repositories/punkte_einwilligung_repository.py,
 # GET/PUT /api/v1/usage/users/me/punkte-einwilligung). Bleibt als Sicherung stehen:
-# Auf False verhindert punkte_schalter_pruefen, dass jemand das Paket Spielgefuehl
-# (spielgefuehl_buehne_aktiv, enthaelt die Punkte) einschaltet
-# (Review zu #670).
+# Auf False verhindert punkte_schalter_pruefen den Start, denn das Spielgefuehl (mit den
+# Punkten) ist seit der Schalter-Diaet (14.12.2026) Basisfunktion (Review zu #670).
 PUNKTE_EINWILLIGUNG_GEBAUT = True
 
 
 def punkte_schalter_pruefen(einstellungen: "Settings") -> None:
     """
     Beim Start: Punkte nur mit eigener Einwilligung (#668); sonst startet der Dienst nicht.
-    Prueft nur die Obergrenze aus der Umgebung, nicht den Admin-Wert (#708).
+    Das Spielgefuehl ist seit 14.12.2026 Basisfunktion, also immer an.
     """
-    if einstellungen.spielgefuehl_buehne_aktiv and not PUNKTE_EINWILLIGUNG_GEBAUT:
+    if not PUNKTE_EINWILLIGUNG_GEBAUT:
         raise RuntimeError(
-            "SEMANTIC_SEARCH_SPIELGEFUEHL_BUEHNE_AKTIV ist an, aber die eigene Einwilligung "
-            "'Punkte und Meilensteine' (#668) ist noch nicht gebaut. Erst nach dem "
-            "Merge von #668 einschalten."
+            "Das Spielgefuehl ist Basisfunktion, aber die eigene Einwilligung "
+            "'Punkte und Meilensteine' (#668) ist nicht gebaut."
         )

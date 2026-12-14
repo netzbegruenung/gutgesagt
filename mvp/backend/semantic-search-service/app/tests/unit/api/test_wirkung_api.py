@@ -72,48 +72,10 @@ def _client(**schalter) -> TestClient:
 
 
 class TestWirkungsEcho:
-    def test_mit_schalter_zaehlt_den_genannten_beitrag(self, gepostet, wirkung):
-        antwort = _client(wirkungs_echo_aktiv=True).post(
-            GEPOSTET, json={"content_id": BEITRAG_ID}, headers=KIM
-        )
-
-        assert antwort.status_code == 200
-        assert antwort.json() == {
-            "personen_diese_woche": 7,
-            "beitrag_nennen": True,
-            "angeboten": True,
-            "teams_gezaehlt": None,
-        }
-        gepostet.melden.assert_called_once_with("kim-1")
-        (person, beitrag), _ = wirkung.gepostet_melden.call_args
-        assert person == "kim-1" and str(beitrag) == BEITRAG_ID
-
-    def test_ohne_schalter_wird_der_beitrag_verworfen(self, gepostet, wirkung):
-        antwort = _client().post(GEPOSTET, json={"content_id": BEITRAG_ID}, headers=KIM)
-
-        assert antwort.json() == {
-            "personen_diese_woche": 7,
-            "beitrag_nennen": False,
-            "angeboten": True,
-            "teams_gezaehlt": None,
-        }
-        wirkung.gepostet_melden.assert_not_called()
 
     def test_stand_sagt_ob_der_beitrag_mitgehen_soll(self, gepostet, wirkung):
-        an = _client(wirkungs_echo_aktiv=True).get(GEPOSTET, headers=KIM).json()
-        aus = _client().get(GEPOSTET, headers=KIM).json()
-
-        assert an["beitrag_nennen"] is True
-        assert aus["beitrag_nennen"] is False
-
-    def test_admin_wert_aus(self, gepostet, wirkung, schalter_admin_alle_an):
-        schalter_admin_alle_an["wirkungs_echo"] = False
-        antwort = _client(wirkungs_echo_aktiv=True).post(
-            GEPOSTET, json={"content_id": BEITRAG_ID}, headers=KIM
-        )
-
-        assert antwort.json()["beitrag_nennen"] is False
-        wirkung.gepostet_melden.assert_not_called()
+        # Seit 14.12.2026 Basisfunktion: der Beitrag geht immer mit
+        assert _client().get(GEPOSTET, headers=KIM).json()["beitrag_nennen"] is True
 
     @pytest.mark.parametrize(
         "content_id", [EIGENER_ID, "44444444-4444-4444-8444-444444444444", "kaputt"]
@@ -121,25 +83,21 @@ class TestWirkungsEcho:
     def test_eigener_unbekannter_oder_kaputter_beitrag_zaehlt_nicht(
         self, gepostet, wirkung, content_id
     ):
-        antwort = _client(wirkungs_echo_aktiv=True).post(
-            GEPOSTET, json={"content_id": content_id}, headers=KIM
-        )
+        antwort = _client().post(GEPOSTET, json={"content_id": content_id}, headers=KIM)
 
         assert antwort.status_code == 200
         gepostet.melden.assert_called_once()
         wirkung.gepostet_melden.assert_not_called()
 
     def test_ohne_body_wie_bisher(self, gepostet, wirkung):
-        antwort = _client(wirkungs_echo_aktiv=True).post(GEPOSTET, headers=KIM)
+        antwort = _client().post(GEPOSTET, headers=KIM)
 
         assert antwort.status_code == 200
         wirkung.gepostet_melden.assert_not_called()
 
     def test_fehler_am_echo_kostet_die_wochenzahl_nicht(self, gepostet, wirkung):
         wirkung.gepostet_melden.side_effect = RuntimeError("weg")
-        antwort = _client(wirkungs_echo_aktiv=True).post(
-            GEPOSTET, json={"content_id": BEITRAG_ID}, headers=KIM
-        )
+        antwort = _client().post(GEPOSTET, json={"content_id": BEITRAG_ID}, headers=KIM)
 
         assert antwort.status_code == 200
         assert antwort.json()["personen_diese_woche"] == 7
@@ -153,13 +111,14 @@ class TestWirkungsEcho:
         ein: beide laufen, und ein Fehler des einen kostet den anderen nicht.
         """
         team = Mock()
+        team.zaehlen.return_value = 1
         if scheitert == "team":
             team.zaehlen.side_effect = RuntimeError("weg")
         if scheitert == "echo":
             wirkung.gepostet_melden.side_effect = RuntimeError("weg")
         team_fortschritt_service_setzen(team)
         try:
-            antwort = _client(wirkungs_echo_aktiv=True).post(
+            antwort = _client().post(
                 GEPOSTET, json={"content_id": BEITRAG_ID}, headers=KIM
             )
         finally:
@@ -171,7 +130,7 @@ class TestWirkungsEcho:
         wirkung.gepostet_melden.assert_called_once()
 
     def test_startkonto_wie_bisher_404(self, gepostet, wirkung):
-        antwort = _client(wirkungs_echo_aktiv=True).post(
+        antwort = _client().post(
             GEPOSTET, json={"content_id": BEITRAG_ID}, headers={"X-User": "start-9"}
         )
 
@@ -180,15 +139,11 @@ class TestWirkungsEcho:
 
 
 class TestDanke:
-    def test_ohne_schalter_404(self, wirkung, art9_einwilligung_ohne_datenbank):
-        assert _client().post(DANKE, headers=KIM).status_code == 404
-        wirkung.danke_sagen.assert_not_called()
-        art9_einwilligung_ohne_datenbank.lesen.assert_not_called()
 
     def test_angemeldet_zaehlt_ueber_die_kennung(
         self, wirkung, art9_einwilligung_ohne_datenbank
     ):
-        antwort = _client(wirkungs_echo_aktiv=True).post(DANKE, headers=KIM)
+        antwort = _client().post(DANKE, headers=KIM)
 
         assert antwort.status_code == 200
         assert antwort.json() == {"gezaehlt": True}
@@ -198,7 +153,7 @@ class TestDanke:
     def test_ohne_einwilligung_403(self, wirkung, art9_einwilligung_ohne_datenbank):
         art9_einwilligung_ohne_datenbank.lesen.return_value = None
 
-        antwort = _client(wirkungs_echo_aktiv=True).post(DANKE, headers=KIM)
+        antwort = _client().post(DANKE, headers=KIM)
 
         assert antwort.status_code == 403
         assert antwort.json()["detail"] == "art9_einwilligung_fehlt"
@@ -207,7 +162,7 @@ class TestDanke:
     def test_eigener_beitrag_zaehlt_nicht(
         self, wirkung, art9_einwilligung_ohne_datenbank
     ):
-        antwort = _client(wirkungs_echo_aktiv=True).post(
+        antwort = _client().post(
             f"/api/v1/usage/content/{EIGENER_ID}/danke", headers=KIM
         )
 
@@ -215,9 +170,7 @@ class TestDanke:
         wirkung.danke_sagen.assert_not_called()
 
     def test_startkonto_zaehlt_nicht(self, wirkung, art9_einwilligung_ohne_datenbank):
-        antwort = _client(wirkungs_echo_aktiv=True).post(
-            DANKE, headers={"X-User": "start-9"}
-        )
+        antwort = _client().post(DANKE, headers={"X-User": "start-9"})
 
         assert antwort.json() == {"gezaehlt": False}
         wirkung.danke_sagen.assert_not_called()
@@ -225,7 +178,7 @@ class TestDanke:
     def test_unlesbarer_beitrag_zaehlt_nicht(
         self, wirkung, art9_einwilligung_ohne_datenbank
     ):
-        antwort = _client(wirkungs_echo_aktiv=True).post(
+        antwort = _client().post(
             f"/api/v1/usage/content/{UNLESBAR_ID}/danke", headers=KIM
         )
 
@@ -235,7 +188,7 @@ class TestDanke:
     def test_unbekannter_beitrag_404_kaputte_id_400(
         self, wirkung, art9_einwilligung_ohne_datenbank
     ):
-        client = _client(wirkungs_echo_aktiv=True)
+        client = _client()
 
         assert (
             client.post(
@@ -251,10 +204,7 @@ class TestDanke:
     def test_ohne_konto_hier_immer_404(self, wirkung):
         """Variante B (Jura 09.12.2026): ohne Konto nur am neutralen Pfad /ereignis,
         damit kein Protokoll Adresse und Beitrag zusammen festhaelt."""
-        for schalter in (
-            dict(wirkungs_echo_aktiv=True),
-            dict(wirkungs_echo_aktiv=True, danke_ohne_konto_aktiv=True),
-        ):
+        for schalter in (dict(),):
             antwort = _client(**schalter).post(
                 DANKE, headers={"X-Real-IP": "203.0.113.5"}
             )
@@ -266,12 +216,12 @@ class TestDanke:
     ):
         wirkung.danke_sagen.return_value = False
 
-        antwort = _client(wirkungs_echo_aktiv=True).post(DANKE, headers=KIM)
+        antwort = _client().post(DANKE, headers=KIM)
 
         assert antwort.json() == {"gezaehlt": False}
 
     def test_rate_limit_429(self, wirkung, art9_einwilligung_ohne_datenbank):
-        client = _client(wirkungs_echo_aktiv=True)
+        client = _client()
         limiter = Mock(is_rate_limited=AsyncMock(return_value=True))
         client.app.dependency_overrides[get_nutzung_rate_limiter] = lambda: limiter
 
@@ -283,7 +233,7 @@ class TestDanke:
     ):
         wirkung.danke_sagen.side_effect = RuntimeError("kaputt")
 
-        antwort = _client(wirkungs_echo_aktiv=True).post(DANKE, headers=KIM)
+        antwort = _client().post(DANKE, headers=KIM)
 
         assert antwort.status_code == 500
         assert "kim-1" not in caplog.text

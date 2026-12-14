@@ -2,7 +2,8 @@
 Welche Funktionen hinter einem Schalter gerade an sind (#756), ohne Anmeldung und ohne
 Personenbezug. Fuer Schalter mit ``oeffentlich`` (services/schalter_service.py) und
 die Basisfunktionen mit Not-Aus, die das Frontend ausblendet (NOTAUS_OEFFENTLICH,
-feedback_gestoert). Basisfunktionen ohne Not-Aus meldet er nicht, die App zeigt sie immer.
+feedback_gestoert). Die Basisfunktionen der Schalter-Diaet (14.12.2026, BASIS) meldet er
+weiter, immer als an, damit App und Datenschutzerklaerung unveraendert bleiben.
 Funktionen, die allein im Browser laufen (Teilen als Bild), haben keinen Endpunkt, der
 mit 404 antworten koennte; das Frontend fragt hier und zeigt sie nur, wenn sie an sind.
 Die Admin-Seite der Schalter liegt unter /api/v1/moderation/schalter.

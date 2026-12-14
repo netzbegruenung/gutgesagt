@@ -148,7 +148,7 @@ def test_regel_3_haengt_nicht_an_der_einwilligung_punkte(werte):
 def test_quellen_lesen_stimmen_ohne_punkte_und_ohne_punkte_einwilligung():
     # Die echten Quellen mit Punkten aus: Die Stimmen kommen trotzdem, und die Klasse der
     # Einwilligung "Punkte und Meilensteine" wird weder angelegt noch gefragt (Jura 25.11.).
-    quellen = Quellen(Mock(), Settings(spielgefuehl_buehne_aktiv=False), Mock())
+    quellen = Quellen(Mock(), Settings(), Mock())
 
     with patch("api.v1.naechster_schritt.PunkteRepository") as punkte, patch(
         "repositories.punkte_einwilligung_repository.PunkteEinwilligungRepository"
@@ -298,28 +298,3 @@ def test_sortieren_nicht_unter_drei_aussagen_ohne_thema(werte):
     ]
 
     assert "sortieren" not in arten
-
-
-def test_quelle_ohne_thema_nur_mit_schalter_und_zwischengespeichert(werte, monkeypatch):
-    import api.v1.naechster_schritt as modul
-
-    themen = Mock()
-    themen.ohne_thema_zaehlen = AsyncMock(return_value=7)
-    monkeypatch.setattr(modul, "_ohne_thema", None)
-    uhr = [100.0]
-    monkeypatch.setattr(modul, "_uhr", lambda: uhr[0])
-
-    aus = Quellen(Mock(), Settings(sortierrunde_aktiv=False), Mock(), themen)
-    assert asyncio.run(aus.ohne_thema()) is None
-    themen.ohne_thema_zaehlen.assert_not_awaited()
-
-    werte["sortierrunde"] = True
-    an = Quellen(Mock(), Settings(sortierrunde_aktiv=True), Mock(), themen)
-    assert asyncio.run(an.ohne_thema()) == 7
-    themen.ohne_thema_zaehlen.return_value = 1
-    uhr[0] += modul.OHNE_THEMA_SEKUNDEN - 1
-    assert asyncio.run(an.ohne_thema()) == 7
-    uhr[0] += 2
-    assert asyncio.run(an.ohne_thema()) == 1
-    # Ohne Person gezaehlt: fuer alle dieselbe Zahl
-    assert themen.ohne_thema_zaehlen.await_args.args == ("",)

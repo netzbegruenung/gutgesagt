@@ -2,9 +2,9 @@
 Schalter mit Obergrenze und Admin-Wert (#708): wirksam nur, wenn beide an sind; ohne
 Admin-Wert aus; Einschalten ueber die Obergrenze hinaus abgelehnt; kurzer Cache.
 
-Seit dem Schalter-Umbau (27.11.2026): vier Pakete, acht Einzelschalter (seit 28.11. mit
-team_live), vier
-Basisfunktionen mit Not-Aus; die uebrigen Basisfunktionen haben keinen Schalter mehr.
+Seit der Schalter-Diaet (14.12.2026): zwei Pakete und acht Einzelschalter. Was auf Prod an
+war und woran Jura keinen eigenen Schalter knuepft, ist Basisfunktion (BASIS, immer an,
+weiter von GET /api/v1/funktionen gemeldet); Basisfunktionen mit Not-Aus wie bisher.
 """
 
 import re
@@ -15,19 +15,21 @@ import pytest
 
 from core.config import Settings
 from services.schalter_service import (
+    BASIS,
     BEITRAEGE,
     GRUPPEN,
     NOTAUS,
     SCHALTER,
     SPIELEN,
     TEAMS,
+    TEIL_VON,
     VERANSTALTUNG,
+    VORAUSSETZUNG,
     ZAEHLEN,
     BereichTeilweiseGesetzt,
-    UnbekannterBereich,
-    VORAUSSETZUNG,
     ObergrenzeAus,
     SchalterService,
+    UnbekannterBereich,
     UnbekannterSchalter,
     notaus_wirksam,
     oeffentliche_schalter,
@@ -35,37 +37,35 @@ from services.schalter_service import (
     schalter_wirksam,
 )
 
-PAKET_NAMEN = {
+PAKET_NAMEN = {"haeppchen_punkte", "start_einfach"}
+EINZEL_NAMEN = {
+    "team_live",
+    "team_duelle",
+    "gegenlesen_ton",
+    "spickzettel_konto",
+    "punkteflug",
+    "update_mail",
+    "blockieren",
+}
+# Basisfunktionen der Schalter-Diaet 14.12.2026: auf Prod an, kein eigener Jura-Vorbehalt
+BASIS_NAMEN = {
     "teams",
     "spielgefuehl_buehne",
     "wirkungs_echo",
     "k_begruessung",
     "detail_netz",
-}
-EINZEL_NAMEN = {
     "team_quests",
-    "team_live",
     "muster_stimmen",
     "teams_oeffentlich",
     "merkliste",
     "aufrufe_zaehlen",
-    "danke_ohne_konto",
     "k_ankuenfte",
     "sortierrunde",
-    "gegenlesen_ton",
     "satz_feed",
     "haeppchen",
-    "haeppchen_punkte",
     "anregungen",
-    "update_mail",
     "probiermodus",
-    "wochen_serie",
-    "punkteflug",
-    "team_duelle",
-    "spickzettel_konto",
-    "blockieren",
-    "fangkorb_stapel",
-    "start_einfach",
+    "danke_ohne_konto",
 }
 HEIKEL = {
     "update_mail",
@@ -76,14 +76,9 @@ HEIKEL = {
     # Blockieren: neue Liste je Konto, Jura-Fragen 10.12.2026
     "blockieren",
 }
-# Jura 10.12.2026 frei, Texte mit #1006 auf main
-JURA_10_12 = {"punkteflug"}
-# Jura 09.12.2026: haeppchen, team_stand und satz_feed rechtlich frei; ihr Hinweis sagt,
-# was beim Einschalten weiter gilt
-JURA_09_12 = {"haeppchen", "satz_feed", "wochen_serie"}
-# Die 21 Basisfunktionen (Liste Sebastian/Jura 27.11.) und abzeichen_sichtbar sowie
-# die frueheren Teile der Pakete: kein Schalter mehr.
-BASISFUNKTIONEN = {
+# Frueher Schalter, heute ohne: Basisfunktionen vom 27.11., Teile der Pakete vom 27.11.
+# und die Teile, die am 14.12. zuerst in ein Paket gingen.
+ENTFALLEN = {
     "saison_ziel",
     "gartenansicht",
     "kopiert_erfolg",
@@ -91,22 +86,14 @@ BASISFUNKTIONEN = {
     "luecke_zu_gross",
     "einwilligung_im_gewinn",
     "naechster_schritt",
-    "null_treffer_anzahl",
-    "gepostet",
-    "gepostet_ohne_konto",
-    "herkunft_pruefen",
-    "abkuerzungen",
-    "antworten_hinweis",
     "sharepic",
-    "meldeweg_sichtbar",
+    "abkuerzungen",
     "bestandszahl_zuwachs",
-    "feedback_gestoert",
-    "dse_kurzfassung",
-    "stimmen_text_verfall",
+    "meldeweg_sichtbar",
+    "gepostet",
+    "antworten_hinweis",
     "vertrauenszeile",
     "hinweiszeile_kurz",
-}
-ENTFALLEN = BASISFUNKTIONEN | {
     "abzeichen_sichtbar",
     "punkte",
     "rangliste",
@@ -114,7 +101,7 @@ ENTFALLEN = BASISFUNKTIONEN | {
     "teamlink_vertrauenssatz",
     "danke_knopf",
     "saal_spruch",
-    # Schalter-Diaet 14.12.2026: in ihr Paket aufgegangen
+    "rangliste_einladung_karte",
     "team_stand",
     "rangliste_fortschritt",
     "k_gruss",
@@ -149,13 +136,15 @@ def _dienst(werte=None, uhr=None, lesen=None):
 ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 
 
-# --- Bestand nach dem Umbau ----------------------------------------------------
+# --- Bestand nach der Schalter-Diaet ---------------------------------------------
 
 
-def test_genau_fuenf_pakete_und_die_einzelschalter():
-    assert len(BASISFUNKTIONEN) == 21
+def test_hoechstens_zehn_schalter():
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
+    assert len(SCHALTER) == 9
+    assert set(BASIS) == BASIS_NAMEN
+    assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
 
 
@@ -164,34 +153,64 @@ def test_entfallene_schalter_gibt_es_nicht_mehr(name):
     """Kein Eintrag, kein Feld in Settings, Setzen und Fragen wie unbekannt."""
     dienst, _, _ = _dienst()
 
-    assert name not in SCHALTER
+    assert name not in SCHALTER and name not in BASIS
     with pytest.raises(UnbekannterSchalter):
         dienst.wirksam(name, Settings())
     with pytest.raises(UnbekannterSchalter):
         dienst.setzen(name, True, "admin-1", Settings())
-    if name not in NOTAUS:
-        assert f"{name}_aktiv" not in Settings.model_fields
+    assert f"{name}_aktiv" not in Settings.model_fields
+
+
+@pytest.mark.parametrize("name", sorted(BASIS_NAMEN))
+def test_basisfunktion_immer_an_ohne_obergrenze_und_admin_wert(name):
+    """Schalter-Diaet: kein Feld, kein Admin-Knopf; ein alter Admin-Wert zaehlt nicht."""
+    dienst, werte, _ = _dienst({name: False})
+
+    assert f"{name}_aktiv" not in Settings.model_fields
+    assert dienst.wirksam(name, Settings()) is True
+    with pytest.raises(UnbekannterSchalter):
+        dienst.setzen(name, True, "admin-1", Settings())
+    assert name not in {s.name for s in dienst.stand(Settings())}
+    # Nichts geloescht
+    assert werte == {name: False}
+
+
+def test_basisfunktion_mit_alter_variable_startet(monkeypatch):
+    """Salt setzt die alten Obergrenzen evtl. noch: Settings startet trotzdem."""
+    for name in BASIS_NAMEN | {
+        "team_stand",
+        "k_gruss",
+        "wochen_serie",
+        "fangkorb_stapel",
+    }:
+        monkeypatch.setenv(f"SEMANTIC_SEARCH_{name.upper()}_AKTIV", "true")
+    Settings()
 
 
 def test_pakete_behalten_name_feld_und_umgebungsvariable_des_hauptschalters():
-    teile = {n: SCHALTER[n].teile for n in PAKET_NAMEN}
-    assert teile == {
-        "teams": ("teams", "team_fortschritt", "teamlink_vertrauenssatz", "team_stand"),
-        "spielgefuehl_buehne": (
-            "punkte",
-            "spielgefuehl_buehne",
-            "rangliste",
-            "rangliste_fortschritt",
-        ),
-        "wirkungs_echo": ("wirkungs_echo", "danke_knopf"),
-        "k_begruessung": ("k_begruessung", "saal_spruch", "k_gruss"),
-        "detail_netz": ("detail_netz", "detail_netz_gesucht"),
+    assert {n: SCHALTER[n].teile for n in PAKET_NAMEN} == {
+        "haeppchen_punkte": ("haeppchen_punkte", "wochen_serie"),
+        "start_einfach": ("start_einfach", "fangkorb_stapel"),
     }
     for name in PAKET_NAMEN:
         art = SCHALTER[name]
         assert art.feld == f"{name}_aktiv"
         assert art.umgebungsvariable == f"SEMANTIC_SEARCH_{name.upper()}_AKTIV"
         assert name in art.teile
+        for teil in art.teile:
+            if teil != name:
+                assert TEIL_VON[teil] == name
+                assert f"{teil}_aktiv" not in Settings.model_fields
+
+
+@pytest.mark.parametrize("teil, paket", sorted(TEIL_VON.items()))
+def test_teil_fragt_das_paket(teil, paket):
+    dienst, _, _ = _dienst({teil: True})
+    an = Settings(**{f"{paket}_aktiv": True})
+    assert dienst.wirksam(teil, an) is False
+    dienst, _, _ = _dienst({paket: True})
+    assert dienst.wirksam(teil, an) is True
+    assert dienst.wirksam(teil, Settings()) is False
 
 
 @pytest.mark.parametrize("name", sorted(PAKET_NAMEN | EINZEL_NAMEN))
@@ -200,156 +219,39 @@ def test_obergrenze_von_haus_aus_aus(name):
 
 
 def test_rechtlich_freigegeben_und_wartet_auf_recht():
-    """Go 27.11.: freigegeben sind Pakete, team_quests und muster_stimmen, seit der
-    Jura-Akte 28.11. auch team_live, seit der Jura-Kurzpruefung 01.12. sortierrunde,
-    dazu gegenlesen_ton ohne Rechtsfrage (#897), seit der Jura-Akte 08.12. k_ankuenfte
-    und k_gruss, seit Jura 09.12. haeppchen, team_stand, satz_feed und
-    danke_ohne_konto, seit Jura 10.12. punkteflug (rangliste_einladung_karte seit 14.12. weg), seit
-    Jura 13.12. start_einfach; die
-    uebrigen heiklen warten auf Recht.
-    """
     dienst, _, _ = _dienst()
     stand = {s.name: s for s in dienst.stand(Settings())}
 
     freigegeben = {n for n, a in SCHALTER.items() if a.rechtlich_freigegeben}
-    assert freigegeben == PAKET_NAMEN | {
-        "team_quests",
-        "muster_stimmen",
-        "team_live",
-        "sortierrunde",
-        "gegenlesen_ton",
-        "k_ankuenfte",
-        # Kein Gate durch Jura, Einschalten entscheidet der Maintainer (08.12.2026)
-        "haeppchen_punkte",
-        # Jura 09.12.2026
-        *JURA_09_12,
-        # Jura 09.12.2026: Stufe 1 mit den sieben Bedingungen der Akte
-        "anregungen",
-        # Jura 09.12.2026: gedeckt von der Art.-9-Einwilligung, DSE-Satz
-        "merkliste",
-        # Jura 09.12.2026: neue Kennung mit dem Widerrufsort im Profilmenue
-        "teams_oeffentlich",
-        # Jura 09.12.2026, geprueft mit #966 (b07aff8b)
-        "probiermodus",
-        # Jura 09.12.2026: nur Aufrufe je Seite und Tag, ohne Besucher-Hash
-        "aufrufe_zaehlen",
-        # Jura 09.12.2026: Variante B (+1 ohne Pruefwert, Beitrag nur im Body)
-        "danke_ohne_konto",
-        # Jura 10.12.2026, Texte mit #1006 auf main
-        *JURA_10_12,
-        # Jura 13.12.2026: Formular-Wortlaut direkt ueber „Satz speichern“ traegt
-        "fangkorb_stapel",
-        # Jura 13.12.2026: frei mit dem Ausblende-Vermerk auf Klick (#1027, 9081c1a)
-        "start_einfach",
-    }
+    assert freigegeben == (PAKET_NAMEN | EINZEL_NAMEN) - HEIKEL
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == HEIKEL
     for name in HEIKEL:
         assert stand[name].dsfa_hinweis
 
 
-@pytest.mark.parametrize("name", sorted(JURA_10_12))
-def test_jura_10_12_hinweis_nennt_freigabe_und_texte(name):
-    """Der Hinweis nennt die Freigabe vom 10.12. und die Texte von #1006, nichts wartet mehr."""
-    hinweis = SCHALTER[name].einschalt_hinweis
-    assert hinweis.startswith(
-        "Jura 10.12.2026: frei, Texte mit #1006 (b2829b34) auf main"
-    )
-    assert "Wartet auf Jura" not in hinweis
+def test_haeppchen_punkte_hinweis_nennt_dsfa_versand_und_serie():
+    hinweis = SCHALTER["haeppchen_punkte"].einschalt_hinweis
+    assert "#678" in hinweis and "Wochen-Serie" in hinweis
 
 
-@pytest.mark.parametrize("name", sorted(JURA_09_12))
-def test_jura_09_12_hinweis_sagt_was_weiter_gilt(name):
-    """Der Hinweis nennt die Freigabe und die Bedingung, die beim Einschalten weiter gilt."""
-    hinweis = SCHALTER[name].einschalt_hinweis
-    assert "Jura 09.12.2026" in hinweis
-    assert "Vor dem Einschalten" not in hinweis and "Aus lassen" not in hinweis
+def test_start_einfach_hinweis_nennt_beide_jura_freigaben():
+    hinweis = SCHALTER["start_einfach"].einschalt_hinweis
+    assert hinweis.count("Jura 13.12.2026") == 2 and "CC0" in hinweis
 
 
-def test_jura_09_12_bedingungen_im_hinweis():
-    assert "haeppchen_punkte" in SCHALTER["haeppchen"].einschalt_hinweis
-    assert "#678" in SCHALTER["haeppchen"].einschalt_hinweis
-    assert "#678" in SCHALTER["haeppchen_punkte"].einschalt_hinweis
-    team_stand = SCHALTER["teams"].einschalt_hinweis
-    assert "#946" in team_stand and "882abfac" in team_stand
-    hinweis = SCHALTER["satz_feed"].einschalt_hinweis
-    assert "#940" in hinweis and "abb3ca2b" in hinweis
-    assert hinweis == (
-        "Jura 09.12.2026: frei, geprüft mit Diff #940 (abb3ca2b). Die Wartezeit vor dem "
-        "Erscheinen bleibt; Melden ist bedient, auf Meldungen reagiert jemand binnen "
-        "weniger Tage. Eine tägliche Durchsicht der Warteschlange wird empfohlen, ist aber "
-        "keine Pflicht (Sebastian 09.12.: ohne Vorabmoderation)."
-    )
-    # Den Kastentitel gibt es seit #962 nicht mehr
-    assert "Im Fangkorb diese Woche" not in SCHALTER["satz_feed"].erklaerung
-
-
-@pytest.mark.parametrize("name", [])
-def test_aus_lassen_laut_jura_26_11(name):
-    hinweis = SCHALTER[name].einschalt_hinweis
-    assert hinweis.startswith("Aus lassen (Jura 26.11.): ")
-    assert len(hinweis) > len("Aus lassen (Jura 26.11.): ") + 10
-
-
-def test_anregungen_stufe_1_frei_hinweis_nennt_bedingungen():
-    art = SCHALTER["anregungen"]
-    assert art.rechtlich_freigegeben
-    hinweis = art.einschalt_hinweis
-    assert hinweis.startswith("Jura 09.12.2026: Stufe 1 frei")
-    for teil in (
-        "Gepostet von",
-        "Melden",
-        "Kopierweg",
-        "Targeting",
-        "Entgelt",
-        "Parteiorgan",
-    ):
-        assert teil in hinweis
-    assert "Stufe 2/3" in hinweis
-
-
-def test_merkliste_frei_hinweis_nennt_bedingungen():
-    art = SCHALTER["merkliste"]
-    assert art.rechtlich_freigegeben
-    hinweis = art.einschalt_hinweis
-    assert hinweis.startswith("Jura 09.12.2026: frei")
-    assert "Art.-9-Einwilligung" in hinweis and "Widerruf" in hinweis
-
-
-def test_teams_oeffentlich_frei_mit_neuer_kennung():
-    """Jura 09.12.2026: frei mit der Kennung, die den Widerruf im Profilmenue nennt."""
-    from domain.teams import OEFFENTLICH_KENNUNG, OEFFENTLICH_WORTLAUTE
-
-    art = SCHALTER["teams_oeffentlich"]
-    assert art.rechtlich_freigegeben
-    assert art.einschalt_hinweis.startswith("Jura 09.12.2026: frei")
-    assert OEFFENTLICH_KENNUNG in art.einschalt_hinweis
-    assert "Datenschutz-Einstellungen" in OEFFENTLICH_WORTLAUTE[OEFFENTLICH_KENNUNG]
-    # Die alte Fassung bleibt fuer gespeicherte Antworten gueltig
-    assert "team-oeffentlich-2026-11-25" in OEFFENTLICH_WORTLAUTE
-
-
-def test_danke_ohne_konto_frei_als_variante_b():
-    """Jura 09.12.2026: Variante B, rechtlich frei; der Hinweis nennt die Bedingungen."""
-    art = SCHALTER["danke_ohne_konto"]
-    assert art.rechtlich_freigegeben
-    assert "Jura 09.12.2026" in art.einschalt_hinweis
-    assert "Variante B" in art.einschalt_hinweis
-    assert "Besuchermerkmal" not in art.erklaerung.replace("ohne Besuchermerkmal", "")
-
-
-def test_oeffentlich_alle_ausser_gegenlesen_ton():
+def test_oeffentlich_alle_ausser_gegenlesen_ton_dazu_teile_und_basis():
     # gegenlesen_ton wirkt nur im Server (Gegenlesen, Guete); die App fragt ihn nicht.
-    # aufrufe_zaehlen ist seit Jura 09.12.2026 oeffentlich: die DSE blendet ihren Satz ein.
-    assert set(oeffentliche_schalter()) == (PAKET_NAMEN | EINZEL_NAMEN) - {
-        "gegenlesen_ton",
-    }
+    assert (
+        set(oeffentliche_schalter())
+        == ((PAKET_NAMEN | EINZEL_NAMEN) - {"gegenlesen_ton"})
+        | set(TEIL_VON)
+        | BASIS_NAMEN
+    )
 
 
-def test_aufrufe_zaehlen_frei_ohne_besucher():
-    art = SCHALTER["aufrufe_zaehlen"]
-    assert art.rechtlich_freigegeben
-    assert "Jura 09.12.2026" in art.einschalt_hinweis
-    assert "Besucher werden nicht erfasst" in art.erklaerung
+def test_voraussetzungen_nur_noch_basis():
+    """Die uebrigen Schalter haengen nur an Basisfunktionen, die immer an sind."""
+    assert VORAUSSETZUNG == {}
 
 
 # --- Wirksam ---------------------------------------------------------------------
@@ -365,86 +267,33 @@ def test_aufrufe_zaehlen_frei_ohne_besucher():
         (True, True, True),
     ],
 )
-@pytest.mark.parametrize("paket", sorted(PAKET_NAMEN))
-def test_paket_wirksam_nur_mit_obergrenze_und_admin_wert(
-    paket, obergrenze, admin, erwartet
-):
-    werte = {} if admin is None else {paket: admin}
+@pytest.mark.parametrize("name", sorted(PAKET_NAMEN | EINZEL_NAMEN - {"team_live"}))
+def test_wirksam_nur_mit_obergrenze_und_admin_wert(name, obergrenze, admin, erwartet):
+    werte = {} if admin is None else {name: admin}
     dienst, _, _ = _dienst(werte)
 
-    assert dienst.wirksam(paket, Settings(**{f"{paket}_aktiv": obergrenze})) is erwartet
+    assert dienst.wirksam(name, Settings(**{f"{name}_aktiv": obergrenze})) is erwartet
 
 
 def test_admin_werte_frueherer_teile_werden_ignoriert():
     """Nur der Admin-Wert des Paketnamens zaehlt; alte Zeilen bleiben stehen."""
-    alte_teile = {
-        "punkte": True,
-        "rangliste": True,
-        "team_fortschritt": True,
-        "teamlink_vertrauenssatz": True,
-        "danke_knopf": True,
-        "saal_spruch": True,
-        "sharepic": True,
-        "abzeichen_sichtbar": True,
-    }
-    dienst, werte, _ = _dienst(dict(alte_teile))
+    alte = {n: True for n in ENTFALLEN | set(TEIL_VON)}
+    dienst, werte, _ = _dienst(dict(alte))
 
     for paket in PAKET_NAMEN:
         assert dienst.wirksam(paket, ALLE_OBERGRENZEN) is False
-    stand = dienst.stand(ALLE_OBERGRENZEN)
-    assert {s.name for s in stand} == PAKET_NAMEN | EINZEL_NAMEN
-    # Nichts geloescht
-    assert werte == alte_teile
-
-
-@pytest.mark.parametrize(
-    "schalter, paket",
-    [
-        ("team_quests", "teams"),
-        ("team_live", "teams"),
-        ("teams_oeffentlich", "teams"),
-        ("muster_stimmen", "spielgefuehl_buehne"),
-        ("danke_ohne_konto", "wirkungs_echo"),
-    ],
-)
-def test_einzelschalter_nur_mit_seinem_paket(schalter, paket):
-    werte = {name: True for name in SCHALTER}
-    dienst, _, _ = _dienst(werte)
-    assert dienst.wirksam(schalter, ALLE_OBERGRENZEN) is True
-
-    dienst, _, _ = _dienst({**werte, paket: False})
-    assert dienst.wirksam(schalter, ALLE_OBERGRENZEN) is False
-    stand = {s.name: s for s in dienst.stand(ALLE_OBERGRENZEN)}
-    assert stand[schalter].admin_wert is True
-    assert stand[schalter].wirksam is False
-
-    ohne_paket_obergrenze = Settings(
-        **{art.feld: art.name != paket for art in SCHALTER.values()}
-    )
-    dienst, _, _ = _dienst(werte)
-    assert dienst.wirksam(schalter, ohne_paket_obergrenze) is False
-
-
-@pytest.mark.parametrize("schalter", ["merkliste", "aufrufe_zaehlen", "k_ankuenfte"])
-def test_einzelschalter_ohne_paket(schalter):
-    dienst, _, _ = _dienst({schalter: True})
-    assert dienst.wirksam(schalter, Settings(**{f"{schalter}_aktiv": True})) is True
-
-
-@pytest.mark.parametrize("paket", sorted(PAKET_NAMEN))
-def test_pakete_haengen_an_keinem_anderen_schalter(paket):
-    dienst, _, _ = _dienst({paket: True})
-    assert dienst.wirksam(paket, Settings(**{f"{paket}_aktiv": True})) is True
+    assert {s.name for s in dienst.stand(ALLE_OBERGRENZEN)} == set(SCHALTER)
+    assert werte == alte
 
 
 def test_einschalten_ueber_die_obergrenze_abgelehnt_ausschalten_geht():
     dienst, _, gesetzt = _dienst()
 
     with pytest.raises(ObergrenzeAus):
-        dienst.setzen("spielgefuehl_buehne", True, "admin-1", Settings())
-    dienst.setzen("spielgefuehl_buehne", False, "admin-1", Settings())
+        dienst.setzen("blockieren", True, "admin-1", Settings())
+    dienst.setzen("blockieren", False, "admin-1", Settings())
 
-    assert gesetzt == [("spielgefuehl_buehne", False, "admin-1")]
+    assert gesetzt == [("blockieren", False, "admin-1")]
 
 
 def test_unbekannter_schalter():
@@ -456,43 +305,44 @@ def test_unbekannter_schalter():
         dienst.wirksam("gibtsnicht", Settings())
 
 
+AN = Settings(blockieren_aktiv=True)
+
+
 def test_cache_liest_hoechstens_je_cache_dauer_setzen_gilt_sofort():
     uhr = Uhr()
     gelesen = []
-    werte = {"teams": False}
+    werte = {"blockieren": False}
 
     def lesen():
         gelesen.append(1)
         return dict(werte)
 
     dienst, _, _ = _dienst(werte, uhr=uhr, lesen=lesen)
-    settings = Settings(teams_aktiv=True)
 
-    assert dienst.wirksam("teams", settings) is False
-    werte["teams"] = True  # anderer Prozess schaltet ein
-    assert dienst.wirksam("teams", settings) is False
+    assert dienst.wirksam("blockieren", AN) is False
+    werte["blockieren"] = True  # anderer Prozess schaltet ein
+    assert dienst.wirksam("blockieren", AN) is False
     assert len(gelesen) == 1
     uhr.jetzt = 46
-    assert dienst.wirksam("teams", settings) is True
+    assert dienst.wirksam("blockieren", AN) is True
     assert len(gelesen) == 2
 
-    dienst.setzen("teams", False, "admin-1", settings)
-    assert dienst.wirksam("teams", settings) is False
+    dienst.setzen("blockieren", False, "admin-1", AN)
+    assert dienst.wirksam("blockieren", AN) is False
 
 
 def test_stand_frisch_liest_am_cache_vorbei():
     uhr = Uhr()
-    werte = {"teams": False}
+    werte = {"blockieren": False}
     dienst, _, _ = _dienst(werte, uhr=uhr)
-    settings = Settings(teams_aktiv=True)
-    assert dienst.wirksam("teams", settings) is False
+    assert dienst.wirksam("blockieren", AN) is False
 
-    werte["teams"] = True  # andere Replika schaltet ein
-    stand = {s.name: s for s in dienst.stand(settings, frisch=True)}
+    werte["blockieren"] = True  # andere Replika schaltet ein
+    stand = {s.name: s for s in dienst.stand(AN, frisch=True)}
 
-    assert stand["teams"].admin_wert is True
-    assert stand["teams"].wirksam is True
-    assert dienst.wirksam("teams", settings) is True
+    assert stand["blockieren"].admin_wert is True
+    assert stand["blockieren"].wirksam is True
+    assert dienst.wirksam("blockieren", AN) is True
 
 
 def test_ohne_obergrenze_liest_wirksam_die_datenbank_nicht():
@@ -500,21 +350,23 @@ def test_ohne_obergrenze_liest_wirksam_die_datenbank_nicht():
 
     def lesen():
         gelesen.append(1)
-        return {"spielgefuehl_buehne": True}
+        return {"blockieren": True}
 
     dienst, _, _ = _dienst(lesen=lesen)
 
-    assert dienst.wirksam("spielgefuehl_buehne", Settings()) is False
+    assert dienst.wirksam("blockieren", Settings()) is False
+    assert dienst.wirksam("teams", Settings()) is True
     assert gelesen == []
 
 
-def test_datenbank_nicht_erreichbar_gilt_aus():
+def test_datenbank_nicht_erreichbar_gilt_aus_basis_bleibt_an():
     def kaputt():
         raise RuntimeError("weg")
 
     dienst, _, _ = _dienst(lesen=kaputt)
 
-    assert dienst.wirksam("teams", Settings(teams_aktiv=True)) is False
+    assert dienst.wirksam("blockieren", AN) is False
+    assert dienst.wirksam("merkliste", AN) is True
 
 
 def test_stand_nach_gruppen_geordnet():
@@ -531,7 +383,8 @@ def test_schalter_wirksam_nimmt_den_globalen_dienst():
     dienst, _, _ = _dienst()
     schalter_service_setzen(dienst)
 
-    assert schalter_wirksam("teams", Settings(teams_aktiv=True)) is False
+    assert schalter_wirksam("blockieren", Settings()) is False
+    assert schalter_wirksam("teams", Settings()) is True
 
 
 # --- Not-Aus -----------------------------------------------------------------------
@@ -611,17 +464,6 @@ def test_schalter_der_datenschutzerklaerung_meldet_funktionen(name):
     assert name in gemeldet
 
 
-def test_probiermodus_von_haus_aus_aus_und_oeffentlich():
-    """Probiermodus (Jura-Akte 09.12.2026): Obergrenze aus, die App fragt ihn ohne
-    Anmeldung (GET /api/v1/funktionen), der Hinweis nennt die Jura-Pruefung."""
-    art = SCHALTER["probiermodus"]
-    assert art.umgebungsvariable == "SEMANTIC_SEARCH_PROBIERMODUS_AKTIV"
-    assert Settings().probiermodus_aktiv is False
-    assert art.oeffentlich is True
-    assert art.rechtlich_freigegeben
-    assert "Jura 09.12.2026: frei" in art.einschalt_hinweis
-
-
 def test_update_mail_code_frei_recht_erst_mit_avv():
     """Jura 09.12.2026: Code frei, rechtlich_freigegeben erst, wenn der AVV den Versand deckt."""
     art = SCHALTER["update_mail"]
@@ -631,49 +473,14 @@ def test_update_mail_code_frei_recht_erst_mit_avv():
     assert "AVV" in hinweis and "SPF/DKIM" in hinweis and "Secrets" in hinweis
 
 
-def test_wochen_serie_nur_mit_haeppchen_punkte():
-    """Wochen-Serie (ADR 0004, Ergaenzung 09.12.2026; Jura 09.12.2026: Weg c frei): Obergrenze
-    aus, oeffentlich fuer Startseite und DSE, wirkt nur mit haeppchen_punkte, der Hinweis
-    nennt den DSFA-Versand (#678)."""
-    art = SCHALTER["wochen_serie"]
-    assert art.umgebungsvariable == "SEMANTIC_SEARCH_WOCHEN_SERIE_AKTIV"
-    assert Settings().wochen_serie_aktiv is False
-    assert art.oeffentlich is True
-    assert art.rechtlich_freigegeben is True
-    assert VORAUSSETZUNG["wochen_serie"] == "haeppchen_punkte"
-    assert "haeppchen_punkte" in art.einschalt_hinweis
-    assert "#678" in art.einschalt_hinweis
-
-
-# --- Bereiche und Bereichsschalter (Schalter zusammenlegen, 09.12.2026) -------------
+# --- Bereiche und Bereichsschalter (09.12.2026) ------------------------------------
 
 ZUORDNUNG = {
-    TEAMS: {"teams", "team_quests", "teams_oeffentlich", "team_duelle"},
-    SPIELEN: {
-        "spielgefuehl_buehne",
-        "muster_stimmen",
-        "haeppchen",
-        "haeppchen_punkte",
-        "wochen_serie",
-        "punkteflug",
-        "spickzettel_konto",
-    },
-    BEITRAEGE: {
-        "wirkungs_echo",
-        "danke_ohne_konto",
-        "satz_feed",
-        "anregungen",
-        "merkliste",
-        "detail_netz",
-        "sortierrunde",
-        "gegenlesen_ton",
-        "probiermodus",
-        "blockieren",
-        "fangkorb_stapel",
-        "start_einfach",
-    },
-    ZAEHLEN: {"aufrufe_zaehlen", "k_ankuenfte", "update_mail"},
-    VERANSTALTUNG: {"k_begruessung", "team_live"},
+    TEAMS: {"team_duelle"},
+    SPIELEN: {"haeppchen_punkte", "punkteflug", "spickzettel_konto"},
+    BEITRAEGE: {"start_einfach", "gegenlesen_ton", "blockieren"},
+    ZAEHLEN: {"update_mail"},
+    VERANSTALTUNG: {"team_live"},
 }
 
 
@@ -684,84 +491,49 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
     assert len({a.titel for a in SCHALTER.values()}) == len(SCHALTER)
 
 
-def test_einzeln_haeppchen_punkte_update_mail_punkteflug_duelle():
-    # Fest (Sebastian 09.12.2026): Update-Mail wartet auf Recht, an haeppchen_punkte
-    # knuepft Jura eine Frist; der Bereichsschalter setzt sie nie mit. Punkteflug ist
-    # seit Jura 10.12.2026 frei und bleibt trotzdem einzeln; die Einladungskarte ist
-    # seit 14.12.2026 weg; team_duelle (10.12.2026) wartet auf die Freigabe.
+def test_einzeln():
+    # Jura knuepft an haeppchen_punkte eine Frist, update_mail und team_duelle warten auf
+    # Recht, spickzettel_konto auf Texte, punkteflug nur mit Ankuendigung, start_einfach
+    # baut die Startseite um: Der Bereichsschalter setzt sie nie mit.
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
         "haeppchen_punkte",
         "update_mail",
         "punkteflug",
         "team_duelle",
         "spickzettel_konto",
-        "fangkorb_stapel",
         "start_einfach",
     }
-    assert SCHALTER["update_mail"].rechtlich_freigegeben is False
-    assert SCHALTER["punkteflug"].rechtlich_freigegeben is True
-    assert "rangliste_einladung_karte" not in SCHALTER
-    assert SCHALTER["team_duelle"].rechtlich_freigegeben is False
 
 
-def test_team_duelle_nur_mit_teams():
-    from services.schalter_service import VORAUSSETZUNG
-
-    assert VORAUSSETZUNG["team_duelle"] == "teams"
-    assert SCHALTER["team_duelle"].umgebungsvariable == (
-        "SEMANTIC_SEARCH_TEAM_DUELLE_AKTIV"
-    )
-
-
-def test_punkteflug_aus_freigegeben_und_nur_mit_spielgefuehl():
-    """Punkteflug und Level (#564, Sebastian 09.12.2026): Standard aus, seit Jura 10.12.2026
-    rechtlich frei (Wortlaut der Einwilligung deckt das Level), oeffentlich fuer die App,
-    wirkt nur mit dem Paket Spielgefuehl."""
-    art = SCHALTER["punkteflug"]
-    assert art.gruppe == SPIELEN
-    assert art.umgebungsvariable == "SEMANTIC_SEARCH_PUNKTEFLUG_AKTIV"
-    assert Settings().punkteflug_aktiv is False
-    assert art.oeffentlich is True
-    assert VORAUSSETZUNG["punkteflug"] == "spielgefuehl_buehne"
-    assert art.rechtlich_freigegeben is True
-    assert "Jura 10.12.2026" in art.einschalt_hinweis
-
-
-def test_stand_traegt_titel_paket_und_voraussetzung():
+def test_stand_traegt_titel_paket_und_einzeln():
     dienst, _, _ = _dienst()
     stand = {s.name: s for s in dienst.stand(Settings())}
-    assert stand["teams"].paket is True and stand["team_quests"].paket is False
-    assert stand["team_quests"].voraussetzung == "teams"
-    assert stand["merkliste"].voraussetzung is None
+    assert stand["start_einfach"].paket is True and stand["blockieren"].paket is False
+    assert stand["start_einfach"].titel == "Einfach: Startseite und Fangkorb-Stapel"
+    assert stand["team_duelle"].voraussetzung is None
     assert stand["update_mail"].einzeln is True
-    assert stand["satz_feed"].titel == "Sätze auf der Startseite"
 
 
 def test_bereich_an_setzt_alle_mit_obergrenze_ausser_einzelnen():
-    dienst, werte, gesetzt = _dienst({"haeppchen": True})
-    obergrenzen = Settings(**{SCHALTER[n].feld: True for n in ZUORDNUNG[SPIELEN]})
-    obergrenzen = obergrenzen.model_copy(update={"muster_stimmen_aktiv": False})
+    dienst, werte, gesetzt = _dienst({"gegenlesen_ton": True})
+    obergrenzen = Settings(**{SCHALTER[n].feld: True for n in ZUORDNUNG[BEITRAEGE]})
 
-    geaendert = dienst.bereich_setzen(SPIELEN, True, "admin-1", obergrenzen)
+    geaendert = dienst.bereich_setzen(BEITRAEGE, True, "admin-1", obergrenzen)
 
-    # haeppchen war schon an, muster_stimmen ohne Obergrenze, haeppchen_punkte einzeln
-    assert set(geaendert) == {
-        "spielgefuehl_buehne",
-        "wochen_serie",
-    }
+    # gegenlesen_ton war schon an, start_einfach einzeln
+    assert set(geaendert) == {"blockieren"}
     assert all(admin == "admin-1" and an for _, an, admin in gesetzt)
-    assert "haeppchen_punkte" not in werte
-    assert dienst.admin_wert("spielgefuehl_buehne") is True
+    assert "start_einfach" not in werte
 
 
 def test_bereich_aus_setzt_alle_ausser_einzelnen_auch_ohne_obergrenze():
-    an = {n: True for n in ZUORDNUNG[ZAEHLEN]}
+    an = {n: True for n in ZUORDNUNG[BEITRAEGE]}
     dienst, werte, _ = _dienst(dict(an))
 
-    geaendert = dienst.bereich_setzen(ZAEHLEN, False, "admin-1", Settings())
+    geaendert = dienst.bereich_setzen(BEITRAEGE, False, "admin-1", Settings())
 
-    assert set(geaendert) == {"aufrufe_zaehlen", "k_ankuenfte"}
-    assert werte["update_mail"] is True
+    assert set(geaendert) == {"gegenlesen_ton", "blockieren"}
+    assert werte["start_einfach"] is True
 
 
 def test_bereich_ohne_aenderung_schreibt_nichts():
@@ -782,12 +554,12 @@ def test_bereich_lesefehler_wirft_statt_nichts_zu_tun():
 
     dienst, _, gesetzt = _dienst(lesen=kaputt)
     with pytest.raises(RuntimeError):
-        dienst.bereich_setzen(ZAEHLEN, False, "admin-1", Settings())
+        dienst.bereich_setzen(BEITRAEGE, False, "admin-1", Settings())
     assert gesetzt == []
 
 
 def test_bereich_teilfehler_nennt_gesetzte_und_vergisst_den_cache():
-    werte = {"teams": True, "team_quests": True, "teams_oeffentlich": True}
+    werte = {"gegenlesen_ton": True, "blockieren": True}
     gesetzt = []
 
     def setzen(name, an, admin):
@@ -801,20 +573,20 @@ def test_bereich_teilfehler_nennt_gesetzte_und_vergisst_den_cache():
     )
     dienst.admin_werte()
     with pytest.raises(BereichTeilweiseGesetzt) as fehler:
-        dienst.bereich_setzen(TEAMS, False, "admin-1", Settings())
+        dienst.bereich_setzen(BEITRAEGE, False, "admin-1", Settings())
     assert fehler.value.geaendert == gesetzt and len(gesetzt) == 1
     # Kein Cache mit dem alten Stand
     assert dienst.admin_wert(gesetzt[0]) is False
 
 
 def test_bereich_an_laesst_admin_wert_ohne_obergrenze_an():
-    dienst, werte, gesetzt = _dienst({"merkliste": True})
+    dienst, werte, gesetzt = _dienst({"blockieren": True})
     dienst.bereich_setzen(BEITRAEGE, True, "admin-1", Settings())
-    assert werte["merkliste"] is True
+    assert werte["blockieren"] is True
     assert gesetzt == []
 
 
-def test_spickzettel_konto_aus_einzeln_nur_mit_haeppchen():
+def test_spickzettel_konto_aus_einzeln():
     """Spickzettel im Konto (Jura 10.12.2026): Standard aus, nicht rechtlich freigegeben,
     bis DSE, VVT, LK und DSFA-Satz gemergt sind; oeffentlich fuer App und DSE."""
     art = SCHALTER["spickzettel_konto"]
@@ -822,17 +594,13 @@ def test_spickzettel_konto_aus_einzeln_nur_mit_haeppchen():
     assert art.einzeln is True
     assert art.rechtlich_freigegeben is False
     assert art.oeffentlich is True
-    assert art.umgebungsvariable == "SEMANTIC_SEARCH_SPICKZETTEL_KONTO_AKTIV"
     assert Settings().spickzettel_konto_aktiv is False
-    assert VORAUSSETZUNG["spickzettel_konto"] == "haeppchen"
 
 
-def test_fangkorb_stapel_von_haus_aus_aus_und_oeffentlich():
-    """Fangkorb als Stapel (13.12.2026): Obergrenze aus, die App fragt ihn ueber
-    GET /api/v1/funktionen; Jura 13.12.2026 frei, der Hinweis sagt es."""
-    art = SCHALTER["fangkorb_stapel"]
-    assert art.umgebungsvariable == "SEMANTIC_SEARCH_FANGKORB_STAPEL_AKTIV"
-    assert Settings().fangkorb_stapel_aktiv is False
+def test_punkteflug_aus_freigegeben():
+    art = SCHALTER["punkteflug"]
+    assert art.gruppe == SPIELEN
+    assert Settings().punkteflug_aktiv is False
     assert art.oeffentlich is True
     assert art.rechtlich_freigegeben is True
-    assert "Jura 13.12.2026" in art.einschalt_hinweis
+    assert "Jura 10.12.2026" in art.einschalt_hinweis

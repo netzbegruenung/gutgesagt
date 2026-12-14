@@ -21,7 +21,7 @@ from tests.integration.test_loeschkommando import datenbank  # noqa: F401
 
 pytestmark = pytest.mark.integration
 
-AN = Settings(teams_aktiv=True, team_duelle_aktiv=True)
+AN = Settings(team_duelle_aktiv=True)
 SAISON = "2026"
 HEUTE = date(2026, 12, 9)
 LAUFENDE = date(2026, 12, 7)

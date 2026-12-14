@@ -30,7 +30,7 @@ from tests.integration.test_team_fortschritt_postgres import _beitreten, _zeilen
 
 pytestmark = pytest.mark.integration
 
-AN = Settings(teams_aktiv=True, team_live_aktiv=True)
+AN = Settings(team_live_aktiv=True)
 TEAM = Team("BDK 26 Berlin", "vogel", "2026")
 SCHLUESSEL = (TEAM.name, TEAM.saison)
 UTC = timezone.utc
@@ -210,9 +210,7 @@ def test_schalter_aus_loescht_die_stundenzaehler_sofort(datenbank):  # noqa: F81
     repo.erhoehen([SCHLUESSEL], date(2026, 11, 30), Art.BEITRAG)
     uhr = Uhr(utc(4, 12, 30))
 
-    _dienst(
-        datenbank, uhr, settings=Settings(teams_aktiv=True)
-    ).bloecke_veroeffentlichen()
+    _dienst(datenbank, uhr, settings=Settings()).bloecke_veroeffentlichen()
 
     assert _zeilen(datenbank, "team_stunden") == []
     # Der Wochenzaehler bleibt

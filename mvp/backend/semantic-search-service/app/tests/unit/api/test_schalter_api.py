@@ -44,87 +44,77 @@ def _client(**obergrenzen) -> TestClient:
 
 
 def test_nur_fuer_admins(werte):
-    client = _client(spielgefuehl_buehne_aktiv=True)
+    client = _client()
 
     assert client.get(URL).status_code == 401
     assert client.get(URL, headers={"X-User": "person-1"}).status_code == 403
     antwort = client.put(
-        f"{URL}/spielgefuehl_buehne", json={"an": True}, headers={"X-User": "person-1"}
+        f"{URL}/blockieren", json={"an": True}, headers={"X-User": "person-1"}
     )
     assert antwort.status_code == 403
     assert werte["_verlauf"] == []
 
 
 def test_liste_ohne_eintrag_aus(werte):
-    antwort = _client(spielgefuehl_buehne_aktiv=True).get(URL, headers=ADMIN)
+    antwort = _client(haeppchen_punkte_aktiv=True).get(URL, headers=ADMIN)
 
     assert antwort.status_code == 200
     stand = {s["name"]: s for s in antwort.json()["schalter"]}
-    assert stand["spielgefuehl_buehne"]["obergrenze"] is True
-    assert stand["spielgefuehl_buehne"]["admin_wert"] is False
-    assert stand["spielgefuehl_buehne"]["wirksam"] is False
-    assert (
-        stand["spielgefuehl_buehne"]["umgebungsvariable"]
-        == "SEMANTIC_SEARCH_SPIELGEFUEHL_BUEHNE_AKTIV"
-    )
-    assert stand["spielgefuehl_buehne"]["erklaerung"]
-    assert stand["spielgefuehl_buehne"]["gruppe"] == "spielen"
-    assert stand["spielgefuehl_buehne"]["paket"] is True
-    assert stand["spielgefuehl_buehne"]["titel"] == "Punkte und Rangliste"
-    # Go des Vorstands 27.11.: Pakete warten nicht auf Recht
-    assert stand["spielgefuehl_buehne"]["wartet_auf_recht"] is False
-    assert stand["merkliste"]["obergrenze"] is False
-    assert stand["merkliste"]["gruppe"] == "beitraege"
-    assert stand["danke_ohne_konto"]["voraussetzung"] == "wirkungs_echo"
+    paket = stand["haeppchen_punkte"]
+    assert paket["obergrenze"] is True
+    assert paket["admin_wert"] is False
+    assert paket["wirksam"] is False
+    assert paket["umgebungsvariable"] == "SEMANTIC_SEARCH_HAEPPCHEN_PUNKTE_AKTIV"
+    assert paket["erklaerung"]
+    assert paket["gruppe"] == "spielen"
+    assert paket["paket"] is True
+    assert paket["titel"] == "Punkte fürs Häppchen"
+    assert paket["wartet_auf_recht"] is False
+    assert stand["blockieren"]["obergrenze"] is False
+    assert stand["blockieren"]["gruppe"] == "beitraege"
+    # Die Voraussetzungen hingen nur noch an Basisfunktionen (Schalter-Diaet 14.12.2026)
+    assert stand["team_duelle"]["voraussetzung"] is None
     assert stand["update_mail"]["einzeln"] is True
-    # Jura 09.12.2026: rechtlich frei, der Hinweis sagt, was weiter gilt
-    for name in ("haeppchen", "satz_feed", "merkliste"):
-        assert stand[name]["wartet_auf_recht"] is False
-        assert "Jura 09.12.2026" in stand[name]["dsfa_hinweis"]
-    # Nur noch Pakete und Einzelschalter (Schalter-Umbau 27.11., team_live seit 28.11.,
-    # sortierrunde seit 01.12., gegenlesen_ton seit #897, haeppchen, satz_feed seit 08.12.,
-    # haeppchen_punkte, team_stand, detail_netz, detail_netz_gesucht, rangliste_fortschritt
-    # und k_gruss seit der Sticker-Aktion 08.12., anregungen, update_mail, probiermodus und
-    # wochen_serie seit 09.12., danach punkteflug, seit 10.12. team_duelle,
-    # spickzettel_konto und blockieren, seit 13.12. fangkorb_stapel und start_einfach;
-    # rangliste_einladung_karte vom 10.12. seit 14.12. weg; Schalter-Diaet 14.12.:
-    # team_stand, rangliste_fortschritt, k_gruss und detail_netz_gesucht in ihren Paketen)
-    assert len(stand) == 28
-    for teil in (
+    # Schalter-Diaet 14.12.2026: neun, zwei Pakete und sieben Einzelschalter;
+    # Basisfunktionen und fruehere Teile stehen nicht mehr auf der Seite
+    assert len(stand) == 9
+    for weg in (
+        "teams",
+        "spielgefuehl_buehne",
+        "merkliste",
+        "danke_ohne_konto",
         "team_stand",
-        "rangliste_fortschritt",
         "k_gruss",
-        "detail_netz_gesucht",
+        "wochen_serie",
+        "fangkorb_stapel",
     ):
-        assert teil not in stand
+        assert weg not in stand
     assert "punkte" not in stand and "sharepic" not in stand
 
 
 def test_liste_liest_frisch_ohne_cache(werte):
-    client = _client(spielgefuehl_buehne_aktiv=True)
+    client = _client()
     assert client.get(URL, headers=ADMIN).status_code == 200
 
-    werte["spielgefuehl_buehne"] = True  # andere Replika schaltet ein
+    werte["blockieren"] = True  # andere Replika schaltet ein
 
     stand = {s["name"]: s for s in client.get(URL, headers=ADMIN).json()["schalter"]}
-    assert stand["spielgefuehl_buehne"]["admin_wert"] is True
+    assert stand["blockieren"]["admin_wert"] is True
 
 
-def test_einschalten_wirkt_auf_oeffentlichen_status(werte):
-    client = _client(spielgefuehl_buehne_aktiv=True)
-    assert client.get("/api/v1/usage/punkte/status").json()["aktiv"] is False
+def test_einschalten_wirkt(werte):
+    client = _client(haeppchen_punkte_aktiv=True)
 
-    antwort = client.put(f"{URL}/spielgefuehl_buehne", json={"an": True}, headers=ADMIN)
+    antwort = client.put(f"{URL}/haeppchen_punkte", json={"an": True}, headers=ADMIN)
 
     assert antwort.status_code == 200
     stand = {s["name"]: s for s in antwort.json()["schalter"]}
-    assert stand["spielgefuehl_buehne"]["wirksam"] is True
-    assert werte["_verlauf"] == [("spielgefuehl_buehne", True, "admin-1")]
-    assert client.get("/api/v1/usage/punkte/status").json()["aktiv"] is True
+    assert stand["haeppchen_punkte"]["wirksam"] is True
+    assert werte["_verlauf"] == [("haeppchen_punkte", True, "admin-1")]
 
 
 def test_einschalten_ueber_obergrenze_409(werte):
-    antwort = _client().put(f"{URL}/merkliste", json={"an": True}, headers=ADMIN)
+    antwort = _client().put(f"{URL}/blockieren", json={"an": True}, headers=ADMIN)
 
     assert antwort.status_code == 409
     assert "Server erlaubt" in antwort.json()["detail"]
@@ -132,10 +122,10 @@ def test_einschalten_ueber_obergrenze_409(werte):
 
 
 def test_ausschalten_geht_auch_ohne_obergrenze(werte):
-    antwort = _client().put(f"{URL}/merkliste", json={"an": False}, headers=ADMIN)
+    antwort = _client().put(f"{URL}/blockieren", json={"an": False}, headers=ADMIN)
 
     assert antwort.status_code == 200
-    assert werte["_verlauf"] == [("merkliste", False, "admin-1")]
+    assert werte["_verlauf"] == [("blockieren", False, "admin-1")]
 
 
 def test_unbekannter_schalter_404(werte):
@@ -153,10 +143,14 @@ def test_unbekannter_schalter_404(werte):
         "abzeichen_sichtbar",
         "k_gruss",
         "team_stand",
+        "teams",
+        "merkliste",
+        "wochen_serie",
     ],
 )
 def test_entfallener_schalter_404(werte, name):
-    """Schalter-Umbau 27.11.: Teile der Pakete und Basisfunktionen sind unbekannt."""
+    """Schalter-Umbau 27.11. und Schalter-Diaet 14.12.2026: Teile der Pakete und
+    Basisfunktionen sind unbekannt."""
     antwort = _client().put(f"{URL}/{name}", json={"an": True}, headers=ADMIN)
 
     assert antwort.status_code == 404
@@ -164,18 +158,15 @@ def test_entfallener_schalter_404(werte, name):
 
 
 def test_bereichsschalter(werte):
-    client = _client(teams_aktiv=True, team_quests_aktiv=True, update_mail_aktiv=True)
+    client = _client(update_mail_aktiv=True, blockieren_aktiv=True)
 
-    antwort = client.put(f"{URL}/bereich/teams", json={"an": True}, headers=ADMIN)
+    antwort = client.put(f"{URL}/bereich/beitraege", json={"an": True}, headers=ADMIN)
 
     assert antwort.status_code == 200
-    assert sorted(werte["_verlauf"]) == [
-        ("team_quests", True, "admin-1"),
-        ("teams", True, "admin-1"),
-    ]
+    assert werte["_verlauf"] == [("blockieren", True, "admin-1")]
     stand = {s["name"]: s for s in antwort.json()["schalter"]}
-    assert stand["team_quests"]["wirksam"] is True
-    assert stand["teams_oeffentlich"]["admin_wert"] is False
+    assert stand["blockieren"]["wirksam"] is True
+    assert stand["start_einfach"]["admin_wert"] is False
 
     # Zaehlen und Mail: Update-Mail ist einzeln und bleibt aus
     client.put(f"{URL}/bereich/zaehlen", json={"an": True}, headers=ADMIN)
@@ -183,7 +174,7 @@ def test_bereichsschalter(werte):
 
 
 def test_bereichsschalter_nur_fuer_admins_und_bekannte_bereiche(werte):
-    client = _client(teams_aktiv=True)
+    client = _client()
     antwort = client.put(
         f"{URL}/bereich/teams", json={"an": True}, headers={"X-User": "person-1"}
     )
