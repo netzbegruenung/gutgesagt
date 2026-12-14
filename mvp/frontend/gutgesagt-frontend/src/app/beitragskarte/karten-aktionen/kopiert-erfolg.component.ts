@@ -15,7 +15,7 @@ import {
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
@@ -29,7 +29,7 @@ import {
   GEPOSTET_NOCH_EINE_LINK,
   JA_GEPOSTET,
 } from './gepostet-texte';
-import { EINLADUNG_WEG } from '../../shared/einladung/einladung-weg';
+import { KONTO_WEG } from '../../shared/einladung/einladung-weg';
 import { ERSTER_SPRUCH } from '../../einladung/erster-spruch';
 import { FeierKeimComponent } from '../../shared/feier/feier-keim.component';
 
@@ -115,7 +115,7 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
           </p>
           <p class="erfolg-weiter erfolg-weiter--leise" data-testid="gepostet-einladung">
             {{ einladung }}&ngsp;<a class="erfolg-weiter-link erfolg-weiter-link--leise" [routerLink]="einladungWeg.pfad"
-               [fragment]="einladungWeg.abschnitt">{{ einladungLink }}</a>
+               [fragment]="einladungWeg.abschnitt" [queryParams]="{ returnUrl: hierUrl }">{{ einladungLink }}</a>
           </p>
         </ng-container>
       </div>
@@ -297,7 +297,7 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
   readonly nochEineFragment = ERSTER_SPRUCH.fragment;
   readonly einladung = GEPOSTET_EINLADUNG;
   readonly einladungLink = GEPOSTET_EINLADUNG_LINK;
-  readonly einladungWeg = EINLADUNG_WEG;
+  readonly einladungWeg = KONTO_WEG;
 
   /** Seit wann der laufende Kopiervorgang steht (Date.now()). */
   private kopiertUm = 0;
@@ -307,6 +307,12 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
   leuchtet = false;
   private leuchtenFrist: ReturnType<typeof setTimeout> | null = null;
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly router = inject(Router);
+
+  /** Nach der Anmeldung zurück zur Karte (wie „Noch kein Konto?“ in mit-konto). */
+  get hierUrl(): string {
+    return this.router.url.split('#')[0];
+  }
 
   @HostListener('document:visibilitychange')
   sichtbarGeworden(): void {

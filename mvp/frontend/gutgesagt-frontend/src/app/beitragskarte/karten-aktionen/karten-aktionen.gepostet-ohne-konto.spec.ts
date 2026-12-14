@@ -184,6 +184,55 @@ describe('KartenAktionenComponent - Ja, gepostet ohne Konto', () => {
     expect(TestBed.inject(WegmarkenGeraetService).antwortGepostet).toHaveBeenCalledTimes(1);
   });
 
+  function weiterZeilen(f: ComponentFixture<KartenAktionenComponent> = fixture): { nochEine: boolean; einladung: boolean } {
+    const el = f.nativeElement as HTMLElement;
+    return {
+      nochEine: !!el.querySelector('[data-testid="gepostet-noch-eine"]'),
+      einladung: !!el.querySelector('[data-testid="gepostet-einladung"]'),
+    };
+  }
+
+  it('gezählt: nach dem Dank „Noch eine Aussage?“ und der Weg ins Konto (Sebastian 14.12.2026)', () => {
+    schalter['gepostet_ohne_konto'].set(true);
+    kopieren();
+    expect(weiterZeilen()).toEqual({ nochEine: false, einladung: false });
+
+    jaTippen();
+
+    expect(weiterZeilen()).toEqual({ nochEine: true, einladung: true });
+  });
+
+  it('nicht angeboten oder Fehler: keine Zeilen danach', () => {
+    schalter['gepostet_ohne_konto'].set(true);
+    usage.gepostetOhneKontoMelden.and.returnValue(of<MeldungOhneKontoErgebnis>('nicht_angeboten'));
+    kopieren();
+    jaTippen();
+    expect(weiterZeilen()).toEqual({ nochEine: false, einladung: false });
+
+    const zweite = TestBed.createComponent(KartenAktionenComponent);
+    zweite.componentInstance.inhaltId = INHALT_ID;
+    zweite.componentInstance.kopierText = 'Noch ein Text.';
+    zweite.detectChanges();
+    usage.gepostetOhneKontoMelden.and.returnValue(of<MeldungOhneKontoErgebnis>('fehler'));
+    zweite.componentInstance.kopieren();
+    zweite.detectChanges();
+    (zweite.nativeElement.querySelector('.ja-gepostet') as HTMLButtonElement).click();
+    zweite.detectChanges();
+    expect(weiterZeilen(zweite)).toEqual({ nochEine: false, einladung: false });
+  });
+
+  it('angemeldet: nach dem Dank weder „Noch eine?“ noch Einladung', () => {
+    schalter['gepostet_ohne_konto'].set(true);
+    auth.getUserInfo.and.returnValue({ isAuthenticated: true, userId: 'kim' } as any);
+    usage.gepostetBekannt.and.returnValue(true);
+    usage.gepostetMelden.and.returnValue(of(3));
+    kopieren();
+    jaTippen();
+
+    expect(dank()).not.toBe('');
+    expect(weiterZeilen()).toEqual({ nochEine: false, einladung: false });
+  });
+
   it('kein Zugriff auf localStorage, sessionStorage oder Cookies', () => {
     const storage = ['getItem', 'setItem', 'removeItem', 'clear', 'key'].map((m) =>
       spyOn(Storage.prototype, m as keyof Storage).and.callThrough(),

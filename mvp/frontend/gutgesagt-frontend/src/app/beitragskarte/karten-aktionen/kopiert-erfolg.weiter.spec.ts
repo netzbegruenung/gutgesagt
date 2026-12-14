@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { FRAGE_INS_BILD_MS, KopiertErfolgComponent } from './kopiert-erfolg.component';
-import { GEPOSTET_OHNE_KONTO_DANK } from './gepostet-texte';
+import { GEPOSTET_NICHT_GEZAEHLT, GEPOSTET_OHNE_KONTO_DANK, gepostetDank } from './gepostet-texte';
 
 /**
  * Erfolgskasten nach dem Kopieren (UX-Review 26.11.2026): nach „Ja, gepostet“ ohne Konto ein
@@ -60,7 +60,7 @@ describe('KopiertErfolgComponent: nach dem Melden und ins Bild', () => {
       fixture.componentRef.setInput('sichtbar', true);
       fixture.componentRef.setInput('ohneKonto', ohneKonto);
       fixture.componentRef.setInput('gepostet', 'gemeldet');
-      fixture.componentRef.setInput('gepostetDank', GEPOSTET_OHNE_KONTO_DANK);
+      fixture.componentRef.setInput('gepostetDank', ohneKonto ? GEPOSTET_OHNE_KONTO_DANK : gepostetDank(3));
       fixture.detectChanges();
 
       const el = fixture.nativeElement as HTMLElement;
@@ -77,8 +77,8 @@ describe('KopiertErfolgComponent: nach dem Melden und ins Bild', () => {
       expect(einladung!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
         'Mit Konto schreibst du eigene Antworten und siehst, wie oft sie genutzt werden. So kommst du zu einem Konto',
       );
-      // Nicht mehr das Feld für den Einladungslink, sondern alle Wege ohne Einladung
-      expect(einladung!.querySelector('a')!.getAttribute('href')).toBe('/login#noch-kein-konto');
+      // Nicht mehr das Feld für den Einladungslink, sondern „Noch kein Konto?“, mit Rückweg
+      expect(einladung!.querySelector('a')!.getAttribute('href')).toBe('/login?returnUrl=%2F#noch-kein-konto');
 
       // Reihenfolge: Dank, dann „Noch eine?“, dann die Einladung
       const dank = el.querySelector('.erfolg-gepostet-dank') as HTMLElement;
@@ -87,16 +87,25 @@ describe('KopiertErfolgComponent: nach dem Melden und ins Bild', () => {
     });
   }
 
-  it('ohne Konto vor dem Melden weder „Noch eine?“ noch Einladung: erst der Kick, dann „Gepostet?“', () => {
-    fixture.componentRef.setInput('sichtbar', true);
-    fixture.componentRef.setInput('ohneKonto', true);
-    fixture.componentRef.setInput('gepostet', 'frage');
-    fixture.detectChanges();
+  for (const [stand, dankText] of [
+    ['frage', null],
+    ['sendet', null],
+    ['frage', GEPOSTET_NICHT_GEZAEHLT],
+  ] as const) {
+    it(`ohne Konto bei „${stand}“${dankText ? ' nach einem Fehler' : ''} weder „Noch eine?“ noch Einladung`, () => {
+      fixture.componentRef.setInput('sichtbar', true);
+      fixture.componentRef.setInput('ohneKonto', true);
+      fixture.componentRef.setInput('kick', true);
+      fixture.componentRef.setInput('gepostet', stand);
+      fixture.componentRef.setInput('gepostetDank', dankText);
+      fixture.detectChanges();
 
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('[data-testid="gepostet-noch-eine"]')).toBeNull();
-    expect(el.querySelector('[data-testid="gepostet-einladung"]')).toBeNull();
-  });
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('[data-testid="kopiert-kick"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="gepostet-noch-eine"]')).toBeNull();
+      expect(el.querySelector('[data-testid="gepostet-einladung"]')).toBeNull();
+    });
+  }
 
   it('holt den Kasten beim Erscheinen ins Bild, sanft und nur so weit wie nötig', () => {
     fixture.componentRef.setInput('sichtbar', true);

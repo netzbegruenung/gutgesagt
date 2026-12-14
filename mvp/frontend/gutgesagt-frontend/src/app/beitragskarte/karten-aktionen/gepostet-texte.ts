@@ -32,9 +32,10 @@ export const GEPOSTET_NOCH_EINE_LINK = 'Antwort finden';
 /**
  * Darunter, leiser, der Weg ins Konto mit seinem Gewinn (Pacing des Einstiegs 14.12.2026: erst
  * der Kick, dann die Einladung). Seit 14.12.2026 für alle ohne Konto, nicht mehr nur für die mit
- * Einladungslink: Ziel ist „Noch kein Konto?“ auf der Anmeldeseite. Dort stehen Einladung
- * einlösen, Mitglied werden und die Warteliste über „Feedback“; eine Direktanmeldung ohne
- * Einladung gibt es nicht, deshalb „So kommst du zu einem Konto“ und kein „Konto anlegen“.
+ * Einladungslink: Ziel ist „Noch kein Konto?“ auf der Anmeldeseite. Dort stehen (mit Schalter
+ * `probiermodus`) Ausprobieren, Einladung einlösen, Mitglied werden und die Warteliste über
+ * „Feedback“. Ohne Einladung oder Mitgliedschaft gibt es kein Konto, deshalb „So kommst du zu
+ * einem Konto“ und kein „Konto anlegen“.
  * Ersetzt Rundgang 2, V13 (Entscheidung 28.11.2026: nur „Schon einen Einladungslink?“ mit Ziel
  * /einladung). Weiter keine Aufforderung, sich anzumelden (#799).
  */
