@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 
-import { Wunsch, freieLage, hatDasWort, sprechende } from './buehne-regel';
+import { Router, provideRouter } from '@angular/router';
+
+import { Wunsch, aufKernweg, freieLage, hatDasWort, sprechende } from './buehne-regel';
 import { BuehneService } from './buehne.service';
 
 const w = (id: string, rang: Wunsch['rang'], folge: number, art: Partial<Wunsch> = {}): Wunsch => ({
@@ -53,6 +55,15 @@ describe('Bühnenregel', () => {
     expect([...sprechende([einladung, setzling])]).toEqual(['setzling']);
   });
 
+  it('kennt den Kernweg: Treffer, Beitrag und Varianten, mit Query und Fragment', () => {
+    expect(aufKernweg('/result?searchQuery=x')).toBeTrue();
+    expect(aufKernweg('/beitrag/h1')).toBeTrue();
+    expect(aufKernweg('/varianten/h1#kurz')).toBeTrue();
+    expect(aufKernweg('/search')).toBeFalse();
+    expect(aufKernweg('/fangkorb')).toBeFalse();
+    expect(aufKernweg('/resultate')).toBeFalse();
+  });
+
   describe('Kopieren bleibt frei (freieLage)', () => {
     // 360 × 740: Kopieren der besten Antwort bei y 600 bis 640, die Meldung unten 88 hoch über der Leiste
     const kopieren = { top: 600, bottom: 640, left: 120, right: 240 };
@@ -83,7 +94,19 @@ describe('BuehneService', () => {
   let buehne: BuehneService;
 
   beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', children: [] }])] });
     buehne = TestBed.inject(BuehneService);
+  });
+
+  it('eine leise Stimme schweigt auf dem Kernweg: dort hat die Antwort zum Kopieren das Wort', async () => {
+    const router = TestBed.inject(Router);
+    const punkt = buehne.leise(() => true);
+    await router.navigateByUrl('/result?searchQuery=x');
+    expect(punkt()).toBeFalse();
+    await router.navigateByUrl('/beitrag/h1');
+    expect(punkt()).toBeFalse();
+    await router.navigateByUrl('/search');
+    expect(punkt()).toBeTrue();
   });
 
   it('meldet an und ab; das Wort folgt', () => {

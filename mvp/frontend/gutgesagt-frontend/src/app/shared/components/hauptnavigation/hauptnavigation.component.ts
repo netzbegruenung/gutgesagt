@@ -30,6 +30,7 @@ import { PAGE_TITLES, ROUTES } from '../../constants/app.constants';
 import { FangkorbNeuService, fangkorbZusatz } from './fangkorb-neu.service';
 import { AntwortenNeuService } from './antworten-neu.service';
 import { FORTSCHRITT_NAV, FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
+import { BuehneService } from '../../buehne/buehne.service';
 
 /** Kopf: sichtbare Links am Desktop. Leiste: feste untere Leiste am Handy. */
 export type NavModus = 'kopf' | 'leiste';
@@ -162,6 +163,18 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   private readonly fortschritt = inject(FortschrittStandService);
   /** Punkt an „Fortschritt“: ein erreichter Meilenstein, der noch nicht angezeigt wurde. */
   protected readonly neuerMeilenstein$ = this.fortschritt.neuerMeilenstein$;
+  /**
+   * Die Zeichen an der Navigation (Zähler, Punkte) sind auf der Bühne leise: zu sehen nur, solange
+   * sonst niemand spricht und kein Kernweg offen ist (Treffer, Beitrag). Der zugängliche Name nennt
+   * sie weiter, er ruft nicht.
+   */
+  private readonly buehne = inject(BuehneService);
+  private readonly fangkorbNeu = toSignal(this.fangkorbNeu$, { initialValue: 0 });
+  private readonly meineZusatz = toSignal(this.meineZusatz$, { initialValue: null });
+  private readonly meilensteinNeu = toSignal(this.neuerMeilenstein$, { initialValue: false });
+  protected readonly zaehlerZeigen = this.buehne.leise(() => !!this.fangkorbNeu());
+  protected readonly meinePunktZeigen = this.buehne.leise(() => !!this.meineZusatz());
+  protected readonly meilensteinPunktZeigen = this.buehne.leise(() => !!this.meilensteinNeu());
   private readonly auth = inject(AuthService);
   protected readonly person = toSignal(this.auth.userInfo$, { initialValue: null });
 

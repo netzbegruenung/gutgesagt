@@ -166,8 +166,12 @@ exactly one voice the word per screen. Voices register with a rank and read whet
 visible: 1 `tun` (running Rundgang, Probier-Band), 2 `rueckmeldung` (Kopiert-Kasten, Setzling of
 the Punkteflug, thanks and milestone snackbars, moment after a Rundgang), 3 `eigenes` („Seit
 deinem letzten Besuch“, block and snackbar), 4 `station` (Rundgang band incl. Willkommen, card 4), 5 `einladung` (Rangliste card, app install band).
-The Neu-Punkt at „Beitragen“ (with its tooltip) is quiet (`leise`): it does not register
-and shows only while no other voice speaks, so it never holds back cards or invitations.
+The Neu-Punkt at „Beitragen“ (with its tooltip) and the marks in the navigation (the counter at
+„Fundstücke“, the dots at „Meine“ and „Fortschritt“) are quiet (`leise`): they do not register
+and show only while no other voice speaks and never on the Kernweg (results, Beitrag, Varianten,
+`aufKernweg` in `buehne-regel.ts`), where the answer to copy has the word (14.12.2026); the
+accessible name of the navigation entry still names the news. So they never hold back cards or
+invitations.
 Community content (cards 2a, 5, 6a, 6b) does not register. Ties go to whoever came first.
 Feedback is one-shot (`einmalig`): if another voice speaks, it is dropped instead of queued.
 Confirmations that must stand (e.g. „Einwurf verknüpft“) register as fixed feedback while open.
