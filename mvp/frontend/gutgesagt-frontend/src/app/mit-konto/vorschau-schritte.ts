@@ -20,31 +20,31 @@ export interface VorschauSchritt {
 
 export const VORSCHAU_SCHRITTE: readonly VorschauSchritt[] = [
   {
-    titel: 'Einwerfen',
-    satz: 'Leg ein Fundstück in den Fangkorb: einen Link, einen Hinweis oder beides.',
+    titel: 'Fundstück ablegen',
+    satz: 'Leg ein Fundstück ab: einen Link, einen Hinweis oder beides.',
     bild: 'vorschau/einwerfen-v1.webp',
     alt:
-      'Formular „Schnell einwerfen“ mit einem Link und einem Hinweis für andere, ' +
-      'darunter der Knopf „Einwerfen“.',
+      'Formular „Schnell einwerfen“ mit einem Link und einem Hinweis für andere, ' +  // woerter-ok: beschreibt das Bild der alten Oberfläche
+      'darunter der Knopf „Einwerfen“.',  // woerter-ok: beschreibt das Bild der alten Oberfläche
     breite: 800,
     hoehe: 670,
   },
   {
-    titel: 'Ausformulieren',
-    satz: 'Mach aus einem Satz einen Beitrag, den alle finden. Das Gegenlesen hilft dir dabei.',
+    titel: 'Antwort schreiben',
+    satz: 'Mach aus einem Satz eine Antwort, die alle finden. Das Gegenlesen hilft dir dabei.',
     bild: 'vorschau/ausformulieren-v1.webp',
     alt:
-      'Formular für einen Kommentar: Antwort auf „Windräder töten die Vögel!“, der Kommentartext, ' +
+      'Formular für einen Kommentar: Antwort auf „Windräder töten die Vögel!“, der Kommentartext, ' +  // woerter-ok: beschreibt das Bild der alten Oberfläche
       'das Gegenlesen mit zwei Anmerkungen und der Titel.',
     breite: 800,
     hoehe: 909,
   },
   {
     titel: 'Bewerten',
-    satz: 'Gib Beiträgen deine Stimme. Das Siegel auf der Karte zeigt die Güte, deine Stimme zählt mit.',
+    satz: 'Gib Beiträgen deine Stimme. Die Bewertung auf der Karte zeigt die Güte, deine Stimme zählt mit.',
     bild: 'vorschau/bewerten-v1.webp',
     alt:
-      'Karte eines Kommentars mit dem Siegel oben rechts, den Fassungen Kurz, Mittel und Lang ' +
+      'Karte eines Kommentars mit dem Siegel oben rechts, den Fassungen Kurz, Mittel und Lang ' +  // woerter-ok: beschreibt das Bild der alten Oberfläche
       'und den Stimm-Knöpfen Daumen hoch und Daumen runter.',
     breite: 800,
     hoehe: 613,
@@ -67,7 +67,7 @@ export const MODERATION_SCHRITTE: readonly VorschauSchritt[] = [
     titel: 'Melden',
     satz: 'Siehst du etwas, das nicht hierher gehört, meldest du es. Das geht auch ohne Konto.',
     bild: 'vorschau/moderation-melden-v1.webp',
-    alt: 'Fenster „Inhalt melden“ an einem erfundenen Kommentar: Auswahl des Grunds und ein Feld für eine kurze Beschreibung.',
+    alt: 'Fenster „Inhalt melden“ an einer erfundenen Antwort: Auswahl des Grunds und ein Feld für eine kurze Beschreibung.',
     breite: 800,
     hoehe: 600,
   },

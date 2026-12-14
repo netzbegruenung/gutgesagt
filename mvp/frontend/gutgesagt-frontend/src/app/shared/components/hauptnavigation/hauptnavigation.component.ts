@@ -61,8 +61,8 @@ export const NAV_ZIELE: readonly NavZiel[] = [
   { id: 'suchen', text: 'Suchen', kurz: 'Suchen', icon: 'search', pfad: ROUTES.SEARCH, auch: [ROUTES.RESULT] },
   {
     id: 'fangkorb',
-    text: 'Fangkorb',
-    kurz: 'Fangkorb',
+    text: 'Fundstücke',
+    kurz: 'Fundstücke',
     icon: MENUE_ICONS.fangkorb,
     pfad: ROUTES.RAW_INPUT_LIST,
     auch: [ROUTES.RAW_INPUT],

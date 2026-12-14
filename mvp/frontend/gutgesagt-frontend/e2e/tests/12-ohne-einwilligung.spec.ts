@@ -60,7 +60,7 @@ test('Ohne Einwilligung: Hinweis im Formular, kein "erneut versuchen", Eingabe u
 
   // Trotzdem absenden: 403, der Kasten kommt in den Blick und hat den Fokus,
   // keine Fehlermeldung, keine Snackbar
-  await page.getByRole('button', { name: 'Einwerfen' }).click();
+  await page.getByRole('button', { name: 'Ablegen' }).click();
   await expect(kasten).toBeFocused();
   await expect(kasten).toBeInViewport();
   await expect(page.locator('.einwurf-rueckmeldung .fehler')).toHaveCount(0);

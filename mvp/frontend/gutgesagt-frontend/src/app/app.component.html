@@ -71,8 +71,11 @@
                         <button type="button" class="konto-knopf" [matMenuTriggerFor]="konto.menue"
                                 aria-haspopup="menu" data-testid="konto-knopf">
                             <img [src]="selectedProfilePictureUrl" alt="" class="profile-avatar konto-avatar" />
-                            <span class="visually-hidden">Profilmenü: </span>
-                            <span class="konto-name">{{ userInfo?.userName }}</span>
+                            <span class="visually-hidden">Profilmenü{{ kopfVorname ? ':' : '' }} </span>
+                            <!-- Am PC der Vorname neben dem Bild (Maintainer 13.12.2026), nie die Mail-Adresse -->
+                            @if (kopfVorname; as vorname) {
+                                <span class="konto-name">{{ vorname }}</span>
+                            }
                             <mat-icon class="konto-pfeil" aria-hidden="true">expand_more</mat-icon>
                         </button>
                     }

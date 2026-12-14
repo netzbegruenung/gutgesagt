@@ -116,7 +116,7 @@ describe('Beitragskarte: Siegel und Stimmen (#427)', () => {
       expect(gueteAus({})).toBeUndefined();
     });
 
-    it('auch in Meine Beiträge', () => {
+    it('auch in Meine Antworten', () => {
       const eintrag: any = { id: ID, content_type: 'commentary', text: 'x', created: '', usage_count: 0, guete: 9 };
       expect(ausBeitrag(eintrag).guete?.wert).toBe(9);
     });
@@ -128,7 +128,7 @@ describe('Beitragskarte: Siegel und Stimmen (#427)', () => {
       const knopf: HTMLButtonElement = fixture.nativeElement.querySelector('.karte-badges .siegel-knopf');
       expect(knopf).not.toBeNull();
       expect(siegel()!.guete).toBe(6);
-      expect(knopf.getAttribute('aria-label')).toBe('Siegel: Güte 6 von 10. Erklärung öffnen');
+      expect(knopf.getAttribute('aria-label')).toBe('Bewertung: Güte 6 von 10. Erklärung öffnen');
     });
 
     it('grau und waagrecht für einen neuen Beitrag ohne Daten', () => {
@@ -292,7 +292,7 @@ describe('Beitragskarte: Siegel und Stimmen (#427)', () => {
 
       expect(siegel()!.glanz).toBeTrue();
       const knopf: HTMLButtonElement = fixture.nativeElement.querySelector('.siegel-knopf');
-      expect(knopf.getAttribute('aria-label')).toBe('Siegel: Güte 6 von 10, mit Glanz. Erklärung öffnen');
+      expect(knopf.getAttribute('aria-label')).toBe('Bewertung: Güte 6 von 10, mit Glanz. Erklärung öffnen');
       expect(fixture.componentInstance.GLANZ_TEXT).toContain('25');
 
       knopf.click();
@@ -317,7 +317,7 @@ describe('Beitragskarte: Siegel und Stimmen (#427)', () => {
       zeigen(ausSuchergebnis(paket({ usage_count: 40, autor_name: 'Kim G.', autor_abzeichen: 6 })));
 
       const knopf: HTMLButtonElement = fixture.nativeElement.querySelector('.siegel-knopf');
-      expect(knopf.getAttribute('aria-label')).toBe('Siegel: Güte 6 von 10, mit Glanz. Erklärung öffnen');
+      expect(knopf.getAttribute('aria-label')).toBe('Bewertung: Güte 6 von 10, mit Glanz. Erklärung öffnen');
       // Die Karte reicht dem Siegel nur Güte und Glanz, kein Abzeichen der Person
       const eingaenge = reflectComponentType(SiegelComponent)!.inputs.map((e) => e.propName);
       expect(eingaenge).not.toContain('krone');

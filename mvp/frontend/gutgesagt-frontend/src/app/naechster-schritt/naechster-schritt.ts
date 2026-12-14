@@ -76,8 +76,8 @@ export function anzeige(vorschlag: Vorschlag): Anzeige | null {
       return null;
     case 'einwerfen':
       return {
-        satz: 'Etwas gesehen, das dich sprachlos macht? Wirf es ein, das dauert nur ein paar Sekunden.',
-        knopf: 'Einwerfen',
+        satz: 'Etwas gesehen, das dich sprachlos macht? Leg es ab, das dauert nur ein paar Sekunden.',
+        knopf: 'Fundstück ablegen',
         ziel: ROUTES.RAW_INPUT,
       };
     case 'bewerten': {
@@ -127,7 +127,7 @@ export function anzeige(vorschlag: Vorschlag): Anzeige | null {
       return {
         satz: `Deine Antwort „${kommentar.titel}“ wurde ${kommentar.nutzung}-mal genutzt. Mit einer Kurzfassung passt sie auch in einen Chat.`,
         // Ändern geht nur im eigenen Album: Stift-Knopf „Ändern“ an der Karte
-        hinweis: 'In „Meine Beiträge“ ergänzt du sie über den Stift „Ändern“ an der Karte.',
+        hinweis: 'In „Meine Antworten“ ergänzt du sie über den Stift „Ändern“ an der Karte.',
         knopf: 'Kurzfassung ergänzen',
         ziel: ROUTES.MEINE_BEITRAEGE,
       };
@@ -141,10 +141,10 @@ export function anzeige(vorschlag: Vorschlag): Anzeige | null {
       return {
         satz:
           anzahl === 1
-            ? 'Im Fangkorb wartet ein Fund aufs Weiterbringen.'
-            : `${zahlAmSatzanfang(anzahl)} Funde im Fangkorb warten aufs Weiterbringen.`,
+            ? 'Ein Fundstück wartet aufs Weiterbringen.'
+            : `${zahlAmSatzanfang(anzahl)} Fundstücke warten aufs Weiterbringen.`,
         hinweis: 'Schon ein Satz bringt einen davon weiter.',
-        knopf: 'Zum Fangkorb',
+        knopf: 'Zu den Fundstücken',
         ziel: ROUTES.RAW_INPUT_LIST,
       };
     }

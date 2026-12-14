@@ -314,14 +314,14 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
     if (this.gleicheEinwuerfe.length === 1) {
       return `${was} ansehen`;
     }
-    return `${was} ansehen, Einwurf ${index + 1} von ${this.gleicheEinwuerfe.length}, ${einwurf.stufe.name}`;
+    return `${was} ansehen, Fundstück ${index + 1} von ${this.gleicheEinwuerfe.length}, ${einwurf.stufe.name}`;
   }
 
   /** Die Beitraege eines vorhandenen Einwurfs, im selben Sheet wie im Fangkorb. */
   beitragAnsehen(einwurf: GleicherEinwurf): void {
     this.bottomSheet.open(EinwurfBeitragSheetComponent, {
       data: { beitraege: einwurf.beitraege },
-      ariaLabel: 'Beitrag zu diesem Einwurf',
+      ariaLabel: 'Antwort zu diesem Fundstück',
     });
   }
 
@@ -422,8 +422,8 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
         }
         this.fehler =
           error?.status === 422
-            ? 'Damit kann der Fangkorb nichts anfangen. Bitte prüfe den Link und die Themen.'
-            : 'Der Einwurf konnte nicht gespeichert werden. Bitte versuche es erneut.';
+            ? 'Damit lässt sich nichts ablegen. Bitte prüfe den Link und die Themen.'
+            : 'Das Fundstück konnte nicht gespeichert werden. Bitte versuche es erneut.';
       },
     });
   }

@@ -160,7 +160,7 @@ describe('ergebnis-gruppen', () => {
       expect(KARTEN_JE_TYP).toBe(3);
       expect(kommentare.karten.map((k) => k.id)).toEqual(['k-1', 'k-2', 'k-3']);
       expect(kommentare.alle).toBe(5);
-      expect(kommentare.mehrText).toBe('Alle 5 Kommentare zeigen');
+      expect(kommentare.mehrText).toBe('Alle 5 Antworten zeigen');
       expect(erste.anzahl).toBe(6);
     });
 
@@ -173,7 +173,7 @@ describe('ergebnis-gruppen', () => {
     it('vergibt jedem Block eine Ueberschrift und einen eindeutigen Anker', () => {
       const ansicht = ansichtBauen(gruppen(), new Set());
       expect(ansicht.flatMap((g) => g.bloecke.map((b) => [b.id, b.ueberschrift]))).toEqual([
-        ['ergebnis-gruppe-0-commentary', 'Kommentare'],
+        ['ergebnis-gruppe-0-commentary', 'Antworten'],
         ['ergebnis-gruppe-0-generictext', 'Hintergrundinfo'],
         ['ergebnis-gruppe-1-generictext', 'Hintergrundinfo'],
       ]);
@@ -205,7 +205,7 @@ describe('ergebnis-gruppen', () => {
       ]);
       expect(zweite.weniger).toBeTrue();
       expect(zweite.bloecke[0].beste).withContext('weniger passende Gruppen haben keine beste').toBeNull();
-      expect(zweite.bloecke[0].weitereTitel).toBe('Kommentar · 1');
+      expect(zweite.bloecke[0].weitereTitel).toBe('Antwort · 1');
     });
 
     it('nimmt ohne erkannte Aussage die erste Gruppe und laesst die Karten dieselben Objekte', () => {

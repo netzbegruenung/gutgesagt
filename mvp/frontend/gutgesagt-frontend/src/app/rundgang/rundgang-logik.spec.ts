@@ -92,7 +92,7 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
   it('Passende Treffer zeigt nur Treffer und Siegel; Kurz, Mittel, Lang entdeckt man selbst (ux-offen R26 #17)', () => {
     const schritt = RUNDGAENGE['antwort-finden'].schritte[1];
     expect(schritt.titel).toBe('Passende Treffer');
-    expect(schritt.text).toContain('Siegel');
+    expect(schritt.text).toContain('Bewertung');
     expect(schritt.text).not.toMatch(/Kurz|Mittel|Lang/);
   });
 
@@ -122,7 +122,7 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
   it('beschriftet Rundgänge mit Schrittzahl, ohne Konto Selbst beitragen mit Bildern', () => {
     expect(rundgangBeschriftung('antwort-finden', false)).toBe('Antwort finden (5 Schritte)');
     expect(rundgangBeschriftung('mitmachen', false)).toBe('Selbst beitragen (3 Bilder)');
-    expect(rundgangBeschriftung('fangkorb')).toBe('Fangkorb (5 Schritte)');
+    expect(rundgangBeschriftung('fangkorb')).toBe('Fundstücke (5 Schritte)');
     expect(rundgangBeschriftung('moderation', true, true)).toBe('Moderation (5 Schritte)');
   });
 });

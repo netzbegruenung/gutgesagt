@@ -23,8 +23,8 @@ export interface FormularHilfe {
 export const FORMULAR_HILFE: Partial<Record<FormularTyp, FormularHilfe>> = {
   commentary: {
     zeile: 'So formuliert, dass auch eine unentschiedene Nachbarin mitgeht.',
-    frage: 'Was ist ein Kommentar?',
-    antwort: 'Eine Antwort, die man so posten kann.',
+    frage: 'Was ist eine Antwort?',
+    antwort: 'Ein kurzer Text zu einer Aussage, den man so posten kann.',
     ist: ['Nimmt die Sorge hinter der Aussage ernst', 'Ein Punkt, konkret und alltagsnah'],
     istNicht: [
       'Fremde Texte übernehmen – du gibst deinen Text frei (CC0), das geht nur mit eigenen Worten',
@@ -51,7 +51,7 @@ export const FORMULAR_HILFE: Partial<Record<FormularTyp, FormularHilfe>> = {
     frage: 'Was ist eine Hintergrundinfo?',
     antwort: 'Fakten, Zahlen oder Kontext, die eine Antwort stützen.',
     ist: ['Mit Herkunft, damit andere es nachsehen können', 'Ein Punkt: eine Zahl, ein Zusammenhang'],
-    istNicht: ['Meinung ohne Beleg (→ Kommentar)', 'Fremde Texte übernehmen – in eigenen Worten zusammenfassen (CC0)'],
+    istNicht: ['Meinung ohne Beleg (→ Antwort)', 'Fremde Texte übernehmen – in eigenen Worten zusammenfassen (CC0)'],
   },
   post: {
     zeile: 'Ein Post, den man sich zum Vorbild nehmen und teilen kann.',
@@ -59,7 +59,7 @@ export const FORMULAR_HILFE: Partial<Record<FormularTyp, FormularHilfe>> = {
     antwort: 'Ein gelungener Beitrag aus einem sozialen Netzwerk, festgehalten mit Link.',
     ist: ['Fertig und so teilbar, wie er ist', 'Mit Link, damit andere ihn finden'],
     istNicht: [
-      'Material, aus dem erst ein Beitrag werden soll (→ einwerfen)',
+      'Material, aus dem erst ein Beitrag werden soll (→ Fundstück ablegen)',
       'Den Post abschreiben – beschreib in eigenen Worten, worum es geht (CC0)',
     ],
     schreibregeln: true,

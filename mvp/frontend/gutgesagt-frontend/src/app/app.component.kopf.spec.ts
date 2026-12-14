@@ -266,7 +266,7 @@ describe('AppComponent - Desktop-Kopf', () => {
     it('lässt Angemeldeten auf /einladung (Team-Beitritt) die Navigation', () => {
       aufSeite('/einladung', ANGEMELDET);
       expect(mitBreite(false).navigationen).toBe(1);
-      expect(navigationTexte()).toContain('Fangkorb');
+      expect(navigationTexte()).toContain('Fundstücke');
       const handy = mitBreite(true);
       expect(handy.navigationen).toBe(1);
       expect(handy.unterleisteFrei).toBeTrue();
@@ -296,10 +296,10 @@ describe('AppComponent - Desktop-Kopf', () => {
       )!;
     }
 
-    // Anlass (Sebastian 22.11.2026): Wie man zu „Meine Beiträge“ kommt, musste man jedes Mal ueberlegen
+    // Anlass (Sebastian 22.11.2026): Wie man zu „Meine Antworten“ kommt, musste man jedes Mal ueberlegen
     // Seit 01.12.: Einwerfen steht im Fangkorb, Fortschritt bekommt den Platz (Sebastian)
     it('zeigt die Ziele sichtbar mit Icon und Text: Suchen, Fangkorb, Meine Beitraege, Fortschritt, Beitragen, Mehr', () => {
-      expect(navigationTexte()).toEqual(['Suchen', 'Fangkorb', 'Meine Beiträge', 'Fortschritt', 'Beitragen', 'Mehr']);
+      expect(navigationTexte()).toEqual(['Suchen', 'Fundstücke', 'Meine Antworten', 'Fortschritt', 'Beitragen', 'Mehr']);
       for (const ziel of Array.from(kopf().querySelectorAll('app-hauptnavigation .ziel'))) {
         expect(ziel.querySelector('.ziel-text')!.textContent!.trim()).not.toBe('');
       }
@@ -327,7 +327,7 @@ describe('AppComponent - Desktop-Kopf', () => {
       expect(konto().tagName).toBe('BUTTON');
       expect(konto().getAttribute('aria-haspopup')).toBe('menu');
       expect(konto().textContent).toContain('Profilmenü');
-      expect(konto().querySelector('.konto-name')!.textContent!.trim()).toBe('Test User');
+      expect(konto().querySelector('.konto-name')!.textContent!.trim()).toBe('Test');
       expect(konto().querySelector('img')!.getAttribute('alt')).toBe('');
     });
 
@@ -447,7 +447,7 @@ describe('AppComponent - Desktop-Kopf', () => {
       const langKlassen = Array.from(seitentitel().classList).sort();
       const langGroesse = getComputedStyle(seitentitel()).fontSize;
 
-      komponente.pageTitle = 'Fangkorb';
+      komponente.pageTitle = 'Fundstücke';
       fixture.detectChanges();
       expect(Array.from(seitentitel().classList).sort()).toEqual(langKlassen);
       expect(getComputedStyle(seitentitel()).fontSize).toBe(langGroesse);
@@ -458,14 +458,14 @@ describe('AppComponent - Desktop-Kopf', () => {
     // Zurueck davor. So rutschen die Ziele nie je nach Titel in eine zweite Zeile.
     it('hat im Kopf die Marke und keinen Seitentitel, der Titel steht darunter', () => {
       const komponente = fixture.componentInstance;
-      komponente.pageTitle = 'Meine Beiträge';
+      komponente.pageTitle = 'Meine Antworten';
       komponente.showBackButton = true;
       fixture.detectChanges();
 
       expect(kopf().querySelector('h1')).toBeNull();
       expect(kopf().querySelector('.marke-text')!.textContent!.trim()).toBe('Gut gesagt');
       expect(kopf().querySelector('.back-button-header')).toBeNull();
-      expect(seitentitel().textContent!.trim()).toBe('Meine Beiträge');
+      expect(seitentitel().textContent!.trim()).toBe('Meine Antworten');
       expect(seitentitel().classList).not.toContain('visually-hidden');
       expect(fixture.nativeElement.querySelector('.seitenkopf .back-button-header')).not.toBeNull();
     });
@@ -653,6 +653,22 @@ describe('AppComponent - Desktop-Kopf', () => {
       const admin = document.querySelector('.mehr-menue .mehr-admin') as HTMLElement;
       expect(admin.querySelector('.zahl')!.textContent!.trim()).toBe('3');
       expect(admin.textContent).toContain('3 offene Meldungen');
+    });
+  });
+
+  describe('Vorname neben dem Profilbild (13.12.2026)', () => {
+    it('zeigt am PC nur den Vornamen, den vollen Namen nicht', () => {
+      starten({ ...ANGEMELDET, userName: 'Kim Muster' });
+      expect(konto().querySelector('.konto-name')!.textContent!.trim()).toBe('Kim');
+      expect(konto().textContent).not.toContain('Muster');
+    });
+
+    it('ohne Namen nur das Bild: keine Mail-Adresse im Kopf', () => {
+      starten({ ...ANGEMELDET, userName: 'kim@example.org', claims: { email: 'kim@example.org' } });
+      expect(konto().querySelector('.konto-name')).toBeNull();
+      expect(konto().textContent).not.toContain('@');
+      expect(konto().textContent!.trim()).toContain('Profilmenü');
+      expect(konto().querySelector('.visually-hidden')!.textContent).not.toContain(':');
     });
   });
 });

@@ -72,7 +72,7 @@ interface Geladen {
     <div class="sheet-griff" aria-hidden="true"></div>
 
     <ng-container *ngIf="auswahlOffen; else beitrag">
-      <p class="sheet-titel">Zu diesem Einwurf gibt es mehrere Beiträge.</p>
+      <p class="sheet-titel">Zu diesem Fundstück gibt es mehrere Antworten.</p>
       <ul class="auswahl">
         <li *ngFor="let eintrag of daten.beitraege; let i = index">
           <button type="button" mat-stroked-button class="auswahl-knopf" (click)="oeffnen(eintrag)">

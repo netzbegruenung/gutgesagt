@@ -17,7 +17,7 @@ export const KRITERIUM_ERFUELLT: Record<Anmerkung['art'], string> = {
   kompositum: 'Ohne lange zusammengesetzte Wörter',
   gedankenstrich: 'Ohne Gedankenstriche',
   parteistimme: 'Klingt nach Nachbarin, nicht nach Partei',
-  titel_frage: 'Titel als Behauptung, nicht als Frage',
+  titel_frage: 'Titel als Aussage, nicht als Frage',
   // Prüft nur das Formular, das die Herkunft kennt; auf der Karte nie erfüllt gemeldet.
   zahl_ohne_herkunft: 'Zahlen mit Herkunft',
   scheinbeleg: 'Belege mit Quelle statt „Studien zeigen“',
