@@ -19,7 +19,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DuellErgebnis, TeamDuell, TeamsService } from '../services/teams.service';
 import { TeamMotivComponent } from '../shared/teams/team-motiv.component';
 import {
+  BESTMARKE_SAMMELN,
   BESTMARKE_STUFEN,
+  BESTMARKE_WEG,
   DUELL_DOCH,
   DUELL_ERGEBNIS_KOMMT,
   DUELL_ERKLAERUNG,
@@ -48,7 +50,9 @@ import {
  * - nach Wochenende zuerst, was beide zusammen geschafft haben (oder den Doppelsieg), dann die
  *   Werte je Mitglied als zwei Balken und wer „lag vorn“, knapp oder deutlich (beim Doppelsieg
  *   nicht: dann haben beide gewonnen);
- * - Wimpel der Saison und die Bestmarke als erreichte Stufen (bis 5), eine neue hervorgehoben.
+ * - Wimpel der Saison und die Bestmarke als Stufen 1 bis 5: erreichte farbig, eine neue
+ *   hervorgehoben; offene dahinter grau als leere Plätze mit einem Satz, wie man sie bekommt
+ *   (14.12.2026, wie offene Meilensteine), ohne Stand und ohne Zahl.
  *
  * Kein Rot, kein Countdown, keine Tabelle. Eine Antwort (auch das Zurücknehmen) geht sofort an
  * den Server; danach meldet die Komponente ``geaendert``, die Karte lädt neu.
@@ -87,6 +91,8 @@ export class TeamDuellComponent {
   readonly ergebnisKommt = DUELL_ERGEBNIS_KOMMT;
   readonly letzteWoche = DUELL_LETZTE_WOCHE;
   readonly stufen = BESTMARKE_STUFEN;
+  readonly bestmarkeSammeln = BESTMARKE_SAMMELN;
+  readonly bestmarkeWeg = BESTMARKE_WEG;
   readonly zusammen = duellZusammen;
   readonly doppelsieg = duellDoppelsieg;
   readonly wimpelText = duellWimpel;

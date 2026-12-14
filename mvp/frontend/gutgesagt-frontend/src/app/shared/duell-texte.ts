@@ -65,6 +65,12 @@ export function bestmarkeName(stufe: number): string | null {
   return BESTMARKE_STUFEN[stufe - 1]?.name ?? null;
 }
 
+/** Noch keine Stufe: statt „Eure Bestmarke“ über den grauen Plätzen (14.12.2026). */
+export const BESTMARKE_SAMMELN = 'Bestmarke zum Sammeln';
+
+/** Unter den offenen Stufen: wie man die nächste bekommt, ohne Stand und ohne Zahl (14.12.2026). */
+export const BESTMARKE_WEG = 'Was eure Antworten bei anderen bewirken, bringt die nächste Stufe.';
+
 export function bestmarkeNeu(stufe: number): string {
   return `Neue Bestmarke: ${bestmarkeName(stufe) ?? ''}!`;
 }

@@ -224,3 +224,83 @@
   gap: 4px 8px;
   margin: 8px 0 0;
 }
+
+/* Zum Sammeln (14.12.2026): hinten in der Karte, leere Plätze wie offene Meilensteine
+   (meilensteine.component.css „.meilenstein.offen“): gestrichelt auf eingelassener Fläche, Schrift
+   leise (>= 4,5:1 in beiden Modi), Rand und Schloss >= 3:1; das Motiv ist nur Zierde */
+.team-sammeln {
+  flex-basis: 100%;
+  margin: 8px 0 4px;
+  font-size: 14px;
+}
+
+.team-plaetze {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-platz {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--feldrand);
+  border-radius: 8px;
+  background: var(--mulde);
+  color: var(--text-leise);
+}
+
+.team-platz-zeichen {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 2px dashed var(--text-leise);
+  border-radius: 50%;
+}
+
+.team-platz-motiv {
+  font-size: 20px;
+  line-height: 1;
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.team-platz-marke {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text-leise);
+  fill: var(--flaeche);
+}
+
+.team-platz-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.team-platz-name {
+  font-weight: 500;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.team-platz-weg {
+  line-height: 1.4;
+}

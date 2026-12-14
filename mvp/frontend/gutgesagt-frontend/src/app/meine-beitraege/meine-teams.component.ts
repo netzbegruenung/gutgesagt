@@ -24,7 +24,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { Clipboard } from '@angular/cdk/clipboard';
 
-import { MeinTeam, MeineTeams, TeamlinkPlaetze, TeamsService } from '../services/teams.service';
+import { MeinTeam, MeineTeams, TeamQuest, TeamlinkPlaetze, TeamsService } from '../services/teams.service';
 import { einladungslink } from '../shared/einladung/einladung.service';
 import { TEILEN_NAVIGATOR, TeilenService } from '../shared/teilen.service';
 import { AUS_NACHLADEN_MS, NACHLADEN_MS, nachladeStrom, ohneRechte } from '../shared/selbst-nachladen';
@@ -34,6 +34,7 @@ import { DUELL_JA_GESPEICHERT, DUELL_OHNE, DUELL_ZURUECK } from '../shared/duell
 import {
   MEINE_TEAMS_TITEL,
   TEAM_ALLE_UNTER_ZEHN,
+  TEAM_HAEPPCHEN_ZIEL_NAME,
   TEAM_EINLADEN,
   TEAM_EINLADEN_KEIN_LINK,
   TEAM_ERSTE_WOCHE,
@@ -43,14 +44,18 @@ import {
   TEAM_LIVE_STUNDE_LAEUFT_NOCH,
   TEAM_VERLASSEN,
   TEAM_WAECHST_NOCH,
+  TEAM_WOCHENZIEL_NAME,
+  TEAM_ZUM_SAMMELN,
   teamEinladenSatz,
   teamEinladenTeilenText,
+  teamHaeppchenZielWeg,
   teamLiveMitglieder,
   teamLiveTag,
   teamQuestGeschafft,
   teamQuestStufe,
   teamUmbenennungHinweis,
   teamWocheTitel,
+  teamWochenzielWeg,
   wocheVorBeitritt,
 } from '../shared/team-texte';
 import {
@@ -115,8 +120,10 @@ export function verlassenFrage(team: MeinTeam): BestaetigungsDialogDaten {
  *
  * Unter einem Team der aktuellen Saison steht, was der Server dazu liefert: der
  * Team-Fortschritt der letzten abgeschlossenen Woche (nur gerundet, unter 5 Mitgliedern
- * „Euer Team wächst noch …“) und die Team-Quest (seit 13.12.2026 kein Ziel der laufenden
- * Woche, nach Wochenende nur „geschafft“). Ohne die Schalter fehlen beide.
+ * „Euer Team wächst noch …“) und die Team-Quest (nach Wochenende nur „geschafft“). Was das
+ * Team in der laufenden Woche erreichen kann (Wochenziel, Häppchen-Ziel), steht hinten in der
+ * Karte unter „Zum Sammeln“ grau wie offene Meilensteine: Name und Weg, kein Stand, kein
+ * Balken (Maintainer 13./14.12.2026). Ohne die Schalter fehlt alles davon.
  *
  * Mit dem Schalter team_live (Jura-Akte 28.11.2026) steht in Teams ab 20 Mitgliedern
  * daneben der Stand des Tages, etwa „Heute bis 14 Uhr: rund 80“, die Zahl der Mitglieder
@@ -168,6 +175,12 @@ export class MeineTeamsComponent implements OnInit {
   readonly teamId = (_: number, team: MeinTeam): string => team.id;
   readonly waechstNoch = TEAM_WAECHST_NOCH;
   readonly questGeschafft = teamQuestGeschafft;
+  /** Offene Plätze hinten in der Karte (14.12.2026): Name und Weg, ohne Stand. */
+  readonly zumSammeln = TEAM_ZUM_SAMMELN;
+  readonly wochenzielName = TEAM_WOCHENZIEL_NAME;
+  readonly wochenzielWeg = teamWochenzielWeg;
+  readonly haeppchenZielName = TEAM_HAEPPCHEN_ZIEL_NAME;
+  readonly haeppchenZielWeg = teamHaeppchenZielWeg;
   readonly wocheTitel = teamWocheTitel;
   readonly ersteWoche = TEAM_ERSTE_WOCHE;
   readonly liveTag = teamLiveTag;
@@ -260,6 +273,14 @@ export class MeineTeamsComponent implements OnInit {
    * Die Woche vor der Quest-Woche ``montag`` endete vor dem eigenen Beitritt: dann kein
    * „Euer Wochenziel letzte Woche ist geschafft“ aus der Zeit vor einem selbst.
    */
+  /**
+   * Die Team-Quest der laufenden Woche als grauer Platz (14.12.2026), nur mit Ziel und ohne
+   * Live-Stand: Mit team_live steht das Wochenziel schon in Dritteln da.
+   */
+  wochenzielPlatz(team: MeinTeam): TeamQuest | null {
+    return team.quest?.ziel && !team.live ? team.quest : null;
+  }
+
   vorigeVorBeitritt(montag: string | null, team: MeinTeam): boolean {
     const teile = /^(\d{4})-(\d{2})-(\d{2})$/.exec(montag ?? '');
     if (!teile) {

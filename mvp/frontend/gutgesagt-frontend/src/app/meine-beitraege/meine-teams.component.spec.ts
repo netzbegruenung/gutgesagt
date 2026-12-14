@@ -368,7 +368,7 @@ describe('MeineTeamsComponent', () => {
       expect(el().querySelector('[data-testid="team-zahlen"]')).toBeNull();
       expect(el().textContent).not.toContain('Letzte Woche gemeinsam');
       expect(el().textContent).not.toContain('weniger als 10');
-      // Die Quest: ein „geschafft“ aus der Zeit davor nicht (das Ziel der laufenden Woche steht seit 13.12.2026 nie)
+      // Die Quest: ein „geschafft“ aus der Zeit davor nicht (das Wochenziel steht nur grau unter „Zum Sammeln“)
       expect(el().querySelector('[data-testid="quest-geschafft"]')).toBeNull();
     });
 
@@ -428,15 +428,51 @@ describe('MeineTeamsComponent', () => {
       expect(el().querySelector('[data-testid="team-zahlen"]')).toBeNull();
     });
 
-    // 13.12.2026: Erfolge zeigen, keine Aufgaben
-    it('zeigt kein Wochenziel der laufenden Woche, keinen Themen-Aufruf', () => {
+    // 13./14.12.2026: Erfolge zeigen; was erreichbar ist, hinten grau als Platz, ohne Stand und ohne Aufruf
+    it('zeigt das Wochenziel hinten grau unter „Zum Sammeln“, ohne Stand und ohne Link', () => {
       laden(mit({ wirkung, quest }));
 
       expect(el().querySelector('[data-testid="quest-ziel"]')).toBeNull();
-      expect(el().textContent).not.toContain('Euer Wochenziel: gemeinsam');
-      expect(el().textContent).not.toContain('Gern im Thema');
+      const sammeln = el().querySelector('[data-testid="team-sammeln"]')!;
+      expect(sammeln.querySelector('h3')!.textContent!.trim()).toBe('Zum Sammeln');
+      const platz = sammeln.querySelector('[data-testid="platz-wochenziel"]')!;
+      expect(platz.textContent).toContain('Wochenziel');
+      expect(platz.querySelector('[data-testid="platz-weg"]')!.textContent!.trim()).toBe(
+        'Gemeinsam 4-mal beitragen, bewerten oder „Ja, gepostet“ melden. Gern im Thema Energie und Heizen.',
+      );
+      expect(sammeln.querySelector('a, button, .duell-balken, [role="progressbar"]')).toBeNull();
+      expect(sammeln.textContent).not.toMatch(/noch \d|\d+ von \d+|diese Woche/i);
+      // Hinten: nach dem Fortschritt der Vorwoche
+      const fortschritt = el().querySelector('[data-testid="team-fortschritt"]')!;
+      expect(fortschritt.compareDocumentPosition(sammeln) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(el().querySelector('a[href="/hier-fehlt-eine-antwort"]')).toBeNull();
       expect(el().querySelector('[data-testid="quest-geschafft"]')).toBeNull();
+    });
+
+    it('Wochenziel ohne Thema: nur der Weg, kein „Gern im Thema“', () => {
+      laden(mit({ wirkung, quest: { ...quest, thema: null, thema_name: null, thema_motiv: null } }));
+      expect(el().querySelector('[data-testid="platz-wochenziel"] [data-testid="platz-weg"]')!.textContent!.trim()).toBe(
+        'Gemeinsam 4-mal beitragen, bewerten oder „Ja, gepostet“ melden.',
+      );
+    });
+
+    it('Häppchen-Ziel hinten grau als Platz, auch ohne Team-Quest', () => {
+      laden(mit({ wirkung, haeppchen_ziel: { ziel: 4, vorige_geschafft: false } }));
+      const platz = el().querySelector('[data-testid="platz-haeppchen"]')!;
+      expect(platz.textContent).toContain('Häppchen-Ziel');
+      expect(platz.querySelector('[data-testid="platz-weg"]')!.textContent!.trim()).toBe('Gemeinsam 4 Häppchen üben.');
+      expect(el().querySelector('[data-testid="platz-wochenziel"]')).toBeNull();
+    });
+
+    it('ohne Quest-Ziel und ohne Häppchen-Ziel kein „Zum Sammeln“', () => {
+      laden(mit({ wirkung, quest: { ...quest, ziel: null } }));
+      expect(el().querySelector('[data-testid="team-sammeln"]')).toBeNull();
+    });
+
+    it('mit Live-Stand (team_live) kein grauer Wochenziel-Platz: dort stehen die Drittel', () => {
+      const live = { laeuft_noch: false, mitglieder: 20, bis: 14, tagessumme: 'rund 30', quest_stufe: 1, hinweis_neu: false };
+      laden(mit({ wirkung, quest, live }));
+      expect(el().querySelector('[data-testid="platz-wochenziel"]')).toBeNull();
     });
 
     it('sagt nach Wochenende nur „geschafft“, ein verfehltes Ziel nie', () => {

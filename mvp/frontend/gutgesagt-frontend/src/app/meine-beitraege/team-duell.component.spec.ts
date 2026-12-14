@@ -150,7 +150,7 @@ describe('TeamDuellComponent', () => {
     expect(q(el, 'duell-wimpel')?.textContent).toContain('3 Wimpel diese Saison');
   });
 
-  it('kleines Team: nur erreichte Stufen der Bestmarke, ohne Zahl, neue Stufe hervorgehoben', () => {
+  it('kleines Team: erreichte Stufen farbig, offene dahinter grau mit Weg, ohne Zahl (14.12.2026)', () => {
     const el = zeigen(
       duell({
         laufend: { teilnahme: 'bestmarke', partner: null, liste: 0, beantwortet: 0, thema_name: null },
@@ -165,23 +165,37 @@ describe('TeamDuellComponent', () => {
     expect(el.querySelector('.duell-vergleich')).toBeNull();
     const stufen = q(el, 'duell-stufen')!;
     expect(stufen.textContent).toContain('Neue Bestmarke: Busch!');
-    // Nur erreichte Stufen, keine nächste als Ziel
-    expect(stufen.querySelectorAll('.duell-stufe').length).toBe(3);
-    expect(stufen.textContent).not.toContain('Baum');
+    const alle = Array.from(stufen.querySelectorAll('.duell-stufe'));
+    expect(alle.length).toBe(5);
+    // Offene hinten, in der Reihenfolge der Stufen
+    expect(alle.map((s) => s.classList.contains('offen'))).toEqual([false, false, false, true, true]);
+    expect(alle[3].textContent).toContain('Baum');
     expect(stufen.querySelectorAll('.duell-stufe.neu').length).toBe(1);
-    expect(stufen.textContent).not.toMatch(/\d/);
+    expect(q(el, 'duell-stufen-weg')?.textContent).toContain('Was eure Antworten bei anderen bewirken, bringt die nächste Stufe.');
+    expect(stufen.textContent).not.toMatch(/\d|noch |von /);
   });
 
-  it('Bestmarke noch ohne Stufe: keine leere Karte, nur wann das Ergebnis kommt', () => {
+  it('Bestmarke noch ohne Stufe: alle fünf grau zum Sammeln, mit Weg', () => {
     const el = zeigen(duell({ laufend: { teilnahme: 'bestmarke', partner: null, liste: 0, beantwortet: 0, thema_name: null }, ergebnis: null, bestmarke_stufe: 0, wimpel: 0 }));
     expect(q(el, 'duell-kommt')).not.toBeNull();
+    const stufen = q(el, 'duell-stufen')!;
+    expect(q(el, 'duell-stufen-sammeln')?.textContent).toContain('Bestmarke zum Sammeln');
+    expect(stufen.textContent).not.toContain('Eure Bestmarke');
+    expect(stufen.querySelectorAll('.duell-stufe.offen').length).toBe(5);
+    expect(q(el, 'duell-stufen-weg')).not.toBeNull();
+  });
+
+  it('wartet und noch ohne Stufe: keine Bestmarke', () => {
+    const el = zeigen(duell({ laufend: { teilnahme: 'wartet', partner: null, liste: 0, beantwortet: 0, thema_name: null }, ergebnis: null, bestmarke_stufe: 0 }));
     expect(q(el, 'duell-stufen')).toBeNull();
   });
 
-  it('Bestmarke Stufe 5: alle fünf Stufen', () => {
+  it('Bestmarke Stufe 5: alle fünf erreicht, kein offener Platz, kein Weg', () => {
     const el = zeigen(duell({ ergebnis: null, bestmarke_stufe: 5, bestmarke_neu: false }));
     expect(q(el, 'duell-stufen')!.querySelectorAll('.duell-stufe').length).toBe(5);
+    expect(q(el, 'duell-stufen')!.querySelectorAll('.duell-stufe.offen').length).toBe(0);
     expect(q(el, 'duell-stufen')!.textContent).toContain('Eure Bestmarke: Wald');
+    expect(q(el, 'duell-stufen-weg')).toBeNull();
   });
 
   it('wartet: ein Satz, kein Partner', () => {

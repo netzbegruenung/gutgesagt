@@ -129,6 +129,25 @@ export function wocheVorBeitritt(montagIso: string | null | undefined, eingetret
 export const TEAM_ALLE_UNTER_ZEHN =
   'Bei Beiträgen, Bewertungen und „Ja, gepostet“ seid ihr letzte Woche noch unter 10. Jeder Beitrag, jede Bewertung und jedes „Ja, gepostet“ bringt euch der ersten Zahl näher.';
 
+/**
+ * Offene Plätze hinten unter einem Team (Maintainer 14.12.2026: „ausgegraut und einladend statt
+ * Aufgabe“, wie offene Meilensteine): Überschrift, Name und Weg; kein Stand, kein „noch X“.
+ */
+export const TEAM_ZUM_SAMMELN = 'Zum Sammeln';
+export const TEAM_WOCHENZIEL_NAME = 'Wochenziel';
+export const TEAM_HAEPPCHEN_ZIEL_NAME = 'Häppchen-Ziel';
+
+/** Weg zum Wochenziel einer Team-Quest (#792), ohne Stand und ohne Frist. */
+export function teamWochenzielWeg(ziel: number, thema: string | null): string {
+  const gern = thema ? ` Gern im Thema ${thema}.` : '';
+  return `Gemeinsam ${ziel}-mal beitragen, bewerten oder „Ja, gepostet“ melden.${gern}`;
+}
+
+/** Weg zum Häppchen-Ziel der Woche (#936), ohne Stand. */
+export function teamHaeppchenZielWeg(ziel: number): string {
+  return `Gemeinsam ${ziel} Häppchen üben.`;
+}
+
 /** Nach Wochenende, nur wenn geschafft; ein verfehltes Ziel erwähnt nichts. */
 export function teamQuestGeschafft(thema: string | null): string {
   const ort = thema ? ` im Beet ${thema}` : '';

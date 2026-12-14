@@ -176,6 +176,20 @@
   line-height: 1;
 }
 
+/* Offene Stufe (14.12.2026): leerer Platz wie ein offener Meilenstein, gestrichelt auf eingelassener
+   Fläche, Schrift leise, Zeichen grau; der Zustand steht auch im Satz darüber */
+.duell-stufe.offen {
+  border: 1px dashed var(--feldrand);
+  background: var(--mulde);
+  color: var(--text-leise);
+  font-weight: 400;
+}
+
+.duell-stufe.offen .duell-stufe-zeichen {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
 .duell-stufe.neu {
   outline: 3px solid var(--akzent-tanne);
 }
