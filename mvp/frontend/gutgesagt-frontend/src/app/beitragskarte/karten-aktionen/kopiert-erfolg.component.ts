@@ -22,6 +22,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { KOPIERT_KURZ } from './kopiert-erfolg';
 import { GEPOSTET_FRAGE, GEPOSTET_GEMELDET, GEPOSTET_EINLADUNG, JA_GEPOSTET } from './gepostet-texte';
 import { EINLADUNG_EINLOESEN, EINLADUNG_PFAD } from '../../shared/einladung/einladung-weg';
+import { FeierKeimComponent } from '../../shared/feier/feier-keim.component';
 
 /**
  * So lange nach dem Kopieren gilt das Zurückkommen erst als Rückkehr: Wer kurz nach dem
@@ -66,14 +67,16 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
 @Component({
   selector: 'app-kopiert-erfolg',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule],
+  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, FeierKeimComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div #rahmen class="kopiert-erfolg-rahmen" [class.sichtbar]="sichtbar">
       <div class="kopiert-erfolg-inhalt">
         <div class="kopiert-erfolg-region" role="status" aria-atomic="false">
           <!-- Nur „Kopiert.“ und „Gepostet?“ (Maintainer 14.12.2026, Befund M5): ein Ziel im Kasten -->
-          <div class="kopiert-erfolg" *ngIf="sichtbar">
+          <div class="kopiert-erfolg" [class.mit-kick]="kick" *ngIf="sichtbar">
+            <!-- Kick beim ersten Kopieren des Besuchs: der Keim des Feier-Moments, ohne Text (14.12.2026) -->
+            <app-feier-keim *ngIf="kick" class="erfolg-keim" data-testid="kopiert-kick"></app-feier-keim>
             <p class="erfolg-satz">{{ kopiert }}</p>
             <p class="erfolg-gepostet-frage" *ngIf="gepostet === 'frage' || gepostet === 'sendet'">{{ frage }}</p>
           </div>
@@ -134,6 +137,23 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
       }
       .erfolg-satz {
         font-weight: 600;
+      }
+      .kopiert-erfolg.mit-kick {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        column-gap: var(--spacing-sm);
+        align-items: center;
+      }
+      .kopiert-erfolg.mit-kick > p {
+        grid-column: 2;
+      }
+      .erfolg-keim {
+        grid-row: 1 / span 2;
+        width: 48px;
+      }
+      .erfolg-keim ::ng-deep svg {
+        width: 48px;
+        height: 38px;
       }
       .erfolg-gepostet-frage {
         margin-top: var(--spacing-sm) !important;
@@ -234,6 +254,8 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
   @Input() kopierLauf = 0;
   /** Ohne Konto (#799): nach „Ja, gepostet“ der Weg zum Einladungslink. */
   @Input() ohneKonto = false;
+  /** Erstes Kopieren des Besuchs: Neben „Kopiert.“ wächst einmal der Keim (Kick, 14.12.2026). */
+  @Input() kick = false;
   @Output() schliessen = new EventEmitter<void>();
   /** „Ja, gepostet“ getippt; melden und danken macht die Aktionsleiste. */
   @Output() jaGepostet = new EventEmitter<void>();
