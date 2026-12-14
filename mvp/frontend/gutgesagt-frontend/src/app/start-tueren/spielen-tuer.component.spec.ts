@@ -154,10 +154,10 @@ describe('SpielenTuerComponent: Tür „Üben“ der Startseite', () => {
       );
     }
 
-    it('diese Woche geübt: „✅ Diese Woche geschafft“, ohne Zahl, Rekord, Pause und Wochen', fakeAsync(() => {
+    it('diese Woche geübt: „✓ Diese Woche dabei“ (14.12.2026), ohne Zahl, Rekord, Pause und Wochen', fakeAsync(() => {
       mitSerie({});
       starten({ angemeldet: true, stand: { erledigt: { [WOCHE]: ['antworten'] } } });
-      expect(text(el, '[data-testid="serie"]')).toBe('✅ Diese Woche geschafft');
+      expect(text(el, '[data-testid="serie"]')).toBe('✓ Diese Woche dabei');
       expect(el.textContent).not.toMatch(/in Folge|Rekord|Pause|Neue Serie/);
       ende();
     }));
@@ -185,7 +185,7 @@ describe('SpielenTuerComponent: Tür „Üben“ der Startseite', () => {
       expect(el.querySelector('[data-testid="serie"]')).toBeNull();
       tick(TUER_NACHLADEN_MS);
       fixture.detectChanges();
-      expect(text(el, '[data-testid="serie"]')).toBe('✅ Diese Woche geschafft');
+      expect(text(el, '[data-testid="serie"]')).toBe('✓ Diese Woche dabei');
       ende();
     }));
 
@@ -194,7 +194,7 @@ describe('SpielenTuerComponent: Tür „Üben“ der Startseite', () => {
     it('Server sagt gespielt, dieses Gerät kennt nichts: Zeile steht trotzdem', fakeAsync(() => {
       mitSerie({});
       starten({ angemeldet: true });
-      expect(text(el, '[data-testid="serie"]')).toBe('✅ Diese Woche geschafft');
+      expect(text(el, '[data-testid="serie"]')).toBe('✓ Diese Woche dabei');
       expect(el.querySelector('[data-testid="spielen-knopf"]')).not.toBeNull();
       ende();
     }));

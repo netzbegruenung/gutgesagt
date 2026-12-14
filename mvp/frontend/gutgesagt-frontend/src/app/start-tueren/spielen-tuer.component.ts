@@ -89,7 +89,7 @@ type Inhalt =
         <!-- Wochen-Serie als Erfolg: nur „geschafft“, sobald diese Woche geübt ist; keine Zahl,
              kein Rekord, keine offenen Wochen (Erfolge zeigen, keine Aufgaben, Maintainer 13.12.2026) -->
         @if (serieGeschafft()) {
-          <p class="geschafft" data-testid="serie"><span aria-hidden="true">✅</span> {{ T.GESCHAFFT }}</p>
+          <p class="geschafft" data-testid="serie"><span aria-hidden="true">✓</span> {{ T.DABEI }}</p>
         }
 
         <span class="luft"></span>
