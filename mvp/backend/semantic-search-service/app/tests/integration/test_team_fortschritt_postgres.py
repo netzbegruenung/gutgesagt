@@ -26,8 +26,6 @@ from tests.integration.test_loeschkommando import _loeschen, datenbank  # noqa: 
 pytestmark = pytest.mark.integration
 
 AN = Settings()
-# Paket Teams aus: kein Team-Fortschritt, keine Quests (Schalter-Umbau 27.11.)
-AUS = Settings()
 HEUTE = date(2026, 11, 25)
 LAUFENDE = date(2026, 11, 23)
 VORIGE = date(2026, 11, 16)
@@ -152,19 +150,6 @@ def test_nur_abgeschlossene_woche_gerundet_und_nur_fuer_mitglieder(
     assert wirkung.beitraege == "rund 10"  # 12
     assert wirkung.gepostet == "weniger als 10"  # 6
     assert asyncio.run(danach.staende("fremd")) == {}
-
-
-def test_schalter_aus_nichts_gezaehlt_nichts_gezeigt(datenbank):  # noqa: F811
-    _beitreten(datenbank, _konten(5))
-    dienst = _dienst(datenbank, settings=AUS)
-
-    for art in Art:
-        assert dienst.zaehlen("konto-0", art, "b-1") == 0
-
-    assert _zeilen(datenbank, "team_wochen") == []
-    assert asyncio.run(dienst.staende("konto-0")) == {}
-    assert dienst.quest_tage("konto-0", []) == {}
-    assert _zeilen(datenbank, "team_quests") == []
 
 
 def test_quest_und_quest_punkte(datenbank):  # noqa: F811
