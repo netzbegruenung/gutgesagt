@@ -162,6 +162,13 @@
            [routerLink]="ersterSpruch.ziel" [fragment]="ersterSpruch.fragment">{{ ersterSpruch.knopf }}</a>
         <a mat-stroked-button data-testid="zu-meinen-teams" [routerLink]="routen.FORTSCHRITT" [queryParams]="teamsReiter">Zu meinen Teams</a>
       </div>
+      <!-- Verhaltensregeln kurz beim Beitritt, ohne Bestätigungsklick (14.12.2026, shared/leitbild.ts) -->
+      <section *ngIf="beitritt.neu" class="miteinander" aria-labelledby="einladung-miteinander" data-testid="verhaltensregeln">
+        <h3 id="einladung-miteinander">{{ miteinanderTitel }}</h3>
+        <ul role="list">
+          <li *ngFor="let regel of verhaltensregeln"><span class="anker" aria-hidden="true">{{ regel.emoji }}</span>{{ regel.text }}</li>
+        </ul>
+      </section>
     </ng-container>
 
     <ng-container *ngIf="stand === 'ohne_team'">

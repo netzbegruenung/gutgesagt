@@ -11,6 +11,15 @@ Gut gesagt hilft Menschen, in Kommentarspalten schnell eine gute Antwort zu find
 - **Sanft lenken, nicht sperren.** Regeln stehen in der Formularhilfe, Hinweise kommen beim Speichern; gespeichert werden kann trotzdem.
 - **Agieren, nicht nur reagieren.** Neben Antworten auf Aussagen gehören eigene Posts dazu, und Aussagen dürfen vorab angelegt werden, wenn ein Thema absehbar kommt.
 
+### Vision, Mission, Verhaltensregeln
+
+Wörtlich wie am 14.12.2026 entschieden; Vision und Mission stehen so auf der Über-Seite:
+
+- **Vision:** „Nie wieder sprachlos: gute Argumente, immer und überall.“
+- **Mission:** „Gemeinsam sammeln, prüfen und teilen wir gute Argumente von Menschen für Menschen, damit aus vielen einzelnen Stimmen eine starke wird und alle selbstbewusst mitreden können.“
+
+Dazu vier Verhaltensregeln (GLOSSARY „Verhaltensregel“), kurz beim Beitritt und vollständig in der Hilfe.
+
 ## Ausbaustufen
 
 1. **Netzbegrünung**: der Launch.

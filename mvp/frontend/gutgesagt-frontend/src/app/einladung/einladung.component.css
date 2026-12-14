@@ -329,3 +329,25 @@ form .email + button {
 .warnung:empty {
   display: none;
 }
+
+/* Verhaltensregeln beim Beitritt: eine Zeile je Regel, das Emoji als Anker (14.12.2026) */
+.miteinander {
+  margin-top: 24px;
+}
+
+.miteinander h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.miteinander ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.miteinander li {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 6px;
+}

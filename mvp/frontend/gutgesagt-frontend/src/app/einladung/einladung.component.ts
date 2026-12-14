@@ -26,6 +26,7 @@ import { FunktionenService } from '../services/funktionen.service';
 import { TEAM_WORTLAUT_AUFKLAPPER, TEAM_WORTLAUT_AUFKLAPPER_TITEL, teamGruppeSatz } from '../shared/team-texte';
 import { teamMerkerAblegen, teamMerkerLesen, teamMerkerLoeschen, teamMerkerNehmen } from './team-merker';
 import { ERSTER_SPRUCH } from './erster-spruch';
+import { MITEINANDER_TITEL, VERHALTENSREGELN } from '../shared/leitbild';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
 import { mitNeuversuch, voruebergehend } from '../shared/neuversuch';
 
@@ -223,6 +224,9 @@ export class EinladungComponent implements OnInit {
   readonly teamsReiter = { tab: 'teams' };
   /** Nach dem Teamergebnis: Satz und Hauptknopf zur ersten Suche. */
   readonly ersterSpruch = ERSTER_SPRUCH;
+  /** Neu im Team: die Verhaltensregeln kurz unter den Knöpfen, ohne Bestätigungsklick (14.12.2026). */
+  readonly miteinanderTitel = MITEINANDER_TITEL;
+  readonly verhaltensregeln = VERHALTENSREGELN;
 
   /**
    * Was im Aufklapper unter den Knöpfen steht (juristische Prüfung 28.11.2026, Kurzwortlaut):
