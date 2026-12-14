@@ -15,13 +15,22 @@ import {
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
 import { KOPIERT_KURZ } from './kopiert-erfolg';
-import { GEPOSTET_FRAGE, GEPOSTET_GEMELDET, GEPOSTET_EINLADUNG, JA_GEPOSTET } from './gepostet-texte';
-import { EINLADUNG_EINLOESEN, EINLADUNG_PFAD } from '../../shared/einladung/einladung-weg';
+import {
+  GEPOSTET_EINLADUNG,
+  GEPOSTET_EINLADUNG_LINK,
+  GEPOSTET_FRAGE,
+  GEPOSTET_GEMELDET,
+  GEPOSTET_NOCH_EINE,
+  GEPOSTET_NOCH_EINE_LINK,
+  JA_GEPOSTET,
+} from './gepostet-texte';
+import { KONTO_WEG } from '../../shared/einladung/einladung-weg';
+import { ERSTER_SPRUCH } from '../../einladung/erster-spruch';
 import { FeierKeimComponent } from '../../shared/feier/feier-keim.component';
 
 /**
@@ -57,7 +66,10 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
  *
  * Inhalt (Maintainer 14.12.2026, Befund M5 der Persona-Runde): nur „Kopiert.“ und die Frage
  * „Gepostet?“ mit dem Knopf, ein Ziel. Nutzung, Tonlagen-Hinweis, Danke-Knopf (steht jetzt
- * unter der Aktionsleiste) und „Antwort suchen“ nach dem Melden fallen weg.
+ * unter der Aktionsleiste) und „Antwort suchen“ nach dem Melden fallen weg. Ohne Konto steht
+ * nach dem Dank seit 14.12.2026 wieder ein nächster Schritt (Sebastian: „⭐ Sackgasse +
+ * Wirkung“): „Noch eine Aussage? Antwort finden“, darunter leiser der Weg ins Konto. Mit Konto
+ * bleibt es beim Dank: Dort führen Startseite und Navigation weiter.
  *
  * Rückkehr-Moment (Entscheidung 25.11.): Wird die Seite frühestens 3 s nach dem Kopieren
  * wieder sichtbar oder bekommt den Fokus zurück und steht die Frage noch offen, leuchtet
@@ -94,10 +106,18 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
         </div>
         <!-- Dank, oder nach einem Fehler der Hinweis, es noch einmal zu versuchen -->
         <p class="erfolg-gepostet-dank" *ngIf="sichtbar" role="status">{{ dankZeile }}</p>
-        <!-- Ohne Konto: wer den Einladungslink schon hat, kommt hier ins Konto (Rundgang 2, V13) -->
-        <p class="erfolg-weiter" *ngIf="sichtbar && gepostet === 'gemeldet' && ohneKonto" data-testid="gepostet-einladung">
-          {{ einladung }}&ngsp;<a class="erfolg-weiter-link" [routerLink]="einladungPfad">{{ einladungLink }}</a>
-        </p>
+        <!-- Ohne Konto nach dem Dank: erst „Noch eine?“, darunter leiser der Weg ins Konto
+             (Sebastian 14.12.2026, „Sackgasse“; ersetzt Rundgang 2, V13) -->
+        <ng-container *ngIf="sichtbar && gepostet === 'gemeldet' && ohneKonto">
+          <p class="erfolg-weiter" data-testid="gepostet-noch-eine">
+            {{ nochEine }}&ngsp;<a class="erfolg-weiter-link" [routerLink]="nochEineZiel"
+               [fragment]="nochEineFragment">{{ nochEineLink }}</a>
+          </p>
+          <p class="erfolg-weiter erfolg-weiter--leise" data-testid="gepostet-einladung">
+            {{ einladung }}&ngsp;<a class="erfolg-weiter-link erfolg-weiter-link--leise" [routerLink]="einladungWeg.pfad"
+               [fragment]="einladungWeg.abschnitt" [queryParams]="{ returnUrl: hierUrl }">{{ einladungLink }}</a>
+          </p>
+        </ng-container>
       </div>
       <!-- Ausserhalb der Status-Region: Der Knopf soll nicht mit angesagt werden -->
       <button #schliessenKnopf *ngIf="sichtbar" mat-icon-button type="button" class="erfolg-schliessen" aria-label="Hinweis schließen"
@@ -219,6 +239,10 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
         line-height: 1.45;
         overflow-wrap: anywhere;
       }
+      /* Der Weg ins Konto tritt hinter „Noch eine?“ zurück: eine Stimme im Kasten (Bühne) */
+      .erfolg-weiter--leise {
+        color: var(--text-leise);
+      }
       .erfolg-weiter-link {
         display: inline-flex;
         align-items: center;
@@ -227,6 +251,9 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
         text-decoration: underline;
         text-underline-offset: 2px;
         font-weight: 600;
+      }
+      .erfolg-weiter-link--leise {
+        font-weight: 400;
       }
       .erfolg-gepostet-dank:empty {
         display: none;
@@ -252,7 +279,7 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
   @Input() gepostetDank: string | null = null;
   /** Zählt die Kopiervorgänge der Karte; jeder neue startet den Rückkehr-Moment neu. */
   @Input() kopierLauf = 0;
-  /** Ohne Konto (#799): nach „Ja, gepostet“ der Weg zum Einladungslink. */
+  /** Ohne Konto (#799): nach „Ja, gepostet“ „Noch eine?“ und der Weg ins Konto. */
   @Input() ohneKonto = false;
   /** Erster Kopiert-Kasten des Besuchs: Neben „Kopiert.“ steht einmal der Keim (Kick, 14.12.2026). */
   @Input() kick = false;
@@ -264,9 +291,13 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
   readonly frage = GEPOSTET_FRAGE;
   readonly jaGepostetWort = JA_GEPOSTET;
   readonly gemeldet = GEPOSTET_GEMELDET;
+  readonly nochEine = GEPOSTET_NOCH_EINE;
+  readonly nochEineLink = GEPOSTET_NOCH_EINE_LINK;
+  readonly nochEineZiel = ERSTER_SPRUCH.ziel;
+  readonly nochEineFragment = ERSTER_SPRUCH.fragment;
   readonly einladung = GEPOSTET_EINLADUNG;
-  readonly einladungLink = EINLADUNG_EINLOESEN;
-  readonly einladungPfad = EINLADUNG_PFAD;
+  readonly einladungLink = GEPOSTET_EINLADUNG_LINK;
+  readonly einladungWeg = KONTO_WEG;
 
   /** Seit wann der laufende Kopiervorgang steht (Date.now()). */
   private kopiertUm = 0;
@@ -276,6 +307,12 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
   leuchtet = false;
   private leuchtenFrist: ReturnType<typeof setTimeout> | null = null;
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly router = inject(Router);
+
+  /** Nach der Anmeldung zurück zur Karte (wie „Noch kein Konto?“ in mit-konto). */
+  get hierUrl(): string {
+    return this.router.url.split('#')[0];
+  }
 
   @HostListener('document:visibilitychange')
   sichtbarGeworden(): void {
@@ -344,7 +381,7 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
     if ((changes['sichtbar'] || changes['kopierLauf']) && this.sichtbar) {
       this.insBild = true;
     }
-    // Nach „Ja, gepostet“ wächst der Kasten um Dank und, ohne Konto, „Einladung einlösen“;
+    // Nach „Ja, gepostet“ wächst der Kasten um Dank und, ohne Konto, „Noch eine?“ und den Weg ins Konto;
     // am Handy läge das sonst hinter der unteren Leiste (UX-Check 28.11.).
     if (changes['gepostet']?.currentValue === 'gemeldet' && this.sichtbar) {
       this.insBild = true;

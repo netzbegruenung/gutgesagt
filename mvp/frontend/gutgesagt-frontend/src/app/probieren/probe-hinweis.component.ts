@@ -5,9 +5,7 @@ import { AuthService } from '../auth/auth.service';
 import { ProbeService } from './probe.service';
 import { PROBE_TEXTE, hinweisWortlaut } from './probe-texte';
 import { Probe } from './probe-speicher';
-
-/** Wohin „So bekommst du eine Einladung“ führt: der Abschnitt „Noch kein Konto?“ der Anmeldeseite. */
-export const EINLADUNG_WEG = { pfad: '/login', abschnitt: 'noch-kein-konto' } as const;
+import { KONTO_WEG } from '../shared/einladung/einladung-weg';
 
 /**
  * Die Karte „noch nicht veröffentlicht“ oben in „Meine Probe“ (Entscheidung Sebastian 09.12.:
@@ -58,7 +56,7 @@ export class ProbeHinweisComponent {
   private readonly titel = viewChild<ElementRef<HTMLElement>>('titel');
 
   protected readonly texte = PROBE_TEXTE;
-  protected readonly weg = EINLADUNG_WEG;
+  protected readonly weg = KONTO_WEG;
   protected readonly wortlaut = computed(() => hinweisWortlaut(this.proben()));
   /** Höchstens drei Blätter im Stapel, die neueste oben. */
   protected readonly stapel = computed(() => [...this.proben()].reverse().slice(0, 3));
