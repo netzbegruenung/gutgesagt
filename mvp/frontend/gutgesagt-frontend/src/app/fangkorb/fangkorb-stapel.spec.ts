@@ -1,6 +1,6 @@
 import { Einwurf } from '../services/einwurf.service';
 import { standardFilter } from './fangkorb-filter';
-import { arbeitDerKarte, grundZeile, satzDerKarte, stapelReihe, wannKurz } from './fangkorb-stapel';
+import { SATZ_IN_FOLGE_HOECHSTENS, arbeitDerKarte, grundZeile, satzDerKarte, stapelReihe, wannKurz } from './fangkorb-stapel';
 
 const JETZT = Date.UTC(2026, 11, 13, 12);
 
@@ -24,7 +24,7 @@ function einwurf(overrides: Partial<Einwurf> = {}): Einwurf {
 const satz = (sentence: string) => ({ id: 's', user_id: null, sentence, updated_at: '2026-12-12T10:00:00Z' });
 
 describe('Stapel (fangkorb-stapel.ts)', () => {
-  it('legt eigene Einwürfe vor fremde, offene vor destillierte, je Gruppe neueste zuerst', () => {
+  it('legt eigene vor fremde: eigene offene zuerst, fremde mit Satz vor fremden offenen, je Gruppe neueste zuerst', () => {
     const alt = new Date(JETZT - 5 * 3_600_000).toISOString();
     const reihe = stapelReihe(
       [
@@ -36,7 +36,75 @@ describe('Stapel (fangkorb-stapel.ts)', () => {
       ],
       standardFilter(),
     );
-    expect(reihe.map((e) => e.id)).toEqual(['eigen-offen', 'eigen-satz', 'fremd-offen-neu', 'fremd-offen-alt', 'fremd-satz']);
+    expect(reihe.map((e) => e.id)).toEqual(['eigen-offen', 'eigen-satz', 'fremd-satz', 'fremd-offen-neu', 'fremd-offen-alt']);
+  });
+
+  it('legt mehrere fremde mit Satz vor den neuesten offenen, darin neueste zuerst', () => {
+    const alt = new Date(JETZT - 5 * 3_600_000).toISOString();
+    const reihe = stapelReihe(
+      [
+        einwurf({ id: 'fremd-offen-neu' }),
+        einwurf({ id: 'fremd-satz-alt', status: 'in_progress', drafts: [satz('Alt')], created_at: alt }),
+        einwurf({ id: 'fremd-satz-neu', status: 'in_progress', drafts: [satz('Neu')] }),
+      ],
+      standardFilter(),
+    );
+    expect(reihe.map((e) => e.id)).toEqual(['fremd-satz-neu', 'fremd-satz-alt', 'fremd-offen-neu']);
+  });
+
+  it('richtet sich nach dem Satz, nicht nach dem Status; eigene mit Satz bleiben vor fremden mit Satz', () => {
+    const reihe = stapelReihe(
+      [
+        einwurf({ id: 'fremd-offen' }),
+        einwurf({ id: 'fremd-satz-status-offen', status: 'open', drafts: [satz('Satz ohne Statuswechsel')] }),
+        einwurf({ id: 'eigen-satz', ist_eigener_einwurf: true, status: 'in_progress', drafts: [satz('Mein Satz')] }),
+      ],
+      standardFilter(),
+    );
+    expect(reihe.map((e) => e.id)).toEqual(['eigen-satz', 'fremd-satz-status-offen', 'fremd-offen']);
+  });
+
+  describe('nach höchstens zwei fremden mit Satz eine offene (Maintainer 13.12.2026)', () => {
+    const vor = (stunden: number) => new Date(JETZT - stunden * 3_600_000).toISOString();
+    const mitSatz = (id: string, stunden: number) =>
+      einwurf({ id, status: 'in_progress', drafts: [satz(id)], created_at: vor(stunden) });
+    const offen = (id: string, stunden: number) => einwurf({ id, created_at: vor(stunden) });
+    const ids = (reihe: Einwurf[]) => reihe.map((e) => e.id);
+
+    it('mischt S S O S S O, Rest hinten', () => {
+      expect(SATZ_IN_FOLGE_HOECHSTENS).toBe(2);
+      const reihe = stapelReihe(
+        [mitSatz('s1', 1), mitSatz('s2', 2), mitSatz('s3', 3), mitSatz('s4', 4), mitSatz('s5', 5), offen('o1', 1), offen('o2', 2), offen('o3', 3)],
+        standardFilter(),
+      );
+      expect(ids(reihe)).toEqual(['s1', 's2', 'o1', 's3', 's4', 'o2', 's5', 'o3']);
+    });
+
+    it('ohne offene bleiben die mit Satz in Folge, ohne mit Satz bleiben die offenen', () => {
+      expect(ids(stapelReihe([mitSatz('s1', 1), mitSatz('s2', 2), mitSatz('s3', 3)], standardFilter()))).toEqual(['s1', 's2', 's3']);
+      expect(ids(stapelReihe([offen('o1', 1), offen('o2', 2)], standardFilter()))).toEqual(['o1', 'o2']);
+    });
+
+    it('eigene zählen nicht mit und bleiben vorn', () => {
+      const reihe = stapelReihe(
+        [
+          einwurf({ id: 'eigen-satz', ist_eigener_einwurf: true, status: 'in_progress', drafts: [satz('x')], created_at: vor(1) }),
+          mitSatz('s1', 1),
+          mitSatz('s2', 2),
+          mitSatz('s3', 3),
+          offen('o1', 1),
+        ],
+        standardFilter(),
+      );
+      expect(ids(reihe)).toEqual(['eigen-satz', 's1', 's2', 'o1', 's3']);
+    });
+
+    it('setzt die Folge mit satzInFolge fort, wenn der Stapel die Reihe neu baut', () => {
+      const alle = [mitSatz('s1', 1), mitSatz('s2', 2), mitSatz('s3', 3), offen('o1', 1)];
+      expect(ids(stapelReihe(alle, standardFilter(), new Set(['s1']), 1))).toEqual(['s2', 'o1', 's3']);
+      expect(ids(stapelReihe(alle, standardFilter(), new Set(['s1', 's2']), 2))).toEqual(['o1', 's3']);
+      expect(ids(stapelReihe(alle, standardFilter(), new Set(['s1', 's2']), 0))).toEqual(['s3', 'o1']);
+    });
   });
 
   it('lässt Verworfenes, Ausformuliertes und Erledigtes weg', () => {

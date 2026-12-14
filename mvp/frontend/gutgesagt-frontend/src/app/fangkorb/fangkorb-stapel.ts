@@ -50,8 +50,33 @@ function zeit(einwurf: Einwurf): number {
 }
 
 /**
+ * Höchstens so viele fremde Karten mit Satz in Folge, dann kommt eine offene, solange es noch
+ * eine gibt (Maintainer 13.12.2026: „So nehmen, nach 3 offen“): Karten mit Satz bieten nur
+ * „Ausformulieren“, das dauert; jede dritte Karte bleibt schnell erledigbar.
+ */
+export const SATZ_IN_FOLGE_HOECHSTENS = 2;
+
+/** Fremd und mit Satz: fehlt nur noch die Antwort. */
+export function istFremdMitSatz(einwurf: Einwurf): boolean {
+  return einwurf.ist_eigener_einwurf !== true && arbeitDerKarte(einwurf) === 'ausformulieren';
+}
+
+/** Rang der vier Gruppen im Stapel, kleiner = früher (siehe stapelReihe). */
+const RANG: Record<'eigen' | 'fremd', Record<FangkorbTab, number>> = {
+  eigen: { destillieren: 0, ausformulieren: 1 },
+  fremd: { ausformulieren: 2, destillieren: 3 },
+};
+
+/**
  * Die Reihenfolge im Stapel: eigene Einwürfe zuerst, darin die offenen vor den destillierten,
- * dann die fremden offenen, dann die fremden destillierten; je Gruppe neueste zuerst.
+ * dann die fremden destillierten (mit Satz, fehlt nur noch die Antwort), dann die fremden
+ * offenen; je Gruppe neueste zuerst. Fremde mit Satz vorn (Maintainer 13.12.2026): so wird
+ * aus der Arbeit anderer schneller eine Antwort, statt dass sie hinter neuen Einwürfen liegt.
+ * Bei eigenen bleibt es umgekehrt: den Satz zum eigenen Einwurf kann nur man selbst am besten.
+ * Nach SATZ_IN_FOLGE_HOECHSTENS fremden mit Satz in Folge zieht die Reihe die nächste fremde
+ * offene vor, solange es eine gibt. `satzInFolge` sagt, wie viele fremde mit Satz die Person
+ * direkt davor schon gesehen hat: Der Stapel baut die Reihe nach jeder Karte neu (ohne die
+ * erledigten und übersprungenen), ohne diesen Zähler finge die Folge jedes Mal bei null an.
  * Verworfenes und Ausformuliertes kommen nicht in den Stapel (sie haben keine nächste Arbeit
  * bzw. wurden weggelegt), ebensowenig was `ausser` nennt (in dieser Runde erledigt oder
  * übersprungen). Die Plattform-Filter der Liste gelten auch hier; „nur meine“ nicht, denn die
@@ -61,14 +86,41 @@ export function stapelReihe(
   einwuerfe: readonly Einwurf[],
   filter: FangkorbFilter,
   ausser: ReadonlySet<string> = new Set(),
+  satzInFolge = 0,
 ): Einwurf[] {
   const gruppe = (einwurf: Einwurf): number =>
-    (einwurf.ist_eigener_einwurf === true ? 0 : 2) + (arbeitDerKarte(einwurf) === 'destillieren' ? 0 : 1);
-  return einwuerfe
+    RANG[einwurf.ist_eigener_einwurf === true ? 'eigen' : 'fremd'][arbeitDerKarte(einwurf)];
+  const sortiert = einwuerfe
     .filter((einwurf) => !ausser.has(einwurf.id))
     .filter((einwurf) => passtZumFilter(einwurf, { ...filter, nurMeine: false }))
     .filter((einwurf) => passtZumTab(einwurf, 'destillieren', false) || passtZumTab(einwurf, 'ausformulieren', false))
     .sort((links, rechts) => gruppe(links) - gruppe(rechts) || zeit(rechts) - zeit(links));
+  return mitOffenenDazwischen(sortiert, satzInFolge);
+}
+
+/**
+ * Zieht nach SATZ_IN_FOLGE_HOECHSTENS fremden mit Satz die nächste fremde offene vor. Eigene
+ * stehen vorn und zählen nicht; nach den eigenen folgen nur noch fremde, die offenen hinten.
+ */
+function mitOffenenDazwischen(sortiert: Einwurf[], satzInFolge: number): Einwurf[] {
+  const reihe: Einwurf[] = [];
+  const offen = sortiert.filter((einwurf) => einwurf.ist_eigener_einwurf !== true && !istFremdMitSatz(einwurf));
+  let folge = satzInFolge;
+  for (const einwurf of sortiert) {
+    if (reihe.includes(einwurf)) {
+      continue;
+    }
+    if (istFremdMitSatz(einwurf) && folge >= SATZ_IN_FOLGE_HOECHSTENS) {
+      const vorgezogen = offen.find((kandidat) => !reihe.includes(kandidat));
+      if (vorgezogen) {
+        reihe.push(vorgezogen);
+        folge = 0;
+      }
+    }
+    reihe.push(einwurf);
+    folge = istFremdMitSatz(einwurf) ? folge + 1 : 0;
+  }
+  return reihe;
 }
 
 /** „vor 3 Stunden“, „vor 2 Tagen“: grob reicht über einer Karte. */

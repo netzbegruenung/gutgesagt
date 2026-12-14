@@ -293,6 +293,54 @@ describe('FangkorbStapelComponent', () => {
     expect(el().querySelector('[role=alert]')!.textContent).toContain(STAPEL_TEXTE.speichernFehler);
   });
 
+  it('zeigt nach zwei übersprungenen fremden Karten mit Satz eine offene (Maintainer 13.12.2026)', () => {
+    const satzKarte = (i: number): Einwurf =>
+      einwurf({
+        id: `s${i}`,
+        content: `Mit Satz ${i}`,
+        status: 'in_progress',
+        drafts: [{ id: `d${i}`, user_id: null, sentence: `Satz ${i}`, updated_at: '' }],
+        created_at: new Date(Date.UTC(2026, 11, 13) - i * 3_600_000).toISOString(),
+      });
+    erstellen([satzKarte(0), satzKarte(1), satzKarte(2), satzKarte(3), einwurf({ id: 'o', content: 'Offen' })]);
+    expect(zitat()).toBe('Mit Satz 0');
+    klicken(STAPEL_TEXTE.ueberspringen);
+    expect(zitat()).toBe('Mit Satz 1');
+    klicken(STAPEL_TEXTE.ueberspringen);
+    expect(zitat()).toBe('Offen');
+    klicken(STAPEL_TEXTE.passtNicht);
+    expect(zitat()).toBe('Mit Satz 2');
+    klicken(STAPEL_TEXTE.ueberspringen);
+    expect(zitat()).toBe('Mit Satz 3');
+  });
+
+  it('zählt eine offene Karte mit, die beim Neuladen inzwischen einen Satz hat', () => {
+    const satzKarte = (id: string, stunde: number, content = id): Einwurf =>
+      einwurf({
+        id,
+        content,
+        status: 'in_progress',
+        drafts: [{ id: `d-${id}`, user_id: null, sentence: `Satz ${id}`, updated_at: '' }],
+        created_at: new Date(Date.UTC(2026, 11, 13) - stunde * 3_600_000).toISOString(),
+      });
+    const offen = (id: string, stunde: number): Einwurf =>
+      einwurf({ id, content: id, created_at: new Date(Date.UTC(2026, 11, 13) - stunde * 3_600_000).toISOString() });
+    erstellen([satzKarte('S1', 0), satzKarte('S2', 1), satzKarte('S3', 2), offen('O1', 0), offen('O2', 1)]);
+    klicken(STAPEL_TEXTE.ueberspringen);
+    klicken(STAPEL_TEXTE.ueberspringen);
+    expect(zitat()).toBe('O1');
+    // stilles Neuladen: O1 hat inzwischen einen Satz von jemand anderem
+    component.einwuerfe = [satzKarte('S1', 0), satzKarte('S2', 1), satzKarte('S3', 2), satzKarte('O1', 0), offen('O2', 1)];
+    component.ngOnChanges();
+    fixture.detectChanges();
+    expect(zitat()).toBe('O1');
+    // S1, S2 und O1 (jetzt mit Satz) waren drei in Folge: als Nächstes die offene
+    klicken(STAPEL_TEXTE.ueberspringen);
+    expect(zitat()).toBe('O2');
+    klicken(STAPEL_TEXTE.ueberspringen);
+    expect(zitat()).toBe('S3');
+  });
+
   it('bietet bei einem Satz „Ausformulieren“ an und führt in die Destillier-Ansicht', () => {
     erstellen([einwurf({ id: 'satz', status: 'in_progress', drafts: [{ id: 's', user_id: null, sentence: 'Tempo 130 spart Sprit.', updated_at: '' }] })]);
     expect(el().querySelector('.stapel-satz')!.textContent).toContain('Tempo 130 spart Sprit.');
