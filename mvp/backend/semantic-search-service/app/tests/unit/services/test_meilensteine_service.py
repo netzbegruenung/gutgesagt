@@ -185,7 +185,7 @@ async def test_erster_beitrag_sofort_bei_einem_sichtbaren_beitrag():
     meilensteine = _nach_kennung(await _service(quellen).meilensteine(KIM))
     assert meilensteine["beitrag-gehalten-1"].stand == 1
     assert meilensteine["beitrag-gehalten-1"].erreicht
-    assert meilensteine["beitrag-gehalten-1"].name == "Erster Beitrag"
+    assert meilensteine["beitrag-gehalten-1"].name == "Erste Antwort"
 
 
 async def test_erste_gegenrede_nur_kommentare_die_eine_aussage_fuehrt():

@@ -121,10 +121,10 @@ def _bild(datei: str) -> str:
 MEILENSTEINE: Tuple[Meilensteinart, ...] = (
     Meilensteinart(
         kennung="einwurf-1",
-        name="Erster Einwurf",
-        untertitel="Fundstück",
+        name="Erstes Fundstück",
+        untertitel="Augen auf",
         beschreibung=(
-            "Dein erster Einwurf liegt im Fangkorb. Was daraus wird, weiß noch "
+            "Dein erstes Fundstück liegt bereit. Was daraus wird, weiß noch "
             "niemand, aber gefunden ist gefunden."
         ),
         bild=_bild("korb.svg"),
@@ -134,10 +134,10 @@ MEILENSTEINE: Tuple[Meilensteinart, ...] = (
     ),
     Meilensteinart(
         kennung="beitrag-gehalten-1",
-        name="Erster Beitrag",
+        name="Erste Antwort",
         untertitel="Der Anfang ist gemacht",
         beschreibung=(
-            "Dein erster Beitrag steht. Ab jetzt kann er anderen die "
+            "Deine erste Antwort steht. Ab jetzt kann sie anderen die "
             "passenden Worte geben."
         ),
         bild=_bild("setzling.svg"),
@@ -164,7 +164,7 @@ MEILENSTEINE: Tuple[Meilensteinart, ...] = (
         untertitel="Zünglein an der Waage",
         beschreibung=(
             "Zehnmal hast du gesagt, was hilft und was nicht. Ohne Stimmen wie "
-            "deine wüsste das Siegel nicht, wohin der Daumen zeigen soll."
+            "deine wüsste die Bewertung nicht, wohin der Daumen zeigen soll."
         ),
         bild=_bild("waage.svg"),
         art=WEG,
@@ -173,7 +173,7 @@ MEILENSTEINE: Tuple[Meilensteinart, ...] = (
     ),
     Meilensteinart(
         kennung="ausformuliert-1",
-        name="Erster fremder Einwurf ausformuliert",
+        name="Erste Antwort zu einem fremden Fundstück",
         untertitel="Butter bei die Fische",
         beschreibung=(
             "Jemand anderes hat etwas gefunden, du hast es aufgeschrieben. "
@@ -189,7 +189,7 @@ MEILENSTEINE: Tuple[Meilensteinart, ...] = (
         name="Erstmals genutzt",
         untertitel="Ausgeflogen",
         beschreibung=(
-            "Jemand hat deinen Beitrag mitgenommen. Wohin, verraten wir nicht, "
+            "Jemand hat deine Antwort mitgenommen. Wohin, verraten wir nicht, "
             "weil wir es selbst nicht wissen."
         ),
         bild=_bild("vogel.svg"),
@@ -215,7 +215,7 @@ MEILENSTEINE: Tuple[Meilensteinart, ...] = (
         name="50-mal genutzt",
         untertitel="Selbstläufer",
         beschreibung=(
-            "Deine Beiträge kommen inzwischen ohne dich zurecht. Nimm es nicht "
+            "Deine Antworten kommen inzwischen ohne dich zurecht. Nimm es nicht "
             "persönlich, so ist das mit dem Erwachsenwerden."
         ),
         bild=_bild("laufschuh.svg"),
@@ -251,10 +251,10 @@ MEILENSTEINE: Tuple[Meilensteinart, ...] = (
     ),
     Meilensteinart(
         kennung="ausformuliert-10",
-        name="10 fremde Einwürfe ausformuliert",
+        name="10 Antworten zu fremden Fundstücken",
         untertitel="Schreibstube",
         beschreibung=(
-            "Zehnmal hast du aus fremden Fundstücken einen Beitrag gemacht. "
+            "Zehnmal hast du aus fremden Fundstücken eine Antwort gemacht. "
             "Andere nennen das Ghostwriting, wir nennen es Mannschaftssport."
         ),
         bild=_bild("fueller.svg"),
@@ -264,10 +264,10 @@ MEILENSTEINE: Tuple[Meilensteinart, ...] = (
     ),
     Meilensteinart(
         kennung="eingeworfen-10",
-        name="10 deiner Einwürfe aufgegriffen",
+        name="10 deiner Fundstücke aufgegriffen",
         untertitel="Gute Nase",
         beschreibung=(
-            "Zehn deiner Funde haben andere ausformuliert. Du riechst offenbar, wo "
+            "Zu zehn deiner Funde haben andere eine Antwort geschrieben. Du riechst, wo "
             "eine Antwort fehlt, und musst sie nicht einmal selbst schreiben."
         ),
         bild=_bild("nase.svg"),
