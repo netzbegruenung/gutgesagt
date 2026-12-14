@@ -11,7 +11,7 @@ import { of, Subject } from 'rxjs';
 import { KartenAktionenComponent } from './karten-aktionen.component';
 import { AuthService } from '../../auth/auth.service';
 import { LoggingService } from '../../services/logging.service';
-import { DankeErgebnis, GEPOSTET_NICHT_ANGEBOTEN, UsageTrackingService } from '../../services/usage-tracking.service';
+import { DankeErgebnis, UsageTrackingService } from '../../services/usage-tracking.service';
 import { VotingService } from '../../services/voting.service';
 import { FunktionenService } from '../../services/funktionen.service';
 import { TEILEN_NAVIGATOR } from '../../shared/teilen.service';
@@ -76,6 +76,13 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
     fixture.detectChanges();
   }
 
+  /** Der Danke-Knopf erscheint erst, wenn der Kasten zu ist (Maintainer 14.12.2026). */
+  function kopierenUndSchliessen(): void {
+    kopieren();
+    component.kopiertErfolgSchliessen();
+    fixture.detectChanges();
+  }
+
   it('ohne Schalter kein Knopf, auch nach dem Kopieren', () => {
     kopieren();
     expect(knopf()).toBeNull();
@@ -87,13 +94,16 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
     expect(knopf()).toBeNull();
 
     kopieren();
+    expect(knopf()).withContext('solange der Kasten steht').toBeNull();
+    component.kopiertErfolgSchliessen();
+    fixture.detectChanges();
 
     expect(knopf()!.textContent).toContain('Danke an die Autorin');
   });
 
   it('nicht am eigenen Beitrag, nicht im Album und nicht in der Vorschau', () => {
     schalter['wirkungs_echo'].set(true);
-    kopieren();
+    kopierenUndSchliessen();
 
     component.eigeneStimmeImZaehler = false;
     expect(component.dankeSichtbar).toBeFalse();
@@ -108,7 +118,7 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
   it('ohne Konto nur mit dem Unterschalter', () => {
     auth.getUserInfo.and.returnValue({ isAuthenticated: false } as any);
     schalter['wirkungs_echo'].set(true);
-    kopieren();
+    kopierenUndSchliessen();
     expect(component.dankeSichtbar).toBeFalse();
 
     schalter['danke_ohne_konto'].set(true);
@@ -118,7 +128,7 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
   it('sagt nach dem Klick, dass das Danke angekommen ist, und schickt nur die ID', () => {
     schalter['wirkungs_echo'].set(true);
     usage.dankeSagen.and.returnValue(of<DankeErgebnis>('gezaehlt'));
-    kopieren();
+    kopierenUndSchliessen();
 
     knopf()!.click();
     fixture.detectChanges();
@@ -134,7 +144,7 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
   it('nicht gezaehlt: nur die Regel nennen, nichts ueber die Person behaupten, kein zweites Senden', () => {
     schalter['wirkungs_echo'].set(true);
     usage.dankeSagen.and.returnValue(of<DankeErgebnis>('nicht_gezaehlt'));
-    kopieren();
+    kopierenUndSchliessen();
 
     knopf()!.click();
     fixture.detectChanges();
@@ -149,7 +159,7 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
   it('der Fokus bleibt nach dem Danke auf dem Knopf', () => {
     schalter['wirkungs_echo'].set(true);
     usage.dankeSagen.and.returnValue(of<DankeErgebnis>('gezaehlt'));
-    kopieren();
+    kopierenUndSchliessen();
     document.body.appendChild(fixture.nativeElement);
 
     knopf()!.focus();
@@ -163,7 +173,7 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
   it('bei einem Fehler bleibt der Knopf zum erneuten Versuch', () => {
     schalter['wirkungs_echo'].set(true);
     usage.dankeSagen.and.returnValue(of<DankeErgebnis>('fehler'));
-    kopieren();
+    kopierenUndSchliessen();
 
     knopf()!.click();
     fixture.detectChanges();
@@ -176,7 +186,7 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
     schalter['wirkungs_echo'].set(true);
     const antwort = new Subject<DankeErgebnis>();
     usage.dankeSagen.and.returnValue(antwort.asObservable());
-    kopieren();
+    kopierenUndSchliessen();
 
     knopf()!.click();
     fixture.detectChanges();
@@ -187,27 +197,25 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
     expect(usage.dankeSagen).toHaveBeenCalledTimes(1);
   });
 
-  describe('nach dem Kopieren unter der Leiste, nicht im Kasten (Maintainer 14.12.2026, M5)', () => {
+  describe('erst nach dem Kasten, unter der Leiste (Maintainer 14.12.2026, „Erst nach dem Kasten“)', () => {
     function alleDankeKnoepfe(): HTMLButtonElement[] {
       return Array.from(fixture.nativeElement.querySelectorAll('.danke-knopf'));
     }
 
-    it('nach dem Kopieren steht der Knopf unter der Leiste, im Kasten nur „Ja, gepostet“, nur einmal', () => {
+    it('solange der Kasten steht, kein Danke-Knopf, im Kasten nur „Ja, gepostet“', () => {
       schalter['wirkungs_echo'].set(true);
       usage.gepostetBekannt.and.returnValue(true);
       kopieren();
 
       const zeile = fixture.nativeElement.querySelector('app-kopiert-erfolg .erfolg-aktionen') as HTMLElement;
       expect(zeile.querySelector('.ja-gepostet')).not.toBeNull();
-      expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .danke-knopf')).toBeNull();
-      expect(alleDankeKnoepfe().length).toBe(1);
+      expect(alleDankeKnoepfe().length).toBe(0);
     });
 
-    it('auch ohne Frage „Gepostet?“ steht der Knopf unter der Leiste', () => {
+    it('nach dem Schließen genau ein Knopf unter der Leiste, auch ohne Frage „Gepostet?“', () => {
       schalter['wirkungs_echo'].set(true);
-      kopieren();
+      kopierenUndSchliessen();
 
-      expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .ja-gepostet')).toBeNull();
       expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .danke-knopf')).toBeNull();
       expect(alleDankeKnoepfe().length).toBe(1);
     });
@@ -223,6 +231,8 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
       (fixture.nativeElement.querySelector('.ja-gepostet') as HTMLButtonElement).click();
       fixture.detectChanges();
       expect(usage.dankeSagen).not.toHaveBeenCalled();
+      component.kopiertErfolgSchliessen();
+      fixture.detectChanges();
       expect(knopf()!.getAttribute('aria-disabled')).not.toBe('true');
 
       knopf()!.click();
@@ -231,52 +241,26 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
       expect(usage.dankeSagen).toHaveBeenCalledTimes(1);
     });
 
-    it('nach dem Schließen steht der Knopf wieder unter der Leiste, mit demselben Stand', () => {
+    it('erneutes Kopieren blendet ihn aus, danach steht er mit demselben Stand, kein zweites Danke', () => {
       schalter['wirkungs_echo'].set(true);
       usage.dankeSagen.and.returnValue(of<DankeErgebnis>('gezaehlt'));
-      kopieren();
+      kopierenUndSchliessen();
       knopf()!.click();
       fixture.detectChanges();
 
+      kopieren();
+      expect(alleDankeKnoepfe().length).toBe(0);
       component.kopiertErfolgSchliessen();
       fixture.detectChanges();
 
-      expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .danke-knopf')).toBeNull();
       expect(alleDankeKnoepfe().length).toBe(1);
       expect(knopf()!.textContent).toContain(DANKE_GESAGT);
       expect(knopf()!.getAttribute('aria-disabled')).toBe('true');
-      expect(usage.dankeSagen).toHaveBeenCalledTimes(1);
-    });
-
-    it('erneutes Kopieren derselben Karte behält den Stand, kein zweites Danke', () => {
-      schalter['wirkungs_echo'].set(true);
-      usage.dankeSagen.and.returnValue(of<DankeErgebnis>('gezaehlt'));
-      kopieren();
-      knopf()!.click();
-      fixture.detectChanges();
-
-      kopieren();
-
-      expect(alleDankeKnoepfe().length).toBe(1);
-      expect(knopf()!.textContent).toContain(DANKE_GESAGT);
       knopf()!.click();
       expect(usage.dankeSagen).toHaveBeenCalledTimes(1);
     });
 
-    it('wird „Ja, gepostet“ nicht mehr angeboten, bleibt das Danke unter der Leiste', () => {
-      schalter['wirkungs_echo'].set(true);
-      usage.gepostetBekannt.and.returnValue(true);
-      usage.gepostetMelden.and.returnValue(of(GEPOSTET_NICHT_ANGEBOTEN));
-      kopieren();
-
-      (fixture.nativeElement.querySelector('.ja-gepostet') as HTMLButtonElement).click();
-      fixture.detectChanges();
-
-      expect(fixture.nativeElement.querySelector('.ja-gepostet')).toBeNull();
-      expect(alleDankeKnoepfe().length).toBe(1);
-    });
-
-    it('nach ✕ per Tastatur geht der Fokus auf den Danke-Knopf unter der Leiste', () => {
+    it('nach ✕ per Tastatur geht der Fokus auf den Danke-Knopf, der jetzt erscheint', () => {
       schalter['wirkungs_echo'].set(true);
       kopieren();
       document.body.appendChild(fixture.nativeElement);
@@ -286,15 +270,28 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
       schliessen.click();
       fixture.detectChanges();
 
-      expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .danke-knopf')).toBeNull();
+      expect(knopf()).not.toBeNull();
       expect(document.activeElement).toBe(knopf());
+      fixture.nativeElement.remove();
+    });
+
+    it('ohne Danke-Knopf geht der Fokus nach ✕ auf „Kopieren“', () => {
+      kopieren();
+      document.body.appendChild(fixture.nativeElement);
+
+      const schliessen = fixture.nativeElement.querySelector('.erfolg-schliessen') as HTMLButtonElement;
+      schliessen.focus();
+      schliessen.click();
+      fixture.detectChanges();
+
+      expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.kopieren-knopf'));
       fixture.nativeElement.remove();
     });
 
     it('mit Vornamen „Danke an Anna“, sonst „Danke an die Autorin“', () => {
       schalter['wirkungs_echo'].set(true);
       component.autorVorname = 'Anna';
-      kopieren();
+      kopierenUndSchliessen();
       expect(knopf()!.textContent).toContain('Danke an Anna');
 
       fixture.componentRef.setInput('autorVorname', '  ');
@@ -322,19 +319,19 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
     });
 
     it('angemeldet mit Art.-9-Einwilligung nach dem Kopieren der Knopf', () => {
-      kopieren();
+      kopierenUndSchliessen();
       expect(knopf()).not.toBeNull();
     });
 
     it('angemeldet ohne Art.-9-Einwilligung kein Knopf', () => {
       TestBed.inject(Art9EinwilligungZustand).setzen('fehlt');
-      kopieren();
+      kopierenUndSchliessen();
       expect(knopf()).toBeNull();
     });
 
     it('ohne Konto nie, auch mit danke_ohne_konto', () => {
       auth.getUserInfo.and.returnValue({ isAuthenticated: false } as any);
-      kopieren();
+      kopierenUndSchliessen();
       expect(knopf()).toBeNull();
     });
 

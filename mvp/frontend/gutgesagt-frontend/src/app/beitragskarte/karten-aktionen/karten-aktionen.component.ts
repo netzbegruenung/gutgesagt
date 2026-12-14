@@ -433,11 +433,12 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   /**
-   * Der Danke-Knopf steht unter der Aktionsleiste, auch solange der Kasten nach dem Kopieren
-   * steht: Der Kasten hat nur noch „Gepostet?“ (Maintainer 14.12.2026, Befund M5).
+   * Der Danke-Knopf steht unter der Aktionsleiste, aber erst, wenn der Kasten nach dem
+   * Kopieren zu ist: solange er steht, ein Ziel („Gepostet?“). Maintainer 14.12.2026
+   * („Erst nach dem Kasten“, Befund M5).
    */
   get dankeUnterLeiste(): boolean {
-    return this.dankeSichtbar;
+    return this.dankeSichtbar && !this.kopiertErfolg();
   }
 
   /**
@@ -516,7 +517,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
 
   kopiertErfolgSchliessen(): void {
     // Lag der Fokus im Kasten (Tastatur), fiele er mit ihm auf <body> (WCAG 2.4.3): Er geht
-    // auf den Danke-Knopf unter der Leiste, sonst auf „Kopieren“ (Review #908).
+    // auf den Danke-Knopf, der jetzt unter der Leiste erscheint, sonst auf „Kopieren“ (Review #908).
     const kasten = this.host.nativeElement.querySelector('app-kopiert-erfolg');
     const fokusImKasten = !!kasten && kasten.contains(document.activeElement);
     this.erfolgStelle.schliessen(this.erfolgKennung);
