@@ -1,7 +1,6 @@
 import { KartenDaten, ausBeitrag } from '../../beitragskarte/karten-daten';
 import { ContentResult } from '../../services/dtos/contributionDtos';
 import { Thema } from '../../services/dtos/themenDtos';
-import { Meilenstein } from '../../services/usage-tracking.service';
 import { STIL_LABEL, Stil } from '../../shared/zweck-stil';
 
 /**
@@ -199,39 +198,19 @@ export function stilAuswahl(eintraege: AlbumEintrag[]): Auswahl<Stil>[] {
 }
 
 /**
- * „5 von 25 genutzt“ für den Abschnittskopf; ohne Nutzung nur „3 Beiträge“, ohne
- * „noch keiner genutzt“ und ohne leeren Balken (Leerzustände 26.11.).
+ * „25 Beiträge · 5 genutzt“ für den Abschnittskopf; ohne Nutzung nur „3 Beiträge“, ohne
+ * „noch keiner genutzt“ (Leerzustände 26.11.). Kein „5 von 25“ und kein Balken: Erfolge
+ * zeigen, keine Aufgaben (Maintainer 13.12.2026).
  */
 export function abschnittStand(abschnitt: AlbumAbschnitt): string {
   const anzahl = abschnitt.eintraege.length;
   const beitraege = anzahl === 1 ? '1 Beitrag' : `${anzahl} Beiträge`;
-  return abschnitt.genutzt ? `${abschnitt.genutzt} von ${anzahl} genutzt` : beitraege;
+  return abschnitt.genutzt ? `${beitraege} · ${abschnitt.genutzt} genutzt` : beitraege;
 }
 
 /**
- * Der Meilenstein im Deckel: der offene, dem man am nächsten ist (Anteil von Stand an
- * Schwelle). Bei Gleichstand einer der Wirkung (Nutzung, Zustimmung), denn ohne Nutzung
- * ersetzt er „0× genutzt“; sonst die Reihenfolge der Liste. Nach Listenreihenfolge allein
- * stünde bei 244 Beiträgen oft „Erster Einwurf 0 von 1“ oben, was mit dem Album nichts zu tun hat.
- */
-export function naechsterMeilenstein(meilensteine: Meilenstein[]): Meilenstein | null {
-  const anteil = (m: Meilenstein) => (m.schwelle > 0 ? m.stand / m.schwelle : 0);
-  const offen = meilensteine.filter((m) => !m.erreicht);
-  return offen.reduce<Meilenstein | null>((bester, m) => {
-    if (!bester) {
-      return m;
-    }
-    const unterschied = anteil(m) - anteil(bester);
-    if (unterschied > 0) {
-      return m;
-    }
-    return unterschied === 0 && m.art === 'wirkung' && bester.art !== 'wirkung' ? m : bester;
-  }, null);
-}
-
-/**
- * Der große Satz im Deckel ohne Nutzung und ohne Meilensteine (keine Punkte oder keine
- * Einwilligung, Entscheidung Sebastian 20.11.): „244 Beiträge in 12 Themen“ statt „0× genutzt“.
+ * Der große Satz im Deckel ohne Nutzung (Entscheidung Sebastian 20.11.): „244 Beiträge in
+ * 12 Themen“ statt „0× genutzt“.
  */
 export function beitraegeInThemen(zahlen: AlbumKennzahlen): string {
   const beitraege = zahlen.beitraege === 1 ? '1 Beitrag' : `${zahlen.beitraege} Beiträge`;

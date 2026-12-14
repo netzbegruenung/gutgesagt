@@ -117,7 +117,7 @@ describe('MeilensteineComponent (#351)', () => {
     expect(element.querySelector('.meilensteine')).toBeNull();
   });
 
-  it('zeigt erreichte als Abzeichen und offene mit Stand', () => {
+  it('zeigt erreichte zuerst, offene grau mit Weg, ohne „n von m“ und ohne Balken (13./14.12.2026)', () => {
     const element = erstellen([
       meilenstein({ stand: 3, erreicht: true }),
       meilenstein({ kennung: 'nutzung-10', name: '10-mal genutzt', schwelle: 10, stand: 3 }),
@@ -127,24 +127,38 @@ describe('MeilensteineComponent (#351)', () => {
     expect(eintraege.length).toBe(2);
     expect(eintraege[0].classList).toContain('erreicht');
     expect(eintraege[0].textContent).toContain('Erstmals genutzt');
-    expect(eintraege[0].querySelector('.meilenstein-stand')).toBeNull();
-    expect(eintraege[1].classList).not.toContain('erreicht');
-    // Am Balken nur „3/10“ (Geschwaetzigkeit 09.12.); vorgelesen wird der Balken selbst
-    expect(eintraege[1].querySelector('.meilenstein-stand')?.textContent?.trim()).toBe('3/10');
-    expect(eintraege[1].querySelector('.meilenstein-stand')?.getAttribute('aria-hidden')).toBe('true');
-    const eigenerBalken = eintraege[1].querySelector('.meilenstein-balken')!;
-    expect(eigenerBalken.querySelector('.balken-fuellung')?.getAttribute('style')).toContain('width: 30%');
-    expect(eigenerBalken.getAttribute('role')).toBe('progressbar');
-    expect(eigenerBalken.getAttribute('aria-hidden')).toBeNull();
-    expect(eigenerBalken.getAttribute('aria-label')).toBe('10-mal genutzt');
-    expect(eigenerBalken.getAttribute('aria-valuemin')).toBe('0');
-    expect(eigenerBalken.getAttribute('aria-valuenow')).toBe('3');
-    expect(eigenerBalken.getAttribute('aria-valuemax')).toBe('10');
-    expect(eigenerBalken.getAttribute('aria-valuetext')).toBe('3 von 10');
-    expect(element.querySelector('h2')?.textContent).toContain('1 von 2 erreicht');
-    const balken = element.querySelector('.meilensteine-balken[role="progressbar"]')!;
-    expect(balken.getAttribute('aria-valuenow')).toBe('1');
-    expect(balken.getAttribute('aria-valuemax')).toBe('2');
+    expect(eintraege[1].classList).toContain('offen');
+    expect(eintraege[1].textContent).toContain('10-mal genutzt');
+    expect(eintraege[1].querySelector('[data-testid="meilenstein-weg"]')?.textContent?.trim()).toBe('Deine Antworten werden 10-mal genutzt.');
+    // Zustand als Text im Gruppenkopf, nicht nur als Farbe (WCAG 1.4.1)
+    expect(element.querySelector('[data-testid="meilensteine-offen"]')?.textContent?.trim()).toBe('Zum Sammeln');
+    // Offen mit Schloss, ohne Untertitel, Beschreibung und Stand
+    expect(eintraege[1].querySelector('.medaillon-marke svg')).not.toBeNull();
+    expect(eintraege[1].querySelector('.meilenstein-beschreibung')).toBeNull();
+    expect(eintraege[1].querySelector('.meilenstein-untertitel')).toBeNull();
+    expect(element.textContent).not.toMatch(/\d+\s*(von|\/)\s*\d+/);
+    expect(element.textContent).not.toMatch(/\bnoch\b/);
+    expect(element.querySelector('[role="progressbar"]')).toBeNull();
+    expect(element.querySelector('h2')?.textContent?.trim()).toBe('Meilensteine');
+    expect(element.querySelector('[data-testid="meilensteine-leer"]')).toBeNull();
+  });
+
+  it('ohne erreichte steht ein Satz, darunter die offenen Plätze', () => {
+    const element = erstellen([meilenstein({}), meilenstein({ kennung: 'nutzung-10', schwelle: 10, stand: 3 })]);
+
+    expect(element.querySelectorAll('.meilenstein.erreicht').length).toBe(0);
+    expect(element.querySelectorAll('.meilenstein.offen').length).toBe(2);
+    expect(element.querySelector('[data-testid="meilensteine-leer"]')?.textContent?.trim()).toBe('Erreichte Meilensteine erscheinen hier.');
+    // Die offenen zeigen ihr Motiv, also steht der Bildnachweis da
+    expect(element.querySelector('details.meilensteine-bildnachweis')?.textContent).toContain('MIT-Lizenz');
+  });
+
+  it('ein offener ohne bekannten Weg zeigt nur den Namen', () => {
+    const element = erstellen([meilenstein({ kennung: 'unbekannt', name: 'Neu am Server' })]);
+
+    const offen = element.querySelector('.meilenstein.offen')!;
+    expect(offen.textContent).toContain('Neu am Server');
+    expect(offen.querySelector('[data-testid="meilenstein-weg"]')).toBeNull();
   });
 
   describe('Wegmarken auf dem Gerät (Jura 28.11.2026)', () => {
@@ -170,7 +184,7 @@ describe('MeilensteineComponent (#351)', () => {
       expect(geraet.classList).toContain('erreicht');
       expect(geraet.querySelector('.meilenstein-geraet')?.textContent?.trim()).toBe('Auf diesem Gerät');
       expect(element.querySelectorAll('.meilenstein-geraet').length).toBe(1);
-      expect(element.querySelector('h2')?.textContent).toContain('3 von 3');
+      expect(element.querySelector('h2')?.textContent?.trim()).toBe('Meilensteine');
       // Nicht im Merker der gesehenen Meilensteine
       expect(localStorage.getItem(MEILENSTEINE_GESEHEN_SCHLUESSEL)).not.toContain('neugier-1');
     });
@@ -215,26 +229,20 @@ describe('MeilensteineComponent (#351)', () => {
     expect(JSON.parse(localStorage.getItem(MEILENSTEINE_GESEHEN_SCHLUESSEL)!)).toEqual(['nutzung-1']);
   });
 
-  it('zeigt alle offen in zwei Gruppen: erst die erreichten, dann die offenen (Sebastian 01.12.)', () => {
+  it('zeigt die erreichten in der Reihenfolge der Liste, die offenen danach', () => {
     const element = erstellen([
       meilenstein({ kennung: 'a', name: 'A', stand: 1, erreicht: true }),
       meilenstein({ kennung: 'b', name: 'Nächster' }),
       meilenstein({ kennung: 'c', name: 'Später', schwelle: 10 }),
       meilenstein({ kennung: 'd', name: 'D', stand: 1, erreicht: true }),
-      meilenstein({ kennung: 'e', name: 'Noch später', schwelle: 50 }),
     ]);
 
-    const listen = Array.from(element.querySelectorAll('.meilensteine-liste'));
-    const namen = (liste: Element) =>
-      Array.from(liste.querySelectorAll('.meilenstein-name')).map((n) => n.textContent?.trim());
+    const namen = Array.from(element.querySelectorAll('.meilenstein-name')).map((n) => n.textContent?.trim());
     expect(element.querySelector('[data-testid="meilensteine-erreicht"]')?.textContent).toContain('Erreicht (2)');
-    expect(element.querySelector('[data-testid="meilensteine-offen"]')?.textContent).toContain('Noch offen (3)');
-    expect(namen(listen[0])).toEqual(['A', 'D']);
-    expect(namen(listen[1])).toEqual(['Nächster', 'Später', 'Noch später']);
+    expect(namen).toEqual(['A', 'D', 'Nächster', 'Später']);
     // Nichts zum Aufklappen: jede Beschreibung steht da
     expect(element.querySelector('.meilensteine-liste details')).toBeNull();
-    expect(element.querySelector('.meilensteine-weitere')).toBeNull();
-    expect(element.querySelectorAll('.meilenstein-beschreibung').length).toBe(5);
+    expect(element.querySelectorAll('.meilenstein-beschreibung').length).toBe(2);
   });
 
   it('stellt neu erreichte (noch nicht gesehen) nach oben und kennzeichnet sie mit „Neu“', () => {
@@ -310,23 +318,15 @@ describe('MeilensteineComponent (#351)', () => {
 
   // Der Zustand steht als Text im Gruppenkopf (WCAG 1.4.1), nicht noch einmal unter jeder Karte (Geschwaetzigkeit 09.12.)
   it('nennt den Zustand als Text im Gruppenkopf, nicht unter jeder Karte', () => {
-    const element = erstellen([
-      meilenstein({ erreicht: true, stand: 1 }),
-      meilenstein({ kennung: 'x', schwelle: 10, stand: 2 }),
-      meilenstein({ kennung: 'y' }),
-    ]);
+    const element = erstellen([meilenstein({ erreicht: true, stand: 1 }), meilenstein({ kennung: 'x', schwelle: 10, stand: 2 })]);
 
     expect(element.querySelectorAll('.meilenstein-status').length).toBe(0);
     const eintraege = Array.from(element.querySelectorAll<HTMLElement>('.meilenstein'));
-    for (const eintrag of eintraege) {
-      expect(eintrag.textContent).not.toContain('Erreicht');
-      expect(eintrag.textContent).not.toContain('Noch offen');
-    }
+    expect(eintraege.length).toBe(2);
+    expect(eintraege[0].textContent).not.toContain('Erreicht');
+    expect(eintraege[1].textContent).not.toContain('Sammeln');
     expect(element.querySelector('[data-testid="meilensteine-erreicht"]')?.textContent).toContain('Erreicht (1)');
-    expect(element.querySelector('[data-testid="meilensteine-offen"]')?.textContent).toContain('Noch offen (2)');
-    // Offen mit Schwelle 1: kein Balken, keine Zahl
-    expect(eintraege[2].querySelector('.meilenstein-balken')).toBeNull();
-    expect(eintraege[2].querySelector('.meilenstein-stand')).toBeNull();
+    expect(element.querySelector('[data-testid="meilensteine-offen"]')?.textContent).toContain('Zum Sammeln');
   });
 
   describe('Zustimmung zur Sichtbarkeit', () => {
@@ -390,7 +390,8 @@ describe('MeilensteineComponent (#351)', () => {
         { ...NIE_GEFRAGT, gefragt: true, zeigen: true },
       );
 
-      expect(element.querySelector('h2')?.textContent).toContain('2 von 2 erreicht · Am Namen: 1');
+      expect(element.querySelector('h2')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Meilensteine · Am Namen: 1');
+      expect(element.querySelector('h2')?.textContent).not.toContain(' von ');
       expect(element.querySelector('.meilensteine-hinweis')?.textContent?.trim()).toBe(
         'Andere Angemeldete sehen an deinem Namen, wie viele Meilensteine du erreicht hast, ohne die für dein eigenes Tun.',
       );

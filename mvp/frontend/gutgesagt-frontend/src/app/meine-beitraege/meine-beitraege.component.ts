@@ -8,7 +8,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MEINE_TAB_PARAM } from '../services/navigation.service';
 import { MeineBeitraegeService } from '../services/meine-beitraege.service';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Meilenstein, UsageTrackingService } from '../services/usage-tracking.service';
+import { UsageTrackingService } from '../services/usage-tracking.service';
 import { BeitragVerwaltenService } from '../beitragskarte/beitrag-verwalten.service';
 import { KartenDaten } from '../beitragskarte/karten-daten';
 import { MeineEinwuerfeComponent } from './meine-einwuerfe.component';
@@ -37,7 +37,7 @@ import { FunktionenService } from '../services/funktionen.service';
 import { HAEPPCHEN_SCHALTER } from '../services/haeppchen.service';
 import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
 import { SpickzettelReiterComponent } from './spickzettel-reiter.component';
-import { AlbumEintrag, albumEintrag, naechsterMeilenstein } from './album/album';
+import { AlbumEintrag, albumEintrag } from './album/album';
 import { AlsAppHinweisComponent } from '../rundgang/als-app-hinweis.component';
 
 /** So viele unbeantwortete Aussagen zeigt der leere Zustand als ersten Schritt (#645). */
@@ -134,8 +134,6 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
   /** Nur beim ersten Laden; danach laedt die Liste still nach und bleibt stehen. */
   isLoading = true;
   ladefehler = false;
-  /** Der naechste offene Meilenstein fuer den Deckel; null ohne Meilensteine. */
-  naechsterMeilenstein: Meilenstein | null = null;
   /** Ohne eigene Beitraege: die ersten unbeantworteten Aussagen aus "Hier fehlt eine Antwort" (#645). */
   unbeantworteteAussagen: UnbeantworteteAussage[] = [];
   readonly kommentarFormular = FORMULAR_PFAD.commentary;
@@ -263,7 +261,6 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
     this.fortschritt.aktualisieren(true);
     this.ladenAbonnieren();
     this.laden();
-    this.meilensteinLaden();
   }
 
   ngOnDestroy(): void {
@@ -335,17 +332,6 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
       });
   }
 
-  /** Fuer den Deckel: der offene Meilenstein, dem die Person am naechsten ist (naechsterMeilenstein). */
-  private meilensteinLaden(): void {
-    this.usageTrackingService
-      .getEigeneMeilensteine()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((meilensteine) => {
-        this.naechsterMeilenstein = naechsterMeilenstein(meilensteine);
-        this.cdr.markForCheck();
-      });
-  }
-
   /**
    * Der erste Schritt im leeren Zustand: unbeantwortete Aussagen zum direkten Antworten, in der
    * Reihenfolge von "Hier fehlt eine Antwort". Scheitert das Laden, bleibt nur "Beitragen".
@@ -408,7 +394,6 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
         this.eintraege = this.eintraege.filter((e) => e.karte.id !== karte.id);
         this.cdr.markForCheck();
         this.laden();
-        this.meilensteinLaden();
       }
     });
   }

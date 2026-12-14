@@ -12,7 +12,7 @@ import { AlbumComponent, SUCHE_WARTEN_MS } from './album.component';
 import { AlbumEintrag, KARTEN_JE_ABSCHNITT, albumEintrag } from './album';
 import { ContentResult } from '../../services/dtos/contributionDtos';
 import { Thema } from '../../services/dtos/themenDtos';
-import { Meilenstein, UsageTrackingService } from '../../services/usage-tracking.service';
+import { UsageTrackingService } from '../../services/usage-tracking.service';
 import { AuthService } from '../../auth/auth.service';
 import { LoggingService } from '../../services/logging.service';
 import { VotingService } from '../../services/voting.service';
@@ -42,19 +42,6 @@ function viele(n: number, felder: (i: number) => Partial<ContentResult> & { them
   return Array.from({ length: n }, (_, i) => albumEintrag(beitrag(i, felder(i))));
 }
 
-const MEILENSTEIN: Meilenstein = {
-  kennung: 'genutzt-1',
-  name: 'Erstmals genutzt',
-  untertitel: 'Ausgeflogen',
-  beschreibung: '',
-  bild: 'meilensteine/vogel.svg',
-  bildnachweis: '',
-  art: 'wirkung',
-  schwelle: 10,
-  stand: 6,
-  erreicht: false,
-};
-
 describe('AlbumComponent', () => {
   let fixture: ComponentFixture<AlbumComponent>;
   let mobil: BehaviorSubject<{ matches: boolean; breakpoints: Record<string, boolean> }>;
@@ -80,10 +67,9 @@ describe('AlbumComponent', () => {
     });
   });
 
-  function erstellen(eintraege: AlbumEintrag[], meilenstein: Meilenstein | null = null): void {
+  function erstellen(eintraege: AlbumEintrag[]): void {
     fixture = TestBed.createComponent(AlbumComponent);
     fixture.componentRef.setInput('eintraege', eintraege);
-    fixture.componentRef.setInput('naechsterMeilenstein', meilenstein);
     fixture.detectChanges();
   }
 
@@ -117,49 +103,33 @@ describe('AlbumComponent', () => {
 
   describe('Deckel', () => {
     it('zeigt Beitraege, Nutzung mit Zuwachs und Themen, dazu den Wirkungssatz', () => {
-      erstellen(viele(4, (i) => ({ usage_count: i, nutzung_letzte_7_tage: i ? 1 : 0 })), MEILENSTEIN);
+      erstellen(viele(4, (i) => ({ usage_count: i, nutzung_letzte_7_tage: i ? 1 : 0 })));
 
       expect(alle('.zahl .zahl-wert').map((z) => z.textContent!.trim())).toEqual(['4', '6×', '3']);
       expect(text('[data-testid="zahl-genutzt"]')).toContain('+3 diese Woche');
       expect(text('.wirkung')).toBe('Deine 4 Beiträge wurden 6-mal genutzt, 3 davon diese Woche.');
-      expect(el().querySelector('.deckel--meilenstein-gross')).toBeNull();
     });
 
-    it('zeigt bei 0 Nutzungen statt „0× genutzt“ den naechsten Meilenstein gross mit Balken', () => {
-      erstellen(viele(4), MEILENSTEIN);
-
-      expect(el().querySelector('[data-testid="zahl-genutzt"]')).toBeNull();
-      expect(el().querySelector('.deckel--meilenstein-gross')).not.toBeNull();
-      expect(text('.naechster-name')).toBe('Erstmals genutzt');
-      expect(text('.naechster-stand')).toBe('6 von 10 · noch 4');
-      const balken = el().querySelector('[role="progressbar"]')!;
-      expect(balken.getAttribute('aria-valuenow')).toBe('6');
-      expect(balken.getAttribute('aria-valuemax')).toBe('10');
-      expect(text('[data-testid="nutzung-leer"]')).toContain('Genutzt heißt');
-    });
-
-    it('zeigt ohne Meilensteine (keine Einwilligung) bei 0 Nutzungen gross die Beitraege statt „0×“', () => {
-      erstellen(viele(4), null);
+    it('zeigt bei 0 Nutzungen gross die Beitraege statt „0×“, ohne naechsten Meilenstein (13.12.2026)', () => {
+      erstellen(viele(4));
 
       expect(text('[data-testid="beitraege-gross"]')).toBe('4 Beiträge in 3 Themen');
       expect(el().querySelector('[data-testid="zahl-genutzt"]')).toBeNull();
       expect(el().querySelector('.zahlen')).toBeNull();
-      expect(el().querySelector('[data-testid="naechster-meilenstein"]')).toBeNull();
       expect(text('.wirkung')).toBe('Sobald jemand einen deiner Beiträge nutzt, siehst du es hier.');
     });
 
-    it('zeigt ohne Meilensteine mit Nutzung die drei Zahlen wie sonst', () => {
-      erstellen(viele(4, (i) => ({ usage_count: i })), null);
+    it('zeigt mit Nutzung die drei Zahlen', () => {
+      erstellen(viele(4, (i) => ({ usage_count: i })));
 
       expect(el().querySelector('[data-testid="beitraege-gross"]')).toBeNull();
       expect(text('[data-testid="zahl-genutzt"]')).toContain('6×');
     });
 
     describe('Punkte als vierte Zahl (Sebastian 01.12.)', () => {
-      function mitPunkte(punkte: number | null, platz: number | null, meilenstein: Meilenstein | null = MEILENSTEIN, nutzung = true): void {
+      function mitPunkte(punkte: number | null, platz: number | null, nutzung = true): void {
         fixture = TestBed.createComponent(AlbumComponent);
         fixture.componentRef.setInput('eintraege', viele(4, (i) => ({ usage_count: nutzung ? i : 0 })));
-        fixture.componentRef.setInput('naechsterMeilenstein', meilenstein);
         fixture.componentRef.setInput('punkte', punkte);
         fixture.componentRef.setInput('ranglistenPlatz', platz);
         fixture.componentRef.setInput('fortschrittPfad', '/fortschritt');
@@ -191,7 +161,7 @@ describe('AlbumComponent', () => {
       });
 
       it('steht auch, wenn die Beiträge gross stehen (ohne Zahlenreihe)', () => {
-        mitPunkte(5, null, null, false);
+        mitPunkte(5, null, false);
 
         expect(el().querySelector('.zahlen')).toBeNull();
         expect(kachel()).not.toBeNull();
@@ -329,11 +299,10 @@ describe('AlbumComponent', () => {
       const koepfe = alle('.abschnitt-knopf');
       expect(koepfe.map((k) => k.querySelector('.abschnitt-name')!.textContent!.trim())).toEqual(['Klima', 'Wohnen', 'Europa']);
       expect(koepfe.map((k) => k.getAttribute('aria-expanded'))).toEqual(['true', 'false', 'false']);
-      expect(koepfe[0].querySelector('.abschnitt-stand')!.textContent!.trim()).toBe('1 von 3 genutzt');
-      expect(koepfe[0].querySelector('.abschnitt-balken')).not.toBeNull();
-      // Ohne Nutzung nur die Zahl der Beiträge, kein leerer Balken (Leerzustände 26.11.)
+      // Erreichtes ohne „1 von 3“ und ohne Balken (13.12.2026); ohne Nutzung nur die Zahl der Beiträge
+      expect(koepfe[0].querySelector('.abschnitt-stand')!.textContent!.trim()).toBe('3 Beiträge · 1 genutzt');
       expect(koepfe[1].querySelector('.abschnitt-stand')!.textContent!.trim()).toBe('3 Beiträge');
-      expect(koepfe[1].querySelector('.abschnitt-balken')).toBeNull();
+      expect(el().querySelector('.abschnitt-balken')).toBeNull();
       // Motiv rein dekorativ: der Name steht daneben
       const motiv = koepfe[2].querySelector('.abschnitt-motiv') as HTMLElement;
       expect(motiv.getAttribute('aria-hidden')).toBe('true');
