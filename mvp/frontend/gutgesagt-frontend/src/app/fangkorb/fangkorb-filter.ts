@@ -17,6 +17,14 @@ export const FILTER_SCHLUESSEL = 'gutgesagt.fangkorb.filter';
 export const FANGKORB_TAB_PARAM = 'tab';
 
 /**
+ * Mit Stapel: ``?ansicht=alle`` heißt, die Liste („Alle ansehen“) ist offen. In der Adresse,
+ * damit „Zurück“ im Browser und am Handy aus der Liste zur Karte führt statt aus dem
+ * Fangkorb hinaus (Persona-Runde v1.1.2, Befund M1).
+ */
+export const FANGKORB_ANSICHT_PARAM = 'ansicht';
+export const FANGKORB_ANSICHT_ALLE = 'alle';
+
+/**
  * Die Plattformen, die ein gespeicherter Filter ohne Angabe "bekannte" kannte -
  * so hat ihn die Version vor Threads, X und Bluesky abgelegt.
  */
