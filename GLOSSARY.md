@@ -332,7 +332,7 @@ Der eine Satz über einem Kommentar oder einer Hintergrundinfo: eine Behauptung 
 _Avoid_: Überschrift, Etikett, Thema
 
 **Herkunft**:
-Die Angabe, worauf sich ein Beitrag stützt: ein Link oder eine andere Fundstelle mit kurzer Beschreibung, etwa eine Rede.
+Die Angabe, worauf sich ein Beitrag stützt: ein Link oder eine andere Fundstelle mit kurzer Beschreibung, etwa eine Rede. Beim Kopieren steht der erste Link darunter als „Quelle: <Link>“: Der kopierte Text wird draußen gelesen, dort ist „Quelle“ das vertraute Wort (Maintainer 14.12.2026); in der Oberfläche bleibt es „Herkunft“.
 _Avoid_: Quelle, Referenz, Reference, Beleg (und nicht für den Einstieg in ein Formular)
 
 **Herkunft prüfen**:
@@ -429,7 +429,7 @@ Die Summe „öffentlich gepostet“ je Beitrag, die nur die Autorin sieht, in �
 _Avoid_: Reichweite, Shares
 
 **Danke**:
-Ein Klick auf „Danke an die Autorin“ (wo die Karte den Namen zeigt: „Danke an Anna“, mit dem ersten Wort des Anzeigenamens) nach dem Kopieren; solange der Erfolgskasten steht, steht der Knopf darin neben „Ja, gepostet“, sonst unter der Aktionsleiste. Beide bleiben getrennte Handlungen: „Ja, gepostet“ sagt kein Danke. Die Autorin sieht je Beitrag nur die Summe („5 Danke“), nie von wem. Mit Konto höchstens ein Danke je Person, Beitrag und Tag, entdoppelt wie die Nutzung über einen Tages-Prüfwert, nur mit Art.-9-Einwilligung; keine Punkte, eigene Beiträge und Startkonten zählen nicht. Ohne Konto nur mit dem Unterschalter und als Variante B (Jura 09.12.2026): jeder Klick zählt eins am Beitrag, ohne Prüfwert und ohne Besuchermerkmal, der Beitrag steht nur im Body des neutralen Pfads `/api/v1/ereignis`. Paket `wirkungs_echo` (früher Schalter `danke_knopf`), Unterschalter `danke_ohne_konto` (#791).
+Ein Klick auf „Danke an die Autorin“ (wo die Karte den Namen zeigt: „Danke an Anna“, mit dem ersten Wort des Anzeigenamens) nach dem Kopieren; der Knopf steht unter der Aktionsleiste und erscheint erst, wenn der Kopiert-Kasten zu ist (der zeigt seit dem 14.12.2026 nur „Kopiert.“ und „Gepostet?“). Beide bleiben getrennte Handlungen: „Ja, gepostet“ sagt kein Danke. Die Autorin sieht je Beitrag nur die Summe („5 Danke“), nie von wem. Mit Konto höchstens ein Danke je Person, Beitrag und Tag, entdoppelt wie die Nutzung über einen Tages-Prüfwert, nur mit Art.-9-Einwilligung; keine Punkte, eigene Beiträge und Startkonten zählen nicht. Ohne Konto nur mit dem Unterschalter und als Variante B (Jura 09.12.2026): jeder Klick zählt eins am Beitrag, ohne Prüfwert und ohne Besuchermerkmal, der Beitrag steht nur im Body des neutralen Pfads `/api/v1/ereignis`. Paket `wirkungs_echo` (früher Schalter `danke_knopf`), Unterschalter `danke_ohne_konto` (#791).
 _Avoid_: Like (das ist eine Stimme), Kudos
 
 **Oft genutzt**:

@@ -42,7 +42,7 @@ import {
   gueteAus,
 } from './karten-daten';
 import { KartenAktionenComponent, KopierVariante } from './karten-aktionen/karten-aktionen.component';
-import { herkunftDomain, herkunftText, tragtHerkunftsangaben } from './herkunft-text';
+import { herkunftDomain, mitQuelle, quelleZeile, tragtHerkunftsangaben } from './herkunft-text';
 import { CONTENT_TYPE_REGISTRY, resolveContentType, typLabel } from '../shared/content-type-registry';
 import { KETTEN_ICONS } from '../shared/fangkorb-texte';
 import { AuthService } from '../auth/auth.service';
@@ -949,21 +949,17 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   }
 
   /**
-   * Was der Knopf "Kopieren" kopiert (#641): bei der Hintergrundinfo Text samt Herkunft,
-   * sonst den Text der angezeigten Fassung. Die andere Variante steht im ⋮-Menue.
+   * Was der Knopf "Kopieren" kopiert: den Text der angezeigten Fassung und, wenn die Antwort
+   * einen Link als Herkunft hat, darunter „Quelle: <Link>“ (Maintainer 14.12.2026, Befund M4
+   * der Persona-Runde). „Nur Text kopieren“ steht dann im ⋮-Menue.
    */
   get kopierText(): string {
-    return this.kopiertMitHerkunft ? this.textMitHerkunft : this.angezeigterText;
+    return mitQuelle(this.angezeigterText, this.daten);
   }
 
-  /** Die zweite Variante fuers ⋮-Menue; null ohne Herkunft, dann gibt es nur eine. */
+  /** Die zweite Variante fuers ⋮-Menue; null ohne Quelle, dann gibt es nur eine. */
   get zweiteKopie(): KopierVariante | null {
-    if (!this.textMitHerkunft) {
-      return null;
-    }
-    return this.kopiertMitHerkunft
-      ? { text: this.angezeigterText, wort: 'Nur Text kopieren' }
-      : { text: this.textMitHerkunft, wort: 'Mit Herkunft kopieren' };
+    return this.mitQuelleZeile ? { text: this.angezeigterText, wort: 'Nur Text kopieren' } : null;
   }
 
   /** Tooltip des Knopfs (vorgelesen als Beschreibung): was er kopiert. */
@@ -971,18 +967,11 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     if (this.daten.typ === 'image') {
       return 'Kopiert die Bildunterschrift';
     }
-    return this.kopiertMitHerkunft ? 'Kopiert Text und Herkunft' : 'Kopiert den Text';
+    return this.mitQuelleZeile ? 'Kopiert Text und Quelle' : 'Kopiert den Text';
   }
 
-  /** Die Hintergrundinfo lebt von ihrer Herkunft; Kommentar und Post postet man meist ohne. */
-  private get kopiertMitHerkunft(): boolean {
-    return this.daten.typ === 'generictext' && !!this.textMitHerkunft;
-  }
-
-  /** Die angezeigte Fassung samt Herkunft; leer ohne Herkunft. */
-  private get textMitHerkunft(): string {
-    const herkunft = herkunftText(this.daten);
-    return herkunft && this.angezeigterText ? `${this.angezeigterText}\n\n${herkunft}` : '';
+  private get mitQuelleZeile(): boolean {
+    return !!this.angezeigterText && !!quelleZeile(this.daten);
   }
 
   get kopierBeschriftung(): string {

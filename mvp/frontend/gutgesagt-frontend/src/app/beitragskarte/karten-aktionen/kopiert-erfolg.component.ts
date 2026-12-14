@@ -19,24 +19,9 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
-import { ROUTES } from '../../shared/constants/app.constants';
-import { KOPIERT } from '../../shared/vorlagen-luecke';
-import { SUCHFELD_FOKUS_FRAGMENT } from '../../naechster-schritt/naechster-schritt';
-import { AndereTonlage, KOPIERT_ERFOLG, KOPIERT_ERFOLG_ZEICHEN, nutzungSatz, tonlagenHinweis } from './kopiert-erfolg';
-import {
-  GEPOSTET_FRAGE,
-  GEPOSTET_FRAGE_OHNE_KONTO,
-  GEPOSTET_GEMELDET,
-  GEPOSTET_RUECKKEHR,
-  GEPOSTET_RUECKKEHR_OHNE_KONTO,
-  GEPOSTET_EINLADUNG,
-  GEPOSTET_WEITER,
-  GEPOSTET_WEITER_LINK,
-  JA_GEPOSTET,
-} from './gepostet-texte';
+import { KOPIERT_KURZ } from './kopiert-erfolg';
+import { GEPOSTET_FRAGE, GEPOSTET_GEMELDET, GEPOSTET_EINLADUNG, JA_GEPOSTET } from './gepostet-texte';
 import { EINLADUNG_EINLOESEN, EINLADUNG_PFAD } from '../../shared/einladung/einladung-weg';
-import { DANKE_KNOPF } from '../../shared/wirkung-texte';
-import { DankeKnopfComponent, DankeZustand } from './danke-knopf.component';
 
 /**
  * So lange nach dem Kopieren gilt das Zurückkommen erst als Rückkehr: Wer kurz nach dem
@@ -67,45 +52,35 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
  * andere App wechselt, postet und zurückkommt, findet den Knopf noch. Nach dem Tippen
  * bleibt der Knopf stehen, nur als ``aria-disabled`` mit „Gepostet“, damit der
  * Tastaturfokus nicht verloren geht (wie „Danke an die Autorin“); der Dank kommt in einer
- * eigenen Status-Zeile. Ohne Schalter `kopiert_erfolg` zeigt der Kasten statt des
- * Erfolgstexts nur die gewohnte Bestätigung, damit die Frage trotzdem bleiben kann.
+ * eigenen Status-Zeile.
+ *
+ * Inhalt (Maintainer 14.12.2026, Befund M5 der Persona-Runde): nur „Kopiert.“ und die Frage
+ * „Gepostet?“ mit dem Knopf, ein Ziel. Nutzung, Tonlagen-Hinweis, Danke-Knopf (steht jetzt
+ * unter der Aktionsleiste) und „Antwort suchen“ nach dem Melden fallen weg.
  *
  * Rückkehr-Moment (Entscheidung 25.11.): Wird die Seite frühestens 3 s nach dem Kopieren
  * wieder sichtbar oder bekommt den Fokus zurück und steht die Frage noch offen, leuchtet
- * der Knopf einmal kurz auf und die Frage wird zu einem kurzen Hinweis, was das Tippen
- * bringt; einmal je Kopieren, ohne Speicher und ohne Popup. Mit „Bewegung reduzieren“
- * wechselt nur der Text. Die Region sagt dabei nur den geänderten Satz an
- * (``aria-atomic="false"``), nicht den ganzen Kasten noch einmal.
+ * der Knopf einmal kurz auf; einmal je Kopieren, ohne Speicher und ohne Popup. Mit
+ * „Bewegung reduzieren“ leuchtet nichts, die Frage bleibt dieselbe.
  */
 @Component({
   selector: 'app-kopiert-erfolg',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, DankeKnopfComponent],
+  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div #rahmen class="kopiert-erfolg-rahmen" [class.sichtbar]="sichtbar">
       <div class="kopiert-erfolg-inhalt">
         <div class="kopiert-erfolg-region" role="status" aria-atomic="false">
+          <!-- Nur „Kopiert.“ und „Gepostet?“ (Maintainer 14.12.2026, Befund M5): ein Ziel im Kasten -->
           <div class="kopiert-erfolg" *ngIf="sichtbar">
-            <p class="erfolg-satz" *ngIf="erfolgstext; else schlicht">
-              {{ erfolg }} <span aria-hidden="true">{{ zeichen }}</span>
-            </p>
-            <!-- Eigene Zeile (Sebastian 01.12.): Kopfzeile und Nutzung nicht in einem Satzband -->
-            <p class="erfolg-nutzung" *ngIf="erfolgstext && nutzungText as n">{{ n }}</p>
-            <ng-template #schlicht><p class="erfolg-satz">{{ kopiertSchlicht }}</p></ng-template>
-            <p class="erfolg-tonlage" *ngIf="erfolgstext && tonlage as t">
-              {{ t.frage }}&ngsp;<a class="erfolg-tonlage-link" [routerLink]="[beitragPfad, andereTonlage!.id]">{{ t.link }}</a>
-            </p>
-            <p class="erfolg-gepostet-frage" *ngIf="gepostet === 'frage' || gepostet === 'sendet'">{{ frageText }}</p>
+            <p class="erfolg-satz">{{ kopiert }}</p>
+            <p class="erfolg-gepostet-frage" *ngIf="gepostet === 'frage' || gepostet === 'sendet'">{{ frage }}</p>
           </div>
         </div>
-        <!--
-            Ausserhalb der Status-Region: Knöpfe und Dank sollen beim Erscheinen nicht mit angesagt werden.
-            Beide Aktionen nach dem Kopieren in einer Zeile (Sebastian 01.12.), getrennt und freiwillig:
-            „Ja, gepostet“ sagt kein Danke und umgekehrt. Am Handy untereinander in voller Breite.
-        -->
-        <div class="erfolg-aktionen" *ngIf="sichtbar && (gepostet !== 'aus' || danke)">
-          <button #jaKnopf mat-flat-button type="button" class="ja-gepostet" *ngIf="gepostet !== 'aus'"
+        <!-- Ausserhalb der Status-Region: der Knopf soll beim Erscheinen nicht mit angesagt werden -->
+        <div class="erfolg-aktionen" *ngIf="sichtbar && gepostet !== 'aus'">
+          <button #jaKnopf mat-flat-button type="button" class="ja-gepostet"
                   [attr.aria-disabled]="gepostet === 'frage' ? null : 'true'"
                   [class.ja-gepostet--fertig]="gepostet === 'gemeldet'"
                   [class.ja-gepostet--rueckkehr]="leuchtet"
@@ -113,14 +88,9 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
             <mat-icon aria-hidden="true" *ngIf="gepostet === 'gemeldet'">check</mat-icon>
             <span>{{ gepostet === 'gemeldet' ? gemeldet : jaGepostetWort }}</span>
           </button>
-          <app-danke-knopf *ngIf="danke" [zustand]="danke" [beschriftung]="dankeBeschriftung" [imKasten]="true"></app-danke-knopf>
         </div>
         <!-- Dank, oder nach einem Fehler der Hinweis, es noch einmal zu versuchen -->
         <p class="erfolg-gepostet-dank" *ngIf="sichtbar" role="status">{{ dankZeile }}</p>
-        <!-- Nach dem Dank ein nächster Schritt (UX-Review 26.11.): noch eine Antwort suchen -->
-        <p class="erfolg-weiter" *ngIf="sichtbar && gepostet === 'gemeldet'" data-testid="gepostet-weiter">
-          {{ weiter }}&ngsp;<a class="erfolg-weiter-link" [routerLink]="suche" [fragment]="suchfeld">{{ weiterLink }}</a>
-        </p>
         <!-- Ohne Konto: wer den Einladungslink schon hat, kommt hier ins Konto (Rundgang 2, V13) -->
         <p class="erfolg-weiter" *ngIf="sichtbar && gepostet === 'gemeldet' && ohneKonto" data-testid="gepostet-einladung">
           {{ einladung }}&ngsp;<a class="erfolg-weiter-link" [routerLink]="einladungPfad">{{ einladungLink }}</a>
@@ -163,18 +133,6 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
         overflow-wrap: anywhere;
       }
       .erfolg-satz {
-        font-weight: 600;
-      }
-      .erfolg-nutzung {
-        font-weight: 400;
-      }
-      .erfolg-tonlage {
-        margin-top: var(--spacing-xs) !important;
-      }
-      .erfolg-tonlage-link {
-        color: var(--primaer-text);
-        text-decoration: underline;
-        text-underline-offset: 2px;
         font-weight: 600;
       }
       .erfolg-gepostet-frage {
@@ -268,46 +226,25 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
 })
 export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDestroy {
   @Input() sichtbar = false;
-  /** Die Nutzung, wie die Karte sie gerade zeigt; null = unbekannt. */
-  @Input() nutzung: number | null = null;
-  /** Am eigenen Beitrag: Die eigene Kopie zählt nicht, also kein „zum ersten Mal“. */
-  @Input() eigen = false;
-  /** Eine Antwort zur selben Aussage in anderem Stil; null = kein Hinweis. */
-  @Input() andereTonlage: AndereTonlage | null = null;
-  /** Aus mit Schalter `kopiert_erfolg` aus: dann nur „Kopiert – …“ ohne Pflänzchen, Nutzung und Tonlage. */
-  @Input() erfolgstext = true;
   /** Die Frage „Gepostet?“; ``aus`` ohne (Schalter aus, nicht angeboten, schon gemeldet). */
   @Input() gepostet: GepostetStand = 'aus';
   /** Der Dank nach „Ja, gepostet“, sobald der Server geantwortet hat. */
   @Input() gepostetDank: string | null = null;
   /** Zählt die Kopiervorgänge der Karte; jeder neue startet den Rückkehr-Moment neu. */
   @Input() kopierLauf = 0;
-  /** Ohne Konto (#799): der Rückkehr-Hinweis ohne „zählt mit“. */
+  /** Ohne Konto (#799): nach „Ja, gepostet“ der Weg zum Einladungslink. */
   @Input() ohneKonto = false;
-  /**
-   * „Danke an die Autorin“ dieser Karte, solange der Kasten steht (Kopier-Moment 01.12.):
-   * dann hier neben „Ja, gepostet“ statt unter der Aktionsleiste; null ohne Danke-Knopf.
-   */
-  @Input() danke: DankeZustand | null = null;
-  /** Die Beschriftung des Danke-Knopfs, mit Vornamen, wo die Karte einen zeigt. */
-  @Input() dankeBeschriftung = DANKE_KNOPF;
   @Output() schliessen = new EventEmitter<void>();
   /** „Ja, gepostet“ getippt; melden und danken macht die Aktionsleiste. */
   @Output() jaGepostet = new EventEmitter<void>();
 
-  readonly kopiertSchlicht = KOPIERT;
+  readonly kopiert = KOPIERT_KURZ;
+  readonly frage = GEPOSTET_FRAGE;
   readonly jaGepostetWort = JA_GEPOSTET;
   readonly gemeldet = GEPOSTET_GEMELDET;
-  readonly erfolg = KOPIERT_ERFOLG;
-  readonly zeichen = KOPIERT_ERFOLG_ZEICHEN;
-  readonly beitragPfad = ROUTES.BEITRAG;
-  readonly weiter = GEPOSTET_WEITER;
-  readonly weiterLink = GEPOSTET_WEITER_LINK;
   readonly einladung = GEPOSTET_EINLADUNG;
   readonly einladungLink = EINLADUNG_EINLOESEN;
   readonly einladungPfad = EINLADUNG_PFAD;
-  readonly suche = ROUTES.SEARCH;
-  readonly suchfeld = SUCHFELD_FOKUS_FRAGMENT;
 
   /** Seit wann der laufende Kopiervorgang steht (Date.now()). */
   private kopiertUm = 0;
@@ -317,14 +254,6 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
   leuchtet = false;
   private leuchtenFrist: ReturnType<typeof setTimeout> | null = null;
   private readonly cdr = inject(ChangeDetectorRef);
-
-  /** Die Frage, nach der Rückkehr einmalig der Hinweis, was das Tippen bringt. */
-  get frageText(): string {
-    if (!this.rueckkehrGezeigt) {
-      return this.ohneKonto ? GEPOSTET_FRAGE_OHNE_KONTO : GEPOSTET_FRAGE;
-    }
-    return this.ohneKonto ? GEPOSTET_RUECKKEHR_OHNE_KONTO : GEPOSTET_RUECKKEHR;
-  }
 
   @HostListener('document:visibilitychange')
   sichtbarGeworden(): void {
@@ -374,14 +303,6 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
     this.leuchtet = false;
   }
 
-  get nutzungText(): string | null {
-    return nutzungSatz(this.nutzung, this.eigen);
-  }
-
-  get tonlage(): { frage: string; link: string } | null {
-    return tonlagenHinweis(this.andereTonlage);
-  }
-
   @ViewChild('jaKnopf', { read: ElementRef }) private jaKnopf?: ElementRef<HTMLButtonElement>;
   @ViewChild('schliessenKnopf', { read: ElementRef }) private schliessenKnopf?: ElementRef<HTMLButtonElement>;
   @ViewChild('rahmen') private rahmen?: ElementRef<HTMLElement>;
@@ -401,8 +322,8 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
     if ((changes['sichtbar'] || changes['kopierLauf']) && this.sichtbar) {
       this.insBild = true;
     }
-    // Nach „Ja, gepostet“ wächst der Kasten um den nächsten Schritt („Antwort suchen“,
-    // „Einladung einlösen“); am Handy läge der sonst hinter der unteren Leiste (UX-Check 28.11.).
+    // Nach „Ja, gepostet“ wächst der Kasten um Dank und, ohne Konto, „Einladung einlösen“;
+    // am Handy läge das sonst hinter der unteren Leiste (UX-Check 28.11.).
     if (changes['gepostet']?.currentValue === 'gemeldet' && this.sichtbar) {
       this.insBild = true;
     }
