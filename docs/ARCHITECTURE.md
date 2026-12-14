@@ -789,7 +789,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
 
 #### Schalter nach dem Umbau (27.11.2026)
 
-Since the switch-over before v1.0.0 there are 4 packages and 25 single switches (7 at the
+Since the switch-over before v1.0.0 there are 4 packages and 28 single switches (7 at the
 switch-over, then `team_live` 28.11.2026, `sortierrunde` 01.12.2026, `gegenlesen_ton`, #897,
 `haeppchen`, `satz_feed` 08.12.2026, `haeppchen_punkte`, `team_stand`, `detail_netz`,
 `detail_netz_gesucht`, `rangliste_fortschritt`, `k_gruss`, `anregungen` and `update_mail` 09.12.2026,
