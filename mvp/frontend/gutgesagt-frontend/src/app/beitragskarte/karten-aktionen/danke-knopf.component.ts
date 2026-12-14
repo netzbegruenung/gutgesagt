@@ -9,9 +9,9 @@ type Stand = 'offen' | 'sendet' | 'angekommen' | 'nicht_gezaehlt' | 'fehler';
 
 /**
  * Der Stand von „Danke an die Autorin“ einer Karte (#791). Er liegt in der Aktionsleiste,
- * nicht im Knopf: Der Knopf steht nach dem Kopieren im Erfolgskasten neben „Ja, gepostet“
- * und nach dem Schließen wieder unter der Leiste (Kopier-Moment 01.12.); an beiden Stellen
- * gilt derselbe Stand, sonst stünde nach dem Schließen wieder „Danke an …“ da.
+ * nicht im Knopf: Der Knopf verschwindet, solange der Kopiert-Kasten steht, und kommt nach
+ * dem Schließen mit demselben Stand wieder (14.12.2026); sonst stünde nach erneutem
+ * Kopieren wieder „Danke an …“ da.
  * Gemerkt wird im Browser nichts.
  */
 export class DankeZustand {
@@ -78,11 +78,13 @@ export class DankeZustand {
     <button mat-stroked-button type="button" class="danke-knopf"
             [aria-disabled]="zustand.gesperrt()"
             [class.danke-knopf--fertig]="zustand.fertig()"
-            (click)="zustand.danken()">
+            (click)="hierGeklickt = true; zustand.danken()">
       <mat-icon aria-hidden="true">{{ zustand.fertig() ? 'favorite' : 'favorite_border' }}</mat-icon>
       <span>{{ zustand.fertig() ? gesagt : beschriftung }}</span>
     </button>
-    <p class="danke-rueckmeldung" role="status" aria-live="polite">{{ zustand.rueckmeldung() }}</p>
+    <!-- Nur nach einem Klick in diesem Knopf: Kommt er nach dem Kasten neu, sagte die Live-Region sonst
+         das alte Ergebnis noch einmal an; den Stand zeigt dann die Beschriftung („Danke gesagt“). -->
+    <p class="danke-rueckmeldung" role="status" aria-live="polite">{{ hierGeklickt ? zustand.rueckmeldung() : '' }}</p>
   `,
   styles: [
     `
@@ -119,4 +121,6 @@ export class DankeKnopfComponent {
   @Input() beschriftung = DANKE_KNOPF;
 
   readonly gesagt = DANKE_GESAGT;
+  /** In diesem Knopf geklickt (nicht in einem früheren vor dem letzten Kasten). */
+  hierGeklickt = false;
 }

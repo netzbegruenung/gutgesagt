@@ -207,7 +207,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
    * (Jura-Ampel 09.12.2026, Bedingung 3).
    */
   @Input() alsAnregung = false;
-  /** Ein Stand für beide Stellen des Danke-Knopfs (im Erfolgskasten und unter der Leiste). */
+  /** Der Stand des Danke-Knopfs; er übersteht, dass der Knopf während des Kastens verschwindet. */
   readonly danke = new DankeZustand(inject(UsageTrackingService), () => this.inhaltId);
 
   get dankeBeschriftung(): string {
@@ -523,9 +523,11 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     this.erfolgStelle.schliessen(this.erfolgKennung);
     if (fokusImKasten) {
       this.cdr.detectChanges();
-      const ziel =
-        this.host.nativeElement.querySelector<HTMLElement>('app-danke-knopf .danke-knopf') ??
-        this.host.nativeElement.querySelector<HTMLElement>('.kopieren-knopf');
+      // Ist das Danke schon gesagt, führt der gesperrte Knopf nirgends hin: dann „Kopieren“
+      const danke = this.danke.fertig()
+        ? null
+        : this.host.nativeElement.querySelector<HTMLElement>('app-danke-knopf .danke-knopf');
+      const ziel = danke ?? this.host.nativeElement.querySelector<HTMLElement>('.kopieren-knopf');
       ziel?.focus();
     }
     this.cdr.markForCheck();

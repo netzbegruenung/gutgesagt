@@ -11,13 +11,14 @@ import { of, Subject } from 'rxjs';
 import { KartenAktionenComponent } from './karten-aktionen.component';
 import { AuthService } from '../../auth/auth.service';
 import { LoggingService } from '../../services/logging.service';
-import { DankeErgebnis, UsageTrackingService } from '../../services/usage-tracking.service';
+import { DankeErgebnis, GEPOSTET_NICHT_ANGEBOTEN, UsageTrackingService } from '../../services/usage-tracking.service';
 import { VotingService } from '../../services/voting.service';
 import { FunktionenService } from '../../services/funktionen.service';
 import { TEILEN_NAVIGATOR } from '../../shared/teilen.service';
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
 import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
 import { DANKE_ANGEKOMMEN, DANKE_FEHLER, DANKE_GESAGT, DANKE_NICHT_GEZAEHLT } from '../../shared/wirkung-texte';
+import { KopiertErfolgStelle } from './kopiert-erfolg-stelle';
 
 /** „Danke an die Autorin“ nach dem Kopieren (#791): nur mit dem Paket Wirkungs-Echo, nie am eigenen Beitrag. */
 describe('KartenAktionenComponent - Danke an die Autorin', () => {
@@ -214,7 +215,10 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
 
     it('nach dem Schließen genau ein Knopf unter der Leiste, auch ohne Frage „Gepostet?“', () => {
       schalter['wirkungs_echo'].set(true);
-      kopierenUndSchliessen();
+      kopieren();
+      expect(component.gepostetStand).toBe('aus');
+      component.kopiertErfolgSchliessen();
+      fixture.detectChanges();
 
       expect(fixture.nativeElement.querySelector('app-kopiert-erfolg .danke-knopf')).toBeNull();
       expect(alleDankeKnoepfe().length).toBe(1);
@@ -284,6 +288,53 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
       schliessen.click();
       fixture.detectChanges();
 
+      expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.kopieren-knopf'));
+      fixture.nativeElement.remove();
+    });
+
+    it('auch nach „Ja, gepostet“ erst, wenn der Kasten zu ist', () => {
+      schalter['wirkungs_echo'].set(true);
+      usage.gepostetBekannt.and.returnValue(true);
+      usage.gepostetMelden.and.returnValue(of(GEPOSTET_NICHT_ANGEBOTEN));
+      kopieren();
+
+      (fixture.nativeElement.querySelector('.ja-gepostet') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(alleDankeKnoepfe().length).toBe(0);
+
+      component.kopiertErfolgSchliessen();
+      fixture.detectChanges();
+      expect(alleDankeKnoepfe().length).toBe(1);
+    });
+
+    it('kopiert jemand eine andere Karte, erscheint der Knopf hier, ohne den Fokus zu nehmen', () => {
+      schalter['wirkungs_echo'].set(true);
+      kopieren();
+      const vorher = document.activeElement;
+
+      TestBed.inject(KopiertErfolgStelle).zeigen({});
+      fixture.detectChanges();
+
+      expect(alleDankeKnoepfe().length).toBe(1);
+      expect(document.activeElement).toBe(vorher);
+    });
+
+    it('ist das Danke schon gesagt, geht der Fokus nach ✕ auf „Kopieren“ und die alte Meldung kommt nicht noch einmal', () => {
+      schalter['wirkungs_echo'].set(true);
+      usage.dankeSagen.and.returnValue(of<DankeErgebnis>('gezaehlt'));
+      kopierenUndSchliessen();
+      knopf()!.click();
+      fixture.detectChanges();
+      kopieren();
+      document.body.appendChild(fixture.nativeElement);
+
+      const schliessen = fixture.nativeElement.querySelector('.erfolg-schliessen') as HTMLButtonElement;
+      schliessen.focus();
+      schliessen.click();
+      fixture.detectChanges();
+
+      expect(knopf()!.textContent).toContain(DANKE_GESAGT);
+      expect(fixture.nativeElement.querySelector('app-danke-knopf [role="status"]').textContent.trim()).toBe('');
       expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.kopieren-knopf'));
       fixture.nativeElement.remove();
     });
