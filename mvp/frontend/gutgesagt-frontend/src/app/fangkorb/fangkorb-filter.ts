@@ -41,8 +41,8 @@ export type FangkorbTab = 'destillieren' | 'ausformulieren';
 
 /** Reihenfolge, Beschriftung und die eine Zeile, die im leeren Tab steht. */
 export const TABS: ReadonlyArray<{ wert: FangkorbTab; name: string; leer: string }> = [
-  { wert: 'destillieren', name: 'Destillieren', leer: 'Nichts zu destillieren.' },
-  { wert: 'ausformulieren', name: 'Ausformulieren', leer: 'Nichts auszuformulieren.' },
+  { wert: 'destillieren', name: 'In einem Satz', leer: 'Nichts, was noch einen Satz braucht.' },
+  { wert: 'ausformulieren', name: 'Antwort', leer: 'Nichts, was noch eine Antwort braucht.' },
 ];
 
 /**
@@ -50,7 +50,7 @@ export const TABS: ReadonlyArray<{ wert: FangkorbTab; name: string; leer: string
  * zu destillieren.“ (Rückkehr-Rundgang 07.12.2026, Weg 5), daneben der Knopf LEER_ANSTOSS_KNOPF.
  */
 export const LEER_ANSTOSS = 'Gerade nichts drin. Was ist dir diese Woche begegnet?';
-export const LEER_ANSTOSS_KNOPF = 'Einwerfen';
+export const LEER_ANSTOSS_KNOPF = 'Fundstück ablegen';
 
 /** Der Anfang im leeren Tab, wenn im anderen noch etwas wartet. */
 export const LEER_GEFISCHT = 'Leer gefischt.';
@@ -72,7 +72,7 @@ export function andererTab(tab: FangkorbTab): FangkorbTab {
  */
 export function wartenImTab(tab: FangkorbTab, anzahl: number): string {
   const name = tabName(tab);
-  return anzahl === 1 ? `Beim ${name} wartet 1 Einwurf.` : `Beim ${name} warten ${anzahl} Einwürfe.`;
+  return anzahl === 1 ? `Bei „${name}“ wartet 1 Fundstück.` : `Bei „${name}“ warten ${anzahl} Fundstücke.`;
 }
 
 /**

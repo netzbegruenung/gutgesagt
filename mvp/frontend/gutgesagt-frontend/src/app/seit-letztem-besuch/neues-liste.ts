@@ -142,7 +142,7 @@ export function neuesListe(stand: NeuesStand): NeuesEintrag[] {
   const ausformuliert = positiv(stand.ausformulierte_einwuerfe);
   if (ausformuliert) {
     const eins = ausformuliert === 1;
-    const wort = eins ? 'Einwurf von dir ausformuliert' : 'Einwürfe von dir ausformuliert';
+    const wort = eins ? 'Fundstück von dir beantwortet' : 'Fundstücke von dir beantwortet';
     liste.push({
       art: 'ausformuliert',
       ziel: ROUTES.MEINE_BEITRAEGE,
@@ -153,16 +153,16 @@ export function neuesListe(stand: NeuesStand): NeuesEintrag[] {
       zeitraum: ZEITRAUM,
       satz: `${ausformuliert} ${wort}, ${ZEITRAUM}`,
       zeile: eins
-        ? 'Einwurf von dir hat jemand in den letzten 7 Tagen ausformuliert.'
-        : 'Einwürfe von dir haben andere in den letzten 7 Tagen ausformuliert.',
-      knopf: 'Meine Einwürfe',
+        ? 'Fundstück von dir hat jemand in den letzten 7 Tagen beantwortet.'
+        : 'Fundstücke von dir haben andere in den letzten 7 Tagen beantwortet.',
+      knopf: 'Meine Fundstücke',
     });
   }
 
   const einwuerfe = positiv(stand.neue_einwuerfe);
   if (einwuerfe) {
     const eins = einwuerfe === 1;
-    const wort = eins ? 'neuer Einwurf im Fangkorb' : 'neue Einwürfe im Fangkorb';
+    const wort = eins ? 'neues Fundstück' : 'neue Fundstücke';
     liste.push({
       art: 'einwuerfe',
       ziel: ROUTES.RAW_INPUT_LIST,
@@ -170,8 +170,8 @@ export function neuesListe(stand: NeuesStand): NeuesEintrag[] {
       zahl: `${einwuerfe}`,
       wort,
       satz: `${einwuerfe} ${wort}`,
-      zeile: eins ? 'neuer Einwurf wartet im Fangkorb.' : 'neue Einwürfe warten im Fangkorb.',
-      knopf: `Zum ${PAGE_TITLES.RAW_INPUT_LIST}`,
+      zeile: eins ? 'neues Fundstück wartet.' : 'neue Fundstücke warten.',
+      knopf: 'Zu den Fundstücken',
     });
   }
 

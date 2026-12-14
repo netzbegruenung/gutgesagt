@@ -22,7 +22,7 @@ import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinwei
 
 /**
  * Zusammen-Paket (Zusammen-Review 28.11.2026): an der Einwurf-Karte die Personen an den
- * Saetzen und das Band Fund · Satz · Beitrag (C1). „Darauf aufbauen“ stand nach A2 als Link
+ * Saetzen und das Band Fund · Satz · Beitrag (C1). „Weiterschreiben“ stand nach A2 als Link
  * an der Karte; seit Variante A (09.12.) ist es der erste Eintrag im ⋮-Menue.
  */
 describe('Beitragskarte: Zusammen-Paket', () => {
@@ -226,7 +226,7 @@ describe('Beitragskarte: Zusammen-Paket', () => {
       expect(band.querySelectorAll('[aria-hidden="true"]').length).toBe(3);
     });
 
-    it('gilt auch in „Meine Einwürfe“ (Stufe statt Einwerfer)', () => {
+    it('gilt auch in „Meine Fundstücke“ (Stufe statt Einwerfer)', () => {
       const el = zeigen(einwurf({ status: 'in_progress', drafts: [satz('s-1', 'Satz.', { ist_eigener_satz: false, user_name: 'Jonas K.' })] }), {
         variante: 'einwurf',
         stufeZeigen: true,
@@ -261,7 +261,7 @@ describe('Beitragskarte: Zusammen-Paket', () => {
     });
   });
 
-  describe('Darauf aufbauen und Merken (Variante A, 09.12.)', () => {
+  describe('Weiterschreiben und Merken (Variante A, 09.12.)', () => {
     async function menueEintraege(): Promise<string[]> {
       (fixture.nativeElement.querySelector('.menue-knopf') as HTMLButtonElement).click();
       fixture.detectChanges();
@@ -277,7 +277,7 @@ describe('Beitragskarte: Zusammen-Paket', () => {
       const el = zeigen(beitrag());
 
       expect(el.querySelector('.karte-aufbauen')).toBeNull();
-      expect((await menueEintraege())[0]).toBe('edit_noteDarauf aufbauen');
+      expect((await menueEintraege())[0]).toBe('edit_noteWeiterschreiben');
     });
 
     it('fuehrt ins Formular mit der Vorlage', async () => {
@@ -293,14 +293,14 @@ describe('Beitragskarte: Zusammen-Paket', () => {
     it('steht auch in der schlichten Trefferkarte im ⋮-Menue', async () => {
       zeigen(beitrag(), { schlicht: true });
 
-      expect(await menueEintraege()).toContain('edit_noteDarauf aufbauen');
+      expect(await menueEintraege()).toContain('edit_noteWeiterschreiben');
     });
 
     it('fehlt ohne Anmeldung', async () => {
       angemeldet(false);
       zeigen(beitrag());
 
-      expect(await menueEintraege()).not.toContain('edit_noteDarauf aufbauen');
+      expect(await menueEintraege()).not.toContain('edit_noteWeiterschreiben');
     });
 
     it('laesst die Varianten als eigenen Link stehen', () => {

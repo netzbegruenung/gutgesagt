@@ -21,7 +21,7 @@ GitHub mirror runs no CI.
 | Step | Image | Runs |
 |---|---|---|
 | `tag-vorpruefung` | `node:22` (as `retired-words`) | tags only: `scripts/main_images.py pruefen`; if this commit passed `ci` on `main`, the steps below end green at once (see [Releases without a second test run](#releases-without-a-second-test-run)) |
-| `retired-words` | `node:22` (frontend Dockerfile; has git and python3) | `check.sh --schritt retired-words`, lines added since the branch left the target branch; pull requests only (push, tag and manual runs have no target branch) |
+| `retired-words` | `node:22` (frontend Dockerfile; has git and python3) | `check.sh --schritt retired-words`, lines added since the branch left the target branch, and the old words in the visible texts of the whole frontend (`scripts/sichtbare_woerter.py`, list `scripts/sichtbare-woerter.txt`); pull requests only (push, tag and manual runs have no target branch) |
 | `python-installieren` | `gutgesagt-ci-python:latest` ([CI image](#ci-images) on `python:3.13-slim` of the semantic-search Dockerfile) | `scripts/ci-installieren.sh python`: venv at `mvp/backend/semantic-search-service/venv`, `requirements.txt` (only a link to the packages of the [CI image](#ci-images) when they match) |
 | `frontend-installieren` | `gutgesagt-ci-node:latest` (CI image on `node:22`) | `scripts/ci-installieren.sh frontend`: `npm ci` in the frontend directory, once for the two frontend steps (or a link to the `node_modules` of the CI image) |
 | `lint` | `gutgesagt-ci-python` | `check.sh --schritt lint`: Ruff and Black with the versions pinned in `requirements.txt` |

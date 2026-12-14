@@ -59,16 +59,16 @@ for (const { breite, schema } of FAELLE) {
     await page.emulateMedia({ colorScheme: schema });
     await beispielFangkorb(page);
     await page.goto('/fangkorb');
-    const tabliste = page.getByRole('tablist', { name: 'Arbeitslisten im Fangkorb' });
+    const tabliste = page.getByRole('tablist', { name: 'Arbeitslisten bei den Fundstücken' });
     await expect(tabliste).toHaveAttribute('aria-orientation', 'vertical');
-    await page.getByRole('tab', { name: /Destillieren/ }).click();
+    await page.getByRole('tab', { name: /In einem Satz/ }).click();
     await expect(page.locator('article.karte--einwurf')).toHaveCount(3);
 
     // Seitenleiste links neben der Liste, Einwerfen als Knopf darin, kein schwebender
     const leiste = (await page.locator('.steuerung').boundingBox())!;
     const liste = (await page.locator('.liste').boundingBox())!;
     expect(leiste.x + leiste.width).toBeLessThanOrEqual(liste.x);
-    await expect(page.locator('.steuerung').getByRole('button', { name: 'Einwerfen', exact: true })).toBeVisible();
+    await expect(page.locator('.steuerung').getByRole('button', { name: 'Fundstück ablegen', exact: true })).toBeVisible();
     await expect(page.locator('.mat-mdc-extended-fab')).toHaveCount(0);
 
     // Raster: die ersten beiden Karten nebeneinander
@@ -77,10 +77,10 @@ for (const { breite, schema } of FAELLE) {
     expect(Math.abs(erste.y - zweite.y)).toBeLessThan(2);
 
     // Pfeil runter waehlt die naechste Arbeitsliste
-    await page.getByRole('tab', { name: /Destillieren/ }).focus();
+    await page.getByRole('tab', { name: /In einem Satz/ }).focus();
     await page.keyboard.press('ArrowDown');
-    await expect(page.getByRole('tab', { name: /Ausformulieren/ })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('tab', { name: /Ausformulieren/ })).toBeFocused();
+    await expect(page.getByRole('tab', { name: /Antwort/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: /Antwort/ })).toBeFocused();
     await expect(page.locator('article.karte--einwurf')).toHaveCount(2);
 
     expect.soft(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);

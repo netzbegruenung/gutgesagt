@@ -53,15 +53,15 @@
         <strong>Bewerten:</strong> Angemeldet gibst du Beiträgen deine Stimme. Das Urteil aller
         zeigt, welche Antworten wirklich taugen.
         <p class="siegel-absatz" id="siegel">
-          Das Siegel zeigt die Güte eines Beitrags. Es startet mit einer ersten Einschätzung
+          Die Bewertung zeigt die Güte eines Beitrags. Sie startet mit einer ersten Einschätzung
           nach festen Regeln. Diese Regeln sind das Gegenlesen, ohne generative KI. Sobald genug Menschen
           bewertet haben, zählen ihre Stimmen mit. Je mehr Menschen bewerten, desto mehr zählt
-          ihr Urteil. Neue Beiträge ohne Daten bekommen ein graues, waagrechtes Siegel. Mit
+          ihr Urteil. Neue Beiträge ohne Daten bekommen ein graues, waagrechtes Zeichen. Mit
           steigender Güte dreht sich der Daumen nach oben und wird über Gelb grün. Wie oft ein Beitrag genutzt wird, zählt nicht hinein.
           Unabhängig von der Güte kommt Glanz dazu, wenn ein Beitrag oft genutzt wurde.
         </p>
         <!-- Beispielsiegel von neu bis Güte 10 (#427, Entscheidung in PR #441) -->
-        <ul class="siegel-beispiele" aria-label="Beispielsiegel von neu bis Güte 10, dazu Glanz">
+        <ul class="siegel-beispiele" aria-label="Beispiele der Bewertung von neu bis Güte 10, dazu Glanz">
           <li *ngFor="let guete of beispielGueten">
             <app-siegel [guete]="guete"></app-siegel>
             <span aria-hidden="true">{{ guete === null ? 'neu' : guete }}</span>

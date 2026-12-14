@@ -373,14 +373,14 @@ describe('RundgangService', () => {
       expect(RUNDGAENGE['mitmachen'].schritte.map((s) => s.titel)).toEqual([
         'Beitragen',
         'Antwort schreiben',
-        'Darauf aufbauen',
+        'Weiterschreiben',
         'Bewerten',
         'Deine Beiträge',
       ]);
       expect(RUNDGAENGE['fangkorb'].schritte.map((s) => s.titel)).toEqual([
-        'Einwerfen',
-        'Destillieren',
-        'Ausformulieren',
+        'Fundstück ablegen',
+        'In einem Satz sagen',
+        'Antwort schreiben',
         'Weitermachen',
         'Deine Funde',
       ]);

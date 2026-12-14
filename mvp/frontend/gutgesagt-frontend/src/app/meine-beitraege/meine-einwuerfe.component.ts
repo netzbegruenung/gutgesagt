@@ -114,7 +114,7 @@ export class MeineEinwuerfeComponent implements OnInit, OnDestroy {
           this.erneutLaedt = false;
           this.wiederholung.erfolg();
           if (nachFehler) {
-            this.ansage = 'Deine Einwürfe wieder geladen.';
+            this.ansage = 'Deine Fundstücke wieder geladen.';
           }
           this.cdr.markForCheck();
           if (fokusAmKnopf) {
@@ -126,7 +126,7 @@ export class MeineEinwuerfeComponent implements OnInit, OnDestroy {
         error: (error) => {
           this.logger.error('Eigene Einwürfe konnten nicht geladen werden', error);
           if (!this.ladefehler) {
-            this.ansage = 'Deine Einwürfe konnten gerade nicht geladen werden.';
+            this.ansage = 'Deine Fundstücke konnten gerade nicht geladen werden.';
           }
           this.isLoading = false;
           this.ladefehler = true;
@@ -146,7 +146,7 @@ export class MeineEinwuerfeComponent implements OnInit, OnDestroy {
   }
 
   get statistik(): string {
-    return `${this.gesamt} ${this.gesamt === 1 ? 'Einwurf' : 'Einwürfe'}`;
+    return `${this.gesamt} ${this.gesamt === 1 ? 'Fundstück' : 'Fundstücke'}`;
   }
 
   onPageChange(event: PageEvent): void {
