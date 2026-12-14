@@ -4,7 +4,8 @@
    die Messung zählt nur Text). Eine Kartenebene. Gelb (--kopf) nur für die Ziel-Karte. Ein gefüllter
    Knopf mit weichem Schein (--ziel-schein, kein Rahmen), alles andere Umriss oder Link. Das Ziel
    tragen Füllung und gelbe Karte (Tanne auf Gelb 8,4:1, Grashalm auf Schiefer 7,3:1), der Schein
-   ist Zierde; die Perle des Ziels ist zusätzlich größer mit dickem Rand. Klickziele mind. 44 px. */
+   ist Zierde; die Weg-Zeile hebt keine Station hervor, Offenes steht gestrichelt und grau da.
+   Klickziele mind. 44 px. */
 
 :host {
   display: block;
@@ -70,7 +71,8 @@ b {
   font-weight: 700;
 }
 
-/* --- Weg-Zeile: vier Perlen mit Namen darunter, die des Ziels mit Schein (nur Anzeige), dazu „×“ --- */
+/* --- Weg-Zeile: der ganze Weg mit Namen darunter (nur Anzeige), Geschafftes mit Haken, Offenes
+   sanft und grau wie ein freier Platz (Muster der offenen Meilensteine), dazu „×“ --- */
 .weg {
   display: flex;
   flex-wrap: wrap;
@@ -100,6 +102,7 @@ b {
   line-height: 1.2;
 }
 
+/* Geschafft: in Tanne gefüllt mit Haken */
 .perle {
   width: 34px;
   height: 34px;
@@ -108,44 +111,39 @@ b {
   place-items: center;
   font-size: var(--e-text);
   border: 2px solid var(--e-ring);
-  background: var(--flaeche);
-  color: var(--text);
-  box-sizing: border-box;
-}
-
-.perle.fertig {
   background: var(--e-ring);
   color: var(--flaeche);
   font-weight: 700;
+  box-sizing: border-box;
 }
 
-.perle.jetzt {
-  /* Nicht nur Farbe (1.4.11): größer und mit dickem Rand in Tanne (8,4:1 und mehr) */
-  border-width: 4px;
-  transform: scale(1.18);
-  background: color-mix(in srgb, var(--e-ring) 14%, var(--flaeche));
-  box-shadow: var(--e-schein);
+/* Offen: gestrichelter Rand auf eingelassener Fläche, Symbol blass, Name leise (>= 4,5:1 in
+   beiden Modi), Rand >= 3:1; den Zustand tragen Haken und Füllung, nicht nur die Farbe */
+.station.offen .perle {
+  border: 2px dashed var(--feldrand);
+  background: var(--mulde);
+  color: var(--text-leise);
+  font-weight: 400;
+  /* farbige Symbole (Emoji) grau statt bunt */
+  filter: grayscale(1);
 }
 
-@media (forced-colors: active) {
-  .perle.jetzt {
-    border: 4px double CanvasText;
-  }
+.station.offen .name {
+  color: var(--text-leise);
 }
 
-/* Zierde: den Stand tragen Perle, Haken und Schein; der Strich füllt den Platz zwischen den Namen */
+/* Zierde: verbindet die Namen; zu einer offenen Station gestrichelt und grau */
 .strich {
   flex: 1;
   min-width: 4px;
-  height: 2px;
+  height: 0;
   margin-top: 16px;
-  background: var(--e-ring);
-  opacity: 0.5;
+  /* Rand statt Fläche, damit der Strich auch im Kontrastmodus (forced-colors) bleibt */
+  border-top: 2px solid color-mix(in srgb, var(--e-ring) 50%, transparent);
 }
 
-.zahl {
-  line-height: 34px;
-  white-space: nowrap;
+.strich.offen {
+  border-top: 2px dashed var(--feldrand);
 }
 
 .zu {
@@ -323,10 +321,4 @@ a.zeile:focus-visible,
   --mat-button-protected-hover-container-elevation-shadow: var(--e-schein);
   --mat-button-protected-focus-container-elevation-shadow: var(--e-schein);
   --mat-button-protected-pressed-container-elevation-shadow: var(--e-schein);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .perle.jetzt {
-    transition: box-shadow var(--transition-standard);
-  }
 }

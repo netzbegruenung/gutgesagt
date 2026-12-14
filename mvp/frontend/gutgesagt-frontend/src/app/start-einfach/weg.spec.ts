@@ -4,7 +4,7 @@ import { WEG_AUSGEBLENDET_SCHLUESSEL, wegAusblendenMerken, wegAusgeblendet } fro
 const NICHTS: WegDaten = { kopiert: false, geuebt: false, beigetragen: false, ausgeblendet: false };
 
 describe('Weg-Zeile: Stand und Ziel (start-einfach/weg.ts)', () => {
-  it('beginnt mit Vorsprung bei 1 von 4, als Nächstes Kopieren', () => {
+  it('beginnt mit Vorsprung (Finden geschafft), nächste offene Station Kopieren', () => {
     const w = wegStand(NICHTS);
     expect(w.geschafft).toBe(1);
     expect(w.naechste).toBe('kopieren');

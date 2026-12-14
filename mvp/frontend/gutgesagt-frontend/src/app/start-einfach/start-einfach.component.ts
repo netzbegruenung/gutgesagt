@@ -22,7 +22,7 @@ import { FORMULAR_PFAD, aussageParameter, SUCHTEXT_PARAM } from '../shared/formu
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
 import { deinsBauen, neuesZeile } from './deins';
 import * as T from './start-einfach-texte';
-import { STATIONEN, Ziel, ringStation, wegStand, zielWaehlen } from './weg';
+import { Ziel, ringStation, wegStand, zielWaehlen } from './weg';
 import { WegService } from './weg.service';
 
 /** So viele eigene Beiträge und Einwürfe liest die Karte „Deins“ (eine Seite, Höchstwert des Endpunkts). */
@@ -192,31 +192,25 @@ export class StartEinfachComponent {
     });
   });
 
-  /** Die Perlen der Weg-Zeile; null, solange sie nicht steht. */
-  /** Die Station mit Ring: die, deren Knopf das Ziel ist; null ohne Weg-Zeile oder ohne Station als Ziel. */
-  private readonly ringPerle = computed(() => {
+  /** Die Station, deren Knopf das Ziel ist (Ring am Knopf); null ohne Weg-Zeile oder ohne Station als Ziel. */
+  private readonly zielStation = computed(() => {
     const w = this.wegStand();
     return this.bereit() && w.sichtbar ? ringStation(this.ziel(), w) : null;
   });
 
+  /** Die vier Perlen der Weg-Zeile; null, solange sie nicht steht. */
   readonly perlen = computed(() => {
     const w = this.wegStand();
     if (!this.bereit() || !w.sichtbar) {
       return null;
     }
-    // Der Ring sitzt an der Station, deren Knopf das Ziel ist (nicht bei „Deins“); die
-    // Vorlesezeile nennt dieselbe Station, ohne Ring die erste offene
-    const ring = this.ringPerle();
-    const naechste = ring ?? w.naechste;
+    // Der ganze Weg (Maintainer 14.12.2026: „sanft und grau, aber eben von der Gestaltung
+    // einladend und nicht als Aufgabe“): Geschafftes mit Haken, Offenes leise mit seinem
+    // Symbol; keine Zahl, keine hervorgehobene nächste Station. Die Vorlesezeile nennt nur
+    // das Geschaffte.
     return {
-      geschafft: w.geschafft,
-      laut: T.wegLaut(w.geschafft, naechste ? T.WEG_NAME[STATIONEN.indexOf(naechste)] : null),
-      liste: STATIONEN.map((s, i) => ({
-        name: T.WEG_NAME[i],
-        symbol: T.WEG_SYMBOL[i],
-        fertig: w.fertig[i],
-        jetzt: s === ring,
-      })),
+      laut: T.wegLaut(T.WEG_NAME.filter((_, i) => w.fertig[i])),
+      liste: T.WEG_NAME.map((name, i) => ({ name, symbol: T.WEG_SYMBOL[i], fertig: w.fertig[i] })),
     };
   });
 
@@ -261,7 +255,7 @@ export class StartEinfachComponent {
    */
   private readonly ring = stimme(
     'start-ziel',
-    () => (this.ziel() === 'deins' ? (this.deinsNeu() ? 'eigenes' : null) : this.ringPerle() !== null ? 'station' : null),
+    () => (this.ziel() === 'deins' ? (this.deinsNeu() ? 'eigenes' : null) : this.zielStation() !== null ? 'station' : null),
     () => this.ziel() !== null,
     { imInhalt: true },
   );
@@ -270,7 +264,7 @@ export class StartEinfachComponent {
     () =>
       this.ring() ||
       this.ziel() === 'neues' ||
-      (this.ziel() === 'suche' && this.ringPerle() === null) ||
+      (this.ziel() === 'suche' && this.zielStation() === null) ||
       (this.ziel() === 'deins' && !this.deinsNeu()),
   );
 

@@ -6,15 +6,15 @@
             <ol class="perlen" role="list" [attr.aria-label]="w.laut">
                 @for (p of w.liste; track p.name; let erste = $first) {
                     @if (!erste) {
-                        <li class="strich" aria-hidden="true"></li>
+                        <li class="strich" [class.offen]="!p.fertig" aria-hidden="true"></li>
                     }
-                    <li class="station" [attr.aria-current]="p.jetzt ? 'step' : null">
-                        <span class="perle" [class.fertig]="p.fertig" [class.jetzt]="p.jetzt" aria-hidden="true">{{ p.fertig ? '✓' : p.symbol }}</span>
+                    <!-- Offen: sanft und grau, wie ein freier Platz; keine Zahl, kein „als Nächstes“ -->
+                    <li class="station" [class.offen]="!p.fertig">
+                        <span class="perle" aria-hidden="true">{{ p.fertig ? '✓' : p.symbol }}</span>
                         <span class="name klein">{{ p.name }}<span class="visually-hidden">{{ p.fertig ? ', geschafft' : '' }}</span></span>
                     </li>
                 }
             </ol>
-            <span class="klein zahl" aria-hidden="true">{{ T.wegZahl(w.geschafft) }}</span>
             <button type="button" class="zu" (click)="wegAusblenden()" [attr.aria-label]="T.WEG_AUSBLENDEN" data-testid="weg-zu">×</button>
         </div>
     }

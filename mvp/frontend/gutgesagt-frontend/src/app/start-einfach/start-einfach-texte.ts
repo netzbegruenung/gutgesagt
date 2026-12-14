@@ -8,16 +8,16 @@ import { SPIEL_ZEICHEN } from '../haeppchen/haeppchen-texte';
 
 export const SLOGAN = 'Nie wieder sprachlos';
 
-// --- Weg-Zeile (Symbol mit Namen darunter, Entscheidung Maintainer 13.12.2026: „Mit Namen“) ---
+// --- Weg-Zeile (Perle mit Namen darunter, Entscheidung Maintainer 13.12.2026: „Mit Namen“;
+// seit 14.12.2026 der ganze Weg, Geschafftes mit Haken, Offenes sanft und grau als Einladung,
+// kein „N von 4“, keine hervorgehobene nächste Station) ---
 export const WEG_SYMBOL: readonly string[] = ['🔎', '📋', SPIEL_ZEICHEN, '+'];
 export const WEG_NAME: readonly string[] = ['Finden', 'Kopieren', 'Üben', 'Beitragen'];
-export function wegZahl(geschafft: number): string {
-  return `${geschafft} von 4`;
-}
 export const WEG_AUSBLENDEN = 'Weg-Zeile ausblenden';
-/** Name der Liste für Screenreader: Stand und nächste Station. */
-export function wegLaut(geschafft: number, naechste: string | null): string {
-  return naechste ? `Dein Weg: ${geschafft} von 4 geschafft, als Nächstes ${naechste}` : `Dein Weg: ${geschafft} von 4 geschafft`;
+/** Name der Liste für Screenreader: nur das Geschaffte, keine nächste Station (Finden ist immer dabei). */
+export function wegLaut(geschafft: readonly string[]): string {
+  const liste = geschafft.length > 1 ? `${geschafft.slice(0, -1).join(', ')} und ${geschafft.at(-1)}` : (geschafft[0] ?? '');
+  return `Dein Weg: ${liste} geschafft`;
 }
 
 // --- Suche ---
