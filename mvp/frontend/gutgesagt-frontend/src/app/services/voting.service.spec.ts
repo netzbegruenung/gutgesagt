@@ -63,11 +63,11 @@ describe('VotingService', () => {
     });
   });
 
-  describe('Punkte-Aktion für die Einladungskarte (aktion$, 10.12.2026)', () => {
+  describe('Punkte-Aktion an den Punkteflug (melden)', () => {
     it('eine gespeicherte Stimme meldet die Aktion auch ohne punkteflug, eine zurückgenommene nicht', () => {
       const meldung = TestBed.inject(PunkteflugMeldungService);
       let aktionen = 0;
-      meldung.aktion$.subscribe(() => aktionen++);
+      spyOn(meldung, 'melden').and.callFake(() => { aktionen++; });
       const contentId = '123e4567-e89b-12d3-a456-426614174000';
 
       service.removeLike(contentId).subscribe();
