@@ -60,6 +60,10 @@ import { TeamPilleComponent } from '../shared/teams/team-pille.component';
         font-size: var(--e-klein, 14px);
       }
 
+      :host(.im-raster) .team-zeile-link {
+        min-height: 44px;
+      }
+
       /* Kanten wie die Karten darunter: 16 px Einzug, ab 752 px die 720er-Spalte */
       .team-zeile {
         margin: 12px max(var(--spacing-md, 16px), calc((100% - var(--lesespalte, 720px)) / 2)) 0;

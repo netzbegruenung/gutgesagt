@@ -498,7 +498,7 @@ describe('EinladungComponent mit Team', () => {
       expect(el().querySelector('img')?.getAttribute('alt')).toBe('Motiv Vogel');
       expect(el().textContent).toContain('Zu meinen Teams');
       // Nach dem Beitritt hat „Antwort suchen“ das Wort: der Neu-Punkt samt Sprechblase schweigt (#1047)
-      expect(TestBed.inject(BuehneService).hatDasWort('einladung-beigetreten')()).toBeTrue();
+      expect(TestBed.inject(BuehneService).hatDasWort('einladung')()).toBeTrue();
       expect(TestBed.inject(BuehneService).leise(() => true)()).toBeFalse();
     });
 

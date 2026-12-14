@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, Injector, OnInit, ViewChild, afterNextRender, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, OnInit, ViewChild, afterNextRender, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -214,20 +214,13 @@ export function codeAusEingabe(eingabe: string): string | null {
   styleUrls: ['./einladung.component.css'],
 })
 export class EinladungComponent implements OnInit {
-  /** Der Schritt der Seite als Signal, damit die Bühne ihn lesen kann (`stand`). */
-  private readonly standSignal = signal<Stand>('pruefe');
-  get stand(): Stand {
-    return this.standSignal();
-  }
-  set stand(wert: Stand) {
-    this.standSignal.set(wert);
-  }
+  stand: Stand = 'pruefe';
   /**
-   * Nach dem Beitritt ist „Antwort suchen“ der nächste Schritt und meldet sich auf der Bühne als
-   * Station: Daneben schweigt der Neu-Punkt samt Sprechblase „Neu: so geht Beitragen“
-   * (Bühnenregel #1047, Reise-Review 14.12.2026, Befund 7).
+   * Die Seite führt ohne Ablenkung zum Konto bzw. nach dem Beitritt zu „Antwort suchen“: Sie
+   * meldet sich auf der Bühne als Station, solange sie offen ist. Daneben schweigen der Neu-Punkt
+   * und die leisen Zeichen der Navigation (Bühnenregel #1047, Reise-Review 14.12.2026, Befund 7).
    */
-  readonly aufBuehne = stimme('einladung-beigetreten', 'station', () => this.standSignal() === 'beigetreten', { imInhalt: true });
+  private readonly aufBuehne = stimme('einladung', 'station', () => true, { imInhalt: true });
   fehler: Fehler = 'unbekannt';
   email = '';
   vorname = '';
