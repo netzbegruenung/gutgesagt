@@ -64,8 +64,8 @@ pytestmark = pytest.mark.integration
 HEUTE = date(2026, 11, 25)
 LETZTER_TAG = date(2026, 12, 31)
 TEAM = Team("BDK 26 Berlin", "vogel", "2026")
-AN = Settings(teams_aktiv=True, teams_oeffentlich_aktiv=True)
-AUS = Settings(teams_aktiv=False, teams_oeffentlich_aktiv=False)
+AN = Settings()
+AUS = Settings()
 LOESCHSKRIPT = (
     postgres.REPO_WURZEL / "mvp" / "scripts" / "manual" / "person_loeschen.sql"
 )

@@ -22,7 +22,7 @@ from services.schalter_service import SchalterService, schalter_service_setzen
 
 pytestmark = pytest.mark.unit
 
-AN = Settings(k_begruessung_aktiv=True)
+AN = Settings()
 
 
 @pytest.fixture
@@ -67,15 +67,6 @@ def _tag(t):
 )
 def test_standardfenster_bdk(paket, einstellungen, heute, erwartet):
     assert bdk_hinweis_an(AN, heute=_tag(heute)) is erwartet
-
-
-def test_paket_aus_kein_hinweis_auch_im_fenster(paket, einstellungen):
-    paket["k_begruessung"] = False
-    assert bdk_hinweis_an(AN, heute=_tag(date(2026, 12, 5))) is False
-
-
-def test_ohne_obergrenze_kein_hinweis(paket, einstellungen):
-    assert bdk_hinweis_an(Settings(), heute=_tag(date(2026, 12, 5))) is False
 
 
 def test_fenster_aus_den_einstellungen(paket, einstellungen):

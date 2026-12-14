@@ -25,7 +25,7 @@ export function kGrussPasst(wort: string | null, woerter: readonly string[]): bo
 }
 
 /**
- * Gruß zur Sticker-Aktion (Schalter `k_gruss`, GLOSSARY.md „Kampagnenwort“): Wer mit einem
+ * Gruß zur Sticker-Aktion (Paket `k_begruessung`, bis 14.12.2026 Schalter `k_gruss`, GLOSSARY.md „Kampagnenwort“): Wer mit einem
  * Wort der Aktion kommt, liest auf der Startseite unter dem Suchfeld einmal eine Zeile. Nur
  * Anzeige: Die Wörter kommen mit dem Schalterstand (`/api/v1/funktionen`, `listen.k_gruss`),
  * verglichen wird im Browser; das Wort geht dafür nicht an den Server, nichts kommt in den
@@ -112,7 +112,7 @@ export class KGrussComponent implements OnDestroy {
   /** Nur mit einem Wort (und noch nicht dagewesenem Gruß) wird der Schalter überhaupt gefragt. */
   private readonly moeglich = !this.kampagnenwort.grussVorbei && !!this.kampagnenwort.wort;
   private readonly funktionen = this.moeglich ? inject(FunktionenService) : null;
-  private readonly an = this.funktionen ? this.funktionen.an('k_gruss') : signal(false).asReadonly();
+  private readonly an = this.funktionen ? this.funktionen.an('k_begruessung') : signal(false).asReadonly();
   private readonly woerter = this.funktionen ? this.funktionen.liste('k_gruss') : signal<readonly string[]>([]).asReadonly();
   private readonly offen = signal(true);
   protected readonly sichtbar = computed(

@@ -48,20 +48,10 @@ def _gespeichert(dienst):
 
 def test_mit_schalter_gespeichert(dienste, schalter_an):
     client = TestClient(app)
-    app.dependency_overrides[get_settings] = lambda: Settings(anregungen_aktiv=True)
+    app.dependency_overrides[get_settings] = lambda: Settings()
     assert client.post(URL, json=_anfrage(), headers=HEADERS).status_code == 200
 
     eintrag = _gespeichert(dienste[0])
     assert eintrag.kniffe == ["vorher_nachher"]
     assert eintrag.lernpunkte == ["Zwei Bilder sagen mehr als ein Absatz"]
     assert eintrag.kopiervorlage == "So sah [Hier dein Ort] vorher aus …"
-
-
-def test_ohne_schalter_faellt_alles_neue_weg(dienste, schalter_an):
-    client = TestClient(app)
-    app.dependency_overrides[get_settings] = lambda: Settings(anregungen_aktiv=False)
-    assert client.post(URL, json=_anfrage(), headers=HEADERS).status_code == 200
-
-    eintrag = _gespeichert(dienste[0])
-    assert (eintrag.kniffe, eintrag.lernpunkte, eintrag.kopiervorlage) == ([], [], None)
-    assert eintrag.title == "So erklaert man das Heizungsgesetz"

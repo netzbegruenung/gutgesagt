@@ -181,11 +181,11 @@ export class DatenschutzComponent {
   /** Probiermodus (Schalter probiermodus, Jura-Akte 09.12.2026): „Ausprobieren ohne Konto“ und der Probe-Schlüssel. */
   readonly probiermodus = this.funktionen.an('probiermodus');
   /**
-   * Merkmal „rund N-mal ohne Antwort gesucht“ auf der Aussageseite (Schalter
-   * detail_netz_gesucht, Jura 08.12.2026): der Halbsatz „und auf der Seite der Aussage“ und
-   * der Satz zur gerundeten Zahl stehen nur, wenn es an ist.
+   * Merkmal „rund N-mal ohne Antwort gesucht“ auf der Aussageseite (Paket detail_netz, bis
+   * 14.12.2026 Schalter detail_netz_gesucht, Jura 08.12.2026): der Halbsatz „und auf der Seite
+   * der Aussage“ und der Satz zur gerundeten Zahl stehen nur, wenn es an ist.
    */
-  readonly detailNetzGesucht = this.funktionen.an('detail_netz_gesucht');
+  readonly detailNetzGesucht = this.funktionen.an('detail_netz');
   /** Spickzettel im Konto (Schalter spickzettel_konto, Jura 10.12.2026): Häppchen und Tag je Person. */
   readonly spickzettelKonto = this.funktionen.an('spickzettel_konto');
   /** Häppchen-Punkte (Schalter haeppchen_punkte, #931): Woche, Art, Punkte je Person. */
@@ -262,8 +262,11 @@ export class DatenschutzComponent {
   readonly teamLive = this.funktionen.an('team_live');
   /** Duell der Woche (Jura 10.12.2026): Absatz und Zusatz zur Team-Summe nur hinter dem Schalter. */
   readonly teamDuelle = this.funktionen.an('team_duelle');
-  /** Fortschritt bis zur Rangliste (rangliste_fortschritt, Jura 08.12.2026): ein Satz an der Stufe Rangliste. */
-  readonly ranglisteFortschritt = this.funktionen.an('rangliste_fortschritt');
+  /**
+   * Fortschritt bis zur Rangliste (Paket spielgefuehl_buehne, bis 14.12.2026 Schalter
+   * rangliste_fortschritt, Jura 08.12.2026): ein Satz an der Stufe Rangliste.
+   */
+  readonly ranglisteFortschritt = this.funktionen.an('spielgefuehl_buehne');
   // Einladungskarte zur Rangliste: Schalter rangliste_einladung_karte seit 14.12.2026 weg, ihr Satz
   // (DSE_SPIELGEFUEHL_RANGLISTE_EINLADUNG) steht deshalb nicht mehr da; ob er ganz entfällt, klärt Jura.
   /**
@@ -276,10 +279,8 @@ export class DatenschutzComponent {
    * meldet ihn nur zusammen mit wirkungs_echo als an (abhängige Schalter).
    */
   readonly dankeOhneKonto = this.funktionen.an('danke_ohne_konto');
-  /** Paket BDK-Begrüßung: Begrüßung nach dem Kampagnenwort ?k=. */
+  /** Paket BDK-Begrüßung: Begrüßung nach dem Kampagnenwort ?k=, seit 14.12.2026 mit dem Gruß zur Sticker-Aktion. */
   readonly kBegruessung = this.funktionen.an('k_begruessung');
-  /** Gruß zur Sticker-Aktion: derselbe Begrüßungssatz. */
-  readonly kGruss = this.funktionen.an('k_gruss');
   /** Ankünfte je Kampagnenwort und Tag: der Satz aus der Jura-Akte 08.12.2026 (J4). */
   readonly kAnkuenfte = this.funktionen.an('k_ankuenfte');
   /** Anregungen (#804): Absatz und erweiterter Zweck der Herkunftsangabe (Jura-Ampel 09.12.2026). */

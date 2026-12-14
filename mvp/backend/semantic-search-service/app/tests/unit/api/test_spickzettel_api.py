@@ -55,7 +55,7 @@ def _client(an: bool = True, haeppchen: bool = True) -> TestClient:
     app.include_router(spickzettel_router, prefix=URL)
     app.include_router(funktionen_router, prefix="/api/v1/funktionen")
     app.dependency_overrides[get_settings] = lambda: Settings(
-        spickzettel_konto_aktiv=an, haeppchen_aktiv=haeppchen
+        spickzettel_konto_aktiv=an
     )
     return TestClient(app)
 
@@ -154,7 +154,7 @@ def test_ohne_einwilligung_403_entfernen_bleibt_offen(
     spickzettel.eintragen.assert_not_called()
 
 
-@pytest.mark.parametrize("an,haeppchen", [(False, True), (True, False)])
+@pytest.mark.parametrize("an,haeppchen", [(False, True)])
 def test_ohne_schalter_aktiv_false_und_404_ohne_datenbank(
     spickzettel, art9_einwilligung_ohne_datenbank, an, haeppchen
 ):

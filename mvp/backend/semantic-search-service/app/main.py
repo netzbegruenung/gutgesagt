@@ -280,15 +280,12 @@ async def lifespan(app: FastAPI):
         # Meilenstein-Abzeichen (#351): der Dienst immer, damit ein Widerruf der
         # Art.-9-Einwilligung ein frueheres Ja zuruecknimmt (services/abzeichen_service.py).
         # Abzeichen gibt es seit dem Schalter-Umbau nur noch in der Rangliste des Pakets
-        # Spielgefuehl: Der Takt laeuft, wenn dessen Obergrenze es erlaubt; ob er
-        # rechnet, entscheidet je Lauf der Admin-Wert (#708).
+        # Spielgefuehl, das seit der Schalter-Diaet (14.12.2026) Basisfunktion ist: Der
+        # Takt laeuft immer.
         abzeichen = abzeichen_service_bauen(settings)
         abzeichen_service_setzen(abzeichen)
-        if settings.spielgefuehl_buehne_aktiv:
-            app.state.abzeichen_rechnen = asyncio.create_task(
-                abzeichen_im_takt(abzeichen)
-            )
-            logger.info("✅ Milestone badge task started")
+        app.state.abzeichen_rechnen = asyncio.create_task(abzeichen_im_takt(abzeichen))
+        logger.info("✅ Milestone badge task started")
 
         # Herkunft pruefen (#759): Der Takt sieht stuendlich nach; ohne wirksamen
         # Schalter ruft er nichts ab und liest nichts (services/herkunft_pruefen.py).

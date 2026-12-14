@@ -44,9 +44,9 @@ pytestmark = [pytest.mark.unit, pytest.mark.api]
 CODE = "Ab3dEf6hIj9kLm2nOp4qRs"
 ADMIN = {"X-User": "admin", "X-Is-Admin": "true"}
 PERSON = {"X-User": "konto-1"}
-AN = Settings(teams_aktiv=True, teams_oeffentlich_aktiv=True)
-NUR_TEAMS = Settings(teams_aktiv=True, teams_oeffentlich_aktiv=False)
-AUS = Settings(teams_aktiv=False, teams_oeffentlich_aktiv=False)
+AN = Settings()
+NUR_TEAMS = Settings()
+AUS = Settings()
 MID = uuid.UUID("44444444-4444-4444-4444-444444444444")
 
 
@@ -189,17 +189,6 @@ class TestAdmin:
         assert "konto" not in repr(body)
         team_repo.meine.assert_not_called()
 
-    def test_liste_ohne_schalter_ohne_teams(self, einladung_repo, team_repo):
-        body = (
-            _client(einladung_repo, team_repo, AUS)
-            .get("/api/v1/einladungen", headers=ADMIN)
-            .json()
-        )
-
-        assert body["teams_aktiv"] is False
-        assert all(e["team"] is None for e in body["einladungen"])
-        team_repo.mitglieder_je_team.assert_not_called()
-
     def test_anlegen_mit_team_und_aktueller_saison(self, einladung_repo, team_repo):
         antwort = _client(einladung_repo, team_repo).post(
             "/api/v1/einladungen",
@@ -322,24 +311,6 @@ class TestAdmin:
         assert werte["team_zustimmung_am"] is None
         assert antwort.json()["zustand"] == "abgeschaltet"
         assert antwort.json()["team"]["zustimmung_am"] is None
-
-    def test_anlegen_ohne_schalter_ignoriert_teamfelder(
-        self, einladung_repo, team_repo
-    ):
-        antwort = _client(einladung_repo, team_repo, AUS).post(
-            "/api/v1/einladungen",
-            headers=ADMIN,
-            json={
-                "notiz": "Vorhut",
-                "erlaubte_einloesungen": 30,
-                "gueltig_bis": (heute_utc() + timedelta(days=14)).isoformat(),
-                "team_name": "Vorhut",
-                "team_motiv": "laufschuh",
-            },
-        )
-
-        assert antwort.status_code == 201
-        assert einladung_repo.anlegen.call_args.kwargs["team_name"] is None
 
     @pytest.mark.parametrize("motiv", ["🌱", "⚖️", "vogel", "sprechblase"])
     def test_anlegen_mit_emoji_oder_frueherem_motiv(
@@ -604,9 +575,8 @@ class TestPruefen:
         )
         assert team["knopf_ja"] == "Ja, speichert, dass ich im Team BDK 26 Berlin bin"
         assert team["knopf_nein"] == "Nein, ohne Team weiter"
-        # Schalter teams_oeffentlich aus: keine zweite Frage
-        assert team["oeffentlich_kennung"] is None
-        assert team["oeffentlich_text"] is None
+        # Teams oeffentlich ist seit 14.12.2026 Basisfunktion: die zweite Frage kommt
+        assert team["oeffentlich_kennung"] == "team-oeffentlich-2026-12-09"
 
     def test_team_nach_gruppe_liefert_art_ohne_datum(self, einladung_repo, team_repo):
         einladung_repo.nach_code.return_value = _zeile(
@@ -659,13 +629,6 @@ class TestPruefen:
         )
 
         team_repo.mitgliedschaft.assert_not_called()
-
-    def test_ohne_schalter_kein_team(self, einladung_repo, team_repo):
-        antwort = _client(einladung_repo, team_repo, AUS).post(
-            "/api/v1/einladungen/pruefen", json={"code": CODE}
-        )
-
-        assert antwort.json() == {"einloesbar": True, "team": None}
 
     def test_nicht_einloesbar_kein_team(self, einladung_repo, team_repo):
         einladung_repo.nach_code.return_value = _zeile(einloesungen=50)
@@ -804,15 +767,6 @@ class TestBeitreten:
         args = team_repo.oeffentlich_setzen.call_args.args
         assert args[:3] == ("konto-1", True, OEFFENTLICH_KENNUNG)
 
-    def test_oeffentlich_ohne_schalter_nicht(self, einladung_repo, team_repo):
-        self._beitreten(
-            _client(einladung_repo, team_repo, NUR_TEAMS),
-            oeffentlich=True,
-            oeffentlich_kennung=OEFFENTLICH_KENNUNG,
-        )
-
-        team_repo.oeffentlich_setzen.assert_not_called()
-
     def test_ohne_anmeldung(self, einladung_repo, team_repo):
         antwort = _client(einladung_repo, team_repo).post(
             "/api/v1/einladungen/beitreten", json={"code": CODE, "einwilligung": True}
@@ -827,12 +781,6 @@ class TestBeitreten:
         )
 
         assert antwort.status_code == 422
-        team_repo.beitreten.assert_not_called()
-
-    def test_ohne_schalter(self, einladung_repo, team_repo):
-        antwort = self._beitreten(_client(einladung_repo, team_repo, AUS))
-
-        assert antwort.status_code == 404
         team_repo.beitreten.assert_not_called()
 
     def test_einladung_ohne_team(self, einladung_repo, team_repo):
@@ -945,42 +893,6 @@ class TestMeineTeams:
         assert body["aktuelle_saison"] == "2026"
         assert [t["aktuelle_saison"] for t in body["teams"]] == [True, True, False]
 
-    def test_ohne_oeffentlich_kein_umschalter(self, einladung_repo, team_repo):
-        body = (
-            _client(einladung_repo, team_repo, NUR_TEAMS)
-            .get("/api/v1/teams/meine", headers=PERSON)
-            .json()
-        )
-
-        assert body["oeffentlich_verfuegbar"] is False
-        assert body["oeffentlich_text"] is None
-        team_repo.oeffentlich_lesen.assert_not_called()
-
-    def test_ohne_schalter_und_ohne_teams_leer(self, einladung_repo, team_repo):
-        # 200 statt 404: "Meine Beitraege" laedt selbst nach (Gateway-fail2ban)
-        team_repo.meine.return_value = []
-        antwort = _client(einladung_repo, team_repo, AUS).get(
-            "/api/v1/teams/meine", headers=PERSON
-        )
-
-        assert antwort.status_code == 200
-        body = antwort.json()
-        assert body["teams_aktiv"] is False
-        assert body["teams"] == []
-        assert body["oeffentlich_verfuegbar"] is False
-
-    def test_ohne_schalter_eigene_teams_zum_verlassen(self, einladung_repo, team_repo):
-        # Widerruf so leicht wie die Einwilligung: auch nach dem Ausschalten sichtbar.
-        body = (
-            _client(einladung_repo, team_repo, AUS)
-            .get("/api/v1/teams/meine", headers=PERSON)
-            .json()
-        )
-
-        assert body["teams_aktiv"] is False
-        assert body["oeffentlich_verfuegbar"] is False
-        assert len(body["teams"]) == 2
-
     def test_ohne_anmeldung_401(self, einladung_repo, team_repo):
         client = _client(einladung_repo, team_repo)
 
@@ -1015,15 +927,6 @@ class TestMeineTeams:
             )
             assert antwort.status_code == 204
         assert team_repo.oeffentlich_setzen.call_count == 2
-
-    def test_oeffentlich_ja_ohne_schalter_409(self, einladung_repo, team_repo):
-        antwort = _client(einladung_repo, team_repo, NUR_TEAMS).put(
-            "/api/v1/teams/oeffentlich",
-            json={"zeigen": True, "wortlaut": OEFFENTLICH_KENNUNG},
-            headers=PERSON,
-        )
-
-        assert antwort.status_code == 409
 
     def test_oeffentlich_unbekannter_wortlaut_422(self, einladung_repo, team_repo):
         antwort = _client(einladung_repo, team_repo).put(
@@ -1086,14 +989,6 @@ class TestTeamlink:
 
         assert body == {"code": CODE, "plaetze": stufe}
 
-    def test_ohne_schalter_kein_link(self, einladung_repo, team_repo):
-        einladung_repo.offener_teamlink.return_value = (CODE, 12)
-
-        antwort = _client(einladung_repo, team_repo, AUS).get(self.URL, headers=PERSON)
-
-        assert antwort.json() == {"code": None, "plaetze": None}
-        einladung_repo.offener_teamlink.assert_not_called()
-
     def test_vergangene_saison_kein_link(self, einladung_repo, team_repo):
         # Abzeichen vergangener Saisons laden niemanden ein, auch nicht per Direktaufruf
         team_repo.meine.return_value = [_mitgliedschaft("2025", 3)]
@@ -1143,10 +1038,9 @@ class TestAktuelleSaison:
         assert stand["aktuelle_saison"]["wert"] == "2027"
         assert stand["aktuelle_saison"]["standard"] == str(heute_utc().year)
         schalter = {s["name"]: s for s in antwort.json()["schalter"]}
-        assert schalter["teams"]["umgebungsvariable"] == "SEMANTIC_SEARCH_TEAMS_AKTIV"
         assert (
-            schalter["teams_oeffentlich"]["umgebungsvariable"]
-            == "SEMANTIC_SEARCH_TEAMS_OEFFENTLICH_AKTIV"
+            schalter["team_duelle"]["umgebungsvariable"]
+            == "SEMANTIC_SEARCH_TEAM_DUELLE_AKTIV"
         )
 
     def test_nur_admins_und_gueltige_werte(self, einladung_repo, team_repo):
@@ -1193,15 +1087,6 @@ class TestAmNamen:
         beitrag = self._beitrag()
 
         personen_fuer_aufrufer(Aufrufer(kennung="anonymous"), ([beitrag], BEITRAG))
-
-        assert beitrag.autor_teams is None
-        team_repo.oeffentliche_teams.assert_not_called()
-
-    def test_keine_pillen_ohne_schalter(self, team_repo):
-        team_service_setzen(TeamService(team_repo, NUR_TEAMS, saison=lambda: "2026"))
-        beitrag = self._beitrag()
-
-        personen_fuer_aufrufer(Aufrufer(kennung="leserin"), ([beitrag], BEITRAG))
 
         assert beitrag.autor_teams is None
         team_repo.oeffentliche_teams.assert_not_called()

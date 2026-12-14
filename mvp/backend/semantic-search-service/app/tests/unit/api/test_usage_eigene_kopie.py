@@ -34,7 +34,7 @@ STARTKONTO = "start-9"
 
 
 def einstellungen() -> Settings:
-    return Settings(startkonten=STARTKONTO, spielgefuehl_buehne_aktiv=True)
+    return Settings(startkonten=STARTKONTO)
 
 
 @pytest.fixture
@@ -399,7 +399,6 @@ class TestSpielgefuehlEinwilligungBeimErzeugen:
         app.include_router(usage_router, prefix="/api/v1/usage")
         app.dependency_overrides[get_settings] = lambda: Settings(
             startkonten=STARTKONTO,
-            spielgefuehl_buehne_aktiv=True,
         )
 
         async def laden(content_id):

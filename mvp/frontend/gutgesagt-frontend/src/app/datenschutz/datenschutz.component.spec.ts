@@ -1371,7 +1371,7 @@ describe('DatenschutzComponent: Suchen ohne Treffer, Anzahl auf der Ergebnisseit
     expect(text).not.toContain('schon n Personen gesucht');
   });
 
-  it('nennt die Seite der Aussage nur mit dem Schalter detail_netz_gesucht (Jura 08.12.)', () => {
+  it('nennt die Seite der Aussage nur mit dem Paket detail_netz (früher detail_netz_gesucht, Jura 08.12.)', () => {
     function mit(schalter: string[]): string {
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
@@ -1386,7 +1386,7 @@ describe('DatenschutzComponent: Suchen ohne Treffer, Anzahl auf der Ergebnisseit
       return (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
     }
 
-    const an = mit(['null_treffer_anzahl', 'detail_netz_gesucht']);
+    const an = mit(['null_treffer_anzahl', 'detail_netz']);
     expect(an).toContain('auf der Seite ohne Treffer und auf der Seite der Aussage');
     expect(an).toContain('„rund n-mal ohne Antwort gesucht“');
 
@@ -1837,16 +1837,16 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(abschnittIn(seiteMit(), 'Punkte')).toContain('Deinen Punktestand siehst nur du. Wir speichern ihn nicht,');
   });
 
-  // Fortschritt bis zur Rangliste (Schalter rangliste_fortschritt), Wortlaut Jura 08.12.2026, auf sechs angepasst
+  // Fortschritt bis zur Rangliste (Paket spielgefuehl_buehne, früher rangliste_fortschritt), Wortlaut Jura 08.12.2026, auf sechs angepasst
   const RANGLISTE_FORTSCHRITT =
     'Solange weniger als zehn mitspielen, sehen Angemeldete auf der Seite ‚Fortschritt‘ nur, wie viele schon mitmachen, ab sechs und ohne Namen.';
 
-  it('rangliste_fortschritt: der Satz von Jura an der Stufe Rangliste, nur mit dem Schalter', () => {
-    const mit = seiteMit('spielgefuehl_buehne', 'rangliste_fortschritt');
+  it('Fortschritt bis zur Rangliste: der Satz von Jura an der Stufe Rangliste, nur mit dem Paket', () => {
+    const mit = seiteMit('spielgefuehl_buehne');
     expect(normalisiert(mit.querySelector('[data-testid="dse-spielgefuehl-stufe-rangliste"]')!.textContent)).toContain(RANGLISTE_FORTSCHRITT);
     TestBed.resetTestingModule();
 
-    const ohne = seiteMit('spielgefuehl_buehne');
+    const ohne = seiteMit();
     expect(normalisiert(ohne.textContent)).not.toContain('wie viele schon mitmachen');
   });
 
@@ -1994,17 +1994,13 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(text).not.toContain(ANKUENFTE.slice(0, 40));
   });
 
-  it('k_gruss: derselbe Begrüßungssatz', () => {
-    expect(abschnittIn(seiteMit('k_gruss'), 'Messung der Nutzung')).toContain(KAMPAGNENWORT);
-  });
-
   it('k_ankuenfte: der Satz der Jura-Akte 08.12. wörtlich, nach dem Begrüßungssatz, dann die Kurzadresse', () => {
-    const text = abschnittIn(seiteMit('k_gruss', 'k_ankuenfte'), 'Messung der Nutzung');
+    const text = abschnittIn(seiteMit('k_begruessung', 'k_ankuenfte'), 'Messung der Nutzung');
     expect(text).toContain(`${KAMPAGNENWORT} ${ANKUENFTE} ${KURZADRESSE}`);
   });
 
   it('k_ankuenfte aus: kein Satz zum Zählen und keiner zur Kurzadresse, auch mit Begrüßung', () => {
-    const ganz = normalisiert(seiteMit('k_begruessung', 'k_gruss').textContent);
+    const ganz = normalisiert(seiteMit('k_begruessung').textContent);
     expect(ganz).not.toContain(ANKUENFTE.slice(0, 40));
     expect(ganz).not.toContain(KURZADRESSE.slice(0, 40));
   });

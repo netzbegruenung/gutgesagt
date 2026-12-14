@@ -63,7 +63,7 @@ ADMIN = {"X-User": "admin-1", "X-Is-Admin": "true"}
 
 # Alle Obergrenzen, die muster_stimmen braucht (die Admin-Werte setzt das Autouse-
 # Fixture schalter_admin_alle_an auf an)
-STIMMEN_AN = dict(spielgefuehl_buehne_aktiv=True, muster_stimmen_aktiv=True)
+STIMMEN_AN = dict()
 
 
 def _antwort(stufe: Stufe, wortlaut: str) -> SpielgefuehlAntwort:
@@ -546,25 +546,6 @@ class TestAbstimmen:
 
         muster.zustimmung_melden.assert_not_called()
 
-    @pytest.mark.parametrize(
-        "ohne", ["muster_stimmen_aktiv", "spielgefuehl_buehne_aktiv"]
-    )
-    def test_ohne_schalter_nichts_und_keine_abfrage(self, abstimmen, muster, ohne):
-        abstimmen.einstellungen["settings"] = Settings(**{**STIMMEN_AN, ohne: False})
-
-        assert _stimme(abstimmen).status_code == 200
-
-        muster.zustimmung_melden.assert_not_called()
-        abstimmen.einwilligung.stimmen_eingewilligte.assert_not_called()
-
-    def test_admin_wert_aus_meldet_nichts(self, abstimmen, muster):
-        werte = {"punkte": True, "spielgefuehl_buehne": True, "muster_stimmen": False}
-        schalter_service_setzen(SchalterService(lambda: werte, Mock()))
-
-        assert _stimme(abstimmen).status_code == 200
-
-        muster.zustimmung_melden.assert_not_called()
-
     def test_startkonto_meldet_nichts(self, abstimmen, muster):
         abstimmen.einstellungen["settings"] = Settings(
             **STIMMEN_AN, startkonten="kim-1"
@@ -630,11 +611,6 @@ class TestAdmin:
             ("bo-2", "kim-1", NUTZUNG),
         ]
 
-    def test_ohne_schalter_nur_nutzung(self):
-        settings = Settings(**{**STIMMEN_AN, "muster_stimmen_aktiv": False})
-
-        assert _admin(settings, self.HINWEISE) == [("bo-2", "kim-1", NUTZUNG)]
-
     def test_ohne_art9_einwilligung_keine_zustimmungen(
         self, art9_einwilligung_ohne_datenbank
     ):
@@ -679,20 +655,15 @@ class TestFrage:
             )
         )
 
-    @pytest.mark.parametrize(
-        "einstellungen",
-        [STIMMEN_AN, {**STIMMEN_AN, "muster_stimmen_aktiv": False}],
-        ids=["mit_schalter", "ohne_schalter"],
-    )
     @pytest.mark.parametrize("wortlaut", [ALT, NEU])
     def test_frage_zeigt_immer_minus_28_und_fragt_neu(
-        self, spielgefuehl_ohne_datenbank, einstellungen, wortlaut
+        self, spielgefuehl_ohne_datenbank, wortlaut
     ):
         spielgefuehl_ohne_datenbank.lesen.return_value = _antwort(
             Stufe.FUER_MICH, wortlaut
         )
 
-        stand = _spielgefuehl(Settings(**einstellungen))
+        stand = _spielgefuehl(Settings(**STIMMEN_AN))
 
         assert stand["aktueller_wortlaut"]["kennung"] == AKTUELL
         assert (
@@ -709,15 +680,6 @@ def _seit(settings: Settings, name: str = "muster_stimmen"):
 
 
 class TestEinschalttag:
-    def test_ohne_schalter_null_ohne_datenbank(self):
-        with patch(
-            "repositories.schalter_repository.get_schalter_repository"
-        ) as repository:
-            antwort = _seit(Settings())
-
-        assert antwort.status_code == 200
-        assert antwort.json() == {"seit": None}
-        repository.assert_not_called()
 
     def test_mit_schalter_der_tag_in_deutscher_zeit(self):
         # 23:30 UTC ist in Berlin schon der naechste Tag
@@ -741,6 +703,4 @@ class TestEinschalttag:
         assert antwort.json() == {"seit": None}
 
     def test_andere_schalter_nicht(self):
-        assert (
-            _seit(Settings(spielgefuehl_buehne_aktiv=True), "punkte").status_code == 404
-        )
+        assert _seit(Settings(), "punkte").status_code == 404

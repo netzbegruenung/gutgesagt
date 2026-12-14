@@ -45,7 +45,7 @@ def _service(repo, erreicht=None, an=True, meilensteine=None) -> AbzeichenServic
     async def standard(user_id: str) -> List[Meilenstein]:
         return [_meilenstein(True)] * erreicht.get(user_id, 0) + [_meilenstein(False)]
 
-    settings = Settings(spielgefuehl_buehne_aktiv=an)
+    settings = Settings()
     return AbzeichenService(repo, meilensteine or standard, settings)
 
 
@@ -97,7 +97,7 @@ async def test_ohne_schalter_keine_abzeichen():
 async def test_nur_punkte_an_reicht_nicht():
     repo = _Repo()
     repo.antworten("kim-1", True, WORTLAUT)
-    settings = Settings(spielgefuehl_buehne_aktiv=True)
+    settings = Settings()
 
     async def drei(user_id):
         return [_meilenstein(True)] * 3
@@ -211,9 +211,7 @@ def _buehne_service(repo, erreicht, mitspielende, rangliste=True) -> AbzeichenSe
     async def standard(user_id: str) -> List[Meilenstein]:
         return [_meilenstein(True)] * erreicht.get(user_id, 0)
 
-    settings = Settings(
-        spielgefuehl_buehne_aktiv=True,
-    )
+    settings = Settings()
     return AbzeichenService(
         repo,
         standard,
@@ -258,7 +256,7 @@ async def test_rangliste_zaehlt_wegmarken_mit():
     dienst = AbzeichenService(
         repo,
         mit_wegmarken,
-        Settings(spielgefuehl_buehne_aktiv=True),
+        Settings(),
         buehne_aktiv=lambda: True,
         mitspielende=lambda: list(mitspielende),
         spielt_mit=lambda user_id: user_id in mitspielende,

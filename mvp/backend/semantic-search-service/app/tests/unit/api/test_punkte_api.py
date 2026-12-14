@@ -30,7 +30,6 @@ def _client(dienst, aktiv: bool, punkteflug: bool = False) -> TestClient:
     app = FastAPI()
     app.include_router(usage_router, prefix="/api/v1/usage")
     app.dependency_overrides[get_settings] = lambda: Settings(
-        spielgefuehl_buehne_aktiv=aktiv,
         punkteflug_aktiv=punkteflug,
         punkteflug_level_schwellen="20,50",
     )
@@ -60,7 +59,8 @@ def test_eigene_punkte_je_stufe_und_gesamt(dienst):
             "deckel_bewertungen_je_tag": 3,
             "quest": 4,
             "deckel_quests_je_tag": 8,
-            "quests": False,
+            # Team-Quests sind seit 14.12.2026 Basisfunktion
+            "quests": True,
         },
         # Ohne Schalter punkteflug kein Level
         "level": None,
@@ -75,7 +75,7 @@ def test_regeln_kommen_aus_der_konfiguration(dienst):
     app = FastAPI()
     app.include_router(usage_router, prefix="/api/v1/usage")
     app.dependency_overrides[get_settings] = lambda: Settings(
-        spielgefuehl_buehne_aktiv=True, punkte_nutzung=7, punkte_deckel_tun_je_tag=5
+        punkte_nutzung=7, punkte_deckel_tun_je_tag=5
     )
     app.dependency_overrides[get_punkte_service] = lambda: dienst
 
@@ -94,14 +94,6 @@ def test_mit_punkteflug_level_aus_den_gesamtpunkten(dienst):
 
     stand = antwort.json()
     assert (stand["level"], stand["level_punkte"], stand["level_spanne"]) == (2, 8, 30)
-
-
-def test_punkteflug_ohne_paket_spielgefuehl_kein_level(dienst):
-    antwort = _client(dienst, aktiv=False, punkteflug=True).get(
-        URL, headers={"X-User": "kim-1"}
-    )
-
-    assert antwort.json()["level"] is None
 
 
 def test_punkteflug_ohne_sammeln_kein_level(dienst):
@@ -128,34 +120,8 @@ def test_eigene_punkte_sammelt_nicht(dienst):
     assert antwort.json()["regeln"] is None
 
 
-def test_eigene_punkte_ohne_schalter_aus(dienst):
-    # 200 statt 404: "Meine Beitraege" fragt automatisch (Gateway-fail2ban)
-    antwort = _client(dienst, aktiv=False).get(URL, headers={"X-User": "kim-1"})
-
-    assert antwort.status_code == 200
-    assert antwort.json()["aktiv"] is False
-    assert antwort.json()["sammelt"] is False
-    dienst.punkte.assert_not_called()
-
-
 def test_eigene_punkte_nur_angemeldet(dienst):
     client = _client(dienst, aktiv=True)
 
     assert client.get(URL).status_code == 401
     assert client.get(URL, headers={"X-User": "anonymous"}).status_code == 401
-
-
-def test_eigene_punkte_einwilligung_nicht_lesbar_500(
-    punkte_einwilligung_ohne_datenbank,
-):
-    """Ist die Einwilligung "Punkte und Meilensteine" nicht lesbar (#351), 500 statt Punkte."""
-    from services.punkte_service import PunkteService
-
-    punkte_einwilligung_ohne_datenbank.eingewilligt.side_effect = RuntimeError("weg")
-    quellen = Mock()
-    dienst = PunkteService(AsyncMock(return_value=[]), quellen, quellen, Settings())
-
-    antwort = _client(dienst, aktiv=True).get(URL, headers={"X-User": "kim-1"})
-
-    assert antwort.status_code == 500
-    quellen.get_nutzung_entdoppelt_batch.assert_not_called()

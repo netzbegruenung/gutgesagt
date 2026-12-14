@@ -39,13 +39,13 @@ def themen_service():
     service = MagicMock()
     app.dependency_overrides[get_aussage_themen_service] = lambda: service
     app.dependency_overrides[require_art9_einwilligung] = lambda: None
-    app.dependency_overrides[get_settings] = lambda: Settings(sortierrunde_aktiv=True)
+    app.dependency_overrides[get_settings] = lambda: Settings()
     yield service
     app.dependency_overrides.clear()
 
 
 def _schalter_aus():
-    app.dependency_overrides[get_settings] = lambda: Settings(sortierrunde_aktiv=False)
+    app.dependency_overrides[get_settings] = lambda: Settings()
 
 
 class TestRunde:
@@ -81,17 +81,6 @@ class TestRunde:
         assert client.get(RUNDE_URL + "?ab=12", headers=ANGEMELDET).status_code == 200
         themen_service.zum_sortieren.assert_awaited_once_with("person-1", ab=12)
         assert client.get(RUNDE_URL + "?ab=-1", headers=ANGEMELDET).status_code == 422
-
-    def test_ohne_schalter_200_aktiv_false_ohne_abfrage(self, themen_service):
-        """Die Seite fragt selbst: kein 404 (Gateway-fail2ban)."""
-        _schalter_aus()
-        themen_service.zum_sortieren = AsyncMock()
-
-        resp = TestClient(app).get(RUNDE_URL, headers=ANGEMELDET)
-
-        assert resp.status_code == 200
-        assert resp.json() == {"aktiv": False, "aussagen": [], "weitere": False}
-        themen_service.zum_sortieren.assert_not_awaited()
 
     def test_nur_angemeldet(self, themen_service):
         assert TestClient(app).get(RUNDE_URL).status_code == 401
@@ -166,26 +155,6 @@ class TestZuordnen:
         )
 
         assert resp.status_code == 404
-
-    def test_ohne_schalter_404_ohne_einwilligung_zu_fragen(self, themen_service):
-        _schalter_aus()
-        gefragt = []
-
-        def einwilligung():
-            gefragt.append(True)
-
-        app.dependency_overrides[require_art9_einwilligung] = einwilligung
-        themen_service.in_der_runde_zuordnen = AsyncMock()
-
-        resp = TestClient(app).post(
-            ZUORDNEN_URL,
-            json={"statement_id": str(uuid.uuid4()), "themen": ["klima"]},
-            headers=ANGEMELDET,
-        )
-
-        assert resp.status_code == 404
-        assert gefragt == []
-        themen_service.in_der_runde_zuordnen.assert_not_awaited()
 
     def test_ohne_einwilligung_403(self, themen_service):
         def fehlt():

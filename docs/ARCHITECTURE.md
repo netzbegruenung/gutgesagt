@@ -543,7 +543,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   semantic service to arbitrary hosts; only http/https, every resolved address must be global,
   also after redirects, IPv4 embedded in IPv6 included (`utils/sicherer_abruf.py`). No proxy
   from the environment is used. Switched off, the hourly task empties the table once.
-- `SEMANTIC_SEARCH_SATZ_FEED_AKTIV` - upper bound of the Schalter `satz_feed` (default `false`
+- `SEMANTIC_SEARCH_SATZ_FEED_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic function;** formerly upper bound of the Schalter `satz_feed` (default `false`
   until the legal review of the diff, Jura file 08.12.2026). On, the Destillieren view shows under
   one's own Satz the button „Ja, ohne Namen auf die Startseite“ with the declaration text above it
   (`PUT`/`DELETE /api/v1/rawinput/{id}/draft/startseite`, columns `startseite_freigabe_am` and
@@ -559,7 +559,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   The release needs the Satz text the person saw and fails for a Satz that takes over the Einwurf's
   Hinweis (409 each). The waiting time is at least 24 hours. Withdrawing is always
   possible, also while off; withdrawing the Art. 9 consent clears all releases.
-- `SEMANTIC_SEARCH_MERKLISTE_AKTIV` - upper bound of the Schalter `merkliste` (#758, default
+- `SEMANTIC_SEARCH_MERKLISTE_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic function;** formerly upper bound of the Schalter `merkliste` (#758, default
   `false`; legally cleared 09.12.2026, the privacy policy shows its paragraph while it is on);
   takes effect only when an admin switches it on too. Then signed-in persons with the Art. 9
   consent save Beiträge (`/api/v1/merkliste`, table `merkliste`); withdrawing the consent
@@ -610,7 +610,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   Beitrag also deletes its Stimmen when the new text is an entirely different one
   (`StatementService.gleicher_text`). Public in `GET /api/v1/funktionen`, so that the privacy
   policy shows its half-sentence only while on; no endpoint of its own.
-- `SEMANTIC_SEARCH_TEAMS_AKTIV` - upper bound of the Schalter `teams` (Teams over
+- `SEMANTIC_SEARCH_TEAMS_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic function;** formerly upper bound of the Schalter `teams` (Teams over
   invitations, GLOSSARY.md "Team", "Teamlink", "Mitgliedschaft", "Saison"; default `false`: a
   Mitgliedschaft may reveal political leaning and place, so it needs its own consent, the DSFA
   addendum and the privacy policy section "Teams"); takes effect only when an admin switches it
@@ -718,9 +718,10 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     `PUT /api/v1/moderation/schalter/einstellungen/{name}` `{wert}` changes it.
   - Bereichsschalter (GLOSSARY): `PUT /api/v1/moderation/schalter/bereich/{gruppe}` `{an}` sets
     every Schalter of the area (`schalter_service.GRUPPEN`) except those with `einzeln`
-    (`haeppchen_punkte`, `update_mail`), one history row per changed Schalter; switching on
+    (`haeppchen_punkte`, `start_einfach`, `team_duelle`, `spickzettel_konto`, `punkteflug`,
+    `update_mail`), one history row per changed Schalter; switching on
     skips Schalter without upper bound. Unknown area: 404.
-- `SEMANTIC_SEARCH_TEAM_FORTSCHRITT_AKTIV` / `SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV` - upper bounds
+- `SEMANTIC_SEARCH_TEAM_FORTSCHRITT_AKTIV` / `SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic functions;** formerly upper bounds
   of the Schalter `team_fortschritt` (#784) and `team_quests` (#792), default `false`; switch on
   only after DSFA addendum V29 and the legal OK. `team_fortschritt` works only with `teams`,
   `team_quests` only with `team_fortschritt`. While on, the endpoints for Beiträge, Stimmen and
@@ -755,7 +756,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   `team_live` is not effective (off, no upper bound, after `team_live_bis`) the task deletes all
   of them once per switch-off (one query at start-up on a server without the feature). With several
   workers each sees part of the check values and releases less often, never too early.
-- `SEMANTIC_SEARCH_TEAMS_OEFFENTLICH_AKTIV` - upper bound of the Schalter `teams_oeffentlich`
+- `SEMANTIC_SEARCH_TEAMS_OEFFENTLICH_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic function;** formerly upper bound of the Schalter `teams_oeffentlich`
   (default `false`; legally cleared 09.12.2026 with the consent `team-oeffentlich-2026-12-09`).
   Own bound, deliberately not coupled to `SEMANTIC_SEARCH_ABZEICHEN_SICHTBAR_AKTIV`; works only
   together with `teams`, and an admin has to switch it on too. While on, logged-in viewers get
@@ -784,7 +785,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   contact 422, while the emergency off is set 409, never 404). From 31.12.2026 (UTC) a date check
   stops the button regardless of the variable, and
   the feedback cleanup deletes all entries of the category (`domain/feedback_gestoert.py`).
-- `SEMANTIC_SEARCH_AUFRUFE_ZAEHLEN_AKTIV` - upper bound of the Schalter `aufrufe_zaehlen`
+- `SEMANTIC_SEARCH_AUFRUFE_ZAEHLEN_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic function;** formerly upper bound of the Schalter `aufrufe_zaehlen`
   (#761, default `false`, cleared by Jura 09.12.2026, DSE sentence behind the switch); takes
   effect only when an admin switches it on too. Then `middleware/aufrufe_zaehlen.py` counts, after
   a successful response, requests the app makes anyway (`GET /api/v1/content/recent`,
@@ -798,36 +799,58 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
 
 #### Schalter nach dem Umbau (27.11.2026)
 
-Since the switch-over before v1.0.0 there are 4 packages and 28 single switches (7 at the
-switch-over, then `team_live` 28.11.2026, `sortierrunde` 01.12.2026, `gegenlesen_ton`, #897,
-`haeppchen`, `satz_feed` 08.12.2026, `haeppchen_punkte`, `team_stand`, `detail_netz`,
-`detail_netz_gesucht`, `rangliste_fortschritt`, `k_gruss`, `anregungen` and `update_mail` 09.12.2026,
-`wochen_serie` 09.12.2026, then `punkteflug` and `team_duelle` 10.12.2026; `rangliste_einladung_karte`
-from 10.12.2026 removed again 14.12.2026)
-(`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an upper
-bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
-off without an entry); the admin page shows two groups, "Pakete" and "Einzelschalter". A package
-keeps the name, field and variable of its former main switch and replaces the partial switches
-listed below; the code asks only the package name. Admin values stored under the former names are
-ignored, not deleted. The 21 basic functions have no switch, no variable and no admin entry any
-more and run as "on"; their safeguards live in the function itself (table below). Four of them keep
-their variable as an **emergency off**, joined on 30.11. by the new basic function
-`suche_rueckmeldung` without admin switch (`NOTAUS`, `notaus_wirksam`): default
-`true`, `=false` turns the function off. `abzeichen_sichtbar` is gone: badges exist only in the
-leaderboard of the Spielgefühl package.
+**Schalter-Diät (14.12.2026, maintainer: „Ziel ist max 10“):** what was on in production
+(`GET /api/v1/funktionen`, 14.12.2026) and has no own legal tie to a switch became a basic function:
+`teams`, `spielgefuehl_buehne`, `wirkungs_echo`, `k_begruessung`, `detail_netz` (with their parts
+`team_stand`, `rangliste_fortschritt`, `k_gruss`, `detail_netz_gesucht`), `team_quests`,
+`muster_stimmen`, `teams_oeffentlich`, `merkliste`, `aufrufe_zaehlen`, `k_ankuenfte`, `sortierrunde`,
+`satz_feed`, `haeppchen`, `anregungen`, `probiermodus`, `danke_ohne_konto` (`BASIS` in `services/schalter_service.py`).
+They have no upper bound and no admin value any more; `schalter_wirksam` answers yes, and
+`GET /api/v1/funktionen` keeps reporting them as `true`, so app and privacy policy stay unchanged
+until the queries go in later steps. Their admin values stay in the table, unread; the date
+"Seit dem …" of `muster_stimmen` in the privacy policy still comes from its row. A still set variable
+(`SEMANTIC_SEARCH_TEAMS_AKTIV` …) is ignored. Two switches went into a package (`TEIL_VON`):
+`wochen_serie` into `haeppchen_punkte`, `fangkorb_stapel` into `start_einfach`; as on 27.11. the
+package keeps name, upper bound and admin value of its main switch, and the part is reported with
+the package's value. Nine switches remain, all off in production or with an own legal condition:
 
-`GET /api/v1/funktionen` reports the 4 packages, the public single switches (all except
-`gegenlesen_ton`) and the emergency-off functions `gepostet_ohne_konto`, `null_treffer_anzahl`,
-`suche_rueckmeldung`, `feedback_gestoert` (the latter also `false` from 31.12.2026), plus the derived `bdk_hinweis`
-(package `k_begruessung` on and today, German time, between the admin settings `bdk_hinweis_von`
-and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis.py`).
+| Switch | Kind | Why it stays |
+|--------|------|--------------|
+| `haeppchen_punkte` (+ `wochen_serie`) | package | on in production; stays a switch until the legal condition is met (DSFA dispatch, #678, plus one working day) |
+| `start_einfach` (+ `fangkorb_stapel`) | package | rebuilds the start page, maintainer decides; off in production |
+| `team_live` | single | Jura file 28.11.2026: only on event days, ends after `team_live_bis` |
+| `team_duelle` | single | waits for legal (consent `team-duell-2026-12-10`) |
+| `gegenlesen_ton` | single | not public, production value unknown; server only |
+| `spickzettel_konto` | single | Jura 10.12.2026: only after DSE, VVT, LK and DSFA sentence |
+| `punkteflug` | single | only with announcement in production |
+| `update_mail` | single | waits for the AVV covering the sending |
+| `blockieren` | single | Jura questions 10.12.2026 open |
+
+Rows below for the basic functions keep their legal state as history.
+
+Since the switch-over before v1.0.0 and the Schalter-Diät there are 2 packages and 7 single
+switches (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an
+upper bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
+off without an entry). A package keeps the name, field and variable of its former main switch; the
+code asks only the package name. Admin values stored under former names are ignored, not deleted.
+Basic functions have no switch, no variable and no admin entry and run as "on"; their safeguards
+live in the function itself. Four of them keep their variable as an **emergency off**, joined on
+30.11. by `suche_rueckmeldung` (`NOTAUS`, `notaus_wirksam`): default `true`, `=false` turns the
+function off. `abzeichen_sichtbar` is gone: badges exist only in the leaderboard of the Spielgefühl.
+
+`GET /api/v1/funktionen` reports the 2 packages with their former parts, the public single switches
+(all except `gegenlesen_ton`), the basic functions of the Schalter-Diät (always `true`) and the
+emergency-off functions `gepostet_ohne_konto`, `null_treffer_anzahl`, `suche_rueckmeldung`,
+`feedback_gestoert` (the latter also `false` from 31.12.2026), plus the derived `bdk_hinweis` (today,
+German time, between the admin settings `bdk_hinweis_von` and `bdk_hinweis_bis`, defaults 2026-12-04
+and 2026-12-06; `services/bdk_hinweis.py`).
 
 | Name | Kind | Replaces / contains | Works only with | Legal state (27.11.) |
 |------|------|---------------------|-----------------|----------------------|
-| `teams` | package | `teams`, `team_fortschritt`, `teamlink_vertrauenssatz` | – | cleared (Go des Vorstands) |
-| `spielgefuehl_buehne` | package | `punkte`, `spielgefuehl_buehne`, `rangliste` | – | cleared |
+| `teams` | package | `teams`, `team_fortschritt`, `teamlink_vertrauenssatz`, `team_stand` (14.12.2026) | – | cleared (Go des Vorstands) |
+| `spielgefuehl_buehne` | package | `punkte`, `spielgefuehl_buehne`, `rangliste`, `rangliste_fortschritt` (14.12.2026) | – | cleared |
 | `wirkungs_echo` | package | `wirkungs_echo`, `danke_knopf` | – | cleared |
-| `k_begruessung` | package | `k_begruessung`, `saal_spruch` (BDK hint at login only with `?k=bdk`) | – | cleared |
+| `k_begruessung` | package | `k_begruessung`, `saal_spruch` (BDK hint at login only with `?k=bdk`), `k_gruss` (14.12.2026; its words stay in `SEMANTIC_SEARCH_K_GRUSS_WOERTER` and in `listen.k_gruss` of `GET /api/v1/funktionen`) | – | cleared |
 | `team_quests` | single | – | `teams`; quest points only with wording -28 and `spielgefuehl_buehne` | cleared |
 | `team_live` | single | – | `teams`; ends after the admin setting `team_live_bis` (default 2026-12-06, German time) even when on | cleared (Jura file 28.11.2026) |
 | `muster_stimmen` | single | – | `spielgefuehl_buehne` | cleared |
@@ -836,18 +859,18 @@ and `bdk_hinweis_bis`, defaults 2026-12-04 and 2026-12-06; `services/bdk_hinweis
 | `aufrufe_zaehlen` | single | – | – (views per page and day only, no visitors) | cleared (Jura 09.12.2026, DSE sentence behind the switch) |
 | `danke_ohne_konto` | single | – | `wirkungs_echo`; Variante B: each click +1 on the Beitrag at the neutral path `POST /api/v1/ereignis` (`art: danke`, `content_id` in the body only), no check value, no visitor marker, nothing in the browser; throttled per address in memory only, without the Beitrag. The old path `/usage/content/{id}/danke` answers 404 without an account | cleared (Jura 09.12.2026, DSE sentence behind the switch) |
 | `k_ankuenfte` | single | – | – | cleared (Jura file 08.12.2026, J4, decision of the maintainer 08.12.; DSE sentence behind the switch; show the word list to legal before switching on) |
-| `k_gruss` | single | – | – (greeting of the sticker campaign, display only) | cleared (display only, nothing stored) |
+| `k_gruss` | part of package `k_begruessung` since 14.12.2026 | – | – (greeting of the sticker campaign, display only) | cleared (display only, nothing stored) |
 | `sortierrunde` | single | – | – (no points; points need a new Spielgefühl wording) | cleared (Jura short check 01.12.2026, DSE sentence behind the switch) |
-| `team_stand` | single | – | `teams`; sentences only, no new number: one sentence instead of three times „weniger als 10“ (`alle_unter_zehn`, completed week, from 5 members; with `haeppchen_punkte` the Häppchen count too and their row stays next to the sentence), (until 13.12.2026 also a line under the team quest saying that the stand of the week comes on Monday; removed with the quest goal), and „Dein „Ja, gepostet“ zählt diese Woche auch für dein Team.“ after „Ja, gepostet“ when `POST /users/me/gepostet` reports `teams_gezaehlt` ≥ 1 (teams the server counted this report for, once per person, team and week; no team name) | cleared (Jura 09.12.2026, checked with #946 at 882abfac; holds while the wording stays unchanged, changed wording goes to Jura first) |
+| `team_stand` | part of package `teams` since 14.12.2026 | – | `teams`; sentences only, no new number: one sentence instead of three times „weniger als 10“ (`alle_unter_zehn`, completed week, from 5 members; with `haeppchen_punkte` the Häppchen count too and their row stays next to the sentence), (until 13.12.2026 also a line under the team quest saying that the stand of the week comes on Monday; removed with the quest goal), and „Dein „Ja, gepostet“ zählt diese Woche auch für dein Team.“ after „Ja, gepostet“ when `POST /users/me/gepostet` reports `teams_gezaehlt` ≥ 1 (teams the server counted this report for, once per person, team and week; no team name) | cleared (Jura 09.12.2026, checked with #946 at 882abfac; holds while the wording stays unchanged, changed wording goes to Jura first) |
 | `team_duelle` | single (not set by the area switch „Teams“) | – | `teams`; Duell der Woche (ADR 0004 addendum 10.12.2026, `domain/team_duell.py`, `services/team_duell_service.py`): own consent per person and team (`PUT /api/v1/teams/meine/{id}/duell`, wording `team-duell-2026-12-10`, checked by Jura 10.12.2026; revoking keeps Kennung and time of the last yes as proof); teams set to „nicht ins Duell“ by an admin (`PUT /api/v1/einladungen/teams/duell`) are left out; the first `GET /api/v1/teams/meine` or counted event of a week pairs the teams of the current Saison from 5 consenting members per size class (3–4: Bestmarke only) and writes `team_duell_wochen` (team, week, members on Monday, sum, partner) and `team_duelle` (pair, shared list of Aussage IDs, answered ones); use and approval from outside both teams (`POST /usage/content/{id}`, like), „Ja, gepostet“ and answers to list Aussagen (`addCommentary`) raise the sum, deduplicated and capped in process memory only; `GET /api/v1/teams/meine` carries `duell` per own team (partner and shared bar for the running week, which the app no longer shows since 13.12.2026: it shows only last week's result and the Bestmarke stages, open ones grey behind the reached since 14.12.2026; values per member rounded to 0.5, `vorn`, `abstand`, `doppelsieg` for the last one only with a partner, `wimpel`, `bestmarke_stufe`), and `duell_ja_gespeichert` for every own team with a stored yes regardless of switch, flag and Saison, so „Ohne Duell weiter“ is always there (Jura 10.12.2026, Art. 7(3) GDPR; also listed in `GET /api/v1/usage/users/me/widerrufbar`); consents given during a week count from the next; visitor use counts at most 10 per author, team and week; a Doppelsieg counts like a Team-Quest for quest points (with `team_quests`). Rows go after 400 days; deleting a team clears its name as partner of the other team | waiting (Jura texts in, 10.12.2026; before switching on, the one-time info to existing `gruppe` teams goes out; legal release by the maintainer) |
 | `haeppchen` | single | – | – (no points; points are a separate switch `haeppchen_punkte`). Admins create a Häppchen as a draft (also via the admin API, e.g. a script) and release it with one click (`POST /api/v1/moderation/haeppchen/{woche}/{art}/freigabe`, #933); only released ones appear. Shortcut `POST .../{woche}/{art}/vorrat`: the next Häppchen of the in-code `VORRAT` whose statement is in no stored Häppchen yet, set and released at once (admin page "Häppchen") | cleared (Jura 09.12.2026: fixed localStorage key without identifier, DSE paragraph in place; the Spickzettel authorship is no legal reservation) |
 | `haeppchen_punkte` | single | – | `haeppchen`, `spielgefuehl_buehne`; points as a capped Quest (15 best choice, 5 staying on, once per week and art, ADR 0004 addendum 08.12.2026), milestone „Drei Häppchen“, mini leaderboard only with Saison-Rangliste, team goal „🎯 N Häppchen“ from 5 members (#936, max(3, half the members), completed weeks only; since 13.12.2026 the app shows „Letzte Woche Häppchen-Ziel geschafft.“ and, since 14.12.2026, the running goal only as a grey place „Häppchen-Ziel“ under „Zum Sammeln“ in Meine Teams, without stand); stores week, art and points per person (`haeppchen_geuebt`, 400 days) | cleared by the maintainer (08.12.2026, under today's Spielgefühl and team consent, no extra buttons); switching on is his call, per Jura 09.12.2026 not before the DSFA has been sent (#678) plus one working day |
 | `wochen_serie` | single | – | `haeppchen_punkte` (and with it `haeppchen`, `spielgefuehl_buehne`); Wochen-Serie (`GET /api/v1/haeppchen/serie`; since 13.12.2026 the door „Üben“ shows only „✓ Diese Woche dabei“ (wording 14.12.2026) once the running week is played, no number, record or weeks): weeks in a row with at least one finished Häppchen, one pause per calendar month, the running week never counts as missed, record; computed per request from `haeppchen_geuebt`, no new column; only the person sees it, from „Nur für mich“; no points, no reminder, no effect on leaderboard or team (ADR 0004 addendum 09.12.2026) | cleared (Jura 09.12.2026, path c, no new consent); effective only with `haeppchen_punkte`, so not before the DSFA dispatch (#678) plus one working day |
 | `spickzettel_konto` | single (not set by the area switch „Üben“) | – | `haeppchen`; Spickzettel in the account under the Art. 9 consent (`/api/v1/spickzettel`, table `spickzettel`, ADR 0007 addendum 10.12.2026): Häppchen and day per rule, no text; „Entfernen“ per card, takeover from the browser with „Übernehmen“/„Nein“; without consent the Spickzettel stays in the browser; Spielgefühl „Aus“ changes nothing | waits (Jura 10.12.2026: cleared once DSE paragraph, VVT T16a, LK row and DSFA sentence V28 are merged) |
 | `punkteflug` | single (not set by the area switch „Üben“) | – | `spielgefuehl_buehne`; Punkteflug and Level (#564, `domain/level.py`, `services/punkteflug_service.py`): the Level is computed per request from the total points, thresholds in `SEMANTIC_SEARCH_PUNKTEFLUG_LEVEL_SCHWELLEN` (comma-separated totals where Level 2, 3, … begin, default `30,80,150,250,400,600,850,1150,1500`; after the last each Level grows by the last gap; a broken list fails at start), nothing stored, it can sink. `GET /api/v1/usage/users/me/punkte` adds `level`, `level_punkte` (points since the Level began) and `level_spanne` (points from its start to the next); the actions Häppchen (`POST /api/v1/haeppchen/geuebt`), vote (`PUT /api/v1/voting/content/{id}/like|dislike`, only a new vote) and Beitrag (`POST /api/v1/post/addPost`, `/image/addImage`, `/commentary/addCommentary`, `/generic_text/addGenericText`; only a newly created one, a duplicate computes nothing; a vote on one's own Beitrag computes nothing either) add `punkteflug` {`punkte_dazu`, `level_vorher`, `level`, `level_punkte`, `level_spanne`}: total points before and after the action (Häppchen: after minus its credit), `null` without the switch, without collecting points (Startkonto, Spielgefühl „Aus“, no consent) or when a source could not be read; a failure there costs the action nothing. The app (`shared/punkteflug/`) shows the Setzling only with a Level from the server: permanently and large at the top of Fortschritt, the Level only (no bar, no points to the next Level); elsewhere only after a Level-up it slides in (points without a new Level count silently, decision 13.12.2026) (a pot from the right edge from 1280 px, below that a pill bottom right, above the fixed bars of the form and Häppchen below 600 px), hover or focus keeps it out, it is a link to Fortschritt and never takes focus; stars fly from the action into it (with reduced motion it only fades in, no flight); the Level-up shows once from `level_vorher` < `level` as „Level N!“ inside the Setzling, no dialog, plus aria-live; points arriving during that moment land silently; nothing stored in the browser; vote, Post, Bild, Kommentar and Hintergrundinfo compute the total points twice (before and after), Häppchen once, only while the switch is effective. Only the person sees it; not in leaderboard or teams | cleared (Jura 10.12.2026, texts on main with #1006: `spielgefuehl-2026-12-09` covers the Level while it is not stored, not protected against falling and not shown in Rangliste or Teams; DSE sentence behind the switch); on Prod only with an announcement |
-| `rangliste_fortschritt` | single | – | `spielgefuehl_buehne`; below 10 participants `GET /api/v1/rangliste` returns `fortschritt` to every signed-in person: the count of participants, counted like the list (prerequisites and season points, same cache), only from 6 (`FORTSCHRITT_AB`), no names, cached 120 s, left out if counting fails; the page shows „N von 10 machen schon mit“ with a bar; people who do not take part get an invitation to the Spielgefühl choice (below 6 „Die Rangliste startet ab 10. Mach mit, wenn du magst.“), participants below 6 keep „Die Rangliste erscheint, sobald 10 mitmachen.“; the privacy policy adds one sentence | cleared (Jura 08.12.2026, consent wording unchanged) |
-| `detail_netz` | single | – | – (Aussageseite `/aussage/:id`, Netz and Merkmale on Aussage and Beitrag pages; neighbours only from existing links: Antwort, Variante, ähnlich, gleiches Thema; `api/v1/nachbarn.py`) | cleared (Jura 08.12.2026); the Merkmal "aus dem Fangkorb" only as yes/no, anything more (Einwurf text, time, chain) goes to Jura first |
-| `detail_netz_gesucht` | single | – | `detail_netz` and emergency off `null_treffer_anzahl` (Merkmal "rund N-mal ohne Antwort gesucht" on the Aussageseite: searches without hits, from 3, rounded to tens from 10; public so the privacy page adds "und auf der Seite der Aussage") | cleared (Jura 08.12.2026: true label, DSE half-sentence) |
+| `rangliste_fortschritt` | part of package `spielgefuehl_buehne` since 14.12.2026 | – | `spielgefuehl_buehne`; below 10 participants `GET /api/v1/rangliste` returns `fortschritt` to every signed-in person: the count of participants, counted like the list (prerequisites and season points, same cache), only from 6 (`FORTSCHRITT_AB`), no names, cached 120 s, left out if counting fails; the page shows „N von 10 machen schon mit“ with a bar; people who do not take part get an invitation to the Spielgefühl choice (below 6 „Die Rangliste startet ab 10. Mach mit, wenn du magst.“), participants below 6 keep „Die Rangliste erscheint, sobald 10 mitmachen.“; the privacy policy adds one sentence | cleared (Jura 08.12.2026, consent wording unchanged) |
+| `detail_netz` | package since 14.12.2026 | `detail_netz`, `detail_netz_gesucht` | – (Aussageseite `/aussage/:id`, Netz and Merkmale on Aussage and Beitrag pages; neighbours only from existing links: Antwort, Variante, ähnlich, gleiches Thema; `api/v1/nachbarn.py`) | cleared (Jura 08.12.2026); the Merkmal "aus dem Fangkorb" only as yes/no, anything more (Einwurf text, time, chain) goes to Jura first |
+| `detail_netz_gesucht` | part of package `detail_netz` since 14.12.2026 | – | `detail_netz` and emergency off `null_treffer_anzahl` (Merkmal "rund N-mal ohne Antwort gesucht" on the Aussageseite: searches without hits, from 3, rounded to tens from 10; public so the privacy page adds "und auf der Seite der Aussage") | cleared (Jura 08.12.2026: true label, DSE half-sentence) |
 | `gegenlesen_ton` | single, not public | – | – (two Gegenlesen rules on tone, #897; changes the Güte of every card at once) | no legal question (reads title and text only, stores nothing) |
 | `fangkorb_stapel` | single, public | – | – (`/fangkorb` as Stapel, see „Fangkorb als Stapel“ below) | cleared (Jura 13.12.2026: the form wording of the CC0 hint holds because it stands directly above „Satz speichern“) |
 | `satz_feed` | single | – (Satz-Feed: sentences their author released, without name on the start page; waiting time in the admin setting `satz_feed_wartezeit_stunden`, default 24) | cleared (Jura 09.12.2026, checked with the diff of #940 at abb3ca2b; the box line of #962 is cleared too): the waiting time before publication stays, „Melden“ is handled and someone reacts to reports within a few days; a daily look at the queue is recommended, not required (maintainer 09.12.: no moderation before publication) |

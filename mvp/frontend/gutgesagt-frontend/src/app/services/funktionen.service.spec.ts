@@ -41,10 +41,10 @@ describe('FunktionenService', () => {
 
   it('liste(): die öffentliche Liste zum Schalter aus derselben Antwort, sonst leer', () => {
     const woerter = service.liste('k_gruss');
-    const an = service.an('k_gruss');
+    const an = service.an('k_begruessung');
     expect(woerter()).toEqual([]);
 
-    http.expectOne(URL).flush({ funktionen: { k_gruss: true }, listen: { k_gruss: ['m1', 'm2', 'm9'] } });
+    http.expectOne(URL).flush({ funktionen: { k_begruessung: true }, listen: { k_gruss: ['m1', 'm2', 'm9'] } });
 
     expect(an()).toBeTrue();
     expect(woerter()).toEqual(['m1', 'm2', 'm9']);
@@ -53,7 +53,7 @@ describe('FunktionenService', () => {
 
   it('liste(): ein älterer Server ohne Feld „listen“ ergibt eine leere Liste', () => {
     const woerter = service.liste('k_gruss');
-    http.expectOne(URL).flush({ funktionen: { k_gruss: true } });
+    http.expectOne(URL).flush({ funktionen: { k_begruessung: true } });
 
     expect(woerter()).toEqual([]);
   });

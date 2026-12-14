@@ -29,7 +29,7 @@ def _client(dienst, limiter=None, **einstellungen):
     app = FastAPI()
     app.include_router(router, prefix=PFAD)
     app.include_router(admin_router, prefix=ADMIN_PFAD)
-    werte = dict(k_ankuenfte_aktiv=True)
+    werte = dict()
     werte.update(einstellungen)
     app.dependency_overrides[get_settings] = lambda: Settings(**werte)
     app.dependency_overrides[get_ankunft_service] = lambda: dienst
@@ -93,28 +93,6 @@ def test_positivliste_aus_der_konfiguration(dienst):
 
     assert client.post(PFAD, json={"k": "flyer"}).json() == {"gezaehlt": True}
     assert client.post(PFAD, json={"k": "sticker"}).json() == {"gezaehlt": False}
-
-
-def test_obergrenze_aus_200_ohne_zaehlen(dienst):
-    """Beim Laden ohne Zutun gefragt: nie 404 (CODING_STANDARDS.md "Endpoints")."""
-    client, _ = _client(dienst, k_ankuenfte_aktiv=False)
-
-    antwort = client.post(PFAD, json={"k": "sticker"})
-
-    assert antwort.status_code == 200
-    assert antwort.json() == {"gezaehlt": False}
-    dienst.zaehlen.assert_not_called()
-
-
-def test_admin_wert_aus_200_ohne_zaehlen(dienst, schalter_admin_alle_an):
-    schalter_admin_alle_an["k_ankuenfte"] = False
-    client, _ = _client(dienst)
-
-    antwort = client.post(PFAD, json={"k": "sticker"})
-
-    assert antwort.status_code == 200
-    assert antwort.json() == {"gezaehlt": False}
-    dienst.zaehlen.assert_not_called()
 
 
 def test_drosselung_mit_einem_schluessel_fuer_alle(dienst):
@@ -199,12 +177,3 @@ class TestAdminUebersicht:
                 {"tag": "2026-12-03", "k": "sticker", "anzahl": 3},
             ],
         }
-
-    def test_schalter_aus_leer(self, dienst):
-        client, _ = _client(dienst, k_ankuenfte_aktiv=False)
-
-        antwort = client.get(ADMIN_PFAD, headers=ADMIN)
-
-        assert antwort.status_code == 200
-        assert antwort.json() == {"aktiv": False, "tage": []}
-        dienst.letzte_tage.assert_not_called()

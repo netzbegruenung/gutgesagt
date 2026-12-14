@@ -182,7 +182,7 @@ async def stand(
     try:
         stand = await dienst.stand(
             current_user,
-            mit_fortschritt=schalter_wirksam("rangliste_fortschritt", settings),
+            mit_fortschritt=schalter_wirksam("spielgefuehl_buehne", settings),
         )
     except Exception as e:
         logger.error(

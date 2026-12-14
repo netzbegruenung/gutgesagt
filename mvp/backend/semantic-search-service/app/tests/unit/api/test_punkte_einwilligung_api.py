@@ -24,9 +24,7 @@ KIM = {"X-User": "kim-1"}
 def _client(aktiv: bool = True) -> TestClient:
     app = FastAPI()
     app.include_router(usage_router, prefix="/api/v1/usage")
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        spielgefuehl_buehne_aktiv=aktiv
-    )
+    app.dependency_overrides[get_settings] = lambda: Settings()
     return TestClient(app)
 
 
@@ -103,9 +101,7 @@ def test_im_spielgefuehl_modell_nicht_mehr_angeboten(repo):
     """Mit Schalter spielgefuehl_buehne fragt die App nach dem Spielgefuehl, nicht hier."""
     app = FastAPI()
     app.include_router(usage_router, prefix="/api/v1/usage")
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        spielgefuehl_buehne_aktiv=True,
-    )
+    app.dependency_overrides[get_settings] = lambda: Settings()
     client = TestClient(app)
     repo.lesen.return_value = PunkteEinwilligung(
         True, AKTUELLER_WORTLAUT, datetime(2026, 11, 13, tzinfo=timezone.utc)
@@ -132,10 +128,7 @@ def _client_mit(**schalter) -> TestClient:
 
 @pytest.mark.parametrize(
     "schalter",
-    [
-        {},
-        {"spielgefuehl_buehne_aktiv": True},
-    ],
+    [{}],
 )
 def test_widerruf_immer_speicherbar(repo, monkeypatch, schalter):
     """Widerruf so einfach wie die Einwilligung (Art. 7 Abs. 3 DSGVO), auch nach Not-Aus."""
