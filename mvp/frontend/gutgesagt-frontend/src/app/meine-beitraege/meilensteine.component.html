@@ -27,14 +27,14 @@
     </div>
 </section>
 <section *ngIf="meilensteine.length && !einladen" class="meilensteine" aria-labelledby="meilensteine-titel">
-    <!-- Nur Erreichtes, ohne „n von m“ und ohne Balken: Erfolge zeigen, keine Aufgaben (Maintainer 13.12.2026) -->
+    <!-- Ohne „n von m“ und ohne Balken: Erfolge zeigen, keine Aufgaben (Maintainer 13.12.2026); offene grau mit dem Weg dorthin (14.12.2026) -->
     <h2 id="meilensteine-titel">Meilensteine <span *ngIf="sichtbar" class="meilensteine-zahl">· Am Namen: {{ erreichteFuersAbzeichen }}</span></h2>
     <p class="meilensteine-hinweis">
         <ng-container *ngIf="!sichtbar && stufe !== 'rangliste'">Nur du siehst deine Meilensteine.</ng-container>
         <ng-container *ngIf="stufe === 'rangliste'">In der Rangliste sehen die anderen Mitspielenden, wie viele Meilensteine du erreicht hast, auch die für dein eigenes Tun, ohne die auf diesem Gerät.</ng-container>
         <ng-container *ngIf="sichtbar">Andere Angemeldete sehen an deinem Namen, wie viele Meilensteine du erreicht hast, ohne die für dein eigenes Tun.</ng-container>
     </p>
-    <!-- Die erreichten mit Beschreibung, neu erreichte ganz oben; offene stehen nicht da -->
+    <!-- Die erreichten mit Beschreibung, neu erreichte ganz oben -->
     <ng-container *ngIf="erreichteListe.length">
         <h3 class="meilensteine-gruppe" data-testid="meilensteine-erreicht">Erreicht ({{ erreichteListe.length }})</h3>
         <ul class="meilensteine-liste">
@@ -44,6 +44,28 @@
         </ul>
     </ng-container>
     <p *ngIf="!erreichteListe.length" class="meilensteine-leer" data-testid="meilensteine-leer">Erreichte Meilensteine erscheinen hier.</p>
+    <!-- Offene wie leere Plätze im Sammelalbum (Maintainer 14.12.2026: „Grau, mit Hinweis wie“): Name und
+         Weg, kein Stand, keine Zahl. Der Zustand steht im Gruppenkopf und als Schloss (WCAG 1.4.1). -->
+    <ng-container *ngIf="offeneListe.length">
+        <h3 class="meilensteine-gruppe" data-testid="meilensteine-offen">Zum Sammeln</h3>
+        <ul class="meilensteine-liste">
+            <li *ngFor="let meilenstein of offeneListe" class="meilenstein offen" data-testid="meilenstein-offen">
+                <span class="meilenstein-medaillon" aria-hidden="true">
+                    <svg class="medaillon-rahmen" viewBox="0 0 56 56" width="56" height="56">
+                        <circle cx="28" cy="28" r="26"></circle>
+                    </svg>
+                    <img class="medaillon-motiv" [src]="'/' + meilenstein.bild" alt="" width="30" height="30">
+                    <span class="medaillon-marke">
+                        <svg viewBox="0 0 24 24" width="12" height="12"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg>
+                    </span>
+                </span>
+                <span class="meilenstein-text">
+                    <span class="meilenstein-name">{{ meilenstein.name }}</span>
+                    <span *ngIf="weg(meilenstein.kennung) as w" class="meilenstein-weg" data-testid="meilenstein-weg">{{ w }}</span>
+                </span>
+            </li>
+        </ul>
+    </ng-container>
     <details *ngIf="bildnachweise.length" class="meilensteine-bildnachweis">
         <summary>Bildnachweis</summary>
         <p *ngFor="let nachweis of bildnachweise">{{ nachweis }}</p>

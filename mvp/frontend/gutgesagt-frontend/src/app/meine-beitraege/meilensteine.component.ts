@@ -19,12 +19,15 @@ import { EinwilligungsMoment } from '../shared/einwilligungs-budget/einwilligung
 import { SpielgefuehlService, SpielgefuehlStufe, punkteWirksam } from '../services/spielgefuehl.service';
 import { WegmarkenGeraetService } from '../shared/wegmarken-geraet/wegmarken-geraet.service';
 import { WegmarkeGeraet } from '../shared/wegmarken-geraet/wegmarken-geraet';
+import { meilensteinWeg } from './meilenstein-wege';
 
 /**
  * Die eigenen Meilensteine auf der Seite „Fortschritt“ (#351): nur die erreichten, als
  * farbiges Medaillon mit Haken, neu erreichte (noch nicht gesehen) zuerst und mit „Neu“.
- * Offene, „n von m“ und Balken stehen nicht da: Erfolge zeigen, keine Aufgaben
- * (Maintainer 13.12.2026). Jede Karte zeigt Namen, Untertitel und Beschreibung. Was hier zu
+ * „n von m“ und Balken stehen nicht da: Erfolge zeigen, keine Aufgaben (Maintainer
+ * 13.12.2026). Offene stehen darunter grau mit Schloss, nur Name und wie man sie bekommt
+ * (Maintainer 14.12.2026: „Grau, mit Hinweis wie“, meilenstein-wege.ts), ohne Stand.
+ * Erreichte zeigen Namen, Untertitel und Beschreibung. Was hier zu
  * sehen war, gilt dem Hinweis nach dem Einwerfen als gesehen (meilenstein-hinweis.service.ts).
  *
  * Darunter die Zustimmung zur Sichtbarkeit (GLOSSARY.md): Ab dem ersten erreichten
@@ -320,9 +323,17 @@ export class MeilensteineComponent implements OnInit, OnDestroy {
     return [...erreichte.filter((m) => this.istNeu(m)), ...erreichte.filter((m) => !this.istNeu(m))];
   }
 
+  /** Die offenen, in der Reihenfolge der Liste; nur Name und Weg, ohne Stand. */
+  get offeneListe(): Meilenstein[] {
+    return this.alle.filter((m) => !m.erreicht);
+  }
+
+  /** Wie man einen offenen Meilenstein bekommt; null ohne bekannten Weg. */
+  readonly weg = meilensteinWeg;
+
   /** Die Bildnachweise der gezeigten Medaillons, je einmal; für ein später ersetztes Bild steht dort ein eigener. */
   get bildnachweise(): string[] {
-    return [...new Set(this.erreichteListe.map((m) => m.bildnachweis).filter((n) => !!n))];
+    return [...new Set(this.alle.map((m) => m.bildnachweis).filter((n) => !!n))];
   }
 
   /**

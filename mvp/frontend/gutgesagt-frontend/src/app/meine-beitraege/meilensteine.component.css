@@ -36,7 +36,7 @@
   list-style: none;
 }
 
-/* Erreicht: durchgezogener gruener Rand auf gruen getoenter Flaeche (offene stehen nicht da) */
+/* Erreicht: durchgezogener gruener Rand auf gruen getoenter Flaeche */
 .meilenstein {
   display: flex;
   align-items: flex-start;
@@ -225,4 +225,33 @@
   margin: 8px 0 0;
   font-size: 14px;
   color: var(--fehler);
+}
+
+/* Offen (14.12.2026): leerer Platz im Sammelalbum, gestrichelt auf eingelassener Flaeche; Schrift
+   leise (>= 4,5:1 in beiden Modi), Rand und Schloss >= 3:1; das Motiv ist nur Zierde */
+.meilenstein.offen {
+  padding: 12px;
+  border: 1px dashed var(--feldrand);
+  background: var(--mulde);
+  color: var(--text-leise);
+}
+
+.meilenstein.offen .medaillon-rahmen circle {
+  fill: none;
+  stroke: var(--text-leise);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.meilenstein.offen .medaillon-motiv {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.meilenstein.offen .medaillon-marke {
+  background: var(--text-leise);
+}
+
+.meilenstein-weg {
+  line-height: 1.4;
 }
