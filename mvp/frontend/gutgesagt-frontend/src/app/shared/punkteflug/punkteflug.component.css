@@ -68,24 +68,7 @@
     overflow: visible;
 }
 
-.leiste {
-    display: block;
-    width: 56px;
-    height: 10px;
-    border: 1px solid var(--feldrand);
-    border-radius: 6px;
-    background: var(--mulde);
-    overflow: hidden;
-}
-
-.leiste i {
-    display: block;
-    height: 100%;
-    border-radius: 6px;
-    background: var(--akzent-klee);
-}
-
-/* In der Pille: Leiste, dann die Zahl */
+/* In der Pille: die Zahl nach der Pflanze */
 :host(:not(.seite)) .lvl {
     order: 2;
 }
@@ -126,10 +109,6 @@
     :host(:not(.seite)) .pflanze {
         width: 96px;
         height: 152px;
-    }
-
-    :host(:not(.seite)) .leiste {
-        display: none;
     }
 
     .lvl {
@@ -204,11 +183,6 @@
     font-family: PTSans, Roboto, sans-serif;
     font-size: 20px;
     color: var(--text-leise);
-}
-
-:host(.seite) .leiste {
-    width: min(240px, 100%);
-    height: 14px;
 }
 
 :host(.seite) .beet {
@@ -330,10 +304,6 @@
 
 :host(.bewegt) .bluete {
     transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-
-:host(.bewegt) .leiste i {
-    transition: width 0.3s;
 }
 
 :host(.bewegt) .wackeln {

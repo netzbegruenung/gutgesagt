@@ -1,11 +1,11 @@
 @if (stand(); as s) {
     @if (ort() === 'seite') {
-        <!-- Fortschritt: dauerhaft, groß, oben; die Zahlen stehen im zugänglichen Namen -->
+        <!-- Fortschritt: dauerhaft, groß, oben; der zugängliche Name nennt das Level -->
         <div #topf class="setzling" role="img" [attr.aria-label]="label()" data-testid="setzling">
             <ng-container *ngTemplateOutlet="pflanze; context: { $implicit: s }"></ng-container>
         </div>
     } @else {
-        <!-- Rand: nur nach Punkten hereingefahren; drin ist er nicht bedienbar (inert). Antippen führt
+        <!-- Rand: nur nach einem Level-Aufstieg hereingefahren; drin ist er nicht bedienbar (inert). Antippen führt
              zum Fortschritt, Hover oder Fokus halten ihn draußen. -->
         <a #topf class="setzling" [routerLink]="fortschritt" [attr.aria-label]="label()" data-testid="setzling"
            [attr.inert]="sichtbar() ? null : ''" [attr.aria-hidden]="sichtbar() ? null : 'true'"
@@ -48,7 +48,6 @@
         } @else {
             <span class="lvl"><small>Level</small> {{ s.level }}</span>
         }
-        <span class="leiste"><i [style.width.%]="anteil() * 100"></i></span>
         @if (beet().length) {
             <span class="beet">
                 @for (b of beet(); track b) {
