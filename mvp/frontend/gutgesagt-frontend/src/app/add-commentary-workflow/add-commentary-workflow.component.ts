@@ -41,10 +41,10 @@ import {
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 
 /** Den vorhandenen Kommentar aus dem Fangkorb gewaehlt: gespeichert wurde nichts, verknuepft schon. */
-export const EINWURF_MIT_VORHANDENEM_VERKNUEPFT = 'Der Einwurf ist jetzt mit dem vorhandenen Kommentar verknüpft.';
+export const EINWURF_MIT_VORHANDENEM_VERKNUEPFT = 'Das Fundstück ist jetzt mit der vorhandenen Antwort verknüpft.';
 
 export const EINWURF_NICHT_VERKNUEPFT =
-  'Der Einwurf ließ sich nicht mit dem vorhandenen Kommentar verknüpfen und ist noch nicht ausformuliert.';
+  'Das Fundstück ließ sich nicht mit der vorhandenen Antwort verknüpfen und ist noch nicht beantwortet.';
 
 export const ERNEUT_VERKNUEPFEN = 'Erneut versuchen';
 

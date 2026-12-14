@@ -21,7 +21,7 @@ export const PROBE_TEXTE = {
   nurBeiMir: 'nur bei dir',
   beispiel: 'Beispiel',
   veroeffentlichen: 'Veröffentlichen',
-  einwerfen: 'Einwerfen',
+  einwerfen: 'Fundstück ablegen',
   nichtsVeroeffentlicht: 'Nichts veröffentlicht, Probe gelöscht.',
 } as const;
 
@@ -31,15 +31,15 @@ export function hinweisWortlaut(proben: readonly Probe[]): { titel: string; satz
     return { titel: `${proben.length} Proben sind noch nicht veröffentlicht.`, satz: 'Mit Konto behältst du sie.' };
   }
   if (proben[0]?.art === 'einwurf') {
-    return { titel: 'Dein Einwurf ist noch nicht im Fangkorb.', satz: 'Mit Konto behältst du ihn.' };
+    return { titel: 'Dein Fundstück ist noch nicht abgelegt.', satz: 'Mit Konto behältst du es.' };
   }
-  return { titel: 'Dein Kommentar ist noch nicht veröffentlicht.', satz: 'Mit Konto behältst du ihn.' };
+  return { titel: 'Deine Antwort ist noch nicht veröffentlicht.', satz: 'Mit Konto behältst du sie.' };
 }
 
 /** Frage und Knopf je Entwurf nach dem Anmelden (Jura Bedingung 5). */
 export function uebernahmeWortlaut(probe: Probe): { frage: string; tun: string } {
   return probe.art === 'einwurf'
-    ? { frage: 'Diesen Einwurf jetzt in den Fangkorb?', tun: PROBE_TEXTE.einwerfen }
+    ? { frage: 'Dieses Fundstück jetzt ablegen?', tun: PROBE_TEXTE.einwerfen }
     : { frage: 'Diesen Entwurf jetzt veröffentlichen?', tun: PROBE_TEXTE.veroeffentlichen };
 }
 

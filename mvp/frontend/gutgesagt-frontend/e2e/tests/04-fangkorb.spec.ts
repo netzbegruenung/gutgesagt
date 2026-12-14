@@ -43,7 +43,7 @@ async function ausformulieren(page: Page, bild: Bild, einwurf: Einwurf, satz: st
   const id = await speichernUndErgebnis(page);
   await expect.soft(page.locator('.verknuepfen-fehlgeschlagen')).toHaveCount(0);
   // Der eigene Einwurf; der Knopf steht, sobald das Kennzeichen vom Server da ist (F1 in #511).
-  await expect.poll(() => ergebnisKnoepfe(page)).toEqual(['Nächster Einwurf', 'Zu meinen Einwürfen', 'Meine Beiträge']);
+  await expect.poll(() => ergebnisKnoepfe(page)).toEqual(['Nächstes Fundstück', 'Zu meinen Fundstücken', 'Meine Antworten']);
   expect.soft(new URL(page.url()).search).toContain(einwurf.id);
   await bild(`4${nr}c-ergebnis-fangkorb`);
 
@@ -70,7 +70,7 @@ test('Fangkorb: zwei Einwuerfe ausformulieren, naechster Einwurf, Meine Einwuerf
 
   await test.step('Einwurf 1 aus dem Fangkorb destillieren', async () => {
     await page.goto('/fangkorb');
-    await expect.soft(page.locator('.tab.aktiv .tab-wort')).toHaveText('Destillieren');
+    await expect.soft(page.locator('.tab.aktiv .tab-wort')).toHaveText('In einem Satz');
     await expect.soft(page.locator('.tab.aktiv')).toHaveCSS('color', 'rgb(255, 255, 255)');
     const karte = page.locator('app-beitragskarte', { hasText: erster.hinweis });
     await expect(karte).toBeVisible();
@@ -84,7 +84,7 @@ test('Fangkorb: zwei Einwuerfe ausformulieren, naechster Einwurf, Meine Einwuerf
     // Davor liegt die Typwahl des jetzt ausformulierten Einwurfs: mit Hinweis, nicht umgeleitet.
     await page.goBack();
     await page.waitForURL(new RegExp(`/destillieren/${erster.id}`));
-    await expect.soft(page.locator('.schon-verknuepft')).toContainText('Zu diesem Einwurf gibt es schon einen Beitrag');
+    await expect.soft(page.locator('.schon-verknuepft')).toContainText('Zu diesem Fundstück gibt es schon eine Antwort');
     await expect.soft(page.locator('section.typwahl .typen')).toBeVisible();
     await expect.soft(page.locator('.schon-verknuepft .beitrag-ansehen')).toBeVisible();
     await bild('75-fangkorb-system-zurueck');
@@ -124,7 +124,7 @@ test('Fangkorb: zwei Einwuerfe ausformulieren, naechster Einwurf, Meine Einwuerf
     test.info().annotations.push({ type: 'andere offene Einwuerfe zurueckgestellt', description: String(zurueckgestellt) });
     // Ohne Zurueckstellen geht es in die Arbeitsliste, aus der der Einwurf kam; sonst in
     // die des zuletzt zurueckgestellten - der war offen (leerer Satz, oben geprueft).
-    await expect.soft(page.locator('.tab.aktiv .tab-wort')).toHaveText(zurueckgestellt === 0 ? 'Ausformulieren' : 'Destillieren');
+    await expect.soft(page.locator('.tab.aktiv .tab-wort')).toHaveText(zurueckgestellt === 0 ? 'Antwort' : 'In einem Satz');
     await bild('46-naechster-nach-zweitem');
   });
 
@@ -142,15 +142,15 @@ test('Fangkorb: zwei Einwuerfe ausformulieren, naechster Einwurf, Meine Einwuerf
     await page.locator('.zu-meinen-einwuerfen').click();
     await page.waitForURL(/\/contributions/);
     // Ausformuliertes liegt in keiner Arbeitsliste, sondern in "Meine Einwuerfe".
-    await expect.soft(page.getByRole('tab', { name: 'Meine Einwürfe' })).toHaveAttribute('aria-selected', 'true');
+    await expect.soft(page.getByRole('tab', { name: 'Meine Fundstücke' })).toHaveAttribute('aria-selected', 'true');
     const karte = page.locator('#meine-bereich-einwuerfe app-beitragskarte', { hasText: zweiter.hinweis });
-    await expect.soft(karte.locator('.einwurf-stufe')).toContainText('Ausformuliert');
+    await expect.soft(karte.locator('.einwurf-stufe')).toContainText('Beantwortet');
     await bild('47-meine-einwuerfe-nach-ausformulieren');
   });
 
   await test.step('Meine Einwuerfe: Weiter destillieren, Formular, System-Zurueck: Typwahl mit Hinweis', async () => {
     await page.goto('/contributions');
-    await page.getByRole('tab', { name: 'Meine Einwürfe' }).click();
+    await page.getByRole('tab', { name: 'Meine Fundstücke' }).click();
     const karte = page.locator('#meine-bereich-einwuerfe app-beitragskarte', { hasText: zweiter.hinweis });
     await expect(karte).toBeVisible();
     await karte.locator('.einwurf-menue').click();
@@ -164,7 +164,7 @@ test('Fangkorb: zwei Einwuerfe ausformulieren, naechster Einwurf, Meine Einwuerf
     await page.goBack();
     await page.waitForURL(new RegExp(`/destillieren/${zweiter.id}`));
     await expect.soft(page.locator('section.typwahl')).toBeVisible();
-    await expect.soft(page.locator('.schon-verknuepft')).toContainText('Zu diesem Einwurf gibt es schon einen Beitrag');
+    await expect.soft(page.locator('.schon-verknuepft')).toContainText('Zu diesem Fundstück gibt es schon eine Antwort');
     await bild('48-weiter-destillieren-zurueck');
   });
 });

@@ -53,7 +53,7 @@ test('Suche: Beitrag ergaenzen und zurueck zur Suche', async ({ page, bild }) =>
     // Je nach Aussage stehen dazwischen weitere ("Zur Aussage", "Link kopieren").
     const knoepfe = await ergebnisKnoepfe(page);
     expect.soft(knoepfe[0]).toBe('Zurück zur Suche');
-    expect.soft(knoepfe.at(-1)).toBe('Meine Beiträge');
+    expect.soft(knoepfe.at(-1)).toBe('Meine Antworten');
     await bild('32-ergebnis-suche');
 
     await page.locator('.zur-suche').click();

@@ -32,33 +32,33 @@ describe('grobeZahlText', () => {
 // Geschwaetzigkeit 09.12.: Titel und Satz als eine Zeile; die groben Zahlen wie bisher (Jura 07./08.12.)
 describe('fangkorbZeile', () => {
   it('nennt eingeworfen und wartend', () => {
-    expect(fangkorbZeile(WOCHE)).toBe('Diese Woche: rund 10 Einwürfe, 3 warten');
+    expect(fangkorbZeile(WOCHE)).toBe('Diese Woche: rund 10 Fundstücke, 3 warten');
   });
 
   it('sagt ohne Zahl „neue Einwürfe“, wenn beide Zahlen „einige“ sind', () => {
     expect(fangkorbZeile({ gefangen: { art: 'einige' }, warten: { art: 'einige' }, themen: [] })).toBe(
-      'Diese Woche: neue Einwürfe, ein paar warten',
+      'Diese Woche: neue Fundstücke, ein paar warten',
     );
   });
 
   it('sagt „ein paar warten“, wenn nur die Wartenden „einige“ sind', () => {
     expect(fangkorbZeile({ gefangen: { art: 'genau', zahl: 5 }, warten: { art: 'einige' }, themen: [] })).toBe(
-      'Diese Woche: 5 Einwürfe, ein paar warten',
+      'Diese Woche: 5 Fundstücke, ein paar warten',
     );
     expect(fangkorbZeile({ gefangen: { art: 'rund', zahl: 15 }, warten: { art: 'einige' }, themen: [] })).toBe(
-      'Diese Woche: rund 15 Einwürfe, ein paar warten',
+      'Diese Woche: rund 15 Fundstücke, ein paar warten',
     );
   });
 
   it('sagt bei wenigen ohne Wartende „keiner wartet mehr“', () => {
     expect(fangkorbZeile({ gefangen: { art: 'einige' }, warten: { art: 'keine' }, themen: [] })).toBe(
-      'Diese Woche: einige Einwürfe, keiner wartet mehr',
+      'Diese Woche: einige Fundstücke, keiner wartet mehr',
     );
   });
 
   it('sagt, wenn keiner wartet mehr ist', () => {
     expect(fangkorbZeile({ gefangen: { art: 'genau', zahl: 5 }, warten: { art: 'keine' }, themen: [] })).toBe(
-      'Diese Woche: 5 Einwürfe, keiner wartet mehr',
+      'Diese Woche: 5 Fundstücke, keiner wartet mehr',
     );
   });
 
@@ -108,10 +108,10 @@ describe('FangkorbWocheComponent', () => {
   it('zeigt die Zeile und Themen mit Motiv und grober Anzahl', () => {
     const fixture = erstellen(WOCHE);
 
-    expect(el(fixture, 'fangkorb-woche-zeile')!.textContent).toContain('rund 10 Einwürfe');
+    expect(el(fixture, 'fangkorb-woche-zeile')!.textContent).toContain('rund 10 Fundstücke');
     const themen = alle(fixture, 'fangkorb-woche-thema');
     // Screenreader-Text: unter 10 „einige“ statt einer Zahl (Jura 08.12.2026)
-    expect(themen.map((t) => t.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Klima: einige Einwürfe', 'Verkehr: rund 10 Einwürfe']);
+    expect(themen.map((t) => t.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Klima: einige Fundstücke', 'Verkehr: rund 10 Fundstücke']);
     expect(themen[0].querySelector('img')!.getAttribute('src')).toBe('themen/klima.svg');
     expect(themen[0].querySelector('img')!.getAttribute('alt')).toBe('');
   });
@@ -128,8 +128,8 @@ describe('FangkorbWocheComponent', () => {
     expect(kasten.textContent).not.toContain('Im Fangkorb diese Woche');
     const korb = zeile.querySelector('.fangkorb-woche-icon')!;
     expect(korb.getAttribute('role')).toBe('img');
-    expect(korb.getAttribute('aria-label')).toBe('Fangkorb');
-    expect(zeile.textContent!.replace(/\s+/g, ' ').trim()).toBe(`${korb.textContent!.trim()} Diese Woche: rund 10 Einwürfe, 3 warten`);
+    expect(korb.getAttribute('aria-label')).toBe('Fundstücke');
+    expect(zeile.textContent!.replace(/\s+/g, ' ').trim()).toBe(`${korb.textContent!.trim()} Diese Woche: rund 10 Fundstücke, 3 warten`);
   });
 
   it('zeigt im Chip unter 10 sichtbar keine Zahl, nur das Thema', () => {

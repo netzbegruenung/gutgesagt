@@ -146,7 +146,7 @@ describe('AppComponent - Anonymous User Functionality', () => {
       expect(compiled.textContent).toContain('Anmelden');
     });
 
-    it('should not show "Meine Beiträge" link for anonymous users', () => {
+    it('should not show "Meine Antworten" link for anonymous users', () => {
       userInfoSubject.next({
         isAuthenticated: false,
         userId: null,
@@ -156,7 +156,7 @@ describe('AppComponent - Anonymous User Functionality', () => {
       fixture.detectChanges();
 
       const compiled = fixture.nativeElement;
-      expect(compiled.textContent).not.toContain('Meine Beiträge');
+      expect(compiled.textContent).not.toContain('Meine Antworten');
     });
 
     it('should navigate to login page when "Anmelden" is clicked', () => {
@@ -226,7 +226,7 @@ describe('AppComponent - Anonymous User Functionality', () => {
       }
     });
 
-    it('should show "Meine Beiträge" link for authenticated users', () => {
+    it('should show "Meine Antworten" link for authenticated users', () => {
       userInfoSubject.next({
         isAuthenticated: true,
         userId: 'user123',
@@ -236,10 +236,10 @@ describe('AppComponent - Anonymous User Functionality', () => {
       fixture.detectChanges();
 
       const compiled = fixture.nativeElement;
-      expect(compiled.textContent).toContain('Meine Beiträge');
+      expect(compiled.textContent).toContain('Meine Antworten');
     });
 
-    it('should navigate to Meine Beiträge when "Meine Beiträge" is clicked', () => {
+    it('should navigate to Meine Antworten when "Meine Antworten" is clicked', () => {
       userInfoSubject.next({
         isAuthenticated: true,
         userId: 'user123',
@@ -248,11 +248,11 @@ describe('AppComponent - Anonymous User Functionality', () => {
       });
       fixture.detectChanges();
 
-      // Find the link that has 'Meine Beiträge' in its text or tooltip
+      // Find the link that has 'Meine Antworten' in its text or tooltip
       const links = fixture.nativeElement.querySelectorAll('a');
       const myContribLink = Array.from(links).find((link: any) =>
-        link.textContent?.includes('Meine Beiträge') ||
-        link.getAttribute('matTooltip') === 'Meine Beiträge'
+        link.textContent?.includes('Meine Antworten') ||
+        link.getAttribute('matTooltip') === 'Meine Antworten'
       );
 
       if (myContribLink) {

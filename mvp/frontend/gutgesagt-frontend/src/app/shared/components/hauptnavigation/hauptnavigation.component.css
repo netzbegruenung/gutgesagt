@@ -176,7 +176,8 @@
     justify-content: center;
     gap: 2px;
     min-height: 64px;
-    padding: 6px 2px;
+    /* Ohne Seitenrand passt „Fundstücke“ (fett 70 px) bei 360 px in eine Zeile (Wörterbuch 13.12.2026) */
+    padding: 6px 0;
     color: var(--text-leise);
     font-size: var(--schrift-meta);
     line-height: 1.2;

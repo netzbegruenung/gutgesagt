@@ -185,7 +185,7 @@ describe('BeitragAnsichtComponent', () => {
       expect(reihe).toEqual(['app-beitragskarte', 'app-merkmale']);
       expect(seite.querySelector('.links app-beitragskarte')).not.toBeNull();
       expect(seite.querySelector('.rechts app-merkmale')).not.toBeNull();
-      expect(text()).toContain('Kommentar');
+      expect(text()).toContain('Antwort');
     });
 
     it('zeigt "aus dem Fangkorb", sobald die Kette es meldet, ohne Namen', async () => {
@@ -193,7 +193,7 @@ describe('BeitragAnsichtComponent', () => {
       fixture.componentInstance.fangkorbGemeldet(true);
       fixture.detectChanges();
 
-      expect(text()).toContain('aus dem Fangkorb');
+      expect(text()).toContain('aus einem Fundstück');
     });
   });
 

@@ -733,7 +733,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     }
     const daten: BestaetigungsDialogDaten = {
       titel: this.autorName ? `${this.autorName} blockieren?` : 'Person blockieren?',
-      text: 'Ihre Kommentare, Hintergrundinfos, Einwürfe und Sätze verschwinden für dich aus Suche, Startseite und Fangkorb; Posts und Bilder bleiben. Sie erfährt davon nichts. Aufheben unter „Meine Beiträge“.',
+      text: 'Ihre Antworten, Hintergrundinfos, Fundstücke und Sätze verschwinden für dich aus Suche, Startseite und Fundstücken; Posts und Bilder bleiben. Sie erfährt davon nichts. Aufheben unter „Meine Antworten“.',
       ja: 'Blockieren',
       nein: 'Abbrechen',
       warnung: true,
@@ -746,7 +746,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
         // Erst hier geholt: Jede Karte hat die Leiste, die wenigsten blockieren
         this.injector.get(BlockierenService).blockieren(this.inhaltId).subscribe({
           next: () => {
-            this.snackBar.open('Blockiert. Aufheben unter „Meine Beiträge“.', 'OK', { duration: 5000 });
+            this.snackBar.open('Blockiert. Aufheben unter „Meine Antworten“.', 'OK', { duration: 5000 });
             this.blockiert.emit();
           },
           error: (fehler) => {

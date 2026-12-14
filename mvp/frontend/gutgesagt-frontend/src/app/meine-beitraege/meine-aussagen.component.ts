@@ -11,7 +11,7 @@ const DATUM = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', 
 
 /** Sichtbare Namen der Beitragstypen einer Antwort. */
 const TYP: Record<string, string> = {
-  commentary: 'Kommentar',
+  commentary: 'Antwort',
   generic_text: 'Hintergrundinfo',
   post: 'Post',
   image: 'Bild',

@@ -39,10 +39,10 @@ export const CONTENT_TYPE_REGISTRY: Record<string, ContentTypeConfig> = {
   commentary: {
     key: 'commentary',
     icon: 'forum',
-    label: 'Kommentar',
+    label: 'Antwort',
     resultField: 'commentary_result',
     emoji: '💬',
-    beschreibung: 'Eine Antwort, die du direkt posten kannst.',
+    beschreibung: 'Ein kurzer Text zu einer Aussage, den du direkt posten kannst.',
     farbe: 'var(--karte-kommentar)',
   },
   generictext: {

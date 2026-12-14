@@ -961,7 +961,7 @@ Legal state: cleared (Jura 09.12.2026, checked with #966 at b07aff8b).
 `SEMANTIC_SEARCH_FANGKORB_STAPEL_AKTIV`, default `false`, public, group Beiträge, single switch (`einzeln`: the Bereichsschalter does not set it).
 On, `/fangkorb` shows the Stapel (`fangkorb/fangkorb-stapel.component.ts`, glossary „Stapel“)
 instead of the two Arbeitslisten: one card at a time from the already loaded page
-(`stapelReihe`: own Einwürfe first, open before destilliert, newest first; the Plattform chips
+(`stapelReihe`: own Einwürfe first (open before destilliert), then foreign destilliert, then foreign open, newest first within each group; after at most 2 foreign destilliert in a row the next foreign open is pulled forward while one is left (`SATZ_IN_FOLGE_HOECHSTENS`, the component keeps the running count across cards; maintainer 13.12.2026); the Plattform chips
 apply), one filled button with a ring („Satz speichern“ or „Ausformulieren“), quiet
 „Überspringen · Passt nicht“, after three done cards once „Genug für heute?“. Only 1 card is
 rendered instead of up to 100. The Satz goes to the same `PUT /rawinput/{id}/draft` as in the

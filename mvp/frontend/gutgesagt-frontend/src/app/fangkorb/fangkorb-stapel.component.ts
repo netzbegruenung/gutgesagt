@@ -30,7 +30,7 @@ import { ausEinwurf } from '../beitragskarte/karten-daten';
 import { MeilensteinHinweisService, meilensteinText } from '../meine-beitraege/meilenstein-hinweis.service';
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbFilter, LEER_ANSTOSS, LEER_ANSTOSS_KNOPF } from './fangkorb-filter';
-import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, grundZeile, satzDerKarte, stapelReihe } from './fangkorb-stapel';
+import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, grundZeile, istFremdMitSatz, satzDerKarte, stapelReihe } from './fangkorb-stapel';
 
 /** Die eine Rückmeldung auf die letzte Handlung im Stapel (Bühnenregel: eine Stimme). */
 interface StapelMoment {
@@ -93,6 +93,12 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   private readonly erledigt = new Set<string>();
   private readonly uebersprungen = new Set<string>();
   private geschafft = 0;
+  /**
+   * Wie viele fremde Karten mit Satz direkt vor der aktuellen in Folge dran waren (für
+   * stapelReihe). Die aktuelle zählt erst, wenn sie weg ist: so bleibt sie bei einem zweiten
+   * Aufruf (Neuladen, „Noch einer“) stehen, und bekommt sie unterdessen einen Satz, zählt der mit.
+   */
+  private satzVorher = 0;
   private genugGefragt = false;
   private readonly destroy$ = new Subject<void>();
 
@@ -238,6 +244,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
 
   vonVorn(): void {
     this.uebersprungen.clear();
+    this.satzVorher = 0;
     this.moment = null;
     this.weiter(true);
   }
@@ -291,8 +298,13 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
       this.genugGefragt = true;
       this.genugFragen = true;
     }
-    const vorher = this.karte?.id;
-    this.karte = stapelReihe(this.einwuerfe, this.filter, this.ausser())[0] ?? null;
+    const alt = this.karte;
+    const vorher = alt?.id;
+    const altWeg = !!alt && !stapelReihe(this.einwuerfe, this.filter, this.ausser()).some((e) => e.id === alt.id);
+    if (altWeg) {
+      this.satzVorher = istFremdMitSatz(alt) ? this.satzVorher + 1 : 0;
+    }
+    this.karte = stapelReihe(this.einwuerfe, this.filter, this.ausser(), this.satzVorher)[0] ?? null;
     this.alleGesehen = !this.karte && this.uebersprungen.size > 0;
     if (this.karte?.id !== vorher) {
       this.satz.setValue(this.karte?.own_draft ?? '');
