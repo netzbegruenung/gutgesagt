@@ -6,17 +6,19 @@ Wofür Gut gesagt da ist, für wen, und wo seine Grenzen liegen. Grundlage sind 
 
 Gut gesagt hilft Menschen, in Kommentarspalten schnell eine gute Antwort zu finden und zu verwenden, und sammelt diese Antworten gemeinsam: von vielen geschrieben, von vielen verbessert, frei weiterverwendbar (CC0).
 
-Vision und Mission, wörtlich wie am 14.12.2026 entschieden und so auf der Über-Seite:
+- **Für die Mitlesenden.** Eine Antwort auf eine Aussage richtet sich an die Unentschiedenen, die mitlesen, nicht an die Person, die die Aussage gemacht hat. Daneben sind Beiträge „für die eigenen Leute“ ausdrücklich erlaubt (siehe Zweck).
+- **Auch für Lesende ohne Abitur.** Kurze Sätze, Alltagswörter, Zahlen in den Alltag übersetzt.
+- **Sanft lenken, nicht sperren.** Regeln stehen in der Formularhilfe, Hinweise kommen beim Speichern; gespeichert werden kann trotzdem.
+- **Agieren, nicht nur reagieren.** Neben Antworten auf Aussagen gehören eigene Posts dazu, und Aussagen dürfen vorab angelegt werden, wenn ein Thema absehbar kommt.
+
+### Vision, Mission, Verhaltensregeln
+
+Wörtlich wie am 14.12.2026 entschieden; Vision und Mission stehen so auf der Über-Seite:
 
 - **Vision:** „Nie wieder sprachlos: gute Argumente, immer und überall.“
 - **Mission:** „Gemeinsam sammeln, prüfen und teilen wir gute Argumente von Menschen für Menschen, damit aus vielen einzelnen Stimmen eine starke wird und alle selbstbewusst mitreden können.“
 
 Dazu vier Verhaltensregeln (GLOSSARY „Verhaltensregel“), kurz beim Beitritt und vollständig in der Hilfe.
-
-- **Für die Mitlesenden.** Eine Antwort auf eine Aussage richtet sich an die Unentschiedenen, die mitlesen, nicht an die Person, die die Aussage gemacht hat. Daneben sind Beiträge „für die eigenen Leute“ ausdrücklich erlaubt (siehe Zweck).
-- **Auch für Lesende ohne Abitur.** Kurze Sätze, Alltagswörter, Zahlen in den Alltag übersetzt.
-- **Sanft lenken, nicht sperren.** Regeln stehen in der Formularhilfe, Hinweise kommen beim Speichern; gespeichert werden kann trotzdem.
-- **Agieren, nicht nur reagieren.** Neben Antworten auf Aussagen gehören eigene Posts dazu, und Aussagen dürfen vorab angelegt werden, wenn ein Thema absehbar kommt.
 
 ## Ausbaustufen
 

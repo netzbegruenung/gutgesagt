@@ -33,7 +33,7 @@ import { MITEINANDER_TITEL, VERHALTENSREGELN } from '../shared/leitbild';
            [routerLink]="ersterSpruch.ziel" [fragment]="ersterSpruch.fragment">{{ ersterSpruch.knopfNeuesKonto }}</a>
         <section class="miteinander" aria-labelledby="willkommen-miteinander" data-testid="verhaltensregeln">
           <h3 id="willkommen-miteinander">{{ miteinanderTitel }}</h3>
-          <ul>
+          <ul role="list">
             @for (regel of verhaltensregeln; track regel.text) {
               <li><span class="anker" aria-hidden="true">{{ regel.emoji }}</span>{{ regel.text }}</li>
             }

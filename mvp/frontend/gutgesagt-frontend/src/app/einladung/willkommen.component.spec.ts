@@ -49,6 +49,7 @@ describe('WillkommenComponent', () => {
     // Kein Bestätigungsklick: der Knopf zur Suche steht davor und bleibt der einzige
     const knopf = el().querySelector('[data-testid="erster-spruch"]')!;
     expect(knopf.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(block.querySelectorAll('button, input').length).toBe(0);
   });
 
   it('liegt nicht unter den Seiten ohne Umleitung: Die Einwilligung kommt vorher, wie bisher', () => {

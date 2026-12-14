@@ -165,7 +165,7 @@
       <!-- Verhaltensregeln kurz beim Beitritt, ohne Bestätigungsklick (14.12.2026, shared/leitbild.ts) -->
       <section *ngIf="beitritt.neu" class="miteinander" aria-labelledby="einladung-miteinander" data-testid="verhaltensregeln">
         <h3 id="einladung-miteinander">{{ miteinanderTitel }}</h3>
-        <ul>
+        <ul role="list">
           <li *ngFor="let regel of verhaltensregeln"><span class="anker" aria-hidden="true">{{ regel.emoji }}</span>{{ regel.text }}</li>
         </ul>
       </section>

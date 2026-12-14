@@ -201,7 +201,7 @@ Eine der sechs Regeln für Kommentare und Posts: für Unentschiedene schreiben; 
 _Avoid_: Richtlinien, Policy, Netiquette
 
 **Verhaltensregel**:
-Eine der vier Regeln für den Umgang miteinander, entschieden von den Gastgebern am 14.12.2026: auf Aussagen antworten, nie auf Personen oder Gruppen; Kritik an Beiträgen freundlich, konkret, mit Vorschlag; nichts Erfundenes, Zahlen nur mit Quelle; wer andere herabsetzt oder stört, wird angesprochen und beim zweiten Mal entfernt. Anders als eine Schreibregel gilt sie für das Verhalten, nicht für einen Text. Kurz stehen sie unter „So gehen wir miteinander um“ beim Beitritt (Begrüßung nach dem ersten Anmelden über eine Einladung, Ergebnis „Neu in deiner Sammlung“ eines Teamlinks), vollständig im Hilfe-Dialog; einen Bestätigungsklick gibt es nicht. Wortlaut an einer Stelle: `shared/leitbild.ts`, dort auch Vision und Mission für die Über-Seite.
+Eine der vier Regeln für den Umgang miteinander, entschieden am 14.12.2026: auf Aussagen antworten, nie auf Personen oder Gruppen; Kritik an Beiträgen freundlich, konkret, mit Vorschlag; nichts Erfundenes, Zahlen nur mit Quelle; wer andere herabsetzt oder stört, wird angesprochen und beim zweiten Mal entfernt. Anders als eine Schreibregel gilt sie für das Verhalten, nicht für einen Text. Kurz stehen sie unter „So gehen wir miteinander um“ beim Beitritt (Begrüßung nach dem ersten Anmelden über eine Einladung, Ergebnis „Neu in deiner Sammlung“ eines Teamlinks), vollständig im Hilfe-Dialog; einen Bestätigungsklick gibt es nicht. Wortlaut an einer Stelle: `shared/leitbild.ts`, dort auch Vision und Mission für die Über-Seite.
 _Avoid_: Netiquette, Hausordnung, Community-Richtlinien
 
 **Platzhalter**:

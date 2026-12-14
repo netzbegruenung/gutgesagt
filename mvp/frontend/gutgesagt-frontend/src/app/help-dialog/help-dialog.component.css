@@ -212,7 +212,7 @@ a.rundgang-knopf {
     outline-offset: 2px;
 }
 
-/* Verhaltensregeln: eine Zeile je Regel, das Emoji als Anker statt der Ziffer (14.12.2026) */
+/* Verhaltensregeln: eine Zeile je Regel, das Emoji als Anker (14.12.2026) */
 .verhaltensregeln {
     list-style: none;
     padding: 0;

@@ -111,11 +111,11 @@
     <!-- Die Verhaltensregeln vollständig; beim Beitritt stehen sie kurz (14.12.2026, shared/leitbild.ts) -->
     <section class="hilfe-miteinander" [id]="helpMiteinander" aria-labelledby="hilfe-miteinander-titel">
         <h3 id="hilfe-miteinander-titel" tabindex="-1">{{ miteinanderTitel }}</h3>
-        <ol class="verhaltensregeln">
+        <ul class="verhaltensregeln" role="list">
             @for (regel of verhaltensregeln; track regel.text) {
                 <li><span class="anker" aria-hidden="true">{{ regel.emoji }}</span>{{ regel.text }}</li>
             }
-        </ol>
+        </ul>
         <p>Siehst du etwas, das dagegen verstößt? Melde es über „Melden“ an der Karte.</p>
     </section>
 

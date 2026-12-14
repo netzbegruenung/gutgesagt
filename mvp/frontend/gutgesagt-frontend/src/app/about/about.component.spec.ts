@@ -90,7 +90,6 @@ describe('AboutComponent', () => {
       expect(einzeilig(zweck.querySelector('[data-testid="vision"]')!)).toBe(VISION);
       expect(VISION).toBe('Nie wieder sprachlos: gute Argumente, immer und überall.');
       expect(einzeilig(zweck.querySelector('[data-testid="mission"]')!)).toBe(MISSION);
-      expect(MISSION).toContain('von Menschen für Menschen');
       expect(einzeilig(seite)).not.toContain('So gehen wir miteinander um');
     });
 

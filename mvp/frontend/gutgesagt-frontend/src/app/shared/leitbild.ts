@@ -1,6 +1,6 @@
 /**
- * Vision, Mission und Verhaltensregeln von Gut gesagt, wörtlich wie am 14.12.2026 von den
- * Gastgebern entschieden (v1.1.3, reine Textänderung). Hier ändern, nicht an den Stellen:
+ * Vision, Mission und Verhaltensregeln von Gut gesagt, wörtlich wie am 14.12.2026 entschieden
+ * (leitbild.spec.ts hält den Wortlaut fest). Hier ändern, nicht an den Stellen:
  * Die Regeln stehen kurz beim Beitritt (Willkommen nach dem ersten Anmelden, Team beigetreten)
  * und vollständig in der Hilfe, die Vision und die Mission auf der Über-Seite.
  * Es gibt keinen Bestätigungsklick: Die Regeln stehen nur da.
