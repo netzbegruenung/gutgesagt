@@ -71,3 +71,16 @@ export function zielWaehlen(e: {
   }
   return e.neues ? 'neues' : 'suche';
 }
+
+/**
+ * Die Perle mit Ring: die Station, deren Knopf das Ziel der Seite ist. Ohne Häppchen dieser
+ * Woche ist das Ziel „Beitragen“, obwohl „Üben“ noch offen ist; dann sitzt der Ring an
+ * „Beitragen“, sonst stünde er an einer Station ohne Knopf. Ist das Ziel nicht die nächste
+ * Station (Eigenes, Neues, Suche nach dem Weg), hat keine Perle einen Ring.
+ */
+export function ringStation(ziel: Ziel | null, weg: WegStand): Station | null {
+  if (ziel === 'suche') {
+    return weg.naechste === 'kopieren' ? 'kopieren' : null;
+  }
+  return ziel === 'ueben' || ziel === 'beitragen' ? ziel : null;
+}

@@ -22,9 +22,9 @@
                 </app-antwort-auf>
 
                 <mat-form-field appearance="outline" class="formular-feld">
-                    <mat-label>Kommentar</mat-label>
+                    <mat-label>Dein Text</mat-label>
                     <textarea matInput id="text" formControlName="text" required
-                              [attr.maxlength]="textMax" placeholder="So, wie du ihn posten würdest"
+                              [attr.maxlength]="textMax" placeholder="So, wie du sie posten würdest"
                               cdkTextareaAutosize cdkAutosizeMinRows="4" cdkAutosizeMaxRows="16"></textarea>
                     <mat-hint *ngIf="textLaenge" class="plattform-hinweis"
                               [class.zu-lang]="textLaenge > plattformGrenze">{{ plattformHinweis }}</mat-hint>
@@ -32,7 +32,7 @@
                     <mat-hint *ngIf="!textLaenge" class="aufzaehlung-hinweis">{{ aufzaehlungHinweis }}</mat-hint>
                     <!-- Zaehler erst ab 80 %, vorher die Grenze nur fuer Screenreader (Geschwaetzigkeit 09.12.) -->
                     <mat-hint align="end" class="zaehler"><ng-container *ngIf="zaehlerSichtbar(textLaenge, textMax); else textGrenze">{{ textLaenge }} / {{ textMax }}<span class="cdk-visually-hidden"> Zeichen</span></ng-container><ng-template #textGrenze><span class="cdk-visually-hidden">Höchstens {{ textMax }} Zeichen</span></ng-template></mat-hint>
-                    <mat-error *ngIf="commentaryForm.get('text')?.hasError('required')">Der Kommentar fehlt.</mat-error>
+                    <mat-error *ngIf="commentaryForm.get('text')?.hasError('required')">Die Antwort fehlt.</mat-error>
                     <mat-error *ngIf="commentaryForm.get('text')?.hasError('minlength')">Mindestens 10 Zeichen.</mat-error>
                     <mat-error *ngIf="commentaryForm.get('text')?.hasError('maxlength')">Höchstens {{ textMax }} Zeichen.</mat-error>
                 </mat-form-field>
@@ -141,7 +141,7 @@
 
                 <p *ngIf="fehler" class="speicher-fehler" role="alert">{{ fehler }}</p>
                 <app-dubletten-hinweis *ngIf="vorhanden" [vorhanden]="vorhanden" [hinweis]="dublettenHinweis"
-                                       [kannZustimmen]="kannZustimmen" [kannNehmen]="kannNehmen" nehmenText="Vorhandenen nehmen"
+                                       [kannZustimmen]="kannZustimmen" [kannNehmen]="kannNehmen" nehmenText="Vorhandene nehmen"
                                        [beschaeftigt]="beschaeftigt" [nehmenGesperrt]="aussageZuKurz" [nimmt]="nimmt"
                                        [fehler]="entscheidungsFehler" (ansehen)="vorhandenAnsehen()" (zustimmen)="zustimmen()"
                                        (nehmen)="nehmen()"></app-dubletten-hinweis>
@@ -153,7 +153,7 @@
                     <button mat-raised-button type="submit" class="submit-btn" [class.dublette-trotzdem]="offeneEntscheidung"
                             [disabled]="beschaeftigt || commentaryForm.invalid || aussageZuKurz">
                         <mat-spinner *ngIf="speichert" diameter="18" class="knopf-spinner"></mat-spinner>
-                        {{ fehler && !validierung ? 'Erneut versuchen' : offeneEntscheidung ? 'Trotzdem speichern' : 'Kommentar speichern' }}
+                        {{ fehler && !validierung ? 'Erneut versuchen' : offeneEntscheidung ? 'Trotzdem speichern' : 'Antwort speichern' }}
                     </button>
                     <!-- Zweitaktion neben dem Hauptknopf, nicht rechts abseits (Ausrichtung 17.11.) -->
                     <button type="button" class="text-link zuruecksetzen" (click)="zuruecksetzen()"

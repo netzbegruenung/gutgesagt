@@ -70,7 +70,7 @@ export interface HilfeDaten {
 export class HelpDialogComponent implements AfterViewInit {
   readonly typen = (['commentary', 'generictext', 'image', 'post'] as const).map((key) => ({
     ...CONTENT_TYPE_REGISTRY[key],
-    artikel: key === 'generictext' ? 'eine' : 'ein',
+    artikel: key === 'generictext' || key === 'commentary' ? 'eine' : 'ein',
   }));
 
   // Dieselben Saetze wie in der Formularhilfe

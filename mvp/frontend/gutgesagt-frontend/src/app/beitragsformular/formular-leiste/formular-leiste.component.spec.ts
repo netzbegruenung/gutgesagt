@@ -78,11 +78,11 @@ describe('FormularLeisteComponent', () => {
 
   it('zeigt einen Hinweis in Hinweisfarbe, ein Fehler geht vor', () => {
     const fixture = TestBed.createComponent(FormularLeisteComponent);
-    fixture.componentRef.setInput('hinweis', 'Diesen Kommentar hast du schon gespeichert.');
+    fixture.componentRef.setInput('hinweis', 'Diese Antwort hast du schon gespeichert.');
     fixture.detectChanges();
 
     const hinweis: HTMLElement = fixture.nativeElement.querySelector('.leiste-hinweis');
-    expect(hinweis.textContent).toContain('Diesen Kommentar hast du schon gespeichert.');
+    expect(hinweis.textContent).toContain('Diese Antwort hast du schon gespeichert.');
     // Ohne role: der Kasten im Formular sagt den Hinweis an
     expect(hinweis.getAttribute('role')).toBeNull();
     expect(fixture.nativeElement.querySelector('.leiste-fehler')).toBeNull();

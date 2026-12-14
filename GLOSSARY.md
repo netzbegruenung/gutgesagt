@@ -25,7 +25,7 @@ Eine der beiden Ansichten im Fangkorb, benannt nach der Arbeit, die an ihren Ein
 _Avoid_: Spalte, Stapel (das ist die Ansicht eins nach dem anderen), Aufgabenliste
 
 **Stapel**:
-Die Ansicht des Fangkorbs, die eine Karte nach der anderen zeigt statt der Arbeitslisten (Schalter `fangkorb_stapel`): eigene Einwürfe zuerst, je Karte die nächste Arbeit („Satz speichern“ oder „Ausformulieren“), dazu „Überspringen“ und „Passt nicht“ (legt die Karte für diese Runde weg; Verwerfen bleibt im Kartenmenü der Liste). Nach drei erledigten Karten fragt er einmal „Genug für heute?“. Er zeigt keine Gesamtzahl und keine Punkte; die Arbeitslisten stehen unter „Alle ansehen“. Öffentlich heißt er nicht „Stapel“, sondern „Eins nach dem anderen“.
+Die Ansicht des Fangkorbs, die eine Karte nach der anderen zeigt statt der Arbeitslisten (Schalter `fangkorb_stapel`): eigene Einwürfe zuerst, dann fremde mit Satz, dann fremde offene, je Karte die nächste Arbeit („Satz speichern“ oder „Ausformulieren“), dazu „Überspringen“ und „Passt nicht“ (legt die Karte für diese Runde weg; Verwerfen bleibt im Kartenmenü der Liste). Nach drei erledigten Karten fragt er einmal „Genug für heute?“. Er zeigt keine Gesamtzahl und keine Punkte; die Arbeitslisten stehen unter „Alle ansehen“. Nach höchstens zwei fremden mit Satz in Folge kommt eine offene, solange es eine gibt (Maintainer 13.12.2026). Öffentlich heißt er nicht „Stapel“, sondern „Eins nach dem anderen“.
 _Avoid_: Queue, Karteikarten, Swipe
 
 **Einwerfer**:
@@ -603,7 +603,7 @@ Die eine Stelle im Frontend, die je Bildschirm genau einer Stimme das Wort gibt 
 _Avoid_: Dirigent (nur im Gespräch), Orchestrierung, Notification-Center
 
 **Weg-Zeile**:
-Die Zeile oben auf der einfachen Startseite (Schalter `start_einfach`, Startseiten-Check 13.12.2026): vier Perlen für die Stationen Finden → Kopieren → Üben → Beitragen, je mit ihrem Namen darunter, daneben „N von 4“ und ein „×“. Finden ist geschenkt, sie beginnt also bei 1 von 4 (Vorsprung). Die erste offene Station bekommt einen Ring, und derselbe Ring steht am echten Knopf dazu; Kopieren führt über die Suche. Den Stand liest sie nur aus dem, was schon da ist: Häppchen im Browser (Üben), „Zuletzt genutzt“ mit Konto oder ein Kopieren in diesem App-Start (Kopieren), eigene Beiträge (Beitragen, nur mit Konto); neu gespeichert wird dafür nichts (Jura 13.12.2026). Die Perlen sind keine Währung: keine Punkte, kein Meilenstein. Sie endet, wenn alle vier geschafft sind, oder mit „×“; erst dieser Klick schreibt einen Vermerk. „Üben“ liest nur die Häppchen der letzten acht Wochen im Browser; länger dauert die Zeile nicht. Sie ersetzt auf der Startseite Willkommen, Neu-Punkt und „Dein nächster Schritt“.
+Die Zeile oben auf der einfachen Startseite (Schalter `start_einfach`, Startseiten-Check 13.12.2026): vier Perlen für die Stationen Finden → Kopieren → Üben → Beitragen, je mit ihrem Namen darunter, daneben „N von 4“ und ein „×“. Finden ist geschenkt, sie beginnt also bei 1 von 4 (Vorsprung). Die Station, deren Knopf das Ziel ist, bekommt einen Ring (meist die erste offene), und derselbe Ring steht am echten Knopf dazu; Kopieren führt über die Suche. Gibt es diese Woche kein Häppchen, ist der Knopf „Beitragen“ das Ziel, und der Ring sitzt an dessen Perle statt an „Üben“; ist das Ziel keine Station, hat keine Perle einen Ring. Der Ring ist ein weicher Schein in der Markenfarbe, kein Rahmen: Wie ein Rahmen aussehen darf nur der Tastaturfokus (Entscheidung Maintainer 13.12.2026). Den Stand liest sie nur aus dem, was schon da ist: Häppchen im Browser (Üben), „Zuletzt genutzt“ mit Konto oder ein Kopieren in diesem App-Start (Kopieren), eigene Beiträge (Beitragen, nur mit Konto); neu gespeichert wird dafür nichts (Jura 13.12.2026). Die Perlen sind keine Währung: keine Punkte, kein Meilenstein. Sie endet, wenn alle vier geschafft sind, oder mit „×“; erst dieser Klick schreibt einen Vermerk. „Üben“ liest nur die Häppchen der letzten acht Wochen im Browser; länger dauert die Zeile nicht. Sie ersetzt auf der Startseite Willkommen, Neu-Punkt und „Dein nächster Schritt“.
 _Avoid_: Fortschrittsbalken, Onboarding, Perlenkette
 
 **Deins**:
@@ -891,7 +891,7 @@ Ein Mitmach-Element, das Besucher sehen, obwohl sie es erst nach dem Anmelden be
 _Avoid_: Anteaser, Lockangebot
 
 **Profilbild**:
-Das Bild, das Mitwirkende im Kopf der Seite vertritt. Ohne eigene Wahl ist es fest aus der Kennung abgeleitet und nirgends gespeichert; wählen Mitwirkende im Profilmenü selbst eines der Bilder, merkt sich ihr Browser diese Wahl, bis sie sie zurücksetzen. Die Auswahl ist nicht nach Geschlecht eingeteilt. Besucher haben kein Profilbild, nur einen Platzhalter.
+Das Bild, das Mitwirkende im Kopf der Seite vertritt. Ohne eigene Wahl ist es fest aus der Kennung abgeleitet und nirgends gespeichert; wählen Mitwirkende im Profilmenü selbst eines der Bilder, merkt sich ihr Browser diese Wahl, bis sie sie zurücksetzen. Die Auswahl ist nicht nach Geschlecht eingeteilt. Besucher haben kein Profilbild, nur einen Platzhalter. Am PC steht daneben, wenn Platz ist, der Vorname aus der Anmeldung (höchstens 10 Zeichen), nie die Mail-Adresse.
 _Avoid_: Avatar (in Texten für Nutzende), Profilfoto
 
 **Autor**:

@@ -1,0 +1,28 @@
+# Old words in the visible texts of the app (Wörterbuch, freigegeben 13.12.2026).
+# Checked by scripts/sichtbare_woerter.py in every template and user-facing string of the frontend;
+# code, routes, API, GLOSSARY.md and the admin pages keep their technical terms.
+# One rule per line: <name>: <regex, case-insensitive> -> <use instead>; "frei" lines name the rules.
+einwurf: einw(u|ü|ue)rf -> Fundstück, Fundstücke
+einwerfen: einwerf|eingeworfen -> Fundstück ablegen
+fangkorb: fangkorb -> Fundstücke
+destillieren: destillier -> In einem Satz sagen
+ausformulieren: ausformulier -> Antwort schreiben
+behauptung: \bbehauptung -> Aussage
+darauf-aufbauen: darauf aufbauen -> Weiterschreiben
+siegel: siegel -> Bewertung (das Zeichen bleibt)
+kommentar: (?<![a-zäöüß])kommentar(?!spalte) -> Antwort
+meine-beitraege: meine beitr(ä|ae)ge -> Meine Antworten
+#
+# Exempt files: "frei <path prefix>: <name>, <name>" (no names = all rules).
+# Legal texts change only with Jura; consent wordings are versioned.
+frei mvp/frontend/gutgesagt-frontend/src/app/datenschutz/
+frei mvp/frontend/gutgesagt-frontend/src/app/nutzungsbedingungen/
+frei mvp/frontend/gutgesagt-frontend/src/app/einwilligung/
+frei mvp/frontend/gutgesagt-frontend/src/app/admin/
+frei mvp/frontend/gutgesagt-frontend/src/app/share-target-debug/
+# The consent wording for the start page carries a version (kennung) and the Jura MUST text next to it.
+frei mvp/frontend/gutgesagt-frontend/src/app/shared/satz-feed-texte.ts
+# Milestone names come from the server and the versioned consent for points (Spielmechanik, own change).
+frei mvp/frontend/gutgesagt-frontend/src/app/meine-beitraege/meilensteine.component.html: einwurf
+# The points breakdown belongs to the game mechanics, which are being reworked on their own ("Erfolge statt Aufgaben").
+frei mvp/frontend/gutgesagt-frontend/src/app/meine-beitraege/punkte.component.html: einwurf, ausformulieren

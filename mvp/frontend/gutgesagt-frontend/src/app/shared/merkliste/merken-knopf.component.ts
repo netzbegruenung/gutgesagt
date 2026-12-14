@@ -12,7 +12,7 @@ import { MerklisteService } from '../../services/merkliste.service';
 export const MERKEN_TEXTE = {
   merken: 'Merken',
   gemerkt: 'Gemerkt',
-  gemerktMeldung: 'Gemerkt. Du findest es unter Meine Beiträge, „Gemerkt“.',
+  gemerktMeldung: 'Gemerkt. Du findest es unter „Gemerkt“.',
   entferntMeldung: 'Aus der Merkliste entfernt.',
   voll: 'Deine Merkliste ist voll. Entferne erst einen Beitrag.',
   fehler: 'Das hat gerade nicht geklappt. Versuch es noch einmal.',

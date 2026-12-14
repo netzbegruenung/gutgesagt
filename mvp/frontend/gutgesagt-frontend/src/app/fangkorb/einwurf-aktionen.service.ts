@@ -87,7 +87,7 @@ export class EinwurfAktionenService {
       const daten: EinwurfBeitragSheetDaten = { beitraege, zurAdresse: true };
       this.bottomSheet.open(EinwurfBeitragSheetComponent, {
         data: daten,
-        ariaLabel: karte.titel || 'Beiträge zu diesem Einwurf',
+        ariaLabel: karte.titel || 'Antworten zu diesem Fundstück',
       });
     }
   }

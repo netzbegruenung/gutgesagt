@@ -40,10 +40,10 @@ export const AUSSAGE_NICHT_VERFUEGBAR =
   'Die Aussage ist nicht mehr verfügbar — du kannst eine andere eintragen oder ohne speichern.';
 
 /** Die vorhandene Hintergrundinfo aus dem Fangkorb gewaehlt: gespeichert wurde nichts, verknuepft schon. */
-export const EINWURF_MIT_VORHANDENER_VERKNUEPFT = 'Der Einwurf ist jetzt mit der vorhandenen Hintergrundinfo verknüpft.';
+export const EINWURF_MIT_VORHANDENER_VERKNUEPFT = 'Das Fundstück ist jetzt mit der vorhandenen Hintergrundinfo verknüpft.';
 
 export const EINWURF_NICHT_VERKNUEPFT =
-  'Der Einwurf ließ sich nicht mit der vorhandenen Hintergrundinfo verknüpfen und ist noch nicht ausformuliert.';
+  'Das Fundstück ließ sich nicht mit der vorhandenen Hintergrundinfo verknüpfen und hat noch keine Antwort.';
 
 export const ERNEUT_VERKNUEPFEN = 'Erneut versuchen';
 

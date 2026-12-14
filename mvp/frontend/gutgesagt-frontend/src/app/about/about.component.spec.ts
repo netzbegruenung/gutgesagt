@@ -253,7 +253,7 @@ describe('AboutComponent', () => {
 
   it('erklärt unter „Bewerten“ das Siegel mit Beispielen von neu bis Güte 10 (#427)', () => {
     const absatz = seite.querySelector('.siegel-absatz')!.textContent!.replace(/\s+/g, ' ');
-    expect(absatz).toContain('Das Siegel zeigt die Güte eines Beitrags');
+    expect(absatz).toContain('Die Bewertung zeigt die Güte eines Beitrags');
     // Das Urteil der Menschen als Hauptmaß: Regeln zum Start, Stimmen zählen mit ihrer Zahl mehr
     expect(absatz).toContain('Diese Regeln sind das Gegenlesen, ohne generative KI.');
     expect(absatz).toContain('Je mehr Menschen bewerten, desto mehr zählt ihr Urteil.');
@@ -261,11 +261,11 @@ describe('AboutComponent', () => {
       svg.getAttribute('aria-label'),
     );
     expect(beispiele.length).toBe(12);
-    expect(beispiele[0]).toBe('Siegel: neu, die Güte kommt mit den ersten Stimmen');
-    expect(beispiele[10]).toBe('Siegel: Güte 10 von 10');
+    expect(beispiele[0]).toBe('Bewertung: neu, die Güte kommt mit den ersten Stimmen');
+    expect(beispiele[10]).toBe('Bewertung: Güte 10 von 10');
     // Glanz als Beispiel (#351); eine Krone gibt es am Siegel nicht mehr
     expect(seite.querySelectorAll('.siegel-beispiele .siegel-glanz').length).toBe(1);
-    expect(beispiele[11]).toBe('Siegel: Güte 10 von 10, mit Glanz');
+    expect(beispiele[11]).toBe('Bewertung: Güte 10 von 10, mit Glanz');
     expect(seite.querySelector('.siegel-absatz')!.textContent).not.toContain('Krone');
   });
 
