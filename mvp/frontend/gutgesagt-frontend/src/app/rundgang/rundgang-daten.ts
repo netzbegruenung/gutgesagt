@@ -166,10 +166,6 @@ export interface Angebot {
    * Satz vorn und dürfen umbrechen, der Knopf zum Rundgang folgt danach.
    */
   begruessung?: boolean;
-  /** Ohne Begrüßung zum Kampagnenwort (?k=): Sie spricht vom Beispiel im Suchfeld. */
-  ohneKampagne?: boolean;
-  /** Startet der Rundgang aus diesem Band, führt sein Ende zurück auf die Seite, auf der es stand. */
-  zurueckNachRundgang?: boolean;
 }
 
 export const WILLKOMMEN: Angebot = {
@@ -204,45 +200,12 @@ export const WILLKOMMEN_ANGEMELDET: Angebot = {
   satz: 'In Sekunden zur Antwort',
 };
 
-/**
- * Dasselbe Willkommen auf Beitrags- und Variantenseiten (ux-offen P2 P02, 08.12.2026): Wer einen
- * geteilten Link öffnet, landet nicht auf der Startseite und erfuhr nicht, wo er ist. Oben eine
- * Zeile, die sagt, was Gut gesagt ist; der Satz darf am Handy umbrechen (wie die Begrüßung).
- * Gleicher Schlüssel und Rundgang wie das Willkommen: Beantwortet ist beantwortet. Nach dem
- * Rundgang (er spielt auf Startseite und Treffern) geht es zurück zum Beitrag.
+/*
+ * Bühnenregel, Pacing des Einstiegs (14.12.2026): Wer über einen geteilten Link oder einen
+ * Direktlink auf einer Antwort ankommt, hat genau eine Aufgabe, kopieren. Dort steht kein
+ * Willkommen mehr (früher WILLKOMMEN_GETEILT auf Beitrag und Varianten, WILLKOMMEN_DIREKTLINK
+ * über der besten Antwort); die Einladung zum Konto kommt erst nach dem Kopieren im Kopiert-Kasten.
  */
-export const WILLKOMMEN_GETEILT: Angebot = {
-  ...WILLKOMMEN,
-  titel: 'Neu bei Gut gesagt?',
-  satz: 'Hier findest du fertige Antworten auf Aussagen, die dir oft begegnen.',
-  begruessung: true,
-  seiten: ['/beitrag/', '/varianten/'],
-  imInhalt: false,
-  ohneKampagne: true,
-  zurueckNachRundgang: true,
-};
-
-/**
- * Ankunft über einen Direktlink auf Treffer (/result?searchQuery=…, v1.1.1): Wer so kommt, ist
- * meist zum ersten Mal da und hat einen Spruch vor Augen. Über der besten Antwort eine Zeile, was
- * Gut gesagt ist, ohne Rundgang-Knopf. Nur wenn die erste Seite des Besuchs Treffer waren
- * (RundgangService). Das Kreuz merkt sich der Browser unter dem Schlüssel des Willkommens (kein
- * neuer Eintrag); das erste Kopieren nimmt die Zeile nur für diesen Besuch weg.
- */
-export const WILLKOMMEN_DIREKTLINK: Angebot = {
-  schluessel: WILLKOMMEN_SCHLUESSEL,
-  titel: 'Neu hier?',
-  satz: 'Gut gesagt sammelt Antworten mit Quelle. Kopieren, posten, fertig.',
-  schlank: true,
-  begruessung: true,
-  seiten: ['/result'],
-  // In den Treffern über der besten Antwort (result-view), nicht über dem Suchfeld (#599)
-  imInhalt: true,
-  ohneKampagne: true,
-  nein: 'Ausblenden',
-  neinLabel: 'Hinweis ausblenden',
-  ab: 0,
-};
 
 /**
  * Begrüßung nach dem Kampagnenwort (?k=, Schalter `k_begruessung`): Wer über den Sticker oder
@@ -258,8 +221,7 @@ export const K_BEGRUESSUNG: Readonly<Record<string, { titel: string; satz: strin
 
 /** Das Willkommen mit der Begrüßung zum Kampagnenwort, sonst das Angebot unverändert. */
 export function mitBegruessung(angebot: Angebot, wort: string | null): Angebot {
-  // Nicht auf Beitragsseiten: Dort steht kein Beispiel im Suchfeld
-  const passt = angebot.schluessel === WILLKOMMEN.schluessel && !angebot.ohneKampagne;
+  const passt = angebot.schluessel === WILLKOMMEN.schluessel;
   const begruessung = wort && passt ? K_BEGRUESSUNG[wort] : undefined;
   return begruessung ? { ...angebot, ...begruessung, begruessung: true } : angebot;
 }

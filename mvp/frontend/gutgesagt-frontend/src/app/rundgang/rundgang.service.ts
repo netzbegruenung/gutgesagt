@@ -8,7 +8,7 @@ import { HOME_HINWEIS_MERKER } from '../shared/geraetespeicher-schalter';
 import { HOME_BILDSCHIRM_MOEGLICH } from './home-bildschirm';
 import { AppInstallierenService } from './app-installieren.service';
 import { MatDialog } from '@angular/material/dialog';
-import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, K_BEGRUESSUNG, MITMACHEN_ANGEBOT, RUNDGAENGE, Rundgang, RundgangId, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, WILLKOMMEN_DIREKTLINK, WILLKOMMEN_GETEILT, mitBegruessung, schritteFuer } from './rundgang-daten';
+import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, K_BEGRUESSUNG, MITMACHEN_ANGEBOT, RUNDGAENGE, Rundgang, RundgangId, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, mitBegruessung, schritteFuer } from './rundgang-daten';
 import { BuehneService, Rang, stimme } from '../shared/buehne/buehne.service';
 import { StartLage, liegtAuf, mobilerKopf, rolleAus, startlinkAus, startlinkJetzt } from './rundgang-logik';
 import { FunktionenService } from '../services/funktionen.service';
@@ -111,8 +111,6 @@ export class RundgangService {
   private info: UserInfo | null = null;
   /** Vor der ersten Seite steht nicht fest, wo die Person landet. */
   private ersteSeiteDa = false;
-  /** Die erste Seite des Besuchs waren Treffer: Ankunft über einen Direktlink (WILLKOMMEN_DIREKTLINK). */
-  private direktAufTreffer = false;
   /**
    * In diesem Besuch beantwortete Angebote, auch ohne Speicher im Browser (privates
    * Fenster): „Ausblenden“ wirkt dann wenigstens bis zum nächsten Besuch.
@@ -158,10 +156,17 @@ export class RundgangService {
 
   /**
    * Suche oder Kopieren nach einem Willkommen: Es ist beantwortet, mit demselben Vermerk wie
-   * „Ausblenden“ (kein neuer Eintrag im Browser). Ohne gezeigtes Willkommen wird nichts gemerkt.
+   * „Ausblenden“ (kein neuer Eintrag im Browser). Ohne gezeigtes Willkommen wird nichts gemerkt,
+   * es kommt aber in diesem Besuch nicht mehr: Wer auf einer Antwort ankam und kopiert hat, bekommt
+   * danach kein „Neu hier?“ auf der Startseite (Pacing 14.12.2026: erst finden, dann Einladung).
    */
   private willkommenErledigt(): void {
-    if (!this.willkommenGezeigt || this.gesehen(WILLKOMMEN)) return;
+    if (this.gesehen(WILLKOMMEN)) return;
+    if (!this.willkommenGezeigt) {
+      this.beantworteteAngebote.add(WILLKOMMEN.schluessel);
+      this.angebotPruefen();
+      return;
+    }
     this.vermerken(WILLKOMMEN.schluessel);
   }
 
@@ -182,8 +187,6 @@ export class RundgangService {
         takeUntilDestroyed(destroyRef),
       )
       .subscribe(() => {
-        // Zurück im Browser führt selbst woandershin: kein zweiter Seitenwechsel
-        this.rueckweg = null;
         this.beenden(); // ohne laufenden Rundgang ändert das nichts
       });
 
@@ -194,10 +197,8 @@ export class RundgangService {
       )
       .subscribe(() => {
         this.aufStart.set(liegtAuf(this.router.url, '/search'));
-        // Nach Umleitungen (Guard, Einwilligung): Wer erst einwilligen muss, landet nicht direkt auf Treffern
-        if (!this.ersteSeiteDa) this.direktAufTreffer = liegtAuf(this.router.url, '/result');
         // Treffer nach der ersten Seite: Die Person hat selbst gesucht, das Willkommen ist beantwortet
-        else if (liegtAuf(this.router.url, '/result') && !this.lage().laeuft) this.willkommenErledigt();
+        if (this.ersteSeiteDa && liegtAuf(this.router.url, '/result') && !this.lage().laeuft) this.willkommenErledigt();
         this.ersteSeiteDa = true;
         // Mit Startlink erst nach dem Wechsel auf die Adresse ohne ihn, sonst liefen zwei Navigationen
         if (this.startlinkLesen()) return;
@@ -300,9 +301,7 @@ export class RundgangService {
     const angebot = this.band();
     if (!angebot) return;
     if (starten && angebot.rundgang) {
-      const hier = this.router.url;
       await this.starten(angebot.rundgang, angebot.ab);
-      if (angebot.zurueckNachRundgang && this.stand()) this.rueckweg = hier;
     } else if (starten && angebot.installieren) {
       await this.app.installieren();
       this.beantworteteAngebote.add(angebot.schluessel);
@@ -331,18 +330,11 @@ export class RundgangService {
     }
   }
 
-  /** Seite, auf die das Ende des laufenden Rundgangs zurückführt (Angebot.zurueckNachRundgang). */
-  private rueckweg: string | null = null;
-
   beenden(): void {
     this.wechsel++; // ein Schritt, dessen Seite noch laedt, erscheint nicht mehr
-    const weg = this.rueckweg;
-    this.rueckweg = null;
     this.stand.set(null);
     // Gleich von der Bühne, nicht erst im Effekt: Der Moment nach „Fertig“ fragt sofort danach
     if (!this.startetGerade) this.buehne.abmelden('rundgang');
-    // Mit Beenden oder Fertig zurück zum Beitrag, von dem der Rundgang startete
-    if (weg && this.router.url !== weg) void this.router.navigateByUrl(weg).catch(() => false);
   }
 
   /**
@@ -400,11 +392,9 @@ export class RundgangService {
     // beim ersten Besuch des Kontos: Wer zurückkehrt, ist nicht „neu hier“ (08.12.2026)
     const willkommenPasst = !info.isAuthenticated || this.besuch.value?.erster_besuch === true;
     if (willkommenPasst && !this.gesehen(WILLKOMMEN) && !this.gesehen(MITMACHEN_ANGEBOT)) {
+      // Nur auf der Startseite: Wer auf einer Antwort ankommt (geteilter Link, Direktlink), hat
+      // eine Aufgabe, kopieren; dort spricht kein Willkommen (Bühnenregel, Pacing 14.12.2026)
       if (hier(WILLKOMMEN)) return info.isAuthenticated ? WILLKOMMEN_ANGEMELDET : WILLKOMMEN;
-      // Geteilter Link: oben eine Zeile, wo man ist (ux-offen P2 P02, 08.12.2026)
-      if (hier(WILLKOMMEN_GETEILT)) return WILLKOMMEN_GETEILT;
-      // Direktlink auf Treffer: eine Zeile über der besten Antwort (v1.1.1)
-      if (hier(WILLKOMMEN_DIREKTLINK) && this.direktAufTreffer) return WILLKOMMEN_DIREKTLINK;
     }
     // Zuletzt und nie zugleich mit einem anderen: Es gibt nur ein Band
     // iPhone und iPad: Anleitung. Sonst nur mit Angebot des Browsers (nicht in Firefox,

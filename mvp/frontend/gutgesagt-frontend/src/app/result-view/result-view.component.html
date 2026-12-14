@@ -184,7 +184,7 @@
                 <ng-container *ngIf="block.beste as beste">
                     <!-- Bei genau einem Treffer nur fuer Screenreader: ohne Vergleich ist er nicht „der beste“ -->
                     <!-- Steht die Zeile für Direktlinks darüber, nimmt sie am Handy den Platz der Überschrift: „Kopieren“ bleibt im ersten Bild -->
-                    <h3 class="typ-ueberschrift beste-ueberschrift" [class.visually-hidden]="einzigerTreffer" [class.neben-direktlink-zeile]="direktlinkZeile() && gruppe === hauptGruppen[0]" tabindex="-1">Beste Antwort</h3>
+                    <h3 class="typ-ueberschrift beste-ueberschrift" [class.visually-hidden]="einzigerTreffer" tabindex="-1">Beste Antwort</h3>
                     <app-kartenliste [einstieg]="true" class="beste-antwort" [daten]="[beste]" [schlicht]="true" [titelEbene]="4" [antwortAufZeigen]="false"
                                      [unpassendMelden]="suchRueckmeldungAn" [gemeldet]="gemeldet" (unpassend)="unpassendMelden($event)"
                                      (kennzahlen)="besteKennzahlen = $event"></app-kartenliste>
@@ -212,10 +212,6 @@
             </div>
         </section>
         </ng-template>
-
-        <!-- Ankunft über einen Direktlink (v1.1.1): eine Zeile, was Gut gesagt ist, direkt über der
-             besten Antwort; die Logik steht im RundgangService (WILLKOMMEN_DIREKTLINK) -->
-        <app-rundgang-band *ngIf="hauptGruppen.length" ort="start" class="direktlink-zeile"></app-rundgang-band>
 
         <ng-container *ngFor="let gruppe of hauptGruppen; trackBy: nachGruppe">
             <ng-container *ngTemplateOutlet="gruppeTpl; context: { $implicit: gruppe }"></ng-container>
