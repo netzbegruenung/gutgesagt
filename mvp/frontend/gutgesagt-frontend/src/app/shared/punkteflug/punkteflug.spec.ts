@@ -34,8 +34,9 @@ describe('Punkteflug: Rechnung für den Setzling (#564)', () => {
     expect(blueten(40)).toBe(BEET_MAX);
   });
 
-  it('Zahlen stehen im zugänglichen Namen', () => {
-    expect(setzlingLabel({ level: 2, punkte: 8, spanne: 30 })).toContain('Level 2: 8 von 30 Punkten');
+  it('der zugängliche Name nennt nur das erreichte Level, keinen Abstand zum nächsten', () => {
+    expect(setzlingLabel({ level: 2, punkte: 8, spanne: 30 })).toBe('Setzling, Level 2. Zum Fortschritt');
+    expect(setzlingLabel({ level: 2, punkte: 8, spanne: 30 }, false)).toBe('Setzling, Level 2.');
   });
 
   it('Level-up aus vorher und nachher der Antwort, ohne Speicher', () => {
@@ -45,19 +46,14 @@ describe('Punkteflug: Rechnung für den Setzling (#564)', () => {
       dazu: 15,
       vorher: { level: 1, punkte: 25, spanne: 30 },
       nachher: { level: 2, punkte: 5, spanne: 50 },
-      levelUp: true,
     });
-    expect(flugAnsage(flug!)).toBe('Plus 15 Punkte. Level 2 erreicht, dein Setzling blüht.');
+    expect(flugAnsage(flug!)).toBe('Level 2 erreicht, dein Setzling blüht.');
   });
 
-  it('ohne neue Punkte und ohne Level-up kein Flug; gesunkenes Level feiert nichts', () => {
+  it('Punkte ohne Level-up fliegen nicht; gesunkenes Level feiert nichts', () => {
+    expect(flugAus(antwort(1, 1, 1, 11, 30), null, 1)).toBeNull();
     expect(flugAus(antwort(0, 2, 2), null, 1)).toBeNull();
     expect(flugAus(antwort(0, 3, 2), null, 1)).toBeNull();
     expect(flugAus(null, null, 1)).toBeNull();
-  });
-
-  it('Ansage ohne Level-up nennt den Stand', () => {
-    const flug = flugAus(antwort(1, 1, 1, 11, 30), null, 1)!;
-    expect(flugAnsage(flug)).toBe('Plus 1 Punkt. Level 1: 11 von 30 Punkten.');
   });
 });

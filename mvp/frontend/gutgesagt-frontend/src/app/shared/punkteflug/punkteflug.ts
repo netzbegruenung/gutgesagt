@@ -22,13 +22,12 @@ export interface Levelstand {
   spanne: number;
 }
 
-/** Ein Flug nach einer Aktion: von `vorher` (null: noch unbekannt) nach `nachher`. */
+/** Ein Flug nach einem Level-Aufstieg: von `vorher` (null: noch unbekannt) nach `nachher`. */
 export interface Flug {
   id: number;
   dazu: number;
   vorher: Levelstand | null;
   nachher: Levelstand;
-  levelUp: boolean;
   /** Der Setzling, der diesen Flug zeigt (Seite oder Rand); nur einer, gesetzt beim Start. */
   ziel?: object;
 }
@@ -70,22 +69,24 @@ export function blueten(level: number): number {
   return Math.max(0, Math.min(BEET_MAX, level - 1));
 }
 
-/** Zugänglicher Name des Setzlings; die Zahlen stehen nur hier, sichtbar ist nur das Level. Am Rand ist er ein Link. */
+/**
+ * Zugänglicher Name des Setzlings: nur das erreichte Level, kein Abstand zum nächsten (ein Erfolg,
+ * keine Aufgabe; Sebastian 13.12.2026). Am Rand ist er ein Link.
+ */
 export function setzlingLabel(stand: Levelstand, link = true): string {
-  const name = `Setzling, Level ${stand.level}: ${stand.punkte} von ${stand.spanne} Punkten bis zum nächsten Level.`;
+  const name = `Setzling, Level ${stand.level}.`;
   return link ? `${name} Zum Fortschritt` : name;
 }
 
-/** Ansage nach einem Flug (aria-live). */
+/** Ansage nach einem Flug (aria-live); geflogen wird nur beim Level-Aufstieg. */
 export function flugAnsage(flug: Flug): string {
-  const dazu = flug.dazu === 1 ? 'Plus 1 Punkt.' : `Plus ${flug.dazu} Punkte.`;
-  const stand = flug.levelUp
-    ? `Level ${flug.nachher.level} erreicht, dein Setzling blüht.`
-    : `Level ${flug.nachher.level}: ${flug.nachher.punkte} von ${flug.nachher.spanne} Punkten.`;
-  return flug.dazu > 0 ? `${dazu} ${stand}` : stand;
+  return `Level ${flug.nachher.level} erreicht, dein Setzling blüht.`;
 }
 
-/** Ein Flug aus der Antwort; null, wenn nichts zu zeigen ist. */
+/**
+ * Ein Flug aus der Antwort; null, wenn nichts zu zeigen ist. Geflogen wird nur beim
+ * Level-Aufstieg (Erfolg als Moment); Punkte ohne neues Level übernimmt der Stand still.
+ */
 export function flugAus(antwort: PunkteflugAntwort | null | undefined, vorher: Levelstand | null, id: number): Flug | null {
   if (!antwort) {
     return null;
@@ -94,9 +95,8 @@ export function flugAus(antwort: PunkteflugAntwort | null | undefined, vorher: L
   if (!nachher) {
     return null;
   }
-  const levelUp = antwort.level > antwort.level_vorher;
-  if (antwort.punkte_dazu <= 0 && !levelUp) {
+  if (antwort.level <= antwort.level_vorher) {
     return null;
   }
-  return { id, dazu: Math.max(0, antwort.punkte_dazu), vorher, nachher, levelUp };
+  return { id, dazu: Math.max(0, antwort.punkte_dazu), vorher, nachher };
 }

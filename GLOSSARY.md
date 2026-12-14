@@ -332,7 +332,7 @@ Der eine Satz über einem Kommentar oder einer Hintergrundinfo: eine Behauptung 
 _Avoid_: Überschrift, Etikett, Thema
 
 **Herkunft**:
-Die Angabe, worauf sich ein Beitrag stützt: ein Link oder eine andere Fundstelle mit kurzer Beschreibung, etwa eine Rede.
+Die Angabe, worauf sich ein Beitrag stützt: ein Link oder eine andere Fundstelle mit kurzer Beschreibung, etwa eine Rede. Beim Kopieren steht der erste Link darunter als „Quelle: <Link>“: Der kopierte Text wird draußen gelesen, dort ist „Quelle“ das vertraute Wort (Maintainer 14.12.2026); in der Oberfläche bleibt es „Herkunft“.
 _Avoid_: Quelle, Referenz, Reference, Beleg (und nicht für den Einstieg in ein Formular)
 
 **Herkunft prüfen**:
@@ -429,7 +429,7 @@ Die Summe „öffentlich gepostet“ je Beitrag, die nur die Autorin sieht, in �
 _Avoid_: Reichweite, Shares
 
 **Danke**:
-Ein Klick auf „Danke an die Autorin“ (wo die Karte den Namen zeigt: „Danke an Anna“, mit dem ersten Wort des Anzeigenamens) nach dem Kopieren; solange der Erfolgskasten steht, steht der Knopf darin neben „Ja, gepostet“, sonst unter der Aktionsleiste. Beide bleiben getrennte Handlungen: „Ja, gepostet“ sagt kein Danke. Die Autorin sieht je Beitrag nur die Summe („5 Danke“), nie von wem. Mit Konto höchstens ein Danke je Person, Beitrag und Tag, entdoppelt wie die Nutzung über einen Tages-Prüfwert, nur mit Art.-9-Einwilligung; keine Punkte, eigene Beiträge und Startkonten zählen nicht. Ohne Konto nur mit dem Unterschalter und als Variante B (Jura 09.12.2026): jeder Klick zählt eins am Beitrag, ohne Prüfwert und ohne Besuchermerkmal, der Beitrag steht nur im Body des neutralen Pfads `/api/v1/ereignis`. Paket `wirkungs_echo` (früher Schalter `danke_knopf`), Unterschalter `danke_ohne_konto` (#791).
+Ein Klick auf „Danke an die Autorin“ (wo die Karte den Namen zeigt: „Danke an Anna“, mit dem ersten Wort des Anzeigenamens) nach dem Kopieren; der Knopf steht unter der Aktionsleiste und erscheint erst, wenn der Kopiert-Kasten zu ist (der zeigt seit dem 14.12.2026 nur „Kopiert.“ und „Gepostet?“). Beide bleiben getrennte Handlungen: „Ja, gepostet“ sagt kein Danke. Die Autorin sieht je Beitrag nur die Summe („5 Danke“), nie von wem. Mit Konto höchstens ein Danke je Person, Beitrag und Tag, entdoppelt wie die Nutzung über einen Tages-Prüfwert, nur mit Art.-9-Einwilligung; keine Punkte, eigene Beiträge und Startkonten zählen nicht. Ohne Konto nur mit dem Unterschalter und als Variante B (Jura 09.12.2026): jeder Klick zählt eins am Beitrag, ohne Prüfwert und ohne Besuchermerkmal, der Beitrag steht nur im Body des neutralen Pfads `/api/v1/ereignis`. Paket `wirkungs_echo` (früher Schalter `danke_knopf`), Unterschalter `danke_ohne_konto` (#791).
 _Avoid_: Like (das ist eine Stimme), Kudos
 
 **Oft genutzt**:
@@ -674,7 +674,7 @@ Was eine Person mit ihren Punkten erreicht, in aufsteigender Folge, als Zahl ab 
 _Avoid_: Rang, Stufe (das sind die drei Herkünfte der Punkte); Ausnahme ist der Level-Satz der Datenschutzerklärung, ein geprüfter Rechtstext, der nur mit Jura geändert wird
 
 **Punkteflug**:
-Der Setzling steht dauerhaft groß oben auf der Seite Fortschritt. Nach einer Aktion mit Punkten (Häppchen, Stimme, Beitrag) fährt er kurz herein (am Desktop als Topf vom rechten Rand, auf dem Handy als Pille unten rechts), Sternchen fliegen hinein, und nach etwa 2,5 Sekunden fährt er wieder hinaus; Hover oder Fokus halten ihn, Antippen führt zum Fortschritt, den Fokus nimmt er nicht. Mit jedem Punkt wächst der Setzling bis zum nächsten Level; ist er voll, blüht die Knospe (Level-up), die Blüte wandert ins Beet darunter, und ein neuer Keim beginnt. Der Level-up wird einmal gefeiert, ohne Dialog: „Level N!“ steht im Setzling, der etwas länger draußen bleibt; Grundlage sind Level vorher und nachher in der Antwort der Aktion, ohne Speicher. Ohne Konto, bei Spielgefühl „Aus“ und ohne Einwilligung gibt es keinen Setzling; bei reduzierter Bewegung blendet er nur kurz ein, nichts fliegt, er steht sofort auf dem neuen Stand. Hinter dem Schalter `punkteflug`.
+Der Setzling steht dauerhaft groß oben auf der Seite Fortschritt und zeigt das erreichte Level, ohne Balken und ohne Zahl bis zum nächsten. Nur wenn eine Aktion mit Punkten (Häppchen, Stimme, Beitrag) ein neues Level bringt, fährt er kurz herein (am Desktop als Topf vom rechten Rand, auf dem Handy als Pille unten rechts), Sternchen fliegen hinein, und danach fährt er wieder hinaus; Hover oder Fokus halten ihn, Antippen führt zum Fortschritt, den Fokus nimmt er nicht. Punkte ohne neues Level zählen still mit (Erfolge zeigen, keine Aufgaben, Maintainer 13.12.2026). Mit den Punkten wächst der Setzling; ist er voll, blüht die Knospe (Level-up), die Blüte wandert ins Beet darunter, und ein neuer Keim beginnt. Der Level-up wird einmal gefeiert, ohne Dialog: „Level N!“ steht im Setzling, der etwas länger draußen bleibt; Grundlage sind Level vorher und nachher in der Antwort der Aktion, ohne Speicher. Ohne Konto, bei Spielgefühl „Aus“ und ohne Einwilligung gibt es keinen Setzling; bei reduzierter Bewegung blendet er nur kurz ein, nichts fliegt, er steht sofort auf dem neuen Stand. Hinter dem Schalter `punkteflug`.
 _Avoid_: Punkteglas, Sternchenglas, Fortschrittsbalken
 
 **Merkliste**:
@@ -820,7 +820,7 @@ Der Zeitraum, zu dem ein Team gehört, frei benannt, höchstens 20 Zeichen, etwa
 _Avoid_: Season, Staffel, Spielzeit
 
 **Gemeinschaftsziel**:
-Das Ziel aller zusammen in einer Saison, gezählt in Widerspruchs-Wochen und auf der Startseite als Fortschrittsbalken gezeigt, auch ohne Konto. Für alle sichtbar erst, wenn es einmal drei abgeschlossene Wochen hintereinander mit je mindestens 25 verschiedenen Menschen gab, die „Ja, gepostet“ gemeldet haben (Stellschrauben `SEMANTIC_SEARCH_SAISON_ZIEL_SCHWELLE_WOCHEN` und `_MENSCHEN`; die Datenschutzerklärung nennt die Zahlen; wer eine der beiden ändert, zieht den Satz dort nach); vorher sehen nur Admins den Stand. Weil die Schwelle aus Wochen vor der Saison stammen kann, kann der Bereich schon am Saisonstart erscheinen; solange die Saisonzahl 0 ist, zeigt er statt „0-mal“ und leerem Balken einen Startsatz mit dem Ziel. Kein Ende und keine Frist im Balken, nichts verfällt. Basisfunktion.
+Das Ziel aller zusammen in einer Saison, gezählt in Widerspruchs-Wochen. Seit 13.12.2026 zeigt die App nur das Erreichte („zusammen schon N-mal öffentlich widersprochen“), ohne Ziel und Balken und nur auf der Seite Fortschritt, also nur mit Konto (vorher auf der Startseite als Fortschrittsbalken, auch ohne Konto; Erfolge zeigen, keine Aufgaben, Maintainer 13.12.2026); das Ziel pflegen Admins weiter an der Saison. Für alle sichtbar erst, wenn es einmal drei abgeschlossene Wochen hintereinander mit je mindestens 25 verschiedenen Menschen gab, die „Ja, gepostet“ gemeldet haben (Stellschrauben `SEMANTIC_SEARCH_SAISON_ZIEL_SCHWELLE_WOCHEN` und `_MENSCHEN`; die Datenschutzerklärung nennt die Zahlen; wer eine der beiden ändert, zieht den Satz dort nach); vorher sehen nur Admins den Stand. Solange die Saisonzahl 0 ist, gibt es den Bereich nicht. Kein Ende und keine Frist, nichts verfällt. Basisfunktion.
 _Avoid_: Challenge, Quest (die bringt Punkte)
 
 **Bestandszahl**:

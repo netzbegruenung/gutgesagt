@@ -6,32 +6,31 @@ export function tragtHerkunftsangaben(typ: string | null): boolean {
 }
 
 /**
- * Die Herkunft eines Beitrags als Text zum Anhaengen beim Kopieren ("Mit Herkunft kopieren", #641).
- *
- * Gemeint ist die eigentliche Herkunft, nie ein Link auf Gut gesagt. Kommentar und
- * Hintergrundinfo bringen ihre Herkunftsangaben mit, beim Post ersetzt der Link die
- * Herkunft (GLOSSARY.md). Leer, wenn es keine gibt; dann gibt es nur eine Kopier-Variante.
+ * Die Zeile unter dem kopierten Antworttext (Maintainer 14.12.2026: „Quelle als Link drunter“):
+ * „Quelle: <Link>“ mit dem ersten Link der Herkunft, beim Post sein Link. Ohne Link leer, dann
+ * kopiert „Kopieren“ nur den Text. Gemeint ist die eigentliche Herkunft, nie ein Link auf Gut
+ * gesagt. Im kopierten Text steht „Quelle“, weil er draußen gelesen wird; in der Oberfläche
+ * bleibt es „Herkunft“ (GLOSSARY.md). Weitere Herkünfte stehen auf der Karte.
  */
-export function herkunftText(daten: KartenDaten): string {
-  const zeilen = herkunftZeilen(daten);
-
-  if (zeilen.length === 0) {
-    return '';
-  }
-  if (zeilen.length === 1) {
-    return `Herkunft: ${zeilen[0]}`;
-  }
-  return ['Herkunft:', ...zeilen.map((zeile) => `- ${zeile}`)].join('\n');
+export function quelleZeile(daten: KartenDaten): string {
+  const link = ersterLink(daten);
+  return link ? `Quelle: ${link}` : '';
 }
 
-function herkunftZeilen(daten: KartenDaten): string[] {
+/** Der Antworttext mit der Quelle darunter; ohne Link nur der Text. */
+export function mitQuelle(text: string, daten: KartenDaten): string {
+  const zeile = quelleZeile(daten);
+  return zeile && text ? `${text}\n\n${zeile}` : text;
+}
+
+function ersterLink(daten: KartenDaten): string {
   if (daten.typ === 'post') {
-    return nichtLeer([daten.extra?.postUrl]);
+    return nichtLeer([daten.extra?.postUrl])[0] ?? '';
   }
   if (!tragtHerkunftsangaben(daten.typ)) {
-    return [];
+    return '';
   }
-  return nichtLeer(daten.quellen.map((angabe) => nichtLeer([angabe.beschreibung, angabe.url]).join(': ')));
+  return nichtLeer(daten.quellen.map((angabe) => angabe.url))[0] ?? '';
 }
 
 function nichtLeer(werte: (string | undefined)[]): string[] {

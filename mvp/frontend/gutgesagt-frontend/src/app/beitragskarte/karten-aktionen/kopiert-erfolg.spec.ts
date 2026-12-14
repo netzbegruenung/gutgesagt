@@ -9,7 +9,7 @@ import { provideRouter } from '@angular/router';
 import { BehaviorSubject, Subject, of } from 'rxjs';
 
 import { KartenAktionenComponent } from './karten-aktionen.component';
-import { KOPIERT_ERFOLG, nutzungSatz, tonlagenHinweis } from './kopiert-erfolg';
+import { KOPIERT_KURZ } from './kopiert-erfolg';
 import { AuthService, UserInfo } from '../../auth/auth.service';
 import { BeitragskarteComponent } from '../beitragskarte.component';
 import { ausSuchergebnis } from '../karten-daten';
@@ -21,53 +21,8 @@ import { TEILEN_NAVIGATOR } from '../../shared/teilen.service';
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
 import { GEPOSTET_FRAGE, JA_GEPOSTET } from './gepostet-texte';
 
-describe('Erfolgstext nach dem Kopieren - Texte (#785)', () => {
-  it('nennt die Nutzung als Kopiervorgaenge, nie als Menschen', () => {
-    expect(nutzungSatz(14)).toBe('Schon 14-mal genutzt.');
-    expect(nutzungSatz(2)).toBe('Schon 2-mal genutzt.');
-    expect(nutzungSatz(1234)).toBe('Schon 1.234-mal genutzt.');
-    expect(nutzungSatz(14)).not.toContain('Menschen');
-  });
-
-  it('bei 0 und 1 vorher nach Anfang statt nach „schon 1-mal“ (Leerzustaende 26.11.)', () => {
-    expect(nutzungSatz(0)).toBe('Deine Kopie ist die erste.');
-    expect(nutzungSatz(1)).toBe('Deine Kopie ist die zweite.');
-    expect(nutzungSatz(1.7)).toBe('Deine Kopie ist die zweite.');
-  });
-
-  it('am eigenen Beitrag ohne „die erste“: die eigene Kopie zaehlt nicht', () => {
-    expect(nutzungSatz(0, true)).toBeNull();
-    expect(nutzungSatz(1, true)).toBe('Einmal genutzt.');
-    expect(nutzungSatz(3, true)).toBe('Schon 3-mal genutzt.');
-  });
-
-  it('ohne Satz bei unbekannter Nutzung', () => {
-    expect(nutzungSatz(null)).toBeNull();
-    expect(nutzungSatz(undefined)).toBeNull();
-    expect(nutzungSatz(-1)).toBeNull();
-    expect(nutzungSatz(Number.NaN)).toBeNull();
-  });
-
-  it('den Tonlagen-Hinweis je Stil mit dem Wort der Oberflaeche', () => {
-    expect(tonlagenHinweis({ id: 'a', stil: 'humorvoll' })).toEqual({
-      frage: 'Lieber mit einem Augenzwinkern?',
-      link: 'Es gibt noch eine humorvolle.',
-    });
-    expect(tonlagenHinweis({ id: 'a', stil: 'brueckenbauend' })?.link).toBe('Es gibt noch eine freundliche.');
-    expect(tonlagenHinweis({ id: 'a', stil: 'persoenlich' })?.link).toBe('Es gibt noch eine persönliche.');
-    expect(tonlagenHinweis({ id: 'a', stil: 'sachlich' })?.link).toBe('Es gibt noch eine sachliche.');
-    expect(tonlagenHinweis({ id: 'a', stil: 'bissig' })?.link).toBe('Es gibt noch eine deutliche.');
-  });
-
-  it('ohne andere Tonlage keinen Hinweis', () => {
-    expect(tonlagenHinweis(null)).toBeNull();
-    expect(tonlagenHinweis(undefined)).toBeNull();
-  });
-});
-
 describe('Erfolgstext nach dem Kopieren - Karte (#785)', () => {
   const INHALT_ID = '123e4567-e89b-12d3-a456-426614174000';
-  const ANDERE_ID = '223e4567-e89b-12d3-a456-426614174000';
   let fixture: ComponentFixture<KartenAktionenComponent>;
   let component: KartenAktionenComponent;
   let snackBar: jasmine.SpyObj<MatSnackBar>;
@@ -110,7 +65,6 @@ describe('Erfolgstext nach dem Kopieren - Karte (#785)', () => {
     component = fixture.componentInstance;
     component.inhaltId = INHALT_ID;
     component.kopierText = 'Windkraft schafft Arbeitsplätze.';
-    component.nutzung = 14;
     fixture.detectChanges();
   });
 
@@ -123,70 +77,22 @@ describe('Erfolgstext nach dem Kopieren - Karte (#785)', () => {
     return fixture.nativeElement.querySelector('.kopiert-erfolg');
   }
 
-  it('zeigt nach dem Kopieren ohne Konto Erfolgssatz und Nutzung statt der Snackbar', () => {
+  it('zeigt nach dem Kopieren nur „Kopiert.“ statt der Snackbar (Maintainer 14.12.2026, M5)', () => {
     kopieren();
 
-    const text = erfolg()!.textContent!.replace(/\s+/g, ' ');
-    expect(text).toContain(KOPIERT_ERFOLG);
-    expect(text).toContain('Schon 14-mal genutzt.');
+    expect(erfolg()!.textContent!.replace(/\s+/g, ' ').trim()).toBe(KOPIERT_KURZ);
+    expect(erfolg()!.querySelector('a')).toBeNull();
     expect(snackBar.open).not.toHaveBeenCalled();
     expect(usage.trackContentUsage).toHaveBeenCalledTimes(1);
   });
 
-  it('steht in einer Status-Region, das Pflaenzchen wird nicht vorgelesen', () => {
+  it('steht in einer Status-Region, ohne Pflänzchen, Nutzung oder Tonlage', () => {
     kopieren();
 
     expect(fixture.nativeElement.querySelector('[role="status"] .kopiert-erfolg')).not.toBeNull();
-    const zeichen = erfolg()!.querySelector('.erfolg-satz [aria-hidden="true"]')!;
-    expect(zeichen.textContent).toBe('🌱');
-  });
-
-  it('bei 0 Nutzungen der Anfang: diese Kopie ist die erste', () => {
-    component.nutzung = 0;
-    kopieren();
-
-    const text = erfolg()!.textContent!.replace(/\s+/g, ' ');
-    expect(text).toContain(KOPIERT_ERFOLG);
-    expect(text).toContain('Deine Kopie ist die erste.');
-    expect(text).not.toContain('genutzt');
-  });
-
-  it('die Nutzung steht in einer eigenen Zeile unter dem Erfolgssatz (Sebastian 01.12.)', () => {
-    component.nutzung = 0;
-    kopieren();
-
-    expect(erfolg()!.querySelector('.erfolg-satz')!.textContent).not.toContain('Deine Kopie');
-    const zeile = erfolg()!.querySelector('p.erfolg-nutzung')!;
-    expect(zeile.textContent!.trim()).toBe('Deine Kopie ist die erste.');
-  });
-
-  it('am eigenen Beitrag bei 0 Nutzungen nur der Erfolgssatz', () => {
-    component.nutzung = 0;
-    component.eigeneStimmeImZaehler = false;
-    kopieren();
-
-    const text = erfolg()!.textContent!.replace(/\s+/g, ' ');
-    expect(text).toContain(KOPIERT_ERFOLG);
-    expect(text).not.toContain('die erste');
-    expect(text).not.toContain('genutzt');
-  });
-
-  it('ohne andere Tonlage kein Hinweis und kein Link', () => {
-    kopieren();
-
-    expect(erfolg()!.querySelector('.erfolg-tonlage')).toBeNull();
-    expect(erfolg()!.querySelector('a')).toBeNull();
-  });
-
-  it('mit anderer Tonlage ein Link auf diese Antwort', () => {
-    component.andereTonlage = { id: ANDERE_ID, stil: 'humorvoll' };
-    kopieren();
-
-    const hinweis = erfolg()!.querySelector('.erfolg-tonlage')!;
-    expect(hinweis.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-      'Lieber mit einem Augenzwinkern? Es gibt noch eine humorvolle.',
-    );
-    expect(hinweis.querySelector('a')!.getAttribute('href')).toBe(`/beitrag/${ANDERE_ID}`);
+    expect(erfolg()!.textContent).not.toContain('🌱');
+    expect(erfolg()!.textContent).not.toContain('genutzt');
+    expect(erfolg()!.textContent).not.toContain('Lieber');
   });
 
   it('laesst sich schliessen', () => {
@@ -210,7 +116,9 @@ describe('Erfolgstext nach dem Kopieren - Karte (#785)', () => {
     usage.gepostetBekannt.and.returnValue(true);
     kopieren();
 
-    expect(erfolg()!.textContent).toContain(GEPOSTET_FRAGE);
+    expect(erfolg()!.querySelector('.erfolg-satz')!.textContent!.trim()).toBe(KOPIERT_KURZ);
+    expect(erfolg()!.querySelector('.erfolg-gepostet-frage')!.textContent!.trim()).toBe(GEPOSTET_FRAGE);
+    expect(erfolg()!.querySelectorAll('p').length).toBe(2);
     expect(fixture.nativeElement.querySelector('.ja-gepostet').textContent.trim()).toBe(JA_GEPOSTET);
     expect(snackBar.open).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent.split('Kopiert').length - 1).toBe(1);
@@ -304,9 +212,6 @@ describe('Erfolgstext nach dem Kopieren - in der Beitragskarte (#785)', () => {
     return fixture.nativeElement.querySelector('.kopiert-erfolg');
   }
 
-  function nutzungAnDerKarte(fixture: ComponentFixture<BeitragskarteComponent>): string {
-    return fixture.nativeElement.querySelector('.karte-nutzung').textContent.trim();
-  }
 
   beforeEach(async () => {
     const auth = jasmine.createSpyObj('AuthService', ['getUserInfo', 'login']);
@@ -342,56 +247,6 @@ describe('Erfolgstext nach dem Kopieren - in der Beitragskarte (#785)', () => {
     }).compileComponents();
   });
 
-  it('bei 0 Nutzungen „die erste“: die eigene Kopie zaehlt im Satz nicht mit', fakeAsync(() => {
-    const fixture = karte('a', 0);
-    kopieren(fixture);
-
-    expect(nutzungAnDerKarte(fixture)).toBe('1× genutzt');
-    const text = erfolg(fixture)!.textContent!.replace(/\s+/g, ' ');
-    expect(text).toContain(KOPIERT_ERFOLG);
-    expect(text).toContain('Deine Kopie ist die erste.');
-    expect(text).not.toContain('genutzt');
-    tick(600);
-  }));
-
-  it('am eigenen Beitrag bei 1 Nutzung „Einmal genutzt.“, die Karte zaehlt nicht hoch', fakeAsync(() => {
-    (TestBed.inject(AuthService).getUserInfo as jasmine.Spy).and.returnValue({ isAuthenticated: true, userId: 'ich' });
-    const fixture = TestBed.createComponent(BeitragskarteComponent);
-    fixture.componentRef.setInput('daten', { ...ausSuchergebnis({
-      score: 0.95,
-      statement_text: 'Windräder töten die Vögel!',
-      statement_similarity_score: 0.9,
-      reply_relevance: 0.85,
-      commentary_result: inhalt('a', 1),
-    } as any), eigen: true });
-    fixture.detectChanges();
-    kopieren(fixture);
-
-    expect(nutzungAnDerKarte(fixture)).toBe('1× genutzt');
-    const text = erfolg(fixture)!.textContent!.replace(/\s+/g, ' ');
-    expect(text).toContain('Einmal genutzt.');
-    expect(text).not.toContain('zweite');
-    tick(600);
-  }));
-
-  it('bei 1 Nutzung vorher „Deine Kopie ist die zweite.“', fakeAsync(() => {
-    const fixture = karte('a', 1);
-    kopieren(fixture);
-
-    expect(nutzungAnDerKarte(fixture)).toBe('2× genutzt');
-    expect(erfolg(fixture)!.textContent!.replace(/\s+/g, ' ')).toContain('Deine Kopie ist die zweite.');
-    tick(600);
-  }));
-
-  it('bei 14 Nutzungen „Schon 14-mal“, auch wenn die Karte schon 15 zeigt', fakeAsync(() => {
-    const fixture = karte('a', 14);
-    kopieren(fixture);
-
-    expect(nutzungAnDerKarte(fixture)).toBe('15× genutzt');
-    expect(erfolg(fixture)!.textContent!.replace(/\s+/g, ' ')).toContain('Schon 14-mal genutzt.');
-    tick(600);
-  }));
-
   it('zeigt den Erfolgstext nur an der zuletzt kopierten Karte', fakeAsync(() => {
     const karteA = karte('a', 3);
     const karteB = karte('b', 5);
@@ -403,13 +258,12 @@ describe('Erfolgstext nach dem Kopieren - in der Beitragskarte (#785)', () => {
     karteA.detectChanges();
     expect(erfolg(karteA)).toBeNull();
     expect(karteA.nativeElement.querySelector('.erfolg-schliessen')).toBeNull();
-    expect(erfolg(karteB)!.textContent!.replace(/\s+/g, ' ')).toContain('Schon 5-mal genutzt.');
-    expect(document.body.textContent!.split('🌱').length - 1).toBeLessThanOrEqual(1);
+    expect(erfolg(karteB)!.textContent!.trim()).toBe(KOPIERT_KURZ);
 
     kopieren(karteA);
     karteB.detectChanges();
     expect(erfolg(karteB)).toBeNull();
-    expect(erfolg(karteA)!.textContent!.replace(/\s+/g, ' ')).toContain('Schon 4-mal genutzt.');
+    expect(erfolg(karteA)).not.toBeNull();
     tick(600);
   }));
 
