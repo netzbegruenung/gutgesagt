@@ -165,80 +165,6 @@
   font-size: 16px;
 }
 
-/* Wochen-Serie: leise, ohne Verlust-Texte (ADR 0004, Ergänzung 09.12.2026) */
-.serie {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 12px;
-  border: 1px solid var(--kachel-rand);
-  border-radius: 12px;
-  background: var(--flaeche);
-}
-
-.serie p {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  margin: 0;
-}
-
-.s-zahl {
-  font-family: PTSans-bold, sans-serif;
-  font-size: 18px;
-}
-
-.s-zahl.leise {
-  color: var(--text-leise);
-}
-
-.s-rekord,
-.s-pause {
-  font-size: 14px;
-  color: var(--text-leise);
-}
-
-.s-punkte {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.wp {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  font-size: 10px;
-  line-height: 1;
-}
-
-.wp.ja {
-  background: var(--akzent-tanne);
-}
-
-.wp.nein {
-  border: 2px solid var(--feldrand);
-}
-
-.wp.offen {
-  border: 2px dashed var(--feldrand);
-}
-
-.wp.pause {
-  border: 1.5px solid var(--info-rand);
-  background: var(--info-tint);
-  color: var(--info-text);
-}
-
-.wp.jetzt {
-  outline: 2px solid var(--akzent);
-  outline-offset: 2px;
-}
-
 .luft {
   flex: 1;
 }
@@ -312,15 +238,6 @@
   .pip {
     width: 34px;
     height: 34px;
-    font-size: 16px;
-  }
-
-  .serie {
-    gap: 4px;
-    padding: 6px 10px;
-  }
-
-  .s-zahl {
     font-size: 16px;
   }
 

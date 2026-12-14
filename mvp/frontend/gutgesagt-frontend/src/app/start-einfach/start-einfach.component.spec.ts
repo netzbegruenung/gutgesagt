@@ -185,7 +185,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(text(el, '[data-testid="deins-einwurf"]')).toContain('Lastenräder');
     expect(el.querySelector('[data-testid="deins-knopf"]')?.getAttribute('href')).toBe('/destillieren/alt');
     // Mit Neuem spricht „Deins“ als Eigenes: Einladungen warten
-    expect(TestBed.inject(BuehneService).frei('rangliste-einladung', 'einladung')).toBeFalse();
+    expect(TestBed.inject(BuehneService).frei('app-installieren', 'einladung')).toBeFalse();
     // Die Nutzung steht schon in „Deins“: die Zeile nennt nur die Einwürfe
     expect(text(el, '[data-testid="neues-zeile"]')).toContain('Seit deinem letzten Besuch: 6 Fundstücke');
     expect(text(el, '[data-testid="neues-zeile"]')).not.toContain('Nutzung');
@@ -203,7 +203,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(el.querySelector('[data-testid="deins"]')?.classList).toContain('ziel');
     expect(el.querySelector('[data-testid="deins-lohn"]')).toBeNull();
     expect(el.querySelector('.einfach')?.classList).toContain('mit-ring');
-    expect(TestBed.inject(BuehneService).frei('rangliste-einladung', 'einladung')).toBeTrue();
+    expect(TestBed.inject(BuehneService).frei('app-installieren', 'einladung')).toBeTrue();
     // Ohne Lohn zeigt „Deins“ keine Nutzung: die Zeile nennt sie
     expect(text(el, '[data-testid="neues-zeile"]')).toContain('2 Nutzungen');
   });

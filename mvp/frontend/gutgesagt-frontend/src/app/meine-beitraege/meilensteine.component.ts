@@ -19,14 +19,15 @@ import { EinwilligungsMoment } from '../shared/einwilligungs-budget/einwilligung
 import { SpielgefuehlService, SpielgefuehlStufe, punkteWirksam } from '../services/spielgefuehl.service';
 import { WegmarkenGeraetService } from '../shared/wegmarken-geraet/wegmarken-geraet.service';
 import { WegmarkeGeraet } from '../shared/wegmarken-geraet/wegmarken-geraet';
+import { meilensteinWeg } from './meilenstein-wege';
 
 /**
- * Die eigenen Meilensteine auf der Seite „Fortschritt“ (#351), nach dem Vorbild der
- * Steam-Erfolge (Sebastian 01.12.): oben „n von m erreicht“ mit Balken, darunter zwei
- * Gruppen. „Erreicht“: farbiges Medaillon mit Haken, neu erreichte (noch nicht gesehen)
- * zuerst und mit „Neu“; „Noch offen“: entsättigtes, gestricheltes Medaillon mit Schloss,
- * zählbare mit Stand („3 von 10“) und Balken. Jede Karte zeigt immer Namen, Untertitel
- * und Beschreibung; der Zustand steht auch als Text da, nicht nur als Farbe. Was hier zu
+ * Die eigenen Meilensteine auf der Seite „Fortschritt“ (#351): nur die erreichten, als
+ * farbiges Medaillon mit Haken, neu erreichte (noch nicht gesehen) zuerst und mit „Neu“.
+ * „n von m“ und Balken stehen nicht da: Erfolge zeigen, keine Aufgaben (Maintainer
+ * 13.12.2026). Offene stehen darunter grau mit Schloss, nur Name und wie man sie bekommt
+ * (Maintainer 14.12.2026: „Grau, mit Hinweis wie“, meilenstein-wege.ts), ohne Stand.
+ * Erreichte zeigen Namen, Untertitel und Beschreibung. Was hier zu
  * sehen war, gilt dem Hinweis nach dem Einwerfen als gesehen (meilenstein-hinweis.service.ts).
  *
  * Darunter die Zustimmung zur Sichtbarkeit (GLOSSARY.md): Ab dem ersten erreichten
@@ -294,10 +295,6 @@ export class MeilensteineComponent implements OnInit, OnDestroy {
     return (m as Partial<WegmarkeGeraet>).geraet === true;
   }
 
-  get erreichte(): number {
-    return this.alle.filter((m) => m.erreicht).length;
-  }
-
   /**
    * Vor dem Merken: welche Erreichten noch nicht gesehen waren. Ohne Eintrag im Merker gilt
    * alles schon Erreichte als gesehen, wie beim Hinweis (meilenstein-merker.ts). Die
@@ -326,17 +323,15 @@ export class MeilensteineComponent implements OnInit, OnDestroy {
     return [...erreichte.filter((m) => this.istNeu(m)), ...erreichte.filter((m) => !this.istNeu(m))];
   }
 
-  /** Die offenen, in der Reihenfolge der Liste. */
+  /** Die offenen, in der Reihenfolge der Liste; nur Name und Weg, ohne Stand. */
   get offeneListe(): Meilenstein[] {
     return this.alle.filter((m) => !m.erreicht);
   }
 
-  /** Anteil für einen Balken in Prozent, 0 bis 100. */
-  anteil(stand: number, von: number): number {
-    return von > 0 ? Math.min(100, Math.max(0, (stand / von) * 100)) : 0;
-  }
+  /** Wie man einen offenen Meilenstein bekommt; null ohne bekannten Weg. */
+  readonly weg = meilensteinWeg;
 
-  /** Die Bildnachweise, je einmal; für ein später ersetztes Bild steht dort ein eigener. */
+  /** Die Bildnachweise der gezeigten Medaillons, je einmal; für ein später ersetztes Bild steht dort ein eigener. */
   get bildnachweise(): string[] {
     return [...new Set(this.alle.map((m) => m.bildnachweis).filter((n) => !!n))];
   }

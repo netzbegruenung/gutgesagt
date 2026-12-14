@@ -14,12 +14,13 @@ Datenbank nicht erreichbar, gilt aus (wie ohne Eintrag), bis der naechste Versuc
 gelingt.
 
 Seit dem Schalter-Umbau (27.11.2026, docs/ARCHITECTURE.md "Schalter nach dem Umbau")
-gibt es nur noch vier Pakete (PAKET_SCHALTER) und fuenfundzwanzig Einzelschalter
+gibt es nur noch vier Pakete (PAKET_SCHALTER) und achtundzwanzig Einzelschalter
 (EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
 gegenlesen_ton, #897, haeppchen, seit 08.12. satz_feed, haeppchen_punkte, team_stand, rangliste_fortschritt und k_gruss, seit 09.12.
 anregungen, update_mail, probiermodus und wochen_serie, danach punkteflug, seit 10.12.
-rangliste_einladung_karte, team_duelle, spickzettel_konto und blockieren, seit 13.12.
-fangkorb_stapel und start_einfach). Die frueheren Schalter der
+team_duelle, spickzettel_konto und blockieren, seit 13.12. fangkorb_stapel und
+start_einfach; rangliste_einladung_karte vom 10.12. ist seit 14.12. wieder weg).
+Die frueheren Schalter der
 Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
@@ -28,7 +29,7 @@ Schalter zusammenlegen (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem B
 (GRUPPEN: Teams, Spielen, Beitraege und Startseite, Zaehlen und Mail, Veranstaltung). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
 (``bereich_setzen``), ausser den einzelnen (``Schalterart.einzeln``: haeppchen_punkte,
-update_mail, punkteflug, rangliste_einladung_karte, team_duelle,
+update_mail, punkteflug, team_duelle,
 spickzettel_konto, fangkorb_stapel, start_einfach). Obergrenzen, Admin-Werte, rechtlich_freigegeben und einschalt_hinweis bleiben
 je Schalter, wie vorher; es gibt keine Datenmigration, und nichts wirkt anders.
 """
@@ -683,33 +684,6 @@ EINZEL_SCHALTER = (
         oeffentlich=True,
     ),
     Schalterart(
-        name="rangliste_einladung_karte",
-        gruppe=SPIELEN,
-        titel="Einladungskarte zur Rangliste",
-        # Bleibt einzeln wie seit dem Einbau: der Bereichsschalter setzt ihn nicht mit
-        einzeln=True,
-        feld="rangliste_einladung_karte_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_RANGLISTE_EINLADUNG_KARTE_AKTIV",
-        erklaerung=(
-            "Einladungskarte zur Rangliste: Einmal nach der ersten Aktion mit Punkten "
-            "(Häppchen, Stimme, Beitrag) sehen Angemeldete, die nicht in der "
-            "Saison-Rangliste mitspielen, eine kurze Karte: „N von 10 machen schon mit“ "
-            "mit Leiste (die Zahl erst ab 6, wie beim Fortschritt), dazu „Zur "
-            "Spielgefühl-Wahl“ und „Später“, nichts vorbelegt, keine Zustimmung in der "
-            "Karte. Gespeichert wird nur, dass die Karte gezeigt wurde (mit der Saison), "
-            "damit sie auf keinem Gerät wiederkommt. Wirkt nur mit dem Paket Spielgefühl."
-        ),
-        einschalt_hinweis=(
-            "Jura 10.12.2026: frei, Texte mit #1006 (b2829b34) auf main; ein Wegweiser zur "
-            "Spielgefühl-Wahl, keine eigene Frage; der Vermerk „gezeigt“ beruht auf "
-            "Art. 6 Abs. 1 lit. f, der DSE-Satz nennt das; die Zahl nie aufgerundet"
-        ),
-        # Jura 10.12.2026: Wegweiser, keine eigene Frage; DSE-Satz mit #1006 auf main
-        rechtlich_freigegeben=True,
-        # Die App fragt ihn, bevor sie nach einer Punkte-Aktion die Karte abruft
-        oeffentlich=True,
-    ),
-    Schalterart(
         name="anregungen",
         gruppe=BEITRAEGE,
         titel="Anregungen (Seite, Kniff, „Darum wirkt’s“)",
@@ -1171,8 +1145,6 @@ VORAUSSETZUNG: Dict[str, str] = {
     "spickzettel_konto": "haeppchen",
     # Die Rangliste gehoert zum Paket Spielgefuehl
     "rangliste_fortschritt": "spielgefuehl_buehne",
-    # Die Karte fuehrt zur Spielgefuehl-Wahl, die es nur mit dem Paket gibt
-    "rangliste_einladung_karte": "spielgefuehl_buehne",
     # Das Level ist nur eine Darstellung der Punkte des Pakets Spielgefuehl
     "punkteflug": "spielgefuehl_buehne",
 }

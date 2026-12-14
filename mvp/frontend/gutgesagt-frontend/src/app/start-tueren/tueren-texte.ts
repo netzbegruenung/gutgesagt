@@ -13,6 +13,8 @@ export const SPIELEN_UNTER_ANONYM = '1 Minute am Tag, ohne Konto';
 export const MASCHE_DER_WOCHE = 'Masche der Woche';
 export const LOS = `${SPIEL_ZEICHEN} Los geht’s`;
 export const GESCHAFFT = 'Diese Woche geschafft';
+/** Wochen-Serie: mindestens ein Häppchen diese Woche (Entscheidung Maintainer 14.12.2026). */
+export const DABEI = 'Diese Woche dabei';
 export const NEUES_AB_MONTAG = 'Neues Häppchen ab Montag';
 export const KONTER_PROBE = 'Konter-Probe';
 /** Nutzung, nicht Wirkung (Review 09.12.2026, wie auf der Seite Konter-Probe) */
@@ -38,25 +40,6 @@ export function wocheLaut(geschafft: number, von: number): string {
 
 export function spickzettelZahl(n: number): string {
   return `${n} im Spickzettel`;
-}
-
-// --- Wochen-Serie (Schalter wochen_serie, ADR 0004, Ergänzung 09.12.2026) ---
-// Ohne Verlust- oder Countdown-Texte: nie „Serie in Gefahr“, nie „noch N Tage“.
-
-export function serieZahl(n: number): string {
-  return `${n} ${n === 1 ? 'Woche' : 'Wochen'} in Folge`;
-}
-export const NEUE_SERIE = 'Neue Serie';
-export function rekord(n: number): string {
-  return `Rekord ${n}`;
-}
-export const PAUSE_GENUTZT = 'Pause genutzt';
-export const SERIE_GRUPPE = 'Deine Wochen-Serie';
-const WOCHE_LAUT = { ja: 'gespielt', pause: 'Pause', nein: 'nicht gespielt', offen: 'diese Woche offen' } as const;
-export function serieWochenLaut(wochen: readonly (keyof typeof WOCHE_LAUT)[]): string {
-  const liste = wochen.map((w) => WOCHE_LAUT[w]).join(', ');
-  // Die Punkte beginnen mit dem ersten Häppchen: anfangs weniger als acht
-  return wochen.length === 1 ? `Diese Woche: ${liste}` : `Letzte ${wochen.length} Wochen: ${liste}`;
 }
 
 // --- Tür „Antwort finden“ (bis 10.12.2026 „Spruch kontern“) ---

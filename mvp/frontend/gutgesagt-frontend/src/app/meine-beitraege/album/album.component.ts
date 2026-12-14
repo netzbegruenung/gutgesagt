@@ -21,7 +21,6 @@ import { debounceTime } from 'rxjs/operators';
 
 import { BeitragskarteComponent } from '../../beitragskarte/beitragskarte.component';
 import { KartenDaten } from '../../beitragskarte/karten-daten';
-import { Meilenstein } from '../../services/usage-tracking.service';
 import { Stil } from '../../shared/zweck-stil';
 import { wirkungssatz } from '../wirkung';
 import { dankeText, oeffentlichGepostetText } from '../../shared/wirkung-texte';
@@ -53,8 +52,8 @@ export const SUCHE_WARTEN_MS = 150;
  * Das Album in „Meine Beiträge“ (Variante A „Album nach Thema“, Sebastian und Aila 20.11.).
  *
  * Oben der Deckel mit drei Zahlen und dem Wirkungssatz. Ohne jede Nutzung steht statt
- * „0× genutzt“ der nächste Meilenstein groß mit Balken, ohne Meilensteine (Punkte aus
- * oder keine Einwilligung) groß „244 Beiträge in 12 Themen“ (Entscheidungen 20.11.).
+ * „0× genutzt“ groß „244 Beiträge in 12 Themen“ (Entscheidung 20.11.); den nächsten
+ * Meilenstein zeigt er nicht mehr (Erfolge zeigen, keine Aufgaben, Maintainer 13.12.2026).
  *
  * Darunter eine klebende Suche über die eigenen Beiträge mit Filtern Thema, Stil und
  * „genutzt“ und der Trefferzahl. Sie läuft im Browser: Die Seite lädt ohnehin alle
@@ -82,8 +81,6 @@ export const SUCHE_WARTEN_MS = 150;
 })
 export class AlbumComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Input() eintraege: AlbumEintrag[] = [];
-  /** Der nächste offene Meilenstein; null ohne Meilensteine (keine Einwilligung, Punkte aus). */
-  @Input() naechsterMeilenstein: Meilenstein | null = null;
   /**
    * Die eigenen Punkte als Kachel im Deckel, als Link zur Seite „Fortschritt“ (Sebastian 01.12.);
    * null, solange sie nicht zählen (Spielgefühl aus oder offen): dann keine Kachel.
@@ -223,31 +220,13 @@ export class AlbumComponent implements OnChanges, AfterViewInit, OnDestroy {
     return wirkungssatz(this.zahlen.beitraege, this.zahlen.nutzung, this.zahlen.dieseWoche);
   }
 
-  /** Ohne jede Nutzung: der nächste Meilenstein groß statt „0× genutzt“ (Entscheidung 20.11.). */
-  get meilensteinGross(): boolean {
-    return this.zahlen.nutzung === 0 && this.naechsterMeilenstein !== null;
-  }
-
-  /**
-   * Ohne Nutzung und ohne Meilenstein (Punkte aus oder keine Einwilligung): statt der drei
-   * Zahlen mit „0× genutzt“ groß „244 Beiträge in 12 Themen“ (Entscheidung 20.11.).
-   */
+  /** Ohne Nutzung: statt der drei Zahlen mit „0× genutzt“ groß „244 Beiträge in 12 Themen“ (Entscheidung 20.11.). */
   get beitraegeGross(): boolean {
-    return this.zahlen.nutzung === 0 && this.naechsterMeilenstein === null;
+    return this.zahlen.nutzung === 0;
   }
 
   get beitraegeSatz(): string {
     return beitraegeInThemen(this.zahlen);
-  }
-
-  get meilensteinProzent(): number {
-    const m = this.naechsterMeilenstein;
-    return m && m.schwelle > 0 ? Math.min(100, Math.round((m.stand / m.schwelle) * 100)) : 0;
-  }
-
-  get meilensteinRest(): number {
-    const m = this.naechsterMeilenstein;
-    return m ? Math.max(0, m.schwelle - m.stand) : 0;
   }
 
   // Filter
@@ -373,10 +352,6 @@ export class AlbumComponent implements OnChanges, AfterViewInit, OnDestroy {
 
   stand(abschnitt: AlbumAbschnitt): string {
     return abschnittStand(abschnitt);
-  }
-
-  prozent(abschnitt: AlbumAbschnitt): number {
-    return Math.round((abschnitt.genutzt / abschnitt.eintraege.length) * 100);
   }
 
   nachSchluessel(_index: number, abschnitt: AlbumAbschnitt): string {

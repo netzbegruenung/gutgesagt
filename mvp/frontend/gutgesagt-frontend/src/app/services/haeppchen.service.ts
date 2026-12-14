@@ -36,7 +36,11 @@ export const HAEPPCHEN_SERIE_URL = `${environment.baseUrl}/api/v1/haeppchen/seri
 /** Je Woche, die letzte ist die laufende: gespielt, Pause, verpasst, noch offen (nur die laufende). */
 export type SerienWoche = 'ja' | 'pause' | 'nein' | 'offen';
 
-/** Die eigene Wochen-Serie (GET /api/v1/haeppchen/serie), gerechnet am Server. */
+/**
+ * Die eigene Wochen-Serie (GET /api/v1/haeppchen/serie), gerechnet am Server. Die Tür „Üben“
+ * liest seit 13.12.2026 nur die laufende Woche (letzter Eintrag von `wochen`); Zahl, Rekord und
+ * Pause bleiben im Typ, solange der Server sie liefert (Fachfrage Jura in #1037).
+ */
 export interface WochenSerie {
   zahl: number;
   rekord: number;
@@ -285,8 +289,7 @@ export class HaeppchenService {
       .post<HaeppchenStand>(`${this.punkteUrl}/geuebt`, { woche, art, beste }, { context: stillerKontext() })
       .pipe(
         map((stand) => (stand?.aktiv === false ? null : stand)),
-        // Nur mit Schalter (`aktiv: false` wird null): sonst gibt es für niemanden Punkte,
-        // und die Einladungskarte zur Rangliste (aktion$) soll nicht kommen.
+        // Nur mit Schalter (`aktiv: false` wird null): sonst gibt es für niemanden Punkte.
         tap((stand) => {
           if (stand) this.punkteflug.melden(stand.punkteflug);
         }),

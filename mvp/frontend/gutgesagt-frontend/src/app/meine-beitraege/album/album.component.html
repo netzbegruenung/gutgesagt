@@ -1,6 +1,6 @@
-<!-- Der Deckel: drei Zahlen und der Wirkungssatz; ohne Nutzung der naechste Meilenstein gross -->
-<section class="deckel" [class.deckel--meilenstein-gross]="meilensteinGross"
-         [class.deckel--mit-meilenstein]="naechsterMeilenstein" aria-labelledby="album-deckel-titel">
+<!-- Der Deckel: drei Zahlen und der Wirkungssatz; ohne Nutzung gross die Beitraege. Kein
+     „naechster Meilenstein“: Erfolge zeigen, keine Aufgaben (Maintainer 13.12.2026) -->
+<section class="deckel" aria-labelledby="album-deckel-titel">
     <h2 id="album-deckel-titel" class="cdk-visually-hidden">Dein Album in Zahlen</h2>
     <div class="deckel-zahlen">
         <p class="beitraege-gross" *ngIf="beitraegeGross" data-testid="beitraege-gross">{{ beitraegeSatz }}</p>
@@ -9,7 +9,7 @@
                 <span class="zahl-wert">{{ zahlen.beitraege }}</span>
                 <span class="zahl-name">{{ zahlen.beitraege === 1 ? 'Beitrag' : 'Beiträge' }}</span>
             </li>
-            <li class="zahl" *ngIf="!meilensteinGross" data-testid="zahl-genutzt">
+            <li class="zahl" data-testid="zahl-genutzt">
                 <span class="zahl-wert">{{ zahlen.nutzung }}×</span>
                 <span class="zahl-name">genutzt</span>
                 <span class="zahl-zusatz" *ngIf="zahlen.dieseWoche">+{{ zahlen.dieseWoche }} diese Woche</span>
@@ -38,20 +38,6 @@
             Genutzt heißt: Jemand hat einen davon kopiert oder geteilt. Teil den Link eines Beitrags,
             dann findet er schneller seinen Weg.
         </p>
-    </div>
-
-    <div class="naechster" *ngIf="naechsterMeilenstein as m" data-testid="naechster-meilenstein">
-        <span class="naechster-medaillon" aria-hidden="true"><img [src]="m.bild" alt="" width="32" height="32"></span>
-        <div class="naechster-text">
-            <span class="naechster-vorsatz">Nächster Meilenstein</span>
-            <span class="naechster-name">{{ m.name }}</span>
-            <span class="naechster-stand">{{ m.stand }} von {{ m.schwelle }}<ng-container *ngIf="meilensteinRest"> · noch {{ meilensteinRest }}</ng-container></span>
-            <div class="balken" role="progressbar" aria-valuemin="0"
-                 [attr.aria-valuemax]="m.schwelle" [attr.aria-valuenow]="m.stand"
-                 [attr.aria-label]="'Nächster Meilenstein: ' + m.name">
-                <i [style.width.%]="meilensteinProzent"></i>
-            </div>
-        </div>
     </div>
 </section>
 
@@ -137,7 +123,6 @@
             <span class="abschnitt-name">{{ abschnitt.thema.name }}</span>
             <mat-icon class="abschnitt-pfeil" aria-hidden="true">expand_more</mat-icon>
             <span class="abschnitt-stand">{{ stand(abschnitt) }}</span>
-            <span class="abschnitt-balken balken" aria-hidden="true" *ngIf="abschnitt.genutzt"><i [style.width.%]="prozent(abschnitt)"></i></span>
         </button>
     </h2>
     <div class="abschnitt-inhalt" [id]="'album-' + abschnitt.thema.schluessel" [hidden]="!offen(abschnitt, i)">

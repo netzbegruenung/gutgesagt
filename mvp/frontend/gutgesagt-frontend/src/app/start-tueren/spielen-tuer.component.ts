@@ -9,7 +9,7 @@ import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
 import { MASCHE_MOTIV, SPIEL_ZEICHEN, weiterKnopf as weiterUebenKnopf } from '../haeppchen/haeppchen-texte';
 import { SpickzettelComponent } from '../haeppchen/spickzettel.component';
 import { KonterProbeService } from '../konter-probe/konter-probe';
-import { HaeppchenArt, HaeppchenService, HaeppchenWoche, WochenSerie } from '../services/haeppchen.service';
+import { HaeppchenArt, HaeppchenService, HaeppchenWoche } from '../services/haeppchen.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import { AUS_NACHLADEN_MS, nachladeStrom } from '../shared/selbst-nachladen';
 import * as T from './tueren-texte';
@@ -31,8 +31,9 @@ type Inhalt =
  *
  * Die Häkchen der Woche kommen aus dem Browser (`gutgesagt-haeppchen`), für Angemeldete
  * immer, ohne Konto nur mit Stand auf diesem Gerät. Die Wochen-Serie rechnet der Server
- * (Schalter `wochen_serie`, nur Angemeldete ab Spielgefühl „Nur für mich“): ohne Druck, ohne
- * Verlust- oder Countdown-Texte (ADR 0004, Ergänzung 09.12.2026). Alles lädt selbst nach.
+ * (Schalter `wochen_serie`, nur Angemeldete ab Spielgefühl „Nur für mich“); die Tür zeigt davon
+ * nur „Diese Woche geschafft“, sobald diese Woche geübt ist: keine Zahl, kein Rekord, keine
+ * offenen Wochen (Erfolge zeigen, keine Aufgaben, Maintainer 13.12.2026). Alles lädt selbst nach.
  */
 @Component({
   selector: 'app-spielen-tuer',
@@ -85,25 +86,10 @@ type Inhalt =
           </div>
         }
 
-        @if (serieZeile(); as s) {
-          <div class="serie" role="group" [attr.aria-label]="T.SERIE_GRUPPE" data-testid="serie">
-            <p class="s-oben">
-              <span class="s-zahl" [class.leise]="s.zahl === 0"><span aria-hidden="true">🔥</span> {{ s.zahl > 0 ? T.serieZahl(s.zahl) : T.NEUE_SERIE }}</span>
-              @if (s.rekord > s.zahl) {
-                <span class="s-rekord"><span aria-hidden="true">🏅</span> {{ T.rekord(s.rekord) }}</span>
-              }
-            </p>
-            <p class="s-unten">
-              <span class="s-punkte" role="img" [attr.aria-label]="T.serieWochenLaut(s.wochen)">
-                @for (w of s.wochen; track $index; let letzte = $last) {
-                  <span [class]="'wp ' + w" [class.jetzt]="letzte" aria-hidden="true">{{ w === 'pause' ? '❄' : '' }}</span>
-                }
-              </span>
-              @if (s.pause_genutzt) {
-                <span class="s-pause"><span aria-hidden="true">❄️</span> {{ T.PAUSE_GENUTZT }}</span>
-              }
-            </p>
-          </div>
+        <!-- Wochen-Serie als Erfolg: nur „geschafft“, sobald diese Woche geübt ist; keine Zahl,
+             kein Rekord, keine offenen Wochen (Erfolge zeigen, keine Aufgaben, Maintainer 13.12.2026) -->
+        @if (serieGeschafft()) {
+          <p class="geschafft" data-testid="serie"><span aria-hidden="true">✓</span> {{ T.DABEI }}</p>
         }
 
         <span class="luft"></span>
@@ -201,10 +187,13 @@ export class SpielenTuerComponent {
     return n > 0 ? T.spickzettelZahl(n) : '';
   });
 
-  /** Ohne gespieltes Häppchen (Zahl und Rekord 0) keine Zeile. */
-  readonly serieZeile = computed<WochenSerie | null>(() => {
-    const s = this.serie();
-    return s && (s.zahl > 0 || s.rekord > 0) ? s : null;
+  /**
+   * Erst nach dem Üben: Die laufende Woche (die letzte der Serie) ist gespielt. Steht schon
+   * „geschafft“ als Inhalt da (alle Arten), nicht noch einmal.
+   */
+  readonly serieGeschafft = computed(() => {
+    const wochen = this.serie()?.wochen ?? [];
+    return wochen[wochen.length - 1] === 'ja' && this.inhalt()?.art !== 'geschafft';
   });
 }
 
