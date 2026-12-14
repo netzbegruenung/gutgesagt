@@ -9,7 +9,8 @@ import { BuehneService } from '../buehne/buehne.service';
 
 /**
  * Stand des Setzlings und die Flüge nach Punkte-Aktionen (Punkteflug, #564). Dauerhaft steht
- * der Setzling auf der Seite Fortschritt; nach Punkten fährt er kurz am Rand herein.
+ * der Setzling auf der Seite Fortschritt; nur bei einem Level-Aufstieg fährt er kurz am Rand
+ * herein (Erfolg als Moment, Sebastian 13.12.2026), Punkte ohne neues Level zählen still.
  *
  * Den Grundstand liefert FortschrittStandService aus `GET /users/me/punkte` (nur mit
  * Spielgefühl ab „Nur für mich“ und Punkten); Häppchen, Stimme und Beitrag melden ihre
@@ -82,9 +83,15 @@ export class PunkteflugService {
     const bekannt = Math.max(antwort.level_vorher, this.stand()?.level ?? 0, laufend?.nachher.level ?? 0);
     const flug = flugAus({ ...antwort, level_vorher: bekannt }, this.stand(), this.naechsteId++);
     if (!flug) {
-      // Nichts dazu, kein Level-up: nur still den neuen Stand übernehmen (etwa gesunken)
+      // Kein Level-up: nur still den neuen Stand übernehmen (Punkte dazu, etwa gesunken). Läuft
+      // gerade ein Flug, landet er auf diesem Stand, sonst überschriebe seine Landung ihn; eine
+      // verspätete Antwort mit tieferem Level stuft den gefeierten Aufstieg aber nicht zurück.
       const stand = levelAus(antwort);
-      if (stand) {
+      if (stand && laufend) {
+        if (stand.level >= laufend.nachher.level) {
+          laufend.nachher = stand;
+        }
+      } else if (stand) {
         this.gemeldet.set(stand);
       }
       return;
