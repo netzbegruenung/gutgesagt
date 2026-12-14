@@ -192,8 +192,8 @@ export class StartEinfachComponent {
     });
   });
 
-  /** Die Station mit Ring: die, deren Knopf das Ziel ist; null ohne Weg-Zeile oder ohne Station als Ziel. */
-  private readonly ringPerle = computed(() => {
+  /** Die Station, deren Knopf das Ziel ist (Ring am Knopf); null ohne Weg-Zeile oder ohne Station als Ziel. */
+  private readonly zielStation = computed(() => {
     const w = this.wegStand();
     return this.bereit() && w.sichtbar ? ringStation(this.ziel(), w) : null;
   });
@@ -251,7 +251,7 @@ export class StartEinfachComponent {
    */
   private readonly ring = stimme(
     'start-ziel',
-    () => (this.ziel() === 'deins' ? (this.deinsNeu() ? 'eigenes' : null) : this.ringPerle() !== null ? 'station' : null),
+    () => (this.ziel() === 'deins' ? (this.deinsNeu() ? 'eigenes' : null) : this.zielStation() !== null ? 'station' : null),
     () => this.ziel() !== null,
     { imInhalt: true },
   );
@@ -260,7 +260,7 @@ export class StartEinfachComponent {
     () =>
       this.ring() ||
       this.ziel() === 'neues' ||
-      (this.ziel() === 'suche' && this.ringPerle() === null) ||
+      (this.ziel() === 'suche' && this.zielStation() === null) ||
       (this.ziel() === 'deins' && !this.deinsNeu()),
   );
 

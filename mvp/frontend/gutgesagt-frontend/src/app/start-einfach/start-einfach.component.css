@@ -70,7 +70,7 @@ b {
   font-weight: 700;
 }
 
-/* --- Weg-Zeile: vier Perlen mit Namen darunter, die des Ziels mit Schein (nur Anzeige), dazu „×“ --- */
+/* --- Weg-Zeile: nur geschaffte Stationen als Haken mit Namen darunter (nur Anzeige), dazu „×“ --- */
 .weg {
   display: flex;
   flex-wrap: wrap;
@@ -108,20 +108,15 @@ b {
   place-items: center;
   font-size: var(--e-text);
   border: 2px solid var(--e-ring);
-  background: var(--flaeche);
-  color: var(--text);
-  box-sizing: border-box;
-}
-
-.perle.fertig {
   background: var(--e-ring);
   color: var(--flaeche);
   font-weight: 700;
+  box-sizing: border-box;
 }
 
-/* Zierde: den Stand tragen Perle, Haken und Schein; der Strich füllt den Platz zwischen den Namen */
+/* Zierde: den Stand tragen Haken und Name; der Strich verbindet sie kurz (gedehnt sähe der Weg fertig aus) */
 .strich {
-  flex: 1;
+  flex: 0 1 32px;
   min-width: 4px;
   height: 2px;
   margin-top: 16px;
