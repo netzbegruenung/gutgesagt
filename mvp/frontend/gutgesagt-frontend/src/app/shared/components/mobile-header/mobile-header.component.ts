@@ -11,7 +11,7 @@ import { RouteConfigService } from '../../services/route-config.service';
 import { UserInfo } from '../../../auth/auth.service';
 import { NEU_HINWEIS } from '../../../rundgang/rundgang-daten';
 import { NEU_HINWEIS_SCHLUESSEL, gesehen, merken } from '../../../rundgang/rundgang-merker';
-import { aufEinladung, ohneAnmeldeKnopf } from '../../constants/app.constants';
+import { aufEinladung, ohneAnmeldeKnopf, ROUTES } from '../../constants/app.constants';
 import { KontoMenueComponent } from '../konto-menue/konto-menue.component';
 import { Subject } from 'rxjs';
 import { takeUntil, filter } from 'rxjs/operators';
@@ -88,6 +88,15 @@ export class MobileHeaderComponent implements OnInit, OnDestroy, AfterViewChecke
 
   /** Ab dieser Laenge passt der Titel in 28 px nicht neben drei runde Knoepfe. */
   static readonly LANGER_TITEL = 12;
+
+  /**
+   * Auf der Startseite steht der Titel als h1 (Befund L1). Nach dem Pfad, nicht nach dem
+   * Titel: „Gut gesagt“ ist auch der Titel unbekannter Seiten, die ihre h1 selbst mitbringen.
+   */
+  get istStart(): boolean {
+    const pfad = this.currentRoute.split(/[?#]/)[0];
+    return pfad === ROUTES.HOME || pfad === ROUTES.SEARCH;
+  }
 
   get titelLang(): boolean {
     return this.pageTitle.length > MobileHeaderComponent.LANGER_TITEL;
