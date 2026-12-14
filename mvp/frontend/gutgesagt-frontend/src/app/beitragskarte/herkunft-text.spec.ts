@@ -1,7 +1,7 @@
-import { herkunftDomain, herkunftText } from './herkunft-text';
+import { herkunftDomain, mitQuelle, quelleZeile } from './herkunft-text';
 import { KartenDaten } from './karten-daten';
 
-describe('herkunftText', () => {
+describe('quelleZeile und mitQuelle (14.12.2026)', () => {
   function daten(felder: Partial<KartenDaten> = {}): KartenDaten {
     return {
       id: 'b-1',
@@ -18,63 +18,47 @@ describe('herkunftText', () => {
   }
 
   it('ist leer ohne Herkunft', () => {
-    expect(herkunftText(daten())).toBe('');
+    expect(quelleZeile(daten())).toBe('');
+    expect(mitQuelle('Text', daten())).toBe('Text');
   });
 
-  it('nennt eine einzelne Herkunft in einer Zeile, mit Beschreibung vor der Adresse', () => {
-    const text = herkunftText(
-      daten({ quellen: [{ id: 'r-1', url: 'https://example.org/studie', beschreibung: 'Studie des Umweltbundesamts' }] }),
-    );
-
-    expect(text).toBe('Herkunft: Studie des Umweltbundesamts: https://example.org/studie');
+  it('nennt den Link als „Quelle:“ unter dem Text, ohne Beschreibung', () => {
+    const mit = daten({ quellen: [{ id: 'r-1', url: 'https://example.org/studie', beschreibung: 'Studie des Umweltbundesamts' }] });
+    expect(quelleZeile(mit)).toBe('Quelle: https://example.org/studie');
+    expect(mitQuelle('Tempo 130 spart Sprit.', mit)).toBe('Tempo 130 spart Sprit.\n\nQuelle: https://example.org/studie');
   });
 
-  it('listet mehrere Herkuenfte untereinander', () => {
-    const text = herkunftText(
+  it('nimmt den ersten Link, auch wenn davor eine Herkunft ohne Link steht', () => {
+    const text = quelleZeile(
       daten({
         typ: 'generictext',
         quellen: [
-          { id: 'r-1', url: 'https://example.org/a' },
-          { id: 'r-2', beschreibung: 'Rede im Landtag, 12. März' },
+          { id: 'r-0', beschreibung: 'Rede im Landtag, 12. März' },
+          { id: 'r-1', url: '  https://example.org/a  ' },
+          { id: 'r-2', url: 'https://example.org/b' },
         ],
       }),
     );
-
-    expect(text).toBe('Herkunft:\n- https://example.org/a\n- Rede im Landtag, 12. März');
+    expect(text).toBe('Quelle: https://example.org/a');
   });
 
-  it('laesst Herkunftsangaben ohne Adresse und ohne Beschreibung weg', () => {
-    expect(herkunftText(daten({ quellen: [{ id: '123e4567-e89b-12d3-a456-426614174000' }] }))).toBe('');
-  });
-
-  it('schneidet Leerzeichen ab und laesst Angaben aus lauter Leerzeichen weg', () => {
-    const text = herkunftText(
-      daten({
-        quellen: [
-          { id: 'r-1', url: ' https://example.org/a ', beschreibung: '   ' },
-          { id: 'r-2', url: '  ', beschreibung: ' ' },
-        ],
-      }),
-    );
-
-    expect(text).toBe('Herkunft: https://example.org/a');
+  it('ohne Link keine Zeile, auch wenn es eine Beschreibung gibt', () => {
+    expect(quelleZeile(daten({ quellen: [{ id: 'r-1', beschreibung: 'Rede im Landtag' }] }))).toBe('');
+    expect(quelleZeile(daten({ quellen: [{ id: 'r-1', url: '   ' }] }))).toBe('');
   });
 
   it('nimmt Herkunftsangaben nur bei Kommentar und Hintergrundinfo', () => {
     const quellen = [{ id: 'r-1', url: 'https://example.org/a' }];
-
-    expect(herkunftText(daten({ typ: 'statement', quellen }))).toBe('');
-    expect(herkunftText(daten({ typ: 'image', quellen }))).toBe('');
+    expect(quelleZeile(daten({ typ: 'statement', quellen }))).toBe('');
+    expect(quelleZeile(daten({ typ: 'image', quellen }))).toBe('');
   });
 
-  it('nimmt beim Post den Link als Herkunft', () => {
-    const text = herkunftText(daten({ typ: 'post', extra: { postUrl: 'https://social.example/posts/1' } }));
-
-    expect(text).toBe('Herkunft: https://social.example/posts/1');
+  it('nimmt beim Post den Link als Quelle', () => {
+    expect(quelleZeile(daten({ typ: 'post', extra: { postUrl: 'https://social.example/posts/1' } }))).toBe('Quelle: https://social.example/posts/1');
   });
 
-  it('kennt beim Bild keine Herkunft', () => {
-    expect(herkunftText(daten({ typ: 'image', bildUrl: 'https://example.org/bild.jpg' }))).toBe('');
+  it('hängt an leeren Text nichts an', () => {
+    expect(mitQuelle('', daten({ quellen: [{ id: 'r-1', url: 'https://example.org/a' }] }))).toBe('');
   });
 });
 

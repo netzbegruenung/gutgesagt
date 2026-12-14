@@ -9,7 +9,7 @@ import { GEPOSTET_OHNE_KONTO_DANK } from './gepostet-texte';
  * Schritt (Befund 5) und der Kasten kommt ins Bild, statt unter der Bildschirmkante zu
  * liegen (Befund 6).
  */
-describe('KopiertErfolgComponent: nächster Schritt und ins Bild', () => {
+describe('KopiertErfolgComponent: nach dem Melden und ins Bild', () => {
   let fixture: ComponentFixture<KopiertErfolgComponent>;
   let scrollen: jasmine.Spy;
   let ruhig: boolean;
@@ -40,15 +40,10 @@ describe('KopiertErfolgComponent: nächster Schritt und ins Bild', () => {
     fixture.detectChanges();
   });
 
-  function weiter(): HTMLElement | null {
-    return fixture.nativeElement.querySelector('[data-testid="gepostet-weiter"]');
-  }
-
-  it('bietet nach „Ja, gepostet“ noch eine Antwort an, mit Link ins Suchfeld der Startseite', () => {
+  it('nach „Ja, gepostet“ nur der Dank, kein „Antwort suchen“ mehr (Maintainer 14.12.2026, M5)', () => {
     fixture.componentRef.setInput('sichtbar', true);
     fixture.componentRef.setInput('gepostet', 'frage');
     fixture.detectChanges();
-    expect(weiter()).withContext('vor dem Tippen nicht').toBeNull();
 
     fixture.componentRef.setInput('gepostet', 'gemeldet');
     fixture.componentRef.setInput('gepostetDank', GEPOSTET_OHNE_KONTO_DANK);
@@ -56,9 +51,8 @@ describe('KopiertErfolgComponent: nächster Schritt und ins Bild', () => {
 
     const text = fixture.nativeElement.textContent.replace(/\s+/g, ' ');
     expect(text).toContain('Danke! Schön, dass du öffentlich konterst.');
-    expect(weiter()!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Noch eine Aussage, die dich sprachlos macht? Antwort suchen');
-    const link = weiter()!.querySelector('a')!;
-    expect(link.getAttribute('href')).toBe('/search#suchen');
+    expect(text).not.toContain('Antwort suchen');
+    expect(fixture.nativeElement.querySelector('a')).toBeNull();
   });
 
   for (const ohneKonto of [true, false]) {
@@ -89,7 +83,7 @@ describe('KopiertErfolgComponent: nächster Schritt und ins Bild', () => {
     expect(scrollen.calls.mostRecent().args[0]).toEqual({ block: 'nearest', behavior: 'smooth' });
 
     // Ein weiterer Durchlauf ohne neues Kopieren scrollt nicht noch einmal
-    fixture.componentRef.setInput('nutzung', 3);
+    fixture.componentRef.setInput('gepostetDank', 'Danke!');
     fixture.detectChanges();
     expect(scrollen).toHaveBeenCalledTimes(1);
 
@@ -139,7 +133,7 @@ describe('KopiertErfolgComponent: nächster Schritt und ins Bild', () => {
     expect(scrollen).not.toHaveBeenCalled();
   });
 
-  it('holt den Kasten nach „Ja, gepostet“ noch einmal ins Bild, mit dem nächsten Schritt (UX-Check 28.11.)', () => {
+  it('holt den Kasten nach „Ja, gepostet“ noch einmal ins Bild, mit Dank (UX-Check 28.11.)', () => {
     fixture.componentRef.setInput('sichtbar', true);
     fixture.componentRef.setInput('kopierLauf', 1);
     fixture.componentRef.setInput('gepostet', 'frage');

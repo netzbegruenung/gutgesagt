@@ -471,6 +471,16 @@ describe('MobileHeaderComponent – Pfeil an der echten Routentabelle', () => {
     return pfeilKlicken();
   }
 
+  it('hat auf der Startseite die h1, auf anderen Seiten h2 (Befund L1)', fakeAsync(() => {
+    for (const [adresse, ebene] of [['/', 'H1'], ['/search#suchen', 'H1'], ['/fangkorb', 'H2'], ['/about', 'H2']] as const) {
+      router.navigateByUrl(adresse);
+      tick();
+      fixture.detectChanges();
+      const titel: HTMLElement = fixture.nativeElement.querySelector('.mobile-header-title');
+      expect(titel.tagName).withContext(adresse).toBe(ebene);
+    }
+  }));
+
   it('fuehrt aus dem Beitragsformular auf die Beitragen-Seite', fakeAsync(() => {
     expect(pfeilVon('/workflow/add-commentary')).toBe('/contribute');
   }));
