@@ -105,7 +105,8 @@ steps in parallel; that is the price of not running the host out of memory.
   schema, every worker its own Qdrant collection. Measured on 14.12. in the CI image with
   2 CPUs: 9:35 min serially, 5:28 and 5:33 min with two workers; peak memory of the
   container 0.9 GB serially, 2.0 GB with two workers. More workers would load the
-  model once more each. On the runner the step took about 19 min of the 26 to 30 min of a
+  model once more each. Locally without `POSTGRES_TEST_DATABASE_URL` each worker starts its
+  own throwaway PostgreSQL container. On the runner the step took about 19 min of the 26 to 30 min of a
   `main` run (status times 10.–13.12., `main` minus pull-request runs).
 - `frontend-build` sets `NG_BUILD_MAX_WORKERS=2`: `@angular/build` otherwise starts
   min(4, cores - 1) worker threads for the JavaScript transformer and Sass
