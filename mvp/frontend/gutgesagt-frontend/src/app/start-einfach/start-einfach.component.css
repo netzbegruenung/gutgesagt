@@ -70,7 +70,8 @@ b {
   font-weight: 700;
 }
 
-/* --- Weg-Zeile: nur geschaffte Stationen als Haken mit Namen darunter (nur Anzeige), dazu „×“ --- */
+/* --- Weg-Zeile: der ganze Weg mit Namen darunter (nur Anzeige), Geschafftes mit Haken, Offenes
+   sanft und grau wie ein freier Platz (Muster der offenen Meilensteine), dazu „×“ --- */
 .weg {
   display: flex;
   flex-wrap: wrap;
@@ -100,6 +101,7 @@ b {
   line-height: 1.2;
 }
 
+/* Geschafft: in Tanne gefüllt mit Haken */
 .perle {
   width: 34px;
   height: 34px;
@@ -114,14 +116,36 @@ b {
   box-sizing: border-box;
 }
 
-/* Zierde: den Stand tragen Haken und Name; der Strich verbindet sie kurz (gedehnt sähe der Weg fertig aus) */
+/* Offen: gestrichelter Rand auf eingelassener Fläche, Symbol blass, Name leise (>= 4,5:1 in
+   beiden Modi), Rand >= 3:1; den Zustand tragen Haken und Füllung, nicht nur die Farbe */
+.station.offen .perle {
+  border: 2px dashed var(--feldrand);
+  background: var(--mulde);
+  color: var(--text-leise);
+  font-weight: 400;
+  /* farbige Symbole (Emoji) grau statt bunt */
+  filter: grayscale(1);
+}
+
+.station.offen .name {
+  color: var(--text-leise);
+}
+
+/* Zierde: verbindet die Namen; zu einer offenen Station gestrichelt und grau */
 .strich {
-  flex: 0 1 32px;
+  flex: 1;
   min-width: 4px;
   height: 2px;
   margin-top: 16px;
   background: var(--e-ring);
   opacity: 0.5;
+}
+
+.strich.offen {
+  height: 0;
+  background: none;
+  border-top: 2px dashed var(--feldrand);
+  opacity: 1;
 }
 
 .zu {

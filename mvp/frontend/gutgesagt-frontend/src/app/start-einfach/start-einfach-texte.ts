@@ -1,4 +1,5 @@
 import { HaeppchenArt } from '../services/haeppchen.service';
+import { SPIEL_ZEICHEN } from '../haeppchen/haeppchen-texte';
 
 /**
  * Alle sichtbaren Texte der einfachen Startseite (Schalter `start_einfach`, Mockup des
@@ -7,8 +8,10 @@ import { HaeppchenArt } from '../services/haeppchen.service';
 
 export const SLOGAN = 'Nie wieder sprachlos';
 
-// --- Weg-Zeile (Haken mit Namen darunter, Entscheidung Maintainer 13.12.2026: „Mit Namen“;
-// seit 14.12.2026 „Nur Geschafftes zeigen“: keine offenen Stationen, kein „N von 4“) ---
+// --- Weg-Zeile (Perle mit Namen darunter, Entscheidung Maintainer 13.12.2026: „Mit Namen“;
+// seit 14.12.2026 der ganze Weg, Geschafftes mit Haken, Offenes sanft und grau als Einladung,
+// kein „N von 4“, keine hervorgehobene nächste Station) ---
+export const WEG_SYMBOL: readonly string[] = ['🔎', '📋', SPIEL_ZEICHEN, '+'];
 export const WEG_NAME: readonly string[] = ['Finden', 'Kopieren', 'Üben', 'Beitragen'];
 export const WEG_AUSBLENDEN = 'Weg-Zeile ausblenden';
 /** Name der Liste für Screenreader: nur das Geschaffte, keine nächste Station. */

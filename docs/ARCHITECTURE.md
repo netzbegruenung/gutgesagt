@@ -125,9 +125,9 @@ check 13.12.2026, decision of the maintainer 13.12.: „Ja, hinter Schalter“) 
 `app-start-einfach` (`start-einfach/`) instead of the table above. Rules: three type sizes
 (title GrueneType 28 px, from 900 px 40; text 17 px; small 14 px), one card level, yellow only
 for the one goal card, exactly one filled button with a ring, everything else outline or link.
-Order: the Weg-Zeile (since 14.12.2026 only the stations done, Finden → Kopieren → Üben → Beitragen,
-as checked pearls; no open station, no „N von 4“, no highlighted next one; „Finden“ is given; the
-next open station's button on the page keeps the ring), the slogan (only with just „Finden“ done or
+Order: the Weg-Zeile (four pearls Finden → Kopieren → Üben → Beitragen, done ones filled with a
+check, open ones soft and grey as an invitation; since 14.12.2026 no „N von 4“ and no highlighted
+next one; „Finden“ is given; the next open station's button on the page keeps the ring), the slogan (only with just „Finden“ done or
 without the Weg-Zeile), the card „Deins“ (signed in: the own Beitrag with the most uses in the last 7 days
 from `getContributionsOfUser`, „thanks“ since the last visit from `POST /users/me/besuch`, and
 the oldest own Einwurf still open or destilliert from `getOwnRawInputs`, button „Ausformulieren“

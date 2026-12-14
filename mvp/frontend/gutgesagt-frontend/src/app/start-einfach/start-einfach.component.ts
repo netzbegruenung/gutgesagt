@@ -198,16 +198,20 @@ export class StartEinfachComponent {
     return this.bereit() && w.sichtbar ? ringStation(this.ziel(), w) : null;
   });
 
-  /** Die Perlen der Weg-Zeile, nur geschaffte Stationen; null, solange sie nicht steht. */
+  /** Die vier Perlen der Weg-Zeile; null, solange sie nicht steht. */
   readonly perlen = computed(() => {
     const w = this.wegStand();
     if (!this.bereit() || !w.sichtbar) {
       return null;
     }
-    // Nur Geschafftes (Entscheidung Maintainer 14.12.2026): keine offene, keine hervorgehobene
-    // nächste Station, keine Zahl
-    const namen = T.WEG_NAME.filter((_, i) => w.fertig[i]);
-    return { laut: T.wegLaut(namen), liste: namen.map((name) => ({ name })) };
+    // Der ganze Weg (Maintainer 14.12.2026: „sanft und grau, aber eben von der Gestaltung
+    // einladend und nicht als Aufgabe“): Geschafftes mit Haken, Offenes leise mit seinem
+    // Symbol; keine Zahl, keine hervorgehobene nächste Station. Die Vorlesezeile nennt nur
+    // das Geschaffte.
+    return {
+      laut: T.wegLaut(T.WEG_NAME.filter((_, i) => w.fertig[i])),
+      liste: T.WEG_NAME.map((name, i) => ({ name, symbol: T.WEG_SYMBOL[i], fertig: w.fertig[i] })),
+    };
   });
 
   /** Ohne Weg-Zeile oder beim allerersten Schritt steht der Slogan oben (Mockup). */
