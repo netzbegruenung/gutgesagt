@@ -26,7 +26,6 @@ services:
     ports: !override
       - "127.0.0.1:48000:8000"
     environment:
-      - SEMANTIC_SEARCH_DANKE_OHNE_KONTO_AKTIV=true
       - SEMANTIC_SEARCH_TEAM_LIVE_AKTIV=true
       - SEMANTIC_SEARCH_HERKUNFT_PRUEFEN_AKTIV=false
   gutgesagt-bff:

@@ -72,6 +72,20 @@ def _client(**schalter) -> TestClient:
 
 
 class TestWirkungsEcho:
+    def test_zaehlt_den_genannten_beitrag(self, gepostet, wirkung):
+        """Wirkungs-Echo, seit 14.12.2026 Basisfunktion: immer mit Beitrag."""
+        antwort = _client().post(GEPOSTET, json={"content_id": BEITRAG_ID}, headers=KIM)
+
+        assert antwort.status_code == 200
+        assert antwort.json() == {
+            "personen_diese_woche": 7,
+            "beitrag_nennen": True,
+            "angeboten": True,
+            "teams_gezaehlt": 0,
+        }
+        gepostet.melden.assert_called_once_with("kim-1")
+        (person, beitrag), _ = wirkung.gepostet_melden.call_args
+        assert person == "kim-1" and str(beitrag) == BEITRAG_ID
 
     def test_stand_sagt_ob_der_beitrag_mitgehen_soll(self, gepostet, wirkung):
         # Seit 14.12.2026 Basisfunktion: der Beitrag geht immer mit

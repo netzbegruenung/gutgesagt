@@ -56,28 +56,28 @@ def test_nur_fuer_admins(werte):
 
 
 def test_liste_ohne_eintrag_aus(werte):
-    antwort = _client(haeppchen_punkte_aktiv=True).get(URL, headers=ADMIN)
+    antwort = _client(start_einfach_aktiv=True).get(URL, headers=ADMIN)
 
     assert antwort.status_code == 200
     stand = {s["name"]: s for s in antwort.json()["schalter"]}
-    paket = stand["haeppchen_punkte"]
+    paket = stand["start_einfach"]
     assert paket["obergrenze"] is True
     assert paket["admin_wert"] is False
     assert paket["wirksam"] is False
-    assert paket["umgebungsvariable"] == "SEMANTIC_SEARCH_HAEPPCHEN_PUNKTE_AKTIV"
+    assert paket["umgebungsvariable"] == "SEMANTIC_SEARCH_START_EINFACH_AKTIV"
     assert paket["erklaerung"]
-    assert paket["gruppe"] == "spielen"
+    assert paket["gruppe"] == "beitraege"
     assert paket["paket"] is True
-    assert paket["titel"] == "Punkte fürs Häppchen"
+    assert paket["titel"] == "Einfach: Startseite und Fangkorb-Stapel"
     assert paket["wartet_auf_recht"] is False
     assert stand["blockieren"]["obergrenze"] is False
     assert stand["blockieren"]["gruppe"] == "beitraege"
     # Die Voraussetzungen hingen nur noch an Basisfunktionen (Schalter-Diaet 14.12.2026)
     assert stand["team_duelle"]["voraussetzung"] is None
     assert stand["update_mail"]["einzeln"] is True
-    # Schalter-Diaet 14.12.2026: neun, zwei Pakete und sieben Einzelschalter;
+    # Schalter-Diaet 14.12.2026: acht, ein Paket und sieben Einzelschalter;
     # Basisfunktionen und fruehere Teile stehen nicht mehr auf der Seite
-    assert len(stand) == 9
+    assert len(stand) == 8
     for weg in (
         "teams",
         "spielgefuehl_buehne",
@@ -103,14 +103,14 @@ def test_liste_liest_frisch_ohne_cache(werte):
 
 
 def test_einschalten_wirkt(werte):
-    client = _client(haeppchen_punkte_aktiv=True)
+    client = _client(start_einfach_aktiv=True)
 
-    antwort = client.put(f"{URL}/haeppchen_punkte", json={"an": True}, headers=ADMIN)
+    antwort = client.put(f"{URL}/start_einfach", json={"an": True}, headers=ADMIN)
 
     assert antwort.status_code == 200
     stand = {s["name"]: s for s in antwort.json()["schalter"]}
-    assert stand["haeppchen_punkte"]["wirksam"] is True
-    assert werte["_verlauf"] == [("haeppchen_punkte", True, "admin-1")]
+    assert stand["start_einfach"]["wirksam"] is True
+    assert werte["_verlauf"] == [("start_einfach", True, "admin-1")]
 
 
 def test_einschalten_ueber_obergrenze_409(werte):
@@ -146,6 +146,7 @@ def test_unbekannter_schalter_404(werte):
         "teams",
         "merkliste",
         "wochen_serie",
+        "haeppchen_punkte",
     ],
 )
 def test_entfallener_schalter_404(werte, name):

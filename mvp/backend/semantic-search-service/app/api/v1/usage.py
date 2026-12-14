@@ -694,9 +694,8 @@ class PunkteStatusResponse(BaseModel):
 @router.get("/punkte/status", response_model=PunkteStatusResponse)
 async def punkte_status(settings: Settings = Depends(get_settings)):
     """
-    Ob die Punkte wirksam sind (Paket ``spielgefuehl_buehne``: Obergrenze
-    ``SEMANTIC_SEARCH_SPIELGEFUEHL_BUEHNE_AKTIV`` und Admin-Wert,
-    services/schalter_service.py); ``abzeichen_sichtbar`` ist seit dem Schalter-Umbau
+    Ob die Punkte wirksam sind (``spielgefuehl_buehne``, seit der Schalter-Diaet
+    14.12.2026 Basisfunktion, also immer, services/schalter_service.py); ``abzeichen_sichtbar`` ist seit dem Schalter-Umbau
     immer false.
     Ohne Anmeldung lesbar und ohne Personenbezug: Das Frontend fragt hier einmal und ruft
     punkte, meilensteine und abzeichen-sichtbarkeit nur bei eingeschaltetem Schalter auf,

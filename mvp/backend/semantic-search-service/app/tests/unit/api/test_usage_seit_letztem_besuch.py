@@ -200,6 +200,33 @@ class TestSeitDeinemLetztenBesuch:
         assert antwort.json()["unbeantwortete_aussagen"] == 2
         unbeantwortete.liste.assert_awaited_once_with(mit_themen=False)
 
+    def test_fehler_bei_einwuerfen_und_aussagen_lassen_die_nutzung_stehen(
+        self, client, einwuerfe, unbeantwortete, inhalte, caplog
+    ):
+        einwuerfe.count_von_anderen.side_effect = RuntimeError("kaputt")
+        einwuerfe.count_ausformuliert_von_anderen.side_effect = RuntimeError("kaputt")
+        unbeantwortete.liste.side_effect = RuntimeError("kaputt")
+        inhalte.count_neue_von_anderen.side_effect = RuntimeError("kaputt")
+
+        antwort = client.post(URL, headers={"X-User": "kim-1"})
+
+        assert antwort.status_code == 200
+        assert antwort.json() == {
+            "nutzung_seit_letztem_besuch": 4,
+            "neue_einwuerfe": 0,
+            "unbeantwortete_aussagen": 0,
+            "unbeantwortete_aussagen_mehr": False,
+            "ausformulierte_einwuerfe": 0,
+            "neue_beitraege": 0,
+            # Obergrenze aus (Standard, #760): keine Zahl
+            "antworten_auf_eigene_aussagen": 0,
+            # Wirkungs-Echo (#790), seit 14.12.2026 Basisfunktion
+            "neu_oeffentlich_gepostet": 0,
+            "neu_danke": 0,
+            "erster_besuch": False,
+        }
+        assert "kim-1" not in caplog.text
+
     def test_zeigt_hoechstens_so_viele_wie_offen_sind(self, client, gesehen):
         gesehen.neue_einwuerfe_seit_letztem_besuch.return_value = 9
 

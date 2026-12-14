@@ -543,7 +543,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   semantic service to arbitrary hosts; only http/https, every resolved address must be global,
   also after redirects, IPv4 embedded in IPv6 included (`utils/sicherer_abruf.py`). No proxy
   from the environment is used. Switched off, the hourly task empties the table once.
-- `SEMANTIC_SEARCH_SATZ_FEED_AKTIV` - upper bound of the Schalter `satz_feed` (default `false`
+- `SEMANTIC_SEARCH_SATZ_FEED_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic function;** formerly upper bound of the Schalter `satz_feed` (default `false`
   until the legal review of the diff, Jura file 08.12.2026). On, the Destillieren view shows under
   one's own Satz the button „Ja, ohne Namen auf die Startseite“ with the declaration text above it
   (`PUT`/`DELETE /api/v1/rawinput/{id}/draft/startseite`, columns `startseite_freigabe_am` and
@@ -559,7 +559,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   The release needs the Satz text the person saw and fails for a Satz that takes over the Einwurf's
   Hinweis (409 each). The waiting time is at least 24 hours. Withdrawing is always
   possible, also while off; withdrawing the Art. 9 consent clears all releases.
-- `SEMANTIC_SEARCH_MERKLISTE_AKTIV` - upper bound of the Schalter `merkliste` (#758, default
+- `SEMANTIC_SEARCH_MERKLISTE_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic function;** formerly upper bound of the Schalter `merkliste` (#758, default
   `false`; legally cleared 09.12.2026, the privacy policy shows its paragraph while it is on);
   takes effect only when an admin switches it on too. Then signed-in persons with the Art. 9
   consent save Beiträge (`/api/v1/merkliste`, table `merkliste`); withdrawing the consent
@@ -610,7 +610,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   Beitrag also deletes its Stimmen when the new text is an entirely different one
   (`StatementService.gleicher_text`). Public in `GET /api/v1/funktionen`, so that the privacy
   policy shows its half-sentence only while on; no endpoint of its own.
-- `SEMANTIC_SEARCH_TEAMS_AKTIV` - upper bound of the Schalter `teams` (Teams over
+- `SEMANTIC_SEARCH_TEAMS_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic function;** formerly upper bound of the Schalter `teams` (Teams over
   invitations, GLOSSARY.md "Team", "Teamlink", "Mitgliedschaft", "Saison"; default `false`: a
   Mitgliedschaft may reveal political leaning and place, so it needs its own consent, the DSFA
   addendum and the privacy policy section "Teams"); takes effect only when an admin switches it
@@ -720,7 +720,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     every Schalter of the area (`schalter_service.GRUPPEN`) except those with `einzeln`
     (`haeppchen_punkte`, `update_mail`), one history row per changed Schalter; switching on
     skips Schalter without upper bound. Unknown area: 404.
-- `SEMANTIC_SEARCH_TEAM_FORTSCHRITT_AKTIV` / `SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV` - upper bounds
+- `SEMANTIC_SEARCH_TEAM_FORTSCHRITT_AKTIV` / `SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic functions;** formerly upper bounds
   of the Schalter `team_fortschritt` (#784) and `team_quests` (#792), default `false`; switch on
   only after DSFA addendum V29 and the legal OK. `team_fortschritt` works only with `teams`,
   `team_quests` only with `team_fortschritt`. While on, the endpoints for Beiträge, Stimmen and
@@ -755,7 +755,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   `team_live` is not effective (off, no upper bound, after `team_live_bis`) the task deletes all
   of them once per switch-off (one query at start-up on a server without the feature). With several
   workers each sees part of the check values and releases less often, never too early.
-- `SEMANTIC_SEARCH_TEAMS_OEFFENTLICH_AKTIV` - upper bound of the Schalter `teams_oeffentlich`
+- `SEMANTIC_SEARCH_TEAMS_OEFFENTLICH_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic function;** formerly upper bound of the Schalter `teams_oeffentlich`
   (default `false`; legally cleared 09.12.2026 with the consent `team-oeffentlich-2026-12-09`).
   Own bound, deliberately not coupled to `SEMANTIC_SEARCH_ABZEICHEN_SICHTBAR_AKTIV`; works only
   together with `teams`, and an admin has to switch it on too. While on, logged-in viewers get
@@ -784,7 +784,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   contact 422, while the emergency off is set 409, never 404). From 31.12.2026 (UTC) a date check
   stops the button regardless of the variable, and
   the feedback cleanup deletes all entries of the category (`domain/feedback_gestoert.py`).
-- `SEMANTIC_SEARCH_AUFRUFE_ZAEHLEN_AKTIV` - upper bound of the Schalter `aufrufe_zaehlen`
+- `SEMANTIC_SEARCH_AUFRUFE_ZAEHLEN_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic function;** formerly upper bound of the Schalter `aufrufe_zaehlen`
   (#761, default `false`, cleared by Jura 09.12.2026, DSE sentence behind the switch); takes
   effect only when an admin switches it on too. Then `middleware/aufrufe_zaehlen.py` counts, after
   a successful response, requests the app makes anyway (`GET /api/v1/content/recent`,
@@ -803,19 +803,19 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
 `teams`, `spielgefuehl_buehne`, `wirkungs_echo`, `k_begruessung`, `detail_netz` (with their parts
 `team_stand`, `rangliste_fortschritt`, `k_gruss`, `detail_netz_gesucht`), `team_quests`,
 `muster_stimmen`, `teams_oeffentlich`, `merkliste`, `aufrufe_zaehlen`, `k_ankuenfte`, `sortierrunde`,
-`satz_feed`, `haeppchen`, `anregungen`, `probiermodus`, `danke_ohne_konto` (`BASIS` in `services/schalter_service.py`).
+`satz_feed`, `haeppchen`, `anregungen`, `probiermodus`, `danke_ohne_konto`, `haeppchen_punkte` with `wochen_serie` (`BASIS` in `services/schalter_service.py`).
 They have no upper bound and no admin value any more; `schalter_wirksam` answers yes, and
 `GET /api/v1/funktionen` keeps reporting them as `true`, so app and privacy policy stay unchanged
 until the queries go in later steps. Their admin values stay in the table, unread; the date
 "Seit dem …" of `muster_stimmen` in the privacy policy still comes from its row. A still set variable
-(`SEMANTIC_SEARCH_TEAMS_AKTIV` …) is ignored. Two switches went into a package (`TEIL_VON`):
-`wochen_serie` into `haeppchen_punkte`, `fangkorb_stapel` into `start_einfach`; as on 27.11. the
-package keeps name, upper bound and admin value of its main switch, and the part is reported with
-the package's value. Nine switches remain, all off in production or with an own legal condition:
+(`SEMANTIC_SEARCH_TEAMS_AKTIV` …) is ignored. `haeppchen_punkte` was on; its legal condition (only
+after the DSFA dispatch #678 plus one working day) was a date that has passed. `fangkorb_stapel`
+went into the package `start_einfach` (`TEIL_VON`); as on 27.11. the package keeps name, upper bound
+and admin value of its main switch, and the part is reported with the package's value. Eight
+switches remain, all off in production or with an own legal condition:
 
 | Switch | Kind | Why it stays |
 |--------|------|--------------|
-| `haeppchen_punkte` (+ `wochen_serie`) | package | Jura 09.12.2026: only after the DSFA dispatch (#678) plus one working day; off in production |
 | `start_einfach` (+ `fangkorb_stapel`) | package | rebuilds the start page, maintainer decides; off in production |
 | `team_live` | single | Jura file 28.11.2026: only on event days, ends after `team_live_bis` |
 | `team_duelle` | single | waits for legal (consent `team-duell-2026-12-10`) |
@@ -827,7 +827,7 @@ the package's value. Nine switches remain, all off in production or with an own 
 
 Rows below for the basic functions keep their legal state as history.
 
-Since the switch-over before v1.0.0 and the Schalter-Diät there are 2 packages and 7 single
+Since the switch-over before v1.0.0 and the Schalter-Diät there is 1 package and there are 7 single
 switches (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an
 upper bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry). A package keeps the name, field and variable of its former main switch; the
@@ -837,7 +837,7 @@ live in the function itself. Four of them keep their variable as an **emergency 
 30.11. by `suche_rueckmeldung` (`NOTAUS`, `notaus_wirksam`): default `true`, `=false` turns the
 function off. `abzeichen_sichtbar` is gone: badges exist only in the leaderboard of the Spielgefühl.
 
-`GET /api/v1/funktionen` reports the 2 packages with their former parts, the public single switches
+`GET /api/v1/funktionen` reports the package with its former part, the public single switches
 (all except `gegenlesen_ton`), the basic functions of the Schalter-Diät (always `true`) and the
 emergency-off functions `gepostet_ohne_konto`, `null_treffer_anzahl`, `suche_rueckmeldung`,
 `feedback_gestoert` (the latter also `false` from 31.12.2026), plus the derived `bdk_hinweis` (today,

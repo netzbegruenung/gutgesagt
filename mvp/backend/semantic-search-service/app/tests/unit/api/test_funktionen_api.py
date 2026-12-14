@@ -23,8 +23,8 @@ pytestmark = pytest.mark.unit
 
 URL = "/api/v1/funktionen"
 
-PAKETE = ("haeppchen_punkte", "start_einfach")
-TEILE = {"wochen_serie": "haeppchen_punkte", "fangkorb_stapel": "start_einfach"}
+PAKETE = ("start_einfach",)
+TEILE = {"fangkorb_stapel": "start_einfach"}
 # Basisfunktionen der Schalter-Diaet: weiter gemeldet, immer an
 BASIS = {
     "teams",
@@ -44,6 +44,8 @@ BASIS = {
     "anregungen",
     "probiermodus",
     "danke_ohne_konto",
+    "haeppchen_punkte",
+    "wochen_serie",
 }
 NOT_AUS = {
     "gepostet_ohne_konto",
@@ -67,7 +69,6 @@ GEMELDET = {
 }
 ALLE_OBERGRENZEN = dict(
     team_live_aktiv=True,
-    haeppchen_punkte_aktiv=True,
     update_mail_aktiv=True,
     punkteflug_aktiv=True,
     team_duelle_aktiv=True,

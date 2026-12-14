@@ -309,7 +309,6 @@ class Settings(BaseSettings):
     # TON_ARTEN): "Fragen statt Argument" und "Urteil ueber das Gegenueber". Aendert
     # die Guete auf Karten; nichts wird gespeichert.
     gegenlesen_ton_aktiv: bool = False
-    haeppchen_punkte_aktiv: bool = False
     # Spickzettel im Konto (api/v1/spickzettel.py, Jura 10.12.2026): nur mit
     # Art.-9-Einwilligung, Haeppchen und Tag, kein Text; wirkt nur mit haeppchen.
     spickzettel_konto_aktiv: bool = False
