@@ -53,7 +53,7 @@ describe('BeitragKontextComponent (#603)', () => {
     const links = Array.from(element.querySelectorAll('a.weitere-link')) as HTMLAnchorElement[];
     expect(links.map((l) => l.getAttribute('href'))).toEqual(['/beitrag/b-2', '/beitrag/b-3']);
     expect(links[0].textContent).toContain('Viele ältere Häuser lassen sich gut heizen');
-    expect(links[0].textContent).toContain('Kommentar');
+    expect(links[0].textContent).toContain('Antwort');
     expect(links[1].textContent).toContain('Hintergrundinfo');
   });
 

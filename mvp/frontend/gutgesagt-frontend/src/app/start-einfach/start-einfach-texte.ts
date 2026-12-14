@@ -43,7 +43,7 @@ export const BEITRAGEN_KNOPF = '+ Beitragen';
 
 // --- Deins ---
 export const DEINS = 'Deins';
-export const AUSFORMULIEREN = 'Ausformulieren';
+export const AUSFORMULIEREN = 'Antwort schreiben';
 export const ANSEHEN = 'Ansehen';
 
 /** Länger wird ein Zitat auf der Karte nicht, der Rest steht dahinter. */

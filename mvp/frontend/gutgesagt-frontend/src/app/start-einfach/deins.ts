@@ -85,8 +85,8 @@ const KURZ: Partial<Record<NeuesArt, (n: number) => string>> = {
   nutzung: (n) => (n === 1 ? '1 Nutzung' : `${n} Nutzungen`),
   echo: (n) => `${n}× gepostet`,
   danke: (n) => `${n}× Danke`,
-  ausformuliert: (n) => `${n} ausformuliert`,
-  einwuerfe: (n) => (n === 1 ? '1 Einwurf' : `${n} Einwürfe`),
+  ausformuliert: (n) => (n === 1 ? '1 Fundstück beantwortet' : `${n} Fundstücke beantwortet`),
+  einwuerfe: (n) => (n === 1 ? '1 Fundstück' : `${n} Fundstücke`),
   beitraege: (n) => (n === 1 ? '1 neuer Beitrag' : `${n} neue Beiträge`),
 };
 

@@ -195,12 +195,12 @@ export function beitragMerkmale(karte: KartenDaten, ausFangkorb = false): Merkma
     abzeichen.push({
       schluessel: 'fangkorb',
       art: 'Entstanden',
-      wert: 'aus dem Fangkorb',
+      wert: 'aus einem Fundstück',
       zeichen: '📥',
       herkunft: 'hand',
       stufe: 'abzeichen',
       ton: 'var(--einwurf-grund)',
-      erklaerung: 'Aus einem Fundstück, das jemand eingeworfen und andere ausformuliert haben.',
+      erklaerung: 'Aus einem Fundstück, das jemand abgelegt und andere beantwortet haben.',
     });
   }
 

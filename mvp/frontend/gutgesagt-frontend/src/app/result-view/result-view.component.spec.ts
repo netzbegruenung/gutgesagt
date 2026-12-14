@@ -701,7 +701,7 @@ describe('ResultViewComponent: ohne Treffer', () => {
       const leer = seite.querySelector(bereich)!;
       expect(leer.querySelector('app-oft-gesucht')).withContext('Anschluss statt Sackgasse').toBeTruthy();
       expect(leer.querySelector('.hier-fehlt-link')?.getAttribute('href')).toBe('/hier-fehlt-eine-antwort');
-      expect(leer.querySelector('.neu-anlegen-satz')?.textContent?.trim()).toBe('Schreib den ersten Kommentar zu dieser Aussage.');
+      expect(leer.querySelector('.neu-anlegen-satz')?.textContent?.trim()).toBe('Schreib die erste Antwort zu dieser Aussage.');
       expect(seite.querySelector('.kopfband')).toBeNull();
       expect(seite.querySelector('.typ-chips')).toBeNull();
     });
@@ -1502,7 +1502,7 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     expect(seite.querySelectorAll('.gruppe').length).toBe(3);
 
     expect(seite.querySelectorAll('.beste-antwort app-beitragskarte').length).withContext('nur die erste Gruppe hat eine beste').toBe(1);
-    expect(texte(seite, '.weitere-ueberschrift')).toEqual(['Kommentare · 2', 'Kommentar · 1']);
+    expect(texte(seite, '.weitere-ueberschrift')).toEqual(['Antworten · 2', 'Antwort · 1']);
 
     // Erkannte Aussage nur mit Bildern, der einzige Kommentar ist eingeklappt (weniger passend).
     TestBed.resetTestingModule();
@@ -1531,7 +1531,7 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
       );
       const nichtDabei = seite.querySelector('.naechstbeste app-nicht-dabei')!;
       expect(nichtDabei).withContext('der Block aus dem Leerzustand').not.toBeNull();
-      expect(text(nichtDabei.querySelector('.nur-link'))).toContain('Einwerfen');
+      expect(text(nichtDabei.querySelector('.nur-link'))).toContain('Fundstück ablegen');
       expect(texte(nichtDabei, '.action-buttons-top button')).toEqual(['add Antworten', 'add Hintergrundinfo hinzufügen']);
       expect(seite.querySelector('.nicht-dabei-unten')).withContext('"Nicht dabei?" nur einmal').toBeNull();
       // Die Karten stehen im Bereich der weniger passenden, offen und ohne Umschalter

@@ -56,13 +56,13 @@ export const PAGE_TITLES = {
   HOME: 'Gut gesagt',
   SEARCH_RESULTS: 'Suchergebnisse',
   CONTRIBUTE: 'Beitragen', // wie der Knopf im Kopf (GLOSSARY: Beitragen ist die Seite, Verfassen ein Weg darauf)
-  MEINE_BEITRAEGE: 'Meine Beiträge',
+  MEINE_BEITRAEGE: 'Meine Antworten',
   // Eigene Seite fuer Spielgefuehl, Meilensteine, Punkte und Rangliste (Sebastian 01.12.)
   FORTSCHRITT: 'Fortschritt',
   RAW_INPUT: EINWERFEN_TITEL,
-  RAW_INPUT_LIST: 'Fangkorb',
-  DESTILLIEREN: 'Destillieren',
-  AUSFORMULIEREN: 'Ausformulieren',
+  RAW_INPUT_LIST: 'Fundstücke',
+  DESTILLIEREN: 'In einem Satz sagen',
+  AUSFORMULIEREN: 'Antwort schreiben',
   HIER_FEHLT_EINE_ANTWORT: 'Hier fehlt eine Antwort',
   // Gartenansicht (#783): je Thema Antworten und Aussagen ohne Antwort
   GARTEN: 'Themen im Überblick',
@@ -111,7 +111,7 @@ export const PAGE_TITLES = {
  */
 export const MEINE_REITER_TITEL = {
   beitraege: PAGE_TITLES.MEINE_BEITRAEGE,
-  einwuerfe: 'Meine Einwürfe',
+  einwuerfe: 'Meine Fundstücke',
   aussagen: 'Meine Aussagen',
   gemerkt: 'Gemerkt',
   spickzettel: 'Spickzettel',

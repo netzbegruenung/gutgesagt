@@ -2,7 +2,7 @@ import { STANDARD_ZIEL, VORSCHAU_SCHRITTE, vorschauZiel } from './vorschau-schri
 
 describe('Vorschau mit Konto: Schritte und Ziel', () => {
   it('hat drei Schritte mit Begriffen aus dem Glossar, je Bild, Satz und Alternativtext', () => {
-    expect(VORSCHAU_SCHRITTE.map((s) => s.titel)).toEqual(['Einwerfen', 'Ausformulieren', 'Bewerten']);
+    expect(VORSCHAU_SCHRITTE.map((s) => s.titel)).toEqual(['Fundstück ablegen', 'Antwort schreiben', 'Bewerten']);
     for (const s of VORSCHAU_SCHRITTE) {
       expect(s.bild).toMatch(/^vorschau\/[a-z]+-v\d+\.webp$/);
       expect(s.satz.length).toBeGreaterThan(10);

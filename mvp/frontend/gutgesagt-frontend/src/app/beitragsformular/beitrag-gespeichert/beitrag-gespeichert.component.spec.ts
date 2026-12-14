@@ -160,7 +160,7 @@ describe('BeitragGespeichertComponent', () => {
     await oeffnen();
 
     expect(commentaryService.getCommentaryById).toHaveBeenCalledOnceWith('k-1');
-    expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+    expect(seite().textContent).toContain('Deine Antwort ist gespeichert.');
     expect(seite().querySelector('.gespeichert-karte')!.textContent).toContain('Wärmepumpe lohnt sich');
   });
 
@@ -168,7 +168,7 @@ describe('BeitragGespeichertComponent', () => {
     await oeffnen();
 
     expect(seite().querySelector('.loeschen-hinweis')!.textContent!.trim()).toBe(
-      'Passt was nicht? Ändern oder löschen kannst du ihn jederzeit unter „Meine Beiträge“.',
+      'Passt was nicht? Ändern oder löschen kannst du sie jederzeit unter „Meine Antworten“.',
     );
   });
 
@@ -186,7 +186,7 @@ describe('BeitragGespeichertComponent', () => {
     expect(commentaryService.getCommentaryById).not.toHaveBeenCalled();
     expect(seite().textContent).toContain('Dein Post ist gespeichert.');
     expect(seite().querySelector('.gespeichert-karte')!.textContent).toContain('Ein Reel zur Wärmepumpe');
-    expect(knoepfe()).toEqual(['Noch einen Post', 'Teilen', 'Meine Beiträge']);
+    expect(knoepfe()).toEqual(['Noch einen Post', 'Teilen', 'Meine Antworten']);
     (seite().querySelector('.noch-einer') as HTMLButtonElement).click();
     expect(navigieren).toHaveBeenCalledOnceWith(['/workflow/add-post']);
   });
@@ -199,7 +199,7 @@ describe('BeitragGespeichertComponent', () => {
     expect(seite().textContent).toContain('Dein Bild ist gespeichert.');
     expect(seite().querySelector('.gespeichert-karte')!.textContent).toContain('Solardach auf der Grundschule');
     expect(seite().textContent).toContain('Solar lohnt sich nicht');
-    expect(knoepfe()).toEqual(['Noch ein Bild', 'Zur Aussage', 'Teilen', 'Meine Beiträge']);
+    expect(knoepfe()).toEqual(['Noch ein Bild', 'Zur Aussage', 'Teilen', 'Meine Antworten']);
     (seite().querySelector('.noch-einer') as HTMLButtonElement).click();
     expect(navigieren).toHaveBeenCalledOnceWith(['/workflow/add-image']);
   });
@@ -209,7 +209,7 @@ describe('BeitragGespeichertComponent', () => {
       await oeffnen();
       const navigieren = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
 
-      expect(knoepfe()).toEqual(['Noch einen Kommentar', 'Teilen', 'Meine Beiträge']);
+      expect(knoepfe()).toEqual(['Noch eine Antwort', 'Teilen', 'Meine Antworten']);
       (seite().querySelector('.noch-einer') as HTMLButtonElement).click();
       expect(navigieren).toHaveBeenCalledOnceWith(['/workflow/add-commentary']);
       expect(seite().querySelector('a.meine-beitraege')!.getAttribute('href')).toBe('/contributions');
@@ -220,7 +220,7 @@ describe('BeitragGespeichertComponent', () => {
       const navigieren = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
 
       expect(einwurfService.einwurfLaden).toHaveBeenCalledOnceWith('e-1');
-      expect(knoepfe()).toEqual(['Nächster Einwurf', 'Zu meinen Einwürfen', 'Teilen', 'Meine Beiträge']);
+      expect(knoepfe()).toEqual(['Nächstes Fundstück', 'Zu meinen Fundstücken', 'Teilen', 'Meine Antworten']);
 
       (seite().querySelector('.naechster-einwurf') as HTMLButtonElement).click();
       expect(uebergabe.zumNaechstenAusformulieren).toHaveBeenCalledOnceWith('e-1');
@@ -241,7 +241,7 @@ describe('BeitragGespeichertComponent', () => {
         await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
         const navigieren = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
 
-        expect(knoepfe()).toEqual(['Nächster Einwurf', 'Zum Fangkorb', 'Teilen', 'Meine Beiträge']);
+        expect(knoepfe()).toEqual(['Nächstes Fundstück', 'Zu den Fundstücken', 'Teilen', 'Meine Antworten']);
         (seite().querySelector('.zum-fangkorb') as HTMLButtonElement).click();
 
         expect(navigieren).toHaveBeenCalledOnceWith(['/fangkorb']);
@@ -259,7 +259,7 @@ describe('BeitragGespeichertComponent', () => {
       expect(uebergabe.zumNaechstenAusformulieren).toHaveBeenCalledOnceWith('e-1');
     });
 
-    it('Fangkorb: nicht verknuepft fuehrt "Zum Fangkorb" nach Ausformulieren, wo der Einwurf noch liegt', async () => {
+    it('Fangkorb: nicht verknuepft fuehrt "Zu den Fundstücken" nach Ausformulieren, wo der Einwurf noch liegt', async () => {
       await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: false });
       const navigieren = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
 
@@ -275,7 +275,7 @@ describe('BeitragGespeichertComponent', () => {
     it('Suche: zurueck zur Suche mit der urspruenglichen Anfrage', async () => {
       await oeffnen({ von: 'suche', suche: 'Wärmepumpen zu teuer' });
 
-      expect(knoepfe()).toEqual(['Zurück zur Suche', 'Teilen', 'Meine Beiträge']);
+      expect(knoepfe()).toEqual(['Zurück zur Suche', 'Teilen', 'Meine Antworten']);
       (seite().querySelector('.zur-suche') as HTMLButtonElement).click();
       expect(navigation.navigateToResult).toHaveBeenCalledOnceWith('Wärmepumpen zu teuer');
     });
@@ -302,9 +302,9 @@ describe('BeitragGespeichertComponent', () => {
       expect(seite().querySelector('.luecke-zu')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
         'Lücke zu. 2 Personen haben danach gesucht, ab jetzt finden sie was.',
       );
-      expect(seite().textContent).not.toContain('Dein Kommentar ist gespeichert.');
+      expect(seite().textContent).not.toContain('Deine Antwort ist gespeichert.');
       expect(knoepfe()[0]).toBe('Noch eine beantworten');
-      expect(knoepfe()).not.toContain('Noch einen Kommentar');
+      expect(knoepfe()).not.toContain('Noch eine Antwort');
       (seite().querySelector('.naechste-luecke') as HTMLButtonElement).click();
       expect(navigieren).toHaveBeenCalledOnceWith(['/hier-fehlt-eine-antwort']);
     });
@@ -321,7 +321,7 @@ describe('BeitragGespeichertComponent', () => {
     it('bleibt beim allgemeinen Satz, wenn die Verknüpfung scheiterte oder es nicht von dort kam', async () => {
       await oeffnen({ von: 'hier-fehlt-eine-antwort', gesucht: '3' }, { ...aussage, verknuepft: false });
       expect(seite().querySelector('.luecke-zu')).toBeNull();
-      expect(knoepfe()).toContain('Noch einen Kommentar');
+      expect(knoepfe()).toContain('Noch eine Antwort');
 
       TestBed.resetTestingModule();
       await oeffnen({ gesucht: '3' }, aussage);
@@ -354,7 +354,7 @@ describe('BeitragGespeichertComponent', () => {
       // Der kleine Satz und ein zweiter Knopf "Noch eine beantworten" entfallen
       expect(seite().querySelector('.luecke-zu')).toBeNull();
       expect(seite().querySelectorAll('.naechste-luecke').length).toBe(1);
-      expect(knoepfe()).not.toContain('Noch einen Kommentar');
+      expect(knoepfe()).not.toContain('Noch eine Antwort');
 
       (moment.querySelector('.naechste-luecke') as HTMLButtonElement).click();
       expect(navigieren).toHaveBeenCalledOnceWith(['/hier-fehlt-eine-antwort']);
@@ -509,11 +509,11 @@ describe('BeitragGespeichertComponent', () => {
       expect(zeilen()).toEqual([
         '📥 gefunden von Mira K.',
         '⚗️ auf den Punkt gebracht von dir',
-        '🖋️ ausformuliert von dir',
+        '🖋️ Antwort von dir',
       ]);
       expect(document.activeElement).toBe(titel);
       expect(seite().querySelector('[aria-live="polite"].luecke-zu-ansage')!.textContent!.trim()).toBe(
-        'Aus dem Fund ist ein Beitrag geworden. Gefunden von Mira K., auf den Punkt gebracht von dir, ausformuliert von dir.',
+        'Aus dem Fund ist ein Beitrag geworden. Gefunden von Mira K., auf den Punkt gebracht von dir, Antwort von dir.',
       );
       // Ton aus: kein Umschalter, kein Klang; keine Team-Zeile
       expect(moment.querySelector('app-feier-ton-schalter')).toBeNull();
@@ -523,14 +523,14 @@ describe('BeitragGespeichertComponent', () => {
       expect(seite().querySelector('.gespeichert-kopf')).toBeNull();
     });
 
-    it('stellt "Nächster Einwurf" und "Zum Fangkorb" in den Moment, nicht nach unten', async () => {
+    it('stellt "Nächstes Fundstück" und "Zu den Fundstücken" in den Moment, nicht nach unten', async () => {
       geladenerEinwurf = of(ausgeformt());
       await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
       const navigieren = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
 
       const oben = Array.from(seite().querySelectorAll('.fund-moment-knoepfe > *')).map((k) => k.textContent!.trim());
-      expect(oben).toEqual(['Nächster Einwurf', 'Zum Fangkorb']);
-      expect(knoepfe()).toEqual(['Teilen', 'Meine Beiträge']);
+      expect(oben).toEqual(['Nächstes Fundstück', 'Zu den Fundstücken']);
+      expect(knoepfe()).toEqual(['Teilen', 'Meine Antworten']);
 
       (seite().querySelector('.fund-moment .zum-fangkorb') as HTMLButtonElement).click();
       expect(navigieren).toHaveBeenCalledOnceWith(['/fangkorb']);
@@ -539,7 +539,7 @@ describe('BeitragGespeichertComponent', () => {
       sessionStorage.removeItem(FILTER_SCHLUESSEL);
     });
 
-    it('nennt beim fremden Satz (Mit diesem Satz ausformulieren) dessen Person', async () => {
+    it('nennt beim fremden Satz (Mit diesem Satz weiterschreiben) dessen Person', async () => {
       geladenerEinwurf = of(
         ausgeformt({
           links: [{ content_id: 'k-1', content_type: 'commentary', draft_id: 's-0', processed_by: null, processed_at: '2026-11-28T10:05:00Z' }],
@@ -570,14 +570,14 @@ describe('BeitragGespeichertComponent', () => {
       routerEvents = null;
       await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true, fundMomentGezeigt: true });
       expect(seite().querySelector('.fund-moment')).toBeNull();
-      expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+      expect(seite().textContent).toContain('Deine Antwort ist gespeichert.');
     });
 
     it('bleibt bei der Quittung ohne Satz an der Verknüpfung, ohne Verknüpfung oder nach dem Neuladen', async () => {
       geladenerEinwurf = of(ausgeformt({ links: [{ content_id: 'k-1', content_type: 'commentary', draft_id: null, processed_by: null, processed_at: '' }] }));
       await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
       expect(seite().querySelector('.fund-moment')).toBeNull();
-      expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+      expect(seite().textContent).toContain('Deine Antwort ist gespeichert.');
 
       TestBed.resetTestingModule();
       geladenerEinwurf = of(ausgeformt());
@@ -587,14 +587,14 @@ describe('BeitragGespeichertComponent', () => {
       TestBed.resetTestingModule();
       await oeffnen({ einwurf: 'e-1' });
       expect(seite().querySelector('.fund-moment')).toBeNull();
-      expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+      expect(seite().textContent).toContain('Deine Antwort ist gespeichert.');
     });
 
     it('zeigt die Quittung, wenn der Einwurf nicht ladbar ist', async () => {
       geladenerEinwurf = throwError(() => ({ status: 500 }));
       await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
       expect(seite().querySelector('.fund-moment')).toBeNull();
-      expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+      expect(seite().textContent).toContain('Deine Antwort ist gespeichert.');
     });
 
     it('zeigt nichts, solange der Einwurf laedt: kein Springen von der Quittung zum Moment', async () => {
@@ -617,14 +617,14 @@ describe('BeitragGespeichertComponent', () => {
       expect(nameInDerKette(null, null)).toBeNull();
 
       const ohneEinwerfer = fundKette(ausgeformt({ ist_eigener_einwurf: null, submitted_by_name: null }), 'k-1')!;
-      expect(ohneEinwerfer.map((z) => z.wer)).toEqual(['auf den Punkt gebracht von', 'ausformuliert von']);
+      expect(ohneEinwerfer.map((z) => z.wer)).toEqual(['auf den Punkt gebracht von', 'Antwort von']);
 
       const fremderSatz = ausgeformt({
         drafts: [{ id: 's-1', user_id: null, user_name: null, ist_eigener_satz: false, sentence: 'X', updated_at: '' }],
       });
       expect(fundKette(fremderSatz, 'k-1')![1].name).toBe('jemandem');
       expect(fundMomentAnsage(fundKette(fremderSatz, 'k-1')!)).toBe(
-        'Aus dem Fund ist ein Beitrag geworden. Gefunden von Mira K., auf den Punkt gebracht von jemandem, ausformuliert von dir.',
+        'Aus dem Fund ist ein Beitrag geworden. Gefunden von Mira K., auf den Punkt gebracht von jemandem, Antwort von dir.',
       );
     });
 
@@ -706,7 +706,7 @@ describe('BeitragGespeichertComponent', () => {
     it('fuehrt "Zur Aussage" in die Suche nach ihr (#617)', async () => {
       await oeffnen({}, { aussage: { id: 'a-1', text: 'Wärmepumpen sind zu teuer' }, verknuepft: true });
 
-      expect(knoepfe()).toEqual(['Noch einen Kommentar', 'Zur Aussage', 'Teilen', 'Meine Beiträge']);
+      expect(knoepfe()).toEqual(['Noch eine Antwort', 'Zur Aussage', 'Teilen', 'Meine Antworten']);
       (seite().querySelector('.zur-aussage') as HTMLButtonElement).click();
       expect(navigation.navigateToResult).toHaveBeenCalledOnceWith('Wärmepumpen sind zu teuer');
     });
@@ -732,7 +732,7 @@ describe('BeitragGespeichertComponent', () => {
 
       expect(seite().querySelector('.gespeichert-aussage')).toBeNull();
       expect(seite().querySelector('.gespeichert-warnung')).toBeNull();
-      expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+      expect(seite().textContent).toContain('Deine Antwort ist gespeichert.');
     });
   });
 
@@ -810,9 +810,9 @@ describe('BeitragGespeichertComponent', () => {
     await oeffnen({}, undefined, false);
     fixture.detectChanges();
 
-    expect(seite().textContent).toContain('Dein Kommentar ist gespeichert.');
+    expect(seite().textContent).toContain('Deine Antwort ist gespeichert.');
     expect(seite().querySelector('.gespeichert-karte')).toBeNull();
-    expect(seite().querySelector('.gespeichert-hinweis')!.textContent).toContain('Meine Beiträge');
+    expect(seite().querySelector('.gespeichert-hinweis')!.textContent).toContain('Meine Antworten');
   });
 
   it('fuehrt mit dem Pfeil dorthin, woher das Formular kam', () => {

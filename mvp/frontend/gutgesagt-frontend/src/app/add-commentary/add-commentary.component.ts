@@ -85,33 +85,33 @@ export const KURZ_MAX = PLATTFORM_GRENZE;
 export const LANG_MAX = LANGFASSUNG_MAX;
 
 /** Die eigene Dublette: Das hat die Person schon gespeichert (#616). */
-export const DUBLETTE_EIGEN_HINWEIS = 'Diesen Kommentar hast du schon gespeichert.';
+export const DUBLETTE_EIGEN_HINWEIS = 'Diese Antwort hast du schon gespeichert.';
 
 /** Dublette von jemand anderem: die wird nicht mit der eigenen Aussage verknüpft. */
-export const DUBLETTE_FREMD_HINWEIS = 'Es gibt schon einen sehr ähnlichen Kommentar von jemand anderem.';
+export const DUBLETTE_FREMD_HINWEIS = 'Es gibt schon eine sehr ähnliche Antwort von jemand anderem.';
 
 /** Die Absicht geht nicht verloren - nur über einen anderen Weg. */
-export const DUBLETTE_FREMD_ZUORDNEN = 'Du kannst ihn dieser Aussage später über die Karte zuordnen.';
+export const DUBLETTE_FREMD_ZUORDNEN = 'Du kannst sie dieser Aussage später über die Karte zuordnen.';
 
 /** Hinweis, wenn der genommene vorhandene Kommentar jetzt auch an der gewaehlten Aussage haengt. */
 export function dubletteVerknuepftHinweis(aussage: string): string {
-  return `Diesen Kommentar gibt es schon – er ist jetzt auch mit „${aussage}“ verknüpft.`;
+  return `Diese Antwort gibt es schon – sie ist jetzt auch mit „${aussage}“ verknüpft.`;
 }
 
 /** Nach dem Zustimmen: Die Stimme ist gezaehlt, gespeichert wurde nichts. */
-export const ZUGESTIMMT_HINWEIS = 'Du hast dem vorhandenen Kommentar zugestimmt.';
+export const ZUGESTIMMT_HINWEIS = 'Du hast der vorhandenen Antwort zugestimmt.';
 
 /** Der eigene vorhandene Kommentar ist gewaehlt: keine Stimme, gespeichert wurde nichts. */
-export const GENOMMEN_HINWEIS = 'Du nimmst deinen vorhandenen Kommentar.';
+export const GENOMMEN_HINWEIS = 'Du nimmst deine vorhandene Antwort.';
 
 export const ZUSTIMMEN_FEHLGESCHLAGEN = 'Zustimmen hat nicht geklappt. Versuch es gleich noch einmal.';
 
 /** Verknuepfen gescheitert - voruebergehend oder weil es die Aussage nicht mehr gibt. */
 export const NEHMEN_FEHLGESCHLAGEN =
-  'Dein vorhandener Kommentar ließ sich nicht mit der Aussage verknüpfen. Versuch es noch einmal oder wähl eine andere Aussage.';
+  'Deine vorhandene Antwort ließ sich nicht mit der Aussage verknüpfen. Versuch es noch einmal oder wähl eine andere Aussage.';
 
 /** Der gewaehlte vorhandene ist inzwischen weg: Die Eingaben bleiben, Speichern legt neu an. */
-export const VORHANDEN_WEG = 'Den vorhandenen Kommentar gibt es nicht mehr. Du kannst deinen jetzt speichern.';
+export const VORHANDEN_WEG = 'Die vorhandene Antwort gibt es nicht mehr. Du kannst deine jetzt speichern.';
 
 export const SPEICHERN_FEHLGESCHLAGEN =
   'Speichern hat nicht geklappt. Deine Eingaben sind noch da – versuch es gleich noch einmal.';
@@ -705,7 +705,7 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
         id: 'vorschau',
         content_type: 'commentary',
         title: title || 'Titel',
-        text: mitPunkten(text) || 'Dein Kommentar',
+        text: mitPunkten(text) || 'Deine Antwort',
         // Die Karte zeigt Reiter nur fuer Fassungen mit Text.
         short_text: mitPunkten(kurz),
         long_text: mitPunkten(lang),

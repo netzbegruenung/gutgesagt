@@ -32,7 +32,7 @@ const FELD: Record<TrefferTyp, keyof SearchResponse> = {
 
 /** Namen je Typ: "Alle N … zeigen" in der Mehrzahl, Ueberschrift je nach Zahl. */
 export const TYP_NAMEN: Record<TrefferTyp, { einzahl: string; mehrzahl: string }> = {
-  commentary: { einzahl: 'Kommentar', mehrzahl: 'Kommentare' },
+  commentary: { einzahl: 'Antwort', mehrzahl: 'Antworten' },
   generictext: { einzahl: 'Hintergrundinfo', mehrzahl: 'Hintergrundinfos' },
   image: { einzahl: 'Bild', mehrzahl: 'Bilder' },
   post: { einzahl: 'Post', mehrzahl: 'Posts' },
