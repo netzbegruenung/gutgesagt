@@ -185,6 +185,14 @@ describe('TeamDuellComponent', () => {
     expect(q(el, 'duell-stufen-weg')).not.toBeNull();
   });
 
+  it('wartet mit erreichter Stufe: nur die erreichten, keine offenen und kein Weg', () => {
+    const el = zeigen(duell({ laufend: { teilnahme: 'wartet', partner: null, liste: 0, beantwortet: 0, thema_name: null }, ergebnis: null, bestmarke_stufe: 2 }));
+    const stufen = q(el, 'duell-stufen')!;
+    expect(stufen.querySelectorAll('.duell-stufe').length).toBe(2);
+    expect(stufen.querySelectorAll('.duell-stufe.offen').length).toBe(0);
+    expect(q(el, 'duell-stufen-weg')).toBeNull();
+  });
+
   it('wartet und noch ohne Stufe: keine Bestmarke', () => {
     const el = zeigen(duell({ laufend: { teilnahme: 'wartet', partner: null, liste: 0, beantwortet: 0, thema_name: null }, ergebnis: null, bestmarke_stufe: 0 }));
     expect(q(el, 'duell-stufen')).toBeNull();

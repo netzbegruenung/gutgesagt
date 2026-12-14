@@ -270,17 +270,18 @@ export class MeineTeamsComponent implements OnInit {
   }
 
   /**
+   * Die Team-Quest der laufenden Woche als grauer Platz (14.12.2026), nur mit Ziel. Steht mit
+   * team_live schon eine Drittel-Zeile da (Stufe 1 bis 3), fehlt der Platz; bei Stufe 0 oder
+   * ohne Stufe zeigt der Live-Stand nichts zum Ziel, dann bleibt der Platz.
+   */
+  wochenzielPlatz(team: MeinTeam): TeamQuest | null {
+    return team.quest?.ziel && !teamQuestStufe(team.live?.quest_stufe ?? null) ? team.quest : null;
+  }
+
+  /**
    * Die Woche vor der Quest-Woche ``montag`` endete vor dem eigenen Beitritt: dann kein
    * „Euer Wochenziel letzte Woche ist geschafft“ aus der Zeit vor einem selbst.
    */
-  /**
-   * Die Team-Quest der laufenden Woche als grauer Platz (14.12.2026), nur mit Ziel und ohne
-   * Live-Stand: Mit team_live steht das Wochenziel schon in Dritteln da.
-   */
-  wochenzielPlatz(team: MeinTeam): TeamQuest | null {
-    return team.quest?.ziel && !team.live ? team.quest : null;
-  }
-
   vorigeVorBeitritt(montag: string | null, team: MeinTeam): boolean {
     const teile = /^(\d{4})-(\d{2})-(\d{2})$/.exec(montag ?? '');
     if (!teile) {

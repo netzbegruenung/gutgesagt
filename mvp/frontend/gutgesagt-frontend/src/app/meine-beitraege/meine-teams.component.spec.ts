@@ -475,6 +475,24 @@ describe('MeineTeamsComponent', () => {
       expect(el().querySelector('[data-testid="platz-wochenziel"]')).toBeNull();
     });
 
+    it('Live-Stand mit Quest-Stufe 0: keine Drittel-Zeile, also bleibt der graue Platz', () => {
+      const live = { laeuft_noch: false, mitglieder: 20, bis: 14, tagessumme: 'rund 30', quest_stufe: 0, hinweis_neu: false };
+      laden(mit({ wirkung, quest, live }));
+      expect(el().querySelector('[data-testid="team-live-quest"]')).toBeNull();
+      expect(el().querySelector('[data-testid="platz-wochenziel"]')).not.toBeNull();
+    });
+
+    it('vergangene Saison: kein „Zum Sammeln“', () => {
+      laden(mit({ wirkung, quest, haeppchen_ziel: { ziel: 4, vorige_geschafft: false }, aktuelle_saison: false }));
+      expect(el().querySelector('[data-testid="team-sammeln"]')).toBeNull();
+    });
+
+    it('Zeichen der Plätze sind nur Bild (aria-hidden), der Zustand steht in der Überschrift', () => {
+      laden(mit({ wirkung, quest }));
+      const zeichen = el().querySelector('[data-testid="platz-wochenziel"] .team-platz-zeichen')!;
+      expect(zeichen.getAttribute('aria-hidden')).toBe('true');
+    });
+
     it('sagt nach Wochenende nur „geschafft“, ein verfehltes Ziel nie', () => {
       laden(mit({ quest: { ...quest, vorige_geschafft: true, vorige_thema_name: 'Klima' } }));
       expect(el().querySelector('[data-testid="quest-geschafft"]')!.textContent).toContain(

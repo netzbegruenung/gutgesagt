@@ -32,7 +32,7 @@ export interface TeamHaeppchenZiel {
   vorige_geschafft: boolean;
 }
 
-/** Team-Quest: das Ziel der laufenden Woche (seit 13.12.2026 nicht gezeigt) und ob die vorige geschafft ist. */
+/** Team-Quest: das Ziel der laufenden Woche (seit 14.12.2026 als grauer Platz ohne Stand) und ob die vorige geschafft ist. */
 export interface TeamQuest {
   /** Montag der laufenden Woche; null, wenn es keine Quest gibt. */
   woche: string | null;

@@ -129,7 +129,7 @@
                         (geaendert)="duellGeaendert($event)" (fehlgeschlagen)="duellFehler()"></app-team-duell>
         <!-- Was das Team diese Woche erreichen kann, hinten und grau wie offene Meilensteine (Maintainer
              14.12.2026: „ausgegraut und einladend statt Aufgabe“): Name und Weg, kein Stand, kein Balken,
-             kein „noch X“. Mit team_live steht das Wochenziel schon dort in Dritteln. -->
+             kein „noch X“. Zeigt der Live-Stand (team_live, ab 20) schon ein Drittel, fehlt der Wochenziel-Platz. -->
         <div *ngIf="team.aktuelle_saison && (wochenzielPlatz(team) || team.haeppchen_ziel)" class="team-sammeln" data-testid="team-sammeln">
             <h3 class="team-fortschritt-titel">{{ zumSammeln }}</h3>
             <ul class="team-plaetze" role="list">

@@ -61,20 +61,21 @@
             </p>
 
             <!-- Bestmarke als Stufe, nie als Zahl; die neue einmal hervorgehoben. Die noch offenen Stufen
-                 stehen dahinter grau als leere Plätze, mit einem Satz, wie man sie bekommt, ohne Stand
+                 stehen dahinter grau als leere Plätze, mit einem Satz, wie man sie bekommt, ohne Stand;
+                 ein Team, das diese Woche wartet, sieht nur die erreichten
                  (Maintainer 14.12.2026: „ausgegraut und einladend statt Aufgabe“, wie offene Meilensteine) -->
             <div *ngIf="duell.bestmarke_stufe || duell.laufend.teilnahme !== 'wartet'" class="duell-bestmarke" data-testid="duell-stufen">
                 <p *ngIf="duell.bestmarke_stufe" class="duell-zeile"><b>{{ duell.bestmarke_neu ? bestmarkeNeu(duell.bestmarke_stufe) : bestmarkeStand(duell.bestmarke_stufe) }}</b></p>
                 <p *ngIf="!duell.bestmarke_stufe" class="duell-zeile duell-leise" data-testid="duell-stufen-sammeln">{{ bestmarkeSammeln }}</p>
                 <!-- Die Sätze sagen Stufe und Weg; die Reihe ist nur Bild -->
                 <div class="duell-stufen" aria-hidden="true">
-                    <span *ngFor="let s of stufen; let i = index" class="duell-stufe"
+                    <span *ngFor="let s of (duell.laufend.teilnahme === 'wartet' ? stufen.slice(0, duell.bestmarke_stufe) : stufen); let i = index" class="duell-stufe"
                           [class.offen]="i >= duell.bestmarke_stufe"
                           [class.neu]="duell.bestmarke_neu && i === duell.bestmarke_stufe - 1">
                         <span class="duell-stufe-zeichen">{{ s.zeichen }}</span>{{ s.name }}
                     </span>
                 </div>
-                <p *ngIf="duell.bestmarke_stufe < stufen.length" class="duell-leise" data-testid="duell-stufen-weg">{{ bestmarkeWeg }}</p>
+                <p *ngIf="duell.laufend.teilnahme !== 'wartet' && duell.bestmarke_stufe < stufen.length" class="duell-leise" data-testid="duell-stufen-weg">{{ bestmarkeWeg }}</p>
             </div>
 
             <button mat-button type="button" class="duell-leise-knopf" data-testid="duell-zurueck" [disabled]="laeuft"
