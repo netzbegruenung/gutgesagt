@@ -29,7 +29,7 @@ export const GEPOSTET_OHNE_KONTO_DANK = 'Danke! Schön, dass du öffentlich kont
  * (Wirkung, „Seit deinem letzten Besuch“).
  */
 export const GEPOSTET_EINLADUNG =
-  'Schon einen Einladungslink? Mit Konto schreibst du eigene Antworten und siehst, wie oft andere sie nutzen.';
+  'Schon einen Einladungslink? Mit Konto schreibst du eigene Antworten und siehst, wie oft sie genutzt werden.';
 
 /**
  * Nach dem Dank, nur mit Schalter `team_stand` (R26 Idee 1, ux-offen „Kein Bezug zum eigenen

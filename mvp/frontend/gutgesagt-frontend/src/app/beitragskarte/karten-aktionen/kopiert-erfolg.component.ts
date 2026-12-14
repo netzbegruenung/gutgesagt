@@ -75,7 +75,7 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
         <div class="kopiert-erfolg-region" role="status" aria-atomic="false">
           <!-- Nur „Kopiert.“ und „Gepostet?“ (Maintainer 14.12.2026, Befund M5): ein Ziel im Kasten -->
           <div class="kopiert-erfolg" [class.mit-kick]="kick" *ngIf="sichtbar">
-            <!-- Kick beim ersten Kopieren des Besuchs: der Keim des Feier-Moments, ohne Text (14.12.2026) -->
+            <!-- Kick im ersten Kopiert-Kasten des Besuchs: der Keim des Feier-Moments, ohne Text (14.12.2026) -->
             <app-feier-keim *ngIf="kick" class="erfolg-keim" data-testid="kopiert-kick"></app-feier-keim>
             <p class="erfolg-satz">{{ kopiert }}</p>
             <p class="erfolg-gepostet-frage" *ngIf="gepostet === 'frage' || gepostet === 'sendet'">{{ frage }}</p>
@@ -254,7 +254,7 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
   @Input() kopierLauf = 0;
   /** Ohne Konto (#799): nach „Ja, gepostet“ der Weg zum Einladungslink. */
   @Input() ohneKonto = false;
-  /** Erstes Kopieren des Besuchs: Neben „Kopiert.“ wächst einmal der Keim (Kick, 14.12.2026). */
+  /** Erster Kopiert-Kasten des Besuchs: Neben „Kopiert.“ steht einmal der Keim (Kick, 14.12.2026). */
   @Input() kick = false;
   @Output() schliessen = new EventEmitter<void>();
   /** „Ja, gepostet“ getippt; melden und danken macht die Aktionsleiste. */

@@ -68,7 +68,7 @@ describe('KopiertErfolgComponent: nach dem Melden und ins Bild', () => {
         return;
       }
       expect(einladung!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-        'Schon einen Einladungslink? Mit Konto schreibst du eigene Antworten und siehst, wie oft andere sie nutzen. Einladung einlösen',
+        'Schon einen Einladungslink? Mit Konto schreibst du eigene Antworten und siehst, wie oft sie genutzt werden. Einladung einlösen',
       );
       expect(einladung!.querySelector('a')!.getAttribute('href')).toBe('/einladung');
     });

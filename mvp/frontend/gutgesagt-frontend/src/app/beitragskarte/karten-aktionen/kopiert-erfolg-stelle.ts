@@ -28,9 +28,9 @@ export class KopiertErfolgStelle {
   /** Die zuletzt kopierte Karte, auch wenn sie keinen Kasten zeigt (Snackbar-Weg). */
   private letzteKarte: object | null = null;
   /**
-   * Der Kick nach dem ersten Kopieren (Pacing des Einstiegs, 14.12.2026): Beim ersten Kasten
-   * dieses App-Starts wächst im Kasten der Keim (Feier-Moment). Einmal je Besuch, nur im
-   * Arbeitsspeicher, nichts im Browser; die Karte des ersten Kastens behält ihn.
+   * Der Kick (Pacing des Einstiegs, 14.12.2026): Im ersten Kopiert-Kasten dieses App-Starts steht
+   * der Keim des Feier-Moments. Kopieren ohne Kasten (Snackbar, Spickzettel) verbraucht ihn
+   * nicht. Einmal je Besuch, nur im Arbeitsspeicher, nichts im Browser.
    */
   private readonly kickKarte = signal<object | null>(null);
   private kickVorbei = false;
