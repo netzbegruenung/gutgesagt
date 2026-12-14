@@ -15,6 +15,7 @@ import { tabMitTasteWaehlen } from '../shared/tab-tasten';
 import { FORTSCHRITT_TAB_PARAM, FortschrittStandService, FortschrittTab, fortschrittTabAus } from './fortschritt-navigation';
 import { MeineTeamsComponent } from '../meine-beitraege/meine-teams.component';
 import { PunkteflugComponent } from '../shared/punkteflug/punkteflug.component';
+import { SaisonZielComponent } from '../saison-ziel/saison-ziel.component';
 import { TeamsService } from '../services/teams.service';
 
 /** Höhe der klebenden Reiterleiste am <html>, für scroll-padding-top (styles.css, WCAG 2.4.11). */
@@ -53,7 +54,7 @@ const TABS: ReadonlyArray<{ wert: FortschrittTab; name: string }> = [
 @Component({
   selector: 'app-fortschritt',
   standalone: true,
-  imports: [CommonModule, RouterLink, SpielgefuehlComponent, MeilensteineComponent, PunkteComponent, RanglisteComponent, MeineTeamsComponent, PunkteflugComponent],
+  imports: [CommonModule, RouterLink, SpielgefuehlComponent, MeilensteineComponent, PunkteComponent, RanglisteComponent, MeineTeamsComponent, PunkteflugComponent, SaisonZielComponent],
   templateUrl: './fortschritt.component.html',
   styleUrls: ['../shared/tabs.css', './fortschritt.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

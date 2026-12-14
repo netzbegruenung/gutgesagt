@@ -14,6 +14,7 @@ import { PunkteflugComponent } from '../shared/punkteflug/punkteflug.component';
 import { MeineTeams, TeamsService } from '../services/teams.service';
 import { SpielgefuehlService } from '../services/spielgefuehl.service';
 import { UsageTrackingService } from '../services/usage-tracking.service';
+import { SaisonService } from '../services/saison.service';
 
 /** Platzhalter der Karten; ihre Inhalte prüfen ihre eigenen Specs. */
 @Component({ selector: 'app-spielgefuehl', standalone: true, template: '' })
@@ -82,6 +83,7 @@ describe('FortschrittComponent', () => {
         { provide: SpielgefuehlService, useValue: { stand$ } },
         { provide: UsageTrackingService, useValue: { punkteStatus: () => of({ aktiv: punkteAktiv, abzeichen_sichtbar: false }) } },
         { provide: TeamsService, useValue: { meine: () => teamsAntwort } },
+        { provide: SaisonService, useValue: { aktuell: () => of(null) } },
         {
           provide: FortschrittStandService,
           useValue: { neuerMeilenstein$, punkte$, aktualisieren: jasmine.createSpy('aktualisieren'), meilensteineGesehen: gesehen },
@@ -247,6 +249,11 @@ describe('FortschrittComponent', () => {
       seite.replaceChildren();
       expect(getComputedStyle(rahmen).overflowY).toBe('hidden');
     });
+  });
+
+  it('zeigt das Gemeinschaftsziel der Saison hier, auch bei Spielgefühl „Aus“ (13.12.2026: nicht mehr auf dem Start)', async () => {
+    await erstellen(stand('aus'));
+    expect(element('app-saison-ziel')).not.toBeNull();
   });
 
   it('nennt die Punktzahl im Kopf der Seite, auch 0; ohne Punkte keine Zeile', async () => {

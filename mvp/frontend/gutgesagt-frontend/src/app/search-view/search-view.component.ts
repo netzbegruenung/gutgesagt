@@ -21,7 +21,6 @@ import { SaalSpruchComponent } from '../saal-spruch/saal-spruch.component';
 import { StartKachelComponent } from '../shared/start-kachel/start-kachel.component';
 import { PAGE_TITLES, ROUTES } from '../shared/constants/app.constants';
 import { GestoertEinstiegComponent } from '../shared/feedback/gestoert-einstieg.component';
-import { SaisonZielComponent } from '../saison-ziel/saison-ziel.component';
 import { SpielenTuerComponent } from '../start-tueren/spielen-tuer.component';
 import { KonternTuerComponent } from '../start-tueren/kontern-tuer.component';
 import { KGrussComponent } from './k-gruss.component';
@@ -56,7 +55,6 @@ export const AUTOFOKUS_MEDIEN = '(min-width: 960px) and (hover: hover) and (poin
     SaalSpruchComponent,
     StartKachelComponent,
     GestoertEinstiegComponent,
-    SaisonZielComponent,
     SpielenTuerComponent,
     KonternTuerComponent,
     KGrussComponent,
