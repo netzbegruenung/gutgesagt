@@ -4,7 +4,8 @@
    die Messung zählt nur Text). Eine Kartenebene. Gelb (--kopf) nur für die Ziel-Karte. Ein gefüllter
    Knopf mit weichem Schein (--ziel-schein, kein Rahmen), alles andere Umriss oder Link. Das Ziel
    tragen Füllung und gelbe Karte (Tanne auf Gelb 8,4:1, Grashalm auf Schiefer 7,3:1), der Schein
-   ist Zierde; die Perle des Ziels ist zusätzlich größer mit dickem Rand. Klickziele mind. 44 px. */
+   ist Zierde; die Weg-Zeile hebt keine Station hervor, Offenes steht gestrichelt und grau da.
+   Klickziele mind. 44 px. */
 
 :host {
   display: block;
@@ -135,17 +136,14 @@ b {
 .strich {
   flex: 1;
   min-width: 4px;
-  height: 2px;
+  height: 0;
   margin-top: 16px;
-  background: var(--e-ring);
-  opacity: 0.5;
+  /* Rand statt Fläche, damit der Strich auch im Kontrastmodus (forced-colors) bleibt */
+  border-top: 2px solid color-mix(in srgb, var(--e-ring) 50%, transparent);
 }
 
 .strich.offen {
-  height: 0;
-  background: none;
   border-top: 2px dashed var(--feldrand);
-  opacity: 1;
 }
 
 .zu {

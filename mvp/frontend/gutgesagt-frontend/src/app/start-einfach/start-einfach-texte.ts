@@ -14,7 +14,7 @@ export const SLOGAN = 'Nie wieder sprachlos';
 export const WEG_SYMBOL: readonly string[] = ['🔎', '📋', SPIEL_ZEICHEN, '+'];
 export const WEG_NAME: readonly string[] = ['Finden', 'Kopieren', 'Üben', 'Beitragen'];
 export const WEG_AUSBLENDEN = 'Weg-Zeile ausblenden';
-/** Name der Liste für Screenreader: nur das Geschaffte, keine nächste Station. */
+/** Name der Liste für Screenreader: nur das Geschaffte, keine nächste Station (Finden ist immer dabei). */
 export function wegLaut(geschafft: readonly string[]): string {
   const liste = geschafft.length > 1 ? `${geschafft.slice(0, -1).join(', ')} und ${geschafft.at(-1)}` : (geschafft[0] ?? '');
   return `Dein Weg: ${liste} geschafft`;

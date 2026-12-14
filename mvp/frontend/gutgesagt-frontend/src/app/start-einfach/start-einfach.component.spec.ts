@@ -20,8 +20,8 @@ import { HAEPPCHEN_GERAET, WEG_AUSBLENDEN_MERKER } from '../shared/geraetespeich
 import { HAEPPCHEN_SCHLUESSEL } from '../haeppchen/haeppchen-geraet';
 import { WOCHE, woche } from '../haeppchen/haeppchen-test-daten';
 import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
-import { WegService } from './weg.service';
 import { WEG_SYMBOL } from './start-einfach-texte';
+import { WegService } from './weg.service';
 import { BuehneService } from '../shared/buehne/buehne.service';
 
 function text(el: ParentNode, selektor: string): string {
