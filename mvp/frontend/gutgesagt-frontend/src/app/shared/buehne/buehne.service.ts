@@ -1,6 +1,10 @@
 import { DestroyRef, Injectable, Signal, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { EMPTY } from 'rxjs';
+import { filter, map } from 'rxjs/operators';
 
-import { Rang, Rechteck, Wunsch, freieLage, hatDasWort, sprechende } from './buehne-regel';
+import { Rang, Rechteck, Wunsch, aufKernweg, freieLage, hatDasWort, sprechende } from './buehne-regel';
 
 export type { Rang } from './buehne-regel';
 
@@ -32,6 +36,17 @@ export class BuehneService {
 
   /** Die Stimmen, die gerade zu sehen sind. */
   readonly sprechend = computed(() => sprechende(this.wuensche()));
+
+  private readonly router = inject(Router);
+  /** Ob gerade eine Seite des Kernwegs offen ist (Treffer, Beitrag, Varianten); dort schweigt Leises. */
+  private readonly kernwegOffen = toSignal(
+    // Ohne Ereignisse (Router-Attrappe in Tests) bleibt es beim ersten Stand
+    (this.router.events ?? EMPTY).pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => aufKernweg(e.urlAfterRedirects)),
+    ),
+    { initialValue: aufKernweg(this.router.url ?? '') },
+  );
 
   /** Anmelden und warten, bis die Stimme dran ist. Wiederholt: Rang und Art ändern, Platz bleibt. */
   melden(id: string, rang: Rang, art: StimmArt = {}): void {
@@ -69,11 +84,12 @@ export class BuehneService {
   }
 
   /**
-   * Leise: zu sehen nur, solange sonst niemand spricht, ohne sich anzumelden. Für Dauerndes wie den
-   * Neu-Punkt, das sonst Karten und Einladungen auf Dauer zurückhielte.
+   * Leise: zu sehen nur, solange sonst niemand spricht und kein Kernweg offen ist, ohne sich
+   * anzumelden. Für Dauerndes wie den Neu-Punkt und die Zeichen an der Navigation, das sonst Karten
+   * und Einladungen auf Dauer zurückhielte. Auf Treffern, Beitrag und Varianten hat die Antwort das Wort.
    */
   leise(wunsch: () => boolean): Signal<boolean> {
-    return computed(() => wunsch() && this.sprechend().size === 0);
+    return computed(() => wunsch() && this.sprechend().size === 0 && !this.kernwegOffen());
   }
 
   /** Ob die Stimme gerade zu sehen ist; nicht angemeldet: nein. */

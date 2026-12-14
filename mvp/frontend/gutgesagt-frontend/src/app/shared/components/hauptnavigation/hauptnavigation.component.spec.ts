@@ -12,6 +12,7 @@ import { BesuchResponse, UsageTrackingService } from '../../../services/usage-tr
 import { SeitLetztemBesuchService } from '../../../seit-letztem-besuch/seit-letztem-besuch.service';
 import { LeerComponent } from '../../../testing/routen-ohne-waechter';
 import { FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
+import { BuehneService } from '../../buehne/buehne.service';
 
 const ANGEMELDET: UserInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
 const BESUCHER: UserInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
@@ -316,6 +317,28 @@ describe('HauptnavigationComponent', () => {
       expect(zaehler()).toBeNull();
       // Die Kachel auf der Startseite verschwindet weiter nur nach ihrem eigenen Klick
       expect(TestBed.inject(SeitLetztemBesuchService).erledigt$.value.has('einwuerfe')).toBeFalse();
+    }));
+  });
+
+  describe('Zeichen leise auf der Bühne', () => {
+    it('zeigt Zähler und Punkt nicht, solange eine andere Stimme spricht, und nicht auf dem Kernweg', fakeAsync(() => {
+      besuch$.next({ nutzung_seit_letztem_besuch: 0, neue_einwuerfe: 2, antworten_auf_eigene_aussagen: 1 });
+      bauen('leiste');
+      const zeichen = (): number => fixture.nativeElement.querySelectorAll('.zaehler, .punkt').length;
+      expect(zeichen()).toBe(2);
+
+      const buehne = TestBed.inject(BuehneService);
+      buehne.melden('seit-letztem-besuch', 'eigenes');
+      fixture.detectChanges();
+      expect(zeichen()).toBe(0);
+      // Der zugängliche Name nennt das Neue weiter
+      expect(ziel('fangkorb').querySelector('.visually-hidden')!.textContent).toBe(', 2 neue Fundstücke');
+      buehne.abmelden('seit-letztem-besuch');
+      fixture.detectChanges();
+      expect(zeichen()).toBe(2);
+
+      oeffnen('/result?searchQuery=x');
+      expect(zeichen()).toBe(0);
     }));
   });
 

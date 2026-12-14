@@ -12,7 +12,20 @@
  * 4. `station`: der nächste Schritt (Willkommen, „Dein nächster Schritt“, Neu-Punkt)
  * 5. `einladung`: eine Einladung (App installieren; die Ranglisten-Karte entfällt seit 13.12.2026)
  * Gemeinschaft (Saisonziel, Fangkorb-Woche …) ist Inhalt und meldet sich nicht an.
+ *
+ * Leise Zeichen (Neu-Punkt, Zähler und Punkte an der Navigation) melden sich nicht an: Sie zeigen
+ * sich nur, solange niemand spricht, und nie auf dem Kernweg (Treffer, Beitrag, Varianten). Dort
+ * hat die Antwort zum Kopieren das Wort (Kernweg zuerst, 14.12.2026).
  */
+
+/** Seiten des Kernwegs Finden → Kopieren: Treffer, ein Beitrag, seine Varianten. */
+const KERNWEG = ['/result', '/beitrag', '/varianten'];
+
+/** Ob `url` (mit oder ohne Query und Fragment) eine Seite des Kernwegs ist. */
+export function aufKernweg(url: string): boolean {
+  const pfad = url.split(/[?#]/)[0];
+  return KERNWEG.some((s) => pfad === s || pfad.startsWith(s + '/'));
+}
 
 export type Rang = 'tun' | 'rueckmeldung' | 'eigenes' | 'station' | 'einladung';
 

@@ -7,15 +7,15 @@
                 <span class="ziel-icon-rahmen">
                     <mat-icon class="ziel-icon" aria-hidden="true">{{ ziel.icon }}</mat-icon>
                     @if (ziel.id === 'fangkorb') {
-                        @if (fangkorbNeu$ | async; as neu) {
-                            <span class="zaehler" aria-hidden="true">{{ neu > 99 ? '99+' : neu }}</span>
+                        @if (zaehlerZeigen()) {
+                            <span class="zaehler" aria-hidden="true">{{ fangkorbNeu() > 99 ? '99+' : fangkorbNeu() }}</span>
                         }
                     }
-                    @if (ziel.id === 'meine' && (meineZusatz$ | async)) {
+                    @if (ziel.id === 'meine' && meinePunktZeigen()) {
                         <span class="punkt" aria-hidden="true" data-testid="antworten-punkt"></span>
                     }
                     @if (ziel.id === 'fortschritt') {
-                        @if (neuerMeilenstein$ | async) {
+                        @if (meilensteinPunktZeigen()) {
                             <span class="punkt punkt--links punkt--puls" aria-hidden="true" data-testid="meilenstein-punkt"></span>
                         }
                     }

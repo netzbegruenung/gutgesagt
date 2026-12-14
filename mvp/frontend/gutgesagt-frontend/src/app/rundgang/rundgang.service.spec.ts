@@ -7,7 +7,8 @@ import { BehaviorSubject, Subject } from 'rxjs';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { Art9EinwilligungService } from '../services/art9-einwilligung.service';
 import { RundgangService } from './rundgang.service';
-import { MITMACHEN_ANGEBOT, RUNDGAENGE, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, WILLKOMMEN_GETEILT, mitBegruessung } from './rundgang-daten';
+import { KopiertErfolgStelle } from '../beitragskarte/karten-aktionen/kopiert-erfolg-stelle';
+import { MITMACHEN_ANGEBOT, RUNDGAENGE, WILLKOMMEN, WILLKOMMEN_ANGEMELDET } from './rundgang-daten';
 import { HOT_TAKES, STARTBEISPIEL } from '../shared/startbeispiel';
 import {
   FANGKORB_RUNDGANG_SCHLUESSEL,
@@ -178,9 +179,9 @@ describe('RundgangService', () => {
     });
 
     it('steht nur auf der Startseite, nicht über Treffern, Formularen, Einwilligung oder Rechtstexten (#599)', () => {
-      // Treffer nicht als erste Seite: Ein Direktlink zeigt dort die eigene Zeile in den Treffern
-      // (WILLKOMMEN_DIREKTLINK, rundgang.direktlink.spec.ts)
-      for (const seite of ['/einladung/abc', '/result?searchQuery=x', '/login', '/einwilligung?returnUrl=%2Fsearch', '/datenschutz', '/contribute']) {
+      // Treffer nach der ersten Seite sind eine eigene Suche: Danach kommt das Willkommen in diesem
+      // Besuch nicht mehr (Pacing 14.12.2026), siehe „Ankunft auf einer Antwort“
+      for (const seite of ['/einladung/abc', '/login', '/einwilligung?returnUrl=%2Fsearch', '/datenschutz', '/contribute']) {
         navigiert(seite);
         expect(service.band()).withContext(seite).toBeNull();
       }
@@ -271,65 +272,61 @@ describe('RundgangService', () => {
     });
   });
 
-  describe('Geteilter Link (ux-offen P2 P02, 08.12.2026)', () => {
-    it('begrüßt auf einer geteilten Beitragsseite mit einer Zeile, die sagt, wo man ist', () => {
-      for (const seite of ['/beitrag/abc', '/varianten/abc']) {
+  describe('Ankunft auf einer Antwort (Bühnenregel, Pacing 14.12.2026)', () => {
+    it('kein Willkommen auf geteiltem Beitrag, Varianten oder Treffern als erster Seite: dort zählt nur Kopieren', () => {
+      for (const seite of ['/beitrag/abc', '/varianten/abc', '/result?searchQuery=x']) {
+        const neu = neuerBesuch();
         navigiert(seite);
-        expect(service.band()).withContext(seite).toBe(WILLKOMMEN_GETEILT);
+        expect(neu.band()).withContext(seite).toBeNull();
       }
-      expect(WILLKOMMEN_GETEILT.schlank).toBeTrue();
-      expect(WILLKOMMEN_GETEILT.imInhalt).toBeFalsy();
-      expect(`${WILLKOMMEN_GETEILT.titel} ${WILLKOMMEN_GETEILT.satz}`).toContain('Gut gesagt');
     });
 
-    it('ein Schlüssel mit dem Willkommen: Wer es auf der Startseite ausgeblendet hat, sieht es hier nicht', () => {
-      navigiert('/search');
-      service.bandBeantworten(false);
-      navigiert('/beitrag/abc');
-      expect(service.band()).toBeNull();
-    });
-
-    it('angemeldet nur beim ersten Besuch des Kontos, nicht für Konten, die zurückkehren', () => {
+    it('angemeldet beim ersten Besuch des Kontos ebenso wenig', () => {
       userInfo.next(angemeldet);
       geklaert.next('u1');
       navigiert('/beitrag/abc');
-      expect(service.band()).toBe(WILLKOMMEN_GETEILT);
-      besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: false } as BesuchResponse);
-      navigiert('/beitrag/abc');
       expect(service.band()).toBeNull();
     });
 
-    it('führt nach dem Rundgang zurück zum Beitrag, nach Zurück im Browser nicht', async () => {
+    it('ohne Kopieren bleibt das Willkommen der Startseite danach offen', () => {
       navigiert('/beitrag/abc');
-      await service.bandBeantworten(true);
-      expect(router.navigateByUrl).toHaveBeenCalled();
-      router.navigateByUrl.calls.reset();
-      router.url = '/search';
-      service.beenden();
-      expect(router.navigateByUrl).toHaveBeenCalledWith('/beitrag/abc');
-
-      router.url = '/beitrag/abc';
-      await service.bandBeantworten(false);
-      const neu = neuerBesuch();
-      localStorage.removeItem(WILLKOMMEN_SCHLUESSEL);
-      navigiert('/beitrag/abc');
-      await neu.bandBeantworten(true);
-      router.navigateByUrl.calls.reset();
-      events.next(new NavigationStart(2, '/beitrag/abc', 'popstate'));
-      expect(router.navigateByUrl).not.toHaveBeenCalled();
+      navigiert('/search');
+      expect(service.band()).toBe(WILLKOMMEN);
     });
 
-    it('ohne Begrüßung zum Kampagnenwort: die spricht vom Beispiel im Suchfeld', () => {
-      expect(mitBegruessung(WILLKOMMEN_GETEILT, 'bdk')).toBe(WILLKOMMEN_GETEILT);
-      expect(mitBegruessung(WILLKOMMEN, 'bdk').titel).toBe('Von der BDK?');
+    it('nach dem ersten Kopieren kein „Neu hier?“ mehr in diesem Besuch, ohne Vermerk im Browser', () => {
+      navigiert('/beitrag/abc');
+      TestBed.inject(KopiertErfolgStelle).zeigen({});
+      TestBed.tick();
+      navigiert('/search');
+      expect(service.band()).toBeNull();
+      expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBeNull();
+      // Nächster Besuch: wieder offen, es wurde nichts gemerkt
+      const naechster = neuerBesuch();
+      navigiert('/search');
+      expect(naechster.band()).toBe(WILLKOMMEN);
     });
 
-    it('startet mit dem Link den Rundgang Antwort finden', async () => {
-      navigiert('/beitrag/abc');
-      service.bandBeantworten(true);
-      await ruhe();
-      expect(service.aktiv()?.rundgang.id).toBe('antwort-finden');
+    it('ein gezeigtes Willkommen beantwortet das erste Kopieren mit dem Vermerk wie „Ausblenden“', () => {
+      navigiert('/search');
+      expect(service.band()).toBe(WILLKOMMEN);
+      TestBed.tick();
+      TestBed.inject(KopiertErfolgStelle).zeigen({});
+      TestBed.tick();
+      expect(service.band()).toBeNull();
       expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBe('1');
+    });
+
+    it('der Neu-Punkt an „Beitragen“ schweigt auf dem Kernweg', () => {
+      userInfo.next(angemeldet);
+      geklaert.next('u1');
+      navigiert('/fangkorb');
+      TestBed.tick();
+      const aufSeite = service.beitragenNeu();
+      navigiert('/result?searchQuery=x');
+      TestBed.tick();
+      expect(service.beitragenNeu()).toBeFalse();
+      expect(aufSeite).withContext('ausserhalb des Kernwegs zu sehen').toBeTrue();
     });
   });
 
