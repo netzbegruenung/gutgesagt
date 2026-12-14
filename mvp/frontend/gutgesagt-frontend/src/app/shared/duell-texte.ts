@@ -15,11 +15,11 @@ export const DUELL_DOCH = 'Doch mitmachen';
 export const DUELL_ZURUECK = 'Ohne Duell weiter';
 /** Ein gespeichertes Ja, obwohl das Duell gerade nicht erscheint (Schalter aus, „nicht ins Duell“, andere Saison). */
 export const DUELL_JA_GESPEICHERT = 'Du hast dem Duell der Woche zugestimmt.';
-export const DUELL_ANTWORTEN = 'Jetzt antworten';
-export const DUELL_BESTMARKE = 'Gegen eure Bestmarke';
+/** Während der Woche statt Paarung und Balken (13.12.2026: nur das Ergebnis der Vorwoche). */
+export const DUELL_ERGEBNIS_KOMMT = 'Euer Ergebnis dieser Woche steht ab Montag hier.';
 export const DUELL_LETZTE_WOCHE = 'Letzte Woche';
 
-/** Der gemeinsame Balken der laufenden Woche und der vorigen. */
+/** Was beide Teams in der vorigen Woche zusammen geschafft haben. */
 export function duellZusammen(beantwortet: number, liste: number): string {
   return `Zusammen ${beantwortet} von ${liste} beantwortet`;
 }
@@ -64,6 +64,12 @@ export const BESTMARKE_STUFEN: ReadonlyArray<{ zeichen: string; name: string }> 
 export function bestmarkeName(stufe: number): string | null {
   return BESTMARKE_STUFEN[stufe - 1]?.name ?? null;
 }
+
+/** Noch keine Stufe: statt „Eure Bestmarke“ über den grauen Plätzen (14.12.2026). */
+export const BESTMARKE_SAMMELN = 'Bestmarke zum Sammeln';
+
+/** Unter den offenen Stufen: wie man die nächste bekommt, ohne Stand und ohne Zahl (14.12.2026). */
+export const BESTMARKE_WEG = 'Was eure Antworten bei anderen bewirken, bringt die nächste Stufe.';
 
 export function bestmarkeNeu(stufe: number): string {
   return `Neue Bestmarke: ${bestmarkeName(stufe) ?? ''}!`;

@@ -368,8 +368,7 @@ describe('MeineTeamsComponent', () => {
       expect(el().querySelector('[data-testid="team-zahlen"]')).toBeNull();
       expect(el().textContent).not.toContain('Letzte Woche gemeinsam');
       expect(el().textContent).not.toContain('weniger als 10');
-      // Die Quest: das Ziel der laufenden Woche ja, ein „geschafft“ aus der Zeit davor nicht
-      expect(el().querySelector('[data-testid="quest-ziel"]')).not.toBeNull();
+      // Die Quest: ein „geschafft“ aus der Zeit davor nicht (das Wochenziel steht nur grau unter „Zum Sammeln“)
       expect(el().querySelector('[data-testid="quest-geschafft"]')).toBeNull();
     });
 
@@ -400,14 +399,24 @@ describe('MeineTeamsComponent', () => {
       expect(el().querySelector('#wirkung-m1')).not.toBeNull();
     });
 
-    it('Häppchen (#936): eigenes Ziel „🎯 N Häppchen“ neben der Quest und die Zahl der Vorwoche', () => {
+    it('Häppchen (#936): nur „geschafft“ der Vorwoche und ihre Zahl, kein Ziel der laufenden Woche (13.12.2026)', () => {
       laden(mit({ wirkung: { ...wirkung, haeppchen: 'rund 10' }, quest, haeppchen_ziel: { ziel: 4, vorige_geschafft: true } }));
 
       expect(el().querySelector('[data-testid="team-haeppchen"]')!.textContent).toContain('rund 10');
       const ziel = el().querySelector('[data-testid="haeppchen-ziel"]')!.textContent!;
       expect(ziel).toContain('Letzte Woche Häppchen-Ziel geschafft.');
-      expect(ziel).toContain('Diese Woche zusammen 4 Häppchen');
-      expect(el().querySelector('[data-testid="quest-ziel"]')).not.toBeNull();
+      expect(ziel).not.toMatch(/Diese Woche|4 Häppchen|kontern/);
+      expect(el().querySelector('[data-testid="haeppchen-ziel"] a')).toBeNull();
+    });
+
+    it('Häppchen-Ziel nicht geschafft: keine Zeile', () => {
+      laden(mit({ wirkung, haeppchen_ziel: { ziel: 4, vorige_geschafft: false } }));
+      expect(el().querySelector('[data-testid="haeppchen-ziel"]')).toBeNull();
+    });
+
+    it('Häppchen-Ziel geschafft, aber vor dem eigenen Beitritt: keine Zeile', () => {
+      laden(mit({ wirkung, haeppchen_ziel: { ziel: 4, vorige_geschafft: true }, eingetreten_am: '2026-11-26' }));
+      expect(el().querySelector('[data-testid="haeppchen-ziel"]')).toBeNull();
     });
 
     it('sagt unter 5 Mitgliedern nur, dass das Team noch wächst', () => {
@@ -419,18 +428,69 @@ describe('MeineTeamsComponent', () => {
       expect(el().querySelector('[data-testid="team-zahlen"]')).toBeNull();
     });
 
-    it('zeigt das Wochenziel ohne Stand, mit Motiv und Namen des Themas', () => {
+    // 13./14.12.2026: Erfolge zeigen; was erreichbar ist, hinten grau als Platz, ohne Stand und ohne Aufruf
+    it('zeigt das Wochenziel hinten grau unter „Zum Sammeln“, ohne Stand und ohne Link', () => {
       laden(mit({ wirkung, quest }));
 
-      const ziel = el().querySelector('[data-testid="quest-ziel"]')!;
-      expect(ziel.textContent).toContain('Euer Wochenziel: gemeinsam 4-mal beitragen, bewerten oder „Ja, gepostet“ melden.');
-      expect(ziel.textContent).toContain('Gern im Thema');
-      expect(ziel.textContent).toContain('Energie und Heizen');
-      const motiv = ziel.querySelector('img')!;
-      expect(motiv.getAttribute('src')).toBe('themen/energie-heizen.svg');
-      expect(motiv.getAttribute('alt')).toBe('');
-      expect(ziel.querySelector('a')!.getAttribute('href')).toBe('/hier-fehlt-eine-antwort');
+      expect(el().querySelector('[data-testid="quest-ziel"]')).toBeNull();
+      const sammeln = el().querySelector('[data-testid="team-sammeln"]')!;
+      expect(sammeln.querySelector('h3')!.textContent!.trim()).toBe('Zum Sammeln');
+      const platz = sammeln.querySelector('[data-testid="platz-wochenziel"]')!;
+      expect(platz.textContent).toContain('Wochenziel');
+      expect(platz.querySelector('[data-testid="platz-weg"]')!.textContent!.trim()).toBe(
+        'Gemeinsam 4-mal beitragen, bewerten oder „Ja, gepostet“ melden. Gern im Thema Energie und Heizen.',
+      );
+      expect(sammeln.querySelector('a, button, .duell-balken, [role="progressbar"]')).toBeNull();
+      expect(sammeln.textContent).not.toMatch(/noch \d|\d+ von \d+|diese Woche/i);
+      // Hinten: nach dem Fortschritt der Vorwoche
+      const fortschritt = el().querySelector('[data-testid="team-fortschritt"]')!;
+      expect(fortschritt.compareDocumentPosition(sammeln) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(el().querySelector('a[href="/hier-fehlt-eine-antwort"]')).toBeNull();
       expect(el().querySelector('[data-testid="quest-geschafft"]')).toBeNull();
+    });
+
+    it('Wochenziel ohne Thema: nur der Weg, kein „Gern im Thema“', () => {
+      laden(mit({ wirkung, quest: { ...quest, thema: null, thema_name: null, thema_motiv: null } }));
+      expect(el().querySelector('[data-testid="platz-wochenziel"] [data-testid="platz-weg"]')!.textContent!.trim()).toBe(
+        'Gemeinsam 4-mal beitragen, bewerten oder „Ja, gepostet“ melden.',
+      );
+    });
+
+    it('Häppchen-Ziel hinten grau als Platz, auch ohne Team-Quest', () => {
+      laden(mit({ wirkung, haeppchen_ziel: { ziel: 4, vorige_geschafft: false } }));
+      const platz = el().querySelector('[data-testid="platz-haeppchen"]')!;
+      expect(platz.textContent).toContain('Häppchen-Ziel');
+      expect(platz.querySelector('[data-testid="platz-weg"]')!.textContent!.trim()).toBe('Gemeinsam 4 Häppchen üben.');
+      expect(el().querySelector('[data-testid="platz-wochenziel"]')).toBeNull();
+    });
+
+    it('ohne Quest-Ziel und ohne Häppchen-Ziel kein „Zum Sammeln“', () => {
+      laden(mit({ wirkung, quest: { ...quest, ziel: null } }));
+      expect(el().querySelector('[data-testid="team-sammeln"]')).toBeNull();
+    });
+
+    it('mit Live-Stand (team_live) kein grauer Wochenziel-Platz: dort stehen die Drittel', () => {
+      const live = { laeuft_noch: false, mitglieder: 20, bis: 14, tagessumme: 'rund 30', quest_stufe: 1, hinweis_neu: false };
+      laden(mit({ wirkung, quest, live }));
+      expect(el().querySelector('[data-testid="platz-wochenziel"]')).toBeNull();
+    });
+
+    it('Live-Stand mit Quest-Stufe 0: keine Drittel-Zeile, also bleibt der graue Platz', () => {
+      const live = { laeuft_noch: false, mitglieder: 20, bis: 14, tagessumme: 'rund 30', quest_stufe: 0, hinweis_neu: false };
+      laden(mit({ wirkung, quest, live }));
+      expect(el().querySelector('[data-testid="team-live-quest"]')).toBeNull();
+      expect(el().querySelector('[data-testid="platz-wochenziel"]')).not.toBeNull();
+    });
+
+    it('vergangene Saison: kein „Zum Sammeln“', () => {
+      laden(mit({ wirkung, quest, haeppchen_ziel: { ziel: 4, vorige_geschafft: false }, aktuelle_saison: false }));
+      expect(el().querySelector('[data-testid="team-sammeln"]')).toBeNull();
+    });
+
+    it('Zeichen der Plätze sind nur Bild (aria-hidden), der Zustand steht in der Überschrift', () => {
+      laden(mit({ wirkung, quest }));
+      const zeichen = el().querySelector('[data-testid="platz-wochenziel"] .team-platz-zeichen')!;
+      expect(zeichen.getAttribute('aria-hidden')).toBe('true');
     });
 
     it('sagt nach Wochenende nur „geschafft“, ein verfehltes Ziel nie', () => {
@@ -493,30 +553,6 @@ describe('MeineTeamsComponent', () => {
 
         expect(el().querySelector('[data-testid="team-zahlen"]')).not.toBeNull();
         expect(el().querySelector('[data-testid="team-unter-zehn"]')).toBeNull();
-      });
-
-      it('nennt unter dem Wochenziel, was mitzählt und wann der Stand kommt, ohne Zahl', () => {
-        schalter['team_stand'].set(true);
-        laden(mit({ wirkung, quest }));
-
-        const hinweis = el().querySelector('[data-testid="quest-stand"]')!;
-        expect(hinweis.textContent!.trim()).toBe(
-          'Euren Stand dieser Woche seht ihr am Montag hier, als Summe ohne Namen.',
-        );
-        expect(hinweis.textContent).not.toMatch(/\d/);
-      });
-
-      it('ohne Schalter kein Hinweis zum Stand', () => {
-        laden(mit({ wirkung, quest }));
-        expect(el().querySelector('[data-testid="quest-stand"]')).toBeNull();
-      });
-
-      it('mit Live-Stand (team_live) kein Hinweis „am Montag“: der Live-Stand zeigt die Drittel', () => {
-        schalter['team_stand'].set(true);
-        const live = { laeuft_noch: false, mitglieder: 20, bis: 14, tagessumme: 'rund 30', quest_stufe: 1, hinweis_neu: false };
-        laden(mit({ wirkung, quest, live }));
-
-        expect(el().querySelector('[data-testid="quest-stand"]')).toBeNull();
       });
     });
   });

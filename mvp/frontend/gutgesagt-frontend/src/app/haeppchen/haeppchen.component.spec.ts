@@ -97,7 +97,9 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(text(el, '[data-testid="punkte-chip"]')).toBe('⭐+15 Punkte');
     expect(text(el, '[data-testid="punkte-laut"]')).toBe('15 Punkte dazu, diese Woche 55. Neuer Meilenstein: Drei Häppchen.');
     klick('[data-testid="weiter"]');
-    expect(text(el, '[data-testid="team-ziel"]')).toContain('🎯 Ziel diese Woche: 6 Häppchen');
+    // 13.12.2026: kein Häppchen-Ziel der laufenden Woche, nur das Geschaffte der Vorwoche
+    expect(el.querySelector('[data-testid="team-ziel"]')).toBeNull();
+    expect(el.textContent).not.toContain('Ziel diese Woche');
     expect(text(el, '[data-testid="team-vorige"]')).toContain('Letzte Woche Häppchen-Ziel geschafft: rund 10 Häppchen.');
     expect(el.textContent).toContain('nie gegen andere Teams');
     expect(el.querySelectorAll('[data-testid="rang-mini"] li').length).toBe(3);
@@ -124,7 +126,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     klick('[data-testid="weiter"]');
     klick('[data-testid="weiter"]');
     expect(el.querySelector('[data-testid="team-vorige"]')).toBeNull();
-    expect(el.querySelector('[data-testid="team-ziel"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="team-karte"]')).not.toBeNull();
   });
 
   it('Spielgefühl Aus, aber im Team: keine Punkte, Bild 2 mit Team', () => {

@@ -26,13 +26,13 @@ export interface TeamWirkung {
   haeppchen?: string | null;
 }
 
-/** Zweites Wochenziel nur für Häppchen (#936): „🎯 N Häppchen“, ohne Stand der laufenden Woche. */
+/** Zweites Wochenziel nur für Häppchen (#936); die App zeigt seit 13.12.2026 nur `vorige_geschafft`. */
 export interface TeamHaeppchenZiel {
   ziel: number;
   vorige_geschafft: boolean;
 }
 
-/** Team-Quest: das Ziel der laufenden Woche ohne Stand und ob die vorige geschafft ist. */
+/** Team-Quest: das Ziel der laufenden Woche (seit 14.12.2026 als grauer Platz ohne Stand) und ob die vorige geschafft ist. */
 export interface TeamQuest {
   /** Montag der laufenden Woche; null, wenn es keine Quest gibt. */
   woche: string | null;
@@ -75,7 +75,8 @@ export interface DuellPartner {
 
 /**
  * Die laufende Woche: „duell“ mit Partner und gemeinsamem Balken, „bestmarke“ (gegen die
- * eigene Bestmarke) oder „wartet“ (diese Woche nicht dabei). Nie der Stand je Team.
+ * eigene Bestmarke) oder „wartet“ (diese Woche nicht dabei). Vom Server geliefert; die App
+ * zeigt seit 13.12.2026 nur `teilnahme`, nicht Partner und Balken.
  */
 export interface DuellLaufend {
   teilnahme: 'duell' | 'bestmarke' | 'wartet';
