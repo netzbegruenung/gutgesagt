@@ -182,7 +182,10 @@ jumps under the finger. Overlays that sit at the bottom ask `BuehneService.lage(
 the top when they would cover a visible „Kopieren“ button. `startVorrang` still decides between
 cards 2a, 3 and 4; the winner then registers with the Bühne. No Rundgang starts by itself any
 more; the Willkommen counts as answered after the first own search or copy (same browser entry
-as „Ausblenden“). Nothing is stored.
+as „Ausblenden“), and it shows on the start page only: arriving on an answer (shared link to a
+Beitrag or Varianten, direct link to results) shows no Willkommen, the answer to copy has the word
+(pacing of the first visit, 14.12.2026: find, copy, then the account invitation in the
+Kopiert-Kasten). Nothing is stored.
 
 ### BFF (Backend-for-Frontend)
 - **Technology**: .NET 9.0, YARP reverse proxy

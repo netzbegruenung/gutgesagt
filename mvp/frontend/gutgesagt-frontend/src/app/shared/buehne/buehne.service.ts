@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, Signal, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
+import { EMPTY } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 
 import { Rang, Rechteck, Wunsch, aufKernweg, freieLage, hatDasWort, sprechende } from './buehne-regel';
@@ -39,7 +40,8 @@ export class BuehneService {
   private readonly router = inject(Router);
   /** Ob gerade eine Seite des Kernwegs offen ist (Treffer, Beitrag, Varianten); dort schweigt Leises. */
   private readonly kernwegOffen = toSignal(
-    this.router.events.pipe(
+    // Ohne Ereignisse (Router-Attrappe in Tests) bleibt es beim ersten Stand
+    (this.router.events ?? EMPTY).pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
       map((e) => aufKernweg(e.urlAfterRedirects)),
     ),
