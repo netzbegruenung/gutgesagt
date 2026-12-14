@@ -86,7 +86,7 @@ export class BuehneService {
   /**
    * Leise: zu sehen nur, solange sonst niemand spricht und kein Kernweg offen ist, ohne sich
    * anzumelden. Für Dauerndes wie den Neu-Punkt und die Zeichen an der Navigation, das sonst Karten
-   * und Einladungen auf Dauer zurückhielte. Auf Treffern und Beitrag hat die Antwort das Wort.
+   * und Einladungen auf Dauer zurückhielte. Auf Treffern, Beitrag und Varianten hat die Antwort das Wort.
    */
   leise(wunsch: () => boolean): Signal<boolean> {
     return computed(() => wunsch() && this.sprechend().size === 0 && !this.kernwegOffen());

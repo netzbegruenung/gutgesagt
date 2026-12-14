@@ -7,6 +7,7 @@ import { BehaviorSubject, Subject } from 'rxjs';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { Art9EinwilligungService } from '../services/art9-einwilligung.service';
 import { RundgangService } from './rundgang.service';
+import { KopiertErfolgStelle } from '../beitragskarte/karten-aktionen/kopiert-erfolg-stelle';
 import { MITMACHEN_ANGEBOT, RUNDGAENGE, WILLKOMMEN, WILLKOMMEN_ANGEMELDET } from './rundgang-daten';
 import { HOT_TAKES, STARTBEISPIEL } from '../shared/startbeispiel';
 import {
@@ -178,7 +179,9 @@ describe('RundgangService', () => {
     });
 
     it('steht nur auf der Startseite, nicht über Treffern, Formularen, Einwilligung oder Rechtstexten (#599)', () => {
-      for (const seite of ['/einladung/abc', '/result?searchQuery=x', '/login', '/einwilligung?returnUrl=%2Fsearch', '/datenschutz', '/contribute']) {
+      // Treffer nach der ersten Seite sind eine eigene Suche: Danach kommt das Willkommen in diesem
+      // Besuch nicht mehr (Pacing 14.12.2026), siehe „Ankunft auf einer Antwort“
+      for (const seite of ['/einladung/abc', '/login', '/einwilligung?returnUrl=%2Fsearch', '/datenschutz', '/contribute']) {
         navigiert(seite);
         expect(service.band()).withContext(seite).toBeNull();
       }
@@ -285,10 +288,45 @@ describe('RundgangService', () => {
       expect(service.band()).toBeNull();
     });
 
-    it('das Willkommen der Startseite bleibt danach offen, bis die Person es beantwortet', () => {
+    it('ohne Kopieren bleibt das Willkommen der Startseite danach offen', () => {
       navigiert('/beitrag/abc');
       navigiert('/search');
       expect(service.band()).toBe(WILLKOMMEN);
+    });
+
+    it('nach dem ersten Kopieren kein „Neu hier?“ mehr in diesem Besuch, ohne Vermerk im Browser', () => {
+      navigiert('/beitrag/abc');
+      TestBed.inject(KopiertErfolgStelle).zeigen({});
+      TestBed.tick();
+      navigiert('/search');
+      expect(service.band()).toBeNull();
+      expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBeNull();
+      // Nächster Besuch: wieder offen, es wurde nichts gemerkt
+      const naechster = neuerBesuch();
+      navigiert('/search');
+      expect(naechster.band()).toBe(WILLKOMMEN);
+    });
+
+    it('ein gezeigtes Willkommen beantwortet das erste Kopieren mit dem Vermerk wie „Ausblenden“', () => {
+      navigiert('/search');
+      expect(service.band()).toBe(WILLKOMMEN);
+      TestBed.tick();
+      TestBed.inject(KopiertErfolgStelle).zeigen({});
+      TestBed.tick();
+      expect(service.band()).toBeNull();
+      expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBe('1');
+    });
+
+    it('der Neu-Punkt an „Beitragen“ schweigt auf dem Kernweg', () => {
+      userInfo.next(angemeldet);
+      geklaert.next('u1');
+      navigiert('/fangkorb');
+      TestBed.tick();
+      const aufSeite = service.beitragenNeu();
+      navigiert('/result?searchQuery=x');
+      TestBed.tick();
+      expect(service.beitragenNeu()).toBeFalse();
+      expect(aufSeite).withContext('ausserhalb des Kernwegs zu sehen').toBeTrue();
     });
   });
 

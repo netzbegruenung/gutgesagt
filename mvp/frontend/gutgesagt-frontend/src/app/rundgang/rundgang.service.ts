@@ -156,10 +156,17 @@ export class RundgangService {
 
   /**
    * Suche oder Kopieren nach einem Willkommen: Es ist beantwortet, mit demselben Vermerk wie
-   * „Ausblenden“ (kein neuer Eintrag im Browser). Ohne gezeigtes Willkommen wird nichts gemerkt.
+   * „Ausblenden“ (kein neuer Eintrag im Browser). Ohne gezeigtes Willkommen wird nichts gemerkt,
+   * es kommt aber in diesem Besuch nicht mehr: Wer auf einer Antwort ankam und kopiert hat, bekommt
+   * danach kein „Neu hier?“ auf der Startseite (Pacing 14.12.2026: erst finden, dann Einladung).
    */
   private willkommenErledigt(): void {
-    if (!this.willkommenGezeigt || this.gesehen(WILLKOMMEN)) return;
+    if (this.gesehen(WILLKOMMEN)) return;
+    if (!this.willkommenGezeigt) {
+      this.beantworteteAngebote.add(WILLKOMMEN.schluessel);
+      this.angebotPruefen();
+      return;
+    }
     this.vermerken(WILLKOMMEN.schluessel);
   }
 

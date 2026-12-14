@@ -165,11 +165,11 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   protected readonly neuerMeilenstein$ = this.fortschritt.neuerMeilenstein$;
   /**
    * Die Zeichen an der Navigation (Zähler, Punkte) sind auf der Bühne leise: zu sehen nur, solange
-   * sonst niemand spricht und kein Kernweg offen ist (Treffer, Beitrag). Der zugängliche Name nennt
+   * sonst niemand spricht und kein Kernweg offen ist (Treffer, Beitrag, Varianten). Der zugängliche Name nennt
    * sie weiter, er ruft nicht.
    */
   private readonly buehne = inject(BuehneService);
-  private readonly fangkorbNeu = toSignal(this.fangkorbNeu$, { initialValue: 0 });
+  protected readonly fangkorbNeu = toSignal(this.fangkorbNeu$, { initialValue: 0 });
   private readonly meineZusatz = toSignal(this.meineZusatz$, { initialValue: null });
   private readonly meilensteinNeu = toSignal(this.neuerMeilenstein$, { initialValue: false });
   protected readonly zaehlerZeigen = this.buehne.leise(() => !!this.fangkorbNeu());
