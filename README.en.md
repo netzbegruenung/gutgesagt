@@ -46,18 +46,18 @@ invitations in between.
 
 1. **Find.** Paste the text from the web into the search field, or type it in. Gut gesagt shows
    matching replies, even when the statement is worded differently. Pick length and tone.
-2. **Copy.** Copy the reply and post it; the source is linked right below it. The first copy of
+2. **Copy.** Copy the reply and post it; if it has a source, the link is right below it. The first copy of
    a visit grows a small seedling, and the app asks: "Gepostet?" (Posted?)
 3. **Impact.** With an account you write your own replies and see how often others use them.
    The invitation to an account comes only after copying, not before.
 
-Searching and copying work without signing in. To write replies or drop in finds, you sign in
+Searching and copying work without signing in. To write replies or save finds, you sign in
 with a Netzbegrünung account or an account from an invitation. Contributors see their own
-achievements under "Meine" and "Fortschritt", not open tasks.
+achievements first under "Meine" and "Fortschritt"; open items are only shown in grey.
 
 ## 🤝 Get involved
 
-- **Content:** right in the app. If a reply is missing, write it yourself or drop in a link so
+- **Content:** right in the app. If a reply is missing, write it yourself or save a link as a find so
   that others can turn it into a reply.
 - **Feedback and questions:** use the "Feedback" button in the app or write to
   [gutgesagt@netzbegruenung.de](mailto:gutgesagt@netzbegruenung.de).

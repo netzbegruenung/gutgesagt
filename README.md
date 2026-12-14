@@ -45,14 +45,14 @@ keine Einladungen dazwischen.
 
 1. **Finden.** Füge den Text aus dem Netz in das Suchfeld ein, oder tippe ihn ab. Gut gesagt
    zeigt passende Antworten, auch wenn die Aussage anders formuliert ist. Wähle Länge und Ton.
-2. **Kopieren.** Kopiere die Antwort und poste sie; die Quelle steht als Link darunter. Beim
+2. **Kopieren.** Kopiere die Antwort und poste sie; hat sie eine Quelle, steht die als Link darunter. Beim
    ersten Kopieren eines Besuchs wächst kurz ein kleiner Keim, und die App fragt: „Gepostet?“
 3. **Wirkung.** Wer ein Konto hat, schreibt eigene Antworten und sieht, wie oft andere sie
    nutzen. Die Einladung zum Konto kommt erst nach dem Kopieren, nicht vorher.
 
 Suchen und Kopieren gehen ohne Anmeldung. Wer selbst Antworten schreibt oder Fundstücke ablegt,
 meldet sich mit einem Konto der Netzbegrünung oder mit einem Konto aus einer Einladung an. Wer
-mitmacht, sieht unter „Meine“ und „Fortschritt“ die eigenen Erfolge, nicht offene Aufgaben.
+mitmacht, sieht unter „Meine“ und „Fortschritt“ zuerst die eigenen Erfolge; Offenes steht nur grau daneben.
 
 ## 🤝 Mitmachen
 
