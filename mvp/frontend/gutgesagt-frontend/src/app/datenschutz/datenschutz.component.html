@@ -568,11 +568,11 @@
         selben Anschluss kommen. Das ist
         weniger als ein Name, aber mehr als anonym — deshalb steht es hier.
       </p>
-      <!-- Kampagnenwort ?k= (Jura vorläufig 26.11.): der Begrüßungssatz mit k_begruessung oder
-           k_gruss; der Satz zu den Ankünften (k_ankuenfte) wörtlich aus der Jura-Akte 08.12.2026,
+      <!-- Kampagnenwort ?k= (Jura vorläufig 26.11.): der Begrüßungssatz mit dem Paket k_begruessung
+           (seit 14.12.2026 samt Gruß zur Sticker-Aktion); der Satz zu den Ankünften (k_ankuenfte) wörtlich aus der Jura-Akte 08.12.2026,
            J4, nach dem Begrüßungssatz. Die aufgerufene Adresse samt ?k= nennt „Protokolldateien“. -->
-      <p *ngIf="kBegruessung() || kGruss() || kAnkuenfte()" data-testid="dse-kampagnenwort">
-        <ng-container *ngIf="kBegruessung() || kGruss()">
+      <p *ngIf="kBegruessung() || kAnkuenfte()" data-testid="dse-kampagnenwort">
+        <ng-container *ngIf="kBegruessung()">
           Öffnest du Gut gesagt über einen Link oder QR-Code mit einem Kampagnenwort, etwa von einem
           Sticker, begrüßen wir dich passend dazu; das geschieht nur in deinem Browser.
         </ng-container>

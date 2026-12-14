@@ -44,7 +44,7 @@ router = APIRouter()
 
 class FunktionenResponse(BaseModel):
     funktionen: Dict[str, bool]
-    # Oeffentliche Listen zu einem Schalter, nur solange er wirkt: "k_gruss" sind die
+    # Oeffentliche Listen zu einem Schalter, nur solange er wirkt: "k_gruss" sind die (Paket k_begruessung)
     # Woerter des Grusses zur Sticker-Aktion. Die App vergleicht das Kampagnenwort im
     # Browser damit; es geht dafuer nicht an den Server.
     listen: Dict[str, List[str]] = {}
@@ -72,7 +72,7 @@ def funktionen(settings: Settings = Depends(get_settings)) -> FunktionenResponse
     # Hinweis zum Einladungslink in der Hilfe: Paket k_begruessung und Zeitfenster der BDK
     gemeldet["bdk_hinweis"] = bdk_hinweis_an(settings)
     listen = {}
-    if gemeldet.get("k_gruss"):
+    if gemeldet.get("k_begruessung"):
         listen["k_gruss"] = sorted(settings.k_gruss_woerter_liste())
     return FunktionenResponse(funktionen=gemeldet, listen=listen)
 

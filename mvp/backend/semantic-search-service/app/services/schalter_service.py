@@ -25,6 +25,14 @@ Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-
 nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
 30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
 
+Schalter-Diaet (Sebastian 14.12.2026, „Schalter v. a. zusammenlegen, was zusammenpasst“):
+Vier Einzelschalter gehen in ein Paket auf, dessen Teil sie fachlich sind und mit dem sie
+auf Prod schon an waren: team_stand in teams, rangliste_fortschritt in
+spielgefuehl_buehne, k_gruss in k_begruessung, detail_netz_gesucht in detail_netz (seitdem
+ein Paket). Wie am 27.11. erbt das Paket Name, Obergrenze und Admin-Wert seines
+Hauptschalters; die Admin-Werte der Teile werden ignoriert, nicht geloescht. Seitdem
+fuenf Pakete und dreiundzwanzig Einzelschalter.
+
 Schalter zusammenlegen (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich
 (GRUPPEN: Teams, Spielen, Beitraege und Startseite, Zaehlen und Mail, Veranstaltung). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
@@ -117,19 +125,21 @@ PAKET_SCHALTER = (
         name="teams",
         gruppe=TEAMS,
         titel="Teams über Einladungen",
-        teile=("teams", "team_fortschritt", "teamlink_vertrauenssatz"),
+        teile=("teams", "team_fortschritt", "teamlink_vertrauenssatz", "team_stand"),
         rechtlich_freigegeben=True,
         feld="teams_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_TEAMS_AKTIV",
         erklaerung=(
             "Paket Teams: Teams über Einladungen (Teamfelder an der Einladung, Beitreten "
             "mit eigener Einwilligung, „Meine Teams“) und der Team-Fortschritt der "
-            "letzten Woche. Aus: Einladungen wie "
-            "bisher, Teamfelder werden ignoriert."
+            "letzten Woche, für kleine Teams in Sätzen statt dreimal „weniger als 10“, "
+            "nach „Ja, gepostet“ „zählt auch für dein Team“ (früher team_stand). Aus: "
+            "Einladungen wie bisher, Teamfelder werden ignoriert."
         ),
         einschalt_hinweis=(
             f"{GO_27_11}; Team-Summe erst ab 5 Mitgliedern mit Einwilligung. Die "
-            "Anzeige am Namen (teams_oeffentlich) bleibt ein eigener Schalter."
+            "Anzeige am Namen (teams_oeffentlich) bleibt ein eigener Schalter. Die Sätze "
+            "zum Team-Stand: Jura 09.12.2026 frei (#946, 882abfac), geänderte Wortlaute vorher zu Jura."
         ),
         oeffentlich=True,
     ),
@@ -137,17 +147,21 @@ PAKET_SCHALTER = (
         name="spielgefuehl_buehne",
         gruppe=SPIELEN,
         titel="Punkte und Rangliste",
-        teile=("punkte", "spielgefuehl_buehne", "rangliste"),
+        teile=("punkte", "spielgefuehl_buehne", "rangliste", "rangliste_fortschritt"),
         rechtlich_freigegeben=True,
         feld="spielgefuehl_buehne_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_SPIELGEFUEHL_BUEHNE_AKTIV",
         erklaerung=(
             "Paket Spielgefühl: Punkte und Meilensteine, das Spielgefühl als eine Frage "
             "(Aus, Nur für mich, in der Saison-Rangliste mitspielen) und die Rangliste "
-            "je Saison; Abzeichen gibt es nur in der Rangliste. Dazu die "
-            "Muster-Hinweise für Admins."
+            "je Saison; Abzeichen gibt es nur in der Rangliste. Unter 10 Mitspielenden "
+            "„N von 10 machen schon mit“ (Zahl ab 6, ohne Namen; früher "
+            "rangliste_fortschritt). Dazu die Muster-Hinweise für Admins."
         ),
-        einschalt_hinweis=f"{GO_27_11}; Rangliste sichtbar erst ab 10 Teilnehmenden",
+        einschalt_hinweis=(
+            f"{GO_27_11}; Rangliste sichtbar erst ab 10 Teilnehmenden; „N von 10“: Jura "
+            "08.12.2026 frei, Zahl ab 6 und ohne Namen, der DSE-Satz steht mit dem Paket"
+        ),
         oeffentlich=True,
     ),
     Schalterart(
@@ -171,7 +185,7 @@ PAKET_SCHALTER = (
         name="k_begruessung",
         gruppe=VERANSTALTUNG,
         titel="BDK-Begrüßung und Saal-Spruch",
-        teile=("k_begruessung", "saal_spruch"),
+        teile=("k_begruessung", "saal_spruch", "k_gruss"),
         rechtlich_freigegeben=True,
         feld="k_begruessung_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_K_BEGRUESSUNG_AKTIV",
@@ -179,10 +193,38 @@ PAKET_SCHALTER = (
             "Paket BDK-Begrüßung: Wer über ?k=sticker oder ?k=bdk kommt, liest eine "
             "passende Begrüßung (mit ?k=bdk beim Anmelden dazu den Hinweis zum "
             "Teamlink), und oben auf der Startseite steht die Karte „Heute im Netz zur "
-            "BDK:“ mit dem Saal-Spruch des Tages. Nur Anzeige, speichert nichts zur "
-            "Person."
+            "BDK:“ mit dem Saal-Spruch des Tages. Wer mit einem Wort aus "
+            "SEMANTIC_SEARCH_K_GRUSS_WOERTER kommt, liest einmal den Gruß zur "
+            "Sticker-Aktion (früher k_gruss). Nur Anzeige, speichert nichts zur Person."
         ),
         einschalt_hinweis=f"{GO_27_11} (nur Anzeige, nichts gespeichert)",
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="detail_netz",
+        gruppe=BEITRAEGE,
+        titel="Aussage-Seite mit Netz",
+        teile=("detail_netz", "detail_netz_gesucht"),
+        # Keine Rechtsfrage: zeigt nur, was oeffentlich schon an anderer Stelle steht
+        # (Antworten, Varianten, aehnliche Aussagen, Themen), und speichert nichts.
+        rechtlich_freigegeben=True,
+        feld="detail_netz_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_DETAIL_NETZ_AKTIV",
+        erklaerung=(
+            "Paket Netz und Merkmale: eine eigene Seite je Aussage (/aussage/…) mit der "
+            "besten Antwort, und auf ihr wie auf der Beitragsseite das Netz der "
+            "verbundenen Aussagen und Antworten (Antwort, Variante, ähnlich, gleiches "
+            "Thema) mit Merkmalen wie Thema, Stil, Länge, Herkünfte und Güte; auf der "
+            "Aussageseite dazu „rund N-mal ohne Antwort gesucht“ (ab drei, ab zehn "
+            "gerundet, nur mit dem Not-Aus null_treffer_anzahl; früher "
+            "detail_netz_gesucht)."
+        ),
+        einschalt_hinweis=(
+            "Jura 08.12.: Das Merkmal „aus dem Fangkorb“ ist nur als Ja/Nein frei; mehr "
+            "(Einwurf-Text, Zeitpunkt, Kette) vorher zu Jura. „N-mal gesucht“ frei mit "
+            "wahrer Beschriftung und dem DSE-Halbsatz, der am Paket hängt"
+        ),
+        # Seiten und Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,
     ),
 )
@@ -234,29 +276,6 @@ EINZEL_SCHALTER = (
             "Tag in der Einstellung team_live_bis (BDK-Ende)"
         ),
         # Die Datenschutzerklaerung blendet ihre Saetze danach ein
-        oeffentlich=True,
-    ),
-    Schalterart(
-        name="team_stand",
-        gruppe=TEAMS,
-        titel="Team-Stand in Sätzen",
-        # Jura 09.12.2026: geprueft mit #946 (882abfac)
-        rechtlich_freigegeben=True,
-        feld="team_stand_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_TEAM_STAND_AKTIV",
-        erklaerung=(
-            "Team-Stand: Liegen Beiträge, Bewertungen und „Ja, gepostet“ der letzten "
-            "Woche alle unter 10, steht unter „Meine Teams“ ein Satz statt dreimal "
-            "„weniger als 10“; unter dem Wochenziel steht, was mitzählt und wann der "
-            "Stand kommt; nach „Ja, gepostet“ steht „zählt auch für dein Team“. Keine "
-            "neue Zahl, nur abgeschlossene Wochen, ab 5 Mitgliedern, keine Namen. "
-            "Wirkt nur zusammen mit dem Paket Teams."
-        ),
-        einschalt_hinweis=(
-            "Jura 09.12.2026: frei, geprüft mit #946 (882abfac); gilt, solange die Texte "
-            "seitdem unverändert sind, geänderte Wortlaute vorher zu Jura"
-        ),
-        # Die App blendet die Saetze danach ein
         oeffentlich=True,
     ),
     Schalterart(
@@ -408,23 +427,6 @@ EINZEL_SCHALTER = (
         oeffentlich=True,
     ),
     Schalterart(
-        name="k_gruss",
-        gruppe=VERANSTALTUNG,
-        titel="Gruß zur Sticker-Aktion",
-        # Nur Anzeige im Browser, speichert nichts (Jura-Akte 08.12.2026, J4)
-        rechtlich_freigegeben=True,
-        feld="k_gruss_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_K_GRUSS_AKTIV",
-        erklaerung=(
-            "Gruß zur Sticker-Aktion: Wer über ?k= mit einem Wort aus "
-            "SEMANTIC_SEARCH_K_GRUSS_WOERTER kommt (ein Eintrag mit * am Ende gilt "
-            "als Präfix), liest auf der Startseite einmal eine Zeile unter dem "
-            "Suchfeld. Nur Anzeige, speichert nichts; das Wort bleibt im Browser."
-        ),
-        einschalt_hinweis="Nur Anzeige, nichts gespeichert (Jura 08.12.)",
-        oeffentlich=True,
-    ),
-    Schalterart(
         name="sortierrunde",
         gruppe=BEITRAEGE,
         titel="Themen-Runde",
@@ -513,46 +515,6 @@ EINZEL_SCHALTER = (
             "DSFA-Versand (#678) plus einem Werktag"
         ),
         # Die Startseite fragt ihren Endpunkt nur, wenn der Schalter nicht sicher aus ist
-        oeffentlich=True,
-    ),
-    Schalterart(
-        name="detail_netz",
-        gruppe=BEITRAEGE,
-        titel="Aussage-Seite mit Netz",
-        # Keine Rechtsfrage: zeigt nur, was oeffentlich schon an anderer Stelle steht
-        # (Antworten, Varianten, aehnliche Aussagen, Themen), und speichert nichts.
-        rechtlich_freigegeben=True,
-        feld="detail_netz_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_DETAIL_NETZ_AKTIV",
-        erklaerung=(
-            "Netz und Merkmale: eine eigene Seite je Aussage (/aussage/…) mit der besten "
-            "Antwort, und auf ihr wie auf der Beitragsseite das Netz der verbundenen "
-            "Aussagen und Antworten (Antwort, Variante, ähnlich, gleiches Thema) mit "
-            "Merkmalen wie Thema, Stil, Länge, Herkünfte und Güte."
-        ),
-        einschalt_hinweis=(
-            "Vor dem Einschalten: Bilder im PR ansehen; die Zahl „gesucht“ hängt am "
-            "eigenen Schalter detail_netz_gesucht. Jura 08.12.: Das Merkmal „aus dem "
-            "Fangkorb“ ist nur als Ja/Nein frei; mehr (Einwurf-Text, Zeitpunkt, Kette) "
-            "vorher zu Jura"
-        ),
-        # Die Seiten fragen den Endpunkt nur, wenn der Schalter nicht sicher aus ist
-        oeffentlich=True,
-    ),
-    Schalterart(
-        name="detail_netz_gesucht",
-        gruppe=BEITRAEGE,
-        titel="„N-mal gesucht“ auf der Aussage-Seite",
-        feld="detail_netz_gesucht_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_DETAIL_NETZ_GESUCHT_AKTIV",
-        erklaerung=(
-            "Auf der Aussageseite das Merkmal „rund N-mal ohne Antwort gesucht“ (Suchen "
-            "ohne Treffer der letzten vier Wochen, ab drei, ab zehn gerundet); wirkt nur "
-            "mit detail_netz. Die Datenschutzerklärung nennt dann die Seite der Aussage."
-        ),
-        # Jura 08.12.2026: frei mit wahrer Beschriftung und dem DSE-Halbsatz
-        rechtlich_freigegeben=True,
-        # Die Datenschutzerklärung fragt ihn für ihren Halbsatz
         oeffentlich=True,
     ),
     Schalterart(
@@ -660,27 +622,6 @@ EINZEL_SCHALTER = (
         # Jura 10.12.2026: Level als Darstellung der Punkte, DSE-Satz mit #1006 auf main
         rechtlich_freigegeben=True,
         # Die App fragt ihn, bevor sie Punkte fuer den Setzling abruft
-        oeffentlich=True,
-    ),
-    Schalterart(
-        name="rangliste_fortschritt",
-        gruppe=SPIELEN,
-        titel="Fortschritt bis zur Rangliste",
-        feld="rangliste_fortschritt_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_RANGLISTE_FORTSCHRITT_AKTIV",
-        erklaerung=(
-            "Fortschritt bis zur Rangliste: Solange weniger als 10 in der "
-            "Saison-Rangliste mitspielen, sehen alle Angemeldeten auf „Fortschritt“ "
-            "„N von 10 machen schon mit“ mit einer Leiste (die Zahl erst ab 6, ohne "
-            "Namen) und, wer noch nicht mitspielt, eine Einladung mit Link zur "
-            "Spielgefühl-Wahl. Wirkt nur mit dem Paket Spielgefühl."
-        ),
-        einschalt_hinweis=(
-            "Jura 08.12.2026: frei, Einwilligung bleibt; die Zahl ab 6 und ohne Namen, "
-            "der DSE-Satz steht mit dem Schalter"
-        ),
-        rechtlich_freigegeben=True,
-        # Die Datenschutzerklärung fragt ihn für ihren Satz
         oeffentlich=True,
     ),
     Schalterart(
@@ -1129,22 +1070,16 @@ VORAUSSETZUNG: Dict[str, str] = {
     "team_quests": "teams",
     # Live-Stand nur zur Summe des Teams (Jura-Akte 28.11.2026)
     "team_live": "teams",
-    # Saetze zur Summe des Teams nur mit Teams
-    "team_stand": "teams",
     # Duelle zwischen Teams nur mit Teams (ADR 0004, Ergaenzung 10.12.2026)
     "team_duelle": "teams",
     # Ohne Danke-Knopf (Paket Wirkungs-Echo) kein Danke ohne Konto
     "danke_ohne_konto": "wirkungs_echo",
-    # Die Zahl steht nur auf der Aussageseite, die es nur mit dem Netz gibt
-    "detail_netz_gesucht": "detail_netz",
     # Punkte nur zur Uebung selbst
     "haeppchen_punkte": "haeppchen",
     # Die Serie rechnet aus den Zeilen der Haeppchen-Punkte
     "wochen_serie": "haeppchen_punkte",
     # Der Spickzettel entsteht nur aus geschafften Haeppchen
     "spickzettel_konto": "haeppchen",
-    # Die Rangliste gehoert zum Paket Spielgefuehl
-    "rangliste_fortschritt": "spielgefuehl_buehne",
     # Das Level ist nur eine Darstellung der Punkte des Pakets Spielgefuehl
     "punkteflug": "spielgefuehl_buehne",
 }

@@ -100,8 +100,8 @@ def test_wirkung_der_abgeschlossenen_woche_gerundet():
         "beitraege": "rund 25",
         "bewertungen": "weniger als 10",
         "gepostet": "rund 40",
-        # Nur mit Schalter team_stand
-        "alle_unter_zehn": None,
+        # Team-Stand gehoert seit der Schalter-Diaet (14.12.2026) zum Paket teams
+        "alle_unter_zehn": False,
         # Haeppchen nur mit Schalter haeppchen_punkte
         "haeppchen": None,
     }
@@ -319,9 +319,9 @@ def test_staende_als_datenklassen():
     assert teams_module._quest_response(stand).thema is None
 
 
-# --- Team-Stand (Schalter team_stand, Jura-Linie 08.12.2026) -------------------------
+# --- Team-Stand (Paket teams, bis 14.12. team_stand, Jura-Linie 08.12.2026) -------------------------
 
-STAND_AN = Settings(teams_aktiv=True, team_quests_aktiv=True, team_stand_aktiv=True)
+STAND_AN = Settings(teams_aktiv=True, team_quests_aktiv=True)
 
 
 @pytest.mark.parametrize(
@@ -345,12 +345,6 @@ def test_alle_unter_zehn_mit_team_stand(zaehler, erwartet):
     assert wirkung["alle_unter_zehn"] is erwartet
     # Die drei Texte bleiben gerundet daneben stehen, keine genaue Zahl
     assert wirkung["beitraege"] in ("weniger als 10", "rund 10")
-
-
-def test_alle_unter_zehn_ohne_schalter_nicht_gesetzt():
-    speicher = Speicher(_team(7))
-
-    assert _team_json(_client(speicher))["wirkung"]["alle_unter_zehn"] is None
 
 
 def test_alle_unter_zehn_nicht_unter_der_schwelle():
@@ -434,7 +428,6 @@ def test_haeppchen_wochenziel_nicht_unter_der_schwelle():
 STAND_UND_HAEPPCHEN = Settings(
     teams_aktiv=True,
     team_quests_aktiv=True,
-    team_stand_aktiv=True,
     haeppchen_aktiv=True,
     haeppchen_punkte_aktiv=True,
     spielgefuehl_buehne_aktiv=True,

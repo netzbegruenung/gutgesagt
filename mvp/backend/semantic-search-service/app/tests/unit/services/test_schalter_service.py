@@ -35,7 +35,13 @@ from services.schalter_service import (
     schalter_wirksam,
 )
 
-PAKET_NAMEN = {"teams", "spielgefuehl_buehne", "wirkungs_echo", "k_begruessung"}
+PAKET_NAMEN = {
+    "teams",
+    "spielgefuehl_buehne",
+    "wirkungs_echo",
+    "k_begruessung",
+    "detail_netz",
+}
 EINZEL_NAMEN = {
     "team_quests",
     "team_live",
@@ -45,16 +51,11 @@ EINZEL_NAMEN = {
     "aufrufe_zaehlen",
     "danke_ohne_konto",
     "k_ankuenfte",
-    "k_gruss",
     "sortierrunde",
     "gegenlesen_ton",
-    "team_stand",
     "satz_feed",
     "haeppchen",
-    "detail_netz",
-    "detail_netz_gesucht",
     "haeppchen_punkte",
-    "rangliste_fortschritt",
     "anregungen",
     "update_mail",
     "probiermodus",
@@ -79,7 +80,7 @@ HEIKEL = {
 JURA_10_12 = {"punkteflug"}
 # Jura 09.12.2026: haeppchen, team_stand und satz_feed rechtlich frei; ihr Hinweis sagt,
 # was beim Einschalten weiter gilt
-JURA_09_12 = {"haeppchen", "team_stand", "satz_feed", "wochen_serie"}
+JURA_09_12 = {"haeppchen", "satz_feed", "wochen_serie"}
 # Die 21 Basisfunktionen (Liste Sebastian/Jura 27.11.) und abzeichen_sichtbar sowie
 # die frueheren Teile der Pakete: kein Schalter mehr.
 BASISFUNKTIONEN = {
@@ -113,6 +114,11 @@ ENTFALLEN = BASISFUNKTIONEN | {
     "teamlink_vertrauenssatz",
     "danke_knopf",
     "saal_spruch",
+    # Schalter-Diaet 14.12.2026: in ihr Paket aufgegangen
+    "team_stand",
+    "rangliste_fortschritt",
+    "k_gruss",
+    "detail_netz_gesucht",
 }
 
 
@@ -146,7 +152,7 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 # --- Bestand nach dem Umbau ----------------------------------------------------
 
 
-def test_genau_vier_pakete_und_die_einzelschalter():
+def test_genau_fuenf_pakete_und_die_einzelschalter():
     assert len(BASISFUNKTIONEN) == 21
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
@@ -170,10 +176,16 @@ def test_entfallene_schalter_gibt_es_nicht_mehr(name):
 def test_pakete_behalten_name_feld_und_umgebungsvariable_des_hauptschalters():
     teile = {n: SCHALTER[n].teile for n in PAKET_NAMEN}
     assert teile == {
-        "teams": ("teams", "team_fortschritt", "teamlink_vertrauenssatz"),
-        "spielgefuehl_buehne": ("punkte", "spielgefuehl_buehne", "rangliste"),
+        "teams": ("teams", "team_fortschritt", "teamlink_vertrauenssatz", "team_stand"),
+        "spielgefuehl_buehne": (
+            "punkte",
+            "spielgefuehl_buehne",
+            "rangliste",
+            "rangliste_fortschritt",
+        ),
         "wirkungs_echo": ("wirkungs_echo", "danke_knopf"),
-        "k_begruessung": ("k_begruessung", "saal_spruch"),
+        "k_begruessung": ("k_begruessung", "saal_spruch", "k_gruss"),
+        "detail_netz": ("detail_netz", "detail_netz_gesucht"),
     }
     for name in PAKET_NAMEN:
         art = SCHALTER[name]
@@ -207,13 +219,8 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
         "sortierrunde",
         "gegenlesen_ton",
         "k_ankuenfte",
-        "k_gruss",
-        "detail_netz",
-        "detail_netz_gesucht",
         # Kein Gate durch Jura, Einschalten entscheidet der Maintainer (08.12.2026)
         "haeppchen_punkte",
-        # Jura 08.12.2026: Zahl unter zehn fuer alle Angemeldeten, ab sechs, ohne Namen
-        "rangliste_fortschritt",
         # Jura 09.12.2026
         *JURA_09_12,
         # Jura 09.12.2026: Stufe 1 mit den sieben Bedingungen der Akte
@@ -262,7 +269,7 @@ def test_jura_09_12_bedingungen_im_hinweis():
     assert "haeppchen_punkte" in SCHALTER["haeppchen"].einschalt_hinweis
     assert "#678" in SCHALTER["haeppchen"].einschalt_hinweis
     assert "#678" in SCHALTER["haeppchen_punkte"].einschalt_hinweis
-    team_stand = SCHALTER["team_stand"].einschalt_hinweis
+    team_stand = SCHALTER["teams"].einschalt_hinweis
     assert "#946" in team_stand and "882abfac" in team_stand
     hinweis = SCHALTER["satz_feed"].einschalt_hinweis
     assert "#940" in hinweis and "abb3ca2b" in hinweis
@@ -641,10 +648,9 @@ def test_wochen_serie_nur_mit_haeppchen_punkte():
 # --- Bereiche und Bereichsschalter (Schalter zusammenlegen, 09.12.2026) -------------
 
 ZUORDNUNG = {
-    TEAMS: {"teams", "team_quests", "team_stand", "teams_oeffentlich", "team_duelle"},
+    TEAMS: {"teams", "team_quests", "teams_oeffentlich", "team_duelle"},
     SPIELEN: {
         "spielgefuehl_buehne",
-        "rangliste_fortschritt",
         "muster_stimmen",
         "haeppchen",
         "haeppchen_punkte",
@@ -659,7 +665,6 @@ ZUORDNUNG = {
         "anregungen",
         "merkliste",
         "detail_netz",
-        "detail_netz_gesucht",
         "sortierrunde",
         "gegenlesen_ton",
         "probiermodus",
@@ -668,7 +673,7 @@ ZUORDNUNG = {
         "start_einfach",
     },
     ZAEHLEN: {"aufrufe_zaehlen", "k_ankuenfte", "update_mail"},
-    VERANSTALTUNG: {"k_begruessung", "k_gruss", "team_live"},
+    VERANSTALTUNG: {"k_begruessung", "team_live"},
 }
 
 
@@ -742,7 +747,6 @@ def test_bereich_an_setzt_alle_mit_obergrenze_ausser_einzelnen():
     # haeppchen war schon an, muster_stimmen ohne Obergrenze, haeppchen_punkte einzeln
     assert set(geaendert) == {
         "spielgefuehl_buehne",
-        "rangliste_fortschritt",
         "wochen_serie",
     }
     assert all(admin == "admin-1" and an for _, an, admin in gesetzt)
@@ -783,7 +787,7 @@ def test_bereich_lesefehler_wirft_statt_nichts_zu_tun():
 
 
 def test_bereich_teilfehler_nennt_gesetzte_und_vergisst_den_cache():
-    werte = {"teams": True, "team_quests": True, "team_stand": True}
+    werte = {"teams": True, "team_quests": True, "teams_oeffentlich": True}
     gesetzt = []
 
     def setzen(name, an, admin):

@@ -78,7 +78,7 @@ def test_liste_ohne_eintrag_aus(werte):
     assert stand["danke_ohne_konto"]["voraussetzung"] == "wirkungs_echo"
     assert stand["update_mail"]["einzeln"] is True
     # Jura 09.12.2026: rechtlich frei, der Hinweis sagt, was weiter gilt
-    for name in ("haeppchen", "team_stand", "satz_feed", "merkliste"):
+    for name in ("haeppchen", "satz_feed", "merkliste"):
         assert stand[name]["wartet_auf_recht"] is False
         assert "Jura 09.12.2026" in stand[name]["dsfa_hinweis"]
     # Nur noch Pakete und Einzelschalter (Schalter-Umbau 27.11., team_live seit 28.11.,
@@ -87,8 +87,16 @@ def test_liste_ohne_eintrag_aus(werte):
     # und k_gruss seit der Sticker-Aktion 08.12., anregungen, update_mail, probiermodus und
     # wochen_serie seit 09.12., danach punkteflug, seit 10.12. team_duelle,
     # spickzettel_konto und blockieren, seit 13.12. fangkorb_stapel und start_einfach;
-    # rangliste_einladung_karte vom 10.12. seit 14.12. weg)
-    assert len(stand) == 32
+    # rangliste_einladung_karte vom 10.12. seit 14.12. weg; Schalter-Diaet 14.12.:
+    # team_stand, rangliste_fortschritt, k_gruss und detail_netz_gesucht in ihren Paketen)
+    assert len(stand) == 28
+    for teil in (
+        "team_stand",
+        "rangliste_fortschritt",
+        "k_gruss",
+        "detail_netz_gesucht",
+    ):
+        assert teil not in stand
     assert "punkte" not in stand and "sharepic" not in stand
 
 
@@ -137,7 +145,15 @@ def test_unbekannter_schalter_404(werte):
 
 
 @pytest.mark.parametrize(
-    "name", ["punkte", "danke_knopf", "sharepic", "abzeichen_sichtbar"]
+    "name",
+    [
+        "punkte",
+        "danke_knopf",
+        "sharepic",
+        "abzeichen_sichtbar",
+        "k_gruss",
+        "team_stand",
+    ],
 )
 def test_entfallener_schalter_404(werte, name):
     """Schalter-Umbau 27.11.: Teile der Pakete und Basisfunktionen sind unbekannt."""
@@ -159,7 +175,7 @@ def test_bereichsschalter(werte):
     ]
     stand = {s["name"]: s for s in antwort.json()["schalter"]}
     assert stand["team_quests"]["wirksam"] is True
-    assert stand["team_stand"]["admin_wert"] is False
+    assert stand["teams_oeffentlich"]["admin_wert"] is False
 
     # Zaehlen und Mail: Update-Mail ist einzeln und bleibt aus
     client.put(f"{URL}/bereich/zaehlen", json={"an": True}, headers=ADMIN)

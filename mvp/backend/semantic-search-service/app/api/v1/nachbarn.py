@@ -37,7 +37,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 SCHALTER = "detail_netz"
-SCHALTER_GESUCHT = "detail_netz_gesucht"
 
 
 class ThemaDto(BaseModel):
@@ -97,7 +96,7 @@ class AussageNetzResponse(BaseModel):
     nachbarn: List[NachbarDto] = []
     # Starke Paare zwischen Nachbarn (beider Ebenen), die naechsten zuerst
     paare: List[PaarDto] = []
-    # "rund N-mal ohne Antwort gesucht": nur mit detail_netz_gesucht, ab drei, ab zehn
+    # "rund N-mal ohne Antwort gesucht": nur mit dem Not-Aus null_treffer_anzahl, ab drei, ab zehn
     # auf Zehner gerundet; sonst None
     gesucht: Optional[int] = None
 
@@ -226,10 +225,10 @@ async def aussage_netz(
         await _zweite_ebene(service, netz.id, netz.nachbarn)
     paare = await _naehe(service, netz.id, AUSSAGE, netz.nachbarn, netz.themen)
 
+    # "N-mal gesucht" gehoert seit der Schalter-Diaet (14.12.2026) zum Paket detail_netz,
+    # das oben schon gefragt ist; bleibt nur der Not-Aus
     gesucht = None
-    if notaus_wirksam(NULL_TREFFER_ANZAHL) and await asyncio.to_thread(
-        schalter_wirksam, SCHALTER_GESUCHT
-    ):
+    if notaus_wirksam(NULL_TREFFER_ANZAHL):
         try:
             gesucht = gerundet(
                 await get_suchen_ohne_treffer_service(

@@ -318,10 +318,6 @@ class Settings(BaseSettings):
     # Beitragenden in Teams ab 20 Mitgliedern; nur fuer Veranstaltungen wie die BDK
     # einschalten, danach wieder aus. Wirkt nur mit teams.
     team_live_aktiv: bool = False
-    # Team-Stand (Jura-Linie 08.12.2026): Satz statt dreimal "weniger als 10", Hinweis
-    # zum Stand der Quest und "zaehlt auch fuer dein Team" nach "Ja, gepostet"; nur
-    # Wortlaute, keine neuen Zahlen. Wartet auf die Jura-Pruefung; wirkt nur mit teams.
-    team_stand_aktiv: bool = False
     # Duell der Woche (ADR 0004, Ergaenzung 10.12.2026): eigene Duell-Einwilligung je
     # Person und Team, Duellwert aus Wirkung bei anderen, Bestmarke, Wimpel. Wortlaut
     # vorlaeufig, Jura prueft; wirkt nur mit teams.
@@ -339,9 +335,6 @@ class Settings(BaseSettings):
     danke_ohne_konto_aktiv: bool = False
     # Ankuenfte je Kampagnenwort und Tag (services/ankunft_service.py)
     k_ankuenfte_aktiv: bool = False
-    # Gruss zur Sticker-Aktion (GLOSSARY.md "Kampagnenwort"): eine Zeile auf der Startseite
-    # fuer Woerter mit dem Praefix der Aktion; nur Anzeige im Browser.
-    k_gruss_aktiv: bool = False
     # Themen-Runde (services/aussage_themen_service.py zum_sortieren):
     # Angemeldete ordnen drei Aussagen ohne Thema Themen zu; gespeichert wird nur die
     # Zuordnung, nicht, wer sie gewaehlt hat. Ohne Punkte (Entscheidung Maintainer 01.12.).
@@ -356,12 +349,10 @@ class Settings(BaseSettings):
     # Kontern-Haeppchen der Woche (services/haeppchen_service.py): Uebung in drei
     # Schritten, Inhalt je Woche und Art vom Admin; Tipp und Fortschritt nur im Browser.
     haeppchen_aktiv: bool = False
-    # Netz auf Aussage- und Beitragsseite (services/nachbarn_service.py): Nachbarn aus
-    # vorhandenen Verknuepfungen und Merkmale; nichts wird erhoben oder gespeichert.
+    # Paket Netz auf Aussage- und Beitragsseite (services/nachbarn_service.py): Nachbarn aus
+    # vorhandenen Verknuepfungen und Merkmale, dazu "rund N-mal ohne Antwort gesucht" (nur
+    # mit dem Not-Aus null_treffer_anzahl); nichts wird erhoben oder gespeichert.
     detail_netz_aktiv: bool = False
-    # Merkmal "rund N-mal ohne Antwort gesucht" auf der Aussageseite; wirkt nur mit detail_netz
-    # und dem Not-Aus null_treffer_anzahl.
-    detail_netz_gesucht_aktiv: bool = False
     haeppchen_punkte_aktiv: bool = False
     # Wochen-Serie der Kontern-Haeppchen (ADR 0004, Ergaenzung 09.12.2026, Jura 09.12.2026):
     # gerechnet aus den Zeilen von haeppchen_punkte, nichts zusaetzlich gespeichert; wirkt
@@ -375,9 +366,6 @@ class Settings(BaseSettings):
     # Gesamtpunkten gerechnet, nichts gespeichert. Wirkt nur mit spielgefuehl_buehne; aus,
     # bis Jura den Einwilligungswortlaut bestaetigt hat.
     punkteflug_aktiv: bool = False
-    # Fortschritt bis zur Rangliste (unter 10 die Zahl ab 6 fuer alle Angemeldeten, Einladung);
-    # wirkt nur mit spielgefuehl_buehne.
-    rangliste_fortschritt_aktiv: bool = False
     # Anregungen Stufe 1 (#804, domain/anregung.py): Posts als Anregung mit Kniff und
     # Lernpunkten; ohne den Schalter speichert der Server die neuen Felder nicht.
     anregungen_aktiv: bool = False
@@ -426,9 +414,10 @@ class Settings(BaseSettings):
     # Kampagnenwort ?k= (GLOSSARY.md "Kampagnenwort"): Gezaehlt werden nur Woerter aus
     # k_woerter (kommagetrennt, klein); andere zaehlen nicht.
     k_woerter: str = "vorhut,g1,g2,g3,g4,bdk,sticker,karte,technik"
-    # Woerter des Grusses zur Sticker-Aktion (Schalter k_gruss), kommagetrennt, klein; ein
-    # Eintrag mit "*" am Ende gilt als Praefix ("m1-*"). Nur Konfiguration, kein Wort im
-    # Code. Oeffentlich (GET /api/v1/funktionen), solange k_gruss wirkt.
+    # Woerter des Grusses zur Sticker-Aktion (Paket k_begruessung, frueher Schalter k_gruss),
+    # kommagetrennt, klein; ein Eintrag mit "*" am Ende gilt als Praefix ("m1-*"). Nur
+    # Konfiguration, kein Wort im Code. Oeffentlich (GET /api/v1/funktionen), solange das
+    # Paket wirkt.
     k_gruss_woerter: str = ""
     # Drosselung von POST /api/v1/ankunft: hoechstens so viele Ankuenfte je Sekunde fuer
     # alle zusammen, nur im Arbeitsspeicher, ohne Adresse (wie ereignis_je_sekunde).

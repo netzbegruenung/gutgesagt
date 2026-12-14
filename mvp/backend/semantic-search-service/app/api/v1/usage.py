@@ -1422,7 +1422,7 @@ async def gepostet_melden(
     return GepostetResponse(
         personen_diese_woche=anzahl,
         beitrag_nennen=echo,
-        teams_gezaehlt=teams if schalter_wirksam("team_stand", settings) else None,
+        teams_gezaehlt=teams if schalter_wirksam("teams", settings) else None,
     )
 
 

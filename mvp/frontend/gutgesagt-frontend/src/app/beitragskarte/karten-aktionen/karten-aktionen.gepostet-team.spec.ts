@@ -31,7 +31,7 @@ describe('KartenAktionenComponent - Ja, gepostet zählt fürs Team (team_stand)'
   let schalter: Record<string, WritableSignal<boolean>>;
 
   beforeEach(async () => {
-    schalter = { team_stand: signal(false) };
+    schalter = { teams: signal(false) };
     usage = jasmine.createSpyObj('UsageTrackingService', [
       'trackContentUsage',
       'gepostetAngeboten',
@@ -89,7 +89,7 @@ describe('KartenAktionenComponent - Ja, gepostet zählt fürs Team (team_stand)'
   });
 
   it('Schalter an: hängt den Satz an den Dank, wenn der Server für ein Team gezählt hat, ohne Namen und ohne Zahl', () => {
-    schalter['team_stand'].set(true);
+    schalter['teams'].set(true);
 
     jaGepostetTippen();
 
@@ -99,7 +99,7 @@ describe('KartenAktionenComponent - Ja, gepostet zählt fürs Team (team_stand)'
   });
 
   it('mehrere gezählte Teams: „für deine Teams“', () => {
-    schalter['team_stand'].set(true);
+    schalter['teams'].set(true);
     usage.gepostetTeamsGezaehlt.and.returnValue(2);
 
     jaGepostetTippen();
@@ -108,7 +108,7 @@ describe('KartenAktionenComponent - Ja, gepostet zählt fürs Team (team_stand)'
   });
 
   it('nichts gezählt (kein Team, unter 5, schon diese Woche gemeldet) oder Feld fehlt: der Dank allein', () => {
-    schalter['team_stand'].set(true);
+    schalter['teams'].set(true);
     usage.gepostetTeamsGezaehlt.and.returnValue(0);
     jaGepostetTippen();
     expect(dank()).toBe(gepostetDank(4));
@@ -126,7 +126,7 @@ describe('KartenAktionenComponent - Ja, gepostet zählt fürs Team (team_stand)'
   });
 
   it('nicht gezählt: der Hinweis wie bisher, ohne Team-Satz', () => {
-    schalter['team_stand'].set(true);
+    schalter['teams'].set(true);
     usage.gepostetMelden.and.returnValue(of(null));
 
     jaGepostetTippen();

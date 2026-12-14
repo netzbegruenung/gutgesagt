@@ -2,7 +2,8 @@
 GET /api/v1/nachbarn/aussage/{id} und /beitrag/{id} (Netz, Schalter detail_netz).
 
 Aus: 200 mit aktiv false (die Seiten fragen automatisch, CODING_STANDARDS.md "Endpoints").
-Die Zahl "gesucht" nur mit detail_netz_gesucht und dem Not-Aus null_treffer_anzahl.
+Die Zahl "gesucht" gehoert zum Paket detail_netz (frueher detail_netz_gesucht) und
+braucht den Not-Aus null_treffer_anzahl.
 """
 
 import uuid
@@ -50,9 +51,7 @@ def _netz():
     )
 
 
-def _client(
-    an=True, gesucht_an=False, notaus=True, netz=None, beitrag=None, gesucht=None
-):
+def _client(an=True, notaus=True, netz=None, beitrag=None, gesucht=None):
     app = FastAPI()
     app.include_router(router, prefix=URL)
     service = Mock()
@@ -62,7 +61,7 @@ def _client(
     service.naehe = AsyncMock(return_value=[])
     sot = Mock()
     sot.schon_gesucht = AsyncMock(return_value=gesucht)
-    schalter = {"detail_netz": an, "detail_netz_gesucht": gesucht_an}
+    schalter = {"detail_netz": an}
     patcher = patch.multiple(
         modul,
         get_nachbarn_service=Mock(return_value=service),
@@ -110,20 +109,21 @@ def test_aussage_mit_themen_antworten_und_nachbarn():
     assert daten["gesucht"] is None
 
 
-def test_gesucht_nur_mit_eigenem_schalter():
-    patcher, client, _ = _client(netz=_netz(), gesucht_an=False, gesucht=7)
+def test_gesucht_kommt_mit_dem_paket():
+    """Schalter-Diaet 14.12.2026: kein eigener Schalter mehr, das Paket detail_netz reicht."""
+    patcher, client, _ = _client(netz=_netz(), gesucht=7)
     with patcher:
-        assert client.get(f"{URL}/aussage/{A}").json()["gesucht"] is None
+        assert client.get(f"{URL}/aussage/{A}").json()["gesucht"] == 7
 
 
 def test_gesucht_nicht_bei_notaus():
-    patcher, client, _ = _client(netz=_netz(), gesucht_an=True, notaus=False, gesucht=7)
+    patcher, client, _ = _client(netz=_netz(), notaus=False, gesucht=7)
     with patcher:
         assert client.get(f"{URL}/aussage/{A}").json()["gesucht"] is None
 
 
 def test_gesucht_gerundet():
-    patcher, client, _ = _client(netz=_netz(), gesucht_an=True, gesucht=34)
+    patcher, client, _ = _client(netz=_netz(), gesucht=34)
     with patcher:
         assert client.get(f"{URL}/aussage/{A}").json()["gesucht"] == 30
 

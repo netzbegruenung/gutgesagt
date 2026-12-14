@@ -23,7 +23,13 @@ pytestmark = pytest.mark.unit
 
 URL = "/api/v1/funktionen"
 
-PAKETE = ("teams", "spielgefuehl_buehne", "wirkungs_echo", "k_begruessung")
+PAKETE = (
+    "teams",
+    "spielgefuehl_buehne",
+    "wirkungs_echo",
+    "k_begruessung",
+    "detail_netz",
+)
 GEMELDET = {
     *PAKETE,
     "team_quests",
@@ -34,15 +40,10 @@ GEMELDET = {
     "aufrufe_zaehlen",
     "danke_ohne_konto",
     "k_ankuenfte",
-    "k_gruss",
     "sortierrunde",
-    "team_stand",
     "satz_feed",
     "haeppchen",
-    "detail_netz",
-    "detail_netz_gesucht",
     "haeppchen_punkte",
-    "rangliste_fortschritt",
     "anregungen",
     "update_mail",
     "probiermodus",
@@ -65,6 +66,7 @@ ALLE_OBERGRENZEN = dict(
     spielgefuehl_buehne_aktiv=True,
     wirkungs_echo_aktiv=True,
     k_begruessung_aktiv=True,
+    detail_netz_aktiv=True,
     team_quests_aktiv=True,
     team_live_aktiv=True,
     muster_stimmen_aktiv=True,
@@ -72,13 +74,10 @@ ALLE_OBERGRENZEN = dict(
     merkliste_aktiv=True,
     danke_ohne_konto_aktiv=True,
     k_ankuenfte_aktiv=True,
-    k_gruss_aktiv=True,
     sortierrunde_aktiv=True,
-    team_stand_aktiv=True,
     satz_feed_aktiv=True,
     haeppchen_aktiv=True,
     haeppchen_punkte_aktiv=True,
-    rangliste_fortschritt_aktiv=True,
     anregungen_aktiv=True,
     update_mail_aktiv=True,
     probiermodus_aktiv=True,
@@ -217,18 +216,19 @@ def _antwort(**obergrenzen) -> dict:
     return TestClient(app).get(URL).json()
 
 
-def test_gruss_woerter_nur_solange_k_gruss_wirkt(werte):
-    """Gruss zur Sticker-Aktion: Die Woerter stehen nur in der Konfiguration."""
+def test_gruss_woerter_nur_solange_k_begruessung_wirkt(werte):
+    """Gruss zur Sticker-Aktion (Paket k_begruessung): Die Woerter stehen nur in der
+    Konfiguration."""
     woerter = "M1, m2,m9,m3-*,zu-lang-fuer-ein-kampagnenwort,a b"
 
-    assert _antwort(k_gruss_aktiv=True, k_gruss_woerter=woerter)["listen"] == {}
-    werte["k_gruss"] = True
-    assert _antwort(k_gruss_aktiv=False, k_gruss_woerter=woerter)["listen"] == {}
-    assert _antwort(k_gruss_aktiv=True, k_gruss_woerter=woerter)["listen"] == {
+    assert _antwort(k_begruessung_aktiv=True, k_gruss_woerter=woerter)["listen"] == {}
+    werte["k_begruessung"] = True
+    assert _antwort(k_begruessung_aktiv=False, k_gruss_woerter=woerter)["listen"] == {}
+    assert _antwort(k_begruessung_aktiv=True, k_gruss_woerter=woerter)["listen"] == {
         "k_gruss": ["m1", "m2", "m3-*", "m9"]
     }
 
 
 def test_gruss_ohne_woerter_leere_liste(werte):
-    werte["k_gruss"] = True
-    assert _antwort(k_gruss_aktiv=True)["listen"] == {"k_gruss": []}
+    werte["k_begruessung"] = True
+    assert _antwort(k_begruessung_aktiv=True)["listen"] == {"k_gruss": []}

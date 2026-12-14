@@ -407,7 +407,7 @@ class TeamFortschrittService:
         return schalter_wirksam("team_live", self._settings)
 
     def stand_wirksam(self) -> bool:
-        return schalter_wirksam("team_stand", self._settings)
+        return schalter_wirksam("teams", self._settings)
 
     def _haeppchen_wirksam(self) -> bool:
         # Wie POST /geuebt: Schalter haeppchen_punkte samt haeppchen und Spielgefuehl-Modell,

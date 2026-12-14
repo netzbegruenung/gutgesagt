@@ -308,14 +308,12 @@ class TestGepostet:
         self, app, zaehler, gepostet, gezaehlt
     ):
         """
-        Mit Schalter team_stand nennt die Antwort, fuer wie viele Teams der Server diese
+        Mit dem Paket teams (frueher Schalter team_stand) nennt die Antwort, fuer wie viele Teams der Server diese
         Meldung gerade gezaehlt hat (0 auch beim zweiten Melden derselben Woche); das
         Frontend haengt nur dann "zaehlt auch fuer dein Team" an den Dank.
         """
         zaehler.zaehlen.return_value = gezaehlt
-        app.dependency_overrides[get_settings] = lambda: Settings(
-            teams_aktiv=True, team_stand_aktiv=True
-        )
+        app.dependency_overrides[get_settings] = lambda: Settings(teams_aktiv=True)
 
         antwort = TestClient(app).post(
             "/api/v1/usage/users/me/gepostet", headers=PERSON
@@ -326,9 +324,7 @@ class TestGepostet:
 
     def test_team_stand_zaehlerfehler_heisst_null(self, app, zaehler, gepostet):
         zaehler.zaehlen.side_effect = RuntimeError("db")
-        app.dependency_overrides[get_settings] = lambda: Settings(
-            teams_aktiv=True, team_stand_aktiv=True
-        )
+        app.dependency_overrides[get_settings] = lambda: Settings(teams_aktiv=True)
 
         antwort = TestClient(app).post(
             "/api/v1/usage/users/me/gepostet", headers=PERSON
