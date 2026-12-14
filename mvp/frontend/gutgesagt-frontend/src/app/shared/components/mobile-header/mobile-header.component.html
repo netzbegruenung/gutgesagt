@@ -28,7 +28,16 @@
     Lange Titel ("Hier fehlt eine Antwort") werden kleiner und duerfen zweizeilig
     stehen, statt abgeschnitten zu werden (#512).
   -->
-  <h2 class="mobile-header-title" [class.mobile-header-title--lang]="titelLang"><span class="mobile-header-title-text">{{ pageTitle }}</span></h2>
+  <!--
+    Auf der Startseite ist der Titel die h1 (Persona-Runde v1.1.2, Befund L1): Sonst hätte sie
+    am Handy keine, wer per Überschrift springt, fände keinen Einstieg. Andere Seiten bringen
+    ihre h1 teils selbst mit, dort bleibt es bei h2.
+  -->
+  @if (istStart) {
+    <h1 class="mobile-header-title" [class.mobile-header-title--lang]="titelLang"><span class="mobile-header-title-text">{{ pageTitle }}</span></h1>
+  } @else {
+    <h2 class="mobile-header-title" [class.mobile-header-title--lang]="titelLang"><span class="mobile-header-title-text">{{ pageTitle }}</span></h2>
+  }
 
   <div class="mobile-header-actions">
     <!--
