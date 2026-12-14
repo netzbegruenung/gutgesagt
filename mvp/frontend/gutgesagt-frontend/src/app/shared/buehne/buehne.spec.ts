@@ -102,10 +102,10 @@ describe('BuehneService', () => {
     buehne.melden('naechster-schritt', 'station', { imInhalt: true });
     expect(punkt()).toBeFalse();
     expect(buehne.hatDasWort('naechster-schritt')()).toBeTrue();
-    buehne.melden('rangliste-einladung', 'einladung');
+    buehne.melden('app-installieren', 'einladung');
     buehne.abmelden('naechster-schritt');
-    expect(buehne.hatDasWort('rangliste-einladung')()).toBeTrue();
-    buehne.abmelden('rangliste-einladung');
+    expect(buehne.hatDasWort('app-installieren')()).toBeTrue();
+    buehne.abmelden('app-installieren');
     expect(punkt()).toBeTrue();
   });
 
@@ -124,11 +124,11 @@ describe('BuehneService', () => {
   });
 
   it('gibt einer Rückmeldung das Wort vor wartenden Ebenen, die danach wiederkommen', () => {
-    buehne.melden('rangliste-einladung', 'einladung');
+    buehne.melden('app-installieren', 'einladung');
     expect(buehne.einmalig('meldung', 'rueckmeldung')).toBeTrue();
-    expect(buehne.hatDasWort('rangliste-einladung')()).toBeFalse();
+    expect(buehne.hatDasWort('app-installieren')()).toBeFalse();
     buehne.abmelden('meldung');
-    expect(buehne.hatDasWort('rangliste-einladung')()).toBeTrue();
+    expect(buehne.hatDasWort('app-installieren')()).toBeTrue();
   });
 
   it('behält beim erneuten Melden den Platz in der Folge', () => {

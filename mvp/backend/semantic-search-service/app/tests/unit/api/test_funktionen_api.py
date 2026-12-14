@@ -50,7 +50,6 @@ GEMELDET = {
     "punkteflug",
     "team_duelle",
     "spickzettel_konto",
-    "rangliste_einladung_karte",
     "blockieren",
     "fangkorb_stapel",
     "start_einfach",
@@ -86,7 +85,6 @@ ALLE_OBERGRENZEN = dict(
     wochen_serie_aktiv=True,
     punkteflug_aktiv=True,
     team_duelle_aktiv=True,
-    rangliste_einladung_karte_aktiv=True,
     blockieren_aktiv=True,
     fangkorb_stapel_aktiv=True,
 )

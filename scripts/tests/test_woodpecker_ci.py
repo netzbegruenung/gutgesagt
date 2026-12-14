@@ -542,6 +542,9 @@ def test_ci_begrenzt_worker_und_speicher_der_schweren_schritte():
     check = (WURZEL / "scripts" / "check.sh").read_text()
     # Lokal bleiben vier Worker und die Source-Maps.
     assert '-n "${CHECK_WORKER:-4}"' in check
+    # Integration: zwei Worker, je Datei einer (jeder laedt das Modell einmal, docs/CI.md)
+    assert 'iw=2; [ "${CHECK_WORKER:-}" != 0 ] || iw=0' in check
+    assert '-n "$iw" --dist loadfile' in check
     assert "${CHECK_OHNE_SOURCEMAPS:+--source-map=false}" in check
 
 

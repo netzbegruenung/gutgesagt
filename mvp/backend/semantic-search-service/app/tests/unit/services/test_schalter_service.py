@@ -60,7 +60,6 @@ EINZEL_NAMEN = {
     "probiermodus",
     "wochen_serie",
     "punkteflug",
-    "rangliste_einladung_karte",
     "team_duelle",
     "spickzettel_konto",
     "blockieren",
@@ -77,7 +76,7 @@ HEIKEL = {
     "blockieren",
 }
 # Jura 10.12.2026 frei, Texte mit #1006 auf main
-JURA_10_12 = {"punkteflug", "rangliste_einladung_karte"}
+JURA_10_12 = {"punkteflug"}
 # Jura 09.12.2026: haeppchen, team_stand und satz_feed rechtlich frei; ihr Hinweis sagt,
 # was beim Einschalten weiter gilt
 JURA_09_12 = {"haeppchen", "team_stand", "satz_feed", "wochen_serie"}
@@ -193,7 +192,7 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
     Jura-Akte 28.11. auch team_live, seit der Jura-Kurzpruefung 01.12. sortierrunde,
     dazu gegenlesen_ton ohne Rechtsfrage (#897), seit der Jura-Akte 08.12. k_ankuenfte
     und k_gruss, seit Jura 09.12. haeppchen, team_stand, satz_feed und
-    danke_ohne_konto, seit Jura 10.12. punkteflug und rangliste_einladung_karte, seit
+    danke_ohne_konto, seit Jura 10.12. punkteflug (rangliste_einladung_karte seit 14.12. weg), seit
     Jura 13.12. start_einfach; die
     uebrigen heiklen warten auf Recht.
     """
@@ -646,7 +645,6 @@ ZUORDNUNG = {
     SPIELEN: {
         "spielgefuehl_buehne",
         "rangliste_fortschritt",
-        "rangliste_einladung_karte",
         "muster_stimmen",
         "haeppchen",
         "haeppchen_punkte",
@@ -681,16 +679,15 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
     assert len({a.titel for a in SCHALTER.values()}) == len(SCHALTER)
 
 
-def test_einzeln_haeppchen_punkte_update_mail_punkteflug_einladungskarte_duelle():
+def test_einzeln_haeppchen_punkte_update_mail_punkteflug_duelle():
     # Fest (Sebastian 09.12.2026): Update-Mail wartet auf Recht, an haeppchen_punkte
-    # knuepft Jura eine Frist; der Bereichsschalter setzt sie nie mit. Punkteflug und
-    # Einladungskarte sind seit Jura 10.12.2026 frei und bleiben trotzdem einzeln;
-    # team_duelle (10.12.2026) wartet auf die Freigabe.
+    # knuepft Jura eine Frist; der Bereichsschalter setzt sie nie mit. Punkteflug ist
+    # seit Jura 10.12.2026 frei und bleibt trotzdem einzeln; die Einladungskarte ist
+    # seit 14.12.2026 weg; team_duelle (10.12.2026) wartet auf die Freigabe.
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
         "haeppchen_punkte",
         "update_mail",
         "punkteflug",
-        "rangliste_einladung_karte",
         "team_duelle",
         "spickzettel_konto",
         "fangkorb_stapel",
@@ -698,7 +695,7 @@ def test_einzeln_haeppchen_punkte_update_mail_punkteflug_einladungskarte_duelle(
     }
     assert SCHALTER["update_mail"].rechtlich_freigegeben is False
     assert SCHALTER["punkteflug"].rechtlich_freigegeben is True
-    assert SCHALTER["rangliste_einladung_karte"].rechtlich_freigegeben is True
+    assert "rangliste_einladung_karte" not in SCHALTER
     assert SCHALTER["team_duelle"].rechtlich_freigegeben is False
 
 
