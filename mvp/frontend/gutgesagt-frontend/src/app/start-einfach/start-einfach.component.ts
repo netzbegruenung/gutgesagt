@@ -22,7 +22,7 @@ import { FORMULAR_PFAD, aussageParameter, SUCHTEXT_PARAM } from '../shared/formu
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
 import { deinsBauen, neuesZeile } from './deins';
 import * as T from './start-einfach-texte';
-import { STATIONEN, Ziel, ringStation, wegStand, zielWaehlen } from './weg';
+import { Ziel, ringStation, wegStand, zielWaehlen } from './weg';
 import { WegService } from './weg.service';
 
 /** So viele eigene Beiträge und Einwürfe liest die Karte „Deins“ (eine Seite, Höchstwert des Endpunkts). */
@@ -192,32 +192,22 @@ export class StartEinfachComponent {
     });
   });
 
-  /** Die Perlen der Weg-Zeile; null, solange sie nicht steht. */
   /** Die Station mit Ring: die, deren Knopf das Ziel ist; null ohne Weg-Zeile oder ohne Station als Ziel. */
   private readonly ringPerle = computed(() => {
     const w = this.wegStand();
     return this.bereit() && w.sichtbar ? ringStation(this.ziel(), w) : null;
   });
 
+  /** Die Perlen der Weg-Zeile, nur geschaffte Stationen; null, solange sie nicht steht. */
   readonly perlen = computed(() => {
     const w = this.wegStand();
     if (!this.bereit() || !w.sichtbar) {
       return null;
     }
-    // Der Ring sitzt an der Station, deren Knopf das Ziel ist (nicht bei „Deins“); die
-    // Vorlesezeile nennt dieselbe Station, ohne Ring die erste offene
-    const ring = this.ringPerle();
-    const naechste = ring ?? w.naechste;
-    return {
-      geschafft: w.geschafft,
-      laut: T.wegLaut(w.geschafft, naechste ? T.WEG_NAME[STATIONEN.indexOf(naechste)] : null),
-      liste: STATIONEN.map((s, i) => ({
-        name: T.WEG_NAME[i],
-        symbol: T.WEG_SYMBOL[i],
-        fertig: w.fertig[i],
-        jetzt: s === ring,
-      })),
-    };
+    // Nur Geschafftes (Entscheidung Maintainer 14.12.2026): keine offene, keine hervorgehobene
+    // nächste Station, keine Zahl
+    const namen = T.WEG_NAME.filter((_, i) => w.fertig[i]);
+    return { laut: T.wegLaut(namen), liste: namen.map((name) => ({ name })) };
   });
 
   /** Ohne Weg-Zeile oder beim allerersten Schritt steht der Slogan oben (Mockup). */

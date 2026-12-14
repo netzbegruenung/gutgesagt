@@ -119,20 +119,6 @@ b {
   font-weight: 700;
 }
 
-.perle.jetzt {
-  /* Nicht nur Farbe (1.4.11): größer und mit dickem Rand in Tanne (8,4:1 und mehr) */
-  border-width: 4px;
-  transform: scale(1.18);
-  background: color-mix(in srgb, var(--e-ring) 14%, var(--flaeche));
-  box-shadow: var(--e-schein);
-}
-
-@media (forced-colors: active) {
-  .perle.jetzt {
-    border: 4px double CanvasText;
-  }
-}
-
 /* Zierde: den Stand tragen Perle, Haken und Schein; der Strich füllt den Platz zwischen den Namen */
 .strich {
   flex: 1;
@@ -141,11 +127,6 @@ b {
   margin-top: 16px;
   background: var(--e-ring);
   opacity: 0.5;
-}
-
-.zahl {
-  line-height: 34px;
-  white-space: nowrap;
 }
 
 .zu {
@@ -323,10 +304,4 @@ a.zeile:focus-visible,
   --mat-button-protected-hover-container-elevation-shadow: var(--e-schein);
   --mat-button-protected-focus-container-elevation-shadow: var(--e-schein);
   --mat-button-protected-pressed-container-elevation-shadow: var(--e-schein);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .perle.jetzt {
-    transition: box-shadow var(--transition-standard);
-  }
 }

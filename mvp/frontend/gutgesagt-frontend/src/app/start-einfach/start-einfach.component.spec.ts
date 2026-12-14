@@ -98,10 +98,12 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     localStorage.removeItem(HAEPPCHEN_SCHLUESSEL);
   });
 
-  it('erster Besuch ohne Konto: Weg-Zeile 1 von 4, Ziel ist die Suche, genau ein gefüllter Knopf', () => {
+  // 14.12.2026 „Nur Geschafftes zeigen“: keine offene Station, keine Zahl, keine hervorgehobene nächste
+  it('erster Besuch ohne Konto: Weg-Zeile nur mit Finden, Ziel ist die Suche, genau ein gefüllter Knopf', () => {
     starten();
-    expect(text(el, '[data-testid="weg-zeile"] .zahl')).toBe('1 von 4');
-    expect(el.querySelector('.perle.jetzt')?.closest('.station')?.getAttribute('aria-current')).toBe('step');
+    expect(el.querySelector('[data-testid="weg-zeile"] .zahl')).toBeNull();
+    expect(el.querySelector('[data-testid="weg-zeile"]')!.textContent).not.toMatch(/\d+ von \d+/);
+    expect(el.querySelector('.perle.jetzt, [aria-current]')).toBeNull();
     expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
     expect(el.querySelector('#suche')).not.toBeNull();
     expect(gefuellt()).toBe(1);
@@ -109,15 +111,12 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(text(el, '.slogan')).toBe('Nie wieder sprachlos');
   });
 
-  it('zeigt die Namen der Stationen und speichert beim Öffnen nichts im Browser', () => {
+  it('zeigt nur die geschafften Stationen mit Haken und speichert beim Öffnen nichts im Browser', () => {
     const vorher = Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-'));
     starten();
-    expect(Array.from(el.querySelectorAll('.station .name')).map((n) => n.textContent?.trim())).toEqual([
-      'Finden, geschafft',
-      'Kopieren',
-      'Üben',
-      'Beitragen',
-    ]);
+    expect(Array.from(el.querySelectorAll('.station .name')).map((n) => n.textContent?.trim())).toEqual(['Finden']);
+    expect(Array.from(el.querySelectorAll('.station .perle')).map((n) => n.textContent?.trim())).toEqual(['✓']);
+    expect(el.querySelector('[data-testid="weg-zeile"] ol')?.getAttribute('aria-label')).toBe('Dein Weg: Finden geschafft');
     expect(Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-'))).toEqual(vorher);
   });
 
@@ -137,20 +136,18 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
 
   it('nach dem Kopieren ist Üben das Ziel, mit Ring an der Perle Üben', () => {
     starten({ kopiert: true });
-    expect(text(el, '[data-testid="weg-zeile"] .zahl')).toBe('2 von 4');
+    expect(Array.from(el.querySelectorAll('.station .name')).map((n) => n.textContent?.trim())).toEqual(['Finden', 'Kopieren']);
     expect(el.querySelector('[data-testid="ueben-karte"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="suche-karte"]')?.classList).not.toContain('ziel');
     expect(gefuellt()).toBe(1);
   });
 
-  it('ohne Häppchen dieser Woche: nach dem Kopieren ist Beitragen das Ziel, Ring und Vorlesezeile an Beitragen', () => {
+  it('ohne Häppchen dieser Woche: nach dem Kopieren ist Beitragen das Ziel, die Weg-Zeile nennt keine nächste Station', () => {
     starten({ kopiert: true, ohneHaeppchen: true });
-    const stationen = el.querySelectorAll('.station');
-    expect(stationen[3].getAttribute('aria-current')).toBe('step');
-    expect(stationen[3].querySelector('.perle')?.classList).toContain('jetzt');
-    expect(el.querySelectorAll('.perle.jetzt').length).toBe(1);
+    expect(el.querySelectorAll('.station').length).toBe(2);
+    expect(el.querySelector('.perle.jetzt, [aria-current]')).toBeNull();
     expect(el.querySelector('[data-testid="weg-zeile"] ol')?.getAttribute('aria-label')).toBe(
-      'Dein Weg: 2 von 4 geschafft, als Nächstes Beitragen',
+      'Dein Weg: Finden und Kopieren geschafft',
     );
     expect(el.querySelector('[data-testid="beitragen-karte"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="ueben-karte"]')).toBeNull();
@@ -159,7 +156,8 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
 
   it('nach Kopieren und Üben ist Beitragen das Ziel', () => {
     starten({ geuebt: true, kopiert: true });
-    expect(text(el, '[data-testid="weg-zeile"] .zahl')).toBe('3 von 4');
+    expect(el.querySelector('[data-testid="weg-zeile"]')!.textContent).not.toContain('Beitragen');
+    expect(el.querySelectorAll('.station').length).toBe(3);
     expect(el.querySelector('[data-testid="beitragen-knopf"]')?.getAttribute('href')).toBe('/contribute');
     expect(gefuellt()).toBe(1);
   });
