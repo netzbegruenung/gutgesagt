@@ -55,7 +55,6 @@ from services.team_service import (
     TeamNameVergeben,
     TeamNichtGefunden,
     TeamService,
-    TeamsAus,
 )
 from tests.integration import postgres
 
