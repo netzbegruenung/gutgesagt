@@ -233,6 +233,8 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   private readonly erfolgKennung = {};
   /** Ob der Erfolgstext gerade dasteht: bis die Person ihn schließt oder eine andere Karte kopiert. */
   readonly kopiertErfolg = computed(() => this.erfolgStelle.aktiv() === this.erfolgKennung);
+  /** Der Kick im Kasten: erstes Kopieren des Besuchs (KopiertErfolgStelle). */
+  readonly erfolgKick = computed(() => this.erfolgStelle.kick(this.erfolgKennung));
 
   @Output() likeToggled = new EventEmitter<string>();
   /** Im Album: "Ändern" angetippt; den Dialog oeffnet die Seite. */

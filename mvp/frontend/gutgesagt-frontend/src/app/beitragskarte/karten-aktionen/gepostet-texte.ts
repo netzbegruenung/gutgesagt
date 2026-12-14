@@ -24,9 +24,12 @@ export const GEPOSTET_OHNE_KONTO_DANK = 'Danke! Schön, dass du öffentlich kont
 /**
  * Ohne Konto darunter ein leiser Weg ins Konto (Rundgang 2, V13, Entscheidung Sebastian
  * 28.11.2026): nur für die, die den Link schon haben, etwa vom Stand. Keine Aufforderung,
- * sich anzumelden (#799), und keine Warteliste: Es gibt keine.
+ * sich anzumelden (#799), und keine Warteliste: Es gibt keine. Seit 14.12.2026 mit dem Gewinn
+ * (Pacing des Einstiegs: erst der Kick, dann die Einladung): selbst schreiben und die Wirkung sehen
+ * (Wirkung, „Seit deinem letzten Besuch“).
  */
-export const GEPOSTET_EINLADUNG = 'Schon einen Einladungslink? Mit Konto schreibst du selbst Antworten.';
+export const GEPOSTET_EINLADUNG =
+  'Schon einen Einladungslink? Mit Konto schreibst du eigene Antworten und siehst, wie oft sie genutzt werden.';
 
 /**
  * Nach dem Dank, nur mit Schalter `team_stand` (R26 Idee 1, ux-offen „Kein Bezug zum eigenen

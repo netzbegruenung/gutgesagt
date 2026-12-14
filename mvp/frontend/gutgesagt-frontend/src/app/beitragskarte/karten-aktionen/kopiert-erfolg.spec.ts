@@ -95,6 +95,15 @@ describe('Erfolgstext nach dem Kopieren - Karte (#785)', () => {
     expect(erfolg()!.textContent).not.toContain('Lieber');
   });
 
+  it('beim ersten Kopieren des Besuchs mit Keim (Kick), beim zweiten ohne (14.12.2026)', () => {
+    kopieren();
+    expect(fixture.nativeElement.querySelector('[data-testid="kopiert-kick"]')).not.toBeNull();
+
+    kopieren();
+    expect(erfolg()).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="kopiert-kick"]')).toBeNull();
+  });
+
   it('laesst sich schliessen', () => {
     kopieren();
     (fixture.nativeElement.querySelector('.erfolg-schliessen') as HTMLButtonElement).click();

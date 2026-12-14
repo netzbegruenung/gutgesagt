@@ -27,8 +27,27 @@ export class KopiertErfolgStelle {
   });
   /** Die zuletzt kopierte Karte, auch wenn sie keinen Kasten zeigt (Snackbar-Weg). */
   private letzteKarte: object | null = null;
+  /**
+   * Der Kick (Pacing des Einstiegs, 14.12.2026): Im ersten Kopiert-Kasten dieses App-Starts steht
+   * der Keim des Feier-Moments. Kopieren ohne Kasten (Snackbar, Spickzettel) verbraucht ihn
+   * nicht. Einmal je Besuch, nur im Arbeitsspeicher, nichts im Browser.
+   */
+  private readonly kickKarte = signal<object | null>(null);
+  private kickVorbei = false;
+
+  /** Ob der Kasten dieser Karte den Kick zeigt (das erste Kopieren des Besuchs). */
+  kick(karte: object): boolean {
+    return this.kickKarte() === karte && this.aktiveKarte() === karte;
+  }
 
   zeigen(karte: object): void {
+    if (!this.kickVorbei) {
+      this.kickVorbei = true;
+      this.kickKarte.set(karte);
+    } else {
+      // Jedes weitere Kopieren, auch an derselben Karte: kein zweiter Kick
+      this.kickKarte.set(null);
+    }
     this.letzteKarte = karte;
     this.abgeloest.set(false);
     this.aktiveKarte.set(karte);

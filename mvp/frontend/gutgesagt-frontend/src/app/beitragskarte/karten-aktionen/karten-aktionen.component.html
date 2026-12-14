@@ -186,5 +186,5 @@
 -->
 <app-kopiert-erfolg *ngIf="!vorschau" [sichtbar]="kopiertErfolg()"
                     [gepostet]="gepostetStand" [gepostetDank]="gepostetDankText"
-                    [kopierLauf]="erfolgLauf" [ohneKonto]="gepostetOhneKonto"
+                    [kopierLauf]="erfolgLauf" [ohneKonto]="gepostetOhneKonto" [kick]="erfolgKick()"
                     (schliessen)="kopiertErfolgSchliessen()" (jaGepostet)="jaGepostet()"></app-kopiert-erfolg>
