@@ -55,7 +55,6 @@ from services.team_service import (
     TeamNameVergeben,
     TeamNichtGefunden,
     TeamService,
-    TeamsAus,
 )
 from tests.integration import postgres
 
@@ -65,7 +64,6 @@ HEUTE = date(2026, 11, 25)
 LETZTER_TAG = date(2026, 12, 31)
 TEAM = Team("BDK 26 Berlin", "vogel", "2026")
 AN = Settings()
-AUS = Settings()
 LOESCHSKRIPT = (
     postgres.REPO_WURZEL / "mvp" / "scripts" / "manual" / "person_loeschen.sql"
 )
@@ -271,22 +269,6 @@ def test_einloesen_mit_vorhandenem_konto_keine_mitgliedschaft(db):
 
     einladungen.einloesen(code, "alt@example.org", heute=HEUTE, team_einwilligung=True)
 
-    with db.engine.connect() as c:
-        assert (
-            c.execute(text("SELECT count(*) FROM team_mitgliedschaften")).scalar() == 0
-        )
-
-
-def test_ohne_schalter_wie_bisher(db):
-    konten = KontenAttrappe()
-    einladungen, teams = _dienste(db, AUS, konten)
-    code = einladungen.anlegen("Teamlink", 5, LETZTER_TAG, heute=HEUTE, team=TEAM).code
-
-    [einladung] = einladungen.alle()
-    assert einladung.team is None
-    einladungen.einloesen(code, "neu@example.org", heute=HEUTE, team_einwilligung=True)
-    with pytest.raises(TeamsAus):
-        einladungen.beitreten(code, "konto-a", heute=HEUTE)
     with db.engine.connect() as c:
         assert (
             c.execute(text("SELECT count(*) FROM team_mitgliedschaften")).scalar() == 0
@@ -1022,15 +1004,6 @@ def test_teamlink_zaehlt_gegen_dasselbe_kontingent(db):
 
     assert einladungen.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE) is None
     assert _einloesungen(einladungen) == 2
-
-
-def test_teamlink_ohne_schalter_nicht(db):
-    einladungen, _ = _dienste(db)
-    code = _teamlink(einladungen)
-    _, a, _ = einladungen.beitreten(code, "konto-a", heute=HEUTE)
-    aus, _ = _dienste(db, AUS)
-
-    assert aus.teamlink_fuer_mitglied("konto-a", a.id, heute=HEUTE) is None
 
 
 def test_teamlink_auch_fuer_team_nach_gruppe(db):
