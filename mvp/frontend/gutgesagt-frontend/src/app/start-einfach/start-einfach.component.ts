@@ -7,6 +7,7 @@ import { catchError, distinctUntilChanged, filter, map, switchMap, take } from '
 import { AuthService } from '../auth/auth.service';
 import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
 import { SearchComponent } from '../search/search.component';
+import { TeamZeileComponent } from '../search-view/team-zeile.component';
 import { START_WARTEZEIT_MS, SeitLetztemBesuchService } from '../seit-letztem-besuch/seit-letztem-besuch.service';
 import type { NeuesArt } from '../seit-letztem-besuch/neues-liste';
 import { kartenTitel } from '../saal-spruch/saal-spruch.component';
@@ -39,8 +40,9 @@ function still<V>(quelle: Observable<V>, leer: V): Observable<V> {
  * Text, Klein), eine Kartenebene, Gelb nur für die eine Ziel-Karte, genau ein gefüllter Knopf
  * mit Ring (zielWaehlen in weg.ts), alles andere leise. Oben die Weg-Zeile (Finden → Kopieren →
  * Üben → Beitragen) statt Willkommen, Neu-Punkt und „Dein nächster Schritt“; mit Konto die
- * Karte „Deins“ und „Seit deinem letzten Besuch“ als eine Zeile; darunter höchstens „Heute im
- * Netz“ und eine Antwort aus der Community. Serie, Spickzettel-Zahl, Saisonziel, Punkte und Level
+ * Karte „Deins“ (Wirkungs-Echo zuerst) und „Seit deinem letzten Besuch“ als eine Zeile nur mit
+ * Eigenem; unter der Suche die stille Team-Zeile; darunter höchstens „Heute im Netz“ und eine
+ * Antwort aus der Community. Serie, Spickzettel-Zahl, Saisonziel, Punkte und Level
  * stehen hier nicht, nur unter „Fortschritt“.
  *
  * Die Weg-Zeile liest vorhandene Vermerke (Häppchen im Browser, „Zuletzt genutzt“, eigene
@@ -53,7 +55,7 @@ function still<V>(quelle: Observable<V>, leer: V): Observable<V> {
   selector: 'app-start-einfach',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, SearchComponent],
+  imports: [RouterLink, SearchComponent, TeamZeileComponent],
   templateUrl: './start-einfach.component.html',
   styleUrls: ['./start-einfach.component.css'],
 })
@@ -145,7 +147,13 @@ export class StartEinfachComponent {
     if (this.angemeldet() !== true || !this.bereit()) {
       return null;
     }
-    return deinsBauen(this.beitraege() ?? [], this.einwuerfe() ?? [], this.besuch()?.neu_danke, new Date());
+    const besuch = this.besuch();
+    return deinsBauen(
+      this.beitraege() ?? [],
+      this.einwuerfe() ?? [],
+      { gepostet: besuch?.neu_oeffentlich_gepostet, danke: besuch?.neu_danke },
+      new Date(),
+    );
   });
 
   readonly neues = computed(() =>

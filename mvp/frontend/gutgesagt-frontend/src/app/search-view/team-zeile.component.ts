@@ -12,7 +12,7 @@ import { MEINE_TEAMS_TITEL } from '../shared/team-texte';
 import { TeamPilleComponent } from '../shared/teams/team-pille.component';
 
 /**
- * Eine stille Zeile unter der Suche: „Dein Team: [Pille] →“, ganz ein Link auf „Meine Teams“ (Rückkehr-Rundgang
+ * Eine stille Zeile unter der Suche (alte und einfache Startseite, dort mit Klasse `im-raster`): „Dein Team: [Pille] →“, ganz ein Link auf „Meine Teams“ (Rückkehr-Rundgang
  * 07.12.2026, Hebel 3). Das Team, über das jemand kam, kam auf der Startseite nicht vor, auch
  * in einer ruhigen Woche nicht. Bewusst ohne Zahl: Mit einer Zahl bräuchte die Zeile die
  * juristische Prüfung wie der Team-Fortschritt; ohne Zahl zeigt sie nur, was die Person über
@@ -48,6 +48,20 @@ import { TeamPilleComponent } from '../shared/teams/team-pille.component';
     `
       :host {
         display: block;
+      }
+
+      /* Im Raster der einfachen Startseite: Abstände gibt das Raster; ohne Team kein leerer Platz */
+      :host(.im-raster) {
+        display: contents;
+      }
+
+      :host(.im-raster) .team-zeile {
+        margin: 0;
+        font-size: var(--e-klein, 14px);
+      }
+
+      :host(.im-raster) .team-zeile-link {
+        min-height: 44px;
       }
 
       /* Kanten wie die Karten darunter: 16 px Einzug, ab 752 px die 720er-Spalte */

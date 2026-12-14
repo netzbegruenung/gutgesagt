@@ -129,13 +129,17 @@ Order: the Weg-Zeile (four pearls Finden → Kopieren → Üben → Beitragen, d
 check, open ones soft and grey as an invitation; since 14.12.2026 no „N von 4“ and no highlighted
 next one; „Finden“ is given; the next open station's button on the page keeps the ring), the
 slogan (only with just „Finden“ done or without the Weg-Zeile), the card „Deins“ (signed in: the
-own Beitrag with the most uses in the last 7 days
+Wirkungs-Echo since the last visit first („Deine Antwort wurde N-mal öffentlich gepostet.“ from
+`neu_oeffentlich_gepostet`, no line without growth), then the own Beitrag with the most uses in the last 7 days
 from `getContributionsOfUser`, „thanks“ since the last visit from `POST /users/me/besuch`, and
 the oldest own Einwurf still open or destilliert from `getOwnRawInputs`, button „Ausformulieren“
 to `/destillieren/<id>`; without both no card), „Seit deinem letzten Besuch“ as one line (at most
-two numbers, without the waiting Aussagen, not what „Deins“ already shows), then the goal card
+two numbers, only own news: answers to own Aussagen, uses, Wirkungs-Echo, thanks, own Einwürfe
+answered by others; no new Einwürfe or Beiträge of others, no waiting Aussagen, not what „Deins“
+already shows; without own news no line, review of the user journey 14.12.2026), then the goal card
 („Üben“ or „Deine erste eigene Antwort“) and the search card „Antwort finden“ (`app-search`,
-field id `suche` as before), a slim „Üben“ line once practised, „Heute im Netz“ (Saal-Spruch)
+field id `suche` as before), the quiet team line under the search (`app-team-zeile`, own teams of
+the running season, no number; back since 14.12.2026), a slim „Üben“ line once practised, „Heute im Netz“ (Saal-Spruch)
 and one answer from „Frisch aus der Community“. The goal (`zielWaehlen`, `start-einfach/weg.ts`):
 „Deins“, else the next station (Kopieren through the search), else the line, else the search.
 The Weg-Zeile reads existing notes (Häppchen in the browser, „Zuletzt genutzt“, own Beiträge)
@@ -147,7 +151,7 @@ Willkommen (including the Kampagnenwort greeting `k_begruessung`) and the other 
 inside the start page (home screen, app install) do not show, the Neu-Punkt is off while the
 start page is open, and Wochen-Serie, Spickzettel count, Saison goal, points and Level are not
 on the start page (they stay under „Fortschritt“). Also not on the simple start page (decided by
-the maintainer 13.12.: „Ja, weg“): team line, sticker greeting `k_gruss`, „Im Fangkorb diese Woche“, „Oft genutzt“, the
+the maintainer 13.12.: „Ja, weg“): sticker greeting `k_gruss`, „Im Fangkorb diese Woche“, „Oft genutzt“, the
 tiles Einwerfen/Beitragen/Themen, „Was hat dich gestört?“ and About. Like every switch it counts
 as off until `/api/v1/funktionen` answers, so on a cold start with the switch on the old page can
 show for that moment; inside the simple page the top (Weg-Zeile, „Deins“, the line, the goal) waits for the own data and the Besuch answer (at most
@@ -165,7 +169,7 @@ Above the start-page rule sits a second, app-wide one (Einführung A+, decision 
 exactly one voice the word per screen. Voices register with a rank and read whether they are
 visible: 1 `tun` (running Rundgang, Probier-Band), 2 `rueckmeldung` (Kopiert-Kasten, Setzling of
 the Punkteflug, thanks and milestone snackbars, moment after a Rundgang), 3 `eigenes` („Seit
-deinem letzten Besuch“, block and snackbar), 4 `station` (Rundgang band incl. Willkommen, card 4), 5 `einladung` (app install band; the
+deinem letzten Besuch“, block and snackbar), 4 `station` (Rundgang band incl. Willkommen, card 4, the pages `/willkommen` and `/einladung` as `willkommen` and `einladung`; the Neu-Punkt tooltip also does not open by itself there), 5 `einladung` (app install band; the
 Rangliste card is gone since 13.12.2026). The first Kopiert-Kasten of a visit shows the Kick once
 (the Keim of the celebration moment, no text, kept in memory only; copying without the box does
 not use it up, `KopiertErfolgStelle`, 14.12.2026).

@@ -6,9 +6,10 @@ import * as T from './start-einfach-texte';
 /**
  * Karte „Deins“ und die Zeile „Seit deinem letzten Besuch“ der einfachen Startseite ohne
  * Angular (Schalter `start_einfach`, GLOSSARY.md „Deins“). Alles nur aus Daten, die das
- * Backend schon liefert: Nutzung der letzten 7 Tage je eigenem Beitrag
- * (getContributionsOfUser), Danke seit dem letzten Besuch (Besuch) und die eigenen Einwürfe
- * (getOwnRawInputs). Nichts wird geschätzt oder neu gezählt.
+ * Backend schon liefert: Wirkungs-Echo und Danke seit dem letzten Besuch (Besuch), Nutzung der
+ * letzten 7 Tage je eigenem Beitrag (getContributionsOfUser) und die eigenen Einwürfe
+ * (getOwnRawInputs). Nichts wird geschätzt oder neu gezählt. Die Zeile „Seit deinem letzten
+ * Besuch“ zeigt nur Eigenes (Erfolge, keine Aufgaben: Reise-Review 14.12.2026, Lücke 2).
  */
 
 export interface Deins {
@@ -51,15 +52,32 @@ export function meistGenutzt(beitraege: readonly ContentResult[]): ContentResult
   return bester;
 }
 
-/** Die Karte „Deins“; null, wenn es weder Wirkung noch einen offenen Einwurf gibt. */
+/** Neues seit dem letzten Besuch aus der Antwort des Besuchs, das „Deins“ als Lohn zeigt. */
+export interface DeinsNeu {
+  /** Zuwachs des Wirkungs-Echos über alle eigenen Beiträge (`neu_oeffentlich_gepostet`). */
+  gepostet?: number | null;
+  danke?: number | null;
+}
+
+/**
+ * Die Karte „Deins“; null, wenn es weder Wirkung noch einen offenen Einwurf gibt. Erste Lohnzeile
+ * ist das Wirkungs-Echo, die Wirkung nach außen (Reise-Review 14.12.2026, Lücke 3), dann Nutzung
+ * und Danke.
+ */
 export function deinsBauen(
   beitraege: readonly ContentResult[],
   einwuerfe: readonly Einwurf[],
-  neuDanke: number | null | undefined,
+  neu: DeinsNeu,
   jetzt: Date,
 ): Deins | null {
   const lohn: string[] = [];
   const zeigt: NeuesArt[] = [];
+  const gepostet = neu.gepostet ?? 0;
+  if (gepostet > 0) {
+    lohn.push(T.lohnGepostet(gepostet, beitraege.length > 1));
+    zeigt.push('echo');
+  }
+  const neuDanke = neu.danke;
   const genutzt = meistGenutzt(beitraege);
   if (genutzt) {
     lohn.push(T.lohnNutzung(genutzt.title ?? '', genutzt.nutzung_letzte_7_tage ?? 0));
@@ -79,19 +97,21 @@ export function deinsBauen(
   return lohn.length > 0 || einwurf ? { lohn, einwurf, zeigt } : null;
 }
 
-/** Kurzform je Art für die eine Zeile; ohne Eintrag erscheint die Art dort nicht. */
+/**
+ * Kurzform je Art für die eine Zeile; ohne Eintrag erscheint die Art dort nicht. Nur Eigenes:
+ * neue Fundstücke und Beiträge anderer sind Arbeit bzw. Bestand, kein Lohn (Reise-Review
+ * 14.12.2026, Lücke 2); die Zahl neuer Fundstücke steht weiter am Zähler der Navigation.
+ */
 const KURZ: Partial<Record<NeuesArt, (n: number) => string>> = {
   antworten: (n) => (n === 1 ? '1 neue Antwort' : `${n} neue Antworten`),
   nutzung: (n) => (n === 1 ? '1 Nutzung' : `${n} Nutzungen`),
   echo: (n) => `${n}× gepostet`,
   danke: (n) => `${n}× Danke`,
   ausformuliert: (n) => (n === 1 ? '1 Fundstück beantwortet' : `${n} Fundstücke beantwortet`),
-  einwuerfe: (n) => (n === 1 ? '1 Fundstück' : `${n} Fundstücke`),
-  beitraege: (n) => (n === 1 ? '1 neuer Beitrag' : `${n} neue Beiträge`),
 };
 
 export interface NeuesZeile {
-  /** Sichtbar nach „Seit deinem letzten Besuch:“, etwa „2 Nutzungen · 6 Einwürfe“. */
+  /** Sichtbar nach „Seit deinem letzten Besuch:“, etwa „2 Nutzungen · 1 neue Antwort“. */
   text: string;
   ziel: string;
   queryParams?: Record<string, string>;
@@ -104,9 +124,10 @@ export interface NeuesZeile {
 export const ZEILE_HOECHSTENS = 2;
 
 /**
- * „Seit deinem letzten Besuch“ als eine Zeile statt Kacheln, nur mit echtem Neuem (ohne die
- * Zahl der wartenden Aussagen, die kein Stand ist), nicht beim ersten Besuch. `ohne`: Arten,
- * die die Karte „Deins“ schon zeigt (Danke), damit nichts doppelt steht.
+ * „Seit deinem letzten Besuch“ als eine Zeile statt Kacheln, nur mit eigenem Neuem (Wirkung und
+ * Nutzung eigener Beiträge, Antworten auf eigene Aussagen), nicht beim ersten Besuch; ohne
+ * Eigenes keine Zeile. `ohne`: Arten, die die Karte „Deins“ schon zeigt (Echo, Nutzung, Danke),
+ * damit nichts doppelt steht.
  */
 export function neuesZeile(
   stand: NeuesStand | null | undefined,

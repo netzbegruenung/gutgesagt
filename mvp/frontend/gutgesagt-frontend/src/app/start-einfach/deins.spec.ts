@@ -34,30 +34,50 @@ describe('Karte „Deins“ (start-einfach/deins.ts)', () => {
   });
 
   it('zeigt Lohn und den wartenden Einwurf mit Alter', () => {
-    const d = deinsBauen([beitrag('a', 3, 'Tempolimit hilft')], [einwurf('e', 'open', 2, 'Lastenräder sind nur was für Reiche.')], 1, JETZT);
+    const d = deinsBauen([beitrag('a', 3, 'Tempolimit hilft')], [einwurf('e', 'open', 2, 'Lastenräder sind nur was für Reiche.')], { danke: 1 }, JETZT);
     expect(d?.lohn).toEqual(['Deine Antwort „Tempolimit hilft“ wurde diese Woche 3-mal genutzt.', 'Jemand hat sich bei dir bedankt.']);
     expect(d?.einwurf).toEqual({ id: 'e', satz: 'Dein Fundstück „Lastenräder sind nur was für Reiche.“ wartet seit 2 Tagen.' });
   });
 
   it('ohne Wirkung und ohne offenen Einwurf gibt es die Karte nicht', () => {
-    expect(deinsBauen([beitrag('a', 0)], [einwurf('x', 'processed', 2)], 0, JETZT)).toBeNull();
-    expect(deinsBauen([], [], null, JETZT)).toBeNull();
+    expect(deinsBauen([beitrag('a', 0)], [einwurf('x', 'processed', 2)], { gepostet: 0, danke: 0 }, JETZT)).toBeNull();
+    expect(deinsBauen([], [], { gepostet: null, danke: null }, JETZT)).toBeNull();
+  });
+
+  it('Wirkungs-Echo als erste Lohnzeile, nie als Zahl von Menschen; ohne Zuwachs keine Zeile', () => {
+    const d = deinsBauen([beitrag('a', 3, 'Tempolimit hilft')], [], { gepostet: 2, danke: 1 }, JETZT);
+    expect(d?.lohn).toEqual([
+      'Deine Antwort wurde 2-mal öffentlich gepostet.',
+      'Deine Antwort „Tempolimit hilft“ wurde diese Woche 3-mal genutzt.',
+      'Jemand hat sich bei dir bedankt.',
+    ]);
+    expect(d?.zeigt).toEqual(['echo', 'nutzung', 'danke']);
+    expect(deinsBauen([beitrag('a', 0)], [], { gepostet: 1 }, JETZT)?.lohn).toEqual(['Deine Antwort wurde einmal öffentlich gepostet.']);
+    expect(deinsBauen([beitrag('a', 0), beitrag('b', 0)], [], { gepostet: 3 }, JETZT)?.lohn).toEqual([
+      'Deine Antworten wurden 3-mal öffentlich gepostet.',
+    ]);
+    expect(deinsBauen([beitrag('a', 0)], [], { gepostet: 0 }, JETZT)).toBeNull();
   });
 });
 
 describe('„Seit deinem letzten Besuch“ als eine Zeile (start-einfach/deins.ts)', () => {
-  it('höchstens zwei Zahlen, ohne die wartenden Aussagen, und nicht beim ersten Besuch', () => {
-    const stand = { nutzung_seit_letztem_besuch: 2, neue_einwuerfe: 6, unbeantwortete_aussagen: 12, neue_beitraege: 9 };
+  it('höchstens zwei Zahlen, nur Eigenes, und nicht beim ersten Besuch', () => {
+    const stand = { antworten_auf_eigene_aussagen: 1, nutzung_seit_letztem_besuch: 2, neu_oeffentlich_gepostet: 1 };
     const z = neuesZeile(stand, new Set());
-    expect(z?.text).toBe('2 Nutzungen · 6 Fundstücke');
-    expect(z?.arten).toEqual(['nutzung', 'einwuerfe']);
+    expect(z?.text).toBe('1 neue Antwort · 2 Nutzungen');
+    expect(z?.arten).toEqual(['antworten', 'nutzung']);
     expect(neuesZeile({ ...stand, erster_besuch: true }, new Set())).toBeNull();
-    expect(neuesZeile({ unbeantwortete_aussagen: 12 }, new Set())).toBeNull();
+  });
+
+  it('zeigt keine Arbeit und keinen Bestand anderer: ohne Eigenes schweigt die Zeile ganz', () => {
+    const fremd = { neue_einwuerfe: 6, unbeantwortete_aussagen: 12, neue_beitraege: 9 };
+    expect(neuesZeile(fremd, new Set())).toBeNull();
+    expect(neuesZeile({ ...fremd, nutzung_seit_letztem_besuch: 2 }, new Set())?.text).toBe('2 Nutzungen');
   });
 
   it('lässt aus, was angetippt ist oder die Karte „Deins“ schon zeigt', () => {
-    const stand = { nutzung_seit_letztem_besuch: 2, neu_danke: 1, neue_einwuerfe: 6 };
-    expect(neuesZeile(stand, new Set(['einwuerfe']), new Set(['nutzung', 'danke']))).toBeNull();
-    expect(neuesZeile(stand, new Set(), new Set(['nutzung', 'danke']))?.text).toBe('6 Fundstücke');
+    const stand = { nutzung_seit_letztem_besuch: 2, neu_danke: 1, neu_oeffentlich_gepostet: 3, antworten_auf_eigene_aussagen: 2 };
+    expect(neuesZeile(stand, new Set(['antworten']), new Set(['echo', 'nutzung', 'danke']))).toBeNull();
+    expect(neuesZeile(stand, new Set(), new Set(['echo', 'nutzung', 'danke']))?.text).toBe('2 neue Antworten');
   });
 });

@@ -210,6 +210,21 @@ describe('MobileHeaderComponent', () => {
     expect(tooltip()).toBeNull();
   }));
 
+  it('öffnet die Erklärung auf Begrüßung und Einladung nicht von selbst und verbraucht den Vermerk nicht (Reise-Review 14.12.2026)', fakeAsync(() => {
+    for (const pfad of ['/willkommen', '/einladung', '/einladung/team']) {
+      const komponente = fixture.componentInstance;
+      komponente.currentRoute = pfad;
+      komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
+      komponente.showContributeButton = true;
+      komponente.beitragenNeu = true;
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+      expect(document.querySelector('.cdk-overlay-container .mat-mdc-tooltip')).withContext(pfad).toBeNull();
+      expect(localStorage.getItem(NEU_HINWEIS_SCHLUESSEL)).withContext(pfad).toBeNull();
+    }
+  }));
+
   it('zeigt ohne Neu-Punkt keine Erklärung von selbst', fakeAsync(() => {
     const komponente = fixture.componentInstance;
     komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };

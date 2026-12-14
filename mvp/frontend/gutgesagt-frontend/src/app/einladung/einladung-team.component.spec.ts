@@ -8,6 +8,7 @@ import { environment } from '../../environments/environment';
 import { TeamBeimPruefen } from '../shared/einladung/team-einladung';
 import { TEAM_MERKER_SCHLUESSEL, teamMerkerAblegen, teamMerkerLesen } from './team-merker';
 import { VERHALTENSREGELN } from '../shared/leitbild';
+import { BuehneService } from '../shared/buehne/buehne.service';
 
 const URL = `${environment.baseUrl}/api/v1/einladungen`;
 const SITZUNG = `${environment.baseUrl}/api/check-session`;
@@ -496,6 +497,9 @@ describe('EinladungComponent mit Team', () => {
         .toEqual(['Team BDK 26 Berlin', 'Deine Nummer Nr. 37']);
       expect(el().querySelector('img')?.getAttribute('alt')).toBe('Motiv Vogel');
       expect(el().textContent).toContain('Zu meinen Teams');
+      // Nach dem Beitritt hat „Antwort suchen“ das Wort: der Neu-Punkt samt Sprechblase schweigt (#1047)
+      expect(TestBed.inject(BuehneService).hatDasWort('einladung')()).toBeTrue();
+      expect(TestBed.inject(BuehneService).leise(() => true)()).toBeFalse();
     });
 
     it('macht nach dem Beitreten „Antwort suchen“ zum Hauptknopf, „Zu meinen Teams“ zum zweiten (UX-Review 25.11.)', () => {

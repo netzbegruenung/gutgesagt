@@ -23,6 +23,7 @@ import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
 import { WEG_SYMBOL } from './start-einfach-texte';
 import { WegService } from './weg.service';
 import { BuehneService } from '../shared/buehne/buehne.service';
+import { TeamsService } from '../services/teams.service';
 
 function text(el: ParentNode, selektor: string): string {
   return (el.querySelector(selektor)?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -40,6 +41,8 @@ interface Lage {
   zuletzt?: boolean;
   /** Diese Woche gibt es kein Häppchen. */
   ohneHaeppchen?: boolean;
+  /** Eigene Teams (GET /teams/meine). */
+  teams?: object[];
 }
 
 describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', () => {
@@ -69,6 +72,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
         { provide: ContentService, useValue: { getRecentContent: () => of({ results_count: 0, results: [] }) } },
         { provide: FunktionenService, useValue: { an: () => signal(true), liste: () => signal([]), stand$: () => of(true) } },
         { provide: ZuletztGenutztService, useValue: { eintraege: signal(lage.zuletzt ? [{ id: 'z1', tag: '2026-12-12' }] : []) } },
+        { provide: TeamsService, useValue: { meine: () => of({ teams: lage.teams ?? [], teams_aktiv: true }) } },
         { provide: HAEPPCHEN_GERAET, useValue: true },
         { provide: WEG_AUSBLENDEN_MERKER, useValue: true },
       ],
@@ -194,17 +198,20 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
         { id: 'neu', content: 'Neuer Satz', status: 'open', created_at: new Date().toISOString() },
         { id: 'alt', content: 'Lastenräder sind nur was für Reiche.', status: 'open', created_at: '2026-12-01T00:00:00Z' },
       ],
-      besuch: { nutzung_seit_letztem_besuch: 2, neue_einwuerfe: 6, erster_besuch: false },
+      besuch: { nutzung_seit_letztem_besuch: 2, neu_oeffentlich_gepostet: 2, antworten_auf_eigene_aussagen: 1, neue_einwuerfe: 6, neue_beitraege: 9, erster_besuch: false },
     });
     expect(el.querySelector('[data-testid="deins"]')?.classList).toContain('ziel');
-    expect(text(el, '[data-testid="deins-lohn"]')).toContain('„Tempolimit hilft“ wurde diese Woche 3-mal genutzt');
+    // Wirkung nach außen zuerst (Wirkungs-Echo), dann die Nutzung
+    const lohn = Array.from(el.querySelectorAll('[data-testid="deins-lohn"]')).map((p) => p.textContent?.trim());
+    expect(lohn[0]).toBe('Deine Antwort wurde 2-mal öffentlich gepostet.');
+    expect(lohn[1]).toContain('„Tempolimit hilft“ wurde diese Woche 3-mal genutzt');
     expect(text(el, '[data-testid="deins-einwurf"]')).toContain('Lastenräder');
     expect(el.querySelector('[data-testid="deins-knopf"]')?.getAttribute('href')).toBe('/destillieren/alt');
     // Mit Neuem spricht „Deins“ als Eigenes: Einladungen warten
     expect(TestBed.inject(BuehneService).frei('app-installieren', 'einladung')).toBeFalse();
-    // Die Nutzung steht schon in „Deins“: die Zeile nennt nur die Einwürfe
-    expect(text(el, '[data-testid="neues-zeile"]')).toContain('Seit deinem letzten Besuch: 6 Fundstücke');
-    expect(text(el, '[data-testid="neues-zeile"]')).not.toContain('Nutzung');
+    // Echo und Nutzung stehen schon in „Deins“; Fundstücke und Beiträge anderer sind kein Lohn
+    expect(text(el, '[data-testid="neues-zeile"]')).toContain('Seit deinem letzten Besuch: 1 neue Antwort');
+    expect(text(el, '[data-testid="neues-zeile"]')).not.toMatch(/Fundstück|Beitr|Nutzung|gepostet/);
     expect(gefuellt()).toBe(1);
   });
 
@@ -222,6 +229,30 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(TestBed.inject(BuehneService).frei('app-installieren', 'einladung')).toBeTrue();
     // Ohne Lohn zeigt „Deins“ keine Nutzung: die Zeile nennt sie
     expect(text(el, '[data-testid="neues-zeile"]')).toContain('2 Nutzungen');
+  });
+
+  it('mit Konto ohne Eigenes schweigt „Seit deinem letzten Besuch“ ganz, auch bei neuen Fundstücken', () => {
+    starten({ angemeldet: true, zuletzt: true, beitraege: [], einwuerfe: [], besuch: { erster_besuch: false, neue_einwuerfe: 6, neue_beitraege: 9 } });
+    expect(el.querySelector('[data-testid="neues-zeile"]')).toBeNull();
+    expect(el.querySelector('[data-testid="deins"]')).toBeNull();
+  });
+
+  it('mit Team der laufenden Saison steht die stille Team-Zeile unter der Suche', () => {
+    starten({
+      angemeldet: true,
+      teams: [{ id: 't1', team_name: 'Lindenblatt', motiv: null, motiv_name: null, saison: '2026', nummer: 13, eingetreten_am: '2026-12-01', aktuelle_saison: true }],
+    });
+    const zeile = el.querySelector('[data-testid="team-zeile"]');
+    expect(zeile?.textContent).toContain('Lindenblatt');
+    expect(zeile?.textContent).not.toContain('13');
+    // Nach der Suche im Seitenfluss
+    const suche = el.querySelector('[data-testid="suche-karte"]')!;
+    expect(suche.compareDocumentPosition(zeile!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('ohne Team keine Team-Zeile', () => {
+    starten({ angemeldet: true, teams: [] });
+    expect(el.querySelector('[data-testid="team-zeile"]')).toBeNull();
   });
 
   it('mit Konto ohne eigene Einwürfe und ohne Wirkung keine Karte „Deins“', () => {

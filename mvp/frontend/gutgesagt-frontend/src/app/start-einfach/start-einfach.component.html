@@ -78,6 +78,10 @@
         </section>
     </div>
 
+    <!-- Das eigene Team als stille Zeile unter der Suche, ohne Zahl (Reise-Review 14.12.2026,
+         Befund 6): „Du wärst Nr. 13“ verschwand sonst nach dem Beitritt von der Startseite -->
+    <app-team-zeile class="im-raster"></app-team-zeile>
+
     @if (uebenZeile(); as u) {
         @if (u.geschafft) {
             <p class="karte zeile ueben-zeile" data-testid="ueben-zeile">

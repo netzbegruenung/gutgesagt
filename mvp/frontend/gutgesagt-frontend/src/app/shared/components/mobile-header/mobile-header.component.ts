@@ -65,7 +65,9 @@ export class MobileHeaderComponent implements OnInit, OnDestroy, AfterViewChecke
       this.neuHinweisGezeigt = true;
       return;
     }
-    if (this.rundgangAktiv || this.dialog.openDialogs.length) {
+    // Auf Begrüßung und Einladung hat „Antwort suchen“ das Wort (Bühne); die Stimme der Seite
+    // meldet sich erst nach diesem Zeichnen an. Ohne Vermerk: Die Erklärung kommt später.
+    if (this.rundgangAktiv || this.dialog.openDialogs.length || this.aufBegruessung) {
       return;
     }
     this.neuHinweisGezeigt = true;
@@ -133,6 +135,11 @@ export class MobileHeaderComponent implements OnInit, OnDestroy, AfterViewChecke
     this.pageTitle = config.mobilePageTitle ?? config.pageTitle;
     this.showBackButton = config.showBackButton;
     this.showContributeButton = config.showContributeButton;
+  }
+
+  /** Begrüßung (/willkommen) oder Einladung: dort öffnet sich die Erklärung zum Neu-Punkt nicht von selbst. */
+  get aufBegruessung(): boolean {
+    return this.currentRoute.split(/[?#]/)[0] === ROUTES.WILLKOMMEN || aufEinladung(this.currentRoute);
   }
 
   /** Auf /login* und /einladung* steht kein Anmelden-Knopf im Kopf (#644, siehe ohneAnmeldeKnopf). */

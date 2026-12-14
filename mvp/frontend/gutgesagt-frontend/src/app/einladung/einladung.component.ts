@@ -29,6 +29,7 @@ import { ERSTER_SPRUCH } from './erster-spruch';
 import { MITEINANDER_TITEL, VERHALTENSREGELN } from '../shared/leitbild';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
 import { mitNeuversuch, voruebergehend } from '../shared/neuversuch';
+import { stimme } from '../shared/buehne/buehne.service';
 
 /**
  * Stände der Seite. Ohne Konto: eingeben … gesendet, bei einer Einladung mit Team mit dem
@@ -214,6 +215,12 @@ export function codeAusEingabe(eingabe: string): string | null {
 })
 export class EinladungComponent implements OnInit {
   stand: Stand = 'pruefe';
+  /**
+   * Die Seite führt ohne Ablenkung zum Konto bzw. nach dem Beitritt zu „Antwort suchen“: Sie
+   * meldet sich auf der Bühne als Station, solange sie offen ist. Daneben schweigen der Neu-Punkt
+   * und die leisen Zeichen der Navigation (Bühnenregel #1047, Reise-Review 14.12.2026, Befund 7).
+   */
+  private readonly aufBuehne = stimme('einladung', 'station', () => true, { imInhalt: true });
   fehler: Fehler = 'unbekannt';
   email = '';
   vorname = '';

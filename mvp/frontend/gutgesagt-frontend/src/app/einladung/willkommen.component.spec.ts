@@ -5,6 +5,7 @@ import { WillkommenComponent } from './willkommen.component';
 import { ohneEinwilligungsUmleitung } from '../services/art9-einwilligung.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import { VERHALTENSREGELN } from '../shared/leitbild';
+import { BuehneService } from '../shared/buehne/buehne.service';
 
 describe('WillkommenComponent', () => {
   let fixture: ComponentFixture<WillkommenComponent>;
@@ -21,6 +22,14 @@ describe('WillkommenComponent', () => {
   function el(): HTMLElement {
     return fixture.nativeElement as HTMLElement;
   }
+
+  it('hat auf der Bühne das Wort: Neu-Punkt und seine Sprechblase schweigen daneben (Bühnenregel #1047)', () => {
+    const buehne = TestBed.inject(BuehneService);
+    expect(buehne.hatDasWort('willkommen')()).toBeTrue();
+    expect(buehne.leise(() => true)()).toBeFalse();
+    fixture.destroy();
+    expect(buehne.leise(() => true)()).toBeTrue();
+  });
 
   it('begrüßt mit dem Gewinn, ohne Druck und ohne Versprechen zum Beitragen', () => {
     expect(el().querySelector('h2')?.textContent?.trim()).toBe('Schön, dass du dabei bist');
