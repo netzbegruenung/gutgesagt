@@ -1,6 +1,6 @@
 # GutGesagtFrontend
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 18.0.6.
+Frontend of Gut gesagt (Angular 20, see `package.json`), originally generated with [Angular CLI](https://github.com/angular/angular-cli). What the app does: [README](../../../README.md); visible words follow `scripts/sichtbare-woerter.txt` in the repository root.
 
 ## Development server
 
