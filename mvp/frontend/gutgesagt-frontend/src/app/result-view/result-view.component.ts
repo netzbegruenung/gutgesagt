@@ -187,6 +187,8 @@ export function nachThemaGefiltert(antwort: SearchResponse, thema: string | null
 
 /** Merker in `gemeldet` für „Nichts Passendes dabei?“ (keine Beitrags-ID). */
 const NICHTS_PASSEND = 'nichts';
+/** Ab dieser Breite passt die Datenschutz-Zeile der Suche neben „Beste Antwort“. */
+export const HINWEIS_NEBEN_UEBERSCHRIFT = '(min-width: 390px)';
 
 /** So viele Zeichen des Suchtexts nennt der Satz bei Naechstbeste, danach „…“. */
 export const SUCHTEXT_NAECHSTBESTE_MAX = 60;
@@ -242,6 +244,7 @@ export class ResultViewComponent implements OnInit, OnDestroy {
   readonly antwortenOderLiegenLassen = ANTWORTEN_ODER_LIEGEN_LASSEN.frage;
 
   isMobile: boolean = false;
+  private zeileBreitGenug = false;
 
   // Themenfilter: die Themen der Aussagen, ueber die die Treffer gefunden wurden.
   // `angezeigt` ist die Suchantwort mit nur den Treffern zum aktiven Thema.
@@ -390,6 +393,13 @@ export class ResultViewComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(result => {
         this.isMobile = result.matches;
+        this.cdr.markForCheck();
+      });
+
+    this.breakpointObserver.observe([HINWEIS_NEBEN_UEBERSCHRIFT])
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(result => {
+        this.zeileBreitGenug = result.matches;
         this.cdr.markForCheck();
       });
 
@@ -643,6 +653,11 @@ export class ResultViewComponent implements OnInit, OnDestroy {
   /** Am Handy steht "Nicht gemeint?" unter der besten Antwort statt in der Zeile "Erkannt als" darueber. */
   get nichtGemeintUnten(): boolean {
     return this.isMobile && !!this.erkannt && !!this.hauptGruppen[0]?.bloecke[0]?.beste;
+  }
+
+  /** Am Handy steht die Datenschutz-Zeile der Suche neben „Beste Antwort“, wo sie passt und die Ueberschrift zu sehen ist. */
+  get hinweisBeiTreffern(): boolean {
+    return this.isMobile && this.zeileBreitGenug && !this.einzigerTreffer && !!this.hauptGruppen[0]?.bloecke[0]?.beste;
   }
 
   /** "Nicht dabei?" hat aehnliche Aussagen geladen; "Nicht gemeint?" bietet die ersten an. */

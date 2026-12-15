@@ -33,8 +33,9 @@
     }
 }
 
-/* Auf der Trefferseite kleiner (Designrunde 17.11., V3), aber nicht unter Meta (09.12.2026); der Wortlaut bleibt */
-.compact-mode .such-hinweis {
+/* Auf der Trefferseite kleiner (Designrunde 17.11., V3), aber nicht unter Meta (09.12.2026); der Wortlaut bleibt.
+   .ueber-treffern statt .compact-mode: Am Handy zeigt die Ergebnisseite die Zeile ausserhalb des Formulars */
+.ueber-treffern .such-hinweis {
     font-size: var(--schrift-meta);
 }
 
@@ -246,7 +247,7 @@ textarea.suchfeld-mehrzeilig.mat-mdc-input-element {
     margin: 0;
 }
 
-.compact-mode .such-hinweis-kurz {
+.such-hinweis-kurz.ueber-treffern {
     justify-content: flex-start;
 }
 
@@ -261,6 +262,17 @@ textarea.suchfeld-mehrzeilig.mat-mdc-input-element {
 
 .such-hinweis-kurz a.hinweis-ziel {
     padding: 0 2px;
+}
+
+/* Ueber den Treffern 44 px Tippflaeche ohne mehr Hoehe; nach unten, oben liegen Feld und „Ergebnis teilen“ */
+.ueber-treffern a.hinweis-ziel {
+    position: relative;
+}
+
+.ueber-treffern a.hinweis-ziel::after {
+    content: '';
+    position: absolute;
+    inset: -2px -4px -18px;
 }
 
 .hinweis-mehr-knopf {

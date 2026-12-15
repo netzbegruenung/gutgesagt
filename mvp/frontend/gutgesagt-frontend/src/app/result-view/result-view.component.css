@@ -730,6 +730,34 @@ mat-sidenav-content {
   margin-top: var(--spacing-md);
 }
 
+/* Ab 600 px ohne eigene Box: Die Ueberschrift steht direkt im Raster des Typ-Blocks */
+.beste-zeile {
+  display: contents;
+}
+
+/* Handy: „Kopieren“ der besten Antwort auch auf kleinen Geraeten im ersten Bild */
+@media (max-width: 599px) {
+  .full-width-section.search-box {
+    padding-top: 0;
+  }
+
+  .beste-zeile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: var(--spacing-sm);
+    margin-bottom: 2px;
+  }
+
+  .beste-zeile .beste-ueberschrift {
+    order: -1;
+    margin: 0;
+    /* Ohne Sperrung passt die Datenschutz-Zeile ab 390 px daneben */
+    letter-spacing: normal;
+  }
+}
+
 /* Abschnittstitel ohne ⓘ (Maintainer 18.11.); Hoehe und Abstaende wie mit dem frueheren
    24-px-Knopf, damit am Handy nichts verrutscht */
 .typ-kopf {

@@ -167,6 +167,18 @@ h4.karte-titel {
     width: 36px;
   }
 
+  // Tippflaeche 44 px, das Siegel bleibt so gross, wie es ist
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+
   &:focus-visible {
     outline: 2px solid var(--primaer-text);
     outline-offset: 2px;
@@ -1355,6 +1367,13 @@ app-karten-aktionen + .karte-meta--melden {
     margin-top: calc(-1 * var(--spacing-sm));
     border-top: 0;
     font-size: var(--schrift-meta);
+  }
+}
+
+// Am Handy bringt die 44-px-Tippflaeche der Reiter ihre Luft nach oben schon mit
+@include bp.mobile-only {
+  .karte--schlicht .textlaenge {
+    margin-top: calc(-1 * var(--spacing-sm));
   }
 }
 
