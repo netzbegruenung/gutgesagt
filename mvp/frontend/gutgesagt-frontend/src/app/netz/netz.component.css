@@ -331,7 +331,7 @@
 .hof-ton-2 { stop-color: var(--hinweis-rand); }
 .hof-ton-3 { stop-color: var(--akzent-tanne); }
 .hof-ton-4 { stop-color: var(--feldrand); }
-.hof-name { fill: var(--text-leise); font-size: 12px; letter-spacing: 0.02em; }
+.hof-name { fill: var(--text-leise); font-size: 12px; letter-spacing: 0.02em; paint-order: stroke; stroke: var(--buehne); stroke-width: 3px; }
 .glanz-stop { stop-color: var(--akzent); }
 .glanz { pointer-events: none; }
 
