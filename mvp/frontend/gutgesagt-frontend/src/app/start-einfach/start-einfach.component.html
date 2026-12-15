@@ -53,7 +53,7 @@
                 <h2 id="aktion-titel" class="titel">{{ h.titel }}</h2>
                 <p class="aussage-text">„{{ h.spruch }}“</p>
                 <a class="knopf voll" [routerLink]="ergebnisse" [queryParams]="h.suche" (click)="sucht()"
-                   data-testid="aktion-knopf">{{ T.ANTWORT_ANSEHEN }}</a>
+                   data-testid="aktion-knopf">{{ T.ANTWORT_ANSEHEN }}<span class="visually-hidden">: {{ h.spruch }}</span></a>
             </section>
         }
 
@@ -62,7 +62,7 @@
         }
 
         <!-- „Seit deinem letzten Besuch“: als Ziel oben; sonst am Handy hier, ab 900 px (und am Aktionstag) unter der Suche -->
-        @if (neues() && ziel() !== 'aktion') {
+        @if (zielBereit() && neues() && ziel() !== 'aktion') {
             <ng-container [ngTemplateOutlet]="neuesZeile" [ngTemplateOutletContext]="{ nur: ziel() === 'neues' ? '' : 'nur-schmal' }"></ng-container>
         }
 
@@ -85,7 +85,8 @@
 
         <!-- Das Suchfeld bleibt die Tür „Antwort finden“: gleiche Kennung (Sprunglink, #suchen) -->
         <section class="karte suche" [class.ziel]="ziel() === 'suche'" [class.such-band]="ziel() === 'suche'"
-                 aria-labelledby="suche-titel" data-testid="suche-karte" data-rundgang="startsuche">
+                 aria-labelledby="suche-titel" data-testid="suche-karte" data-rundgang="startsuche"
+                 (pointerdown)="sucheBeruehrt()" (input)="sucheBeruehrt()">
             <h2 id="suche-titel" class="titel">{{ T.SUCHE }}</h2>
             <app-search feldId="suche" [autofokus]="autofokus()" [beispielAnimation]="true"></app-search>
         </section>
@@ -94,7 +95,7 @@
             <ng-container [ngTemplateOutlet]="deinsKarte"></ng-container>
         }
 
-        @if (neues() && ziel() !== 'neues') {
+        @if (zielBereit() && neues() && ziel() !== 'neues') {
             <ng-container [ngTemplateOutlet]="neuesZeile" [ngTemplateOutletContext]="{ nur: ziel() === 'aktion' ? '' : 'nur-breit' }"></ng-container>
         }
 

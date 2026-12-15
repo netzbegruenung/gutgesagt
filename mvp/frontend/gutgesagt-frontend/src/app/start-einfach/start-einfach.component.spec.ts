@@ -4,7 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal } from '@angular/core';
-import { BehaviorSubject, NEVER, Observable, Subject, of, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, Observable, Subject, defer, of, throwError } from 'rxjs';
 
 import { StartEinfachComponent } from './start-einfach.component';
 import { AuthService, UserInfo } from '../auth/auth.service';
@@ -382,7 +382,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(text(karte, '.titel')).toBe('Heute im Netz: ❄️ Eis am Windrad');
     expect(text(karte, '.aussage-text')).toBe('„Aussage a!“');
     const knopf = karte.querySelector('a')!;
-    expect(knopf.textContent?.trim()).toBe('Antwort ansehen');
+    expect(knopf.textContent?.trim()).toBe('Antwort ansehen: Aussage a!');
     expect(new URL(knopf.href).searchParams.get('searchQuery')).toBe('Aussage a!');
     expect(gefuellt()).toBe(1);
     expect(el.querySelector('.einfach')?.classList).toContain('mit-ring');
@@ -422,10 +422,17 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     }
   });
 
-  it('das Ziel wartet kurz auf die Aussage des Tages, Gruß und Weg-Zeile nicht; danach springt nichts mehr', fakeAsync(() => {
+  it('solange die Aussage des Tages lädt, ist die Suche schon das Ziel, ein anderes wartet kurz; danach springt nichts mehr', fakeAsync(() => {
     const spaet = new Subject<object | null>();
-    starten({ spruch$: spaet });
+    starten({ kopiert: true, spruch$: spaet });
     expect(el.querySelector('.inhalt .ziel')).toBeNull();
+    tick(START_WARTEZEIT_MS);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="ueben-karte"]')?.classList).toContain('ziel');
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    starten({ spruch$: spaet });
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
     expect(el.querySelector('[data-testid="weg-zeile"]')).not.toBeNull();
     tick(START_WARTEZEIT_MS);
     fixture.detectChanges();
@@ -433,6 +440,40 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     spaet.next(AKTION);
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="aktion-karte"]')).toBeNull();
+    fixture.destroy();
+  }));
+
+  it('wer schon tippt, bevor die Aussage des Tages da ist, behält das Feld, wo es ist', () => {
+    const spaet = new Subject<object | null>();
+    starten({ spruch$: spaet });
+    el.querySelector('#suche')!.dispatchEvent(new Event('input', { bubbles: true }));
+    spaet.next(AKTION);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="aktion-karte"]')).toBeNull();
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+    expect(el.querySelector('[data-testid="heute-im-netz"]')).not.toBeNull();
+  });
+
+  it('zurück auf der Seite steht die Aussage des Tages sofort da, ohne neu zu warten', () => {
+    const antworten = [of(AKTION), NEVER];
+    starten({ spruch$: defer(() => antworten.shift()!) });
+    fixture.destroy();
+    fixture = TestBed.createComponent(StartEinfachComponent);
+    fixture.detectChanges();
+    el = fixture.nativeElement;
+    expect(antworten.length).toBe(0);
+    expect(el.querySelector('[data-testid="aktion-karte"]')).not.toBeNull();
+  });
+
+  it('Aktionstag: Späte Gespräche kommen noch, denn darunter steht sonst nichts', fakeAsync(() => {
+    const spaet = new Subject<object>();
+    starten({ frisch$: spaet, spruch$: of(AKTION) });
+    tick(START_WARTEZEIT_MS * 2);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="community"]')).toBeNull();
+    spaet.next({ results_count: 1, results: [antwort('b')] });
+    fixture.detectChanges();
+    expect(el.querySelectorAll('[data-testid="gespraech"]').length).toBe(1);
     fixture.destroy();
   }));
 
@@ -534,7 +575,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
 
   it('am Handy fehlt die Begrüßung, sobald der Weg weiter ist, wie bisher der Slogan', () => {
     starten({ kopiert: true, geuebt: true });
-    expect(el.querySelector('.slogan.nur-schmal')).toBeNull();
+    expect(el.querySelector('.gruss-schmal')).toBeNull();
     expect(el.querySelector('.gruss')?.classList).toContain('nur-breit');
   });
 

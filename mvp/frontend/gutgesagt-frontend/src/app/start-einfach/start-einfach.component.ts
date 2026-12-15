@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Observable, combineLatest, merge, of, race, timer } from 'rxjs';
-import { catchError, distinctUntilChanged, filter, map, shareReplay, switchMap, take, takeUntil, timeout } from 'rxjs/operators';
+import { catchError, distinctUntilChanged, filter, ignoreElements, map, shareReplay, switchMap, take, takeUntil, tap, timeout } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
 import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
@@ -12,12 +12,12 @@ import { TeamZeileComponent } from '../search-view/team-zeile.component';
 import { START_WARTEZEIT_MS, SeitLetztemBesuchService } from '../seit-letztem-besuch/seit-letztem-besuch.service';
 import { RECENT_CONTENT_TITEL, istFrisch } from '../recent-content/recent-content.component';
 import type { NeuesArt } from '../seit-letztem-besuch/neues-liste';
-import { TITEL_WOCHE, kartenTitel } from '../saal-spruch/saal-spruch.component';
+import { TITEL_WOCHE, browserTag, kartenTitel } from '../saal-spruch/saal-spruch.component';
 import { ContentService } from '../services/content.service';
 import { EinwurfService } from '../services/einwurf.service';
 import { HaeppchenService } from '../services/haeppchen.service';
 import { MeineBeitraegeService } from '../services/meine-beitraege.service';
-import { SaalSpruchService } from '../services/saal-spruch.service';
+import { SaalSpruchHeute, SaalSpruchService } from '../services/saal-spruch.service';
 import { UsageTrackingService } from '../services/usage-tracking.service';
 import { stimme } from '../shared/buehne/buehne.service';
 import { ROUTES } from '../shared/constants/app.constants';
@@ -39,6 +39,11 @@ export const FRISCH_ANZAHL = 10;
 /** Ein Abruf für die Startseite: ein Fehler gilt als „nichts“, die Seite bleibt stehen. */
 function still<V>(quelle: Observable<V>, leer: V): Observable<V> {
   return quelle.pipe(catchError(() => of(leer)));
+}
+
+/** Am eigenen Tag der Aktion („Heute im Netz“) und nur, wenn die Suche dazu sicher Antworten hat. */
+function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
+  return !!spruch && spruch.antworten === true && kartenTitel(spruch) !== TITEL_WOCHE;
 }
 
 /**
@@ -141,12 +146,10 @@ export class StartEinfachComponent {
   /**
    * undefined, solange sie lädt: Die Gespräche warten darauf, weil sie das erste wäre. Nach
    * START_WARTEZEIT_MS stehen sie ohne sie da; eine spätere Antwort gilt dann nicht mehr, damit
-   * nichts umspringt.
+   * nichts umspringt. Zurück auf der Seite gilt sofort der letzte Stand dieses Tages (nur im
+   * Arbeitsspeicher, wie bei der Karte der alten Startseite); die neue Antwort zählt beim nächsten Mal.
    */
-  private readonly spruch$ = still(
-    inject(SaalSpruchService).heute().pipe(timeout({ first: START_WARTEZEIT_MS })),
-    null,
-  ).pipe(shareReplay({ bufferSize: 1, refCount: true }));
+  private readonly spruch$ = this.spruchLaden().pipe(shareReplay({ bufferSize: 1, refCount: true }));
   private readonly spruch = toSignal(this.spruch$);
   private readonly recent$ = still(
     inject(ContentService)
@@ -155,15 +158,15 @@ export class StartEinfachComponent {
     [],
   ).pipe(shareReplay({ bufferSize: 1, refCount: true }));
   /**
-   * Umgekehrt wartet die Aussage des Tages höchstens START_WARTEZEIT_MS auf die Community und
-   * steht dann allein da. An anderen Tagen kommen die Gespräche, sobald sie geladen sind.
+   * Umgekehrt wartet die Aussage des Tages als Gespräch höchstens START_WARTEZEIT_MS auf die Community
+   * und steht dann allein da. Sonst (auch, wenn sie das Ziel ist) kommen die Gespräche, sobald sie geladen sind.
    */
   private readonly frisch = toSignal(
     combineLatest([
       this.spruch$,
       merge(this.recent$, timer(START_WARTEZEIT_MS).pipe(map(() => null), takeUntil(this.recent$))),
     ]).pipe(
-      filter(([spruch, beitraege]) => beitraege !== null || !!spruch),
+      filter(([spruch, beitraege]) => beitraege !== null || (!!spruch && !istAktionstag(spruch))),
       take(1),
       map(([, beitraege]) => beitraege ?? []),
     ),
@@ -194,7 +197,7 @@ export class StartEinfachComponent {
   });
 
   readonly neues = computed(() =>
-    this.angemeldet() === true && this.zielBereit()
+    this.angemeldet() === true && this.bereit()
       ? neuesZeile(this.besuch(), this.erledigt(), new Set<NeuesArt>(this.deins()?.zeigt ?? []))
       : null,
   );
@@ -219,18 +222,18 @@ export class StartEinfachComponent {
     return wegStand({
       gefunden: this.weg.gefundenJetzt(),
       kopiert: this.weg.kopiertJetzt() || (this.angemeldet() === true && this.zuletzt.eintraege().length > 0),
-      geuebt: this.geraet.geuebt() > 0,
+      geuebt: this.geraet.geuebt() > 0 || this.geraet.geuebtJetzt,
       beigetragen: (this.beitraege()?.length ?? 0) > 0,
       ausgeblendet: this.weg.ausgeblendet(),
     });
   });
 
   readonly ziel = computed<Ziel | null>(() => {
-    if (!this.zielBereit()) {
+    if (!this.bereit()) {
       return null;
     }
     const ueben = this.ueben();
-    return zielWaehlen({
+    const ziel = zielWaehlen({
       aktion: this.aktionstag(),
       deins: !!this.deins(),
       weg: this.wegStand(),
@@ -238,6 +241,9 @@ export class StartEinfachComponent {
       geuebtJetzt: this.geraet.geuebtJetzt,
       neues: !!this.neues(),
     });
+    // Solange die Aussage des Tages lädt, steht die Suche schon als Ziel da, wenn sie es ohne sie wäre:
+    // Dann ändert sich nur am Aktionstag noch etwas
+    return this.zielBereit() || ziel === 'suche' ? ziel : null;
   });
 
   /** Die Station, deren Knopf das Ziel ist (Ring am Knopf); null ohne Weg-Zeile oder ohne Station als Ziel. */
@@ -286,12 +292,11 @@ export class StartEinfachComponent {
 
   /**
    * Ob die Aussage des Tages das Ziel ist: nur am Tag der Aktion („Heute im Netz“, nicht „Aussage
-   * der Woche“) und nur, wenn die Suche dazu Antworten hat.
+   * der Woche“) und nur, wenn die Suche dazu Antworten hat. Wer schon sucht, bevor sie da ist,
+   * behält das Feld, wo es ist; dann steht sie als Gespräch darunter.
    */
-  readonly aktionstag = computed(() => {
-    const s = this.spruch();
-    return !!s && s.antworten === true && kartenTitel(s) !== TITEL_WOCHE;
-  });
+  readonly aktionstag = computed(() => istAktionstag(this.spruch()) && !this.schonGesucht());
+  private readonly schonGesucht = signal(false);
   readonly heute = computed(() => {
     const s = this.spruch();
     return s
@@ -395,6 +400,24 @@ export class StartEinfachComponent {
         this.neuGeschafft.update((alt) => new Set([...alt, ...neu]));
       }
     });
+  }
+
+  /** Tipp oder Eingabe im Suchfeld: Kommt die Aussage des Tages erst danach, rutscht nichts mehr unter dem Finger. */
+  sucheBeruehrt(): void {
+    if (this.spruch() === undefined) {
+      this.schonGesucht.set(true);
+    }
+  }
+
+  private spruchLaden(): Observable<SaalSpruchHeute | null> {
+    const tag = browserTag();
+    const neu$ = inject(SaalSpruchService)
+      .heute()
+      .pipe(tap((spruch) => (this.neuesDienst.saalSpruchGemerkt = { tag, spruch })));
+    const gemerkt = this.neuesDienst.saalSpruchGemerkt;
+    return gemerkt?.tag === tag
+      ? merge(of(gemerkt.spruch), still(neu$, null).pipe(ignoreElements()))
+      : still(neu$.pipe(timeout({ first: START_WARTEZEIT_MS })), null);
   }
 
   /** Tipp auf eine Beispielaussage oder die Aussage des Tages: zählt als eigene Suche (Station „Finden“). */

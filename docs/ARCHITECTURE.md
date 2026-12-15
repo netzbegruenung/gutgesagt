@@ -152,7 +152,7 @@ during the BDK window) whose search has answers (`antworten: true`) is the goal 
 conversation, and „Deins“ and „Seit deinem letzten Besuch“ stand below the search. Otherwise („Aussage der
 Woche“, or no known answer) the normal goal rule holds and it is the first conversation, with its title as a small
 line above; the endpoint has no answer text, so its link stands there as the answer bubble. The two requests wait for each other at most `START_WARTEZEIT_MS`: a later Aussage of
-the day is ignored, and on its days later conversations are too, so nothing jumps. The phone shows one conversation.
+the day is ignored, and when it stands as a conversation later ones are too, so nothing jumps. The phone shows one conversation.
 
 From 900 px („Helle Öffnung“, design round 15.12.2026, chosen by the maintainer) a band in
 `--primaer-tint` runs across the whole window with three profile picture motifs, the greeting (first
@@ -168,7 +168,9 @@ The goal (`zielWaehlen`, `start-einfach/weg.ts`):
 on an action day the Aussage of the day, else „Deins“, else the next station (Finden and Kopieren through the search), else the line, else the search. After
 practising in the running app start (`HaeppchenGeraet.geuebtJetzt`, memory only) the search is the goal instead of
 „Beitragen“, which waits for the next visit. The goal waits at most `START_WARTEZEIT_MS` for the
-Aussage of the day; greeting and Weg-Zeile do not.
+Aussage of the day; greeting, Weg-Zeile and the search as goal do not. Whoever touches the search before it
+arrives keeps the field in place (it then stands as a conversation), and on return the last answer of the day
+(`saalSpruchGemerkt`, memory only) holds at once.
 The Weg-Zeile reads existing notes (Häppchen in the browser, „Zuletzt genutzt“, own Beiträge)
 and, in memory of the running app start only (`WegService`), a copy and an own search with results.
 „Finden“ is done after such a search or when any later station is done (decision of the maintainer
@@ -189,7 +191,7 @@ show for that moment; inside the simple page the top (Weg-Zeile, „Deins“, th
 Besuch“ or on the search without Weg-Zeile no button is filled; the search button stays an
 outline then. The goal registers on the Bühne as
 `start-ziel` (rank `eigenes` for „Deins“ with news, `station` for a station; „Deins“ with only a
-waiting Einwurf does not register, so it never holds back invitations); if another voice has the
+waiting Einwurf, the line and the Aussage of the day do not register, so they never hold back invitations); if another voice has the
 word the button stays filled and only the ring goes.
 
 #### One voice per screen (Bühne)

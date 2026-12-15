@@ -452,6 +452,37 @@ a.zeile:focus-visible,
   min-height: 44px;
 }
 
+/* Aufgeklappt steht der Text unter der Fläche des Links, nicht darauf */
+.suche ::ng-deep .such-hinweis-kurz:has(+ .such-hinweis-mehr:not([hidden])) {
+  margin-bottom: 0;
+}
+
+/* Am Handy steht über der Suche oft schon eine Ziel-Karte: Ohne sichtbaren Titel (der Knopf sagt
+   dasselbe) und mit knappem Abstand bleiben Feld und Knopf im ersten Bildschirm */
+@media (max-width: 899px) {
+  .suche:not(.ziel) {
+    position: relative;
+    gap: 0;
+  }
+
+  .suche:not(.ziel) > .titel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .suche:not(.ziel) ::ng-deep .mat-mdc-form-field-subscript-wrapper {
+    display: none;
+  }
+
+  .suche:not(.ziel) ::ng-deep .search-form {
+    gap: 12px;
+  }
+}
+
 .suche ::ng-deep textarea,
 .suche ::ng-deep input,
 .suche ::ng-deep .search-button {
