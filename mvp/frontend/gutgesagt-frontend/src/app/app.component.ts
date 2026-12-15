@@ -181,7 +181,7 @@ export class AppComponent implements OnInit, OnDestroy {
     // Danach ?k= aus der Adresse nehmen: kein Wort im Rückkehrziel einer Anmeldung, kein zweites Zählen
     this.kampagnenwort.ausAdresseNehmen(this.destroyRef);
 
-    // Rueckmeldung beim Anmelden, wie oft die eigenen Beitraege genutzt wurden (#349)
+    // Nutzung der eigenen Beitraege seit dem letzten Besuch holen; die Startseite zeigt sie (#349)
     this.rueckmeldung.starten();
 
     // Nach dem Anmelden ohne Art.-9-Einwilligung auf /einwilligung (#489)
