@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, Input, ChangeDetectionStrategy, NgZone, OnDestroy, OnInit, ViewChild, Injector, inject } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, Input, ChangeDetectionStrategy, NgZone, OnDestroy, OnInit, TemplateRef, ViewChild, Injector, inject } from '@angular/core';
 import { HOT_TAKES } from '../shared/startbeispiel';
 import { WegService } from '../start-einfach/weg.service';
 import { NavigationService } from '../services/navigation.service';
@@ -69,6 +69,12 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() autofokus = false;
   /** Ziel des Skip-Links „Zur Suche“ im Kopf; nur das Feld auf dem Start traegt es (leer: eigene Kennung von Material). */
   @Input() feldId = '';
+  /**
+   * Am Handy stellt die Ergebnisseite die Datenschutz-Zeile neben „Beste Antwort“ (hinweisVorlage): Dann
+   * steht sie hier nicht noch einmal. Sie bleibt dieselbe Zeile, auch fuer aria-describedby am Feld.
+   */
+  @Input() hinweisWoanders = false;
+  @ViewChild('hinweis', { static: true }) readonly hinweisVorlage?: TemplateRef<unknown>;
   private feld?: ElementRef<HTMLInputElement | HTMLTextAreaElement>;
   /** Beim Wechsel der Breite (Handy drehen) war das Feld fokussiert: das neue Feld übernimmt den Fokus. */
   private fokusZurueck = false;

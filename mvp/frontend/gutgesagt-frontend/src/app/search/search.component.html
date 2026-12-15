@@ -48,7 +48,11 @@
          ueber den Treffern einzeilig (E5) -->
     <!-- Eine Zeile (Designwichtel Nr. 5); auf dem Start klappt der Satz zur Veroeffentlichung auf
          und steht immer in aria-describedby. Ueber den Treffern ohne den Satz, wie seit E5 -->
-    <div class="such-hinweis-kurz">
+    @if (!hinweisWoanders) {
+        <ng-container [ngTemplateOutlet]="hinweis"></ng-container>
+    }
+    <ng-template #hinweis>
+    <div class="such-hinweis-kurz" [class.ueber-treffern]="compactMode">
         <p class="such-hinweis" [id]="hinweisId">{{ hinweiszeile }}<span aria-hidden="true"> · </span><a class="hinweis-ziel" routerLink="/datenschutz" [fragment]="suchanfragenAbschnitt">Datenschutz</a></p>
         @if (!compactMode) {
             <button type="button" class="hinweis-ziel hinweis-mehr-knopf"
@@ -56,6 +60,7 @@
                     [attr.aria-label]="mehrKnopfName" (click)="mehrOffen = !mehrOffen"><mat-icon aria-hidden="true">info_outline</mat-icon></button>
         }
     </div>
+    </ng-template>
     @if (!compactMode) {
         <p class="such-hinweis such-hinweis-mehr" [id]="hinweisMehrId" [hidden]="!mehrOffen">{{ hinweiszeileMehr }}</p>
     }

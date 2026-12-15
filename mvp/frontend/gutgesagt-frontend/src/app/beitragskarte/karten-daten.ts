@@ -313,6 +313,7 @@ function statement(paket: Suchpaket): KartenStatement | undefined {
     aehnlichkeit: Math.round((paket.statement_similarity_score ?? 0) * 100),
     antwortqualitaet: Math.round((paket.reply_relevance ?? 0) * 100),
     ...(!paket.statement_similarity_score && !paket.reply_relevance ? { ohneWerte: true as const } : {}),
+    ...(paket['statement_id'] ? { id: paket['statement_id'] } : {}),
     ...(paket.themen?.length ? { themen: paket.themen } : {}),
   };
 }

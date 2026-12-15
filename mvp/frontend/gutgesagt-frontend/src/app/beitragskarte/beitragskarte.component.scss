@@ -167,6 +167,18 @@ h4.karte-titel {
     width: 36px;
   }
 
+  // Tippflaeche 44 px, das Siegel bleibt so gross, wie es ist
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+
   &:focus-visible {
     outline: 2px solid var(--primaer-text);
     outline-offset: 2px;
@@ -1319,7 +1331,7 @@ app-karten-aktionen + .karte-meta--melden {
 }
 
 // Schlichte Karte der Trefferseite (Designrunde 17.11., V3): Titel kleiner, Siegel auf
-// drei Viertel, Reiter als Textreiter ohne Kasten, Quelle klein ohne Trennlinie.
+// drei Viertel, Quelle klein ohne Trennlinie.
 .karte--schlicht {
   // Ganzer Titel, ohne „…“ (Persona-Test P16): Die Trefferseite stapelt die Karten, keine
   // gleich hohen Karten nebeneinander (Kommentar-Titel bis 120 Zeichen, Bild-Titel bis 200).
@@ -1343,18 +1355,37 @@ app-karten-aktionen + .karte-meta--melden {
     }
   }
 
+  .karte-quellen {
+    // gleicht den Abstand der Spalte aus
+    margin-top: calc(-1 * var(--spacing-sm));
+    border-top: 0;
+    font-size: var(--schrift-meta);
+  }
+}
+
+// Ergebnis und Beitragsseite: die Fassungen als Textreiter ohne Kasten
+.karte--schlicht,
+.karte--titel-ganz {
   .textlaenge {
     border: 0;
     border-radius: 0;
     --mat-button-toggle-selected-state-background-color: transparent;
     --mat-button-toggle-divider-color: transparent;
   }
+}
 
-  .karte-quellen {
-    // gleicht den Abstand der Spalte aus
+// Am Handy bringt die 44-px-Tippflaeche der Reiter ihre Luft nach oben schon mit
+@include bp.mobile-only {
+  .karte--schlicht .textlaenge,
+  .karte--titel-ganz .textlaenge {
     margin-top: calc(-1 * var(--spacing-sm));
-    border-top: 0;
-    font-size: var(--schrift-meta);
+  }
+}
+
+// Beitragsseite am Tablet: so breit wie die Karten der Ergebnisseite
+@media (min-width: 600px) and (max-width: 1023px) {
+  .karte--titel-ganz.karte--voll {
+    width: 100%;
   }
 }
 

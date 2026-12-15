@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -10,9 +11,10 @@ import { BeitragAnsicht, ContentService } from '../services/content.service';
 import { LoggingService } from '../services/logging.service';
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { BeitragskarteStubComponent } from '../beitragskarte/beitragskarte.stub';
-import { NachbarnService, NetzNachbar } from '../netz/netz';
+import { BeitragNetz, NachbarnService, NetzNachbar } from '../netz/netz';
 import { NetzStandService } from '../netz/netz-stand';
 import { UebergangService } from '../netz/uebergang';
+import { FunktionenService } from '../services/funktionen.service';
 import { KartenDaten } from '../beitragskarte/karten-daten';
 
 describe('BeitragAnsichtComponent', () => {
@@ -37,9 +39,11 @@ describe('BeitragAnsichtComponent', () => {
     id = 'b-1',
     nachbarn: NetzNachbar[] | null = null,
     uebergang: Partial<UebergangService> | null = null,
+    /** Schalter detail_netz an, die Nachbarn kommen erst mit `netzKommt.next()`. */
+    netzKommt: Subject<BeitragNetz | null> | null = null,
   ): Promise<void> {
     const nachbarnService = jasmine.createSpyObj('NachbarnService', ['beitrag', 'vorladen']);
-    nachbarnService.beitrag.and.returnValue(of(nachbarn ? { nachbarn, paare: [] } : null));
+    nachbarnService.beitrag.and.returnValue(netzKommt ?? of(nachbarn ? { nachbarn, paare: [] } : null));
     contentService = jasmine.createSpyObj('ContentService', ['beitragLaden']);
     contentService.beitragLaden.and.returnValue(antwort);
     params = new BehaviorSubject(convertToParamMap({ id }));
@@ -56,6 +60,7 @@ describe('BeitragAnsichtComponent', () => {
         { provide: NachbarnService, useValue: nachbarnService },
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['warn', 'error']) },
         ...(uebergang ? [{ provide: UebergangService, useValue: uebergang }] : []),
+        ...(netzKommt ? [{ provide: FunktionenService, useValue: { an: () => signal(true).asReadonly() } }] : []),
       ],
     })
       .overrideComponent(BeitragAnsichtComponent, {
@@ -188,6 +193,22 @@ describe('BeitragAnsichtComponent', () => {
       expect(text()).toContain('Antwort');
     });
 
+    it('steht gleich fertig da: Spalten und Merkmale warten nicht auf die Nachbarn, die Karte springt nicht', async () => {
+      const netz = new Subject<BeitragNetz | null>();
+      await oeffnen(of(beitrag()), 'b-1', null, null, netz);
+      fixture.detectChanges();
+      const seite: HTMLElement = fixture.nativeElement;
+      expect(seite.querySelector('.beitrag-ansicht.zweispaltig app-merkmale')).not.toBeNull();
+      // Bildschirmhoch, bis das Netz da ist: die Fusszeile blitzt nicht auf
+      expect(seite.classList).toContain('netz-offen');
+
+      // Auch wenn gar keine kommen, bleibt die Karte, wo sie ist
+      netz.next(null);
+      fixture.detectChanges();
+      expect(seite.querySelector('.beitrag-ansicht.zweispaltig app-merkmale')).not.toBeNull();
+      expect(seite.classList).not.toContain('netz-offen');
+    });
+
     it('zeigt "aus dem Fangkorb", sobald die Kette es meldet, ohne Namen', async () => {
       await oeffnen(of(beitrag()), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
       fixture.componentInstance.fangkorbGemeldet(true);
@@ -309,6 +330,16 @@ describe('BeitragAnsichtComponent', () => {
       await oeffnen(NEVER, 'b-1', NETZ, einstieg());
       expect(karte()?.daten?.titel).toBe('Aus der Trefferliste');
       expect(fixture.nativeElement.querySelector('mat-spinner')).toBeNull();
+    });
+
+    it('aus der Suche steht auch die Aussage gleich da; ohne ihre ID erst mit dem Beitrag', async () => {
+      const aus = (id?: string) => ({ ...VORAB, statement: { id, text: 'Aus der Suche', aehnlichkeit: 90, antwortqualitaet: 80 } });
+      const aussage = () => (fixture.nativeElement as HTMLElement).querySelector('.aussage-link')?.textContent?.trim();
+      await oeffnen(NEVER, 'b-1', NETZ, einstieg({ vorlaeufig: () => aus('a-1') }));
+      expect(aussage()).toBe('Aus der Suche');
+      TestBed.resetTestingModule();
+      await oeffnen(NEVER, 'b-1', NETZ, einstieg({ vorlaeufig: () => aus() }));
+      expect(aussage()).toBeUndefined();
     });
 
     it('nach dem Umdrehen einer Kachel steht die Aussage gleich da, und nichts gleitet herein', async () => {

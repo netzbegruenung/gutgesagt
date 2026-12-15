@@ -4,7 +4,8 @@
 <!-- Unified search box for all screen sizes -->
 <section class="full-width-section search-box">
     <div class="search-box-content">
-        <app-search [searchQuery]="(searchQuery$ | async) || ''" [compactMode]="true"></app-search>
+        <app-search #suche [searchQuery]="(searchQuery$ | async) || ''" [compactMode]="true"
+                    [hinweisWoanders]="hinweisBeiTreffern && !ohneSuche && !(loading$ | async) && !!(searchResponse$ | async) && !!angezeigt"></app-search>
     </div>
 </section>
 
@@ -200,8 +201,13 @@
                      unter einer kleinen Ueberschrift mit Zahl; die Titel tragen die Typen -->
                 <ng-container *ngIf="block.beste as beste">
                     <!-- Bei genau einem Treffer nur fuer Screenreader: ohne Vergleich ist er nicht „der beste“ -->
-                    <!-- Steht die Zeile für Direktlinks darüber, nimmt sie am Handy den Platz der Überschrift: „Kopieren“ bleibt im ersten Bild -->
-                    <h3 class="typ-ueberschrift beste-ueberschrift" [class.visually-hidden]="einzigerTreffer" tabindex="-1">Beste Antwort</h3>
+                    <!-- Am Handy steht die Datenschutz-Zeile der Suche neben der Überschrift, wo beides in eine Zeile
+                         passt, sonst unter dem Feld; immer vor den Treffern. So bleibt „Kopieren“ im ersten Bild.
+                         Im DOM zuerst, damit auf „Beste Antwort“ gleich die Karte folgt -->
+                    <div class="beste-zeile">
+                        <ng-container *ngIf="hinweisBeiTreffern && gruppe === hauptGruppen[0] && block === gruppe.bloecke[0]"><ng-container [ngTemplateOutlet]="suche.hinweisVorlage ?? null"></ng-container></ng-container>
+                        <h3 class="typ-ueberschrift beste-ueberschrift" [class.visually-hidden]="einzigerTreffer" tabindex="-1">Beste Antwort</h3>
+                    </div>
                     <app-kartenliste [einstieg]="true" class="beste-antwort" [daten]="[beste]" [schlicht]="true" [titelEbene]="4" [antwortAufZeigen]="false"
                                      [unpassendMelden]="suchRueckmeldungAn" [gemeldet]="gemeldet" (unpassend)="unpassendMelden($event)"
                                      (kennzahlen)="besteKennzahlen = $event"></app-kartenliste>
