@@ -6,6 +6,7 @@ import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
 import { START_WARTEZEIT_MS } from '../seit-letztem-besuch/seit-letztem-besuch.service';
 import { Anregung, AnregungenService } from '../services/anregungen.service';
 import { FunktionenService } from '../services/funktionen.service';
+import { UebergangService } from '../netz/uebergang';
 import { KNIFFE } from '../shared/kniffe';
 import { RasterDaten } from './raster';
 import { ANREGUNGEN_ANZAHL, StartRasterComponent } from './start-raster.component';
@@ -90,6 +91,54 @@ describe('StartRasterComponent', () => {
     expect(k.querySelector('h3')?.textContent).toBe('„Aussage 0“');
     expect(k.querySelector('.blase')?.textContent).toContain('Antwort: Text 0');
     expect(k.querySelector('a')?.getAttribute('href')).toBe('/beitrag/b0');
+  });
+
+  it('Tipp auf eine Antwort dreht sie um, mit allem, was die Kachel weiß; mit Zusatztaste nicht', () => {
+    starten(daten(12));
+    const start = spyOn(TestBed.inject(UebergangService), 'starten');
+    const link = kacheln()[0].querySelector('a')!;
+    link.addEventListener('click', (e) => e.preventDefault());
+    link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }));
+    expect(start).not.toHaveBeenCalled();
+    link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    const [karte, von, element, drehung] = start.calls.mostRecent().args;
+    expect(karte).toEqual(jasmine.objectContaining({ id: 'b0', typ: 'commentary', text: 'Text 0' }));
+    expect(von).toBe('titel');
+    expect(element).toBe(kacheln()[0]);
+    expect(drehung).toEqual({ aussage: null });
+  });
+
+  it('auf dem Rückweg steht derselbe Stand sofort da, ohne Abruf, und die Kachel nimmt den Fokus', () => {
+    starten(daten(12));
+    const link = kacheln()[1].querySelector('a')!;
+    link.addEventListener('click', (e) => e.preventDefault());
+    link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    fixture.destroy();
+    liste.calls.reset();
+
+    const uebergang = TestBed.inject(UebergangService);
+    spyOnProperty(uebergang, 'rueckwegVon').and.returnValue('b1');
+    spyOn(uebergang, 'rueckFokusNehmen').and.returnValues('titel', null);
+    const stand = spyOn(uebergang, 'standZurueck');
+    fixture = TestBed.createComponent(HuelleComponent);
+    el = fixture.nativeElement;
+    setzen(undefined);
+    TestBed.tick();
+    expect(kacheln().length).toBe(9);
+    expect(liste).not.toHaveBeenCalled();
+    expect(stand).toHaveBeenCalledOnceWith(kacheln()[1]);
+    expect(document.activeElement).toBe(kacheln()[1].querySelector('a'));
+  });
+
+  it('ohne gemerkten Stand (zu lange her) holt die späte Kachel den Fokus nicht', () => {
+    starten(undefined);
+    const uebergang = TestBed.inject(UebergangService);
+    spyOnProperty(uebergang, 'rueckwegVon').and.returnValue('b1');
+    const fokus = spyOn(uebergang, 'rueckFokusNehmen').and.returnValue('titel');
+    setzen(daten(12));
+    TestBed.tick();
+    expect(kacheln().length).toBe(9);
+    expect(fokus).not.toHaveBeenCalled();
   });
 
   it('Üben führt zum vorhandenen Häppchen', () => {
