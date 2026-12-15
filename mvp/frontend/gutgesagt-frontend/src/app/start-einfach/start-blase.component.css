@@ -239,3 +239,8 @@ p {
     transition: none;
   }
 }
+
+/* Mit Konto steht der Gruß sofort da */
+:host(.flach) .text {
+  transition: none;
+}
