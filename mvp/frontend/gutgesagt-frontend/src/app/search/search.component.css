@@ -227,6 +227,11 @@ textarea.suchfeld-mehrzeilig.mat-mdc-input-element {
     max-height: calc(4 * var(--zeile));
 }
 
+/* Ergebnisseite: beginnt mit einer Zeile, damit die beste Antwort hoeher steht; waechst weiter mit (15.12.2026) */
+.compact-mode textarea.suchfeld-mehrzeilig.mat-mdc-input-element {
+    min-height: var(--zeile);
+}
+
 /* Schalter hinweiszeile_kurz: eine Zeile, Link und Info-Knopf mit mindestens 24 px Zielflaeche
    (WCAG 2.5.8); Farbe wie der Hinweis (--text auf dem gelben Band bzw. Schiefer, ueber 4,5:1) */
 .such-hinweis-kurz {

@@ -36,6 +36,7 @@
     <div class="kopieren">
         <button mat-raised-button type="button" class="gutgesagt-primary-dark kopieren-knopf" data-rundgang="kopieren"
                 [class.copy-success]="copyAnimationActive"
+                [class.nur-rand]="kopierenLeise"
                 [aria-disabled]="vorschau"
                 [tabIndex]="vorschau ? -1 : undefined"
                 [class.mit-kurzwort]="!!kopierKurz"

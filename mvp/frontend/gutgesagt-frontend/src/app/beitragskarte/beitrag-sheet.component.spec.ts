@@ -59,7 +59,7 @@ describe('BeitragSheetComponent', () => {
         { provide: MatSnackBar, useValue: snackBar },
         { provide: MeineBeitraegeService, useValue: beitraege },
         { provide: AuthService, useValue: auth },
-        { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', ['copy']) },
+        { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', { copy: true }) },
         { provide: UsageTrackingService, useValue: jasmine.createSpyObj('UsageTrackingService', { trackContentUsage: undefined, gepostetBekannt: false }) },
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['error', 'debug', 'info', 'warn']) },
         { provide: MatDialog, useValue: dialog },

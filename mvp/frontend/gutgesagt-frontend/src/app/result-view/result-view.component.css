@@ -460,10 +460,6 @@ mat-sidenav-content {
   display: flex;
 }
 
-.hintergrund-ergaenzen {
-  align-self: flex-start;
-}
-
 .nicht-dabei-unten {
   margin-top: var(--spacing-lg);
 }

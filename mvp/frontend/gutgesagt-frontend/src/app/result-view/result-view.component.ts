@@ -72,15 +72,11 @@ function passtZuThema(treffer: BaseSearchResult, thema: string | null): boolean 
 
 /**
  * Die Themen der Treffer, jedes einmal, in der Reihenfolge ihres ersten Auftretens.
- * Nur sie stehen im Filter: Ein Thema ohne Treffer liesse die Seite leer. Mit
- * ``nurAussage`` (Schluessel der erkannten Aussage) nur die Themen ihrer Treffer: Ein
- * Thema nur eingeklappter Treffer liesse die erkannte Gruppe wegfallen und die
- * weniger passenden offen dastehen.
+ * Nur sie stehen im Filter: Ein Thema ohne Treffer liesse die Seite leer.
  */
-export function themenDerTreffer(antwort: SearchResponse, nurAussage: string | null = null): Thema[] {
+export function themenDerTreffer(antwort: SearchResponse): Thema[] {
   const gesehen = new Map<string, Thema>();
-  const auswahl = alleTreffer(antwort).filter((t) => nurAussage === null || aussageSchluessel(t) === nurAussage);
-  for (const treffer of auswahl) {
+  for (const treffer of alleTreffer(antwort)) {
     for (const thema of treffer.themen ?? []) {
       if (!gesehen.has(thema.schluessel)) {
         gesehen.set(thema.schluessel, thema);
@@ -260,9 +256,8 @@ export class ResultViewComponent implements OnInit, OnDestroy {
   // `angezeigt` ist die Suchantwort mit nur den Treffern zum aktiven Thema.
   private antwort: SearchResponse | null = null;
   angezeigt: SearchResponse | null = null;
+  /** Die Themen im Filter; leer, sobald eine Aussage erkannt ist (filterThemen). */
   themenDerTreffer: Thema[] = [];
-  /** Die Schluessel aus themenDerTreffer, fuer den Kasten "Alles zum Thema". */
-  themenImFilter: string[] = [];
   aktivesThema: string | null = null;
   /** "Alles zum Thema" (#754): Themen, zu denen die kurze Eingabe passt, mit ihren Aussagen. */
   passendeThemen: PassendesThema[] = [];
@@ -370,6 +365,8 @@ export class ResultViewComponent implements OnInit, OnDestroy {
    * Hinweis kurz aufblitzen (Review #943).
    */
   ohneKonto = false;
+  /** Sicher angemeldet: erst dann stehen die Wege da, die ein Konto brauchen; unbekannt zählt als ohne. */
+  mitKonto = false;
   private readonly authService = inject(AuthService);
   private readonly weg = inject(WegService);
 
@@ -393,6 +390,7 @@ export class ResultViewComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe((info) => {
         this.ohneKonto = !!info && !info.isAuthenticated;
+        this.mitKonto = !!info?.isAuthenticated;
         this.cdr.markForCheck();
       });
     this.breakpointObserver.observe(['(max-width: 599px)'])
@@ -426,11 +424,10 @@ export class ResultViewComponent implements OnInit, OnDestroy {
         this.gemeldet = new Set();
         this.erkannt = response ? erkannteAussage(response) : null;
         this.erkannteThemen = response ? erkannteMitThemen(response, this.erkannt) : null;
-        this.themenDerTreffer = response ? themenDerTreffer(response, erkannterSchluessel(this.erkannt)) : [];
-        this.themenImFilter = this.themenDerTreffer.map((t) => t.schluessel);
+        this.themenDerTreffer = this.filterThemen(response);
         this.passendeThemen = response?.passende_themen ?? [];
         this.aussagenImKasten = this.passendeThemen.flatMap((t) => t.aussagen.map((a) => a.statement_id));
-        // Der Themenfilter steht schon auf dem passenden Thema; die Treffer selbst bleiben.
+        // Der Themenfilter steht schon auf dem passenden Thema; ohne Filter wird nichts vorgewaehlt.
         this.aktivesThema = vorgewaehltesThema(this.passendeThemen, this.themenDerTreffer);
         this.anzeigen();
       });
@@ -445,9 +442,16 @@ export class ResultViewComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Die Themen der erkannten Aussage haben sich geaendert (app-aussage-themen): Treffer
-   * und Themenfilter ziehen gleich nach, ohne neue Suche. Ein aktives Thema, das es
-   * unter den Treffern nicht mehr gibt, faellt weg; sonst stuende die Seite leer.
+   * Was der Themenfilter anbietet: nichts, sobald eine Aussage erkannt ist. Alle ihre Antworten
+   * tragen ihre Themen, der Filter koennte nur die weniger passenden Treffer verstecken (15.12.2026).
+   */
+  private filterThemen(antwort: SearchResponse | null): Thema[] {
+    return antwort && !this.erkannt ? themenDerTreffer(antwort) : [];
+  }
+
+  /**
+   * Die Themen der erkannten Aussage haben sich geaendert (app-aussage-themen): Die Treffer
+   * ziehen gleich nach, ohne neue Suche.
    */
   erkannteThemenGeaendert(themen: Thema[]): void {
     const id = this.erkannteThemen?.statement_id;
@@ -458,11 +462,6 @@ export class ResultViewComponent implements OnInit, OnDestroy {
       if (treffer.statement_id === id) {
         treffer.themen = [...themen];
       }
-    }
-    this.themenDerTreffer = themenDerTreffer(this.antwort, erkannterSchluessel(this.erkannt));
-    this.themenImFilter = this.themenDerTreffer.map((t) => t.schluessel);
-    if (this.aktivesThema && !this.themenDerTreffer.some((t) => t.schluessel === this.aktivesThema)) {
-      this.aktivesThema = null;
     }
     this.anzeigen();
     this.cdr.markForCheck();
@@ -612,6 +611,33 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     const kurz = suchtextKuerzen(this.searchQuery, SUCHTEXT_NAECHSTBESTE_MAX);
     const gekuerzt = kurz.length < this.searchQuery.trim().replace(/\s+/g, ' ').length;
     return gekuerzt ? `${kurz.replace(/[\s,;:–-]+$/, '')} …` : kurz;
+  }
+
+  /**
+   * Was der Screenreader nach der Suche hoert: Zahl der Antworten, "Noch nichts dazu" oder der
+   * Fehler. Leer waehrend der Suche, damit auch dieselbe Zahl danach wieder angesagt wird.
+   */
+  ansage(laedt: boolean, fehler: string | null): string {
+    if (this.ohneSuche || laedt) {
+      return '';
+    }
+    if (fehler) {
+      return [suchFehlerTitel(fehler), fehler].filter(Boolean).join(': ');
+    }
+    if (!this.angezeigt) {
+      return '';
+    }
+    if (!this.hatTreffer) {
+      return 'Noch nichts dazu';
+    }
+    if (this.naechstbeste) {
+      return 'Nichts genau Passendes gefunden';
+    }
+    const alle = TREFFER_TYPEN.reduce((summe, typ) => summe + this.anzahl[typ], 0);
+    if (this.anzahl.commentary === alle) {
+      return alle === 1 ? '1 Antwort gefunden' : `${alle} Antworten gefunden`;
+    }
+    return `${alle} Treffer gefunden`;
   }
 
   /** Irgendein Treffer, gleich welchen Typs. */

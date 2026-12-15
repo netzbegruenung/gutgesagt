@@ -3,10 +3,8 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
-  EventEmitter,
   Input,
   OnChanges,
-  Output,
   SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -21,10 +19,9 @@ export const ALLE_HOECHSTENS = 50;
 
 /**
  * "Alles zum Thema" (#754): Passt eine kurze Sucheingabe ("Heizung") zu einem Thema,
- * steht ueber den Treffern ein Kasten mit Motiv und Namen des Themas und seinen
- * meistgenutzten Aussagen, auch wenn die Suche selbst nichts findet. Ein Klick auf eine
- * Aussage sucht nach ihr. "Alle N Aussagen zum Thema" laedt die uebrigen in den Kasten;
- * steht das Thema im Themenfilter der Treffer, schaltet "Nur Treffer zum Thema" ihn.
+ * steht unter den passenden Antworten ein Kasten mit Motiv und Namen des Themas und seinen
+ * meistgenutzten Aussagen; findet die Suche selbst nichts Passendes, steht er oben. Ein Klick
+ * auf eine Aussage sucht nach ihr. "Alle N Aussagen zum Thema" laedt die uebrigen in den Kasten.
  *
  * Fuer Angemeldete und Besucher gleich; die Abfrage ist wie die Suche offen.
  */
@@ -38,11 +35,6 @@ export const ALLE_HOECHSTENS = 50;
 })
 export class AllesZumThemaComponent implements OnChanges {
   @Input() themen: PassendesThema[] = [];
-  /** Das aktive Thema im Themenfilter der Treffer; null = alle. */
-  @Input() aktiv: string | null = null;
-  /** Die Themen, die der Themenfilter der Treffer anbietet; nur sie lassen sich hier schalten. */
-  @Input() filterbar: readonly string[] = [];
-  @Output() filtern = new EventEmitter<string | null>();
 
   readonly ergebnisse = ROUTES.RESULT;
 
@@ -90,14 +82,6 @@ export class AllesZumThemaComponent implements OnChanges {
 
   sucheNach(aussage: AussageDesThemas): Record<string, string> {
     return { [SUCHTEXT_PARAM]: aussage.text };
-  }
-
-  istFilterbar(thema: PassendesThema): boolean {
-    return this.filterbar.includes(thema.schluessel);
-  }
-
-  filterUmschalten(thema: PassendesThema): void {
-    this.filtern.emit(this.aktiv === thema.schluessel ? null : thema.schluessel);
   }
 
   alleLaden(thema: PassendesThema): void {

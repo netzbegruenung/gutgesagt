@@ -107,6 +107,16 @@ for (const [name, breite] of [['390', 390], ['1280', 1280]] as const) {
         'Beste Antwort', 'Weitere Antworten · 3', 'Hintergrundinfo · 1', 'Bild · 1', 'Post · 1',
       ], { ignoreCase: true });
       await expect(page.locator('.beste-antwort .kopieren-knopf')).toBeVisible();
+      // Ansage fuer Screenreader: steht immer da und nennt nach der Suche die Zahl (15.12.2026)
+      await expect(page.locator('[data-testid="such-ansage"]')).toHaveText('7 Treffer gefunden');
+      // Am Handy beginnt das Suchfeld ueber den Treffern klein und waechst mit dem Text
+      if (breite < 600) {
+        const feld = page.locator('.search-box textarea');
+        await feld.fill('Windkraft');
+        expect((await feld.boundingBox())!.height).toBeLessThan(30);
+        await feld.fill('Windkraft und noch viel mehr Text, der nicht mehr in eine einzige Zeile passt');
+        expect((await feld.boundingBox())!.height).toBeGreaterThan(40);
+      }
       // Desktop: alle drei weiteren Antworten offen mit Kopieren (weniger als fuenf); am Handy keine
       await expect(page.locator('.offene-karten .kopieren-knopf')).toHaveCount(breite >= 1024 ? 3 : 0);
       const zu = page.locator('.eingeklappte-karten .aufklapp-knopf');

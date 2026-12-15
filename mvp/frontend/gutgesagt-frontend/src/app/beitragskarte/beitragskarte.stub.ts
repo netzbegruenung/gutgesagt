@@ -24,7 +24,6 @@ export class BeitragskarteStubComponent {
   @Input() schlank = false;
   @Input() schlicht = false;
   @Input() aufklappbar = false;
-  @Input() kopierWort: string | null = null;
   @Input() unpassendMelden = false;
   @Output() unpassend = new EventEmitter<KartenDaten>();
   @Output() kennzahlen = new EventEmitter<unknown>();

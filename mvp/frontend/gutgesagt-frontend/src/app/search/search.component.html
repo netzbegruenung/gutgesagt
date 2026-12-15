@@ -28,7 +28,7 @@
             }
             <!-- Search button as suffix icon on mobile in compact mode -->
             @if (compactMode) {
-                <button mat-icon-button matSuffix type="submit" class="mobile-search-button"
+                <button mat-icon-button matSuffix type="submit" class="mobile-search-button" aria-label="Suchen"
                         [disabled]="!searchQuery || !searchQuery.trim()">
                     <mat-icon>search</mat-icon>
                 </button>

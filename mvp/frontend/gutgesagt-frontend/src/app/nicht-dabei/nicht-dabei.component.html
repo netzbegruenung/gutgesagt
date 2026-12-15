@@ -1,4 +1,4 @@
-<section class="nicht-dabei hinweis-box" [attr.aria-labelledby]="titelZeigen ? titelId : null">
+<section class="nicht-dabei hinweis-box" *ngIf="!ohneWege || aehnliche.length" [attr.aria-labelledby]="titelZeigen ? titelId : null">
     <h2 *ngIf="titelZeigen" [id]="titelId" class="nicht-dabei-titel">{{ titel }}</h2>
 
     <ng-container *ngIf="aehnliche.length">
