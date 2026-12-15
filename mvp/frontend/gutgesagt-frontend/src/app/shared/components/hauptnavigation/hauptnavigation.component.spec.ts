@@ -236,6 +236,8 @@ describe('HauptnavigationComponent', () => {
 
     it('springt beim Seitenwechsel nicht: jedes Ziel ist aktiv so breit wie sonst', fakeAsync(() => {
       bauen('kopf');
+      // Ersatzschrift mit echtem Fett: Fett ist dort breiter, PTSans setzt Chromium gleich breit
+      fixture.nativeElement.style.fontFamily = 'Arial, sans-serif';
       const breiten = () => ziele().map((z) => z.getBoundingClientRect().width);
       oeffnen('/search');
       const vorher = breiten();

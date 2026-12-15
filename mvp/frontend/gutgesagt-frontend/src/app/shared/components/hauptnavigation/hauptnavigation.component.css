@@ -98,17 +98,11 @@
     justify-content: flex-end;
 }
 
-/* Mehr Luft, wo der Kopf sie hat: Zähler „99+“ und längster Vorname brauchen mit 6 px 1077 px,
-   mit 12 px 1107 px (gemessen 15.12.2026) */
-@container kopf (min-width: 1080px) {
+/* Neben dem Vornamen so viel Luft, wie der Kopf hat, mit 10 px Reserve: Zähler „99+“ und der
+   längste Vorname brauchen 1047 px und fünf Abstände (gemessen 15.12.2026) */
+@container kopf (min-width: 1060px) {
     :host(.hauptnavigation--kopf) .ziele {
-        gap: 6px;
-    }
-}
-
-@container kopf (min-width: 1140px) {
-    :host(.hauptnavigation--kopf) .ziele {
-        gap: 12px;
+        gap: clamp(2px, (100cqi - 1057px) / 5, 12px);
     }
 }
 
@@ -125,7 +119,8 @@
     background: var(--mulde);
 }
 
-/* Platz für die fette Schrift, damit beim Seitenwechsel nichts springt */
+/* Platz für die fette Schrift, damit beim Seitenwechsel nichts springt. PTSans setzt Chromium
+   künstlich fett und gleich breit; die Ersatzschrift (bis PTSans geladen ist) wird breiter. */
 :host(.hauptnavigation--kopf) .ziel-text {
     display: inline-grid;
 }
