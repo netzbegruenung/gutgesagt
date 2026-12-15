@@ -111,6 +111,9 @@ NEUESTE = {
 # seine Aussagen nach Themen geordnet an, rund drei Beitraege je Aussage: In den neuesten
 # 20 stecken dann oft nur wenige Themen, manchmal eins.
 MISCHEN_AUS = 200
+# Typen, die selbst antworten; nur sie zeigt die Startseite als Kachel oder Gespraech
+# mit Text (wie ANTWORT_TYPEN in start-einfach/community.ts).
+ANTWORT_TYPEN = frozenset({"commentary", "generictext"})
 
 # Typen, die /recent fuer jeden Aufrufer so ausliefert wie die anonyme Suche: ohne
 # Anzeigenamen, Kennung und "eigener Beitrag" (Jura-Grenze 07.12.2026).
@@ -157,8 +160,9 @@ def themen_streuen(
     kommt erst wieder, wenn jedes andere so oft da war, darin das Neueste zuerst.
 
     ``aussagen`` nennt je Beitrags-ID die Aussage mit Themen. Es zaehlt das erste Thema,
-    das die Kachel zeigt; ohne Thema ist eine eigene Gruppe. Je Aussage nur ein Beitrag;
-    reicht das nicht fuer ``limit``, fuellen ihre uebrigen Beitraege auf.
+    das die Kachel zeigt; ohne Thema ist eine eigene Gruppe. Je Aussage nur eine Antwort;
+    reicht das nicht fuer ``limit``, fuellen ihre uebrigen und Posts und Bilder auf, die
+    also weder einer Antwort noch einem Thema den Platz nehmen.
     """
     schon_da: Counter[Optional[str]] = Counter()
     gesehen: Set[str] = set()
@@ -166,7 +170,11 @@ def themen_streuen(
     uebrig: List[Dict[str, Any]] = []
     for stelle, eintrag in enumerate(eintraege):
         aussage = aussagen.get(str(eintrag["beitrag"].id)) or {}
-        if aussage and aussage["id"] in gesehen:
+        if (
+            eintrag["result_type"] not in ANTWORT_TYPEN
+            or aussage
+            and aussage["id"] in gesehen
+        ):
             uebrig.append(eintrag)
             continue
         gesehen.add(aussage.get("id", ""))
@@ -278,7 +286,7 @@ async def get_recent_content(
 
     Mit ``gemischt`` (Startseite mit Raster) statt der neuesten ``limit`` eine Auswahl aus
     den neuesten MISCHEN_AUS, in der sich die Themen abwechseln (``themen_streuen``), in
-    dieser Reihenfolge. Das Neueste steht weiter vorn.
+    dieser Reihenfolge. Die neueste Antwort steht weiter vorn.
     """
     try:
         logger.debug(f"/recent: limit={limit}, gemischt={gemischt}")
@@ -294,9 +302,9 @@ async def get_recent_content(
             ).get_recent(limit=vorrat),
             # Posts und Bilder kamen erst am 07.12.2026 dazu: Faellt einer aus, kommt
             # der Feed ohne ihn, statt ganz zu fehlen.
-            "post": await _neueste_oder_keine("post", post_service, vorrat),
+            "post": await _neueste_oder_keine("post", post_service, limit),
             # None, solange der Suchindex nicht bereit ist (dependencies.py)
-            "image": await _neueste_oder_keine("image", image_service, vorrat),
+            "image": await _neueste_oder_keine("image", image_service, limit),
         }
         logger.info(
             "/recent: " + ", ".join(f"{typ} {len(l)}" for typ, l in je_typ.items())

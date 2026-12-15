@@ -211,11 +211,13 @@ and to `/anregungen`. It is finite, no loading on scroll. Places 3 and 8 are Anr
 Kniff, different Kniffe first), place 6 is „Zum Üben“ (the Häppchen of the week, only when „Üben“ is
 neither goal nor line above), all others are answers; never more of the former than answers, and
 answers fill what is missing. The answers come from the same `GET /content/recent` (so it asks for
-its maximum, 20, with `gemischt=true`: out of the 200 newest the newest of each Thema first, then the
-second newest, one per Aussage; an import brings its Aussagen ordered by Thema, so the 20 newest alone
-often hold only a few Themen; Aussagen without a Thema count as one group): with an Aussage and a text,
-by Güte, then date, one per Aussage, Themen taking turns, those of the conversations counted, nothing
-that already stands above. No Güte means „neu“ and sorts like the middle of the scale. Fewer than three tiles: no Raster. When the number does not divide by three, the last two or four
+its maximum, 20, with `gemischt=true`: out of the 200 newest the newest answer of each Thema first,
+then the second newest, one per Aussage; an import brings its Aussagen ordered by Thema, so the 20
+newest alone often hold only a few Themen; Aussagen without a Thema count as one group, Posts and
+images only fill up): with an Aussage and a text, by Güte, then date, one per Aussage, Themen taking
+turns, those of the conversations counted, nothing that already stands above. No Güte means „neu“
+and sorts like the middle of the scale. Fewer than three tiles: no Raster. When the number does not
+divide by three, the last two or four
 tiles stand two per row, so every row is full. „Zum Ausprobieren“ is its projected content and shows
 only with fewer than four answers in it. The Raster builds after everything above stands, asks for the Anregungen only then
 (`GET /anregungen?limit=6`), waits at most `START_WARTEZEIT_MS` and keeps its first state; an error or

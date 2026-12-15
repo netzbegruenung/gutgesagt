@@ -10,7 +10,7 @@ Hintergrundinfos bleiben, wie sie waren.
 import datetime
 import uuid
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -29,6 +29,7 @@ from tests.unit.api.test_beitrag_responses import (  # noqa: F401 - Fixture
     ROUTEN,
     _bild,
     _eintraege,
+    _kommentar,
     _post,
     lese_app,
     lese_client,
@@ -72,8 +73,8 @@ class TestNeuesteMischen:
         assert neueste_mischen([[], []], 5) == []
 
 
-def _beitraege(*namen):
-    return [{"beitrag": SimpleNamespace(id=name)} for name in namen]
+def _beitraege(*namen, typ="commentary"):
+    return [{"beitrag": SimpleNamespace(id=name), "result_type": typ} for name in namen]
 
 
 def _aussagen(**je_beitrag):
@@ -116,6 +117,15 @@ class TestThemenStreuen:
         gestreut = themen_streuen(_beitraege("x1", "x2", "k1"), aussagen, 3)
 
         assert _namen(gestreut) == ["x1", "k1", "x2"]
+
+    @pytest.mark.parametrize("typ", ["post", "image"])
+    def test_posts_und_bilder_verdraengen_keine_antwort(self, typ):
+        """Nur Antworten werden Kachel; der neuere Post zur selben Aussage nicht."""
+        aussagen = _aussagen(p="1:klima", k1="1:klima", k2="2:klima")
+        beitraege = _beitraege("p", typ=typ) + _beitraege("k1", "k2")
+
+        assert _namen(themen_streuen(beitraege, aussagen, 2)) == ["k1", "k2"]
+        assert _namen(themen_streuen(beitraege, aussagen, 9)) == ["k1", "k2", "p"]
 
     def test_ganz_ohne_themen_oder_aussagen_bleibt_die_zeit(self):
         beitraege = _beitraege("a", "b", "c")
@@ -256,39 +266,59 @@ def test_herkuenfte_nur_fuer_die_gezeigten(mit_posts_und_bildern):
     assert referenzen.herkunft_ergaenzen.await_count == 6
 
 
-def _aussagen_mit_thema(posts, themen):
-    """Wie aussagen_fuers_album: je Post eine eigene Aussage mit einem Thema."""
+@pytest.fixture
+def mit_kommentaren(lese_client):
+    """/recent mit vier Kommentaren, der neueste zuerst; dazu das Repository."""
+    kommentare = [_jung(_kommentar(uuid.uuid4()), 9 - i) for i in range(4)]
+    repository = MagicMock(get_recent=AsyncMock(return_value=kommentare))
+    leer = MagicMock(get_recent=AsyncMock(return_value=[]))
+    for dienst in (get_post_service, get_image_service):
+        lese_app.dependency_overrides[dienst] = lambda: leer
+    factory = MagicMock()
+    factory.create_commentary_repository.return_value = repository
+    factory.create_generic_text_repository.return_value = leer
 
-    async def aussagen(ids, *_):
-        return {
-            p.id: {"id": uuid.uuid4(), "text": "Aussage", "themen": [{"schluessel": t}]}
-            for p, t in zip(posts, themen)
-            if p.id in ids
-        }
+    def ids(parameter, aussagen):
+        route = {"content/recent": (GET, f"/api/v1/content/recent?{parameter}")}
+        with patch(
+            "api.v1.content.QdrantRepositoryFactory", return_value=factory
+        ), patch(
+            "api.v1.content.aussagen_fuers_album", side_effect=aussagen
+        ), patch.dict(
+            ROUTEN, route
+        ):
+            eintraege = _eintraege(lese_client("content/recent", FREMD).json())
+        return [e["id"] for e in eintraege]
 
-    return patch("api.v1.content.aussagen_fuers_album", side_effect=aussagen)
+    return [str(k.id) for k in kommentare], repository.get_recent, ids
 
 
 @pytest.mark.unit
-def test_gemischt_waehlt_aus_mehr_als_den_neuesten(mit_posts_und_bildern):
-    posts = [_jung(_post(uuid.uuid4()), 9 - i) for i in range(4)]
-    dienst = AsyncMock(get_recent=AsyncMock(return_value=posts))
-    lese_app.dependency_overrides[get_post_service] = lambda: dienst
+def test_gemischt_waehlt_aus_mehr_als_den_neuesten(mit_kommentaren):
+    alle, get_recent, ids = mit_kommentaren
+    themen = dict(zip(alle, ["europa", "europa", "europa", "klima"]))
 
-    def ids(pfad):
-        with _aussagen_mit_thema(
-            posts, ["europa", "europa", "europa", "klima"]
-        ), patch.dict(ROUTEN, {"content/recent": (GET, pfad)}):
-            eintraege = _eintraege(
-                mit_posts_und_bildern("content/recent", FREMD).json()
-            )
-        assert all(e["aussage"] for e in eintraege)
-        return [e["id"] for e in eintraege]
+    async def aussagen(beitrag_ids, *_):
+        return {
+            i: {
+                "id": uuid.uuid4(),
+                "text": "Aussage",
+                "themen": [{"schluessel": themen[str(i)]}],
+            }
+            for i in beitrag_ids
+        }
 
-    gemischt = ids("/api/v1/content/recent?limit=2&gemischt=true")
-    dienst.get_recent.assert_awaited_with(MISCHEN_AUS)
-    neueste = ids("/api/v1/content/recent?limit=2")
-    dienst.get_recent.assert_awaited_with(2)
+    gemischt = ids("limit=2&gemischt=true", aussagen)
+    get_recent.assert_awaited_with(limit=MISCHEN_AUS)
+    neueste = ids("limit=2", aussagen)
+    get_recent.assert_awaited_with(limit=2)
 
-    assert gemischt == [str(posts[0].id), str(posts[3].id)]
-    assert neueste == [str(posts[0].id), str(posts[1].id)]
+    assert gemischt == [alle[0], alle[3]]
+    assert neueste == alle[:2]
+
+
+@pytest.mark.unit
+def test_gemischt_ohne_aussagen_bleibt_bei_den_neuesten(mit_kommentaren):
+    alle, _, ids = mit_kommentaren
+
+    assert ids("limit=2&gemischt=true", RuntimeError("weg")) == alle[:2]
