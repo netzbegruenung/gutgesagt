@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Observable, of, race, timer } from 'rxjs';
-import { catchError, distinctUntilChanged, filter, map, switchMap, take } from 'rxjs/operators';
+import { Observable, combineLatest, merge, of, race, timer } from 'rxjs';
+import { catchError, distinctUntilChanged, filter, map, shareReplay, switchMap, take, takeUntil, timeout } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
 import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
@@ -24,7 +24,7 @@ import { ROUTES } from '../shared/constants/app.constants';
 import { FORMULAR_PFAD, aussageParameter, SUCHTEXT_PARAM } from '../shared/formular-adresse';
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
 import { vornameFuerDanke } from '../shared/vorname';
-import { FrischerBeitrag, GESPRAECHE_HOECHSTENS, beispiele, gespraeche } from './community';
+import { FrischerBeitrag, GESPRAECHE_HOECHSTENS, beispiele, ganz, gespraeche } from './community';
 import { deinsBauen, neuesZeile } from './deins';
 import * as T from './start-einfach-texte';
 import { Ziel, ringStation, wegStand, zielWaehlen } from './weg';
@@ -33,8 +33,8 @@ import { WegService } from './weg.service';
 /** So viele eigene Beiträge und Einwürfe liest die Karte „Deins“ (eine Seite, Höchstwert des Endpunkts). */
 export const DEINS_SEITE = 100;
 
-/** So viele neue Beiträge fragt die Seite ab, wie bisher „Frisch aus der Community“ (TEASER_ANZAHL). */
-export const FRISCH_ANZAHL = 5;
+/** So viele neue Beiträge fragt die Seite ab; mehr als gezeigt, weil je Aussage nur ein Gespräch steht. */
+export const FRISCH_ANZAHL = 10;
 
 /** Ein Abruf für die Startseite: ein Fehler gilt als „nichts“, die Seite bleibt stehen. */
 function still<V>(quelle: Observable<V>, leer: V): Observable<V> {
@@ -48,15 +48,18 @@ function still<V>(quelle: Observable<V>, leer: V): Observable<V> {
  * mit Ring (zielWaehlen in weg.ts), alles andere leise. Oben die Weg-Zeile (Finden → Kopieren →
  * Üben → Beitragen) statt Willkommen, Neu-Punkt und „Dein nächster Schritt“; mit Konto die
  * Karte „Deins“ (Wirkungs-Echo zuerst) und „Seit deinem letzten Besuch“ als eine Zeile nur mit
- * Eigenem; unter der Suche die stille Team-Zeile; darunter höchstens „Heute im Netz“ und ein
- * Gespräch aus der Community (Aussage und Antwort als Sprechblasen). Ab 900 px zwei Spalten
- * (15.12.2026): links Ziel und Suche, rechts die Community mit bis zu zwei Gesprächen, darüber
- * eine Begrüßung, dazu Beispielaussagen zum Antippen; was am Handy fehlt, trägt `.nur-breit`.
+ * Eigenem; unter der Suche die stille Team-Zeile; darunter ein Gespräch (Aussage und Antwort als
+ * Sprechblasen), an Aktionstagen die Aussage des Tages („Heute im Netz“), sonst aus der Community.
+ * Ab 900 px (Designrunde 15.12.2026, „BC3: Helle Öffnung“): oben eine Öffnung im zarten Grün über
+ * die ganze Fensterbreite mit Begrüßung und Weg-Zeile, auf ihrer Unterkante die Ziel-Karte, darunter
+ * alles in voller Inhaltsbreite: die Suche (wenn nicht das Ziel) als Streifen, zwei Gespräche
+ * nebeneinander und Beispielaussagen. Was nur dort steht, trägt `.nur-breit`, was nur am Handy
+ * steht, `.nur-schmal`; so ist die Reihenfolge im DOM überall die sichtbare.
  * Serie, Spickzettel-Zahl, Saisonziel, Punkte und Level stehen hier nicht, nur unter
  * „Fortschritt“.
  *
  * Die Weg-Zeile liest vorhandene Vermerke (Häppchen im Browser, „Zuletzt genutzt“, eigene
- * Beiträge) und „kopiert“ dieses App-Starts (WegService, nur Arbeitsspeicher); gespeichert wird
+ * Beiträge) und „gefunden“ und „kopiert“ dieses App-Starts (WegService, nur Arbeitsspeicher); gespeichert wird
  * nur das „×“ (Jura 13.12.2026). Das Ziel meldet sich auf der Bühne
  * (Rang `eigenes` bzw. `station`); spricht eine andere Stimme, bleibt der Knopf gefüllt, nur der
  * Ring fällt weg.
@@ -134,14 +137,34 @@ export class StartEinfachComponent {
   private readonly erledigt = toSignal(this.neuesDienst.erledigt$, { initialValue: new Set<NeuesArt>() });
 
   private readonly woche = toSignal(still(inject(HaeppchenService).woche(), null), { initialValue: null });
-  /** undefined, solange sie lädt: Die Community darunter wartet darauf und rutscht nicht nach. */
-  private readonly spruch = toSignal(still(inject(SaalSpruchService).heute(), null));
+  /**
+   * undefined, solange sie lädt: Die Gespräche warten darauf, weil sie das erste wäre. Nach
+   * START_WARTEZEIT_MS stehen sie ohne sie da; eine spätere Antwort gilt dann nicht mehr, damit
+   * nichts umspringt.
+   */
+  private readonly spruch$ = still(
+    inject(SaalSpruchService).heute().pipe(timeout({ first: START_WARTEZEIT_MS })),
+    null,
+  ).pipe(shareReplay({ bufferSize: 1, refCount: true }));
+  private readonly spruch = toSignal(this.spruch$);
+  private readonly recent$ = still(
+    inject(ContentService)
+      .getRecentContent(FRISCH_ANZAHL)
+      .pipe(map((r): FrischerBeitrag[] => r?.results ?? [])),
+    [],
+  ).pipe(shareReplay({ bufferSize: 1, refCount: true }));
+  /**
+   * Umgekehrt wartet die Aussage des Tages höchstens START_WARTEZEIT_MS auf die Community und
+   * steht dann allein da. An anderen Tagen kommen die Gespräche, sobald sie geladen sind.
+   */
   private readonly frisch = toSignal(
-    still(
-      inject(ContentService)
-        .getRecentContent(FRISCH_ANZAHL)
-        .pipe(map((r): FrischerBeitrag[] => r?.results ?? [])),
-      [],
+    combineLatest([
+      this.spruch$,
+      merge(this.recent$, timer(START_WARTEZEIT_MS).pipe(map(() => null), takeUntil(this.recent$))),
+    ]).pipe(
+      filter(([spruch, beitraege]) => beitraege !== null || !!spruch),
+      take(1),
+      map(([, beitraege]) => beitraege ?? []),
     ),
   );
 
@@ -163,7 +186,6 @@ export class StartEinfachComponent {
       this.beitraege() ?? [],
       this.einwuerfe() ?? [],
       { gepostet: besuch?.neu_oeffentlich_gepostet, danke: besuch?.neu_danke },
-      new Date(),
     );
   });
 
@@ -191,6 +213,7 @@ export class StartEinfachComponent {
   readonly wegStand = computed(() => {
     this.woche();
     return wegStand({
+      gefunden: this.weg.gefundenJetzt(),
       kopiert: this.weg.kopiertJetzt() || (this.angemeldet() === true && this.zuletzt.eintraege().length > 0),
       geuebt: this.geraet.geuebt() > 0,
       beigetragen: (this.beitraege()?.length ?? 0) > 0,
@@ -233,6 +256,12 @@ export class StartEinfachComponent {
     };
   });
 
+  /** Stationen, deren Haken hier neu ist (Index): Er erscheint einmal mit kurzer Bewegung (CSS). */
+  readonly neuGeschafft = signal<ReadonlySet<number>>(new Set());
+
+  /** Solange der Weg lädt, hält die Öffnung ab 900 px seinen Platz, damit die Karten nicht rutschen. */
+  readonly wegPlatz = computed(() => !this.bereit() && this.wegStand().sichtbar);
+
   /** Ohne Weg-Zeile oder beim allerersten Schritt steht der Slogan oben (Mockup). */
   readonly slogan = computed(() => !this.perlen() || this.wegStand().geschafft <= 1);
 
@@ -258,16 +287,30 @@ export class StartEinfachComponent {
       : null;
   });
 
-  /** Erst mit der Antwort auf „Heute im Netz“, das darüber steht. */
-  readonly community = computed(() => (this.spruch() === undefined ? [] : gespraeche(this.frisch() ?? [])));
-  /** „Frisch“ nur, wenn etwas Gezeigtes höchstens FRISCH_TAGE alt ist (wie recent-content). */
-  readonly communityTitel = computed(
-    () => RECENT_CONTENT_TITEL[this.community().some((g) => istFrisch(g.created)) ? 'frisch' : 'zuletzt'],
-  );
+  /** Beide Abrufe beantwortet (oder die Wartezeit um): Erst dann stehen Gespräche und Beispiele da. */
+  readonly untenBereit = computed(() => this.spruch() !== undefined && this.frisch() !== undefined);
+  /** Gespräche aus der Community; an Aktionstagen steht davor „Heute im Netz“, dann ist es eins weniger. */
+  readonly community = computed(() => {
+    const heute = this.spruch();
+    return this.untenBereit()
+      ? gespraeche(this.frisch() ?? [], heute ? [heute.spruch] : [], GESPRAECHE_HOECHSTENS - (heute ? 1 : 0))
+      : [];
+  });
+  /**
+   * „Frisch“ nur, wenn etwas Gezeigtes höchstens FRISCH_TAGE alt ist (wie recent-content); die
+   * Aussage des Tages ist es immer. Steht sie allein da, heißt der Bereich wie sie.
+   */
+  readonly gespraecheTitel = computed(() => {
+    const community = this.community();
+    if (community.length === 0) {
+      return this.heute()?.titel ?? '';
+    }
+    return RECENT_CONTENT_TITEL[this.heute() || community.some((g) => istFrisch(g.created)) ? 'frisch' : 'zuletzt'];
+  });
 
   /**
-   * Begrüßung neben dem Motiv: mit Konto der Vorname, sonst der Slogan. Am Handy steht sie nur,
-   * wo bisher der Slogan stand (`slogan`), ab 900 px immer. Bis `bereit` hält sie nur ihren
+   * Begrüßung: mit Konto der Vorname, sonst der Slogan. Am Handy steht nur ihr Titel unter der
+   * Weg-Zeile und nur, wo `slogan` es sagt, ab 900 px immer mit Gesichtern über der Weg-Zeile. Bis `bereit` hält sie nur ihren
    * Platz (`.wartet`), damit nicht erst der Slogan und dann der Name dasteht.
    */
   readonly gruss = computed(() => {
@@ -277,19 +320,16 @@ export class StartEinfachComponent {
   });
 
   /**
-   * Wo die Beispielaussagen stehen (nur ab 900 px): unter der Suche, wenn sie das Ziel ist, sonst
-   * rechts, solange die Community die Spalte nicht allein füllt. null, solange sie noch lädt.
+   * Beispielaussagen (nur ab 900 px, ganz unten): für alle, deren Ziel die Suche ist, und wenn es
+   * weniger als zwei ganze Gespräche gibt, damit unten keine Leerfläche bleibt.
    */
-  readonly beispieleOrt = computed<'links' | 'rechts' | null>(() => {
-    if (this.frisch() === undefined || this.spruch() === undefined || !this.bereit()) {
-      return null;
-    }
-    const gespraecheDa = this.community().length;
-    if (gespraecheDa > 0 && this.ziel() === 'suche') {
-      return 'links';
-    }
-    return gespraecheDa < GESPRAECHE_HOECHSTENS ? 'rechts' : null;
-  });
+  readonly zeigtBeispiele = computed(
+    () =>
+      this.untenBereit() &&
+      this.bereit() &&
+      (this.ziel() === 'suche' ||
+        this.community().filter(ganz).length + (this.heute() ? 1 : 0) < GESPRAECHE_HOECHSTENS),
+  );
   readonly beispiele = computed(() =>
     beispiele([this.spruch()?.spruch, ...this.community().map((g) => g.aussage)]).map((b) => ({
       ...b,
@@ -321,15 +361,31 @@ export class StartEinfachComponent {
 
   constructor() {
     this.weg.laden();
+    effect(() => {
+      if (!this.perlen()) {
+        return;
+      }
+      const neu = this.weg.zeigen(this.wegStand().fertig, this.angemeldet() === true);
+      if (neu.length) {
+        this.neuGeschafft.update((alt) => new Set([...alt, ...neu]));
+      }
+    });
+  }
+
+  /** Tipp auf eine Beispielaussage oder die Aussage des Tages: zählt als eigene Suche (Station „Finden“). */
+  sucht(): void {
+    this.weg.sucht();
   }
 
   /** „×“ an der Weg-Zeile: Erst jetzt merkt sich der Browser das (Jura 13.12.2026). */
   wegAusblenden(): void {
     this.weg.ausblenden();
-    // Der Knopf geht mit der Zeile: Der Fokus landet auf dem Slogan, der dann oben steht (WCAG 2.4.3)
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('.slogan')?.focus(), {
-      injector: this.injector,
-    });
+    // Der Knopf geht mit der Zeile: Der Fokus landet auf dem Slogan, der dann oben steht (WCAG 2.4.3);
+    // von den beiden (Desktop, Handy) auf dem sichtbaren, den anderen nimmt der Browser nicht an
+    afterNextRender(
+      () => this.host.nativeElement.querySelectorAll<HTMLElement>('.slogan').forEach((s) => s.focus()),
+      { injector: this.injector },
+    );
   }
 
   /** Tipp auf die Zeile „Seit deinem letzten Besuch“: Ihre Zahlen gelten als gesehen. */

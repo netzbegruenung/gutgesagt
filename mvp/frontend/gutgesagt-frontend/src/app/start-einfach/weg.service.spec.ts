@@ -31,21 +31,36 @@ describe('WegService: nichts gespeichert außer dem „×“ (Jura 13.12.2026)',
     localStorage.removeItem(WEG_AUSGEBLENDET_SCHLUESSEL);
   });
 
-  it('Kopieren gilt nur im Arbeitsspeicher und schreibt nichts in den Browser', () => {
+  it('Finden und Kopieren gelten nur im Arbeitsspeicher und schreiben nichts in den Browser', () => {
     schalter.set(true);
     const vorher = eintraege();
     const weg = dienst();
     weg.laden();
+    weg.sucht();
+    expect(weg.gefundenJetzt()).withContext('noch keine Treffer').toBeFalse();
+    weg.trefferGesehen();
     weg.kopiert();
+    expect(weg.gefundenJetzt()).toBeTrue();
     expect(weg.kopiertJetzt()).toBeTrue();
     expect(eintraege()).toEqual(vorher);
   });
 
-  it('Schalter aus: Kopieren zählt nicht, der Vermerk wird nicht gelesen', () => {
+  it('neu geschafft ist nur, was seit dem letzten Zeigen dazukam', () => {
+    const weg = dienst();
+    expect(weg.zeigen([true, false, true, false], false)).toEqual([]);
+    expect(weg.zeigen([true, true, true, false], false)).toEqual([1]);
+    expect(weg.zeigen([true, true, true, false], false)).toEqual([]);
+    expect(weg.zeigen([true, true, true, true], true)).withContext('nach der Anmeldung').toEqual([]);
+  });
+
+  it('Schalter aus: Finden und Kopieren zählen nicht, der Vermerk wird nicht gelesen', () => {
     localStorage.setItem(WEG_AUSGEBLENDET_SCHLUESSEL, '1');
     const weg = dienst();
     weg.laden();
+    weg.sucht();
+    weg.trefferGesehen();
     weg.kopiert();
+    expect(weg.gefundenJetzt()).toBeFalse();
     expect(weg.kopiertJetzt()).toBeFalse();
     expect(weg.ausgeblendet()).toBeFalse();
   });

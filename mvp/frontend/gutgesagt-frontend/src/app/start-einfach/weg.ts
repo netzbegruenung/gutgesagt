@@ -6,11 +6,13 @@
 
 export type Station = 'finden' | 'kopieren' | 'ueben' | 'beitragen';
 
-/** Feste Reihenfolge; „Finden“ ist geschenkt (Vorsprung, endowed progress). */
+/** Feste Reihenfolge. */
 export const STATIONEN: readonly Station[] = ['finden', 'kopieren', 'ueben', 'beitragen'];
 
 /** Was schon geschafft ist, aus vorhandenen Vermerken und Daten. */
 export interface WegDaten {
+  /** In diesem App-Start einmal selbst gesucht und Treffer gesehen (Entscheidung Maintainer 15.12.2026). */
+  gefunden: boolean;
   /** Eine Antwort kopiert oder geteilt (in diesem App-Start oder mit Konto „Zuletzt genutzt“). */
   kopiert: boolean;
   /** Ein Häppchen zu Ende geübt (Spickzettel im Browser, letzte acht Wochen). */
@@ -22,7 +24,7 @@ export interface WegDaten {
 }
 
 export interface WegStand {
-  /** Geschaffte Stationen, mit dem geschenkten „Finden“: 1 bis 4. */
+  /** Geschaffte Stationen: 0 bis 4. */
   geschafft: number;
   /** Je Station, ob sie geschafft ist, in der Reihenfolge von STATIONEN. */
   fertig: readonly boolean[];
@@ -33,7 +35,8 @@ export interface WegStand {
 }
 
 export function wegStand(d: WegDaten): WegStand {
-  const fertig = [true, d.kopiert, d.geuebt, d.beigetragen];
+  // Wer schon kopiert, geübt oder beigetragen hat, hat auch gefunden: Offen ist „Finden“ nur bei Neuen
+  const fertig = [d.gefunden || d.kopiert || d.geuebt || d.beigetragen, d.kopiert, d.geuebt, d.beigetragen];
   const offen = fertig.indexOf(false);
   const naechste = offen < 0 ? null : STATIONEN[offen];
   const geschafft = fertig.filter(Boolean).length;
@@ -45,7 +48,7 @@ export type Ziel = 'deins' | 'suche' | 'ueben' | 'beitragen' | 'neues';
 
 /**
  * Das eine Ziel der Seite: Eigenes geht vor (Rang 3 der Bühne), dann die nächste Station
- * des Wegs (Rang 4; „Kopieren“ geht über die Suche), dann „Seit deinem letzten Besuch“,
+ * des Wegs (Rang 4; „Finden“ und „Kopieren“ gehen über die Suche), dann „Seit deinem letzten Besuch“,
  * sonst die Suche. Ohne Häppchen gibt es keine Karte „Üben“: Dann gilt die Station danach.
  */
 export function zielWaehlen(e: {
@@ -58,7 +61,7 @@ export function zielWaehlen(e: {
     return 'deins';
   }
   if (e.weg.sichtbar) {
-    if (e.weg.naechste === 'kopieren') {
+    if (e.weg.naechste === 'finden' || e.weg.naechste === 'kopieren') {
       return 'suche';
     }
     if (e.weg.naechste === 'ueben' && e.uebenDa) {
@@ -80,7 +83,7 @@ export function zielWaehlen(e: {
  */
 export function ringStation(ziel: Ziel | null, weg: WegStand): Station | null {
   if (ziel === 'suche') {
-    return weg.naechste === 'kopieren' ? 'kopieren' : null;
+    return weg.naechste === 'finden' || weg.naechste === 'kopieren' ? weg.naechste : null;
   }
   return ziel === 'ueben' || ziel === 'beitragen' ? ziel : null;
 }

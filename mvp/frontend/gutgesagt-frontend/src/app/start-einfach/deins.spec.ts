@@ -33,41 +33,41 @@ describe('Karte „Deins“ (start-einfach/deins.ts)', () => {
     expect(meistGenutzt([beitrag('a', 0)])).toBeNull();
   });
 
-  it('zeigt Lohn und den wartenden Einwurf mit Alter', () => {
-    const d = deinsBauen([beitrag('a', 3, 'Tempolimit hilft')], [einwurf('e', 'open', 2, 'Lastenräder sind nur was für Reiche.')], { danke: 1 }, JETZT);
+  it('zeigt Lohn und den wartenden Einwurf, auch einen alten ohne Dauer', () => {
+    const d = deinsBauen([beitrag('a', 3, 'Tempolimit hilft')], [einwurf('e', 'open', 2, 'Lastenräder sind nur was für Reiche.')], { danke: 1 });
     expect(d?.lohn).toEqual(['Deine Antwort „Tempolimit hilft“ wurde diese Woche 3-mal genutzt.', 'Jemand hat sich bei dir bedankt.']);
-    expect(d?.einwurf).toEqual({ id: 'e', satz: 'Dein Fundstück „Lastenräder sind nur was für Reiche.“ wartet seit 2 Tagen.' });
+    expect(d?.einwurf).toEqual({ id: 'e', satz: 'Dein Fundstück „Lastenräder sind nur was für Reiche.“ wartet.' });
   });
 
   it('sagt auch ohne Text, welches Fundstück wartet: Satz, Plattform, Domain, Bild', () => {
     const e = einwurf('e', 'open', 2, null);
     const satz = (id: string, sentence: string) => ({ id, sentence }) as NonNullable<Einwurf['drafts']>[number];
-    expect(einwurfSatz({ ...e, drafts: [satz('d', 'Satz von anderen.')], own_draft: 'Mein Satz.' }, 2)).toBe('Dein Fundstück „Mein Satz.“ wartet seit 2 Tagen.');
-    expect(einwurfSatz({ ...e, drafts: [satz('d', 'Satz von anderen.')] }, 1)).toBe('Dein Fundstück „Satz von anderen.“ wartet seit gestern.');
-    expect(einwurfSatz({ ...e, url: 'https://www.instagram.com/p/abc/' }, 2)).toBe('Dein Fundstück von Instagram wartet seit 2 Tagen.');
-    expect(einwurfSatz({ ...e, url: 'https://www.beispiel.invalid/artikel?x=1' }, 0)).toBe('Dein Fundstück von beispiel.invalid wartet.');
-    expect(einwurfSatz({ ...e, image_url: 'https://beispiel.invalid/b.png' }, 2)).toBe('Dein Fundstück mit Bild wartet seit 2 Tagen.');
-    expect(einwurfSatz(e, 0)).toBe('Dein Fundstück wartet.');
+    expect(einwurfSatz({ ...e, drafts: [satz('d', 'Satz von anderen.')], own_draft: 'Mein Satz.' })).toBe('Dein Fundstück „Mein Satz.“ wartet.');
+    expect(einwurfSatz({ ...e, drafts: [satz('d', 'Satz von anderen.')] })).toBe('Dein Fundstück „Satz von anderen.“ wartet.');
+    expect(einwurfSatz({ ...e, url: 'https://www.instagram.com/p/abc/' })).toBe('Dein Fundstück von Instagram wartet.');
+    expect(einwurfSatz({ ...e, url: 'https://www.beispiel.invalid/artikel?x=1' })).toBe('Dein Fundstück von beispiel.invalid wartet.');
+    expect(einwurfSatz({ ...e, image_url: 'https://beispiel.invalid/b.png' })).toBe('Dein Fundstück mit Bild wartet.');
+    expect(einwurfSatz(e)).toBe('Dein Fundstück wartet.');
   });
 
   it('ohne Wirkung und ohne offenen Einwurf gibt es die Karte nicht', () => {
-    expect(deinsBauen([beitrag('a', 0)], [einwurf('x', 'processed', 2)], { gepostet: 0, danke: 0 }, JETZT)).toBeNull();
-    expect(deinsBauen([], [], { gepostet: null, danke: null }, JETZT)).toBeNull();
+    expect(deinsBauen([beitrag('a', 0)], [einwurf('x', 'processed', 2)], { gepostet: 0, danke: 0 })).toBeNull();
+    expect(deinsBauen([], [], { gepostet: null, danke: null })).toBeNull();
   });
 
   it('Wirkungs-Echo als erste Lohnzeile, nie als Zahl von Menschen; ohne Zuwachs keine Zeile', () => {
-    const d = deinsBauen([beitrag('a', 3, 'Tempolimit hilft')], [], { gepostet: 2, danke: 1 }, JETZT);
+    const d = deinsBauen([beitrag('a', 3, 'Tempolimit hilft')], [], { gepostet: 2, danke: 1 });
     expect(d?.lohn).toEqual([
       'Deine Antwort wurde 2-mal öffentlich gepostet.',
       'Deine Antwort „Tempolimit hilft“ wurde diese Woche 3-mal genutzt.',
       'Jemand hat sich bei dir bedankt.',
     ]);
     expect(d?.zeigt).toEqual(['echo', 'nutzung', 'danke']);
-    expect(deinsBauen([beitrag('a', 0)], [], { gepostet: 1 }, JETZT)?.lohn).toEqual(['Deine Antwort wurde einmal öffentlich gepostet.']);
-    expect(deinsBauen([beitrag('a', 0), beitrag('b', 0)], [], { gepostet: 3 }, JETZT)?.lohn).toEqual([
+    expect(deinsBauen([beitrag('a', 0)], [], { gepostet: 1 })?.lohn).toEqual(['Deine Antwort wurde einmal öffentlich gepostet.']);
+    expect(deinsBauen([beitrag('a', 0), beitrag('b', 0)], [], { gepostet: 3 })?.lohn).toEqual([
       'Deine Antworten wurden 3-mal öffentlich gepostet.',
     ]);
-    expect(deinsBauen([beitrag('a', 0)], [], { gepostet: 0 }, JETZT)).toBeNull();
+    expect(deinsBauen([beitrag('a', 0)], [], { gepostet: 0 })).toBeNull();
   });
 });
 

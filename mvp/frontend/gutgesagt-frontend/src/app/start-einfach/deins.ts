@@ -23,12 +23,6 @@ export interface Deins {
   zeigt: NeuesArt[];
 }
 
-/** Ganze Tage zwischen zwei Zeitpunkten, nie negativ. */
-export function tageSeit(iso: string, jetzt: Date): number {
-  const ms = jetzt.getTime() - new Date(iso).getTime();
-  return Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 86_400_000) : 0;
-}
-
 /**
  * Der älteste eigene Einwurf, der noch auf Ausformulieren wartet (Stufe offen oder
  * destilliert). Der Endpunkt liefert neueste zuerst, höchstens eine Seite; gezählt wird nur,
@@ -47,14 +41,14 @@ export function aeltesterOffener(einwuerfe: readonly Einwurf[]): Einwurf | null 
  * dem anderer), sonst woher der Link kommt. Viele Fundstücke sind nur ein Link, dann stand hier
  * „Dein Fundstück wartet.“, ohne dass man es wiedererkannte.
  */
-export function einwurfSatz(e: Einwurf, tage: number): string {
+export function einwurfSatz(e: Einwurf): string {
   const text = [e.content, e.own_draft, ...(e.drafts ?? []).map((d) => d.sentence)].find((t) => t?.trim());
   if (text) {
-    return T.einwurfWartet(text, tage);
+    return T.einwurfWartet(text);
   }
   const plattform = plattformAusUrl(e.url);
   const herkunft = plattform && plattform !== 'web' ? plattformName(plattform) : domainAus(e.url);
-  return herkunft ? T.einwurfVonWartet(herkunft, tage) : T.einwurfOhneTextWartet(!!e.image_url, tage);
+  return herkunft ? T.einwurfVonWartet(herkunft) : T.einwurfOhneTextWartet(!!e.image_url);
 }
 
 /** Der eigene Beitrag mit der meisten Nutzung in den letzten 7 Tagen; null ohne Nutzung. */
@@ -85,7 +79,6 @@ export function deinsBauen(
   beitraege: readonly ContentResult[],
   einwuerfe: readonly Einwurf[],
   neu: DeinsNeu,
-  jetzt: Date,
 ): Deins | null {
   const lohn: string[] = [];
   const zeigt: NeuesArt[] = [];
@@ -105,7 +98,7 @@ export function deinsBauen(
     zeigt.push('danke');
   }
   const offen = aeltesterOffener(einwuerfe);
-  const einwurf = offen ? { id: offen.id, satz: einwurfSatz(offen, tageSeit(offen.created_at, jetzt)) } : null;
+  const einwurf = offen ? { id: offen.id, satz: einwurfSatz(offen) } : null;
   return lohn.length > 0 || einwurf ? { lohn, einwurf, zeigt } : null;
 }
 

@@ -946,8 +946,12 @@ html[data-theme='dark'] .mat-elevation-z8 {
 }
 
 /* Im Dunkeln traegt ein heller Lichtrand oben die Erhebung mit, Schwarz allein verschwindet */
+html[data-theme='dark'] {
+    --karten-schatten: 0 4px 16px rgba(0, 0, 0, 0.6), 0 1px 4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
 html[data-theme='dark'] .karte {
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 1px 4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    box-shadow: var(--karten-schatten);
 }
 
 /*
@@ -964,6 +968,20 @@ main:has(app-album .suche) {
 /* Dasselbe für „Weiter“ auf der Einwilligungsseite, das am Handy über der unteren Leiste klebt (UX-Check 28.11.) */
 main:has(app-einwilligung .knoepfe-klebend) {
     overflow: clip;
+}
+
+/* Helle Öffnung der einfachen Startseite: Ihr Band reicht ab 900 px über main (höchstens 1400 px)
+   hinaus bis an die Fensterkanten (start-einfach.component.css). Neben main dann derselbe Grund
+   ohne Schatten, sonst kreuzte das Band auf breiten Fenstern die Seitenspalte. */
+@media (min-width: 900px) {
+    main#hauptinhalt:has(app-start-einfach) {
+        overflow: visible;
+        box-shadow: none !important; /* schlägt .mat-elevation-z8 im Dunkeln */
+    }
+
+    body:has(app-start-einfach) {
+        --aussen-grund: var(--seite-grund);
+    }
 }
 
 /* Fokus nicht verdeckt (WCAG 2.4.11): über der unteren Leiste auch die klebende „Weiter“-Leiste (gut 60 px) freihalten */

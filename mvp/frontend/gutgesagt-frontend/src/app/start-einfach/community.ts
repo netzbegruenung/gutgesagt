@@ -5,8 +5,8 @@ import * as T from './start-einfach-texte';
 
 /**
  * „Frisch aus der Community“ der einfachen Startseite ohne Angular: aus der Antwort von
- * `/content/recent` (dieselbe wie auf der bisherigen Startseite) werden ein bis zwei kleine
- * Gespräche, links die Aussage, rechts die Antwort.
+ * `/content/recent` (dieselbe wie auf der bisherigen Startseite) werden höchstens
+ * zwei kleine Gespräche aus Aussage und Antwort.
  */
 
 /** Was die Startseite von einem Beitrag aus `/content/recent` liest. */
@@ -34,29 +34,56 @@ export interface Gespraech {
 /** Nur sie antworten selbst; Posts und Bilder zeigen Fremdes (wie recent-content.component.ts). */
 const ANTWORT_TYPEN = ['commentary', 'generictext'];
 
-/** So viele Gespräche stehen ab 900 px höchstens da, am Handy nur das erste. */
+/** So viele Gespräche stehen ab 900 px höchstens nebeneinander, am Handy nur das erste. */
 export const GESPRAECHE_HOECHSTENS = 2;
 
+/** Nur Buchstaben und Ziffern, damit Satzzeichen und Leerraum beim Vergleich nicht zählen. */
+function kern(text: string | null | undefined): string {
+  return (text ?? '').toLocaleLowerCase('de-DE').replace(/[^\p{L}\p{N}]/gu, '');
+}
+
 /**
- * Die neuesten Beiträge mit Aussage und Antworttext; Texte mit Platzhalter („[Hier …]“) taugen
- * nicht als erster Eindruck. Gibt es keinen solchen, der neueste Beitrag mit Titel allein, damit
- * der Bereich auch bei dünner Datenlage nicht fehlt.
+ * Höchstens `anzahl` Gespräche aus den neuesten Beiträgen, zuerst die mit Aussage und Antworttext;
+ * Texte mit Platzhalter („[Hier …]“) taugen nicht als erster Eindruck. Reichen sie nicht, füllen
+ * die übrigen mit ihrem Titel auf, damit der Bereich auch bei dünner Datenlage nicht halb leer ist.
+ * Je Aussage nur ein Gespräch; `schonDa` sind Aussagen, die daneben schon stehen („Heute im Netz“).
  */
-export function gespraeche(beitraege: readonly FrischerBeitrag[]): Gespraech[] {
-  const mitTitel = beitraege.filter((b) => b?.id && b.title?.trim());
-  const alle = mitTitel.map((b): Gespraech => {
-    // Die Kurzfassung ist fürs Posten gedacht und passt in die Blase
-    const text = ANTWORT_TYPEN.includes(b.result_type ?? '') ? b.short_text?.trim() || b.text?.trim() : null;
-    return {
-      pfad: [ROUTES.BEITRAG, b.id as string],
-      created: b.created ?? undefined,
-      titel: (b.title as string).trim(),
-      aussage: b.aussage?.text?.trim() ? T.kurz(b.aussage.text, 140) : null,
-      antwort: text && !hatLuecke(text) ? T.kurz(text, T.ANTWORT_MAX) : null,
-    };
-  });
-  const paare = alle.filter((g) => g.aussage && g.antwort);
-  return paare.length > 0 ? paare.slice(0, GESPRAECHE_HOECHSTENS) : alle.slice(0, 1);
+export function gespraeche(
+  beitraege: readonly FrischerBeitrag[],
+  schonDa: readonly string[] = [],
+  anzahl = GESPRAECHE_HOECHSTENS,
+): Gespraech[] {
+  const gesehen = new Set(schonDa.map(kern));
+  const alle = beitraege
+    .filter((b) => b?.id && b.title?.trim())
+    .map((b) => {
+      // Die Kurzfassung ist fürs Posten gedacht und passt in die Blase
+      const text = ANTWORT_TYPEN.includes(b.result_type ?? '') ? b.short_text?.trim() || b.text?.trim() : null;
+      const aussage = b.aussage?.text?.trim() || null;
+      const gespraech: Gespraech = {
+        pfad: [ROUTES.BEITRAG, b.id as string],
+        created: b.created ?? undefined,
+        titel: (b.title as string).trim(),
+        aussage: aussage ? T.kurz(aussage, 140) : null,
+        antwort: text && !hatLuecke(text) ? T.kurz(text, T.ANTWORT_MAX) : null,
+      };
+      return { gespraech, schluessel: kern(aussage) };
+    });
+  return [...alle.filter((x) => ganz(x.gespraech)), ...alle.filter((x) => !ganz(x.gespraech))]
+    .filter(({ schluessel }) => {
+      if (schluessel && gesehen.has(schluessel)) {
+        return false;
+      }
+      gesehen.add(schluessel);
+      return true;
+    })
+    .slice(0, Math.max(0, anzahl))
+    .map((x) => x.gespraech);
+}
+
+/** Aussage und Antwort: ein ganzes Gespräch, nicht nur ein Titel. */
+export function ganz(g: Gespraech): boolean {
+  return !!g.aussage && !!g.antwort;
 }
 
 export interface Beispiel {
@@ -71,17 +98,12 @@ const SYMBOLE: readonly string[] = ['🐦', '🌡️', '🚗', '🚦', '🏠'];
 const REIHENFOLGE: readonly number[] = [1, 2, 3, 4, 0];
 export const BEISPIELE_HOECHSTENS = 3;
 
-/** Nur die Buchstaben, damit Satzzeichen und Leerraum beim Vergleich nicht zählen. */
-function kern(text: string): string {
-  return text.toLocaleLowerCase('de-DE').replace(/[^\p{L}]/gu, '');
-}
-
 /**
  * Beispielaussagen zum Antippen: dieselben Sätze, die das Suchfeld vortippt, ohne die, deren
  * Aussage daneben schon steht (`schonDa`: Community und „Heute im Netz“).
  */
 export function beispiele(schonDa: readonly (string | null | undefined)[]): Beispiel[] {
-  const da = new Set(schonDa.map((a) => kern(a ?? '')));
+  const da = new Set(schonDa.map(kern));
   return REIHENFOLGE.filter((i) => !da.has(kern(HOT_TAKES[i].aussage)) && !da.has(kern(HOT_TAKES[i].text)))
     .slice(0, BEISPIELE_HOECHSTENS)
     .map((i) => ({ text: HOT_TAKES[i].text, symbol: SYMBOLE[i] }));
