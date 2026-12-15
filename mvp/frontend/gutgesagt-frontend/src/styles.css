@@ -830,15 +830,19 @@ app-rundgang-band .rundgang-knopf.voll {
     outline-offset: 2px;
 }
 
-/* Bevor die erste Seite da ist und solange Ergebnis, Beitrag, Aussage oder Anregungen laden, ist
-   der Inhalt bildschirmhoch: Sonst blitzt die Fußzeile auf und springt weg. Nur dann, sonst läge
-   sie auf kurzen Seiten wieder unter dem Rand (Designrunde 17.11.). Der Start steht ganz
-   dabei: Sein Raster kommt zuletzt, damit ist er ohnehin länger als der Bildschirm. */
+/* Bevor die erste Seite da ist und solange Ergebnis, Beitrag, Aussage, Anregungen, Fortschritt,
+   Fundstücke oder eigene Antworten laden, ist der Inhalt bildschirmhoch: Sonst blitzt die Fußzeile
+   auf und springt weg. Nur dann, sonst läge sie auf kurzen Seiten wieder unter dem Rand
+   (Designrunde 17.11.). Der Start steht ganz dabei: Sein Raster kommt zuletzt, damit ist er ohnehin
+   länger als der Bildschirm. */
 .main-content:has(
     > router-outlet:last-child,
     app-start-einfach,
     app-result-view app-loading-spinner .loading-container,
-    :is(app-beitrag-ansicht, app-aussage-ansicht, app-anregungen) .laedt
+    :is(app-beitrag-ansicht, app-aussage-ansicht, app-anregungen) .laedt,
+    app-fortschritt .fortschritt.wartet,
+    app-fangkorb .fangkorb-laedt,
+    #meine-bereich-beitraege:not([hidden]) .loading-container
 ) {
     min-height: 100vh;
 }
