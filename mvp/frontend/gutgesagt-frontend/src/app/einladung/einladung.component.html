@@ -1,8 +1,4 @@
 <mat-card class="einladung">
-  <!-- Mit Team trägt der Kopf des Teams die Seite (Einladung kurz, Entwurf J, 28.11.2026) -->
-  <mat-card-header *ngIf="!team">
-    <mat-card-title>Einladung zu Gut gesagt</mat-card-title>
-  </mat-card-header>
   <mat-card-content>
     <!-- Immer im DOM, damit Screenreader den Wechsel ansagen; per *ngIf eingefuegte Live-Regionen gehen oft unter. -->
     <p class="unsichtbar" role="status">{{ ansage }}</p>
@@ -20,7 +16,7 @@
       <p *ngIf="linkFalsch" class="warnung" role="alert">
         Das ist kein Link einer Einladung. Bitte prüf ihn noch einmal.
       </p>
-      <button mat-raised-button color="primary" type="submit" [disabled]="!link.trim()">Weiter</button>
+      <button mat-raised-button color="primary" type="submit" class="konto-knopf" [disabled]="!link.trim()">Weiter</button>
       <p>Hast du schon ein Konto? Dann <a routerLink="/login">melde dich an</a>.</p>
     </form>
 
@@ -285,7 +281,7 @@
     <ng-container *ngIf="stand === 'gesendet'">
       <!-- "drei Tage": MAIL_GUELTIG_SEKUNDEN in infrastructure/keycloak_konten.py -->
       <!-- Die Überschrift trägt „Schau in dein Postfach.“, der Absatz darunter wiederholt es nicht (Rundgang 2, V10).
-           Sichtbar und mit Fokus: Mit Team fehlt der Kartenkopf, ohne sie begann die Karte mit Leerraum (01.12.). -->
+           Sichtbar und mit Fokus: Ohne sie begann die Karte mit Leerraum (01.12.). -->
       <h2 #ueberschrift tabindex="-1" class="team-ueberschrift" data-testid="postfach">Schau in dein Postfach.</h2>
       <p>
         Dort ist eine Mail, mit der du dein Passwort festlegst. Der Link darin

@@ -198,8 +198,9 @@
                         <p class="beispiel">{{ T.SO_KLINGT_DAS }} „{{ besteAntwort()?.text }}“</p>
                     </div>
                 </article>
-                <!-- Ohne Team und Meilenstein wäre Bild 2 fast leer: dann „Noch eins?“ gleich hier
-                     (Designblick 08.12.2026); Bild 2 nur, wenn es mehr zu zeigen gibt -->
+                <ng-container [ngTemplateOutlet]="meilensteinBlock"></ng-container>
+                <!-- Ohne Team wäre Bild 2 fast leer: dann „Noch eins?“ gleich hier (Designblick
+                     08.12.2026, seit 15.12.2026 auch mit Punkten) -->
                 @if (zweiterBildschirm()) {
                     <div class="unten">
                         <button mat-flat-button color="primary" type="button" class="gross breit" data-testid="weiter" (click)="weiter()">{{ belohnung.team() ? T.WEITER_ZUM_TEAM : T.WEITER }}</button>
@@ -207,6 +208,7 @@
                 } @else {
                     <ng-container [ngTemplateOutlet]="endeBlock"></ng-container>
                 }
+                <ng-container [ngTemplateOutlet]="rangBlock"></ng-container>
             }
 
             @case ('weiter') {
@@ -231,37 +233,12 @@
                         <p class="leise">{{ T.TEAM_ERST_NACH_SONNTAG }}</p>
                     </section>
                 }
-                @if (belohnung.stand(); as s) {
-                    @if (s.sammelt) {
-                        <section class="medaille-block" aria-label="Deine Punkte" data-testid="meilenstein">
-                            <div class="medaille" [class.neu]="s.meilenstein_neu">
-                                <div class="rund" aria-hidden="true">🎯</div>
-                                <div>
-                                    <b>{{ T.meilensteinTitel(s.meilenstein_name, s.meilenstein_neu) }}</b>
-                                    <small>{{ T.meilensteinStand(s.haeppchen_gesamt, s.meilenstein_schwelle) }}@if (s.punkte_woche !== null) { · <span aria-hidden="true">⭐</span> {{ T.punkteWoche(s.punkte_woche) }}}</small>
-                                </div>
-                            </div>
-                            <div class="balken" role="img" [attr.aria-label]="T.meilensteinBalken(s.meilenstein_name, s.haeppchen_gesamt, s.meilenstein_schwelle)">
-                                <span [style.width.%]="balken(s)"></span>
-                            </div>
-                        </section>
-                    }
+                @if (belohnungAufBild2()) {
+                    <ng-container [ngTemplateOutlet]="meilensteinBlock"></ng-container>
                 }
                 <ng-container [ngTemplateOutlet]="endeBlock"></ng-container>
-                <!-- Nach dem Hauptknopf: freiwillige Saison-Rangliste, nicht in der Team-Karte (UX-Check 08.12.2026) -->
-                @if (belohnung.rang(); as r) {
-                    <section class="rang-block" aria-labelledby="haeppchen-rang-titel" data-testid="rang-mini">
-                        <h2 id="haeppchen-rang-titel">{{ T.RANG_TITEL }}</h2>
-                        <ol class="rang-mini">
-                            @for (p of r.oben; track p.platz + p.name) {
-                                <li [class.du]="p.ich"><span class="platz">{{ p.platz }}.</span><span>@if (p.ich) {<b>{{ p.name }}</b> (du)} @else {{{ p.name }}}</span><span class="pkt">{{ T.punkteZahl(p.punkte) }}</span></li>
-                            }
-                            @if (r.eigener; as e) {
-                                <li class="luecke" aria-hidden="true">⋮</li>
-                                <li class="du"><span class="platz">{{ e.platz }}.</span><span><b>{{ e.name }}</b> (du)</span><span class="pkt">{{ T.punkteZahl(e.punkte) }}</span></li>
-                            }
-                        </ol>
-                    </section>
+                @if (belohnungAufBild2()) {
+                    <ng-container [ngTemplateOutlet]="rangBlock"></ng-container>
                 }
             }
         }
@@ -288,6 +265,43 @@
     }
     <p class="naechste-zeile"><span aria-hidden="true">📅</span> {{ T.NEUES_AB_MONTAG }}</p>
     <!-- Leiser Weg zur echten Suche (UX-Rundgang 08.12.2026) -->
-    <a class="zur-suche" data-testid="zur-suche" [routerLink]="start" fragment="suchen"><span aria-hidden="true">🔍</span> {{ T.ZUR_SUCHE }}</a>
+    <a class="zur-suche" data-testid="zur-suche" [routerLink]="suche" [fragment]="sucheFragment"><span aria-hidden="true">🔍</span> {{ T.ZUR_SUCHE }}</a>
 </div>
+</ng-template>
+
+<ng-template #meilensteinBlock>
+@if (belohnung.stand(); as s) {
+    @if (s.sammelt) {
+        <section class="medaille-block" [style.margin-top.px]="16" aria-label="Deine Punkte" data-testid="meilenstein">
+            <div class="medaille" [class.neu]="s.meilenstein_neu">
+                <div class="rund" aria-hidden="true">🎯</div>
+                <div>
+                    <b>{{ T.meilensteinTitel(s.meilenstein_name, s.meilenstein_neu) }}</b>
+                    <small>{{ T.meilensteinStand(s.haeppchen_gesamt, s.meilenstein_schwelle) }}@if (s.punkte_woche !== null) { · <span aria-hidden="true">⭐</span> {{ T.punkteWoche(s.punkte_woche) }}}</small>
+                </div>
+            </div>
+            <div class="balken" role="img" [attr.aria-label]="T.meilensteinBalken(s.meilenstein_name, s.haeppchen_gesamt, s.meilenstein_schwelle)">
+                <span [style.width.%]="balken(s)"></span>
+            </div>
+        </section>
+    }
+}
+</ng-template>
+
+<ng-template #rangBlock>
+<!-- Nach dem Hauptknopf: freiwillige Saison-Rangliste, nicht in der Team-Karte (UX-Check 08.12.2026) -->
+@if (belohnung.rang(); as r) {
+    <section class="rang-block" [style.margin-top.px]="16" aria-labelledby="haeppchen-rang-titel" data-testid="rang-mini">
+        <h2 id="haeppchen-rang-titel">{{ T.RANG_TITEL }}</h2>
+        <ol class="rang-mini">
+            @for (p of r.oben; track p.platz + p.name) {
+                <li [class.du]="p.ich"><span class="platz">{{ p.platz }}.</span><span>@if (p.ich) {<b>{{ p.name }}</b> (du)} @else {{{ p.name }}}</span><span class="pkt">{{ T.punkteZahl(p.punkte) }}</span></li>
+            }
+            @if (r.eigener; as e) {
+                <li class="luecke" aria-hidden="true">⋮</li>
+                <li class="du"><span class="platz">{{ e.platz }}.</span><span><b>{{ e.name }}</b> (du)</span><span class="pkt">{{ T.punkteZahl(e.punkte) }}</span></li>
+            }
+        </ol>
+    </section>
+}
 </ng-template>

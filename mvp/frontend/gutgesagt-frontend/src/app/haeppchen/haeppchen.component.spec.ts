@@ -79,7 +79,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     };
   });
 
-  it('Punkte: meldet Woche, Art und ob der erste Tipp der beste war, zeigt +15 und Bild 2 mit Team und Meilenstein', () => {
+  it('Punkte: meldet Woche, Art und ob der erste Tipp der beste war, zeigt +15, Meilenstein und Rangliste auf Bild 1, nur das Team auf Bild 2', () => {
     starten();
     klick('[data-testid="kandidat"]', nr('b'));
     belohnung.stand.set({
@@ -96,18 +96,50 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(belohnung.melden).toHaveBeenCalledWith(WOCHE, 'antworten', true);
     expect(text(el, '[data-testid="punkte-chip"]')).toBe('⭐+15 Punkte');
     expect(text(el, '[data-testid="punkte-laut"]')).toBe('15 Punkte dazu, diese Woche 55. Neuer Meilenstein: Drei Häppchen.');
+    expect(text(el, '[data-testid="meilenstein"]')).toContain('Meilenstein geschafft: Drei Häppchen');
+    expect(el.querySelectorAll('[data-testid="rang-mini"] li').length).toBe(3);
+    expect(text(el, '[data-testid="rang-mini"] h2')).toContain('Saison-Rangliste');
+    expect(el.querySelector('[data-testid="noch-eins"]')).toBeNull();
     klick('[data-testid="weiter"]');
     // 13.12.2026: kein Häppchen-Ziel der laufenden Woche, nur das Geschaffte der Vorwoche
     expect(el.querySelector('[data-testid="team-ziel"]')).toBeNull();
     expect(el.textContent).not.toContain('Ziel diese Woche');
     expect(text(el, '[data-testid="team-vorige"]')).toContain('Letzte Woche Häppchen-Ziel geschafft: rund 10 Häppchen.');
     expect(el.textContent).toContain('nie gegen andere Teams');
-    expect(el.querySelectorAll('[data-testid="rang-mini"] li').length).toBe(3);
-    expect(text(el, '[data-testid="meilenstein"]')).toContain('Meilenstein geschafft: Drei Häppchen');
+    expect(el.querySelector('[data-testid="meilenstein"], [data-testid="rang-mini"]')).toBeNull();
     expect(text(el, 'h1')).toContain('Dein Häppchen zählt fürs Team.');
-    expect(text(el, '[data-testid="rang-mini"] h2')).toContain('Saison-Rangliste');
-    expect(el.querySelector('[data-testid="team-karte"] [data-testid="rang-mini"]')).toBeNull();
     expect(el.querySelector('[data-testid="geuebt"]')).toBeNull();
+    expect(el.querySelector('[data-testid="noch-eins"]')).not.toBeNull();
+  });
+
+  const PUNKTE: HaeppchenStand = {
+    sammelt: true, punkte_dazu: 3, punkte_woche: 3, punkte_beste: 3, punkte_dranbleiben: 0, haeppchen_gesamt: 1,
+    meilenstein_name: 'Erstes Häppchen', meilenstein_schwelle: 1, meilenstein_neu: true, erledigt_diese_woche: ['antworten'],
+  };
+
+  it('Punkte ohne Team: alles auf einem Bild, kein „Weiter“ mehr', () => {
+    starten();
+    klick('[data-testid="kandidat"]', nr('b'));
+    belohnung.stand.set(PUNKTE);
+    klick('[data-testid="weiter"]');
+    expect(text(el, 'h1')).toBe('🎯 Geschafft');
+    expect(text(el, '[data-testid="meilenstein"]')).toContain('Meilenstein geschafft: Erstes Häppchen');
+    expect(el.querySelector('[data-testid="noch-eins"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="weiter"]')).toBeNull();
+  });
+
+  it('„Weiter“, bevor die Punkte da sind: Meilenstein steht dann auf Bild 2', () => {
+    starten();
+    klick('[data-testid="kandidat"]', nr('b'));
+    belohnung.laedt.set(true);
+    klick('[data-testid="weiter"]');
+    klick('[data-testid="weiter"]');
+    belohnung.stand.set(PUNKTE);
+    belohnung.rang.set({ oben: [{ platz: 1, name: 'Dachs 5', punkte: 3, ich: true }], eigener: null });
+    belohnung.laedt.set(false);
+    fixture.detectChanges();
+    expect(el.querySelectorAll('[data-testid="rang-mini"]').length).toBe(1);
+    expect(el.querySelectorAll('[data-testid="meilenstein"]').length).toBe(1);
     expect(el.querySelector('[data-testid="noch-eins"]')).not.toBeNull();
   });
 
@@ -317,7 +349,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     // Antippbar: öffnet die geübten Regeln aus dem Browser
     klick('[data-testid="spickzettel"]');
     expect(text(el, '[data-testid="spickzettel-liste"]')).toBe('🌱 Sag, wofür du bist.');
-    expect(el.querySelector('[data-testid="zur-suche"]')?.getAttribute('href')).toBe('/#suchen');
+    expect(el.querySelector('[data-testid="zur-suche"]')?.getAttribute('href')).toBe('/search#suchen');
     expect(el.textContent).toContain('So klingt das: „Hält warm. Mit Förderung oft billiger als Gas.“');
     expect(TestBed.inject(HaeppchenGeraet).erledigt(WOCHE)).toEqual(['antworten']);
     // Messung (#935): genau einmal je Woche und Art, nur Woche und Art

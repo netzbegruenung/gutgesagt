@@ -8,7 +8,7 @@ import { anmeldegrund, rueckkehrzielLesen, rueckkehrzielMerken } from './rueckke
 import { keycloakAnmelden } from './keycloak-anmeldung';
 import { NICHT_GRUENES_NETZ } from './nicht-gruenes-netz';
 import { MatDialog } from '@angular/material/dialog';
-import { feedbackDialogOeffnen } from '../shared/feedback/feedback-dialog.component';
+import { einladungDialogOeffnen } from '../shared/feedback/feedback-dialog.component';
 import { ORGANISATION } from '../shared/organisation';
 import { FunktionenService } from '../services/funktionen.service';
 import { KampagnenwortService } from '../shared/kampagnenwort.service';
@@ -143,8 +143,8 @@ export class LoginSelectorComponent implements OnInit {
     this.router.navigate(['/einladung']);
   }
 
-  /** „Ich hätte gern eine Einladung“: der Feedback-Dialog mit vorbelegtem Text (Designrunde 17.11., Warteliste). */
+  /** „Ich hätte gern eine Einladung“: der Feedback-Dialog mit Mail-Adresse als Pflicht und vorbelegtem Text (Designrunde 17.11., Warteliste). */
   aufWarteliste(): void {
-    feedbackDialogOeffnen(this.dialog, WARTELISTE_TEXT);
+    einladungDialogOeffnen(this.dialog, WARTELISTE_TEXT);
   }
 }

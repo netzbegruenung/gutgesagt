@@ -1,6 +1,6 @@
-import { Component, Inject, Optional } from '@angular/core';
+import { Component, ElementRef, Inject, Optional, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgModel } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -21,7 +21,12 @@ export interface FeedbackDialogDaten {
   text?: string;
   /** „gestoert“: Knopf „Was hat dich gestört?“, nur Freitext ohne Kontakt. */
   kategorie?: FeedbackKategorie;
+  /** „Ich hätte gern eine Einladung“: dasselbe Formular, die Mail-Adresse ist Pflicht und hat den Fokus. */
+  einladung?: boolean;
 }
+
+/** Grob genug für jede echte Adresse; ob sie stimmt, zeigt erst die Antwort. */
+const MAIL_MUSTER = '[^\\s@]+@[^\\s@]+\\.[^\\s@]+';
 
 /**
  * Das kurze Formular hinter dem Knopf "Feedback" im Kopf: Freitext, optional ein
@@ -45,6 +50,13 @@ export class FeedbackDialogComponent {
   readonly aufbewahrungTage = FEEDBACK_AUFBEWAHRUNG_TAGE;
   readonly gestoertGeloeschtAm = FEEDBACK_GESTOERT_GELOESCHT_AM;
   readonly kategorie: FeedbackKategorie | undefined;
+  readonly einladung: boolean;
+  readonly mailMuster = MAIL_MUSTER;
+  /** Steht im Textfeld schon da; geht beim Wunsch nach einer Einladung auch mit, wenn es geleert ist. */
+  private readonly vorgabe: string;
+
+  @ViewChild('mailFeld') private mailFeld?: ElementRef<HTMLInputElement>;
+  @ViewChild('mailModell') private mailModell?: NgModel;
 
   text = '';
   kontakt = '';
@@ -57,8 +69,10 @@ export class FeedbackDialogComponent {
     private feedbackService: FeedbackService,
     @Optional() @Inject(MAT_DIALOG_DATA) daten: FeedbackDialogDaten | null
   ) {
-    this.text = daten?.text ?? '';
+    this.vorgabe = daten?.text ?? '';
+    this.text = this.vorgabe;
     this.kategorie = daten?.kategorie;
+    this.einladung = !!daten?.einladung;
   }
 
   get gestoert(): boolean {
@@ -66,17 +80,27 @@ export class FeedbackDialogComponent {
   }
 
   get kannSenden(): boolean {
-    return !this.sendet && this.text.trim().length > 0;
+    // Beim Wunsch nach einer Einladung zählt die Adresse: Ohne sie könnte niemand eine schicken
+    return !this.sendet && (this.einladung ? this.mailGueltig : this.text.trim().length > 0);
+  }
+
+  private get mailGueltig(): boolean {
+    return new RegExp(`^${MAIL_MUSTER}$`).test(this.kontakt.trim());
   }
 
   senden(): void {
     if (!this.kannSenden) {
+      if (this.einladung && !this.sendet) {
+        // Der Knopf bleibt an und sagt, was fehlt
+        this.mailModell?.control.markAsTouched();
+        this.mailFeld?.nativeElement.focus();
+      }
       return;
     }
     this.sendet = true;
     this.fehler = null;
     const kontakt = this.gestoert ? null : this.kontakt.trim() || null;
-    this.feedbackService.senden(this.text.trim(), kontakt, this.kategorie).subscribe({
+    this.feedbackService.senden(this.text.trim() || this.vorgabe, kontakt, this.kategorie).subscribe({
       next: () => {
         this.sendet = false;
         this.gesendet = true;
@@ -88,7 +112,9 @@ export class FeedbackDialogComponent {
             ? 'Gerade kam sehr viel Feedback an. Bitte versuch es in ein paar Minuten noch einmal.'
             : error?.status === 409 && this.gestoert
               ? 'Dieser Knopf ist gerade aus. Über „Feedback“ im Menü „Mehr“ erreichst du uns weiter.'
-              : 'Dein Feedback wurde nicht gesendet. Bitte versuch es noch einmal.';
+              : this.einladung
+                ? 'Das wurde nicht gesendet. Bitte versuch es noch einmal.'
+                : 'Dein Feedback wurde nicht gesendet. Bitte versuch es noch einmal.';
       },
     });
   }
@@ -98,15 +124,17 @@ export class FeedbackDialogComponent {
   }
 }
 
-/**
- * Öffnet das Feedback-Formular, aus dem Kopf wie von der Über-Seite gleich groß.
- * `text` belegt das Feld vor, etwa für die Warteliste auf der Anmeldeseite.
- */
-export function feedbackDialogOeffnen(dialog: MatDialog, text?: string): MatDialogRef<FeedbackDialogComponent> {
+/** Öffnet das Feedback-Formular, aus dem Kopf wie von der Über-Seite gleich groß. */
+export function feedbackDialogOeffnen(dialog: MatDialog): MatDialogRef<FeedbackDialogComponent> {
+  return dialog.open(FeedbackDialogComponent, { width: '560px', maxWidth: '95vw' });
+}
+
+/** Öffnet dasselbe Formular als Wunsch nach einer Einladung, `text` belegt die Nachricht vor. */
+export function einladungDialogOeffnen(dialog: MatDialog, text: string): MatDialogRef<FeedbackDialogComponent> {
   return dialog.open(FeedbackDialogComponent, {
     width: '560px',
     maxWidth: '95vw',
-    data: text ? { text } : undefined,
+    data: { text, einladung: true } satisfies FeedbackDialogDaten,
   });
 }
 
