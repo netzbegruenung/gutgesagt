@@ -225,9 +225,12 @@ export class StartEinfachComponent {
   readonly zielBereit = computed(() => this.bereit() && this.spruch() !== undefined && !this.wartetAufWoche());
   /**
    * Mit Konto hält die Suchkarte bis dahin nur ihren Platz, höchstens START_WARTEZEIT_MS: Sonst stünde
-   * sie erst oben und rutschte unter „Deins“. Sie bleibt fokussierbar; wer schon tippt, sieht sie sofort.
+   * sie erst oben und rutschte unter „Deins“. Ohne Konto nur, solange das Ziel offen ist (etwa „Üben“
+   * nach dem Kopieren). Sie bleibt fokussierbar; wer schon tippt, sieht sie sofort.
    */
-  readonly sucheWartet = computed(() => this.angemeldet() !== false && !this.zielBereit() && !this.sucheSteht());
+  readonly sucheWartet = computed(
+    () => !this.zielBereit() && !this.sucheSteht() && (this.angemeldet() !== false || this.ziel() === null),
+  );
 
   readonly deins = computed(() => {
     if (this.angemeldet() !== true || !this.bereit()) {
