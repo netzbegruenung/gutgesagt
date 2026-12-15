@@ -144,6 +144,11 @@
   border-color: transparent;
 }
 
+/* Im Dunkeln leuchten die Ränder der übrigen Karten: Ohne eigenen sähe die gewählte schwächer aus */
+:host-context(html[data-theme='dark']) .typ.gewaehlt {
+  border-color: var(--akzent-tanne);
+}
+
 .typ-commentary.gewaehlt {
   background: var(--karte-kommentar);
 }
