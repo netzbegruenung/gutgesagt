@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 
 import { FarbschemaService } from '../services/farbschema.service';
-import { DAUMEN_MS, DAUMEN_SCHRITT_MS, PUNKTE_WEG_MS, STOCKEN_MS, StartBlaseComponent, StartBlaseStand, TEXT_MS, WEITER_MS } from './start-blase.component';
+import { DAUMEN_MS, DAUMEN_SCHRITT_MS, KONTO_SCHRITT_MS, PUNKTE_WEG_MS, STOCKEN_MS, StartBlaseComponent, StartBlaseStand, TEXT_MS, WEITER_MS } from './start-blase.component';
 
 const ENDE_MS = DAUMEN_MS + 9 * DAUMEN_SCHRITT_MS;
 
@@ -9,11 +9,12 @@ describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startse
   let fixture: ComponentFixture<StartBlaseComponent>;
   let el: HTMLElement;
 
-  function starten(angemeldet: boolean | undefined): void {
+  function starten(angemeldet: boolean | undefined, wartet = false): void {
     fixture = TestBed.createComponent(StartBlaseComponent);
     fixture.componentRef.setInput('titel', 'Nie wieder sprachlos');
     fixture.componentRef.setInput('saetze', ['Gute Antworten.', 'Ein Projekt.']);
     fixture.componentRef.setInput('angemeldet', angemeldet);
+    fixture.componentRef.setInput('wartet', wartet);
     fixture.detectChanges();
     fixture.detectChanges();
     el = fixture.nativeElement;
@@ -61,6 +62,7 @@ describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startse
     }
     expect(winkel()).toBe(0);
     expect(funken()).toBe(9);
+    expect(el.querySelector('.federt')).not.toBeNull();
     nach(1000);
     erwarteEndbild();
   }));
@@ -97,18 +99,63 @@ describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startse
     erwarteEndbild();
   }));
 
-  it('mit Konto, auch wenn es erst kurz danach feststeht, und bei reduzierter Bewegung gleich das Endbild', () => {
-    starten(undefined);
-    expect(el.querySelector('app-siegel')).toBeNull();
-    fixture.componentRef.setInput('angemeldet', true);
-    fixture.detectChanges();
-    erwarteEndbild();
-    expect(TestBed.inject(StartBlaseStand).gelaufen).toBeFalse();
-    fixture.destroy();
+  it('bei reduzierter Bewegung mit und ohne Konto gleich das Endbild', fakeAsync(() => {
     reduziert(true);
-    starten(false);
+    for (const konto of [false, true]) {
+      starten(konto);
+      erwarteEndbild();
+      nach(ENDE_MS);
+      erwarteEndbild();
+      fixture.destroy();
+    }
+  }));
+
+  it('mit Konto: der Gruß steht sofort da, ohne Punkte; nur der Daumen dreht in zehn Schritten, einmal Funken, nach 1,3 s Ruhe', fakeAsync(() => {
+    reduziert(false);
+    starten(true);
+    for (let g = 0; g < 10; g++) {
+      expect([textDa(), punkte(), winkel(), funken()]).withContext(`Schritt ${g}`).toEqual([true, '', 90 - 9 * g, 0]);
+      nach(KONTO_SCHRITT_MS);
+    }
+    expect([winkel(), funken()]).toEqual([0, 9]);
+    expect(el.querySelector('.federt')).toBeNull();
+    nach(1300 - 10 * KONTO_SCHRITT_MS);
     erwarteEndbild();
-  });
+    // Zurück auf der Seite, auch abgemeldet
+    for (const konto of [true, false]) {
+      fixture.destroy();
+      starten(konto);
+      erwarteEndbild();
+      nach(ENDE_MS);
+      erwarteEndbild();
+    }
+  }));
+
+  it('solange nichts feststeht oder die Seite die Blase noch verbirgt, läuft nichts; danach genau einmal', fakeAsync(() => {
+    reduziert(false);
+    const stand = TestBed.inject(StartBlaseStand);
+    starten(undefined, true);
+    nach(ENDE_MS);
+    expect([el.querySelector('app-siegel'), textDa(), punkte(), stand.gelaufen]).toEqual([null, false, '', false]);
+    fixture.componentRef.setInput('angemeldet', true);
+    nach(0);
+    nach(ENDE_MS);
+    expect([winkel(), stand.gelaufen]).toEqual([90, false]);
+    fixture.componentRef.setInput('wartet', false);
+    nach(0);
+    nach(3 * KONTO_SCHRITT_MS);
+    expect([winkel(), stand.gelaufen]).toEqual([63, true]);
+    // Ein zweites Umschalten beginnt nicht von vorn
+    fixture.componentRef.setInput('wartet', true);
+    nach(0);
+    fixture.componentRef.setInput('wartet', false);
+    nach(0);
+    nach(KONTO_SCHRITT_MS);
+    expect(winkel()).toBe(54);
+    nach(ENDE_MS);
+    nach(1000);
+    erwarteEndbild();
+  }));
 
   it('meldet sich jemand mitten in der Ankunft an, steht gleich das Endbild da und nichts läuft weiter', fakeAsync(() => {
     reduziert(false);
@@ -121,6 +168,23 @@ describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startse
     nach(ENDE_MS);
     erwarteEndbild();
     expect(el.querySelector('.federt')).toBeNull();
+  }));
+
+  it('mitten im Drehen und danach: Abmelden auf der offenen Seite führt gleich zum Endbild, ohne Funken', fakeAsync(() => {
+    reduziert(false);
+    for (const ms of [3 * KONTO_SCHRITT_MS, ENDE_MS + 1000]) {
+      TestBed.inject(StartBlaseStand).gelaufen = false;
+      starten(true);
+      nach(ms);
+      for (const konto of [false, true]) {
+        fixture.componentRef.setInput('angemeldet', konto);
+        nach(0);
+        erwarteEndbild();
+        nach(ENDE_MS);
+        erwarteEndbild();
+      }
+      fixture.destroy();
+    }
   }));
 
   it('nach dem Abmelden auf der offenen Seite bleibt das Endbild', fakeAsync(() => {

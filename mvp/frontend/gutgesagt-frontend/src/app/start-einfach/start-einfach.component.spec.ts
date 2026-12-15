@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, flush, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
@@ -22,7 +22,7 @@ import { HOT_TAKES } from '../shared/startbeispiel';
 import { WOCHE, woche } from '../haeppchen/haeppchen-test-daten';
 import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
 import { WEG_SYMBOL } from './start-einfach-texte';
-import { StartBlaseStand } from './start-blase.component';
+import { KONTO_SCHRITT_MS, StartBlaseStand } from './start-blase.component';
 import { WegService } from './weg.service';
 import { START_WARTEZEIT_MS } from '../seit-letztem-besuch/seit-letztem-besuch.service';
 import { BuehneService } from '../shared/buehne/buehne.service';
@@ -60,6 +60,8 @@ interface Lage {
   /** Ob jemand angemeldet ist, steht noch nicht fest. */
   kontoOffen?: boolean;
   name?: string;
+  /** Die Sprechblase lief in diesem App-Start noch nicht. */
+  blaseNeu?: boolean;
 }
 
 describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', () => {
@@ -96,7 +98,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       ],
     });
     // Die Ankunft der Sprechblase prüft start-blase.component.spec.ts
-    TestBed.inject(StartBlaseStand).gelaufen = true;
+    TestBed.inject(StartBlaseStand).gelaufen = !lage.blaseNeu;
     if (lage.kopiert) {
       TestBed.inject(WegService).kopiert();
     }
@@ -189,6 +191,28 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(el.querySelector('[data-testid="weg-zeile"], .weg-platz')).toBeNull();
     expect(text(el, '.gruss-schmal .slogan')).toBe('Hallo Kim!');
   });
+
+  it('mit Konto dreht der Daumen erst, wenn die Seite die Sprechblase zeigt; der Gruß steht dann ohne Einblenden da', fakeAsync(() => {
+    const eigene = new Subject<object>();
+    starten({ angemeldet: true, name: 'Kim Beispiel', besuch: { erster_besuch: false }, eigene$: eigene, blaseNeu: true });
+    const stand = TestBed.inject(StartBlaseStand);
+    const blase = el.querySelector<HTMLElement>('app-start-blase')!;
+    const hand = () => blase.querySelector<SVGGElement>('.siegel-hand')!.style.transform;
+    tick(1000);
+    fixture.detectChanges();
+    expect([blase.classList.contains('wartet'), hand(), stand.gelaufen]).toEqual([true, 'rotate(90deg)', false]);
+    eigene.next({ results: [], results_count: 0, total_records_count: 0 });
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect([blase.classList.contains('wartet'), hand(), stand.gelaufen]).toEqual([false, 'rotate(90deg)', true]);
+    expect(getComputedStyle(blase.querySelector('.text')!).transitionDuration).toBe('0s');
+    tick(KONTO_SCHRITT_MS);
+    fixture.detectChanges();
+    expect(hand()).toBe('rotate(81deg)');
+    fixture.destroy();
+    discardPeriodicTasks();
+    flush();
+  }));
 
   it('„×“ schließt die Zeile und merkt sich das erst jetzt', () => {
     starten();

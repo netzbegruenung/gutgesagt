@@ -154,14 +154,15 @@ Woche“, or no known answer) the normal goal rule holds and it is the first con
 line above; the endpoint has no answer text, so its link stands there as the answer bubble. The two requests wait for each other at most `START_WARTEZEIT_MS`: a later Aussage of
 the day is ignored, and when it stands as a conversation later ones are too, so nothing jumps. The phone shows one conversation.
 
-The opening is the logo in large (`app-start-blase`, decision of the maintainer 15.12.2026, „R1: always dark
-green“): a speech bubble with the slogan and who is behind it, signed in with „Hallo …!“ (on the phone
-then no bubble, only the line). The hand is `app-siegel` with `nurHand`, the bubble is plain CSS around the
-text, so it grows with it and nothing is measured. Signed out it arrives once per app start
-(`StartBlaseStand`, memory only, about 3 s): typing dots, the slogan, the thumb in ten steps, sparks once; on
-return, signed in and with reduced motion the final picture stands at once. The text is in the DOM from the start
-and only transparent, the space is taken from the start. On low phones (up to 700 px) and on the action day it
-is flatter, so the search stays on the first screen, also when the Aussage arrives late.
+The opening is the logo in large (`app-start-blase`, decision of the maintainer 15.12.2026, „R1: always dark green“):
+a speech bubble with the slogan and who is behind it, signed in with „Hallo …!“ (on the phone then no bubble, only the
+line). The hand is `app-siegel` with `nurHand`, the bubble is plain CSS around the text, so it grows with it and
+nothing is measured. Signed out it arrives once per app start (`StartBlaseStand`, memory only, about 3 s): typing
+dots, the slogan, the thumb in ten steps, sparks once. Signed in the greeting stands at once and only the thumb turns
+(same steps, 1.2 s with the sparks), as soon as the page shows the bubble (`wartet`). On return, with reduced motion
+and after signing in or out on the open page the final picture stands at once. The text is in the DOM from the start
+and only transparent, the space is taken from the start. On low phones (up to 700 px) and on the action day it is
+flatter, so the search stays on the first screen, also when the Aussage arrives late.
 
 From 900 px („Helle Öffnung“, design round 15.12.2026, chosen by the maintainer) a band in
 `--primaer-tint` runs across the whole window with the big speech bubble and the Weg-Zeile, centred (signed
