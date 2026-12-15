@@ -1382,6 +1382,13 @@ app-karten-aktionen + .karte-meta--melden {
   }
 }
 
+// Beitragsseite am Tablet: so breit wie die Karten der Ergebnisseite
+@media (min-width: 600px) and (max-width: 1023px) {
+  .karte--titel-ganz.karte--voll {
+    width: 100%;
+  }
+}
+
 // Beitragsseite: der ganze Titel, dort gibt es keinen Weg mehr weiter zum ganzen Satz
 .karte--titel-ganz .karte-titel {
   -webkit-line-clamp: unset;

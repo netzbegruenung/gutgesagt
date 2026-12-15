@@ -831,7 +831,7 @@ mat-sidenav-content {
 /* Eine mittige Spalte (Designrunde 18.11.): Rand und Breite macht .inhalt-spalte, die
    Abschnitte darin bringen keinen eigenen Seitenrand mehr mit. Am Handy wie bisher. */
 .treffer-spalte {
-  --inhalt-breite: 760px;
+  --inhalt-breite: var(--lesespalte);
 }
 
 .treffer-spalte .search-box-content,

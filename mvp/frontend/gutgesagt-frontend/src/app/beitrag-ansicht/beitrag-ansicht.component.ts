@@ -163,6 +163,13 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
         width: 100%;
       }
 
+      /* Tablet: so breit wie auf der Ergebnisseite und das Netz darunter */
+      @media (min-width: 600px) and (max-width: 1023px) {
+        .beitrag-ansicht {
+          --inhalt-breite: var(--lesespalte);
+        }
+      }
+
       @media (min-width: 1024px) {
         .beitrag-ansicht.zweispaltig {
           /* Wie die Ergebnisseite: Die Karte beginnt auf beiden an derselben Kante */
