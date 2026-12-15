@@ -2353,8 +2353,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 13. Dezember 2026', () => {
-    expect(stand(seite())).toBe('13. Dezember 2026');
+  it('Stand: 15. Dezember 2026', () => {
+    expect(stand(seite())).toBe('15. Dezember 2026');
   });
 
   /** Auflösung des Widerspruchs zu „Keine Übermittlung außerhalb der EU“ u. a. (Jura 28./30.11.2026). */
@@ -2974,7 +2974,8 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
     expect(absatz).toBe(
       'Auf der Startseite zeigt eine Zeile, wie weit du auf dem Weg „Finden, Kopieren, Üben, Beitragen“ bist. ' +
         'Sie liest dafür nur, was schon da ist: den Eintrag zu den Kontern-Häppchen in deinem Browser und, wenn du ' +
-        'angemeldet bist, „Zuletzt genutzt“ und deine Beiträge. Neu gespeichert wird dafür nichts. Schließt du die ' +
+        'angemeldet bist, „Zuletzt genutzt“ und deine Beiträge. Ob du seit dem Öffnen der Seite gesucht oder eine Antwort ' +
+        'kopiert hast, weiß sie nur, bis du die Seite neu lädst oder schließt. Neu gespeichert wird dafür nichts. Schließt du die ' +
         'Zeile mit „×“, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das, ' +
         'damit sie nicht wiederkommt; löschen kannst du das mit den Websitedaten dieser Seite.',
     );
