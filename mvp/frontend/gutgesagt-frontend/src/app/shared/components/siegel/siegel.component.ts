@@ -17,7 +17,7 @@ import { HOECHSTE_GUETE, ZIPFEL, normierteGuete, siegelFarbe, siegelRand, siegel
 /** Wie lange die Funken nach einem Aufstieg im DOM bleiben (ms), etwas länger als ihre Animation samt Verzögerung. */
 const FUNKEN_DAUER_MS = 950;
 /** Dasselbe für den Schwung der großen Hand (`nurHand`). */
-export const SCHWUNG_DAUER_MS = 1350;
+export const SCHWUNG_DAUER_MS = 1700;
 const FUNKEN_ANZAHL = 9;
 
 interface Funke {

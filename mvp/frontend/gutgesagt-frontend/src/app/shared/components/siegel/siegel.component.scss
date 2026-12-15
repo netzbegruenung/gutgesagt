@@ -61,39 +61,36 @@ svg {
 }
 
 :host(.nur-hand.springt) svg {
-  animation: siegel-schwung 1.18s both;
+  animation: siegel-schwung 1.5s both;
 }
 
-// Ausholen (kurz tiefer und gestaucht), schnell hoch und gestreckt, bei 36 % (0,425 s) rastet der Daumen
-// ein und es funkt, dann pendelt er aus. Gestreckt und gestaucht wird so, dass die Fläche etwa gleich bleibt.
+// Ausholen (etwas tiefer und gestaucht), in 0,3 s hoch, bei 43 % (0,645 s) rastet der Daumen ein und es
+// funkt, dann pendelt er aus. Freundlich, kein Schlag (Maintainer 15.12.2026): Das Hochdrehen läuft sanft
+// an und geht ohne Ruck ins Überschwingen über. Die Fläche bleibt beim Stauchen und Strecken etwa gleich.
 @keyframes siegel-schwung {
   0%,
-  5% {
+  4% {
     transform: translate(0, 0) rotate(90deg) scale(1, 1);
-    animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1);
   }
   23% {
-    transform: translate(-3%, 5%) rotate(101deg) scale(1.12, 0.88);
-    animation-timing-function: cubic-bezier(0.5, 0, 0.85, 0.8);
+    transform: translate(-2%, 3.5%) rotate(98deg) scale(1.07, 0.94);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.7, 0.8);
   }
-  36% {
-    transform: translate(0, -3%) rotate(0deg) scale(0.89, 1.15);
-    animation-timing-function: cubic-bezier(0.1, 0.6, 0.4, 1);
+  43% {
+    transform: translate(0, -2%) rotate(0deg) scale(0.95, 1.06);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
   }
-  44% {
-    transform: translate(0, 0) rotate(-18deg) scale(1.09, 0.93);
+  53% {
+    transform: translate(0, 0) rotate(-11deg) scale(1.04, 0.97);
     animation-timing-function: ease-in-out;
   }
-  56% {
-    transform: translate(0, 0) rotate(9deg) scale(0.97, 1.03);
+  68% {
+    transform: translate(0, 0) rotate(4.5deg) scale(0.99, 1.01);
     animation-timing-function: ease-in-out;
   }
-  70% {
-    transform: translate(0, 0) rotate(-4deg) scale(1.01, 0.99);
-    animation-timing-function: ease-in-out;
-  }
-  85% {
-    transform: translate(0, 0) rotate(1.5deg) scale(1, 1);
+  84% {
+    transform: translate(0, 0) rotate(-1.5deg) scale(1, 1);
     animation-timing-function: ease-in-out;
   }
   100% {
@@ -156,7 +153,7 @@ svg {
   z-index: -1;
   top: 29%;
   background: var(--funke-aussen, var(--funke));
-  animation: siegel-funke-gross 0.88s 0.425s cubic-bezier(0.1, 0.7, 0.3, 1);
+  animation: siegel-funke-gross 1s 0.645s cubic-bezier(0.2, 0.7, 0.3, 1);
 
   &.innen {
     background: var(--funke);

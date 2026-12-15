@@ -144,18 +144,18 @@ p {
   }
 }
 
-/* Beim Einrasten des Daumens (siegel.component.scss, nach 0,425 s) gibt die Blase kurz nach */
+/* Beim Einrasten des Daumens (siegel.component.scss, nach 0,645 s) gibt die Blase kurz nach */
 .form.federt {
   transform-origin: 50% 100%;
-  animation: federn 0.5s 0.425s ease-out;
+  animation: federn 0.65s 0.645s ease-in-out;
 }
 
 @keyframes federn {
-  25% {
-    transform: translateY(3px) scale(1.006, 0.975);
+  35% {
+    transform: translateY(2px) scale(1.004, 0.984);
   }
-  60% {
-    transform: translateY(-1px) scale(1, 1.008);
+  70% {
+    transform: translateY(-0.5px) scale(1, 1.004);
   }
 }
 

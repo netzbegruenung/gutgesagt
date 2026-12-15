@@ -69,7 +69,7 @@ export class StartBlaseComponent {
 
   readonly punkte = signal<'aus' | 'laufen' | 'stocken'>('aus');
   private readonly textAn = signal(false);
-  /** Startet den Schwung des Siegels (1,3 s mit Funken); die Blase gibt beim Einrasten kurz nach. */
+  /** Startet den Schwung des Siegels (1,65 s mit Funken); die Blase gibt beim Einrasten kurz nach. */
   readonly daumenOben = signal(false);
   readonly textDa = computed(() => this.fertig() || this.angemeldet() === true || this.textAn());
 

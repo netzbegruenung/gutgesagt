@@ -114,7 +114,7 @@ describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startse
     }
   }));
 
-  it('mit Konto: der Gruß steht sofort da, ohne Punkte; nur der Daumen schwingt, einmal Funken, nach 1,35 s Ruhe', fakeAsync(() => {
+  it('mit Konto: der Gruß steht sofort da, ohne Punkte; nur der Daumen schwingt, einmal Funken, nach 1,7 s Ruhe', fakeAsync(() => {
     reduziert(false);
     starten(true);
     expect([textDa(), punkte(), winkel(), funken()]).toEqual([true, '', 90, 0]);
