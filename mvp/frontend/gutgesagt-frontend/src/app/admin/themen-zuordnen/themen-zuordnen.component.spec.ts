@@ -94,6 +94,11 @@ describe('ThemenZuordnenComponent', () => {
     http.expectOne(`${THEMEN_URL}/zuordnen`).flush({ statement_id: 'a-2', themen: THEMEN });
     fixture.detectChanges();
     expect(element().textContent).toContain('2 von 3 zugeordnet, 1 davon im Testset');
+
+    // Scheitert danach ein Klick, bleibt die gespeicherte Zuordnung eine von Hand
+    knopf(zeilen()[1], 'Klima').click();
+    http.expectOne(`${THEMEN_URL}/zuordnen`).flush('kaputt', { status: 500, statusText: 'Server Error' });
+    expect(a2.vorgeschlagen).toBeFalse();
   });
 
   it('zeigt nach einem gescheiterten Speichern wieder den gespeicherten Stand', () => {

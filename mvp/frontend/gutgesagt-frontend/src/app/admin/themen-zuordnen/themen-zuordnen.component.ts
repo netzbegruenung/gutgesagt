@@ -57,13 +57,23 @@ export class ThemenZuordnenComponent implements OnInit {
   /** Jede Aenderung der Auswahl wird gleich gespeichert (ThemenService.aendern). */
   setzen(aussage: AussageMitThemen, themen: string[]): void {
     this.fehler = null;
-    // Von Hand gesetzt ist nicht mehr vorgeschlagen (Zuordnungsart)
-    const vorgeschlagen = aussage.vorgeschlagen;
-    aussage.vorgeschlagen = false;
-    this.themenService.aendern(aussage, themen, this.themen, () => {
-      aussage.vorgeschlagen = vorgeschlagen;
-      this.fehler = 'Die Themen konnten nicht gespeichert werden.';
-    });
+    let gescheitert = false;
+    this.themenService.aendern(
+      aussage,
+      themen,
+      this.themen,
+      () => {
+        gescheitert = true;
+        this.fehler = 'Die Themen konnten nicht gespeichert werden.';
+      },
+      () => {
+        // Von Hand gespeichert ist nicht mehr vorgeschlagen (Zuordnungsart); kommt auch nach Fehlern
+        if (!gescheitert) {
+          aussage.vorgeschlagen = false;
+        }
+        gescheitert = false;
+      },
+    );
   }
 
   testsetHerunterladen(): void {
