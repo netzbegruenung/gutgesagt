@@ -681,7 +681,9 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
 - `SEMANTIC_SEARCH_ANTWORTEN_HINWEIS_AKTIV` - upper bound of the Schalter `antworten_hinweis`
   (#760, default `false` until the privacy policy names it; nothing is stored); takes effect
   only when an admin switches it on too.
-  Then the Besuch (`POST /api/v1/usage/users/me/besuch`) also returns
+  Then the Besuch (`POST /api/v1/usage/users/me/besuch`; sent at most once per sign-in and app
+  start, when the start page, Beitragen or „Meine Beiträge“ first opens, because the server moves
+  the last-seen counts with it, `RueckmeldungService`, 16.12.2026) also returns
   `antworten_auf_eigene_aussagen` (answers by others to one's own Aussagen, linked in the last
   7 days; `null` while off) and `GET /api/v1/usage/users/me/aussagen` lists one's own Aussagen
   with their answers (404 while off; only opened by a click on its tab, which shows only

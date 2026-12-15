@@ -1,8 +1,9 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { NavigationEnd, Router } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, Subject, of } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { AuthService, UserInfo } from '../auth/auth.service';
@@ -11,7 +12,7 @@ import { RueckmeldungService } from './rueckmeldung.service';
 import { UsageTrackingService } from './usage-tracking.service';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 
-/** Der Besuch beim Anmelden (#349): einmal je Anmeldung; die Zahlen zeigt die Startseite. */
+/** Der Besuch (#349): einmal je Anmeldung, sobald eine Seite offen ist, die ihn braucht; die Zahlen zeigt die Startseite. */
 describe('RueckmeldungService', () => {
   const ADRESSE = `${environment.baseUrl}/api/v1/usage/users/me/besuch`;
   let anmeldung: BehaviorSubject<UserInfo | null>;
@@ -19,6 +20,21 @@ describe('RueckmeldungService', () => {
   let http: HttpTestingController;
   let service: RueckmeldungService;
   let hinweis: { anmeldung: jasmine.Spy };
+  let router: { url: string; navigated: boolean; unterwegs: boolean; events: Subject<unknown>; getCurrentNavigation: () => object | null };
+
+  /** Die Person kommt auf einer Seite an. */
+  const gehe = (url: string) => {
+    router.url = url;
+    router.navigated = true;
+    router.unterwegs = false;
+    router.events.next(new NavigationEnd(1, url, url));
+  };
+  /** Anmeldedaten kommen, der laufende Durchlauf geht zu Ende. */
+  const melde = (info: UserInfo) => {
+    anmeldung.next(info);
+    tick();
+  };
+  const BESUCHER: UserInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
 
   const angemeldet = (userId: string): UserInfo => ({
     isAuthenticated: true,
@@ -31,11 +47,16 @@ describe('RueckmeldungService', () => {
     anmeldung = new BehaviorSubject<UserInfo | null>(null);
     snackBar = jasmine.createSpyObj('MatSnackBar', ['open']);
     hinweis = { anmeldung: jasmine.createSpy('anmeldung').and.returnValue(of(undefined)) };
+    router = {
+      url: '/search', navigated: true, unterwegs: false, events: new Subject(),
+      getCurrentNavigation: () => (router.unterwegs ? {} : null),
+    };
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: AuthService, useValue: { userInfo$: anmeldung.asObservable() } },
+        { provide: Router, useValue: router },
         { provide: MatSnackBar, useValue: snackBar },
         { provide: MeilensteinHinweisService, useValue: hinweis },
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['debug', 'info', 'error']) },
@@ -50,77 +71,154 @@ describe('RueckmeldungService', () => {
     http.verify();
   });
 
-  it('meldet beim Anmelden den Besuch und zeigt selbst nichts (Review 15.12.2026)', () => {
+  it('meldet beim Anmelden den Besuch und zeigt selbst nichts (Review 15.12.2026)', fakeAsync(() => {
     service.starten();
-    anmeldung.next(angemeldet('kim-1'));
+    melde(angemeldet('kim-1'));
 
     const anfrage = http.expectOne(ADRESSE);
     expect(anfrage.request.method).toBe('POST');
     anfrage.flush({ nutzung_seit_letztem_besuch: 12 });
 
     expect(snackBar.open).not.toHaveBeenCalled();
-  });
+  }));
 
-  it('gibt der Startseite die Zahl weiter', () => {
+  it('gibt der Startseite die Zahl weiter', fakeAsync(() => {
     let zahl: number | null | undefined;
     TestBed.inject(UsageTrackingService).besuchStand$.subscribe((b) => (zahl = b?.nutzung_seit_letztem_besuch));
     service.starten();
-    anmeldung.next(angemeldet('kim-1'));
+    melde(angemeldet('kim-1'));
     http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 12 });
 
     expect(zahl).toBe(12);
-  });
+  }));
 
-  it('fragt ohne Anmeldung nicht', () => {
+  it('fragt ohne Anmeldung nicht', fakeAsync(() => {
     service.starten();
-    anmeldung.next({ isAuthenticated: false, userId: null, userName: null, claims: null });
+    melde(BESUCHER);
 
     http.expectNone(ADRESSE);
     expect(snackBar.open).not.toHaveBeenCalled();
-  });
+  }));
 
-  it('fragt je Anmeldung einmal, auch wenn die Anmeldedaten zweimal kommen', () => {
+  it('fragt je Anmeldung einmal, auch wenn die Anmeldedaten zweimal kommen', fakeAsync(() => {
     service.starten();
-    anmeldung.next(angemeldet('kim-1'));
-    anmeldung.next({ ...angemeldet('kim-1'), claims: { name: 'Kim' } });
+    melde(angemeldet('kim-1'));
+    melde({ ...angemeldet('kim-1'), claims: { name: 'Kim' } });
 
     const anfragen = http.match(ADRESSE);
     anfragen.forEach((a) => a.flush({ nutzung_seit_letztem_besuch: 0 }));
     expect(anfragen.length).toBe(1);
-  });
+  }));
 
-  it('fragt nach einem Wechsel der Person erneut', () => {
+  it('fragt nach einem Wechsel der Person erneut', fakeAsync(() => {
     service.starten();
-    anmeldung.next(angemeldet('kim-1'));
+    melde(angemeldet('kim-1'));
     http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 0 });
 
-    anmeldung.next({ isAuthenticated: false, userId: null, userName: null, claims: null });
-    anmeldung.next(angemeldet('bo-2'));
+    melde(BESUCHER);
+    melde(angemeldet('bo-2'));
 
     const anfragen = http.match(ADRESSE);
     anfragen.forEach((a) => a.flush({ nutzung_seit_letztem_besuch: 0 }));
     expect(anfragen.length).toBe(1);
-  });
+  }));
 
-  it('übersteht einen Fehler und fragt bei der nächsten Anmeldung wieder', () => {
+  it('übersteht einen Fehler und fragt bei der nächsten Anmeldung wieder', fakeAsync(() => {
     service.starten();
-    anmeldung.next(angemeldet('kim-1'));
+    melde(angemeldet('kim-1'));
     http.expectOne(ADRESSE).flush('kaputt', { status: 500, statusText: 'Server Error' });
 
-    anmeldung.next(angemeldet('bo-2'));
+    melde(angemeldet('bo-2'));
     http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 0 });
     expect(hinweis.anmeldung).toHaveBeenCalledTimes(2);
-  });
+  }));
 
-  it('beginnt bei jeder Anmeldung den Merker der Meilensteine neu (#351)', () => {
+  it('beginnt bei jeder Anmeldung den Merker der Meilensteine neu (#351)', fakeAsync(() => {
     service.starten();
-    anmeldung.next(angemeldet('kim-1'));
+    melde(angemeldet('kim-1'));
     http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 0 });
-    anmeldung.next({ isAuthenticated: false, userId: null, userName: null, claims: null });
-    anmeldung.next(angemeldet('bo-2'));
+    melde(BESUCHER);
+    melde(angemeldet('bo-2'));
     http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 0 });
 
     expect(hinweis.anmeldung).toHaveBeenCalledTimes(2);
     expect(snackBar.open).not.toHaveBeenCalled();
+  }));
+
+  describe('wann er gemeldet wird (16.12.2026)', () => {
+    it('nicht, solange nur ein Link offen ist, sondern erst mit der Startseite', fakeAsync(() => {
+      router.url = '/result?searchQuery=Heizung';
+      service.starten();
+      melde(angemeldet('kim-1'));
+      gehe('/beitrag/b1');
+      http.expectNone(ADRESSE);
+      // Den Merker der Meilensteine braucht jede Seite
+      expect(hinweis.anmeldung).toHaveBeenCalledTimes(1);
+
+      gehe('/search?refresh=true');
+      http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 3 });
+      gehe('/result?searchQuery=Auto');
+      gehe('/search');
+      http.expectNone(ADRESSE);
+    }));
+
+    for (const seite of ['/contribute', '/contributions?tab=aussagen']) {
+      it(`auch auf ${seite}: Dort hängt „Meine Aussagen“ an der Antwort`, fakeAsync(() => {
+        router.url = seite;
+        service.starten();
+        melde(angemeldet('kim-1'));
+        http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 0 });
+      }));
+    }
+
+    it('wartet auf die erste Seite: Vorher steht die Adresse auch bei einem Direktlink auf „/“', fakeAsync(() => {
+      router.url = '/';
+      router.navigated = false;
+      service.starten();
+      melde(angemeldet('kim-1'));
+      http.expectNone(ADRESSE);
+      gehe('/search');
+      http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 0 });
+    }));
+
+    it('zählt die Startseite nicht, wenn es nach der Anmeldung gleich zum gemerkten Ziel weitergeht', fakeAsync(() => {
+      service.starten();
+      anmeldung.next(angemeldet('kim-1'));
+      router.unterwegs = true; // AppComponent: navigateByUrl(returnUrl) im selben Durchlauf
+      tick();
+      gehe('/result?searchQuery=Heizung');
+      http.expectNone(ADRESSE);
+    }));
+
+    it('ist schon unterwegs, bevor die Startseite die Antwort braucht: `erster_besuch` kommt an', fakeAsync(() => {
+      let erster: boolean | undefined;
+      TestBed.inject(UsageTrackingService).besuchStand$.subscribe((b) => (erster = b?.erster_besuch));
+      router.url = '/einwilligung';
+      service.starten();
+      melde(angemeldet('kim-1'));
+      gehe('/search');
+      http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 0, erster_besuch: true });
+      expect(erster).toBeTrue();
+    }));
+
+    it('entfällt nach dem Abmelden, auch wenn danach die Startseite aufgeht', fakeAsync(() => {
+      router.url = '/result';
+      service.starten();
+      melde(angemeldet('kim-1'));
+      melde(BESUCHER);
+      gehe('/search');
+      http.expectNone(ADRESSE);
+    }));
+
+    it('zeigt der nächsten Person nie den Stand der vorigen, auch bevor ihr Besuch gemeldet ist', fakeAsync(() => {
+      const stand = TestBed.inject(UsageTrackingService).besuchStand$;
+      service.starten();
+      melde(angemeldet('kim-1'));
+      http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 12 });
+      gehe('/result');
+      melde(angemeldet('bo-2'));
+      expect(stand.value).toBeNull();
+      http.expectNone(ADRESSE);
+    }));
   });
 });
