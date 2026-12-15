@@ -1058,6 +1058,13 @@ html:has(app-mobile-header) {
     scroll-padding-top: calc(var(--kopf-klebt) + var(--spacing-sm, 8px));
 }
 
+/* Handy quer: Der Kopf scrollt mit (mobile-header.component.css); was sonst unter ihm klebt, klebt dann ganz oben */
+@media (max-height: 450px) {
+    html:has(app-mobile-header) {
+        --kopf-klebt: 0px;
+    }
+}
+
 /*
  * Band des Probiermodus (probieren/probe-band.component.ts): Nur solange es steht, schneidet
  * main mit clip statt hidden ab. clip ist kein Scroll-Container, so klebt das Band unter dem
