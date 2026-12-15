@@ -30,9 +30,9 @@ import {
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import { Observable, Subject, Subscription } from 'rxjs';
-import { debounceTime, map, take } from 'rxjs/operators';
+import { debounceTime, filter, map, take } from 'rxjs/operators';
 
-import { AuthService } from '../../auth/auth.service';
+import { AuthService, UserInfo } from '../../auth/auth.service';
 import { MerkenKnopfComponent } from '../../shared/merkliste/merken-knopf.component';
 import { MerklisteService } from '../../services/merkliste.service';
 import { LoggingService } from '../../services/logging.service';
@@ -277,6 +277,8 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   private stimmeImZaehler: Stimme = null;
   private abgleich = new Subject<void>();
   private abonniert = false;
+  /** Eine Stimme wartet darauf, dass die Anmeldung bekannt ist. */
+  private wartetAufAnmeldung = false;
   /** Die eigenen Stimmen aller Karten: gemerkt nach jeder Stimme, nachgeladen, wo die Liste sie nicht kennt. */
   private eigeneStimmen = inject(EigeneStimmenService);
   /** Solange die eigene Stimme nachlaedt, bleiben die Knoepfe ohne Wirkung wie waehrend einer Anfrage. */
@@ -430,7 +432,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     if (this.inhaltId) {
       this.usageTrackingService.trackContentUsage(this.inhaltId, this.fassung ?? undefined);
       this.kopiert.emit();
-      this.zuletztGenutzt.merken(this.inhaltId);
+      this.zuletztGenutztMerken(this.inhaltId);
       this.weg.kopiert();
       this.dankeAngeboten = true;
     }
@@ -446,7 +448,12 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     if (!this.dankeAngeboten || this.vorschau || this.album || !this.eigeneStimmeImZaehler) {
       return false;
     }
-    const angemeldet = !!this.authService.getUserInfo()?.isAuthenticated;
+    const person = this.authService.getUserInfo();
+    if (!person) {
+      // Noch unbekannt: Der Knopf kommt mit der Antwort (kopiertMelden zeichnet neu)
+      return false;
+    }
+    const angemeldet = person.isAuthenticated;
     if (this.alsAnregung) {
       return angemeldet && this.dankeKnopfAn() && this.art9() === 'eingewilligt';
     }
@@ -482,13 +489,27 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
       return;
     }
     const lauf = ++this.kopierLauf;
-    const person = this.authService.getUserInfo();
-    const kennung = person?.isAuthenticated ? person.userId : null;
-    this.gepostetKennung = kennung;
+    this.gepostetKennung = null;
     this.gepostetDankText = null;
-    const angeboten = this.gepostetSofortAngeboten(kennung);
-    this.gepostetStand = angeboten === true ? 'frage' : 'aus';
+    this.gepostetStand = 'aus';
     this.kopiertErfolgZeigen();
+    // „Kopiert.“ steht sofort; mit welcher Kennung gefragt wird, klärt erst die Anmeldung
+    this.sobaldAnmeldungBekannt((person) => {
+      if (lauf === this.kopierLauf && this.kopiertErfolg()) {
+        this.gepostetAnbieten(person, lauf);
+      }
+      this.cdr.markForCheck();
+    });
+  }
+
+  /** Die Frage „Gepostet?“ für diese Person: sofort, wenn bekannt, sonst mit der Antwort des Servers. */
+  private gepostetAnbieten(person: UserInfo, lauf: number): void {
+    const kennung = person.isAuthenticated ? person.userId : null;
+    this.gepostetKennung = kennung;
+    const angeboten = this.gepostetSofortAngeboten(kennung);
+    if (angeboten === true) {
+      this.gepostetStand = 'frage';
+    }
     if (angeboten !== null || !kennung) {
       return;
     }
@@ -679,10 +700,35 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     if (hatGeteilt(ergebnis)) {
       this.usageTrackingService.trackContentUsage(this.inhaltId, this.fassung ?? undefined);
       this.kopiert.emit();
-      this.zuletztGenutzt.merken(this.inhaltId);
+      this.zuletztGenutztMerken(this.inhaltId);
       this.weg.kopiert();
     }
     this.cdr.markForCheck();
+  }
+
+  /** Nur mit Konto; ist die Anmeldung noch unbekannt, entscheidet ihre Antwort. */
+  private zuletztGenutztMerken(id: string): void {
+    this.sobaldAnmeldungBekannt(() => this.zuletztGenutzt.merken(id));
+  }
+
+  /**
+   * Beim Kaltstart auf /result steht die Karte, bevor /api/user-info antwortet. Bis dahin ist
+   * offen, ob jemand angemeldet ist; als Besucher gilt die Person erst, wenn der Server es
+   * sagt. Ist die Anmeldung bekannt, läuft `dann` sofort. Nie davor warten, wo der Browser die
+   * Geste verlangt (Kopieren in Safari).
+   */
+  private sobaldAnmeldungBekannt(dann: (person: UserInfo) => void): void {
+    const bekannt = this.authService.getUserInfo();
+    if (bekannt) {
+      dann(bekannt);
+      return;
+    }
+    this.authService.userInfo$
+      .pipe(
+        filter((info): info is UserInfo => !!info),
+        take(1),
+      )
+      .subscribe(dann);
   }
 
   /** Ob „Als Bild teilen“ angeboten wird: ein Text, der ins Bild kann (#756, Basisfunktion). */
@@ -845,7 +891,18 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     }
 
     const userInfo = this.authService.getUserInfo();
-    if (!userInfo || !userInfo.isAuthenticated) {
+    if (!userInfo) {
+      // Die Stimme bleibt stehen und geht mit der Antwort; wer inzwischen umentscheidet, ändert nur das Ziel
+      if (!this.wartetAufAnmeldung) {
+        this.wartetAufAnmeldung = true;
+        this.sobaldAnmeldungBekannt(() => {
+          this.wartetAufAnmeldung = false;
+          this.abgleichen();
+        });
+      }
+      return;
+    }
+    if (!userInfo.isAuthenticated) {
       this.zuruecknehmen(ausgang);
       this.promptLogin();
       return;
