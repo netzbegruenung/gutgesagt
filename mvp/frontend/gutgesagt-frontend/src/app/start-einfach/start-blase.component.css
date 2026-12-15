@@ -63,6 +63,7 @@ app-siegel {
   width: calc(57.5 * var(--k));
   color: var(--blase);
   --funke: #f6ff7c;
+  --funke-aussen: var(--blase-funke);
 }
 
 .text {
@@ -153,13 +154,18 @@ p {
   }
 }
 
+/* Beim Einrasten des Daumens (siegel.component.scss, nach 0,645 s) gibt die Blase kurz nach */
 .form.federt {
-  animation: federn 0.5s ease-out;
+  transform-origin: 50% 100%;
+  animation: federn 0.65s 0.645s ease-in-out;
 }
 
 @keyframes federn {
-  40% {
-    transform: scale(1.025);
+  35% {
+    transform: translateY(2px) scale(1.004, 0.984);
+  }
+  70% {
+    transform: translateY(-0.5px) scale(1, 1.004);
   }
 }
 
@@ -251,6 +257,10 @@ p {
 @media (prefers-reduced-motion: reduce) {
   :host(.da) .text {
     transition: none;
+  }
+
+  .form.federt {
+    animation: none;
   }
 }
 
