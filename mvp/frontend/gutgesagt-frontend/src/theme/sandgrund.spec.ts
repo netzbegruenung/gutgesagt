@@ -4,7 +4,9 @@
  */
 type Rgb = [number, number, number];
 
-const NUR_HELL = ['--sand-verlauf', '--karten-kante', '--kopfzeile', '--kachel-schatten', '--ziel-schatten', '--blasen-schatten', '--blasen-grund'];
+const NUR_HELL = [
+  '--sand-blass', '--sand-warm', '--sand-verlauf', '--karten-kante', '--kopfzeile', '--kachel-schatten', '--ziel-schatten', '--blasen-schatten', '--blasen-grund',
+];
 
 describe('Sandgrund', () => {
   const html = document.documentElement;
@@ -40,7 +42,7 @@ describe('Sandgrund', () => {
     }
   });
 
-  it('laesst Karten, Felder und Kopf weiss und trennt sie vom Grund', () => {
+  it('laesst Karten weiss auf blassem Sand', () => {
     html.setAttribute('data-theme', 'light');
     expect(farbe('--flaeche')).toEqual([255, 255, 255]);
     expect(farbe('--seite-grund')).toEqual(farbe('--sand-blass'));
