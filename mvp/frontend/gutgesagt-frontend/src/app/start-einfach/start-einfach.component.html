@@ -2,17 +2,12 @@
      Schriftstufen; Regeln und Reihenfolge in start-einfach.component.ts -->
 <div class="einfach" [class.mit-ring]="ringAn()">
     <!-- Öffnung: ab 900 px ein Band über die ganze Fensterbreite, am Handy ohne Hülle -->
-    <div class="oeffnung">
-        <!-- Gesichter aus den Profilbildern (Fluent Emoji), nur Zierde -->
-        <div class="gruss nur-breit" [class.wartet]="!bereit()">
-            <span class="gesichter" aria-hidden="true">
-                <img src="avatars/mensch-07.png" alt="" loading="lazy" width="72" height="72">
-                <img src="avatars/mensch-10.png" alt="" loading="lazy" width="72" height="72">
-                <img src="avatars/mensch-05.png" alt="" loading="lazy" width="72" height="72">
-            </span>
-            <p class="titel slogan" tabindex="-1">{{ gruss().titel }}</p>
-            <p>@for (satz of gruss().saetze; track satz) {<span class="satz">{{ satz }}</span>&ngsp;}</p>
-        </div>
+    <div class="oeffnung" [class.neben]="angemeldet() && (perlen() || wegPlatz())">
+        <!-- Das Logo in groß; am Handy nur ohne Konto und nur, wo der Slogan steht -->
+        <app-start-blase [titel]="gruss().titel" [saetze]="gruss().saetze" [angemeldet]="angemeldet()"
+                         [class.nur-breit]="angemeldet() || !slogan()" [class.wartet]="!bereit()"
+                         [class.flach]="angemeldet()" [class.lang]="angemeldet() && gruss().titel.length > 15"
+                         [class.knapp]="ziel() === 'aktion'"/>
 
         @if (perlen(); as w) {
             <div class="weg" data-testid="weg-zeile">
@@ -35,8 +30,8 @@
             <div class="weg-platz nur-breit"></div>
         }
 
-        <!-- Am Handy steht der Titel unter der Weg-Zeile -->
-        @if (slogan()) {
+        <!-- Mit Konto am Handy nur eine Zeile, unter der Weg-Zeile -->
+        @if (angemeldet() && slogan()) {
             <div class="gruss-schmal nur-schmal" [class.wartet]="!bereit()">
                 <p class="titel slogan" tabindex="-1">{{ gruss().titel }}</p>
                 @if (gruss().absender) {

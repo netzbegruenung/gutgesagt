@@ -22,6 +22,7 @@ import { HOT_TAKES } from '../shared/startbeispiel';
 import { WOCHE, woche } from '../haeppchen/haeppchen-test-daten';
 import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
 import { WEG_SYMBOL } from './start-einfach-texte';
+import { StartBlaseStand } from './start-blase.component';
 import { WegService } from './weg.service';
 import { START_WARTEZEIT_MS } from '../seit-letztem-besuch/seit-letztem-besuch.service';
 import { BuehneService } from '../shared/buehne/buehne.service';
@@ -94,6 +95,8 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
         { provide: WEG_AUSBLENDEN_MERKER, useValue: true },
       ],
     });
+    // Die Ankunft der Sprechblase prüft start-blase.component.spec.ts
+    TestBed.inject(StartBlaseStand).gelaufen = true;
     if (lage.kopiert) {
       TestBed.inject(WegService).kopiert();
     }
@@ -607,15 +610,13 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(el.querySelector('.einfach')?.classList).toContain('mit-ring');
   });
 
-  it('unter dem Slogan steht auch am Handy, wer dahintersteht; unter der Begrüßung mit Namen nicht', () => {
+  it('unter dem Slogan steht, wer dahintersteht; unter der Begrüßung mit Namen nicht', () => {
     starten();
-    for (const s of ['.gruss p:last-child', '.gruss-schmal .klein']) {
-      expect(text(el, s)).toBe('Gute Antworten zum Kopieren, frei für alle. Ein Projekt der Netzbegrünung e.V.');
-    }
+    expect(text(el, 'app-start-blase .saetze')).toBe('Gute Antworten zum Kopieren, frei für alle. Ein Projekt der Netzbegrünung e.V.');
     fixture.destroy();
     TestBed.resetTestingModule();
     starten({ angemeldet: true, name: 'Kim Beispiel' });
-    expect(text(el, '.gruss p:last-child')).toBe('Schön, dass du da bist.');
+    expect(text(el, 'app-start-blase .saetze')).toBe('Schön, dass du da bist.');
     expect(el.querySelector('.gruss-schmal .klein')).toBeNull();
   });
 
@@ -692,13 +693,51 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
   it('am Handy fehlt die Begrüßung, sobald der Weg weiter ist, wie bisher der Slogan', () => {
     starten({ kopiert: true, geuebt: true });
     expect(el.querySelector('.gruss-schmal')).toBeNull();
-    expect(el.querySelector('.gruss')?.classList).toContain('nur-breit');
+    expect(el.querySelector('app-start-blase')?.classList).toContain('nur-breit');
   });
 
-  it('begrüßt mit Vornamen, ohne Konto mit dem Slogan; Gesichter sind nur Zierde', () => {
+  it('mit Konto ist die Sprechblase flach und steht neben der Weg-Zeile; lange Namen werden kleiner', () => {
+    const klassen = () => ['flach', 'lang', 'knapp'].filter((k) => el.querySelector('app-start-blase')!.classList.contains(k));
+    const neben = () => el.querySelector('.oeffnung')!.classList.contains('neben');
+    starten();
+    expect([klassen(), neben()]).toEqual([[], false]);
+    for (const [name, erwartet] of [['Kim Beispiel', ['flach']], ['Maximiliane-Charlotte Beispiel', ['flach', 'lang']]] as const) {
+      fixture.destroy();
+      TestBed.resetTestingModule();
+      starten({ angemeldet: true, name });
+      expect([klassen(), neben()]).withContext(name).toEqual([[...erwartet], true]);
+    }
+  });
+
+  it('am Aktionstag ist die Sprechblase flacher, auch wenn die Aussage des Tages spät kommt', () => {
+    const knapp = () => el.querySelector('app-start-blase')!.classList.contains('knapp');
+    starten({ spruch$: of(AKTION) });
+    expect(knapp()).toBeTrue();
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    const spaet = new Subject<object>();
+    starten({ spruch$: spaet });
+    expect(knapp()).toBeFalse();
+    spaet.next(AKTION);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="aktion-karte"]')).not.toBeNull();
+    expect(knapp()).toBeTrue();
+  });
+
+  it('am Handy steht die Sprechblase nur ohne Konto, der Slogan nie doppelt', () => {
+    starten();
+    expect(el.querySelector('app-start-blase')?.classList).not.toContain('nur-breit');
+    expect(el.querySelectorAll('.slogan').length).toBe(1);
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    starten({ angemeldet: true, name: 'Kim Beispiel' });
+    expect(el.querySelector('app-start-blase')?.classList).toContain('nur-breit');
+    expect(text(el, '.gruss-schmal .slogan')).toBe('Hallo Kim!');
+  });
+
+  it('begrüßt mit Vornamen, ohne Konto mit dem Slogan', () => {
     starten({ angemeldet: true, name: 'Kim Beispiel' });
     expect(text(el, '.slogan')).toBe('Hallo Kim!');
-    expect(el.querySelector('.gesichter')?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('ohne brauchbaren Vornamen bleibt der Slogan', () => {

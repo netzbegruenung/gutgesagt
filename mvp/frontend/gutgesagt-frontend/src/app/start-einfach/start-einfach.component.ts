@@ -29,6 +29,7 @@ import { vornameFuerDanke } from '../shared/vorname';
 import { FrischerBeitrag, GESPRAECHE_HOECHSTENS, beispiele, ganz, gespraeche, kern } from './community';
 import { deinsBauen, neuesZeile } from './deins';
 import * as T from './start-einfach-texte';
+import { StartBlaseComponent } from './start-blase.component';
 import { Ziel, ringStation, wegStand, zielWaehlen } from './weg';
 import { WegService } from './weg.service';
 
@@ -78,7 +79,7 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
   selector: 'app-start-einfach',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, SearchComponent, StartRasterComponent, TeamZeileComponent],
+  imports: [NgTemplateOutlet, RouterLink, SearchComponent, StartBlaseComponent, StartRasterComponent, TeamZeileComponent],
   templateUrl: './start-einfach.component.html',
   styleUrls: ['./start-einfach.component.css'],
 })
@@ -105,7 +106,7 @@ export class StartEinfachComponent {
     distinctUntilChanged(),
   );
   /** undefined, solange nicht feststeht, ob jemand angemeldet ist. */
-  private readonly angemeldet = toSignal(this.angemeldet$);
+  readonly angemeldet = toSignal(this.angemeldet$);
 
   private readonly beitraegeDienst = inject(MeineBeitraegeService);
   private readonly einwurfDienst = inject(EinwurfService);
@@ -357,9 +358,10 @@ export class StartEinfachComponent {
   });
 
   /**
-   * Begrüßung: mit Konto der Vorname, sonst der Slogan. Am Handy steht ihr Titel unter der
-   * Weg-Zeile (unter dem Slogan auch der Satz, wer dahintersteht) und nur, wo `slogan` es sagt, ab 900 px immer mit Gesichtern über der Weg-Zeile. Bis `bereit` hält sie nur ihren
-   * Platz (`.wartet`), damit nicht erst der Slogan und dann der Name dasteht.
+   * Begrüßung in der großen Sprechblase (StartBlaseComponent): mit Konto der Vorname, sonst der
+   * Slogan und wer dahintersteht. Am Handy gibt es die Blase nur ohne Konto und nur, wo `slogan` es
+   * sagt; mit Konto steht dort der Titel als Zeile unter der Weg-Zeile. Bis `bereit` hält sie nur
+   * ihren Platz (`.wartet`), damit nicht erst der Slogan und dann der Name dasteht.
    */
   readonly gruss = computed(() => {
     const info = this.userInfo();
@@ -477,7 +479,7 @@ export class StartEinfachComponent {
   wegAusblenden(): void {
     this.weg.ausblenden();
     // Der Knopf geht mit der Zeile: Der Fokus landet auf dem Slogan, der dann oben steht (WCAG 2.4.3);
-    // von den beiden (Desktop, Handy) auf dem sichtbaren, den anderen nimmt der Browser nicht an
+    // mit Konto gibt es zwei (Desktop, Handy): auf dem sichtbaren, den anderen nimmt der Browser nicht an
     afterNextRender(
       () => this.host.nativeElement.querySelectorAll<HTMLElement>('.slogan').forEach((s) => s.focus()),
       { injector: this.injector },
