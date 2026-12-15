@@ -143,7 +143,7 @@ already shows; without own news no line, review of the user journey 14.12.2026),
 field id `suche` as before), the quiet team line under the search (`app-team-zeile`, own teams of
 the running season, no number; back since 14.12.2026), a slim „Üben“ line once practised, and
 „Frisch aus der Community“ as small conversations of speech bubbles: the Aussage and the answer (short version
-first) from the same `GET /content/recent` as the old page (10 newest; first those with an Aussage
+first) from the same `GET /content/recent` as the old page (the conversations choose from the 10 newest; first those with an Aussage
 and an answer, then the others with their title; one conversation per Aussage;
 `start-einfach/community.ts`). The title says „Zuletzt ergänzt“ when nothing shown is from the last
 7 days (the Aussage of the day counts as fresh). On its own day a Saal-Spruch with an occasion (or
@@ -159,9 +159,9 @@ From 900 px („Helle Öffnung“, design round 15.12.2026, chosen by the mainta
 name, else the slogan) and the Weg-Zeile, centred; `styles.css` lets it paint beyond `main`. The goal
 card lies on its lower edge (`--e-auflage`). Everything below shares the two outer edges of the page
 header: the search as a strip when it is not the goal, then „Seit deinem letzten Besuch“, team and
-Üben lines, two conversations side by side with their links on one line, and „Zum Ausprobieren“
+Üben lines, two conversations side by side with their links on one line, the Raster (below), and „Zum Ausprobieren“
 (three example Aussagen of the search field's `HOT_TAKES`, minus those already shown) when the
-search is the goal or there are fewer than two whole conversations. What exists only there has the
+Raster is thin and the search is the goal or there are fewer than two whole conversations. What exists only there has the
 class `nur-breit`, what exists only on the phone `nur-schmal`, so the DOM order is the visible one in
 both. An own Einwurf without text names its sentence, platform or domain, never how long it waits.
 The goal (`zielWaehlen`, `start-einfach/weg.ts`):
@@ -194,6 +194,21 @@ outline then. The goal registers on the Bühne as
 `start-ziel` (rank `eigenes` for „Deins“ with news, `station` for a station; „Deins“ with only a
 waiting Einwurf, the line and the Aussage of the day do not register, so they never hold back invitations); if another voice has the
 word the button stays filled and only the ring goes.
+
+Below the conversations, on phone and desktop, with and without an account, stands the Raster
+(`app-start-raster`, `start-raster/`; decision of the maintainer 15.12.2026, „S2: gemischt“): at most
+nine tiles, three per row (phone: the first six, one column), and then two text links, to the search
+and to `/anregungen`. It is finite, no loading on scroll. Places 3 and 8 are Anregungen (Posts with a
+Kniff, different Kniffe first), place 6 is „Zum Üben“ (the Häppchen of the week, only when „Üben“ is
+neither goal nor line above), all others are answers; never more of the former than answers, and
+answers fill what is missing. The answers come from the same `GET /content/recent` (so it asks for
+its maximum, 20): with an Aussage and a text, by Güte, then date, one per Aussage, Themen taking
+turns, nothing that already stands above. No Güte means „neu“ and sorts like the middle of the scale.
+Fewer than three tiles: no Raster. When the number does not divide by three, the last two or four
+tiles stand two per row, so every row is full. „Zum Ausprobieren“ is its projected content and shows
+only below six tiles. The Raster builds after everything above stands, asks for the Anregungen only then
+(`GET /anregungen?limit=6`), waits at most `START_WARTEZEIT_MS` and keeps its first state; an error or
+the switch off only means no Anregungen. The selection is without Angular in `start-raster/raster.ts`.
 
 #### One voice per screen (Bühne)
 

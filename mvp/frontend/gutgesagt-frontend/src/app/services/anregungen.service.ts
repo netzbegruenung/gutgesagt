@@ -33,9 +33,12 @@ export interface Anregung {
 export class AnregungenService {
   private readonly http = inject(HttpClient);
 
-  /** null: Schalter aus (Antwort 200 mit aktiv=false, kein 404). */
-  liste(kniff: KniffWert | null): Observable<Anregung[] | null> {
+  /** null: Schalter aus (Antwort 200 mit aktiv=false, kein 404). Ohne `limit` gilt die Vorgabe des Servers. */
+  liste(kniff: KniffWert | null, limit?: number): Observable<Anregung[] | null> {
     let params = new HttpParams();
+    if (limit) {
+      params = params.set('limit', limit);
+    }
     if (kniff) {
       params = params.set('kniff', kniff);
     }
