@@ -143,7 +143,7 @@ already shows; without own news no line, review of the user journey 14.12.2026),
 field id `suche` as before), the quiet team line under the search (`app-team-zeile`, own teams of
 the running season, no number; back since 14.12.2026), a slim „Üben“ line once practised, and
 „Frisch aus der Community“ as small conversations of speech bubbles: the Aussage and the answer (short version
-first) from the same `GET /content/recent` as the old page (the conversations choose from the 10 newest; first those with an Aussage
+first) from the same `GET /content/recent` as the old page (the conversations choose from the first 10; first those with an Aussage
 and an answer, then the others with their title; one conversation per Aussage;
 `start-einfach/community.ts`). The title says „Zuletzt ergänzt“ when nothing shown is from the last
 7 days (the Aussage of the day counts as fresh). On its own day a Saal-Spruch with an occasion (or
@@ -212,9 +212,13 @@ and to `/anregungen`. It is finite, no loading on scroll. Places 3 and 8 are Anr
 Kniff, different Kniffe first), place 6 is „Zum Üben“ (the Häppchen of the week, only when „Üben“ is
 neither goal nor line above), all others are answers; never more of the former than answers, and
 answers fill what is missing. The answers come from the same `GET /content/recent` (so it asks for
-its maximum, 20): with an Aussage and a text, by Güte, then date, one per Aussage, Themen taking
-turns, nothing that already stands above. No Güte means „neu“ and sorts like the middle of the scale.
-Fewer than three tiles: no Raster. When the number does not divide by three, the last two or four
+its maximum, 20, with `gemischt=true`: out of the 200 newest the newest answer of each Thema first,
+then the second newest, one per Aussage; an import brings its Aussagen ordered by Thema, so the 20
+newest alone often hold only a few Themen; Aussagen without a Thema count as one group, Posts and
+images only fill up): with an Aussage and a text, by Güte, then date, one per Aussage, Themen taking
+turns, those of the conversations counted, nothing that already stands above. No Güte means „neu“
+and sorts like the middle of the scale. Fewer than three tiles: no Raster. When the number does not
+divide by three, the last two or four
 tiles stand two per row, so every row is full. „Zum Ausprobieren“ is its projected content and shows
 only with fewer than four answers in it. The Raster builds after everything above stands, asks for the Anregungen only then
 (`GET /anregungen?limit=6`), waits at most `START_WARTEZEIT_MS` and keeps its first state; an error or

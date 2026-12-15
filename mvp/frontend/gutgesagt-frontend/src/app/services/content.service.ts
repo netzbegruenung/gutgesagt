@@ -98,7 +98,8 @@ export class ContentService {
     return this.http.get<BeitragAnsicht>(`${this.baseUrl}/beitrag/${encodeURIComponent(id)}`);
   }
 
-  getRecentContent(limit: number = 6): Observable<RecentContentResponse> {
+  /** Die neuesten Beiträge; mit `gemischt` eine Auswahl daraus, in der sich die Themen abwechseln. */
+  getRecentContent(limit: number = 6, gemischt = false): Observable<RecentContentResponse> {
     const timestamp = new Date().toISOString();
     const cacheBuster = Date.now(); // Add cache buster
     const url = `${this.baseUrl}/recent`;
@@ -118,6 +119,7 @@ export class ContentService {
     return this.http.get<RecentContentResponse>(url, {
       params: {
         limit: limit.toString(),
+        ...(gemischt ? { gemischt: 'true' } : {}),
         _t: cacheBuster.toString()  // Add timestamp to make each request unique
       },
       headers: headers,

@@ -46,6 +46,15 @@ describe('Raster der Startseite: Auswahl (start-raster/raster.ts)', () => {
     expect(ids(k)).toEqual(['v1', 'k1', 'v2']);
   });
 
+  it('beginnt mit Themen, die in den Gesprächen darüber nicht vorkommen', () => {
+    const k = antwortKacheln(
+      daten([beitrag('oben', {}, 'verkehr'), beitrag('v1', { guete: 9 }, 'verkehr'), beitrag('k1', { guete: 4 }, 'klima')], {
+        schonGezeigt: ['oben'],
+      }),
+    );
+    expect(ids(k)).toEqual(['k1', 'v1']);
+  });
+
   it('zeigt nichts doppelt: Gespräche, Aussage des Tages, Übung, dieselbe Aussage zweimal', () => {
     const gleich = beitrag('a2', { guete: 3, aussage: { text: '„Aussage a!“' } });
     const k = antwortKacheln(

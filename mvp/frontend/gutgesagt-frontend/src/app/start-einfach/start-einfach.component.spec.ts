@@ -88,7 +88,10 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
         { provide: UsageTrackingService, useValue: { besuchStand$: new BehaviorSubject(lage.besuch ?? null) } },
         { provide: HaeppchenService, useValue: { woche: () => lage.woche$ ?? of(lage.ohneHaeppchen ? { ...woche(), haeppchen: [] } : woche()) } },
         { provide: SaalSpruchService, useValue: { heute: () => lage.spruch$ ?? of(null) } },
-        { provide: ContentService, useValue: { getRecentContent: () => lage.frisch$ ?? of({ results_count: 0, results: lage.frisch ?? [] }) } },
+        { provide: ContentService, useValue: { getRecentContent: (anzahl: number, gemischt: boolean) => {
+          expect([anzahl, gemischt]).withContext('20 Beiträge, nach Themen gemischt').toEqual([20, true]);
+          return lage.frisch$ ?? of({ results_count: 0, results: lage.frisch ?? [] });
+        } } },
         { provide: FunktionenService, useValue: { an: () => signal(true), liste: () => signal([]), stand$: () => of(true) } },
         { provide: ZuletztGenutztService, useValue: { eintraege: signal(lage.zuletzt ? [{ id: 'z1', tag: '2026-12-12' }] : []) } },
         { provide: AnregungenService, useValue: { liste: () => of([]) } },
