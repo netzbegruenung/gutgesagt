@@ -1,12 +1,10 @@
 import { Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MatInputModule } from '@angular/material/input';
+import { Title } from '@angular/platform-browser';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatMenuModule } from '@angular/material/menu';
-import { FormsModule } from '@angular/forms';
 import { RouterOutlet } from '@angular/router';
 import { Router, ActivatedRoute, NavigationEnd } from '@angular/router';
 import { NavigationService } from './services/navigation.service';
@@ -39,18 +37,19 @@ import { WegmarkeMomentComponent } from './shared/wegmarken-geraet/wegmarke-mome
 import { PunkteflugComponent } from './shared/punkteflug/punkteflug.component';
 
 import { ZuletztGenutztService } from './shared/zuletzt-genutzt.service';
+
+/** Tab-Titel der Startseite und aller Seiten ohne eigenen Namen, wie <title> in index.html. */
+export const TAB_TITEL_START = 'Gut gesagt – Nie wieder sprachlos';
+
 @Component({
   selector: 'app-root',
   standalone: true,
   imports: [
     CommonModule,
-    MatInputModule,
     MatButtonModule,
-    MatCardModule,
     MatIconModule,
     MatTooltipModule,
     MatMenuModule,
-    FormsModule,
     RouterOutlet,
     FooterComponent,
     MobileHeaderComponent,
@@ -115,6 +114,7 @@ export class AppComponent implements OnInit, OnDestroy {
   protected readonly rundgang = inject(RundgangService);
   private readonly kampagnenwort = inject(KampagnenwortService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly tabTitel = inject(Title);
   private readonly zuletztGenutzt = inject(ZuletztGenutztService);
 
   constructor(
@@ -264,6 +264,10 @@ export class AppComponent implements OnInit, OnDestroy {
     this.aufStart = url.split(/[?#]/)[0] === '/search';
     const config = this.routeConfigService.getRouteConfig(url);
     this.pageTitle = config.pageTitle;
+    // Nur der Seitenname (WCAG 2.4.2): Such- oder Beitragstexte stünden sonst im Verlauf des Browsers
+    this.tabTitel.setTitle(
+      config.pageTitle === PAGE_TITLES.HOME ? TAB_TITEL_START : `${config.pageTitle} – ${PAGE_TITLES.HOME}`,
+    );
     this.showBackButton = config.showBackButton;
     this.seitenkopfSpalte = config.spalte;
     this.aufAnmeldeseite = ohneAnmeldeKnopf(url);

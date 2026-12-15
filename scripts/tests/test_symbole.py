@@ -115,3 +115,14 @@ def test_app_abkuerzungen_mit_symbol_und_zielroute():
         for symbol in a["icons"]:
             assert (PUBLIC / symbol["src"]).is_file(), symbol
             assert symbol["type"] == "image/png"
+
+
+def test_start_logo_gleicht_dem_logo_im_kopf():
+    # index.html zeigt das Logo inline, bis die App startet; die Zeichnung ist dieselbe Datei
+    html = INDEX.read_text(encoding="utf-8")
+    start = re.search(r'<app-root><svg class="start-logo"[^>]*>(.*?)</svg></app-root>', html, re.S)
+    assert start, "index.html ohne Start-Logo in app-root"
+    logo_datei = (PUBLIC / "marke/logo-v2.svg").read_text(encoding="utf-8")
+    datei = re.sub(r"<!--.*?-->", "", logo_datei, flags=re.S)
+    logo = re.search(r"<svg[^>]*>(.*?)</svg>", datei, re.S)
+    assert logo and start.group(1).split() == logo.group(1).split()

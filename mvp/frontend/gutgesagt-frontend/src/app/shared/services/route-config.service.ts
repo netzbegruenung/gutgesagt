@@ -185,6 +185,9 @@ export class RouteConfigService {
           showContributeButton: false
         };
 
+      case ROUTES.ANREGUNGEN:
+        return { ...defaultConfig, pageTitle: PAGE_TITLES.ANREGUNGEN };
+
       // Feste Seiten mit eigenem Namen statt "Gut gesagt" (#512)
       case '/impressum':
         return { ...defaultConfig, pageTitle: PAGE_TITLES.IMPRESSUM };

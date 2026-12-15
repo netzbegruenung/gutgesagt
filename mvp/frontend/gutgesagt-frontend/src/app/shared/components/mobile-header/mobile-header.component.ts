@@ -92,12 +92,15 @@ export class MobileHeaderComponent implements OnInit, OnDestroy, AfterViewChecke
   static readonly LANGER_TITEL = 12;
 
   /**
-   * Auf der Startseite steht der Titel als h1 (Befund L1). Nach dem Pfad, nicht nach dem
+   * Auf Seiten ohne eigene h1 steht der Titel als h1 (Befund L1). Nach dem Pfad, nicht nach dem
    * Titel: „Gut gesagt“ ist auch der Titel unbekannter Seiten, die ihre h1 selbst mitbringen.
    */
-  get istStart(): boolean {
+  get titelAlsH1(): boolean {
     const pfad = this.currentRoute.split(/[?#]/)[0];
-    return pfad === ROUTES.HOME || pfad === ROUTES.SEARCH;
+    return (
+      [ROUTES.HOME, ROUTES.SEARCH, ROUTES.RESULT, ROUTES.ANREGUNGEN].includes(pfad) ||
+      pfad.startsWith(`${ROUTES.BEITRAG}/`)
+    );
   }
 
   get titelLang(): boolean {

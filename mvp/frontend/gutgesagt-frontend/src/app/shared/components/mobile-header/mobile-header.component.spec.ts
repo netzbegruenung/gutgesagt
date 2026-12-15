@@ -28,6 +28,10 @@ describe('MobileHeaderComponent', () => {
       providers: [
         provideRouter([
           { path: 'search', component: LeerComponent },
+          { path: 'result', component: LeerComponent },
+          { path: 'beitrag/:id', component: LeerComponent },
+          { path: 'aussage/:id', component: LeerComponent },
+          { path: 'anregungen', component: LeerComponent },
           { path: 'fangkorb', component: LeerComponent },
           { path: 'login', component: LeerComponent },
           { path: 'einladung', component: LeerComponent },
@@ -101,6 +105,17 @@ describe('MobileHeaderComponent', () => {
     oeffnen('/workflow/add-commentary');
 
     expect(titel().textContent!.trim()).toBe('Antwort');
+  }));
+
+  it('ist die h1, wo die Seite keine eigene mitbringt, sonst h2 (Befund L1)', fakeAsync(() => {
+    for (const adresse of ['/search', '/result?searchQuery=Tempolimit', '/beitrag/b-1', '/anregungen']) {
+      oeffnen(adresse);
+      expect(titel().tagName).withContext(adresse).toBe('H1');
+    }
+    for (const adresse of ['/aussage/a-1', '/fangkorb']) {
+      oeffnen(adresse);
+      expect(titel().tagName).withContext(adresse).toBe('H2');
+    }
   }));
 
   it('zeigt auf der Startseite den Namen der App', fakeAsync(() => {

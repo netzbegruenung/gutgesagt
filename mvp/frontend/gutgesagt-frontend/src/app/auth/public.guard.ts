@@ -1,5 +1,5 @@
-import { Injectable } from '@angular/core';
-import { CanActivate } from '@angular/router';
+import { Injectable, inject } from '@angular/core';
+import { CanActivate, CanActivateFn } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -34,3 +34,14 @@ export class PublicGuard implements CanActivate {
     );
   }
 }
+
+/**
+ * Wie PublicGuard, aber die Seite wartet nicht auf die Antwort: Die Prüfung läuft nebenher, der
+ * Anmeldestand kommt über userInfo$ nach. Für /result, sonst stand der Start nach „Antwort
+ * finden“ bei langsamem Netz still. Schützt nichts, das tut auch PublicGuard nicht; Seiten, die
+ * ein Konto brauchen, nehmen AuthGuard.
+ */
+export const sitzungNebenher: CanActivateFn = () => {
+  inject(PublicGuard).canActivate().subscribe();
+  return true;
+};

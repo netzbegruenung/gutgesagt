@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { PublicGuard } from './public.guard';
+import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
+import { PublicGuard, sitzungNebenher } from './public.guard';
 import { AuthService } from './auth.service';
 import { environment } from '../../environments/environment';
 import { of, throwError } from 'rxjs';
@@ -95,5 +96,33 @@ describe('PublicGuard', () => {
 
     const req = httpMock.expectOne(`${environment.baseUrl}/api/check-session`);
     req.error(new ErrorEvent('Network error'));
+  });
+
+  describe('sitzungNebenher (/result)', () => {
+    const betreten = () =>
+      TestBed.runInInjectionContext(() => sitzungNebenher({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
+
+    it('lässt sofort durch und holt den Anmeldestand nach', () => {
+      authService.fetchUserInfo.and.returnValue(of({ isAuthenticated: true, userId: 'u', userName: 'n', claims: {} }));
+
+      expect(betreten()).toBeTrue();
+      expect(authService.fetchUserInfo).not.toHaveBeenCalled();
+
+      httpMock.expectOne(`${environment.baseUrl}/api/check-session`).flush({ isAuthenticated: true });
+      expect(authService.fetchUserInfo).toHaveBeenCalledTimes(1);
+      expect(authService.setUserInfo).not.toHaveBeenCalled();
+    });
+
+    it('setzt nach beendeter Sitzung den Besucher', () => {
+      expect(betreten()).toBeTrue();
+
+      httpMock.expectOne(`${environment.baseUrl}/api/check-session`).flush({ isAuthenticated: false });
+      expect(authService.setUserInfo).toHaveBeenCalledWith({
+        isAuthenticated: false,
+        userId: null,
+        userName: null,
+        claims: null,
+      });
+    });
   });
 });

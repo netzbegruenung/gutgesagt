@@ -1,5 +1,5 @@
-<section class="anregungen" aria-labelledby="anregungen-titel">
-    <h1 id="anregungen-titel" class="anregungen-titel">{{ texte.titel }}</h1>
+<!-- Die Überschrift ist der Seitentitel im Kopf (RouteConfigService) -->
+<section class="anregungen" [attr.aria-label]="texte.titel">
     <p class="anregungen-einleitung">{{ texte.einleitung }}</p>
 
     @if (zustand() !== 'aus') {
