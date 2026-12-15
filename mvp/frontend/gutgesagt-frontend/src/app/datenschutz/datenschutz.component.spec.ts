@@ -1462,7 +1462,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   const GEPOSTET_OHNE_KONTO =
     'Auch ohne Anmeldung kannst du nach dem Kopieren „Ja, gepostet“ tippen. Dann zählen wir für die laufende ' +
     'Kalenderwoche nur eins dazu, ohne Kennung, ohne Prüfwert und ohne etwas in deinem Browser zu ' +
-    'speichern; der Knopf ist danach ausgegraut. Gegen Missbrauch begrenzen wir, wie viele solcher Meldungen ' +
+    'speichern; danach steht dort nur noch „Gepostet“. Gegen Missbrauch begrenzen wir, wie viele solcher Meldungen ' +
     'insgesamt in wenigen Sekunden zählen; eine Adresse verwenden wir dafür nicht. Diese Meldungen weisen wir ' +
     'getrennt von denen Angemeldeter ' +
     'aus. Zweck: sehen, wie oft Gut gesagt beim Widersprechen hilft. Rechtsgrundlage: Art. 6 Abs. 1 lit. f ' +
