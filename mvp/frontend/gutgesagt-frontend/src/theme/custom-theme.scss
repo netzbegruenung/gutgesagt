@@ -267,29 +267,31 @@ html:not([data-theme='dark']) {
   --mitmachen-kachel-marke: var(--flaeche); // Grund der Marke "mit Konto" auf der Kachel
   --willkommen-fokus: var(--akzent-tanne); // Fokusring der Knoepfe im Willkommen (7,6:1 auf Klee-zart)
 
-  // Sand hinter weissen Karten (Maintainer 15.12.2026), Startseite und Beitragsseite: Klasse
-  // .sandgrund in styles.css. Im Dunkeln fehlen diese Werte, dort gilt der Ersatzwert im var().
-  // Der Verlauf kommt weich aus dem Seitengrund und geht weich dorthin zurueck. Auslauf in
-  // Pixeln, damit er auf langen Seiten gleich aussieht, auf kurzen ein Drittel der Hoehe; die
-  // Zwischenstufen runden ihn ab, sonst saehe man an seinem Ende einen Streifen
-  --sand: #faf4e3;
-  --sand-zart: color-mix(in srgb, var(--sand) 15%, transparent);
-  --sand-halb: color-mix(in srgb, var(--sand) 50%, transparent);
-  --sand-satt: color-mix(in srgb, var(--sand) 85%, transparent);
+  // Sand statt Weiss (Maintainer 15.12.2026): Die Seiten liegen auf blassem Sand, Kopf, Karten
+  // und Felder bleiben weiss. Hinter den Karten von Startseite und Beitragsseite wird er weich
+  // warm und wieder blass (Klasse .sandgrund in styles.css). Auslauf in Pixeln, damit er auf
+  // langen Seiten gleich aussieht, auf kurzen ein Drittel der Hoehe; die Zwischenstufen runden
+  // ihn ab, sonst saehe man an seinem Ende einen Streifen. Im Dunkeln fehlt das alles, dort
+  // gilt der Ersatzwert im var().
+  --sand-blass: #fbf7ee;
+  --sand-warm: #f8eed8;
+  --seite-grund: var(--sand-blass);
+  --mulde: #f5eee0; // warm statt Grau, das auf Sand schmutzig aussaehe; leise Schrift darauf 5:1
   --sand-auslauf: min(260px, 33%);
   --sand-verlauf: linear-gradient(
     transparent,
-    var(--sand-zart) calc(var(--sand-auslauf) * 0.25),
-    var(--sand-halb) calc(var(--sand-auslauf) * 0.5),
-    var(--sand-satt) calc(var(--sand-auslauf) * 0.75),
-    var(--sand) var(--sand-auslauf) calc(100% - var(--sand-auslauf)),
-    var(--sand-satt) calc(100% - var(--sand-auslauf) * 0.75),
-    var(--sand-halb) calc(100% - var(--sand-auslauf) * 0.5),
-    var(--sand-zart) calc(100% - var(--sand-auslauf) * 0.25),
+    color-mix(in srgb, var(--sand-warm) 15%, transparent) calc(var(--sand-auslauf) * 0.25),
+    color-mix(in srgb, var(--sand-warm) 50%, transparent) calc(var(--sand-auslauf) * 0.5),
+    color-mix(in srgb, var(--sand-warm) 85%, transparent) calc(var(--sand-auslauf) * 0.75),
+    var(--sand-warm) var(--sand-auslauf) calc(100% - var(--sand-auslauf)),
+    color-mix(in srgb, var(--sand-warm) 85%, transparent) calc(100% - var(--sand-auslauf) * 0.75),
+    color-mix(in srgb, var(--sand-warm) 50%, transparent) calc(100% - var(--sand-auslauf) * 0.5),
+    color-mix(in srgb, var(--sand-warm) 15%, transparent) calc(100% - var(--sand-auslauf) * 0.25),
     transparent
   );
   // Karten darauf: warme Schatten in drei Lagen (Kante, Naehe, Tiefe) statt grauer Linien
   --karten-kante: rgba(120, 88, 30, 0.14);
+  --kopfzeile: linear-gradient(var(--flaeche) calc(100% - 1px), var(--karten-kante) 0); // weiss mit feiner Kante
   --karten-schatten: 0 1px 2px rgba(92, 64, 16, 0.14), 0 4px 8px -2px rgba(92, 64, 16, 0.14),
     0 14px 26px -10px rgba(92, 64, 16, 0.28);
   --kachel-schatten: var(--karten-schatten);

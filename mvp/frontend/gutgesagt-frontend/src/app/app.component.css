@@ -55,6 +55,11 @@ main * {
     margin-bottom: var(--spacing-sm);
 }
 
+/* Im Hellen endet die weiße Kopfzeile sichtbar (--kopfzeile): Luft, bis der Titel auf dem Sand beginnt */
+:host-context(html:not([data-theme='dark'])) .seitenkopf:not(.seitenkopf--leer) {
+    margin-top: var(--spacing-md);
+}
+
 /* In einer Inhaltsspalte (RouteConfig.spalte): Breite aus .inhalt-spalte (styles.css). Hier noch
    einmal, weil "main *" oben mit dem Komponenten-Attribut staerker ist als die globale Klasse. */
 .seitenkopf.inhalt-spalte {
@@ -145,6 +150,8 @@ main * {
    selbst behalten Icon und Text. Gemessen wird die Breite des Kopfs, nicht des Fensters. */
 .kopf-box {
     container: kopf / inline-size;
+    /* Im Hellen weiß über dem Sand; wie .sandgrund (styles.css) bis an die Fensterkanten */
+    border-image: var(--kopfzeile, none) fill 0 / 0 / 0 50vw;
 }
 
 .header {
