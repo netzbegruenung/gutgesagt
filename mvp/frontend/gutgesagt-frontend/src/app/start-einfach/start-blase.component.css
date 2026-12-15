@@ -51,8 +51,7 @@
 }
 
 /* Getrennt von der Fläche: So rechnet der Browser beim Drehen nur das kleine Feld der Hand neu */
-.zipfel.rand,
-app-siegel {
+:host-context(html:not([data-theme='dark'])) :is(.zipfel.rand, app-siegel) {
   filter: drop-shadow(0 var(--schatten-form) var(--schatten-form) var(--schatten));
 }
 
