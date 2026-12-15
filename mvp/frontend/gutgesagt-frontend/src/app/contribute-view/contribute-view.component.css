@@ -28,6 +28,10 @@
     gap: var(--spacing-md);
 }
 
+.verfassen-abschnitt[open] .typ-liste {
+    margin-top: var(--spacing-sm);
+}
+
 /* Abschnittsueberschrift: Hausschrift wie h2, eine Stufe unter dem Seitentitel */
 .typ-zwischenueberschrift {
     margin: 0;
@@ -116,6 +120,19 @@
 .typ-zeile:focus-visible {
     outline: 2px solid var(--akzent-tanne);
     outline-offset: 2px;
+}
+
+/* Der erste Schritt der Kette ist der Hauptweg: gefuellt in der Markenfarbe wie ein Hauptknopf,
+   in beiden Modi gleich (Sebastian 15.12.2026) */
+.einwerfen-block,
+.einwerfen-block:hover {
+    border-color: var(--primaer);
+    background: var(--primaer);
+    color: #fff;
+}
+
+.einwerfen-block .typ-satz {
+    color: #fff;
 }
 
 /* Kachel hinter dem Symbol; ohne Typfarbe neutral */

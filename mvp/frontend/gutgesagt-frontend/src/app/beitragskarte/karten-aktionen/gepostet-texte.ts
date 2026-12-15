@@ -11,15 +11,17 @@
  */
 export const GEPOSTET_FRAGE = 'Gepostet?';
 export const JA_GEPOSTET = 'Ja, gepostet';
-/** Der Knopf nach dem Tippen: Er bleibt stehen (Fokus), tut aber nichts mehr. */
+/** Nach dem Melden steht das mit Haken als Text an der Stelle des Knopfs (Sebastian 15.12.2026). */
 export const GEPOSTET_GEMELDET = 'Gepostet';
 /** Melden nicht angekommen: Der Knopf steht wieder bereit (Review 25.11.). */
 export const GEPOSTET_NICHT_GEZAEHLT = 'Danke! Zählen hat gerade nicht geklappt. Versuch es gleich noch einmal.';
+/** Damit beginnt jeder Dank nach „Ja, gepostet“, mit und ohne Konto (Sebastian 15.12.2026). */
+export const GEPOSTET_DANK = 'Danke, dass du das postest.';
 /**
  * Der Dank ohne Konto (#799): ohne Zahl, denn gezählt werden dort nur Meldungen, keine
  * Menschen; und ohne Aufforderung, sich anzumelden.
  */
-export const GEPOSTET_OHNE_KONTO_DANK = 'Danke! Schön, dass du öffentlich konterst.';
+export const GEPOSTET_OHNE_KONTO_DANK = GEPOSTET_DANK;
 
 /**
  * Ohne Konto nach dem Dank der nächste Schritt: noch eine Antwort finden (Entscheidung Sebastian
@@ -32,9 +34,9 @@ export const GEPOSTET_NOCH_EINE_LINK = 'Antwort finden';
 /**
  * Darunter, leiser, der Weg ins Konto mit seinem Gewinn (Pacing des Einstiegs 14.12.2026: erst
  * der Kick, dann die Einladung). Seit 14.12.2026 für alle ohne Konto, nicht mehr nur für die mit
- * Einladungslink: Ziel ist „Noch kein Konto?“ auf der Anmeldeseite. Dort stehen (mit Schalter
- * `probiermodus`) Ausprobieren, Einladung einlösen, Mitglied werden und die Warteliste über
- * „Feedback“. Ohne Einladung oder Mitgliedschaft gibt es kein Konto, deshalb „So kommst du zu
+ * Einladungslink: Ziel ist „Noch kein Konto?“ auf der Anmeldeseite. Dort stehen
+ * „Ich habe einen Link oder QR-Code“ und „Ich hätte gern eine Einladung“ (Warteliste über
+ * „Feedback“), klein darunter Ausprobieren (Schalter `probiermodus`) und Mitglied werden. Ohne Einladung oder Mitgliedschaft gibt es kein Konto, deshalb „So kommst du zu
  * einem Konto“ und kein „Konto anlegen“.
  * Ersetzt Rundgang 2, V13 (Entscheidung 28.11.2026: nur „Schon einen Einladungslink?“ mit Ziel
  * /einladung). Weiter keine Aufforderung, sich anzumelden (#799).
@@ -64,7 +66,7 @@ export function gepostetDank(personen: number | null): string {
     return GEPOSTET_NICHT_GEZAEHLT;
   }
   if (personen <= 1) {
-    return 'Danke! Du bist diese Woche die erste Person, die meldet, dass sie öffentlich kontert.';
+    return `${GEPOSTET_DANK} Du bist diese Woche die erste Person, die meldet, dass sie öffentlich kontert.`;
   }
-  return `Danke! Diese Woche haben ${personen} Menschen gemeldet, dass sie öffentlich gekontert haben. Du bist dabei.`;
+  return `${GEPOSTET_DANK} Diese Woche haben ${personen} Menschen gemeldet, dass sie öffentlich gekontert haben. Du bist dabei.`;
 }

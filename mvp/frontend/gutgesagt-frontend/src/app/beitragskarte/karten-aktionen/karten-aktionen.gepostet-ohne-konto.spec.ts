@@ -124,14 +124,18 @@ describe('KartenAktionenComponent - Ja, gepostet ohne Konto', () => {
     expect(TestBed.inject(WegmarkenGeraetService).antwortGepostet).not.toHaveBeenCalled();
   });
 
-  it('Knopf sperrt sich: ein Doppeltipp zählt einmal, die Karte fragt danach nicht mehr', () => {
+  it('Text statt Knopf: ein Doppeltipp zählt einmal, die Karte fragt danach nicht mehr', () => {
     schalter['gepostet_ohne_konto'].set(true);
     kopieren();
 
-    jaTippen();
-    jaTippen();
+    const knopf = jaKnopf()!;
+    knopf.click();
+    knopf.click();
+    fixture.detectChanges();
     expect(usage.gepostetOhneKontoMelden).toHaveBeenCalledTimes(1);
-    expect(jaKnopf()!.getAttribute('aria-disabled')).toBe('true');
+    // „✓ Gepostet“ ist danach Text (Sebastian 15.12.2026)
+    expect(jaKnopf()).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="gepostet-fertig"]').textContent).toContain('Gepostet');
 
     kopieren();
 

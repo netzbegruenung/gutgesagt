@@ -60,9 +60,10 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
  *
  * Hier steht auch „Ja, gepostet“ (#643, #799), statt als Snackbar für 8 s: Wer in die
  * andere App wechselt, postet und zurückkommt, findet den Knopf noch. Nach dem Tippen
- * bleibt der Knopf stehen, nur als ``aria-disabled`` mit „Gepostet“, damit der
- * Tastaturfokus nicht verloren geht (wie „Danke an die Autorin“); der Dank kommt in einer
- * eigenen Status-Zeile.
+ * bleibt der Knopf bis zur Antwort als ``aria-disabled`` stehen; danach steht an seiner Stelle
+ * „✓ Gepostet“ als einfacher Text (Sebastian 15.12.2026: kein toter Knopf). Lag der Fokus auf
+ * dem Knopf, geht er auf diesen Text, damit er nicht auf den Seitenanfang fällt (WCAG 2.4.3);
+ * der Dank kommt in einer eigenen Status-Zeile und wird angesagt.
  *
  * Inhalt (Maintainer 14.12.2026, Befund M5 der Persona-Runde): nur „Kopiert.“ und die Frage
  * „Gepostet?“ mit dem Knopf, ein Ziel. Nutzung, Tonlagen-Hinweis, Danke-Knopf (steht jetzt
@@ -95,14 +96,17 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
         </div>
         <!-- Ausserhalb der Status-Region: der Knopf soll beim Erscheinen nicht mit angesagt werden -->
         <div class="erfolg-aktionen" *ngIf="sichtbar && gepostet !== 'aus'">
-          <button #jaKnopf mat-flat-button type="button" class="ja-gepostet"
+          <button #jaKnopf *ngIf="gepostet !== 'gemeldet'; else fertig" mat-flat-button type="button" class="ja-gepostet"
                   [attr.aria-disabled]="gepostet === 'frage' ? null : 'true'"
-                  [class.ja-gepostet--fertig]="gepostet === 'gemeldet'"
                   [class.ja-gepostet--rueckkehr]="leuchtet"
                   (click)="gepostetTippen()">
-            <mat-icon aria-hidden="true" *ngIf="gepostet === 'gemeldet'">check</mat-icon>
-            <span>{{ gepostet === 'gemeldet' ? gemeldet : jaGepostetWort }}</span>
+            <span>{{ jaGepostetWort }}</span>
           </button>
+          <ng-template #fertig>
+            <p #fertigText class="gepostet-fertig" tabindex="-1" data-testid="gepostet-fertig">
+              <mat-icon aria-hidden="true">check</mat-icon><span>{{ gemeldet }}</span>
+            </p>
+          </ng-template>
         </div>
         <!-- Dank, oder nach einem Fehler der Hinweis, es noch einmal zu versuchen -->
         <p class="erfolg-gepostet-dank" *ngIf="sichtbar" role="status">{{ dankZeile }}</p>
@@ -201,10 +205,28 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
         background-color: var(--primaer);
         color: #fff;
       }
-      .ja-gepostet--fertig {
-        background-color: transparent;
-        color: var(--text);
-        box-shadow: inset 0 0 0 1px var(--text-leise);
+      /* Gemeldet: Text mit Haken, kein Rahmen und keine Fläche, damit er nicht wie ein Knopf wirkt */
+      .gepostet-fertig {
+        display: flex;
+        align-self: flex-start;
+        align-items: center;
+        gap: var(--spacing-xs);
+        margin: 0;
+        font-size: var(--schrift-text);
+        font-weight: 600;
+        line-height: 1.45;
+        color: var(--primaer-text);
+      }
+      .gepostet-fertig mat-icon {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        font-size: 20px;
+      }
+      .gepostet-fertig:focus-visible {
+        outline: 2px solid var(--akzent-tanne);
+        outline-offset: 2px;
+        border-radius: 4px;
       }
       .ja-gepostet[aria-disabled='true'] {
         cursor: default;
@@ -363,11 +385,15 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
   }
 
   @ViewChild('jaKnopf', { read: ElementRef }) private jaKnopf?: ElementRef<HTMLButtonElement>;
+  @ViewChild('fertigText') private fertigText?: ElementRef<HTMLElement>;
   @ViewChild('schliessenKnopf', { read: ElementRef }) private schliessenKnopf?: ElementRef<HTMLButtonElement>;
   @ViewChild('rahmen') private rahmen?: ElementRef<HTMLElement>;
   /** Der Kasten ist gerade erschienen (oder neu kopiert): einmal ins Bild holen. */
   private insBild = false;
-  /** Der Fokus lag auf „Ja, gepostet“, als der Knopf verschwand (nicht mehr angeboten). */
+  /**
+   * Der Fokus lag auf „Ja, gepostet“, als der Knopf verschwand: gemeldet geht er auf „✓ Gepostet“,
+   * nicht mehr angeboten auf „Hinweis schließen“.
+   */
   private fokusUmsetzen = false;
 
   /** Der Dank, nach einem Fehler (Knopf wieder bereit) der Hinweis darauf; leer beim Senden. */
@@ -405,10 +431,10 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
       this.rueckkehrGezeigt = false;
       this.leuchtenBeenden();
     }
-    // Verschwindet der Knopf unter dem Fokus (Server: nicht mehr angeboten), fiele der
-    // Fokus auf <body> (WCAG 2.4.3); er geht stattdessen auf „Hinweis schließen“.
+    // Verschwindet der Knopf unter dem Fokus (gemeldet oder nicht mehr angeboten), fiele der
+    // Fokus auf <body> (WCAG 2.4.3); wohin er geht, steht an fokusUmsetzen.
     const stand = changes['gepostet'];
-    if (stand && !stand.firstChange && stand.currentValue === 'aus' && this.jaKnopf) {
+    if (stand && !stand.firstChange && ['aus', 'gemeldet'].includes(stand.currentValue) && this.jaKnopf) {
       this.fokusUmsetzen = document.activeElement === this.jaKnopf.nativeElement;
     }
   }
@@ -429,7 +455,8 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
     }
     if (this.fokusUmsetzen) {
       this.fokusUmsetzen = false;
-      this.schliessenKnopf?.nativeElement.focus();
+      // Ohne eigenes Scrollen: Ins Bild holt den Kasten schon scrollIntoView oben
+      (this.fertigText ?? this.schliessenKnopf)?.nativeElement.focus({ preventScroll: true });
     }
   }
 

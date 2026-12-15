@@ -143,7 +143,7 @@ export class LoginSelectorComponent implements OnInit {
     this.router.navigate(['/einladung']);
   }
 
-  /** Warteliste fuer Einladungen ueber den Feedback-Dialog, Text vorbelegt (Designrunde 17.11.). */
+  /** „Ich hätte gern eine Einladung“: der Feedback-Dialog mit vorbelegtem Text (Designrunde 17.11., Warteliste). */
   aufWarteliste(): void {
     feedbackDialogOeffnen(this.dialog, WARTELISTE_TEXT);
   }

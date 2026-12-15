@@ -19,7 +19,7 @@ import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinwei
 
 /**
  * „Melden“ klein am Ende der Meta-Zeile der Karte (Meldeweg, Basisfunktion seit dem Schalter-Umbau 27.11.):
- * in der Zeile, die es schon gibt, damit die Karte nicht höher wird (Entscheidung 26.11.).
+ * in der Zeile, die es schon gibt, statt in einer eigenen (Entscheidung 26.11.).
  */
 describe('Beitragskarte: Melden in der Meta-Zeile', () => {
   const ID = '123e4567-e89b-12d3-a456-426614174843';
@@ -153,14 +153,13 @@ describe('Beitragskarte: Melden in der Meta-Zeile', () => {
     }
   }
 
-  it('macht die Karte nicht höher: die Meta-Zeile ist nicht höher als ihr Text', () => {
+  it('kostet nicht mehr Höhe als die Tippfläche: die Meta-Zeile ist so hoch wie „Melden“', () => {
     zeigen();
 
     expect(knopf()).not.toBeNull();
     const stil = getComputedStyle(meta()!);
-    const text = meta()!.querySelector('.karte-meta-text')!.getBoundingClientRect().height;
     expect(meta()!.getBoundingClientRect().height).toBeLessThanOrEqual(
-      text + parseFloat(stil.paddingTop) + parseFloat(stil.paddingBottom) + 1,
+      44 + parseFloat(stil.paddingTop) + parseFloat(stil.paddingBottom) + 1,
     );
   });
 
@@ -187,12 +186,34 @@ describe('Beitragskarte: Melden in der Meta-Zeile', () => {
     expect(k.bottom).toBeLessThanOrEqual(text.bottom + 7);
   });
 
-  it('Tippziel mindestens 24 × 24 px (WCAG 2.5.8)', () => {
-    zeigen();
+  it('Tippflächen mindestens 44 × 44 px, ohne Überlappung: Melden, Quellenlinks, Daumen (Sebastian 15.12.2026)', () => {
+    zeigen(
+      { teilbar: true },
+      {
+        references: [
+          { reference_id: 'r-1', created: '', reference_text: 'https://example.org/eins' },
+          { reference_id: 'r-2', created: '', reference_text: 'https://example.net/zwei' },
+        ],
+      },
+    );
 
-    const r = knopf()!.getBoundingClientRect();
-    expect(r.width).toBeGreaterThanOrEqual(24);
-    expect(r.height).toBeGreaterThanOrEqual(24);
+    const karte = fixture.nativeElement as HTMLElement;
+    expect(karte.querySelectorAll('a.quelle-link').length).toBe(2);
+    expect(karte.querySelectorAll('.stimme-knopf').length).toBe(2);
+    const flaechen = Array.from(
+      karte.querySelectorAll<HTMLElement>('a.quelle-link, .stimme-knopf, .kopieren-knopf, .melden-knopf'),
+    ).map((e) => ({ name: e.className, r: e.getBoundingClientRect() }));
+    for (const { name, r } of flaechen) {
+      expect(r.width).withContext(name).toBeGreaterThanOrEqual(44);
+      expect(r.height).withContext(name).toBeGreaterThanOrEqual(44);
+    }
+    flaechen.forEach((a, i) =>
+      flaechen.slice(i + 1).forEach((b) => {
+        const breit = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+        const hoch = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+        expect(breit > 0.5 && hoch > 0.5).withContext(`${a.name} / ${b.name}`).toBeFalse();
+      }),
+    );
   });
 
   it('öffnet den Melde-Dialog mit Beitrag und Typ', () => {

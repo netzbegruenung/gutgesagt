@@ -45,9 +45,10 @@
     </ng-container>
     <p *ngIf="!erreichteListe.length" class="meilensteine-leer" data-testid="meilensteine-leer">Erreichte Meilensteine erscheinen hier.</p>
     <!-- Offene wie leere Plätze im Sammelalbum (Maintainer 14.12.2026: „Grau, mit Hinweis wie“): Name und
-         Weg, kein Stand, keine Zahl. Der Zustand steht im Gruppenkopf und als Schloss (WCAG 1.4.1). -->
-    <ng-container *ngIf="offeneListe.length">
-        <h3 class="meilensteine-gruppe" data-testid="meilensteine-offen">Zum Sammeln</h3>
+         Weg, kein Stand. Der Zustand steht im Gruppenkopf und als Schloss (WCAG 1.4.1). Seit 15.12.2026
+         zugeklappt in einer Zeile mit ihrer Anzahl, auch solange keiner erreicht ist: Erfolge vorn, keine Aufgabenliste. -->
+    <details *ngIf="offeneListe.length" class="aufklapp meilensteine-offen">
+        <summary><h3 class="meilensteine-gruppe" data-testid="meilensteine-offen">Was es noch gibt ({{ offeneListe.length }})</h3><mat-icon class="aufklapp-pfeil" aria-hidden="true">expand_more</mat-icon></summary>
         <ul class="meilensteine-liste">
             <li *ngFor="let meilenstein of offeneListe" class="meilenstein offen" data-testid="meilenstein-offen">
                 <span class="meilenstein-medaillon" aria-hidden="true">
@@ -65,7 +66,7 @@
                 </span>
             </li>
         </ul>
-    </ng-container>
+    </details>
     <details *ngIf="bildnachweise.length" class="meilensteine-bildnachweis">
         <summary>Bildnachweis</summary>
         <p *ngFor="let nachweis of bildnachweise">{{ nachweis }}</p>

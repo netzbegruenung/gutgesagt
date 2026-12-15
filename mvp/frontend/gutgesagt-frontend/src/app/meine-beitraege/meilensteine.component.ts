@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { Subject, forkJoin } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -25,8 +26,9 @@ import { meilensteinWeg } from './meilenstein-wege';
  * Die eigenen Meilensteine auf der Seite „Fortschritt“ (#351): nur die erreichten, als
  * farbiges Medaillon mit Haken, neu erreichte (noch nicht gesehen) zuerst und mit „Neu“.
  * „n von m“ und Balken stehen nicht da: Erfolge zeigen, keine Aufgaben (Maintainer
- * 13.12.2026). Offene stehen darunter grau mit Schloss, nur Name und wie man sie bekommt
- * (Maintainer 14.12.2026: „Grau, mit Hinweis wie“, meilenstein-wege.ts), ohne Stand.
+ * 13.12.2026). Offene stehen darunter zugeklappt unter „Was es noch gibt (N)“ (15.12.2026), grau mit
+ * Schloss, nur Name und wie man sie bekommt (Maintainer 14.12.2026: „Grau, mit Hinweis wie“,
+ * meilenstein-wege.ts), ohne Stand.
  * Erreichte zeigen Namen, Untertitel und Beschreibung. Was hier zu
  * sehen war, gilt dem Hinweis nach dem Einwerfen als gesehen (meilenstein-hinweis.service.ts).
  *
@@ -57,9 +59,9 @@ import { meilensteinWeg } from './meilenstein-wege';
 @Component({
   selector: 'app-meilensteine',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, RouterLink, PunkteEinwilligungComponent],
+  imports: [CommonModule, MatButtonModule, MatIconModule, RouterLink, PunkteEinwilligungComponent],
   templateUrl: './meilensteine.component.html',
-  styleUrls: ['./meilensteine.component.css'],
+  styleUrls: ['../shared/aufklapp.css', './meilensteine.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MeilensteineComponent implements OnInit, OnDestroy {
