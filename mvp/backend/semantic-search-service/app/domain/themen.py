@@ -49,10 +49,14 @@ class Thema:
 class Zuordnungsart(StrEnum):
     """
     Wie ein Thema an eine Aussage kam. Nur die Zuordnungen von Hand taugen als
-    Testset; eine spaetere Automatik (#401) bekommt einen eigenen Wert.
+    Testset.
     """
 
     VON_HAND = "von_hand"
+    # Aus einem Themenvorschlag ohne Menschen gesetzt (Wartungsskript
+    # services/wartung/themen_vorschlagen.py). Geht nicht ins Testset; wer die Themen
+    # spaeter von Hand setzt, macht daraus eine Zuordnung von Hand.
+    VORSCHLAG = "vorschlag"
 
 
 class ThemaUngueltig(Validierungsfehler):

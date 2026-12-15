@@ -229,6 +229,16 @@ the switch off only means no Anregungen. Recent content too late for the convers
 the Raster. Accepted: closing the Weg-Zeile with „×“ brings the „Üben“ line while the tile stays until
 the next visit (removing it would move the others), and the conversation hidden on the phone is not
 repeated in the Raster there either. The selection is without Angular in `start-raster/raster.ts`.
+An answer tile turns over like a playing card into the Karte of its Beitragsseite (wish of the
+maintainer 15.12.2026): the same View Transition as from a Treffer (`netz/uebergang.ts`), with the
+class `vt-drehen`, 700 ms there (the maintainer chose the slower one), 550 ms back, rules in
+`styles.css`. The Karte is built from what the tile knows, so a slow page never turns to nothing;
+Aussage, Merkmale and Netz fade in afterwards. A tap in the second half ends it; only „Kopieren“
+also gets that tap, where the turning picture shows it. On the direct way back the start page stands
+as it was left (`RasterMerker`, memory only, for ten minutes; back means the browser or the arrow in
+the header; a link to `/search` loads it afresh), the tile turns back, focus and scroll position
+return. Without View Transitions or with reduced motion the page changes plainly, focus and scroll
+position still return. Anregungen and „Zum Üben“ do not turn.
 
 #### One voice per screen (Bühne)
 

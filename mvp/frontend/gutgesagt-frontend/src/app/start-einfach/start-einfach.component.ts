@@ -8,7 +8,9 @@ import { catchError, distinctUntilChanged, filter, ignoreElements, map, shareRep
 import { AuthService } from '../auth/auth.service';
 import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
 import { SearchComponent } from '../search/search.component';
+import { UebergangService } from '../netz/uebergang';
 import { RasterDaten } from '../start-raster/raster';
+import { RasterMerker } from '../start-raster/raster-merker';
 import { StartRasterComponent } from '../start-raster/start-raster.component';
 import { TeamZeileComponent } from '../search-view/team-zeile.component';
 import { START_WARTEZEIT_MS, SeitLetztemBesuchService } from '../seit-letztem-besuch/seit-letztem-besuch.service';
@@ -82,6 +84,7 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
   imports: [NgTemplateOutlet, RouterLink, SearchComponent, StartBlaseComponent, StartRasterComponent, TeamZeileComponent],
   templateUrl: './start-einfach.component.html',
   styleUrls: ['./start-einfach.component.css'],
+  host: { '[class.zurueck]': '!!gemerkt' },
 })
 export class StartEinfachComponent {
   /** Am Desktop mit Maus springt der Fokus beim Laden ins Suchfeld (search-view, AUTOFOKUS_MEDIEN). */
@@ -159,7 +162,9 @@ export class StartEinfachComponent {
    */
   private readonly spruch$ = this.spruchLaden().pipe(shareReplay({ bufferSize: 1, refCount: true }));
   private readonly spruch = toSignal(this.spruch$);
-  private readonly recent$ = still(
+  /** Auf dem direkten Rückweg von einer umgedrehten Kachel sofort der Stand von vorher (RasterMerker). */
+  protected readonly gemerkt = inject(RasterMerker).fuer(inject(UebergangService).rueckwegVon);
+  private readonly recent$ = this.gemerkt ? of(this.gemerkt.beitraege) : still(
     inject(ContentService)
       .getRecentContent(FRISCH_ANZAHL, true)
       .pipe(map((r): FrischerBeitrag[] => r?.results ?? [])),

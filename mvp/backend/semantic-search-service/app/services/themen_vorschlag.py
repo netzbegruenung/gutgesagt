@@ -1,7 +1,9 @@
 """
 Themenvorschlaege (#401): zu einem Text bis zu drei Themen aus der festen Liste, die
-eine Person mit einem Tipp uebernehmen kann. Nur Vorschlaege: Gespeichert wird nichts,
-die Zuordnung bleibt von Hand (Zuordnungsart.VON_HAND), damit sie als Testset taugt.
+eine Person mit einem Tipp uebernehmen kann. Nur Vorschlaege: Dieser Dienst speichert
+nichts, die Zuordnung bleibt von Hand (Zuordnungsart.VON_HAND), damit sie als Testset
+taugt. Nur das Wartungsskript (wartung/themen_vorschlagen.py) setzt sie ohne Menschen, mit
+eigener Zuordnungsart (VORSCHLAG).
 
 Je Thema ein Prototyp: der Mittelwert der Vektoren seiner von Hand zugeordneten Aussagen
 (Testset, AussageThemenService.testset) und des Vektors aus Name und Stichwoertern des
@@ -266,6 +268,11 @@ class ThemenVorschlagService:
         if not laeuft and faellig:
             self._bau = asyncio.create_task(self._bauen())
         return self._bau
+
+    @property
+    def bereit(self) -> bool:
+        """Ob es Prototypen gibt; ohne sie ist jeder Vorschlag leer."""
+        return self._prototypen is not None
 
     async def vorbereiten(self) -> None:
         """Baut die Prototypen vorab (etwa beim Start), damit der erste Vorschlag nicht

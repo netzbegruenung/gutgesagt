@@ -788,8 +788,8 @@ class AussageThemaZeile(Base):
     """Ein Thema an einer Aussage, aus der festen Liste (domain/themen.py).
 
     Je Aussage hoechstens drei Zeilen; das prueft AussageThemenService, nicht die
-    Tabelle. zuordnungsart unterscheidet die Zuordnung von Hand von der einer spaeteren
-    Automatik. Traegt bewusst weder Kennung noch Zeitpunkt: Die Zuordnungen von
+    Tabelle. zuordnungsart unterscheidet die Zuordnung von Hand von der aus einem
+    Vorschlag. Traegt bewusst weder Kennung noch Zeitpunkt: Die Zuordnungen von
     Hand sind das Testset fuer Themenvorschlaege und sollen ohne Personendaten
     exportierbar sein (services/aussage_themen_service.py).
     """

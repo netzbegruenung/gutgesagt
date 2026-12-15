@@ -368,7 +368,7 @@ Die eigenen Beiträge in „Meine Beiträge“, als volle Karten, ab vier Beitr�
 _Avoid_: Sammlung, Galerie, Profil
 
 **Zuordnungsart**:
-Wie ein Thema an eine Aussage kam: von Hand durch eine Person oder später durch eine Automatik. Wer zugeordnet hat und wann, wird nicht gespeichert.
+Wie ein Thema an eine Aussage kam: von Hand durch eine Person oder als Vorschlag ohne Menschen (Wartungsskript `themen_vorschlagen.py` für Aussagen ohne Thema). Nur die Zuordnungen von Hand gehen ins Testset; wer die Themen später von Hand setzt, macht daraus eine Zuordnung von Hand. Wer zugeordnet hat und wann, wird nicht gespeichert.
 _Avoid_: Quelle, Herkunft (das ist die Angabe, worauf sich ein Beitrag stützt)
 
 **Stichwort**:
@@ -384,7 +384,7 @@ Eine kurze Runde für Angemeldete mit Art.-9-Einwilligung auf `/sortieren`, in d
 _Avoid_: Sortier-Runde (früherer Arbeitsname), Quest (bringt hier keine Punkte), Tagesaufgabe, Tagging-Spiel
 
 **Themenvorschlag**:
-Ein Thema, das die Themenwahl beim Anlegen einer Aussage oder beim Einwerfen in einer eigenen Zeile „Vorschlag:“ über der Liste anbietet (gestrichelter Chip „+ Thema“, dazu „Übernehmen“), weil der getippte Text den Aussagen mit diesem Thema und seinem Namen nahekommt; höchstens drei, beim Einwerfen zwei. Die Liste selbst hebt nichts hervor. Ein Tipp übernimmt es; von selbst gesetzt wird nichts, die Zuordnung bleibt von Hand. Beim nachträglichen Zuordnen (Ergebnis- und Detailseite, Admin-Seite) gibt es keine Vorschläge, damit das Testset möglichst unbeeinflusst bleibt. Vorerst aus, bis es etwa 200 Zuordnungen von Hand gibt. Messung in `tests/regression/THEMEN.md` des Semantic-Search-Service.
+Ein Thema, das die Themenwahl beim Anlegen einer Aussage oder beim Einwerfen in einer eigenen Zeile „Vorschlag:“ über der Liste anbietet (gestrichelter Chip „+ Thema“, dazu „Übernehmen“), weil der getippte Text den Aussagen mit diesem Thema und seinem Namen nahekommt; höchstens drei, beim Einwerfen zwei. Die Liste selbst hebt nichts hervor. Ein Tipp übernimmt es, in der App wird nichts von selbst gesetzt. Nur das Wartungsskript `themen_vorschlagen.py` setzt Vorschläge ohne Menschen, gekennzeichnet (siehe Zuordnungsart). Beim nachträglichen Zuordnen (Ergebnis- und Detailseite, Admin-Seite) gibt es keine Vorschläge, damit das Testset möglichst unbeeinflusst bleibt. Vorerst aus, bis es etwa 200 Zuordnungen von Hand gibt. Messung in `tests/regression/THEMEN.md` des Semantic-Search-Service.
 _Avoid_: Auto-Tagging, Klassifikation, automatische Zuordnung
 
 **Blogbeitrag**:
