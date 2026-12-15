@@ -20,20 +20,21 @@
   flex-direction: column;
   gap: 10px;
   padding: 16px 18px;
-  border: 1px solid var(--linie);
+  border: 1px solid var(--karten-kante, var(--linie));
   border-radius: 16px;
   background: var(--flaeche);
+  box-shadow: var(--kachel-schatten, none);
   color: var(--text);
   overflow-wrap: anywhere;
 }
 
 .anregung {
-  border-color: transparent;
+  border-color: var(--karten-kante, transparent);
   background: var(--kniff-grund);
 }
 
 .ueben {
-  border-color: transparent;
+  border-color: var(--karten-kante, transparent);
   background: var(--primaer-tint);
 }
 
@@ -102,6 +103,23 @@ h3 a::after {
 @media (hover: hover) {
   .kachel:hover h3 a {
     text-decoration: underline;
+  }
+}
+
+/* Mit der Maus hebt sich die Kachel; im Dunkeln fehlt der Schatten dazu, dort liegt sie still */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :host-context(html:not([data-theme='dark'])) .kachel {
+    transition: transform 0.18s ease-out, box-shadow 0.18s ease-out;
+  }
+
+  :host-context(html:not([data-theme='dark'])) .kachel:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--kachel-schatten-gehoben);
+  }
+
+  /* Die Klickfläche bleibt unten stehen: Sonst zuckt die Kachel, wenn der Zeiger auf ihrer Unterkante liegt */
+  :host-context(html:not([data-theme='dark'])) .kachel:hover h3 a::after {
+    bottom: -4px;
   }
 }
 

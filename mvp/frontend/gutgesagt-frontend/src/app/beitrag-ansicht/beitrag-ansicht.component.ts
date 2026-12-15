@@ -83,7 +83,7 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
     <!-- Ueber den Einstieg an einer Karte (detail_netz) gleitet die Karte per View Transition
          herein; ohne die API spielt die Seite das Hereingleiten selbst (eintritt) -->
     <div class="beitrag-ansicht inhalt-spalte" [class.zweispaltig]="karte && (nachbarn || spaltenVorab)" [class.eintritt]="eintritt"
-         [class.gedreht]="gedreht"
+         [class.gedreht]="gedreht" [class.sandgrund]="karte"
          [class.wechselt]="wechselt" [attr.aria-busy]="wechselt || null">
       <div *ngIf="zustand === 'laedt'" class="laedt">
         <mat-spinner diameter="32"></mat-spinner>
@@ -166,6 +166,13 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
           gap: 16px;
           min-width: 0;
         }
+        /* Auf Sand (nur im Hellen) liegt auch die rechte Spalte auf einer weissen Karte, sobald etwas darin steht */
+        :host-context(html:not([data-theme='dark'])) .zweispaltig > .rechts:has(app-merkmale) {
+          padding: 16px;
+          border-radius: var(--border-radius-large);
+          background: var(--flaeche);
+          box-shadow: var(--karten-schatten);
+        }
       }
 
       .laedt {
@@ -178,6 +185,9 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
       .gedreht app-beitrag-kette,
       .gedreht app-merkmale {
         transition: opacity 0.2s ease-out;
+      }
+      .gedreht > .rechts {
+        transition: opacity 0.2s ease-out, background-color 0.2s ease-out, box-shadow 0.2s ease-out;
       }
 
       @starting-style {
@@ -206,7 +216,8 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
         }
         .gedreht app-beitrag-kontext,
         .gedreht app-beitrag-kette,
-        .gedreht app-merkmale {
+        .gedreht app-merkmale,
+        .gedreht > .rechts {
           transition: none;
         }
       }
