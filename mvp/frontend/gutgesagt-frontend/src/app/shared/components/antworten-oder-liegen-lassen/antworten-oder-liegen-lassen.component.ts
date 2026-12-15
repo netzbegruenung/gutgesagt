@@ -31,6 +31,7 @@ import { ANTWORTEN_ODER_LIEGEN_LASSEN } from '../../schreibregeln';
         margin: 6px 0 0;
         padding: 0;
         list-style: none;
+        text-align: left;
       }
 
       /* Icon in eigener Spalte, Lage und Rat brechen am Handy darunter um, nicht unters Icon */

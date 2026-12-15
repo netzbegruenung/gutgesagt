@@ -27,10 +27,19 @@ describe('FormularHilfeComponent', () => {
     return Array.from(seite().querySelectorAll(selektor)).map((e) => e.textContent!.replace(/\s+/g, ' ').trim());
   }
 
+  it('führt nur bei der Antwort in den Rundgang: Zu den anderen Typen gibt es keinen Schritt', async () => {
+    for (const typ of ['commentary', 'generictext', 'post', 'image'] as const) {
+      TestBed.resetTestingModule();
+      await mitTyp(typ);
+      aufklappen();
+      expect(texte('.im-rundgang')).withContext(typ).toEqual(typ === 'commentary' ? ['Im Rundgang zeigen: Antwort schreiben'] : []);
+    }
+  });
+
   describe('Kommentar', () => {
     beforeEach(() => mitTyp('commentary'));
 
-    it('zeigt die Schreibregeln erst nach dem ?', () => {
+    it('zeigt die Schreibregeln erst nach dem Info-Symbol', () => {
       expect(seite().querySelector('.schreibregeln')).toBeNull();
 
       aufklappen();

@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, signal } from '@angular/core';
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { BehaviorSubject, of } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -90,6 +90,7 @@ describe('ResultViewComponent: Klick auf Hinzufuegen bei leerer Suche', () => {
       ],
     });
 
+    TestBed.inject(AuthService).setUserInfo({ isAuthenticated: true, userId: 'u-1', userName: 'Test', claims: null });
     router = TestBed.inject(Router);
     TestBed.inject(StateManagementService).setSearchResults({
       query_was_newly_added_as_statement: false,
@@ -315,7 +316,7 @@ describe('ResultViewComponent: Suchfehler', () => {
 /**
  * Themenfilter (#363): Die Treffer tragen die Themen der Aussage, ueber die sie
  * gefunden wurden. Der Filter bietet nur diese Themen an und zeigt danach nur die
- * Treffer mit dem gewaehlten Thema.
+ * Treffer mit dem gewaehlten Thema. Ist eine Aussage erkannt, steht er nicht da (15.12.2026).
  */
 describe('ResultViewComponent: Filter nach Thema', () => {
   const KLIMA = { schluessel: 'klima', name: 'Klima' };
@@ -323,17 +324,25 @@ describe('ResultViewComponent: Filter nach Thema', () => {
 
   let fixture: ComponentFixture<ResultViewComponent>;
 
-  function kommentar(id: string, titel: string, themen: Array<{ schluessel: string; name: string }>) {
+  function kommentar(id: string, titel: string, themen: Array<{ schluessel: string; name: string }>, aussage = id, score = 0.9) {
     return {
-      score: 0.9,
+      score,
       statement_text: 'Tempolimit bringt nichts',
       statement_similarity_score: 0.9,
       reply_relevance: 0.9,
-      statement_id: `aussage-${id}`,
+      statement_id: `aussage-${aussage}`,
       themen,
       commentary_result: { id, content_type: 'commentary', title: titel, text: 'Text', references: [] },
     } as any;
   }
+
+  /** Verteilt auf drei Aussagen, keine traegt die Mehrheit samt oberstem Treffer: nichts erkannt. */
+  const VERTEILT = () => [
+    kommentar('k-1', 'Tempo 120 spart CO2', [VERKEHR, KLIMA], 'a', 0.95),
+    kommentar('k-2', 'Tempolimit rettet Leben', [VERKEHR], 'b', 0.8),
+    kommentar('k-3', 'Weniger Stau', [VERKEHR], 'b', 0.7),
+    kommentar('k-4', 'Weniger Lärm', [VERKEHR], 'c', 0.6),
+  ];
 
   function oeffnen(mobil: boolean, kommentare: any[]): HTMLElement {
     TestBed.configureTestingModule({
@@ -372,19 +381,13 @@ describe('ResultViewComponent: Filter nach Thema', () => {
     const wo = mobil ? 'Handy' : 'Desktop';
 
     it(`bietet nur die Themen der Treffer an (${wo})`, () => {
-      const seite = oeffnen(mobil, [
-        kommentar('k-1', 'Tempo 120 spart CO2', [VERKEHR, KLIMA]),
-        kommentar('k-2', 'Tempolimit rettet Leben', [VERKEHR]),
-      ]);
+      const seite = oeffnen(mobil, VERTEILT());
 
       expect(filterKnoepfe(seite).map((k) => k.textContent?.trim())).toEqual(['Alle Themen', 'Verkehr', 'Klima']);
     });
 
     it(`zeigt nach der Wahl nur die Treffer mit diesem Thema (${wo})`, () => {
-      const seite = oeffnen(mobil, [
-        kommentar('k-1', 'Tempo 120 spart CO2', [VERKEHR, KLIMA]),
-        kommentar('k-2', 'Tempolimit rettet Leben', [VERKEHR]),
-      ]);
+      const seite = oeffnen(mobil, VERTEILT());
 
       filterKnoepfe(seite).find((k) => k.textContent?.trim() === 'Klima')!.click();
       fixture.detectChanges();
@@ -395,18 +398,25 @@ describe('ResultViewComponent: Filter nach Thema', () => {
 
       filterKnoepfe(seite).find((k) => k.textContent?.trim() === 'Alle Themen')!.click();
       fixture.detectChanges();
-      expect(kartenIds(fixture.componentInstance)).toEqual(['k-1', 'k-2']);
+      expect(kartenIds(fixture.componentInstance).sort()).toEqual(['k-1', 'k-2', 'k-3', 'k-4']);
     });
 
     it(`zeigt keinen Filter, wenn kein Treffer ein Thema hat (${wo})`, () => {
-      const seite = oeffnen(mobil, [kommentar('k-1', 'Tempo 120 spart CO2', [])]);
+      const seite = oeffnen(mobil, VERTEILT().map((k) => ({ ...k, themen: [] })));
 
+      expect(seite.querySelector('app-themen-filter')).toBeNull();
+    });
+
+    it(`zeigt keinen Filter, sobald eine Aussage erkannt ist: er filterte dort nichts (${wo})`, () => {
+      const seite = oeffnen(mobil, [kommentar('k-1', 'Tempo 120 spart CO2', [VERKEHR, KLIMA])]);
+
+      expect(seite.querySelector('.erkannt-aussage')).not.toBeNull();
       expect(seite.querySelector('app-themen-filter')).toBeNull();
     });
   }
 
   it('setzt den Filter mit einer neuen Suche zurueck', () => {
-    oeffnen(false, [kommentar('k-1', 'Tempo 120 spart CO2', [KLIMA])]);
+    oeffnen(false, VERTEILT());
     fixture.componentInstance.nachThemaFiltern('klima');
 
     TestBed.inject(StateManagementService).setSearchResults({
@@ -535,20 +545,67 @@ describe('ResultViewComponent: Nicht dabei?', () => {
     const rat = bereich.querySelector('.keine-antwort-noetig')!;
     const knoepfe = bereich.querySelector('app-nicht-dabei')!;
     expect(rat.compareDocumentPosition(knoepfe) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // Ohne Treffer bleibt der Rat aufgeklappt (Review #962): erst ob, dann wie
-    expect((rat as HTMLDetailsElement).open).toBeTrue();
+    // Auch ohne Treffer nur eine Zeile zum Antippen (Sebastian 15.12.2026)
+    expect((rat as HTMLDetailsElement).open).toBeFalse();
   });
 
-  // P23: Ohne Konto führen die Knöpfe zur Anmeldung; das steht vorher da
-  it('sagt ohne Konto unter den Knöpfen, dass Schreiben ein Konto braucht', () => {
-    const seite = oeffnen(false, false);
+  function ohneKonto(): void {
     TestBed.inject(AuthService).setUserInfo({ isAuthenticated: false, userId: null, userName: null, claims: null });
     fixture.detectChanges();
+  }
+
+  function folgt(vorn: Element, hinten: Element): boolean {
+    return !!(vorn.compareDocumentPosition(hinten) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }
+
+  // P23: Ohne Konto führt der Knopf zur Anmeldung; das steht vorher da
+  it('sagt ohne Konto unter „Antworten“, dass Schreiben ein Konto braucht, und lässt die anderen Konto-Wege weg', () => {
+    const seite = oeffnen(false, false);
+    ohneKonto();
     const zeile = seite.querySelector('.unified-empty-state .mit-konto')!;
-    expect(zeile.textContent).toContain('Antworten und Hintergrundinfos schreibst du mit Konto.');
-    // Screenreader hören den Hinweis an beiden Knöpfen (Review #943, O1)
-    const knoepfe = seite.querySelectorAll('.unified-empty-state app-nicht-dabei .action-buttons-top button');
-    knoepfe.forEach((k) => expect(k.getAttribute('aria-describedby')).toBe(zeile.id));
+    expect(zeile.textContent).toContain('Antworten schreibst du mit Konto.');
+    const knoepfe = Array.from(seite.querySelectorAll('.unified-empty-state app-nicht-dabei .action-buttons-top button'));
+    expect(knoepfe.length).toBe(1);
+    // Screenreader hören den Hinweis am Knopf (Review #943, O1)
+    expect(knoepfe[0].getAttribute('aria-describedby')).toBe(zeile.id);
+    expect(seite.querySelector('.nur-link')).toBeNull();
+  });
+
+  it('stellt ohne Konto Tipp und „Zuletzt beantwortet“ vor den Kasten, mit Konto danach', () => {
+    const seite = oeffnen(false, false);
+    const kasten = () => seite.querySelector('.unified-empty-state app-nicht-dabei')!;
+    expect(folgt(kasten(), seite.querySelector('.such-tipp')!)).toBeTrue();
+    expect(folgt(kasten(), seite.querySelector('app-oft-gesucht')!)).toBeTrue();
+
+    ohneKonto();
+    expect(folgt(seite.querySelector('.such-tipp')!, kasten())).toBeTrue();
+    expect(folgt(seite.querySelector('app-oft-gesucht')!, kasten())).toBeTrue();
+    expect(seite.querySelectorAll('app-oft-gesucht').length).toBe(1);
+  });
+
+  it('zeigt unter den Treffern „Antworten“ nur mit Konto', () => {
+    const seite = oeffnen(false, true);
+    expect(seite.querySelector('.nicht-dabei-unten .neu-anlegen-knopf button')).not.toBeNull();
+
+    ohneKonto();
+    expect(seite.querySelector('.nicht-dabei-unten .neu-anlegen-knopf')).toBeNull();
+    // Die ähnlichen Aussagen beantworten „Nicht dabei?“ auch ohne Konto
+    expect(seite.querySelector('.nicht-dabei-unten .nicht-dabei')).not.toBeNull();
+  });
+
+  it('lässt ohne Konto, ohne Suchrückmeldung und ohne ähnliche Aussagen den Kasten weg', () => {
+    const seite = oeffnen(false, true, []);
+    ohneKonto();
+    expect(seite.querySelector('.nicht-dabei')).toBeNull();
+    expect(seite.textContent).not.toContain('Nicht dabei?');
+  });
+
+  it('zeigt Konto-Wege erst, wenn die Anmeldung feststeht', () => {
+    const seite = oeffnen(false, false);
+    TestBed.inject(AuthService).setUserInfo(null as any);
+    fixture.detectChanges();
+    expect(seite.querySelector('.nur-link')).toBeNull();
+    expect(seite.querySelectorAll('.action-buttons-top button').length).toBe(1);
   });
 
   // Review #943, S3: solange der Anmeldestand noch nicht da ist, kein Hinweis (sonst springt er bei Angemeldeten)
@@ -708,9 +765,9 @@ describe('ResultViewComponent: ohne Treffer', () => {
 });
 
 /**
- * "Alles zum Thema" (#754): Passt die kurze Eingabe zu einem Thema, steht ueber den
- * Treffern ein Kasten mit dessen Aussagen, auch ohne Treffer; der Themenfilter steht
- * schon auf dem Thema, die Treffer selbst bleiben dieselben.
+ * "Alles zum Thema" (#754): Passt die kurze Eingabe zu einem Thema, steht unter den passenden
+ * Antworten ein Kasten mit dessen Aussagen, ohne Treffer oben (Sebastian 15.12.2026). Der
+ * Themenfilter ist nie vorgewaehlt.
  */
 describe('ResultViewComponent: Alles zum Thema', () => {
   const ENERGIE = { schluessel: 'energie-heizen', name: 'Energie und Heizen', motiv: 'themen/energie-heizen.svg' };
@@ -726,17 +783,25 @@ describe('ResultViewComponent: Alles zum Thema', () => {
 
   let fixture: ComponentFixture<ResultViewComponent>;
 
-  function kommentar(id: string, themen: Array<{ schluessel: string; name: string }>) {
+  function kommentar(id: string, themen: Array<{ schluessel: string; name: string }>, aussage = id, score = 0.9) {
     return {
-      score: 0.9,
+      score,
       statement_text: 'Heizen wird teuer',
       statement_similarity_score: 0.9,
       reply_relevance: 0.9,
-      statement_id: `aussage-${id}`,
+      statement_id: `aussage-${aussage}`,
       themen,
       commentary_result: { id, content_type: 'commentary', title: `Titel ${id}`, text: 'Text', references: [] },
     } as any;
   }
+
+  /** Verteilt auf drei Aussagen, nichts erkannt: Dann bleibt der Themenfilter. */
+  const VERTEILT = (eins: { schluessel: string; name: string } = ENERGIE) => [
+    kommentar('k-1', [eins], 'a', 0.95),
+    kommentar('k-2', [KLIMA], 'b', 0.8),
+    kommentar('k-3', [KLIMA], 'b', 0.7),
+    kommentar('k-4', [KLIMA], 'c', 0.6),
+  ];
 
   function oeffnen(mobil: boolean, kommentare: any[], passend: any[] | null | undefined): HTMLElement {
     TestBed.configureTestingModule({
@@ -770,7 +835,7 @@ describe('ResultViewComponent: Alles zum Thema', () => {
   for (const mobil of [false, true]) {
     const wo = mobil ? 'Handy' : 'Desktop';
 
-    it(`zeigt den Kasten ueber den Treffern und waehlt den Filter vor (${wo})`, () => {
+    it(`zeigt den Kasten unter den passenden Antworten, die beste mit „Kopieren“ zuerst (${wo})`, () => {
       const seite = oeffnen(mobil, [kommentar('k-1', [ENERGIE]), kommentar('k-2', [KLIMA])], [PASSEND]);
 
       const kasten = seite.querySelector('app-alles-zum-thema')!;
@@ -780,10 +845,14 @@ describe('ResultViewComponent: Alles zum Thema', () => {
         '„Die Wärmepumpe funktioniert im Altbau nicht“',
         '„Das Heizungsgesetz ist Enteignung“',
       ]);
-      // Vor den Treffern im DOM, also in der Lesereihenfolge oben.
-      expect(kasten.compareDocumentPosition(seite.querySelector('.ergebnisse')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(fixture.componentInstance.aktivesThema).toBe('energie-heizen');
-      expect(kartenIds(fixture.componentInstance)).toEqual(['k-1']);
+      expect(seite.querySelectorAll('app-alles-zum-thema').length).toBe(1);
+      const beste = seite.querySelector('.beste-antwort')!;
+      expect(beste.compareDocumentPosition(kasten) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(kasten.compareDocumentPosition(seite.querySelector('.nicht-dabei-unten')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      // Aussage erkannt: keine Themen-Knoepfe, und die Vorauswahl versteckt keinen Treffer.
+      expect(seite.querySelector('app-themen-filter')).toBeNull();
+      expect(fixture.componentInstance.aktivesThema).toBeNull();
+      expect(kartenIds(fixture.componentInstance)).toEqual(['k-1', 'k-2']);
     });
 
     it(`zeigt den Kasten auch ohne Treffer, ohne Aussagen doppelt (${wo})`, () => {
@@ -795,15 +864,16 @@ describe('ResultViewComponent: Alles zum Thema', () => {
       expect(fixture.componentInstance.aussagenImKasten).toEqual(['a-1', 'a-2']);
       // Ohne Treffer kein Filter: nichts zum Vorwaehlen.
       expect(fixture.componentInstance.aktivesThema).toBeNull();
-      expect(seite.querySelector('app-alles-zum-thema .kasten-filter')).toBeNull();
+      const kasten = seite.querySelector('app-alles-zum-thema')!;
+      expect(kasten.compareDocumentPosition(seite.querySelector('.unified-empty-state')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
   }
 
   it('laesst die Treffer unberuehrt, wenn das Thema nicht im Filter steht', () => {
-    oeffnen(false, [kommentar('k-1', [KLIMA]), kommentar('k-2', [])], [PASSEND]);
+    oeffnen(false, VERTEILT(KLIMA), [PASSEND]);
 
     expect(fixture.componentInstance.aktivesThema).toBeNull();
-    expect(kartenIds(fixture.componentInstance)).toEqual(['k-1', 'k-2']);
+    expect(kartenIds(fixture.componentInstance).sort()).toEqual(['k-1', 'k-2', 'k-3', 'k-4']);
   });
 
   it('ohne passendes Thema kein Kasten und kein vorgewaehlter Filter', () => {
@@ -814,21 +884,117 @@ describe('ResultViewComponent: Alles zum Thema', () => {
     expect(seite.querySelector('.unified-empty-state')).toBeNull();
   });
 
-  it('"Nur Treffer zum Thema" schaltet den Filter aus und wieder an', () => {
-    const seite = oeffnen(false, [kommentar('k-1', [ENERGIE]), kommentar('k-2', [KLIMA])], [PASSEND]);
-    const knopf = () => seite.querySelector<HTMLButtonElement>('app-alles-zum-thema .kasten-filter')!;
+  it('waehlt auch ohne erkannte Aussage nichts vor: alle Treffer stehen da, der Filter bleibt ein Angebot', () => {
+    const seite = oeffnen(false, VERTEILT(), [PASSEND]);
 
-    expect(knopf().getAttribute('aria-pressed')).toBe('true');
-    knopf().click();
-    fixture.detectChanges();
+    expect(seite.querySelector('app-themen-filter')).not.toBeNull();
     expect(fixture.componentInstance.aktivesThema).toBeNull();
-    expect(kartenIds(fixture.componentInstance)).toEqual(['k-1', 'k-2']);
-    expect(knopf().getAttribute('aria-pressed')).toBe('false');
-
-    knopf().click();
-    fixture.detectChanges();
-    expect(fixture.componentInstance.aktivesThema).toBe('energie-heizen');
+    expect(kartenIds(fixture.componentInstance).length).toBe(4);
   });
+});
+
+/** Eine unsichtbare Zeile sagt dem Screenreader das Ergebnis an (WCAG 4.1.3, 15.12.2026). */
+describe('ResultViewComponent: Ansage nach der Suche', () => {
+  let fixture: ComponentFixture<ResultViewComponent>;
+
+  function oeffnen(): void {
+    TestBed.configureTestingModule({
+      imports: [ResultViewComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(ohneWaechter(routes))],
+    });
+    fixture = TestBed.createComponent(ResultViewComponent);
+    fixture.detectChanges();
+  }
+
+  function treffer(kommentare: number, extra: object = {}): void {
+    TestBed.inject(StateManagementService).setSearchResults({
+      query_was_newly_added_as_statement: false,
+      statement_id: null,
+      statement_text: 'x',
+      commentary_search_results_count: kommentare,
+      commentary_search_results: Array.from({ length: kommentare }, (_, i) => ({
+        score: 0.9 - i / 100,
+        statement_id: 'a',
+        statement_text: 'A',
+        commentary_result: { id: `k-${i}`, content_type: 'commentary', title: `Titel ${i}`, text: 'Text', references: [] },
+      })) as any,
+      generictext_search_results_count: 0,
+      generictext_search_results: [],
+      ...extra,
+    } as any);
+    fixture.detectChanges();
+  }
+
+  const zeile = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="such-ansage"]')!;
+
+  it('steht schon vor dem Ergebnis leer da und nennt dann die Zahl der Antworten', () => {
+    oeffnen();
+    const vorher = zeile();
+    expect(vorher.getAttribute('role')).toBe('status');
+    expect(vorher.textContent).toBe('');
+
+    treffer(2);
+    expect(zeile()).toBe(vorher);
+    expect(zeile().textContent).toBe('2 Antworten gefunden');
+    treffer(1);
+    expect(zeile().textContent).toBe('1 Antwort gefunden');
+  });
+
+  it('zaehlt andere Beitragstypen als Treffer, nicht als Antworten', () => {
+    oeffnen();
+    treffer(1, {
+      generictext_search_results_count: 1,
+      generictext_search_results: [
+        { score: 0.8, statement_id: 'a', statement_text: 'A', generictext_result: { id: 'h-1', content_type: 'generic_text', title: 'H', text: 'T', references: [] } },
+      ],
+    });
+    expect(zeile().textContent).toBe('2 Treffer gefunden');
+  });
+
+  it('sagt „Noch nichts dazu“ ohne Treffer und den Fehlertext bei einer Störung, nichts waehrend der Suche', () => {
+    oeffnen();
+    const stand = TestBed.inject(StateManagementService);
+    treffer(0);
+    expect(zeile().textContent).toBe('Noch nichts dazu');
+
+    stand.setLoading(true);
+    fixture.detectChanges();
+    expect(zeile().textContent).toBe('');
+
+    stand.setLoading(false);
+    stand.setError(SUCHE_HAKT);
+    fixture.detectChanges();
+    expect(zeile().textContent).toBe(`Einen Moment: ${SUCHE_HAKT}`);
+  });
+
+  it('laesst den Fehler beim Neuversuch von selbst stehen, statt ihn jedes Mal neu anzusagen', fakeAsync(() => {
+    oeffnen();
+    const komponente = fixture.componentInstance as any;
+    const http = TestBed.inject(HttpTestingController);
+    const suche = () => http.expectOne((r) => r.url.endsWith('/api/v1/search/searchByText'));
+    komponente.searchQuery = 'Windräder';
+    komponente.performSearch();
+    fixture.detectChanges();
+    expect(zeile().textContent).toBe('');
+
+    suche().flush('', { status: 503, statusText: 'x' });
+    fixture.detectChanges();
+    const fehler = zeile().textContent!;
+    expect(fehler).not.toBe('');
+
+    tick(WIEDERHOLUNG_MS[0] * 1.5);
+    fixture.detectChanges();
+    const neuversuch = suche();
+    expect(zeile().textContent).withContext('waehrend des Neuversuchs').toBe(fehler);
+    neuversuch.flush('', { status: 503, statusText: 'x' });
+
+    komponente.retrySearch();
+    fixture.detectChanges();
+    expect(zeile().textContent).withContext('von Hand: neu ansagen').toBe('');
+    suche();
+    fixture.destroy();
+    discardPeriodicTasks();
+  }));
 });
 
 describe('erkannteAussage', () => {
@@ -1071,27 +1237,6 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
       const themen = seite.querySelector('.erkannt-themen')!;
       expect(texte(themen, '.thema-marke')).toEqual(['Klima', 'Wohnen']);
       expect(text(themen.querySelector('.themen-umschalter'))).toBe('Themen ändern');
-    });
-
-    it('zieht den Themenfilter nach einer Zuordnung gleich nach, ohne neue Suche', async () => {
-      const seite = await oeffnen(false, antwort({ k: [{ ...erkannt('commentary', 'k-1', 0.9), themen: [KLIMA] }] }));
-      themenListeLaden();
-      const filter = () => texte(seite.querySelector('.themen-filter-leiste')!, 'button');
-      expect(filter()).toEqual(['Alle Themen', 'Klima']);
-
-      seite.querySelector<HTMLButtonElement>('.erkannt-themen .themen-umschalter')!.click();
-      neuZeichnen();
-      Array.from(seite.querySelectorAll<HTMLButtonElement>('.erkannt-themen .thema-chip'))
-        .find((k) => text(k) === 'Wohnen')!
-        .click();
-      neuZeichnen();
-      expect(filter()).withContext('sofort, vor der Antwort').toEqual(['Alle Themen', 'Klima', 'Wohnen']);
-
-      const http = TestBed.inject(HttpTestingController);
-      http.expectOne((r) => r.url.endsWith('/api/v1/statement/themen/zuordnen')).flush({ statement_id: ERKANNT_ID, themen: [KLIMA, WOHNEN] });
-      neuZeichnen();
-      expect(filter()).toEqual(['Alle Themen', 'Klima', 'Wohnen']);
-      http.expectNone((r) => r.url.endsWith('/api/v1/search/searchByText'));
     });
 
     it('bietet ohne bekannte Themen (null) kein Zuordnen an', async () => {
@@ -1395,14 +1540,20 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
   });
 
   it('behaelt die gewaehlte Fassung einer Karte ueber den Themenfilter hinweg', async () => {
-    const mitThema = (id: string, thema: { schluessel: string; name: string }) => {
-      const t = erkannt('commentary', id, 0.9);
+    // Verteilt auf drei Aussagen, nichts erkannt: Nur dann steht der Filter da
+    const mitThema = (id: string, thema: { schluessel: string; name: string }, aussage: string, score: number) => {
+      const t = treffer('commentary', id, aussage, `Aussage ${aussage}`, score);
       t.themen = [thema];
       Object.assign(t.commentary_result, { short_text: 'Kurz', long_text: 'Eine lange Fassung' });
       return t;
     };
     const seite = await oeffnen(false, antwort({
-      k: [mitThema('k-1', { schluessel: 'klima', name: 'Klima' }), mitThema('k-2', { schluessel: 'verkehr', name: 'Verkehr' })],
+      k: [
+        mitThema('k-1', { schluessel: 'klima', name: 'Klima' }, 'a', 0.95),
+        mitThema('k-2', { schluessel: 'verkehr', name: 'Verkehr' }, 'b', 0.8),
+        mitThema('k-3', { schluessel: 'verkehr', name: 'Verkehr' }, 'b', 0.7),
+        mitThema('k-4', { schluessel: 'verkehr', name: 'Verkehr' }, 'c', 0.6),
+      ],
     }));
     const karte = () =>
       fixture.debugElement
@@ -1431,18 +1582,10 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     expect(karte.statement?.text).toBe(ERKANNT);
   });
 
-  it('bietet "Hintergrundinfo ergänzen" an, wenn unter den Treffern keine Hintergrundinfo ist', fakeAsync(async () => {
-    let seite = await oeffnen(false, antwort({ k: [erkannt('commentary', 'k-1', 0.9)] }));
-    const navigieren = spyOn(router, 'navigate').and.resolveTo(true);
-    const link = seite.querySelector<HTMLButtonElement>('.nicht-dabei-unten .hintergrund-ergaenzen')!;
-    expect(text(link)).toBe('Hintergrundinfo ergänzen');
-    link.click();
-    expect(navigieren.calls.mostRecent().args[0]).toEqual(['/workflow/add-generictext']);
-
-    TestBed.resetTestingModule();
-    seite = await oeffnen(false, GEMISCHT());
-    expect(seite.querySelector('.hintergrund-ergaenzen')).withContext('mit Hintergrundinfos nicht').toBeNull();
-  }));
+  it('bietet unter den Treffern kein "Hintergrundinfo ergänzen" mehr an (15.12.2026)', async () => {
+    const seite = await oeffnen(false, antwort({ k: [erkannt('commentary', 'k-1', 0.9)] }));
+    expect(text(seite.querySelector('.nicht-dabei-unten')!)).not.toContain('Hintergrundinfo');
+  });
 
   it('vergisst die Alternativen der vorigen Suche', async () => {
     await oeffnen(false, GEMISCHT());
@@ -1579,7 +1722,7 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     });
   });
 
-  it('bietet eingeklappte Aussagen unter "Nicht gemeint?" an und nur Themen der offenen Gruppe', async () => {
+  it('bietet eingeklappte Aussagen unter "Nicht gemeint?" an, ohne Themenfilter', async () => {
     const KLIMA = { schluessel: 'klima', name: 'Klima' };
     const ERNAEHRUNG = { schluessel: 'ernaehrung', name: 'Ernährung' };
     const mitThema = (t: any, thema: { schluessel: string; name: string }) => ({ ...t, themen: [thema] });
@@ -1593,15 +1736,10 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     }), [anderAlsAlternative, ...AEHNLICH]);
 
     expect(texte(seite, '.erkannt-liste a')).withContext('eingeklappte Aussage waehlbar').toContain(ANDERE);
-    const themen = texte(seite, 'app-themen-filter button');
-    expect(themen).toEqual(['Alle Themen', 'Klima']);
+    expect(seite.querySelector('app-themen-filter')).toBeNull();
     expect(themenDerTreffer(antwort({ k: [mitThema(andere('commentary', 'a-1', 0.8), ERNAEHRUNG)] }))
       .map((t) => t.schluessel)).withContext('ohne erkannte Aussage alle Themen').toEqual(['ernaehrung']);
-
-    Array.from(seite.querySelectorAll<HTMLButtonElement>('app-themen-filter button')).find((b) => text(b) === 'Klima')!.click();
-    fixture.detectChanges();
-    expect(texte(seite, '.gruppe > h2 .gruppe-label')).toEqual([`Zu dieser Aussage: „${ERKANNT}“`]);
-    expect(seite.querySelector('.weitere')).withContext('Ernaehrung faellt mit dem Thema weg').toBeNull();
+    expect(seite.querySelector('.weitere')).withContext('die andere Aussage bleibt erreichbar').not.toBeNull();
   });
 
   it('verknuepft den Knopf "Weitere, weniger passende Treffer" nur offen mit der Liste', async () => {

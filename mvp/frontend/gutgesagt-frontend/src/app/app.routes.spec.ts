@@ -2,7 +2,7 @@ import { ActivatedRouteSnapshot, convertToParamMap } from '@angular/router';
 
 import { routes } from './app.routes';
 import { AuthGuard } from './auth/auth.guard';
-import { PublicGuard } from './auth/public.guard';
+import { PublicGuard, sitzungNebenher } from './auth/public.guard';
 import { gespeichertEltern } from './beitragsformular/beitrag-gespeichert/gespeichert-adresse';
 import { EINWURF_PARAM, alteEinwurfAdresseUmleiten } from './destillieren/einwurf-adresse';
 
@@ -94,6 +94,11 @@ describe('Routentabelle', () => {
     expect(rahmen!.canActivate).toEqual([PublicGuard]);
     expect(rahmen!.children!.map((kind) => kind.path)).toEqual(['beitrag/:id', 'aussage/:id']);
     expect(rahmen!.children!.every((kind) => !kind.canActivate)).toBeTrue();
+  });
+
+  it('wartet nur auf /result nicht auf die Sitzungsprüfung', () => {
+    const nebenher = routes.filter((route) => route.canActivate?.includes(sitzungNebenher));
+    expect(nebenher.map((route) => route.path)).toEqual(['result']);
   });
 
   it('zeigt die Konter-Probe Besuchern, ohne Schalter (#786, Basisfunktion)', () => {

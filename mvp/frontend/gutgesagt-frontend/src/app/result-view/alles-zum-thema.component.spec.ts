@@ -21,7 +21,7 @@ describe('AllesZumThemaComponent', () => {
   let fixture: ComponentFixture<AllesZumThemaComponent>;
   let http: HttpTestingController;
 
-  function oeffnen(themen: PassendesThema[], filterbar: string[] = [], aktiv: string | null = null): HTMLElement {
+  function oeffnen(themen: PassendesThema[]): HTMLElement {
     TestBed.configureTestingModule({
       imports: [AllesZumThemaComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
@@ -29,8 +29,6 @@ describe('AllesZumThemaComponent', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AllesZumThemaComponent);
     fixture.componentRef.setInput('themen', themen);
-    fixture.componentRef.setInput('filterbar', filterbar);
-    fixture.componentRef.setInput('aktiv', aktiv);
     fixture.detectChanges();
     return fixture.nativeElement;
   }
@@ -100,25 +98,10 @@ describe('AllesZumThemaComponent', () => {
     expect(seite.querySelector<HTMLButtonElement>('.kasten-alle')!.disabled).toBeFalse();
   });
 
-  it('ohne weitere Aussagen und ohne Filter keine Aktionen', () => {
+  it('ohne weitere Aussagen keine Aktionen', () => {
     const seite = oeffnen([{ ...THEMA, anzahl_aussagen: 2 }]);
 
     expect(seite.querySelector('.kasten-aktionen')).toBeNull();
-  });
-
-  it('schaltet den Themenfilter nur, wenn das Thema dort steht', () => {
-    const seite = oeffnen([THEMA], ['energie-heizen'], 'energie-heizen');
-    const gemeldet: Array<string | null> = [];
-    fixture.componentInstance.filtern.subscribe((s) => gemeldet.push(s));
-
-    const knopf = seite.querySelector<HTMLButtonElement>('.kasten-filter')!;
-    expect(knopf.getAttribute('aria-pressed')).toBe('true');
-    knopf.click();
-    fixture.componentRef.setInput('aktiv', null);
-    fixture.detectChanges();
-    knopf.click();
-
-    expect(gemeldet).toEqual([null, 'energie-heizen']);
   });
 
   it('zeigt hoechstens die Themen, die kommen, je mit eigenem Kasten', () => {

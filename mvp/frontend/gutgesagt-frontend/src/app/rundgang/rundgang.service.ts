@@ -8,13 +8,14 @@ import { HOME_HINWEIS_MERKER } from '../shared/geraetespeicher-schalter';
 import { HOME_BILDSCHIRM_MOEGLICH } from './home-bildschirm';
 import { AppInstallierenService } from './app-installieren.service';
 import { MatDialog } from '@angular/material/dialog';
-import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, K_BEGRUESSUNG, MITMACHEN_ANGEBOT, RUNDGAENGE, Rundgang, RundgangId, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, mitBegruessung, schritteFuer } from './rundgang-daten';
+import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, K_BEGRUESSUNG, RUNDGAENGE, Rundgang, RundgangId, RundgangStelle, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, mitBegruessung, schritteFuer } from './rundgang-daten';
 import { BuehneService, Rang, stimme } from '../shared/buehne/buehne.service';
+import { RundgangAusgang } from './rundgang-ausgang';
 import { StartLage, liegtAuf, mobilerKopf, rolleAus, startlinkAus, startlinkJetzt } from './rundgang-logik';
 import { FunktionenService } from '../services/funktionen.service';
 import { KampagnenwortService } from '../shared/kampagnenwort.service';
 import { ANSICHT_PARAM, MIT_KONTO_PFAD, STANDARD_ZIEL, ZIEL_PARAM } from '../mit-konto/vorschau-schritte';
-import { gesehen as imSpeicher, merken as speichern } from './rundgang-merker';
+import { MITMACHEN_SCHLUESSEL, gesehen as imSpeicher, merken as speichern } from './rundgang-merker';
 import { WegmarkenGeraetService } from '../shared/wegmarken-geraet/wegmarken-geraet.service';
 import { UsageTrackingService } from '../services/usage-tracking.service';
 import { KopiertErfolgStelle } from '../beitragskarte/karten-aktionen/kopiert-erfolg-stelle';
@@ -25,14 +26,14 @@ export interface RundgangStand {
 }
 
 /**
- * Steuert Willkommen, Mitmachen-Angebot und den laufenden Rundgang (#389). Die
+ * Steuert Willkommen, Neu-Punkt und den laufenden Rundgang (#389). Die
  * Darstellung machen app-rundgang-band und app-rundgang; hier steht nur, welches
  * Angebot und welcher Schritt dran ist und auf welcher Seite er spielt.
  *
  * Gestaffelt, kein Fenster (#587): Das Willkommen steht als Band über
  * Startseite und Treffern. Nach der Anmeldung kommt nur die Art.-9-Einwilligung;
- * Mitmachen bietet erst das Band auf Beitragen oder Fangkorb an, wenn die Person dort
- * zum ersten Mal ankommt. Bis dahin trägt „Beitragen“ im Kopf einen Neu-Punkt. Kein Rundgang
+ * danach trägt „Beitragen“ im Kopf einen Neu-Punkt, bis die Person die Seite zum ersten Mal
+ * öffnet (Sebastian 15.12.2026; vorher stand dort noch ein Band). Kein Rundgang
  * startet von selbst (Einführung A+, 12.12.2026): nur über Band, Hilfe, Menü oder Startlink.
  * Ein Band bleibt, bis die Person darauf reagiert; nach einem Rundgang ist es für
  * diesen Besuch weg. Das Willkommen geht auch, sobald die Person es nicht mehr braucht: nach
@@ -100,15 +101,27 @@ export class RundgangService {
   /** Ob gerade die Startseite offen ist; dort ersetzt die Weg-Zeile (start_einfach) den Neu-Punkt. */
   private readonly aufStart = signal(false);
   /**
-   * Neu-Punkt an „Beitragen“ (mit seiner Erklärung am Handy): angemeldet, eingewilligt, Mitmachen
-   * noch nicht beantwortet. Auf der Bühne leise: zu sehen nur, solange sonst niemand spricht
-   * (auch nicht das Band mit demselben Angebot), und er hält niemanden auf (Einführung A+).
+   * Neu-Punkt an „Beitragen“: angemeldet, eingewilligt, Beitragen
+   * noch nie geöffnet. Auf der Bühne leise: zu sehen nur, solange sonst niemand spricht,
+   * und er hält niemanden auf (Einführung A+).
    */
   readonly beitragenNeu = this.buehne.leise(() => this.mitmachenOffen() && !(this.startEinfach() && this.aufStart()));
+  private readonly ausgang = inject(RundgangAusgang);
+  /** Wohin es nach einem Rundgang aus einer Erklärung zurückgeht; null bei jedem anderen Start. */
+  private rueckweg: string | null = null;
+  /**
+   * Der Rückweg läuft. Bis die Seite wieder steht, bleibt die Sprechblase offen; ein zweiter Druck
+   * auf „Beenden“ oder „Fertig“ verwürfe sonst die abgestellte Seite samt Text.
+   */
+  private kehrtZurueck: Promise<void> | null = null;
+  /** Der Link, der den Rundgang startete; er bekommt danach den Fokus zurück (RundgangComponent leert es). */
+  ausloeser: HTMLElement | null = null;
   /** Zaehlt Schrittwechsel; ein ueberholter Wechsel setzt nach dem Laden nichts mehr. */
   private wechsel = 0;
   /** Die letzten Anmeldedaten; null, solange /api/user-info nicht geantwortet hat. */
   private info: UserInfo | null = null;
+  /** Kennung der letzten bekannten Anmeldung; null ohne Konto. */
+  private kennung: string | null = null;
   /** Vor der ersten Seite steht nicht fest, wo die Person landet. */
   private ersteSeiteDa = false;
   /**
@@ -120,7 +133,7 @@ export class RundgangService {
   private homeHier = false;
   /** iPhone oder iPad in Safari: Anleitung statt Knopf. */
   private homeIos = false;
-  /** Willkommen oder Mitmachen stand in diesem Besuch schon da: dann kein zweites Band danach. */
+  /** Willkommen stand da oder Beitragen ging zum ersten Mal auf: dann in diesem Besuch kein (zweites) Band danach. */
   private anderesBandGezeigt = false;
   /** Ein Willkommen (gleich welcher Fassung) stand in diesem Besuch: Suche oder Kopieren beantworten es. */
   private willkommenGezeigt = false;
@@ -183,11 +196,17 @@ export class RundgangService {
     // neuesten Inhalten der Startseite. Starten lässt er sich jederzeit über die Hilfe neu.
     this.router.events
       .pipe(
-        filter((e): e is NavigationStart => e instanceof NavigationStart && e.navigationTrigger === 'popstate'),
+        filter((e): e is NavigationStart => e instanceof NavigationStart),
         takeUntilDestroyed(destroyRef),
       )
-      .subscribe(() => {
-        this.beenden(); // ohne laufenden Rundgang ändert das nichts
+      .subscribe((e) => {
+        if (e.navigationTrigger === 'popstate') {
+          // Die Person geht selbst zurück; eine abgestellte Ausgangsseite liegt noch auf dem Weg
+          this.ausgang.nichtsMehrAbstellen();
+          this.schliessen(); // ohne laufenden Rundgang ändert das nichts
+        } else if (!this.laeuft()) {
+          this.ausgang.loslassen();
+        }
       });
 
     this.router.events
@@ -207,6 +226,7 @@ export class RundgangService {
       });
 
     this.auth.userInfo$.pipe(takeUntilDestroyed(destroyRef)).subscribe((info) => {
+      this.kontoPruefen(info);
       this.info = info;
       this.angebotPruefen();
       this.vonSelbstPruefen();
@@ -224,6 +244,20 @@ export class RundgangService {
     // (Attrappen in Tests kennen afterAllClosed nicht immer)
     // Erst nach den afterClosed-Handlern: Startet die Hilfe beim Schließen einen Rundgang, geht der vor
     this.dialog?.afterAllClosed?.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => setTimeout(() => this.vonSelbstPruefen()));
+  }
+
+  /**
+   * Wechselt das Konto, etwa in einem anderen Tab, gehört die abgestellte Seite einer anderen
+   * Person: weg damit, „Beenden“ öffnet sie dann leer. `null` heißt nur „gerade unbekannt“.
+   */
+  private kontoPruefen(info: UserInfo | null): void {
+    if (!info) return;
+    const kennung = info.isAuthenticated ? info.userId : null;
+    if (this.kennung !== null && kennung !== this.kennung) {
+      this.ausgang.loslassen();
+      this.ausloeser = null; // am Link hinge die Seite samt Text
+    }
+    this.kennung = kennung;
   }
 
   /**
@@ -247,8 +281,12 @@ export class RundgangService {
       rolle,
       eingewilligt: rolle === 'besucher' || (!!info && this.eingewilligt(info.userId)),
       dialogOffen: (this.dialog?.openDialogs?.length ?? 0) > 0,
-      laeuft: this.stand() !== null || this.startetGerade > 0,
+      laeuft: this.laeuft(),
     };
+  }
+
+  private laeuft(): boolean {
+    return this.stand() !== null || this.startetGerade > 0;
   }
 
   /**
@@ -264,7 +302,23 @@ export class RundgangService {
     if (was === 'starten') void this.starten(id);
   }
 
-  starten(id: RundgangId, ab = 0): Promise<void> {
+  /**
+   * „Im Rundgang zeigen“ in einer Erklärung: beginnt beim passenden Schritt und kehrt mit „Fertig“
+   * oder „Beenden“ hierher zurück. Die Seite bleibt solange abgestellt (RundgangAusgang), damit
+   * kein angefangener Text verloren geht.
+   */
+  zeigen(stelle: RundgangStelle, ausloeser: HTMLElement): Promise<void> {
+    this.ausgang.merken(this.router.routerState.snapshot.root);
+    const gestartet = this.starten(stelle.rundgang, stelle.schritt);
+    this.rueckweg = this.router.url;
+    this.ausloeser = ausloeser;
+    return gestartet;
+  }
+
+  /** Startet einen Rundgang, mit `ab` beim Schritt mit diesem Titel. */
+  starten(id: RundgangId, ab?: string): Promise<void> {
+    this.rueckweg = null;
+    this.ausloeser = null;
     // Ohne Konto zeigt Selbst beitragen keine echte Oberflaeche (die Seiten sind geschuetzt),
     // sondern die Bildergeschichte auf /mit-konto; danach geht es nach Beitragen (17.11.)
     if (id === 'mitmachen' && !this.info?.isAuthenticated) {
@@ -272,17 +326,17 @@ export class RundgangService {
         .navigate([MIT_KONTO_PFAD], { queryParams: { [ANSICHT_PARAM]: 'rundgang', [ZIEL_PARAM]: STANDARD_ZIEL } })
         .then(() => undefined, () => undefined);
     }
-    // Auch über Hilfe oder Menü gestartet ist das offene Angebot beantwortet: das Band
-    // oder Mitmachen hinter dem Neu-Punkt
+    // Auch über Hilfe oder Menü gestartet ist das Band beantwortet. Der Neu-Punkt nicht: Er
+    // erlischt erst, wenn Beitragen aufgeht, auch im Rundgang (Datenschutzerklärung)
     const angebot = this.angebot();
     if (angebot?.rundgang === id) this.beantwortet(angebot);
-    else if (id === MITMACHEN_ANGEBOT.rundgang && this.mitmachenOffen()) this.beantwortet(MITMACHEN_ANGEBOT);
     this.rundgangGestartet.set(true);
     // Die Schritte für Rolle und Gerät, einmal beim Start: Die Schrittzahl bleibt dann fest
     const rundgang = { ...RUNDGAENGE[id], schritte: schritteFuer(RUNDGAENGE[id], { rolle: rolleAus(this.info), mobil: mobilerKopf() }) };
     this.startetGerade++;
     this.buehne.melden('rundgang', 'tun');
-    return this.zuSchritt(rundgang, Math.min(ab, rundgang.schritte.length - 1)).finally(() => {
+    const index = Math.max(0, rundgang.schritte.findIndex((s) => s.titel === ab));
+    return this.zuSchritt(rundgang, index).finally(() => {
       this.startetGerade--;
       if (!this.startetGerade && this.stand() === null) this.buehne.abmelden('rundgang');
     });
@@ -301,7 +355,7 @@ export class RundgangService {
     const angebot = this.band();
     if (!angebot) return;
     if (starten && angebot.rundgang) {
-      await this.starten(angebot.rundgang, angebot.ab);
+      await this.starten(angebot.rundgang);
     } else if (starten && angebot.installieren) {
       await this.app.installieren();
       this.beantworteteAngebote.add(angebot.schluessel);
@@ -313,11 +367,11 @@ export class RundgangService {
 
   async weiter(): Promise<void> {
     const s = this.stand();
-    if (!s) return;
+    if (!s || this.kehrtZurueck) return;
     if (s.index < s.rundgang.schritte.length - 1) {
       await this.zuSchritt(s.rundgang, s.index + 1);
     } else {
-      this.beenden();
+      await this.beenden();
       // Nur „Fertig“ am letzten Schritt, nicht Beenden oder Zurück im Browser (Jura 28.11.)
       this.injector.get(WegmarkenGeraetService).rundgangFertig();
     }
@@ -325,12 +379,33 @@ export class RundgangService {
 
   async zurueck(): Promise<void> {
     const s = this.stand();
-    if (s && s.index > 0) {
+    if (s && s.index > 0 && !this.kehrtZurueck) {
       await this.zuSchritt(s.rundgang, s.index - 1);
     }
   }
 
-  beenden(): void {
+  /** Schließt den Rundgang; kam er aus einer Erklärung, geht es erst dorthin zurück. */
+  beenden(): Promise<void> | void {
+    if (this.kehrtZurueck) return this.kehrtZurueck;
+    const rueckweg = this.rueckweg;
+    this.rueckweg = null;
+    if (!rueckweg || rueckweg === this.router.url) {
+      this.ausgang.loslassen();
+      this.schliessen();
+      return;
+    }
+    this.wechsel++;
+    this.kehrtZurueck = this.router.navigateByUrl(rueckweg).then(
+      // Erst nach dem Sprung an den Seitenanfang (scrollPositionRestoration), dann holt der Fokus
+      // den Link wieder ins Bild
+      () => new Promise<void>((weiter) => setTimeout(() => { this.schliessen(); weiter(); })),
+      () => this.schliessen(),
+    ).finally(() => (this.kehrtZurueck = null));
+    return this.kehrtZurueck;
+  }
+
+  private schliessen(): void {
+    this.rueckweg = null;
     this.wechsel++; // ein Schritt, dessen Seite noch laedt, erscheint nicht mehr
     this.stand.set(null);
     // Gleich von der Bühne, nicht erst im Effekt: Der Moment nach „Fertig“ fragt sofort danach
@@ -346,7 +421,7 @@ export class RundgangService {
   ohneTreffer(): void {
     const s = this.stand();
     const ersatz = s?.rundgang.schritte[s.index].ohneTreffer;
-    if (!s || !ersatz) return;
+    if (!s || !ersatz || this.kehrtZurueck) return;
     const vorher = s.rundgang.schritte.slice(0, s.index).filter((x) => !x.nurMitTreffern);
     const nachher = s.rundgang.schritte.slice(s.index + 1).filter((x) => !x.nurMitTreffern);
     this.wechsel++;
@@ -385,13 +460,12 @@ export class RundgangService {
     if (info.isAuthenticated) {
       // Nicht vor der Einwilligung; ohne sie kein Angebot
       if (!this.eingewilligt(info.userId)) return null;
-      if (this.mitmachenFaellig(info) && hier(MITMACHEN_ANGEBOT)) return MITMACHEN_ANGEBOT;
     }
-    // Wer Mitmachen schon hatte, braucht kein Willkommen mehr
+    // Wer Beitragen schon geöffnet hat, braucht kein Willkommen mehr
     // Angemeldet ohne den Satz „Ein Konto brauchst du nicht“ (Review Spielgefühl 25.11.), und nur
     // beim ersten Besuch des Kontos: Wer zurückkehrt, ist nicht „neu hier“ (08.12.2026)
     const willkommenPasst = !info.isAuthenticated || this.besuch.value?.erster_besuch === true;
-    if (willkommenPasst && !this.gesehen(WILLKOMMEN) && !this.gesehen(MITMACHEN_ANGEBOT)) {
+    if (willkommenPasst && !this.gesehen(WILLKOMMEN) && !this.schonDa(MITMACHEN_SCHLUESSEL)) {
       // Nur auf der Startseite: Wer auf einer Antwort ankommt (geteilter Link, Direktlink), hat
       // eine Aufgabe, kopieren; dort spricht kein Willkommen (Bühnenregel, Pacing 14.12.2026)
       if (hier(WILLKOMMEN)) return info.isAuthenticated ? WILLKOMMEN_ANGEMELDET : WILLKOMMEN;
@@ -405,16 +479,16 @@ export class RundgangService {
   }
 
   /**
-   * Erst wenn der Vermerk für Willkommen oder Mitmachen im Speicher steht; kein eigener
+   * Erst wenn der Vermerk für Willkommen oder Beitragen im Speicher steht; kein eigener
    * Merker für Besuche (§ 25 TDDDG). Ohne Speicher steht dort nie einer, dann gibt es
    * auch keinen Hinweis, der nach dem Ausblenden wiederkäme. Nie nach „Ausblenden“ und
-   * nicht nach Willkommen oder Mitmachen im selben Besuch.
+   * nicht nach Willkommen oder dem ersten Öffnen von Beitragen im selben Besuch.
    */
   private homeFaellig(): boolean {
     return (
       this.homeHier &&
       !this.anderesBandGezeigt &&
-      (imSpeicher(WILLKOMMEN.schluessel) || imSpeicher(MITMACHEN_ANGEBOT.schluessel)) &&
+      (imSpeicher(WILLKOMMEN.schluessel) || imSpeicher(MITMACHEN_SCHLUESSEL)) &&
       !this.gesehen(HOME_ANGEBOT)
     );
   }
@@ -424,12 +498,19 @@ export class RundgangService {
     return kennung !== null && this.einwilligung.geklaert() === kennung;
   }
 
-  /** Angemeldet, eingewilligt, Mitmachen noch nicht beantwortet. */
+  /** Angemeldet, eingewilligt und Beitragen noch nie geöffnet. */
   private mitmachenFaellig(info: UserInfo | null): boolean {
-    return !!info?.isAuthenticated && this.eingewilligt(info.userId) && !this.gesehen(MITMACHEN_ANGEBOT);
+    return !!info?.isAuthenticated && this.eingewilligt(info.userId) && !this.schonDa(MITMACHEN_SCHLUESSEL);
   }
 
   private angebotPruefen(): void {
+    // Mit dem ersten Öffnen von Beitragen ist der Neu-Punkt erledigt, auch wenn Anmeldedaten oder
+    // Einwilligung erst danach feststehen (Sebastian 15.12.2026)
+    if (this.ersteSeiteDa && liegtAuf(this.router.url, '/contribute') && this.mitmachenFaellig(this.info)) {
+      this.anderesBandGezeigt = true;
+      this.vermerken(MITMACHEN_SCHLUESSEL); // prüft danach selbst noch einmal
+      return;
+    }
     const angebot = this.faelligesAngebot();
     if (angebot && angebot.schluessel !== HOME_ANGEBOT.schluessel) this.anderesBandGezeigt = true;
     this.angebot.set(angebot);
@@ -437,7 +518,11 @@ export class RundgangService {
   }
 
   private gesehen(angebot: Angebot): boolean {
-    return this.beantworteteAngebote.has(angebot.schluessel) || imSpeicher(angebot.schluessel);
+    return this.schonDa(angebot.schluessel);
+  }
+
+  private schonDa(schluessel: string): boolean {
+    return this.beantworteteAngebote.has(schluessel) || imSpeicher(schluessel);
   }
 
   private beantwortet(angebot: Angebot): void {

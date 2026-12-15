@@ -14,7 +14,6 @@
         [selectedProfilePictureUrl]="selectedProfilePictureUrl"
         (login)="login()"
         [beitragenNeu]="rundgang.beitragenNeu()"
-        [rundgangAktiv]="!!rundgang.aktiv()"
         (contribute)="navigateToContributeView()">
     </app-mobile-header>
 
@@ -51,7 +50,7 @@
                             <button mat-raised-button class="dark-green-button beitragen-knopf" data-rundgang="beitragen" (click)="navigateToContributeView()"
                                     [matTooltip]="neuHinweis" [matTooltipDisabled]="!rundgang.beitragenNeu()">
                                 <mat-icon>add</mat-icon> <span class="beitragen-text">Beitragen</span>
-                                <!-- Neu-Punkt, bis Mitmachen beantwortet ist (#587); was er heisst,
+                                <!-- Neu-Punkt, bis Beitragen zum ersten Mal offen war (#587); was er heisst,
                                      sagt der Tooltip, fuer Screenreader als Beschreibung (#644) -->
                                 @if (rundgang.beitragenNeu()) {
                                     <span class="neu-punkt" aria-hidden="true"></span>
@@ -108,8 +107,6 @@
         }
 
         <div class="main-content">
-            <!-- Angebot eines Rundgangs als Band statt Fenster (#587) -->
-            <app-rundgang-band></app-rundgang-band>
             <router-outlet></router-outlet>
         </div>
 

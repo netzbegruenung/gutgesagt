@@ -97,7 +97,9 @@ describe('DatenschutzComponent', () => {
     it('nennt die gespeicherte Zahl ohne Zeitpunkt, lit. f und die Frist bis zur Kontolöschung', () => {
       const text = abschnitt('Rückmeldung zur Nutzung deiner Beiträge');
 
-      expect(text).toContain('Seit deinem letzten Besuch wurden deine Beiträge N-mal genutzt');
+      expect(text).toContain('nennt dir die Startseite neue Nutzungen deiner Beiträge, wenn es welche gibt');
+      // Die Meldung beim Öffnen gibt es seit 15.12.2026 nicht mehr
+      expect(text).not.toContain('N-mal genutzt');
       expect(text).toContain('nur zwei Zahlen');
       expect(text).toContain('wie viele Einwürfe anderer es im Fangkorb gab');
       expect(text).toContain('Wann du da warst, speichern wir nicht');
@@ -968,8 +970,8 @@ describe('DatenschutzComponent', () => {
       const text = abschnitt('Im Browser gespeichert').replace(/\s+/g, ' ');
 
       expect(text).toContain(
-        'Schreibst du einen Kommentar und wechselst kurz in eine andere App, merkt sich dein Browser unter dem ' +
-          'festen Schlüssel „gutgesagt-kommentar-entwurf“ im Speicher dieses Tabs (sessionStorage) den ' +
+        'Schreibst du einen Kommentar und wechselst kurz in eine andere App oder auf eine andere Seite, merkt sich ' +
+          'dein Browser unter dem festen Schlüssel „gutgesagt-kommentar-entwurf“ im Speicher dieses Tabs (sessionStorage) den ' +
           'angefangenen Kommentar bis zum Schließen des Tabs, höchstens eine Stunde lang: Titel, Text, Kurz- und ' +
           'Langfassung, Zweck und Stil, die Aussage, auf die er antwortet, und einen Prüfwert, der ihn deinem Konto ' +
           'zuordnet, nicht deinen Namen. Wir löschen ihn, sobald du den Kommentar speicherst, das Formular leerst, ' +
@@ -1007,10 +1009,10 @@ describe('DatenschutzComponent', () => {
       );
     });
 
-    it('Gerätespeicher: Willkommen, Mitmachen und Neu-Hinweis als drei Vermerke ohne Übertragung (#516, Jura 07.12., Jura 08.12. #947, Einführung A+)', () => {
+    it('Gerätespeicher: Willkommen und Punkt am Plus als zwei Vermerke ohne Übertragung (#516, vorläufig seit 15.12.2026)', () => {
       const text = abschnitt('Weitere Einträge');
 
-      expect(text.replace(/\s+/g, ' ')).toContain('Damit das Willkommen beim ersten Besuch, das Angebot des Rundgangs „Mitmachen“ nach deiner ersten Anmeldung und auf dem Handy der Hinweis „Neu: so geht Beitragen“ nicht jedes Mal wiederkommen, merkt sich dein Browser, welche davon du schon gesehen oder beantwortet hast. Hast du das Willkommen gesehen, gilt es auch mit deiner ersten Suche oder deinem ersten Kopieren als beantwortet. Das sind drei Vermerke ohne Angaben über dich. Aus früheren Versionen können drei weitere Vermerke zu Rundgängen in deinem Browser stehen; die App schreibt und liest sie nicht mehr. Sie bleiben auch über das Schließen hinaus, bis du die Websitedaten dieser Seite löschst. Sie gehen nicht an uns und werden nicht gezählt.');
+      expect(text.replace(/\s+/g, ' ')).toContain('Damit das Willkommen beim ersten Besuch und der Punkt am Plus nicht jedes Mal wiederkommen, merkt sich dein Browser, ob du das Willkommen beantwortet und „Beitragen“ schon geöffnet hast. Hast du das Willkommen gesehen, gilt es auch mit deiner ersten Suche oder deinem ersten Kopieren als beantwortet. Das sind zwei Vermerke ohne Angaben über dich. Aus früheren Versionen können vier weitere Vermerke zu Rundgängen in deinem Browser stehen; die App schreibt und liest sie nicht mehr. Sie bleiben auch über das Schließen hinaus, bis du die Websitedaten dieser Seite löschst. Sie gehen nicht an uns und werden nicht gezählt.');
     });
 
 
@@ -1179,16 +1181,16 @@ describe('DatenschutzComponent', () => {
       return normalisiert((fixture.nativeElement as HTMLElement).textContent);
     }
 
-    it('Schalter aus: kein Absatz, die drei Vermerke wie bisher', () => {
+    it('Schalter aus: kein Absatz, die zwei Vermerke wie bisher', () => {
       const text = mitMerker(false);
       expect(text).not.toContain('Auf iPhone und iPad zeigen wir einen Hinweis');
-      expect(text).toContain('oder beantwortet hast. Hast du das Willkommen gesehen, gilt es auch mit deiner ersten Suche oder deinem ersten Kopieren als beantwortet. Das sind drei Vermerke ohne Angaben über dich.');
+      expect(text).toContain('schon geöffnet hast. Hast du das Willkommen gesehen, gilt es auch mit deiner ersten Suche oder deinem ersten Kopieren als beantwortet. Das sind zwei Vermerke ohne Angaben über dich.');
     });
 
-    it('Schalter an: der Absatz im freigegebenen Wortlaut, der Satz zu den drei Vermerken bleibt', () => {
+    it('Schalter an: der Absatz im freigegebenen Wortlaut, der Satz zu den zwei Vermerken bleibt', () => {
       const text = mitMerker(true);
       expect(text).toContain(ABSATZ);
-      expect(text).toContain('oder beantwortet hast. Hast du das Willkommen gesehen, gilt es auch mit deiner ersten Suche oder deinem ersten Kopieren als beantwortet. Das sind drei Vermerke ohne Angaben über dich.');
+      expect(text).toContain('schon geöffnet hast. Hast du das Willkommen gesehen, gilt es auch mit deiner ersten Suche oder deinem ersten Kopieren als beantwortet. Das sind zwei Vermerke ohne Angaben über dich.');
     });
   });
 

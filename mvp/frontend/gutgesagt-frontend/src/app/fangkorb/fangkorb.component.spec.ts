@@ -579,7 +579,7 @@ describe('FangkorbComponent', () => {
       expect(stil.columnGap).toBe('16px');
     });
 
-    it('zeigt am Desktop die Erklaerung immer, ohne ?-Knopf, und die Kettensymbole an den Tabs', () => {
+    it('zeigt am Desktop die Erklaerung immer, ohne Info-Symbol, und die Kettensymbole an den Tabs', () => {
       breit$.next(true);
       erstellen([]);
 
@@ -681,7 +681,7 @@ describe('FangkorbComponent', () => {
       klicken(tabKnopf('Antwort'));
 
       expect(fixture.nativeElement.querySelector('.fangkorb-leer').textContent!.trim()).toBe(
-        'Leer gefischt. Bei „In einem Satz“ wartet 1 Fundstück – weiter zu „In einem Satz“',
+        'Hier wartet gerade nichts. Bei „In einem Satz“ wartet 1 Fundstück – ansehen',
       );
     });
 
@@ -711,7 +711,7 @@ describe('FangkorbComponent', () => {
       klicken(tabKnopf('In einem Satz'));
 
       const verweis: HTMLButtonElement = fixture.nativeElement.querySelector('.leer-verweis');
-      expect(verweis.textContent!.trim()).toBe('Bei „Antwort“ warten 2 Fundstücke – weiter zu „Antwort“');
+      expect(verweis.textContent!.trim()).toBe('Bei „Antwort“ warten 2 Fundstücke – ansehen');
       klicken(verweis);
 
       expect(component.filter.tab).toBe('ausformulieren');
@@ -722,7 +722,7 @@ describe('FangkorbComponent', () => {
       erstellen([einwurf({ id: 'satz', status: 'in_progress', drafts: [satz('s-1', 'bob', 'Ein Satz')] })]);
 
       expect(fixture.nativeElement.querySelector('.fangkorb-leer').textContent!.trim()).toBe(
-        'Leer gefischt. Bei „Antwort“ wartet 1 Fundstück – weiter zu „Antwort“',
+        'Hier wartet gerade nichts. Bei „Antwort“ wartet 1 Fundstück – ansehen',
       );
     });
   });

@@ -10,7 +10,7 @@
                          [class.knapp]="ziel() === 'aktion'"/>
 
         @if (perlen(); as w) {
-            <div class="weg" data-testid="weg-zeile">
+            <div class="weg" [class.nur-breit]="ohneWegSchmal()" data-testid="weg-zeile">
                 <ol class="perlen" role="list" [attr.aria-label]="w.laut">
                     @for (p of w.liste; track p.name; let i = $index) {
                         @if (i) {
@@ -79,7 +79,7 @@
         }
 
         <!-- Das Suchfeld bleibt die Tür „Antwort finden“: gleiche Kennung (Sprunglink, #suchen) -->
-        <section class="karte suche" [class.ziel]="ziel() === 'suche'" [class.such-band]="ziel() === 'suche'" [class.knapp]="ziel() && ziel() !== 'suche'"
+        <section class="karte suche" [class.ziel]="ziel() === 'suche'" [class.such-band]="ziel() === 'suche'" [class.knapp]="ziel() && ziel() !== 'suche'" [class.wartet-noch]="sucheWartet()"
                  aria-labelledby="suche-titel" data-testid="suche-karte" data-rundgang="startsuche"
                  (pointerdown)="sucheBeruehrt()" (input)="sucheBeruehrt()">
             <h2 id="suche-titel" class="titel">{{ T.SUCHE }}</h2>
@@ -222,7 +222,7 @@
                 </a>
             } @else {
                 <a class="knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
-                   [routerLink]="meineBeitraege" data-testid="deins-knopf">{{ T.ANSEHEN }}</a>
+                   [routerLink]="meineBeitraege" (click)="deinsAngesehen()" data-testid="deins-knopf">{{ T.ANSEHEN }}</a>
             }
         </section>
     }

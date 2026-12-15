@@ -1,4 +1,4 @@
-import { RUNDGAENGE, Rolle, RundgangId, rundgangBeschriftung, schritteFuer } from './rundgang-daten';
+import { IM_RUNDGANG, RUNDGAENGE, Rolle, RundgangId, rundgangBeschriftung, schritteFuer } from './rundgang-daten';
 import {
   ERSATZ_NACH_MS,
   StartLage,
@@ -125,6 +125,17 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
     expect(rundgangBeschriftung('fangkorb')).toBe('Fundstücke (5 Schritte)');
     expect(rundgangBeschriftung('moderation', true, true)).toBe('Moderation (5 Schritte)');
   });
+});
+
+describe('Rundgänge: Einstieg aus einer Erklärung (IM_RUNDGANG)', () => {
+  for (const [name, stelle] of Object.entries(IM_RUNDGANG)) {
+    it(`${name}: Den Schritt „${stelle.schritt}“ gibt es angemeldet auf Handy und Desktop genau einmal`, () => {
+      for (const mobil of [true, false]) {
+        const titel = schritteFuer(RUNDGAENGE[stelle.rundgang], { rolle: 'angemeldet', mobil }).map((s) => s.titel);
+        expect(titel.filter((t) => t === stelle.schritt).length).toBe(1);
+      }
+    });
+  }
 });
 
 describe('Rundgänge: Regeln (rundgang-logik.ts)', () => {

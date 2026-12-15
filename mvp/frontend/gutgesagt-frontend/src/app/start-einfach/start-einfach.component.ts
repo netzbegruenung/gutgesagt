@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, combineLatest, merge, of, race, timer } from 'rxjs';
 import { catchError, distinctUntilChanged, filter, ignoreElements, map, shareReplay, switchMap, take, takeUntil, tap, timeout } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
 import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
 import { SearchComponent } from '../search/search.component';
+import { SUCHFELD_FOKUS_FRAGMENT } from '../naechster-schritt/naechster-schritt';
 import { UebergangService } from '../netz/uebergang';
 import { RasterDaten } from '../start-raster/raster';
 import { RasterMerker } from '../start-raster/raster-merker';
@@ -59,7 +60,7 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
  * Text, Klein), eine Kartenebene, Gelb nur für die eine Ziel-Karte, genau ein gefüllter Knopf
  * mit Ring (zielWaehlen in weg.ts), alles andere leise. Oben die Weg-Zeile (Finden → Kopieren →
  * Üben → Beitragen; nicht neben „Deins“) statt Willkommen, Neu-Punkt und „Dein nächster Schritt“; mit Konto die
- * Karte „Deins“ (Wirkungs-Echo zuerst) und „Seit deinem letzten Besuch“ als eine Zeile nur mit
+ * Karte „Deins“ (Wirkungs-Echo zuerst; nach „Ansehen“ bis zum nächsten App-Start unter der Suche) und „Seit deinem letzten Besuch“ als eine Zeile nur mit
  * Eigenem; unter der Suche die stille Team-Zeile; darunter ein Gespräch (Aussage und Antwort als
  * Sprechblasen) aus der Community, davor die „Aussage der Woche“. Am Aktionstag ist die Aussage des
  * Tages („Heute im Netz“) das Ziel; „Deins“ und „Seit deinem letzten Besuch“ stehen dann unter der Suche.
@@ -138,6 +139,24 @@ export class StartEinfachComponent {
       ),
     ),
   );
+  /**
+   * Die Suchkarte steht fest an ihrem Platz, auch wenn das Ziel noch offen ist: START_WARTEZEIT_MS
+   * sind um, oder jemand tippt schon. Läuft vor den anderen Fristen, damit nie erst eine Karte
+   * darüber erscheint.
+   */
+  private readonly sucheSteht = signal(false);
+  /** Das war so, bevor die eigenen Daten da waren: Am Handy schiebt sich dann auch die Weg-Zeile nicht mehr darüber. */
+  readonly ohneWegSchmal = signal(false);
+  private readonly frist = timer(START_WARTEZEIT_MS)
+    .pipe(takeUntilDestroyed())
+    .subscribe(() => {
+      if (this.angemeldet() && this.besuch() === null) {
+        this.neuesDienst.besuchAbgewartet = true;
+      }
+      if (this.angemeldet() !== false && !this.zielBereit()) {
+        this.sucheHalten();
+      }
+    });
   private readonly besuchStand$ = inject(UsageTrackingService).besuchStand$;
   private readonly besuch = toSignal(this.besuchStand$, { initialValue: null });
   /**
@@ -145,7 +164,7 @@ export class StartEinfachComponent {
    * „Deins“ (Danke), die Zeile „Seit…“ und damit das Ziel fest; nichts springt unter dem Finger.
    */
   private readonly besuchGeklaert = toSignal(
-    race(this.besuchStand$.pipe(filter((b) => b !== null), take(1)), timer(START_WARTEZEIT_MS)).pipe(map(() => true)),
+    race(this.besuchStand$.pipe(filter((b) => b !== null), take(1)), timer(this.neuesDienst.besuchAbgewartet ? 0 : START_WARTEZEIT_MS)).pipe(map(() => true)),
     { initialValue: false },
   );
   private readonly erledigt = toSignal(this.neuesDienst.erledigt$, { initialValue: new Set<NeuesArt>() });
@@ -204,6 +223,11 @@ export class StartEinfachComponent {
   });
   /** Dazu die Aussage des Tages (höchstens START_WARTEZEIT_MS): Dann steht das Ziel fest und springt nicht mehr. */
   readonly zielBereit = computed(() => this.bereit() && this.spruch() !== undefined && !this.wartetAufWoche());
+  /**
+   * Mit Konto hält die Suchkarte bis dahin nur ihren Platz, höchstens START_WARTEZEIT_MS: Sonst stünde
+   * sie erst oben und rutschte unter „Deins“. Sie bleibt fokussierbar; wer schon tippt, sieht sie sofort.
+   */
+  readonly sucheWartet = computed(() => this.angemeldet() !== false && !this.zielBereit() && !this.sucheSteht());
 
   readonly deins = computed(() => {
     if (this.angemeldet() !== true || !this.bereit()) {
@@ -257,14 +281,17 @@ export class StartEinfachComponent {
       return null;
     }
     const ueben = this.ueben();
-    const ziel = zielWaehlen({
-      aktion: this.aktionstag(),
-      deins: !!this.deins(),
-      weg: this.wegStand(),
-      uebenDa: !!ueben && !ueben.geschafft,
-      geuebtJetzt: this.geraet.geuebtJetzt,
-      neues: !!this.neues(),
-    });
+    const ziel =
+      this.deinsUnten() && !this.aktionstag()
+        ? 'suche'
+        : zielWaehlen({
+            aktion: this.aktionstag(),
+            deins: !!this.deins(),
+            weg: this.wegStand(),
+            uebenDa: !!ueben && !ueben.geschafft,
+            geuebtJetzt: this.geraet.geuebtJetzt,
+            neues: !!this.neues(),
+          });
     // Solange die Aussage des Tages lädt, steht die Suche schon als Ziel da, wenn sie es ohne sie wäre:
     // Dann ändert sich nur am Aktionstag noch etwas
     return this.zielBereit() || (ziel === 'suche' && !this.wartetAufWoche()) ? ziel : null;
@@ -298,11 +325,13 @@ export class StartEinfachComponent {
   /** Stationen, deren Haken hier neu ist (Index): Er erscheint einmal mit kurzer Bewegung (CSS). */
   readonly neuGeschafft = signal<ReadonlySet<number>>(new Set());
 
-  /** Solange der Weg lädt, hält die Öffnung ab 900 px seinen Platz, damit die Karten nicht rutschen. */
-  readonly wegPlatz = computed(() => !this.bereit() && this.wegStand().sichtbar);
+  /** Solange der Weg lädt, hält die Öffnung ab 900 px seinen Platz, damit die Karten nicht rutschen; stand die Suche schon fest, auch danach. */
+  readonly wegPlatz = computed(
+    () => (!this.bereit() || (this.ohneWegSchmal() && !this.perlen())) && this.wegStand().sichtbar,
+  );
 
   /** Ohne Weg-Zeile oder beim allerersten Schritt steht der Slogan oben (Mockup). */
-  readonly slogan = computed(() => !this.perlen() || this.wegStand().geschafft <= 1);
+  readonly slogan = computed(() => !this.perlen() || this.ohneWegSchmal() || this.wegStand().geschafft <= 1);
 
   /** Die schmale Zeile „Üben“, wenn Üben nicht das Ziel ist und schon einmal geübt wurde oder der Weg fertig ist. */
   readonly uebenZeile = computed(() => {
@@ -320,10 +349,17 @@ export class StartEinfachComponent {
    * (schonGesucht); dann steht sie als Gespräch darunter.
    */
   readonly aktionstag = computed(() => istAktionstag(this.spruch()) && !this.schonGesucht());
-  /** Die Suche wurde angefasst, als noch keine Karte darüber stand: Sie bleibt das Ziel für diesen Aufruf. */
+  /**
+   * Die Suche ist das Ziel für diesen Aufruf: Sie wurde angefasst, als noch keine Karte darüber stand,
+   * jemand kam über einen Link ins Suchfeld (`#suchen`), oder das Ziel stand zu spät fest.
+   */
   private readonly schonGesucht = signal(false);
-  /** Eigenes steht unter der Suche: am Aktionstag und wenn jemand schon sucht. */
-  readonly eigenesUnten = computed(() => this.ziel() === 'aktion' || this.schonGesucht());
+  /** „Deins“ wurde in diesem App-Start schon angesehen und rückt unter die Suche (Entscheidung Maintainer 15.12.2026). */
+  private readonly deinsUnten = computed(() => this.deinsSchonGesehen() && !!this.deins());
+  /** Stand beim Öffnen der Seite: Der Tipp auf „Ansehen“ ordnet sie nicht um, bevor sie verlassen ist. */
+  private readonly deinsSchonGesehen = signal(false);
+  /** Eigenes steht unter der Suche: am Aktionstag, wenn jemand schon sucht und nach „Ansehen“. */
+  readonly eigenesUnten = computed(() => this.ziel() === 'aktion' || this.schonGesucht() || this.deinsUnten());
   readonly heute = computed(() => {
     const s = this.spruch();
     return s
@@ -446,6 +482,25 @@ export class StartEinfachComponent {
 
   constructor() {
     this.weg.laden();
+    // Was in diesem App-Start gesehen ist, gilt je Konto (nach abgelaufener Sitzung ohne Neuladen)
+    inject(AuthService)
+      .userInfo$.pipe(
+        map((info) => (info?.isAuthenticated ? info.userId : null)),
+        filter((kennung): kennung is string => !!kennung),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe((kennung) => {
+        this.neuesDienst.fuer(kennung);
+        this.deinsSchonGesehen.set(this.neuesDienst.deinsGesehen);
+      });
+    // „Zur Suche“, „Antwort finden“: Wer das antippt, will suchen; den Fokus setzt SearchViewComponent
+    inject(ActivatedRoute)
+      .fragment.pipe(
+        filter((fragment) => fragment === SUCHFELD_FOKUS_FRAGMENT),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.schonGesucht.set(true));
     effect(() => {
       if (!this.perlen()) {
         return;
@@ -460,8 +515,21 @@ export class StartEinfachComponent {
   /** Tipp oder Eingabe im Suchfeld: Solange nichts über der Suche steht, schiebt sich danach auch keine Karte mehr darüber. */
   sucheBeruehrt(): void {
     if (!this.zielBereit() || (this.ziel() === 'suche' && !this.neues())) {
-      this.schonGesucht.set(true);
+      this.sucheHalten();
     }
+  }
+
+  private sucheHalten(): void {
+    if (!this.bereit()) {
+      this.ohneWegSchmal.set(true);
+    }
+    this.sucheSteht.set(true);
+    this.schonGesucht.set(true);
+  }
+
+  /** „Ansehen“ auf „Deins“: Danach steht die Karte bis zum nächsten Öffnen der App unter der Suche. */
+  deinsAngesehen(): void {
+    this.neuesDienst.deinsGesehen = true;
   }
 
   private spruchLaden(): Observable<SaalSpruchHeute | null> {

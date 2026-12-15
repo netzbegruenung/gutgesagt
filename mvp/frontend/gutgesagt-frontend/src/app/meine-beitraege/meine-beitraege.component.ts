@@ -61,7 +61,7 @@ export interface MeinReiter {
 
 export const MEINE_TABS: ReadonlyArray<MeinReiter> = [
   { wert: 'beitraege', name: MEINE_REITER_TITEL.beitraege, kurz: 'Antworten' },
-  { wert: 'einwuerfe', name: MEINE_REITER_TITEL.einwuerfe, kurz: 'Fundstücke' },
+  { wert: 'einwuerfe', name: MEINE_REITER_TITEL.einwuerfe, kurz: 'Fund\u00ADstücke' },
   { wert: 'aussagen', name: MEINE_REITER_TITEL.aussagen, kurz: 'Aussagen' },
   /** Die Merkliste (#758); nur mit eingeschaltetem Schalter. */
   { wert: 'gemerkt', name: MEINE_REITER_TITEL.gemerkt, kurz: 'Gemerkt' },
@@ -72,7 +72,7 @@ export const MEINE_TABS: ReadonlyArray<MeinReiter> = [
 /**
  * Meine Beitraege als Album nach Thema (Variante A, Sebastian und Aila 20.11.; app-album):
  * alle eigenen Beitraege auf einmal, als volle Karten in Abschnitten je Thema, oben der
- * Deckel mit Zahlen und Wirkungssatz, darueber eine Suche ueber die eigenen Beitraege.
+ * Deckel mit Zahlen, darueber eine Suche ueber die eigenen Beitraege.
  * Aendern und Loeschen gehen direkt an der Karte; danach laedt die Liste still nach,
  * aufgeklappte Abschnitte bleiben offen.
  *

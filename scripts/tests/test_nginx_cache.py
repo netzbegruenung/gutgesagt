@@ -5,6 +5,8 @@ statischen Dateien kommen ungehasht aus public/ und behalten beim Ersetzen ihren
 "expires 1y" sahen Browser nach #725 ein Jahr lang das alte /profilbild-2026.jpg (20.11.2026).
 Sie liegen jetzt einen Tag im Cache, danach fragt der Browser per ETag nach.
 
+Dazu die Komprimierung, gemeinsam fuer beide in nginx.protokoll.conf (15.12.2026).
+
 Ohne nginx: Der Test liest die location-Bloecke aus beiden Dateien und waehlt fuer einen Pfad
 die Regel wie nginx ("=" vor Regex, Regex in Reihenfolge der Datei, sonst Praefix). Die
 Regex-Muster sind schlicht genug, dass Python sie wie PCRE liest.
@@ -118,3 +120,23 @@ def test_sonderfaelle_unveraendert(konfiguration):
     assert _cache_control(konfiguration, "/index.html") == "no-cache, no-store, must-revalidate"
     assert _cache_control(konfiguration, "/manifest.webmanifest") == "no-cache"
     assert _cache_control(konfiguration, "/.well-known/security.txt") == "no-cache"
+
+
+def test_komprimierung_der_grossen_textdateien():
+    """Ohne gzip lud der erste Besuch der Startseite 2,9 MB; .ttf kennt mime.types nicht."""
+    text = (FRONTEND / "nginx.protokoll.conf").read_text(encoding="utf-8")
+    assert re.search(r"^gzip on;", text, re.M)
+    # Vorgaben "1.1" und "off": Hinter einem Proxy mit HTTP/1.0 oder Via-Kopf bliebe alles unkomprimiert
+    assert re.search(r"^gzip_http_version 1\.0;", text, re.M)
+    assert re.search(r"^gzip_proxied any;", text, re.M)
+    assert re.search(r"^types\s*\{\s*font/ttf ttf;\s*\}", text, re.M)
+    typen = set(re.search(r"^gzip_types\s+([^;]+);", text, re.M).group(1).split())
+    assert typen == {
+        "text/css",
+        "application/javascript",
+        "text/javascript",
+        "application/json",
+        "application/manifest+json",
+        "image/svg+xml",
+        "font/ttf",
+    }

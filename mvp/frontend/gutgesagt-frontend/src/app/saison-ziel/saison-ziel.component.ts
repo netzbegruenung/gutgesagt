@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 
 import { SaisonBalken, SaisonService } from '../services/saison.service';
 import { selbstNachladen } from '../shared/selbst-nachladen';
@@ -68,6 +68,10 @@ const zahl = (wert: number): string => wert.toLocaleString('de-DE');
 })
 export class SaisonZielComponent implements OnInit {
   balken: SaisonBalken | null = null;
+  /** Über der Einwilligung: Was einmal dasteht, bleibt für diesen Besuch, sonst rutschten deren Knöpfe. */
+  @Input() behalten = false;
+  /** Nach jeder Antwort, auch leer oder Fehler: ob die Karte gerade etwas zeigt. */
+  @Output() readonly geklaert = new EventEmitter<boolean>();
 
   protected readonly zahl = zahl;
 
@@ -75,14 +79,21 @@ export class SaisonZielComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 
+  private get zeigtEtwas(): boolean {
+    return (this.balken?.erreicht ?? 0) > 0;
+  }
+
   ngOnInit(): void {
     const folgen = {
       next: (balken: SaisonBalken | null) => {
-        this.balken = balken;
+        if (!(this.behalten && this.zeigtEtwas && !(balken && balken.erreicht > 0))) {
+          this.balken = balken;
+        }
         this.cdr.markForCheck();
+        this.geklaert.emit(this.zeigtEtwas);
       },
       // Nach einem Fehler bleibt der letzte Stand; ohne Stand gibt es den Bereich nicht.
-      error: () => undefined,
+      error: () => this.geklaert.emit(this.zeigtEtwas),
     };
     this.saisons.aktuell().subscribe(folgen);
     selbstNachladen(() => this.saisons.aktuell(), this.destroyRef, folgen, SAISON_NACHLADEN_MS);

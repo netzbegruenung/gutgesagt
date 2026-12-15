@@ -476,7 +476,7 @@ Actions on the mirror used, so deployment and Renovate keep working (#327). Both
   The first build after the change builds the layers from `apt-get` on once more. A change
   to `requirements.txt` or the base image still downloads the models again. The frontend and BFF
   images build from scratch: they are multi-stage, and an inline cache holds only the layers
-  of the final stage, not the expensive `npm install` or `dotnet restore` of the build stage;
+  of the final stage, not the expensive `npm ci` or `dotnet restore` of the build stage;
   a separate cache image would cost registry space again.
 - **Registry space:** `build.yaml` tags only `main`, no tag per commit. Forgejo deletes an
   overwritten tag right away and its blobs with the cron task `cleanup_packages` (daily, older

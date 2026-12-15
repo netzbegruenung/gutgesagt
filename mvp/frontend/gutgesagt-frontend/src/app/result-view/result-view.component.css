@@ -460,10 +460,6 @@ mat-sidenav-content {
   display: flex;
 }
 
-.hintergrund-ergaenzen {
-  align-self: flex-start;
-}
-
 .nicht-dabei-unten {
   margin-top: var(--spacing-lg);
 }
@@ -475,8 +471,15 @@ mat-sidenav-content {
   font-size: var(--schrift-text);
 }
 
+/* Unter den Treffern steht die Zeile direkt unter der Frage „Nicht dabei?“ */
+.nicht-dabei-unten .nichts-passend {
+  margin-top: 0;
+}
+
+/* Luft vor dem Kasten: Davor stehen der zugeklappte Rat oder „Zuletzt beantwortet“ */
 .unified-empty-state app-nicht-dabei {
-  margin-bottom: 1.5rem;
+  display: block;
+  margin: 1.5rem 0;
 }
 
 .unified-empty-state app-nicht-dabei .action-buttons-top {
@@ -771,6 +774,7 @@ mat-sidenav-content {
 }
 
 /* Unter den Treffern dieselbe Spalte wie die Karten (Design-Abnahme V3, 17.11.) */
+.ergebnisse > app-alles-zum-thema,
 .ergebnisse > .weitere,
 .ergebnisse > .naechstbeste,
 .ergebnisse > .nicht-dabei-unten,
@@ -815,6 +819,7 @@ mat-sidenav-content {
 
   .treffer-spalte:not(.zweispaltig) .ergebnisse > .gruppe,
   .treffer-spalte .unified-empty-state,
+  .ergebnisse > app-alles-zum-thema,
   .ergebnisse > .weitere,
   .ergebnisse > .naechstbeste,
   .ergebnisse > .nicht-dabei-unten,

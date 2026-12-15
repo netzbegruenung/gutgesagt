@@ -63,6 +63,13 @@ export class NichtDabeiComponent implements OnInit, OnChanges {
   @Input() ohneTreffer = false;
 
   /**
+   * Die Seite reicht nichts zum Tippen herein (ohne Konto und ohne Suchrueckmeldung). Dann steht
+   * der Kasten nur mit aehnlichen Aussagen da, sonst bliebe eine Frage ohne Antwort. Geladen
+   * und gemeldet werden sie trotzdem, fuer "Nicht gemeint?".
+   */
+  @Input() ohneWege = false;
+
+  /**
    * Wie viele aehnliche Aussagen dastehen, nach jedem Laden und jeder Aenderung der
    * bekannten Aussagen; die Ergebnisseite zeigt "Nicht gemeint?" nur mit welchen (#642).
    */

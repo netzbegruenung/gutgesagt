@@ -2,6 +2,11 @@
   width: 100%;
 }
 
+/* Platz für die Meldung unter dem Feld */
+.mail {
+  margin-bottom: 8px;
+}
+
 .hinweis {
   font-size: var(--schrift-meta);
   color: var(--text-leise);

@@ -1,20 +1,8 @@
-// Seite „Anregungen“: am Handy eine Spalte, ab 600 px ein Raster wie die Kartenliste.
+// Seite „Anregungen“: am Handy eine Spalte, ab 600 px ein Raster wie die Kartenliste. Der Rand
+// ist der des Seitenrahmens: in einer Flucht mit Kopf und Titel, 1080 px breit bei 1280 px.
 .anregungen {
-  margin: var(--spacing-lg, 24px) var(--spacing-md, 16px);
-  max-width: 1200px;
+  margin: var(--spacing-md, 16px) var(--page-margin) var(--spacing-lg, 24px);
   color: var(--text);
-}
-
-@media (min-width: 1232px) {
-  .anregungen {
-    margin-left: auto;
-    margin-right: auto;
-  }
-}
-
-.anregungen-titel {
-  margin: 0 0 var(--spacing-sm, 8px);
-  font-size: 28px;
 }
 
 .anregungen-einleitung,

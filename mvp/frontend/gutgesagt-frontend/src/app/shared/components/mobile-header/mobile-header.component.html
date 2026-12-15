@@ -29,11 +29,12 @@
     stehen, statt abgeschnitten zu werden (#512).
   -->
   <!--
-    Auf der Startseite ist der Titel die h1 (Persona-Runde v1.1.2, Befund L1): Sonst hätte sie
-    am Handy keine, wer per Überschrift springt, fände keinen Einstieg. Andere Seiten bringen
-    ihre h1 teils selbst mit, dort bleibt es bei h2.
+    Auf Seiten ohne eigene h1 (Start, Ergebnis, Beitrag, Anregungen) ist der Titel die h1
+    (Persona-Runde v1.1.2, Befund L1): Sonst hätten sie am Handy keine, wer per Überschrift
+    springt, fände keinen Einstieg. Andere Seiten bringen ihre h1 teils selbst mit, dort
+    bleibt es bei h2.
   -->
-  @if (istStart) {
+  @if (titelAlsH1) {
     <h1 class="mobile-header-title" [class.mobile-header-title--lang]="titelLang"><span class="mobile-header-title-text">{{ pageTitle }}</span></h1>
   } @else {
     <h2 class="mobile-header-title" [class.mobile-header-title--lang]="titelLang"><span class="mobile-header-title-text">{{ pageTitle }}</span></h2>
@@ -60,14 +61,13 @@
       </button>
 
       <!-- Beitragen. Den Neu-Punkt erklaert der Tooltip, fuer Screenreader als Beschreibung (#644);
-           am Handy kommt er einmal von selbst (Persona-Test P56) -->
+           von selbst geht er nicht auf -->
       <button
         *ngIf="showContributeButton"
         mat-icon-button
         (click)="onContributeClick()"
         class="contribute-button"
         data-rundgang="beitragen"
-        #neuTipp="matTooltip"
         [matTooltip]="neuHinweis"
         [matTooltipDisabled]="!beitragenNeu"
         aria-label="Beitragen">

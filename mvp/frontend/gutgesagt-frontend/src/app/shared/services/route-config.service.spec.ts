@@ -97,6 +97,7 @@ describe('RouteConfigService', () => {
   it('nennt die Ergebnisseite nach dem Speichern "Gespeichert"', () => {
     expect(service.getRouteConfig('/workflow/add-generictext/gespeichert/h-1').pageTitle).toBe('Gespeichert');
     expect(service.getRouteConfig('/workflow/add-post/gespeichert/p-1').pageTitle).toBe('Gespeichert');
+    expect(service.getRouteConfig('/workflow/add-image/gespeichert/b-1').pageTitle).toBe('Gespeichert');
     const config = service.getRouteConfig('/workflow/add-commentary/gespeichert/k-1');
     expect(config.pageTitle).toBe('Gespeichert');
     expect(config.mobilePageTitle).toBe('Gespeichert');
@@ -115,6 +116,12 @@ describe('RouteConfigService', () => {
   it('nennt die Seite „Fortschritt“ beim Namen, mit Pfeil', () => {
     const config = service.getRouteConfig('/fortschritt?tab=punkte');
     expect(config.pageTitle).toBe('Fortschritt');
+    expect(config.showBackButton).toBeTrue();
+  });
+
+  it('nennt die Seite „Anregungen“ beim Namen, mit Pfeil', () => {
+    const config = service.getRouteConfig('/anregungen');
+    expect(config.pageTitle).toBe('Anregungen');
     expect(config.showBackButton).toBeTrue();
   });
 

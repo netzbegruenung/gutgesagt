@@ -152,6 +152,31 @@ describe('ContributeViewComponent', () => {
       }
     });
 
+    it('erklärt hinter dem einen Info-Symbol, dass niemand alle Schritte machen muss (15.12.2026)', () => {
+      const symbole: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.erklaerung-umschalter'));
+      expect(symbole.length).toBe(1);
+      const [symbol] = symbole;
+      expect(symbol.getAttribute('aria-label')).toBe('Muss ich alle drei Schritte machen?');
+      expect(symbol.getAttribute('aria-expanded')).toBe('false');
+      expect(fixture.nativeElement.querySelector('#kette-erklaerung')).toBeNull();
+      symbol.click();
+      fixture.detectChanges();
+      expect(symbol.getAttribute('aria-expanded')).toBe('true');
+      const text = fixture.nativeElement.querySelector('#' + symbol.getAttribute('aria-controls'));
+      expect(text.textContent).toContain('Du musst nicht alle drei Schritte machen');
+      symbol.click();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('#kette-erklaerung')).toBeNull();
+    });
+
+    it('sagt an jedem Schritt, was man tut (15.12.2026)', () => {
+      expect(zeilen().slice(0, 3).map((zeile) => zeile.querySelector('.typ-satz')!.textContent!.trim())).toEqual([
+        'Post oder Artikel aufgefallen? Link oder Hinweis reicht.',
+        'Wähl ein Fundstück: Was ist der Punkt?',
+        'Mach aus dem Satz eine Antwort.',
+      ]);
+    });
+
     it('nutzt einen Kartenstil fuer alle Zeilen', () => {
       expect(fixture.nativeElement.querySelector('.rahmen-kachel')).toBeNull();
     });
@@ -169,9 +194,9 @@ describe('ContributeViewComponent', () => {
       );
       const [kette, verfassen] = ueberschriften;
 
-      expect(ueberschriften.map((u) => u.textContent!.trim())).toEqual(['Fundstücke ablegen und beantworten', 'Direkt verfassen', 'Deins']);
+      expect(ueberschriften.map((u) => u.textContent!.trim())).toEqual(['Vom Fundstück zur Antwort', 'Direkt verfassen', 'Deins']);
       expect(ueberschriften.every((u) => u.tagName === 'H2')).toBeTrue();
-      expect(kette.nextElementSibling!.querySelectorAll('button.typ-zeile').length).toBe(3);
+      expect(kette.closest('section')!.querySelectorAll('button.typ-zeile').length).toBe(3);
       // „Direkt verfassen“ ist die Zeile zum Aufklappen, die vier Typen stehen darunter
       const zeile = verfassen.parentElement!;
       expect(zeile.tagName).toBe('SUMMARY');

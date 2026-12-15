@@ -2,7 +2,7 @@ import { ActivatedRouteSnapshot, Routes } from '@angular/router';
 import { AuthGuard, MIT_KONTO_VORSCHAU } from './auth/auth.guard';
 import { mitKontoVorschauGuard } from './mit-konto/mit-konto.guard';
 import { AdminGuard } from './auth/admin.guard';
-import { PublicGuard } from './auth/public.guard';
+import { PublicGuard, sitzungNebenher } from './auth/public.guard';
 import { ShareTargetGuard } from './share-target/share-target.guard';
 import { abkuerzungGuard } from './abkuerzung/abkuerzung.guard';
 import { probierenGuard } from './probieren/probieren.guard';
@@ -72,9 +72,9 @@ export const routes: Routes = [
     {
         path: 'result',
         loadComponent: () => import('./result-view/result-view.component').then(m => m.ResultViewComponent),
-        canActivate: [PublicGuard, ohneSuchtextZumStart],
+        canActivate: [sitzungNebenher, ohneSuchtextZumStart],
         // Auch /result?searchQuery=x -> /result ohne Text geht auf den Start (#642).
-        // Nur dann: Sonst liefe auch PublicGuard bei jeder neuen Suche erneut (check-session).
+        // Nur dann: Sonst liefe auch die Sitzungspruefung bei jeder neuen Suche erneut (check-session).
         runGuardsAndResolvers: (_von, nach) => !nach.queryParamMap.get(SUCHTEXT_PARAM)?.trim(),
         data: { parent: '/search' }
     },
@@ -99,7 +99,7 @@ export const routes: Routes = [
         data: { [MIT_KONTO_VORSCHAU]: true, parent: '/search' }
     },
     {
-        // Ohne ID: oeffnet den naechsten offenen Einwurf oder zeigt "Leer gefischt."
+        // Ohne ID: oeffnet den naechsten offenen Einwurf oder zeigt "Hier wartet gerade nichts."
         path: 'destillieren',
         loadComponent: () => import('./destillieren/destillieren.component').then(m => m.DestillierenComponent),
         canActivate: [AuthGuard],

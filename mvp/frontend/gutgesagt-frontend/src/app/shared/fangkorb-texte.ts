@@ -1,8 +1,8 @@
 /**
- * Was der Fangkorb annimmt, in einem Satz. Steht auf der Startseiten-Kachel;
+ * Was ein Fundstück ist und was man dafür braucht. Steht auf der Beitragen-Seite;
  * die lange Beschreibung baut darauf auf, damit beide nicht auseinanderlaufen.
  */
-export const FANGKORB_KURZ = 'Ein Link, ein Hinweis oder beides – roh, ohne Ausarbeiten.';
+export const FANGKORB_KURZ = 'Post oder Artikel aufgefallen? Link oder Hinweis reicht.';
 
 /**
  * Was der Fangkorb annimmt und was danach passiert. Steht auf der Beitragen-Seite,

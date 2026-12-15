@@ -48,7 +48,7 @@ interface StapelMoment {
  * sagt eine Zeile, was sie bewirkt.
  *
  * Solange der Stapel steht, hat er auf der Bühne den Rang „tun“ (die Person arbeitet gerade):
- * Meldungen mit schwächerem Rang, etwa die Snackbar „Seit deinem letzten Besuch“, entfallen,
+ * Meldungen mit schwächerem Rang entfallen,
  * statt über der Karte zu liegen (Startseiten-Check 13.12.2026); auch Rückmeldungen wie
  * der Setzling schweigen hier; neue Meilensteine nennt der Moment des Stapels selbst. Ein Rundgang
  * zeigt sich trotzdem (RundgangService fragt die Bühne nicht).

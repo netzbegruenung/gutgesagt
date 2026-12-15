@@ -107,6 +107,18 @@ describe('RundgangService: Hinweis Home-Bildschirm', () => {
     expect(zweiter.band()).toBe(HOME_ANGEBOT);
   });
 
+  it('nach dem ersten Öffnen von Beitragen nicht gleich im selben Besuch, aber beim nächsten (15.12.2026)', () => {
+    userInfo.next(angemeldet);
+    geklaert.next('u1');
+    const erster = besuch();
+    navigiert('/contribute');
+    navigiert('/search');
+    expect(erster.band()).toBeNull();
+    const zweiter = besuch();
+    navigiert('/search');
+    expect(zweiter.band()).toBe(HOME_ANGEBOT);
+  });
+
   it('angemeldet erst nach der Einwilligung', () => {
     willkommenErledigt();
     // Selbst beitragen lief schon (sonst startete es jetzt von selbst und der Besuch hätte kein Band)

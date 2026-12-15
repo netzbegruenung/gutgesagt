@@ -2,8 +2,11 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 
 /**
- * Das ?-Icon, das eine Erklaerung auf- und zuklappt. Nur der Knopf: Wo die
+ * Das Info-Symbol, das eine Erklaerung auf- und zuklappt, ueberall gleich. Nur der Knopf: Wo die
  * Erklaerung steht, bestimmt die Seite (`steuert` ist ihre Element-ID).
+ *
+ * Sparsam: erst den Text daneben verstaendlich machen, das Symbol ersetzt ihn nicht
+ * (Sebastian 15.12.2026).
  *
  * Merkt sich nichts - die Erklaerung ist anfangs zu, bis jemand danach fragt.
  */
@@ -17,7 +20,7 @@ import { MatIconModule } from '@angular/material/icon';
             [attr.aria-expanded]="offen"
             [attr.aria-label]="offen ? beschriftungOffen : beschriftungZu"
             (click)="umschalten()">
-      <mat-icon aria-hidden="true">help_outline</mat-icon>
+      <mat-icon aria-hidden="true">info_outline</mat-icon>
     </button>
   `,
   styles: [`
@@ -25,14 +28,14 @@ import { MatIconModule } from '@angular/material/icon';
       display: contents;
     }
 
-    /* Nur das Icon: kein Knopfrahmen, kein Schatten, trotzdem 40 px Tippflaeche */
+    /* Nur das Icon: kein Knopfrahmen, kein Schatten, trotzdem 44 px Tippflaeche */
     .erklaerung-umschalter {
       flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
       padding: 0;
       border: 0;
       border-radius: 50%;

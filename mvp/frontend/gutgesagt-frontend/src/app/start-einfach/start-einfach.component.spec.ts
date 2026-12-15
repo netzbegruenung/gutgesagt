@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, flush, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal } from '@angular/core';
 import { BehaviorSubject, NEVER, Observable, Subject, defer, of, throwError } from 'rxjs';
@@ -60,6 +60,8 @@ interface Lage {
   /** Ob jemand angemeldet ist, steht noch nicht fest. */
   kontoOffen?: boolean;
   name?: string;
+  /** Das Fragment der Adresse, etwa `suchen`. */
+  fragment$?: Observable<string | null>;
   /** Die Sprechblase lief in diesem App-Start noch nicht. */
   blaseNeu?: boolean;
 }
@@ -81,6 +83,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        { provide: ActivatedRoute, useValue: { fragment: lage.fragment$ ?? of(null) } },
         provideNoopAnimations(),
         { provide: AuthService, useValue: { userInfo$: new BehaviorSubject(lage.kontoOffen ? null : info), getUserInfo: () => info, getCurrentUserId: () => info.userId } },
         { provide: MeineBeitraegeService, useValue: { meineBeitraege: beitraegeAbruf } },
@@ -622,6 +625,149 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(el.querySelectorAll('[data-testid="gespraech"]').length).toBe(1);
     fixture.destroy();
   }));
+
+  describe('nichts springt, und der Link ins Suchfeld macht die Suche zum Ziel', () => {
+    const DEINS: Lage = {
+      angemeldet: true,
+      beitraege: [{ id: 'b1', title: 'Tempolimit hilft', nutzung_letzte_7_tage: 3 }],
+      besuch: { erster_besuch: false, nutzung_seit_letztem_besuch: 2 },
+    };
+    const suche = () => el.querySelector<HTMLElement>('[data-testid="suche-karte"]')!;
+    const wartet = () => getComputedStyle(suche()).opacity === '0';
+    const reihe = () => Array.from(el.querySelectorAll('.inhalt > .karte')).map((k) => k.getAttribute('data-testid'));
+    const zurueck = () => {
+      fixture.destroy();
+      fixture = TestBed.createComponent(StartEinfachComponent);
+      fixture.detectChanges();
+      fixture.detectChanges();
+      el = fixture.nativeElement;
+    };
+    const eigeneDa = { results: DEINS.beitraege!, results_count: 1, total_records_count: 1 };
+
+    it('mit Konto hält die Suchkarte nur ihren Platz, bis das Ziel feststeht', () => {
+      const eigene = new Subject<object>();
+      starten({ ...DEINS, eigene$: eigene });
+      expect(wartet()).toBeTrue();
+      eigene.next(eigeneDa);
+      fixture.detectChanges();
+      expect(wartet()).toBeFalse();
+      expect(reihe()[0]).toBe('deins');
+    });
+
+    it('steht das Ziel nach START_WARTEZEIT_MS noch nicht fest, ist es die Suche und bleibt oben', fakeAsync(() => {
+      const eigene = new Subject<object>();
+      starten({ ...DEINS, eigene$: eigene });
+      tick(START_WARTEZEIT_MS);
+      fixture.detectChanges();
+      expect(wartet()).toBeFalse();
+      expect(suche().classList).toContain('ziel');
+      eigene.next(eigeneDa);
+      fixture.detectChanges();
+      expect(reihe().slice(0, 2)).toEqual(['suche-karte', 'deins']);
+      expect(gefuellt()).toBe(1);
+      fixture.destroy();
+    }));
+
+    it('kommt nur der Besuch zu spät, schiebt sich auch dann nichts mehr über die Suche', fakeAsync(() => {
+      starten({ ...DEINS, besuch: null });
+      expect(wartet()).toBeTrue();
+      tick(START_WARTEZEIT_MS);
+      fixture.detectChanges();
+      expect(reihe().slice(0, 2)).toEqual(['suche-karte', 'deins']);
+      fixture.destroy();
+    }));
+
+    it('zu spät da: Am Handy bleibt die Weg-Zeile weg und die Begrüßung steht', fakeAsync(() => {
+      const eigene = new Subject<object>();
+      starten({ angemeldet: true, zuletzt: true, name: 'Kim Beispiel', besuch: { erster_besuch: false }, eigene$: eigene });
+      tick(START_WARTEZEIT_MS);
+      eigene.next({ results: [], results_count: 0, total_records_count: 0 });
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="weg-zeile"]')?.classList).toContain('nur-breit');
+      expect(el.querySelector('.gruss-schmal')).not.toBeNull();
+      fixture.destroy();
+    }));
+
+    it('ohne Konto steht die Suche sofort da, auch solange die Aussage des Tages lädt', () => {
+      starten({ spruch$: NEVER });
+      expect(wartet()).toBeFalse();
+    });
+
+    it('solange das Konto offen ist, wartet sie auch; wer schon tippt, sieht sie sofort', () => {
+      starten({ kontoOffen: true });
+      expect(wartet()).toBeTrue();
+      el.querySelector('#suche')!.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+      expect(wartet()).toBeFalse();
+    });
+
+    it('über `#suchen` ist die Suche das Ziel, auch nach dem Kopieren und am Aktionstag', () => {
+      starten({ kopiert: true, fragment$: of('suchen') });
+      expect(suche().classList).toContain('ziel');
+      expect(el.querySelector('[data-testid="ueben-karte"]')).toBeNull();
+      expect(gefuellt()).toBe(1);
+      fixture.destroy();
+      TestBed.resetTestingModule();
+      starten({ spruch$: of(AKTION), fragment$: of('suchen') });
+      expect(suche().classList).toContain('ziel');
+      expect(el.querySelector('[data-testid="aktion-karte"]')).toBeNull();
+      expect(el.querySelector('[data-testid="heute-im-netz"]')).not.toBeNull();
+    });
+
+    it('nach „Ansehen“ steht „Deins“ in diesem App-Start unter der Suche, sie ist das Ziel', () => {
+      const speicher = JSON.stringify(localStorage);
+      starten(DEINS);
+      expect(reihe()[0]).toBe('deins');
+      el.querySelector<HTMLElement>('[data-testid="deins-knopf"]')!.click();
+      fixture.detectChanges();
+      expect(reihe()[0]).withContext('bis zum Verlassen der Seite').toBe('deins');
+      zurueck();
+      expect(reihe().slice(0, 2)).toEqual(['suche-karte', 'deins']);
+      expect(suche().classList).toContain('ziel');
+      expect(gefuellt()).toBe(1);
+      expect(JSON.stringify(localStorage)).toBe(speicher);
+    });
+
+    it('mit einem anderen Konto steht „Deins“ wieder oben, auch ohne Neuladen', () => {
+      starten(DEINS);
+      el.querySelector<HTMLElement>('[data-testid="deins-knopf"]')!.click();
+      const konto = TestBed.inject(AuthService).userInfo$ as BehaviorSubject<UserInfo | null>;
+      fixture.destroy();
+      konto.next({ isAuthenticated: true, userId: 'robin', userName: null, claims: null });
+      zurueck();
+      expect(reihe()[0]).toBe('deins');
+    });
+
+    it('blieb der Besuch ohne Antwort, wartet die Rückkehr nicht noch einmal darauf', fakeAsync(() => {
+      starten({ ...DEINS, besuch: null });
+      tick(START_WARTEZEIT_MS);
+      zurueck();
+      tick(0);
+      fixture.detectChanges();
+      expect(wartet()).toBeFalse();
+      expect(reihe()[0]).toBe('deins');
+      fixture.destroy();
+      flush();
+    }));
+
+    it('zu spät da: Der Platz der Weg-Zeile bleibt neben „Deins“ stehen', fakeAsync(() => {
+      const eigene = new Subject<object>();
+      starten({ ...DEINS, eigene$: eigene, beitraege: [] });
+      tick(START_WARTEZEIT_MS);
+      eigene.next(eigeneDa);
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="deins"]')).not.toBeNull();
+      expect(el.querySelector('.weg-platz')).not.toBeNull();
+      fixture.destroy();
+    }));
+
+    it('am Aktionstag bleibt die Aussage des Tages das Ziel, auch nach „Ansehen“', () => {
+      starten({ ...DEINS, spruch$: of(AKTION) });
+      el.querySelector<HTMLElement>('[data-testid="deins-knopf"]')!.click();
+      zurueck();
+      expect(reihe().slice(0, 3)).toEqual(['aktion-karte', 'suche-karte', 'deins']);
+    });
+  });
 
   it('in diesem App-Start geübt: Die Suche bleibt das Ziel, „Beitragen“ kommt erst beim nächsten Besuch', () => {
     starten({ kopiert: true });

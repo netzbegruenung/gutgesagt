@@ -25,7 +25,6 @@ type Zustand = 'laedt' | 'da' | 'nichtDa' | 'stoerung';
 
 export const AUSSAGE_NICHT_VERFUEGBAR = 'Diese Aussage ist nicht verfügbar.';
 export const AUSSAGE_NICHT_ANZEIGBAR = 'Die Aussage lässt sich gerade nicht anzeigen.';
-export const ANTWORT_VERWENDEN = 'Antwort verwenden';
 
 interface Stand {
   zustand: Zustand;
@@ -54,7 +53,7 @@ interface Stand {
         <!-- Am Desktop (Sebastian 08.12.): oben die Aussage, darunter zweispaltig links die
              Karte, rechts Analyse und Metainfos (Merkmale, weitere Antworten), dann das Netz
              über die volle Breite. Die Reihenfolge im DOM ist die am Handy und die
-             Lesereihenfolge: Aussage, ihre Merkmale, beste Antwort, deren Merkmale, weitere. -->
+             Lesereihenfolge: Aussage, beste Antwort, Merkmale der Aussage, der Antwort, weitere. -->
         <div class="oben">
         <header class="kopf">
           <p class="kopf-art">
@@ -63,19 +62,18 @@ interface Stand {
           </p>
           <h1 #kopf class="kopf-titel" tabindex="-1">„{{ n.aussage.text }}“</h1>
         </header>
-        <app-merkmale class="merkmale-aussage" [merkmale]="aussageMerkmale" [legende]="true"></app-merkmale>
 
         <section class="beste" aria-labelledby="beste-titel">
           <h2 id="beste-titel" class="abschnitt">{{ n.antworten.length ? 'Die beste Antwort' : 'Noch keine Antwort' }}</h2>
           <ng-container *ngIf="karte as k">
-            <app-beitragskarte [daten]="k" variante="voll" [antwortAufZeigen]="false" [teilbar]="true"
-                               [kopierWort]="verwenden"></app-beitragskarte>
+            <app-beitragskarte [daten]="k" variante="voll" [antwortAufZeigen]="false" [teilbar]="true"></app-beitragskarte>
           </ng-container>
           <p *ngIf="!n.antworten.length" class="hinweis-links">
             Hier fehlt noch eine Antwort. In der Suche kannst du die erste schreiben.
             <a mat-stroked-button [routerLink]="ergebnisse" [queryParams]="{ searchQuery: n.aussage.text }">Zur Suche</a>
           </p>
         </section>
+        <app-merkmale class="merkmale-aussage" [merkmale]="aussageMerkmale"></app-merkmale>
         <app-merkmale *ngIf="karte" class="merkmale-beste" [merkmale]="besteMerkmale"
                       titel="Was diese Antwort ausmacht"></app-merkmale>
 
@@ -180,7 +178,6 @@ export class AussageAnsichtComponent implements OnInit {
 
   readonly nichtVerfuegbar = AUSSAGE_NICHT_VERFUEGBAR;
   readonly nichtAnzeigbar = AUSSAGE_NICHT_ANZEIGBAR;
-  readonly verwenden = ANTWORT_VERWENDEN;
   readonly suche = ROUTES.SEARCH;
   readonly ergebnisse = ROUTES.RESULT;
   readonly beitragPfad = ROUTES.BEITRAG;

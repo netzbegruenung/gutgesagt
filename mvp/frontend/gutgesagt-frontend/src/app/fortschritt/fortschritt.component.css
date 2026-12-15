@@ -1,3 +1,14 @@
+/* Kurz unsichtbar, bis die Karte oben steht: Sonst rutschten die Knoepfe der Einwilligung unter
+   dem Finger weg (hoechstens SAISON_WARTEZEIT_MS) */
+.fortschritt.wartet {
+  visibility: hidden;
+}
+
+.saison-oben {
+  display: block;
+  margin-bottom: 24px; /* nach oben bringt die Karte ihren Abstand selbst mit */
+}
+
 /* Tabs: shared/tabs.css; hier zwei oder drei gleich breite Reiter in einer Zeile (Teams nur mit Karte) */
 .tabs {
   grid-template-columns: none;

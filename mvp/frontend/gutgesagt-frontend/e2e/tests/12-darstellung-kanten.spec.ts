@@ -44,9 +44,6 @@ for (const modus of ['light', 'dark'] as const) {
         expect(Math.abs(links - rechts)).toBeLessThanOrEqual(1);
       });
 
-      // Das Band „Kurz zeigen, wie Beitragen geht?“ ist seit der Einführung A+ (12.12.2026) wieder
-      // das Angebot von Selbst beitragen (kein Autostart mehr); ein Kantentest dafür fehlt noch.
-
       test('Beitragen: erst die Kette in einer Reihe, darunter die Zeile „Direkt verfassen“', async ({ page }) => {
         await page.goto('/contribute');
         const kette = page.locator('.ketten-liste .typ-zeile');

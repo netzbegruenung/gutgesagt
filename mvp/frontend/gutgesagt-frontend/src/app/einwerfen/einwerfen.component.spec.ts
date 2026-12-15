@@ -12,7 +12,7 @@ import {
   hinweisVorschlag,
   ohneSeitenname,
 } from './einwerfen.component';
-import { Einwurf, EinwurfSeite, EinwurfService } from '../services/einwurf.service';
+import { Einwurf, EinwurfService } from '../services/einwurf.service';
 import { EinwurfBeitragSheetComponent } from '../fangkorb/einwurf-beitrag-sheet.component';
 import { SHARE_FELDER_SCHLUESSEL } from '../share-target/share-target.guard';
 import { LoggingService } from '../services/logging.service';
@@ -71,7 +71,6 @@ describe('EinwerfenComponent', () => {
   let fixture: ComponentFixture<EinwerfenComponent>;
   let einwurfService: jasmine.SpyObj<EinwurfService>;
   let meilensteinHinweis: jasmine.SpyObj<MeilensteinHinweisService>;
-  let eigeneEinwuerfe = 1;
   let neueMeilensteine: Meilenstein[] = [];
   /** Was die Themenliste liefert; null: nicht ladbar. */
   let themenListe: Thema[] | null = THEMEN;
@@ -90,7 +89,6 @@ describe('EinwerfenComponent', () => {
     }
 
     const serviceSpy = jasmine.createSpyObj('EinwurfService', ['einwerfen', 'mitGleichemLink', 'eigeneLaden']);
-    serviceSpy.eigeneLaden.and.returnValue(of({ results_count: 1, results: [], total_records_count: eigeneEinwuerfe }));
     serviceSpy.einwerfen.and.returnValue(of({ id: 'neue-id' }));
     serviceSpy.mitGleichemLink.and.returnValue(of([]));
     meilensteinHinweis = jasmine.createSpyObj<MeilensteinHinweisService>('MeilensteinHinweisService', ['neueErreichte', 'merken']);
@@ -255,14 +253,14 @@ describe('EinwerfenComponent', () => {
       });
     });
 
-    it('laesst das Formular nach dem Einwerfen offen und leer und zaehlt mit', () => {
+    it('leert das Formular nach jedem Einwerfen', () => {
       eingeben('https://example.org/a', 'eins');
       component.einwerfen();
       eingeben('', 'zwei');
       component.einwerfen();
 
       expect(component.einwurfForm.value).toEqual({ link: '', hinweis: '', themen: [] });
-      expect(component.eingeworfen).toBe(2);
+      expect(einwurfService.einwerfen).toHaveBeenCalledTimes(2);
       expect(component.fehler).toBeNull();
     });
 
@@ -319,7 +317,7 @@ describe('EinwerfenComponent', () => {
         hinweis: 'nicht verlieren',
         themen: [],
       });
-      expect(component.eingeworfen).toBe(0);
+      expect(component.erfolg).toBeNull();
     });
   });
 
@@ -437,7 +435,6 @@ describe('EinwerfenComponent', () => {
     };
 
     afterEach(() => {
-      eigeneEinwuerfe = 1;
       neueMeilensteine = [];
     });
 
@@ -446,38 +443,57 @@ describe('EinwerfenComponent', () => {
       return (fixture.nativeElement as HTMLElement).querySelector('.erfolg-karte');
     }
 
-    it('erklaert beim allerersten Einwurf, wo man das Ergebnis sieht', async () => {
+    const felder = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.einwurf-felder')!;
+
+    it('sagt in einem Satz, wie es weitergeht, ohne eigenen Abruf', async () => {
       await erstellen();
       eingeben('', 'Waermepumpen-Foerderung wurde gekuerzt');
 
       component.einwerfen();
 
-      expect(einwurfService.eigeneLaden).toHaveBeenCalledWith(1, 1);
-      expect(karte()?.textContent).toContain('Dein erstes Fundstück liegt bereit');
-      expect(karte()?.textContent).toContain('Meine Fundstücke');
-      expect(karte()?.textContent).not.toContain('Meilenstein');
+      expect(karte()!.querySelector('[role="status"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+        '✅ Drin. Jetzt kann jemand eine Antwort daraus machen.',
+      );
+      expect(einwurfService.eigeneLaden).not.toHaveBeenCalled();
     });
 
-    it('ist kurz, wenn es nicht der erste Einwurf der Person ist', async () => {
-      eigeneEinwuerfe = 7;
+    it('steht statt des Formulars und bekommt den Fokus; die Live-Region bleibt dieselbe', async () => {
       await erstellen();
+      document.body.appendChild(fixture.nativeElement);
+      const region = fixture.nativeElement.querySelector('.einwurf-rueckmeldung [role="status"]');
+      expect(felder().offsetParent).not.toBeNull();
       eingeben('', 'eins');
 
       component.einwerfen();
 
-      expect(karte()?.textContent).toContain('Liegt bei den Fundstücken');
-      expect(karte()?.textContent).not.toContain('erster');
+      expect(felder().hidden).toBeTrue();
+      expect(felder().offsetParent).toBeNull();
+      expect(document.activeElement).toBe(karte());
+      expect(karte()!.contains(region)).toBeTrue();
+      (fixture.nativeElement as HTMLElement).remove();
     });
 
-    it('fragt ab dem zweiten in der Sitzung nicht mehr nach und zaehlt mit', async () => {
+    it('laesst das Formular stehen, wenn das Ablegen scheitert', async () => {
       await erstellen();
+      einwurfService.einwerfen.and.returnValue(throwError(() => new Error('500')));
+      eingeben('', 'eins');
+
+      component.einwerfen();
+      fixture.detectChanges();
+
+      expect(felder().hidden).toBeFalse();
+      expect(karte()).toBeNull();
+    });
+
+    it('kommt die Antwort erst nach dem Verlassen der Seite, passiert nichts', async () => {
+      await erstellen();
+      const antwort = new Subject<{ id: string }>();
+      einwurfService.einwerfen.and.returnValue(antwort);
       eingeben('', 'eins');
       component.einwerfen();
-      eingeben('', 'zwei');
-      component.einwerfen();
+      fixture.destroy();
 
-      expect(einwurfService.eigeneLaden).toHaveBeenCalledTimes(1);
-      expect(karte()?.textContent).toContain('2 in dieser Sitzung');
+      expect(() => antwort.next({ id: 'neue-id' })).not.toThrow();
     });
 
     it('nennt mit eingeschalteten Punkten den erreichten Meilenstein', async () => {
@@ -492,27 +508,12 @@ describe('EinwerfenComponent', () => {
       expect(meilensteinHinweis.merken).toHaveBeenCalledOnceWith([EINWURF_1]);
     });
 
-    it('steht sofort; die Zeile zum ersten Einwurf kommt nach', async () => {
-      await erstellen();
-      const antwort = new Subject<EinwurfSeite>();
-      einwurfService.eigeneLaden.and.returnValue(antwort.asObservable());
-      eingeben('', 'eins');
-
-      component.einwerfen();
-
-      expect(karte()?.textContent).toContain('Drin.');
-      expect(karte()?.querySelector('.erfolg-text')).toBeNull();
-      antwort.next({ results_count: 1, results: [], total_records_count: 1 });
-      expect(karte()?.textContent).toContain('Dein erstes Fundstück');
-    });
-
-    it('übergibt: andere können weitermachen, „Selbst in einem Satz sagen“ führt zum eigenen Fund (B2)', async () => {
+    it('übergibt: „Selbst in einem Satz sagen“ führt zum eigenen Fund (B2)', async () => {
       await erstellen();
       eingeben('', 'eins');
 
       component.einwerfen();
 
-      expect(karte()?.querySelector('.erfolg-uebergabe')?.textContent).toContain('Ab jetzt können andere es weiterbringen.');
       const link = karte()!.querySelector<HTMLAnchorElement>('a.selbst-destillieren')!;
       expect(link.textContent).toContain('Selbst in einem Satz sagen');
       expect(link.getAttribute('href')).toBe('/destillieren/neue-id');
@@ -553,6 +554,7 @@ describe('EinwerfenComponent', () => {
       knopf.click();
 
       expect(karte()).toBeNull();
+      expect(felder().hidden).toBeFalse();
       expect(document.activeElement?.id).toBe('einwurf-link');
       (fixture.nativeElement as HTMLElement).remove();
     });

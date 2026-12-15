@@ -78,7 +78,7 @@ describe('Beitragskarte: Einstieg in die Beitragsseite', () => {
         { provide: ContentService, useValue: jasmine.createSpyObj('ContentService', ['beitragLaden']) },
         { provide: MatSnackBar, useValue: jasmine.createSpyObj('MatSnackBar', ['open']) },
         { provide: AuthService, useValue: auth },
-        { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', ['copy']) },
+        { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', { copy: true }) },
         {
           provide: UsageTrackingService,
           useValue: jasmine.createSpyObj('UsageTrackingService', { trackContentUsage: undefined, gepostetBekannt: false }),

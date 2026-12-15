@@ -35,6 +35,10 @@ export class HaeppchenBelohnung {
     if (!this.an()) {
       return;
     }
+    // Beim nächsten Häppchen nicht erst den Stand des vorigen zeigen
+    this.stand.set(null);
+    this.team.set(null);
+    this.rang.set(null);
     this.laedt.set(true);
     this.auth.userInfo$
       .pipe(

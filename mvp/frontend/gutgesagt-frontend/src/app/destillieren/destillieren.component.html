@@ -2,7 +2,7 @@
     <!--
         Destillier-Moment (V2, Entscheidung 28.11.2026): Nach "Naechster Einwurf" mit Satz
         sagt diese Zeile ueber dem naechsten Einwurf, dass der vorige jetzt eine Stufe weiter
-        ist; gibt es keinen naechsten, ueber "Leer gefischt". Die Live-Region steht schon
+        ist; gibt es keinen naechsten, ueber "Hier wartet gerade nichts". Die Live-Region steht schon
         vorher, damit Screenreader den Satz ansagen.
     -->
     <div class="destillier-moment-region" role="status">
@@ -14,7 +14,7 @@
         <mat-spinner diameter="40"></mat-spinner>
     </div>
 
-    <!-- Leer gefischt: ein Satz zeigt, ob im anderen Tab etwas wartet (Destillieren <-> Ausformulieren) -->
+    <!-- Hier wartet gerade nichts: ein Satz zeigt, ob im anderen Tab etwas wartet (Destillieren <-> Ausformulieren) -->
     <div *ngIf="!laedt && leer" class="zustand leer-gefischt" [ngClass]="'leer-' + leer" role="status">
         <p>{{ leerGefischtText }} {{ wartetImAnderen }}</p>
         <button *ngIf="imAnderenAnzahl; else zurueckZumFangkorb" mat-raised-button color="primary"
@@ -70,8 +70,18 @@
                 </ul>
             </div>
 
+            <!-- Die Frage steht ueber dem Feld statt darin: gross genug zum Lesen, daneben das Info-Symbol -->
+            <div class="erklaerung-zeile">
+                <label class="satz-frage" for="satz">Was ist der Punkt? Ein Satz.</label>
+                <app-hilfe-umschalter [(offen)]="satzErklaert" steuert="satz-erklaerung"
+                                      beschriftungZu="Was schreibe ich hier?"></app-hilfe-umschalter>
+            </div>
+            <div *ngIf="satzErklaert" id="satz-erklaerung" class="erklaerung-text">
+                Schreib, was du dazu sagen willst, etwa: „Wärmepumpe lohnt sich auch im Altbau“.
+                Daraus wird später der Titel der Antwort.
+                <app-im-rundgang stelle="satz"></app-im-rundgang>
+            </div>
             <mat-form-field appearance="outline" class="satz-feld">
-                <mat-label>Was ist der Punkt? Ein Satz.</mat-label>
                 <textarea matInput id="satz" rows="3" [formControl]="satz"
                           [attr.maxlength]="satzLimit" (blur)="onBlur()"
                           [aria-describedby]="zeigtVorschlag ? 'satz-vorschlag' : ''"></textarea>

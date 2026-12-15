@@ -66,7 +66,8 @@ describe('AnregungenComponent', () => {
     fixture.detectChanges();
 
     expect(element().querySelectorAll('[data-testid="anregungen-liste"] li').length).toBe(2);
-    expect(element().querySelector('h1')?.textContent).toBe(ANREGUNGEN_TEXTE.titel);
+    // Die Überschrift steht im Kopf der Seite (RouteConfigService), nicht noch einmal hier
+    expect(element().querySelector('h1')).toBeNull();
   });
 
   it('Einleitung: den Kniff mitnehmen, ohne „lernen“ (Review 09.12.2026)', () => {

@@ -3,10 +3,11 @@ import { kontoPruefwert } from '../einwilligung/entwurf-vor-einwilligung';
 /**
  * Der Entwurf des Kommentarformulars über einen App-Wechsel (Entscheidung E1, 14.11.2026):
  * Wer am Handy zu Instagram wechselt, kommt oft in einen neu geladenen Tab zurück, und der
- * Text war weg (Persona-Runde 2, P30).
+ * Text war weg (Persona-Runde 2, P30). Seit 15.12.2026 ebenso über einen Wechsel auf eine
+ * andere Seite der App.
  *
  * Nur dieses Formular, nur im sessionStorage, also nur in diesem Tab. Geschrieben wird beim
- * Ausblenden der Seite. Ein Eintrag mit Zeitpunkt, dem Prüfwert der Kennung (FNV-1a, wie die
+ * Ausblenden und beim Verlassen der Seite. Ein Eintrag mit Zeitpunkt, dem Prüfwert der Kennung (FNV-1a, wie die
  * Entwürfe vor der Einwilligung, nicht die Kennung selbst) und der Aussage, auf die er
  * antwortet. Nach ENTWURF_HOECHSTENS_MS gilt er nicht mehr. Gelöscht wird er beim Absenden,
  * beim Leeren des Formulars, beim Abmelden und beim Widerruf der Art.-9-Einwilligung; einen
@@ -39,7 +40,23 @@ function istEintrag(wert: unknown): wert is Eintrag {
   return !!e && typeof e.zeit === 'number' && typeof e.konto === 'number' && typeof e.aussage === 'string' && !!e.werte;
 }
 
-/** Sichern; ohne Anmeldung oder ohne Text und Titel nichts (dann auch kein alter Eintrag). */
+/**
+ * Ab dem Abmelden gesperrt, bis sich wieder jemand anmeldet: Solange die Antwort des Servers
+ * aussteht, ist das Formular noch offen und die Kennung noch bekannt; wer dann die Seite
+ * verlässt oder den Tab schließt, sicherte den gerade gelöschten Text sonst neu.
+ */
+let gesperrt = false;
+
+/** Beim Abmelden: löschen und bis zur nächsten Anmeldung nichts mehr sichern. */
+export function kommentarEntwurfSperren(): void {
+  gesperrt = true;
+  kommentarEntwurfLoeschen();
+}
+
+/**
+ * Sichern; nach dem Abmelden oder ohne Anmeldung nichts (dann auch kein alter Eintrag). Ohne
+ * Text und Titel geht nur der Eintrag zu dieser Aussage; der zu einer anderen bleibt.
+ */
 export function kommentarEntwurfSichern(
   werte: KommentarEntwurfWerte,
   aussage: string,
@@ -47,13 +64,19 @@ export function kommentarEntwurfSichern(
   jetzt = Date.now(),
 ): void {
   const konto = kontoPruefwert(kennung);
-  if (konto === null || !(werte.text?.trim() || werte.title?.trim())) {
+  if (gesperrt || konto === null) {
     kommentarEntwurfLoeschen();
     return;
   }
-  // Die Stunde zählt ab dem ersten Sichern, nicht ab dem letzten Ausblenden (Review).
   const vorher = lesen();
-  const zeit = vorher && vorher.konto === konto && !abgelaufen(vorher, jetzt) ? vorher.zeit : jetzt;
+  if (!(werte.text?.trim() || werte.title?.trim())) {
+    if (vorher?.aussage === aussage) kommentarEntwurfLoeschen();
+    return;
+  }
+  // Die Stunde zählt ab dem ersten Sichern, nicht ab dem letzten Ausblenden (Review); ein Text
+  // zu einer anderen Aussage ist ein neuer Entwurf mit eigener Stunde.
+  const derselbe = vorher && vorher.konto === konto && vorher.aussage === aussage && !abgelaufen(vorher, jetzt);
+  const zeit = derselbe ? vorher.zeit : jetzt;
   try {
     sessionStorage.setItem(KOMMENTAR_ENTWURF_SCHLUESSEL, JSON.stringify({ zeit, konto, aussage, werte }));
   } catch {
@@ -78,10 +101,12 @@ export function kommentarEntwurfHolen(aussage: string, kennung: string | null, j
 /**
  * Beim App-Start und bei jeder Anmeldung (Art9EinwilligungService.starten): ein abgelaufener
  * Eintrag geht, mit ``kennung`` auch der eines anderen Kontos, ohne dass das Formular offen ist.
+ * Eine Anmeldung hebt die Sperre vom Abmelden auf.
  */
 export function kommentarEntwurfAufraeumen(kennung: string | null, jetzt = Date.now()): void {
   const eintrag = lesen();
   const konto = kontoPruefwert(kennung);
+  if (konto !== null) gesperrt = false;
   if (eintrag === undefined) return;
   if (!eintrag || abgelaufen(eintrag, jetzt) || (konto !== null && eintrag.konto !== konto)) {
     kommentarEntwurfLoeschen();
@@ -104,7 +129,15 @@ function lesen(): Eintrag | null | undefined {
   }
 }
 
-/** Beim Absenden, Leeren, Abmelden und Widerruf. */
+/**
+ * Gespeichert, nachdem die Person das Formular schon verlassen hat: Nur der Eintrag mit
+ * genau diesem Text geht; inzwischen kann dort ein anderer liegen.
+ */
+export function kommentarEntwurfGespeichert(text: string): void {
+  if (lesen()?.werte.text === text) kommentarEntwurfLoeschen();
+}
+
+/** Beim Absenden, Leeren und Widerruf; beim Abmelden über ``kommentarEntwurfSperren``. */
 export function kommentarEntwurfLoeschen(): void {
   try {
     sessionStorage.removeItem(KOMMENTAR_ENTWURF_SCHLUESSEL);

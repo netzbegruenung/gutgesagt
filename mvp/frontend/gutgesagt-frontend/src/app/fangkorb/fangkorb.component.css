@@ -52,7 +52,7 @@
   line-height: 1.2;
 }
 
-/* Das ?-Icon selbst: app-hilfe-umschalter */
+/* Das Info-Symbol selbst: app-hilfe-umschalter */
 
 .erklaerung {
   margin-top: 4px;
@@ -169,11 +169,13 @@
 
 /* Aus dem leeren Tab in den anderen: ein Textlink, kein Knopf */
 .leer-verweis {
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
   color: var(--akzent-schrift);
   font: inherit;
+  text-align: left;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -254,7 +256,7 @@
   margin: 0;
 }
 
-/* Tabs untereinander, Wort links, Zahl rechts; das ?-Icon darunter */
+/* Tabs untereinander, Wort links, Zahl rechts; das Info-Symbol darunter */
 .fangkorb--seitenleiste .fangkorb-kopf {
   flex-direction: column;
   align-items: stretch;

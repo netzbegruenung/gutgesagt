@@ -62,8 +62,6 @@ import { RundgangService } from './rundgang.service';
             @if (app.installierbar()) {
               <button type="button" class="rundgang-knopf voll installieren" (click)="installieren()">{{ angebot.ja }}</button>
             }
-          } @else if (angebot.ja) {
-            <button type="button" class="rundgang-knopf voll" (click)="rundgang.bandBeantworten(true)">{{ angebot.ja }}</button>
           }
           <button type="button" class="rundgang-knopf text" [attr.aria-label]="angebot.neinLabel ?? null" (click)="ausblenden()">{{ angebot.nein }}</button>
         </div>
@@ -78,8 +76,8 @@ export class RundgangBandComponent {
   protected readonly app = inject(AppInstallierenService);
   private readonly dokument = inject(DOCUMENT);
   /**
-   * Wo dieses Band steht: „kopf“ ueber jedem Seiteninhalt (app.component), „start“ auf
-   * der Startseite unter dem Suchfeld. Ein Angebot mit `imInhalt` zeigt nur das Band
+   * Wo dieses Band steht: „start“ auf der Startseite unter dem Suchfeld; „kopf“ ueber dem
+   * Seiteninhalt nutzt seit 15.12.2026 keine Seite mehr. Ein Angebot mit `imInhalt` zeigt nur das Band
    * auf seiner Seite, alle anderen nur das im Kopf (Nutzerfuehrung 13.11.).
    */
   readonly ort = input<'kopf' | 'start'>('kopf');

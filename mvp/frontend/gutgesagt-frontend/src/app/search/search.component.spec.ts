@@ -483,6 +483,23 @@ describe('SearchComponent', () => {
       expect(textfeld().scrollHeight).toBeGreaterThan(textfeld().clientHeight);
     }));
 
+    it('beginnt ueber den Treffern mit einer Zeile, waechst weiter bis 4, und die Lupe hat einen Namen (15.12.2026)', fakeAsync(() => {
+      fixture.componentRef.setInput('compactMode', true);
+      schmal();
+      tick();
+      const zeile = parseFloat(getComputedStyle(textfeld()).lineHeight);
+      expect(textfeld().clientHeight).toBeCloseTo(zeile, 0);
+
+      textfeld().value = 'Windräder killen doch massenhaft Vögel und überhaupt '.repeat(8);
+      textfeld().dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+      expect(textfeld().clientHeight).toBeCloseTo(4 * zeile, 0);
+
+      expect(fixture.nativeElement.querySelector('.mobile-search-button').getAttribute('aria-label')).toBe('Suchen');
+    }));
+
     it('behaelt beim Drehen (Wechsel der Breite) Text und Fokus, Cursor am Ende', fakeAsync(() => {
       component.searchQuery = 'Tempolimit bringt nichts';
       fixture.detectChanges();

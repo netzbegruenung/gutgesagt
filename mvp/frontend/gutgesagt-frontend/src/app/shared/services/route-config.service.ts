@@ -185,6 +185,9 @@ export class RouteConfigService {
           showContributeButton: false
         };
 
+      case ROUTES.ANREGUNGEN:
+        return { ...defaultConfig, pageTitle: PAGE_TITLES.ANREGUNGEN };
+
       // Feste Seiten mit eigenem Namen statt "Gut gesagt" (#512)
       case '/impressum':
         return { ...defaultConfig, pageTitle: PAGE_TITLES.IMPRESSUM };
@@ -247,6 +250,7 @@ export class RouteConfigService {
     if (
       route.startsWith(`${FORMULAR_PFAD.commentary}/${GESPEICHERT_SEGMENT}/`) ||
       route.startsWith(`${FORMULAR_PFAD.generictext}/${GESPEICHERT_SEGMENT}/`) ||
+      route.startsWith(`${FORMULAR_PFAD.image}/${GESPEICHERT_SEGMENT}/`) ||
       route.startsWith(`${FORMULAR_PFAD.post}/${GESPEICHERT_SEGMENT}/`)
     ) {
       return this.getFormularConfig(PAGE_TITLES.GESPEICHERT, PAGE_TITLES.GESPEICHERT);

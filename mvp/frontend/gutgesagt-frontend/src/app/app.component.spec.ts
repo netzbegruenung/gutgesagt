@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Title } from '@angular/platform-browser';
 import { of } from 'rxjs';
 import { MatDialogModule } from '@angular/material/dialog';
 
@@ -71,5 +72,22 @@ describe('AppComponent', () => {
     expect(seite('/search')).not.toBeNull();
     // Nur die Einladung selbst, nicht etwa die Verwaltung der Einladungen
     expect(seite('/einladungen')).not.toBeNull();
+  });
+
+  // WCAG 2.4.2: Tabs, Verlauf und Screenreader unterscheiden die Seiten
+  it('nennt im Tab die Seite, auf dem Start den Namen mit Claim, nie den Suchtext', () => {
+    const titel = TestBed.inject(Title);
+    const vorher = titel.getTitle();
+    const app = TestBed.createComponent(AppComponent).componentInstance;
+    const tab = (url: string) => {
+      (app as any).updatePageTitle(url);
+      return titel.getTitle();
+    };
+
+    expect(tab('/search')).toBe('Gut gesagt – Nie wieder sprachlos');
+    expect(tab('/result?searchQuery=Tempolimit')).toBe('Suchergebnisse – Gut gesagt');
+    expect(tab('/beitrag/123')).toBe('Beitrag – Gut gesagt');
+    expect(tab('/anregungen')).toBe('Anregungen – Gut gesagt');
+    titel.setTitle(vorher);
   });
 });

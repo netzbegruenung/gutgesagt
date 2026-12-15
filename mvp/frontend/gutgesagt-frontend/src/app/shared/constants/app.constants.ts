@@ -71,6 +71,7 @@ export const PAGE_TITLES = {
   VARIANTEN: 'Varianten',
   KONTER_PROBE: 'Konter-Probe',
   HAEPPCHEN: HAEPPCHEN_NAME,
+  ANREGUNGEN: 'Anregungen',
   // Probiermodus (Schalter probiermodus): ohne Konto, alles nur im Tab
   PROBIEREN: 'Ausprobieren',
   MEINE_PROBE: 'Meine Probe',
@@ -136,6 +137,7 @@ export const ROUTES = {
   VARIANTEN: '/varianten',
   KONTER_PROBE: '/konter-probe',
   HAEPPCHEN: '/haeppchen',
+  ANREGUNGEN: '/anregungen',
   PROBIEREN: '/probieren',
   BEITRAG: '/beitrag',
   AUSSAGE: '/aussage',
