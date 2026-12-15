@@ -141,7 +141,7 @@
     color: var(--akzent-schrift);
 }
 
-/* === Seite Fortschritt: dauerhaft, groß, oben =========================================== */
+/* === Seite Fortschritt: dauerhaft und groß ============================================== */
 :host(.seite) {
     display: block;
     margin: var(--spacing-sm, 8px) 0 var(--spacing-md, 16px);

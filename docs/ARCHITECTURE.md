@@ -1178,8 +1178,9 @@ contains its Monday (`domain.saisons.wochen_der_saison`); nothing new is stored.
   `{"balken": null}` without a running season or below the threshold, `{"balken": null,
   "aktiv": false}` while the switch is off (never 404). Since 13.12.2026 the app shows only `erreicht`
   (no goal, no bar, nothing at 0) and only on Fortschritt (signed in), no longer on the start page. There it
-  stands on top for everyone („Gemeinsam gut gesagt“, 15.12.2026); the page waits for it at most
-  `SAISON_WARTEZEIT_MS`, a later or empty answer puts the card at the bottom so nothing jumps.
+  stands on top for everyone („Gemeinsam gut gesagt“, 15.12.2026); the page waits for it and
+  for the Spielgefühl together at most `SAISON_WARTEZEIT_MS`; a later or empty answer puts the card at the bottom,
+  so nothing jumps.
 - `GET|POST /api/v1/moderation/saisons`, `PUT|DELETE /api/v1/moderation/saisons/{id}` (admins):
   list with state, create, change (running: only goal and end), delete (only before the start).
 - Threshold for the public bar: `SEMANTIC_SEARCH_SAISON_ZIEL_SCHWELLE_WOCHEN` (default 3) closed

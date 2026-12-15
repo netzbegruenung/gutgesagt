@@ -16,7 +16,7 @@
   color: var(--text);
   border: 1px solid var(--karten-kante, var(--linie));
   border-radius: var(--border-radius-large, 16px);
-  box-shadow: var(--karten-schatten);
+  box-shadow: var(--kachel-schatten, none);
 }
 
 .vorschau {

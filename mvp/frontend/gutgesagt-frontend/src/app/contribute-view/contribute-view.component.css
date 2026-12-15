@@ -107,7 +107,7 @@
     border: 1px solid var(--karten-kante, var(--feldrand));
     border-radius: 12px;
     background: var(--flaeche);
-    box-shadow: var(--karten-schatten);
+    box-shadow: var(--kachel-schatten, none);
     font: inherit;
     text-align: left;
     color: var(--text);

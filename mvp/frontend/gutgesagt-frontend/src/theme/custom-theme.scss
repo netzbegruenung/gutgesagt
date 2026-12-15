@@ -371,7 +371,7 @@ html[data-theme='dark'] {
     --dank-grund: #2c2b17; // warmes Moos statt Petrol
     // Abendhimmel: oben wie die Seite, zum Horizont hin Petrol mit warmem Schein, unten wieder Seite
     --start-himmel: linear-gradient(var(--bg-main), #0f2832 60%, #123942 80%, var(--bg-main));
-    --start-schein: radial-gradient(ellipse 690px 230px at 50% 92%, rgba(255, 200, 87, 0.34), rgba(255, 200, 87, 0.13) 50%, transparent);
+    --start-schein: radial-gradient(ellipse 690px 230px at 50% 92%, rgba(255, 200, 87, 0.26), rgba(255, 200, 87, 0.11) 50%, transparent);
     // Wiese bei Nacht mit Mond
     --beet-bild: radial-gradient(circle at 86% 20%, #e2e88a 18px, rgba(226, 232, 138, 0.22) 20px, transparent 130px),
       radial-gradient(ellipse 110% 62px at 30% 100%, #17382a 98%, transparent), linear-gradient(#0e1b29, #11303a);

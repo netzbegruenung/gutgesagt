@@ -77,7 +77,7 @@ const zahl = (wert: number): string => wert.toLocaleString('de-DE');
 })
 export class SaisonZielComponent implements OnInit {
   balken: SaisonBalken | null = null;
-  /** Über der Einwilligung: Was einmal dasteht, bleibt für diesen Besuch, sonst rutschten deren Knöpfe. */
+  /** Zuoberst: Was einmal dasteht, bleibt für diesen Besuch, sonst rutschte alles darunter. */
   @Input() behalten = false;
   /** Nach jeder Antwort, auch leer oder Fehler: ob die Karte gerade etwas zeigt. */
   @Output() readonly geklaert = new EventEmitter<boolean>();

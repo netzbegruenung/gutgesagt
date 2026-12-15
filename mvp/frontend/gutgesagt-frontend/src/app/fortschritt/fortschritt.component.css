@@ -1,5 +1,5 @@
-/* Kurz unsichtbar, bis die Karte oben steht: Sonst rutschte alles darunter unter dem Finger weg,
-   auch die Knoepfe der Einwilligung (hoechstens SAISON_WARTEZEIT_MS) */
+/* Kurz unsichtbar, bis Spielgefuehl und Saison feststehen: Sonst rutschte alles darunter unter dem
+   Finger weg, auch die Knoepfe der Einwilligung (hoechstens SAISON_WARTEZEIT_MS) */
 .fortschritt.wartet {
   visibility: hidden;
 }

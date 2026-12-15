@@ -74,7 +74,7 @@ export const NACH_HALTEN_MS = 1500;
 /**
  * Der Setzling (Punkteflug, Variante B, #564).
  *
- * `ort="seite"`: dauerhaft und groß oben auf der Seite Fortschritt.
+ * `ort="seite"`: dauerhaft und groß auf der Seite Fortschritt, unter dem Erfolg der Saison.
  * `ort="rand"` (in der App einmal): sonst nicht zu sehen. Nach einem Level-Aufstieg fährt er
  * vom rechten Rand herein (schmal: als Pille unten rechts), die Sternchen fliegen vom Ort der
  * Aktion hinein, er wächst, und nach DRAUSSEN_MS fährt er wieder hinaus. Hover oder Fokus halten

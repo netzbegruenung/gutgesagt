@@ -319,20 +319,47 @@ describe('FortschrittComponent', () => {
       expect(element('app-saison-ziel')!.textContent).toContain('312-mal');
     });
 
-    it('kommt der Stand des Spielgefühls erst spät, läuft die Frist ab dann', async () => {
+    it('kommt der Stand erst nach der Frist, bleibt die Seite sichtbar und die Saison, wo sie steht', async () => {
       jasmine.clock().install();
       try {
         await erstellen(undefined);
         jasmine.clock().tick(SAISON_WARTEZEIT_MS + 1);
-        stand$.next(stand(null));
-        fixture.detectChanges();
-        expect(saisonVorWahl()).toBeTrue();
-        saison$.next(balken);
         fixture.detectChanges();
         expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('visible');
+        expect(saisonVorWahl()).toBeFalse();
+        const karte = element('app-saison-ziel');
+
+        stand$.next(stand(null));
+        fixture.detectChanges();
+        expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('visible');
+        saison$.next(balken);
+        fixture.detectChanges();
+        expect(element('app-saison-ziel')).toBe(karte);
+        expect(saisonVorWahl()).toBeFalse();
       } finally {
         jasmine.clock().uninstall();
       }
+    });
+
+    it('zeigt nichts vorab: Teams und Saison sind da, der Stand noch nicht', async () => {
+      await erstellen(undefined);
+      saison$.next(balken);
+      fixture.detectChanges();
+      expect(element('app-meine-teams')).not.toBeNull();
+      expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('hidden');
+
+      stand$.next(stand('rangliste'));
+      fixture.detectChanges();
+      expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('visible');
+      expect(element('app-saison-ziel')!.classList).toContain('saison-oben');
+    });
+
+    it('schon gewählt und die Saison fällt aus: Die Seite steht sofort da, ohne Karte', async () => {
+      await erstellen(stand('rangliste'));
+      saison$.error({ status: 500 });
+      fixture.detectChanges();
+      expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('visible');
+      expect(element('app-saison-ziel section')).toBeNull();
     });
 
     it('bleibt nach der Wahl für diesen Besuch oben', async () => {
