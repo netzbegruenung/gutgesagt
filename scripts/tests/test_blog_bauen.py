@@ -186,7 +186,7 @@ def test_tokens_kommen_aus_dem_frontend_theme():
 
     assert hell["--primaer"] == "#005437"
     assert hell["--akzent-schrift"] == "#005437"  # var(--primaer) aufgelöst
-    assert dunkel["--flaeche"] == "#1b2125"
+    assert dunkel["--flaeche"] == "#111924"
     assert dunkel["--text"] == "#ededee"
     for name in blog_bauen.FARBEN:
         assert re.fullmatch(r"#[0-9a-f]{6}", hell[name]), name
@@ -287,7 +287,7 @@ def test_seite_bringt_hell_und_dunkel_aus_den_tokens(gebaut):
 
     assert "--primaer: #005437" in css
     assert "@media (prefers-color-scheme: dark)" in css
-    assert "--flaeche: #1b2125" in css
+    assert "--flaeche: #111924" in css
     assert (gebaut / "schriften" / "GrueneTypeNeue-Regular.woff2").is_file()
 
 
