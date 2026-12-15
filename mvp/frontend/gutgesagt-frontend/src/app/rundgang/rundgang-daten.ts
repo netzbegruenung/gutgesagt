@@ -446,7 +446,8 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Weitermachen',
         symbol: 'touch_app',
-        text: 'Tipp auf eine Karte, um weiterzumachen – du musst nichts allein fertig machen.',
+        // Passt zum Stapel (eine Karte, nichts anzutippen) und zur Liste; im Stapel stehen eigene Fundstücke vorn
+        text: 'Mach bei einem Fundstück weiter – du musst nichts allein fertig machen.',
         ziel: anker('fangkorb-liste'),
         seite: { pfad: '/fangkorb' },
       },
