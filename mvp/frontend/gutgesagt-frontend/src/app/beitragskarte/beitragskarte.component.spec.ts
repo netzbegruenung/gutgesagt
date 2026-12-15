@@ -876,7 +876,7 @@ describe('BeitragskarteComponent', () => {
       expect(element('.karte-meta-text')!.textContent).toContain('13× genutzt');
     });
 
-    it('kürzt den Titel nur auf der Beitragsseite nicht', () => {
+    it('kürzt den Titel auf der Beitragsseite nicht, im Karussell schon', () => {
       const zeilen = () => getComputedStyle(element('.karte-titel')!).webkitLineClamp;
       zeigen(ausSuchergebnis(paket('commentary_result', {})));
       expect(zeilen()).toBe('3');

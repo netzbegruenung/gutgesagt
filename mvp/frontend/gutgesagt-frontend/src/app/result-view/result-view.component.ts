@@ -50,7 +50,7 @@ import {
 } from './ergebnis-gruppen';
 import { WegService } from '../start-einfach/weg.service';
 import { LadeWiederholung } from '../shared/lade-wiederholung';
-import { NOCHMAL_SUCHEN, suchFehlerTitel } from '../services/suchfehler';
+import { NOCHMAL_SUCHEN, suchFehlerText, suchFehlerTitel } from '../services/suchfehler';
 import { TESTEINGABE_AUFRUF, TESTEINGABE_BEISPIEL, testeingabeArt, testeingabeText } from '../shared/testeingabe';
 import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../auth/auth.service';
@@ -84,15 +84,6 @@ export function themenDerTreffer(antwort: SearchResponse): Thema[] {
     }
   }
   return [...gesehen.values()];
-}
-
-/**
- * "Alles zum Thema" (#754): das Thema, auf dem der Themenfilter beim Laden steht: das
- * erste passende, das der Filter anbietet. Sonst null; ein Thema ohne Treffer liesse die
- * Seite leer.
- */
-export function vorgewaehltesThema(passend: readonly PassendesThema[], filter: readonly Thema[]): string | null {
-  return passend.find((t) => filter.some((f) => f.schluessel === t.schluessel))?.schluessel ?? null;
 }
 
 /** Die Aussage, als die die Suche verstanden wurde: ID (falls bekannt) und Text. */
@@ -326,6 +317,8 @@ export class ResultViewComponent implements OnInit, OnDestroy {
 
   /** Aehnliche Aussagen aus "Nicht dabei?", ohne die der Treffer; fuer "Nicht gemeint?". */
   alternativen: StatementSearchResult[] = [];
+  /** Was die Ansage waehrend eines Neuversuchs von selbst weiter sagt; sonst leer. */
+  private ansageBeimNeuversuch = '';
   /** "Nicht gemeint?" klappt die Alternativen erst auf. */
   alternativenOffen = false;
 
@@ -415,7 +408,7 @@ export class ResultViewComponent implements OnInit, OnDestroy {
       .subscribe(response => {
         this.antwort = response;
         this.karten = new WeakMap();
-        // Eine neue Suche beginnt zugeklappt; den Themenfilter setzt "Alles zum Thema" weiter unten.
+        // Eine neue Suche beginnt zugeklappt.
         this.aufgeklappt.clear();
         this.alternativenOffen = false;
         this.weitereOffen = false;
@@ -427,8 +420,8 @@ export class ResultViewComponent implements OnInit, OnDestroy {
         this.themenDerTreffer = this.filterThemen(response);
         this.passendeThemen = response?.passende_themen ?? [];
         this.aussagenImKasten = this.passendeThemen.flatMap((t) => t.aussagen.map((a) => a.statement_id));
-        // Der Themenfilter steht schon auf dem passenden Thema; ohne Filter wird nichts vorgewaehlt.
-        this.aktivesThema = vorgewaehltesThema(this.passendeThemen, this.themenDerTreffer);
+        // Nie vorgewaehlt, auch nicht bei "Alles zum Thema": Das versteckte Treffer (15.12.2026)
+        this.aktivesThema = null;
         this.anzeigen();
       });
 
@@ -447,24 +440,6 @@ export class ResultViewComponent implements OnInit, OnDestroy {
    */
   private filterThemen(antwort: SearchResponse | null): Thema[] {
     return antwort && !this.erkannt ? themenDerTreffer(antwort) : [];
-  }
-
-  /**
-   * Die Themen der erkannten Aussage haben sich geaendert (app-aussage-themen): Die Treffer
-   * ziehen gleich nach, ohne neue Suche.
-   */
-  erkannteThemenGeaendert(themen: Thema[]): void {
-    const id = this.erkannteThemen?.statement_id;
-    if (!this.antwort || !id) {
-      return;
-    }
-    for (const treffer of alleTreffer(this.antwort)) {
-      if (treffer.statement_id === id) {
-        treffer.themen = [...themen];
-      }
-    }
-    this.anzeigen();
-    this.cdr.markForCheck();
   }
 
   /** Nach einem Thema filtern; null = alle. */
@@ -615,11 +590,15 @@ export class ResultViewComponent implements OnInit, OnDestroy {
 
   /**
    * Was der Screenreader nach der Suche hoert: Zahl der Antworten, "Noch nichts dazu" oder der
-   * Fehler. Leer waehrend der Suche, damit auch dieselbe Zahl danach wieder angesagt wird.
+   * Fehler. Leer waehrend der Suche, damit auch dieselbe Zahl danach wieder angesagt wird; nur
+   * beim Neuversuch von selbst bleibt der Fehler stehen, sonst hoerte man ihn jede Minute neu.
    */
   ansage(laedt: boolean, fehler: string | null): string {
-    if (this.ohneSuche || laedt) {
+    if (this.ohneSuche) {
       return '';
+    }
+    if (laedt) {
+      return this.ansageBeimNeuversuch;
     }
     if (fehler) {
       return [suchFehlerTitel(fehler), fehler].filter(Boolean).join(': ');
@@ -743,12 +722,13 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     this.fetchSearchResults();
   }
 
-  private fetchSearchResults(): void {
+  private fetchSearchResults(ansageBleibt = ''): void {
     // Auch "Erneut versuchen" sucht keine Testeingabe: Der Suchaufruf legte sie als Aussage an.
     if (testeingabeArt(this.searchQuery)) {
       return;
     }
     this.wiederholung.abbrechen();
+    this.ansageBeimNeuversuch = ansageBleibt;
     this.suchAbo?.unsubscribe();
     // Mit Fehler-Rueckruf: Den Fehler zeigt der Kasten (StateManagementService.error$), sonst
     // meldete ihn der globale Fehlerhandler zusaetzlich als Snackbar.
@@ -759,7 +739,8 @@ export class ResultViewComponent implements OnInit, OnDestroy {
           this.weg.trefferGesehen();
         }
       },
-      error: (fehler: unknown) => this.wiederholung.fehlgeschlagen(fehler, () => this.fetchSearchResults()),
+      error: (fehler: unknown) =>
+        this.wiederholung.fehlgeschlagen(fehler, () => this.fetchSearchResults(this.ansage(false, suchFehlerText(fehler)))),
     });
   }
 

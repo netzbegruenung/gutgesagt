@@ -153,8 +153,7 @@
         </div>
         <!-- Die Themen der erkannten Aussage; Angemeldete ordnen sie hier zu (wie in "Hier fehlt eine Antwort") -->
         <!-- Ohne Konto und ohne Themen zeigt sie nichts: dann auch kein leerer Platz (Kopieren bleibt am Handy im ersten Bild) -->
-        <app-aussage-themen *ngIf="erkannteThemen && !(ohneKonto && !erkannteThemen.themen.length)" class="erkannt-themen" [aussage]="erkannteThemen"
-                            (themenChange)="erkannteThemenGeaendert($event)"></app-aussage-themen>
+        <app-aussage-themen *ngIf="erkannteThemen && !(ohneKonto && !erkannteThemen.themen.length)" class="erkannt-themen" [aussage]="erkannteThemen"></app-aussage-themen>
         <ul class="erkannt-liste" id="erkannt-liste" *ngIf="erkannt && alternativen.length" [hidden]="!alternativenOffen">
             <li *ngFor="let a of alternativen">
                 <a class="chip erkannt-chip" [routerLink]="['/result']" [queryParams]="{ searchQuery: a.text }">{{ a.text }}</a>

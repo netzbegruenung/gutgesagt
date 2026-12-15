@@ -210,8 +210,8 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   @Input() unpassendMelden = false;
   /**
    * Die Ueberschrift ist per Skript fokussierbar (tabindex -1): Die Beitragsseite setzt den
-   * Fokus nach dem Einstieg dorthin. Nur sie tut das, und nur dort steht der Titel deshalb
-   * ungekuerzt (Klasse karte--titel-ganz): Es gibt keinen weiteren Weg zum ganzen Satz.
+   * Fokus nach dem Einstieg dorthin. Nur sie tut das; dort steht der Titel ungekuerzt
+   * (Klasse karte--titel-ganz): Es gibt keinen weiteren Weg zum ganzen Satz.
    */
   @Input() titelFokussierbar = false;
   /**

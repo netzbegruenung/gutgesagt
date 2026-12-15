@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, signal } from '@angular/core';
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { BehaviorSubject, of } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -766,8 +766,8 @@ describe('ResultViewComponent: ohne Treffer', () => {
 
 /**
  * "Alles zum Thema" (#754): Passt die kurze Eingabe zu einem Thema, steht unter den passenden
- * Antworten ein Kasten mit dessen Aussagen, ohne Treffer oben (Sebastian 15.12.2026); ohne
- * erkannte Aussage steht der Themenfilter schon auf dem Thema.
+ * Antworten ein Kasten mit dessen Aussagen, ohne Treffer oben (Sebastian 15.12.2026). Der
+ * Themenfilter ist nie vorgewaehlt.
  */
 describe('ResultViewComponent: Alles zum Thema', () => {
   const ENERGIE = { schluessel: 'energie-heizen', name: 'Energie und Heizen', motiv: 'themen/energie-heizen.svg' };
@@ -884,15 +884,11 @@ describe('ResultViewComponent: Alles zum Thema', () => {
     expect(seite.querySelector('.unified-empty-state')).toBeNull();
   });
 
-  it('waehlt ohne erkannte Aussage den Filter vor; er steht sichtbar da und laesst sich aufheben', () => {
+  it('waehlt auch ohne erkannte Aussage nichts vor: alle Treffer stehen da, der Filter bleibt ein Angebot', () => {
     const seite = oeffnen(false, VERTEILT(), [PASSEND]);
-    expect(fixture.componentInstance.aktivesThema).toBe('energie-heizen');
-    expect(kartenIds(fixture.componentInstance)).toEqual(['k-1']);
 
-    Array.from(seite.querySelectorAll<HTMLButtonElement>('app-themen-filter button'))
-      .find((k) => k.textContent?.trim() === 'Alle Themen')!
-      .click();
-    fixture.detectChanges();
+    expect(seite.querySelector('app-themen-filter')).not.toBeNull();
+    expect(fixture.componentInstance.aktivesThema).toBeNull();
     expect(kartenIds(fixture.componentInstance).length).toBe(4);
   });
 });
@@ -970,6 +966,35 @@ describe('ResultViewComponent: Ansage nach der Suche', () => {
     fixture.detectChanges();
     expect(zeile().textContent).toBe(`Einen Moment: ${SUCHE_HAKT}`);
   });
+
+  it('laesst den Fehler beim Neuversuch von selbst stehen, statt ihn jedes Mal neu anzusagen', fakeAsync(() => {
+    oeffnen();
+    const komponente = fixture.componentInstance as any;
+    const http = TestBed.inject(HttpTestingController);
+    const suche = () => http.expectOne((r) => r.url.endsWith('/api/v1/search/searchByText'));
+    komponente.searchQuery = 'Windräder';
+    komponente.performSearch();
+    fixture.detectChanges();
+    expect(zeile().textContent).toBe('');
+
+    suche().flush('', { status: 503, statusText: 'x' });
+    fixture.detectChanges();
+    const fehler = zeile().textContent!;
+    expect(fehler).not.toBe('');
+
+    tick(WIEDERHOLUNG_MS[0] * 1.5);
+    fixture.detectChanges();
+    const neuversuch = suche();
+    expect(zeile().textContent).withContext('waehrend des Neuversuchs').toBe(fehler);
+    neuversuch.flush('', { status: 503, statusText: 'x' });
+
+    komponente.retrySearch();
+    fixture.detectChanges();
+    expect(zeile().textContent).withContext('von Hand: neu ansagen').toBe('');
+    suche();
+    fixture.destroy();
+    discardPeriodicTasks();
+  }));
 });
 
 describe('erkannteAussage', () => {
@@ -1212,27 +1237,6 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
       const themen = seite.querySelector('.erkannt-themen')!;
       expect(texte(themen, '.thema-marke')).toEqual(['Klima', 'Wohnen']);
       expect(text(themen.querySelector('.themen-umschalter'))).toBe('Themen ändern');
-    });
-
-    it('zieht die Treffer nach einer Zuordnung gleich nach, ohne neue Suche und ohne Themenfilter', async () => {
-      const seite = await oeffnen(false, antwort({ k: [{ ...erkannt('commentary', 'k-1', 0.9), themen: [KLIMA] }] }));
-      themenListeLaden();
-
-      seite.querySelector<HTMLButtonElement>('.erkannt-themen .themen-umschalter')!.click();
-      neuZeichnen();
-      Array.from(seite.querySelectorAll<HTMLButtonElement>('.erkannt-themen .thema-chip'))
-        .find((k) => text(k) === 'Wohnen')!
-        .click();
-      neuZeichnen();
-      const themen = () => fixture.componentInstance.angezeigt!.commentary_search_results[0].themen;
-      expect(themen()).withContext('sofort, vor der Antwort').toEqual([KLIMA, WOHNEN]);
-
-      const http = TestBed.inject(HttpTestingController);
-      http.expectOne((r) => r.url.endsWith('/api/v1/statement/themen/zuordnen')).flush({ statement_id: ERKANNT_ID, themen: [KLIMA, WOHNEN] });
-      neuZeichnen();
-      expect(themen()).toEqual([KLIMA, WOHNEN]);
-      expect(seite.querySelector('.themen-filter-leiste')).toBeNull();
-      http.expectNone((r) => r.url.endsWith('/api/v1/search/searchByText'));
     });
 
     it('bietet ohne bekannte Themen (null) kein Zuordnen an', async () => {

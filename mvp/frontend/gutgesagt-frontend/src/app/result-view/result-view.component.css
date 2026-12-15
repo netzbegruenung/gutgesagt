@@ -774,6 +774,7 @@ mat-sidenav-content {
 }
 
 /* Unter den Treffern dieselbe Spalte wie die Karten (Design-Abnahme V3, 17.11.) */
+.ergebnisse > app-alles-zum-thema,
 .ergebnisse > .weitere,
 .ergebnisse > .naechstbeste,
 .ergebnisse > .nicht-dabei-unten,
@@ -818,6 +819,7 @@ mat-sidenav-content {
 
   .treffer-spalte:not(.zweispaltig) .ergebnisse > .gruppe,
   .treffer-spalte .unified-empty-state,
+  .ergebnisse > app-alles-zum-thema,
   .ergebnisse > .weitere,
   .ergebnisse > .naechstbeste,
   .ergebnisse > .nicht-dabei-unten,
