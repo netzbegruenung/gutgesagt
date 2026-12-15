@@ -423,6 +423,9 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
    */
   private entwurfErledigt = false;
 
+  /** Wer das Formular geöffnet hat; null, bis die Anmeldung feststeht. */
+  private entwurfKennung: string | null = null;
+
   /**
    * Mit Vorlage oder Einwurf aus dem Fangkorb kein Entwurf (Review): Beide laden nach und
    * ueberschrieben einen zurueckgeholten Entwurf, oder er sie. Die Adresse sagt es sofort.
@@ -489,8 +492,9 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
   }
 
   /**
-   * Der Entwurf über einen App-Wechsel (E1, kommentar-entwurf.ts): beim Ausblenden der Seite
-   * sichern, nach dem Neuladen im selben Tab zurückholen, sobald die Anmeldung feststeht.
+   * Der Entwurf über einen App- oder Seitenwechsel (E1, kommentar-entwurf.ts): beim Ausblenden
+   * und beim Verlassen der Seite sichern, beim Wiederkommen im selben Tab zurückholen, sobald
+   * die Anmeldung feststeht.
    */
   ngOnInit(): void {
     merge(
@@ -499,19 +503,28 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
     )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.entwurfSichern());
+    this.destroyRef.onDestroy(() => this.entwurfSichern());
     this.authService.userInfo$
       .pipe(
         filter((info) => !!info?.isAuthenticated && !!info.userId),
         take(1),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((info) => this.entwurfHolen(info!.userId));
+      .subscribe((info) => {
+        this.entwurfKennung = info!.userId;
+        this.entwurfHolen(info!.userId);
+      });
   }
 
   private entwurfSichern(): void {
     // Nach dem Speichern, Zustimmen oder Nehmen, mit Vorlage oder Einwurf und ohne
     // Einwilligung nicht (Review).
     if (this.responseId || this.entwurfErledigt || this.mitVorlageOderEinwurf || this.einwilligungZustand.wert === 'fehlt') {
+      return;
+    }
+    // Abgemeldet oder anderes Konto, während das Formular noch offen ist: Der Text gehört zur
+    // vorigen Anmeldung und wird nicht unter der neuen gesichert.
+    if (this.entwurfKennung !== null && this.entwurfKennung !== this.einwilligungZustand.kennung) {
       return;
     }
     const w = this.commentaryForm.getRawValue();

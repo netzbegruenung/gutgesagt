@@ -6,12 +6,15 @@ import {
   kommentarEntwurfHolen,
   kommentarEntwurfLoeschen,
   kommentarEntwurfSichern,
+  kommentarEntwurfSperren,
 } from './kommentar-entwurf';
 
 describe('Kommentar-Entwurf (E1)', () => {
   const WERTE: KommentarEntwurfWerte = { title: 'T', text: 'Ein Text', kurz: '', lang: '', zweck: 'kommentarspalte', stil: null };
   const JETZT = 1_800_000_000_000;
 
+  // Eine Sperre aus anderen Tests aufheben.
+  beforeEach(() => kommentarEntwurfAufraeumen('kennung-1', JETZT));
   afterEach(() => sessionStorage.removeItem(KOMMENTAR_ENTWURF_SCHLUESSEL));
 
   it('legt den Entwurf im sessionStorage ab, mit Prüfwert statt Kennung', () => {
@@ -51,6 +54,27 @@ describe('Kommentar-Entwurf (E1)', () => {
     kommentarEntwurfSichern(WERTE, 'Aussage', 'kennung-1', JETZT);
     kommentarEntwurfSichern({ ...WERTE, title: '', text: ' ' }, 'Aussage', 'kennung-1', JETZT);
     expect(sessionStorage.getItem(KOMMENTAR_ENTWURF_SCHLUESSEL)).toBeNull();
+  });
+
+  it('lässt ohne Inhalt den Eintrag zu einer anderen Aussage liegen', () => {
+    kommentarEntwurfSichern(WERTE, 'Aussage', 'kennung-1', JETZT);
+    kommentarEntwurfSichern({ ...WERTE, title: '', text: '' }, 'Andere Aussage', 'kennung-1', JETZT);
+    expect(kommentarEntwurfHolen('Aussage', 'kennung-1', JETZT)).toEqual(WERTE);
+  });
+
+  it('sperrt mit dem Abmelden, bis sich wieder jemand anmeldet', () => {
+    kommentarEntwurfSichern(WERTE, 'Aussage', 'kennung-1', JETZT);
+    kommentarEntwurfSperren();
+    expect(sessionStorage.getItem(KOMMENTAR_ENTWURF_SCHLUESSEL)).toBeNull();
+
+    kommentarEntwurfSichern(WERTE, 'Aussage', 'kennung-1', JETZT);
+    kommentarEntwurfAufraeumen(null, JETZT);
+    kommentarEntwurfSichern(WERTE, 'Aussage', 'kennung-1', JETZT);
+    expect(sessionStorage.getItem(KOMMENTAR_ENTWURF_SCHLUESSEL)).toBeNull();
+
+    kommentarEntwurfAufraeumen('kennung-1', JETZT);
+    kommentarEntwurfSichern(WERTE, 'Aussage', 'kennung-1', JETZT);
+    expect(sessionStorage.getItem(KOMMENTAR_ENTWURF_SCHLUESSEL)).not.toBeNull();
   });
 
   it('löscht auf Zuruf', () => {

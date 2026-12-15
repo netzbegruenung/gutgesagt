@@ -190,7 +190,7 @@ describe('MeineBeitraegeComponent', () => {
 
       expect(namen()).toEqual(['Meine Antworten', 'Meine Fundstücke']);
       // Sichtbar kurz, damit alle Reiter auch bei 360 px passen (Sebastian 01.12.)
-      expect(tabs().map((tab) => tab.textContent!.trim())).toEqual(['Antworten', 'Fundstücke']);
+      expect(tabs().map((tab) => tab.textContent!.trim())).toEqual(['Antworten', 'Fund\u00ADstücke']);
       expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
       expect(sichtbar('app-album')).toBeTrue();
       expect(fixture.nativeElement.querySelector('app-meine-einwuerfe')).toBeNull();

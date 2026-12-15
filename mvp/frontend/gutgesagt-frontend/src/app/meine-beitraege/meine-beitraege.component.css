@@ -25,18 +25,20 @@
 }
 
 /*
- * Tabs: shared/tabs.css. Hier zwei bis vier Reiter in einer Zeile, gleich breit und kurz
- * beschriftet („Einwürfe“ statt „Meine Einwürfe“), damit alle auch bei 360 px ganz zu sehen
- * sind, ohne waagerechtes Scrollen (Sebastian 01.12.).
+ * Tabs: shared/tabs.css. Hier zwei bis fünf Reiter in einer Zeile, so breit wie ihr Text und
+ * kurz beschriftet („Fundstücke“ statt „Meine Fundstücke“), damit alle auch bei 360 px ganz zu
+ * sehen sind, ohne waagerechtes Scrollen (Sebastian 01.12.). Umbrechen darf ein Wort nur an
+ * seiner weichen Trennstelle (bei 320 px „Fund-stücke“), nie mitten darin.
  */
 .tabs {
-  grid-template-columns: repeat(var(--tab-anzahl, 2), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--tab-anzahl, 2), auto);
   margin-bottom: var(--spacing-md);
 }
 
 .tab {
-  padding: var(--spacing-xs) 2px;
-  overflow-wrap: anywhere;
+  min-width: auto;
+  padding: var(--spacing-xs) 0;
+  overflow-wrap: normal;
 }
 
 /* Spielgefühl aus oder offen: eine kleine Zeile mit Link zur Wahl auf „Fortschritt“ */

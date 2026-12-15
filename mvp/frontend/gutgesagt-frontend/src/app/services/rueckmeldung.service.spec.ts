@@ -2,30 +2,23 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { NavigationEnd, Router } from '@angular/router';
-import { BehaviorSubject, Subject, of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { LoggingService } from './logging.service';
-import { RueckmeldungService, istStartseite } from './rueckmeldung.service';
+import { RueckmeldungService } from './rueckmeldung.service';
+import { UsageTrackingService } from './usage-tracking.service';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
-import { BuehneService } from '../shared/buehne/buehne.service';
 
-/**
- * Die Rueckmeldung beim Anmelden (#349): "Seit deinem letzten Besuch wurden deine
- * Beitraege N-mal genutzt", nur in der App und nur bei N > 0.
- */
+/** Der Besuch beim Anmelden (#349): einmal je Anmeldung; die Zahlen zeigt die Startseite. */
 describe('RueckmeldungService', () => {
   const ADRESSE = `${environment.baseUrl}/api/v1/usage/users/me/besuch`;
   let anmeldung: BehaviorSubject<UserInfo | null>;
   let snackBar: jasmine.SpyObj<MatSnackBar>;
-  let zu: Subject<void>;
   let http: HttpTestingController;
   let service: RueckmeldungService;
   let hinweis: { anmeldung: jasmine.Spy };
-  /** Wo die App gerade steht; Standard: nicht auf der Startseite. */
-  let router: { url: string; navigated: boolean; events: Subject<unknown>; getCurrentNavigation: () => unknown };
 
   const angemeldet = (userId: string): UserInfo => ({
     isAuthenticated: true,
@@ -37,10 +30,7 @@ describe('RueckmeldungService', () => {
   beforeEach(() => {
     anmeldung = new BehaviorSubject<UserInfo | null>(null);
     snackBar = jasmine.createSpyObj('MatSnackBar', ['open']);
-    zu = new Subject<void>();
-    snackBar.open.and.returnValue({ afterDismissed: () => zu.asObservable() } as never);
     hinweis = { anmeldung: jasmine.createSpy('anmeldung').and.returnValue(of(undefined)) };
-    router = { url: '/meine-beitraege', navigated: true, events: new Subject<unknown>(), getCurrentNavigation: () => null };
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -48,7 +38,6 @@ describe('RueckmeldungService', () => {
         { provide: AuthService, useValue: { userInfo$: anmeldung.asObservable() } },
         { provide: MatSnackBar, useValue: snackBar },
         { provide: MeilensteinHinweisService, useValue: hinweis },
-        { provide: Router, useValue: router },
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['debug', 'info', 'error']) },
       ],
     });
@@ -61,7 +50,7 @@ describe('RueckmeldungService', () => {
     http.verify();
   });
 
-  it('zeigt beim Anmelden, wie oft die Beitraege seit dem letzten Besuch genutzt wurden', () => {
+  it('meldet beim Anmelden den Besuch und zeigt selbst nichts (Review 15.12.2026)', () => {
     service.starten();
     anmeldung.next(angemeldet('kim-1'));
 
@@ -69,99 +58,17 @@ describe('RueckmeldungService', () => {
     expect(anfrage.request.method).toBe('POST');
     anfrage.flush({ nutzung_seit_letztem_besuch: 12 });
 
-    expect(snackBar.open).toHaveBeenCalledOnceWith(
-      'Seit deinem letzten Besuch wurden deine Beiträge 12-mal genutzt',
-      'OK',
-      jasmine.objectContaining({ duration: jasmine.any(Number) }),
-    );
+    expect(snackBar.open).not.toHaveBeenCalled();
   });
 
-  it('entfällt, solange ein Rundgang läuft (Bühne), und geht mit dem Schließen von der Bühne', () => {
-    const buehne = TestBed.inject(BuehneService);
-    buehne.melden('rundgang', 'tun');
+  it('gibt der Startseite die Zahl weiter', () => {
+    let zahl: number | null | undefined;
+    TestBed.inject(UsageTrackingService).besuchStand$.subscribe((b) => (zahl = b?.nutzung_seit_letztem_besuch));
     service.starten();
     anmeldung.next(angemeldet('kim-1'));
     http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 12 });
-    expect(snackBar.open).not.toHaveBeenCalled();
 
-    buehne.abmelden('rundgang');
-    anmeldung.next(null);
-    anmeldung.next(angemeldet('kim-2'));
-    http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 3 });
-    expect(snackBar.open).toHaveBeenCalledTimes(1);
-    expect(buehne.frei('band', 'station')).toBeFalse();
-    zu.next();
-    expect(buehne.frei('band', 'station')).toBeTrue();
-  });
-
-  it('zeigt auf der Startseite nichts, dort steht der Block mit derselben Zahl (P51)', () => {
-    router.url = '/search';
-    service.starten();
-    anmeldung.next(angemeldet('kim-1'));
-
-    http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 12 });
-
-    expect(snackBar.open).not.toHaveBeenCalled();
-  });
-
-  it('zeigt im Fangkorb mit Stapel nichts, dort läge sie über der Karte (Startseiten-Check)', () => {
-    router.url = '/fangkorb';
-    service.starten();
-    anmeldung.next(angemeldet('kim-1'));
-    http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 12 });
-    http.expectOne(`${environment.baseUrl}/api/v1/funktionen`).flush({ funktionen: { fangkorb_stapel: true } });
-    expect(snackBar.open).not.toHaveBeenCalled();
-  });
-
-  it('zeigt im Fangkorb ohne Stapel wie bisher', () => {
-    router.url = '/fangkorb?tab=ausformulieren';
-    service.starten();
-    anmeldung.next(angemeldet('kim-1'));
-    http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 12 });
-    http.expectOne(`${environment.baseUrl}/api/v1/funktionen`).flush({ funktionen: { fangkorb_stapel: false } });
-    expect(snackBar.open).toHaveBeenCalledTimes(1);
-  });
-
-  it('wartet vor der ersten Navigation, wohin die App geht', () => {
-    router.navigated = false;
-    router.url = '/';
-    service.starten();
-    anmeldung.next(angemeldet('kim-1'));
-    http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 3 });
-    expect(snackBar.open).not.toHaveBeenCalled();
-
-    router.url = '/meine-beitraege';
-    router.events.next(new NavigationEnd(1, '/meine-beitraege', '/meine-beitraege'));
-
-    expect(snackBar.open).toHaveBeenCalledTimes(1);
-  });
-
-  it('zeigt nach der Anmeldung nichts, wenn es von /login auf die Startseite geht (Review)', () => {
-    router.url = '/login';
-    service.starten();
-    anmeldung.next(angemeldet('kim-1'));
-    http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 3 });
-
-    router.url = '/search';
-    router.events.next(new NavigationEnd(2, '/search', '/search'));
-
-    expect(snackBar.open).not.toHaveBeenCalled();
-  });
-
-  it('erkennt die Startseite auch vor der Weiterleitung und mit Parametern', () => {
-    expect(istStartseite('/')).toBeTrue();
-    expect(istStartseite('/search?von=login')).toBeTrue();
-    expect(istStartseite('/result?searchQuery=x')).toBeFalse();
-    expect(istStartseite('/meine-beitraege')).toBeFalse();
-  });
-
-  it('zeigt bei 0 nichts', () => {
-    service.starten();
-    anmeldung.next(angemeldet('kim-1'));
-
-    http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 0 });
-
-    expect(snackBar.open).not.toHaveBeenCalled();
+    expect(zahl).toBe(12);
   });
 
   it('fragt ohne Anmeldung nicht', () => {
@@ -195,13 +102,14 @@ describe('RueckmeldungService', () => {
     expect(anfragen.length).toBe(1);
   });
 
-  it('zeigt bei einem Fehler nichts', () => {
+  it('übersteht einen Fehler und fragt bei der nächsten Anmeldung wieder', () => {
     service.starten();
     anmeldung.next(angemeldet('kim-1'));
-
     http.expectOne(ADRESSE).flush('kaputt', { status: 500, statusText: 'Server Error' });
 
-    expect(snackBar.open).not.toHaveBeenCalled();
+    anmeldung.next(angemeldet('bo-2'));
+    http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 0 });
+    expect(hinweis.anmeldung).toHaveBeenCalledTimes(2);
   });
 
   it('beginnt bei jeder Anmeldung den Merker der Meilensteine neu (#351)', () => {

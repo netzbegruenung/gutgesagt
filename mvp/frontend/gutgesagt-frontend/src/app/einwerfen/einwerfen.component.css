@@ -23,10 +23,15 @@
     line-height: 1;
 }
 
-.einwurf-formular {
+.einwurf-formular,
+.einwurf-felder {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-md, 16px);
+}
+
+.einwurf-felder[hidden] {
+    display: none;
 }
 
 .einwurf-feld {
@@ -86,18 +91,6 @@
     margin: 0 0 8px;
 }
 
-.erfolg-titel {
-    font-weight: 500;
-}
-
-.erfolg-text {
-    color: var(--text-leise);
-}
-
-.erfolg-uebergabe {
-    margin-top: 4px;
-}
-
 .erfolg-meilenstein {
     display: flex;
     flex-wrap: wrap;
@@ -135,7 +128,8 @@
 }
 
 @media (max-width: 599px) {
-    .einwurf-formular {
+    .einwurf-formular,
+    .einwurf-felder {
         gap: 12px;
     }
 }

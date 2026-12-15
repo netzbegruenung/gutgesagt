@@ -107,8 +107,8 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    `raw_inputs` der Person löschen (CASCADE räumt deren Links, Themen und die Sätze daran mit
    ab); in **Sätzen an fremden Einwürfen** (`raw_input_drafts`) und in
    `raw_inputs.destilled_by` die Kennung ersetzen (unten); die Zeile in
-   `users` (Anzeigename), die in `gesehene_nutzung` (Stände der Rückmeldung beim
-   Anmelden und von „Seit deinem letzten Besuch“, nur Zählerstände) und die in `art9_einwilligungen` (jede Art.-9-Einwilligung mit
+   `users` (Anzeigename), die in `gesehene_nutzung` (Stände für „Seit deinem
+   letzten Besuch“, nur Zählerstände) und die in `art9_einwilligungen` (jede Art.-9-Einwilligung mit
    Zeitpunkt und Wortlaut, auch widerrufene; #489), die in `art9_ohne_einwilligung` („ohne
    Einwilligung weiter“ mit dem Wortlaut, PR #670), in `abzeichen_sichtbarkeit` (jede
    Antwort auf die Frage nach der Sichtbarkeit der Abzeichen, auch ein Nein; #351), in
@@ -464,7 +464,7 @@ Verzeichnis der Verarbeitungstätigkeiten).
 |---|---|---|
 | Nutzungsereignisse (`usage_events`), Einzelzeilen | 90 Tage, danach nur Zähler je Beitrag | abschaltbarer Bereinigungsjob (`SEMANTIC_SEARCH_ENABLE_BEREINIGUNGSJOB`, Standard an), `usage_retention_days` in `core/config.py`; Datenschutzerklärung „Verwendung von Beiträgen“ |
 | Anmelde-Cookie | 14 Tage nach letzter Nutzung | Browser und BFF; Datenschutzerklärung „Anmelde-Cookie“ |
-| Angefangener Kommentar im Browser (sessionStorage `gutgesagt-kommentar-entwurf`, E1) | bis zum Schließen des Tabs, höchstens 1 Stunde ab dem ersten Sichern; sofort beim Speichern, Leeren, Abmelden und Widerruf der Art.-9-Einwilligung | Anwendung im Browser (`beitragsformular/kommentar-entwurf.ts`); Datenschutzerklärung „Im Browser gespeichert“ |
+| Angefangener Kommentar im Browser (sessionStorage `gutgesagt-kommentar-entwurf`, E1) | bis zum Schließen des Tabs, höchstens 1 Stunde ab dem ersten Sichern (beim Wechsel in eine andere App oder auf eine andere Seite); sofort beim Speichern, Leeren, Abmelden und Widerruf der Art.-9-Einwilligung, danach wird nichts neu gesichert | Anwendung im Browser (`beitragsformular/kommentar-entwurf.ts`); Datenschutzerklärung „Im Browser gespeichert“ |
 | Probe im Browser (sessionStorage `gutgesagt-probe`, Probiermodus, Schalter `probiermodus`) | bis zum Schließen des Tabs; sofort bei „Verwerfen“, nach dem letzten veröffentlichten oder verworfenen Entwurf, beim Abmelden und wenn die Person nach dem Anmelden ohne Art.-9-Einwilligung weitergeht | Anwendung im Browser (`probieren/probe-speicher.ts`); Datenschutzerklärung „Im Browser gespeichert“ |
 | Ausblende-Vermerk der Weg-Zeile im Browser (localStorage `gutgesagt-weg-ausgeblendet`, Schalter `start_einfach`): nur „geschlossen“, keine Kennung, kein Zeitpunkt; geschrieben erst beim Klick auf „×“ | bis die Person die Websitedaten löscht; § 25 Abs. 2 Nr. 2 TDDDG, auf Klick (Jura 13.12.2026). Den Stand der Stationen speichert die Zeile nicht | die Person im Browser (`start-einfach/weg-merker.ts`); Datenschutzerklärung „Im Browser gespeichert“ (Absatz hinter dem Schalter) |
 | Merker „neue Version geladen“ im Browser (sessionStorage, nur ein Zeitpunkt) | zehn Minuten nach dem Neuladen (die geöffnete App löscht ihn dann; ist sie zu dem Zeitpunkt nicht offen, beim nächsten Aufruf), spätestens beim Schließen des Tabs | Anwendung im Browser (`shared/neue-version.ts`); Datenschutzerklärung „Weitere Einträge“ |
@@ -771,7 +771,7 @@ hat, steht weiter nirgends. Ohne Ja zählt die Einladung wie bisher nur.
     (Fehlerzeilen seit #422 nicht mehr, `BFF/Program.cs`); seit #284 trägt kein Pfad,
     den das Frontend aufruft, eine Kennung (die
     Nutzungsstatistik unter „Meine Beiträge“ heißt `/api/v1/usage/users/me/usage-stats`,
-    die Rückmeldung beim Anmelden `/api/v1/usage/users/me/besuch`, die Person kommt aus
+    der Besuch beim Anmelden `/api/v1/usage/users/me/besuch`, die Person kommt aus
     der Anmeldung). Unabhängig davon sind die Zeilen unterdrückt, in
     denen YARP jede Weiterleitung mit Ziel-URL und ASP.NET Core jede Anfrage mit Pfad
     („Request starting“) protokolliert: Die Kategorien `Yarp` und

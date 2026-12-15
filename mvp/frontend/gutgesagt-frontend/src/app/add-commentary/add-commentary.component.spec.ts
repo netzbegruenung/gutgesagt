@@ -35,7 +35,8 @@ import { environment } from '../../environments/environment';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 import { AuthService } from '../auth/auth.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
-import { KOMMENTAR_ENTWURF_SCHLUESSEL, kommentarEntwurfSichern } from '../beitragsformular/kommentar-entwurf';
+import { Art9EinwilligungService } from '../services/art9-einwilligung.service';
+import { KOMMENTAR_ENTWURF_SCHLUESSEL, kommentarEntwurfAufraeumen, kommentarEntwurfSichern } from '../beitragsformular/kommentar-entwurf';
 import { entwuerfeLoeschen, entwurfSichern as entwurfVorEinwilligungSichern } from '../einwilligung/entwurf-vor-einwilligung';
 
 describe('AddCommentaryComponent', () => {
@@ -48,6 +49,9 @@ describe('AddCommentaryComponent', () => {
   const ID = '5f0c4a8e-1b2c-4d3e-8f90-123456789abc';
 
   beforeEach(async () => {
+    // Das Verlassen der Seite sichert den Entwurf: kein Rest und keine Sperre aus anderen Tests.
+    sessionStorage.removeItem(KOMMENTAR_ENTWURF_SCHLUESSEL);
+    kommentarEntwurfAufraeumen('kim-1');
     breite = new BehaviorSubject<BreakpointState>({ matches: false, breakpoints: {} });
     await TestBed.configureTestingModule({
       imports: [AddCommentaryComponent, NoopAnimationsModule],
@@ -355,6 +359,123 @@ describe('AddCommentaryComponent', () => {
       document.dispatchEvent(new Event('visibilitychange'));
       expect(sessionStorage.getItem(KOMMENTAR_ENTWURF_SCHLUESSEL)).not.toBeNull();
     }));
+  });
+
+  describe('Entwurf über einen Seitenwechsel in der App (Review 15.12.2026)', () => {
+    const entwurf = () => sessionStorage.getItem(KOMMENTAR_ENTWURF_SCHLUESSEL);
+    const einwilligungUrl = `${environment.baseUrl}/api/v1/art9-einwilligung`;
+    const logoutUrl = `${environment.baseUrl}/api/auth/logout`;
+    let auth: AuthService;
+    let einwilligung: Art9EinwilligungService;
+    let http: HttpTestingController;
+
+    const anmelden = (userId = 'kim-1') =>
+      auth.setUserInfo({ isAuthenticated: true, userId, userName: 'Kim', claims: null });
+    const neuOeffnen = () => {
+      fixture = TestBed.createComponent(AddCommentaryComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+    };
+
+    beforeEach(() => {
+      auth = TestBed.inject(AuthService);
+      http = TestBed.inject(HttpTestingController);
+      einwilligung = TestBed.inject(Art9EinwilligungService);
+      einwilligung.starten();
+      anmelden();
+      TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
+      ausfuellen();
+    });
+
+    afterEach(() => {
+      fixture.destroy();
+      sessionStorage.removeItem(KOMMENTAR_ENTWURF_SCHLUESSEL);
+    });
+
+    it('sichert beim Verlassen und füllt beim Wiederkommen', () => {
+      fixture.destroy();
+      expect(entwurf()).not.toBeNull();
+
+      neuOeffnen();
+      expect(component.commentaryForm.value.text).toBe('Ein ausreichend langer Text.');
+    });
+
+    it('sichert nach dem Abmelden nichts neu, auch nicht, bevor der Server geantwortet hat', () => {
+      auth.logout();
+      fixture.destroy();
+      expect(entwurf()).toBeNull();
+      http.match(logoutUrl).forEach((a) => a.flush(null, { status: 500, statusText: 'Server Error' }));
+      expect(entwurf()).toBeNull();
+    });
+
+    it('sichert nach dem Abmelden auch beim Schließen des Tabs nichts', () => {
+      auth.logout();
+      window.dispatchEvent(new Event('pagehide'));
+      expect(entwurf()).toBeNull();
+
+      http.match(logoutUrl).forEach((a) => a.flush(null, { status: 500, statusText: 'Server Error' }));
+      window.dispatchEvent(new Event('pagehide'));
+      fixture.destroy();
+      expect(entwurf()).toBeNull();
+    });
+
+    it('löscht beim Abmelden auf einer anderen Seite; nach neuer Anmeldung geht es wieder', () => {
+      fixture.destroy();
+      auth.logout();
+      http.match(logoutUrl).forEach((a) => a.flush(null, { status: 500, statusText: 'Server Error' }));
+      expect(entwurf()).toBeNull();
+
+      anmelden();
+      TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
+      neuOeffnen();
+      expect(component.commentaryForm.value.text).toBe('');
+      ausfuellen();
+      fixture.destroy();
+      expect(entwurf()).not.toBeNull();
+    });
+
+    it('sichert nach dem Widerruf nichts neu', () => {
+      einwilligung.widerrufen().subscribe();
+      http.expectOne((a) => a.method === 'DELETE' && a.url === einwilligungUrl).flush(null);
+
+      fixture.destroy();
+      expect(entwurf()).toBeNull();
+    });
+
+    it('löscht beim Widerruf auf einer anderen Seite', () => {
+      fixture.destroy();
+      expect(entwurf()).not.toBeNull();
+
+      einwilligung.widerrufen().subscribe();
+      http.expectOne((a) => a.method === 'DELETE' && a.url === einwilligungUrl).flush(null);
+      expect(entwurf()).toBeNull();
+    });
+
+    it('sichert den Text nicht unter einem anderen Konto', () => {
+      anmelden('bo-2');
+      TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
+
+      fixture.destroy();
+      expect(entwurf()).toBeNull();
+    });
+
+    it('sichert nach dem Speichern nichts neu', () => {
+      speichernMit();
+      component.speichern();
+
+      fixture.destroy();
+      expect(entwurf()).toBeNull();
+    });
+
+    it('lässt den Entwurf zu einer anderen Aussage liegen, wenn ein leeres Formular zugeht', () => {
+      fixture.destroy();
+      neuOeffnen();
+      component.commentaryForm.reset();
+      aussageAusAdresse('Wärmepumpen sind zu teuer');
+
+      fixture.destroy();
+      expect(entwurf()).not.toBeNull();
+    });
   });
 
   describe('Titel unter dem Text, vorbelegt (E2)', () => {

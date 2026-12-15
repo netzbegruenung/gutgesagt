@@ -175,10 +175,13 @@ Raster is thin and the search is the goal or there are fewer than two whole conv
 class `nur-breit`, what exists only on the phone `nur-schmal`, so the DOM order is the visible one in
 both. An own Einwurf without text names its sentence, platform or domain, never how long it waits.
 The goal (`zielWaehlen`, `start-einfach/weg.ts`):
-on an action day the Aussage of the day, else „Deins“, else the next station (Finden and Kopieren through the search), else the line, else the search. After
+on an action day the Aussage of the day, else „Deins“ (after „Ansehen“ it stands below the search, which is then the goal, until the app
+is opened again; in memory only), else the next station (Finden and Kopieren through the search), else the line, else the search. After
 practising in the running app start (`HaeppchenGeraet.geuebtJetzt`, memory only) the search is the goal instead of
 „Beitragen“, which waits for the next visit. The goal waits at most `START_WARTEZEIT_MS` for the
-Aussage of the day; greeting, Weg-Zeile and the search as goal do not. When „Üben“ is next, it also waits
+Aussage of the day; greeting and Weg-Zeile do not. Signed in, the search card keeps its place but stays invisible until the
+goal is known; when the time is up it appears as the goal and stays on top. Signed out it stands at once. A link to
+`#suchen` makes the search the goal. When „Üben“ is next, it also waits
 for the Häppchen of the week, equally long; a later one is ignored. Whoever touches the search while nothing
 stands above it keeps it as the goal for that visit: no card moves above it, own news stand below and the Aussage as a conversation.
 On return the last answer of the day (`saalSpruchGemerkt`, memory only) holds at once.
@@ -244,7 +247,7 @@ Above the start-page rule sits a second, app-wide one (Einführung A+, decision 
 exactly one voice the word per screen. Voices register with a rank and read whether they are
 visible: 1 `tun` (running Rundgang, Probier-Band), 2 `rueckmeldung` (Kopiert-Kasten, Setzling of
 the Punkteflug, thanks and milestone snackbars, moment after a Rundgang), 3 `eigenes` („Seit
-deinem letzten Besuch“, block and snackbar), 4 `station` (Rundgang band incl. Willkommen, card 4, the pages `/willkommen` and `/einladung` as `willkommen` and `einladung`; the Neu-Punkt tooltip also does not open by itself there), 5 `einladung` (app install band; the
+deinem letzten Besuch“), 4 `station` (Rundgang band incl. Willkommen, card 4, the pages `/willkommen` and `/einladung` as `willkommen` and `einladung`; the Neu-Punkt tooltip also does not open by itself there), 5 `einladung` (app install band; the
 Rangliste card is gone since 13.12.2026). The first Kopiert-Kasten of a visit shows the Kick once
 (the Keim of the celebration moment, no text, kept in memory only; copying without the box does
 not use it up, `KopiertErfolgStelle`, 14.12.2026).
@@ -292,7 +295,8 @@ Kopiert-Kasten). Nothing is stored.
   - "Alles zum Thema" (#754): a search input of one to three words that matches a Stichwort or the
     name of a Thema (`domain/themen.json`, normalised in `domain/themen_abgleich.py`, no model)
     adds `passende_themen` to the search response, at most two, each with the most used Aussagen
-    of the Thema (`services/themen_aussagen_service.py`); `GET /api/v1/search/thema/{schluessel}`
+    of the Thema (`services/themen_aussagen_service.py`); the result page shows them below the best
+    answer, or on top when no answer fits (decision of the maintainer 15.12.2026); `GET /api/v1/search/thema/{schluessel}`
     lists all of them, open to visitors like the search. It runs after the hits and does not
     change them or their order; the search text is matched in memory only, neither stored nor
     logged.
@@ -328,7 +332,8 @@ Kopiert-Kasten). Nothing is stored.
 Both frontend configurations (`nginx.conf`, `nginx.docker.conf`) share
 `nginx.protokoll.conf`: the access log carries the path without query string and no
 referrer, and no line for searches or the results page (#275, see
-`docs/LOESCHKONZEPT.md`).
+`docs/LOESCHKONZEPT.md`). It also switches on gzip for JS, CSS, JSON, SVG, the manifest and the
+TTF fonts.
 
 Link previews (#360): for `/beitrag/<id>`, `/aussage/<id>` and `/result` both configurations serve
 `index.html` with SSI. An internal subrequest goes straight to
@@ -403,7 +408,8 @@ realm (`Keycloak:Authority`) and ends sessions from another realm, e.g. after a 
 in is the field `isAuthenticated` (`false` for visitors, also right after the BFF ended a
 session). The frontend asks on every page view (`AppComponent`, the guards) and reads only the
 field (`src/app/auth/sitzung.ts`); steps within one page family do not count as a new view (the
-result page per search, the Netz between Aussage and Beitrag: the guard sits on the shell route). Reason: test and production sit behind the verdigado IPv4
+result page per search, the Netz between Aussage and Beitrag: the guard sits on the shell route).
+`/result` does not wait for the answer (`sitzungNebenher`): what needs an account appears once it is there. Reason: test and production sit behind the verdigado IPv4
 gateway, whose fail2ban bans an IP for 10 minutes after 20 responses 401 in 5 minutes
 (`haproxy-auth-flood`; 50 × 404 for `haproxy-probing`). In a hall WLAN hundreds of visitors
 share one IP (BDK), so a 401 for every visitor would lock out the whole hall. Real 401s stay
@@ -1081,11 +1087,10 @@ Destillier-Ansicht, but with the button wording `2026-11-20-formular` („Mit de
 because it is saved with a button, not while typing; „Passt nicht“ only puts the card aside for
 this round, in memory; discarding stays in the card menu of the list. What is done or
 skipped lives in component memory only. While the Stapel stands it holds the Bühne with rank
-`tun` (`imInhalt`), so the snackbar „Seit deinem letzten Besuch“, the Setzling and other
+`tun` (`imInhalt`), so the Setzling and other
 voices do not cover the card; after „Satz speichern“ newly reached Meilensteine appear in a
 line of their own below the card, until the next action, and are marked as seen only then
-(Sebastian 13.12.2026: „Meilensteine zeigen“); `RueckmeldungService` also skips that snackbar
-on `/fangkorb` while the switch is on. A failed silent reload after an action keeps the
+(Sebastian 13.12.2026: „Meilensteine zeigen“). A failed silent reload after an action keeps the
 current list. `?tab=` opens the list on that tab. „Alle ansehen“ opens the list as before,
 with „Einwerfen“ as outline and tabs, help and chips behind „Filter“. Legal state: cleared
 (Jura 13.12.2026: the form wording holds because the hint stands directly above „Satz

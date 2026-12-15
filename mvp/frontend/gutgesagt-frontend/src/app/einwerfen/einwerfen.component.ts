@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild, ViewRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -104,7 +104,6 @@ export function hinweisVorschlag(geteilt: GeteilteFelder): string | null {
 
 /** Die Erfolgskarte nach dem Einwerfen; ``einwurfId`` fuer „Selbst destillieren“ (B2). */
 interface Erfolg {
-  erster: boolean | null;
   meilensteine: Meilenstein[];
   einwurfId: string | null;
 }
@@ -162,17 +161,15 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
 
   wirdGespeichert = false;
   fehler: string | null = null;
-  /** Anzahl der Einwuerfe in dieser Sitzung - das Formular bleibt ja offen. */
-  eingeworfen = 0;
   /**
-   * Die Erfolgskarte nach dem Einwurf: beim allerersten Einwurf der Person die
-   * ausfuehrliche Fassung, sonst die kurze; mit eingeschalteten Punkten dazu neu
-   * erreichte Meilensteine (#351). Ob es der erste ist, sagt die Zahl der eigenen
-   * Einwuerfe aus "Meine Einwuerfe" (vorhandene API, kein neuer Zweck). Die Karte
-   * steht sofort; ``erster`` (null: noch offen) und die Meilensteine kommen nach.
+   * Die Erfolgskarte nach dem Einwurf, statt des Formulars (Review 15.12.2026: Darunter sah
+   * die Eingabe verloren aus); mit eingeschalteten Punkten dazu neu erreichte Meilensteine
+   * (#351). Die Karte steht sofort, die Meilensteine kommen nach.
    */
   erfolg: Erfolg | null = null;
   @ViewChild('linkFeld') linkFeld?: ElementRef<HTMLInputElement>;
+  @ViewChild('erfolgKarte') erfolgKarte?: ElementRef<HTMLElement>;
+  private readonly cdr = inject(ChangeDetectorRef);
   /**
    * Ob der aktuelle Feldinhalt aus dem Teilen-Menue stammt. Steuert nur den
    * Weg des naechsten Einwurfs und wird danach zurueckgesetzt: das
@@ -398,9 +395,7 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
     this.einwurfService.einwerfen(anfrage).subscribe({
       next: (antwort) => {
         this.wirdGespeichert = false;
-        this.eingeworfen += 1;
-        // Formular bleibt offen und leer: drei Sachen hintereinander einwerfen
-        // ist der Normalfall, nicht die Ausnahme.
+        // Das Formular ist leer, wenn „Noch eins ablegen“ es zurueckholt.
         this.einwurfForm.reset({ link: '', hinweis: '', themen: [] });
         this.vorbelegung = null;
         this.ausShare = false;
@@ -428,24 +423,14 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
     });
   }
 
-
-  /** Die Karte steht sofort; die Zeile zum ersten Einwurf und Meilensteine kommen nach. */
+  /** Die Karte steht sofort und bekommt den Fokus, denn der gedrueckte Knopf verschwindet; Meilensteine kommen nach. */
   private erfolgZeigen(einwurfId: string | null): void {
-    const karte: Erfolg = {
-      erster: this.eingeworfen === 1 ? null : false,
-      meilensteine: [],
-      einwurfId,
-    };
+    const karte: Erfolg = { meilensteine: [], einwurfId };
     this.erfolg = karte;
-    if (karte.erster === null) {
-      this.einwurfService
-        .eigeneLaden(1, 1)
-        .pipe(
-          map((seite) => seite.total_records_count === 1),
-          catchError(() => of(false)),
-          takeUntil(this.destroy$),
-        )
-        .subscribe((erster) => (karte.erster = erster));
+    // Kommt die Antwort erst nach dem Verlassen der Seite, gibt es nichts mehr zu zeigen.
+    if (!(this.cdr as ViewRef).destroyed) {
+      this.cdr.detectChanges();
+      this.erfolgKarte?.nativeElement.focus();
     }
     this.meilensteinHinweis
       .neueErreichte()
@@ -471,6 +456,8 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
 
   nochEiner(): void {
     this.erfolg = null;
+    // Erst einblenden: Ein verstecktes Feld nimmt keinen Fokus.
+    this.cdr.detectChanges();
     this.linkFeld?.nativeElement.focus();
   }
 

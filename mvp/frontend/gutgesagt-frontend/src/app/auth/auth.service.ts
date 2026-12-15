@@ -6,7 +6,7 @@ import { merkerEntfernen } from '../meine-beitraege/meilenstein-merker';
 import { zuletztGenutztEntfernen } from '../shared/zuletzt-genutzt-merker';
 import { wegmarkenGeraetEntfernen } from '../shared/wegmarken-geraet/wegmarken-geraet';
 import { haeppchenGeraetEntfernen } from '../haeppchen/haeppchen-geraet';
-import { kommentarEntwurfLoeschen } from '../beitragsformular/kommentar-entwurf';
+import { kommentarEntwurfSperren } from '../beitragsformular/kommentar-entwurf';
 import { weggeklicktEntfernen } from '../naechster-schritt/naechster-schritt';
 import { probeLoeschen } from '../probieren/probe-speicher';
 import { BehaviorSubject, Observable, map, tap } from 'rxjs';
@@ -91,8 +91,9 @@ export class AuthService {
     wegmarkenGeraetEntfernen();
     // Der Häppchen-Stand im Browser (Spickzettel, geübte Arten, „Später“), Jura 08.12.
     haeppchenGeraetEntfernen();
-    // Der Kommentar-Entwurf im Tab gehört zu dieser Anmeldung (E1).
-    kommentarEntwurfLoeschen();
+    // Der Kommentar-Entwurf im Tab gehört zu dieser Anmeldung (E1); ein noch offenes Formular
+    // sichert ihn nicht neu.
+    kommentarEntwurfSperren();
     // Proben aus dem Probiermodus, die nach der Anmeldung noch nicht entschieden sind (Jura 09.12.).
     probeLoeschen();
     // Was auf der Karte „Dein nächster Schritt“ weggeklickt ist, gehört zu dieser Anmeldung (#789).

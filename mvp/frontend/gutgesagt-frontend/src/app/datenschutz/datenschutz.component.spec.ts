@@ -97,7 +97,9 @@ describe('DatenschutzComponent', () => {
     it('nennt die gespeicherte Zahl ohne Zeitpunkt, lit. f und die Frist bis zur Kontolöschung', () => {
       const text = abschnitt('Rückmeldung zur Nutzung deiner Beiträge');
 
-      expect(text).toContain('Seit deinem letzten Besuch wurden deine Beiträge N-mal genutzt');
+      expect(text).toContain('nennt dir die Startseite neue Nutzungen deiner Beiträge, wenn es welche gibt');
+      // Die Meldung beim Öffnen gibt es seit 15.12.2026 nicht mehr
+      expect(text).not.toContain('N-mal genutzt');
       expect(text).toContain('nur zwei Zahlen');
       expect(text).toContain('wie viele Einwürfe anderer es im Fangkorb gab');
       expect(text).toContain('Wann du da warst, speichern wir nicht');
@@ -968,8 +970,8 @@ describe('DatenschutzComponent', () => {
       const text = abschnitt('Im Browser gespeichert').replace(/\s+/g, ' ');
 
       expect(text).toContain(
-        'Schreibst du einen Kommentar und wechselst kurz in eine andere App, merkt sich dein Browser unter dem ' +
-          'festen Schlüssel „gutgesagt-kommentar-entwurf“ im Speicher dieses Tabs (sessionStorage) den ' +
+        'Schreibst du einen Kommentar und wechselst kurz in eine andere App oder auf eine andere Seite, merkt sich ' +
+          'dein Browser unter dem festen Schlüssel „gutgesagt-kommentar-entwurf“ im Speicher dieses Tabs (sessionStorage) den ' +
           'angefangenen Kommentar bis zum Schließen des Tabs, höchstens eine Stunde lang: Titel, Text, Kurz- und ' +
           'Langfassung, Zweck und Stil, die Aussage, auf die er antwortet, und einen Prüfwert, der ihn deinem Konto ' +
           'zuordnet, nicht deinen Namen. Wir löschen ihn, sobald du den Kommentar speicherst, das Formular leerst, ' +
