@@ -710,6 +710,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     it('ohne Konto nach dem Kopieren: Nach START_WARTEZEIT_MS steht die Suche und rutscht nicht mehr', fakeAsync(() => {
       const spaet = new Subject<object>();
       starten({ kopiert: true, woche$: spaet });
+      expect(wartet()).toBeTrue();
       tick(START_WARTEZEIT_MS);
       fixture.detectChanges();
       expect(wartet()).toBeFalse();

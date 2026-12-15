@@ -183,7 +183,8 @@ is opened again; in memory only), else the next station (Finden and Kopieren thr
 practising in the running app start (`HaeppchenGeraet.geuebtJetzt`, memory only) the search is the goal instead of
 „Beitragen“, which waits for the next visit. The goal waits at most `START_WARTEZEIT_MS` for the
 Aussage of the day; greeting and Weg-Zeile do not. Signed in, the search card keeps its place but stays invisible until the
-goal is known; when the time is up it appears as the goal and stays on top. Signed out it stands at once. A link to
+goal is known; when the time is up it appears as the goal and stays on top. Signed out it stands at once while the search is the goal, and waits the
+same way only when another station is next (e.g. „Üben“ after copying). A link to
 `#suchen` makes the search the goal. When „Üben“ is next, it also waits
 for the Häppchen of the week, equally long; a later one is ignored. Whoever touches the search while nothing
 stands above it keeps it as the goal for that visit: no card moves above it, own news stand below and the Aussage as a conversation.

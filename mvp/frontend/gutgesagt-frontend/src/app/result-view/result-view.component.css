@@ -530,13 +530,6 @@ mat-sidenav-content {
   margin-bottom: calc(-1 * var(--spacing-sm));
 }
 
-/* Platz fuer "Nicht gemeint?", das nachlaedt: Die Treffer darunter bleiben stehen */
-@media (min-width: 600px) {
-  .erkannt-zeile {
-    min-height: 44px;
-  }
-}
-
 /* Am Handy unter der besten Antwort */
 .nicht-gemeint-unten {
   display: flex;
@@ -577,6 +570,14 @@ mat-sidenav-content {
   min-height: 44px;
   color: var(--akzent-schrift);
   white-space: nowrap;
+}
+
+/* Platz fuer "Nicht gemeint?", das nachlaedt: Es steht immer daneben, die Treffer darunter bleiben stehen */
+@media (min-width: 600px) {
+  .erkannt-text {
+    flex-wrap: nowrap;
+    min-height: 44px;
+  }
 }
 
 .erkannt-umschalter:focus-visible {
