@@ -16,7 +16,7 @@ export const GENUG_NACH = 3;
 /** Die Texte des Stapels an einer Stelle, kurz („dumb it down“, Sebastian 13.12.). */
 export const STAPEL_TEXTE = {
   satzFrage: 'Was ist der Punkt? Ein Satz.',
-  /** Eine eigene Antwort, nicht die Behauptung: Der Satz wird später ihr Titel (Glossar „Satz“). */
+  /** Was man selbst sagen will, nicht die Aussage, auf die man antwortet: Der Satz wird später ihr Titel (Glossar „Satz“). */
   satzBeispiel: `Zum Beispiel: ${TITEL_BEISPIELE.gut[0]}.`,
   satzSpeichern: 'Satz speichern',
   satzFehlt: 'Schreib erst einen Satz.',

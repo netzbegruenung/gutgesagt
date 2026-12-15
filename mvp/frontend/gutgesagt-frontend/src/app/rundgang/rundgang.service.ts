@@ -145,6 +145,8 @@ export class RundgangService {
    * eine Einladung oder einen offenen Dialog. Danach startet er.
    */
   private startlink: RundgangId | null = null;
+  /** Ob der Schalter `fangkorb_stapel` für den Startlink schon gefragt ist und feststeht. */
+  private stapelStand: 'offen' | 'gefragt' | 'da' = 'offen';
 
   constructor() {
     // Das erste Kopieren beantwortet das Willkommen in jeder Fassung (Einführung A+, 12.12.2026):
@@ -301,16 +303,19 @@ export class RundgangService {
     const was = startlinkJetzt(this.startlink, this.lage());
     if (was === 'warten') return;
     const id = this.startlink;
-    this.startlink = null;
-    if (was !== 'starten') return;
-    if (id !== 'fangkorb') {
-      void this.starten(id);
+    if (id === 'fangkorb' && was === 'starten' && this.stapelStand !== 'da') {
+      // Beim Laden der App steht der Schalter oft noch nicht fest, die Schritte hängen aber daran.
+      // Danach neu prüfen: Inzwischen kann ein Dialog offen sein
+      if (this.stapelStand === 'gefragt') return;
+      this.stapelStand = 'gefragt';
+      this.funktionen.stand$('fangkorb_stapel').subscribe(() => {
+        this.stapelStand = 'da';
+        this.vonSelbstPruefen();
+      });
       return;
     }
-    // Beim Laden der App steht der Schalter oft noch nicht fest; seine Schritte hängen daran
-    this.funktionen.stand$('fangkorb_stapel').subscribe(() => {
-      if (!this.laeuft()) void this.starten(id);
-    });
+    this.startlink = null;
+    if (was === 'starten') void this.starten(id);
   }
 
   /**
@@ -330,6 +335,8 @@ export class RundgangService {
   starten(id: RundgangId, ab?: string): Promise<void> {
     this.rueckweg = null;
     this.ausloeser = null;
+    // Wartet der Startlink nur noch auf den Schalter, käme er sonst hinterher
+    if (this.stapelStand === 'gefragt') this.startlink = null;
     // Ohne Konto zeigt Selbst beitragen keine echte Oberflaeche (die Seiten sind geschuetzt),
     // sondern die Bildergeschichte auf /mit-konto; danach geht es nach Beitragen (17.11.)
     if (id === 'mitmachen' && !this.info?.isAuthenticated) {

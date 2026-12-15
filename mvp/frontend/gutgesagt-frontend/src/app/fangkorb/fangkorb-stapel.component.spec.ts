@@ -106,7 +106,7 @@ describe('FangkorbStapelComponent', () => {
     expect(el().querySelector('.stapel-grund')!.textContent).toContain('Dein Fundstück');
     expect(el().querySelectorAll('.stapel-knopf').length).toBe(1);
     expect(knopf(STAPEL_TEXTE.satzSpeichern)).toBeTruthy();
-    // Beispiel für die eigene Antwort, nicht für die Behauptung: Der Satz wird ihr Titel
+    // Was man selbst sagen will, nicht die Aussage, auf die man antwortet: Der Satz wird ihr Titel
     expect(el().querySelector('textarea')!.placeholder).toBe('Zum Beispiel: Wärmepumpe lohnt sich auch im Altbau.');
     const original = el().querySelector<HTMLAnchorElement>('.stapel-original')!;
     expect(original.href).toBe('https://beispiel.invalid/post/1');
@@ -122,9 +122,9 @@ describe('FangkorbStapelComponent', () => {
     erstellen(viele(2));
     const geaendert = jasmine.createSpy('geaendert');
     component.geaendert.subscribe(geaendert);
-    tippen('Tempolimit bringt nichts fürs Klima.');
+    tippen('Tempolimit spart sofort CO2.');
     klicken(STAPEL_TEXTE.satzSpeichern);
-    expect(einwurfService.satzSpeichern).toHaveBeenCalledWith('e0', 'Tempolimit bringt nichts fürs Klima.', CONSENT_HINWEIS);
+    expect(einwurfService.satzSpeichern).toHaveBeenCalledWith('e0', 'Tempolimit spart sofort CO2.', CONSENT_HINWEIS);
     expect(el().querySelector('[role=status] .stapel-moment')!.textContent).toContain(STAPEL_TEXTE.gespeichert);
     expect(zitat()).toBe('Aussage 1');
     expect(geaendert).toHaveBeenCalled();

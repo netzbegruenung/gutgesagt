@@ -56,6 +56,8 @@ export interface RundgangSchritt {
   nurMobil?: boolean;
   /** Fällt weg, wenn der Fangkorb als Stapel steht (Schalter `fangkorb_stapel`): Dort fehlt das Ziel. */
   nichtImStapel?: boolean;
+  /** Ziel, wenn der Fangkorb als Stapel steht: Die Arbeitslisten gibt es dort nicht, der Schritt wartete sonst auf sie. */
+  zielImStapel?: string;
   /**
    * Text, den der Schritt in das Eingabefeld im Ziel schreibt, wenn es leer ist: ein
    * Beispiel zum Ausprobieren. Was jemand schon eingetippt hat, bleibt stehen.
@@ -136,13 +138,15 @@ export function rundgangBeschriftung(id: RundgangId, angemeldet = true, mobil = 
  */
 export function schritteFuer(rundgang: Rundgang, lage: { rolle: Rolle; mobil: boolean; stapel?: boolean }): RundgangSchritt[] {
   const angemeldet = lage.rolle !== 'besucher';
-  return rundgang.schritte.filter(
-    (s) =>
-      (s.nurFuer === undefined || (s.nurFuer === 'angemeldet') === angemeldet) &&
-      !(s.nurDesktop && lage.mobil) &&
-      !(s.nurMobil && !lage.mobil) &&
-      !(s.nichtImStapel && lage.stapel),
-  );
+  return rundgang.schritte
+    .filter(
+      (s) =>
+        (s.nurFuer === undefined || (s.nurFuer === 'angemeldet') === angemeldet) &&
+        !(s.nurDesktop && lage.mobil) &&
+        !(s.nurMobil && !lage.mobil) &&
+        !(s.nichtImStapel && lage.stapel),
+    )
+    .map((s) => (lage.stapel && s.zielImStapel ? { ...s, ziel: s.zielImStapel } : s));
 }
 
 /** Was der Neu-Punkt an „Beitragen“ bedeutet, als Tooltip und für Screenreader (#644). */
@@ -437,6 +441,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
         symbol: 'filter_alt',
         text: 'Hier bringst du Funde in einem Satz auf den Punkt.',
         ziel: [anker('tab-destillieren'), anker('fangkorb-liste')],
+        zielImStapel: anker('fangkorb-liste'),
         seite: { pfad: '/fangkorb' },
       },
       {
@@ -444,6 +449,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
         symbol: 'edit',
         text: 'Hier wird aus einem Satz eine fertige Antwort, die alle über die Suche finden.',
         ziel: [anker('tab-ausformulieren'), anker('fangkorb-liste')],
+        zielImStapel: anker('fangkorb-liste'),
         seite: { pfad: '/fangkorb' },
       },
       {

@@ -773,6 +773,38 @@ describe('RundgangService', () => {
       ]);
     });
 
+    it('startet nicht über einem Dialog, der beim Warten auf den Schalter aufging, sondern danach', async () => {
+      const antwort = new Subject<boolean>();
+      const gefragt = spyOn(TestBed.inject(FunktionenService), 'stand$').and.returnValue(antwort);
+      angemeldetGeklaert();
+      navigiert('/search?rundgang=fangkorb');
+      navigiert('/search');
+      navigiert('/contributions');
+      dialoge.push({});
+      antwort.next(false);
+      await ruhe();
+      expect(service.aktiv()).toBeNull();
+      expect(gefragt).toHaveBeenCalledTimes(1);
+
+      dialoge.pop();
+      alleZu.next();
+      await ruhe();
+      expect(service.aktiv()?.rundgang.id).toBe('fangkorb');
+    });
+
+    it('verfällt, wenn die Person beim Warten selbst einen Rundgang startet', async () => {
+      const antwort = new Subject<boolean>();
+      spyOn(TestBed.inject(FunktionenService), 'stand$').and.returnValue(antwort);
+      angemeldetGeklaert();
+      navigiert('/search?rundgang=fangkorb');
+      navigiert('/search');
+      await service.starten('antwort-finden');
+      service.beenden();
+      antwort.next(false);
+      await ruhe();
+      expect(service.aktiv()).toBeNull();
+    });
+
     it('verwirft einen Startlink, der kommt, während ein Rundgang läuft', async () => {
       angemeldetGeklaert();
       localStorage.setItem(MITMACHEN_SCHLUESSEL, '1');
