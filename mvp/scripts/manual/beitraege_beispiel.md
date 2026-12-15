@@ -13,6 +13,8 @@ ebenso `##`-Überschriften ohne Nummer und ohne „Aussage:“ (etwa „## Stand
 
 ## 1.1 „Windräder töten die Vögel!“
 
+**Themen:** Natur und Umwelt, energie-heizen
+
 ### (a) Kommentarspalte
 
 **Titel:** Wer Vögel schützen will, fängt bei Glasscheiben an

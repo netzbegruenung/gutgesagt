@@ -78,6 +78,38 @@ describe('ThemenZuordnenComponent', () => {
     expect(element().textContent).toContain('3 von 3 zugeordnet, 2 davon im Testset');
   });
 
+  it('zählt vorgeschlagene Themen erst ins Testset, wenn sie von Hand gesetzt sind', () => {
+    const a2 = fixture.componentInstance.aussagen![1];
+    a2.vorgeschlagen = true;
+    fixture.detectChanges();
+    expect(element().textContent).toContain('2 von 3 zugeordnet, 0 davon im Testset');
+    expect(zeilen()[1].textContent).toContain('Thema vorgeschlagen, nicht im Testset');
+
+    knopf(zeilen()[1], 'Klima').click();
+    http.expectOne(`${THEMEN_URL}/zuordnen`).flush('kaputt', { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+    expect(a2.vorgeschlagen).toBeTrue();
+
+    knopf(zeilen()[1], 'Klima').click();
+    http.expectOne(`${THEMEN_URL}/zuordnen`).flush({ statement_id: 'a-2', themen: THEMEN });
+    fixture.detectChanges();
+    expect(element().textContent).toContain('2 von 3 zugeordnet, 1 davon im Testset');
+
+    // Scheitert danach ein Klick, bleibt die gespeicherte Zuordnung eine von Hand
+    knopf(zeilen()[1], 'Klima').click();
+    http.expectOne(`${THEMEN_URL}/zuordnen`).flush('kaputt', { status: 500, statusText: 'Server Error' });
+    expect(a2.vorgeschlagen).toBeFalse();
+  });
+
+  it('kennzeichnet vorgeschlagene Themen auch an Aussagen aus Suchanfragen', () => {
+    const a2 = fixture.componentInstance.aussagen![1];
+    a2.vorgeschlagen = true;
+    a2.im_testset = false;
+    fixture.detectChanges();
+    expect(zeilen()[1].textContent).toContain('Aus einer Suchanfrage, nicht im Testset');
+    expect(zeilen()[1].textContent).toContain('Thema vorgeschlagen');
+  });
+
   it('zeigt nach einem gescheiterten Speichern wieder den gespeicherten Stand', () => {
     knopf(zeilen()[1], 'Klima').click();
     fixture.detectChanges();
