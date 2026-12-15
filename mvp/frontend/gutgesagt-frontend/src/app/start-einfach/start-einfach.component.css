@@ -271,8 +271,9 @@ b {
 /* --- Karten: eine Ebene --- */
 .karte {
   background: var(--flaeche);
-  border: 1px solid var(--linie);
+  border: 1px solid var(--karten-kante, var(--linie));
   border-radius: 18px;
+  box-shadow: var(--karten-schatten);
   padding: 18px;
   display: grid;
   gap: 12px;
@@ -282,6 +283,7 @@ b {
 .karte.ziel {
   background: var(--kopf);
   border-color: transparent;
+  box-shadow: var(--ziel-schatten, var(--karten-schatten));
 }
 
 :host-context(html[data-theme='dark']) .karte.ziel {
@@ -539,6 +541,20 @@ a.zeile:focus-visible,
   }
 }
 
+/* --- Gespräche und Raster: weiße Karten auf Sand (.sandgrund in styles.css) --- */
+.sandgrund {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .sandgrund {
+    gap: var(--spacing-lg);
+  }
+}
+
 /* --- Gespräche: links die Aussage, rechts die Antwort (Muster der Häppchen) --- */
 .community {
   display: grid;
@@ -579,15 +595,17 @@ a.zeile:focus-visible,
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--mulde);
+  background: var(--blasen-grund, var(--mulde));
+  box-shadow: var(--blasen-schatten, none);
   font-size: 18px;
 }
 
 .blase {
   padding: 8px 14px;
-  border: 1px solid var(--linie);
+  border: 1px solid var(--karten-kante, var(--linie));
   border-radius: 18px 18px 18px 4px;
-  background: var(--mulde);
+  background: var(--blasen-grund, var(--mulde));
+  box-shadow: var(--blasen-schatten, none);
   overflow-wrap: anywhere;
   min-width: 0;
 }

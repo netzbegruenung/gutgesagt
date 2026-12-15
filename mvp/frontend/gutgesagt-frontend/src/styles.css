@@ -278,6 +278,12 @@ body {
     /* No horizontal padding to allow full-width display */
 }
 
+/* Sand hinter weißen Karten, nur im Hellen (--sand-verlauf in custom-theme.scss). Als
+   border-image, weil es ohne Breite zu kosten bis an die Fensterkanten malt. */
+.sandgrund {
+    border-image: var(--sand-verlauf, none) fill 0 / 0 / 0 50vw;
+}
+
 /* Card section - Elevated boxes with padding */
 .card-section {
     padding: var(--spacing-lg) var(--page-margin);
@@ -980,6 +986,19 @@ main:has(app-einwilligung .knoepfe-klebend) {
     }
 
     body:has(app-start-einfach) {
+        --aussen-grund: var(--seite-grund);
+    }
+}
+
+/* Im Hellen ebenso auf Beitrags- und Aussageseite (gemeinsamer Rahmen): Der Sand hinter der Karte
+   (.sandgrund) endete sonst auf breiten Fenstern mit harter Kante an der Seitenspalte. */
+@media (min-width: 1400px) {
+    html:not([data-theme='dark']) main#hauptinhalt:has(app-netz-rahmen) {
+        overflow: visible;
+        box-shadow: none;
+    }
+
+    html:not([data-theme='dark']) body:has(app-netz-rahmen) {
         --aussen-grund: var(--seite-grund);
     }
 }

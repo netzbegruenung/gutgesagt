@@ -82,6 +82,7 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
     <!-- Ueber den Einstieg an einer Karte (detail_netz) gleitet die Karte per View Transition
          herein; ohne die API spielt die Seite das Hereingleiten selbst (eintritt) -->
     <div class="beitrag-ansicht inhalt-spalte" [class.zweispaltig]="karte && nachbarn" [class.eintritt]="eintritt"
+         [class.sandgrund]="karte"
          [class.wechselt]="wechselt" [attr.aria-busy]="wechselt || null">
       <div *ngIf="zustand === 'laedt'" class="laedt">
         <mat-spinner diameter="32"></mat-spinner>
@@ -163,6 +164,13 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
           flex-direction: column;
           gap: 16px;
           min-width: 0;
+        }
+        /* Auf Sand (nur im Hellen) liegt auch die rechte Spalte auf einer weissen Karte */
+        :host-context(html:not([data-theme='dark'])) .zweispaltig > .rechts {
+          padding: 16px;
+          border-radius: var(--border-radius-large);
+          background: var(--flaeche);
+          box-shadow: var(--karten-schatten);
         }
       }
 
