@@ -126,6 +126,9 @@ def test_komprimierung_der_grossen_textdateien():
     """Ohne gzip lud der erste Besuch der Startseite 2,9 MB; .ttf kennt mime.types nicht."""
     text = (FRONTEND / "nginx.protokoll.conf").read_text(encoding="utf-8")
     assert re.search(r"^gzip on;", text, re.M)
+    # Vorgaben "1.1" und "off": Hinter einem Proxy mit HTTP/1.0 oder Via-Kopf bliebe alles unkomprimiert
+    assert re.search(r"^gzip_http_version 1\.0;", text, re.M)
+    assert re.search(r"^gzip_proxied any;", text, re.M)
     assert re.search(r"^types\s*\{\s*font/ttf ttf;\s*\}", text, re.M)
     typen = set(re.search(r"^gzip_types\s+([^;]+);", text, re.M).group(1).split())
     assert typen == {

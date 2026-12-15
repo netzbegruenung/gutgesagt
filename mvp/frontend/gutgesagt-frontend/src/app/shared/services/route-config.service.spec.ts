@@ -97,6 +97,7 @@ describe('RouteConfigService', () => {
   it('nennt die Ergebnisseite nach dem Speichern "Gespeichert"', () => {
     expect(service.getRouteConfig('/workflow/add-generictext/gespeichert/h-1').pageTitle).toBe('Gespeichert');
     expect(service.getRouteConfig('/workflow/add-post/gespeichert/p-1').pageTitle).toBe('Gespeichert');
+    expect(service.getRouteConfig('/workflow/add-image/gespeichert/b-1').pageTitle).toBe('Gespeichert');
     const config = service.getRouteConfig('/workflow/add-commentary/gespeichert/k-1');
     expect(config.pageTitle).toBe('Gespeichert');
     expect(config.mobilePageTitle).toBe('Gespeichert');

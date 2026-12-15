@@ -12,7 +12,7 @@ describe('PublicGuard', () => {
   let authService: jasmine.SpyObj<AuthService>;
 
   beforeEach(() => {
-    const authServiceSpy = jasmine.createSpyObj('AuthService', ['fetchUserInfo', 'setUserInfo']);
+    const authServiceSpy = jasmine.createSpyObj('AuthService', ['fetchUserInfo', 'setUserInfo', 'getUserInfo']);
 
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
@@ -124,5 +124,21 @@ describe('PublicGuard', () => {
         claims: null,
       });
     });
+
+    for (const [wer, stand, gesetzt] of [
+      ['lässt eine angemeldete Person angemeldet', { isAuthenticated: true, userId: 'u', userName: 'n', claims: {} }, 0],
+      ['setzt ohne bekannten Stand den Besucher', null, 1],
+    ] as const) {
+      it(`${wer}, wenn die Prüfung ausfällt`, () => {
+        authService.getUserInfo.and.returnValue(stand);
+        betreten();
+
+        httpMock
+          .expectOne(`${environment.baseUrl}/api/check-session`)
+          .flush(null, { status: 502, statusText: 'Bad Gateway' });
+        expect(authService.setUserInfo).toHaveBeenCalledTimes(gesetzt);
+        expect(authService.fetchUserInfo).not.toHaveBeenCalled();
+      });
+    }
   });
 });

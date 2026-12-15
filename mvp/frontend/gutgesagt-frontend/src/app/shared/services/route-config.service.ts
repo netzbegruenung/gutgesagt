@@ -250,6 +250,7 @@ export class RouteConfigService {
     if (
       route.startsWith(`${FORMULAR_PFAD.commentary}/${GESPEICHERT_SEGMENT}/`) ||
       route.startsWith(`${FORMULAR_PFAD.generictext}/${GESPEICHERT_SEGMENT}/`) ||
+      route.startsWith(`${FORMULAR_PFAD.image}/${GESPEICHERT_SEGMENT}/`) ||
       route.startsWith(`${FORMULAR_PFAD.post}/${GESPEICHERT_SEGMENT}/`)
     ) {
       return this.getFormularConfig(PAGE_TITLES.GESPEICHERT, PAGE_TITLES.GESPEICHERT);
