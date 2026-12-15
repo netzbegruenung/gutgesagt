@@ -1,4 +1,5 @@
 import { Einwurf } from '../services/einwurf.service';
+import { TITEL_BEISPIELE } from '../shared/schreibregeln';
 import { plattformAusUrl, plattformName } from '../shared/plattform';
 import { FangkorbFilter, FangkorbTab, passtZumFilter, passtZumTab } from './fangkorb-filter';
 
@@ -15,7 +16,8 @@ export const GENUG_NACH = 3;
 /** Die Texte des Stapels an einer Stelle, kurz („dumb it down“, Sebastian 13.12.). */
 export const STAPEL_TEXTE = {
   satzFrage: 'Was ist der Punkt? Ein Satz.',
-  satzBeispiel: 'Zum Beispiel: Tempolimit bringt nichts fürs Klima.',
+  /** Eine eigene Antwort, nicht die Behauptung: Der Satz wird später ihr Titel (Glossar „Satz“). */
+  satzBeispiel: `Zum Beispiel: ${TITEL_BEISPIELE.gut[0]}.`,
   satzSpeichern: 'Satz speichern',
   satzFehlt: 'Schreib erst einen Satz.',
   speichernFehler: 'Der Satz konnte gerade nicht gespeichert werden. Versuch es gleich noch einmal.',

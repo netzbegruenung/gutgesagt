@@ -125,6 +125,15 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
     expect(rundgangBeschriftung('fangkorb')).toBe('Fundstücke (5 Schritte)');
     expect(rundgangBeschriftung('moderation', true, true)).toBe('Moderation (5 Schritte)');
   });
+
+  it('lässt im Stapel „Deine Funde“ weg: „Nur meine“ gibt es dort nicht (15.12.2026)', () => {
+    const titel = (stapel: boolean) =>
+      schritteFuer(RUNDGAENGE['fangkorb'], { rolle: 'angemeldet', mobil: true, stapel }).map((s) => s.titel);
+    expect(titel(false).at(-1)).toBe('Deine Funde');
+    expect(titel(true)).toEqual(titel(false).slice(0, -1));
+    expect(titel(true).at(-1)).toBe('Weitermachen');
+    expect(rundgangBeschriftung('fangkorb', true, false, true)).toBe('Fundstücke (4 Schritte)');
+  });
 });
 
 describe('Rundgänge: Einstieg aus einer Erklärung (IM_RUNDGANG)', () => {

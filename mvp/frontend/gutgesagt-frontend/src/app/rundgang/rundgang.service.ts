@@ -65,8 +65,11 @@ export class RundgangService {
   readonly aktiv = this.stand.asReadonly();
 
   private readonly angebot = signal<Angebot | null>(null);
+  private readonly funktionen = inject(FunktionenService);
   /** Schalter `start_einfach`: Die Weg-Zeile ersetzt Willkommen und Neu-Punkt (Startseiten-Check 13.12.2026). */
-  private readonly startEinfach = inject(FunktionenService).an('start_einfach');
+  private readonly startEinfach = this.funktionen.an('start_einfach');
+  /** Schalter `fangkorb_stapel`: Im Stapel fehlt dem Rundgang Fundstücke der Schritt „Deine Funde“. */
+  private readonly stapel = this.funktionen.an('fangkorb_stapel');
   /**
    * Ab dem Start, nicht erst ab dem ersten Schritt (#585): Solange dessen Seite lädt,
    * ist `aktiv()` noch leer. Nach einem Rundgang bleibt das Band für diesen Besuch weg.
@@ -299,7 +302,15 @@ export class RundgangService {
     if (was === 'warten') return;
     const id = this.startlink;
     this.startlink = null;
-    if (was === 'starten') void this.starten(id);
+    if (was !== 'starten') return;
+    if (id !== 'fangkorb') {
+      void this.starten(id);
+      return;
+    }
+    // Beim Laden der App steht der Schalter oft noch nicht fest; seine Schritte hängen daran
+    this.funktionen.stand$('fangkorb_stapel').subscribe(() => {
+      if (!this.laeuft()) void this.starten(id);
+    });
   }
 
   /**
@@ -331,8 +342,8 @@ export class RundgangService {
     const angebot = this.angebot();
     if (angebot?.rundgang === id) this.beantwortet(angebot);
     this.rundgangGestartet.set(true);
-    // Die Schritte für Rolle und Gerät, einmal beim Start: Die Schrittzahl bleibt dann fest
-    const rundgang = { ...RUNDGAENGE[id], schritte: schritteFuer(RUNDGAENGE[id], { rolle: rolleAus(this.info), mobil: mobilerKopf() }) };
+    // Die Schritte für Rolle, Gerät und Fangkorb-Ansicht, einmal beim Start: Die Schrittzahl bleibt dann fest
+    const rundgang = { ...RUNDGAENGE[id], schritte: schritteFuer(RUNDGAENGE[id], { rolle: rolleAus(this.info), mobil: mobilerKopf(), stapel: this.stapel() }) };
     this.startetGerade++;
     this.buehne.melden('rundgang', 'tun');
     const index = Math.max(0, rundgang.schritte.findIndex((s) => s.titel === ab));

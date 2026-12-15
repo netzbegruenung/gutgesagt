@@ -6,6 +6,7 @@ import { firstValueFrom, Observable, of, Subject, throwError } from 'rxjs';
 import { debounceTime, map, switchMap, takeUntil, tap } from 'rxjs/operators';
 
 import { SHARED_IMPORTS } from '../shared/shared-imports';
+import { TITEL_BEISPIELE } from '../shared/schreibregeln';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
 import { sperrgrundLabel } from '../shared/sperrgruende';
 import {
@@ -128,6 +129,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   momentSatz: string | null = null;
   private momentTimer: ReturnType<typeof setTimeout> | null = null;
   readonly satzLimit = SATZ_LIMIT;
+  readonly satzBeispiel = TITEL_BEISPIELE.gut[0];
   readonly typen = TYPEN;
   readonly consentHinweis = CONSENT_HINWEIS_SATZ;
   /** Satz-Feed (Schalter satz_feed): Freigabe des eigenen Satzes für die Startseite. */

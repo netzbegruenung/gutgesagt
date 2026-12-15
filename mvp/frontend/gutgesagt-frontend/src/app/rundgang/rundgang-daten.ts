@@ -54,6 +54,8 @@ export interface RundgangSchritt {
   /** Nur am Computer bzw. nur am Handy (mobiler Kopf, unter 960 px); sonst fällt der Schritt weg. */
   nurDesktop?: boolean;
   nurMobil?: boolean;
+  /** Fällt weg, wenn der Fangkorb als Stapel steht (Schalter `fangkorb_stapel`): Dort fehlt das Ziel. */
+  nichtImStapel?: boolean;
   /**
    * Text, den der Schritt in das Eingabefeld im Ziel schreibt, wenn es leer ist: ein
    * Beispiel zum Ausprobieren. Was jemand schon eingetippt hat, bleibt stehen.
@@ -118,27 +120,28 @@ export const IM_RUNDGANG = {
 
 /**
  * Wie Hilfe und Menü einen Rundgang nennen: Kurzname und Schrittzahl, damit man vorher
- * sieht, was er zeigt und wie lang er ist (#644). Die Zahl gilt für Rolle und Gerät.
+ * sieht, was er zeigt und wie lang er ist (#644). Die Zahl gilt für Rolle, Gerät und Fangkorb-Ansicht.
  */
-export function rundgangBeschriftung(id: RundgangId, angemeldet = true, mobil = false): string {
+export function rundgangBeschriftung(id: RundgangId, angemeldet = true, mobil = false, stapel = false): string {
   const r = RUNDGAENGE[id];
   // Ohne Konto ist Selbst beitragen die Vorschau aus VORSCHAU_SCHRITTE (17.11.)
   if (id === 'mitmachen' && !angemeldet) return `${r.titel} (${VORSCHAU_SCHRITTE.length} Bilder)`;
-  const zahl = schritteFuer(r, { rolle: angemeldet ? 'angemeldet' : 'besucher', mobil }).length;
+  const zahl = schritteFuer(r, { rolle: angemeldet ? 'angemeldet' : 'besucher', mobil, stapel }).length;
   return `${r.titel} (${zahl} Schritte)`;
 }
 
 /**
- * Die Schritte, die es für diese Rolle und dieses Gerät gibt. Ein Rundgang wählt sie beim
+ * Die Schritte, die es für diese Rolle, dieses Gerät und diese Fangkorb-Ansicht gibt. Ein Rundgang wählt sie beim
  * Start einmal aus; so bleibt die Schrittzahl während des Rundgangs fest.
  */
-export function schritteFuer(rundgang: Rundgang, lage: { rolle: Rolle; mobil: boolean }): RundgangSchritt[] {
+export function schritteFuer(rundgang: Rundgang, lage: { rolle: Rolle; mobil: boolean; stapel?: boolean }): RundgangSchritt[] {
   const angemeldet = lage.rolle !== 'besucher';
   return rundgang.schritte.filter(
     (s) =>
       (s.nurFuer === undefined || (s.nurFuer === 'angemeldet') === angemeldet) &&
       !(s.nurDesktop && lage.mobil) &&
-      !(s.nurMobil && !lage.mobil),
+      !(s.nurMobil && !lage.mobil) &&
+      !(s.nichtImStapel && lage.stapel),
   );
 }
 
@@ -456,6 +459,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
         symbol: 'filter_list',
         text: 'Mit „Nur meine“ siehst du, was aus deinen Funden wurde.',
         ziel: anker('nur-meine'),
+        nichtImStapel: true,
         seite: { pfad: '/fangkorb' },
       },
     ],

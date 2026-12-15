@@ -33,9 +33,11 @@ describe('HelpDialogComponent', () => {
   let admin: boolean;
   /** Was GET /api/v1/funktionen zu „bdk_hinweis“ meldet (Paket k_begruessung und BDK-Tage). */
   let bdkHinweis: WritableSignal<boolean>;
+  let stapel: WritableSignal<boolean>;
 
   beforeEach(async () => {
     bdkHinweis = signal(false);
+    stapel = signal(false);
     geschlossen = new Subject<void>();
     rundgang = jasmine.createSpyObj<RundgangService>('RundgangService', ['starten']);
     angemeldet = false;
@@ -57,7 +59,7 @@ describe('HelpDialogComponent', () => {
         {
           provide: FunktionenService,
           useValue: {
-            an: (name: string) => (name === 'bdk_hinweis' ? bdkHinweis : signal(false)),
+            an: (name: string) => (name === 'bdk_hinweis' ? bdkHinweis : name === 'fangkorb_stapel' ? stapel : signal(false)),
             stand$: () => of(false),
           },
         },
@@ -171,6 +173,15 @@ describe('HelpDialogComponent', () => {
         expect(knoepfe.map((k) => k.textContent!.trim())).toEqual(erwartet);
       });
     }
+
+    it('nennt mit Stapel einen Schritt weniger für Fundstücke, auch wenn der Schalter erst später feststeht', () => {
+      angemeldet = true;
+      fixture = TestBed.createComponent(HelpDialogComponent);
+      fixture.detectChanges();
+      stapel.set(true);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.rundgang-kasten-knoepfe').textContent).toContain('Fundstücke (4 Schritte)');
+    });
 
     it('startet Moderation für Admins über die Hilfe, nach dem Schliessen', () => {
       angemeldet = true;

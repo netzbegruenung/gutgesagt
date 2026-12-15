@@ -106,6 +106,8 @@ describe('FangkorbStapelComponent', () => {
     expect(el().querySelector('.stapel-grund')!.textContent).toContain('Dein Fundstück');
     expect(el().querySelectorAll('.stapel-knopf').length).toBe(1);
     expect(knopf(STAPEL_TEXTE.satzSpeichern)).toBeTruthy();
+    // Beispiel für die eigene Antwort, nicht für die Behauptung: Der Satz wird ihr Titel
+    expect(el().querySelector('textarea')!.placeholder).toBe('Zum Beispiel: Wärmepumpe lohnt sich auch im Altbau.');
     const original = el().querySelector<HTMLAnchorElement>('.stapel-original')!;
     expect(original.href).toBe('https://beispiel.invalid/post/1');
     expect(original.target).toBe('_blank');
