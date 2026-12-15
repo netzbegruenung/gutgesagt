@@ -494,6 +494,15 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     fixture.destroy();
   }));
 
+  it('wer das feststehende Ziel Suche anfasst, behält es, auch wenn „Üben“ später dran wäre', () => {
+    starten({});
+    expect(el.querySelector('.inhalt .ziel')?.getAttribute('data-testid')).toBe('suche-karte');
+    el.querySelector('#suche')!.dispatchEvent(new Event('input', { bubbles: true }));
+    TestBed.inject(WegService).kopiert();
+    fixture.detectChanges();
+    expect(el.querySelector('.inhalt .ziel')?.getAttribute('data-testid')).toBe('suche-karte');
+  });
+
   it('die Aktion wartet nicht auf das Häppchen', () => {
     starten({ kopiert: true, woche$: NEVER, spruch$: of(AKTION) });
     expect(el.querySelector('[data-testid="aktion-karte"]')).not.toBeNull();
