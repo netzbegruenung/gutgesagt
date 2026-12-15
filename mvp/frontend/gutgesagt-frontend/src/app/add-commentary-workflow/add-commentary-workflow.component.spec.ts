@@ -137,7 +137,7 @@ describe('AddCommentaryWorkflowComponent im Destillier-Ablauf', () => {
       providers: [
         provideRouter([]),
         { provide: DestillierUebergabeService, useValue: uebergabe },
-        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({ einwurf: 'id-1' })) } }
+        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({ einwurf: 'id-1' })), snapshot: { queryParamMap: convertToParamMap({ einwurf: 'id-1' }) } } }
       ]
     })
     .compileComponents();
@@ -235,7 +235,7 @@ describe('AddCommentaryWorkflowComponent mit Aussage aus der Adresse', () => {
       ],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { queryParamMap: adresse.asObservable() } },
+        { provide: ActivatedRoute, useValue: { queryParamMap: adresse.asObservable(), snapshot: { queryParamMap: convertToParamMap({}) } } },
         // Die Vorschau-Karte fragt die Schalter der Funktionen (#756); hier ohne Backend aus
         { provide: FunktionenService, useValue: { an: () => signal(false) } }
       ]

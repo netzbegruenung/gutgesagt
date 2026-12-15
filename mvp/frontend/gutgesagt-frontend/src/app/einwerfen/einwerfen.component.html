@@ -13,117 +13,111 @@
 
     <form [formGroup]="einwurfForm" (ngSubmit)="einwerfen()" class="einwurf-formular">
 
-        <mat-form-field appearance="outline" class="einwurf-feld">
-            <mat-label>Link</mat-label>
-            <input matInput #linkFeld
-                   id="einwurf-link"
-                   type="url"
-                   inputmode="url"
-                   autocomplete="off"
-                   formControlName="link"
-                   placeholder="https://..." />
-            <mat-hint>Pflicht, wenn du keinen Hinweis schreibst.</mat-hint>
-            <mat-error>Bitte nur einen Link, der mit http:// oder https:// beginnt.</mat-error>
-        </mat-form-field>
+        <!-- Solange die Erfolgskarte steht, ist das Formular ausgeblendet, nicht entfernt: Die
+             Live-Region unten gehoert zum selben Formular und muss stehen bleiben -->
+        <div class="einwurf-felder" [hidden]="erfolg">
+            <mat-form-field appearance="outline" class="einwurf-feld">
+                <mat-label>Link</mat-label>
+                <input matInput #linkFeld
+                       id="einwurf-link"
+                       type="url"
+                       inputmode="url"
+                       autocomplete="off"
+                       formControlName="link"
+                       placeholder="https://..." />
+                <mat-hint>Pflicht, wenn du keinen Hinweis schreibst.</mat-hint>
+                <mat-error>Bitte nur einen Link, der mit http:// oder https:// beginnt.</mat-error>
+            </mat-form-field>
 
-        <!-- Ein gleicher Link liegt schon im Fangkorb (#263). Haelt nicht auf.
-             Die Live-Region steht immer da, nur ihr Inhalt kommt und geht: Eine
-             Region, die mit ihrem Inhalt entsteht, sagen Screenreader oft nicht an. -->
-        <div class="gleicher-link-region" role="status" aria-live="polite">
-            <div *ngIf="gleicheEinwuerfe.length" class="hinweis-box gleicher-link">
-                <p class="gleicher-link-titel">
-                    <mat-icon aria-hidden="true">info</mat-icon>
-                    Diesen Link gibt es schon bei den Fundstücken.
-                </p>
-                <ul class="gleicher-link-liste">
-                    <li *ngFor="let einwurf of gleicheEinwuerfe; let i = index" class="gleicher-link-eintrag">
-                        <span class="gleicher-link-stufe">
-                            <span aria-hidden="true">{{ einwurf.stufe.emoji }}</span>
-                            {{ einwurf.stufe.name }}
-                        </span>
-                        <button *ngIf="einwurf.beitraege.length" mat-button type="button"
-                                class="beitrag-ansehen"
-                                [attr.aria-label]="beitragAnsehenLabel(einwurf, i)"
-                                (click)="beitragAnsehen(einwurf)">
-                            {{ einwurf.beitraege.length === 1 ? 'Beitrag ansehen' : 'Beiträge ansehen' }}
-                        </button>
-                    </li>
-                </ul>
-                <p class="gleicher-link-fuss">Du kannst ihn trotzdem ablegen.</p>
+            <!-- Ein gleicher Link liegt schon im Fangkorb (#263). Haelt nicht auf.
+                 Die Live-Region steht immer da, nur ihr Inhalt kommt und geht: Eine
+                 Region, die mit ihrem Inhalt entsteht, sagen Screenreader oft nicht an. -->
+            <div class="gleicher-link-region" role="status" aria-live="polite">
+                <div *ngIf="gleicheEinwuerfe.length" class="hinweis-box gleicher-link">
+                    <p class="gleicher-link-titel">
+                        <mat-icon aria-hidden="true">info</mat-icon>
+                        Diesen Link gibt es schon bei den Fundstücken.
+                    </p>
+                    <ul class="gleicher-link-liste">
+                        <li *ngFor="let einwurf of gleicheEinwuerfe; let i = index" class="gleicher-link-eintrag">
+                            <span class="gleicher-link-stufe">
+                                <span aria-hidden="true">{{ einwurf.stufe.emoji }}</span>
+                                {{ einwurf.stufe.name }}
+                            </span>
+                            <button *ngIf="einwurf.beitraege.length" mat-button type="button"
+                                    class="beitrag-ansehen"
+                                    [attr.aria-label]="beitragAnsehenLabel(einwurf, i)"
+                                    (click)="beitragAnsehen(einwurf)">
+                                {{ einwurf.beitraege.length === 1 ? 'Beitrag ansehen' : 'Beiträge ansehen' }}
+                            </button>
+                        </li>
+                    </ul>
+                    <p class="gleicher-link-fuss">Du kannst ihn trotzdem ablegen.</p>
+                </div>
+            </div>
+
+            <mat-form-field appearance="outline" class="einwurf-feld hinweis-feld"
+                            [class.vorbelegt]="istVorbelegt">
+                <mat-label>Hinweis für andere</mat-label>
+                <textarea matInput
+                          #hinweisFeld
+                          id="einwurf-hinweis"
+                          cdkTextareaAutosize
+                          cdkAutosizeMinRows="2"
+                          cdkAutosizeMaxRows="8"
+                          [attr.maxlength]="hinweisLimit"
+                          formControlName="hinweis"></textarea>
+                <button *ngIf="istVorbelegt" matSuffix mat-icon-button type="button"
+                        class="vorbelegung-entfernen"
+                        aria-label="Vorschlag aus dem Teilen entfernen"
+                        (click)="vorbelegungEntfernen()">
+                    <mat-icon>close</mat-icon>
+                </button>
+                <mat-hint *ngIf="istVorbelegt" class="vorbelegung-hinweis">
+                    Vorschlag aus dem Teilen
+                </mat-hint>
+                <mat-hint align="end">{{ hinweisFeld.value.length }}/{{ hinweisLimit }}</mat-hint>
+            </mat-form-field>
+
+            <!-- Optional bis zu zwei Themen (Entscheidung Maintainer 22.11.2026). Eingeklappt: 19 Themen fuellten mobil
+                 sonst den Bildschirm, und ohne Thema bleibt Einwerfen so schnell wie vorher.
+                 Fehlt die Liste (nicht ladbar), fehlt die Zeile; einwerfen geht trotzdem. -->
+            <div *ngIf="themenListe.length" class="einwurf-themen">
+                <button type="button" class="themen-aufklappen"
+                        [attr.aria-expanded]="themenOffen" aria-controls="einwurf-themen-auswahl"
+                        (click)="themenUmschalten()">
+                    <mat-icon aria-hidden="true">{{ themenOffen ? 'expand_less' : 'expand_more' }}</mat-icon>
+                    <span class="themen-aufklappen-text">
+                        Thema <span class="themen-optional">(optional)</span><ng-container *ngIf="gewaehlteThemen.length">:<ng-container *ngFor="let thema of gewaehlteThemen; let letztes = last">&ngsp;<span class="themen-gewaehlt"><img *ngIf="thema.motiv" class="thema-motiv" [src]="thema.motiv" alt="" aria-hidden="true" width="16" height="16">{{ thema.name }}</span><ng-container *ngIf="!letztes">,</ng-container></ng-container></ng-container>
+                    </span>
+                </button>
+                <div *ngIf="themenOffen" id="einwurf-themen-auswahl" class="themen-auswahl-rahmen">
+                    <app-themen-auswahl [themen]="themenListe" [gewaehlt]="themen" [hoechstens]="hoechstensThemen"
+                                        [vorschlaege]="themenVorschlaege.vorschlaege"
+                                        beschriftung="Themen des Fundstücks"
+                                        (gewaehltChange)="themenSetzen($event)"></app-themen-auswahl>
+                </div>
+            </div>
+
+            <p appCc0Hinweis></p>
+            <div class="einwurf-aktionen">
+                <button mat-raised-button color="primary" type="submit"
+                        class="einwerfen-knopf"
+                        [disabled]="!kannEinwerfen">
+                    <!-- Dasselbe Symbol wie der Einwerfen-Knopf im Fangkorb, keine Diskette (Persona-Runde 2, P47) -->
+                    <mat-icon *ngIf="!wirdGespeichert" aria-hidden="true">move_to_inbox</mat-icon>
+                    <mat-spinner *ngIf="wirdGespeichert" diameter="20" class="knopf-spinner"></mat-spinner>
+                    Ablegen
+                </button>
             </div>
         </div>
 
-        <mat-form-field appearance="outline" class="einwurf-feld hinweis-feld"
-                        [class.vorbelegt]="istVorbelegt">
-            <mat-label>Hinweis für andere</mat-label>
-            <textarea matInput
-                      #hinweisFeld
-                      id="einwurf-hinweis"
-                      cdkTextareaAutosize
-                      cdkAutosizeMinRows="2"
-                      cdkAutosizeMaxRows="8"
-                      [attr.maxlength]="hinweisLimit"
-                      formControlName="hinweis"></textarea>
-            <button *ngIf="istVorbelegt" matSuffix mat-icon-button type="button"
-                    class="vorbelegung-entfernen"
-                    aria-label="Vorschlag aus dem Teilen entfernen"
-                    (click)="vorbelegungEntfernen()">
-                <mat-icon>close</mat-icon>
-            </button>
-            <mat-hint *ngIf="istVorbelegt" class="vorbelegung-hinweis">
-                Vorschlag aus dem Teilen
-            </mat-hint>
-            <mat-hint align="end">{{ hinweisFeld.value.length }}/{{ hinweisLimit }}</mat-hint>
-        </mat-form-field>
-
-        <!-- Optional bis zu zwei Themen (Entscheidung Maintainer 22.11.2026). Eingeklappt: 19 Themen fuellten mobil
-             sonst den Bildschirm, und ohne Thema bleibt Einwerfen so schnell wie vorher.
-             Fehlt die Liste (nicht ladbar), fehlt die Zeile; einwerfen geht trotzdem. -->
-        <div *ngIf="themenListe.length" class="einwurf-themen">
-            <button type="button" class="themen-aufklappen"
-                    [attr.aria-expanded]="themenOffen" aria-controls="einwurf-themen-auswahl"
-                    (click)="themenUmschalten()">
-                <mat-icon aria-hidden="true">{{ themenOffen ? 'expand_less' : 'expand_more' }}</mat-icon>
-                <span class="themen-aufklappen-text">
-                    Thema <span class="themen-optional">(optional)</span><ng-container *ngIf="gewaehlteThemen.length">:<ng-container *ngFor="let thema of gewaehlteThemen; let letztes = last">&ngsp;<span class="themen-gewaehlt"><img *ngIf="thema.motiv" class="thema-motiv" [src]="thema.motiv" alt="" aria-hidden="true" width="16" height="16">{{ thema.name }}</span><ng-container *ngIf="!letztes">,</ng-container></ng-container></ng-container>
-                </span>
-            </button>
-            <div *ngIf="themenOffen" id="einwurf-themen-auswahl" class="themen-auswahl-rahmen">
-                <app-themen-auswahl [themen]="themenListe" [gewaehlt]="themen" [hoechstens]="hoechstensThemen"
-                                    [vorschlaege]="themenVorschlaege.vorschlaege"
-                                    beschriftung="Themen des Fundstücks"
-                                    (gewaehltChange)="themenSetzen($event)"></app-themen-auswahl>
-            </div>
-        </div>
-
-        <p appCc0Hinweis></p>
-        <div class="einwurf-aktionen">
-            <button mat-raised-button color="primary" type="submit"
-                    class="einwerfen-knopf"
-                    [disabled]="!kannEinwerfen">
-                <!-- Dasselbe Symbol wie der Einwerfen-Knopf im Fangkorb, keine Diskette (Persona-Runde 2, P47) -->
-                <mat-icon *ngIf="!wirdGespeichert" aria-hidden="true">move_to_inbox</mat-icon>
-                <mat-spinner *ngIf="wirdGespeichert" diameter="20" class="knopf-spinner"></mat-spinner>
-                Ablegen
-            </button>
-        </div>
-
-        <!-- Erfolgskarte (#351): beim ersten Einwurf ausfuehrlich, danach kurz; Meilensteine nur mit
-             eingeschalteten Punkten. Im role="status" steht nur der Text, die Knoepfe stehen daneben. -->
-        <div class="einwurf-rueckmeldung" [class.erfolg-karte]="erfolg && !fehler">
+        <!-- Erfolgskarte (#351): ein Satz, Meilensteine nur mit eingeschalteten Punkten. Im
+             role="status" steht nur der Text, die Knoepfe stehen daneben. -->
+        <div #erfolgKarte class="einwurf-rueckmeldung" tabindex="-1" [class.erfolg-karte]="erfolg && !fehler">
             <div role="status" aria-live="polite">
                 <ng-container *ngIf="erfolg && !fehler">
-                    <p class="erfolg-titel"><span aria-hidden="true">✅</span> Drin.</p>
-                    <p *ngIf="erfolg.erster === true" class="erfolg-text">
-                        Dein erstes Fundstück liegt bereit. Sobald jemand eine Antwort daraus macht,
-                        steht das unter „Meine Fundstücke“; bis dahin liegt es da und sieht wichtig aus.
-                    </p>
-                    <p *ngIf="erfolg.erster === false" class="erfolg-text">
-                        Liegt bei den Fundstücken<ng-container *ngIf="eingeworfen > 1">, {{ eingeworfen }} in dieser Sitzung</ng-container>.
-                        Die Felder sind wieder frei.
-                    </p>
-                    <!-- Uebergabe (Zusammen-Review B2): kein Muss, der Fund liegt jetzt fuer alle bereit -->
-                    <p class="erfolg-uebergabe">Ab jetzt können andere es weiterbringen. Oder du bringst es gleich selbst auf den Punkt.</p>
+                    <p><strong><span aria-hidden="true">✅</span> Drin.</strong> Jetzt kann jemand eine Antwort daraus machen.</p>
                     <p *ngIf="erfolg.meilensteine.length" class="erfolg-meilenstein">
                         <img *ngFor="let m of erfolg.meilensteine" [src]="'/' + m.bild" alt="" width="20" height="20">
                         {{ meilensteinZeile }}

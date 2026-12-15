@@ -51,8 +51,8 @@ export const SUCHE_WARTEN_MS = 150;
 /**
  * Das Album in „Meine Beiträge“ (Variante A „Album nach Thema“, Sebastian und Aila 20.11.).
  *
- * Oben der Deckel mit drei Zahlen und dem Wirkungssatz. Ohne jede Nutzung steht statt
- * „0× genutzt“ groß „244 Beiträge in 12 Themen“ (Entscheidung 20.11.); den nächsten
+ * Oben der Deckel mit drei Zahlen. Ohne jede Nutzung steht statt „0× genutzt“ groß
+ * „244 Beiträge in 12 Themen“ (Entscheidung 20.11.) und der Wirkungssatz; den nächsten
  * Meilenstein zeigt er nicht mehr (Erfolge zeigen, keine Aufgaben, Maintainer 13.12.2026).
  *
  * Darunter eine klebende Suche über die eigenen Beiträge mit Filtern Thema, Stil und
@@ -216,8 +216,9 @@ export class AlbumComponent implements OnChanges, AfterViewInit, OnDestroy {
     return `${gesamt} Beiträge`;
   }
 
+  /** Nur ohne Zahlenreihe gezeigt (beitraegeGross). */
   get wirkung(): string {
-    return wirkungssatz(this.zahlen.beitraege, this.zahlen.nutzung, this.zahlen.dieseWoche);
+    return wirkungssatz(this.zahlen.beitraege);
   }
 
   /** Ohne Nutzung: statt der drei Zahlen mit „0× genutzt“ groß „244 Beiträge in 12 Themen“ (Entscheidung 20.11.). */

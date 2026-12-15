@@ -102,12 +102,12 @@ describe('AlbumComponent', () => {
   });
 
   describe('Deckel', () => {
-    it('zeigt Beitraege, Nutzung mit Zuwachs und Themen, dazu den Wirkungssatz', () => {
+    it('zeigt Beitraege, Nutzung mit Zuwachs und Themen, ohne Satz mit denselben Zahlen', () => {
       erstellen(viele(4, (i) => ({ usage_count: i, nutzung_letzte_7_tage: i ? 1 : 0 })));
 
       expect(alle('.zahl .zahl-wert').map((z) => z.textContent!.trim())).toEqual(['4', '6×', '3']);
       expect(text('[data-testid="zahl-genutzt"]')).toContain('+3 diese Woche');
-      expect(text('.wirkung')).toBe('Deine 4 Beiträge wurden 6-mal genutzt, 3 davon diese Woche.');
+      expect(el().querySelector('.wirkung')).toBeNull();
     });
 
     it('zeigt bei 0 Nutzungen gross die Beitraege statt „0×“, ohne naechsten Meilenstein (13.12.2026)', () => {

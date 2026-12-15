@@ -1,4 +1,4 @@
-<!-- Der Deckel: drei Zahlen und der Wirkungssatz; ohne Nutzung gross die Beitraege. Kein
+<!-- Der Deckel: drei Zahlen; ohne Nutzung gross die Beitraege und der Wirkungssatz. Kein
      „naechster Meilenstein“: Erfolge zeigen, keine Aufgaben (Maintainer 13.12.2026) -->
 <section class="deckel" aria-labelledby="album-deckel-titel">
     <h2 id="album-deckel-titel" class="cdk-visually-hidden">Dein Album in Zahlen</h2>
@@ -32,7 +32,8 @@
                 <span class="zahl-name">{{ punkte === 1 ? 'Punkt' : 'Punkte' }}<ng-container *ngIf="ranglistenPlatz !== null"> · Platz {{ ranglistenPlatz }}</ng-container><mat-icon class="kachel-pfeil" aria-hidden="true">chevron_right</mat-icon></span>
             </a>
         </ng-template>
-        <p class="wirkung">{{ wirkung }}</p>
+        <!-- Nur ohne Zahlenreihe: Er sagte dieselben Zahlen noch einmal (Review 15.12.2026) -->
+        <p class="wirkung" *ngIf="beitraegeGross">{{ wirkung }}</p>
         <!-- Bei 0 Nutzungen: was „genutzt“ heisst und was als Naechstes hilft (UX-Review B11) -->
         <p class="leer-hinweis" *ngIf="!zahlen.nutzung" data-testid="nutzung-leer">
             Genutzt heißt: Jemand hat einen davon kopiert oder geteilt. Teil den Link eines Beitrags,
