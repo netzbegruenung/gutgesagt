@@ -131,10 +131,14 @@
   }
 }
 
-// Sehr schmal (kleine Geraete, grosse Anzeige): ohne Symbol steht das Wort ganz da
-@media (max-width: 339px) {
-  .kopieren-knopf:not(.teilen-haupt) mat-icon {
-    display: none;
+// Unter 360 px (kleine Geraete, grosse Anzeige): ohne Symbol steht das Wort ganz da, auch mit Stimmenzahl
+@media (max-width: 359px) {
+  .kopieren-knopf:not(.teilen-haupt) {
+    padding: 0 4px;
+
+    mat-icon {
+      display: none;
+    }
   }
 }
 
