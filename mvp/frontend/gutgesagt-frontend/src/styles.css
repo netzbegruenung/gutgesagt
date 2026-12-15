@@ -1279,11 +1279,12 @@ html.vt-drehen::view-transition-new(root) {
 }
 
 /* Alles neben und unter der Karte kommt erst danach (Einblenden: beitrag-ansicht.component.ts) */
-html.vt-drehen.vt-vor :is(app-beitrag-kontext, app-beitrag-kette, app-merkmale, app-netz, .beitrag-ansicht > .rechts) {
+html.vt-drehen.vt-vor :is(app-beitrag-kontext, app-beitrag-kette, app-merkmale, app-netz, .beitrag-ansicht > .rechts, app-footer) {
     opacity: 0;
 }
 
-app-netz {
+app-netz,
+html:not(.vt-drehen) app-footer {
     transition: opacity 0.2s ease-out;
 }
 
