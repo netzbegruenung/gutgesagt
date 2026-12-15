@@ -83,7 +83,7 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
   imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, FeierKeimComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div #rahmen class="kopiert-erfolg-rahmen" [class.sichtbar]="sichtbar">
+    <div #rahmen class="kopiert-erfolg-rahmen" [class.sichtbar]="sichtbar" [class.gemeldet]="gepostet === 'gemeldet'">
       <div class="kopiert-erfolg-inhalt">
         <div class="kopiert-erfolg-region" role="status" aria-atomic="false">
           <!-- Nur „Kopiert.“ und „Gepostet?“ (Maintainer 14.12.2026, Befund M5): ein Ziel im Kasten -->
@@ -145,6 +145,15 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
         border-left: 4px solid var(--primaer-text);
         border-radius: var(--border-radius-small);
         color: var(--text);
+      }
+      /* Gemeldet: Der Dank faellt auf, ohne ein Wort mehr (Maintainer 15.12.2026) */
+      .kopiert-erfolg-rahmen.sichtbar.gemeldet {
+        background: var(--dank-grund);
+        border-left-color: var(--akzent-tanne);
+        border-radius: 12px;
+      }
+      .gemeldet .erfolg-weiter--leise {
+        color: var(--kopf-leise);
       }
       .kopiert-erfolg-inhalt {
         flex: 1;

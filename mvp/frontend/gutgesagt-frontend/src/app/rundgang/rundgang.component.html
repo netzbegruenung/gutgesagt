@@ -55,5 +55,7 @@
                   [style.top.px]="p.seite === 'links' ? p.versatz : null"></span>
         }
     </div>
+} @else if (tippSperre()) {
+    <div class="sperre" aria-hidden="true"></div>
 }
 <div class="cdk-visually-hidden" aria-live="polite">{{ ansage() }}</div>

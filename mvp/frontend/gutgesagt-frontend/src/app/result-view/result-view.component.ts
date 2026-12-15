@@ -640,6 +640,11 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     ziel?.focus();
   }
 
+  /** Am Handy steht "Nicht gemeint?" unter der besten Antwort statt in der Zeile "Erkannt als" darueber. */
+  get nichtGemeintUnten(): boolean {
+    return this.isMobile && !!this.erkannt && !!this.hauptGruppen[0]?.bloecke[0]?.beste;
+  }
+
   /** "Nicht dabei?" hat aehnliche Aussagen geladen; "Nicht gemeint?" bietet die ersten an. */
   alternativenGeladen(aussagen: StatementSearchResult[]): void {
     // Nach der laufenden Pruefung: Die Zeile "Erkannt als" steht im Template vor "Nicht dabei?".

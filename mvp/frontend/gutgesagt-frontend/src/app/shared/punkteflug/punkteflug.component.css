@@ -141,20 +141,29 @@
     color: var(--akzent-schrift);
 }
 
-/* === Seite Fortschritt: dauerhaft, groß, oben =========================================== */
+/* === Seite Fortschritt: dauerhaft und groß ============================================== */
 :host(.seite) {
     display: block;
     margin: var(--spacing-sm, 8px) 0 var(--spacing-md, 16px);
 }
 
+/* Der Topf steht auf der Wiese, unter Sonne oder Mond (--beet-bild, nur Farbverläufe) */
 :host(.seite) .setzling {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     gap: 24px;
-    padding: 16px 20px;
-    border: 1px solid var(--linie);
+    padding: 16px 20px 14px;
+    border: 1px solid var(--karten-kante, transparent);
     border-radius: 16px;
-    background: var(--flaeche);
+    background: var(--beet-bild);
+    box-shadow: var(--karten-schatten);
+}
+
+/* Kontrastmodus: Verläufe blieben stehen, die Schrift darauf aber nicht */
+@media (forced-colors: active) {
+    :host(.seite) .setzling {
+        background: none;
+    }
 }
 
 :host(.seite) .pflanze {
@@ -164,6 +173,7 @@
 }
 
 :host(.seite) .text {
+    align-self: center;
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;

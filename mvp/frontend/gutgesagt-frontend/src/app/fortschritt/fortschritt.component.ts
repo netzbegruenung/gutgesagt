@@ -22,7 +22,7 @@ import { ROUTES } from '../shared/constants/app.constants';
 /** Höhe der klebenden Reiterleiste am <html>, für scroll-padding-top (styles.css, WCAG 2.4.11). */
 export const REITER_HOEHE_VARIABLE = '--reiter-hoehe';
 
-/** So lange wartet die Seite auf den Erfolg der Saison über der Wahl; danach steht er unten. */
+/** So lange wartet die Seite auf Spielgefühl und Saison; antwortet die Saison später, steht sie unten. */
 export const SAISON_WARTEZEIT_MS = 1500;
 
 /** Anker der Spielgefühl-Karte in den Datenschutz-Einstellungen. */
@@ -40,10 +40,10 @@ const TABS: ReadonlyArray<{ wert: FortschrittTab; name: string }> = [
  * Beiträge“), ein Ziel der Hauptnavigation. Nur Platzierung, keine neue Einwilligung: Jede
  * Karte fragt und zeigt wie bisher selbst.
  *
- * - Spielgefühl aus oder noch offen: oben die Wahl (app-spielgefuehl, Frage ohne Budget,
+ * - Zuoberst für alle, was alle zusammen in der Saison geschafft haben (Sebastian 15.12.2026).
+ * - Spielgefühl aus oder noch offen: darunter die Wahl (app-spielgefuehl, Frage ohne Budget,
  *   weil die Person die Seite selbst geöffnet hat). Wer hier wählt, behält die Karte für
- *   diesen Besuch, damit nichts springt und der Fokus bleibt. Noch nichts gewählt: darüber, was
- *   alle zusammen in der Saison geschafft haben; sonst steht das unten.
+ *   diesen Besuch, damit nichts springt und der Fokus bleibt.
  * - Spielgefühl an: die Reiter „Rangliste & Punkte“ (oben die eigene Aufschlüsselung, darunter
  *   die Rangliste) · Teams · Meilensteine; die Wahl liegt dann in den Datenschutz-Einstellungen,
  *   hier nur der Link „Spielgefühl ändern“. Bei „Nur für mich“ sagt die Rangliste, wie man mitspielt.
@@ -111,11 +111,10 @@ export class FortschrittComponent implements OnInit {
   /** Die Wahl steht oben: beim ersten bekannten Stand aus oder offen, dann für diesen Besuch. */
   wahlOben = false;
   private wahlEntschieden = false;
-  /** Noch nichts gewählt: der Erfolg der Saison über der Wahl, für diesen Besuch (nichts springt). */
-  saisonOben = false;
-  /** Die Saison hat geantwortet; bis dahin bleibt die Seite mit `saisonOben` unsichtbar. */
-  saisonGeklaert = false;
-  /** Ohne bekannten Stand steht die Saison nach SAISON_WARTEZEIT_MS unten wie sonst auch. */
+  /** Der Erfolg der Saison steht zuoberst, für diesen Besuch (nichts springt). */
+  saisonOben = true;
+  /** Die Saison hat geantwortet. */
+  private saisonGeklaert = false;
   private wartezeitUm = false;
   private wartezeit?: ReturnType<typeof setTimeout>;
   neuerMeilenstein = false;
@@ -135,7 +134,13 @@ export class FortschrittComponent implements OnInit {
   private readonly geoeffnet = new Set<FortschrittTab>();
 
   ngOnInit(): void {
-    this.wartezeitStarten();
+    this.wartezeit = setTimeout(() => {
+      this.wartezeitUm = true;
+      if (!this.saisonGeklaert) {
+        this.saisonOben = false;
+      }
+      this.cdr.markForCheck();
+    }, SAISON_WARTEZEIT_MS);
     this.destroyRef.onDestroy(() => {
       clearTimeout(this.wartezeit);
       this.beobachter?.disconnect();
@@ -158,9 +163,6 @@ export class FortschrittComponent implements OnInit {
       if (stand !== undefined && !this.wahlEntschieden) {
         this.wahlEntschieden = true;
         this.wahlOben = !!stand && !punkteWirksam(stand.stufe);
-        this.saisonOben = !!stand && stand.stufe === null;
-        // Die Wahl steht erst jetzt da: Erst ab hier läuft die Frist für die Karte darüber
-        this.wartezeitStarten();
       }
       this.geoeffnet.add(this.aktiverTab);
       this.gesehenPruefen();
@@ -200,20 +202,9 @@ export class FortschrittComponent implements OnInit {
     this.fortschritt.aktualisieren(true);
   }
 
-  private wartezeitStarten(): void {
-    clearTimeout(this.wartezeit);
-    this.wartezeit = setTimeout(() => {
-      this.wartezeitUm = true;
-      if (!this.saisonGeklaert) {
-        this.saisonOben = false;
-      }
-      this.cdr.markForCheck();
-    }, SAISON_WARTEZEIT_MS);
-  }
-
   /**
-   * Antwort der Karte über der Wahl. Zeigt sie beim ersten Mal nichts, zieht sie nach unten:
-   * Kommt beim Nachladen doch ein Stand, schiebt er die Knöpfe der Einwilligung nicht weg.
+   * Antwort der Karte zuoberst. Zeigt sie beim ersten Mal nichts, zieht sie nach unten:
+   * Kommt beim Nachladen doch ein Stand, schiebt er nichts weg, auch nicht die Knöpfe der Einwilligung.
    */
   saisonAntwort(zeigtEtwas: boolean): void {
     if (!this.saisonGeklaert && !zeigtEtwas) {
@@ -227,9 +218,9 @@ export class FortschrittComponent implements OnInit {
     return this.stand === undefined || this.wahlOben;
   }
 
-  /** Der Erfolg der Saison unten: sobald feststeht, dass er nicht über der Wahl steht. */
-  get saisonUnten(): boolean {
-    return !this.saisonOben && (this.stand !== undefined || this.wartezeitUm);
+  /** Unsichtbar, bis Spielgefühl und Saison feststehen: Sonst rutschte schon Sichtbares weg. Höchstens die Frist lang. */
+  get wartet(): boolean {
+    return !this.wartezeitUm && (this.stand === undefined || !this.saisonGeklaert);
   }
 
   /** Die Reiter stehen: Punkte sind mit der gewählten Stufe (bzw. im bisherigen Modell) möglich. */

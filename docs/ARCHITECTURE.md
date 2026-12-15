@@ -167,9 +167,11 @@ after signing in or out on the open page the final picture stands at once. The t
 only transparent, the space is taken from the start. On low phones (up to 700 px) and on the action day it is flatter,
 so the search stays on the first screen, also when the Aussage arrives late.
 
-From 900 px („Helle Öffnung“, design round 15.12.2026, chosen by the maintainer) a band in
-`--primaer-tint` runs across the whole window with the big speech bubble and the Weg-Zeile, centred (signed
-in from 1100 px side by side); `styles.css` lets it paint beyond `main`. The goal
+From 900 px („Helle Öffnung“, design round 15.12.2026, chosen by the maintainer) a band
+runs across the whole window with the big speech bubble and the Weg-Zeile, centred (signed
+in from 1100 px side by side); `styles.css` lets it paint beyond `main`. Behind the bubble lies light
+(`--start-himmel`, `--start-schein`): sunshine on sand, in dark mode an evening sky with a warm horizon. It fades into
+the page without an edge and is weaker below 900 px. The goal
 card lies on its lower edge (`--e-auflage`). Everything below shares the two outer edges of the page
 header: the search as a strip when it is not the goal, then „Seit deinem letzten Besuch“, team and
 Üben lines, two conversations side by side with their links on one line, the Raster (below), and „Zum Ausprobieren“
@@ -183,7 +185,8 @@ is opened again; in memory only), else the next station (Finden and Kopieren thr
 practising in the running app start (`HaeppchenGeraet.geuebtJetzt`, memory only) the search is the goal instead of
 „Beitragen“, which waits for the next visit. The goal waits at most `START_WARTEZEIT_MS` for the
 Aussage of the day; greeting and Weg-Zeile do not. Signed in, the search card keeps its place but stays invisible until the
-goal is known; when the time is up it appears as the goal and stays on top. Signed out it stands at once. A link to
+goal is known; when the time is up it appears as the goal and stays on top. Signed out it stands at once while the search is the goal, and waits the
+same way only when another station is next (e.g. „Üben“ after copying). A link to
 `#suchen` makes the search the goal. When „Üben“ is next, it also waits
 for the Häppchen of the week, equally long; a later one is ignored. Whoever touches the search while nothing
 stands above it keeps it as the goal for that visit: no card moves above it, own news stand below and the Aussage as a conversation.
@@ -1175,7 +1178,10 @@ contains its Monday (`domain.saisons.wochen_der_saison`); nothing new is stored.
 - `GET /api/v1/saisons/aktuell` (anonymous at the BFF): `{"balken": {name, ziel, erreicht}}`,
   `{"balken": null}` without a running season or below the threshold, `{"balken": null,
   "aktiv": false}` while the switch is off (never 404). Since 13.12.2026 the app shows only `erreicht`
-  (no goal, no bar, nothing at 0) and only on Fortschritt (signed in), no longer on the start page.
+  (no goal, no bar, nothing at 0) and only on Fortschritt (signed in), no longer on the start page. There it
+  stands on top for everyone („Gemeinsam gut gesagt“, 15.12.2026); the page waits for it and
+  for the Spielgefühl together at most `SAISON_WARTEZEIT_MS`; a later or empty answer puts the card at the bottom,
+  so nothing jumps.
 - `GET|POST /api/v1/moderation/saisons`, `PUT|DELETE /api/v1/moderation/saisons/{id}` (admins):
   list with state, create, change (running: only goal and end), delete (only before the start).
 - Threshold for the public bar: `SEMANTIC_SEARCH_SAISON_ZIEL_SCHWELLE_WOCHEN` (default 3) closed

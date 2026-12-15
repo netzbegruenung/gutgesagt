@@ -20,6 +20,8 @@ import { rundgangTaste, schrittAnzeige, zielSelektoren, zielWaehlen } from './ru
 
 /** Wie lange ein Schritt auf sein Ziel wartet (Seite laden, Suche läuft), bevor er ohne Lichtkegel erscheint. */
 export const ZIEL_WARTEZEIT_MS = 6000;
+/** So lange fängt die Sperre nach dem Ende noch Tipps ab: der zweite eines Doppeltipps auf „Beenden“. */
+export const TIPP_SPERRE_MS = 400;
 const ZIEL_TAKT_MS = 100;
 
 /** Lage eines Elements im Fenster als Text, zum Vergleichen. */
@@ -114,6 +116,9 @@ export class RundgangComponent implements OnDestroy {
   readonly pfeil = signal<{ seite: 'oben' | 'links' | 'unten'; versatz: number } | null>(null);
   /** Mobil: Karte oben statt unten, weil das Ziel fest unten steht (untere Leiste, „Mehr“). */
   readonly karteOben = signal(false);
+  /** Nach dem Ende fängt die unsichtbare Sperre noch kurz Tipps ab (TIPP_SPERRE_MS). */
+  readonly tippSperre = signal(false);
+  private tippSperreTimer: ReturnType<typeof setTimeout> | undefined;
   /** Text für Screenreader, wenn ein Schritt wechselt oder der Rundgang endet. */
   readonly ansage = signal('');
 
@@ -246,7 +251,15 @@ export class RundgangComponent implements OnDestroy {
     this.gesperrt = [];
   }
 
+  /** Ein Doppeltipp auf „Beenden“ träfe sonst, was unter dem Knopf liegt (am Handy die untere Leiste). */
+  private tippsAbfangen(): void {
+    clearTimeout(this.tippSperreTimer);
+    this.tippSperre.set(true);
+    this.tippSperreTimer = setTimeout(() => this.tippSperre.set(false), TIPP_SPERRE_MS);
+  }
+
   ngOnDestroy(): void {
+    clearTimeout(this.tippSperreTimer);
     this.seiteFreigeben();
     document.removeEventListener('scroll', this.beimScrollen, true);
     this.beobachten(null);
@@ -305,6 +318,7 @@ export class RundgangComponent implements OnDestroy {
         this.stand.set(null);
         this.ziel = null;
         this.seiteFreigeben();
+        this.tippsAbfangen();
         this.ansage.set('Rundgang beendet.');
         this.cdr.detectChanges();
         this.fokusZurueck();

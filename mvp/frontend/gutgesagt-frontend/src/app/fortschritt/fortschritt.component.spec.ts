@@ -268,7 +268,7 @@ describe('FortschrittComponent', () => {
     expect(element('app-saison-ziel')).not.toBeNull();
   });
 
-  describe('Erfolg der Saison über der offenen Wahl (Sebastian 15.12.2026)', () => {
+  describe('Erfolg der Saison zuoberst: erst wir, dann ich (Sebastian 15.12.2026)', () => {
     const balken: SaisonBalken = { name: 'Winter 2026/27', ziel: 500, erreicht: 312 };
 
     /** Steht die Saison vor (true) oder nach (false) der Wahl? null ohne eines von beiden. */
@@ -319,20 +319,47 @@ describe('FortschrittComponent', () => {
       expect(element('app-saison-ziel')!.textContent).toContain('312-mal');
     });
 
-    it('kommt der Stand des Spielgefühls erst spät, läuft die Frist ab dann', async () => {
+    it('kommt der Stand erst nach der Frist, bleibt die Seite sichtbar und die Saison, wo sie steht', async () => {
       jasmine.clock().install();
       try {
         await erstellen(undefined);
         jasmine.clock().tick(SAISON_WARTEZEIT_MS + 1);
-        stand$.next(stand(null));
-        fixture.detectChanges();
-        expect(saisonVorWahl()).toBeTrue();
-        saison$.next(balken);
         fixture.detectChanges();
         expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('visible');
+        expect(saisonVorWahl()).toBeFalse();
+        const karte = element('app-saison-ziel');
+
+        stand$.next(stand(null));
+        fixture.detectChanges();
+        expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('visible');
+        saison$.next(balken);
+        fixture.detectChanges();
+        expect(element('app-saison-ziel')).toBe(karte);
+        expect(saisonVorWahl()).toBeFalse();
       } finally {
         jasmine.clock().uninstall();
       }
+    });
+
+    it('zeigt nichts vorab: Teams und Saison sind da, der Stand noch nicht', async () => {
+      await erstellen(undefined);
+      saison$.next(balken);
+      fixture.detectChanges();
+      expect(element('app-meine-teams')).not.toBeNull();
+      expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('hidden');
+
+      stand$.next(stand('rangliste'));
+      fixture.detectChanges();
+      expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('visible');
+      expect(element('app-saison-ziel')!.classList).toContain('saison-oben');
+    });
+
+    it('schon gewählt und die Saison fällt aus: Die Seite steht sofort da, ohne Karte', async () => {
+      await erstellen(stand('rangliste'));
+      saison$.error({ status: 500 });
+      fixture.detectChanges();
+      expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('visible');
+      expect(element('app-saison-ziel section')).toBeNull();
     });
 
     it('bleibt nach der Wahl für diesen Besuch oben', async () => {
@@ -343,11 +370,27 @@ describe('FortschrittComponent', () => {
       expect(saisonVorWahl()).toBeTrue();
     });
 
-    it('schon gewählt: Saison unten wie bisher, ohne Warten', async () => {
+    it('gilt auch bei „Aus“: Saison vor der Wahl', async () => {
       await erstellen(stand('aus'));
-      expect(saisonVorWahl()).toBeFalse();
+      saison$.next(balken);
+      fixture.detectChanges();
+      expect(saisonVorWahl()).toBeTrue();
       expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('visible');
     });
+
+    for (const stufe of ['fuer_mich', 'rangliste'] as const) {
+      it(`gilt auch bei „${stufe}“: Saison vor Pflanze, Punkten und Reitern, nur einmal`, async () => {
+        await erstellen(stand(stufe));
+        saison$.next(balken);
+        punkte$.next(26);
+        fixture.detectChanges();
+        const saison = element('app-saison-ziel')!;
+        for (const danach of ['app-punkteflug', '[data-testid="fortschritt-punkte"]', '[role="tablist"]']) {
+          expect(!!(saison.compareDocumentPosition(element(danach)!) & Node.DOCUMENT_POSITION_FOLLOWING)).withContext(danach).toBeTrue();
+        }
+        expect(fixture.nativeElement.querySelectorAll('app-saison-ziel').length).toBe(1);
+      });
+    }
 
     it('antwortet die Saison nicht rechtzeitig, steht sie unten und die Seite ist da', async () => {
       jasmine.clock().install();
@@ -513,6 +556,8 @@ describe('FortschrittComponent', () => {
 
   it('verbindet Reiter und Bereiche, ein Tab-Stopp, Pfeiltasten', async () => {
     await erstellen(stand('rangliste'));
+    saison$.next(null); // bis dahin ist die Seite unsichtbar und nimmt keinen Fokus
+    fixture.detectChanges();
 
     for (const tab of tabs()) {
       const bereich = element(`#${tab.getAttribute('aria-controls')}`)!;

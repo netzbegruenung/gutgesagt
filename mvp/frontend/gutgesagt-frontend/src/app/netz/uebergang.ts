@@ -291,7 +291,10 @@ export class UebergangService {
       const karte = knopf?.closest<HTMLElement>('.karte');
       const lage = knopf && karte ? this.lageImBild(knopf, karte) : null;
       const mitTaste = e.ctrlKey || e.metaKey || e.shiftKey || e.altKey;
-      if (lage && !mitTaste && imViereck(lage, e.clientX, e.clientY)) {
+      // Die untere Leiste liegt vor der Karte (styles.css, „leiste“): Dort ist der Knopf verdeckt
+      const leiste = this.document.querySelector('.hauptnavigation--leiste')?.getBoundingClientRect();
+      const verdeckt = !!leiste?.height && e.clientY >= leiste.top;
+      if (lage && !verdeckt && !mitTaste && imViereck(lage, e.clientX, e.clientY)) {
         // Gleich, nicht erst am Ende: Die Zwischenablage will den Tipp selbst
         knopf!.focus({ preventScroll: true });
         knopf!.click();

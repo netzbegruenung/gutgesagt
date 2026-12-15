@@ -55,6 +55,16 @@ describe('KopiertErfolgComponent: nach dem Melden und ins Bild', () => {
     expect(fixture.nativeElement.querySelector('a')).toBeNull();
   });
 
+  it('färbt den Kasten erst mit dem Dank, nicht schon bei Frage oder Senden (Maintainer 15.12.2026)', () => {
+    const rahmen = fixture.nativeElement.querySelector('.kopiert-erfolg-rahmen') as HTMLElement;
+    fixture.componentRef.setInput('sichtbar', true);
+    for (const stand of ['frage', 'sendet', 'gemeldet'] as const) {
+      fixture.componentRef.setInput('gepostet', stand);
+      fixture.detectChanges();
+      expect(rahmen.classList.contains('gemeldet')).withContext(stand).toBe(stand === 'gemeldet');
+    }
+  });
+
   for (const ohneKonto of [true, false]) {
     it(`nach „Ja, gepostet“ ${ohneKonto ? 'ohne Konto „Noch eine?“, dann der Weg ins Konto' : 'mit Konto weder „Noch eine?“ noch Einladung'} (Sebastian 14.12.2026)`, () => {
       fixture.componentRef.setInput('sichtbar', true);

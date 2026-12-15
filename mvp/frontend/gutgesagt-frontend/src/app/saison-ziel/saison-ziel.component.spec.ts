@@ -87,6 +87,7 @@ describe('SaisonZielComponent', () => {
 
     expect(bereich()).not.toBeNull();
     expect(bereich()!.getAttribute('aria-labelledby')).toBe('saison-ziel-titel');
+    expect(bereich()!.querySelector('#saison-ziel-titel')!.textContent).toBe('Gemeinsam gut gesagt');
     expect(text()).toContain('Saison Frühjahr 27: zusammen schon 312-mal öffentlich widersprochen.');
     expect(text()).not.toMatch(/1\.000|\bvon\b|Ziel/);
     expect(text()).not.toContain('Widerspruchs-Wochen');

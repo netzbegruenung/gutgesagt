@@ -141,9 +141,7 @@
         <div class="erkannt-zeile">
             <p class="erkannt-text" *ngIf="erkannt as aussage; else ohneErkannt">
                 <span class="erkannt-satz">Erkannt als <strong class="erkannt-aussage">„{{ aussage.text }}“</strong></span>
-                <button mat-stroked-button type="button" class="erkannt-umschalter" *ngIf="alternativen.length"
-                        [attr.aria-expanded]="alternativenOffen" aria-controls="erkannt-liste"
-                        (click)="alternativenOffen = !alternativenOffen">Nicht gemeint?<mat-icon iconPositionEnd aria-hidden="true">{{ alternativenOffen ? 'expand_less' : 'expand_more' }}</mat-icon></button>
+                <ng-container *ngIf="!nichtGemeintUnten"><ng-container *ngTemplateOutlet="nichtGemeint"></ng-container></ng-container>
             </p>
             <ng-template #ohneErkannt><span class="erkannt-text"></span></ng-template>
             <button mat-icon-button type="button" class="ergebnis-teilen-symbol"
@@ -154,11 +152,19 @@
         <!-- Die Themen der erkannten Aussage; Angemeldete ordnen sie hier zu (wie in "Hier fehlt eine Antwort") -->
         <!-- Ohne Konto und ohne Themen zeigt sie nichts: dann auch kein leerer Platz (Kopieren bleibt am Handy im ersten Bild) -->
         <app-aussage-themen *ngIf="erkannteThemen && !(ohneKonto && !erkannteThemen.themen.length)" class="erkannt-themen" [aussage]="erkannteThemen"></app-aussage-themen>
-        <ul class="erkannt-liste" id="erkannt-liste" *ngIf="erkannt && alternativen.length" [hidden]="!alternativenOffen">
-            <li *ngFor="let a of alternativen">
-                <a class="chip erkannt-chip" [routerLink]="['/result']" [queryParams]="{ searchQuery: a.text }">{{ a.text }}</a>
-            </li>
-        </ul>
+        <ng-container *ngIf="erkannt && !nichtGemeintUnten"><ng-container *ngTemplateOutlet="nichtGemeintListe"></ng-container></ng-container>
+        <ng-template #nichtGemeint>
+            <button mat-stroked-button type="button" class="erkannt-umschalter" *ngIf="alternativen.length"
+                    [attr.aria-expanded]="alternativenOffen" aria-controls="erkannt-liste"
+                    (click)="alternativenOffen = !alternativenOffen">Nicht gemeint?<mat-icon iconPositionEnd aria-hidden="true">{{ alternativenOffen ? 'expand_less' : 'expand_more' }}</mat-icon></button>
+        </ng-template>
+        <ng-template #nichtGemeintListe>
+            <ul class="erkannt-liste" id="erkannt-liste" *ngIf="alternativen.length" [hidden]="!alternativenOffen">
+                <li *ngFor="let a of alternativen">
+                    <a class="chip erkannt-chip" [routerLink]="['/result']" [queryParams]="{ searchQuery: a.text }">{{ a.text }}</a>
+                </li>
+            </ul>
+        </ng-template>
 
         <!-- Nur ohne erkannte Aussage: Deren Antworten tragen alle dieselben Themen, es gäbe nichts zu filtern (15.12.2026) -->
         <app-themen-filter *ngIf="themenDerTreffer.length" class="themen-filter-leiste"
@@ -202,6 +208,11 @@
                     <!-- Was die schlichte Karte nicht zeigt; nur am Desktop ab 1024 px sichtbar (CSS) -->
                     <app-zu-dieser-antwort *ngIf="gruppe === hauptGruppen[0] && zweispaltig" class="zu-dieser-antwort-spalte"
                                            [karte]="beste" [kennzahlen]="besteKennzahlen"></app-zu-dieser-antwort>
+                    <!-- Am Handy erst hier: Der Knopf lädt nach und schöbe „Kopieren“ sonst unter die untere Leiste -->
+                    <div *ngIf="nichtGemeintUnten && alternativen.length" class="nicht-gemeint-unten">
+                        <ng-container *ngTemplateOutlet="nichtGemeint"></ng-container>
+                        <ng-container *ngTemplateOutlet="nichtGemeintListe"></ng-container>
+                    </div>
                 </ng-container>
                 <ng-container *ngIf="block.offen.length || block.weitere.length">
                     <!-- Ohne ⓘ (Maintainer 18.11.): Die Typen erklaert nur noch das Etikett auf der Karte -->

@@ -346,6 +346,20 @@ describe('UebergangService (Einstieg Detailseite, Variante A)', () => {
         expect(t.skipTransition).toHaveBeenCalledTimes(5);
       });
 
+      it('liegt die untere Leiste über dem Knopf, beendet er sie nur', async () => {
+        const leiste = document.createElement('div');
+        leiste.className = 'hauptnavigation--leiste';
+        leiste.style.cssText = 'position:fixed;left:0;top:195px;width:100%;height:60px';
+        seite.appendChild(leiste);
+        const t = await laeuft();
+        jetzt += DREHUNG_SCHUTZ_MS;
+        tippen(600, 200);
+        expect(geklickt).not.toHaveBeenCalled();
+        expect(t.skipTransition).toHaveBeenCalledTimes(1);
+        tippen(600, 192);
+        expect(geklickt).withContext('darüber ist er zu sehen').toHaveBeenCalledTimes(1);
+      });
+
       it('ist die Rückseite noch abgewandt oder die Lage unbekannt, beendet er sie nur', async () => {
         const t = await laeuft();
         jetzt += DREHUNG_SCHUTZ_MS;

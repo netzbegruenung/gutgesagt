@@ -27,7 +27,7 @@ const zahl = (wert: number): string => wert.toLocaleString('de-DE');
     @if (balken; as b) {
       @if (b.erreicht > 0) {
         <section class="saison-ziel" aria-labelledby="saison-ziel-titel" data-testid="saison-ziel">
-          <h2 id="saison-ziel-titel">Gemeinsam widersprechen, Antwort für Antwort</h2>
+          <h2 id="saison-ziel-titel">Gemeinsam gut gesagt</h2>
           <p class="satz" data-testid="saison-ziel-satz">
             Saison {{ b.name }}: zusammen schon <strong>{{ zahl(b.erreicht) }}-mal</strong> öffentlich
             widersprochen.
@@ -43,11 +43,13 @@ const zahl = (wert: number): string => wert.toLocaleString('de-DE');
   styles: [
     `
       .saison-ziel {
-        margin: 24px 0 0;
+        /* Den Abstand zuoberst setzt fortschritt.component.css */
+        margin: var(--saison-abstand, 24px 0 0);
         padding: 16px;
-        background: var(--flaeche);
-        border: 1px solid var(--linie);
-        border-radius: var(--border-radius-medium);
+        background: var(--kopf);
+        border: 1px solid var(--karten-kante, var(--linie));
+        border-radius: 16px;
+        box-shadow: var(--karten-schatten);
       }
       h2 {
         margin: 0 0 8px;
@@ -58,17 +60,24 @@ const zahl = (wert: number): string => wert.toLocaleString('de-DE');
       .satz {
         font-size: 1.0625rem;
       }
+      .satz strong {
+        font-family: GrueneType, Roboto, sans-serif;
+        font-weight: 400;
+        font-size: 2.125rem;
+        line-height: 1;
+        color: var(--akzent-schrift);
+      }
       .erklaerung {
         margin: 0;
         font-size: 0.875rem;
-        color: var(--text-leise);
+        color: var(--kopf-leise);
       }
     `,
   ],
 })
 export class SaisonZielComponent implements OnInit {
   balken: SaisonBalken | null = null;
-  /** Über der Einwilligung: Was einmal dasteht, bleibt für diesen Besuch, sonst rutschten deren Knöpfe. */
+  /** Zuoberst: Was einmal dasteht, bleibt für diesen Besuch, sonst rutschte alles darunter. */
   @Input() behalten = false;
   /** Nach jeder Antwort, auch leer oder Fehler: ob die Karte gerade etwas zeigt. */
   @Output() readonly geklaert = new EventEmitter<boolean>();
