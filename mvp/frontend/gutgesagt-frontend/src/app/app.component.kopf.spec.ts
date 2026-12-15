@@ -308,6 +308,13 @@ describe('AppComponent - Desktop-Kopf', () => {
       icons.forEach((icon) => expect(icon.getAttribute('aria-hidden')).toBe('true'));
     });
 
+    it('zeigt Beitragen rund und ohne Schatten (15.12.2026)', () => {
+      const knopf = getComputedStyle(kopf().querySelector('.beitragen-knopf')!);
+
+      expect(knopf.borderTopLeftRadius).toBe('20px');
+      expect(knopf.boxShadow).toBe('none');
+    });
+
     it('markiert das aktive Ziel mit aria-current="page"', () => {
       const aktuell = Array.from(kopf().querySelectorAll('[aria-current="page"]'));
       expect(aktuell.length).toBe(1);

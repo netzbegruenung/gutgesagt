@@ -91,16 +91,27 @@
     box-sizing: border-box;
 }
 
-/* ---------- Kopf: sichtbare Links am Desktop ---------- */
+/* ---------- Kopf: sichtbare Links am Desktop, ruhig statt Kachel (15.12.2026) ---------- */
 :host(.hauptnavigation--kopf) .ziele {
     gap: var(--spacing-xs);
     flex-wrap: wrap;
     justify-content: flex-end;
 }
 
+/* Neben dem Vornamen so viel Luft, wie der Kopf hat, mit 10 px Reserve: Zähler „99+“ und der
+   längste Vorname brauchen 1047 px und fünf Abstände (gemessen 15.12.2026) */
+@container kopf (min-width: 1060px) {
+    :host(.hauptnavigation--kopf) .ziele {
+        gap: clamp(2px, (100cqi - 1057px) / 5, 12px);
+    }
+}
+
 :host(.hauptnavigation--kopf) .ziel {
+    gap: 6px;
     padding: 0 var(--spacing-sm);
     border-radius: var(--border-radius-medium);
+    color: var(--text);
+    font-weight: 400;
     white-space: nowrap;
 }
 
@@ -108,16 +119,47 @@
     background: var(--mulde);
 }
 
-:host(.hauptnavigation--kopf) .ziel-icon {
-    font-size: 22px;
-    width: 22px;
-    height: 22px;
+/* Platz für die fette Schrift, damit beim Seitenwechsel nichts springt. PTSans setzt Chromium
+   künstlich fett und gleich breit; die Ersatzschrift (bis PTSans geladen ist) wird breiter. */
+:host(.hauptnavigation--kopf) .ziel-text {
+    display: inline-grid;
 }
 
-/* Aktiv: gefüllt und unten ein Strich, nicht nur über die Farbe (WCAG 1.4.1) */
+:host(.hauptnavigation--kopf) .ziel-text::after {
+    content: attr(data-text);
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 600;
+}
+
+:host(.hauptnavigation--kopf) .ziel-icon,
+:host(.hauptnavigation--kopf) .mehr-pfeil {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: var(--text-leise);
+}
+
+/* Aktiv: fett und ein feiner Strich, nicht nur über die Farbe (WCAG 1.4.1) */
 :host(.hauptnavigation--kopf) .ziel--aktiv {
-    background: var(--primaer-tint);
-    box-shadow: inset 0 -3px 0 var(--akzent-tanne);
+    color: var(--akzent-schrift);
+    font-weight: 600;
+}
+
+:host(.hauptnavigation--kopf) .ziel--aktiv .ziel-icon,
+:host(.hauptnavigation--kopf) .ziel--aktiv .mehr-pfeil {
+    color: var(--akzent-tanne);
+}
+
+/* Als Rahmen statt als Fläche: bleibt auch bei erzwungenen Farben sichtbar */
+:host(.hauptnavigation--kopf) .ziel--aktiv::after {
+    content: '';
+    position: absolute;
+    left: var(--spacing-sm);
+    right: var(--spacing-sm);
+    bottom: 4px;
+    border-bottom: 2px solid var(--akzent-tanne);
 }
 
 :host(.hauptnavigation--kopf) .ziel-icon-rahmen:has(.zaehler) {
@@ -126,12 +168,6 @@
 
 :host(.hauptnavigation--kopf) .mehr-knopf {
     gap: 2px;
-}
-
-.mehr-pfeil {
-    font-size: 20px;
-    width: 20px;
-    height: 20px;
 }
 
 /* ---------- Leiste: feste untere Leiste am Handy ---------- */

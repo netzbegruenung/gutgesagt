@@ -217,6 +217,38 @@ describe('HauptnavigationComponent', () => {
     }));
   });
 
+  // Sebastian 15.12.2026: schlicht statt Kachel; weiter ohne Farbe erkennbar (WCAG 1.4.1)
+  describe('aktives Ziel im Kopf am Desktop', () => {
+    it('zeigt Strich und fette Schrift ohne Kachel, die übrigen normal', fakeAsync(() => {
+      bauen('kopf');
+      oeffnen('/contributions');
+      const aktiv = getComputedStyle(ziel('meine'));
+
+      expect(aktiv.fontWeight).toBe('600');
+      expect(aktiv.boxShadow).toBe('none');
+      expect(aktiv.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+      expect(getComputedStyle(ziel('meine'), '::after').borderBottomWidth).toBe('2px');
+      for (const id of ['suchen', 'fangkorb', 'fortschritt', 'mehr']) {
+        expect(getComputedStyle(ziel(id)).fontWeight).withContext(id).toBe('400');
+        expect(getComputedStyle(ziel(id), '::after').content).withContext(id).toBe('none');
+      }
+    }));
+
+    it('springt beim Seitenwechsel nicht: jedes Ziel ist aktiv so breit wie sonst', fakeAsync(() => {
+      bauen('kopf');
+      // Ersatzschrift mit echtem Fett: Fett ist dort breiter, PTSans setzt Chromium gleich breit
+      fixture.nativeElement.style.fontFamily = 'Arial, sans-serif';
+      const breiten = () => ziele().map((z) => z.getBoundingClientRect().width);
+      oeffnen('/search');
+      const vorher = breiten();
+
+      for (const seite of ['/fangkorb', '/contributions', '/fortschritt', '/hier-fehlt-eine-antwort']) {
+        oeffnen(seite);
+        breiten().forEach((breite, i) => expect(breite).withContext(`${seite}, Ziel ${i}`).toBeCloseTo(vorher[i], 1));
+      }
+    }));
+  });
+
   describe('Navigieren', () => {
     it('fuehrt ueber den NavigationService, damit offene Saetze gespeichert werden', () => {
       bauen('leiste');
