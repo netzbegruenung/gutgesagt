@@ -142,6 +142,7 @@ describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startse
     expect([winkel(), stand.gelaufen]).toEqual([90, false]);
     fixture.componentRef.setInput('wartet', false);
     nach(0);
+    nach(0);
     erwarteSchwung();
     expect(stand.gelaufen).toBeTrue();
     // Ein zweites Umschalten beginnt nicht von vorn
