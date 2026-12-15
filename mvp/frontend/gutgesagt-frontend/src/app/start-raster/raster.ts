@@ -85,7 +85,7 @@ function nachGuete(a: FrischerBeitrag, b: FrischerBeitrag): number {
 /**
  * Höchstens KACHELN_HOECHSTENS Antworten mit Aussage und Text: nach Güte, dann nach Datum, je
  * Aussage nur eine. Themen wechseln sich ab: Ein Thema kommt erst wieder dran, wenn jedes andere
- * so oft da war.
+ * so oft da war; die der Gespräche darüber zählen mit.
  */
 export function antwortKacheln(daten: RasterDaten): AntwortKachel[] {
   const gesehen = new Set([...daten.schonDa, ...(daten.ueben ? [daten.ueben.aussage] : [])].map(kern));
@@ -101,6 +101,10 @@ export function antwortKacheln(daten: RasterDaten): AntwortKachel[] {
     });
   const oft = new Map<string, number>();
   const anzahl = (t: Thema | null) => oft.get(t?.schluessel ?? '') ?? 0;
+  for (const b of daten.beitraege.filter((x) => x.id && daten.schonGezeigt.includes(x.id))) {
+    const thema = b.aussage?.themen?.[0] ?? null;
+    oft.set(thema?.schluessel ?? '', anzahl(thema) + 1);
+  }
   const kacheln: AntwortKachel[] = [];
   while (offen.length && kacheln.length < KACHELN_HOECHSTENS) {
     const wenigste = Math.min(...offen.map((o) => anzahl(o.thema)));

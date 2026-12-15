@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException, Depends, Query, Header, Response
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, Set, Tuple
+from collections import Counter
 import datetime
 import logging
 import uuid
@@ -106,6 +107,11 @@ NEUESTE = {
     "image": BildResponse,
 }
 
+# So viele der neuesten Beitraege sieht sich /recent mit ``gemischt`` an. Ein Import legt
+# seine Aussagen nach Themen geordnet an, rund drei Beitraege je Aussage: In den neuesten
+# 20 stecken dann oft nur wenige Themen, manchmal eins.
+MISCHEN_AUS = 200
+
 # Typen, die /recent fuer jeden Aufrufer so ausliefert wie die anonyme Suche: ohne
 # Anzeigenamen, Kennung und "eigener Beitrag" (Jura-Grenze 07.12.2026).
 NUR_ANONYM = frozenset({"post", "image"})
@@ -139,6 +145,38 @@ def neueste_mischen(
     alle = [eintrag for liste in listen for eintrag in liste]
     alle.sort(key=_zeitpunkt, reverse=True)
     return alle[:limit]
+
+
+def themen_streuen(
+    eintraege: List[Dict[str, Any]],
+    aussagen: Dict[str, Dict[str, Any]],
+    limit: int,
+) -> List[Dict[str, Any]]:
+    """
+    Hoechstens ``limit`` Eintraege, in denen sich die Themen abwechseln: Ein Thema
+    kommt erst wieder, wenn jedes andere so oft da war, darin das Neueste zuerst.
+
+    ``aussagen`` nennt je Beitrags-ID die Aussage mit Themen. Es zaehlt das erste Thema,
+    das die Kachel zeigt; ohne Thema ist eine eigene Gruppe. Je Aussage nur ein Beitrag;
+    reicht das nicht fuer ``limit``, fuellen ihre uebrigen Beitraege auf.
+    """
+    schon_da: Counter[Optional[str]] = Counter()
+    gesehen: Set[str] = set()
+    reihe: List[Tuple[int, int, Dict[str, Any]]] = []
+    uebrig: List[Dict[str, Any]] = []
+    for stelle, eintrag in enumerate(eintraege):
+        aussage = aussagen.get(str(eintrag["beitrag"].id)) or {}
+        if aussage and aussage["id"] in gesehen:
+            uebrig.append(eintrag)
+            continue
+        gesehen.add(aussage.get("id", ""))
+        themen = aussage.get("themen")
+        thema = themen[0]["schluessel"] if themen else None
+        # Erst das Neueste jedes Themas, dann das Zweitneueste, ...
+        reihe.append((schon_da[thema], stelle, eintrag))
+        schon_da[thema] += 1
+    reihe.sort(key=lambda platz: platz[:2])
+    return ([eintrag for _, _, eintrag in reihe] + uebrig)[:limit]
 
 
 # Der ganze Inhaltsbestand ueber alle Typen, seitenweise. Nur fuer Admins: Das
@@ -183,6 +221,22 @@ async def get_all(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
 
 
+async def _aussagen_zu(
+    beitrag_ids: List[Any],
+    statement_service: StatementService,
+    themen_service: AussageThemenService,
+) -> Dict[str, Dict[str, Any]]:
+    """Je Beitrags-ID, worauf er antwortet (ID, Text, Themen); bei einem Fehler leer."""
+    try:
+        aussagen = await aussagen_fuers_album(
+            [uuid.UUID(str(i)) for i in beitrag_ids], statement_service, themen_service
+        )
+        return {str(k): {**v, "id": str(v["id"])} for k, v in aussagen.items()}
+    except Exception as e:
+        logger.warning(f"Aussagen zu /recent nicht lesbar: {type(e).__name__}")
+        return {}
+
+
 async def _neueste_oder_keine(
     typ: str, dienst: Optional[BaseContentService], limit: int
 ) -> List[Any]:
@@ -201,6 +255,7 @@ async def _neueste_oder_keine(
 async def get_recent_content(
     aufrufer: Aufrufer = Depends(get_aufrufer),
     limit: int = Query(default=6, ge=1, le=20),
+    gemischt: bool = Query(default=False),
     settings: Settings = Depends(get_settings),
     reference_service: ReferenceService = Depends(get_reference_service),
     varianten: VariantenRepository = Depends(get_varianten_repository),
@@ -220,23 +275,28 @@ async def get_recent_content(
 
     Je Eintrag aussage: worauf er antwortet (ID, Text, Themen), dieselbe Wahl wie
     auf der Beitragsseite; ohne Aussage None. Die Karte zeigt sie als "Antwort auf".
+
+    Mit ``gemischt`` (Startseite mit Raster) statt der neuesten ``limit`` eine Auswahl aus
+    den neuesten MISCHEN_AUS, in der sich die Themen abwechseln (``themen_streuen``), in
+    dieser Reihenfolge. Das Neueste steht weiter vorn.
     """
     try:
-        logger.debug(f"/recent: limit={limit}")
+        logger.debug(f"/recent: limit={limit}, gemischt={gemischt}")
+        vorrat = MISCHEN_AUS if gemischt else limit
 
         repository_factory = QdrantRepositoryFactory()
         je_typ = {
             "commentary": await repository_factory.create_commentary_repository(
                 settings
-            ).get_recent(limit=limit),
+            ).get_recent(limit=vorrat),
             "generictext": await repository_factory.create_generic_text_repository(
                 settings
-            ).get_recent(limit=limit),
+            ).get_recent(limit=vorrat),
             # Posts und Bilder kamen erst am 07.12.2026 dazu: Faellt einer aus, kommt
             # der Feed ohne ihn, statt ganz zu fehlen.
-            "post": await _neueste_oder_keine("post", post_service, limit),
+            "post": await _neueste_oder_keine("post", post_service, vorrat),
             # None, solange der Suchindex nicht bereit ist (dependencies.py)
-            "image": await _neueste_oder_keine("image", image_service, limit),
+            "image": await _neueste_oder_keine("image", image_service, vorrat),
         }
         logger.info(
             "/recent: " + ", ".join(f"{typ} {len(l)}" for typ, l in je_typ.items())
@@ -262,8 +322,17 @@ async def get_recent_content(
                 ]
                 for typ, liste in je_typ.items()
             ],
-            limit,
+            vorrat,
         )
+        # Worauf jeder Beitrag antwortet (Rueckmeldungen zur BDK: ohne die Aussage fehlte
+        # der Zusammenhang). Faellt das aus, kommt die Liste ohne, gemischt nach Zeit.
+        aussagen = await _aussagen_zu(
+            [eintrag["beitrag"].id for eintrag in gewaehlt],
+            statement_service,
+            themen_service,
+        )
+        if gemischt:
+            gewaehlt = themen_streuen(gewaehlt, aussagen, limit)
         all_recent = []
         for eintrag in gewaehlt:
             await reference_service.herkunft_ergaenzen(eintrag["beitrag"])
@@ -307,22 +376,6 @@ async def get_recent_content(
             for e, antwort in zip(angereichert, antworten)
         ]
 
-        # Worauf jeder Beitrag antwortet (Rueckmeldungen zur BDK: ohne die Aussage fehlte
-        # der Zusammenhang). Faellt das aus, kommt die Liste ohne.
-        try:
-            aussagen = {
-                str(k): {**v, "id": str(v["id"])}
-                for k, v in (
-                    await aussagen_fuers_album(
-                        [uuid.UUID(str(e["id"])) for e in enriched_results],
-                        statement_service,
-                        themen_service,
-                    )
-                ).items()
-            }
-        except Exception as e:
-            logger.warning(f"Aussagen zu /recent nicht lesbar: {type(e).__name__}")
-            aussagen = {}
         for eintrag in enriched_results:
             eintrag["aussage"] = aussagen.get(str(eintrag["id"]))
 

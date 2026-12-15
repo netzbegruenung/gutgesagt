@@ -8,11 +8,13 @@ Hintergrundinfos bleiben, wie sie waren.
 """
 
 import datetime
-from unittest.mock import AsyncMock
+import uuid
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from api.v1.content import neueste_mischen
+from api.v1.content import MISCHEN_AUS, neueste_mischen, themen_streuen
 from dependencies import get_image_service, get_post_service, get_reference_service
 from dtos.beitrag import PostResponse
 from dtos.image import BildResponse
@@ -22,7 +24,9 @@ from tests.unit.api.test_beitrag_responses import (  # noqa: F401 - Fixture
     AUTORIN,
     EIGEN,
     FREMD,
+    GET,
     NAME,
+    ROUTEN,
     _bild,
     _eintraege,
     _post,
@@ -66,6 +70,59 @@ class TestNeuesteMischen:
 
     def test_leer(self):
         assert neueste_mischen([[], []], 5) == []
+
+
+def _beitraege(*namen):
+    return [{"beitrag": SimpleNamespace(id=name)} for name in namen]
+
+
+def _aussagen(**je_beitrag):
+    """Je Beitrag "aussage:thema", ohne Thema nur "aussage"."""
+    ergebnis = {}
+    for name, wert in je_beitrag.items():
+        aussage, _, thema = wert.partition(":")
+        ergebnis[name] = {
+            "id": aussage,
+            "themen": [{"schluessel": thema}] if thema else [],
+        }
+    return ergebnis
+
+
+def _namen(eintraege):
+    return [e["beitrag"].id for e in eintraege]
+
+
+@pytest.mark.unit
+class TestThemenStreuen:
+    def test_ein_thema_kommt_erst_wieder_wenn_alle_da_waren(self):
+        aussagen = _aussagen(
+            e1="1:europa", e2="2:europa", e3="3:europa", k1="4:klima", v1="5:verkehr"
+        )
+
+        gestreut = themen_streuen(_beitraege("e1", "e2", "e3", "k1", "v1"), aussagen, 4)
+
+        assert _namen(gestreut) == ["e1", "k1", "v1", "e2"]
+
+    def test_je_aussage_einer_die_uebrigen_fuellen_auf(self):
+        aussagen = _aussagen(a1="1:klima", a2="1:klima", b1="2:klima")
+        beitraege = _beitraege("a1", "a2", "b1")
+
+        assert _namen(themen_streuen(beitraege, aussagen, 2)) == ["a1", "b1"]
+        assert _namen(themen_streuen(beitraege, aussagen, 9)) == ["a1", "b1", "a2"]
+
+    def test_ohne_thema_ist_eine_gruppe_wie_jede_andere(self):
+        aussagen = _aussagen(x1="1", x2="2", k1="3:klima")
+
+        gestreut = themen_streuen(_beitraege("x1", "x2", "k1"), aussagen, 3)
+
+        assert _namen(gestreut) == ["x1", "k1", "x2"]
+
+    def test_ganz_ohne_themen_oder_aussagen_bleibt_die_zeit(self):
+        beitraege = _beitraege("a", "b", "c")
+
+        assert _namen(themen_streuen(beitraege, {}, 2)) == ["a", "b"]
+        ohne_thema = _aussagen(a="1", b="2", c="3")
+        assert _namen(themen_streuen(beitraege, ohne_thema, 2)) == ["a", "b"]
 
 
 def _jung(eintrag, stunden):
@@ -197,3 +254,41 @@ def test_herkuenfte_nur_fuer_die_gezeigten(mit_posts_und_bildern):
     # Herkuenfte nur fuer diese 6
     assert len(eintraege) == 6
     assert referenzen.herkunft_ergaenzen.await_count == 6
+
+
+def _aussagen_mit_thema(posts, themen):
+    """Wie aussagen_fuers_album: je Post eine eigene Aussage mit einem Thema."""
+
+    async def aussagen(ids, *_):
+        return {
+            p.id: {"id": uuid.uuid4(), "text": "Aussage", "themen": [{"schluessel": t}]}
+            for p, t in zip(posts, themen)
+            if p.id in ids
+        }
+
+    return patch("api.v1.content.aussagen_fuers_album", side_effect=aussagen)
+
+
+@pytest.mark.unit
+def test_gemischt_waehlt_aus_mehr_als_den_neuesten(mit_posts_und_bildern):
+    posts = [_jung(_post(uuid.uuid4()), 9 - i) for i in range(4)]
+    dienst = AsyncMock(get_recent=AsyncMock(return_value=posts))
+    lese_app.dependency_overrides[get_post_service] = lambda: dienst
+
+    def ids(pfad):
+        with _aussagen_mit_thema(
+            posts, ["europa", "europa", "europa", "klima"]
+        ), patch.dict(ROUTEN, {"content/recent": (GET, pfad)}):
+            eintraege = _eintraege(
+                mit_posts_und_bildern("content/recent", FREMD).json()
+            )
+        assert all(e["aussage"] for e in eintraege)
+        return [e["id"] for e in eintraege]
+
+    gemischt = ids("/api/v1/content/recent?limit=2&gemischt=true")
+    dienst.get_recent.assert_awaited_with(MISCHEN_AUS)
+    neueste = ids("/api/v1/content/recent?limit=2")
+    dienst.get_recent.assert_awaited_with(2)
+
+    assert gemischt == [str(posts[0].id), str(posts[3].id)]
+    assert neueste == [str(posts[0].id), str(posts[1].id)]
