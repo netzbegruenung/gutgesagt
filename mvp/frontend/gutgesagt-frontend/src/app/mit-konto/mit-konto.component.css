@@ -1,7 +1,7 @@
 /* Vorschau "Das erwartet dich mit Konto": eine Tour-Flaeche wie das Willkommen (Wegweiser,
    --karte-kommentar, Ueberschrift in --band-akzent-schrift), mittig wie die Startseite.
-   Kontraste hell auf #e6f0d2: Tanne 8,9:1, Text #4a4a4a 7,6:1; dunkel auf #1d262e: Gelb
-   11,8:1, Text #d6dbdc 11,6:1 (Werte aus custom-theme.scss). */
+   Kontraste hell auf #e6f0d2: Tanne 8,9:1, Text #4a4a4a 7,6:1; dunkel auf #14281f: Gelb
+   11,9:1, Text #ededee 13,3:1 (Werte aus custom-theme.scss). */
 .mit-konto {
     max-width: 920px;
     margin: 0 auto;
