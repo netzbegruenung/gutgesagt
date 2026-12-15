@@ -1,9 +1,11 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 
 import { FarbschemaService } from '../services/farbschema.service';
-import { DAUMEN_MS, DAUMEN_SCHRITT_MS, KONTO_SCHRITT_MS, PUNKTE_WEG_MS, STOCKEN_MS, StartBlaseComponent, StartBlaseStand, TEXT_MS, WEITER_MS } from './start-blase.component';
+import { DAUMEN_MS, PUNKTE_WEG_MS, STOCKEN_MS, StartBlaseComponent, StartBlaseStand, TEXT_MS, WEITER_MS } from './start-blase.component';
 
-const ENDE_MS = DAUMEN_MS + 9 * DAUMEN_SCHRITT_MS;
+/** Der Schwung samt Funken (siegel.component.ts). */
+const SCHWUNG_MS = 1350;
+const ENDE_MS = DAUMEN_MS + SCHWUNG_MS;
 
 describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startseite', () => {
   let fixture: ComponentFixture<StartBlaseComponent>;
@@ -34,6 +36,12 @@ describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startse
     expect([textDa(), winkel(), punkte(), funken()]).toEqual([true, 0, '', 0]);
   }
 
+  function erwarteSchwung(): void {
+    expect([textDa(), winkel(), punkte(), funken()]).toEqual([true, 0, '', 7]);
+    expect(el.querySelector('app-siegel')!.classList).toContain('springt');
+    expect(el.querySelector('.federt')).not.toBeNull();
+  }
+
   function reduziert(an: boolean): void {
     const echt = window.matchMedia.bind(window);
     spyOn(window, 'matchMedia').and.callFake((q: string) =>
@@ -43,7 +51,7 @@ describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startse
 
   afterEach(() => fixture?.destroy());
 
-  it('ohne Konto: Punkte laufen, stocken, gehen weg, dann der Text, dann zehn Schritte und einmal Funken', fakeAsync(() => {
+  it('ohne Konto: Punkte laufen, stocken, gehen weg, dann der Text, dann schwingt der Daumen, einmal Funken', fakeAsync(() => {
     reduziert(false);
     starten(false);
     expect([textDa(), winkel(), punkte()]).toEqual([false, 90, 'laufen']);
@@ -56,14 +64,8 @@ describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startse
     nach(TEXT_MS - PUNKTE_WEG_MS);
     expect([textDa(), winkel()]).toEqual([true, 90]);
     nach(DAUMEN_MS - TEXT_MS);
-    for (let g = 1; g < 10; g++) {
-      expect([winkel(), funken()]).withContext(`Schritt ${g}`).toEqual([90 - 9 * g, 0]);
-      nach(DAUMEN_SCHRITT_MS);
-    }
-    expect(winkel()).toBe(0);
-    expect(funken()).toBe(9);
-    expect(el.querySelector('.federt')).not.toBeNull();
-    nach(1000);
+    erwarteSchwung();
+    nach(SCHWUNG_MS);
     erwarteEndbild();
   }));
 
@@ -110,16 +112,13 @@ describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startse
     }
   }));
 
-  it('mit Konto: der Gruß steht sofort da, ohne Punkte; nur der Daumen dreht in zehn Schritten, einmal Funken, nach 1,3 s Ruhe', fakeAsync(() => {
+  it('mit Konto: der Gruß steht sofort da, ohne Punkte; nur der Daumen schwingt, einmal Funken, nach 1,35 s Ruhe', fakeAsync(() => {
     reduziert(false);
     starten(true);
-    for (let g = 0; g < 10; g++) {
-      expect([textDa(), punkte(), winkel(), funken()]).withContext(`Schritt ${g}`).toEqual([true, '', 90 - 9 * g, 0]);
-      nach(KONTO_SCHRITT_MS);
-    }
-    expect([winkel(), funken()]).toEqual([0, 9]);
-    expect(el.querySelector('.federt')).toBeNull();
-    nach(1300 - 10 * KONTO_SCHRITT_MS);
+    expect([textDa(), punkte(), winkel(), funken()]).toEqual([true, '', 90, 0]);
+    nach(0);
+    erwarteSchwung();
+    nach(SCHWUNG_MS);
     erwarteEndbild();
     // Zurück auf der Seite, auch abgemeldet
     for (const konto of [true, false]) {
@@ -143,17 +142,14 @@ describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startse
     expect([winkel(), stand.gelaufen]).toEqual([90, false]);
     fixture.componentRef.setInput('wartet', false);
     nach(0);
-    nach(3 * KONTO_SCHRITT_MS);
-    expect([winkel(), stand.gelaufen]).toEqual([63, true]);
+    erwarteSchwung();
+    expect(stand.gelaufen).toBeTrue();
     // Ein zweites Umschalten beginnt nicht von vorn
     fixture.componentRef.setInput('wartet', true);
     nach(0);
     fixture.componentRef.setInput('wartet', false);
     nach(0);
-    nach(KONTO_SCHRITT_MS);
-    expect(winkel()).toBe(54);
-    nach(ENDE_MS);
-    nach(1000);
+    nach(SCHWUNG_MS);
     erwarteEndbild();
   }));
 
@@ -172,7 +168,7 @@ describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startse
 
   it('mitten im Drehen und danach: Abmelden auf der offenen Seite führt gleich zum Endbild, ohne Funken', fakeAsync(() => {
     reduziert(false);
-    for (const ms of [3 * KONTO_SCHRITT_MS, ENDE_MS + 1000]) {
+    for (const ms of [SCHWUNG_MS / 4, ENDE_MS]) {
       TestBed.inject(StartBlaseStand).gelaufen = false;
       starten(true);
       nach(ms);
@@ -180,6 +176,7 @@ describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startse
         fixture.componentRef.setInput('angemeldet', konto);
         nach(0);
         erwarteEndbild();
+        expect(el.querySelector('.federt')).toBeNull();
         nach(ENDE_MS);
         erwarteEndbild();
       }

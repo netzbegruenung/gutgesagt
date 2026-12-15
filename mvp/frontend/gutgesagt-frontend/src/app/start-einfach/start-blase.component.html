@@ -1,5 +1,5 @@
 <!-- Zierde hinter dem Text: Rand, Fläche, Zipfel (über dem Rand, sonst liefe er als Naht darüber), Hand -->
-<div class="form" [class.federt]="federt()" aria-hidden="true">
+<div class="form" [class.federt]="daumenOben() && !fertig()" aria-hidden="true">
     <svg class="zipfel rand" viewBox="4 51 20 12"><path [attr.d]="ZIPFEL"/></svg>
     <div class="flaeche"></div>
     <svg class="zipfel" viewBox="4 51 20 12"><path [attr.d]="ZIPFEL"/></svg>
@@ -7,7 +7,7 @@
     @if (fertig()) {
         <app-siegel [nurHand]="true" [guete]="HOECHSTE_GUETE"/>
     } @else if (angemeldet() !== undefined) {
-        <app-siegel [nurHand]="true" [guete]="schritt()"/>
+        <app-siegel [nurHand]="true" [guete]="daumenOben() ? HOECHSTE_GUETE : null"/>
     }
 </div>
 <div class="text">

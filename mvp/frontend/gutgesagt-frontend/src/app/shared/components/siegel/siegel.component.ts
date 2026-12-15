@@ -14,9 +14,33 @@ import { FarbschemaService } from '../../../services/farbschema.service';
 import { HAND, SCHATTEN } from '../../marke/hand';
 import { HOECHSTE_GUETE, ZIPFEL, normierteGuete, siegelFarbe, siegelRand, siegelText, siegelWinkel } from './siegel-zeichnung';
 
-/** Wie lange die Funken nach einem Aufstieg im DOM bleiben (ms), etwas länger als ihre Animation. */
-const FUNKEN_DAUER_MS = 900;
+/** Wie lange die Funken nach einem Aufstieg im DOM bleiben (ms), etwas länger als ihre Animation samt Verzögerung. */
+const FUNKEN_DAUER_MS = 950;
+const SCHWUNG_DAUER_MS = 1350;
 const FUNKEN_ANZAHL = 9;
+
+interface Funke {
+  /** Flug in Prozent der eigenen Breite. */
+  dx: number;
+  dy: number;
+  groesse?: number;
+  /** Fliegt über die Blase, sonst daneben. */
+  innen?: boolean;
+}
+
+/**
+ * Die Funken der großen Hand, einzeln gesetzt: Jeder liegt ganz auf oder ganz neben der Blase, rechts
+ * reicht keiner über den Bildrand und oben keiner unter die Kopfzeile, auch am schmalen Handy.
+ */
+const SCHWUNG_FUNKEN: readonly Funke[] = [
+  { dx: 170, dy: -8 },
+  { dx: 160, dy: 112, groesse: 0.65 },
+  { dx: -62, dy: 165, groesse: 0.65, innen: true },
+  { dx: -188, dy: 104, innen: true },
+  { dx: -236, dy: -8, groesse: 0.65, innen: true },
+  { dx: -165, dy: -125, groesse: 0.78 },
+  { dx: 133, dy: -125, groesse: 0.78 },
+];
 
 let naechsteId = 0;
 
@@ -49,7 +73,8 @@ export class SiegelComponent implements OnChanges, OnDestroy {
   @Input() glanz = false;
   /**
    * Nur die Hand, ihr Umriss in `currentColor`: Die große Sprechblase der Startseite zeichnet ihre
-   * Blase selbst (start-blase.component.ts). Funken gibt es dann erst bei der höchsten Güte.
+   * Blase selbst (start-blase.component.ts). Auf die höchste Güte holt die Hand aus und schwingt in
+   * einem Zug hoch (`siegel-schwung`), Funken gibt es nur dann; andere Werte stellt sie ohne Bewegung.
    */
   @Input() nurHand = false;
 
@@ -60,7 +85,7 @@ export class SiegelComponent implements OnChanges, OnDestroy {
   readonly glanzId = `siegel-glanz-${naechsteId++}`;
 
   /** Funken des letzten Aufstiegs; leer, solange keiner läuft. */
-  funken: { dx: number; dy: number }[] = [];
+  funken: readonly Funke[] = [];
   private funkenTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** Dunkelmodus (#588): Das Siegel endet dann in Klee statt Tannengrün. Ein Signal, OnPush zeichnet bei Wechsel neu. */
@@ -98,7 +123,7 @@ export class SiegelComponent implements OnChanges, OnDestroy {
 
   private funkeln(): void {
     if (this.funkenTimer) clearTimeout(this.funkenTimer);
-    this.funken = Array.from({ length: FUNKEN_ANZAHL }, (_, i) => {
+    this.funken = this.nurHand ? SCHWUNG_FUNKEN : Array.from({ length: FUNKEN_ANZAHL }, (_, i) => {
       const richtung = (i / FUNKEN_ANZAHL) * 2 * Math.PI;
       return { dx: Math.round(Math.cos(richtung) * 300), dy: Math.round(Math.sin(richtung) * 300) };
     });
@@ -106,7 +131,7 @@ export class SiegelComponent implements OnChanges, OnDestroy {
       this.funken = [];
       this.funkenTimer = null;
       this.cdr.markForCheck();
-    }, FUNKEN_DAUER_MS);
+    }, this.nurHand ? SCHWUNG_DAUER_MS : FUNKEN_DAUER_MS);
   }
 
   private bewegungReduziert(): boolean {

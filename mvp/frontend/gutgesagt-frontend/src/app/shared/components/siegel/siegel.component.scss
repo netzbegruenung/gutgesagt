@@ -50,6 +50,57 @@ svg {
   animation-delay: 0.3s;
 }
 
+// Der Schwung der großen Hand (nurHand) liegt auf dem ganzen SVG: Nur so dreht ihn der Compositor, und
+// er ruckelt nicht, während die Seite lädt. Die Gruppe darin steht schon senkrecht.
+:host(.nur-hand) svg {
+  transform-origin: 56.5% 38.8%;
+}
+
+:host(.nur-hand) .siegel-hand {
+  transition: none;
+}
+
+:host(.nur-hand.springt) svg {
+  animation: siegel-schwung 1.18s both;
+}
+
+// Ausholen (kurz tiefer und gestaucht), schnell hoch und gestreckt, bei 36 % (0,425 s) rastet der Daumen
+// ein und es funkt, dann pendelt er aus. Gestreckt und gestaucht wird so, dass die Fläche etwa gleich bleibt.
+@keyframes siegel-schwung {
+  0%,
+  5% {
+    transform: translate(0, 0) rotate(90deg) scale(1, 1);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  23% {
+    transform: translate(-3%, 5%) rotate(101deg) scale(1.12, 0.88);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.85, 0.8);
+  }
+  36% {
+    transform: translate(0, -3%) rotate(0deg) scale(0.89, 1.15);
+    animation-timing-function: cubic-bezier(0.1, 0.6, 0.4, 1);
+  }
+  44% {
+    transform: translate(0, 0) rotate(-18deg) scale(1.09, 0.93);
+    animation-timing-function: ease-in-out;
+  }
+  56% {
+    transform: translate(0, 0) rotate(9deg) scale(0.97, 1.03);
+    animation-timing-function: ease-in-out;
+  }
+  70% {
+    transform: translate(0, 0) rotate(-4deg) scale(1.01, 0.99);
+    animation-timing-function: ease-in-out;
+  }
+  85% {
+    transform: translate(0, 0) rotate(1.5deg) scale(1, 1);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg) scale(1, 1);
+  }
+}
+
 @keyframes siegel-schimmer {
   0% {
     opacity: 0;
@@ -91,7 +142,41 @@ svg {
   pointer-events: none;
   background: var(--funke, var(--akzent));
   clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-  animation: siegel-funke 0.8s ease-out forwards;
+  // Erst, wenn die Hand einrastet: 0,18 s nach Beginn ist sie zum ersten Mal am Ziel
+  opacity: 0;
+  animation: siegel-funke 0.75s 0.18s ease-out;
+}
+
+:host(.nur-hand) {
+  isolation: isolate;
+}
+
+// Hinter der Hand hervor; schrumpfend statt verblassend: so lange sichtbar
+:host(.nur-hand) .siegel-funke {
+  z-index: -1;
+  top: 29%;
+  background: var(--funke-aussen, var(--funke));
+  animation: siegel-funke-gross 0.88s 0.425s cubic-bezier(0.1, 0.7, 0.3, 1);
+
+  &.innen {
+    background: var(--funke);
+  }
+}
+
+@keyframes siegel-funke-gross {
+  from {
+    transform: translate(calc(var(--dx) * 0.4), calc(var(--dy) * 0.4)) scale(0.4);
+    opacity: 1;
+  }
+  45% {
+    transform: translate(calc(var(--dx) * 0.95), calc(var(--dy) * 0.95)) scale(calc(1.3 * var(--groesse, 1)));
+    opacity: 1;
+    animation-timing-function: ease-in;
+  }
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(0);
+    opacity: 1;
+  }
 }
 
 @keyframes siegel-funke {
