@@ -50,6 +50,7 @@ describe('FortschrittComponent', () => {
   let stand$: BehaviorSubject<any>;
   let neuerMeilenstein$: BehaviorSubject<boolean>;
   let punkte$: BehaviorSubject<number | null>;
+  let punkteGeklaert$: BehaviorSubject<boolean>;
   let gesehen: jasmine.Spy;
   let tabParam: string | null;
   let params$: BehaviorSubject<any>;
@@ -80,6 +81,7 @@ describe('FortschrittComponent', () => {
     params$ = new BehaviorSubject<any>(convertToParamMap(tabParam ? { tab: tabParam } : {}));
     neuerMeilenstein$ = new BehaviorSubject<boolean>(false);
     punkte$ = new BehaviorSubject<number | null>(null);
+    punkteGeklaert$ = new BehaviorSubject<boolean>(true);
     gesehen = jasmine.createSpy('meilensteineGesehen').and.callFake(() => neuerMeilenstein$.next(false));
     TestBed.configureTestingModule({
       imports: [FortschrittComponent],
@@ -92,7 +94,7 @@ describe('FortschrittComponent', () => {
         { provide: SaisonService, useValue: { aktuell: () => saison$ } },
         {
           provide: FortschrittStandService,
-          useValue: { neuerMeilenstein$, punkte$, aktualisieren: jasmine.createSpy('aktualisieren'), meilensteineGesehen: gesehen },
+          useValue: { neuerMeilenstein$, punkte$, punkteGeklaert$, aktualisieren: jasmine.createSpy('aktualisieren'), meilensteineGesehen: gesehen },
         },
       ],
     });
@@ -403,6 +405,53 @@ describe('FortschrittComponent', () => {
       } finally {
         jasmine.clock().uninstall();
       }
+    });
+  });
+
+  describe('Setzling: Punkte und Reiter rutschen nicht unter ihm weg', () => {
+    const sichtbarkeit = () => getComputedStyle(element('.fortschritt')!).visibility;
+    const pflanzeVorReitern = () =>
+      !!(element('app-punkteflug')!.compareDocumentPosition(element('[role="tablist"]')!) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    it('mit Wahl erscheint die Seite erst, wenn auch das Level feststeht', async () => {
+      await erstellen(stand('fuer_mich'));
+      punkteGeklaert$.next(false);
+      saison$.next(null);
+      fixture.detectChanges();
+      expect(sichtbarkeit()).toBe('hidden');
+
+      punkteGeklaert$.next(true);
+      fixture.detectChanges();
+      expect(sichtbarkeit()).toBe('visible');
+      expect(pflanzeVorReitern()).toBeTrue();
+    });
+
+    it('kommt das Level zu spät, steht er unten; länger als die Frist wartet niemand', async () => {
+      jasmine.clock().install();
+      try {
+        await erstellen(stand('fuer_mich'));
+        punkteGeklaert$.next(false);
+        saison$.next(null);
+        jasmine.clock().tick(SAISON_WARTEZEIT_MS);
+        fixture.detectChanges();
+        expect(sichtbarkeit()).toBe('visible');
+        expect(fixture.nativeElement.querySelectorAll('app-punkteflug').length).toBe(1);
+        expect(pflanzeVorReitern()).toBeFalse();
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+
+    it('ohne Wahl und nach einer Wahl auf der Seite wartet sie nicht auf das Level', async () => {
+      await erstellen(stand(null));
+      punkteGeklaert$.next(false);
+      saison$.next(null);
+      fixture.detectChanges();
+      expect(sichtbarkeit()).toBe('visible');
+
+      stand$.next(stand('fuer_mich'));
+      fixture.detectChanges();
+      expect(sichtbarkeit()).toBe('visible');
     });
   });
 

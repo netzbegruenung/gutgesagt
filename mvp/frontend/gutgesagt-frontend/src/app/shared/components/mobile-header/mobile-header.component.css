@@ -13,6 +13,13 @@
   z-index: 100;
 }
 
+/* Handy quer: Bei so wenig Höhe scrollt er mit, statt ein Siebtel des Bilds zu belegen (--kopf-klebt in styles.css) */
+@media (max-height: 450px) {
+  :host {
+    position: relative;
+  }
+}
+
 .mobile-header {
   display: flex;
   align-items: center;

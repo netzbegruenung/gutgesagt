@@ -44,6 +44,12 @@ export const FRISCH_ANZAHL = 20;
 /** Die Gespräche wählen nur aus den ersten (das Neueste je Thema zuerst); mehr als gezeigt, weil je Aussage nur eins steht. */
 export const GESPRAECHE_AUS = 10;
 
+/**
+ * Ohne Konto wartet die sichtbare Suche so lange auf die Aussage des Tages. Kommt sie später, behält die
+ * Suche ihren Platz, und die Aktion steht als Gespräch darunter, statt sich darüberzuschieben.
+ */
+export const AKTION_WARTEZEIT_MS = 250;
+
 /** Ein Abruf für die Startseite: ein Fehler gilt als „nichts“, die Seite bleibt stehen. */
 function still<V>(quelle: Observable<V>, leer: V): Observable<V> {
   return quelle.pipe(catchError(() => of(leer)));
@@ -157,6 +163,13 @@ export class StartEinfachComponent {
         this.sucheHalten();
       }
     });
+  private readonly kurzeFrist = combineLatest([timer(AKTION_WARTEZEIT_MS), this.angemeldet$.pipe(filter((an) => an !== undefined))])
+    .pipe(take(1), takeUntilDestroyed())
+    .subscribe(() => {
+      if (this.wartetAufAktion()) {
+        this.sucheHalten();
+      }
+    });
   private readonly besuchStand$ = inject(UsageTrackingService).besuchStand$;
   private readonly besuch = toSignal(this.besuchStand$, { initialValue: null });
   /**
@@ -224,12 +237,19 @@ export class StartEinfachComponent {
   /** Dazu die Aussage des Tages (höchstens START_WARTEZEIT_MS): Dann steht das Ziel fest und springt nicht mehr. */
   readonly zielBereit = computed(() => this.bereit() && this.spruch() !== undefined && !this.wartetAufWoche());
   /**
+   * Ohne Konto ist die Suche das Ziel, wenn die Aussage des Tages (noch unterwegs) keine Aktion ist. So
+   * lange, höchstens AKTION_WARTEZEIT_MS, hält die ganze Öffnung ihren Platz: Am Aktionstag ist sie flacher.
+   */
+  readonly wartetAufAktion = computed(
+    () => this.angemeldet() === false && this.spruch() === undefined && this.ziel() === 'suche' && !this.schonGesucht(),
+  );
+  /**
    * Mit Konto hält die Suchkarte bis dahin nur ihren Platz, höchstens START_WARTEZEIT_MS: Sonst stünde
    * sie erst oben und rutschte unter „Deins“. Ohne Konto nur, solange das Ziel offen ist (etwa „Üben“
-   * nach dem Kopieren). Sie bleibt fokussierbar; wer schon tippt, sieht sie sofort.
+   * nach dem Kopieren), und höchstens AKTION_WARTEZEIT_MS auf die Aussage des Tages. Sie bleibt fokussierbar; wer schon tippt, sieht sie sofort.
    */
   readonly sucheWartet = computed(
-    () => !this.zielBereit() && !this.sucheSteht() && (this.angemeldet() !== false || this.ziel() === null),
+    () => !this.zielBereit() && !this.sucheSteht() && (this.angemeldet() !== false || this.ziel() === null || this.wartetAufAktion()),
   );
 
   readonly deins = computed(() => {
@@ -342,9 +362,9 @@ export class StartEinfachComponent {
     if (!u || this.ziel() === 'ueben') {
       return null;
     }
-    const w = this.wegStand();
-    return w.fertig[2] || !w.sichtbar ? u : null;
+    return this.uebenZeileMoeglich() ? u : null;
   });
+  private readonly uebenZeileMoeglich = computed(() => this.wegStand().fertig[2] || !this.wegStand().sichtbar);
 
   /**
    * Ob die Aussage des Tages das Ziel ist: nur am Tag der Aktion („Heute im Netz“, nicht „Aussage
@@ -380,8 +400,13 @@ export class StartEinfachComponent {
   /** Sonst ist sie das erste Gespräch; als Ziel-Karte steht sie nicht noch einmal darunter. */
   readonly heuteGespraech = computed(() => (this.aktionstag() ? null : this.heute()));
 
-  /** Beide Abrufe beantwortet (oder die Wartezeit um): Erst dann stehen Gespräche und Beispiele da. */
-  readonly untenBereit = computed(() => this.spruch() !== undefined && this.frisch() !== undefined);
+  /**
+   * Beide Abrufe beantwortet (oder die Wartezeit um): Erst dann stehen Gespräche und Beispiele da. Kann
+   * die Zeile „Üben“ noch über ihnen erscheinen, warten sie auch auf das Häppchen der Woche.
+   */
+  readonly untenBereit = computed(
+    () => this.spruch() !== undefined && this.frisch() !== undefined && !(this.woche() === undefined && this.uebenZeileMoeglich()),
+  );
   /** Gespräche aus der Community, nie mit der Aussage des Tages; steht die als Gespräch davor, ist es eins weniger. */
   readonly community = computed(() => {
     const heute = this.spruch();
@@ -404,8 +429,8 @@ export class StartEinfachComponent {
   /**
    * Begrüßung in der großen Sprechblase (StartBlaseComponent): mit Konto der Vorname, sonst der
    * Slogan und wer dahintersteht. Am Handy gibt es die Blase nur ohne Konto und nur, wo `slogan` es
-   * sagt; mit Konto steht dort der Titel als Zeile unter der Weg-Zeile. Bis `bereit` hält sie nur
-   * ihren Platz (`.wartet`), damit nicht erst der Slogan und dann der Name dasteht.
+   * sagt; mit Konto steht dort der Titel als Zeile unter der Weg-Zeile. Bis `bereit` (ohne
+   * Konto auch bis `wartetAufAktion`) hält sie nur ihren Platz (`.wartet`), damit nicht erst der Slogan und dann der Name dasteht.
    */
   readonly gruss = computed(() => {
     const info = this.userInfo();

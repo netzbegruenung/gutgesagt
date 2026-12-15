@@ -5,12 +5,12 @@
     <div class="oeffnung" [class.neben]="angemeldet() && (perlen() || wegPlatz())">
         <!-- Das Logo in groß; am Handy nur ohne Konto und nur, wo der Slogan steht -->
         <app-start-blase [titel]="gruss().titel" [saetze]="gruss().saetze" [angemeldet]="angemeldet()"
-                         [class.nur-breit]="angemeldet() || !slogan()" [class.wartet]="!bereit()" [wartet]="!bereit()"
+                         [class.nur-breit]="angemeldet() || !slogan()" [class.wartet]="!bereit() || wartetAufAktion()" [wartet]="!bereit() || wartetAufAktion()"
                          [class.flach]="angemeldet()" [class.lang]="angemeldet() && gruss().titel.length > 15"
                          [class.knapp]="ziel() === 'aktion'"/>
 
         @if (perlen(); as w) {
-            <div class="weg" [class.nur-breit]="ohneWegSchmal()" data-testid="weg-zeile">
+            <div class="weg" [class.wartet]="wartetAufAktion()" [class.nur-breit]="ohneWegSchmal()" data-testid="weg-zeile">
                 <ol class="perlen" role="list" [attr.aria-label]="w.laut">
                     @for (p of w.liste; track p.name; let i = $index) {
                         @if (i) {

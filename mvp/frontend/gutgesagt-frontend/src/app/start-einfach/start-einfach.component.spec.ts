@@ -6,7 +6,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal } from '@angular/core';
 import { BehaviorSubject, NEVER, Observable, Subject, defer, of, throwError } from 'rxjs';
 
-import { StartEinfachComponent } from './start-einfach.component';
+import { AKTION_WARTEZEIT_MS, StartEinfachComponent } from './start-einfach.component';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { MeineBeitraegeService } from '../services/meine-beitraege.service';
 import { EinwurfService } from '../services/einwurf.service';
@@ -688,9 +688,55 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       fixture.destroy();
     }));
 
-    it('ohne Konto steht die Suche sofort da, auch solange die Aussage des Tages lädt', () => {
-      starten({ spruch$: NEVER });
+    it('ohne Konto wartet die Suche nur kurz auf die Aussage des Tages; am Aktionstag steht sie gleich darunter', fakeAsync(() => {
+      const spruch = new Subject<object | null>();
+      starten({ spruch$: spruch });
+      expect(wartet()).toBeTrue();
+      spruch.next(AKTION);
+      fixture.detectChanges();
       expect(wartet()).toBeFalse();
+      expect(reihe().slice(0, 2)).toEqual(['aktion-karte', 'suche-karte']);
+      fixture.destroy();
+      TestBed.resetTestingModule();
+
+      const keine = new Subject<object | null>();
+      starten({ spruch$: keine });
+      keine.next(null);
+      fixture.detectChanges();
+      expect(wartet()).toBeFalse();
+      expect(reihe()[0]).toBe('suche-karte');
+      fixture.destroy();
+    }));
+
+    it('ohne Konto: Kommt die Aktion zu spät, bleibt die Suche, wo sie ist, und die Aktion steht darunter', fakeAsync(() => {
+      const spaet = new Subject<object | null>();
+      starten({ spruch$: spaet });
+      tick(AKTION_WARTEZEIT_MS);
+      fixture.detectChanges();
+      expect(wartet()).toBeFalse();
+      spaet.next(AKTION);
+      fixture.detectChanges();
+      expect(reihe()[0]).toBe('suche-karte');
+      expect(suche().classList).toContain('ziel');
+      expect(el.querySelector('[data-testid="aktion-karte"]')).toBeNull();
+      expect(el.querySelector('[data-testid="heute-im-netz"]')).not.toBeNull();
+      fixture.destroy();
+    }));
+
+    it('die Gespräche warten auf die Zeile „Üben“, wenn sie noch darüber erscheinen kann', () => {
+      const laedt = new Subject<object>();
+      starten({ geuebt: true, woche$: laedt, frisch: [antwort('a')] });
+      expect(el.querySelector('[data-testid="community"]')).toBeNull();
+      laedt.next(woche());
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="ueben-zeile"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="community"]')).not.toBeNull();
+      fixture.destroy();
+      TestBed.resetTestingModule();
+      localStorage.removeItem(HAEPPCHEN_SCHLUESSEL);
+      // Beim ersten Besuch gibt es die Zeile nicht: nichts wartet
+      starten({ woche$: NEVER, frisch: [antwort('a')] });
+      expect(el.querySelector('[data-testid="community"]')).not.toBeNull();
     });
 
     it('ohne Konto nach dem Kopieren: „Üben“ schiebt sich nicht über die sichtbare Suche, egal was zuletzt lädt', () => {

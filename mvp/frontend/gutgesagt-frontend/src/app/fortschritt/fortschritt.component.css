@@ -1,4 +1,4 @@
-/* Kurz unsichtbar, bis Spielgefuehl und Saison feststehen: Sonst rutschte alles darunter unter dem
+/* Kurz unsichtbar, bis Spielgefuehl, Saison und Level feststehen: Sonst rutschte alles darunter unter dem
    Finger weg, auch die Knoepfe der Einwilligung (hoechstens SAISON_WARTEZEIT_MS) */
 .fortschritt.wartet {
   visibility: hidden;

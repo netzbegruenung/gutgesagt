@@ -833,15 +833,19 @@ app-rundgang-band .rundgang-knopf.voll {
     outline-offset: 2px;
 }
 
-/* Bevor die erste Seite da ist und solange Ergebnis, Beitrag, Aussage oder Anregungen laden, ist
-   der Inhalt bildschirmhoch: Sonst blitzt die Fußzeile auf und springt weg. Nur dann, sonst läge
-   sie auf kurzen Seiten wieder unter dem Rand (Designrunde 17.11.). Der Start steht ganz
-   dabei: Sein Raster kommt zuletzt, damit ist er ohnehin länger als der Bildschirm. */
+/* Bevor die erste Seite da ist und solange Ergebnis, Beitrag, Aussage, Anregungen, Fortschritt,
+   Fundstücke oder eigene Antworten laden, ist der Inhalt bildschirmhoch: Sonst blitzt die Fußzeile
+   auf und springt weg. Nur dann, sonst läge sie auf kurzen Seiten wieder unter dem Rand
+   (Designrunde 17.11.). Der Start steht ganz dabei: Sein Raster kommt zuletzt, damit ist er ohnehin
+   länger als der Bildschirm. */
 .main-content:has(
     > router-outlet:last-child,
     app-start-einfach,
     app-result-view app-loading-spinner .loading-container,
-    :is(app-beitrag-ansicht, app-aussage-ansicht, app-anregungen) .laedt
+    :is(app-beitrag-ansicht, app-aussage-ansicht, app-anregungen) .laedt,
+    app-fortschritt .fortschritt.wartet,
+    app-fangkorb .fangkorb-laedt,
+    #meine-bereich-beitraege:not([hidden]) .loading-container
 ) {
     min-height: 100vh;
 }
@@ -1055,6 +1059,13 @@ main:has(app-einwilligung .knoepfe-klebend) {
 html:has(app-mobile-header) {
     --kopf-klebt: calc(57px + env(safe-area-inset-top));
     scroll-padding-top: calc(var(--kopf-klebt) + var(--spacing-sm, 8px));
+}
+
+/* Handy quer: Der Kopf scrollt mit (mobile-header.component.css); was sonst unter ihm klebt, klebt dann ganz oben */
+@media (max-height: 450px) {
+    html:has(app-mobile-header) {
+        --kopf-klebt: 0px;
+    }
 }
 
 /*
@@ -1278,11 +1289,12 @@ html.vt-drehen::view-transition-new(root) {
 }
 
 /* Alles neben und unter der Karte kommt erst danach (Einblenden: beitrag-ansicht.component.ts) */
-html.vt-drehen.vt-vor :is(app-beitrag-kontext, app-beitrag-kette, app-merkmale, app-netz, .beitrag-ansicht > .rechts) {
+html.vt-drehen.vt-vor :is(app-beitrag-kontext, app-beitrag-kette, app-merkmale, app-netz, .beitrag-ansicht > .rechts, app-footer) {
     opacity: 0;
 }
 
-app-netz {
+app-netz,
+html:not(.vt-drehen) app-footer {
     transition: opacity 0.2s ease-out;
 }
 

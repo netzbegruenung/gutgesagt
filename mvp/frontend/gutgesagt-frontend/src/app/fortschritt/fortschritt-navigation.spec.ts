@@ -126,6 +126,21 @@ describe('FortschrittStandService', () => {
     expect(letzter(d.punkte$)).toBeNull();
   });
 
+  it('meldet, sobald Punkte und Level feststehen: mit der Antwort, nach einem Fehler, ohne Punkte sofort', () => {
+    const antwort$ = new Subject<any>();
+    punkteLaden.and.returnValue(antwort$);
+    const d = dienst();
+    d.aktualisieren(true);
+    expect(letzter(d.punkteGeklaert$)).toBeFalse();
+    antwort$.next(PUNKTE_NICHT_GELADEN);
+    expect(letzter(d.punkteGeklaert$)).toBeTrue();
+
+    person$.next({ ...KIM, userId: 'u2' });
+    expect(letzter(d.punkteGeklaert$)).withContext('anderes Konto').toBeFalse();
+    stand$.next({ stufe: 'aus' });
+    expect(letzter(d.punkteGeklaert$)).withContext('Spielgefühl aus').toBeTrue();
+  });
+
   it('fragt beim Seitenwechsel höchstens alle FORTSCHRITT_NACHLADEN_MS, beim Öffnen einer Seite nicht doppelt', () => {
     const d = dienst();
     d.aktualisieren();
