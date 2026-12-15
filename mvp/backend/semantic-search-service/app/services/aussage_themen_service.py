@@ -6,8 +6,8 @@ Gespeichert wird je Zuordnung nur Aussage, Thema und Zuordnungsart, keine Person
 kein Zeitpunkt: Das Testset fuer spaetere Themenvorschlaege (#401) soll ohne
 Personendaten exportierbar sein, und wer zugeordnet hat, braucht niemand.
 
-Die Zuordnungsart unterscheidet die Zuordnungen von Hand von denen einer spaeteren
-Automatik (Roadmap-Stufe 3); nur die von Hand taugen als Testset.
+Die Zuordnungsart unterscheidet die Zuordnungen von Hand von denen des
+Wartungsskripts fuer Vorschlaege; nur die von Hand taugen als Testset.
 """
 
 import asyncio
@@ -74,6 +74,9 @@ class AussageMitThemen:
     im_testset: bool
     # Wie viele sichtbare Antworten sie hat ("N Antworten"), fuer die Reihenfolge
     antworten: int = 0
+    # Themen vom Wartungsskript (Zuordnungsart.VORSCHLAG): bis jemand sie von Hand setzt,
+    # gehen sie nicht ins Testset
+    vorgeschlagen: bool = False
 
 
 @dataclass(frozen=True)
@@ -143,12 +146,18 @@ class AussageThemenService:
         self._repository.setzen(statement_id, geprueft, VON_HAND)
         return geprueft
 
-    async def ergaenzen(self, statement_id: uuid.UUID, themen: List[str]) -> List[str]:
+    async def ergaenzen(
+        self,
+        statement_id: uuid.UUID,
+        themen: List[str],
+        zuordnungsart: Zuordnungsart = VON_HAND,
+    ) -> List[str]:
         """
-        Die Themen einer Aussage von Hand setzen, nur wenn sie noch keine hat (beim
-        Anlegen, themen_beim_anlegen); liefert die, die sie danach hat, in der
-        Reihenfolge der Liste. Ohne Wahl nur das Nachsehen. Pruefen und Setzen sind
-        ein Schritt im Repository, ohne Zeitfenster dazwischen.
+        Die Themen einer Aussage setzen, nur wenn sie noch keine hat (beim Anlegen,
+        themen_beim_anlegen); liefert die, die sie danach hat, in der Reihenfolge der
+        Liste. Ohne Wahl nur das Nachsehen. Pruefen und Setzen sind ein Schritt im
+        Repository, ohne Zeitfenster dazwischen. Standard ist von Hand; das
+        Wartungsskript fuer Vorschlaege setzt Zuordnungsart.VORSCHLAG.
 
         Raises:
             ThemaUngueltig, AussageNichtGefunden: wie `zuordnen`, nur mit Wahl.
@@ -160,7 +169,7 @@ class AussageThemenService:
         if aussage.status != ContentStatus.VISIBLE:
             raise AussageNichtGefunden(str(statement_id))
         return _bekannt_und_geordnet(
-            self._repository.ergaenzen(statement_id, geprueft, VON_HAND)
+            self._repository.ergaenzen(statement_id, geprueft, zuordnungsart)
         )
 
     def themen_von(
@@ -189,6 +198,7 @@ class AussageThemenService:
         """
         aussagen = await self._statement_service.kuratierte()
         themen = self.themen_von([a.id for a in aussagen])
+        vorgeschlagen = self._repository.zuordnungen(Zuordnungsart.VORSCHLAG)
         _nach_antworten(aussagen)
         aussagen.sort(key=lambda a: a.id in themen)
         return [
@@ -198,6 +208,7 @@ class AussageThemenService:
                 tuple(themen.get(a.id, ())),
                 fuers_testset(a),
                 _antworten(a),
+                a.id in vorgeschlagen,
             )
             for a in aussagen
         ]

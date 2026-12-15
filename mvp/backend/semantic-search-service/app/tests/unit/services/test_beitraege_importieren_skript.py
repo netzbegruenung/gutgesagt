@@ -6,6 +6,9 @@ tests/integration/api/test_beitraege_importieren_bff.py.
 """
 
 import importlib.util
+import sys
+import types
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -919,3 +922,160 @@ class TestFrontendStattBff:
         ausgabe = capsys.readouterr()
         assert "bff.gutgesagt.example.org" in ausgabe.err
         assert "geheimer-wert" not in ausgabe.out + ausgabe.err
+
+
+class TestThemen:
+    """
+    Themen der Aussage aus der Quelle (Befund 08.12. „Themen-Übersicht leer“): Steht
+    ``Thema:`` bzw. ``Themen:`` an der Aussage oder am Kommentar, geht es als ``themen``
+    mit, wie im Formular. Der Server gibt sie einer neuen Aussage und einer vorhandenen
+    ohne Thema.
+    """
+
+    QUELLE = (
+        "## Aussage: Windräder töten die Vögel!\n"
+        "Thema: natur-umwelt, Energie und Heizen\n"
+        "### Kommentar: Glasscheiben sind gefährlicher\n"
+        "- mittel: Der Haupttext der Antwort.\n"
+        "### Kommentar: Zweite Antwort zur selben Aussage\n"
+        "- mittel: Noch ein Haupttext.\n"
+        "- themen: klima\n"
+        "## Aussage: Eine Aussage ganz ohne Thema.\n"
+        "### Kommentar: Ohne Thema bleibt es wie bisher\n"
+        "- mittel: Der dritte Haupttext.\n"
+    )
+
+    def test_thema_an_der_aussage_und_am_kommentar(self, skript, tmp_path):
+        (a, b, c), fehler = skript.datei_lesen(_datei(tmp_path, self.QUELLE))
+
+        assert fehler == []
+        # Namen werden zu Schluesseln; die Reihenfolge bleibt
+        assert a.themen == ["natur-umwelt", "energie-heizen"]
+        # Am Kommentar ersetzt es das der Aussage
+        assert b.themen == ["klima"]
+        assert c.themen == []
+        assert skript.anfrage(a)["themen"] == ["natur-umwelt", "energie-heizen"]
+        assert "themen" not in skript.anfrage(c)
+
+    def test_thema_im_fliesstext_eines_mehrzeiligen_felds(self, skript, tmp_path):
+        quelle = (
+            "## Aussage: Windräder töten die Vögel!\n"
+            "### Kommentar: Glasscheiben sind gefährlicher\n"
+            "- mittel: Der Haupttext der Antwort.\n"
+            "Thema: das ist hier Fließtext\n"
+            "- themen: klima\n"
+        )
+
+        (k,), fehler = skript.datei_lesen(_datei(tmp_path, quelle))
+
+        assert fehler == []
+        assert k.mittel.endswith("Thema: das ist hier Fließtext")
+        assert k.themen == ["klima"]
+
+    def test_themenzeile_ohne_fettung_im_feld_gibt_einen_hinweis(
+        self, skript, tmp_path
+    ):
+        quelle = (
+            "## Aussage: Windräder töten die Vögel!\n"
+            "### Kommentar: Glasscheiben sind gefährlicher\n"
+            "Mittel: Der Haupttext der Antwort.\n"
+            "Thema: das ist hier Fließtext\n"
+            "Thema: klima\n"
+        )
+        hinweise = []
+
+        (k,), _ = skript.datei_lesen(_datei(tmp_path, quelle), hinweise)
+
+        assert k.themen == []
+        assert [h.zeile for h in hinweise] == [5]
+
+    def test_trockenlauf_zeigt_die_themen(self, skript, tmp_path):
+        kommentare, _ = skript.datei_lesen(_datei(tmp_path, self.QUELLE))
+
+        bericht = skript.importieren(kommentare, None)
+
+        assert "    Themen: natur-umwelt, energie-heizen" in bericht.erledigt[0][1]
+        assert "Themen" not in bericht.erledigt[2][1]
+
+    @pytest.mark.parametrize(
+        "zeile, grund",
+        [
+            ("Thema: wetter", "Thema 'wetter' unbekannt"),
+            ("Themen: klima, verkehr, wohnen, bildung", "4 Themen, hoechstens 3"),
+        ],
+    )
+    def test_unbekanntes_thema_oder_zu_viele_sind_fehler(
+        self, skript, tmp_path, zeile, grund
+    ):
+        pfad = _datei(
+            tmp_path,
+            "## Aussage: Windräder töten die Vögel!\n"
+            "### Kommentar: Glasscheiben sind gefährlicher\n"
+            "- mittel: Der Haupttext der Antwort.\n"
+            f"- {zeile}\n",
+        )
+
+        kommentare, fehler = skript.datei_lesen(pfad)
+
+        assert kommentare == []
+        ((_, text),) = [(f.zeile, f.grund) for f in fehler]
+        assert grund in text
+
+    def test_meldet_wenn_die_aussage_schon_andere_themen_hat(self, skript, tmp_path):
+        kommentare, _ = skript.datei_lesen(_datei(tmp_path, self.QUELLE))
+        speicher = Speicher(
+            skript,
+            antworten=[
+                {
+                    "id": "k1",
+                    "statement_id": "a1",
+                    "statement_text": "Windräder töten die Vögel!",
+                    "verknuepft": True,
+                    "themen": [{"schluessel": "klima", "name": "Klima"}],
+                }
+            ],
+        )
+
+        bericht = skript.importieren(kommentare[:1], speicher, ausfuehren=True)
+
+        assert speicher.angelegt[0]["themen"] == ["natur-umwelt", "energie-heizen"]
+        assert "(Aussage hat schon Themen: klima)" in bericht.erledigt[0][1]
+
+    def test_zweiter_lauf_meldet_andere_themen(self, skript, tmp_path):
+        """Auch wenn der Kommentar schon da ist: So werden alte Importe nachgezogen."""
+        kommentare, _ = skript.datei_lesen(_datei(tmp_path, self.QUELLE))
+        schon_da = {"titel": kommentare[0].titel, "eigen": True}
+        speicher = Speicher(
+            skript,
+            antworten=[
+                {"id": "k1", "verknuepft": False, "vorhanden": schon_da},
+                {"id": "k1", "statement_id": "a1", "verknuepft": True, "themen": []},
+            ],
+        )
+
+        bericht = skript.importieren(kommentare[:1], speicher, ausfuehren=True)
+
+        assert speicher.angelegt[1]["themen"] == ["natur-umwelt", "energie-heizen"]
+        ((_, grund),) = bericht.uebersprungen
+        assert "(Themen nicht gesetzt)" in grund
+
+    def test_zerlegte_umlaute_vom_mac(self, skript, tmp_path):
+        name = unicodedata.normalize("NFD", "Landwirtschaft und Ernährung")
+        quelle = self.QUELLE.replace("natur-umwelt", name)
+
+        (a, *_), fehler = skript.datei_lesen(_datei(tmp_path, quelle))
+
+        assert fehler == []
+        assert a.themen == ["landwirtschaft-ernaehrung", "energie-heizen"]
+
+    def test_als_einzelne_datei_ohne_repo(self, monkeypatch, tmp_path):
+        """Auf dem eigenen Rechner liegt oft nur das Skript; der Server prueft dann."""
+        einzeln = types.ModuleType("importieren_einzeln")
+        einzeln.__file__ = "/beitraege_importieren.py"
+        monkeypatch.setitem(sys.modules, einzeln.__name__, einzeln)
+        exec(compile(SKRIPT.read_text("utf-8"), SKRIPT, "exec"), einzeln.__dict__)
+
+        (_, b, _), fehler = einzeln.datei_lesen(_datei(tmp_path, self.QUELLE))
+
+        assert fehler == []
+        assert b.themen == ["klima"]

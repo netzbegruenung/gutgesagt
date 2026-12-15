@@ -1186,6 +1186,70 @@ html.vt-zurueck::view-transition-old(netz) {
     transform-origin: top center;
 }
 
+/*
+ * Umdrehen: Eine Antwort-Kachel der Startseite (start-raster/) wird zur Karte der Beitragsseite.
+ * Altes und neues Bild drehen sich gemeinsam um die senkrechte Achse, jedes ist nur von vorn zu
+ * sehen; darum keine Spiegelschrift. Ort und Größe führt die Gruppe. Der Hintergrund blendet über
+ * das stehende alte Bild, so flackert der gleiche Kopf nicht.
+ */
+html.vt-drehen {
+    --drehen: 0.7s;
+}
+
+html.vt-drehen.vt-zurueck {
+    --drehen: 0.55s;
+}
+
+html.vt-drehen::view-transition-group(karte) {
+    animation-duration: var(--drehen);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+}
+
+html.vt-drehen::view-transition-old(karte),
+html.vt-drehen::view-transition-new(karte) {
+    --ab: 0deg;
+    --sinn: 1;
+    animation: vt-umdrehen var(--drehen) both;
+    backface-visibility: hidden;
+    mix-blend-mode: normal;
+}
+
+html.vt-drehen::view-transition-new(karte) {
+    --ab: -180deg;
+}
+
+html.vt-drehen.vt-zurueck::view-transition-old(karte) {
+    --sinn: -1;
+}
+
+html.vt-drehen.vt-zurueck::view-transition-new(karte) {
+    --ab: 180deg;
+    --sinn: -1;
+}
+
+/* Fehlt das Gegenstück (Raster noch nicht da, Beitrag weg): nur ausblenden */
+html.vt-drehen::view-transition-old(karte):only-child {
+    animation: vt-raus 0.18s ease-in both;
+}
+
+html.vt-drehen::view-transition-old(root) {
+    animation: none;
+}
+
+html.vt-drehen::view-transition-new(root) {
+    animation: vt-rein 0.25s ease-out both;
+    mix-blend-mode: normal;
+}
+
+/* Alles neben und unter der Karte kommt erst danach (Einblenden: beitrag-ansicht.component.ts) */
+html.vt-drehen.vt-vor :is(app-beitrag-kontext, app-beitrag-kette, app-merkmale, app-netz, .beitrag-ansicht > .rechts) {
+    opacity: 0;
+}
+
+app-netz {
+    transition: opacity 0.2s ease-out;
+}
+
 /* Weniger Bewegung: keine benannte Karte, nur eine kurze Überblendung */
 html.vt-weniger::view-transition-old(root) {
     animation: vt-raus 0.15s ease-in both;
@@ -1193,6 +1257,25 @@ html.vt-weniger::view-transition-old(root) {
 
 html.vt-weniger::view-transition-new(root) {
     animation: vt-rein 0.15s ease-out both;
+}
+
+/* Ein Drittel der Zeit gehört dem Moment um die Kante, an dem man das Umdrehen erkennt; davor und danach zügig */
+@keyframes vt-umdrehen {
+    0% {
+        transform: perspective(1400px) rotateY(var(--ab));
+        animation-timing-function: cubic-bezier(0.4, 0.1, 0.75, 0.8);
+    }
+    32% {
+        transform: perspective(1400px) rotateY(calc(var(--ab) + var(--sinn) * 62deg));
+        animation-timing-function: linear;
+    }
+    65% {
+        transform: perspective(1400px) rotateY(calc(var(--ab) + var(--sinn) * 116deg));
+        animation-timing-function: cubic-bezier(0.3, 0.3, 0.4, 1);
+    }
+    100% {
+        transform: perspective(1400px) rotateY(calc(var(--ab) + var(--sinn) * 180deg));
+    }
 }
 
 @keyframes vt-raus {

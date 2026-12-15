@@ -85,7 +85,6 @@ def test_setzen_ersetzt_und_leer_entfernt(neue_datenbank):
 def test_zuordnungen_nur_der_gefragten_zuordnungsart(neue_datenbank):
     repository = _repository(neue_datenbank)
     repository.setzen(A, ["klima"], VON_HAND)
-    # Ein Wert, wie ihn eine spaetere Automatik (#401) bekommt.
     repository.setzen(B, ["verkehr"], "vorschlag")
 
     assert repository.zuordnungen(VON_HAND) == {A: ["klima"]}

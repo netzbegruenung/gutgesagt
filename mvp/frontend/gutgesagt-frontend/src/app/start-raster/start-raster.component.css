@@ -99,8 +99,11 @@ h3 a::after {
   border-radius: 16px;
 }
 
-.kachel:hover h3 a {
-  text-decoration: underline;
+/* Nur mit Maus: Nach einem Tipp bliebe der Strich auf Touch-Geräten stehen */
+@media (hover: hover) {
+  .kachel:hover h3 a {
+    text-decoration: underline;
+  }
 }
 
 /* Mit der Maus hebt sich die Kachel; im Dunkeln fehlt der Schatten dazu, dort liegt sie still */
