@@ -32,6 +32,7 @@ import type { NetzZentrum } from '../netz/netz.component';
 import { NetzStandService } from '../netz/netz-stand';
 import { VorabAblage } from '../netz/netz-vorab';
 import { UebergangService } from '../netz/uebergang';
+import { FunktionenService } from '../services/funktionen.service';
 
 type Zustand = 'laedt' | 'da' | 'nichtDa' | 'stoerung';
 
@@ -81,7 +82,8 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
          Karte, rechts Analyse und Metainfos, darunter das Netz vollbreit; ohne Schalter unveraendert -->
     <!-- Ueber den Einstieg an einer Karte (detail_netz) gleitet die Karte per View Transition
          herein; ohne die API spielt die Seite das Hereingleiten selbst (eintritt) -->
-    <div class="beitrag-ansicht inhalt-spalte" [class.zweispaltig]="karte && nachbarn" [class.eintritt]="eintritt"
+    <div class="beitrag-ansicht inhalt-spalte" [class.zweispaltig]="karte && (nachbarn || spaltenVorab)" [class.eintritt]="eintritt"
+         [class.gedreht]="gedreht"
          [class.wechselt]="wechselt" [attr.aria-busy]="wechselt || null">
       <div *ngIf="zustand === 'laedt'" class="laedt">
         <mat-spinner diameter="32"></mat-spinner>
@@ -170,6 +172,22 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
         padding: 24px 0;
       }
 
+      /* Nach dem Umdrehen einer Kachel: Was neben und unter der Karte steht, blendet danach ein
+         (waehrend der Drehung haelt es styles.css zurueck), auch was erst spaeter geladen ist */
+      .gedreht app-beitrag-kontext,
+      .gedreht app-beitrag-kette,
+      .gedreht app-merkmale {
+        transition: opacity 0.2s ease-out;
+      }
+
+      @starting-style {
+        .gedreht app-beitrag-kontext,
+        .gedreht app-beitrag-kette,
+        .gedreht app-merkmale {
+          opacity: 0;
+        }
+      }
+
       /* Ohne View Transitions: Die Karte gleitet wenigstens von links herein */
       .eintritt .links app-beitragskarte {
         animation: karte-rein 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -185,6 +203,11 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
       @media (prefers-reduced-motion: reduce) {
         .eintritt .links app-beitragskarte {
           animation: none;
+        }
+        .gedreht app-beitrag-kontext,
+        .gedreht app-beitrag-kette,
+        .gedreht app-merkmale {
+          transition: none;
         }
       }
 
@@ -216,6 +239,14 @@ export class BeitragAnsichtComponent implements OnInit {
   ranken = false;
   /** Ohne View Transitions spielt die Seite das Hereingleiten der Karte selbst. */
   eintritt = false;
+  /** Eine Kachel der Startseite hat sich zu dieser Karte umgedreht. */
+  gedreht = false;
+
+  private readonly netzAn = inject(FunktionenService).an('detail_netz');
+  /** Nach dem Umdrehen gleich zwei Spalten, auch wenn die Nachbarn spaet oder gar nicht kommen: Sonst spraenge die Karte. */
+  get spaltenVorab(): boolean {
+    return this.gedreht && this.netzAn();
+  }
 
   private readonly uebergang = inject(UebergangService);
   private readonly netzStand = inject(NetzStandService);
@@ -250,8 +281,13 @@ export class BeitragAnsichtComponent implements OnInit {
           const vorab = this.uebergang.vorlaeufig(id);
           const einstieg = this.uebergang.kamUeberEinstieg(id);
           this.fokusOffen = einstieg;
+          const drehung = this.uebergang.drehungZu(id);
+          this.gedreht = !!drehung;
+          if (drehung) {
+            this.obenBeginnen();
+          }
           this.ranken = einstieg && !this.uebergang.weniger;
-          this.eintritt = einstieg && !this.uebergang.mitViewTransitions;
+          this.eintritt = einstieg && !drehung && !this.uebergang.mitViewTransitions;
           // Beim Wechsel zu einem anderen Beitrag (im Netz, ueber Liste, Weg oder Zurueck/Vor)
           // bleibt der alte stehen, bis der neue da ist: kein Neuladen, das Netz gleitet weiter.
           // Meist ist er schon da (netz-vorab.ts). Sonst (Einstieg) wie bisher.
@@ -262,7 +298,7 @@ export class BeitragAnsichtComponent implements OnInit {
             this.zustand = vorab ? 'da' : 'laedt';
             this.karte = vorab;
             if (vorab) {
-              this.kontext = OHNE_KONTEXT;
+              this.kontext = drehung?.aussage ? { aussage: drehung.aussage, weitere: [] } : OHNE_KONTEXT;
             }
             this.nachbarn = null;
             this.ausFangkorb = false;
@@ -312,6 +348,11 @@ export class BeitragAnsichtComponent implements OnInit {
       () => (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>('.karte-titel')?.focus({ preventScroll: true }),
       { injector: this.injector },
     );
+  }
+
+  /** Vor dem ersten Bild der Drehung: Der Router springt erst danach nach oben, die Karte zielte sonst daneben. */
+  private obenBeginnen(): void {
+    afterNextRender(() => window.scrollTo({ top: 0, behavior: 'instant' }), { injector: this.injector });
   }
 
   fangkorbGemeldet(ja: boolean): void {

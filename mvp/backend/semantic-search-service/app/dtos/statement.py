@@ -157,6 +157,8 @@ class AussageMitThemenDto(BaseModel):
     im_testset: bool
     # Sichtbare Antworten ("N Antworten"); die ohne Thema stehen danach geordnet
     antworten: int = 0
+    # Themen vom Wartungsskript, noch nicht von Hand gesetzt: nicht im Testset
+    vorgeschlagen: bool = False
 
 
 class AussagenMitThemenResponse(BaseModel):

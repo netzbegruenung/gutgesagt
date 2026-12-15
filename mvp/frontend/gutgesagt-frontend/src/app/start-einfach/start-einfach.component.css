@@ -745,6 +745,11 @@ p + .antwort-text {
   .gespraech + .gespraech .blase-zeile.antwort {
     animation-delay: 1.35s;
   }
+
+  /* Zurück von einer umgedrehten Kachel: alles steht schon da */
+  :host(.zurueck) .gespraech .blase-zeile {
+    animation: none;
+  }
 }
 
 @keyframes geschafft {

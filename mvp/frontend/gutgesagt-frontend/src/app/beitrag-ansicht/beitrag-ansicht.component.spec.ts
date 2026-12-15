@@ -293,6 +293,7 @@ describe('BeitragAnsichtComponent', () => {
       return {
         vorlaeufig: (id: string) => (id === 'b-1' ? VORAB : null),
         kamUeberEinstieg: (id: string) => id === 'b-1',
+        drehungZu: () => null,
         weniger: false,
         mitViewTransitions: true,
         ...felder,
@@ -308,6 +309,15 @@ describe('BeitragAnsichtComponent', () => {
       await oeffnen(NEVER, 'b-1', NETZ, einstieg());
       expect(karte()?.daten?.titel).toBe('Aus der Trefferliste');
       expect(fixture.nativeElement.querySelector('mat-spinner')).toBeNull();
+    });
+
+    it('nach dem Umdrehen einer Kachel steht die Aussage gleich da, und nichts gleitet herein', async () => {
+      const aussage = { id: 'a-1', text: 'Aussage der Kachel' };
+      await oeffnen(NEVER, 'b-1', NETZ, einstieg({ drehungZu: () => ({ aussage }), mitViewTransitions: false }));
+      const seite: HTMLElement = fixture.nativeElement;
+      expect(seite.querySelector('.aussage-link')?.textContent).toContain('Aussage der Kachel');
+      expect(seite.querySelector('.beitrag-ansicht')?.classList).toContain('gedreht');
+      expect(seite.querySelector('.beitrag-ansicht')?.classList).not.toContain('eintritt');
     });
 
     it('der Fokus geht auf die Überschrift der Seite', async () => {

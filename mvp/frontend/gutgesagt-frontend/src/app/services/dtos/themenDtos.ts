@@ -35,6 +35,8 @@ export interface AussageMitThemen {
     im_testset: boolean;
     /** Sichtbare Antworten; die ohne Thema stehen danach geordnet. Fehlt bei aelteren Diensten. */
     antworten?: number;
+    /** Themen vom Wartungsskript, noch nicht von Hand gesetzt: nicht im Testset. Fehlt bei aelteren Diensten. */
+    vorgeschlagen?: boolean;
 }
 
 export interface AussagenMitThemenResponse {

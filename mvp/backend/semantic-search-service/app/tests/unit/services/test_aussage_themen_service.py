@@ -17,7 +17,7 @@ import pytest
 
 from domain.models.content_origin import ContentOrigin
 from domain.models.content_status import ContentStatus
-from domain.themen import ThemaUngueltig
+from domain.themen import ThemaUngueltig, Zuordnungsart
 from services.aussage_themen_service import (
     VON_HAND,
     AussageThemenService,
@@ -292,6 +292,21 @@ async def test_aussagen_zum_zuordnen_sagen_ob_sie_ins_testset_gehen():
     liste = await service.aussagen_zum_zuordnen()
 
     assert {a.statement_id: a.im_testset for a in liste} == {A: True, B: False}
+
+
+async def test_aussagen_zum_zuordnen_kennzeichnen_vorgeschlagene_themen():
+    """Vom Wartungsskript gesetzt: nicht im Testset, bis jemand sie von Hand setzt."""
+    service, _ = _service([_aussage(A, "Tempolimit"), _aussage(B, "Windräder")])
+    await service.ergaenzen(A, ["verkehr"], Zuordnungsart.VORSCHLAG)
+    await service.zuordnen(B, ["klima"])
+
+    async def vorgeschlagen():
+        liste = await service.aussagen_zum_zuordnen()
+        return {a.statement_id: a.vorgeschlagen for a in liste}
+
+    assert await vorgeschlagen() == {A: True, B: False}
+    await service.zuordnen(A, ["verkehr"])
+    assert await vorgeschlagen() == {A: False, B: False}
 
 
 # --- Themen-Runde ----------------------------------------------------------------

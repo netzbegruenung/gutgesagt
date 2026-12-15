@@ -19,7 +19,7 @@
                                     <span>{{ k.thema }}</span>
                                     <app-siegel [guete]="k.guete"></app-siegel>
                                 </p>
-                                <h3 class="zeilen"><a [routerLink]="k.pfad">„{{ k.aussage }}“</a></h3>
+                                <h3 class="zeilen"><a [routerLink]="k.pfad" (click)="umdrehen(k, $event)">„{{ k.aussage }}“</a></h3>
                                 <p class="blase"><span class="zeilen"><span class="visually-hidden">{{ T.antwort }}</span>{{ k.text }}</span></p>
                                 <span class="pfeil" aria-hidden="true">›</span>
                             }
